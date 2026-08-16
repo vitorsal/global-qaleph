@@ -32,7 +32,13 @@
     'painel', 'meus-dados', 'dimensoes', 'dimensao', 'diagnostico', 'plano-acao',
     'convenios', 'mobilidade', 'curriculo-internacional', 'producao-cientifica',
     'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
-    'relatorios', 'orcamento', 'instrumentos', 'configuracoes'
+    'relatorios', 'orcamento', 'instrumentos', 'configuracoes',
+
+    // As paginas juridicas publicas (`/privacidade`, `/termos`). Sao arquivos
+    // estaticos na raiz, e o Hosting serve arquivo ANTES de aplicar rewrite —
+    // entao uma rede com um desses nomes nasceria e ninguem conseguiria
+    // abri-la: o endereco dela sempre devolveria a politica.
+    'privacidade', 'termos'
   ];
 
   /** Mesmo formato de sempre: minusculas, 2 a 39 caracteres, sem acento. */

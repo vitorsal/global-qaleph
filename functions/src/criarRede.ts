@@ -74,6 +74,9 @@ const SLUGS_RESERVADOS = new Set([
   ...MODULOS_PADRAO,
   "meus-dados", "dimensao", "relatorios", "orcamento", "instrumentos",
   "configuracoes",
+  // As paginas juridicas publicas. Arquivo estatico na raiz vence o rewrite:
+  // uma rede chamada "termos" teria o endereco sequestrado pela pagina.
+  "privacidade", "termos",
 ]);
 
 interface Payload {
