@@ -1,0 +1,1316 @@
+/* ============================================================
+ * capes-pedidos.js — Pedidos (CAPES Global · teste)
+ *
+ * Porte do controlador que vivia inline em
+ * /privado/projetos/capes-global/capes-pedidos/index.html (o unico modulo
+ * que ja lia Firestore de verdade) somado ao render do prototipo
+ * /assets/js/capes-pedidos-mock.js. A lista, os KPIs e o painel lateral sao
+ * os mesmos; o que mudou:
+ *
+ *   - a colecao e `redes/{rede}/pedidos`. A colecao de producao `pedidos_capes`
+ *     NAO e lida nem escrita por esta pagina, em nenhum caminho de codigo;
+ *   - o bloco PEDIDOS (dados ficticios do mock) saiu;
+ *   - a dimensao "rede" saiu (sistema de rede unica): o grupo Rede da sidebar,
+ *     o mapa REDES, a tag cp-rede-tag e o where('rede','in',...) da query. Como
+ *     o titulo do painel era o nome da rede, ele passou a ser a IES;
+ *   - o gate por perfil saiu (aplicarPerfil / __PEDIDOS_APLICAR_PERFIL /
+ *     PAPEIS_PERMITIDOS / onAuthStateChanged): a pagina de teste e publica e
+ *     nao tem sessao para consultar. Com isso a UI de revisao (aprovar,
+ *     devolver, aprovar/rejeitar documento) fica sempre visivel — ver
+ *     PODE_APROVAR abaixo;
+ *   - esc() vem de CGT (db.js) e passou a cobrir tambem os trechos que o
+ *     original montava sem escapar (pais/cidade no detalhe de valores,
+ *     status de documento usado como classe CSS, data-id do card);
+ *   - a ordenacao por criadoEm e feita no cliente: com orderBy no servidor,
+ *     documento sem o campo sumiria da lista silenciosamente.
+ *
+ * Schema de redes/{rede}/pedidos/{id} — ver o retorno do porte para a lista
+ * completa.
+ * ============================================================ */
+(() => {
+    'use strict';
+
+    const { carregar, esc, vazio, carregando, fmtMoeda, fmtData, REDE } = window.CGT;
+
+    const KEY = 'pedidos';            // carregar() resolve: redes/{REDE}/pedidos
+
+    // No original isto vinha do perfil (admin_sistema / comite_administrativo).
+    // Aqui nao ha login: a UI de revisao fica visivel mas a escrita e barrada.
+    // Vinha fixo em `true` porque a tela portada nao tinha sessao: sem saber
+    // quem olhava, ela mostrava a revisao para todos. Agora ha vinculo, e
+    // aprovar e' de quem administra a rede — o Coord. de Projeto que abre
+    // esta tela vinha recebendo os botoes de aprovar e devolver os pedidos
+    // dos outros.
+    let PODE_APROVAR = false;
+
+    /** Papeis que revisam pedido. Os demais acompanham o proprio. */
+    const PAPEIS_QUE_APROVAM = ['comite_administrativo', 'comite_gestor'];
+    const AUTOR = 'teste';            // substitui _user.uid no historico
+
+    /* ---------- Rotulos e cores (presentacional, nao e dado) ---------- */
+    /* ---------- Rotulos e cores (presentacional, nao e dado) ----------
+     *
+     * `tb` e' a variante de `.tb-badge` em telas.css, que pinta com os tokens
+     * `--cgt-*`. Antes era `b: 'badge-blue'` e companhia, servidas por um
+     * `injetaBadgeCss()` que criava `.badge-*` no `<head>` a cada carga — a
+     * TERCEIRA encarnacao da etiqueta no portal, e a unica com hex cravado dos
+     * dois temas. Com o token, o escuro vem de graca e a cor e' a mesma que o
+     * resto do sistema usa para dizer a mesma coisa.
+     */
+    const SC = {
+        enviado:          { tb: 'tb-neutro', t: 'Aguardando aprovação',  css: '' },
+        em_analise:       { tb: 'tb-alerta', t: 'Em análise',            css: 'cp-status-badge--yellow' },
+        aprovado:         { tb: 'tb-ok',     t: 'Aprovado',              css: 'cp-status-badge--green' },
+        devolvido:        { tb: 'tb-danger', t: 'Devolvido',             css: 'cp-status-badge--red' },
+        rejeitado:        { tb: 'tb-danger', t: 'Rejeitado',             css: 'cp-status-badge--red' },
+        prest_pendente:   { tb: 'tb-alerta', t: 'Prestação pendente',    css: 'cp-status-badge--yellow' },
+        prest_em_analise: { tb: 'tb-alerta', t: 'Prestação em análise',  css: '' },
+        prest_pendencia:  { tb: 'tb-danger', t: 'Doc rejeitado',         css: 'cp-status-badge--red' },
+        prest_aprovada:   { tb: 'tb-ok',     t: 'Concluído',             css: 'cp-status-badge--green' },
+    };
+
+    const DOT = {
+        enviado: 'blue', em_analise: 'blue',
+        aprovado: 'green',
+        devolvido: 'red', rejeitado: 'red',
+        prest_pendente: 'yellow', prest_em_analise: 'yellow', prest_pendencia: 'yellow',
+        prest_aprovada: 'gray',
+    };
+
+    const PILL_STATUSES = {
+        aguardando: ['enviado', 'em_analise'],
+        aprovado:   ['aprovado'],
+        prest:      ['prest_pendente', 'prest_em_analise', 'prest_pendencia'],
+        concluido:  ['prest_aprovada'],
+    };
+
+    const ACAO_LABEL = {
+        pedido_enviado:        'Pedido enviado',
+        formulario_preenchido: 'Formulário preenchido',
+        pedido_aprovado:       'Pedido aprovado',
+        pedido_devolvido:      'Pedido devolvido',
+        pedido_rejeitado:      'Pedido rejeitado',
+        doc_pedido_aprovado:   'Documento do pedido aprovado',
+        doc_pedido_rejeitado:  'Documento do pedido rejeitado',
+        doc_aprovado:          'Documento de prestação aprovado',
+        doc_rejeitado:         'Documento de prestação rejeitado',
+    };
+
+    // Tabelas de referencia regulamentar (Portarias CAPES). Sao constantes de
+    // calculo/apresentacao — nenhum registro de pedido vem daqui.
+    const MOEDA_PAIS = {
+        'alemanha': 'EUR', 'angola': 'USD', 'argentina': 'USD', 'australia': 'AUD',
+        'austria': 'EUR', 'belgica': 'EUR', 'canada': 'CAD', 'chile': 'USD',
+        'china': 'USD', 'coreia do sul': 'USD', 'cuba': 'USD', 'dinamarca': 'DKK',
+        'espanha': 'EUR', 'estados unidos': 'USD', 'finlandia': 'EUR', 'franca': 'EUR',
+        'grecia': 'EUR', 'holanda': 'EUR', 'paises baixos': 'EUR', 'hong kong': 'USD',
+        'irlanda': 'EUR', 'israel': 'USD', 'italia': 'EUR', 'japao': 'JPY',
+        'luxemburgo': 'EUR', 'mexico': 'USD', 'noruega': 'NOK', 'nova zelandia': 'USD',
+        'portugal': 'EUR', 'reino unido': 'GBP', 'russia': 'USD', 'singapura': 'USD',
+        'suecia': 'SEK', 'suica': 'CHF', 'timor-leste': 'USD', 'uruguai': 'USD',
+        'venezuela': 'USD',
+    };
+    const VAL_ADICIONAL = { USD: 400, EUR: 400, GBP: 400, CAD: 452, AUD: 507, JPY: 45812, SEK: 3610, DKK: 3000, NOK: 3250, CHF: 500 };
+    const GRUPOS_DIARIA = [{ g: 'A', v: 180 }, { g: 'B', v: 260 }, { g: 'C', v: 310 }, { g: 'D', v: 370 }];
+    const COTACAO_USD_PADRAO = 5.20;
+
+    const DOC_ICON = '<i class="fi fi-rr-document cp-doc-row-icon"></i>';
+
+    /* ---------- Estado ---------- */
+    const estado = {
+        pedidos: [],
+        carregado: false,
+        status: '',      // filtro da sidebar
+        busca: '',
+        sessao: null,    // vinculo resolvido pelo gate
+        papelResolvido: false,  // ate' o gate responder, a tela nao sabe de quem e'
+        rede: null,      // doc da rede: sigla e vigencia, para o modal de pedido
+    };
+
+    /* ---------- Helpers de leitura defensiva ---------- */
+    // Tudo abaixo assume que o documento pode vir incompleto ou com o tipo
+    // errado: a pagina nao pode quebrar com a colecao vazia nem com lixo.
+    const arr = (v) => (Array.isArray(v) ? v : []);
+    const txt = (v) => (v === null || v === undefined ? '' : String(v));
+    const norm = (s) => txt(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    /** Milissegundos de um campo de data (Timestamp, {seconds} ou ISO). */
+    function ms(v) {
+        if (!v) return 0;
+        if (typeof v.toDate === 'function') { const d = v.toDate(); return isNaN(d) ? 0 : d.getTime(); }
+        if (typeof v === 'object' && typeof v.seconds === 'number') return v.seconds * 1000;
+        const d = new Date(v);
+        return isNaN(d) ? 0 : d.getTime();
+    }
+
+    function dataCurta(v) {
+        const t = ms(v);
+        if (t) return new Date(t).toLocaleDateString('pt-BR');
+        return v ? fmtData(v) : '—';
+    }
+
+    function dataHora(v) {
+        const t = ms(v);
+        if (!t) return '—';
+        return new Date(t).toLocaleString('pt-BR', {
+            timeZone: 'America/Sao_Paulo',
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit',
+        });
+    }
+
+    function getIniciais(nome) {
+        const partes = txt(nome).split(' ').filter(Boolean);
+        if (!partes.length) return '?';
+        return partes.map(p => p[0]).slice(0, 2).join('').toUpperCase();
+    }
+
+    /** Primeiro campo de `campos_valores` cujo nome contem um dos termos. */
+    function getCv(p, ...nomes) {
+        const cv = arr(p && p.campos_valores);
+        for (const n of nomes) {
+            const alvo = n.toLowerCase();
+            const f = cv.find(c => c && txt(c.nome).toLowerCase().includes(alvo));
+            if (f && f.valor) return f.valor;
+        }
+        return '';
+    }
+
+    function isCampoMonetario(nome) {
+        return /valor|diaria|passag|seguro|mensal|adicional|auxilio|instalac|total|bolsa/.test(norm(nome));
+    }
+
+    function classificarCampo(nome, valor) {
+        const n = norm(nome);
+        if (/valor|passag|seguro|mensal|adicional|auxilio|instalac|total|bolsa/.test(n)) return 'valores';
+        if (/pais|cidade|instituic|destino|saida|retorno|periodo|data|local|evento/.test(n)) return 'viagem';
+        if (/diaria/.test(n)) return (typeof valor === 'number' && valor > 100) ? 'valores' : 'viagem';
+        return 'identificacao';
+    }
+
+    /** Soma os campos monetarios do pedido; cai em `valor` quando nao ha nenhum. */
+    function somarValores(p) {
+        let total = 0;
+        arr(p && p.campos_valores).forEach(c => {
+            if (!c) return;
+            if (typeof c.valor === 'number' && c.valor > 0 &&
+                /valor|diaria|passag|seguro|mensal|adicional|auxilio|instalac|total/.test(norm(c.nome))) {
+                total += c.valor;
+            }
+        });
+        return total || Number(p && p.valor) || 0;
+    }
+
+    /* ---------- Camada de escrita ----------
+     * db.js so le. Para as acoes de revisao o SDK entra por import dinamico
+     * (o arquivo e script classico, nao ES module), contra a mesma subarvore
+     * de onde a tela leu: redes/{REDE}/pedidos. */
+    let _fs = null;
+    async function fs() {
+        if (_fs) return _fs;
+        const [cfg, sdk] = await Promise.all([
+            import('/assets/js/firebase-config.js'),
+            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
+        ]);
+        _fs = { db: cfg.db, doc: sdk.doc, updateDoc: sdk.updateDoc, serverTimestamp: sdk.serverTimestamp };
+        return _fs;
+    }
+
+    /**
+     * Erro cuja mensagem ja explica a causa para quem esta na tela — vale
+     * mostrar como veio, em vez do texto generico da acao.
+     */
+    function explicavel(e) {
+        return !!e && (e.code === 'permission-denied' || e.code === 'sem-rede');
+    }
+
+    /** Firestore rejeita `undefined`; os patches sao limpos antes de subir. */
+    function limpar(obj) {
+        if (Array.isArray(obj)) return obj.map(limpar);
+        if (obj && typeof obj === 'object' && !(obj instanceof Date)) {
+            const out = {};
+            for (const [k, v] of Object.entries(obj)) if (v !== undefined) out[k] = limpar(v);
+            return out;
+        }
+        return obj;
+    }
+
+    /**
+     * Grava um patch no pedido.
+     *
+     * ATENCAO: /teste e uma pagina publica, sem login, e as regras do Firestore
+     * exigem vinculo com a rede para escrever em redes/{REDE}/... (escrita
+     * anonima seria um vetor de abuso obvio). Na pratica, aqui esta acao SEMPRE
+     * falha com permission-denied — a menos que o navegador tenha uma sessao de
+     * admin de outra aba do portal. A UI de revisao foi mantida para o porte
+     * ficar fiel; o erro e traduzido para dizer a causa real em vez de um
+     * "erro" generico.
+     *
+     * O destino tem de ser o mesmo de onde a tela leu. Enquanto isto apontou
+     * para a colecao plana `cgt_pedidos`, herdada de antes da migracao para o
+     * layout multi-rede, aprovar um pedido nao mexia no documento exibido.
+     */
+    async function gravar(id, patch) {
+        if (!REDE) {
+            const err = new Error('Sem rede na URL: abra por /{nome}/capes-pedidos para revisar pedidos.');
+            err.code = 'sem-rede';
+            throw err;
+        }
+        const { db, doc, updateDoc, serverTimestamp } = await fs();
+        try {
+            await updateDoc(doc(db, 'redes', REDE, 'pedidos', id), Object.assign({}, limpar(patch), { atualizadoEm: serverTimestamp() }));
+        } catch (e) {
+            if (e && e.code === 'permission-denied') {
+                const err = new Error('Escrita bloqueada: revisar pedidos exige login de admin. A tela de teste é somente leitura.');
+                err.code = 'permission-denied';
+                throw err;
+            }
+            throw e;
+        }
+    }
+
+    /* ---------- KPIs ---------- */
+    /**
+     * KPIs no cartão do sistema (`.tl-kpi`), e só de leitura.
+     *
+     * Eram uma faixa própria — herói à esquerda, quatro pastilhas clicáveis à
+     * direita, dinheiro em monoespaçada e abreviado ("R$ 12k"). Duas coisas
+     * mudaram. A forma: `.tl-kpi` é o cartão que orçamento e relatórios usam,
+     * com rótulo em versalete, valor grande e uma linha de apoio. E a função:
+     * a pastilha filtrava o mesmo campo que a barra lateral, uma cancelando a
+     * outra — quem clicasse numa não descobria por que a outra desmarcou.
+     * Filtrar é do `<select>`; aqui é painel.
+     *
+     * E é painel de quem lê a rede inteira. Quem faz pedido tem os seus —
+     * quatro, cinco —, todos visíveis sem rolar, cada um com o status em
+     * pastilha e o valor na própria linha: as cinco pastilhas repetiam, em
+     * mais altura do que a lista inteira ocupa, o que ela já dizia, e três
+     * delas ficariam em zero na maior parte do tempo. Parede de zeros não se
+     * lê como "você tem poucos pedidos", se lê como sistema vazio. Para ele
+     * sobra o que os olhos não fazem sozinhos — somar dinheiro —, na linha ao
+     * lado do título da lista (`textoDaContagem`).
+     */
+    function renderKpis() {
+        const host = document.getElementById('cp-kpis');
+        if (!host) return;
+
+        // Vazio, e não escondido: `.tl-kpis:empty` tira a faixa e a margem
+        // dela junto, sem um segundo lugar para dessincronizar. Antes de o
+        // papel chegar também fica vazio: pintar o esqueleto de cinco cartões
+        // para depois recolhê-lo é a mesma faixa aparecendo e sumindo na cara
+        // de quem pede.
+        if (!estado.papelResolvido || podeFazerPedido()) {
+            host.innerHTML = '';
+            return;
+        }
+
+        const base = estado.pedidos;
+        const traco = !estado.carregado || !base.length;
+        const soma = (lst) => lst.reduce((acc, p) => acc + somarValores(p), 0);
+
+        const grupos = [
+            { rot: 'Aguardando', lst: base.filter(p => PILL_STATUSES.aguardando.includes(p.status)) },
+            { rot: 'Aprovados',  lst: base.filter(p => p.status === 'aprovado') },
+            { rot: 'Prestação',  lst: base.filter(p => PILL_STATUSES.prest.includes(p.status)) },
+            { rot: 'Concluídos', lst: base.filter(p => p.status === 'prest_aprovada') },
+        ];
+
+        // O valor em aberto abre a fila: é o número que o Comitê Administrativo
+        // olha primeiro, e o que decide o que fazer no dia.
+        const emAberto = grupos[0];
+        const cartoes = [{
+            rot: 'Em aberto',
+            val: traco ? '—' : fmtMoeda(soma(emAberto.lst)),
+            sub: traco ? '—' : emAberto.lst.length
+                + ' pedido' + (emAberto.lst.length !== 1 ? 's' : '') + ' aguardando',
+        }].concat(grupos.map(g => ({
+            rot: g.rot,
+            val: traco ? '—' : String(g.lst.length),
+            sub: traco ? '—' : fmtMoeda(soma(g.lst)),
+        })));
+
+        host.innerHTML = cartoes.map(c => '<div class="tl-kpi">'
+            + '<div class="label">' + esc(c.rot) + '</div>'
+            + '<div class="val">' + esc(c.val) + '</div>'
+            + '<div class="sub">' + esc(c.sub) + '</div>'
+            + '</div>').join('');
+    }
+
+    /**
+     * As opções do filtro saem de SC, não de uma lista à parte.
+     *
+     * `SIDEBAR_STATUS` tinha sete dos nove status: `em_analise` e
+     * `prest_pendencia` ficaram de fora, e são gravados pela própria tela ao
+     * avaliar documento — um pedido nesses estados não era alcançável por
+     * filtro nenhum. Lendo de SC, quem acrescentar um status ganha a opção de
+     * graça.
+     */
+    function montarFiltroStatus() {
+        const sel = document.getElementById('filtro-status');
+        if (!sel || sel.dataset.pronto) return;
+        sel.dataset.pronto = '1';
+        sel.insertAdjacentHTML('beforeend', Object.keys(SC).map(s =>
+            '<option value="' + esc(s) + '">' + esc(SC[s].t) + '</option>').join(''));
+    }
+
+    /* ---------- Lista ---------- */
+    function aplicaFiltros(p) {
+        if (estado.status && p.status !== estado.status) return false;
+
+        if (estado.busca) {
+            const alvo = [p.ies, p.beneficiario, p.rubrica, p.clientName, p.descricao, p.tema]
+                .map(txt).join(' ').toLowerCase();
+            if (!alvo.includes(estado.busca)) return false;
+        }
+        return true;
+    }
+
+    function renderLista() {
+        const host = document.getElementById('cp-lista');
+        const sumBar = document.getElementById('cp-sum-bar');
+        if (!host) return;
+
+        if (!estado.carregado) {
+            carregando(host, 'Carregando pedidos…');
+            if (sumBar) sumBar.textContent = '';
+            return;
+        }
+
+        if (!estado.pedidos.length) {
+            vazio(host, KEY, 'um documento por pedido (ies, rubrica, status, campos_valores)');
+            if (sumBar) sumBar.textContent = '';
+            return;
+        }
+
+        const lista = estado.pedidos.filter(aplicaFiltros);
+        if (!lista.length) {
+            host.innerHTML = '<div class="cp-empty"><i class="fi fi-rr-inbox"></i><p>Nenhum pedido encontrado.</p></div>';
+            if (sumBar) sumBar.textContent = '0 pedidos encontrados';
+            return;
+        }
+
+        if (sumBar) sumBar.textContent = textoDaContagem(lista);
+
+        host.innerHTML = lista.map(p => {
+            const sc = SC[p.status] || SC.enviado;
+            const iesLabel = getCv(p, 'ppg', 'ies') || p.ies || '—';
+            const iesNome  = getCv(p, 'universidade', 'ies') || p.ies || '';
+            const ppgNome  = getCv(p, 'programa', 'ppg') || '';
+            const meta = [dataCurta(p.criadoEm), p.clientName, iesNome, ppgNome]
+                .filter(Boolean).map(m => esc(m)).join(' · ');
+            return `
+                <div class="cp-pedido" data-id="${esc(p.id)}" role="button" tabindex="0">
+                    <div class="cp-pedido-dot cp-pedido-dot--${esc(DOT[p.status] || 'gray')}"></div>
+                    <div class="cp-pedido-info">
+                        <div class="cp-pedido-titulo">${esc(iesLabel)} · ${esc(p.rubrica || '')}</div>
+                        <div class="cp-pedido-meta">${meta}</div>
+                    </div>
+                    <div class="cp-pedido-right">
+                        <span class="cp-pedido-valor">${esc(fmtMoeda(somarValores(p)))}</span>
+                        <span class="tb-badge ${sc.tb}">${esc(sc.t)}</span>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    /**
+     * A linha ao lado do título da lista.
+     *
+     * Para quem aprova ela conta o que o filtro achou. Para quem pede ela é o
+     * que sobrou dos KPIs: dos cinco cartões, o único número que a lista não
+     * dá de graça é a soma em dinheiro — ninguém soma quatro valores de
+     * cabeça, e é contra o orçamento do projeto que ele precisa lê-los.
+     *
+     * "Aprovado" é tudo que passou pelo sim, e não só o status `aprovado`:
+     * pedido em prestação ou concluído também teve o dinheiro liberado, e
+     * somar só um dos três diria a ele que o projeto gastou menos do que
+     * gastou. Devolvido e rejeitado não entram em nenhum dos dois — não estão
+     * esperando decisão nem foram autorizados —, e continuam ditos onde
+     * sempre estiveram: na pastilha da própria linha.
+     *
+     * Com busca ou filtro ativo volta a contagem: somar "em aberto" sobre uma
+     * lista aparada anunciaria um total que não é o dele.
+     */
+    function textoDaContagem(lista) {
+        const n = lista.length;
+        const s = n !== 1 ? 's' : '';
+        if (!podeFazerPedido() || estado.busca || estado.status) {
+            return n + ' pedido' + s + ' encontrado' + s;
+        }
+        const soma = (status) => estado.pedidos
+            .filter(p => status.includes(p.status))
+            .reduce((acc, p) => acc + somarValores(p), 0);
+        const liberado = PILL_STATUSES.aprovado
+            .concat(PILL_STATUSES.prest, PILL_STATUSES.concluido);
+        return n + ' pedido' + s
+            + ' · ' + fmtMoeda(soma(PILL_STATUSES.aguardando)) + ' em aberto'
+            + ' · ' + fmtMoeda(soma(liberado)) + ' aprovado';
+    }
+
+    /**
+     * O filtro de status aparece quando há o que filtrar.
+     *
+     * Nove estados num `<select>` para uma lista de quatro linhas é maquinário
+     * sem trabalho: a pastilha de cada linha já diz o estado, e todas cabem na
+     * tela. O critério é o tamanho da lista, não o papel — a mesma tela vazia
+     * de uma rede que começou agora também não tem o que filtrar, e o
+     * coordenador que juntar pedidos ao longo do projeto recebe o filtro de
+     * volta sozinho, sem ninguém ter de lembrar de devolvê-lo.
+     */
+    const MIN_PARA_FILTRAR = 8;
+
+    function ajustarFiltro() {
+        const row = document.querySelector('.tl-header-row');
+        if (!row) return;
+        row.hidden = !(estado.carregado && estado.pedidos.length > MIN_PARA_FILTRAR);
+    }
+
+    function render() {
+        renderKpis();
+        ajustarFiltro();
+        renderLista();
+    }
+
+    /* ---------- Painel: blocos de documento ---------- */
+    function renderDocRow({ idx, nome, url, status, justificativaRejeicao, showActions, actionClass }) {
+        const key = status || 'pendente';
+        const badge = key === 'aprovado'  ? '<span class="tb-badge tb-ok">Aprovado</span>'
+                    : key === 'rejeitado' ? '<span class="tb-badge tb-danger">Rejeitado</span>'
+                    : '<span class="tb-badge tb-alerta">Pendente</span>';
+        const link = url
+            ? `<a class="cp-doc-row-link" href="${esc(url)}" target="_blank" rel="noopener">Visualizar</a>`
+            : '<span class="cp-doc-row-link cp-doc-row-link--disabled">Não enviado</span>';
+        const motivo = (key === 'rejeitado' && justificativaRejeicao)
+            ? `<div class="cp-doc-row-motivo"><strong>Motivo:</strong> ${esc(justificativaRejeicao)}</div>` : '';
+        const acoes = showActions ? `
+            <button class="cp-doc-btn cp-doc-btn--aprovar ${actionClass || ''}" data-idx="${idx}" title="Aprovar"><i class="fi fi-rr-check"></i></button>
+            <button class="cp-doc-btn cp-doc-btn--rejeitar ${actionClass || ''}" data-idx="${idx}" title="Rejeitar"><i class="fi fi-rr-cross"></i></button>
+        ` : '';
+        return `
+            <div class="cp-doc-row cp-doc-row--${esc(key)}" data-idx="${idx}">
+                <div class="cp-doc-row-left">
+                    ${DOC_ICON}
+                    <div class="cp-doc-row-body">
+                        <span class="cp-doc-row-nome">${esc(nome)}</span>
+                        ${motivo}
+                    </div>
+                </div>
+                <div class="cp-doc-row-right">
+                    ${link}
+                    ${badge}
+                    ${acoes}
+                </div>
+            </div>`;
+    }
+
+    function renderDocList({ titulo, itens, variante, open, rejectAreaId, aprovarTodosBtnId }) {
+        const total = itens.length;
+        const pendentes = itens.filter(it => (it.status || 'pendente') === 'pendente').length;
+        const contador = `${total} arquivo${total !== 1 ? 's' : ''}` +
+            (pendentes > 0 ? ` · ${pendentes} pendente${pendentes !== 1 ? 's' : ''}` : '');
+        const btnTodos = aprovarTodosBtnId && pendentes > 0
+            ? `<button class="cp-doc-list-aprovar-todos" id="${aprovarTodosBtnId}">Aprovar todos</button>` : '';
+        const areaRejeicao = rejectAreaId ? `
+            <div class="cp-doc-list-reject-area" id="${rejectAreaId}" hidden>
+                <textarea id="${rejectAreaId}-motivo" placeholder="Justificativa da rejeição do documento..."></textarea>
+                <button class="cp-doc-list-reject-btn" id="${rejectAreaId}-confirmar">Confirmar rejeição</button>
+            </div>` : '';
+        return `
+            <details class="cp-doc-list cp-doc-list--${variante}"${open ? ' open' : ''}>
+                <summary class="cp-doc-list-summary">
+                    <i class="fi fi-rr-angle-small-down cp-doc-list-chevron"></i>
+                    <span class="cp-doc-list-titulo">${esc(titulo)}</span>
+                    <span class="cp-doc-list-counter">${contador}</span>
+                    ${btnTodos}
+                </summary>
+                <div class="cp-doc-list-body">${itens.map(renderDocRow).join('')}</div>
+                ${areaRejeicao}
+            </details>`;
+    }
+
+    function timelineDotClass(acao) {
+        const a = txt(acao);
+        if (!a) return '';
+        if (/pedido_enviado|formulario_preenchido/.test(a)) return 'cp-tl-dot--blue';
+        if (/pedido_aprovado|doc_aprovado|doc_pedido_aprovado/.test(a)) return 'cp-tl-dot--green';
+        if (/pedido_rejeitado|doc_rejeitado|doc_pedido_rejeitado/.test(a)) return 'cp-tl-dot--red';
+        return '';
+    }
+
+    /* ---------- Painel: coluna esquerda (dados do pedido) ---------- */
+    function colunaEsquerda(p, valorTotal) {
+        let html = '';
+        const cv = arr(p.campos_valores).filter(c =>
+            c && c.valor !== undefined && c.valor !== null && c.valor !== '' && c.valor !== 0 && c.nome !== 'Rubrica');
+
+        const fmtVal = (c) => {
+            const v = c.valor;
+            if (typeof v === 'number') {
+                // O original so olhava o nome do campo, entao uma contagem
+                // ("Diárias: 10") saia formatada como R$ 10,00. Aqui o campo
+                // tambem precisa ter caido no grupo "valores".
+                if (isCampoMonetario(c.nome) && classificarCampo(c.nome, v) === 'valores') {
+                    return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+                }
+                return v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 !== 0 ? 2 : 0 });
+            }
+            return txt(v);
+        };
+        const linha = (label, valor, money) =>
+            `<div class="cp-dl-row"><div class="cp-dl-label">${esc(label)}</div>` +
+            `<div class="cp-dl-value${money ? ' cp-dl-value--money' : ''}">${esc(valor)}</div></div>`;
+
+        if (cv.length) {
+            const grupos = { identificacao: [], viagem: [], valores: [] };
+            cv.forEach(c => grupos[classificarCampo(c.nome, c.valor)].push(c));
+
+            // ── Identificação ──
+            if (grupos.identificacao.length) {
+                html += '<div class="cp-dl-section"><div class="cp-dl-section-label">Identificação</div>';
+                const campos = grupos.identificacao;
+                const acha = (kw) => campos.find(c => norm(c.nome).includes(kw));
+                const beneficiario = acha('benefici');
+                const cargo        = acha('cargo') || acha('vinculo');
+                const objetivo     = acha('objetivo');
+                const ano          = acha('ano');
+                const universidade = acha('universidade') || acha('ies');
+                const programa     = acha('programa') || acha('ppg');
+                const feitos = new Set();
+                campos.forEach(c => {
+                    if (feitos.has(c.nome)) return;
+                    if (c === universidade && programa && !feitos.has(programa.nome)) {
+                        html += linha('Programa de Pós-Graduação', fmtVal(c) + ' · ' + fmtVal(programa), false);
+                        feitos.add(c.nome); feitos.add(programa.nome); return;
+                    }
+                    if (c === programa && universidade && feitos.has(universidade.nome)) return;
+                    if (c === beneficiario && cargo && !feitos.has(cargo.nome)) {
+                        html += linha('Beneficiário', fmtVal(c) + ' · ' + fmtVal(cargo), false);
+                        feitos.add(c.nome); feitos.add(cargo.nome); return;
+                    }
+                    if (c === cargo && beneficiario && feitos.has(beneficiario.nome)) return;
+                    if (c === objetivo && ano && !feitos.has(ano.nome)) {
+                        html += linha('Objetivo', fmtVal(c) + ' · Ano ' + fmtVal(ano), false);
+                        feitos.add(c.nome); feitos.add(ano.nome); return;
+                    }
+                    if (c === ano && objetivo && feitos.has(objetivo.nome)) return;
+                    html += linha(c.nome, fmtVal(c), false);
+                    feitos.add(c.nome);
+                });
+                html += '</div>';
+            }
+
+            // ── Viagem / Evento ──
+            if (grupos.viagem.length) {
+                html += '<div class="cp-dl-separator"></div>';
+                html += '<div class="cp-dl-section"><div class="cp-dl-section-label">Viagem / Evento</div>';
+                const campos = grupos.viagem;
+                const acha = (kw) => campos.find(c => norm(c.nome).includes(kw));
+                const pais = acha('pais'), cidade = acha('cidade');
+                const saida = acha('saida'), retorno = acha('retorno'), diarias = acha('diaria');
+                const feitos = new Set();
+                if (pais && cidade) {
+                    html += linha('Destino', fmtVal(cidade) + ', ' + fmtVal(pais), false);
+                    feitos.add(pais.nome); feitos.add(cidade.nome);
+                }
+                if (saida && retorno) {
+                    let v = fmtVal(saida) + ' — ' + fmtVal(retorno);
+                    if (diarias) { v += ' (' + fmtVal(diarias) + ' diárias)'; feitos.add(diarias.nome); }
+                    html += linha('Período', v, false);
+                    feitos.add(saida.nome); feitos.add(retorno.nome);
+                }
+                campos.forEach(c => {
+                    if (feitos.has(c.nome)) return;
+                    html += linha(c.nome, fmtVal(c), false);
+                    feitos.add(c.nome);
+                });
+                html += '</div>';
+            }
+
+            // ── Valores ──
+            if (grupos.valores.length) {
+                html += '<div class="cp-dl-separator"></div>';
+                html += '<div class="cp-dl-section"><div class="cp-dl-section-label">Valores</div>';
+
+                const valorDe = (kw) => { const c = cv.find(x => norm(x.nome).includes(kw)); return c ? c.valor : null; };
+                const pais      = valorDe('pais');
+                const cidade    = valorDe('cidade');
+                const nDiarias  = Number(valorDe('diaria')) || 0;
+                const paisNorm  = pais ? norm(pais) : '';
+                const cotacoes  = (p.cotacoes && typeof p.cotacoes === 'object') ? p.cotacoes : {};
+                const cotUSD    = Number(cotacoes.USD) || COTACAO_USD_PADRAO;
+                const moedaPais = paisNorm ? (MOEDA_PAIS[paisNorm] || 'USD') : null;
+
+                // Tenta reconstituir o grupo de diaria da Portaria a partir do
+                // valor informado. So roda com destino exterior e diarias > 0.
+                let grupoPais = null;
+                if (paisNorm && paisNorm !== 'brasil' && nDiarias > 0) {
+                    const campoDiaria = cv.find(x => /valor.*diaria|diaria.*valor/.test(norm(x.nome)));
+                    if (campoDiaria && typeof campoDiaria.valor === 'number' && campoDiaria.valor > 0) {
+                        for (const gr of GRUPOS_DIARIA) {
+                            const esperado = nDiarias * gr.v * cotUSD;
+                            if (Math.abs(esperado - campoDiaria.valor) / campoDiaria.valor < 0.05) {
+                                grupoPais = { g: gr.g, v: gr.v, cot: cotUSD }; break;
+                            }
+                        }
+                        if (!grupoPais) {
+                            for (const gr of GRUPOS_DIARIA) {
+                                const cot = campoDiaria.valor / (nDiarias * gr.v);
+                                if (cot >= 3 && cot <= 10) { grupoPais = { g: gr.g, v: gr.v, cot }; break; }
+                            }
+                        }
+                    }
+                }
+
+                grupos.valores.forEach(c => {
+                    const n = norm(c.nome);
+                    let info = '';
+                    if (/valor.*diaria|diaria.*valor/.test(n) && typeof c.valor === 'number' && c.valor > 0) {
+                        if (grupoPais && nDiarias) {
+                            const totalUSD = nDiarias * grupoPais.v;
+                            info = `Grupo ${esc(grupoPais.g)} · USD ${grupoPais.v}/dia × ${nDiarias} = USD ` +
+                                   `${totalUSD.toLocaleString('pt-BR')} × R$ ${grupoPais.cot.toFixed(2)}`;
+                        } else if (paisNorm === 'brasil' && nDiarias) {
+                            info = `Nacional · R$ 320/dia × ${nDiarias} diárias`;
+                        } else if (nDiarias && paisNorm) {
+                            info = `${nDiarias} diárias · ${esc(pais)}`;
+                        }
+                    } else if (/adicional.*local|auxilio.*local|instalac/.test(n) &&
+                               typeof c.valor === 'number' && c.valor > 0 && moedaPais) {
+                        const valOrig = VAL_ADICIONAL[moedaPais] || 400;
+                        const cotMoeda = c.valor / valOrig;
+                        info = (cidade ? `${esc(cidade)} · ` : '') +
+                               `${moedaPais} ${valOrig.toLocaleString('pt-BR')}/mês × R$ ${cotMoeda.toFixed(2)}`;
+                    } else if (/seguro/.test(n) && typeof c.valor === 'number' && c.valor > 0 && nDiarias) {
+                        info = `Estimativa para ${nDiarias} dia${nDiarias !== 1 ? 's' : ''} no exterior`;
+                    }
+
+                    if (info) {
+                        html += `<div class="cp-dl-row"><div class="cp-dl-label">${esc(c.nome)}</div>` +
+                                `<div class="cp-dl-value cp-dl-value--money">${esc(fmtVal(c))}` +
+                                `<div style="font-size:11px;color:var(--color-text-mid);font-weight:400;margin-top:2px;">${info}</div>` +
+                                `</div></div>`;
+                    } else {
+                        html += linha(c.nome, fmtVal(c), true);
+                    }
+                });
+
+                if (valorTotal > 0) {
+                    html += `<div class="cp-dl-total">
+                        <span class="cp-dl-total-label">Total</span>
+                        <span class="cp-dl-total-val">${esc(fmtMoeda(valorTotal))}</span>
+                    </div>`;
+                }
+                html += '</div>';
+            }
+        }
+
+        // Solicitante
+        html += '<div class="cp-dl-separator"></div>';
+        html += `<div class="cp-solicitante">
+                <div class="cp-solicitante-avatar">${esc(getIniciais(p.clientName))}</div>
+                <div>
+                    <div class="cp-solicitante-nome">${esc(p.clientName || '—')}</div>
+                    <div class="cp-solicitante-email">${esc(p.clientContact || '—')}</div>
+                </div>
+            </div>`;
+
+        if (p.observacoes) {
+            html += '<div class="cp-dl-separator"></div>';
+            html += `<div class="cp-dl-section">
+                <div class="cp-dl-section-label">Observações</div>
+                <div style="font-size:13px;color:var(--color-text);white-space:pre-wrap;padding:4px 0;">${esc(p.observacoes)}</div>
+            </div>`;
+        }
+
+        return html;
+    }
+
+    /* ---------- Painel: coluna direita (documentos, motivo, historico) ---------- */
+    function colunaDireita(p) {
+        let html = '';
+
+        const anexos = arr(p.attachments);
+        const prestDocs = arr(p.prestacao && p.prestacao.documentos);
+        const temPrest = prestDocs.length > 0 &&
+            ['prest_em_analise', 'prest_pendencia', 'prest_pendente', 'prest_aprovada'].includes(p.status);
+
+        if (anexos.length) {
+            const revisar = p.status === 'enviado' && PODE_APROVAR;
+            const itens = anexos.map((a, i) => ({
+                idx: i,
+                nome: (a && (a.label || a.name)) || '',
+                url: a && a.url,
+                status: (a && a.status) || 'pendente',
+                justificativaRejeicao: a && a.justificativaRejeicao,
+                showActions: revisar && ((a && a.status) || 'pendente') !== 'aprovado',
+                actionClass: 'cp-att-action',
+            }));
+            const variante = p.status === 'devolvido' ? 'rejeitado'
+                : (p.status === 'aprovado' || (typeof p.status === 'string' && p.status.startsWith('prest_'))) ? 'aprovado'
+                : 'pendente';
+            html += renderDocList({
+                titulo: 'Documentos do pedido',
+                itens,
+                variante,
+                open: p.status === 'enviado' || p.status === 'devolvido',
+                rejectAreaId: revisar ? 'att-reject' : null,
+                aprovarTodosBtnId: revisar ? 'aprovar-todos-att' : null,
+            });
+        }
+
+        if (temPrest) {
+            const revisar = p.status === 'prest_em_analise' && PODE_APROVAR;
+            const itens = prestDocs.map((d, i) => ({
+                idx: i,
+                nome: (d && d.nome) || '',
+                url: d && d.url,
+                status: d && d.status,
+                justificativaRejeicao: d && d.justificativaRejeicao,
+                showActions: revisar && !!(d && d.url) && ((d && d.status) || 'pendente') === 'pendente',
+                actionClass: 'cp-prest-action',
+            }));
+            html += renderDocList({
+                titulo: 'Documentos da prestação de contas',
+                itens,
+                variante: p.status === 'prest_aprovada' ? 'aprovado' : 'prestacao',
+                open: p.status !== 'prest_aprovada',
+                rejectAreaId: revisar ? 'prest-reject' : null,
+            });
+        }
+
+        if (!anexos.length && !temPrest) {
+            html += '<div class="cp-doc-list-empty">Nenhum documento anexado a este pedido.</div>';
+        }
+
+        if (p.status === 'enviado' && PODE_APROVAR) {
+            html += '<textarea class="cp-motivo-input" id="motivo-rejeicao" placeholder="Descreva o motivo da devolução..." style="margin-top:12px;"></textarea>';
+            html += '<button id="confirmar-rejeicao-pedido" class="cp-doc-list-reject-btn" style="display:none;margin-top:6px;">Confirmar devolução</button>';
+        }
+
+        const motivo = p.motivoDevolucao || p.motivoRejeicao;
+        if ((p.status === 'devolvido' || p.status === 'rejeitado') && motivo) {
+            html += `<h4>${p.status === 'devolvido' ? 'Motivo da devolução' : 'Motivo da rejeição'}</h4>
+                <div class="cp-dado" style="background:#fdecea;border-radius:var(--radius-sm);padding:10px 14px;">
+                    <div class="cp-dado-valor" style="color:#c62828;">${esc(motivo)}</div>
+                </div>`;
+        }
+
+        const historico = arr(p.historico);
+        if (historico.length) {
+            const rotuloDoc = (raw, acao) => {
+                if (!raw) return '';
+                if (/^doc_pedido_/.test(txt(acao))) {
+                    const hit = arr(p.attachments).find(a => a && (a.name === raw || a.label === raw));
+                    if (hit) return hit.label || hit.name;
+                }
+                if (/^doc_(aprovado|rejeitado)$/.test(txt(acao))) {
+                    const hit = arr(p.prestacao && p.prestacao.documentos).find(d => d && d.nome === raw);
+                    if (hit) return hit.nome;
+                }
+                return raw;
+            };
+            html += '<h4>Histórico</h4><div class="cp-timeline-v2">';
+            historico.forEach((h, i) => {
+                const item = h || {};
+                const quem = item.por ? (p.clientName || 'Solicitante') : '';
+                const acao = ACAO_LABEL[item.acao] || txt(item.acao).replace(/_/g, ' ');
+                const doc = rotuloDoc(item.doc, item.acao);
+                const just = item.justificativa || item.motivo;
+                html += `<div class="cp-tl-item">
+                    <div class="cp-tl-dot-col">
+                        <div class="cp-tl-dot ${timelineDotClass(item.acao)}"></div>
+                        ${i === historico.length - 1 ? '' : '<div class="cp-tl-line"></div>'}
+                    </div>
+                    <div class="cp-tl-content">
+                        <div class="cp-tl-action">${esc(acao)}${doc ? ` · <span class="cp-tl-doc">${esc(doc)}</span>` : ''}</div>
+                        <div class="cp-tl-date">${esc(dataHora(item.em))}${quem ? ' · ' + esc(quem) : ''}</div>
+                        ${just ? `<div class="cp-tl-motivo"><strong>Motivo:</strong> ${esc(just)}</div>` : ''}
+                    </div>
+                </div>`;
+            });
+            html += '</div>';
+        }
+
+        return html;
+    }
+
+    /* ---------- Painel lateral ---------- */
+    function fecharPainel() {
+        const overlay = document.getElementById('cp-overlay');
+        const painel = document.getElementById('cp-painel');
+        if (overlay) overlay.classList.remove('open');
+        if (painel) painel.classList.remove('open');
+    }
+
+    function abrirPainel(id) {
+        const p = estado.pedidos.find(x => x.id === id);
+        if (!p) return;
+        const overlay = document.getElementById('cp-overlay');
+        const painel = document.getElementById('cp-painel');
+        const header = document.getElementById('painel-header');
+        const body = document.getElementById('painel-body');
+        if (!overlay || !painel || !header || !body) return;
+
+        const sc = SC[p.status] || SC.enviado;
+        const valorTotal = somarValores(p);
+        // O original usava o nome da rede como titulo; sem rede, entra a IES.
+        const titulo = getCv(p, 'universidade', 'ies') || p.ies || 'Pedido';
+
+        header.innerHTML = `
+            <div class="cp-painel-header-top">
+                <div class="cp-painel-header-left">
+                    <h3 class="cp-painel-titulo">${esc(titulo)}</h3>
+                    <span class="cp-painel-subtitulo">${esc(p.id)} · ${esc(p.rubrica || '')} · ${esc(dataCurta(p.criadoEm))}</span>
+                </div>
+                <div class="cp-painel-header-right">
+                    <span class="tb-badge ${sc.tb}">${esc(sc.t)}</span>
+                    <span class="cp-valor-total">
+                        <span class="cp-valor-total-label">Total </span>${esc(fmtMoeda(valorTotal))}
+                    </span>
+                    ${p.status === 'enviado' && PODE_APROVAR ? `
+                        <button type="button" class="mb-btn cp-btn-devolver" id="btn-rejeitar">
+                            <i class="fi fi-rr-arrow-left"></i> Devolver</button>
+                        <button type="button" class="mb-btn mb-btn-primario" id="btn-aprovar">
+                            <i class="fi fi-rr-check"></i> Aprovar</button>
+                    ` : ''}
+                    <button class="cp-painel-close" id="painel-close"><i class="fi fi-rr-cross"></i></button>
+                </div>
+            </div>`;
+
+        body.innerHTML =
+            `<div class="cp-painel-col-left">${colunaEsquerda(p, valorTotal)}</div>` +
+            `<div class="cp-painel-col-right">${colunaDireita(p)}</div>`;
+
+        ligarAcoesPainel(p);
+
+        overlay.classList.add('open');
+        painel.classList.add('open');
+    }
+
+    /* ---------- Painel: acoes de revisao (escrevem no pedido da rede) ------- */
+    function ligarAcoesPainel(p) {
+        const close = document.getElementById('painel-close');
+        if (close) close.addEventListener('click', fecharPainel);
+
+        if (p.status === 'enviado' && PODE_APROVAR) {
+            const btnAprovar = document.getElementById('btn-aprovar');
+            if (btnAprovar) btnAprovar.addEventListener('click', () => aprovar(p.id));
+
+            const btnRejeitar = document.getElementById('btn-rejeitar');
+            if (btnRejeitar) btnRejeitar.addEventListener('click', () => {
+                const motivo = document.getElementById('motivo-rejeicao');
+                const confirmar = document.getElementById('confirmar-rejeicao-pedido');
+                if (motivo) { motivo.style.display = 'block'; motivo.focus(); }
+                if (confirmar) confirmar.style.display = 'inline-block';
+            });
+
+            const confirmar = document.getElementById('confirmar-rejeicao-pedido');
+            if (confirmar) confirmar.addEventListener('click', () => {
+                const motivo = document.getElementById('motivo-rejeicao');
+                const texto = motivo && motivo.value.trim();
+                if (!texto) { if (motivo) motivo.focus(); return; }
+                devolver(p.id, texto);
+            });
+        }
+
+        const btnTodos = document.getElementById('aprovar-todos-att');
+        if (btnTodos) btnTodos.addEventListener('click', () => aprovarTodosAnexos(p.id, btnTodos));
+
+        ligarRevisaoDocs({
+            seletorLista: '.cp-doc-list:not(.cp-doc-list--prestacao)',
+            areaId: 'att-reject',
+            avaliar: (idx, status, just) => avaliarAnexo(p.id, idx, status, just),
+        });
+        ligarRevisaoDocs({
+            seletorLista: '.cp-doc-list--prestacao',
+            areaId: 'prest-reject',
+            avaliar: (idx, status, just) => avaliarDocPrestacao(p.id, idx, status, just),
+        });
+    }
+
+    /** Aprovar/rejeitar por documento: o rejeitar abre a caixa de justificativa. */
+    function ligarRevisaoDocs({ seletorLista, areaId, avaliar }) {
+        let rejeitando = null;
+
+        document.querySelectorAll(`${seletorLista} .cp-doc-btn--aprovar`).forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (rejeitando !== null) return;
+                btn.classList.add('cp-doc-btn--aprovado');
+                avaliar(parseInt(btn.dataset.idx, 10), 'aprovado');
+            });
+        });
+
+        document.querySelectorAll(`${seletorLista} .cp-doc-btn--rejeitar`).forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = parseInt(btn.dataset.idx, 10);
+                const area = document.getElementById(areaId);
+                const motivo = document.getElementById(areaId + '-motivo');
+                if (rejeitando === idx && btn.classList.contains('cp-doc-btn--rejeitado')) {
+                    btn.classList.remove('cp-doc-btn--rejeitado');
+                    rejeitando = null;
+                    if (area) area.setAttribute('hidden', '');
+                    if (motivo) motivo.value = '';
+                } else if (rejeitando === null) {
+                    btn.classList.add('cp-doc-btn--rejeitado');
+                    rejeitando = idx;
+                    if (area) area.removeAttribute('hidden');
+                    if (motivo) motivo.focus();
+                }
+            });
+        });
+
+        const confirmar = document.getElementById(areaId + '-confirmar');
+        if (confirmar) confirmar.addEventListener('click', () => {
+            const input = document.getElementById(areaId + '-motivo');
+            const texto = input && input.value.trim();
+            if (!texto) { if (input) input.focus(); return; }
+            if (rejeitando === null) return;
+            avaliar(rejeitando, 'rejeitado', texto);
+        });
+    }
+
+    async function avaliarAnexo(pedidoId, idx, status, justificativa) {
+        const p = estado.pedidos.find(x => x.id === pedidoId);
+        if (!p) return;
+        const anexos = arr(p.attachments).map(a => Object.assign({}, a));
+        if (!anexos[idx]) return;
+        anexos[idx].status = status;
+        if (justificativa) anexos[idx].justificativaRejeicao = justificativa;
+
+        const historico = arr(p.historico).slice();
+        const entrada = {
+            acao: `doc_pedido_${status}`,
+            doc: anexos[idx].label || anexos[idx].name || '',
+            por: AUTOR,
+            em: new Date().toISOString(),
+        };
+        if (justificativa) entrada.justificativa = justificativa;
+        historico.push(entrada);
+
+        try {
+            await gravar(pedidoId, { attachments: anexos, historico });
+            p.attachments = anexos;
+            p.historico = historico;
+            mostrarStatus(`Documento ${status === 'aprovado' ? 'aprovado' : 'rejeitado'}`);
+            abrirPainel(pedidoId);
+        } catch (e) {
+            console.error(e);
+            mostrarStatus(explicavel(e) ? e.message : 'Erro ao avaliar documento.', true);
+        }
+    }
+
+    async function aprovarTodosAnexos(pedidoId, btn) {
+        const p = estado.pedidos.find(x => x.id === pedidoId);
+        if (!p) return;
+        btn.disabled = true;
+        btn.textContent = 'Aprovando...';
+        const anexos = arr(p.attachments).map(a => Object.assign({}, a));
+        const historico = arr(p.historico).slice();
+        let mudou = false;
+        anexos.forEach((a, i) => {
+            if ((a.status || 'pendente') === 'pendente') {
+                anexos[i].status = 'aprovado';
+                historico.push({
+                    acao: 'doc_pedido_aprovado',
+                    doc: a.label || a.name || '',
+                    por: AUTOR,
+                    em: new Date().toISOString(),
+                });
+                mudou = true;
+            }
+        });
+        if (!mudou) { btn.disabled = false; btn.textContent = 'Aprovar todos'; return; }
+
+        try {
+            await gravar(pedidoId, { attachments: anexos, historico });
+            p.attachments = anexos;
+            p.historico = historico;
+            mostrarStatus('Todos os documentos aprovados!');
+            abrirPainel(pedidoId);
+            render();
+        } catch (e) {
+            console.error(e);
+            mostrarStatus(explicavel(e) ? e.message : 'Erro ao aprovar documentos.', true);
+            btn.disabled = false;
+            btn.textContent = 'Aprovar todos';
+        }
+    }
+
+    async function avaliarDocPrestacao(pedidoId, idx, status, justificativa) {
+        const p = estado.pedidos.find(x => x.id === pedidoId);
+        if (!p) return;
+        const docs = arr(p.prestacao && p.prestacao.documentos).map(d => Object.assign({}, d));
+        if (!docs[idx]) return;
+        docs[idx].status = status;
+        if (justificativa) docs[idx].justificativaRejeicao = justificativa;
+
+        const todosAprovados = docs.every(d => d.status === 'aprovado');
+        const temRejeitado = docs.some(d => d.status === 'rejeitado');
+        let novoStatus, novoPrest;
+        if (todosAprovados)      { novoStatus = 'prest_aprovada';  novoPrest = 'aprovado'; }
+        else if (temRejeitado)   { novoStatus = 'prest_pendencia'; novoPrest = 'pendente_correcao'; }
+        else                     { novoStatus = 'prest_em_analise'; novoPrest = 'em_analise'; }
+
+        const historico = arr(p.historico).slice();
+        const entrada = { acao: `doc_${status}`, doc: docs[idx].nome || '', por: AUTOR, em: new Date().toISOString() };
+        if (justificativa) entrada.justificativa = justificativa;
+        historico.push(entrada);
+
+        try {
+            await gravar(pedidoId, {
+                status: novoStatus,
+                'prestacao.status': novoPrest,
+                'prestacao.documentos': docs,
+                historico,
+            });
+            p.status = novoStatus;
+            if (!p.prestacao || typeof p.prestacao !== 'object') p.prestacao = {};
+            p.prestacao.status = novoPrest;
+            p.prestacao.documentos = docs;
+            p.historico = historico;
+            mostrarStatus(`Documento ${status === 'aprovado' ? 'aprovado' : 'rejeitado'}`);
+            abrirPainel(pedidoId);
+            render();
+        } catch (e) {
+            console.error(e);
+            mostrarStatus(explicavel(e) ? e.message : 'Erro ao avaliar documento.', true);
+        }
+    }
+
+    async function aprovar(id) {
+        const p = estado.pedidos.find(x => x.id === id);
+        if (!p) return;
+        const btn = document.getElementById('btn-aprovar');
+        if (btn) { btn.disabled = true; btn.textContent = 'Aprovando...'; }
+        const historico = arr(p.historico).slice();
+        historico.push({ acao: 'pedido_aprovado', por: AUTOR, em: new Date().toISOString() });
+        try {
+            await gravar(id, { status: 'aprovado', aprovadoPor: AUTOR, historico });
+            p.status = 'aprovado';
+            p.historico = historico;
+            mostrarStatus('Pedido aprovado com sucesso!');
+            fecharPainel();
+            render();
+        } catch (e) {
+            console.error(e);
+            mostrarStatus(explicavel(e) ? e.message : 'Erro ao aprovar.', true);
+            if (btn) { btn.disabled = false; btn.innerHTML = '✓ Aprovar'; }
+        }
+    }
+
+    async function devolver(id, motivo) {
+        const p = estado.pedidos.find(x => x.id === id);
+        if (!p) return;
+        const btn = document.getElementById('btn-rejeitar');
+        if (btn) { btn.disabled = true; btn.textContent = 'Devolvendo...'; }
+        const historico = arr(p.historico).slice();
+        historico.push({ acao: 'pedido_devolvido', por: AUTOR, motivo, em: new Date().toISOString() });
+        try {
+            await gravar(id, { status: 'devolvido', motivoDevolucao: motivo, historico });
+            p.status = 'devolvido';
+            p.motivoDevolucao = motivo;
+            p.historico = historico;
+            mostrarStatus('Pedido devolvido ao solicitante.');
+            fecharPainel();
+            render();
+        } catch (e) {
+            console.error(e);
+            mostrarStatus(explicavel(e) ? e.message : 'Erro ao devolver.', true);
+            if (btn) { btn.disabled = false; btn.innerHTML = '↩ Devolver'; }
+        }
+    }
+
+    function mostrarStatus(msg, erro) {
+        const el = document.getElementById('cp-status');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'cp-status ' + (erro ? 'erro' : 'ok');
+        setTimeout(() => { el.className = 'cp-status'; }, 4000);
+    }
+
+    /* ---------- Handlers ---------- */
+    /**
+     * Um controle de status, e um só.
+     *
+     * Eram dois: a barra lateral e as pastilhas de KPI, sobre o mesmo campo,
+     * cada uma zerando a outra — `estado.pill` vencia `estado.status` no
+     * filtro, então clicar na barra depois da pastilha parecia não fazer nada.
+     * Sobra o `<select>`, que é onde o resto do sistema põe filtro.
+     */
+    function bindFiltroStatus() {
+        const sel = document.getElementById('filtro-status');
+        if (!sel) return;
+        sel.addEventListener('change', () => {
+            estado.status = sel.value;
+            renderLista();
+        });
+    }
+
+    function bindBusca() {
+        const input = document.getElementById('filtro-busca');
+        if (!input) return;
+        input.addEventListener('input', () => {
+            estado.busca = input.value.toLowerCase().trim();
+            renderLista();
+        });
+    }
+
+    function bindPainel() {
+        const lista = document.getElementById('cp-lista');
+        if (lista) {
+            lista.addEventListener('click', e => {
+                const card = e.target.closest('.cp-pedido');
+                if (card && card.dataset.id) abrirPainel(card.dataset.id);
+            });
+            lista.addEventListener('keydown', e => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                const card = e.target.closest('.cp-pedido');
+                if (card && card.dataset.id) { e.preventDefault(); abrirPainel(card.dataset.id); }
+            });
+        }
+        const overlay = document.getElementById('cp-overlay');
+        if (overlay) overlay.addEventListener('click', fecharPainel);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharPainel(); });
+    }
+
+    /* ---------- Init ---------- */
+    async function init() {
+        montarFiltroStatus();
+        bindFiltroStatus();
+        bindBusca();
+        bindPainel();
+        render();
+
+        estado.sessao = window.CGT_GATE
+            ? await window.CGT_GATE.pronta.catch(() => null)
+            : null;
+        const s = estado.sessao;
+        PODE_APROVAR = !s || s.plataforma || PAPEIS_QUE_APROVAM.indexOf(s.papel) >= 0;
+        // Com o papel na mão a tela já sabe o que mostrar, e os pedidos ainda
+        // vêm a caminho: quem aprova ganha aqui o esqueleto dos KPIs, quem
+        // pede segue sem faixa nenhuma.
+        estado.papelResolvido = true;
+        render();
+        // A sigla e a vigência da rede alimentam o cabeçalho e o seletor de ano
+        // do pedido. Falhar aqui não impede pedir: o modal cai no ano corrente.
+        estado.rede = await window.CGT.configRede().catch(() => null);
+        avisoDeAcompanhamento();
+        cabecalhoDoCoordenador();
+
+        // Ordenacao no cliente: com orderBy('criadoEm') no servidor, pedido sem
+        // o campo seria descartado pelo Firestore sem aviso.
+        const itens = await carregar(KEY);
+        itens.sort((a, b) => ms(b.criadoEm) - ms(a.criadoEm));
+        estado.pedidos = itens;
+        estado.carregado = true;
+        render();
+    }
+
+    /**
+     * Para quem nao aprova, esta tela e' de acompanhamento — e precisa dizer
+     * isso, senao a pessoa procura o botao de aprovar e conclui que quebrou.
+     *
+     * O Coord. de Projeto tem cabecalho proprio (`cabecalhoDoCoordenador`),
+     * com o botao de pedir: para ele o aviso seria redundante.
+     */
+    function avisoDeAcompanhamento() {
+        if (PODE_APROVAR || podeFazerPedido()) return;
+        const main = document.querySelector('.cp-main') || document.body;
+        if (document.getElementById('cp-aviso-papel')) return;
+        const el = document.createElement('div');
+        el.id = 'cp-aviso-papel';
+        el.className = 'cgt-aviso';
+        el.innerHTML = '<i class="fi fi-rr-info"></i> <span>Você acompanha aqui os pedidos '
+            + 'do seu escopo. Aprovar e devolver é do Comitê Administrativo.</span>';
+        main.insertBefore(el, main.firstChild);
+    }
+
+    /**
+      * Quem faz pedido: quem coordena um tema ou um projeto.
+      *
+      * Era so' o de projeto. A regra do banco sempre aceitou os dois — para o
+      * Coord. de Tema ela devolve o escopo `{tema}` —, entao o que faltava era
+      * o botao. Quem coordena um tema tambem gasta: missao, evento, material.
+      */
+    function podeFazerPedido() {
+        const s = estado.sessao;
+        return !!s && !s.plataforma
+            && (s.papel === 'coord_projeto' || s.papel === 'coord_tema');
+    }
+
+    /**
+     * A tela do Coordenador de Projeto é outra: aqui ele não revisa pedido de
+     * ninguém, ele faz o dele e acompanha. São duas ações — "Fazer pedido" e
+     * "Meus pedidos" —, as mesmas da vitrine, e é assim que ela se chama.
+     *
+     * As duas vivem no cabeçalho da página, não numa barra abaixo dele. A
+     * barra própria repetia o que o topbar já fazia — dizer em que tela se
+     * está — e o resultado eram dois títulos em cima um do outro, "Pedidos" e
+     * "Meus pedidos", com a ação da tela ainda mais abaixo. Nenhuma outra tela
+     * do sistema abre o `<main>` com título próprio; esta agora também não.
+     *
+     * A lista abaixo já vem aparada pela regra: `pedidos` entrou na faixa por
+     * projeto, então o que ele lê é o do projeto dele. O título diz isso, para
+     * a lista curta não parecer sistema vazio — e o escopo vai ao lado dele,
+     * onde antes ficava, para não se perder na mudança.
+     */
+    function cabecalhoDoCoordenador() {
+        if (!podeFazerPedido()) return;
+        if (document.getElementById('cp-pedir')) return;
+
+        // O topbar é montado por `nav.js`, script `defer` que roda antes deste
+        // e insere na hora; aqui, depois do vínculo chegar, ele já existe.
+        const titulo = document.querySelector('.cg-topbar-title');
+        if (titulo) {
+            titulo.textContent = 'Meus pedidos';
+            const escopo = estado.sessao.projeto_id || estado.sessao.tema_id || '';
+            if (escopo && !document.getElementById('cp-escopo')) {
+                const marca = document.createElement('span');
+                marca.id = 'cp-escopo';
+                marca.className = 'cp-escopo';
+                marca.textContent = escopo;
+                titulo.insertAdjacentElement('afterend', marca);
+            }
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'cp-pedir';
+        btn.className = 'cp-btn-pedir';
+        // No telefone o rotulo sai e fica so' o icone: o nome da acao tem de
+        // continuar dito em algum lugar.
+        btn.setAttribute('aria-label', 'Fazer pedido');
+        btn.innerHTML = '<i class="fi fi-rr-plus-small"></i>'
+            + '<span class="cp-btn-pedir-txt">Fazer pedido</span>';
+        // Antes do avatar, que é o canto da conta, não da tela. Sem o topbar
+        // — servidor local sem `nav.js` — o botão cai na linha de filtros, que
+        // é do próprio HTML: melhor deslocado que ausente.
+        const acoes = document.querySelector('.cgt-topbar-acoes');
+        if (acoes) acoes.insertBefore(btn, acoes.firstChild);
+        else (document.querySelector('.tl-header-row') || document.body).appendChild(btn);
+
+        btn.addEventListener('click', () => {
+            if (!window.CGT_PEDIDO) return;
+            window.CGT_PEDIDO.abrir({
+                sessao: estado.sessao,
+                rede: estado.rede,
+                // Pedido novo entra na lista sem recarregar a página: quem
+                // acabou de enviar quer ver o próprio pedido ali.
+                aoGravar: recarregar,
+            });
+        });
+    }
+
+    async function recarregar() {
+        const itens = await carregar(KEY);
+        itens.sort((a, b) => ms(b.criadoEm) - ms(a.criadoEm));
+        estado.pedidos = itens;
+        render();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

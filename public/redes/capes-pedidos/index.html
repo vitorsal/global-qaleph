@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pedidos · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/assets/css/capes-pedidos.css">
+    <!-- Moldura do modal de pedido: as classes `srv-*` e `pdc-*` sao as mesmas
+         da vitrine, e a folha e' a mesma. Copiar o modal sem copiar o estilo
+         daria um formulario com a forma certa e a aparencia de outro sistema. -->
+    <link rel="stylesheet" href="/assets/css/style-coordenador.css">
+    <!-- `telas.css` faltava, e era a raiz de a tela nao se parecer com o
+         sistema: sem ela, `.tl-main`, `.tl-card`, `.tl-kpis` e a familia `.tb-*`
+         simplesmente nao existiam aqui, e cada peca teve de ser reinventada na
+         folha propria. Vem DEPOIS de capes-pedidos.css: onde as duas falam do
+         mesmo elemento, quem manda e' a do sistema. -->
+    <link rel="stylesheet" href="/redes/assets/telas.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+    <script defer src="/redes/assets/pedido-itens.js"></script>
+    <script defer src="/redes/assets/pedido-tabelas.js"></script>
+    <script defer src="/redes/assets/pedido-novo.js"></script>
+</head>
+<body>
+
+<!-- Topbar + sidebar de navegacao injetados por /redes/assets/nav.js -->
+
+<!--
+  A tela vive na anatomia do sistema: `.tl-main` com `.tl-header-row`,
+  `.tl-kpis` e seções em `.tl-card`. Antes era o layout de uma página que
+  existia sozinha — `.cp-layout` com barra lateral própria — pregado ao lado da
+  barra do sistema por overrides de `body.has-cg-sidebar`. Duas trilhas
+  verticais e duas gramáticas visuais na mesma tela.
+-->
+<main class="tl-main cp-main">
+    <div id="cp-status" class="cp-status"></div>
+
+    <div class="tl-header-row">
+        <div class="tl-header"></div>
+        <!-- O filtro de status era a barra lateral. Vira o `<select>` que
+             riscos, convênios e plano de ação já usam, com o mesmo id e o mesmo
+             rótulo. Carrega TODOS os status: as pastilhas de KPI agrupam
+             apenas quatro estados e nunca alcançaram "Devolvido" nem
+             "Rejeitado" — a barra era o único caminho para os dois. E abaixo de
+             960px ela era escondida, então no telefone a tela ficava sem filtro
+             nenhum; um `<select>` funciona em qualquer largura. -->
+        <div class="tl-filtros">
+            <select id="filtro-status" aria-label="Filtrar por status">
+                <option value="">Todos os status</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- KPIs: leitura, não controle. Eram clicáveis e filtravam o mesmo campo
+         que a barra lateral, um cancelando o outro — nenhuma outra tela do
+         sistema tem KPI clicável. -->
+    <div class="tl-kpis" id="cp-kpis"></div>
+
+    <section class="tl-secao tl-card">
+        <div class="tb-cab">
+            <div class="tb-cab-tit">
+                <h3 id="cp-titulo">Pedidos</h3>
+                <span class="tb-contagem" id="cp-sum-bar"></span>
+            </div>
+            <div class="tb-cab-acoes">
+                <input type="search" class="tb-busca" id="filtro-busca"
+                       placeholder="Buscar…" aria-label="Buscar pedidos">
+            </div>
+        </div>
+
+        <div class="cp-lista" id="cp-lista">
+            <div class="cgt-carregando">Carregando pedidos…</div>
+        </div>
+    </section>
+</main>
+
+<!-- Painel lateral de detalhes -->
+<div class="cp-overlay" id="cp-overlay"></div>
+<div class="cp-painel" id="cp-painel">
+    <div class="cp-painel-header" id="painel-header"></div>
+    <div class="cp-painel-body" id="painel-body"></div>
+</div>
+
+<script defer src="/redes/capes-pedidos/capes-pedidos.js"></script>
+</body>
+</html>

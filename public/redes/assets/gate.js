@@ -1,0 +1,455 @@
+/**
+ * gate.js — Quem está olhando, e com que vínculo.
+ *
+ * A área da rede era pública e anônima. Deixou de ser: as coleções em
+ * `redes/{rede}/*` exigem vínculo (`membroDaRede`), e escopo por tema ou
+ * projeto só existe se o sistema souber quem é a pessoa.
+ *
+ * Dois caminhos de entrada, os dois do próprio Firebase Auth:
+ *
+ *   Google        para quem tem conta Google
+ *   link por e-mail   para quem não tem — que é boa parte dos membros das
+ *                     IES associadas. Sem isso, metade da rede fica de fora.
+ *
+ * Ordem de carga nas páginas: gate.js ANTES de db.js. O `db.js` espera
+ * `CGT_GATE.pronta` antes de consultar, e usa o vínculo para montar a
+ * consulta com o filtro que a regra exige — regra do Firestore não filtra
+ * consulta, ela autoriza ou nega, então quem tem escopo precisa pedir só o
+ * que pode.
+ *
+ * Este arquivo não decide permissão: ele descobre o vínculo e mostra a
+ * tela certa. Quem decide é `firestore.rules`.
+ */
+(function () {
+  'use strict';
+
+  const CHAVE_EMAIL = 'cgt-email-link';
+
+  /**
+   * Modo manual: a página diz quando pedir login.
+   *
+   * O padrão é o gate tomar a tela assim que percebe que não há sessão, e é o
+   * certo para as telas do sistema — sem vínculo elas não têm o que mostrar.
+   * A porta de entrada da rede tem: ela é a apresentação, e cobri-la com uma
+   * caixa de login antes de a pessoa ver onde chegou inverte a ordem das
+   * coisas. Ali a página monta o hero e chama `CGT_GATE.entrar()` no clique.
+   *
+   * O que o modo manual cala é só a tela de login e o "Verificando acesso…".
+   * Sem vínculo, contrato vencido, vínculo desativado: esses continuam
+   * aparecendo sozinhos — quem já entrou e mesmo assim não passa precisa saber
+   * por que, e um botão "Entrar" que não leva a lugar nenhum não explica.
+   */
+  const MANUAL = !!window.CGT_GATE_MANUAL;
+
+  /** Rede corrente — resolvida pelo rotas.js, que carrega antes deste. */
+  const REDE = window.CGT_ROTAS.rede();
+
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  // ── Camada visual ────────────────────────────────────────────────────
+  //
+  // O overlay cobre a página inteira até haver vínculo. Não adianta deixar
+  // a tela montar por trás: sem sessão toda leitura volta vazia, e o usuário
+  // conclui que o sistema está quebrado em vez de perceber que falta entrar.
+
+  function overlay() {
+    let el = document.getElementById('cgt-gate');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'cgt-gate';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-label', 'Entrar na rede');
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function fechar() {
+    const el = document.getElementById('cgt-gate');
+    if (el) el.remove();
+    document.body.classList.remove('cgt-gate-aberto');
+  }
+
+  function pintar(html) {
+    document.body.classList.add('cgt-gate-aberto');
+    overlay().innerHTML = '<div class="cgt-gate-caixa">' + html + '</div>';
+  }
+
+  function carregando(texto) {
+    pintar('<div class="cgt-gate-carregando">' + esc(texto) + '</div>');
+  }
+
+  function aviso(titulo, corpo, acao) {
+    pintar(
+      '<i class="fi fi-rr-lock cgt-gate-icone"></i>' +
+      '<h2>' + esc(titulo) + '</h2>' +
+      '<p>' + corpo + '</p>' +
+      (acao || '')
+    );
+  }
+
+  /**
+   * A caixa diz o que fazer, e só.
+   *
+   * Saíram de dentro dela duas explicações — a de que o acesso é por vínculo e
+   * a de como o link de e-mail funciona — e o título. Nenhuma das três muda o
+   * que a pessoa faz aqui: as opções são as mesmas com ou sem elas, e "Entrar"
+   * escrito acima de um botão "Entrar com Google" é a mesma palavra duas vezes
+   * na mesma caixa. O que precisa mesmo ser dito, o gate diz na hora certa:
+   * quem entra sem vínculo recebe o aviso que explica quem cadastra, e link
+   * expirado é dito quando expira.
+   *
+   * O nome da caixa não se perdeu com o <h2>: quem lê a tela em voz ouve o
+   * `aria-label` do diálogo, que é onde ele deve estar.
+   */
+  function telaLogin(erro) {
+    pintar(
+      '<i class="fi fi-rr-sign-in-alt cgt-gate-icone"></i>' +
+      (erro ? '<div class="cgt-gate-erro">' + esc(erro) + '</div>' : '') +
+      '<button type="button" class="cgt-gate-btn cgt-gate-btn-primario" id="cgt-gate-google">' +
+        '<i class="fi fi-rr-user"></i> Entrar com Google' +
+      '</button>' +
+      '<div class="cgt-gate-ou"><span>ou</span></div>' +
+      '<form class="cgt-gate-form" id="cgt-gate-form">' +
+        '<label for="cgt-gate-email">Receber um link por e-mail</label>' +
+        '<input type="email" id="cgt-gate-email" name="email" required ' +
+          'autocomplete="email" placeholder="seu.email@instituicao.br">' +
+        '<button type="submit" class="cgt-gate-btn">Enviar link</button>' +
+      '</form>'
+    );
+  }
+
+  /**
+   * Pinta a tela de login E liga os botões dela.
+   *
+   * As duas coisas juntas porque pintar sem ligar era um jeito silencioso de
+   * quebrar: `telaLogin` era chamada em cinco lugares e só um deles ligava os
+   * eventos, então a tela repintada depois de um erro — Google recusado, link
+   * expirado — vinha com os botões mortos, e a pessoa concluía que o sistema
+   * tinha travado bem no momento em que ele tentava se explicar.
+   */
+  function abrirLogin(ctx, erro) {
+    telaLogin(erro);
+    const g = document.getElementById('cgt-gate-google');
+    if (g) g.addEventListener('click', () => entrarComGoogle(ctx));
+    const f = document.getElementById('cgt-gate-form');
+    if (f) {
+      f.addEventListener('submit', ev => {
+        ev.preventDefault();
+        const campo = document.getElementById('cgt-gate-email');
+        if (campo && campo.value) enviarLink(ctx, campo.value.trim());
+      });
+    }
+  }
+
+  // ── Firebase ─────────────────────────────────────────────────────────
+
+  async function sdk() {
+    const [{ auth, db }, fbAuth, fbStore] = await Promise.all([
+      import('/assets/js/firebase-config.js'),
+      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),
+      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
+    ]);
+    return { auth, db, fbAuth, fbStore };
+  }
+
+  async function entrarComGoogle(ctx) {
+    const { GoogleAuthProvider, signInWithPopup } = ctx.fbAuth;
+    try {
+      await signInWithPopup(ctx.auth, new GoogleAuthProvider());
+    } catch (e) {
+      if (e && e.code === 'auth/popup-closed-by-user') return;
+      abrirLogin(ctx, 'Não foi possível entrar com Google: ' + (e && e.code ? e.code : e));
+    }
+  }
+
+  async function enviarLink(ctx, email) {
+    const { sendSignInLinkToEmail } = ctx.fbAuth;
+    // `url` volta para a MESMA página: o link tem de devolver a pessoa à rede
+    // que ela tentou abrir, senão ela cai no lugar errado depois de entrar.
+    const config = { url: window.location.href, handleCodeInApp: true };
+    try {
+      await sendSignInLinkToEmail(ctx.auth, email, config);
+      try { localStorage.setItem(CHAVE_EMAIL, email); } catch (_) {}
+      pintar(
+        '<i class="fi fi-rr-envelope cgt-gate-icone"></i>' +
+        '<h2>Link enviado</h2>' +
+        '<p>Enviamos um link de acesso para <strong>' + esc(email) + '</strong>. ' +
+          'Abra a mensagem <strong>neste mesmo dispositivo</strong> e clique no link.</p>' +
+        '<p class="cgt-gate-nota">Não chegou? Confira a caixa de spam, ou ' +
+          '<a href="' + esc(window.location.href) + '">tente outro e-mail</a>.</p>'
+      );
+    } catch (e) {
+      const causa = e && e.code === 'auth/operation-not-allowed'
+        ? 'O login por link de e-mail não está habilitado no console do Firebase '
+          + '(Authentication → Sign-in method → Email/Password → Email link).'
+        : 'Falha ao enviar: ' + (e && e.code ? e.code : e);
+      abrirLogin(ctx, causa);
+    }
+  }
+
+  /** Volta do link: a URL corrente É a credencial. */
+  async function concluirLink(ctx) {
+    const { isSignInWithEmailLink, signInWithEmailLink } = ctx.fbAuth;
+    if (!isSignInWithEmailLink(ctx.auth, window.location.href)) return false;
+
+    let email = null;
+    try { email = localStorage.getItem(CHAVE_EMAIL); } catch (_) {}
+    // Abriu em outro dispositivo/navegador: o e-mail não está guardado aqui.
+    if (!email) email = window.prompt('Confirme o e-mail que recebeu o link:');
+    if (!email) { abrirLogin(ctx, 'Precisamos do e-mail para concluir a entrada.'); return true; }
+
+    carregando('Entrando…');
+    try {
+      await signInWithEmailLink(ctx.auth, email, window.location.href);
+      try { localStorage.removeItem(CHAVE_EMAIL); } catch (_) {}
+      // Tira a credencial da barra de endereço — ela não deve ficar no
+      // histórico nem ser copiada por engano num compartilhamento de link.
+      const limpa = window.location.href.split('?')[0];
+      window.history.replaceState({}, document.title, limpa);
+    } catch (e) {
+      abrirLogin(ctx, 'Link inválido ou expirado (' + (e && e.code ? e.code : e) + '). Peça outro.');
+    }
+    return true;
+  }
+
+  // ── Vínculo ──────────────────────────────────────────────────────────
+
+  /**
+   * A rede da URL existe de verdade?
+   *
+   * O rewrite `/*/{modulo}` do Hosting e coringa: serve o painel para QUALQUER
+   * slug. Sem esta checagem, `/gaia` — uma rede que nunca foi criada —
+   * abria o sistema, consultava `redes/gaia/*`, nao achava nada e mostrava
+   * todas as telas vazias. Ficava indistinguivel de uma rede real recem-criada,
+   * e o unico jeito de descobrir era estranhar a ausencia dela na Plataforma.
+   *
+   * Ler o documento da rede e publico (`allow read: if true` em
+   * firestore.rules), entao da para responder antes de pedir login.
+   *
+   * Em erro devolve `true`: falha de conexao nao e prova de inexistencia, e
+   * trancar quem tem rede legitima por causa de um erro passageiro e pior do
+   * que deixar passar um endereco errado.
+   */
+  async function redeExiste(ctx) {
+    try {
+      const { doc, getDoc } = ctx.fbStore;
+      const snap = await getDoc(doc(ctx.db, 'redes', REDE));
+      return snap.exists();
+    } catch (e) {
+      console.warn('[CGT] não foi possível verificar a rede:', e && e.code ? e.code : e);
+      return true;
+    }
+  }
+
+  async function resolverVinculo(ctx, user) {
+    const { doc, getDoc } = ctx.fbStore;
+    const token = await user.getIdTokenResult().catch(() => null);
+    const plataforma = !!(token && token.claims && token.claims.plataforma === true);
+
+    let membro = null;
+    let rede = null;
+    if (REDE) {
+      try {
+        // As duas leituras juntas: o vinculo diz de que IES a pessoa e', e o
+        // doc da rede diz qual IES coordena. E' a comparacao entre os dois que
+        // decide se ela ve a rede inteira ou so' a propria instituicao.
+        const [vinculo, docRede] = await Promise.all([
+          getDoc(doc(ctx.db, 'redes', REDE, 'membros', user.uid)),
+          getDoc(doc(ctx.db, 'redes', REDE)),
+        ]);
+        if (vinculo.exists()) membro = vinculo.data();
+        if (docRede.exists()) rede = docRede.data();
+      } catch (e) {
+        console.warn('[CGT] falha ao ler o vínculo:', e && e.code ? e.code : e);
+      }
+    }
+    const iesOrigem = (membro && membro.ies_origem) || null;
+    const iesCoordenadora = (rede && rede.ies_coordenadora) || null;
+
+    return {
+      uid: user.uid,
+      nome: (membro && membro.nome) || user.displayName || user.email,
+      email: user.email,
+      // Foto do provedor, para o avatar do cabeçalho. Quem entrou por link de
+      // e-mail não tem nenhuma — e é boa parte dos membros das IES associadas.
+      // Por isso o avatar precisa saber viver sem ela.
+      foto: user.photoURL || null,
+      plataforma,
+      papel: membro ? membro.papel : (plataforma ? 'plataforma' : null),
+      tema_id: membro ? (membro.tema_id || null) : null,
+      projeto_id: membro ? (membro.projeto_id || null) : null,
+      ies_origem: iesOrigem,
+      ies_coordenadora: iesCoordenadora,
+      contrato_fim: (rede && rede.contrato_fim) || null,
+      // Quem responde pela rede inteira e' o Comite Administrativo da IES que
+      // a coordena. O de uma associada responde pela propria instituicao — dar
+      // a ele o conjunto entregaria o orcamento e a folha das concorrentes.
+      coordenadora: !!(iesOrigem && iesCoordenadora && iesOrigem === iesCoordenadora),
+      ativo: membro ? membro.ativo !== false : plataforma,
+      rede: REDE,
+    };
+  }
+
+  /**
+   * Sair devolve à porta de entrada da rede, não à página onde se estava.
+   *
+   * Recarregar era o gesto óbvio quando toda tela sem sessão virava caixa de
+   * login: a pessoa saía de Pedidos e continuava em `/capes-pedidos/`, com o
+   * login por cima de uma tela que ela não pode mais ver. O endereço dizia que
+   * ela ainda estava lá dentro, e não estava.
+   *
+   * `replace`, e não `assign`: o histórico não deve guardar, como página
+   * anterior, uma tela de onde se acabou de sair — voltar levaria a ela e,
+   * sem sessão, ao login de novo.
+   */
+  function sair(ctx) {
+    const porta = REDE ? '/' + REDE + '/' : null;
+    ctx.fbAuth.signOut(ctx.auth).then(() => {
+      if (porta) window.location.replace(porta);
+      else window.location.reload();
+    });
+  }
+
+  function botaoSair() {
+    return '<button type="button" class="cgt-gate-btn" id="cgt-gate-sair">Sair e entrar com outra conta</button>';
+  }
+
+  // ── Orquestração ─────────────────────────────────────────────────────
+
+  let resolverPronta;
+  const pronta = new Promise(r => { resolverPronta = r; });
+
+  // Clique em "Entrar" antes de o SDK carregar. O botão do hero existe desde
+  // o primeiro quadro e o Firebase leva um segundo; sem isto, quem clica
+  // depressa clica no vazio e conclui que o botão não funciona.
+  let pedidoDeLogin = false;
+
+  async function iniciar() {
+    if (!REDE) {
+      // Sem rede na URL não há vínculo a resolver. A tela já sabe explicar
+      // isso pelo db.js; não faz sentido pedir login para depois não ter o
+      // que mostrar.
+      resolverPronta(null);
+      return;
+    }
+
+    if (!MANUAL) carregando('Verificando acesso…');
+
+    let ctx;
+    try {
+      ctx = await sdk();
+    } catch (e) {
+      console.warn('[CGT] SDK indisponível:', e);
+      resolverPronta(null);
+      fechar();
+      return;
+    }
+
+    await concluirLink(ctx);
+
+    // Antes de qualquer login: se a rede nao existe, nao ha o que autenticar.
+    if (!(await redeExiste(ctx))) {
+      aviso(
+        'Rede não encontrada',
+        'O endereço <code>/' + esc(REDE) + '</code> não corresponde a nenhuma '
+        + 'rede cadastrada. Confira o endereço ou fale com quem administra a plataforma.'
+      );
+      resolverPronta(null);
+      return;
+    }
+
+    // A página em modo manual precisa de um jeito de pedir a caixa de login,
+    // e ele só existe depois do `ctx` — antes disso não há com o que entrar.
+    window.CGT_GATE.entrar = () => abrirLogin(ctx);
+
+    ctx.fbAuth.onAuthStateChanged(ctx.auth, async (user) => {
+      if (!user) {
+        if (!MANUAL || pedidoDeLogin) abrirLogin(ctx);
+        resolverPronta(null);
+        return;
+      }
+
+      if (!MANUAL || document.getElementById('cgt-gate')) carregando('Carregando seu vínculo…');
+      const sessao = await resolverVinculo(ctx, user);
+
+      if (!sessao.papel) {
+        aviso('Sem vínculo com esta rede',
+          'A conta <strong>' + esc(sessao.email) + '</strong> entrou, mas não está '
+          + 'cadastrada na rede <strong>' + esc(REDE) + '</strong>. '
+          + 'Quem cadastra é o Comitê Administrativo da rede.',
+          botaoSair());
+        const b = document.getElementById('cgt-gate-sair');
+        if (b) b.addEventListener('click', () => sair(ctx));
+        resolverPronta(null);
+        return;
+      }
+
+      // Contrato vencido: a regra ja nega tudo, e sem este aviso a pessoa
+      // veria doze telas vazias sem entender o motivo — e abriria chamado
+      // dizendo que o sistema perdeu os dados dela. Os dados estao inteiros;
+      // o que parou foi o acesso.
+      if (contratoVencido(sessao.contrato_fim)) {
+        aviso('Acesso suspenso',
+          'O contrato desta rede venceu e o acesso está suspenso. '
+          + '<strong>Nada foi apagado</strong>: os dados da rede continuam '
+          + 'inteiros e voltam exatamente como estavam assim que o contrato '
+          + 'for renovado — sem restaurar nada e sem recadastrar ninguém.'
+          + '<br><br>Para renovar, fale com '
+          + '<a href="mailto:capes.global@qaleph.com">capes.global@qaleph.com</a>.',
+          botaoSair());
+        const bs = document.getElementById('cgt-gate-sair');
+        if (bs) bs.addEventListener('click', () => sair(ctx));
+        resolverPronta(null);
+        return;
+      }
+
+      if (!sessao.ativo) {
+        aviso('Vínculo desativado',
+          'O seu vínculo com a rede <strong>' + esc(REDE) + '</strong> está desativado. '
+          + 'Se isso não deveria ter acontecido, procure o Comitê Administrativo.',
+          botaoSair());
+        const b = document.getElementById('cgt-gate-sair');
+        if (b) b.addEventListener('click', () => sair(ctx));
+        resolverPronta(null);
+        return;
+      }
+
+      window.CGT_GATE.sessao = sessao;
+      window.CGT_GATE.sair = () => sair(ctx);
+      fechar();
+      resolverPronta(sessao);
+      document.dispatchEvent(new CustomEvent('cgt-sessao', { detail: sessao }));
+    });
+  }
+
+  /**
+   * O contrato venceu? A conta e' a mesma da regra: vale o dia inteiro do
+   * vencimento, e a suspensao comeca um dia depois.
+   */
+  function contratoVencido(fim) {
+    if (!fim) return false;               // sem data, nao expira
+    const data = fim.toDate ? fim.toDate() : new Date(fim);
+    if (isNaN(data)) return false;
+    return Date.now() > data.getTime() + 86400000;
+  }
+
+  // `entrar` nasce como recado: quem clicar antes do SDK fica anotado, e o
+  // `iniciar` troca esta função pela de verdade assim que tem com o que abrir.
+  window.CGT_GATE = {
+    pronta, sessao: null, sair: null, REDE,
+    entrar: () => { pedidoDeLogin = true; },
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciar);
+  } else {
+    iniciar();
+  }
+})();

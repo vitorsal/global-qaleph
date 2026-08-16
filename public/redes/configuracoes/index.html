@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurações · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <link rel="stylesheet" href="/redes/assets/relatorios.css">
+    <link rel="stylesheet" href="/redes/assets/telas.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+    <script defer src="/redes/assets/xlsx.js"></script>
+    <script defer src="/redes/assets/tabela.js"></script>
+    <script defer src="/redes/assets/cadastro-campos.js"></script>
+    <script defer src="/redes/assets/form-cadastro.js"></script>
+    <script defer src="/redes/assets/callables.js"></script>
+    <script defer src="/redes/assets/membros-ui.js"></script>
+</head>
+<body>
+<!--
+  `cf-main` existe para dar largura máxima de volta. `body.has-cg-sidebar > main`
+  zera o `max-width` das telas para que os painéis preencham monitores grandes —
+  o que serve a gráfico, não a formulário: num 1920 os sete campos da rede se
+  espalhavam de ponta a ponta e a tabela ficava com os botões a meio metro do
+  dado.
+-->
+<main class="tl-main cf-main">
+    <!-- Implantação: os blocos que fazem a rede existir, na ordem em que
+         dependem uns dos outros. Só o básico de cada um — o resto se completa
+         na tela própria, e cada bloco diz qual é. -->
+    <div id="cf-implantacao"></div>
+
+    <section class="tl-secao tl-card" id="cf-membros"></section>
+
+    <section class="tl-secao" id="cf-nominal"></section>
+</main>
+
+<script defer src="/redes/configuracoes/configuracoes.js"></script>
+</body>
+</html>

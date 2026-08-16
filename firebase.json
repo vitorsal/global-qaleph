@@ -1,0 +1,179 @@
+{
+  "hosting": {
+    "public": "public",
+    "cleanUrls": true,
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/__/auth/**",
+        "destination": "/__/auth/**"
+      },
+
+      {
+        "source": "/plataforma{,/**}",
+        "destination": "/redes/plataforma/index.html"
+      },
+
+      {
+        "source": "/*/painel{,/**}",
+        "destination": "/redes/painel/index.html"
+      },
+      {
+        "source": "/*/meus-dados{,/**}",
+        "destination": "/redes/meus-dados/index.html"
+      },
+      {
+        "source": "/*/dimensoes{,/**}",
+        "destination": "/redes/dimensoes/index.html"
+      },
+      {
+        "source": "/*/dimensao/**",
+        "destination": "/redes/dimensao/index.html"
+      },
+      {
+        "source": "/*/diagnostico{,/**}",
+        "destination": "/redes/diagnostico/index.html"
+      },
+      {
+        "source": "/*/plano-acao{,/**}",
+        "destination": "/redes/plano-acao/index.html"
+      },
+      {
+        "source": "/*/convenios{,/**}",
+        "destination": "/redes/convenios/index.html"
+      },
+      {
+        "source": "/*/mobilidade{,/**}",
+        "destination": "/redes/mobilidade/index.html"
+      },
+      {
+        "source": "/*/curriculo-internacional{,/**}",
+        "destination": "/redes/curriculo-internacional/index.html"
+      },
+      {
+        "source": "/*/producao-cientifica{,/**}",
+        "destination": "/redes/producao-cientifica/index.html"
+      },
+      {
+        "source": "/*/beneficiarios{,/**}",
+        "destination": "/redes/beneficiarios/index.html"
+      },
+      {
+        "source": "/*/comunicacao{,/**}",
+        "destination": "/redes/comunicacao/index.html"
+      },
+      {
+        "source": "/*/riscos{,/**}",
+        "destination": "/redes/riscos/index.html"
+      },
+      {
+        "source": "/*/usuarios{,/**}",
+        "destination": "/redes/usuarios/index.html"
+      },
+      {
+        "source": "/*/capes-pedidos{,/**}",
+        "destination": "/redes/capes-pedidos/index.html"
+      },
+      {
+        "source": "/*/relatorios{,/**}",
+        "destination": "/redes/relatorios/index.html"
+      },
+      {
+        "source": "/*/orcamento{,/**}",
+        "destination": "/redes/orcamento/index.html"
+      },
+      {
+        "source": "/*/instrumentos{,/**}",
+        "destination": "/redes/instrumentos/index.html"
+      },
+      {
+        "source": "/*/configuracoes{,/**}",
+        "destination": "/redes/configuracoes/index.html"
+      },
+
+      {
+        "source": "/*",
+        "destination": "/redes/index.html"
+      },
+      {
+        "source": "/*{,/**}",
+        "destination": "/redes/painel/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "SAMEORIGIN"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), microphone=(), geolocation=()"
+          }
+        ]
+      }
+    ]
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local",
+        "test",
+        "lib/test",
+        "ferramentas"
+      ]
+    }
+  ],
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "storage": {
+      "port": 9199
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

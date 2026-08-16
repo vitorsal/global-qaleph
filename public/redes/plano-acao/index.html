@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plano de Ação · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/assets/css/plano-acao.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+    <script defer src="/redes/assets/form-cadastro.js"></script>
+</head>
+<body>
+
+<main class="pa-main">
+    <!-- O titulo e injetado pelo nav.js na topbar -->
+    <div class="pa-header-row">
+        <div class="pa-header">
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="pa-kpis" id="pa-kpis">
+        <div class="pa-kpi"><div class="label">Temas</div><div class="val" id="kpi-temas">—</div><div class="sub">aprovados pela CAPES</div></div>
+        <div class="pa-kpi"><div class="label">Planos de ação</div><div class="val" id="kpi-planos">—</div><div class="sub" id="kpi-planos-sub">cadastrados</div></div>
+        <div class="pa-kpi"><div class="label">Progresso médio</div><div class="val" id="kpi-progresso">—</div><div class="sub">meta dos indicadores</div></div>
+        <div class="pa-kpi" id="kpi-pend-wrap"><div class="label">Pendências</div><div class="val" id="kpi-pendencias">—</div><div class="sub" id="kpi-pend-sub">itens críticos</div></div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="pa-filtros">
+        <select id="filtro-ods" aria-label="Filtrar por ODS">
+            <option value="">Todas as ODS</option>
+        </select>
+        <select id="filtro-politica" aria-label="Filtrar por política pública">
+            <option value="">Todas as políticas</option>
+        </select>
+        <select id="filtro-tipo" aria-label="Filtrar por tipo de plano">
+            <option value="">Todos os tipos</option>
+            <option value="projeto_pesquisa">Projeto de pesquisa</option>
+            <option value="missao_tecnica">Missão técnica</option>
+            <option value="workshop">Workshop</option>
+            <option value="processo_seletivo">Processo seletivo</option>
+            <option value="publicacao">Publicação</option>
+            <option value="edital_interno">Edital interno</option>
+            <option value="outro">Outro</option>
+        </select>
+        <select id="filtro-status" aria-label="Filtrar por status">
+            <option value="">Todos os status</option>
+            <option value="em_planejamento">Em planejamento</option>
+            <option value="em_execucao">Em execução</option>
+            <option value="concluido">Concluído</option>
+            <option value="cancelado">Cancelado</option>
+        </select>
+    </div>
+
+    <!-- Lista de temas -->
+    <section id="pa-cadastro" class="pa-cadastro"></section>
+
+    <div class="pa-temas" id="pa-temas-host">
+        <div class="pa-vazio">Carregando temas…</div>
+    </div>
+
+    <!-- Seção: PEI por IES -->
+    <section class="pa-pei-secao" id="pa-pei-secao">
+        <details class="pa-pei-details">
+            <summary class="pa-pei-summary">
+                <div class="pa-pei-summary-left">
+                    <i class="fi fi-rr-document-signed" style="font-size:14px;"></i>
+                    <div>
+                        <span class="pa-pei-summary-title">Planos Estratégicos de Internacionalização</span>
+                        <span class="pa-pei-summary-sub">Um documento por IES · Critério 2.2.a do edital</span>
+                    </div>
+                </div>
+                <span class="pa-pei-summary-count" id="pa-pei-count">—</span>
+            </summary>
+            <div class="pa-pei-body">
+                <div class="pa-pei-tabela-wrap">
+                    <table class="pa-pei-tabela" id="pa-pei-tabela">
+                        <thead>
+                            <tr>
+                                <th>IES</th>
+                                <th>Papel na rede</th>
+                                <th>Status do PEI</th>
+                                <th>Data de envio</th>
+                                <th>Documento</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pa-pei-body"></tbody>
+                    </table>
+                </div>
+                <p class="pa-pei-nota">O PEI é um documento institucional que define objetivos, metas e estratégias de internacionalização, articulado com o PDI da IES.</p>
+            </div>
+        </details>
+    </section>
+</main>
+
+<script defer src="/redes/plano-acao/plano-acao.js"></script>
+</body>
+</html>

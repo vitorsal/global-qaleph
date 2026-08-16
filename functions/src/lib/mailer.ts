@@ -1,0 +1,226 @@
+/**
+ * mailer.ts — transporte de e-mail da codebase capes-global.
+ *
+ * Mesmo transporte de `pedidoNotify` (codebase `atendimento`): Gmail API
+ * autenticada por OAuth2 com refresh token de uma conta-ponte. Nao ha SMTP nem
+ * nodemailer no projeto.
+ *
+ * O remetente aqui NAO e' o mesmo da codebase `atendimento`: as notificacoes
+ * do CAPES-Global saem como Qaleph Tecnologia, a fornecedora, e nao como
+ * DAF/PRPG/UFG. Ver a nota em FROM_EMAIL.
+ *
+ * As credenciais vem de tres params: GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET e
+ * GMAIL_REFRESH_TOKEN, os mesmos que functions/src/lib/{gmail,sheets,drive}.ts
+ * consomem.
+ *
+ * ATENCAO ao deploy: firebase-tools resolve dotenv POR DIRETORIO DE SOURCE, e
+ * `capes-global` e uma codebase separada (firebase.json aponta
+ * source: functions/capes-global). O DAF/functions/.env que abastece esses
+ * params pertence a codebase `atendimento` — aqui ele NAO e lido. Sem um
+ * DAF/functions/capes-global/.env, o deploy para e pergunta os valores no
+ * terminal, e falha em modo nao-interativo.
+ *
+ * O remetente NAO e param, e constante — igual a pedidoNotify.ts e
+ * latoNotify.ts. Nao adianta usar defineString com `default` aqui: em
+ * firebase-functions 7.x o default e apenas o valor sugerido no prompt de
+ * deploy, nao um fallback de runtime (StringParam.runtimeValue() devolve
+ * `process.env[nome] || ""`), entao sem .env o remetente sairia vazio.
+ *
+ * NOTA: este arquivo foi RECRIADO. O `.gitignore` da codebase tinha a regra
+ * `lib/` sem barra inicial, que casava tanto o build da raiz quanto
+ * `src/lib/` — os fontes compartilhados nunca foram commitados e se
+ * perderam. A regra virou `/lib/`.
+ */
+
+import { google } from "googleapis";
+import { defineString } from "firebase-functions/params";
+import * as functions from "firebase-functions";
+import { SITE_URL } from "./site";
+
+// OAuth2 — a conta que gerou o GMAIL_REFRESH_TOKEN precisa de "Enviar como"
+// verificado para o FROM_EMAIL. Os tres params sao os mesmos consumidos por
+// functions/src/lib/{gmail,sheets,drive}.ts.
+const GMAIL_CLIENT_ID = defineString("GMAIL_CLIENT_ID");
+const GMAIL_CLIENT_SECRET = defineString("GMAIL_CLIENT_SECRET");
+const GMAIL_REFRESH_TOKEN = defineString("GMAIL_REFRESH_TOKEN");
+
+// Remetente cravado, como em `pedidoNotify.ts` e `latoNotify.ts`. Ver a nota
+// sobre defineString/default no cabecalho.
+//
+// Quem envia e' a Qaleph Tecnologia, fornecedora do sistema — nao a UFG. O
+// CAPES-Global.edu e' vendido a redes de varias universidades, e cada rede e'
+// de uma instituicao diferente: assinar as notificacoes como DAF/PRPG/UFG
+// dizia ao destinatario que a mensagem vinha de uma das concorrentes dele.
+//
+// ATENCAO: a conta que gerou o GMAIL_REFRESH_TOKEN precisa ter este endereco
+// com "Enviar como" VERIFICADO no Gmail. Sem isso a API recusa o envio, e
+// `sendEmail` engole a falha por desenho — as notificacoes parariam em
+// silencio. Conferir em Gmail > Configuracoes > Contas > Enviar e-mail como.
+const FROM_EMAIL = "capes.global@qaleph.com";
+const FROM_NAME = "CAPES-Global · Qaleph Tecnologia";
+
+/** Endereco de contato no rodape — o mesmo do remetente. */
+const CONTATO = "capes.global@qaleph.com";
+
+/**
+ * Destino do link quando quem chama nao informa outro.
+ *
+ * Cada rede tem o proprio endereco (/{nome}/painel), e os call sites que sabem
+ * de qual rede se trata passam o dele. Este e' so' o porto de chegada de quem
+ * nao sabe. Vem de `site.ts` — ver la por que nao mora em `notificar.ts`.
+ */
+
+/**
+ * Cria um cliente Gmail autenticado via OAuth2.
+ * Espelha `functions/src/lib/gmail.ts` — inclusive o redirect do
+ * OAuth Playground, que e o registrado no cliente OAuth do GCP.
+ */
+function getGmailClient() {
+  const oauth2 = new google.auth.OAuth2(
+    GMAIL_CLIENT_ID.value(),
+    GMAIL_CLIENT_SECRET.value(),
+    "https://developers.google.com/oauthplayground"
+  );
+
+  oauth2.setCredentials({
+    refresh_token: GMAIL_REFRESH_TOKEN.value(),
+  });
+
+  return google.gmail({ version: "v1", auth: oauth2 });
+}
+
+/**
+ * Monta o e-mail RFC 2822 ja codificado em Base64 URL-safe, como a Gmail API
+ * espera em `requestBody.raw`.
+ *
+ * Subject e From passam por RFC 2047 quando tem caractere fora do ASCII
+ * imprimivel; o corpo vai em base64 quebrado a cada 76 chars (RFC 2045) para
+ * sobreviver a relay que nao anuncia 8BITMIME.
+ */
+function buildRawEmail(opts: {
+  from: string;
+  to: string;
+  subject: string;
+  htmlBody: string;
+}): string {
+  const encodeHeader = (s: string) =>
+    `=?UTF-8?B?${Buffer.from(s, "utf-8").toString("base64")}?=`;
+
+  // CR/LF fora de um header terminam o header e comecam outro. O destinatario
+  // vem de `usuarios/{uid}.email`, que o proprio usuario grava (firestore.rules
+  // permite `docId == request.auth.uid`), entao um endereco com "\r\nBcc: ..."
+  // injetaria cabecalho no e-mail enviado. Nenhum endereco ou assunto legitimo
+  // contem CR/LF, entao remover e inofensivo para o caso normal.
+  const semQuebra = (s: string) => String(s == null ? "" : s).replace(/[\r\n]+/g, " ").trim();
+
+  const to = semQuebra(opts.to);
+  const from = semQuebra(opts.from);
+  const subject = semQuebra(opts.subject);
+
+  const subjectEncoded = /[^\x20-\x7E]/.test(subject)
+    ? encodeHeader(subject)
+    : subject;
+
+  const fromEncoded = /[^\x20-\x7E]/.test(from)
+    ? from.replace(
+        /^(.+?)(\s*<)/,
+        (_m: string, nome: string, abre: string) => encodeHeader(nome) + abre
+      )
+    : from;
+
+  const bodyBase64 = Buffer.from(opts.htmlBody, "utf-8").toString("base64");
+  const bodyEncoded = bodyBase64.match(/.{1,76}/g)?.join("\r\n") || bodyBase64;
+
+  const raw = [
+    `From: ${fromEncoded}`,
+    `To: ${to}`,
+    `Subject: ${subjectEncoded}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    bodyEncoded,
+  ].join("\r\n");
+
+  return Buffer.from(raw, "utf-8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+/**
+ * Envolve o corpo no layout padrao: faixa com o nome de quem envia, titulo,
+ * corpo (HTML pronto, montado por quem chama) e rodape com o link de volta ao
+ * sistema e o endereco de contato.
+ *
+ * Sem imagem nenhuma: e-mail com logo remota vira quadrado vazio na metade dos
+ * clientes, que bloqueiam imagem externa por padrao. A assinatura e' texto.
+ *
+ * `corpo` entra sem escape — os call sites montam o HTML deles.
+ */
+export function buildHtml(
+  titulo: string,
+  corpo: string,
+  linkUrl: string = SITE_URL
+): string {
+  return `
+<div style="font-family:'Segoe UI',Roboto,sans-serif;max-width:620px;margin:0 auto;padding:20px;">
+  <div style="border-bottom:2px solid #2E7D32;padding-bottom:12px;margin-bottom:20px;">
+    <strong style="font-size:16px;color:#2E7D32;">CAPES-Global.edu</strong>
+  </div>
+  <h2 style="font-size:18px;color:#333;margin:0 0 16px;">${titulo}</h2>
+  ${corpo}
+  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #ddd;font-size:12px;color:#999;">
+    <a href="${linkUrl}" style="color:#2E7D32;">Acessar o sistema</a><br>
+    Mensagem automatica do sistema CAPES-Global.edu, enviada por
+    Qaleph Tecnologia. Duvidas: <a href="mailto:${CONTATO}"
+    style="color:#2E7D32;">${CONTATO}</a>
+  </div>
+</div>`;
+}
+
+/**
+ * Envia um e-mail HTML pela Gmail API.
+ *
+ * Falha de envio NAO propaga: e so registrada no log, para que um destinatario
+ * com endereco invalido nao derrube o restante do lote de notificacoes.
+ */
+export async function sendEmail(
+  to: string,
+  subject: string,
+  htmlBody: string
+): Promise<void> {
+  if (!to) return;
+  try {
+    const gmail = getGmailClient();
+    const raw = buildRawEmail({
+      from: `${FROM_NAME} <${FROM_EMAIL}>`,
+      to,
+      subject,
+      htmlBody,
+    });
+    await gmail.users.messages.send({
+      userId: "me",
+      requestBody: { raw },
+    });
+    functions.logger.info(`[mailer] e-mail enviado a ${to}: ${subject}`);
+  } catch (err) {
+    // Recusa por remetente nao autorizado e' a falha mais provavel logo depois
+    // de trocar o FROM, e a mais dificil de reconhecer: a Gmail API responde
+    // um 400 generico, e como esta funcao nao propaga erro, TODA notificacao
+    // do sistema para sem que nada apareca na tela. Vale gastar tres linhas
+    // dizendo o que fazer, em vez de deixar o erro cru no log.
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/sendAs|from.*address|not.*authorized|Invalid From|delegation/i.test(msg)) {
+      functions.logger.error(
+        `[mailer] O remetente ${FROM_EMAIL} NAO esta autorizado nesta conta do ` +
+        "Gmail, e nenhuma notificacao vai sair enquanto isso durar. " +
+        "Va em Gmail > Configuracoes > Contas e importacao > Enviar e-mail como, " +
+        `acrescente ${FROM_EMAIL} e conclua a verificacao. Erro cru: ${msg}`,
+      );
+      return;
+    }
+    functions.logger.error(`[mailer] falha ao enviar a ${to}:`, err);
+  }
+}

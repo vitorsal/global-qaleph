@@ -1,0 +1,404 @@
+/**
+ * tabela.js — Tabela de coleção, uma vez só.
+ *
+ * As telas novas (as 7 dimensões, orçamento, instrumentos, configurações)
+ * mostram a mesma coisa com dados diferentes: cabeçalho, linhas, busca, e
+ * export. Escrever isso quatro vezes seria escrever o mesmo bug quatro vezes.
+ *
+ *     CGT_TABELA.render(host, {
+ *       colecao: 'convenios',
+ *       titulo:  'Convênios internacionais',
+ *       docs:    [...],
+ *       colunas: [{ campo: 'titulo', label: 'Convênio', tipo: 'texto' }],
+ *       detalhe: 'convenios',        // módulo com a visão completa, opcional
+ *       vazioDica: 'um documento por convênio',
+ *     });
+ *
+ * Tipos de coluna: texto (padrão), numero, data, badge, sim_nao, lista, link.
+ * Todo valor passa por CGT.esc() antes de virar HTML — quem escreve na coleção
+ * é um conjunto diferente de quem lê.
+ *
+ * Cadastro: passando `sessao`, cada bloco ganha um botão discreto "Cadastrar",
+ * ao lado de CSV/XLSX e com a mesma classe. Os campos saem de CGT_CAMPOS —
+ * derivado da planilha de schema, só com o que é digitado à mão. O botão só
+ * aparece quando a coleção tem campos digitáveis E quem está olhando pode
+ * gravar nela; `aoSalvar` recarrega a tela.
+ */
+(function () {
+  'use strict';
+
+  const { esc } = window.CGT;
+
+  const LIMITE_INICIAL = 25;
+
+  // Uma tela chega a ter cinco blocos, e dois deles podem ser da mesma colecao
+  // (`curriculo_internacional` aparece tres vezes na Dimensao 3). O contador da
+  // ao painel de cada bloco um id proprio, sem o qual `aria-controls` apontaria
+  // todos para o primeiro.
+  let seq = 0;
+
+  /* ---------- Formatação de valor ---------- */
+
+  function fmtData(v) {
+    if (!v) return '—';
+    if (v && typeof v.toDate === 'function') v = v.toDate().toISOString().slice(0, 10);
+    const m = String(v).match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+    if (!m) return String(v);
+    return m[3] ? `${m[3]}/${m[2]}/${m[1]}` : `${m[2]}/${m[1]}`;
+  }
+
+  function fmtNumero(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    const n = Number(v);
+    return isFinite(n) ? n.toLocaleString('pt-br') : String(v);
+  }
+
+  /** Rótulo legível de um enum em snake_case. */
+  function rotulo(v) {
+    return String(v).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+  }
+
+  /**
+   * Objeto e array viram texto curto. A tabela é panorama: quem precisa do
+   * conteúdo inteiro abre o módulo de detalhe ou baixa a planilha.
+   */
+  function achatar(v) {
+    if (v === null || v === undefined) return '';
+    if (Array.isArray(v)) return v.map(achatar).filter(Boolean).join(', ');
+    if (typeof v === 'object') {
+      if (typeof v.toDate === 'function') return v.toDate().toISOString().slice(0, 10);
+      const chaves = Object.keys(v);
+      if (!chaves.length) return '';
+      return chaves.slice(0, 3).map(k => `${k}: ${achatar(v[k])}`).join('; ')
+           + (chaves.length > 3 ? '…' : '');
+    }
+    return String(v);
+  }
+
+  function valorBruto(doc, campo) {
+    if (campo.indexOf('.') < 0) return doc[campo];
+    return campo.split('.').reduce((a, k) => (a === null || a === undefined ? a : a[k]), doc);
+  }
+
+  function celulaHTML(doc, col) {
+    const v = valorBruto(doc, col.campo);
+    switch (col.tipo) {
+        case 'numero':
+            return '<td class="tb-num">' + esc(fmtNumero(v)) + '</td>';
+        case 'data':
+            return '<td class="tb-data">' + esc(fmtData(v)) + '</td>';
+        case 'sim_nao': {
+            // Objeto preenchido também conta como "sim": `alinhamento_pdi` é
+            // `{comprovado, arquivo, referencia}`, e o que a tabela responde é
+            // "tem ou não tem".
+            const positivo = v === true || v === 'sim' || v === 'true'
+                || (v && typeof v === 'object' && Object.keys(v).length > 0);
+            if (v === null || v === undefined || v === '') return '<td>—</td>';
+            return '<td>' + (positivo
+                ? '<span class="tb-badge tb-ok">sim</span>'
+                : '<span class="tb-badge tb-neutro">não</span>') + '</td>';
+        }
+        case 'badge':
+            if (v === null || v === undefined || v === '') return '<td>—</td>';
+            return '<td><span class="tb-badge tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
+                 + esc(rotulo(v)) + '</span></td>';
+        case 'link':
+            if (!v) return '<td>—</td>';
+            return '<td><a class="tb-link" href="' + esc(v) + '" target="_blank" rel="noopener">abrir</a></td>';
+        default: {
+            const s = achatar(v);
+            return '<td>' + (s ? esc(s) : '—') + '</td>';
+        }
+    }
+  }
+
+  /* ---------- Render ---------- */
+
+  function aplicarFiltro(docs, filtro) {
+    if (!filtro) return docs;
+    return docs.filter(d => String(valorBruto(d, filtro.campo) || '') === filtro.valor);
+  }
+
+  function busca(docs, termo, colunas) {
+    if (!termo) return docs;
+    const t = termo.toLowerCase();
+    return docs.filter(d => colunas.some(c =>
+        achatar(valorBruto(d, c.campo)).toLowerCase().indexOf(t) >= 0));
+  }
+
+  /* ---------- Cadastro manual ---------- */
+
+  /**
+   * Descreve o botao de cadastro deste bloco, ou null quando nao cabe um.
+   *
+   * Tres coisas precisam ser verdade ao mesmo tempo: a colecao tem campos
+   * digitaveis no catalogo (o que exclui `membros`, `projetos` e o que so' vem
+   * de API), a pessoa pode gravar nela, e — quando a tabela filtra por um
+   * campo — o registro novo nasce com aquele filtro fixado, senao ele some da
+   * lista onde acabou de ser criado.
+   */
+  function cadastroDoBloco(cfg, sessao) {
+    if (!window.CGT_FORM || !window.CGT_CAMPOS_DE || !cfg.colecao) return null;
+    // A tela pode dizer que ali nao se cadastra, mesmo podendo. E' o caso de
+    // `beneficiarios` em Configuracoes: a pessoa entra no sistema pela tela de
+    // Pedidos, cadastrada por quem coordena o tema ou o projeto que a banca.
+    // Dois caminhos de entrada para a mesma pessoa produziriam duas fichas.
+    if (cfg.semCadastro) return null;
+
+    // `curriculo_internacional` guarda ies, disciplina, curso e evento na mesma
+    // colecao, com campos diferentes por variante — e' o `registro` do filtro
+    // que diz qual delas esta sendo criada.
+    const variante = cfg.filtro && cfg.filtro.campo === 'registro'
+      ? cfg.filtro.valor : null;
+    const catalogo = window.CGT_CAMPOS_DE(cfg.colecao, variante);
+    if (!catalogo) return null;
+
+    const escopo = window.CGT.escopoDeEscrita(cfg.colecao, sessao);
+    if (!escopo) return null;
+
+    const fixos = Object.assign({}, escopo);
+    if (cfg.filtro) fixos[cfg.filtro.campo] = cfg.filtro.valor;
+
+    // `ordem` e' chave de exibicao, nao dado: ninguem deveria digitar em que
+    // posicao da lista o registro entra. E nao e' opcional — `convenios`,
+    // `riscos`, `dimensoes` e `dimensoes_baseline` sao lidas com
+    // orderBy('ordem'), e o Firestore descarta em silencio o documento que nao
+    // tenha o campo ordenado. Sem isto o registro seria gravado com sucesso e
+    // sumiria da tela onde acabou de ser criado.
+    if (catalogo.campos.some(c => c.nome === 'ordem')) {
+      const maior = (cfg.docs || []).reduce(
+        (m, d) => Math.max(m, Number(d.ordem) || 0), 0);
+      fixos.ordem = maior + 1;
+    }
+
+    // Campo decidido pelo vinculo ou pelo filtro nao se digita: ou a pessoa
+    // repetiria o que a tela ja sabe, ou escreveria outra coisa e a regra
+    // negaria a gravacao sem ela entender por que.
+    const campos = catalogo.campos.filter(c => !(c.nome in fixos));
+    if (!campos.length) return null;
+
+    return {
+      campos: campos,
+      fixos: fixos,
+      // So' o substantivo. Quem poe o verbo e' quem chama — na tabela e'
+      // "Cadastrar", no bloco de texto e' "Editar" ou "Preencher".
+      titulo: catalogo.titulo,
+      principais: (cfg.colunas || []).map(c => c.campo),
+    };
+  }
+
+  function render(host, cfg) {
+    if (!host) return;
+    const colunas = cfg.colunas || [];
+    const todos = aplicarFiltro(cfg.docs || [], cfg.filtro);
+
+    const estado = { termo: '', limite: LIMITE_INICIAL, cadastroAberto: false };
+    const cadastro = cadastroDoBloco(cfg, cfg.sessao);
+    const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
+
+    // O painel de cadastro fica FORA do que `desenhar()` reescreve. Buscar na
+    // tabela redesenha a lista, e o formulario dentro dela seria apagado com o
+    // que a pessoa ja tivesse digitado.
+    host.innerHTML = '<div class="tb-cabecalho"></div>'
+      + '<div class="tb-cadastro" id="' + idPainel + '" hidden></div>'
+      + '<div class="tb-corpo"></div>';
+    const cabHost = host.querySelector('.tb-cabecalho');
+    const corpo = host.querySelector('.tb-corpo');
+    const painel = host.querySelector('.tb-cadastro');
+
+    function desenhar() {
+        const visiveis = busca(todos, estado.termo, colunas);
+        const mostrados = visiveis.slice(0, estado.limite);
+
+        const cabecalho = ''
+            + '<div class="tb-cab">'
+              + '<div class="tb-cab-tit">'
+                + '<h3>' + esc(cfg.titulo || cfg.colecao) + '</h3>'
+                + '<span class="tb-contagem">' + todos.length + ' registro(s)</span>'
+              + '</div>'
+              + '<div class="tb-cab-acoes">'
+                + (todos.length > LIMITE_INICIAL
+                    ? '<input type="search" class="tb-busca" placeholder="Buscar…" '
+                      + 'value="' + esc(estado.termo) + '" aria-label="Buscar em ' + esc(cfg.titulo || '') + '">'
+                    : '')
+                + (todos.length
+                    ? '<button type="button" class="tb-btn" data-exp="csv">CSV</button>'
+                      + '<button type="button" class="tb-btn" data-exp="xlsx">XLSX</button>'
+                    : '')
+                + (cadastro
+                    ? '<button type="button" class="tb-btn tb-btn-cadastro" data-cadastro'
+                      + ' aria-expanded="' + (estado.cadastroAberto ? 'true' : 'false') + '"'
+                      + ' aria-controls="' + idPainel + '">'
+                      + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>Cadastrar</button>'
+                    : '')
+                + (cfg.detalhe
+                    ? '<a class="tb-btn tb-btn-link" href="' + esc(cfg.detalhe) + '">Ver completo</a>'
+                    : '')
+              + '</div>'
+            + '</div>';
+
+        cabHost.innerHTML = cabecalho;
+
+        if (!todos.length) {
+            // Pelo `CGT.vazio`, e não por marcação própria: é ele que sabe se
+            // a lista veio vazia porque não há registro, porque a coleção não
+            // é do papel de quem entrou, ou porque a leitura falhou — e as
+            // três diziam a mesma frase enquanto cada tela escrevia a sua.
+            //
+            // A dica de o que é um registro vai para todo mundo, e não só
+            // para quem pode gravar: ela diz o que FALTA ali, não promete um
+            // botão, e quem não cadastra é justamente quem precisa saber o
+            // que cobrar.
+            window.CGT.vazio(corpo, cfg.colecao, cfg.vazioDica);
+            return;
+        }
+
+        corpo.innerHTML = ''
+            + '<div class="tb-wrap"><table class="tb-tabela">'
+              + '<thead><tr>' + colunas.map(c =>
+                    '<th' + (c.tipo === 'numero' ? ' class="tb-num"' : '') + '>'
+                    + esc(c.label || c.campo) + '</th>').join('') + '</tr></thead>'
+              + '<tbody>' + mostrados.map(d =>
+                    '<tr>' + colunas.map(c => celulaHTML(d, c)).join('') + '</tr>').join('')
+              + '</tbody>'
+            + '</table></div>'
+            + (visiveis.length > mostrados.length
+                ? '<button type="button" class="tb-mais">Mostrar mais '
+                  + Math.min(50, visiveis.length - mostrados.length)
+                  + ' de ' + (visiveis.length - mostrados.length) + ' restantes</button>'
+                : '')
+            + (estado.termo && !visiveis.length
+                ? '<p class="tb-nada">Nada encontrado para “' + esc(estado.termo) + '”.</p>' : '');
+    }
+
+    function linhasExport() {
+        const linhas = [colunas.map(c => c.label || c.campo)];
+        busca(todos, estado.termo, colunas).forEach(d => {
+            linhas.push(colunas.map(c => {
+                const v = valorBruto(d, c.campo);
+                return c.tipo === 'numero' && isFinite(Number(v)) ? Number(v) : achatar(v);
+            }));
+        });
+        return linhas;
+    }
+
+    /** Abre ou fecha o formulario, montando-o so' na primeira vez. */
+    function alternarCadastro(botao) {
+        estado.cadastroAberto = !estado.cadastroAberto;
+        botao.setAttribute('aria-expanded', estado.cadastroAberto ? 'true' : 'false');
+        painel.hidden = !estado.cadastroAberto;
+        if (!estado.cadastroAberto || painel.firstChild) return;
+        window.CGT_FORM.render(painel, {
+            colecao: cfg.colecao,
+            titulo: 'Cadastrar ' + cadastro.titulo,
+            campos: cadastro.campos,
+            principais: cadastro.principais,
+            fixos: cadastro.fixos,
+            aberto: true,
+            ajuda: cfg.cadastroAjuda,
+            aoSalvar: cfg.aoSalvar,
+            gravar: cfg.gravar,
+        });
+        const primeiro = painel.querySelector('input, select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+        if (painel.scrollIntoView) {
+            painel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }
+
+    host.addEventListener('click', ev => {
+        const btnCad = ev.target.closest('[data-cadastro]');
+        if (btnCad) { alternarCadastro(btnCad); return; }
+
+        const exp = ev.target.closest('[data-exp]');
+        if (exp) {
+            const nome = (cfg.colecao || 'dados') + (exp.dataset.exp === 'csv' ? '.csv' : '.xlsx');
+            if (exp.dataset.exp === 'csv') window.CGT_XLSX.baixarCsv(nome, linhasExport());
+            else window.CGT_XLSX.baixar(nome, [{ nome: cfg.colecao || 'dados', linhas: linhasExport() }]);
+            return;
+        }
+        if (ev.target.closest('.tb-mais')) {
+            estado.limite += 50;
+            desenhar();
+        }
+    });
+
+    host.addEventListener('input', ev => {
+        if (!ev.target.classList.contains('tb-busca')) return;
+        estado.termo = ev.target.value;
+        estado.limite = LIMITE_INICIAL;
+        const foco = ev.target.selectionStart;
+        desenhar();
+        const nova = host.querySelector('.tb-busca');
+        if (nova) { nova.focus(); nova.setSelectionRange(foco, foco); }
+    });
+
+    desenhar();
+  }
+
+  /** Bloco de texto longo — para `governanca`, que é narrativa, não tabela. */
+  function renderTexto(host, cfg) {
+    if (!host) return;
+    const doc = (cfg.docs || [])[0] || {};
+    const blocos = (cfg.campos || []).map(c => {
+        const v = achatar(valorBruto(doc, c.campo));
+        // "Não preenchido", e só. Vinha com o endereço do campo no banco
+        // (`governanca.responsabilidades_comite_gestor`) em monoespaçada — sete
+        // deles seguidos na tela de Governança, que é a que mais tem campos de
+        // texto. Isso não se lê como "falta preencher": se lê como texto que
+        // ficou por configurar. Quem vai preencher usa o botão do cabeçalho
+        // deste mesmo bloco, e não o nome do campo.
+        return '<div class="tb-texto-item">'
+             + '<h4>' + esc(c.label) + '</h4>'
+             + (v ? '<p>' + esc(v) + '</p>'
+                  : '<p class="tb-texto-vazio">Não preenchido</p>')
+             + '</div>';
+    }).join('');
+
+    // Aqui o botao edita, e nao cria: a governanca da rede e' um documento so'.
+    // Um segundo nao daria erro — daria duas versoes da mesma narrativa, e a
+    // tela mostra sempre a primeira.
+    const cadastro = cadastroDoBloco(cfg, cfg.sessao);
+    const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
+    const rotulo = doc.id ? 'Editar' : 'Preencher';
+
+    host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
+        + '<h3>' + esc(cfg.titulo || cfg.colecao) + '</h3></div>'
+        + (cadastro
+            ? '<div class="tb-cab-acoes">'
+              + '<button type="button" class="tb-btn tb-btn-cadastro" data-cadastro'
+              + ' aria-expanded="false" aria-controls="' + idPainel + '">'
+              + '<i class="fi fi-rr-edit" aria-hidden="true"></i>' + rotulo + '</button>'
+              + '</div>'
+            : '')
+        + '</div>'
+        + '<div class="tb-cadastro" id="' + idPainel + '" hidden></div>'
+        + '<div class="tb-texto">' + blocos + '</div>';
+
+    if (!cadastro) return;
+    const painel = host.querySelector('.tb-cadastro');
+    host.addEventListener('click', ev => {
+        const botao = ev.target.closest('[data-cadastro]');
+        if (!botao) return;
+        const abrindo = botao.getAttribute('aria-expanded') !== 'true';
+        botao.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
+        painel.hidden = !abrindo;
+        if (!abrindo || painel.firstChild) return;
+        window.CGT_FORM.render(painel, {
+            colecao: cfg.colecao,
+            id: doc.id || undefined,
+            titulo: rotulo + ' ' + cadastro.titulo,
+            campos: cadastro.campos,
+            fixos: cadastro.fixos,
+            valores: doc,
+            aberto: true,
+            aoSalvar: cfg.aoSalvar,
+            gravar: cfg.gravar,
+        });
+        const primeiro = painel.querySelector('input, select, textarea');
+        if (primeiro) primeiro.focus();
+    });
+  }
+
+  window.CGT_TABELA = { render, renderTexto, achatar, fmtData, fmtNumero, rotulo, valorBruto };
+})();

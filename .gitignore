@@ -1,0 +1,36 @@
+# ── Segredos ────────────────────────────────────────────────────────────
+# A conta de serviço dá acesso irrestrito ao Firestore do produto — inclusive
+# ao dado de todos os clientes, porque o Admin SDK ignora as regras.
+.secrets/
+*.json.key
+**/chave.json
+.env
+.env.local
+automacao/.env
+
+# ── Build e dependências ────────────────────────────────────────────────
+node_modules/
+functions/lib/
+functions/*.log
+__pycache__/
+*.pyc
+.cache/
+logs/
+
+# ── Firebase ────────────────────────────────────────────────────────────
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+*.local
+
+# ── Agendador do Windows ────────────────────────────────────────────────
+# Os .bat carregam caminho de máquina e às vezes credencial. O que dispara as
+# tarefas vive fora do git, de propósito.
+*.bat
+
+# ── Sistema operacional ─────────────────────────────────────────────────
+Thumbs.db
+desktop.ini
+.DS_Store

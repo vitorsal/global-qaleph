@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produção científica · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/assets/css/producao-cientifica.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+</head>
+<body>
+
+<main class="pc-main">
+    <!-- O titulo (pc-titulo) e injetado pelo nav.js na topbar -->
+    <header class="pc-header">
+        <p class="pc-subt">Publicações detectadas automaticamente via ORCID e OpenAlex, sujeitas a validação.</p>
+    </header>
+
+    <div class="pc-kpis" id="pc-kpis">
+        <div class="pc-kpi">
+            <div class="label">Detectadas</div>
+            <div class="val" id="kpi-detectadas">—</div>
+            <div class="sub">no período monitorado</div>
+        </div>
+        <div class="pc-kpi">
+            <div class="label">Validadas</div>
+            <div class="val verde" id="kpi-validadas">—</div>
+            <div class="sub" id="kpi-validadas-sub">—</div>
+        </div>
+        <div class="pc-kpi">
+            <div class="label">Coautoria internacional</div>
+            <div class="val" id="kpi-coautoria">—</div>
+            <div class="sub">Dimensão 6 do Anexo III</div>
+        </div>
+        <div class="pc-kpi">
+            <div class="label">Citam a CAPES</div>
+            <div class="val" id="kpi-citam">—</div>
+            <div class="sub vermelho" id="kpi-nao-citam-sub">—</div>
+        </div>
+    </div>
+
+    <div class="pc-filtros">
+        <!-- As opcoes de tema sao montadas pelo JS a partir dos documentos -->
+        <select id="f-tema" aria-label="Filtrar por tema">
+            <option value="">Todos os temas</option>
+        </select>
+        <!-- As opcoes de projeto sao montadas pelo JS a partir dos documentos -->
+        <select id="f-projeto" aria-label="Filtrar por projeto">
+            <option value="">Todos os projetos</option>
+        </select>
+        <select id="f-tipo" aria-label="Filtrar por tipo">
+            <option value="">Todos os tipos</option>
+            <option value="artigo">Artigo</option>
+            <option value="capitulo">Capítulo</option>
+            <option value="anais">Anais</option>
+            <option value="livro">Livro</option>
+            <option value="tecnica">Técnica</option>
+        </select>
+        <select id="f-citacao" aria-label="Filtrar por citação CAPES">
+            <option value="">Citação CAPES</option>
+            <option value="cita">Cita</option>
+            <option value="nao_cita">Não cita</option>
+            <option value="indefinida">Indefinida</option>
+        </select>
+        <select id="f-coautoria" aria-label="Filtrar por coautoria">
+            <option value="">Toda coautoria</option>
+            <option value="internacional">Internacional</option>
+            <option value="nacional">Nacional</option>
+            <option value="individual">Individual</option>
+        </select>
+        <select id="f-status" aria-label="Filtrar por status">
+            <option value="">Todos os status</option>
+            <option value="validado">Validada</option>
+            <option value="pendente">Pendente</option>
+            <option value="contestado">Contestada</option>
+        </select>
+        <button type="button" class="pc-chip-quick" id="chip-sem-citacao" aria-pressed="false">
+            <i class="fi fi-rr-exclamation"></i> Sem citação CAPES
+        </button>
+    </div>
+
+    <div class="pc-corpo">
+        <div class="pc-feed" id="pc-feed">
+            <div class="cgt-carregando">Carregando publicações…</div>
+        </div>
+
+        <aside class="pc-sidebar" id="pc-sidebar" aria-label="Resumo">
+            <div class="pc-sb-bloco">
+                <div class="pc-sb-titulo">Por tipo</div>
+                <div class="pc-sb-rows" data-group="tipo"></div>
+            </div>
+            <div class="pc-sb-bloco">
+                <div class="pc-sb-titulo">Citação CAPES</div>
+                <div class="pc-sb-rows" data-group="citacao"></div>
+            </div>
+            <div class="pc-sb-bloco">
+                <div class="pc-sb-titulo">Coautoria</div>
+                <div class="pc-sb-rows" data-group="coautoria"></div>
+            </div>
+            <div class="pc-sb-bloco">
+                <div class="pc-sb-titulo">Status</div>
+                <div class="pc-sb-rows" data-group="status"></div>
+            </div>
+            <div class="pc-sb-bloco">
+                <div class="pc-sb-titulo">Fonte</div>
+                <div class="pc-sb-rows" data-group="fonte"></div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<script defer src="/redes/producao-cientifica/producao-cientifica.js"></script>
+</body>
+</html>

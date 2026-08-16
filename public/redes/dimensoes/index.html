@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimensões de avaliação · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/assets/css/dimensoes.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+    <script defer src="/redes/assets/cadastro-campos.js"></script>
+    <script defer src="/redes/assets/form-cadastro.js"></script>
+</head>
+<body>
+
+<main class="dm-main">
+    <!-- O titulo e injetado pelo nav.js na topbar (id dm-titulo) -->
+    <header class="dm-header">
+        <p class="dm-subt" id="dm-subt">Anexo III · 7 dimensões</p>
+    </header>
+
+    <!-- Cadastro do indicador e da linha de base. Sem isto, o passo do
+         roteiro que manda lançar a linha de base não tinha tela: os dois
+         só existiam se alguém os criasse por fora. -->
+    <div id="dm-cadastro"></div>
+
+    <!-- Sistema de rede unica: as pills RIUDS/GAIA/UNICLIMA do original nao existem aqui. -->
+
+    <!-- Área 1 — Radar + Grid -->
+    <section class="dm-area-topo" aria-label="Resumo das dimensões">
+        <div class="dm-radar-wrap">
+            <h3>Maturidade por dimensão</h3>
+
+            <!-- Toggle baseline + seletor de IES -->
+            <div class="dm-baseline-controls" id="dm-baseline-controls">
+                <label class="dm-baseline-toggle">
+                    <input type="checkbox" id="dm-show-baseline" checked>
+                    <span>Mostrar diagnóstico</span>
+                </label>
+                <div class="dm-baseline-ies" id="dm-baseline-ies">
+                    <span class="dm-baseline-ies-label">Diagnóstico de:</span>
+                    <select id="dm-baseline-select" aria-label="Selecionar IES para diagnóstico">
+                        <option value="consolidado">Toda a Rede</option>
+                    </select>
+                </div>
+            </div>
+
+            <svg id="dm-radar-svg" class="dm-radar-svg" viewBox="0 0 260 260" role="img"
+                 aria-label="Gráfico radar com o desempenho das dimensões 1 a 6"></svg>
+            <div class="dm-radar-d7" id="dm-radar-d7"></div>
+            <div class="dm-radar-legenda" aria-label="Legenda de faixas">
+                <span><i style="background:#2E7D32"></i>≥ 50%</span>
+                <span><i style="background:#d97706"></i>25–49%</span>
+                <span><i style="background:#c0392b"></i>&lt; 25%</span>
+            </div>
+
+            <!-- Legenda baseline + evolução -->
+            <div class="dm-baseline-legenda" id="dm-baseline-legenda">
+                <div class="dm-baseline-leg-items">
+                    <span><span class="dm-leg-dash"></span> Diagnóstico</span>
+                    <span><span class="dm-leg-solid"></span> Atual</span>
+                </div>
+                <div class="dm-baseline-evol" id="dm-baseline-evol"></div>
+            </div>
+        </div>
+
+        <div class="dm-grid" id="dm-grid" aria-label="Cards das 7 dimensões"></div>
+    </section>
+
+    <!-- Área 2 — Indicadores da dimensão selecionada -->
+    <section class="dm-indicadores" id="dm-indicadores" aria-live="polite"></section>
+
+    <!-- Área 3 — Fila de pendências (recolhível) -->
+    <details class="dm-pend-wrap" aria-label="Fila de pendências">
+        <summary class="dm-pend-summary">
+            <h2 class="dm-pend-head">Indicadores com atualização pendente (<span id="dm-pend-count">0</span>)</h2>
+        </summary>
+        <div class="dm-pendencias" id="dm-pendencias"></div>
+    </details>
+</main>
+
+<!-- Calculo puro das dimensoes 3 e 4 a partir dos registros do modulo
+     curriculo-internacional. Reaproveitado do original por caminho absoluto:
+     nao carrega dado nenhum, so define window.D3D4. O mock de dados do
+     curriculo (curriculo-internacional-mock.js) NAO e carregado — os registros
+     vem da colecao cgt_curriculo_internacional, alimentados em window.CI_*
+     por dimensoes.js. -->
+<script defer src="/assets/js/d3d4-calc.js"></script>
+<script defer src="/redes/dimensoes/dimensoes.js"></script>
+</body>
+</html>

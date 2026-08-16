@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currículo Internacional · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+</head>
+<body>
+
+<main class="ci-main">
+    <!-- O titulo e injetado pelo nav.js na topbar (id ci-titulo) -->
+    <div class="ci-header-row">
+        <div class="ci-header">
+        </div>
+    </div>
+
+    <!-- Topo: frase estatística + média aside -->
+    <div class="ci-topo-grid">
+        <div class="ci-stat-sentence" id="ci-stat-sentence"></div>
+        <div class="ci-resumo-media" id="ci-resumo-media"></div>
+    </div>
+
+    <!-- Abas -->
+    <div class="ci-tabs" role="tablist" aria-label="Seções do currículo internacional">
+        <button type="button" class="ci-tab active" data-tab="disciplinas" role="tab" aria-selected="true" aria-controls="panel-disciplinas">
+            <i class="fi fi-rr-book-alt"></i> Disciplinas em L.E.
+        </button>
+        <button type="button" class="ci-tab" data-tab="capacitacao" role="tab" aria-selected="false" aria-controls="panel-capacitacao">
+            <i class="fi fi-rr-language"></i> Capacitação linguística
+        </button>
+        <button type="button" class="ci-tab" data-tab="eventos" role="tab" aria-selected="false" aria-controls="panel-eventos">
+            <i class="fi fi-rr-users-alt"></i> Eventos no campus (D4)
+        </button>
+    </div>
+
+    <!-- ═══════════════ ABA 1: Disciplinas em Língua Estrangeira ═══════════════ -->
+    <section class="ci-panel" id="panel-disciplinas" role="tabpanel">
+        <div class="ci-filtros">
+            <!-- IES, PPG e período saem dos documentos carregados; as opções sao
+                 preenchidas pelo JS. Idioma e um enum de apresentacao e fica aqui. -->
+            <select id="filtro-ies-disc" aria-label="Filtrar por IES"><option value="">Todas as IES</option></select>
+            <select id="filtro-ppg-disc" aria-label="Filtrar por PPG"><option value="">Todos os PPGs</option></select>
+            <select id="filtro-idioma-disc" aria-label="Filtrar por idioma">
+                <option value="">Todos os idiomas</option>
+                <option value="ingles">Inglês</option>
+                <option value="espanhol">Espanhol</option>
+                <option value="frances">Francês</option>
+                <option value="alemao">Alemão</option>
+                <option value="italiano">Italiano</option>
+                <option value="portugues">Português</option>
+                <option value="outro">Outro</option>
+            </select>
+            <select id="filtro-periodo-disc" aria-label="Filtrar por período"><option value="">Todos os períodos</option></select>
+        </div>
+
+        <div class="ci-tabela-wrap">
+            <table class="ci-tabela" id="ci-tabela-disc">
+                <thead>
+                    <tr>
+                        <th>Disciplina</th>
+                        <th>PPG</th>
+                        <th>IES</th>
+                        <th>Idioma</th>
+                        <th>Período</th>
+                        <th>C.H.</th>
+                        <th>Discentes</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="ci-disc-body">
+                    <tr><td colspan="8" class="ci-vazio">Carregando…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ═══════════════ ABA 2: Capacitação Linguística ═══════════════ -->
+    <section class="ci-panel" id="panel-capacitacao" role="tabpanel" hidden>
+        <div class="ci-filtros">
+            <select id="filtro-ies-cap" aria-label="Filtrar por IES"><option value="">Todas as IES</option></select>
+            <select id="filtro-tipo-cap" aria-label="Filtrar por tipo">
+                <option value="">Todos os tipos</option>
+                <option value="idioma_estrangeiro">Idioma estrangeiro</option>
+                <option value="portugues_estrangeiros">Português para estrangeiros</option>
+                <option value="preparatorio">Preparatório (TOEFL/IELTS)</option>
+                <option value="intercultural">Competência intercultural</option>
+            </select>
+            <select id="filtro-publico-cap" aria-label="Filtrar por público-alvo">
+                <option value="">Todos os públicos</option>
+                <option value="discentes">Discentes</option>
+                <option value="docentes">Docentes</option>
+                <option value="tecnicos">Técnicos</option>
+                <option value="comunidade">Comunidade externa</option>
+            </select>
+        </div>
+
+        <div class="ci-cards-grid" id="ci-cards-cap"></div>
+    </section>
+
+    <!-- ═══════════════ ABA 3: Eventos Internacionais no Campus ═══════════════ -->
+    <section class="ci-panel" id="panel-eventos" role="tabpanel" hidden>
+        <div class="ci-filtros">
+            <select id="filtro-ies-evt" aria-label="Filtrar por IES"><option value="">Todas as IES</option></select>
+            <select id="filtro-tipo-evt" aria-label="Filtrar por tipo de evento">
+                <option value="">Todos os tipos</option>
+                <option value="seminario">Seminário</option>
+                <option value="congresso">Congresso</option>
+                <option value="conferencia">Conferência</option>
+                <option value="aula_magna">Aula magna</option>
+                <option value="coloquio">Colóquio</option>
+                <option value="workshop">Workshop</option>
+                <option value="outro">Outro</option>
+            </select>
+            <select id="filtro-ano-evt" aria-label="Filtrar por ano"><option value="">Todos os anos</option></select>
+        </div>
+
+        <div class="ci-eventos-lista" id="ci-eventos-lista"></div>
+    </section>
+
+    <div class="ci-rodape">
+        Dados alimentam automaticamente as Dimensões 3 (IoC) e 4 (Internacionalização em Casa) do Anexo III.
+        Cálculo da média conforme FAQ Q26 do Edital.
+    </div>
+</main>
+
+<!-- Detalhe da disciplina (somente leitura; conteúdo injetado pelo JS).
+     Os três modais de cadastro do original saíram: esta página é pública e não escreve. -->
+<dialog class="ci-modal" id="ci-modal-detalhe" aria-labelledby="ci-modal-detalhe-titulo"></dialog>
+
+<script defer src="/redes/curriculo-internacional/curriculo-internacional.js"></script>
+</body>
+</html>

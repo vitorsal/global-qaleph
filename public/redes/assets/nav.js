@@ -1,0 +1,574 @@
+/**
+ * nav.js — Topbar institucional + sidebar do sistema CAPES Global (teste).
+ *
+ * Porte de /assets/js/capes-global-nav.js com tres diferencas deliberadas:
+ *
+ *  1. Rede unica. O original carrega um seletor RIUDS/GAIA/UNICLIMA no topbar
+ *     (injectPainelRedes / moveRedeFrom) e gateia por perfil. Aqui o sistema e
+ *     so CAPES Global, entao o slot de redes e todo o mecanismo sairam.
+ *  2. Sem autenticacao. O original injeta um avatar e carrega
+ *     navbar-avatar.js + capes-global-perfil.js, ambos dependentes de login.
+ *     Esta pagina e publica; no lugar do avatar fica o alternador de tema.
+ *  3. Rotas sob /redes/ em vez de /privado/projetos/capes-global/.
+ *
+ * O CSS e o mesmo do original (/assets/css/capes-global.css) — nada duplicado.
+ */
+(function () {
+  'use strict';
+
+  // Base da navegacao. Cada rede tem o proprio endereco:
+  //
+  //     global.qaleph.com/gaia/painel
+  //     global.qaleph.com/uniclima/riscos
+  //
+  // Os arquivos moram em /redes/{modulo}/ e o Hosting reescreve /{rede}/ para
+  // la. A sidebar tem de manter a rede ao navegar, senao o usuario sai da rede
+  // dele no primeiro clique.
+  //
+  // Fora de uma rede, cai em /redes/ — util no servidor local, onde nao ha
+  // rewrite. Nesse caso as telas abrem vazias, e o db.js diz por que.
+  //
+  // Quem resolve e' o rotas.js, que carrega antes: a expressao vivia em tres
+  // copias (aqui, no gate.js e no db.js) e sem prefixo ela passou a depender de
+  // uma lista de reservadas — tres copias de uma lista divergem.
+  const BASE = window.CGT_ROTAS.base();
+
+  // Slug da rede corrente, ou '' fora de uma.
+  const REDE = window.CGT_ROTAS.rede() || '';
+
+  // key -> titulo exibido no topbar. O `titleId` do original existia para que
+  // os controladores achassem o <h1> por getElementById; mantido pelo mesmo
+  // motivo, com os mesmos ids, para nao divergir dos scripts portados.
+  const PAGINAS = {
+    'painel':                     { titleId: 'pn-titulo', title: 'Painel de Acompanhamento' },
+    'dimensao/governanca':        { titleId: 'dm-titulo', title: 'Governança e compromisso institucional' },
+    'dimensao/cooperacao':        { titleId: 'dm-titulo', title: 'Cooperação e visibilidade internacional' },
+    'dimensao/curriculo':         { titleId: 'dm-titulo', title: 'Internacionalização do currículo' },
+    'dimensao/casa':              { titleId: 'dm-titulo', title: 'Internacionalização em casa' },
+    'dimensao/mobilidade':        { titleId: 'dm-titulo', title: 'Mobilidade acadêmica internacional' },
+    'dimensao/producao':          { titleId: 'dm-titulo', title: 'Produção intelectual internacionalizada' },
+    'dimensao/setor-nao-academico': { titleId: 'dm-titulo', title: 'Ações com setor não acadêmico' },
+    'plano-acao':                 { titleId: 'pa-titulo', title: 'Plano de Ação' },
+    'orcamento':                  { titleId: 'or-titulo', title: 'Orçamento e execução' },
+    'capes-pedidos':              { titleId: 'cp-titulo', title: 'Pedidos' },
+    'relatorios':                 { titleId: 'rl-titulo', title: 'Relatórios' },
+    'instrumentos':               { titleId: 'in-titulo', title: 'Instrumentos' },
+    'configuracoes':              { titleId: 'cf-titulo', title: 'Configurações' },
+
+    // Segundo nível: alcançados a partir da dimensão, não pela sidebar. As
+    // telas continuam existindo — o que mudou foi por onde se chega nelas.
+    'dimensoes':               { titleId: 'dm-titulo', title: 'Dimensões de avaliação' },
+    'diagnostico':             { titleId: 'dg-titulo', title: 'Diagnóstico' },
+    'convenios':               { titleId: 'cv-titulo', title: 'Convênios internacionais' },
+    'mobilidade':              { titleId: 'mb-titulo', title: 'Mobilidade acadêmica' },
+    'curriculo-internacional': { titleId: 'ci-titulo', title: 'Currículo Internacional' },
+    'producao-cientifica':     { titleId: 'pc-titulo', title: 'Produção científica' },
+    'comunicacao':             { titleId: 'cm-titulo', title: 'Comunicação' },
+    'riscos':                  { titleId: 'rk-titulo', title: 'Gestão de riscos' },
+    'beneficiarios':           { titleId: 'bn-titulo', title: 'Beneficiários' },
+    'usuarios':                { titleId: 'us-titulo', title: 'Usuários' },
+  };
+
+  // A sidebar segue o Anexo III: as sete dimensões são o critério pelo qual a
+  // CAPES avalia a Rede, então são elas que organizam a navegação. O que o
+  // Anexo III nao mede — plano, dinheiro, instrumentos — nao cabe nelas e vai
+  // em blocos proprios; dissolver o Plano de Acao nas dimensoes perderia o
+  // objeto, porque um tema tem acoes em varias dimensoes ao mesmo tempo.
+  //
+  // `tom` e o token semantico de cor da categoria, ja existente em
+  // style-global.css (--color-warning / --color-info / --color-positive), e
+  // `icone` vem do mesmo conjunto Flaticon (fi-rr-*) usado no resto do portal.
+  // Nenhum dos dois e novo: sao os mesmos tokens e a mesma fonte de icones.
+  //
+  // Nao ha grupo de inicio: o Painel e' o proprio cabecalho da barra
+  // (`.cg-nav-brand`), que leva a `{BASE}painel/`. Enquanto o cabecalho se
+  // chamava "CAPES-Global" o item repetido fazia sentido; agora seriam duas
+  // linhas seguidas com o mesmo nome e o mesmo destino. Nenhum destino se
+  // perdeu — o cabecalho ja' era esse link, inclusive no estado recolhido,
+  // onde ele mostra o mesmo icone de painel.
+  // `papeis` limita quem ve o item — e o que um coordenador NAO ve aqui ele
+  // tambem nao le no banco: a regra apara por `tema` ou `projeto_id`, e o que
+  // e' da Rede ou de uma IES nao casa com nenhum dos dois. Item de menu que
+  // abre tela vazia ensina a ignorar o menu.
+  //
+  // Das sete dimensoes do Anexo III, tres tem indicador que um projeto produz:
+  // cooperacao (o convenio que o sustenta), mobilidade (quem viaja por ele) e
+  // producao intelectual (o que publica). As outras quatro se medem por
+  // instituicao ou pela rede — governanca, curriculo, internacionalizacao em
+  // casa e setor nao academico nao tem numero de projeto para mostrar.
+  const SO_REDE = ['comite_administrativo', 'comite_gestor', 'coord_tema'];
+
+  // Nem o Coord. de Tema. Sao as telas em que ele nao produz nada e quase nada
+  // le — e o criterio e' o mesmo que ja' aparou a barra do Coord. de Projeto:
+  // o que o escopo PRODUZ.
+  //
+  // Governanca (Dimensao 1) e' a unica das sete sem um so' registro do tema:
+  // `governanca` e' a narrativa da Rede, `plano_acao_pei` e' de cada IES e
+  // `riscos` sao da Rede — nenhuma das tres carrega `tema`, e revisar risco e'
+  // passo do Comite Gestor. As outras seis medem alguma coisa que o tema faz.
+  //
+  // Relatorios e Instrumentos sao prestacao de contas: as oito pecas que a
+  // Rede entrega a CAPES, o termo de outorga, as atas do Comite Gestor. Todos
+  // de escrita administrativa — a regra ja' o impede de produzir qualquer um.
+  const QUEM_PRESTA_CONTAS = ['comite_administrativo', 'comite_gestor'];
+
+  const GRUPOS = [
+    { id: 'avaliacao', titulo: 'Avaliação · Anexo III',
+      icone: 'fi-rr-chart-histogram', tom: 'warning', itens: [
+      { key: 'dimensao/governanca',           icon: 'fi-rr-bank',        label: 'Governança',
+        papeis: QUEM_PRESTA_CONTAS },
+      { key: 'dimensao/cooperacao',           icon: 'fi-rr-globe',       label: 'Cooperação' },
+      { key: 'dimensao/curriculo',            icon: 'fi-rr-book-alt',    label: 'Currículo internacional',
+        papeis: SO_REDE },
+      { key: 'dimensao/casa',                 icon: 'fi-rr-home',        label: 'Internacionalização em casa',
+        papeis: SO_REDE },
+      { key: 'dimensao/mobilidade',           icon: 'fi-rr-plane',       label: 'Mobilidade' },
+      { key: 'dimensao/producao',             icon: 'fi-rr-document',    label: 'Produção intelectual' },
+      { key: 'dimensao/setor-nao-academico',  icon: 'fi-rr-handshake',   label: 'Setor não acadêmico',
+        papeis: SO_REDE },
+    ] },
+    { id: 'execucao', titulo: 'Execução',
+      icone: 'fi-rr-pulse', tom: 'info', itens: [
+      { key: 'plano-acao',    icon: 'fi-rr-checkbox',       label: 'Plano de Ação',
+        papeis: SO_REDE },
+      { key: 'orcamento',     icon: 'fi-rr-money-check-edit', label: 'Orçamento',
+        papeis: SO_REDE },
+      { key: 'capes-pedidos', icon: 'fi-rr-receipt',        label: 'Pedidos' },
+    ] },
+    // Prestação de contas é de quem presta. As oito peças que a Rede entrega à
+    // CAPES, o termo de outorga, as atas do Comitê Gestor e os documentos
+    // comprobatórios são todos de escrita administrativa: coordenador de tema
+    // ou de projeto não produz nenhum deles, e a regra já o impede.
+    //
+    // Deixar os dois na barra dava a ele duas telas onde ele nada faz e quase
+    // nada vê — e um item de menu que não leva a trabalho nenhum ensina a
+    // ignorar o menu.
+    { id: 'contas', titulo: 'Prestação de contas',
+      icone: 'fi-rr-clipboard-list', tom: 'positive', itens: [
+      { key: 'relatorios',   icon: 'fi-rr-file-invoice', label: 'Relatórios',
+        papeis: QUEM_PRESTA_CONTAS },
+      { key: 'instrumentos', icon: 'fi-rr-stamp',        label: 'Instrumentos',
+        papeis: QUEM_PRESTA_CONTAS },
+    ] },
+    // `papeis` limita quem ve o item. Configuracoes guarda dado pessoal e o
+    // cadastro de membros — quem coordena um tema ou um projeto nao tem o que
+    // fazer ali, e um item que so' leva a "acesso restrito" e' ruido.
+    //
+    // So' o Comite Administrativo. O Comite Gestor esteve aqui por ser a
+    // governanca da rede, mas quem administra o cadastro e o dado nominal e' a
+    // instancia administrativa — e e' ela, so' ela, que a callable aceita.
+    { id: 'ajustes', titulo: null, separar: true, itens: [
+      { key: 'configuracoes', icon: 'fi-rr-settings', label: 'Configurações',
+        papeis: ['comite_administrativo'] },
+    ] },
+  ];
+
+  const path = window.location.pathname;
+  const currentKey = Object.keys(PAGINAS)
+    .filter(k => path.indexOf(BASE + k) === 0)
+    .sort((a, b) => b.length - a.length)[0];
+
+  function topbarHTML(cfg) {
+    return '' +
+      '<header class="top-navbar" role="banner">' +
+        '<div class="navbar-left">' +
+          // Sem as logos institucionais. Eram gov.br, CAPES, UFG, PRPG e SRI —
+          // as tres ultimas de UMA universidade, e cada rede e' de outra. Marca
+          // de terceiro no cabecalho do cliente e' erro de fato, nao enfeite; e
+          // as duas federais dariam a entender endosso do que a rede escreve
+          // ali dentro. No lugar vai o que o cabecalho deveria dizer desde o
+          // inicio: em que rede a pessoa esta.
+          (REDE
+            ? '<span class="cgt-rede-id" id="cgt-rede-id">' +
+                '<span class="cgt-rede-sigla">' + REDE + '</span>' +
+              '</span>'
+            : '') +
+          (cfg
+            ? (REDE ? '<span class="nav-sep"></span>' : '') +
+              '<h1 class="cg-topbar-title" id="' + cfg.titleId + '">' + cfg.title + '</h1>'
+            : '') +
+        '</div>' +
+        '<div class="cgt-topbar-acoes">' +
+          avatarHTML() +
+        '</div>' +
+      '</header>';
+  }
+
+  /**
+   * Avatar da conta. Reusa `.navbar-avatar*` de style-global.css — o mesmo
+   * componente do portal admin — em vez de clonar circulo e menu.
+   *
+   * Nasce escondido: ate' o gate resolver o vinculo nao ha' nome, nem foto,
+   * nem para onde o menu levaria, e um circulo vazio no canto so' ocupa lugar.
+   */
+  function avatarHTML() {
+    return '' +
+      '<div class="navbar-avatar-wrap cgt-avatar-wrap" id="cgt-avatar-wrap" hidden>' +
+        '<button type="button" class="navbar-avatar" id="cgt-avatar"' +
+          ' aria-haspopup="true" aria-expanded="false" aria-label="Menu da conta">' +
+          '<span class="cgt-avatar-iniciais" id="cgt-avatar-iniciais"></span>' +
+        '</button>' +
+        '<div class="navbar-avatar-menu" id="cgt-avatar-menu">' +
+          '<div class="navbar-avatar-menu-info">' +
+            '<div class="nome" id="cgt-avatar-nome"></div>' +
+            '<div class="email" id="cgt-avatar-email"></div>' +
+          '</div>' +
+          '<button type="button" class="navbar-avatar-menu-item" id="cgt-avatar-sair">' +
+            '<i class="fi fi-rr-sign-out-alt"></i> Sair' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // Mesma preferencia de UI em localStorage que ja guarda a sidebar recolhida.
+  // Guarda so' o que esta FECHADO: assim um grupo novo nasce aberto, que e o
+  // estado inicial pedido.
+  const STORAGE_KEY_GRUPOS = 'cg-nav-grupos-fechados';
+
+  function lerFechados() {
+    try {
+      const bruto = JSON.parse(localStorage.getItem(STORAGE_KEY_GRUPOS) || '[]');
+      return new Set(Array.isArray(bruto) ? bruto : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  const fechados = lerFechados();
+
+  function gravarFechados() {
+    try {
+      localStorage.setItem(STORAGE_KEY_GRUPOS, JSON.stringify([...fechados]));
+    } catch (_) { /* modo privado: a sessao segue sem persistir */ }
+  }
+
+  const sidebarHTML =
+    '<aside class="cg-nav" aria-label="Navegação CAPES Global">' +
+      '<div class="cg-nav-head">' +
+        '<a href="' + BASE + 'painel/" class="cg-nav-brand' + (currentKey === 'painel' ? ' active' : '') + '"' +
+          (currentKey === 'painel' ? ' aria-current="page"' : '') + ' aria-label="Ir para o painel">' +
+          '<i class="fi fi-rr-dashboard"></i>' +
+          '<span>Painel</span>' +
+        '</a>' +
+        '<button type="button" class="cg-nav-toggle" id="cg-nav-toggle" aria-label="Recolher ou expandir a barra lateral" title="Recolher / expandir">' +
+          '<i class="fi fi-rr-angle-double-small-left"></i>' +
+        '</button>' +
+      '</div>' +
+      '<nav class="cg-nav-list">' +
+        GRUPOS.map(g => {
+          const links = g.itens.map(i =>
+            '<a href="' + BASE + i.key + '/" class="cg-nav-link' + (i.key === currentKey ? ' active' : '') + '"' +
+            ' data-nav-key="' + i.key + '"' +
+            ' title="' + i.label + '"' +
+            (i.key === currentKey ? ' aria-current="page"' : '') + '>' +
+              '<i class="fi ' + i.icon + '"></i>' +
+              '<span>' + i.label + '</span>' +
+            '</a>'
+          ).join('');
+
+          // Grupo sem titulo (Painel, Configuracoes) fica solto, sem cabecalho
+          // nem faixa — o enunciado pede o Painel em destaque no topo e as
+          // Configuracoes isoladas no fim.
+          if (!g.titulo) {
+            return (g.separar ? '<hr class="cg-nav-sep">' : '') + links;
+          }
+
+          const aberto = !fechados.has(g.id);
+          const idSub = 'cg-sub-' + g.id;
+          return '<hr class="cg-nav-sep">' +
+            '<div class="cg-nav-grupo-bloco cg-tom-' + g.tom + (aberto ? ' aberto' : '') + '"' +
+              ' data-grupo="' + g.id + '">' +
+              '<button type="button" class="cg-nav-grupo" aria-expanded="' + aberto + '"' +
+                ' aria-controls="' + idSub + '">' +
+                '<i class="fi ' + g.icone + '"></i>' +
+                '<span>' + g.titulo + '</span>' +
+                '<i class="fi fi-rr-angle-down cg-nav-chevron"></i>' +
+              '</button>' +
+              '<div class="cg-nav-sublista" id="' + idSub + '">' + links + '</div>' +
+            '</div>';
+        }).join('') +
+      '</nav>' +
+      // Claro/escuro sai do topbar e vem para ca'. Nao e' acao da pagina, e'
+      // preferencia de quem usa: fica no pe' da barra, longe da navegacao e
+      // fora do <nav>, que e' para ir a lugares.
+      '<div class="cg-nav-rodape">' +
+        '<hr class="cg-nav-sep">' +
+        '<button type="button" class="cg-nav-link cg-nav-tema" id="cgt-tema">' +
+          '<i class="fi fi-rr-moon"></i>' +
+          '<span>Modo escuro</span>' +
+        '</button>' +
+      '</div>' +
+    '</aside>';
+
+  const STORAGE_KEY = 'cg-sidebar-collapsed';
+
+  function wireToggle() {
+    const btn = document.getElementById('cg-nav-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const colapsada = document.body.classList.toggle('cg-sidebar-collapsed');
+      try { localStorage.setItem(STORAGE_KEY, colapsada ? '1' : '0'); } catch (_) {}
+      btn.setAttribute('aria-expanded', colapsada ? 'false' : 'true');
+    });
+    btn.setAttribute('aria-expanded',
+      document.body.classList.contains('cg-sidebar-collapsed') ? 'false' : 'true');
+  }
+
+  function wireGrupos() {
+    document.querySelectorAll('.cg-nav-grupo').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const bloco = btn.closest('.cg-nav-grupo-bloco');
+        if (!bloco) return;
+        const aberto = bloco.classList.toggle('aberto');
+        btn.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+        if (aberto) fechados.delete(bloco.dataset.grupo);
+        else fechados.add(bloco.dataset.grupo);
+        gravarFechados();
+      });
+    });
+  }
+
+  /**
+   * Esconde os itens que o papel de quem entrou nao alcanca.
+   *
+   * Roda DEPOIS de montar: a sidebar aparece na hora, e o vinculo chega
+   * assincrono. Esconder um item tarde e' melhor que atrasar a navegacao
+   * inteira esperando o portao — e quem nao tem o papel tambem e' barrado
+   * pela regra, entao isto e' arrumacao, nao seguranca.
+   */
+  /**
+   * A barra só sabe o que esconder depois que o vínculo chega — e ele chega
+   * por dois caminhos, porque a ordem não é garantida.
+   *
+   * `nav.js` e `gate.js` são ambos `defer`, e nessa fase o `readyState` já é
+   * 'interactive': `insert()` roda na hora, ANTES de o gate existir. O
+   * `if (!window.CGT_GATE) return` desistia calado, e a filtragem por papel
+   * valia ou não conforme a corrida entre os dois — foi assim que Plano de
+   * Ação e Orçamento continuaram na barra de quem não os enxerga.
+   *
+   * O evento `cgt-sessao` cobre o caso de o gate chegar depois; a promessa
+   * cobre o caso de ele já ter resolvido antes de chegarmos aqui.
+   */
+  function filtrarPorPapel() {
+    let aplicado = false;
+    const aplicar = (sessao) => {
+      if (aplicado || !sessao) return;
+      aplicado = true;
+      aplicarPapel(sessao);
+    };
+    document.addEventListener('cgt-sessao', ev => aplicar(ev.detail));
+    if (window.CGT_GATE) {
+      if (window.CGT_GATE.sessao) aplicar(window.CGT_GATE.sessao);
+      else if (window.CGT_GATE.pronta) {
+        window.CGT_GATE.pronta.then(aplicar).catch(() => { /* sem sessao */ });
+      }
+    }
+  }
+
+  function aplicarPapel(sessao) {
+    const meu = sessao.plataforma ? 'plataforma' : sessao.papel;
+    GRUPOS.forEach(g => g.itens.forEach(i => {
+      if (!i.papeis || sessao.plataforma || i.papeis.indexOf(meu) >= 0) return;
+      document.querySelectorAll('.cg-nav-link[data-nav-key="' + i.key + '"]')
+        .forEach(el => el.remove());
+    }));
+    if (!sessao.plataforma && meu === 'coord_projeto') casaDoCoordProjeto();
+    // Grupo que ficou sem nenhum item: o cabecalho da secao e a faixa de cor
+    // continuavam ali, anunciando uma categoria vazia. Roda por ultimo,
+    // depois de todas as remocoes.
+    document.querySelectorAll('.cg-nav-grupo-bloco').forEach(bloco => {
+      if (!bloco.querySelector('.cg-nav-link')) bloco.remove();
+    });
+  }
+
+  /**
+   * Para o Coord. de Projeto a casa é Pedidos, não o Painel.
+   *
+   * O painel soma a rede inteira — IES participantes, temas, orçamento total —
+   * e ele não lê nada disso: a regra apara por `projeto_id`. Entrar num painel
+   * de zeros e travessões não diz "você não tem acesso", diz "o sistema está
+   * vazio". Pedidos é a tela onde ele de fato trabalha.
+   */
+  function casaDoCoordProjeto() {
+    const brand = document.querySelector('.cg-nav-brand');
+    if (brand) {
+      brand.setAttribute('href', BASE + 'capes-pedidos/');
+      brand.setAttribute('aria-label', 'Ir para os pedidos');
+      const rotulo = brand.querySelector('span');
+      const icone = brand.querySelector('i');
+      if (rotulo) rotulo.textContent = 'Pedidos';
+      if (icone) icone.className = 'fi fi-rr-receipt';
+      brand.classList.toggle('active', currentKey === 'capes-pedidos');
+    }
+    // O item de Pedidos na lista seria um segundo link para o mesmo lugar —
+    // e, na tela de pedidos, um segundo item marcado como ativo.
+    document.querySelectorAll('.cg-nav-link[data-nav-key="capes-pedidos"]')
+      .forEach(el => el.remove());
+    // Quem chegou pelo painel — o endereço da rede leva a ele — é levado para
+    // a própria casa. `replace` para o botão voltar não devolver ao painel.
+    if (currentKey === 'painel') window.location.replace(BASE + 'capes-pedidos/');
+  }
+
+  /**
+   * Troca o slug da URL pelo nome real da rede, quando o banco responde.
+   *
+   * Comeca pelo slug para o cabecalho nunca nascer vazio: a leitura e'
+   * assincrona, e pode nem chegar. `redes/{rede}` e' de leitura publica, entao
+   * isto funciona antes do login — que e' quando a pessoa mais precisa saber
+   * em que rede caiu.
+   */
+  function identificarRede() {
+    const host = document.getElementById('cgt-rede-id');
+    if (!host || !window.CGT || !window.CGT.configRede) return;
+    window.CGT.configRede().then(rede => {
+      if (!rede) return;
+      const sigla = rede.sigla || REDE;
+      const nome = rede.nome && rede.nome !== sigla ? rede.nome : '';
+      host.innerHTML = '<span class="cgt-rede-sigla">' + esc(sigla) + '</span>' +
+        (nome ? '<span class="cgt-rede-nome">' + esc(nome) + '</span>' : '');
+    }).catch(() => { /* fica o slug da URL */ });
+  }
+
+  /** Nome e sigla vem do banco: escapar antes de entrar no cabecalho. */
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  /**
+   * O botao nao diz em que tema se esta: diz para onde ele leva. No claro
+   * mostra a lua e "Modo escuro"; no escuro, o sol e "Modo claro". Rodar isto
+   * na montagem tambem acerta quem chega ja' no escuro, que o theme.js aplica
+   * ainda no <head>.
+   */
+  function atualizarTema() {
+    const btn = document.getElementById('cgt-tema');
+    if (!btn) return;
+    const escuro = document.documentElement.classList.contains('darkmode');
+    const icone = btn.querySelector('i');
+    const rotulo = btn.querySelector('span');
+    if (icone) icone.className = 'fi ' + (escuro ? 'fi-rr-sun' : 'fi-rr-moon');
+    if (rotulo) rotulo.textContent = escuro ? 'Modo claro' : 'Modo escuro';
+    btn.title = escuro ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+    btn.setAttribute('aria-label', btn.title);
+  }
+
+  function wireTema() {
+    const btn = document.getElementById('cgt-tema');
+    if (!btn) return;
+    atualizarTema();
+    btn.addEventListener('click', () => {
+      if (typeof window.toggleTheme === 'function') window.toggleTheme();
+      else document.documentElement.classList.toggle('darkmode');
+      atualizarTema();
+    });
+  }
+
+  /* ---------- Avatar da conta ---------- */
+
+  function iniciaisDe(nome) {
+    if (!nome) return '?';
+    const partes = String(nome).split(/[\s._@-]+/).filter(Boolean);
+    return partes.slice(0, 2).map(s => (s[0] || '').toUpperCase()).join('') || '?';
+  }
+
+  function pintarAvatar(sessao) {
+    const wrap = document.getElementById('cgt-avatar-wrap');
+    if (!wrap || !sessao) return;
+
+    const nome = sessao.nome || sessao.email || '';
+    const btn = document.getElementById('cgt-avatar');
+    const iniciais = document.getElementById('cgt-avatar-iniciais');
+    const elNome = document.getElementById('cgt-avatar-nome');
+    const elEmail = document.getElementById('cgt-avatar-email');
+
+    if (iniciais) iniciais.textContent = iniciaisDe(nome);
+    if (btn) btn.title = nome;
+    if (elNome) elNome.textContent = nome;
+    if (elEmail) elEmail.textContent = sessao.email || '';
+
+    // A foto entra POR CIMA das iniciais, que continuam no lugar por baixo.
+    // URL de foto do Google devolve 403 de vez em quando; quando isso acontece
+    // a imagem se remove e o que sobra e' o circulo com as iniciais, e nao um
+    // quadrado quebrado no cabecalho.
+    if (sessao.foto && btn && !btn.querySelector('img')) {
+      const img = document.createElement('img');
+      img.className = 'cgt-avatar-img';
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => img.remove());
+      img.src = sessao.foto;
+      btn.appendChild(img);
+    }
+
+    wrap.hidden = false;
+  }
+
+  function wireAvatar() {
+    const btn = document.getElementById('cgt-avatar');
+    const menu = document.getElementById('cgt-avatar-menu');
+    if (!btn || !menu) return;
+
+    function fechar() {
+      menu.classList.remove('show');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const aberto = menu.classList.toggle('show');
+      btn.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    });
+    document.addEventListener('click', (ev) => {
+      if (menu.classList.contains('show') && !ev.target.closest('.cgt-avatar-wrap')) fechar();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && menu.classList.contains('show')) { fechar(); btn.focus(); }
+    });
+
+    const sair = document.getElementById('cgt-avatar-sair');
+    if (sair) {
+      sair.addEventListener('click', () => {
+        if (window.CGT_GATE && typeof window.CGT_GATE.sair === 'function') window.CGT_GATE.sair();
+      });
+    }
+
+    // A barra e montada por script `defer`, e o gate resolve o vinculo depois,
+    // por rede. Os dois caminhos existem porque a ordem nao e garantida: se a
+    // sessao ainda nao chegou, o evento avisa; se ja chegou, o evento nao vem
+    // mais e o valor guardado responde.
+    document.addEventListener('cgt-sessao', ev => pintarAvatar(ev.detail));
+    if (window.CGT_GATE) {
+      if (window.CGT_GATE.sessao) pintarAvatar(window.CGT_GATE.sessao);
+      else if (window.CGT_GATE.pronta) {
+        window.CGT_GATE.pronta.then(s => pintarAvatar(s)).catch(() => { /* sem sessao: fica escondido */ });
+      }
+    }
+  }
+
+  function insert() {
+    document.body.classList.add('has-cg-sidebar');
+    try {
+      if (localStorage.getItem(STORAGE_KEY) === '1') {
+        document.body.classList.add('cg-sidebar-collapsed');
+      }
+    } catch (_) {}
+    // Sidebar primeiro, topbar depois: insertAdjacentHTML('afterbegin')
+    // empilha, entao o ultimo inserido fica no topo.
+    document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
+    document.body.insertAdjacentHTML('afterbegin', topbarHTML(PAGINAS[currentKey]));
+    wireToggle();
+    wireGrupos();
+    wireTema();
+    wireAvatar();
+    filtrarPorPapel();
+    identificarRede();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', insert);
+  } else {
+    insert();
+  }
+})();

@@ -1,0 +1,360 @@
+/**
+ * dimensoes-taxonomia.js — As 7 dimensões do Anexo III e o que cada uma mostra.
+ *
+ * Taxonomia, não dado: as sete dimensões vêm do Edital 13/2025 e não mudam por
+ * rede. É o mesmo critério pelo qual as constantes do Anexo IV e as tabelas de
+ * diária ficaram no código — pertencem ao programa, não ao cliente.
+ *
+ * Cada dimensão declara:
+ *   num, slug, nome, resumo   identidade e o texto do Anexo III, condensado
+ *   diagIdx                   posição em `diagnostico.base[]` / `atual[]`,
+ *                             que são number[7], um valor por dimensão
+ *   diagCampos                campos de `diagnostico` que são desta dimensão,
+ *                             cada um com o nome pelo qual a tela o chama —
+ *                             a chave sozinha (`governanca_institucional`) na
+ *                             tela parece variável não substituída, e nenhum
+ *                             deles está no catálogo de cadastro: são objetos,
+ *                             que o catálogo exclui de propósito
+ *   blocos                    coleções de domínio, com as colunas a exibir
+ *
+ * `filtro` num bloco existe por causa de `curriculo_internacional`, que é
+ * polimórfica: disciplina e curso são Dimensão 3, evento é Dimensão 4.
+ *
+ * `detalhe` aponta o módulo antigo, que continua existindo como segundo nível
+ * — a dimensão dá a leitura, o módulo dá a operação.
+ */
+(function () {
+  'use strict';
+
+  window.CGT_DIMENSOES = [
+    {
+      num: 1,
+      slug: 'governanca',
+      nome: 'Governança e compromisso institucional',
+      icone: 'fi-rr-bank',
+      resumo: 'Apoio institucional para realizar e institucionalizar a internacionalização: '
+            + 'planos estratégicos, regulamentos, e a alocação de estrutura e equipe para a '
+            + 'unidade de relações internacionais.',
+      diagIdx: 0,
+      diagCampos: [
+        { campo: 'governanca_institucional', label: 'Governança institucional' },
+        { campo: 'infraestrutura',           label: 'Estrutura de relações internacionais' },
+        { campo: 'pdi',                      label: 'Plano de Desenvolvimento Institucional' },
+        { campo: 'termo_adesao',             label: 'Termo de Adesão' },
+        { campo: 'natureza_juridica',        label: 'Natureza jurídica' },
+        { campo: 'cnpj',                     label: 'CNPJ' },
+        { campo: 'dirigente_maximo',         label: 'Dirigente máximo' },
+        { campo: 'porte_ppgs',               label: 'PPGs recomendados pela CAPES' },
+      ],
+      blocos: [
+        {
+          colecao: 'governanca', titulo: 'Plano de governança',
+          formato: 'texto',
+          campos: [
+            { campo: 'responsabilidades_comite_gestor', label: 'Responsabilidades do Comitê Gestor' },
+            { campo: 'responsabilidades_comite_administrativo', label: 'Responsabilidades do Comitê Administrativo' },
+            { campo: 'estrategias', label: 'Estratégias' },
+            { campo: 'controle_monitoramento', label: 'Controle e monitoramento' },
+            { campo: 'gestao_riscos_estrategia', label: 'Estratégia de gestão de riscos' },
+            { campo: 'justificativa_composicao_rede', label: 'Justificativa da composição da Rede' },
+            { campo: 'distribuicao_equitativa', label: 'Distribuição equitativa de recursos' },
+          ],
+        },
+        {
+          colecao: 'plano_acao_pei', titulo: 'Plano Estratégico de Internacionalização, por IES',
+          colunas: [
+            { campo: 'ies', label: 'IES' },
+            { campo: 'papel', label: 'Papel' },
+            { campo: 'status', label: 'Status', tipo: 'badge' },
+            { campo: 'data_envio', label: 'Envio', tipo: 'data' },
+            { campo: 'alinhamento_pdi', label: 'Alinhado ao PDI', tipo: 'sim_nao' },
+          ],
+        },
+        {
+          colecao: 'riscos', titulo: 'Riscos',
+          detalhe: 'riscos',
+          colunas: [
+            { campo: 'titulo', label: 'Risco' },
+            { campo: 'probabilidade', label: 'Probab.', tipo: 'badge' },
+            { campo: 'impacto', label: 'Impacto', tipo: 'badge' },
+            { campo: 'responsavel', label: 'Responsável' },
+            { campo: 'status', label: 'Status', tipo: 'badge' },
+          ],
+        },
+      ],
+    },
+
+    {
+      num: 2,
+      slug: 'cooperacao',
+      nome: 'Cooperação e visibilidade internacional',
+      icone: 'fi-rr-globe',
+      resumo: 'Parcerias entre instituições, projetos conjuntos, participação em redes de '
+            + 'pesquisa e em bancas e eventos internacionais — e a visibilidade que a Rede '
+            + 'constrói a partir disso.',
+      diagIdx: 1,
+      diagCampos: [
+        { campo: 'cotutela_dupla_titulacao',          label: 'Cotutela e dupla titulação' },
+        { campo: 'projetos_cooperacao_internacional', label: 'Projetos de cooperação internacional' },
+        { campo: 'outras_redes',                      label: 'Participação em outras redes' },
+      ],
+      blocos: [
+        {
+          colecao: 'convenios', titulo: 'Convênios internacionais',
+          detalhe: 'convenios',
+          colunas: [
+            { campo: 'titulo', label: 'Convênio' },
+            { campo: 'instituicao', label: 'Instituição' },
+            { campo: 'pais', label: 'País' },
+            { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
+            { campo: 'status', label: 'Status', tipo: 'badge' },
+            { campo: 'tema', label: 'Tema' },
+          ],
+        },
+        {
+          colecao: 'projetos', titulo: 'Projetos em cooperação internacional',
+          colunas: [
+            { campo: 'nome', label: 'Projeto' },
+            { campo: 'tema', label: 'Tema' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'contraparte', label: 'Contraparte no exterior' },
+            { campo: 'status', label: 'Status', tipo: 'badge' },
+          ],
+        },
+        {
+          colecao: 'comunicacao', titulo: 'Divulgação',
+          detalhe: 'comunicacao',
+          colunas: [
+            { campo: 'titulo', label: 'Publicação' },
+            { campo: 'canal_nome', label: 'Canal' },
+            { campo: 'data', label: 'Data', tipo: 'data' },
+            { campo: 'idioma', label: 'Idioma' },
+            { campo: 'cita_capes', label: 'Cita CAPES', tipo: 'sim_nao' },
+          ],
+        },
+        {
+          colecao: 'comunicacao_ppgs', titulo: 'Páginas dos PPGs em outros idiomas',
+          colunas: [
+            { campo: 'ppg', label: 'PPG' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'traduzido', label: 'Traduzido', tipo: 'sim_nao' },
+            { campo: 'idiomas', label: 'Idiomas' },
+          ],
+        },
+      ],
+    },
+
+    {
+      num: 3,
+      slug: 'curriculo',
+      nome: 'Internacionalização do currículo (IoC)',
+      icone: 'fi-rr-book-alt',
+      resumo: 'A dimensão internacional e intercultural dentro do currículo da pós: '
+            + 'disciplinas em língua estrangeira, cursos de português para estrangeiros e '
+            + 'perspectivas globais nas matrizes curriculares.',
+      diagIdx: 2,
+      diagCampos: [
+        { campo: 'curriculo_lingua_estrangeira', label: 'Disciplinas em língua estrangeira' },
+        { campo: 'periodos_apurados',            label: 'Períodos letivos apurados' },
+      ],
+      blocos: [
+        {
+          colecao: 'curriculo_internacional', titulo: 'Disciplinas em língua estrangeira',
+          detalhe: 'curriculo-internacional',
+          filtro: { campo: 'registro', valor: 'disciplina' },
+          colunas: [
+            { campo: 'nome', label: 'Disciplina' },
+            { campo: 'ppg', label: 'PPG' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'idioma', label: 'Idioma' },
+            { campo: 'carga_horaria', label: 'CH', tipo: 'numero' },
+            { campo: 'discentes_matriculados', label: 'Discentes', tipo: 'numero' },
+          ],
+        },
+        {
+          colecao: 'curriculo_internacional', titulo: 'Cursos',
+          filtro: { campo: 'registro', valor: 'curso' },
+          colunas: [
+            { campo: 'nome', label: 'Curso' },
+            { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
+            { campo: 'idioma', label: 'Idioma' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'vagas', label: 'Vagas', tipo: 'numero' },
+            { campo: 'inscritos', label: 'Inscritos', tipo: 'numero' },
+          ],
+        },
+      ],
+    },
+
+    {
+      num: 4,
+      slug: 'casa',
+      nome: 'Internacionalização em casa',
+      icone: 'fi-rr-home',
+      resumo: 'O que acontece no campus: seminários, congressos, aulas magnas, acolhimento '
+            + 'de estrangeiros. Alcança quem não pode viajar — é o que torna a '
+            + 'internacionalização inclusiva.',
+      diagIdx: 3,
+      diagCampos: [
+        { campo: 'presenca_internacional',      label: 'Estrangeiros presentes na IES' },
+        { campo: 'integracao_sociedade_civil',  label: 'Integração com a sociedade civil' },
+      ],
+      blocos: [
+        {
+          colecao: 'curriculo_internacional', titulo: 'Eventos no campus',
+          detalhe: 'curriculo-internacional',
+          filtro: { campo: 'registro', valor: 'evento' },
+          colunas: [
+            { campo: 'titulo', label: 'Evento' },
+            { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
+            { campo: 'publico_estimado', label: 'Público', tipo: 'numero' },
+            { campo: 'publico_internacional', label: 'Internacional', tipo: 'numero' },
+            { campo: 'transmissao_online', label: 'Online', tipo: 'sim_nao' },
+          ],
+        },
+      ],
+    },
+
+    {
+      num: 5,
+      slug: 'mobilidade',
+      nome: 'Mobilidade acadêmica internacional',
+      icone: 'fi-rr-plane',
+      resumo: 'Circulação de pós-graduandos, docentes, pesquisadores e técnicos entre '
+            + 'instituições — de entrada e de saída, presencial e virtual.',
+      diagIdx: 4,
+      diagCampos: [],
+      blocos: [
+        {
+          colecao: 'mobilidade', titulo: 'Movimentações',
+          detalhe: 'mobilidade',
+          colunas: [
+            { campo: 'sentido', label: 'Sentido', tipo: 'badge' },
+            { campo: 'modalidade', label: 'Modalidade' },
+            { campo: 'vinculo', label: 'Vínculo', tipo: 'badge' },
+            { campo: 'pais', label: 'País' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'ano', label: 'Ano', tipo: 'numero' },
+            { campo: 'dias', label: 'Dias', tipo: 'numero' },
+          ],
+        },
+        {
+          // Sem `beneficiario_nome`: a bolsa aparece pela concessão, não pela
+          // pessoa. Quem precisa do nominal vai em Configurações, com papel.
+          colecao: 'bolsas', titulo: 'Bolsas concedidas',
+          colunas: [
+            { campo: 'tipo', label: 'Modalidade' },
+            { campo: 'destino', label: 'Destino', tipo: 'badge' },
+            { campo: 'pais_destino', label: 'País' },
+            { campo: 'ies_anfitria', label: 'IES' },
+            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
+            { campo: 'data_fim', label: 'Fim', tipo: 'data' },
+            { campo: 'situacao', label: 'Situação', tipo: 'badge' },
+          ],
+        },
+        {
+          // O item 16.1 exige que a seleção de bolsista saia de edital com
+          // ampla divulgação, critérios publicados e recurso com resposta.
+          // Sem esta lista a concessão não é rastreável até a seleção.
+          colecao: 'editais_internos', titulo: 'Seleções internas de bolsista',
+          vazioDica: 'um edital interno por processo seletivo',
+          colunas: [
+            { campo: 'numero', label: 'Edital' },
+            { campo: 'titulo', label: 'Título' },
+            { campo: 'ies_emissora', label: 'IES' },
+            { campo: 'modalidades', label: 'Modalidades' },
+            { campo: 'vagas', label: 'Vagas', tipo: 'numero' },
+            { campo: 'data_publicacao', label: 'Publicação', tipo: 'data' },
+            { campo: 'data_resultado', label: 'Resultado', tipo: 'data' },
+            { campo: 'link', label: 'Edital', tipo: 'link' },
+          ],
+        },
+        {
+          // Os tetos (10 dias por evento, 30 dias/ano pessoal, 6 meses de
+          // campo, 180 dias no exterior do coordenador) só são conferíveis
+          // com o histórico guardado.
+          colecao: 'afastamentos', titulo: 'Afastamentos',
+          vazioDica: 'um afastamento por documento',
+          colunas: [
+            { campo: 'vinculo_tipo', label: 'Vínculo', tipo: 'badge' },
+            { campo: 'motivo', label: 'Motivo', tipo: 'badge' },
+            { campo: 'destino', label: 'Destino' },
+            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
+            { campo: 'data_fim', label: 'Fim', tipo: 'data' },
+            { campo: 'autorizacao_capes', label: 'Autorização', tipo: 'badge' },
+          ],
+        },
+      ],
+    },
+
+    {
+      num: 6,
+      slug: 'producao',
+      nome: 'Produção intelectual internacionalizada',
+      icone: 'fi-rr-document',
+      resumo: 'Artigos, livros, capítulos, produção técnica e artístico-cultural em veículos '
+            + 'internacionais ou em coautoria com pesquisadores estrangeiros.',
+      diagIdx: 5,
+      diagCampos: [],
+      blocos: [
+        {
+          colecao: 'producao_cientifica', titulo: 'Produção',
+          detalhe: 'producao-cientifica',
+          colunas: [
+            { campo: 'titulo', label: 'Título' },
+            { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
+            { campo: 'periodico', label: 'Veículo' },
+            { campo: 'data', label: 'Data', tipo: 'data' },
+            { campo: 'coautoria', label: 'Coautoria int.', tipo: 'sim_nao' },
+            { campo: 'acesso_aberto', label: 'Acesso aberto', tipo: 'sim_nao' },
+          ],
+        },
+        {
+          colecao: 'propriedade_intelectual', titulo: 'Propriedade intelectual',
+          colunas: [
+            { campo: 'titulo', label: 'Ativo' },
+            { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
+            { campo: 'numero_deposito', label: 'Depósito' },
+            { campo: 'data_deposito', label: 'Data', tipo: 'data' },
+            { campo: 'orgao', label: 'Órgão' },
+            { campo: 'status', label: 'Status', tipo: 'badge' },
+          ],
+        },
+      ],
+    },
+
+    {
+      num: 7,
+      slug: 'setor-nao-academico',
+      nome: 'Ações com setor não acadêmico',
+      icone: 'fi-rr-handshake',
+      resumo: 'Colaboração com a sociedade civil organizada e com segmentos não acadêmicos '
+            + '— ensino, pesquisa, extensão, inovação, empreendedorismo e sustentabilidade.',
+      diagIdx: 6,
+      diagCampos: [
+        { campo: 'integracao_sociedade_civil', label: 'Integração com a sociedade civil' },
+      ],
+      blocos: [
+        {
+          colecao: 'setor_nao_academico', titulo: 'Parcerias e ações',
+          colunas: [
+            { campo: 'nome_organizacao', label: 'Organização' },
+            { campo: 'tipo_parceiro', label: 'Tipo', tipo: 'badge' },
+            { campo: 'pais', label: 'País' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'tema', label: 'Tema' },
+            { campo: 'foco', label: 'Foco' },
+            { campo: 'situacao', label: 'Situação', tipo: 'badge' },
+          ],
+        },
+      ],
+    },
+  ];
+
+  /** Dimensão pelo slug da URL, ou null. */
+  window.CGT_DIMENSAO_POR_SLUG = function (slug) {
+    return window.CGT_DIMENSOES.find(d => d.slug === slug) || null;
+  };
+})();

@@ -1,0 +1,94 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Extraido de DAF/storage.rules na separacao do produto.
+    //
+    // Veio so' o que o produto usa: os anexos de pedido em
+    // redes/{rede}/pedidos/{id}/ e o comprobatorio de papel em
+    // redes/{rede}/membros/. Ficaram para tras pedidos_capes/, tickets/ e
+    // signatures/ (portal da UFG), e tambem atas_cg/ e convenios/ — os dois
+    // liam usuarios/{uid}.capes_global_vinculos[], do modelo plano antigo, que
+    // nao existe aqui.
+
+    // ── Documento comprobatorio de papel (multi-rede) ──────────────
+    //
+    // Ata do CG, portaria, oficio ou termo de posse que prova o papel de um
+    // membro. Fica sob a rede — igual aos dados — para que exportar ou apagar
+    // um cliente leve os comprovantes junto.
+    //
+    // LEITURA: plataforma ou membro ativo daquela rede.
+    // ESCRITA (upload): o proprio ator que esta cadastrando precisa subir o
+    //   arquivo ANTES de chamar `cadastrarMembro`, entao aqui a escrita e
+    //   permitida a quem pode gerir membros — plataforma ou CA da rede.
+    //   O caminho e validado pela callable, que so aceita `documento.arquivo`
+    //   dentro de redes/{rede}/membros/.
+    // EXCLUSAO: bloqueada. Comprovante de papel nao se apaga — se a pessoa
+    //   for desativada, o vinculo continua no sistema e o documento tambem.
+    match /redes/{rede}/membros/{allPaths=**} {
+      allow read: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede));
+      allow create, update: if request.auth != null
+                  && (ehPlataformaStorage() || ehCaDaRede(rede))
+                  && request.resource.size < 10 * 1024 * 1024
+                  && request.resource.contentType.matches('application/pdf|image/.*');
+      allow delete: if false;
+    }
+
+    // ── Anexos de pedido (CAPES-Global) ──────────────────────────────────
+    //
+    // Path: redes/{rede}/pedidos/{pedidoId}/{arquivo} — cotacoes, documentos
+    // do pedido e da prestacao de contas.
+    //
+    // LEITURA: membro ativo da rede. Quem revisa precisa abrir o anexo, e o
+    //   recorte fino de quem ve qual pedido esta na regra do Firestore, sobre
+    //   o documento. Repetir aqui o escopo por projeto exigiria ler o pedido a
+    //   cada arquivo, e o nome do arquivo nao carrega o projeto.
+    // ESCRITA: so' CRIAR, e so' membro ativo da rede — e' o Coord. de Projeto
+    //   que anexa ao pedir. O tamanho e o tipo sao a mesma trava do
+    //   `pedidos_capes` da vitrine, que este fluxo espelha: PDF e imagem, ate'
+    //   10 MB.
+    // SOBRESCRITA E EXCLUSAO: bloqueadas. `allow delete: if false` sozinho nao
+    //   protegia nada — em Storage, gravar por cima e' `update`, e apagar e
+    //   regravar da' no mesmo. Quem le o pedido conhece o caminho do anexo
+    //   (`attachments[].name` esta' no documento), entao um membro de outro
+    //   projeto trocava o comprovante ja' aprovado por outro PDF sem deixar
+    //   rastro: o historico do pedido nao muda, e o objeto no bucket nao tem
+    //   versao. Anexo de pedido e' peca de prestacao de contas — entra uma vez.
+    //   Corrigir anexo errado e' anexar outro, com o pedido devolvido.
+    match /redes/{rede}/pedidos/{pedidoId}/{allPaths=**} {
+      allow read: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede));
+      allow create: if request.auth != null
+                  && membroAtivoStorage(rede)
+                  && request.resource.size < 10 * 1024 * 1024
+                  && request.resource.contentType.matches('application/pdf|image/.*');
+      allow update, delete: if false;
+    }
+
+    function ehPlataformaStorage() {
+      return request.auth.token.get('plataforma', false) == true;
+    }
+
+    function _membroDoc(rede) {
+      return firestore.get(
+        /databases/(default)/documents/redes/$(rede)/membros/$(request.auth.uid));
+    }
+
+    function membroAtivoStorage(rede) {
+      return firestore.exists(
+               /databases/(default)/documents/redes/$(rede)/membros/$(request.auth.uid))
+             && _membroDoc(rede).data.get('ativo', false) == true;
+    }
+
+    function ehCaDaRede(rede) {
+      return membroAtivoStorage(rede)
+             && _membroDoc(rede).data.get('papel', '') == 'comite_administrativo';
+    }
+
+    // Fora dos caminhos acima, nada.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma · CAPES Global</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <link rel="stylesheet" href="/redes/assets/telas.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/callables.js"></script>
+</head>
+<body class="pl-body">
+<!--
+  A tela não tem sidebar: não pertence a rede nenhuma, e a sidebar navega
+  dentro de uma. Sem topbar ela ficava sem moldura — nenhuma marca, nenhum
+  alternador de tema e, depois de entrar, nenhum jeito de ver com que conta se
+  entrou ou de sair dela. A barra é a mesma do resto (`top-navbar`), montada à
+  mão porque o nav.js monta junto a sidebar que aqui não cabe.
+-->
+<header class="top-navbar" role="banner">
+    <div class="navbar-left">
+        <span class="cgt-rede-id"><span class="cgt-rede-sigla">CAPES Global</span></span>
+        <span class="nav-sep"></span>
+        <h1 class="cg-topbar-title">Plataforma</h1>
+    </div>
+    <div class="cgt-topbar-acoes">
+        <span class="pl-conta" id="pl-conta" hidden>
+            <span class="pl-conta-email" id="pl-conta-email"></span>
+            <button type="button" class="pl-sair" id="pl-sair">
+                <i class="fi fi-rr-sign-out-alt"></i> Sair
+            </button>
+        </span>
+        <button class="cgt-tema-btn" id="cgt-tema" type="button"
+                title="Alternar tema" aria-label="Alternar tema claro/escuro">
+            <i class="fi fi-rr-moon"></i>
+        </button>
+    </div>
+</header>
+
+<main class="tl-main pl-main">
+    <div id="pl-conteudo"></div>
+</main>
+
+<script defer src="/redes/plataforma/plataforma.js"></script>
+</body>
+</html>

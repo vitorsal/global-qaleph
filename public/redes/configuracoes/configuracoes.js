@@ -1,0 +1,371 @@
+/* ============================================================
+ * configuracoes.js — Configurações da Rede (CAPES Global · teste)
+ *
+ * Aqui moram os dois cadastros que saíram da sidebar: membros (o antigo
+ * módulo Usuários) e beneficiários. Não foi arrumação — foi proteção.
+ *
+ * `beneficiarios` guarda `raca_cor`, `pcd`, `faixa_socioeconomica`,
+ * `licenca_maternidade`, `cpf`, `passaporte` e `adimplencia` (CADIN). Raça e
+ * saúde são dado pessoal SENSÍVEL pela LGPD (art. 5º, II). Isso não pode ser
+ * uma tela que qualquer integrante da rede abre para olhar.
+ *
+ * A regra desta tela:
+ *   agregado    visível a quem acessa a rede — é o que o relatório precisa
+ *               (a análise de inclusão vale 25 dos 100 pontos de mérito)
+ *   nominal     só Comitê Administrativo
+ *
+ * ATENÇÃO — o portão daqui é de INTERFACE. Quem impede de verdade é
+ * DAF/firestore.rules. Enquanto a regra de `beneficiarios` for a genérica de
+ * membro da rede, esconder na tela não protege nada: basta ler a coleção
+ * direto. A restrição por papel precisa descer para a regra.
+ * ============================================================ */
+(() => {
+    'use strict';
+
+    const { carregar, esc, carregando } = window.CGT;
+
+    // A tela inteira e' do Comite Administrativo. O Comite Gestor ja' esteve
+    // aqui, por ser a governanca da rede; saiu porque quem administra cadastro
+    // e dado nominal e' a instancia administrativa — e e' so' ela que a
+    // callable de membros aceita, entao para o CG a tela era metade leitura e
+    // metade botao que responde "permission-denied".
+    //
+    // O corte por IES vem da regra: o CA da coordenadora ve a rede toda, o de
+    // uma associada ve a propria instituicao.
+    const PAPEIS_ADMIN = ['comite_administrativo', 'plataforma'];
+
+    const estado = { dados: {}, uid: null, papel: null,
+                     liberado: false, sessao: null };
+
+    /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
+    function podeCadastrar() {
+        return estado.papel === 'comite_administrativo' || estado.plataforma === true;
+    }
+
+    /* ---------- Sessão ---------- */
+
+    /**
+     * Descobre o papel de quem está olhando. A página de teste não tem fluxo
+     * de login; se houver sessão do portal ela é aproveitada, e se não houver
+     * a tela assume visitante — que é o caso comum e o mais restrito.
+     */
+    async function resolverSessao() {
+        // O gate ja resolveu o vinculo; aproveitar evita uma segunda leitura
+        // e mantem as duas telas dizendo a mesma coisa.
+        const doGate = window.CGT_GATE && await window.CGT_GATE.pronta.catch(() => null);
+        if (doGate) {
+            estado.sessao = doGate;
+            estado.uid = doGate.uid;
+            estado.papel = doGate.papel;
+            estado.plataforma = doGate.plataforma;
+            estado.liberado = PAPEIS_ADMIN.indexOf(doGate.papel) >= 0 || doGate.plataforma;
+            return;
+        }
+        try {
+            const { auth } = await import('/assets/js/firebase-config.js');
+            const u = auth && auth.currentUser;
+            if (!u) return;
+            estado.uid = u.uid;
+            const eu = (estado.dados.membros || []).find(m => m.uid === u.uid || m.id === u.uid);
+            if (eu) {
+                estado.papel = eu.papel || (Array.isArray(eu.papeis) ? eu.papeis[0] : null);
+                estado.liberado = PAPEIS_ADMIN.indexOf(estado.papel) >= 0;
+            }
+            const tk = await u.getIdTokenResult().catch(() => null);
+            estado.plataforma = !!(tk && tk.claims && tk.claims.plataforma === true);
+            if (estado.plataforma) estado.liberado = true;
+        } catch (_) {
+            // Sem SDK ou sem sessão: segue como visitante.
+        }
+    }
+
+    /* ---------- Nominal ---------- */
+
+    // `membros` saiu daqui. A mesma coleção aparecia duas vezes na tela — em
+    // cima, "Membros da rede", com o vínculo e as ações; embaixo, a ficha, a
+    // busca e a exportação. Não eram telas concorrentes por acaso: a de baixo
+    // nem cadastro tinha, porque `membros` é escrita por callable e está fora
+    // do catálogo de campos. O que ela fazia de único — buscar, exportar e
+    // mostrar cargo/titularidade/mandato — foi para a lista de cima.
+    const BLOCOS = [
+        {
+            colecao: 'beneficiarios', titulo: 'Beneficiários',
+            vazioDica: 'cadastrados na tela de Pedidos, por quem coordena o tema '
+                     + 'ou o projeto que banca a bolsa',
+            detalhe: '../beneficiarios/',
+            // Aqui se ve e se edita; quem cadastra e' quem faz o pedido.
+            semCadastro: true,
+            colunas: [
+                { campo: 'nome', label: 'Nome' },
+                { campo: 'vinculo', label: 'Vínculo', tipo: 'badge' },
+                { campo: 'ies', label: 'IES' },
+                { campo: 'ppg', label: 'PPG' },
+                { campo: 'email', label: 'E-mail' },
+                { campo: 'lattes_id', label: 'Lattes' },
+                { campo: 'orcid_id', label: 'ORCID' },
+            ],
+        },
+    ];
+
+    function renderNominal() {
+        const host = document.getElementById('cf-nominal');
+        if (!host) return;
+
+        if (!estado.liberado) {
+            host.innerHTML = ''
+                + '<div class="cf-restrito">'
+                  + '<i class="fi fi-rr-lock"></i>'
+                  + '<div>'
+                    + '<strong>Dados nominais restritos ao Comitê Administrativo.</strong>'
+                    + '<p>Nome, CPF, passaporte, e-mail, situação de adimplência e os campos '
+                      + 'de diversidade são pessoais — parte deles sensíveis pela LGPD. '
+                      + 'Quem precisa completar o próprio cadastro recebe link por e-mail; '
+                      + 'quem precisa do conjunto pede ao Comitê Administrativo.</p>'
+                    + '<p class="cf-restrito-tec">'
+                      + (estado.uid
+                         ? 'Sessão ativa com papel <code>' + esc(estado.papel || 'sem papel na rede') + '</code>.'
+                         : 'Sem sessão nesta página.')
+                    + '</p>'
+                  + '</div>'
+                + '</div>';
+            return;
+        }
+
+        host.innerHTML = '';
+        BLOCOS.forEach((b, i) => {
+            const sec = document.createElement('section');
+            sec.className = 'dm-bloco';
+            sec.id = 'cf-bloco-' + i;
+            host.appendChild(sec);
+            window.CGT_TABELA.render(sec, Object.assign({}, b, {
+                docs: estado.dados[b.colecao] || [],
+                sessao: estado.sessao,
+                // `recarregar`, e nao `iniciar`: releem-se os dados e
+                // redesenha-se, sem refazer a resolucao de sessao nem os
+                // avisos de carregamento.
+                aoSalvar: recarregar,
+            }));
+        });
+    }
+
+    /* ---------- Portão da tela ---------- */
+
+    /**
+     * O bloqueio é da tela inteira, e não só do bloco nominal.
+     *
+     * Antes só o nominal fechava: quem não era da instância administrativa
+     * entrava, via um formulário de cadastro que a callable ia recusar. Tela
+     * que abre pela metade ensina errado quem pode o quê — e deixa o botão de
+     * cadastrar para quem não cadastra.
+     */
+    function renderRestrito() {
+        ['cf-implantacao', 'cf-membros'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.innerHTML = ''; el.hidden = true; }
+        });
+        const host = document.getElementById('cf-nominal');
+        if (!host) return;
+        host.innerHTML = ''
+            + '<div class="cf-restrito"><i class="fi fi-rr-lock"></i><div>'
+              + '<strong>Configurações são do Comitê Administrativo.</strong>'
+              + '<p>Aqui ficam o cadastro de membros e os dados nominais dos '
+                + 'beneficiários — nome, CPF, passaporte e os campos de diversidade, '
+                + 'parte deles sensíveis pela LGPD.</p>'
+              + '<p class="cf-restrito-tec">'
+                + (estado.uid
+                   ? 'Sessão ativa com papel <code>' + esc(estado.papel || 'sem papel na rede') + '</code>.'
+                   : 'Sem sessão nesta página.')
+              + '</p>'
+            + '</div></div>';
+    }
+
+    /**
+     * Implantação da rede: os blocos, na ordem em que dependem uns dos outros.
+     *
+     * Estavam espalhados por cinco telas, e cada uma pedia tudo o que a coleção
+     * aceita — dezenove campos para lançar uma linha de orçamento, quando montar
+     * a rede precisa de cinco. Quem implanta uma rede nova não quer o formulário
+     * completo: quer pôr a estrutura de pé e completar depois.
+     *
+     * Aqui vai só o básico. Cada bloco diz onde se completa o resto, e mostra o
+     * que já existe — a implantação é uma sequência, e saber em que passo se
+     * está vale mais do que qualquer instrução.
+     *
+     * `depende` impede o formulário de aparecer cedo demais: cadastrar projeto
+     * antes de existir tema produz registro órfão que ninguém enxerga depois.
+     */
+    const IMPLANTACAO = [
+        {
+            colecao: 'diagnostico', titulo: 'IES da Rede',
+            // `acao` existe porque o contador e o botão querem palavras
+            // diferentes: "1 instituição" se lê bem, "Cadastrar instituição"
+            // não é como se fala aqui — no edital e na boca de todo mundo é IES.
+            singular: 'instituição', acao: 'IES', rotulo: 'sigla',
+            campos: ['sigla', 'nome_completo', 'papel', 'uf', 'municipio'],
+            completa: { onde: 'Diagnóstico', href: '../diagnostico/' },
+            porque: 'Uma instituição por vez, com a sigla.',
+        },
+        {
+            colecao: 'plano_acao', titulo: 'Temas estratégicos',
+            singular: 'tema', rotulo: 'nome',
+            campos: ['numero', 'nome', 'coordenador', 'objetivos'],
+            completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
+            porque: 'O tema precisa existir antes de alguém coordená-lo.',
+        },
+        {
+            colecao: 'orcamento', titulo: 'Orçamento',
+            singular: 'linha', rotulo: 'nome',
+            campos: ['exercicio', 'escopo', 'nome', 'rubrica', 'aprovado'],
+            completa: { onde: 'Orçamento', href: '../orcamento/' },
+            porque: 'É o aprovado que a execução compara depois, por exercício.',
+        },
+        {
+            colecao: 'projetos', titulo: 'Projetos',
+            singular: 'projeto', rotulo: 'nome', depende: 'plano_acao',
+            campos: ['nome', 'tema', 'ies', 'contraparte', 'status'],
+            completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
+            porque: 'O projeto pertence a um tema — cadastre os temas primeiro.',
+        },
+        {
+            colecao: 'termos', titulo: 'Termo de outorga',
+            singular: 'termo', rotulo: 'tipo',
+            campos: ['tipo', 'numero_processo', 'data_assinatura',
+                     'vigencia_inicio', 'vigencia_fim'],
+            completa: { onde: 'Instrumentos', href: '../instrumentos/' },
+            porque: 'A data de assinatura é o que faz o sistema calcular TODOS os '
+                  + 'prazos da Rede.',
+        },
+    ];
+
+    /** Os campos pedidos, na ordem pedida, com o tipo que o catálogo conhece. */
+    function camposBasicos(colecao, nomes, escopo) {
+        const cat = window.CGT_CAMPOS_DE && window.CGT_CAMPOS_DE(colecao);
+        const porNome = {};
+        ((cat && cat.campos) || []).forEach(c => { porNome[c.nome] = c; });
+        return nomes
+            .filter(n => !(n in escopo))
+            .map(n => porNome[n] || {
+                nome: n, label: window.CGT_TABELA.rotulo(n),
+            });
+    }
+
+    /**
+     * Montar a rede é de quem responde por ela.
+     *
+     * O Comitê Administrativo de uma associada não cadastra as IES da Rede, os
+     * temas nem o orçamento do conjunto — ele cuida da própria instituição, e
+     * o cadastro de MEMBROS (logo abaixo) continua aberto a ele, que é o passo
+     * em que cada IES cadastra a sua gente.
+     */
+    function montaARede() {
+        const s = estado.sessao;
+        return !!s && (s.plataforma === true
+            || (s.papel === 'comite_administrativo' && s.coordenadora === true));
+    }
+
+    function renderImplantacao() {
+        const host = document.getElementById('cf-implantacao');
+        if (!host || !window.CGT_FORM || !window.CGT_CAMPOS_DE) return;
+        host.innerHTML = '';
+        if (!montaARede()) return;
+
+        for (const b of IMPLANTACAO) {
+            const escopo = window.CGT.escopoDeEscrita(b.colecao, estado.sessao);
+            if (!escopo) continue;
+
+            const itens = estado.dados[b.colecao] || [];
+            const bloqueado = b.depende && !(estado.dados[b.depende] || []).length;
+
+            const sec = document.createElement('section');
+            sec.className = 'tl-secao tl-card';
+            sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
+                + '<h3>' + esc(b.titulo) + '</h3>'
+                + '<span class="tb-contagem">' + itens.length + ' '
+                  + esc(b.singular) + (itens.length === 1 ? '' : 's') + '</span>'
+                + '</div><div class="tb-cab-acoes">'
+                  + '<a class="tb-btn tb-btn-link" href="' + esc(b.completa.href)
+                  + '">Completar em ' + esc(b.completa.onde) + '</a>'
+                + '</div></div>'
+                + (itens.length
+                    ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
+                        return '<span class="tb-badge tb-neutro">'
+                             + esc(i[b.rotulo] || i.id) + '</span>';
+                      }).join(' ')
+                      + (itens.length > 12
+                          ? ' <span class="cf-implant-mais">e mais '
+                            + (itens.length - 12) + '</span>'
+                          : '')
+                      + '</p>'
+                    : '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>')
+                + '<div class="cf-implant-form"></div>';
+            host.appendChild(sec);
+
+            if (bloqueado) {
+                const antes = IMPLANTACAO.find(function (x) {
+                    return x.colecao === b.depende;
+                });
+                sec.querySelector('.cf-implant-form').innerHTML =
+                    '<p class="cf-implant-vazio">Cadastre antes: '
+                    + esc(antes.titulo) + '.</p>';
+                continue;
+            }
+
+            window.CGT_FORM.render(sec.querySelector('.cf-implant-form'), {
+                colecao: b.colecao,
+                titulo: 'Cadastrar ' + (b.acao || b.singular),
+                campos: camposBasicos(b.colecao, b.campos, escopo),
+                fixos: escopo,
+                aoSalvar: recarregar,
+            });
+        }
+    }
+
+    function renderMembros() {
+        const host = document.getElementById('cf-membros');
+        if (!host || !window.CGT_MEMBROS_UI) return;
+        window.CGT_MEMBROS_UI.render(host, {
+            membros: estado.dados.membros || [],
+            temas: (estado.dados.plano_acao || []).map(t => t.nome).filter(Boolean),
+            projetos: estado.dados.projetos || [],
+            podeCadastrar: podeCadastrar(),
+            // A lista já vem aparada pela regra; a sessão é o que permite à tela
+            // DIZER de quem ela é, em vez de parecer uma rede com pouca gente.
+            sessao: estado.sessao,
+            aoMudar: recarregar,
+        });
+    }
+
+    async function recarregar() {
+        const nomes = ['membros', 'beneficiarios', 'plano_acao', 'projetos',
+                       'diagnostico', 'orcamento', 'termos'];
+        const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
+        nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
+        renderImplantacao();
+        renderNominal();
+        renderMembros();
+    }
+
+    async function iniciar() {
+
+        // A sessão vem primeiro. Ler as quatro coleções antes do portão gastava
+        // consultas que a regra ia recusar, e pintava a tela por um instante
+        // antes de fechá-la na cara de quem não devia vê-la.
+        await resolverSessao();
+        if (!estado.liberado) { renderRestrito(); return; }
+
+        const nomes = ['membros', 'beneficiarios', 'plano_acao', 'projetos',
+                       'diagnostico', 'orcamento', 'termos'];
+        const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
+        nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
+
+        renderImplantacao();
+        renderNominal();
+        renderMembros();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciar);
+    } else {
+        iniciar();
+    }
+})();

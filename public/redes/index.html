@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAPES Global</title>
+    <meta name="robots" content="noindex, nofollow">
+
+    <!--
+      A porta de entrada da rede.
+
+      Era um redirecionamento seco para o painel — e um redirecionamento
+      errado: mandava para `/redes/painel/`, sem o prefixo da rede, então
+      quem abria `/gaia/` caía num painel sem rede nenhuma e via o
+      sistema explicar que não sabia de que rede se tratava.
+
+      Agora a página existe. Para quem já entrou ela continua sendo uma
+      passagem: assim que o vínculo chega, vai para o painel da rede CERTA.
+      Para quem não entrou ela é o hero — o mesmo globo de /gaia, servido do
+      mesmo `hero-widget.js`, sem segunda cópia — e o login é o passo
+      seguinte, não a primeira coisa na cara de quem chegou.
+    -->
+
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <!-- Ícones e estilo da caixa de login: são os do gate, e o gate é o mesmo
+         das telas do sistema. -->
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+
+    <style>
+        /* O hero é a página inteira: não há nada abaixo dele para rolar.
+           Vertical fica livre mesmo assim — o widget tem `min-height: 600px`,
+           e numa janela mais baixa que isso travar a rolagem cortaria o
+           rodapé em vez de deixar alcançá-lo. */
+        html, body { height: 100%; }
+        body { margin: 0; background: #050d1f; overflow-x: hidden; }
+        /* `dvh` para o hero não pular quando a barra do navegador some no
+           telefone; a linha anterior é o que os navegadores antigos leem. */
+        #hero { height: 100vh; height: 100dvh; }
+
+        /* A seta que convida a rolar prometia uma página abaixo do hero. Na
+           /gaia ela existe; aqui embaixo não há nada. */
+        #hero .hgo-scroll-hint { display: none; }
+
+        /* A caixa de login abre POR CIMA do globo, e não sobre a chapa cinza
+           que o gate usa nas telas do sistema: ali não há nada atrás que
+           mereça ser visto, aqui há. O escuro é o mesmo `--bg-deep` do hero. */
+        #cgt-gate {
+            background: rgba(5, 13, 31, 0.78);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+        }
+
+        /* Endereço sem rede (`/redes/`, servidor local): o hero fica, o botão
+           não, e esta linha diz por quê. */
+        .lp-sem-rede {
+            position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%);
+            margin: 0; z-index: 10; max-width: 90vw; text-align: center;
+            font-size: 12.5px; color: rgba(255, 255, 255, 0.72);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .lp-sem-rede code { color: #7dcfff; font-size: 12px; }
+    </style>
+
+    <!-- Antes do gate.js: é este sinal que o impede de tomar a tela. -->
+    <script>window.CGT_GATE_MANUAL = true;</script>
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+</head>
+<body>
+
+<div id="hero"></div>
+
+<script>
+(function () {
+    'use strict';
+
+    // Quem resolve a rede é o rotas.js, igual ao nav.js, ao gate.js e ao
+    // db.js. Aqui o `null` importa: esta é a única página que existe TAMBÉM
+    // fora de uma rede — é o "endereço sem rede", e é ele que explica o que
+    // fazer. Por isso não cai em `/redes/` como as outras.
+    const BASE = (function () {
+        const r = window.CGT_ROTAS.rede();
+        return r ? '/' + r + '/' : null;
+    })();
+
+    const hero = document.getElementById('hero');
+
+    // O hero monta na hora, para quem chega ver o globo e não uma tela preta
+    // esperando o Firebase responder. Quem já tem sessão sai daqui em seguida.
+    const s = document.createElement('script');
+    s.src = '/redes/hero-globo/hero-widget.js';
+    s.onload = function () {
+        window.CapesHeroGlobo.mount(hero, {
+            // Sem as logos institucionais. São gov.br, CAPES, UFG, PRPG e SRI
+            // — as três últimas de UMA universidade, e cada rede que usa o
+            // sistema é de outra. Marca de terceiro na porta de entrada do
+            // cliente é erro de fato, não enfeite.
+            logos: false,
+            assinatura: 'Qaleph Tecnologia',
+            // Não há navbar nesta página para o hero esconder.
+            hideNavbarSelector: null,
+            acao: BASE ? { rotulo: 'Entrar', id: 'lp-entrar' } : null,
+        });
+
+        const btn = document.getElementById('lp-entrar');
+        if (btn) btn.addEventListener('click', function () {
+            if (window.CGT_GATE) window.CGT_GATE.entrar();
+        });
+
+        if (!BASE) semRede();
+    };
+    document.body.appendChild(s);
+
+    /**
+     * Entrou: daqui em diante quem manda é o sistema.
+     *
+     * `replace` para o botão voltar não devolver à porta de entrada de quem
+     * já está dentro — de onde ele seria mandado para frente outra vez.
+     */
+    function entrou() {
+        if (!BASE) return;
+        window.location.replace(BASE + 'painel/');
+    }
+
+    // Dois caminhos porque a ordem não é garantida: o evento cobre a sessão
+    // que chega depois (o caso comum, e o de quem acabou de clicar em
+    // Entrar), e a promessa cobre a que já tinha chegado.
+    document.addEventListener('cgt-sessao', entrou);
+    if (window.CGT_GATE && window.CGT_GATE.sessao) entrou();
+
+    /**
+     * A caixa de login fecha, e o hero volta.
+     *
+     * Só a de login: os avisos do gate — sem vínculo, contrato vencido,
+     * vínculo desativado — não têm o que fazer atrás de um globo, e fechá-los
+     * devolveria a pessoa a um botão "Entrar" que ela já usou.
+     */
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') fecharLogin();
+    });
+    document.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.id === 'cgt-gate') fecharLogin();
+    });
+
+    function fecharLogin() {
+        const caixa = document.getElementById('cgt-gate');
+        if (!caixa || !caixa.querySelector('#cgt-gate-form')) return;
+        caixa.remove();
+        document.body.classList.remove('cgt-gate-aberto');
+        const btn = document.getElementById('lp-entrar');
+        if (btn) btn.focus();
+    }
+
+    function semRede() {
+        const p = document.createElement('p');
+        p.className = 'lp-sem-rede';
+        p.innerHTML = 'Este endereço não aponta para nenhuma rede. '
+            + 'Abra o endereço da sua — <code>/<i>nome</i>/</code>.';
+        hero.appendChild(p);
+    }
+})();
+</script>
+
+</body>
+</html>

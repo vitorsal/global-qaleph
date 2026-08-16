@@ -1,0 +1,7 @@
+node_modules/
+# So o build da raiz. Sem a barra inicial, `lib/` casava tambem
+# src/lib/ e os fontes compartilhados nunca eram commitados.
+/lib/
+*.log
+.env
+serviceAccount.json

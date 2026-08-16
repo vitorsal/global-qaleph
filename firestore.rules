@@ -1,0 +1,633 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Extraido de DAF/firestore.rules (projeto financeprpg) na separacao do
+    // produto. Veio SO' o que e' da plataforma:
+    //
+    //   redes/{rede} e subcolecoes  — o dado de cada cliente
+    //   receitas_scraping, plataforma_fila_receitas — conhecimento da plataforma
+    //   ies, ods, politicas_publicas — catalogos de referencia
+    //
+    // Ficou de fora tudo do portal da UFG: tickets, murais, gmail_groups,
+    // trello_boards, whatsapp_*, pdpg*, escola, users, usuarios, e as colecoes
+    // do modelo plano antigo (beneficiarios e convenios top-level, pedidos_capes)
+    // — no modelo multi-rede esse dado mora em redes/{rede}/.
+    //
+    // isBossOrAdmin() e membroLegado() vieram INTACTOS de proposito: eles
+    // leem users/ e usuarios/, que nao existem aqui, entao avaliam false e
+    // nao concedem nada. Reescreve-los seria mexer em regra de seguranca sem
+    // necessidade. Podar depois, quando o modelo proprio estiver assentado.
+    //
+    // A autoridade que resta e' ehPlataforma() — custom claim plataforma:
+    // true. Num projeto novo NINGUEM tem essa claim: rodar bootstrap.js antes
+    // de tentar criar a primeira rede.
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function getRoleFromUsers() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function getRoleFromUsuarios() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.role;
+    }
+
+    function isBossOrAdmin() {
+      // Tenta 'users' (atendimento), depois 'usuarios' (sistema principal por UID)
+      // Se ambos falharem, nega acesso
+      return (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && getRoleFromUsers() in ['boss', 'diretores', 'admin'])
+        ||
+        (exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+          && getRoleFromUsuarios() in ['admin'])
+      );
+    }
+
+    // ── Redes (CAPES-Global): doc principal + subcolecoes ──
+    //
+    // Doc principal `redes/{slug}` armazena metadados (nome, sigla, cores,
+    // IES coordenadora, IES participantes). Leitura publica (mesmo padrao
+    // de capes_global/uniclima/riuds para consumo na pagina publica).
+    // Escrita restrita a admin.
+    //
+    // Subcolecao `gestores` mantida intocada por compatibilidade (alimentada
+    // por auth-public.js). Nova feature usa capes_global_vinculos[] em
+    // usuarios/{uid}.
+    //
+    // Subcolecao `temas` (nova): cada tema da rede com seu Coord. de Tema
+    // ativo. Leitura para autenticados; escrita restrita a admin e a CA da
+    // IES coordenadora da rede (validacao em Cloud Function antes do write).
+    // ── MULTI-REDE ────────────────────────────────────────────────
+    //
+    // Cada rede e um cliente e mora numa subarvore propria. O isolamento e
+    // ESTRUTURAL: quem nao e membro nao tem caminho ate o dado, nao depende
+    // de a consulta lembrar de filtrar.
+    //
+    // Tres niveis de autoridade:
+    //   plataforma              custom claim `plataforma: true` — cria rede,
+    //                           enxerga e escreve em qualquer uma
+    //   comite_administrativo   admin da rede; cadastra os demais (via callable)
+    //   demais papeis           operam dentro da rede
+    //
+    // Durante a transicao convivem DOIS modelos de vinculo:
+    //   novo     redes/{rede}/membros/{uid}.ativo == true
+    //   legado   usuarios/{uid}.authz_redes_ca_cg[] (mantido por trigger)
+    // `membroDaRede()` aceita os dois — sem isso, ligar a regra nova quebraria
+    // as telas de producao que ainda usam capes_global_vinculos[].
+
+    function ehPlataforma() {
+      return isAuth() && request.auth.token.get('plataforma', false) == true;
+    }
+
+    function membroNovo(rede) {
+      return exists(/databases/$(database)/documents/redes/$(rede)/membros/$(request.auth.uid))
+        && get(/databases/$(database)/documents/redes/$(rede)/membros/$(request.auth.uid))
+             .data.get('ativo', false) == true;
+    }
+
+    /**
+     * Existe vinculo NOVO nesta rede e ele esta desativado. E' o unico jeito
+     * de a desativacao valer tambem para quem entra pelo caminho legado: os
+     * campos `authz_*` sao derivados por trigger e demoram a refletir, e ate
+     * refletirem a pessoa desativada continuaria lendo tudo.
+     */
+    function vinculoNovoDesativado(rede) {
+      return exists(/databases/$(database)/documents/redes/$(rede)/membros/$(request.auth.uid))
+        && get(/databases/$(database)/documents/redes/$(rede)/membros/$(request.auth.uid))
+             .data.get('ativo', false) != true;
+    }
+
+    function membroLegado(rede) {
+      return exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+             .data.get('authz_redes_ca_cg', []).hasAny([rede])
+        && !vinculoNovoDesativado(rede);
+    }
+
+    function membroDaRede(rede) {
+      return isAuth() && (membroNovo(rede) || membroLegado(rede) || isBossOrAdmin());
+    }
+
+    function membroDoc(rede) {
+      return get(/databases/$(database)/documents/redes/$(rede)/membros/$(request.auth.uid)).data;
+    }
+
+    function papelNaRede(rede) {
+      return membroDoc(rede).get('papel', '');
+    }
+
+    /**
+     * Papeis que escrevem dado da rede. Recebe a colecao porque a faixa
+     * restrita (dado pessoal e repasse) nao se escreve so' por ser membro.
+     * A ordem das clausulas importa: plataforma, admin e vinculo legado saem
+     * antes de qualquer get() no doc de membro, que para eles nao existe.
+     */
+    function podeEscreverNaRede(rede, colecao) {
+      return ehPlataforma()
+        || (contratoVigente(rede) && (
+              titularCompletandoFicha(rede, colecao)
+              || podeEscreverComContrato(rede, colecao)
+           ));
+    }
+
+    /**
+     * O beneficiario completando a propria ficha.
+     *
+     * So' `beneficiarios`, so' o proprio documento, e so' ATUALIZANDO: ele nao
+     * cria ficha (quem cria e' o pedido) nem apaga. Os dois lados sao
+     * conferidos — o documento que esta la e o que vai entrar —, senao ele
+     * reetiquetaria a ficha com o e-mail de outra pessoa e passaria a ler a
+     * dela.
+     *
+     * `email` nao pode mudar: e' a chave da identidade dele aqui. Trocar o
+     * e-mail seria trocar de pessoa.
+     */
+    function titularCompletandoFicha(rede, colecao) {
+      return colecao == 'beneficiarios'
+        && resource != null
+        && request.resource != null
+        && ehTitular(resource.data, 'email')
+        && ehTitular(request.resource.data, 'email')
+        && request.resource.data.email == resource.data.email;
+    }
+
+    function podeEscreverComContrato(rede, colecao) {
+      return isBossOrAdmin()
+        || membroLegado(rede)
+        || (membroNovo(rede) && (
+              faixaRestrita(colecao) ? ehAdministrativo(rede)
+            : papelNaRede(rede) in ['comite_administrativo', 'comite_gestor',
+                                    'coord_tema', 'coord_projeto']
+           ));
+    }
+
+    // ── Faixas de visibilidade dentro da rede ────────────────────────
+    //
+    // Isolar rede de rede nao basta quando a rede tem dezenas de pessoas: o
+    // Coord. de Tema responde pelo tema dele, o Coord. de Projeto pelo
+    // projeto dele, e nenhum dos dois precisa da folha de pagamento alheia.
+    //
+    //   REDE      contexto que todo membro precisa para trabalhar
+    //   RESTRITA  dado pessoal e o dinheiro do repasse: so' papel administrativo
+    //   escopo    o resto, aparado por `ies`, `tema` ou `projeto_id` do documento
+    //
+    // A ligacao tem UM nome so' em toda a Faixa 2 (`ies`, `tema`,
+    // `projeto_id`) — e o que permite estas funcoes nao terem um caso por
+    // colecao. Regra do Firestore nao faz join: por isso a sigla mora no
+    // documento, e nao e' consultada aqui.
+    //
+    // A faixa REDE guarda so' o que e' CONSTITUTIVO da rede: sem ver o plano
+    // de acao, os temas e a governanca ninguem trabalha, e o Coord. de Tema
+    // nem acharia o proprio tema. Tudo o mais e' de alguma IES, e por isso
+    // saiu daqui: PEI, diagnostico, dimensoes, comunicacao, contrapartidas,
+    // FAPs, termos, reunioes, relatorios, documentos e curriculo passaram a
+    // ser aparados pela sigla de quem os produziu.
+    function faixaRede(c) {
+      return c in ['painel', 'governanca', 'plano_acao', 'riscos',
+                   'gestores', 'temas', 'projetos'];
+    }
+
+    function faixaRestrita(c) {
+      return c in ['beneficiarios', 'membros', 'repasses'];
+    }
+
+    /**
+     * A instancia administrativa. Guarda a faixa RESTRITA: dentro dela o CA
+     * de uma associada ve a propria IES, mas nenhum coordenador entra — dado
+     * pessoal e repasse nao sao escopo de tema nem de projeto.
+     */
+    function ehAdministrativo(rede) {
+      return papelNaRede(rede) in ['comite_administrativo', 'comite_gestor'];
+    }
+
+    /**
+     * O e-mail autenticado, em minusculas. Vazio quando nao ha sessao.
+     *
+     * E' a unica identidade que o beneficiario tem: ele nao e' membro da rede,
+     * nao tem vinculo em `membros` e nao aparece em `usuarios`. Existe como
+     * REGISTRO, e entra no sistema pelo endereco em que foi cadastrado.
+     */
+    function emailAutenticado() {
+      return isAuth() ? request.auth.token.get('email', '').lower() : '';
+    }
+
+    /**
+     * O titular do proprio dado.
+     *
+     * Comparacao de string pura, sem leitura de documento: `beneficiarios` e
+     * `pedidos` ja' carregam o e-mail, e a regra nao faz join. Isso importa
+     * duas vezes — a cadeia de escrita ja' encosta no teto de 1000 expressoes
+     * por requisicao, e uma leitura a mais aqui sairia cara em toda consulta.
+     *
+     * Vazio nao casa com vazio: sem e-mail no token, ou sem e-mail no
+     * documento, nao ha titular. Um documento sem dono nao vira dado de todos.
+     */
+    function ehTitular(doc, campo) {
+      let meu = emailAutenticado();
+      let dele = doc.get(campo, '');
+      return meu != '' && dele is string && dele.lower() == meu;
+    }
+
+    /**
+     * O contrato da rede esta vigente?
+     *
+     * Suspender acesso e' decisao comercial, e por isso mora AQUI e nao na
+     * tela: esconder o menu deixaria os dados a um `fetch` de distancia. A
+     * regra e' o unico lugar em que "suspenso" quer dizer suspenso.
+     *
+     * A rede NAO e' apagada e o dado continua inteiro — o que para e' a
+     * leitura. Renovar e' mudar uma data, e o acesso volta na hora, sem
+     * restaurar nada.
+     *
+     * Sem `contrato_fim` a rede nao expira: rede antiga, provisionada antes de
+     * o campo existir, nao pode ser trancada por omissao de cadastro. Quem
+     * vende preenche a data; quem esqueceu de preencher nao pune o cliente.
+     *
+     * `+ duration.value(1, 'd')`: o combinado e' suspender UM DIA DEPOIS do
+     * fim, e nao no instante em que ele passa.
+     */
+    /**
+     * Estado que o AUTOR de um pedido pode gravar.
+     *
+     * `rascunho` e `enviado` sao os dois lados de pedir: guardar pela metade e
+     * mandar analisar. Tudo o mais — aprovado, devolvido, rejeitado e a familia
+     * `prest_*` — e' decisao de quem revisa, e nao se escreve pela tela de quem
+     * pediu.
+     */
+    function statusDeAutor(s) {
+      return s in ['rascunho', 'enviado'];
+    }
+
+    function contratoVigente(rede) {
+      let r = get(/databases/$(database)/documents/redes/$(rede)).data;
+      return !('contrato_fim' in r.keys())
+        || r.contrato_fim == null
+        || request.time < r.contrato_fim + duration.value(1, 'd');
+    }
+
+    /** A IES do vinculo e' a que coordena a rede. */
+    function daIesCoordenadora(rede, m) {
+      return casa(m.get('ies_origem', ''),
+                  get(/databases/$(database)/documents/redes/$(rede))
+                    .data.get('ies_coordenadora', ''));
+    }
+
+    /**
+     * Quem responde pela rede inteira.
+     *
+     * Nao e' mais "CA ou CG". Numa rede de varias instituicoes, o CA de cada
+     * associada responde pela SUA instituicao — dar a ele a rede toda entrega
+     * a folha, o orcamento e a producao das concorrentes. Quem tem o conjunto
+     * e' o CA da coordenadora, que presta contas por ele, e o Comite Gestor,
+     * que e' a instancia de governanca da rede e nao de uma IES.
+     */
+    function veTudoNaRede(rede) {
+      return veTudoCom(rede, membroDoc(rede));
+    }
+
+    /** Mesma decisao, com o vinculo ja em maos — nao o le de novo. */
+    function veTudoCom(rede, m) {
+      return m.get('papel', '') == 'comite_gestor'
+        || (m.get('papel', '') == 'comite_administrativo' && daIesCoordenadora(rede, m));
+    }
+
+    /**
+     * Quem le o vinculo de OUTRA pessoa.
+     *
+     * Quem responde pela rede inteira le todos. O CA de uma associada passou a
+     * ler os da propria instituicao: sao com quem ele trabalha, e ate' aqui a
+     * tela de membros dele vinha vazia — a unica clausula que o alcancava era
+     * `request.auth.uid == uid`, o proprio vinculo. Os das outras IES seguem
+     * fora: quadro de pessoal e' de cada instituicao, nao do conjunto.
+     *
+     * Em `membros` a sigla esta' em `ies_origem` DOS DOIS LADOS — o documento
+     * E' o vinculo de uma pessoa. Nas demais colecoes o documento traz `ies`
+     * (a IES dona do registro) e so' o leitor traz `ies_origem`.
+     *
+     * O vinculo de quem le entra uma vez so': a regra reexecuta o corpo da
+     * funcao a cada chamada, e cada `get()` conta no teto da requisicao.
+     */
+    function podeLerVinculo(rede, doc) {
+      let m = membroDoc(rede);
+      return veTudoCom(rede, m)
+        || (m.get('papel', '') == 'comite_administrativo'
+            && casa(doc.get('ies_origem', ''), m.get('ies_origem', '')));
+    }
+
+    /**
+     * O documento cabe no escopo de quem le. Coord. de Projeto tambem passa
+     * pelo tema: todo projeto pertence a um tema, entao o vinculo dele ja
+     * guarda `tema_id`, e e' assim que ele enxerga convenio e parceria do
+     * proprio tema sem enxergar os dos outros projetos.
+     */
+    // `get(campo, padrao)` so' devolve o padrao quando o campo esta AUSENTE:
+    // campo presente valendo null devolve null, e null == null casaria — um
+    // coordenador sem escopo leria todo documento de escopo nulo. Por isso os
+    // dois lados exigem string nao vazia.
+    function casa(a, b) {
+      return a is string && a != '' && b is string && b != '' && a == b;
+    }
+
+    function noEscopoDaRede(rede, doc) {
+      return noEscopoCom(rede, doc, membroDoc(rede));
+    }
+
+    /**
+     * O vinculo entra como parametro, e nao por leitura repetida.
+     *
+     * Regra do Firestore reexecuta o corpo da funcao a cada chamada — nao ha
+     * memoria de resultado, so' de leitura de documento. Esta funcao usava o
+     * papel e o vinculo sete vezes; escrita assim, avalia os dois uma vez.
+     * O que se ganha e' orcamento de avaliacao: o teto e' de 1000 expressoes
+     * por requisicao, e a escrita generica passa por aqui duas vezes.
+     */
+    function noEscopoCom(rede, doc, m) {
+      return veTudoCom(rede, m)
+        // CA de associada: a sua instituicao. Documento sem `ies` nao casa —
+        // `casa()` exige string nao vazia dos dois lados — e some para ele.
+        // E' o lado certo do erro: dado sem dono declarado fica com quem
+        // responde pela rede, ate' alguem dizer de quem e'.
+        || (m.get('papel', '') == 'comite_administrativo'
+            && casa(doc.get('ies', ''), m.get('ies_origem', '')))
+        || (m.get('papel', '') == 'coord_tema'
+            && casa(doc.get('tema', ''), m.get('tema_id', '')))
+        || (m.get('papel', '') == 'coord_projeto'
+            && (casa(doc.get('projeto_id', ''), m.get('projeto_id', ''))
+                || casa(doc.get('tema', ''), m.get('tema_id', ''))));
+    }
+
+    /**
+     * O que so' a instancia administrativa ESCREVE.
+     *
+     * Ler e escrever deixaram de andar juntos. A faixa REDE encolheu para o
+     * que e' constitutivo (plano, temas, governanca, painel, riscos) porque a
+     * LEITURA passou a ser aparada por IES — mas quem pode CRIAR um termo de
+     * adesao, uma prestacao de contas ou uma ata de reuniao nao mudou por
+     * causa disso. Esta lista guarda a permissao de escrita como ela era,
+     * para que estreitar a visibilidade nao alargue, de carona, quem produz
+     * as pecas administrativas da rede.
+     */
+    function escritaAdministrativa(c) {
+      return c in ['painel', 'governanca', 'plano_acao', 'plano_acao_pei',
+                   'dimensoes', 'dimensoes_baseline', 'diagnostico',
+                   'diagnostico_swot', 'termos', 'reunioes', 'relatorios',
+                   'documentos', 'riscos', 'comunicacao', 'comunicacao_ppgs',
+                   'contrapartidas', 'faps', 'gestores', 'temas',
+                   'curriculo_internacional'];
+    }
+
+    /**
+     * Painel, governanca, termos e relatorios sao pecas da rede, e quem
+     * responde por elas e' quem a administra.
+     *
+     * A excecao e' o plano de acao: quem coordena um tema edita o proprio
+     * tema — a classificacao dele, os objetivos, quem participa. Comparar
+     * pelo `nome` e' o que existe: e' por ele que orcamento, projeto e
+     * producao se ligam ao tema, e por isso ele tambem nao pode mudar aqui.
+     */
+    function podeEscreverNaFaixaRede(rede, colecao) {
+      return ehPlataforma()
+        || isBossOrAdmin()
+        || membroLegado(rede)
+        || !escritaAdministrativa(colecao)
+        || ehAdministrativo(rede)
+        || (colecao == 'plano_acao'
+            && papelNaRede(rede) == 'coord_tema'
+            && (resource == null
+                || casa(resource.data.get('nome', ''), membroDoc(rede).get('tema_id', '')))
+            && (request.resource == null
+                || casa(request.resource.data.get('nome', ''), membroDoc(rede).get('tema_id', ''))));
+    }
+
+    /**
+     * O vinculo legado (`usuarios/{uid}.authz_redes_ca_cg[]`) nao tem papel
+     * nem tema: quem entra por ele e' CA ou CG de uma rede inteira. Continua
+     * vendo tudo, senao a virada quebraria as telas de producao antes de
+     * existir cadastro no modelo novo.
+     */
+    /** Decide a leitura com o vinculo em maos, sem rele-lo por sub-expressao. */
+    function lerComVinculo(rede, colecao, doc, m) {
+      return faixaRede(colecao) ? true
+        : faixaRestrita(colecao)
+          ? (m.get('papel', '') in ['comite_administrativo', 'comite_gestor']
+             && noEscopoCom(rede, doc, m))
+          : noEscopoCom(rede, doc, m);
+    }
+
+    function podeLerNaRede(rede, colecao, doc) {
+      return ehPlataforma()
+        || (contratoVigente(rede) && (
+              // O titular primeiro, e de proposito: e' o caminho mais barato
+              // (duas comparacoes de string, zero leituras) e o mais estreito.
+              // Quem nao e' titular segue para a decisao de membro, como antes.
+              (colecao == 'beneficiarios' && ehTitular(doc, 'email'))
+              || (colecao == 'pedidos' && ehTitular(doc, 'beneficiario_email'))
+              || podeLerComContrato(rede, colecao, doc)
+           ));
+    }
+
+    function podeLerComContrato(rede, colecao, doc) {
+      return isBossOrAdmin()
+        || membroLegado(rede)
+        || (membroNovo(rede) && lerComVinculo(rede, colecao, doc, membroDoc(rede)));
+    }
+
+    match /redes/{rede} {
+      // Leitura publica do DOC da rede: as paginas publicas /gaia, /riuds e
+      // /uniclima leem nome e cores sem login. Os DADOS, nas subcolecoes
+      // abaixo, exigem vinculo.
+      allow read: if true;
+      // So a plataforma cria ou altera uma rede. `criarRede` roda com o Admin
+      // SDK e ignora estas regras; isto barra a escrita direta pelo client.
+      allow write: if ehPlataforma();
+
+      // ── Membros: escrita SEMPRE por callable ──
+      // Cadastrar exige validar hierarquia, exigir o documento comprobatorio
+      // e acrescentar ao historico, atomicamente. Regra nao faz isso.
+      // `membros` esta na faixa restrita, e quem decide e' ESTE match (o
+      // generico se exclui). Cada um le sempre o proprio vinculo — e' o que
+      // o gate do cliente consulta para descobrir papel e escopo.
+      match /membros/{uid} {
+        allow read: if ehPlataforma()
+          || isBossOrAdmin()
+          || membroLegado(rede)
+          || request.auth.uid == uid
+          || (membroNovo(rede) && podeLerVinculo(rede, resource.data));
+        allow write: if false;
+      }
+
+      // ── Dados da rede (as ~35 colecoes migradas) ──
+      // Vem DEPOIS dos matches especificos abaixo de proposito: no Firestore
+      // as regras sao OR, entao um match especifico mais permissivo venceria.
+      // Por isso `gestores`, `temas` e `projetos` mantem regra propria.
+      // As quatro subcolecoes acima tem match PROPRIO, com regra mais
+      // estreita. Como match e' OR, o generico anularia a regra delas: o
+      // `allow write: if false` de `membros` nao subtrai nada se este aqui
+      // conceder. Por isso o generico se exclui explicitamente — sem isso,
+      // qualquer um dos quatro papeis reescreve o proprio vinculo e se
+      // promove a comite_administrativo, que e' justamente o campo em que
+      // toda a faixa de visibilidade se apoia.
+      match /{colecao}/{docId} {
+        allow read: if isAuth()
+          && !(colecao in ['membros', 'gestores', 'temas', 'projetos'])
+          && podeLerNaRede(rede, colecao, resource.data);
+
+        // A escrita passa pela MESMA decisao da leitura, nas duas pontas.
+        // Sem o lado `request.resource`, um coord_tema reetiquetaria o
+        // documento alheio (`tema` e' campo comum) e o leria em seguida:
+        // escrita sem escopo vira leitura.
+        allow write: if !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'pedidos'])
+          && podeEscreverNaRede(rede, colecao)
+          && podeEscreverNaFaixaRede(rede, colecao)
+          && (resource == null || podeLerNaRede(rede, colecao, resource.data))
+          && (request.resource == null || podeLerNaRede(rede, colecao, request.resource.data));
+      }
+
+      // ── Pedido de gasto: quem pede nao decide ────────────────────────────
+      //
+      // `pedidos` saiu do generico acima porque escopo nao basta aqui. O
+      // generico pergunta "o documento cabe no seu escopo?" — e o pedido do
+      // proprio projeto cabe. Com a tela de pedir na mao do Coord. de Projeto,
+      // isso deixava o ciclo inteiro do dinheiro numa credencial so': ele
+      // criava, se aprovava e marcava a prestacao como aprovada. Nenhum passo
+      // exigia a instancia que decide.
+      //
+      // Tres cortes, e cada um fecha um caminho medido em emulador:
+      //
+      //  1. QUEM DECIDE. Estado de decisao (aprovado, rejeitado, prest_*) e'
+      //     de `ehAdministrativo`. O autor so' transita entre `rascunho` e
+      //     `enviado` — pedir e reenviar depois de devolvido.
+      //  2. DE QUEM E'. Para alterar sem ser da instancia administrativa e'
+      //     preciso ser o AUTOR (`criadoPor`). O escopo sozinho nao servia: a
+      //     clausula do coord_projeto em `noEscopoCom` e' OR (projeto OU
+      //     tema), entao o pedido do vizinho de tema — de outro projeto, e com
+      //     outra IES no documento — cabia no escopo dele.
+      //  3. NAO SE APAGA. Pedido carrega anexo de prestacao de contas. Era a
+      //     unica faixa do sistema sem essa trava; `pedidos_capes`,
+      //     `pdpg38_pedidos`, `beneficiarios` e `convenios` ja' a tinham.
+      match /pedidos/{pedidoId} {
+        // A leitura continua no match generico acima: aparar quem ve qual
+        // pedido ja' e' trabalho do escopo, e repetir aqui abriria por OR.
+        allow create: if isAuth() && contratoVigente(rede)
+          && podeEscreverNaRede(rede, 'pedidos')
+          && noEscopoDaRede(rede, request.resource.data)
+          // Pedido em nome de outra pessoa nao existe: `criadoPor` e' quem
+          // esta' gravando, e e' por ele que a alteracao seguinte se autoriza.
+          && request.resource.data.get('criadoPor', '') == request.auth.uid
+          && statusDeAutor(request.resource.data.get('status', ''));
+
+        allow update: if isAuth() && contratoVigente(rede)
+          && podeEscreverNaRede(rede, 'pedidos')
+          && noEscopoDaRede(rede, resource.data)
+          && noEscopoDaRede(rede, request.resource.data)
+          // O autor nao troca de dono nem se transfere de projeto.
+          && request.resource.data.get('criadoPor', '') == resource.data.get('criadoPor', '')
+          && (
+               ehAdministrativo(rede)
+            || (resource.data.get('criadoPor', '') == request.auth.uid
+                && resource.data.get('status', '') in ['rascunho', 'devolvido']
+                && statusDeAutor(request.resource.data.get('status', '')))
+          );
+
+        allow delete: if false;
+      }
+
+      // Nas tres subcolecoes abaixo o `read` era `isAuth()` — mais permissivo
+      // que o generico acima. Como match e' OR e a ordem no arquivo nao pesa,
+      // o generico nunca estreitou nada: qualquer autenticado lia os gestores,
+      // os temas e os projetos de TODAS as redes, que e' justamente quem manda
+      // em cada uma. `membroDaRede()` ja inclui isBossOrAdmin(), entao o admin
+      // do portal nao perde acesso.
+      match /gestores/{docId} {
+        allow read: if ehPlataforma() || membroDaRede(rede);
+        allow create, update, delete: if isAuth() && isBossOrAdmin();
+      }
+
+      match /temas/{temaId} {
+        allow read: if ehPlataforma() || membroDaRede(rede);
+        // Escrita pelo client so para admin; CA escreve via Cloud Function.
+        allow write: if isAuth() && isBossOrAdmin();
+      }
+
+      // Subcolecao `projetos` — planos de acao cadastrados dentro de cada tema.
+      // Leitura para membro da rede (o filtro fino por vinculo continua no
+      // client). Escrita pelo client so para admin. CA da rede e Coord. de Tema
+      // escrevem via Cloud Function (em functions/capes-global/), espelhando o
+      // padrao de `temas`.
+      // O Coord. de Tema cria e edita os projetos DO TEMA dele — é ele quem
+      // conhece o projeto, e fazer isso passar pelo Comitê Administrativo
+      // criaria uma fila para uma decisão que não é dele.
+      //
+      // As duas pontas são checadas: o documento como está e como ficará. Sem
+      // a segunda, ele moveria um projeto alheio para o próprio tema e
+      // passaria a mandar nele; sem a primeira, empurraria o próprio para
+      // fora e o perderia de vista.
+      match /projetos/{projetoId} {
+        allow read: if ehPlataforma() || membroDaRede(rede);
+        allow write: if ehPlataforma()
+          || (isAuth() && isBossOrAdmin())
+          || membroLegado(rede)
+          || (membroNovo(rede) && (
+                veTudoNaRede(rede)
+                || (papelNaRede(rede) == 'coord_tema'
+                    && (resource == null
+                        || casa(resource.data.get('tema', ''), membroDoc(rede).get('tema_id', '')))
+                    && (request.resource == null
+                        || casa(request.resource.data.get('tema', ''), membroDoc(rede).get('tema_id', ''))))
+             ));
+      }
+    }
+
+    // ── Receitas de raspagem (GLOBAL, da plataforma) ──────────────
+    //
+    // Como raspar cada dominio. Fica FORA de `redes/` de proposito: a receita
+    // de `ufg.br` atende os 31 PPGs da UFG em qualquer rede que a inclua.
+    // E conhecimento da plataforma, nao dado do cliente — o que escrevemos
+    // para um cliente ja serve o proximo.
+    //
+    // Leitura para autenticados (os coletores rodam com Admin SDK e ignoram
+    // as regras; isto e para a tela de plataforma). Escrita so plataforma.
+    match /receitas_scraping/{dominio} {
+      allow read: if isAuth();
+      allow write: if ehPlataforma();
+    }
+
+    // ── Fila de dominios sem receita (GLOBAL, da plataforma) ──────
+    //
+    // Quando o CA cadastra a URL de um PPG num dominio que ainda nao tem
+    // receita, o trigger onLinkPpgCadastrado soma aqui — agrupado por
+    // dominio, para 31 links da UFG gerarem UM item, nao 31 avisos.
+    match /plataforma_fila_receitas/{dominio} {
+      allow read: if ehPlataforma();
+      allow write: if ehPlataforma();
+    }
+
+    // ── IES (Instituicoes de Ensino Superior) ──
+    // Catalogo de referencia. Leitura para qualquer um (alimenta dropdowns
+    // publicos no futuro); escrita restrita a admin.
+    match /ies/{slug} {
+      allow read: if true;
+      allow write: if isAuth() && isBossOrAdmin();
+    }
+
+    // ── Catalogo ODS (Agenda 2030) ──
+    // 17 Objetivos fixos da Agenda 2030.
+    // Leitura para autenticados; escrita restrita a admin.
+    match /ods/{id} {
+      allow read: if isAuth();
+      allow write: if isAuth() && isBossOrAdmin();
+    }
+
+    // ── Catalogo de Politicas Publicas (Anexo IV do Edital CAPES-Global) ──
+    // Lista mutavel conforme
+    // edital. Leitura para autenticados; escrita restrita a admin.
+    match /politicas_publicas/{id} {
+      allow read: if isAuth();
+      allow write: if isAuth() && isBossOrAdmin();
+    }
+  }
+}

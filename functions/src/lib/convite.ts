@@ -1,0 +1,138 @@
+/**
+ * convite.ts — o e-mail que a pessoa recebe quando é cadastrada numa rede.
+ *
+ * Cadastrar sem avisar não serve de nada: a pessoa não sabe que existe uma
+ * área dela, e o Comitê Administrativo fica reenviando link no WhatsApp.
+ *
+ * O convite não carrega credencial. Ele leva ao endereço da rede, e quem
+ * autentica é o próprio portão de acesso, com Google ou com link por e-mail.
+ * Mandar um link de sessão por e-mail transformaria a caixa postal em chave —
+ * e-mail encaminhado viraria acesso concedido.
+ *
+ * Falha de envio não derruba o cadastro: a pessoa está vinculada mesmo que o
+ * e-mail não saia, e o Comitê Administrativo vê o vínculo na tela. O contrário
+ * — abortar o cadastro porque o SMTP piscou — seria pior.
+ */
+
+import { sendEmail, buildHtml } from "./mailer";
+import { esc, paragrafo, tabela, destaque, urlModulo } from "./notificar";
+import type { Papel } from "./membros";
+import PASSOS from "./passos.json";
+
+const NOME_DO_PAPEL: Record<Papel, string> = {
+  comite_administrativo: "Comitê Administrativo",
+  comite_gestor: "Comitê Gestor",
+  coord_tema: "Coordenação de Tema",
+  coord_projeto: "Coordenação de Projeto",
+};
+
+/** O que cada papel vai encontrar quando entrar — evita o "e agora?". */
+const PRIMEIRO_PASSO: Record<Papel, string> = {
+  comite_administrativo:
+    "Você administra a rede no sistema: cadastra o Comitê Gestor e os " +
+    "coordenadores, e responde pelos prazos de prestação de contas.",
+  comite_gestor:
+    "Você acompanha a rede inteira: plano de ação, orçamento, indicadores " +
+    "e as peças devidas à CAPES.",
+  coord_tema:
+    "Você acompanha o seu tema: as ações, as metas, os convênios e as " +
+    "bolsas vinculadas a ele.",
+  coord_projeto:
+    "Você acompanha o seu projeto: a equipe, as bolsas, as missões e a " +
+    "produção vinculada a ele.",
+};
+
+/**
+ * Os passos de quem acabou de ser cadastrado, no papel dele.
+ *
+ * Vão no convite porque é o momento em que a pessoa está olhando: mandar
+ * depois, num segundo e-mail, é mandar para uma caixa que já arquivou o
+ * assunto.
+ *
+ * Antes, só o Comitê Administrativo recebia lista — os outros recebiam uma
+ * frase dizendo o que enxergavam, e nada sobre o que fazer. Quem coordena um
+ * tema abria o sistema sem saber que o projeto se cadastra dentro do tema, e
+ * a resposta virava telefonema para quem administra a rede.
+ *
+ * A lista sai de `passos.json`, o mesmo arquivo que alimenta o manual de
+ * implantação. Se morasse aqui também, o manual e o e-mail passariam a dizer
+ * coisas diferentes na primeira correção.
+ */
+function passosDoPapel(papel: Papel, coordenadora: boolean): string[] {
+  const chave = papel === "comite_administrativo" && coordenadora
+    ? "comite_administrativo_coordenadora"
+    : papel;
+  const bloco = (PASSOS as Record<string, { passos?: string[] }>)[chave];
+  return bloco && Array.isArray(bloco.passos) ? bloco.passos : [];
+}
+
+function listaNumerada(itens: string[]): string {
+  return "<ol style='margin:8px 0 0;padding-left:20px;font-size:14px;" +
+    "line-height:1.6;color:#333'>" +
+    itens.map((i) => `<li style='margin-bottom:6px'>${esc(i)}</li>`).join("") +
+    "</ol>";
+}
+
+export interface DadosConvite {
+  email: string;
+  nome?: string;
+  papel: Papel;
+  rede: string;
+  redeNome?: string;
+  tema?: string | null;
+  projeto?: string | null;
+  convidadoPor?: string;
+  /** IES da pessoa, e a que coordena a rede — juntas decidem os passos. */
+  iesOrigem?: string | null;
+  iesCoordenadora?: string | null;
+}
+
+export async function enviarConvite(d: DadosConvite): Promise<void> {
+  // Pelo helper, e nao montado a mao: era a terceira copia do endereco no
+  // backend, e a que sanitiza o slug antes de po-lo dentro de um HTML.
+  const url = urlModulo(d.rede, "painel");
+  const papel = NOME_DO_PAPEL[d.papel] || d.papel;
+  const rede = d.redeNome || d.rede;
+
+  const linhas: Array<[string, unknown]> = [
+    ["Rede", rede],
+    ["Seu papel", papel],
+  ];
+  if (d.tema) linhas.push(["Tema", d.tema]);
+  if (d.projeto) linhas.push(["Projeto", d.projeto]);
+  if (d.convidadoPor) linhas.push(["Cadastrado por", d.convidadoPor]);
+
+  const corpo =
+    paragrafo(
+      `${d.nome ? esc(d.nome) + ", v" : "V"}ocê foi cadastrado no sistema de ` +
+      `gestão da rede ${esc(rede)}, no programa CAPES-Global.edu.`,
+    ) +
+    tabela(linhas) +
+    paragrafo(PRIMEIRO_PASSO[d.papel] || "") +
+    destaque(
+      "Como entrar",
+      "<p style='margin:0'>Abra o endereço abaixo e escolha <strong>Entrar com " +
+      "Google</strong> ou <strong>receber um link por e-mail</strong>. Use este " +
+      `mesmo endereço de e-mail (${esc(d.email)}) — é por ele que o seu ` +
+      "vínculo foi registrado.</p>",
+      "ok",
+    ) +
+    (() => {
+      const coordenadora = !!(d.iesOrigem && d.iesCoordenadora &&
+        d.iesOrigem === d.iesCoordenadora);
+      const passos = passosDoPapel(d.papel, coordenadora);
+      return passos.length
+        ? destaque("Por onde começar", listaNumerada(passos), "aviso")
+        : "";
+    })() +
+    paragrafo(
+      "Este convite não é uma senha e não dá acesso sozinho: quem autentica " +
+      "é o próprio sistema, na hora em que você entra.",
+    );
+
+  await sendEmail(
+    d.email,
+    `Seu acesso à rede ${rede} — CAPES-Global.edu`,
+    buildHtml(`Bem-vindo à rede ${rede}`, corpo, url),
+  );
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de riscos · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/assets/css/riscos.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+</head>
+<body>
+<main class="rk-main">
+    <!-- O titulo e injetado pelo nav.js na topbar -->
+    <div class="rk-header-row">
+        <div class="rk-header">
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="rk-kpis" id="rk-kpis">
+        <div class="rk-kpi"><div class="label">Riscos abertos</div><div class="val" id="kpi-abertos">—</div><div class="sub">requerem atenção</div></div>
+        <div class="rk-kpi"><div class="label">Alto impacto</div><div class="val rk-danger" id="kpi-alto">—</div><div class="sub">riscos críticos</div></div>
+        <div class="rk-kpi"><div class="label">Mitigados</div><div class="val rk-ok" id="kpi-mitigados">—</div><div class="sub">com ação aplicada</div></div>
+        <div class="rk-kpi"><div class="label">Taxa de mitigação</div><div class="val" id="kpi-taxa">—</div><div class="sub">mitigados / total</div></div>
+    </div>
+
+    <!-- Barra de distribuicao por nivel -->
+    <div class="rk-distrib" id="rk-distrib"></div>
+
+    <!-- Filtros -->
+    <div class="rk-filtros-row">
+        <div class="rk-filtros">
+            <select id="filtro-prob" aria-label="Filtrar por probabilidade">
+                <option value="">Todas as probabilidades</option>
+                <option value="alta">Alta</option>
+                <option value="media">Média</option>
+                <option value="baixa">Baixa</option>
+            </select>
+            <select id="filtro-impacto" aria-label="Filtrar por impacto">
+                <option value="">Todos os impactos</option>
+                <option value="alto">Alto</option>
+                <option value="medio">Médio</option>
+                <option value="baixo">Baixo</option>
+            </select>
+            <select id="filtro-status" aria-label="Filtrar por status">
+                <option value="">Todos os status</option>
+                <option value="aberto">Aberto</option>
+                <option value="mitigado">Mitigado</option>
+                <option value="fechado">Fechado</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Tabela de riscos -->
+    <div class="rk-tabela-wrap">
+        <table class="rk-tabela" id="rk-tabela">
+            <thead>
+                <tr>
+                    <th>Risco</th>
+                    <th>Probab.</th>
+                    <th>Impacto</th>
+                    <th>Mitigação</th>
+                    <th>Responsável</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="rk-tabela-body">
+                <tr><td colspan="6" class="rk-vazio">Carregando riscos…</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="rk-rodape" id="rk-rodape"></div>
+</main>
+
+<script defer src="/redes/riscos/riscos.js"></script>
+</body>
+</html>

@@ -1,0 +1,1222 @@
+# Que dado vai em cada coleção
+
+Referência de conteúdo das coleções do sistema CAPES Global (`/teste`).
+
+**Layout multi-rede.** Os dados moram em `redes/{redeId}/<coleção>` — uma
+subárvore por rede cliente. Ao longo deste documento, `beneficiarios` significa
+`redes/gaia/beneficiarios`. Quem resolve o caminho é
+`DAF/public/redes/assets/db.js` no frontend e `_lib/contexto.py` nos coletores;
+nenhum módulo escreve o caminho literal.
+
+Convenções:
+
+- `id` do documento é livre (auto-id do Firestore), salvo onde indicado
+- campo ausente ≠ erro: os módulos normalizam para `'—'`, `0` ou vazio
+- `ordem` é opcional em quase todas — **exceto em `convenios`**, onde é
+  obrigatória (a leitura usa `orderBy('ordem')` e o Firestore **omite do
+  resultado** documentos sem o campo)
+- siglas de IES precisam ser idênticas entre coleções (`UFG`, não `ufg`)
+
+---
+
+## Núcleo do programa
+
+### `painel` — documento único, id `config`
+
+Cabeçalho do painel.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `periodo_inicio` | string | vigência, `'AAAA-MM'` — vira "abr/2026" |
+| `periodo_fim` | string | `'AAAA-MM'` |
+| `atualizado_em` | string | `'AAAA-MM-DD'` — data de corte dos dados |
+| `rede_nome` | string | Nome e sigla oficiais da Rede (com a IES coordenadora). O titulo do plano de trabalho do TED e literalmente montado com esses dados, e o objeto do instrumento cita o nome da Rede. painel hoje so tem periodo e data de corte - a rede nao tem nome em lugar nenhum do schema. *(recomendado)* |
+| `tecnico_capes` | object | { nome, email }. Cada rede tem um tecnico da CAPES nominalmente designado como interlocutor (a Rede GAIA, coordenada pela UFG, e atendida por Mayara, mayara.neves@capes.gov.br), alem do canal Linha Direta para a coordenadora. *(recomendado)* |
+| `data_assinatura_termo_outorga` | string | `'AAAA-MM-DD'` — assinatura do Termo de Outorga da Rede. É o **marco zero**: dele contam os 60 dias para o início das atividades, e todo prazo do programa. `periodo_inicio` e `periodo_fim` são a vigência declarada, e `atualizado_em` é a data de corte dos dados — nenhum dos três é o marco jurídico. Denormalizado de `termos.data_assinatura` (tipo `outorga_*`): mora aqui porque o painel é o documento único que toda tela lê, e calcular prazo varrendo `termos` sairia caro em toda página. |
+| `data_ata_primeira_reuniao` | string | `'AAAA-MM-DD'` — data da primeira reunião do Comitê Gestor. É ela que se compara com o marco acima para saber se os 60 dias foram cumpridos. O comprovante fica em `repasses.ata_primeira_reuniao_comite`. |
+
+### `orcamento` — uma linha orçamentária por documento
+
+Único dado financeiro que nenhum outro módulo tem. Alimenta as duas tabelas de
+orçamento do painel.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `escopo` | string | `'tema'` ou `'ies'` — decide em qual tabela a linha aparece |
+| `nome` | string | nome do tema (`escopo='tema'`) ou sigla da IES (`escopo='ies'`) |
+| `coordenador` | string | só `escopo='tema'` |
+| `papel` | string | só `escopo='ies'`: `'Coordenadora'` ou `'Associada'` |
+| `aprovado` | number | reais, sem centavos separados |
+| `executado` | number | reais; `0` é válido |
+| `ordem` | number | opcional |
+| `exercicio` | number | Ano do exercicio financeiro da linha orcamentaria. O teto e ANUAL, a alocacao ocorre dentro de quatro anos e o remanejamento entre exercicios e proibido - portanto aprovado/executado tem de ser por ano Consolidou `ano`. O teto é anual e o remanejamento entre exercícios é vedado, então a chave da linha é (nível, rubrica, exercício). |
+| `fonte` | string | Origem do recurso da linha: 'capes' \| 'fap' \| 'contrapartida_ies' \| 'internacional' \| 'outra'. O edital admite outras fontes de financiamento e obriga que elas constem da planilha de recursos aplicados do relatorio anual. |
+| `ies_tema` | string | ~~Segunda chave de classificacao da linha orcamentaria: hoje 'escopo' obriga a escolher tema OU ies, nunca os dois, entao nao existe 'quanto do tema X ficou com a IES Y'.~~ **Superado por `tema` + `ies`**, que passaram a existir como campos proprios e ja' respondem 'quanto do tema X ficou com a IES Y' — e' esse par que a secao "Execucao por IFES" usa. Nao criar um terceiro campo para a mesma pergunta. |
+| `instrumento_repasse` | string | 'descentralizacao_orcamentaria' \| 'transferencia_voluntaria' \| 'auxpe' \| 'outro', mais numero_instrumento e vinculo (projeto_id, quando AUXPE). |
+| `missao_parametros` | object | { quantidade, continente_destino, diarias } — memoria de calculo da rubrica de missoes exigida pelo Anexo V. O valor sozinho nao permite reconstruir nem defender a estimativa em diligencia. *(recomendado)* |
+| `natureza_despesa` | string | Natureza da despesa: custeio (manutencao de projeto) \| capital (material permanente) \| missoes \| bolsas. |
+| `nivel` | string | comite_gestor \| tema \| projeto (com projeto_id quando aplicavel), somado a rubrica: missoes \| acoes_institucionais \| manutencao_projetos \| bolsas. |
+| `projeto_id` | string | Id de projetos quando a linha orcamentaria e alocada a um Projeto de Pesquisa em Cooperacao Internacional. |
+| `rubrica` | string | Rubrica de custeio/bolsa da linha orcamentaria: 'missoes_trabalho' \| 'acoes_institucionais' \| 'manutencao_projetos' \| 'bolsas'. Os itens financiaveis do Anexo V e dos Anexos VI/VII sao cadastrados e prestados por rubrica, e as vedacoes do item 13.5 se aplicam por rubrica. |
+| `solicitado` | number | Valor solicitado a CAPES, distinto de 'aprovado'. A CAPES pode aprovar ate 30% menos que o solicitado, e a reducao obriga a readequacao do plano de acao. Sem guardar o solicitado nao se mede o corte nem se rastreia a readequacao exigida. *(recomendado)* |
+| `valor_empenhado` | number | Valor efetivamente empenhado no exercicio (com data_empenho). Existe um estado intermediario entre 'aprovado' e 'executado' com consequencia propria: o que nao for empenhado ate o prazo pode ser recolhido pela CAPES e some do exercicio. |
+| `tema` | string | Tema estratégico da linha — casa com `plano_acao.nome`. Hoje o tema mora em `nome` quando `escopo='tema'`, o que é ambíguo (o mesmo campo guarda sigla de IES no outro escopo) e por isso não serve de filtro. Campo próprio, sempre preenchido quando a linha pertence a um tema. Não confundir com `ies_tema`, que cruza tema × IES. |
+| `ies` | string | sigla da IES dona da linha. **Escopo**: é por ele que o Comitê Administrativo de uma associada enxerga o próprio orçamento. Distinto de `ies_tema`, que classifica a linha entre tema e IES. |
+| — | — | **Consolidado:** `distribuicao_equitativa` está em `governanca` — é texto de justificativa da Rede inteira, e repetido por linha orçamentária teria uma versão por linha. |
+
+`nome` com `escopo='tema'` deve bater com `plano_acao.nome`.
+
+### `plano_acao` — um tema estratégico por documento
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `numero` | number | número do tema; ordena os cards |
+| `nome` | string | nome do tema |
+| `coordenador` | string \| null | `null` marca o tema como **pendente** |
+| `ods` | number[] | ODS vinculados, 1..17 |
+| `politicas` | string[] | siglas do Anexo IV (`PNEDH`, `PNDR`, …) |
+| `indicadores` | object[] | `{ nome, valor, meta, unidade }` |
+| `planos` | object[] | `{ tipo, titulo, responsavel, status, parceiro, ods, politicas, orcamento, progresso }` — `progresso` 0-100 |
+| `coordenadores` | object[] | Historico de coordenadores do tema: [{ nome, cpf, ies, ppg, situacao ('ativo'\|'substituido'), data_indicacao, data_substituicao }]. |
+| `grandes_areas` | string[] | Grandes Areas do Conhecimento da CAPES a que o tema estrategico adere. O schema ja guarda ods[] e politicas[] (Anexo IV), mas a aderencia e avaliada tambem contra as Grandes Areas, que nao tem onde ser registradas. *(recomendado)* |
+| `ies_participantes` | string[] | Siglas das IES/IP que atuam em cada tema estrategico. Sem isso nao ha como demonstrar a regra de composicao obrigatoria de cada tema (coordenadora + pelo menos uma associada), nem quais associadas cumprem o requisito de atuar em ao menos um tema |
+| `indicadores[].acao` | string | Titulo/id da acao a que o indicador pertence. No Sistema Global o indicador e cadastrado dentro da acao, nao no tema; no schema indicadores[] e planos[] sao arrays irmaos sem ligacao, entao nao se sabe qual indicador mede qual acao. |
+| `indicadores[].ano` | number | Cada meta precisa de horizonte temporal (ano ou data-limite) e de valor de meta por ano. Hoje indicadores[] tem apenas {nome, valor, meta, unidade} — um numero unico sem prazo. |
+| `indicadores[].meta_intermediaria` | string | Meta intermediaria do indicador (numerica quando quantitativo, texto quando qualitativo). O schema so tem 'meta', que corresponde a meta final; sem a intermediaria nao ha como aferir o progresso no meio da vigencia, que e o que os relatorios periodicos cobram. |
+| `indicadores[].metas_por_ano` | object[] | Meta e valor por exercicio: [{ ano, meta, valor }]. A avaliacao intermediaria cobra 80% das metas 'para os dois primeiros anos' e a final 80% 'para os cinco anos'. |
+| `indicadores[].natureza` | string | 'qualitativo' \| 'quantitativo'. No indicador qualitativo a situacao atual vem de lista pre-definida e as metas sao texto livre — nao cabem em valor/meta numericos. Sem esse campo o indicador qualitativo simplesmente nao pode ser guardado. |
+| `indicadores[].tipo` | string | Tipo do indicador escolhido da lista pre-definida pela CAPES (distinto do titulo livre). E o que permite agregar indicadores comparaveis entre temas e IES. *(recomendado)* |
+| `indicadores_prazo` | string | Data-alvo da meta dentro de cada objeto do array indicadores[] ({ nome, valor, meta, unidade }). A CAPES avalia metas E prazos dos indicadores; sem data-alvo nao se distingue meta vencida de meta futura, e a serie historica do indicador tambem se perde (so existe um valor corrente). *(recomendado)* |
+| `justificativa` | string | Justificativa da escolha do tema considerando a composicao da Rede. Campo declarado obrigatorio no formulario; o schema so guarda numero, nome e coordenador. |
+| `objetivos` | string | Objetivo do Tema Estrategico — o resultado proposto para o tema. E um objeto formalmente definido no Anexo I e o primeiro item avaliado do Plano de Acao (2.1.1). O schema guarda indicadores e planos, mas nao guarda o objetivo do tema ao qual eles respondem. |
+| `planos[].descricao` | string | Descricao da acao. Campo do formulario; planos[] so tem titulo. |
+| `planos[].ies` | string | Sigla da IES que cadastrou/executa a acao. Coordenadora e associadas cadastram acoes no mesmo tema; planos[] so tem 'responsavel' (nome de pessoa), o que impede apurar quantas acoes cada IES tem e cruzar com o orcamento por IES. |
+| `planos[].justificativa_nao_execucao` | string | Justificativa fundamentada para a nao execucao da acao/meta. E a alternativa formalmente prevista ao cumprimento dos 80%: ou se cumpre a meta, ou se apresenta justificativa fundamentada. O objeto planos[] atual so tem progresso 0-100, sem campo para a justificativa que a CAPES vai avaliar. |
+| `planos[].periodo` | object | { inicio, fim } em 'AAAA-MM-DD' — periodo de execucao de cada acao. O objeto planos[] hoje tem status e progresso mas nenhuma data; sem inicio/fim nao ha como apurar atraso nem posicionar a acao no cronograma 2026-2029. |
+| `planos[].prazo` | string | Data-limite de cada plano de acao ('AAAA-MM-DD'). O objeto planos[] tem status e progresso mas nenhum prazo; o edital exige que o plano de acao contenha prazos e que o pro-reitor monitore prazos. Sem o campo nao existe atraso detectavel — so progresso. |
+| `planos[].reduz_assimetrias` | boolean | Marcacao de que a acao tem finalidade de reduzir assimetrias regionais. E uma pergunta objetiva do formulario e um criterio que a CAPES cobra; nao ha campo equivalente. |
+| `planos_prazo` | string | Prazo (data-alvo, ou data_inicio/data_fim) dentro de cada objeto do array planos[]. Hoje planos[] tem { tipo, titulo, responsavel, status, parceiro, ods, politicas, orcamento, progresso } — nao ha nenhuma data. |
+| `ppgs` | object[] | [{ ppg, ies, nota, em_rede }] — PPGs vinculados a cada tema |
+| — | — | **Consolidado:** `distribuicao_equitativa` está em `governanca`, junto com `distribuicao_equitativa_comite_gestor`. |
+
+O progresso do tema **não** é campo: é a média do `progresso` dos seus planos.
+
+### `plano_acao_pei` — um PEI por IES
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `ies` | string | sigla |
+| `papel` | string | papel institucional |
+| `status` | string | `'aprovado'` \| `'enviado'` \| `'revisao'` \| `'pendente'` |
+| `data_envio` | string | ISO |
+| `arquivo` | string \| null | nome do arquivo |
+| `tamanho` | string \| null | ex.: `'2,4 MB'` |
+| `alinhamento_pdi` | object | {comprovado: boolean, arquivo, referencia} — comprovacao do alinhamento do Plano Estrategico de Internacionalizacao com o Plano de Desenvolvimento Institucional. |
+| `anuencia` | object | { de_acordo: boolean, responsavel, data }. O fluxo de submissao exige que cada associada registre o 'De acordo na proposta' antes de a coordenadora enviar a CAPES - e um ato formal por IES, com autor e data, que fica sem registro no schema. *(sugerido)* |
+| `pdi_referencia` | object | { documento, vigencia_inicio, vigencia_fim, link } do PDI ao qual o PEI se articula. A definicao de PEI exige a articulacao com o Plano de Desenvolvimento Institucional; o schema so controla envio do arquivo (status, data_envio, arquivo, tamanho). *(sugerido)* |
+
+---
+
+## Avaliação
+
+### `dimensoes` — um indicador por documento
+
+As 7 dimensões do Anexo III **não** viram documento: são taxonomia fixa no JS.
+Cada documento é um indicador que pertence a uma delas.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `dim` | number | 1..7 — fora dessa faixa o documento é ignorado |
+| `nome` | string | nome do indicador |
+| `valor` | number | valor medido |
+| `meta` | number | denominador do % da dimensão; `0` não quebra (dimensão vai a 0%) |
+| `label` | string | rótulo curto |
+| `ies` | string | IES a que se refere, quando aplicável |
+| `ppg` | string | PPG, quando aplicável |
+| `data_inicio` | string | ISO |
+| `atualizado_em` | string | ISO — alimenta a fila de pendências |
+| `atualizado_por` | string | quem atualizou |
+| `fonte_auto` | boolean | indicador alimentado automaticamente |
+| `observacao` | string | livre |
+| `ordem` | number | opcional |
+| `periodo_referencia` | string | Periodo/ano de referencia da medicao ('AAAA' ou 'AAAA-S'). O Anexo III mede EVOLUCAO ao longo da execucao, mas cada documento de dimensoes guarda um unico 'valor' corrente com 'atualizado_em' — a nova medicao sobrescreve a anterior e a serie historica se perde. |
+
+O % de cada dimensão é `soma(valor) / soma(meta)` dos seus indicadores.
+
+### `dimensoes_baseline` — diagnóstico inicial por IES
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `ies` | string | sigla |
+| `label` | string | rótulo no seletor |
+| `vals` | number[] | 7 valores, um por dimensão (0-100) |
+| `ordem` | number | ordem no seletor |
+
+### `diagnostico` — uma IES por documento
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `sigla` | string | sigla da IES |
+| `papel` | string | `'coordenadora'` \| `'associada'` |
+| `municipio` / `uf` | string | localização |
+| `status` | string | `'enviado'` \| `'pendente'` |
+| `data_envio` | string | ISO |
+| `base` | number[7] | diagnóstico inicial, 0-100 por dimensão |
+| `atual` | number[7] | estado atual, 0-100 |
+| `ppgs` | object[] | `{ nome, nota, area, municipio, uf, idh_m }` — `idh_m` é o critério 3.1.2 Cada item tem `codigo_sucupira` — **chave de integração** para casar com os dados abertos da CAPES. |
+| `infraestrutura` | object | `{ unidade_ri, pei, capacitacao_linguistica, parcerias_consolidadas }` |
+| `ordem` | number | opcional |
+| `anuencia_proposta` | object | { situacao, data, responsavel } — o "De acordo na proposta" que cada IES Associada precisa dar antes de a Coordenadora submeter a CAPES. E ato formal datado e por IES; os campos status/data_envio existentes referem-se ao envio do diagnostico, nao a anuencia. *(recomendado)* |
+| `apoio_fap` | object | { fap, itens_cooperacao, possui_carta } — apoio da Fundacao de Amparo a Pesquisa do estado da IES. As missoes nacionais so podem ser custeadas pela FAP se a modalidade estiver prevista entre os itens de cooperacao pactuados; e uma condicao de elegibilidade de despesa que precisa estar registrada. *(sugerido)* |
+| `cnpj` | string | CNPJ da IES participante — campo de qualificacao das partes no Termo de Adesao e requisito para qualquer instrumento de repasse. diagnostico e o cadastro de IES do sistema e so guarda sigla, municipio e uf. |
+| `contrapartidas` | object[] | Contrapartidas oferecidas pela IES: {tipo, descricao, valor_estimado, comprovacao}, com os tipos das alineas a-e do item 12.1.12 (temas internacionais nas atividades letivas; paginas dos PPGs em outros idiomas; treinamento e capacitacao; acolhimento de visitantes; compartilhamento da capacitacao lin… |
+| `cotutela_dupla_titulacao` | object | { ppgs_cotutela, beneficiados_cotutela, ppgs_dupla_titulacao, beneficiados_dupla_titulacao } no periodo 2017-2024. O schema nao tem nada de dupla titulacao em lugar nenhum (o enum de convenios.tipo so tem 'cotutela') e nao guarda contagem de PPGs com acordo por IES. |
+| `curriculo_lingua_estrangeira` | object | { media_disciplinas, media_discentes, periodo_referencia } — media declarada dos ultimos 4 anos (ou 4 periodos letivos) de disciplinas de pos ministradas em lingua estrangeira e de discentes. |
+| `dirigente_maximo` | object | { nome, cargo, email } — Reitor(a)/Dirigente Maximo(a) que representa a IES e assina o Termo de Adesao, alem do segundo signatario (Pro-Reitor de pos-graduacao e pesquisa ou equivalente). |
+| `endereco_sede` | string | Endereco completo da sede da IES, campo de qualificacao das partes no Termo de Adesao. *(recomendado)* |
+| `governanca_institucional` | object | Ampliacao do bloco 'infraestrutura' (hoje 4 booleanos: unidade_ri, pei, capacitacao_linguistica, parcerias_consolidadas) com o que a Dimensao 1 manda medir: normativos[] ({ titulo, tipo, data, link } — regulamentos e documentos referenciais), equipe_ri (numero de pessoas), estrutura_fisica e recurso… *(recomendado)* |
+| `instrumento_repasse` | object | { tipo ('ted_simec'\|'transfere_gov'\|'auxpe'), natureza_juridica ('federal'\|'estadual'\|'privada'), termo_adesao_data, termo_adesao_arquivo, plano_trabalho_status }. O caminho do dinheiro muda por IES: federal recebe por TED no SIMEC, estadual por convenio no Transfere.Gov, projeto por AUXPE. *(recomendado)* |
+| `integracao_sociedade_civil` | object | { colaboracao, impacto_relevancia_institucional, iniciativas_estrategicas } — descricao da colaboracao com entidades da sociedade civil, seu impacto, e as iniciativas com setores nao academicos, setores economicos e sociais, governos e polos de desenvolvimento. |
+| `nao_possui` | object | Flags por secao do diagnostico ({ parcerias_internacionais, cotutela_dupla_titulacao, projetos_cooperacao, producao_intelectual, sociedade_civil, curriculo, mobilidade_por_continente, presenca_internacional, outras_iniciativas, recursos_infraestrutura }). *(recomendado)* |
+| `natureza_juridica` | string | 'direito_publico' \| 'direito_privado'. Nao e dado decorativo: o Termo de Adesao determina que a modalidade de repasse (descentralizacao orcamentaria, transferencia voluntaria ou AUXPE) e as respectivas regras de prestacao de contas sao definidas conforme o enquadramento juridico da instituicao receb… |
+| `nome_completo` | string | Razao social / nome por extenso da IES, alem da sigla. Documentos oficiais do TED e a lista de composicao das redes da CAPES usam a forma 'SIGLA - NOME COMPLETO'. O schema so tem sigla, o que basta para os cruzamentos internos mas nao para gerar peca formal. |
+| `outras_iniciativas` | string | Descricao livre de outras iniciativas de internacionalizacao da IES que nao se enquadram nas demais secoes do diagnostico. *(sugerido)* |
+| `outras_redes` | object[] | {rede, papel, tema, ppg} — participacao da IES em outras propostas do CAPES-Global.edu. Coordenadora pode ser associada em ate duas outras redes e associada pode estar em ate tres, sempre em temas estrategicos e com PPG diferentes. *(recomendado)* |
+| `pdi` | object | { vigencia_inicio, vigencia_fim, link_ou_arquivo, eixos_alinhados[] } — a IES Associada se obriga a promover o alinhamento das acoes da Rede com o seu Plano de Desenvolvimento Institucional. plano_acao_pei cobre o PEI, nao o PDI, e nao ha referencia ao PDI em nenhuma colecao. *(recomendado)* |
+| `periodos_apurados` | string[] | Os quatro periodos letivos usados na apuracao dos indicadores de internacionalizacao do curriculo/multilinguismo, com a memoria do calculo (soma dos 4 periodos dividida por 4 = media anual registrada). *(recomendado)* |
+| `porte_ppgs` | number | Quantidade total de PPGs stricto sensu recomendados pela CAPES com nota >= 3 ofertados pela IES, conforme a Plataforma Sucupira no momento da submissao. NAO e o tamanho de ppgs[] (que lista so os PPGs participantes). |
+| `ppgs[].conceito_quadrienal` | string | Conceito do PPG na Avaliacao Quadrienal 2021-2024 como STRING, porque o conceito pode ser 'A' - valor que nao cabe no campo 'nota' (number, 3-7) nem em comunicacao_ppgs.nota. |
+| `ppgs[].em_rede` | object | Marca o PPG como 'PPG em rede' e, junto com representante_sucupira (boolean), identifica se a IES e a representante do programa perante a CAPES. *(recomendado)* |
+| `ppgs[].modalidade` | string | academico \| profissional. Os profissionais com nota >= 3 contam tanto para qualificacao da coordenadora/associadas quanto para o computo geral de notas e para o porte. Sem o campo nao da para reproduzir o filtro usado no calculo do teto. *(recomendado)* |
+| `ppgs[].nota_quadrienal_2021_2024` | number | Nota obtida na Avaliacao Quadrienal 2021-2024 (divulgada no inicio de 2026). E o dado que decide a elegibilidade a fomento dos PPGs nota 'A' e a permanencia dos demais; hoje nao ha onde registrar a renota sem apagar a nota do quadrienio 2017-2020 usada na inscricao. |
+| `ppgs[].outros_programas_institucionais` | string[] | Outros programas em formato institucional de que o PPG seja beneficiario. O edital veda a participacao simultanea para evitar sombreamento de acoes e sobreposicao de recursos — e uma vedacao que precisa ser conferida na entrada e monitorada durante a vigencia, e nao ha campo algum para isso. |
+| `ppgs[].programas_institucionais` | string[] | Outros programas da CAPES em formato institucional de que o PPG participa (ex.: PDSE, MOVE LA AMERICA). A participacao simultanea e vedada para evitar sombreamento de acoes e sobreposicao de recursos; programas de cooperacao internacional (COFECUB, PEC-PG) nao contam. |
+| `ppgs[].situacao` | string | Situacao do PPG na Sucupira: em_funcionamento \| em_desativacao \| desativado. Curso em desativacao nao pode compor a proposta nem ser vinculado a tema, e nao entra no computo do porte. Sem esse campo o sistema nao consegue nem validar a composicao nem auditar o porte declarado. |
+| `ppgs_em_rede` | object | Dentro de ppgs[]: em_rede (boolean), instituicao_representante (sigla da que representa o PPG perante a CAPES) e codigo_capes/Sucupira, alem do nivel (mestrado\|doutorado\|profissional). *(recomendado)* |
+| `ppgs_temas` | string[] | Temas estrategicos da rede em que cada PPG tem expertise (subcampo do objeto `ppgs[]`, junto com os grupos de pesquisa vinculados). *(recomendado)* |
+| `presenca_internacional` | object | { docentes, pesquisadores, pos_graduandos, tecnicos } — quantidade de estrangeiros presentes na IES/IP entre 2017 e 2024, EXCLUIDA a mobilidade internacional. |
+| `projetos_cooperacao_internacional` | object | { quantidade, descricao } — projetos de cooperacao internacional na pos com pelo menos um membro de IES estrangeira e com fomento nacional e/ou internacional, 2017-2024. projetos guarda os projetos do programa (2026-2029), nao o historico declarado no diagnostico. *(recomendado)* |
+| `recursos_infraestrutura` | object[] | [{ tipo_estrutura, descricao }] — lista repetivel dos recursos e infraestrutura de internacionalizacao da IES, com tipo escolhido de lista fechada e descricao livre; os tipos podem se repetir. O campo 'infraestrutura' atual e um objeto de 4 booleanos e nao comporta a lista. |
+| `termo_adesao` | object | { assinado: boolean, data: 'AAAA-MM-DD', arquivo, signatario } por IES. O Termo de Adesao e documento formal obrigatorio da coordenadora e de cada associada; o schema tem controle de envio para o PEI (plano_acao_pei) e para o diagnostico (status/data_envio), mas nenhum lugar para o termo de ades… |
+| `ies` | string | sigla da IES — mesmo valor de `sigla`, repetido com o nome canônico para que a regra e a consulta usem um campo só em todas as coleções. |
+
+### `diagnostico_swot` — documento único, id `rede`
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `forcas` `fraquezas` `oportunidades` `ameacas` | string | texto do SWOT consolidado |
+
+---
+
+## Cooperação
+
+### `convenios` — um convênio por documento
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `titulo` | string | título do convênio |
+| `instituicao` | string | instituição parceira |
+| `pais` | string | país |
+| `regiao` | string | `'africa'` \| `'america_norte'` \| `'america_latina_caribe'` \| `'asia'` \| `'europa'` \| `'oceania'` |
+| `brics` | boolean | conta também na linha BRICS da tabela |
+| `tipo` | string | `'cotutela'` \| `'mobilidade_docente'` \| `'mobilidade_discente'` \| `'acordo_cooperacao'` \| `'convenio_estagio'` \| `'projeto_conjunto'` \| `'outro'` |
+| `status` | string | `'em_negociacao'` \| `'ativo'` \| `'encerrado'` \| `'suspenso'` |
+| `inicio` | string | `'AAAA-MM-DD'` |
+| `beneficiarios` | number | somado por região |
+| `beneficiados_cotutela` | number | só quando `tipo='cotutela'` |
+| `presenca_permanente` | boolean | há presença permanente na instituição parceira |
+| `presenca_permanente_qtd` | number | quantas pessoas, quando `presenca_permanente` |
+| `origem` | string | `'manual'` \| `'pedido'` |
+| **`ordem`** | number | **obrigatório** — sem ele o documento some da lista |
+| `beneficiados_dupla_titulacao` | number | Numero de beneficiados por acordo de dupla titulacao, e correspondente inclusao de 'dupla_titulacao' no enum de 'tipo'. O schema so preve cotutela (tipo='cotutela' e beneficiados_cotutela); dupla titulacao e categoria separada e obrigatoria no diagnostico. |
+| `fim` | string | Data de termino da vigencia ('AAAA-MM-DD'). O schema so guarda 'inicio' e um status textual; sem data de fim nao se acompanha vencimento nem se distingue acordo vigente de acordo expirado sem alguem editar o status a mao. *(sugerido)* |
+| `ies` | string | Sigla da IES brasileira detentora da parceria. Confirmei em convenios/convenios.js que o campo nao existe (o documento tem titulo, instituicao, pais, regiao, brics, tipo, status, inicio, beneficiarios...). |
+| `instituicao_dados` | object | { nome_sede_campus, sigla, endereco, site } da instituicao parceira. Sao exatamente os dados que a CAPES exige para cadastrar uma IES estrangeira que nao esteja na base; o schema so guarda 'instituicao' (nome) e 'pais'. *(recomendado)* |
+| `justificativa` | string | Justificativa da inclusao da instituicao como parceira estrategica da Rede naquele tema. Campo obrigatorio do formulario de parceria internacional; nao existe no schema. |
+| `natureza_parceiro` | string | academico \| setor_nao_academico. A proposta exige o cadastro dos parceiros do setor nao academico (organizacoes da sociedade civil, empresas) ao lado das instituicoes estrangeiras, e eles alimentam tambem a producao de impacto na sociedade. |
+| `ppg` | string | PPG da IES da rede que detem o acordo. A contagem exigida no diagnostico e de PPGs com pelo menos um acordo de cotutela/dupla titulacao — sem o PPG no convenio essa contagem nao pode ser apurada, so declarada. *(recomendado)* |
+| `ppgs` | string[] | PPGs vinculados ao acordo. O indicador 2.3.2.d conta PROGRAMAS que possuem acordo de dupla titulacao e/ou cotutela — o schema so guarda o numero de beneficiados (beneficiados_cotutela), de modo que a contagem de PPGs exigida nao e derivavel. *(recomendado)* |
+| `resultados` | object[] | Resultados decorrentes do acordo ({ tipo: projeto\|tecnologia\|inovacao\|extensao\|publicacao, referencia }). *(recomendado)* |
+| `setor_parceiro` | string | 'academico' \| 'empresarial' \| 'governo' \| 'sociedade_civil' \| 'organismo_internacional'. A proposta deve detalhar parcerias estrategicas com setores NAO academicos e polos de desenvolvimento, e um objetivo do Programa e estimular a colaboracao com organizacoes da sociedade civil. *(recomendado)* |
+| `tema` | string | Tema estrategico ao qual o parceiro esta vinculado (casa com plano_acao.nome). |
+
+### `mobilidade` — uma movimentação por documento
+
+Um documento = uma pessoa, um deslocamento. Toda agregação (por região,
+modalidade, vínculo, balanço IN/OUT) é calculada no render.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `sentido` | string | `'out'` (brasileiro ao exterior) \| `'in'` (estrangeiro ao Brasil) |
+| `vinculo` | string | `'discente'` \| `'docente'` \| `'tecnico'` |
+| `modalidade` | string | `'doutorado_sanduiche'` \| `'prof_visitante_senior'` \| `'prof_visitante_junior'` \| `'pos_doutorado'` \| `'jovem_talento'` \| `'missao'` \| `'capacitacao'` |
+| `regiao` | string | `'europa'` \| `'america_latina'` \| `'brics'` \| `'africa'` \| `'asia'` \| `'america_norte'` \| `'oceania'` |
+| `pais` | string | destino (OUT) ou origem (IN) |
+| `ano` | number | ano de referência |
+| `afastamento_autorizado` | object | {tipo (dou\|autorizacao_dirigente), numero, data_publicacao, periodo_inicio, periodo_fim, com_onus_capes}. |
+| `nivel_alocacao` | string | Nivel a que a missao esta vinculada: 'comite_gestor' \| 'tema' \| 'projeto', com 'tema' e 'projeto_id' quando couber. |
+| `ambito` | string | 'internacional' \| 'nacional'. O enum de sentido so cobre saida ao exterior e entrada de estrangeiro; a mobilidade NACIONAL entre IES da rede, financiavel por FAP, nao tem representacao — e os recursos de outras fontes precisam constar da planilha do relatorio anual (item 6.8). *(recomendado)* |
+| `beneficiario_id` | string | Id de beneficiarios da pessoa que se deslocou. O SCHEMA diz que 'um documento = uma pessoa, um deslocamento', mas nao ha nenhum campo que identifique a pessoa. |
+| `com_acordo` | boolean | Se o deslocamento ocorreu ao amparo de acordo formal (idealmente acompanhado de convenio_id apontando para convenios). O indicador exige explicitamente a quebra 'com e sem acordo', e o schema atual nao tem como produzi-la. |
+| `custo` | object | Composicao financeira da missao: { passagem, auxilio_diario, seguro_saude, total }, com previsto e realizado. Sao exatamente os tres itens que o Anexo V manda somar para calcular uma missao — passagem pelo valor de mercado do destino, diaria pela Tabela II e seguro-saude de USD 90,00 por missao. |
+| `custos` | object | Memoria de calculo da missao: { valor_passagem, valor_diaria_tabela, qtd_diarias, valor_diarias, seguro_saude_usd, cotacao_dolar, valor_total }. |
+| `data_fim` | string | Data de termino do deslocamento. Ver justificativa de `data_inicio`: e o par que fecha a contagem de diarias, o afastamento autorizado e o teto de 180 dias do coordenador no exterior. |
+| `data_inicio` | string | 'AAAA-MM-DD' (com data_fim correspondente). A missao de trabalho so e elegivel entre 7 e 20 dias, e o calculo da diaria depende das datas porque o beneficiario faz jus a MEIA diaria no primeiro e no ultimo dia. |
+| `diarias` | object | {quantidade, grupo_pais (A\|B\|C\|D), valor_unitario, moeda, auxilio_deslocamento, auxilio_seguro_saude}. *(recomendado)* |
+| `dias` | number | Numero de dias da missao de trabalho, entre 7 e 20. E o multiplicador do auxilio diario, com a regra de meia diaria no primeiro e no ultimo dia (10 dias = 9 diarias). |
+| `finalidade` | string | Finalidade da missao de trabalho ('celebracao_parceria' \| 'visita_tecnica' \| 'visita_projeto' \| 'apresentacao_resultados'), com resultado/convenio_gerado. *(sugerido)* |
+| `fonte_recurso` | string | Origem do recurso da missao: 'capes' \| 'fap' \| 'contrapartida' \| 'outro'. Regra de conformidade dura: os recursos solicitados a CAPES so podem custear missoes INTERNACIONAIS; missao nacional dentro da Rede so pode ser apoiada por FAP. |
+| `formato` | string | 'presencial' \| 'virtual'. A Dimensao 5 define mobilidade incluindo explicitamente a circulacao virtual; o schema so consegue registrar o deslocamento fisico (pais + regiao) e nao distingue os dois formatos na contagem. *(recomendado)* |
+| `grupo_diaria` | string | Grupo de paises do destino segundo a Tabela II do Anexo V / Portaria 132-2016: 'A' (ate USD 180), 'B' (ate USD 260), 'C' (ate USD 310) ou 'D' (ate USD 370). O valor da diaria depende exclusivamente desse grupo, e para missoes de estrangeiros ao Brasil aplica-se obrigatoriamente o Grupo B. |
+| `ies` | string | Sigla da IES/IP a que o integrante da missao esta vinculado. O item 14.5 obriga a comprovar que missoes internacionais contemplaram integrantes de TODAS as instituicoes da Rede, e o criterio 3.2.1 pontua a distribuicao equitativa considerando a participacao relativa de cada instituicao. |
+| `mantenedora` | string | Quem custeou a mobilidade (instituicao mantenedora / agencia). O diagnostico exige informar SOMENTE as bolsas internacionais em que a propria instituicao foi mantenedora, excluindo bolsas CAPES — filtro impossivel de aplicar sem guardar a fonte de financiamento. *(recomendado)* |
+| `participante` | object | { beneficiario_id ou usuario_email, nome, papel_no_comite, data_inicio, data_fim, instituicao_destino, unidade_financiadora, contrapartida_institucional (bool) }. |
+| `projeto_id` | string | Id de projetos a que a missao/mobilidade se vincula. As missoes de trabalho sao itens financiaveis DO PROJETO, so podem ocorrer dentro da vigencia dele, e a quantidade minima anual de missoes definida no instrumento de selecao condiciona o remanejamento de saldo para custeio. *(recomendado)* |
+| `recebe_diaria_outra_fonte` | boolean | Declaracao de que o beneficiario nao percebe diarias da legislacao federal/estadual/municipal nem tem hospedagem, alimentacao e deslocamento urbano custeados por outra fonte para a mesma viagem — nesses casos ele NAO pode receber o auxilio diario da Capes. *(recomendado)* |
+| `seguro_saude` | object | { contratado: boolean, vigencia_inicio, vigencia_fim, apolice, valor }. O seguro-saude e item financiavel da missao com exigencia de cobertura: precisa abranger TODO o periodo de permanencia no exterior. |
+| `tipo_beneficio` | string | Tipo de beneficio concedido nas 'outras modalidades' de mobilidade, que sao cadastradas fora das listas fechadas de Bolsas no Exterior/no Brasil. O enum de 'modalidade' do schema e fechado e nao acomoda essas linhas. *(sugerido)* |
+| `tipo_missao` | string | trabalho_internacional \| apresentacao_resultados \| comite_gestor. Sao rubricas distintas de custeio (missoes do Comite Gestor/Administrativo para viabilizacao de acordos; missoes de execucao dos projetos; missoes para apresentar resultados em congressos). |
+| `tema` | string | Tema estratégico da missão — casa com `plano_acao.nome`. **Derivado** de `projetos.tema` quando há `projeto_id`; à mão quando a missão é do Comitê Gestor. Mesma razão de `bolsas.tema`: é o que permite filtrar a consulta por tema. |
+| — | — | **Consolidado:** `alocacao` virou `nivel_alocacao`, acima — é a mesma decisão de qual envelope banca a missão. |
+
+### `curriculo_internacional` — coleção polimórfica
+
+O campo `registro` diz o tipo do documento. Serve às Dimensões 3 (IoC) e 4
+(internacionalização em casa), e é lida também pelo módulo Dimensões.
+
+#### registro: `ies`
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `sigla` | string | sigla da IES |
+| `ppgs` | string[] | PPGs da IES considerados nas Dimensões 3 e 4 |
+
+#### registro: `disciplina`
+
+Disciplina ofertada em língua estrangeira (Dimensão 3 — IoC).
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `nome` | string | nome da disciplina |
+| `ppg` | string | programa que oferta |
+| `ies` | string | sigla da IES |
+| `idioma` | string | ingles \| espanhol \| frances \| alemao \| italiano \| portugues \| outro |
+| `periodo` | string | `'AAAA-S'` — ano e semestre, ex.: 2026-1 |
+| `carga_horaria` | number | horas |
+| `discentes_matriculados` | number | matriculados na oferta |
+| `docente_responsavel` | string | responsável |
+| `modalidade` | string | presencial \| hibrida \| remota |
+| `ementa_resumo` | string | resumo da ementa |
+
+#### registro: `curso`
+
+Curso de idioma, preparatório ou intercultural (Dimensão 4 — em casa).
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `nome` | string | nome do curso |
+| `tipo` | string | idioma_estrangeiro \| portugues_estrangeiros \| preparatorio \| intercultural |
+| `idioma` | string | idioma do curso |
+| `ies` | string | sigla da IES |
+| `publico_alvo` | string[] | a quem se destina |
+| `parceiro` | string | instituição parceira |
+| `periodo` | string | `'AAAA-S'` |
+| `status` | string | em_andamento \| concluido \| planejado |
+| `vagas` | number | vagas ofertadas |
+| `inscritos` | number | inscritos |
+| `carga_horaria` | number | horas |
+| `certificacao` | boolean | emite certificado |
+| `compartilhado_rede` | boolean | aberto às demais IES da rede |
+| `descricao` | string | descrição livre |
+
+#### registro: `evento`
+
+Evento internacional sediado pela rede (Dimensão 4).
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `titulo` | string | título do evento |
+| `tipo` | string | seminario \| congresso \| conferencia \| aula_magna \| coloquio \| workshop \| outro |
+| `ies` | string | sigla da IES anfitriã |
+| `data_inicio` | string | `'AAAA-MM-DD'` |
+| `data_fim` | string | `'AAAA-MM-DD'` |
+| `idiomas` | string[] | idiomas do evento |
+| `publico_estimado` | number | público total |
+| `publico_internacional` | number | parcela estrangeira |
+| `paises_representados` | string[] | países presentes |
+| `parceiros` | string[] | instituições parceiras |
+| `tema_vinculado` | string | tema estratégico — casa com plano_acao.nome |
+| `local` | string | local de realização |
+| `transmissao_online` | boolean | houve transmissão |
+| `descricao` | string | descrição livre |
+| `equipe_envolvida` | object | { docentes, pos_graduandos, tecnicos } — pessoal envolvido em cada iniciativa de diversificacao do curriculo academico (registro='curso'). O schema guarda vagas e inscritos (quem recebe) mas nao quem executa, que e exatamente o que o formulario pede. |
+| `registro` | string | Falta o tipo de registro 'acolhimento' (acoes de acolhimento de estrangeiros no campus: recepcao, moradia, apoio linguistico, tutoria), listado nominalmente na Dimensao 4. Os tipos atuais (ies, disciplina, curso, evento) cobrem oferta academica e eventos, nao acolhimento. *(sugerido)* |
+| `seminario_anual_rede` | boolean | Marca, no registro 'evento', que aquele evento cumpre a obrigacao do seminario anual da Rede (com o ano de referencia). *(recomendado)* |
+| `tema` | string | Tema estratégico do registro — casa com `plano_acao.nome`. Consolidou `tema_vinculado`: é o mesmo dado, com o nome canônico usado por todas as coleções de escopo. |
+
+### `setor_nao_academico` — uma parceria ou ação com setor não acadêmico por documento
+
+É a única das 7 dimensões do Anexo III sem lastro documental no schema. Não cabia em `convenios`, que é modelada como convênio **internacional** (país, região e BRICS como eixos), enquanto o setor não acadêmico inclui organizações brasileiras e polos de desenvolvimento do país.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `nome_organizacao` | string | nome do parceiro |
+| `tipo_parceiro` | string | `empresa` \| `governo` \| `orgao_publico` \| `sociedade_civil` \| `polo_desenvolvimento` \| `instituicao_cultural` \| `organismo_internacional` |
+| `pais` | string | país — pode ser Brasil |
+| `ies` | string | sigla da IES envolvida |
+| `tema` | string | casa com `plano_acao.nome` |
+| `justificativa` | string | por que a parceria existe |
+| `foco` | string | `ensino` \| `pesquisa` \| `extensao` \| `inovacao` \| `empreendedorismo` \| `economia_criativa` \| `sustentabilidade` |
+| `periodo` | object | `{ inicio, fim }` |
+| `resultado` | string | o que a parceria produziu |
+| `destaque_impacto` | boolean | marca os casos de impacto a relatar |
+| `evidencia` | string | comprovação |
+| `situacao` | string | `prospeccao` \| `ativa` \| `encerrada` |
+
+*Fonte: Edital 13/2025, Anexo III, Dimensão 7; Anexo II, itens 2.3.2.i e 2.4.2*
+
+---
+
+## Produção e pessoas
+
+### `producao_cientifica` — uma publicação por documento
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `titulo` | string | título |
+| `tipo` | string | `'artigo'` \| `'capitulo'` \| `'anais'` \| `'livro'` \| `'tecnica'` |
+| `status` | string | `'validado'` \| `'pendente'` \| `'contestado'` |
+| `tema` | string | nome do tema — casa com `plano_acao.nome`; popula o filtro |
+| `projeto_id` / `projeto_nome` | string | projeto vinculado |
+| `autores` | object[] | `{ nome, ies, beneficiario }` |
+| `periodico` `volume` `doi` `fonte` | string | metadados |
+| `data` | string | `'AAAA-MM'` — ordena o feed (desc) |
+| `cita_capes` | string | `'cita'` \| `'nao_cita'` \| `'indefinida'` — Portaria 206/2018 |
+| `coautoria` | string | `'internacional'` \| `'nacional'` \| `'individual'` |
+| `ods` | number[] | 1..17 |
+| `validado_por` `validado_em` `contestado_por` `contestado_motivo` | string | trilha de validação |
+| `acesso_aberto` | boolean | Indica se o artigo foi publicado em revista de acesso aberto, que a norma estabelece como forma preferencial para a producao resultante dos projetos apoiados. E dado de acompanhamento que a rede tera de reportar, mas o texto diz 'preferencialmente' e nao cria obrigacao absoluta. *(sugerido)* |
+| `categoria_indicacao` | string | significativa \| impacto_sociedade, com o parceiro do setor nao academico quando for impacto_sociedade. A producao de impacto na sociedade e uma cota separada (1 adicional por tema, apresentada por IES) e por isso nao pode ser confundida com as 3 producoes significativas. |
+| `descricao` | string | Descricao da producao intelectual. Campo do formulario de cadastro de producao; o schema so tem metadados bibliograficos (periodico, volume, doi, fonte). |
+| `destaque_impacto_sociedade` | boolean | Marca a producao como uma das ate 3 producoes por IES de destaque de impacto na sociedade envolvendo parceria com setor nao academico. Essas producoes tem cota propria, separada do limite geral por tema — sem a marcacao nao ha como controlar as duas cotas. |
+| `fomentadora` | string | Agencia/entidade fomentadora da producao intelectual. Campo do formulario; 'fonte' no schema e a base bibliografica (Scopus etc.), nao o financiador. |
+| `ies` | string | IES da rede a que a producao e atribuida (a que a cadastrou). Regra de calculo dura: no maximo 50% das producoes podem ser da coordenadora, todas as participantes precisam estar representadas, e o limite e de 3 producoes por tema por instituicao. |
+| `ies_indicante` | string | Sigla da IES que indicou a producao (distinta das IES dos autores). As cotas sao por IES indicante e por tema: ate 3 producoes por IES por tema, teto de 60/75/90 por rede conforme o numero de IES, no maximo 50% oriundas da coordenadora e todas as instituicoes obrigatoriamente representadas. |
+| `impactos_obtidos_esperados` | string | Impactos obtidos ou esperados da producao. Campo obrigatorio do formulario, sem equivalente no schema. |
+| `indicada_merito` | boolean | Marca a publicacao como uma das producoes de destaque indicadas pela Rede (ate 3 por tema, teto por porte da Rede, maximo 50% da IES coordenadora, todas as instituicoes representadas). Sem essa marcacao a colecao e um acervo indistinto e as cotas do item 2.4.1 nao podem ser verificadas. *(recomendado)* |
+| `numero_processo_capes` | string | Numero do processo Capes que a citacao de agradecimento tem de mencionar quando a producao decorre de PROJETO (redacao diferente da do Codigo 001): 'no ambito do Programa (NOME), processo nº {nº do processo}'. *(recomendado)* |
+| `propriedade_intelectual` | object | { tipo: 'patente'\|'registro_software'\|'cultivar'\|'desenho_industrial'\|'outro', numero_deposito, data_deposito, titulares[], vantagens_auferidas, comunicado_capes_em } — coordenador e bolsista sao obrigados a comunicar a CAPES e prestar informacoes sobre descoberta, invencao, inovacao tecnologica ou… *(recomendado)* |
+| `registrado_em` | timestamp | Data/hora do cadastro da publicacao no sistema. Regra de corte explicita: quando a Rede excede o limite de producoes, a selecao e feita pela ORDEM DE REGISTRO. O schema so tem 'data' ('AAAA-MM', mes da publicacao) e nenhum carimbo de criacao — confirmado no codigo, que nao le criado_em/ordem. |
+| `resultados_obtidos_esperados` | string | Resultados obtidos ou esperados da producao. Campo obrigatorio do formulario, sem equivalente no schema. |
+| `subtipo` | string | Subtipo da producao dentro do tipo escolhido. A taxonomia da CAPES e Tipo (Artistico-cultural, Bibliografica, Tecnica, Trabalho de conclusao) x Subtipo; o enum atual de 'tipo' (artigo\|capitulo\|anais\|livro\|tecnica) mistura os dois niveis e nao cobre Artistico-cultural nem Trabalho de conclusao. |
+| `veiculo_internacional` | boolean | Se o veiculo (periodico, anais, editora) e internacional. A Dimensao 6 conta producao 'em veiculos internacionais OU em coautoria com estrangeiros'; o schema so tem coautoria ('internacional'\|'nacional'\|'individual'), o que deixa fora o artigo publicado em veiculo internacional sem coautor estrangei… |
+
+**Metadados do export Scopus.** As 45 colunas do CSV são aceitas; as que têm equivalente acima (Title→`titulo`, DOI→`doi`, Source title→`periodico`, Year→`data`, Document Type→`tipo`, Source→`fonte`) não se repetem aqui.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `authors_raw` | string | Coluna `Authors` — sobrenome e iniciais, como o Scopus exporta |
+| `author_full_names` | string | Coluna `Author full names` — nome completo com o id do autor |
+| `author_ids` | string | Coluna `Author(s) ID` — ids Scopus separados por `;` |
+| `issue` | string | Fascículo |
+| `art_no` | string | Número do artigo |
+| `page_start` | string | Página inicial |
+| `page_end` | string | Página final |
+| `cited_by` | number | Citações registradas na base |
+| `link` | string | URL do registro no Scopus |
+| `affiliations` | string | Afiliações — a última parte de cada bloco é o país; é daí que sai `coautoria` |
+| `authors_with_affiliations` | string | Autor a autor, com a respectiva afiliação |
+| `abstract` | string | Resumo |
+| `author_keywords` | string[] | Palavras-chave do autor |
+| `index_keywords` | string[] | Termos de indexação da base |
+| `molecular_sequence_numbers` | string | Sequências moleculares citadas |
+| `chemicals_cas` | string | Substâncias e números CAS |
+| `tradenames` | string | Nomes comerciais citados |
+| `manufacturers` | string | Fabricantes citados |
+| `funding_details` | string | Agências de fomento — é daqui que se deduz `cita_capes` |
+| `funding_texts` | string | Texto de agradecimento extraído do PDF |
+| `references` | string | Lista de referências |
+| `correspondence_address` | string | Autor de correspondência |
+| `editors` | string | Editores |
+| `publisher` | string | Editora |
+| `sponsors` | string | Patrocinadores do evento |
+| `conference_name` | string | Nome do evento — só em `conference paper` |
+| `conference_date` | string | Data do evento |
+| `conference_location` | string | Local do evento |
+| `conference_code` | string | Código do evento |
+| `issn` | string | ISSN do periódico |
+| `isbn` | string | ISBN |
+| `coden` | string | CODEN |
+| `pubmed_id` | string | PMID |
+| `language` | string | Idioma do documento |
+| `abbreviated_source_title` | string | Título abreviado do periódico |
+| `document_type` | string | Tipo bruto do Scopus (`Article`, `Conference paper`…) — `tipo` é o enum derivado dele |
+| `publication_stage` | string | `Final` \| `Article in Press` |
+| `open_access` | string | Situação de acesso aberto como o Scopus reporta (gold, green, hybrid) |
+| `eid` | string | Identificador Scopus — **chave natural**, usado como id do documento na importação |
+
+### `beneficiarios` — uma pessoa por documento
+
+**Só pessoa e currículo.** Vínculo com projeto vive em `projetos`; bolsa
+vive em `bolsas`. O `id` do documento é a chave que as outras duas
+coleções referenciam — mantenha-o estável.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `nome` | string | nome completo |
+| `vinculo` | string | `'docente'` \| `'discente'` \| `'tecnico'` \| `'externo'` — relação com a IES |
+| `ies` | string | sigla da instituição |
+| `ppg` | string | programa de pós-graduação a que pertence |
+| `genero` | string | `'masculino'` \| `'feminino'` \| `'outro'` \| `'nao_informado'` |
+| `pcd` | null \| string | `'fisica'` \| `'visual'` \| `'auditiva'` \| `'intelectual'` \| `'multipla'` |
+| `faixa_socioeconomica` | string | `'A'` \| `'B'` \| `'C'` \| `'D-E'` |
+| `licenca_maternidade` | null \| object | `{ inicio: 'AAAA-MM-DD', fim: 'AAAA-MM-DD' }` |
+| `ordem` | number | opcional |
+| `adimplencia` | object | {sem_restricao_cadin, sem_restricao_divida_ativa, quite_obrigacoes_eleitorais, quite_obrigacoes_militares, data_verificacao}. *(recomendado)* Consolidou `regularidade` e `inadimplente`, que descreviam a mesma situação com menos campos. |
+| `aposentado` | boolean | { aposentado (bool), integra_corpo_docente_ppg (bool), afastamento_formal_arquivo, afastamento_inicio, afastamento_fim }. |
+| `autorizacoes` | object | { uso_dados_parceiros_internacionais, uso_imagem_voz, consulta_bases_publicas_dec_9094, data, base_legal } — os termos condicionam o compartilhamento de dados cadastrais com parceiros internacionais e o uso de imagem/voz a autorizacao expressa do outorgado, e os Termos de Adesao impoem observancia d… *(recomendado)* |
+| `bolsas_anteriores` | object[] | Historico de bolsas anteriores de agencia publica, para conferir intersticio e vedacao de repeticao: [{ agencia, modalidade, natureza, pais, data_inicio, data_fim }]. |
+| `categoria_docente` | string | permanente \| colaborador \| visitante. O docente colaborador so e beneficiario elegivel se tiver vinculo empregaticio formal com a IES participante E estiver vinculado ao PPG participante; o campo vinculo atual ('docente') nao distingue permanente de colaborador, que e exatamente a distincao que o FA… *(recomendado)* |
+| `consentimento_lgpd` | object | {base_legal, data, finalidade} para os dados pessoais sensiveis coletados (pcd, faixa socioeconomica, licenca maternidade e a raca/cor proposta acima). *(sugerido)* |
+| `cpf` | string | CPF do outorgado (ou documento de identificacao estrangeiro, quando nao houver CPF). E o identificador usado no termo de outorga, na assinatura e nas consultas de regularidade (CADIN/Divida Ativa). Consolidou `documento_identificacao`: `cpf` e `passaporte` são campos explícitos, um por documento real. |
+| `data_nascimento` | string | Data de nascimento ('AAAA-MM-DD'). Requisito de elegibilidade declarado no termo de bolsa (maioridade). Sem a data nao ha como comprovar o atendimento ao requisito no momento da concessao. |
+| `data_titulacao_doutorado` | string | Data de obtencao do titulo de doutor (e `titulacao_maxima`). E o dado de que dependem varias regras de elegibilidade puramente aritmeticas: Prof. Visitante Junior ate 10 anos de doutoramento, Senior mais de 10, Pos-doutorado menos de 8, Catedra ao menos 15, proponente de projeto ao menos 5 anos. Consolidou `data_titulo_doutorado`, que era o mesmo dado com outro nome. |
+| `email` | string | E-mail do beneficiario, que a norma trata como domicilio eletronico para intimacao e notificacao administrativa. Mudanca precisa ser comunicada em ate 2 dias uteis (10 dias em outro dispositivo), durante a bolsa E durante o intersticio. |
+| `endereco_brasil` | string | Enderecos residencial e profissional no Brasil: {logradouro, numero, complemento, cidade, uf, cep, tipo: residencial\|profissional, atualizado_em}. |
+| `instituicao_exterior` | string | Instituicao estrangeira de vinculo do beneficiario (e pais). Exigida para o Doutorado Sanduiche no Brasil ('vinculados a IES estrangeira') e para o Professor Visitante no Brasil ('residentes e vinculados a Instituicoes no exterior'). *(recomendado)* |
+| `instituicao_origem` | object | { nome, pais, nivel_curso: 'mestrado'\|'doutorado', matricula_regular: boolean, graduacao_concluida: boolean } — para o bolsista estrangeiro no Brasil (Anexo XII) a elegibilidade depende de residir fora do Brasil, ser aluno regular de IES estrangeira em nivel de mestrado/doutorado e ter graduacao con… |
+| `nacionalidade` | string | Nacionalidade do outorgado, campo do cabecalho de todos os termos de outorga. Alem de identificar, e o que sustenta o requisito de elegibilidade do coordenador (brasileiro nato/naturalizado ou estrangeiro com visto permanente) e separa bolsista brasileiro (Anexo XI) de estrangeiro no Brasil (Anexo X… |
+| `orcid_id` | string | Identificador ORCiD (e `lattes_id`/URL) como STRING, nao boolean. O schema atual guarda so um booleano de pendencia; a norma exige o identificador em si na inscricao da proposta e o Lattes/ORCiD ATUALIZADOS na prestacao de contas do intersticio e do pedido de permanencia. Substituiu o booleano `orcid`: guardar o identificador serve de chave de integração e ainda responde "tem ou não tem". |
+| `pais_residencia` | string | Pais de residencia e instituicao de vinculo no exterior do beneficiario. As modalidades Professor Visitante no Brasil, Jovem Talento, Pos-doutorado e Doutorado Sanduiche no Brasil sao restritas a 'residentes no exterior com destino ao Brasil', e o pagamento e feito diretamente pela CAPES ao estrange… |
+| `passaporte` | string | Numero do passaporte, exigido no termo quando o outorgado e estrangeiro. Obrigatorio para todo beneficiario do Anexo XII (estrangeiro no Brasil) e para coordenador estrangeiro com visto permanente. Nao existe nenhum campo de documento no schema. |
+| `procurador` | object | {nome, cpf, telefone, endereco, cidade, uf, cep, email, data_procuracao}. Instituir procurador por escritura publica e obrigacao expressa do bolsista no exterior, e o Anexo II da Portaria e um formulario com exatamente esses campos para outorgante e outorgado. |
+| `proficiencia` | object[] | {idioma, exame, nivel_resultado, data, validade}. A comprovacao de proficiencia e requisito obrigatorio de varias modalidades e o coordenador do projeto responde por respeitar 'as exigencias relativas a proficiencia em lingua estrangeira' ao selecionar bolsistas. *(recomendado)* |
+| `raca_cor` | string | Origem etnica / raca-cor autodeclarada. O edital lista explicitamente 'origens etnicas' entre as dimensoes de diversidade que a proposta deve analisar, e inclusao/reducao de assimetrias vale 25 dos 100 pontos da analise de merito. |
+| `regime_vinculo` | string | Regime do vinculo empregaticio com a IES: 'efetivo_permanente'\|'substituto'\|'visitante'\|'voluntario'\|'temporario'\|'aposentado'. Consolidou `vinculo_empregaticio`; a condição de aposentado fica no campo `aposentado`. |
+| `servidor_publico` | string | Esfera do vinculo como servidor publico (federal \| estadual \| municipal \| nao). Servidor publico federal precisa de ato autodeclaratorio e de autorizacao de afastamento do pais PUBLICADA NO DOU antes de sair; estaduais e municipais tem exigencias equivalentes. *(recomendado)* |
+| `situacao_academica` | object | { nivel ('mestrado'\|'doutorado'), matricula, data_matricula, creditos_integralizados, exame_qualificacao_em, periodos_letivos_cursados, data_prevista_conclusao }. |
+| `lattes_id` | string | **Chave de integração.** ID Lattes (16 dígitos) do currículo. Substitui o booleano `lattes`: sem o identificador não há como consultar a Plataforma Lattes por programa. |
+| `codigo_sucupira_ppg` | string | **Chave de integração.** Código do PPG na Plataforma Sucupira. `ppg` guarda o nome, que muda de grafia entre bases; o código é estável e é por ele que se cruza com os dados abertos da CAPES. |
+| `cadastro_completo` | boolean | **false** enquanto o titular não revisou a ficha. É o que faz o lembrete semanal parar de chegar, e o que a tela `/meus-dados` grava ao salvar. |
+| `origem` | string | `'pedido'` quando a ficha nasceu de um pedido — hoje a única porta de entrada. |
+| `criado_por_pedido` | string | id do pedido que criou a ficha. |
+
+### `projetos` — um projeto por documento
+
+Guarda quem participa de cada projeto. A relação pessoa↔projeto mora aqui, e
+não em `beneficiarios`: um projeto tem muitos beneficiários e uma pessoa
+pode estar em mais de um.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `nome` | string | nome do projeto |
+| `beneficiarios` | string[] | **ids de `beneficiarios`** — quem participa |
+| `tema` | string | tema estratégico — casa com `plano_acao.nome` |
+| `ies` | string | sigla da IES executora |
+| `status` | string | `'planejado'` \| `'em_andamento'` \| `'concluido'` |
+| `data_inicio` | string | `'AAAA-MM-DD'` |
+| `data_fim` | string | `'AAAA-MM-DD'` |
+| `ordem` | number | opcional |
+| `afastamentos_coordenador` | object[] | [{ inicio, fim, pais, dias }]. O coordenador de projeto nao pode se afastar ao exterior por mais de 180 dias, consecutivos OU intercalados, durante toda a vigencia do projeto. Como a contagem e cumulativa e intercalada, so e verificavel se cada afastamento estiver registrado com datas. |
+| `auxilio` | object | {numero_processo, numero_auxpe, vigencia_inicio, vigencia_fim, extrato_dou, data_publicacao_dou}. A vigencia do AUXILIO FINANCEIRO e publicada em extrato no DOU e nao coincide necessariamente com data_inicio/data_fim do projeto; a Capes nao ressarce despesa realizada fora dessa vigencia. Consolidou `auxpe_numero` e `numero_processo`, que repetiam chaves deste objeto. |
+| `contraparte` | object | {instituicao_principal_exterior, instituicoes_associadas_exterior[], coordenador_exterior, pais, agencia_financiadora_estrangeira} e tambem `instituicoes_associadas_brasil[]`. Consolidou `parceiro_internacional` e `parceiros_estrangeiros`. |
+| `coordenador_id` | string | Id de beneficiarios do coordenador outorgado. Hoje 'coordenador' e texto livre, e duas regras do termo dependem de IDENTIDADE, nao de nome: a vedacao de coordenar simultaneamente mais de um projeto no mesmo programa, e a vedacao de indicar a si proprio, conjuge, dependente ou parente ate 3 grau… *(recomendado)* Consolidou o nome solto e o objeto `coordenador_dados`: nome, CPF, IES e PPG vêm do documento referenciado. |
+| `descricao` | string | Descricao do projeto de pesquisa. O FAQ lista literalmente os campos do cadastro de projeto na plataforma: Titulo, Vigencia e Descricao. Titulo e vigencia existem (nome, data_inicio, data_fim); a descricao nao. *(recomendado)* |
+| `evento_coordenacao` | object[] | [{ tipo: 'falecimento'\|'incapacidade_legal'\|'afastamento_involuntario'\|'substituicao', data_fato, comunicado_capes_em (prazo maximo 15 dias corridos), novo_responsavel_id, anuencia_capes, representante_designado_prestacao, saldo_remanescente, devolvido_em }] — obrigacao da IES com prazo fatal de 15… |
+| `fomento` | object[] | { financiador, origem: 'nacional'\|'internacional', valor } — fontes de financiamento do projeto. O indicador qualifica os projetos por fomento nacional e/ou internacional e o schema nao guarda financiador algum (orcamento e orcamento do programa por tema/IES, nao fomento externo do projeto). *(recomendado)* |
+| `ppgs` | string[] | PPGs vinculados ao projeto. Os recursos do tema podem ser usados em todas as atividades, grupos de pesquisa e PPGs vinculados ao tema, e o proprio formulario adverte que projeto de cooperacao internacional tem de ter vinculo com a pos-graduacao. *(recomendado)* |
+| `prestacao_contas` | object[] | {ano_vigencia, data_limite, data_envio, status, sistema (SIPREC), inadimplente}. A prestacao de contas dos recursos e ANUAL, com prazo de ate 60 dias apos o fim de cada ano de vigencia do auxilio, e a nao prestacao na data marca o coordenador como inadimplente e abre processo com risco de Tomada de… |
+| `relatorios` | object[] | {tipo (parcial\|final), data_limite, data_envio, status, parecer_ad_hoc}. O coordenador e obrigado a submeter relatorio parcial (com justificativa e planejamento da 2ª etapa, prazo fixado na documentacao de concessao) e relatorio final ate 30 dias apos o encerramento da vigencia; parecer insatisfator… |
+
+### `bolsas` — uma bolsa por documento
+
+Uma linha por concessão. A mesma pessoa pode ter várias bolsas ao longo do
+tempo, e é por isso que isto não é campo de `beneficiarios`.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `beneficiario_id` | string | **id de `beneficiarios`** — quem recebe |
+| `tipo` | string | modalidade (ex.: Doutorado Sanduíche, Pós-doc, Iniciação Científica) |
+| `data_inicio` | string | `'AAAA-MM-DD'` |
+| `data_fim` | string | `'AAAA-MM-DD'` — vazio enquanto vigente sem prazo definido |
+| `beneficiario_nome` | string | opcional, desnormalizado só para leitura no console |
+| `agencia` | string | opcional — CAPES, CNPq, FAPEG… |
+| `valor_mensal` | number | opcional |
+| `adicional_cidade_alto_custo` | boolean | Marca se a bolsa no exterior faz jus ao adicional de cidade de alto custo. O Anexo VI dimensiona o orcamento supondo que 70% das bolsas terao esse adicional, entao a diferenca entre o previsto e o efetivamente concedido so e apuravel se cada bolsa registrar se recebeu ou nao o adicional. *(recomendado)* |
+| `ambito` | string | 'comite_gestor' \| 'tema' \| 'projeto', mais tema (nome) ou projeto_id conforme o caso. O edital distribui as bolsas por esses tres ambitos e exige distribuicao equitativa dos beneficios relacionados aos temas estrategicos, contemplando integrantes de todas as instituicoes participantes NAQUELE tema |
+| `auxilios` | object[] | [{ tipo: 'bolsa'\|'assistente_ensino'\|'assistente_pesquisa'\|'bolsa_estagio'\|'outro', fonte_pagadora, esfera: 'federal'\|'outra', nivel, valor, inicio, fim, comunicado_capes_em, suspensa_em }] — o termo veda acumulo com outras bolsas de mesmo nivel financiadas com recursos publicos federais, obriga a s… |
+| `beneficios` | object | Decomposicao do valor da bolsa: { mensalidade, adicional_cidade_alto_custo, auxilio_deslocamento, auxilio_instalacao, seguro_saude }. |
+| `data_chegada_destino` | string | Data efetiva de chegada ao pais de destino ('AAAA-MM-DD'), mais data_partida. Dispara dois calculos de prazo previstos no termo: (a) 30 dias corridos da chegada para enviar a apolice de seguro-saude, sob pena de suspensao do pagamento; (b) perda do auxilio deslocamento e do auxilio instalacao se a v… Consolidou `data_chegada_exterior`; serve também para o estrangeiro que chega ao Brasil (Anexo XII). |
+| `data_prevista_defesa` | string | Data prevista para a defesa da tese/dissertacao no Brasil. Regra de calculo direta: bolsista de Doutorado Sanduiche tem de retornar com no minimo 6 meses de antecedencia dessa data, e o de Mestrado Sanduiche com 4 meses. Sem a data prevista, a rede nao consegue validar a data_fim da bolsa. |
+| `data_primeira_matricula` | string | Data da primeira matricula do bolsista no curso (mestrado/doutorado/graduacao) no Brasil ou no exterior. O teto de meses de bolsa NAO conta a partir de data_inicio da bolsa, e sim da primeira matricula no curso — sem esse campo o sistema nao consegue saber se a concessao estoura o limite legal. |
+| `data_retorno_brasil` | string | Data de chegada de volta ao Brasil (bolsa exterior) ou ao pais de origem (estrangeiro no Brasil). |
+| `declaracao_nao_parentesco` | object | { declarado_em, declarante, coordenador_projeto_id, equipe_selecao_verificada: boolean, arquivo } — a indicacao de bolsista exige comprovar ausencia de parentesco ate 3 grau com o coordenador do projeto e com qualquer membro da equipe de selecao (Decreto 7.203/2010 e Sumula Vinculante 13). |
+| `declaracoes_fluencia` | object[] | [{ emissor_papel: 'orientador_brasil'\|'coorientador_exterior'\|'supervisor_capacitacao', emissor_nome, instituicao, data, arquivo, idioma_documento, link_verificacao, codigo_verificador }]. |
+| `dependentes` | object[] | {tipo (conjuge\|companheiro\|filho\|enteado), nome, data_nascimento, data_chegada_exterior, data_retorno, comprovante}. |
+| `destino` | string | Indica se a concessao segue a tabela do Anexo VI (bolsa no exterior) ou a do Anexo VII (bolsa no Brasil, para residente no exterior). Valores: 'exterior' \| 'brasil' |
+| `documentos` | object[] | Documentos comprobatorios exigidos na inscricao/indicacao, por modalidade: [{ tipo ('carta_aceite'\|'fluencia_exterior'\|'fluencia_brasil'\|'fluencia_supervisor'\|'comprovante_aperfeicoamento'\|'termo_outorga'), arquivo, data, assinante, instituicao, idioma, link_verificacao, codigo_verificador }]. |
+| `edital_interno_id` | string | Id do processo seletivo interno que originou a concessao. A selecao de bolsistas tem de ser feita por edital com ampla divulgacao e a concessao precisa ser rastreavel ate ele. Consolidou `selecao_id`. |
+| `encerramento` | object | { tipo: 'conclusao'\|'conclusao_antecipada'\|'interrupcao'\|'desistencia'\|'suspensao'\|'cancelamento'\|'resolucao'\|'substituicao', data_fato, motivo, justificativa_enviada_em (prazo de 30 dias corridos), comprovante_arquivo, bolsa_substituida_id, acolhida_capes } — evento, nao status derivavel de datas:… |
+| `entregaveis_previstos` | object[] | [{ descricao, tipo: 'tese'\|'dissertacao'\|'artigo'\|'produto'\|'patente'\|'peca_artistica'\|'outro', prazo, entregue_em, arquivo/producao_id }] — o bolsista se obriga a entregar os resultados previstos na proposta de candidatura, e a finalizacao da concessao depende da execucao completa das atividades pr… *(recomendado)* |
+| `exercicio` | number | Exercicio financeiro (ano) ao qual a bolsa/mensalidade esta alocada. O remanejamento de bolsas e custeio entre exercicios e proibido, logo a execucao precisa ser fechada por ano. data_inicio/data_fim nao resolvem: uma bolsa de 9 meses atravessa dois exercicios e precisa ser rateada. Consolidou `ano_cota`. |
+| `idioma_atividades` | string | Lingua estrangeira em que o bolsista vai atuar no destino - e o campo preenchido no corpo das tres declaracoes de fluencia. |
+| `ies_anfitria` | string | Sigla da IES/IP da Rede que recebe ou indica o bolsista. Para as bolsas do Anexo VII o beneficiario e residente no exterior — o campo 'ies' de beneficiarios descreve o vinculo da pessoa, nao a instituicao da Rede que ficou com a cota. *(recomendado)* |
+| `instituicao_destino` | string | {nome, pais, cidade_campus, alto_custo}. O adicional localidade e determinado pelo endereco do CAMPUS onde o bolsista efetivamente atua (nao pela residencia, nem pela cidade da pesquisa de campo), e mudanca de campus precisa ser comunicada e reanalisada. Consolidou `instituicao_anfitria`. Não confundir com `ies_anfitria`, que é a IES **da rede** que indica o bolsista. |
+| `interacoes_previas_coorientador` | string[] | Lista das interacoes previas que o coorientador no exterior precisa declarar: 'reunioes_trabalho_pesquisa', 'entrevista', 'outros' (com descricao livre). E o unico lastro factual da declaracao de fluencia do exterior - o modelo pede que sejam marcadas explicitamente. *(recomendado)* |
+| `intersticio` | object | {meses_devidos, inicio, fim_previsto, status, suspensoes[]}. O intersticio e periodo posterior e equivalente ao tempo financiado, com prazo maximo de 60 meses para integralizacao, e o descumprimento gera devolucao PROPORCIONAL ao periodo nao cumprido. |
+| `mobilidade_id` | string | Id do documento de mobilidade correspondente. Toda bolsa dos Anexos VI e VII e, por definicao, um deslocamento (OUT para as do Anexo VI, IN para as do Anexo VII), e as duas colecoes usam vocabulario de modalidade quase igual — mobilidade.modalidade ja tem doutorado_sanduiche, prof_visitante_… *(sugerido)* |
+| `moeda` | string | Moeda de pagamento dos beneficios, determinada pelo pais de destino (USD, EUR, GBP, CAD, AUD, JPY, SEK, DKK, NOK, CHF, BRL). `valor_mensal` sem moeda e ambiguo para bolsa no exterior e impede qualquer conferencia contra a tabela oficial. *(recomendado)* |
+| `nivel_formacao` | string | Nivel de formacao a que a bolsa se imputa (graduacao \| mestrado \| doutorado \| pos_doutorado \| sem_nivel). O limite legal e por NIVEL, nao por modalidade, e modalidades diferentes somam no mesmo nivel. *(recomendado)* |
+| `orientacao` | object | { orientador_brasil, coorientador_exterior, idioma_atividade }. As duas declaracoes de fluencia sao assinadas nominalmente pelo orientador no Brasil e pelo coorientador no exterior, e declaram um idioma especifico; sao condicao de elegibilidade do Doutorado Sanduiche. |
+| `pais_destino` | string | Pais (e cidade) de destino da bolsa no exterior, ou pais de residencia de origem no caso das bolsas destino Brasil. Determina a cotacao ponderada usada no Anexo VI, o enquadramento no adicional de cidade de alto custo e o pais em que o seguro-saude precisa ter cobertura. |
+| `periodos_estadia` | object[] | Periodos de estadia efetiva de uma mesma concessao: [{ inicio, fim }], no maximo 3 para Professor Visitante no Brasil dentro de um ano. Os campos atuais data_inicio/data_fim guardam um unico intervalo continuo e por isso nao conseguem representar a bolsa fracionada. |
+| `processo_termo_outorga` | object | {numero_processo, numero_instrumento_selecao, data_assinatura, versao}. O cabecalho do Termo de Outorga e literalmente esse conjunto de campos, e a Capes pode emitir NOVO Termo quando ha alteracao na concessao ou autorizacao de permanencia — logo e preciso versionar. Nada disso existe. |
+| `projeto_id` | string | Id de projetos ao qual a concessao esta vinculada. O coordenador do projeto indica o bolsista, responde pelo seu acompanhamento no Brasil e no exterior e responde pela vedacao de parentesco — nada disso e apuravel porque bolsas so aponta para o beneficiario, nunca para o projeto. |
+| `renovacoes` | object[] | {ano, data_limite_solicitacao, data_solicitacao, status, parecer}. Bolsas plenas sao concedidas por no maximo 12 meses e renovadas anualmente mediante avaliacao; a solicitacao tem de entrar 90 dias antes do fim de cada ano de concessao, e a omissao suspende e depois cancela a bolsa. *(recomendado)* Consolidou o singular `renovacao`. |
+| `seguro_saude` | object | { seguradora, numero_apolice, vigencia_inicio, vigencia_fim, cobre_repatriacao_funeraria, cobre_acompanhante_familiar, comprovante_arquivo, enviado_capes_em } — contratacao obrigatoria pelo periodo TOTAL da concessao, com coberturas minimas nominadas, e envio do comprovante em ate 30 dias sob pena d… |
+| `situacao` | string | Estado juridico da concessao: implementada \| suspensa \| cancelada \| desistencia \| retorno_antecipado \| encerrada \| prestacao_pendente. |
+| `unidade_alocacao` | object | Unidade da Rede que banca a bolsa: { tipo: 'comite_gestor'\|'tema'\|'projeto', ies, referencia (nome do tema ou id do projeto), cota_id } Consolidou `alocacao` e `nivel_alocacao`: eram três campos para a mesma decisão, e este é o único que guarda a unidade e a cota. |
+| `valor_usd` | number | Valor em dolares e a taxa de conversao aplicada (campo 'cambio'), para as bolsas do Anexo VI, que sao definidas em USD. *(recomendado)* |
+| `visto` | object | { categoria, numero, emissao, validade, consulado, arquivo }. Exigido para todo bolsista estrangeiro que vem ao Brasil, com validade compativel com a permanencia e prevendo prorrogacao. |
+| `tema` | string | Tema estratégico da concessão — casa com `plano_acao.nome`. **Derivado**: quando há `projeto_id`, é copiado de `projetos.tema` (todo projeto pertence a um tema); preenchido à mão só quando a bolsa é alocada direto no tema ou no Comitê Gestor. Existe como campo próprio, e não por consulta ao projeto, porque regra do Firestore não faz join: para o Coord. de Tema ler só as suas bolsas, o tema tem de estar neste documento. |
+| `ies` | string | sigla da IES da Rede a que a concessão pertence. **Escopo**. Distinto de `ies_anfitria` (quem recebe o bolsista) e de `instituicao_destino` (o campus no exterior). |
+| — | — | **Consolidados noutro lugar:** `afastamento` e `ausencias_autorizadas` viraram a coleção `afastamentos` — um afastamento por documento, com autorização e publicação, que numa lista dentro da bolsa não teria como ter prazo próprio. `bolsas_anteriores` está em `beneficiarios`: o histórico é da PESSOA, e é o que impede conceder duas bolsas de mesmo nível. `numero_processo` é chave de `processo_termo_outorga`. |
+
+Não há campo de status: bolsa vigente é a que tem `data_inicio` no passado e
+`data_fim` no futuro (ou vazia). Guardar `'ativa'`/`'expirada'` criaria um dado
+que envelhece sozinho e passa a mentir.
+
+### `propriedade_intelectual` — um ativo de proteção intelectual por documento
+
+`producao_cientifica` tem o tipo `tecnica`, mas seus campos são de artigo (periódico, volume, DOI) e não guardam depósito, titularidade nem as **duas** comunicações obrigatórias à CAPES: depósito e licenciamento.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `tipo` | string | `patente_invencao` \| `modelo_utilidade` \| `desenho_industrial` \| `programa_computador` \| `cultivar` \| `topografia` \| `marca` |
+| `titulo` | string | título do ativo |
+| `numero_deposito` | string | número do depósito |
+| `data_deposito` | string | `'AAAA-MM-DD'` |
+| `orgao` | string | INPI, EPO, USPTO… |
+| `pais` | string | país do depósito |
+| `titulares` | string[] | titulares e cotitulares |
+| `inventores` | string[] | ids de `beneficiarios` |
+| `projeto_id` | string | id de `projetos` |
+| `status` | string | `depositado` \| `concedido` \| `licenciado` \| `comercializado` |
+| `vantagens_auferidas` | string | retorno obtido |
+| `data_comunicacao_capes` | string | `'AAAA-MM-DD'` — comunicação do depósito |
+| `publicado_lattes_em` | string | `'AAAA-MM-DD'` |
+| `licenciamento` | object | `{ data, parte, comunicado_capes_em }` |
+| `ies` | string | sigla da IES titular na Rede. **Escopo**. |
+
+*Fonte: Edital 13/2025, itens 29.2, 29.3.IV e 29.3.V; Portaria 08/2018, art. 78*
+
+---
+
+## Comunicação
+
+### `comunicacao` — uma publicação/ação por documento
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `titulo` | string | título |
+| `tipo` | string | `'noticia'` \| `'post_social'` \| `'video'` \| `'podcast'` \| `'materia'` \| `'newsletter'` \| `'infografico'` \| `'outro'` |
+| `idioma` | string | `'portugues'` \| `'ingles'` \| `'espanhol'` \| `'frances'` \| `'alemao'` \| `'bilingue'` |
+| `canal` / `canal_nome` | string | mídia de veiculação |
+| `ies` | string | sigla; popula o filtro |
+| `data` | string | `'AAAA-MM-DD'` — ordena o feed (desc) |
+| `link` | string | URL (só `http(s)`) |
+| `resumo` `autor` | string | livre |
+| `destaque` | boolean | destaca no feed |
+| `cita_capes` | boolean | Se a peca de divulgacao faz referencia ao financiamento concedido pela CAPES. A obrigacao vale para QUALQUER meio de divulgacao de acoes ou resultados da Rede, nao so para publicacao cientifica. |
+
+### `comunicacao_ppgs` — um PPG por documento
+
+Inventário de páginas traduzidas (Item 12.1.12.b do Edital).
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `ppg` | string | nome do programa |
+| `ies` | string | sigla |
+| `nota` | number | conceito CAPES, 3-7 |
+| `traduzido` | boolean | decide badge, contador e barra de progresso |
+| `idiomas` | string[] | mesmos códigos de `idioma`; `[]` quando não traduzido |
+| `link` | string | URL da versão traduzida |
+| `codigo_sucupira` | string | **Chave de integração.** Código do PPG na Sucupira — permite a carga inicial pelos dados abertos da CAPES em vez de digitar programa por programa. |
+| `link_original` | string | URL da página do PPG em português. `link` guarda a versão traduzida; sem a original não há como varrer `hreflang` para saber se a tradução ainda existe. |
+| `nota_ciclo` | string | Quadriênio a que o conceito se refere (ex.: `2017-2020`). O conceito muda a cada avaliação e o número sozinho fica indatável. |
+| `dominio` | string | Domínio da IES, derivado de `link_original`. Agrupa a busca da receita de raspagem. |
+| `link_original_candidatos` | object[] | `{ url, score, titulo }` — propostas da descoberta automática, **nunca promovidas sozinhas**. Alguém confirma e move para `link_original`. |
+| `link_original_ok` | boolean | A página em português respondeu na última verificação. |
+| `traducao_confianca` | string | `hreflang` \| `seletor_da_receita` \| `rota_convencional` \| `nao_encontrada` \| `origem_indisponivel` — quão forte é o sinal. |
+| `traducao_verificada_em` | string | ISO da última verificação. O indicador envelhece sozinho. |
+
+---
+
+## Riscos e pedidos
+
+### `riscos` — um risco por documento
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `titulo` | string | título |
+| `descricao` | string | descrição |
+| `probabilidade` | string | `'alta'` \| `'media'` \| `'baixa'` |
+| `impacto` | string | `'alto'` \| `'medio'` \| `'baixo'` |
+| `mitigacao` | string | ação de mitigação |
+| `responsavel` | string | responsável |
+| `status` | string | `'aberto'` \| `'mitigado'` \| `'fechado'` |
+| `ordem` | number | opcional |
+| `data_identificacao` | string | Data de identificacao do risco e data_revisao/proxima_revisao. O criterio exige mecanismos de identificar, AVALIAR e mitigar riscos ao longo da execucao; sem datas o registro nao tem ciclo de reavaliacao e nao se sabe se um risco 'aberto' foi olhado uma vez ou nunca mais. *(sugerido)* |
+| `revisado_em` | string | Data da ultima revisao do risco (e, opcionalmente, tema/IES afetada). O Comite Gestor deve avaliar regularmente as atividades e a governanca/mitigacao de riscos vale 10 pontos na analise de merito; sem data de revisao nao se distingue risco monitorado de risco esquecido no cadastro. *(sugerido)* |
+
+### `pedidos` — um pedido por documento
+
+Única coleção que a interface **escreve** (aprovar/devolver) — e só com sessão
+de admin.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `status` | string | `'enviado'` \| `'em_analise'` \| `'aprovado'` \| `'devolvido'` \| `'rejeitado'` \| `'prest_pendente'` \| `'prest_em_analise'` \| `'prest_pendencia'` \| `'prest_aprovada'` |
+| `ies` | string | sigla — vira o título do painel lateral |
+| `clientName` / `clientContact` | string | solicitante |
+| `beneficiario` | string | beneficiário do recurso |
+| `tema` `rubrica` `descricao` `observacoes` | string | classificação e texto |
+| `valor` | number | valor solicitado |
+| `campos_valores` | object | campos do formulário, agrupados |
+| `cotacoes` | object[] | cotações anexadas |
+| `attachments` | object[] | documentos do pedido |
+| `prestacao` | object | documentos da prestação de contas |
+| `historico` | object[] | trilha de ações |
+| `criadoEm` | timestamp | ordena a lista (desc, no cliente) |
+| `motivoDevolucao` / `motivoRejeicao` | string | preenchidos pela revisão |
+| `natureza_despesa` | string | custeio \| capital, e uma marcacao de item vedado. O item 13.5 lista sete tipos de despesa que a CAPES nao financia (capital, obras, pro-labore para quem tem vinculo ativo, tuition/bench fees, despesas de expediente, capacitacao linguistica, coquetel/certificados/ornamentacao). *(sugerido)* |
+| `prazo_prestacao` | string | Data limite da prestacao de contas do recurso liberado ('AAAA-MM-DD'). O objeto prestacao guarda documentos e o status tem os estados prest_*, mas nao ha prazo — e a inadimplencia e definida por descumprimento de prazo. Sem a data nao existe fila de vencidos nem alerta. |
+| `beneficiario_email` | string | e-mail de quem recebe. **Chave dupla**: é por ele que o gatilho `fluxoDoPedido` cria a ficha em `beneficiarios`, e é por ele que a regra deixa o próprio beneficiário ler este pedido — regra não faz join, então o e-mail mora aqui. |
+| `beneficiario_vinculo` | string | discente \| docente \| tecnico \| pesquisador \| externo. |
+| `beneficiario_id` | string | id da ficha em `beneficiarios`, escrito pelo gatilho. Sem ele a bolsa apontaria para um nome digitado, e duas grafias virariam duas pessoas. |
+| `item` | string | o que está sendo pedido DENTRO da rubrica, do catálogo gerado do edital (`pedido-itens.js`, 84 itens). É o item — não a rubrica — que decide os documentos exigidos e a conta: a mesma rubrica paga passagem e bolsa de doutorado, e elas não pedem o mesmo papel. |
+| `ano` | string | ano de execução, dentro da vigência da rede. Pedido fora da vigência não tem contra o que ser medido. |
+| `destino_pais` | string | país de destino da missão — ou de ORIGEM, quando é estrangeiro vindo ao Brasil. Decide o grupo da diária (Portaria 132/2016, Anexo: A US$ 180, B US$ 260, C US$ 310, D US$ 370). |
+| `destino_cidade` | string | cidade de destino. Na bolsa é o *campus*, e é o endereço dele — não o da moradia — que decide o adicional localidade. |
+| `data_ida` / `data_volta` | string | 'AAAA-MM-DD'. A diferença MENOS UM é o número de diárias: o primeiro e o último dia valem meia cada. Dez dias rendem nove diárias. |
+| `data_inicio` | string | 'AAAA-MM-DD' — início previsto da bolsa. |
+| `meses` | number | duração da bolsa. Aceita 0,5: a capacitação de curta duração tem linha de meia mensalidade para estadas de até 15 dias. |
+| `participantes` | number | pessoas na missão. O total é o valor por pessoa vezes isto — o exemplo oficial da CAPES orça cinco de uma vez. |
+| `cambio` | number | R$ por US$ usados na conta: 6,00 no custeio (Anexo V) e 6,59 nas bolsas no exterior (Anexo VI). É **premissa de orçamento**, não taxa de pagamento — a CAPES paga pela taxa do Banco Central do dia. Guardado porque sem ele não há como refazer a conta depois. |
+| `memoria_calculo` | object | `{ modo, dias, linhas: [{ rotulo, detalhe, valor }], por_pessoa, total }` — a conta aberta, parcela por parcela. Quem aprova recebia um número e a palavra do autor; e a prestação de contas é feita meses depois por quem não montou o pedido. |
+
+Só `status='enviado'` mostra os botões Aprovar/Devolver.
+
+#### Período de uso — derivado, não guardado
+
+A tela de Orçamento classifica cada pedido aprovado em quatro faixas (pedido e
+aprovado → executado → prestado contas → sem prestar contas), e a virada entre
+elas depende de **quando o dinheiro pode ser usado**. Não existe campo para
+isso: o período é derivado, e por três caminhos de precisão diferente.
+
+| origem | campos | itens do catálogo | exato? |
+|---|---|---|---|
+| missão, diária, passagem | `data_ida` → `data_volta` | 11 | sim |
+| bolsa | `data_inicio` + `meses` | 7 | sim |
+| **os demais** | `ano` → o exercício inteiro | **64** | **não** |
+
+Os 64 saem dos itens sem `calculo` em `pedido-itens.js`: o formulário não pede
+data nenhuma para eles, só o ano de execução. Para esses, o período vira
+1º de janeiro a 31 de dezembro, e a virada para "sem prestar contas" cai em
+31/12 — a tela marca o total aproximado em vez de apresentar estimativa como
+medida.
+
+Fechar essa lacuna é acrescentar um par de datas de uso ao formulário dos itens
+sem modo de cálculo; `orcamento.js` já lê o campo exato quando ele existe, e
+passaria a classificar certo sem outra mudança.
+
+**Regras da classificação.** Antes de `aprovado` o pedido não conta (`enviado`,
+`em_analise`, `devolvido` e `rejeitado` ficam fora). Aprovado com período ainda
+por vir fica em "pedido e aprovado". Depois do fim do período sem prestação vai
+para "sem prestar contas", e passa a alarmar quando `prazo_prestacao` vence.
+`prest_em_analise` conta como executado: quem entregou não está inadimplente.
+Pedido sem período nenhum fica reservado em vez de acusado.
+
+**IFES × tema.** O corte cruzado sai de `ies` + `tema` no próprio pedido e, quando
+ele não os carrega, de `projeto_id` → `projetos.ies` / `projetos.tema` — todo
+pedido nasce de um projeto, e todo projeto está num tema.
+
+---
+
+---
+
+## Bolsas
+
+### `afastamentos` — um afastamento do local de estudo ou trabalho por documento
+
+Há tetos que só se conferem com o histórico guardado: 10 dias corridos por evento acadêmico, 30 dias por ano não cumulativos por motivo pessoal, 6 meses de pesquisa de campo, 180 dias no exterior para o coordenador em toda a vigência, e pedido com 30 dias de antecedência. A devolução proporcional dos benefícios depende dos períodos registrados.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `vinculo_tipo` | string | `bolsa` \| `beneficiario` \| `projeto` |
+| `vinculo_id` | string | id do registro |
+| `motivo` | string | `evento_academico` \| `pessoal` \| `pesquisa_campo` \| `escrita_tese_brasil` \| `viagem_plano_estudos` \| `viagem_nao_relacionada` |
+| `destino` | string | cidade/país |
+| `data_inicio` | string | `'AAAA-MM-DD'` |
+| `data_fim` | string | `'AAAA-MM-DD'` |
+| `data_solicitacao` | string | `'AAAA-MM-DD'` — 30 dias de antecedência |
+| `autorizacao_capes` | string | `nao_requerida` \| `solicitada` \| `autorizada` \| `negada` |
+| `desconto_aplicado` | number | devolução proporcional de benefícios, quando houver |
+| `projeto_id` | string | Id de `projetos` a que o afastamento se vincula. **Derivado** do registro em `vinculo_id`: bolsa → `bolsas.projeto_id`; beneficiário → o projeto em que participa; projeto → ele mesmo. |
+| `tema` | string | Tema estratégico — casa com `plano_acao.nome`. **Derivado** de `projetos.tema` via `projeto_id`. |
+| `ies` | string | sigla da IES de vínculo de quem se afastou. **Escopo**. |
+
+*Fonte: Portaria 289/2018, arts. 166 e 167; Anexo XI, Cláusula Sexta, XII e XXI*
+
+### `bolsas_cotas` — uma cota de bolsa planejada por documento
+
+Coisa diferente da concessão individual. `bolsas` exige `beneficiario_id`, e a cota é cadastrada **antes de existir bolsista**. Sem ela não há como comparar bolsas concedidas contra bolsas aprovadas, que é o controle central da prestação de contas de bolsas, nem calcular as regras de remanejamento (teto de 30%, vedação entre exercícios).
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `ano` | number | exercício (2026-2029) |
+| `modalidade` | string | modalidade da bolsa |
+| `destino` | string | `exterior` (Anexo VI) \| `brasil` (Anexo VII) |
+| `duracao_meses` | number | vigência prevista |
+| `quantidade` | number | número de bolsas da cota |
+| `valor_unitario` | number | valor por bolsa |
+| `valor_total` | number | valor da cota |
+| `valor_original_aprovado` | number | valor congelado na aprovação — base do teto de 30% de remanejamento |
+| `alocacao_instancia` | string | `comite_gestor` \| `tema` \| `projeto` |
+| `alocacao_tema` | string | casa com `plano_acao.nome` |
+| `alocacao_projeto_id` | string | id de `projetos` |
+| `ies` | string | sigla |
+| `anuencia` | object[] | trilha de aprovação do remanejamento: `{ instancia, aprovado_em, aprovado_por }` |
+| `tema` | string | Tema estratégico da cota — casa com `plano_acao.nome`. Consolidou `alocacao_tema`. |
+| `projeto_id` | string | Id de `projetos` da cota. Consolidou `alocacao_projeto_id`. |
+
+*Fonte: Edital 13/2025, Anexos VI e VII; Manual do Sistema Global v2, itens 9.1.3 e 9.2.3*
+
+### `editais_internos` — um processo seletivo interno de beneficiários por documento
+
+`bolsas` registra a concessão já decidida. As quatro obrigações do item 16.1 — transparência, critérios de mérito, critérios de inelegibilidade e recurso **com resposta** — não tinham onde ser registradas.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `numero` | string | número do edital interno |
+| `titulo` | string | título |
+| `ies_emissora` | string | sigla |
+| `nivel_alocacao` | string | `comite_gestor` \| `tema` \| `projeto` |
+| `tema` | string | casa com `plano_acao.nome` |
+| `projeto_id` | string | id de `projetos` |
+| `modalidades` | string[] | modalidades de bolsa ofertadas |
+| `vagas` | number | total de vagas |
+| `periodo_inscricao` | object | `{ inicio, fim }` |
+| `criterios_merito` | string | critérios de seleção publicados |
+| `criterios_inelegibilidade` | string | quem não pode concorrer |
+| `canais_divulgacao` | string[] | onde foi divulgado — prova a ampla divulgação |
+| `data_publicacao` | string | `'AAAA-MM-DD'` |
+| `link` | string | URL do edital publicado |
+| `arquivo_edital` | string | URL do PDF |
+| `data_resultado` | string | `'AAAA-MM-DD'` |
+| `prazo_recurso` | string | `'AAAA-MM-DD'` |
+| `recursos` | object[] | `{ candidato, data_interposicao, decisao, data_resposta }` |
+| `declaracoes_impedimento` | object[] | `{ pessoa, cpf, relacao, etapa_impedida, declarado_em }` — o coordenador não pode indicar a si próprio, cônjuge, dependente ou parente até 3º grau, e a declaração de impedimento fica no processo, não na observação de alguém. Consolidou `impedimentos`, que era o mesmo dado numa coleção `bolsas_selecao` que não chegou a existir. |
+| `ies` | string | sigla da IES dona do processo seletivo. **Escopo**. Igual a `ies_emissora` na maioria dos casos, mas guardado à parte porque é o campo por onde a regra apara. |
+
+*Fonte: Edital 13/2025, item 16.1 (I a IV)*
+---
+
+## Instrumentos e prestação de contas
+
+### `documentos` — um documento comprobatório por registro, com prazo
+
+Custódia documental única, com prazo. Hoje só o PEI tem onde ficar (`plano_acao_pei.arquivo`, arquivo único); o sistema oficial admite mais de um arquivo por tipo, e a Portaria 289/2018 nomeia documentos com prazo fatal de 30 e 60 dias.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `escopo` | string | `ies` \| `bolsa` \| `projeto` \| `rede` |
+| `vinculo_id` | string | id do registro a que o documento pertence |
+| `tipo` | string | `oficio_autoridade_maxima` \| `plano_estrategico_internacionalizacao` \| `formulario_ingles` \| `carta_apoio_fap` \| `comprovante_chegada` \| `apolice_seguro` \| `comprovante_matricula` \| `comprovante_retorno` \| `relatorio_final` \| `certidao_movimentos_migratorios` \| `diploma` \| `parecer_orientador` \| `outro` |
+| `etapa` | string | `inscricao` \| `implementacao` \| `chegada` \| `retorno` \| `intersticio` \| `renovacao` |
+| `obrigatorio_para` | string | `coordenadora` \| `associada` \| `todas` |
+| `prazo` | string | `'AAAA-MM-DD'` — data-limite de envio |
+| `data_envio` | string | `'AAAA-MM-DD'` |
+| `status` | string | `pendente` \| `enviado` \| `aceito` \| `recusado` |
+| `arquivo` | string | URL |
+| `enviado_por` | string | e-mail de `usuarios` |
+| `ies` | string | sigla da IES a que o documento comprobatório pertence. **Escopo**. |
+
+*Fonte: Manual do Sistema Global v2, itens 10 e 11; Portaria 289/2018, arts. 67 e 96*
+
+### `relatorios` — uma entrega periódica à CAPES por documento
+
+`pedidos.prestacao` cobre a prestação de **um** pedido interno de recurso, nunca a entrega periódica da rede. Sem esta coleção não há prazo acompanhável nem prova de cumprimento — e a avaliação intermediária decide a continuidade do financiamento.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `tipo` | string | `relatorio_anual` \| `avaliacao_intermediaria` \| `avaliacao_final` \| `relatorio_tecnico_parcial` \| `relatorio_tecnico_final` \| `prestacao_contas_anual` \| `prestacao_contas_final` \| `solicitacao_avulsa` |
+| `escopo` | string | `rede` \| `ies` \| `tema` \| `projeto` \| `bolsa` |
+| `vinculo_id` | string | id do registro a que a entrega se refere |
+| `ano_referencia` | number | exercício coberto |
+| `prazo` | string | `'AAAA-MM-DD'` — data-limite. Consolidou `data_limite`: é o mesmo dado, com o nome usado por todas as coleções de entrega. |
+| `data_envio` | string | `'AAAA-MM-DD'` |
+| `protocolo_sei` | string | número do protocolo |
+| `arquivo` | string | URL |
+| `status` | string | `pendente` \| `enviado` \| `em_analise` \| `aprovado` \| `com_pendencia` |
+| `percentual_metas_cumpridas` | number | 0-100 — a regra dos 80% depende disto |
+| `justificativa_nao_execucao` | string | Texto fundamentado, exigido quando a rede não atinge 80% das metas do Plano de Ação no período avaliado. O edital dá duas saídas e só duas: cumprir a meta ou justificar. `plano_acao.planos[].justificativa_nao_execucao` cobre a ação isolada; esta é a justificativa da REDE, que o consultor lê junto com `percentual_metas_cumpridas` para decidir a continuidade do financiamento. |
+| `parecer_capes` | string | retorno da CAPES |
+| `pendencias` | string | o que ficou pendente |
+| `devolucoes` | object[] | `{ valor, motivo, data, comprovante }` |
+| `ies` | string | sigla da IES responsável pela entrega. **Escopo**. Vazio quando a entrega é da Rede — e aí só quem responde pela rede a enxerga. |
+
+*Fonte: Edital 13/2025, itens 27.3 (I, II, III) e 17.2.4; Anexo X, Cláusula Quarta, XXII e XXIII*
+
+### `termos` — um instrumento jurídico assinado por documento
+
+A data de assinatura é o marco dos prazos de 60 dias para início das atividades e 30 para desistência. A rede é obrigada a custodiar cópia de cada termo de bolsista e reenviá-la à CAPES quando solicitado.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `tipo` | string | `adesao_coordenadora` (Anexo VIII) \| `adesao_associada` (IX) \| `outorga_projeto` (X) \| `outorga_bolsista_exterior` (XI) \| `outorga_bolsista_brasil` (XII) \| `outorga_rede` |
+| `numero_processo` | string | número do processo SEI |
+| `parte_tipo` | string | `ies` \| `beneficiario` \| `projeto` — a quem o termo se refere |
+| `parte_id` | string | sigla da IES, id de `beneficiarios` ou de `projetos` |
+| `signatarios` | object[] | `{ nome, cargo, papel }` |
+| `data_assinatura` | string | `'AAAA-MM-DD'` — marco dos prazos |
+| `local_assinatura` | string | cidade |
+| `vigencia_inicio` | string | `'AAAA-MM-DD'` |
+| `vigencia_fim` | string | `'AAAA-MM-DD'` |
+| `data_envio_capes` | string | `'AAAA-MM-DD'` |
+| `arquivo_assinado` | string | URL do PDF assinado |
+| `codigo_validacao_capes` | string | código de validação do documento |
+| `aditivos` | object[] | `{ numero, data, objeto, arquivo }` |
+| `status` | string | `pendente` \| `assinado` \| `enviado` \| `vigente` \| `encerrado` |
+| `ies` | string | sigla da IES signatária. **Escopo**. O termo de adesão é por instituição. |
+
+*Fonte: Edital 13/2025, itens 25.3 e 25.4; Anexo X, Cláusula Quarta, XXI*
+
+### `despesas` — um lançamento de despesa por documento
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `analise` | object | { status: 'pendente'\|'aprovado'\|'rejeitado', justificativa_rejeicao, lancamento_origem_id }. A CAPES rejeita lancamento a lancamento e a resposta de diligencia precisa apontar a qual item rejeitado se refere. |
+| `comprovante_despesa` | object | { arquivo, formato: 'pdf' }. O upload do comprovante em PDF e condicao para o lancamento existir, e o original precisa ficar guardado pelo prazo legal porque a CAPES pode pedir a qualquer tempo. |
+| `comprovante_viagem` | object | { arquivo, tipo: 'cartao_embarque'\|'bilhete'\|'outro' }. Para lancamentos de PASSAGEM e um anexo SEPARADO do comprovante de despesa - sem ele o lancamento fica pendente. Como as missoes de trabalho sao o principal item financiavel do Comite Gestor, esse documento vai existir para toda missao. |
+| `data_despesa` | string | 'AAAA-MM-DD' - data do gasto conforme o comprovante. Regra de validacao dura: precisa cair dentro da vigencia do auxilio. Tambem e o inicio do prazo de 90 dias para contestar transacao fraudulenta no cartao. pedidos.criadoEm e a data do pedido, nao a do gasto. |
+| `declaracao_ausencia_parentesco` | boolean | Registro de que o favorecido nao e conjuge, companheiro ou parente ate o terceiro grau do coordenador, nem empresa em que estes sejam socios. E vedacao expressa e repetida nos dois manuais de custeio; para controla-la e preciso um campo afirmativo por despesa, alem do documento do favorecido. *(recomendado)* |
+| `devolucao_gru` | object | { numero_gru, modalidade: 'simples'\|'cobranca', valor, data_pagamento, comprovante, lancamento_origem_id }. |
+| `favorecido` | object | { tipo_documento: 'cpf'\|'cnpj'\|'passaporte'\|'outro', documento, nome }. Quem recebeu o dinheiro. Alem de obrigatorio no lancamento, e o unico dado que permite conferir a vedacao de contratar parente ate 3 grau ou empresa em que ele seja socio. |
+| `forma_pagamento` | string | 'compra_credito' \| 'saque' \| 'boleto_gru' \| 'ted'. Existe regra de calculo que depende disso: no minimo 50% do limite do cartao tem de ser usado em compras de bens ou servicos na funcao credito. |
+| `numero_comprovante` | string | Numero do cupom fiscal, nota fiscal ou recibo que lastreia o gasto. E campo de busca do proprio SIPREC e a chave de conciliacao entre o gasto lancado e o documento guardado. |
+| `pesquisa_preco` | object | { exigida: boolean, arquivo, justificativa }. Acima de R$ 17.600,00 (desde 20/07/2018), exceto diarias, o lancamento fica pendente e destacado em vermelho ate ter documento de pesquisa de preco ou justificativa. |
+| `subtipo_despesa` | string | Subtipo dentro do tipo (ex.: 'Diarias', 'Passagem', 'Servicos de Terceiros PJ', 'Material de Consumo'). Nao e cosmetico: o subtipo 'Diarias' e excecao a exigencia de pesquisa de preco e o subtipo 'Passagem' obriga anexo extra de comprovante de viagem. |
+| `tipo_despesa` | string | 'custeio' \| 'capital' \| 'devolucao'. O saldo do processo no SIPREC e apurado separadamente por esses tres tipos, e a devolucao de recurso tambem entra como lancamento. pedidos.rubrica e a rubrica interna do pedido, nao essa classificacao. |
+| `projeto_id` | string | Id de `projetos` a que o lançamento pertence. **Derivado** do pedido que originou a despesa (`pedidos.projeto_id`). Sem ele não há como o Coord. de Projeto ver os próprios gastos: regra do Firestore não alcança o documento de origem. |
+| `tema` | string | Tema estratégico do lançamento — casa com `plano_acao.nome`. **Derivado** de `projetos.tema` via `projeto_id`, ou do pedido quando a despesa não tem projeto. |
+| `ies` | string | sigla da IES que lançou a despesa. **Escopo**. |
+| `pedido_id` | string | pedido que autorizou o gasto. **Todo gasto sai de um pedido**: a despesa nasce quando o Comitê Administrativo aprova, pelo gatilho `fluxoDoPedido`, e a tela de Orçamento não aceita lançamento avulso. O id da despesa é `PED-{pedido_id}`, para reentrega do gatilho não contar o dinheiro duas vezes. |
+
+*Fonte: Manual do Outorgado do AUXPE - SIPREC, itens 4.10.2.1 e 4.10.2.2*
+
+### `repasses` — um instrumento de repasse por documento
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `anexos_formalizacao` | object[] | [{ tipo: 'plano_trabalho'\|'declaracao_capacidade_tecnica'\|'declaracao_compatibilidade_custos'\|'formulario_inscricao'\|'outro', arquivo, data }]. Documentos obrigatorios para formalizar o TED no SIMEC. plano_acao_pei guarda um unico arquivo de PEI por IES e nao serve para este conjunto. |
+| `cartao_pesquisa` | object | { agencia_bb, endereco_envio, senha_cadastrada_em, recebido_em, desbloqueado_em, habilitacao_exterior: { solicitada_em, periodo_inicio, periodo_fim }, encerrado_em, comprovante_encerramento }. |
+| `cronograma_desembolso` | object[] | [{ exercicio, valor, quantidade_dias }]. O repasse e parcelado por exercicio, com valor anual e quantidade de dias padronizada (180 dias para 2026, 365 para 2027-2030, sem desembolso em 2031). |
+| `declaracao_veracidade` | object | { aceita: boolean, declarante, data }. O envio da prestacao so e habilitado depois que o beneficiario declara formalmente a veracidade sob pena de responsabilidade administrativa, civil e penal. E um ato juridico datado e nominal que precisa ficar registrado. *(recomendado)* |
+| `diligencias` | object[] | [{ tipo: 'tecnica'\|'financeira', parecer, emitida_em, prazo_resposta, resposta, respondida_em, status }]. A diligencia da CAPES tem prazo proprio cujo estouro tambem gera inadimplencia, e vem separada em tecnica e financeira com historico de pareceres. |
+| `numero_auxpe` | string | Numero de identificacao do Auxilio (AUXPE). E a chave pela qual a CAPES localiza o processo no SIPREC e a obrigatoriedade de prestar contas pelo sistema esta amarrada a esse numero (0844/2013 ou posterior). |
+| `numero_processo` | string | Numero do processo SEI no formato 99999.999999/9999-99. E o identificador usado para localizar o processo no SIPREC e para toda a correspondencia com a CAPES; nao existe em nenhuma colecao atual. |
+| `parcelas` | object[] | [{ numero, valor, data_recebimento, extrato_bancario_parcial, relatorio_execucao, liberada }]. Quando o auxilio e parcelado, a liberacao da parcela seguinte depende de dois documentos especificos ja anexados no SIPREC. |
+| `prazo_prestacao_contas` | timestamp | Data-limite para finalizar/enviar a prestacao de contas. Perder essa data inscreve o auxilio automaticamente em inadimplencia, o que impede receber novos recursos da CAPES e pode gerar CADIN/Tomada de Contas Especial. E o prazo mais critico do programa e nao existe campo de prazo em nenhuma colecao. |
+| `prorrogacao` | object | { solicitada_em, dias_solicitados, dias_deferidos, justificativa, resultado: 'deferida'\|'deferida_parcial'\|'indeferida' }. A prorrogacao so pode ser pedida UMA VEZ por processo (uma para a prestacao, uma para resposta de diligencia) e so ate o ultimo dia do prazo. |
+| `rendimentos_aplicacao` | object | { valor_rendimento, valor_utilizado, valor_devolvido, data_devolucao }. Recursos de TED podem ser aplicados enquanto nao usados, mas o rendimento fica vinculado as mesmas regras e o nao utilizado precisa voltar aos cofres publicos. |
+| `situacao` | string | Estagio do processo no SIPREC/SIMEC: 'em_preenchimento' \| 'em_analise' \| 'em_diligencia' \| 'inadimplente' \| 'aprovado' \| 'aprovado_com_ressalva' \| 'concluido' \| 'cobranca_administrativa' (AUXPE); 'em_cadastramento' \| 'em_diligencia' \| 'em_execucao' \| 'rco_em_analise' \| 'arquivado' (TED). |
+| `tipo_instrumento` | string | 'auxpe' \| 'ted' \| 'convenio'. Decide quais regras valem: AUXPE paga por Cartao BB Pesquisa e presta contas no SIPREC; TED e creditado na conta unica da IES, presta contas por RCO no SIMEC e admite aplicacao financeira. Sem esse discriminador o sistema nao sabe qual conjunto de documentos cobrar. |
+| `ata_primeira_reuniao_comite` | object | `{ data, arquivo, enviada_em }` — a cópia da ata da primeira reunião do Comitê Gestor é o **único** meio de comprovar que as atividades começaram dentro dos 60 dias contados da assinatura do Termo de Outorga. Não enviar suspende a liberação dos recursos, e é por isso que o comprovante mora no repasse, e não numa coleção de atas. A data do marco está em `painel.data_assinatura_termo_outorga`; consolidou `data_assinatura_termo_outorga`, que seria a mesma data copiada uma vez por repasse. |
+| `vigencia` | object | { inicio, fim } em 'AAAA-MM-DD'. A vigencia e regra de validacao de TODO gasto: despesa fora dela e rejeitada, o cartao para de funcionar e o TED veda ressarcimento retroativo. Para os TEDs deste Edital o fim e 31/05/2031. |
+| `ies` | string | sigla da IES destinatária do repasse. **Escopo** — faixa restrita: só a instância administrativa lê, e a associada só o que é dela. |
+
+*Fonte: Manual TED - Parte 2 SIMEC, item 2.5*
+---
+
+## Governança e articulação
+
+### `contrapartidas` — uma contrapartida oferecida por documento
+
+A contrapartida é compromisso com ciclo próprio (oferta → execução → comprovação por exercício), e a IES coordenadora é obrigada a garantir o que ofereceu. Não cabia em `diagnostico.infraestrutura`, que guarda quatro booleanos de diagnóstico.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `ies` | string | sigla |
+| `tipo` | string | `temas_internacionais_letivas` \| `paginas_ppg_outros_idiomas` \| `treinamento_capacitacao` \| `acolhimento_visitantes` \| `compartilhamento_capacitacao_linguistica` \| `financeira` \| `infraestrutura` \| `pessoal` \| `manutencao` |
+| `descricao` | string | o que foi oferecido |
+| `valor_estimado` | number | em reais, quando mensurável |
+| `exercicio` | number | ano de referência |
+| `responsavel` | string | quem responde pela entrega |
+| `status` | string | `ofertada` \| `em_execucao` \| `cumprida` \| `nao_cumprida` |
+| `comprovacao` | string | como foi comprovada |
+| `arquivo` | string | URL do comprovante |
+
+*Fonte: Edital 13/2025, itens 12.1.12 e 13.5.V; Anexo VIII, item 2.3.IX*
+
+### `faps` — uma adesão de Fundação de Amparo à Pesquisa por documento
+
+O recurso da FAP vai direto dela para a IES, mas a CAPES acompanha essa execução e ela precisa constar da planilha de recursos aplicados do relatório anual — sem coleção própria esse dinheiro fica invisível. Também é o que decide se uma missão **nacional** pode ser custeada.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `fap` | string | sigla da fundação (FAPEG, FAPESP…) |
+| `uf` | string | estado |
+| `ies_beneficiaria` | string | sigla |
+| `itens_fomentados` | string[] | o que a FAP custeia — decide se missão nacional é elegível |
+| `valor_estimado` | number | em reais |
+| `carta_apoio` | object | `{ arquivo, data }` |
+| `act` | object | `{ numero, data }` — Acordo de Cooperação Técnica |
+| `plano_trabalho` | object | `{ arquivo }` |
+| `valor_repassado` | number | em reais |
+| `valor_executado` | number | em reais |
+| `exercicio` | number | ano |
+| `vigencia` | object | `{ inicio, fim }` |
+| `status` | string | `negociacao` \| `vigente` \| `encerrado` |
+| `ies` | string | sigla da IES da Rede a que a adesão pertence. **Escopo**. Distinto de `ies_beneficiaria`, que é quem recebe o recurso da FAP. |
+
+*Fonte: Edital 13/2025, itens 15.1 a 15.3 e 6.8; FAQ atualizado III, item 25*
+
+### `reunioes` — uma reunião de instância de governança por documento
+
+A cópia da ata da **primeira** reunião é a comprovação formal do início das atividades; a ausência dela pode suspender a liberação dos recursos.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `instancia` | string | `comite_gestor` \| `comite_administrativo` \| `coordenacao_tema` |
+| `data` | string | `'AAAA-MM-DD'` |
+| `primeira_reuniao` | boolean | marca a ata que comprova o início das atividades |
+| `pauta` | string | pauta da reunião |
+| `participantes` | string[] | e-mails de `usuarios` |
+| `deliberacoes` | string | o que foi decidido |
+| `arquivo_ata` | string | URL da ata |
+| `data_envio_capes` | string | `'AAAA-MM-DD'` |
+| `ies` | string | sigla da IES quando a reunião é de instância local. **Escopo**. Vazio nas reuniões do Comitê Gestor, que são da Rede. |
+
+*Fonte: Edital 13/2025, item 25.3; Anexo I, definição 15*
+
+### `governanca` — a composição das instâncias de governança da rede
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `controle_monitoramento` | string | Mecanismos de controle e monitoramento da Rede, incluindo as estrategias de avaliacao conforme os indicadores do Plano de Acao e a periodicidade dos relatorios de progresso. E a clausula que institui a obrigacao de relatorio periodico — precisa estar registrada com a periodicidade pactuada. |
+| `distribuicao_equitativa_comite_gestor` | string | Justificativa de como se dara a distribuicao equitativa de recursos entre as instituicoes da Rede no ambito do Comite Gestor. E rubrica propria do orcamento e criterio de julgamento; nao existe campo para o texto. |
+| `estrategias` | object | { assimetrias_e_diversidade, compartilhamento_praticas_gestao, compartilhamento_conhecimento, comunicacao_divulgacao } — os quatro blocos I a IV de estrategias da Rede que a coordenadora e obrigada a descrever. Sao compromissos que a CAPES vai cobrar na avaliacao e nao ha campo para nenhum deles. |
+| `gestao_riscos_estrategia` | string | Descricao da estrategia de gestao de riscos da Rede (como identificar, avaliar e mitigar). E texto de politica, distinto de riscos, que guarda os riscos individuais; o schema tem a lista mas nao a politica declarada a CAPES. |
+| `justificativa_composicao_rede` | string | Texto da Justificativa da Composicao da Rede, exigido na aba Dados da Rede. Nao ha colecao de governanca/proposta no schema; diagnostico_swot (doc unico 'rede') so tem os quatro blocos do SWOT. |
+| `responsabilidades_comite_administrativo` | string | Definicao das responsabilidades do Comite Administrativo (operacionalizacao de editais, gerenciamento das bolsas etc.). Texto exigido no formulario, sem lugar no schema. |
+| `responsabilidades_comite_gestor` | object | { responsabilidades, decisoes_exclusivas, periodicidade_reuniao, papeis_atores } — como o Comite Gestor atuara. A periodicidade de reuniao em especial e um compromisso verificavel; nada disso tem onde ser guardado hoje (usuarios so lista membros). |
+| `distribuicao_equitativa` | string | Texto sobre a distribuição equitativa de recursos entre IES e temas. Consolidado aqui vindo de `orcamento` e `plano_acao`: é narrativa única da rede, exigida no formulário oficial, não um atributo de cada linha orçamentária. |
+
+*Fonte: Manual do Sistema Global v2, item 7.1.3 (I)*
+---
+
+## A rede e o vínculo
+
+### `redes` — o documento da rede, um por cliente
+
+Um por cliente. É o registro do contrato, não dado do programa.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `nome` | string | nome por extenso |
+| `sigla` | string | sigla |
+| `ies_coordenadora` | string | sigla da IES que coordena |
+| `descricao` | string | descrição livre |
+| `vigencia` | object | `{ inicio: 'AAAA-MM', fim: 'AAAA-MM' }` |
+| `ativa` | boolean | rede inativa não aceita escrita |
+| `plano` | string | faixa contratada |
+| `modulos` | string[] | módulos habilitados — **é aqui que se vende em faixas** |
+| `criada_em` | timestamp | |
+| `criada_por` | string | uid de quem criou (plataforma) |
+| `schema_versao` | number | versão do schema aplicada nesta rede |
+| `contrato_inicio` | timestamp | início do CONTRATO com a fornecedora |
+| `contrato_fim` | timestamp | fim do CONTRATO. **Decide acesso**: um dia depois desta data a rede para de abrir, e a regra do Firestore é quem nega. Não confundir com `vigencia`, que é a do edital e calcula prazo de relatório. Sem este campo a rede não expira — rede antiga não se tranca por omissão de cadastro. Suspender **não apaga nada**: renovar a data devolve o acesso na hora. |
+
+Criado **apenas** pela callable `criarRede`, restrita à claim `plataforma`.
+
+### `membros` — quem tem acesso, desde quando, e com que comprovante
+
+A pessoa vive em `usuarios/{uid}` (global, uma por sistema). O **vínculo** dela
+com esta rede vive aqui — por isso exportar ou apagar um cliente leva os
+vínculos junto.
+
+Escrita **sempre** por callable (`cadastrarMembro`, `alterarMembro`,
+`desativarMembro`). A regra do Firestore bloqueia escrita direta: cadastrar
+exige validar hierarquia, exigir o comprovante e acrescentar ao histórico de
+forma atômica — coisa que regra não faz.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `uid` | string | id da identidade global |
+| `nome` / `email` | string | desnormalizados, para listar sem join |
+| `papel` | string | `comite_administrativo` \| `comite_gestor` \| `coord_tema` \| `coord_projeto` \| `tecnico` \| `leitor` |
+| `ies_origem` | string | sigla |
+| `tema_id` / `projeto_id` | string \| null | escopo, quando o papel exige |
+| `cadastrado_por` | string | uid de quem cadastrou |
+| `cadastrado_por_nome` | string | nome, congelado no momento do ato |
+| `cadastrado_em` | timestamp | |
+| `documento` | object | `{ tipo, arquivo, nome_original, hash_sha256, enviado_em }` — comprova o papel; **obrigatório** para CA, CG e coord. de tema |
+| `ativo` | boolean | `false` tira o acesso sem apagar o registro |
+| `data_inicio` | string | `'AAAA-MM-DD'` |
+| `data_fim` | string \| null | preenchido na desativação |
+| `desativado_por` | string \| null | uid |
+| `motivo_saida` | string \| null | obrigatório ao desativar |
+| `historico` | object[] | append-only: `{ acao, por, por_nome, em, detalhe, documento }` |
+
+**Campos de domínio** — o que o módulo de usuários já registrava sobre o membro, além do vínculo em si.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `nome` | string | nome |
+| `email` | string | **chave natural única** |
+| `ies` | string | sigla; popula o filtro |
+| `papeis` | string[] | `'comite_gestor'` \| `'comite_administrativo'` \| `'coord_tema'` \| `'coord_projeto'` |
+| `encerrado` | boolean | opcional; ocultos por padrão |
+| `atribuicoes` | object | Responsabilidades do ator e o objeto que ele coordena ({ responsabilidades: string, temas: string[], projetos: string[], data_designacao }). O organograma avaliado exige responsabilidade por ator e a designacao formal dos representantes. *(recomendado)* Consolidou o campo solto `responsabilidades`, que já era uma chave deste objeto. |
+| `beneficiario_id` | string | Id de beneficiarios da mesma pessoa. O SCHEMA declara que os dois cadastros 'hoje nao se ligam'. *(recomendado)* |
+| `cargo` | string | Cargo/funcao que da assento no Comite Gestor: 'pro_reitor_ppg' \| 'responsavel_ri' \| outro. A composicao do Comite Gestor e obrigatoriamente 1 pro-reitor de pesquisa e pos-graduacao + 1 responsavel pelo setor de relacoes internacionais por IES, e a indicacao do responsavel de RI e nominal. |
+| `cpf` | string | CPF e a chave de identificacao de pessoa em todo o Sistema Global: delegacao de acesso, membro do Comite Gestor, coordenador de tema e integrante do Comite Administrativo sao cadastrados por CPF (o nome carrega automaticamente). |
+| `dados_contato` | object | { telefones: string[], endereco: { logradouro, numero, complemento, bairro, cep, municipio, uf } }. Os 'dados complementares' do beneficiario sao de preenchimento obrigatorio no SIPREC e BLOQUEIAM a finalizacao da prestacao de contas. |
+| `data_indicacao` | string | Data de indicacao e data de substituicao do membro. As indicacoes nominais podem ser alteradas a qualquer momento conforme a composicao institucional vigente, e as responsabilidades de cada membro do Comite Administrativo tem de estar definidas. *(recomendado)* |
+| `delegacao_acesso` | object[] | [{ cpf_delegado, nome, inicio, fim }] — pessoas a quem o Pro-reitor delegou acesso ao formulario, com data de inicio e fim do acesso. E um controle de quem pode escrever em nome da IES; o schema so tem 'encerrado' booleano. *(sugerido)* |
+| `elegibilidade` | object | { vinculo_permanente: boolean, aposentado: boolean, ppg: string } — condicoes de elegibilidade que a CAPES impoe ao coordenador de tema e que a rede precisa poder comprovar/auditar. Sem esses campos nao ha como verificar quem pode ou nao ser indicado. *(recomendado)* Consolidou o booleano solto `vinculo_permanente`, que já era uma chave deste objeto. |
+| `mandato` | object | {inicio, fim, comunicado_capes_em} — periodo de exercicio no cargo e data da comunicacao formal a CAPES da substituicao. A transferencia da gestao da Rede so se opera a partir do momento em que a CAPES e formalmente comunicada, o que torna essa data juridicamente relevante. |
+| `prestacao_contas_substituicao` | object | {devida: boolean, prazo, data_envio, status} — o gestor substituido deve prestar contas a CAPES dos recursos que recebeu durante o periodo em que exerceu a funcao. *(recomendado)* |
+| `tema` | string | Tema estrategico ao qual o coordenador de tema esta vinculado. papeis[] tem 'coord_tema' mas nada diz de qual tema; o cadastro no Sistema Global exige selecionar Tema + Instituicao para cada coordenador. Casa com plano_acao.nome. |
+| `titularidade` | string | 'titular' \| 'suplente', acompanhado de 'cargo' (ex.: pro-reitor de pesquisa e pos-graduacao, responsavel pelo setor de relacoes internacionais, area tecnica). O cadastro do TED no SIMEC exige nomear gestor responsavel titular E suplente e a area tecnica responsavel. |
+| `lattes_id` | string | ID Lattes, quando o membro também for pesquisador da rede. |
+| `orcid_id` | string | ORCID iD, quando aplicável. |
+
+**Desativar nunca apaga.** As aprovações de pedido, validações de produção e
+atas que a pessoa assinou apontam para o `uid` dela; apagar o vínculo
+transformaria "aprovado por Fulano" em referência órfã — exatamente o que uma
+auditoria vai querer conferir. O período de uso fica legível em
+`data_inicio` → `data_fim`.
+
+O documento comprobatório fica no Storage em
+`redes/{rede}/membros/{uid}/{arquivo}`, e não pode ser excluído pelo cliente.
+
+---
+
+## Coleta e raspagem
+
+### `config_coleta` — uma IES por documento, id = sigla
+
+Onde a rede diz de qual domínio é cada instituição. É dado **da rede**: cada
+cliente tem IES diferentes.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `ies` | string | sigla |
+| `dominio` | string | domínio da instituição (ex.: `ufg.br`) — chave para achar a receita |
+| `padroes_ppg` | string[] | usados só quando a receita é `estrategia: padrao`. `{dominio}` e `{slug}` são substituídos |
+| `rotas_idioma` | string[] | rotas a testar para achar tradução (`/en`, `/en-us`) |
+| `respeitar_robots` | boolean | sempre `true` — está aqui para ser auditável, não para desligar |
+| `intervalo_ms` | number | intervalo mínimo entre acessos a este domínio |
+| `ativo` | boolean | |
+
+### `receitas_scraping` — GLOBAL, fora de `redes/`; id = domínio
+
+Como raspar cada domínio. **A unidade é o domínio, não a página**: os 31 PPGs
+da UFG compartilham CMS e rota de tradução, então uma receita atende os 31. E
+como a mesma IES aparece em mais de uma rede, a receita escrita para um
+cliente já serve o próximo — por isso é conhecimento da plataforma, não dado
+do cliente.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `dominio` | string | id do documento |
+| `estrategia` | string | `padrao` (URL derivável do nome) \| `catalogo` (há página que lista os programas) \| `manual` (só CSV) |
+| `padroes_ppg` | string[] | só em `padrao` |
+| `catalogo_url` | string | só em `catalogo` — a página que lista os programas |
+| `catalogo_regex_link` | string | filtra quais links do catálogo interessam; sem ele vêm centenas de links de menu |
+| `deteccao` | string | `hreflang` \| `rota` \| `seletor` |
+| `rotas_idioma` | string[] | rotas a testar |
+| `seletor_link_idioma` | string | regex que captura o href do trocador de idioma |
+| `observacao` | string | por que esta receita é assim |
+| `ativa` | boolean | receita inativa manda o domínio para a fila |
+| `ppgs_atendidos` | number | quantas páginas ela já resolveu |
+| `validada_em` | timestamp | |
+
+### `plataforma_fila_receitas` — GLOBAL; id = domínio
+
+O que falta a plataforma resolver. O trigger `onLinkPpgCadastrado` **agrupa
+por domínio**: 31 links da UFG cadastrados de uma vez viram um item, não 31
+avisos. Domínio que já tem receita ativa nunca chega aqui — o trabalho manual
+é proporcional a domínios novos, não a páginas cadastradas.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `dominio` | string | id |
+| `redes` | string[] | quais redes estão esperando |
+| `ppgs_aguardando` | number | quantas páginas dependem desta receita |
+| `exemplo_url` | string | uma amostra, para abrir e inspecionar sem procurar |
+| `status` | string | `pendente` \| `em_analise` \| `resolvido` |
+| `esqueleto` | object | receita em branco, pronta para preencher |
+| `detectado_em` | timestamp | |
+| `atualizado_em` | timestamp | |
+
+---
+
+## Como se cruzam
+
+### Por id de documento
+
+O núcleo pessoa / projeto / bolsa usa o `id` do documento como chave. Referência
+de verdade, não texto:
+
+```
+beneficiarios/{id}
+        ▲                    ▲
+        │                    │
+bolsas               projetos
+  .beneficiario_id         .beneficiarios[]   (array de ids)
+```
+
+Consequências:
+
+- **o `id` de um beneficiário é permanente.** Apagar e recriar a pessoa quebra
+  as bolsas e os projetos que apontam para ela
+- **o Firestore não valida a referência.** Um id inexistente em
+  `projetos.beneficiarios[]` não dá erro — a pessoa só some da contagem. Quem
+  importar precisa conferir
+- **remover um beneficiário exige limpar as duas pontas**: as bolsas dele e o
+  array de cada projeto onde aparece
+
+### Por texto
+
+O resto do sistema cruza por texto, que precisa bater exatamente:
+
+```
+plano_acao.nome  ←→  producao_cientifica.tema
+                     ←→  orcamento.nome  (escopo='tema')
+                     ←→  projetos.tema
+
+sigla de IES  →  usada igual em: orcamento, plano_acao_pei, dimensoes_baseline,
+                 diagnostico.sigla, convenios, beneficiarios, projetos, usuarios,
+                 comunicacao, comunicacao_ppgs, curriculo_internacional, pedidos
+
+usuarios.email  →  chave natural das pessoas dos comitês
+```
+
+`usuarios` (membros de comitê) e `beneficiarios` (pessoas dos projetos)
+são cadastros separados e hoje não se ligam. Se a mesma pessoa aparecer nos
+dois, não há nada que os una automaticamente.
+
+## Ordem sugerida para popular
+
+1. `plano_acao` — os temas são referenciados por orçamento, produção e projetos
+2. `diagnostico` — define as IES e suas siglas
+3. `orcamento`, `dimensoes`, `dimensoes_baseline`
+4. **`beneficiarios`** — precisa existir antes das duas seguintes, que
+   guardam os ids dele
+5. `projetos` e `bolsas`
+6. o resto, em qualquer ordem
+
+O painel só fica completo quando 1-3 existirem: ele agrega os outros módulos.

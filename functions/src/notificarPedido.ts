@@ -1,0 +1,577 @@
+/**
+ * notificarPedido (trigger) — avisos do ciclo de vida de um pedido de gasto em
+ * `redes/{rede}/pedidos/{id}`.
+ *
+ * O sistema antigo tem gatilho equivalente em `pedidos_capes/{id}` (colecao da
+ * raiz, codebase `atendimento`). Ele nao serve aqui: le outra colecao, monta o
+ * link por um mapa fixo de tres redes e — o buraco que mais custa — manda
+ * TODO e-mail para o solicitante. Ninguem e avisado de que ha pedido esperando
+ * decisao; o comite so descobre abrindo a tela. Aqui a fila de aprovacao e
+ * avisada nos tres pontos em que ela precisa agir: pedido novo, pedido que
+ * entrou em analise e prestacao de contas enviada.
+ *
+ * Os seis momentos pedidos, e como caem nos status:
+ *
+ *   1. pedido criado          -> 'enviado'          (rascunho nao conta)
+ *   2. na aprovacao           -> 'em_analise'
+ *   3. complementar documento -> 'devolvido' e 'prest_pendencia'
+ *   4. quando aprovado        -> 'aprovado'
+ *   5. quando faltar algo     -> 'rejeitado' (alem dos dois de cima)
+ *   6. prestacao de contas    -> 'prest_pendente', 'prest_em_analise',
+ *                                'prest_aprovada'
+ *
+ * IDEMPOTENCIA. Entrega de evento no Firestore e at-least-once: o mesmo write
+ * pode chegar duas vezes. Um pedido tambem pode ser devolvido, corrigido e
+ * devolvido de novo — e nesse caso o aviso DEVE sair outra vez. Um carimbo por
+ * status ("ja avisei devolvido") erraria o segundo caso. Por isso o carimbo
+ * guarda o `event.id`: reentrega do mesmo evento tem o mesmo id e e ignorada,
+ * devolucao nova tem id diferente e passa.
+ *
+ * O carimbo e gravado ANTES do envio, numa transacao. Gatilho v2 de Firestore
+ * nao repete por conta propria em caso de erro (nao usamos `retry`), entao
+ * gravar antes so troca o risco de e-mail duplicado pelo de e-mail perdido em
+ * falha — e duplicar aviso de aprovacao financeira e pior.
+ *
+ * Escrever o carimbo dispara o gatilho de novo. Nao ha laco: todo momento
+ * exige mudanca de `status`, e a escrita do carimbo nao mexe em status.
+ */
+
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { FieldValue } from "firebase-admin/firestore";
+import * as functions from "firebase-functions";
+import { db } from "./lib/firebase";
+import type { Papel } from "./lib/membros";
+import {
+  notificar, getRedeInfo, urlModulo, esc, tabela, lista, destaque,
+  paragrafo, paragrafoHtml, fmtValor, fmtData,
+  type AlvoNotificacao, type Mensagem,
+} from "./lib/notificar";
+
+// Quem decide sobre o pedido. Comite Gestor delibera, Comite Administrativo
+// operacionaliza — os dois precisam ver a fila.
+const FILA_APROVACAO: Papel[] = ["comite_administrativo", "comite_gestor"];
+
+// Quem executa o pagamento depois do "sim".
+const EXECUCAO_FINANCEIRA: Papel[] = ["comite_administrativo"];
+
+// Quem confere a prestacao de contas.
+const ANALISE_PRESTACAO: Papel[] = ["comite_administrativo"];
+
+interface Anexo {
+  name?: string;
+  label?: string;
+  nome?: string;
+  status?: string;
+  justificativaRejeicao?: string;
+}
+
+interface Pedido {
+  status?: string;
+  ies?: string;
+  tema?: string;
+  tema_id?: string | null;
+  projeto_id?: string | null;
+  rubrica?: string;
+  descricao?: string;
+  observacoes?: string;
+  beneficiario?: string;
+  valor?: number;
+
+  // Solicitante: os campos canonicos e os herdados do sistema antigo, que a
+  // carga inicial da planilha traz.
+  solicitante_uid?: string;
+  solicitante_nome?: string;
+  solicitante_email?: string;
+  criadoPor?: string;
+  clientName?: string;
+  clientContact?: string;
+
+  motivoDevolucao?: string;
+  motivoRejeicao?: string;
+  prazo_prestacao?: string;
+  attachments?: Anexo[];
+  prestacao?: {
+    status?: string;
+    documentos?: Anexo[];
+    documentos_exigidos?: Array<{ nome?: string; obrigatorio?: boolean }>;
+  };
+
+  /** Carga historica e importadores marcam `true` para nao disparar e-mail. */
+  silenciar_notificacoes?: boolean;
+
+  notificacoes_enviadas?: Record<string, { event_id?: string }>;
+}
+
+type Momento =
+  | "criado"            // 1
+  | "em_aprovacao"      // 2
+  | "devolvido"         // 3 e 5
+  | "aprovado"          // 4
+  | "rejeitado"         // 5
+  | "prest_pendente"    // 6
+  | "prest_em_analise"  // 6
+  | "prest_pendencia"   // 3 e 5, dentro da prestacao
+  | "prest_aprovada";   // 6
+
+/**
+ * Traduz a transicao de status em momento.
+ *
+ * Documento que NASCE em estado avancado e carga historica — a planilha do
+ * Google vira carga inicial, e reprocessar tres anos de pedidos aprovados
+ * mandaria centenas de e-mails de aprovacao. So 'enviado' e criacao de
+ * verdade; o resto so notifica quando houve transicao dentro do sistema.
+ */
+function detectarMomento(antes: Pedido | undefined, depois: Pedido): Momento | null {
+  const de = antes?.status ?? null;
+  const para = depois.status ?? null;
+
+  if (!para || para === "rascunho") return null;
+  if (de === para) return null;
+  if (de === null && para !== "enviado") return null;
+
+  switch (para) {
+    case "enviado": return "criado";
+    case "em_analise": return "em_aprovacao";
+    case "devolvido": return "devolvido";
+    case "aprovado": return "aprovado";
+    case "rejeitado": return "rejeitado";
+    case "prest_pendente": return "prest_pendente";
+    case "prest_em_analise": return "prest_em_analise";
+    case "prest_pendencia": return "prest_pendencia";
+    case "prest_aprovada": return "prest_aprovada";
+    default: return null;
+  }
+}
+
+interface Contexto {
+  rede: string;
+  sigla: string;
+  pedidoId: string;
+  p: Pedido;
+  link: string;
+  solicitante: { uid: string | null; nome: string; email: string };
+}
+
+function acharSolicitante(p: Pedido) {
+  const uid = p.solicitante_uid || p.criadoPor || null;
+  const email = String(p.solicitante_email || p.clientContact || "").trim();
+  const nome = String(p.solicitante_nome || p.clientName || email || "Solicitante").trim();
+  return { uid: uid ? String(uid) : null, nome, email };
+}
+
+/** Identificacao do pedido, repetida no topo de todos os e-mails. */
+function blocoPedido(c: Contexto): string {
+  return tabela([
+    ["Pedido", `#${c.pedidoId}`],
+    ["Rede", c.sigla],
+    ["IES", c.p.ies],
+    ["Solicitante", c.solicitante.nome],
+    ["Beneficiario", c.p.beneficiario],
+    ["Tema", c.p.tema],
+    ["Rubrica", c.p.rubrica],
+    ["Valor", fmtValor(c.p.valor)],
+    ["Descricao", c.p.descricao],
+  ]);
+}
+
+function anexosPorStatus(lista_: Anexo[] | undefined, status: string): Anexo[] {
+  return (lista_ || []).filter((a) => a && a.status === status);
+}
+
+function itensDeAnexo(anexos: Anexo[]) {
+  return anexos.map((a) => ({
+    rotulo: a.label || a.nome || a.name || "(documento sem nome)",
+    detalhe: a.justificativaRejeicao,
+  }));
+}
+
+/** Alvo do solicitante: uid quando ele e membro, e-mail quando so ha contato. */
+function alvoSolicitante(c: Contexto): AlvoNotificacao {
+  return {
+    rede: c.rede,
+    extras: [{ uid: c.solicitante.uid, nome: c.solicitante.nome, email: c.solicitante.email }],
+  };
+}
+
+/**
+ * Alvo da fila. O solicitante fica de fora mesmo quando e membro do comite:
+ * ele ja recebe a via dele, e dois e-mails do mesmo fato ensinam a ignorar o
+ * remetente.
+ */
+function alvoPapeis(c: Contexto, papeis: Papel[]): AlvoNotificacao {
+  return {
+    rede: c.rede,
+    papeis,
+    excluir: [c.solicitante.uid],
+    tema_id: c.p.tema_id ?? null,
+    projeto_id: c.p.projeto_id ?? null,
+  };
+}
+
+type Envio = { alvo: AlvoNotificacao; msg: Mensagem };
+
+/**
+ * Monta os envios de cada momento. Tudo que vem do banco passa por `esc()` ou
+ * pelos blocos de `lib/notificar`, que escapam por construcao.
+ */
+function montarEnvios(momento: Momento, c: Contexto): Envio[] {
+  const id = c.pedidoId;
+  const sigla = c.sigla;
+  const cab = blocoPedido(c);
+  const meta = { pedido_id: id, rede: c.rede, momento };
+  const base = { link: c.link, meta };
+
+  switch (momento) {
+    // ── 1. Pedido criado ────────────────────────────────────────
+    case "criado": {
+      const paraSolicitante: Envio = {
+        alvo: alvoSolicitante(c),
+        msg: {
+          ...base,
+          tipo: "pedido_criado",
+          titulo: "Pedido de gasto recebido",
+          assunto: `Pedido #${id} recebido — Rede ${sigla}`,
+          resumo: `Seu pedido #${id} foi recebido e aguarda analise.`,
+          corpoHtml:
+            paragrafo("Seu pedido de gasto foi registrado e entrou na fila de analise.") +
+            cab +
+            paragrafo("Voce sera avisado(a) a cada mudanca de situacao."),
+        },
+      };
+
+      // A lacuna do sistema antigo: quem decide passa a saber que ha pedido
+      // esperando, sem precisar abrir a tela para descobrir.
+      const paraFila: Envio = {
+        alvo: alvoPapeis(c, FILA_APROVACAO),
+        msg: {
+          ...base,
+          tipo: "pedido_aguardando_analise",
+          titulo: "Novo pedido de gasto aguardando analise",
+          assunto: `Novo pedido #${id} na fila — Rede ${sigla}`,
+          resumo: `Pedido #${id} de ${c.solicitante.nome} entrou na fila de analise.`,
+          corpoHtml:
+            paragrafoHtml(
+              `<strong>${esc(c.solicitante.nome)}</strong> submeteu um pedido de gasto que aguarda decisao do comite.`,
+            ) +
+            cab +
+            paragrafo("Abra o pedido no sistema para aprovar, devolver para correcao ou rejeitar."),
+        },
+      };
+
+      return [paraSolicitante, paraFila];
+    }
+
+    // ── 2. Na aprovacao ─────────────────────────────────────────
+    case "em_aprovacao": {
+      return [
+        {
+          alvo: alvoSolicitante(c),
+          msg: {
+            ...base,
+            tipo: "pedido_em_analise",
+            titulo: "Pedido em analise",
+            assunto: `Pedido #${id} em analise — Rede ${sigla}`,
+            resumo: `Seu pedido #${id} entrou em analise.`,
+            corpoHtml:
+              paragrafo("Seu pedido esta sendo analisado pelo comite.") + cab,
+          },
+        },
+        {
+          alvo: alvoPapeis(c, FILA_APROVACAO),
+          msg: {
+            ...base,
+            tipo: "pedido_para_decisao",
+            titulo: "Pedido em analise aguarda decisao",
+            assunto: `Pedido #${id} aguarda decisao — Rede ${sigla}`,
+            resumo: `Pedido #${id} esta em analise e aguarda decisao.`,
+            corpoHtml:
+              paragrafo("O pedido abaixo esta em analise e ainda nao tem decisao registrada.") + cab,
+          },
+        },
+      ];
+    }
+
+    // ── 3 e 5. Devolvido para complementar documento ────────────
+    case "devolvido": {
+      const rejeitados = anexosPorStatus(c.p.attachments, "rejeitado");
+      const aprovados = anexosPorStatus(c.p.attachments, "aprovado");
+      const motivo = String(c.p.motivoDevolucao || "").trim();
+
+      return [{
+        alvo: alvoSolicitante(c),
+        msg: {
+          ...base,
+          tipo: "pedido_devolvido",
+          titulo: "Pedido devolvido para correcao",
+          assunto: `Pedido #${id} devolvido — Rede ${sigla}`,
+          resumo: `Seu pedido #${id} foi devolvido para correcao.`,
+          corpoHtml:
+            paragrafo("Seu pedido foi devolvido: falta documento ou informacao para a analise seguir.") +
+            cab +
+            destaque(
+              "Motivo da devolucao",
+              paragrafo(motivo || "Nao informado."),
+              "aviso",
+            ) +
+            (rejeitados.length
+              ? destaque("Documentos a corrigir", lista(itensDeAnexo(rejeitados)), "alerta")
+              : "") +
+            (aprovados.length
+              ? destaque("Documentos ja aceitos", lista(itensDeAnexo(aprovados)), "ok")
+              : "") +
+            paragrafo("Corrija os itens acima e reenvie o pedido pelo sistema."),
+        },
+      }];
+    }
+
+    // ── 4. Aprovado ─────────────────────────────────────────────
+    case "aprovado": {
+      const prazo = fmtData(c.p.prazo_prestacao);
+
+      return [
+        {
+          alvo: alvoSolicitante(c),
+          msg: {
+            ...base,
+            tipo: "pedido_aprovado",
+            titulo: "Pedido aprovado",
+            assunto: `Pedido #${id} aprovado — Rede ${sigla}`,
+            resumo: `Seu pedido #${id} foi aprovado.`,
+            corpoHtml:
+              paragrafoHtml(
+                `Seu pedido foi <span style="color:#2E7D32;font-weight:600;">aprovado</span>.`,
+              ) +
+              cab +
+              destaque(
+                "Proximo passo: prestacao de contas",
+                paragrafo(
+                  prazo
+                    ? `Apos a execucao, envie os comprovantes pelo sistema ate ${prazo}.`
+                    : "Apos a execucao, envie os comprovantes pelo sistema.",
+                ),
+                "aviso",
+              ),
+          },
+        },
+        {
+          alvo: alvoPapeis(c, EXECUCAO_FINANCEIRA),
+          msg: {
+            ...base,
+            tipo: "pedido_aprovado_execucao",
+            titulo: "Pedido aprovado — providenciar execucao",
+            assunto: `Pedido #${id} aprovado, aguardando execucao — Rede ${sigla}`,
+            resumo: `Pedido #${id} aprovado e aguarda execucao financeira.`,
+            corpoHtml:
+              paragrafo("O pedido abaixo foi aprovado e aguarda a execucao financeira.") + cab,
+          },
+        },
+      ];
+    }
+
+    // ── 5. Rejeitado ────────────────────────────────────────────
+    case "rejeitado": {
+      const motivo = String(c.p.motivoRejeicao || "").trim();
+
+      return [{
+        alvo: alvoSolicitante(c),
+        msg: {
+          ...base,
+          tipo: "pedido_rejeitado",
+          titulo: "Pedido rejeitado",
+          assunto: `Pedido #${id} rejeitado — Rede ${sigla}`,
+          resumo: `Seu pedido #${id} foi rejeitado.`,
+          corpoHtml:
+            paragrafoHtml(
+              `Seu pedido foi <span style="color:#D32F2F;font-weight:600;">rejeitado</span>.`,
+            ) +
+            cab +
+            destaque("Motivo", paragrafo(motivo || "Nao informado."), "alerta") +
+            paragrafo("Em caso de duvida, procure o Comite Administrativo da rede."),
+        },
+      }];
+    }
+
+    // ── 6. Prestacao de contas aberta ───────────────────────────
+    case "prest_pendente": {
+      const exigidos = (c.p.prestacao?.documentos_exigidos || [])
+        .map((d) => ({
+          rotulo: d?.nome,
+          detalhe: d?.obrigatorio ? "obrigatorio" : "",
+        }));
+      const prazo = fmtData(c.p.prazo_prestacao);
+
+      return [{
+        alvo: alvoSolicitante(c),
+        msg: {
+          ...base,
+          tipo: "prestacao_pendente",
+          titulo: "Prestacao de contas pendente",
+          assunto: `Prestacao de contas do pedido #${id} — Rede ${sigla}`,
+          resumo: prazo
+            ? `Prestacao de contas do pedido #${id} pendente ate ${prazo}.`
+            : `Prestacao de contas do pedido #${id} pendente.`,
+          corpoHtml:
+            paragrafo("O recurso foi liberado e a prestacao de contas deste pedido esta em aberto.") +
+            cab +
+            destaque(
+              prazo ? `Prazo: ate ${prazo}` : "Documentos a enviar",
+              exigidos.length
+                ? lista(exigidos)
+                : paragrafo("Envie os comprovantes da despesa pelo sistema."),
+              "aviso",
+            ) +
+            paragrafo(
+              "Perder o prazo de prestacao de contas caracteriza inadimplencia e impede novos pedidos.",
+            ),
+        },
+      }];
+    }
+
+    // ── 6. Prestacao enviada — quem confere precisa saber ───────
+    case "prest_em_analise": {
+      return [{
+        alvo: alvoPapeis(c, ANALISE_PRESTACAO),
+        msg: {
+          ...base,
+          tipo: "prestacao_para_analise",
+          titulo: "Prestacao de contas aguardando conferencia",
+          assunto: `Prestacao do pedido #${id} para conferir — Rede ${sigla}`,
+          resumo: `Prestacao de contas do pedido #${id} foi enviada e aguarda conferencia.`,
+          corpoHtml:
+            paragrafoHtml(
+              `<strong>${esc(c.solicitante.nome)}</strong> enviou a prestacao de contas do pedido abaixo.`,
+            ) + cab,
+        },
+      }];
+    }
+
+    // ── 3 e 5, dentro da prestacao ──────────────────────────────
+    case "prest_pendencia": {
+      const rejeitados = anexosPorStatus(c.p.prestacao?.documentos, "rejeitado");
+
+      return [{
+        alvo: alvoSolicitante(c),
+        msg: {
+          ...base,
+          tipo: "prestacao_com_pendencia",
+          titulo: "Prestacao de contas com pendencia",
+          assunto: `Prestacao do pedido #${id} com pendencia — Rede ${sigla}`,
+          resumo: `A prestacao de contas do pedido #${id} tem documentos a corrigir.`,
+          corpoHtml:
+            paragrafo("Um ou mais documentos da prestacao de contas precisam ser reenviados.") +
+            cab +
+            (rejeitados.length
+              ? destaque("Documentos a corrigir", lista(itensDeAnexo(rejeitados)), "alerta")
+              : destaque(
+                "Documentos a corrigir",
+                paragrafo("Consulte o detalhamento no sistema."),
+                "alerta",
+              )),
+        },
+      }];
+    }
+
+    // ── 6. Prestacao aprovada — fecha o ciclo ───────────────────
+    case "prest_aprovada": {
+      return [
+        {
+          alvo: alvoSolicitante(c),
+          msg: {
+            ...base,
+            tipo: "prestacao_aprovada",
+            titulo: "Prestacao de contas aprovada",
+            assunto: `Prestacao do pedido #${id} aprovada — Rede ${sigla}`,
+            resumo: `A prestacao de contas do pedido #${id} foi aprovada.`,
+            corpoHtml:
+              paragrafoHtml(
+                `A prestacao de contas foi <span style="color:#2E7D32;font-weight:600;">aprovada</span> e o pedido esta encerrado.`,
+              ) + cab,
+          },
+        },
+        {
+          alvo: alvoPapeis(c, EXECUCAO_FINANCEIRA),
+          msg: {
+            ...base,
+            tipo: "prestacao_aprovada_registro",
+            titulo: "Prestacao de contas aprovada",
+            assunto: `Prestacao do pedido #${id} aprovada — Rede ${sigla}`,
+            resumo: `Prestacao de contas do pedido #${id} aprovada.`,
+            corpoHtml:
+              paragrafo("O pedido abaixo teve a prestacao de contas aprovada e esta encerrado.") + cab,
+          },
+        },
+      ];
+    }
+  }
+}
+
+/**
+ * Reserva o momento para este evento. Devolve false quando o carimbo ja tem o
+ * mesmo `event.id` — reentrega da mesma escrita.
+ */
+async function reservarMomento(
+  ref: FirebaseFirestore.DocumentReference,
+  momento: Momento,
+  eventId: string,
+): Promise<boolean> {
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return false;
+
+    const marcas = (snap.data()?.notificacoes_enviadas || {}) as Record<string, { event_id?: string }>;
+    if (marcas[momento]?.event_id === eventId) return false;
+
+    tx.update(ref, {
+      [`notificacoes_enviadas.${momento}.event_id`]: eventId,
+      [`notificacoes_enviadas.${momento}.em`]: FieldValue.serverTimestamp(),
+    });
+    return true;
+  });
+}
+
+export const notificarPedido = onDocumentWritten(
+  {
+    document: "redes/{rede}/pedidos/{pedidoId}",
+    region: "us-central1",
+    maxInstances: 10,
+  },
+  async (event) => {
+    const depois = event.data?.after.data() as Pedido | undefined;
+    if (!depois) return;                       // apagado: nada a avisar
+    if (depois.silenciar_notificacoes === true) return;
+
+    const antes = event.data?.before.data() as Pedido | undefined;
+    const momento = detectarMomento(antes, depois);
+    if (!momento) return;
+
+    const rede = event.params.rede as string;
+    const pedidoId = event.params.pedidoId as string;
+    const ref = db.collection("redes").doc(rede).collection("pedidos").doc(pedidoId);
+
+    const reservado = await reservarMomento(ref, momento, event.id);
+    if (!reservado) {
+      functions.logger.info(
+        `[notificarPedido] momento=${momento} pedido=${pedidoId} rede=${rede} ja notificado (evento repetido)`,
+      );
+      return;
+    }
+
+    const info = await getRedeInfo(rede);
+    const contexto: Contexto = {
+      rede,
+      sigla: info.sigla,
+      pedidoId,
+      p: depois,
+      link: urlModulo(rede, "capes-pedidos", { pedido: pedidoId }),
+      solicitante: acharSolicitante(depois),
+    };
+
+    functions.logger.info(
+      `[notificarPedido] momento=${momento} pedido=${pedidoId} rede=${rede} status=${depois.status}`,
+    );
+
+    for (const envio of montarEnvios(momento, contexto)) {
+      await notificar(envio.alvo, envio.msg);
+    }
+  },
+);

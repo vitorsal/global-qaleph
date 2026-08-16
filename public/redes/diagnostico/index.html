@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/assets/css/diagnostico.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+</head>
+<body>
+<main class="dg-main">
+    <!-- O titulo e injetado pelo nav.js na topbar -->
+    <div class="dg-header-row">
+        <div class="dg-header">
+        </div>
+    </div>
+
+
+    <!-- Sem seletor de rede: o sistema e de rede unica (CAPES Global). -->
+
+    <!-- KPIs (faixa compacta) -->
+    <div class="dg-kpis" id="dg-kpis">
+        <div class="dg-kpi"><div class="label">Enviados</div><div class="val" id="kpi-enviados">—</div><div class="sub">IES da rede</div></div>
+        <div class="dg-kpi"><div class="label">Maturidade da rede</div><div class="dg-kpi-progresso"><span class="dg-kpi-from" id="kpi-baseline">—</span><span class="dg-kpi-arrow">→</span><span class="dg-kpi-to" id="kpi-atual">—</span></div><div class="sub">diagnóstico → atual</div></div>
+        <div class="dg-kpi dg-kpi-destaque"><div class="label">Evolução</div><div class="val" id="kpi-evolucao">—</div><div class="sub">pontos percentuais</div></div>
+        <div class="dg-kpi"><div class="label">PPGs IDH ≤ 0,699</div><div class="val" id="kpi-idh">—</div><div class="sub">Critério 3.1.2</div></div>
+    </div>
+
+    <!-- Grid de cards das IES -->
+    <div class="dg-ies-grid" id="dg-ies-grid"></div>
+
+    <!-- Seletor + Radar + Tabela (fundo alternado) -->
+    <div class="dg-corpo-wrap">
+        <div class="dg-seletor" id="dg-seletor">
+            <select id="dg-ies-select" aria-label="Selecionar IES">
+                <option value="consolidado">Toda a Rede</option>
+            </select>
+            <span class="dg-status" id="dg-status"></span>
+        </div>
+
+        <div class="dg-corpo">
+            <!-- Radar comparativo -->
+            <div class="dg-radar-card">
+                <p class="dg-radar-titulo">Radar comparativo</p>
+                <svg id="dg-radar-svg" class="dg-radar-svg" viewBox="0 0 260 260"
+                     role="img" aria-label="Radar comparativo diagnóstico vs atual"></svg>
+                <div class="dg-radar-legenda">
+                    <span><span class="dg-leg-dash"></span> Diagnóstico</span>
+                    <span><span class="dg-leg-solid"></span> Atual</span>
+                </div>
+            </div>
+
+            <!-- Tabela de dimensões -->
+            <div class="dg-tabela-card">
+                <table class="dg-tabela">
+                    <thead>
+                        <tr>
+                            <th>Dimensão</th>
+                            <th>Diagnóstico</th>
+                            <th>Atual</th>
+                            <th>Evolução</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dg-tabela-body">
+                        <tr><td colspan="4" class="dg-vazio">Carregando…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seção PPGs por IDH-M -->
+    <details class="dg-ppg-details" id="dg-ppg-details">
+        <summary class="dg-ppg-summary">
+            <div class="dg-ppg-summary-left">
+                <i class="fi fi-rr-graduation-cap" aria-hidden="true"></i>
+                <div>
+                    <span class="dg-ppg-summary-title">PPGs por IDH-M do município</span>
+                    <span class="dg-ppg-summary-sub">Critério 3.1.2 · municípios com IDH-M ≤ 0,699 são valorizados</span>
+                </div>
+            </div>
+            <span class="dg-ppg-summary-count" id="dg-ppg-count">— PPGs</span>
+        </summary>
+        <div class="dg-ppg-body">
+            <div class="dg-ppg-tabela-wrap">
+                <table class="dg-ppg-tabela" id="dg-ppg-tabela">
+                    <thead>
+                        <tr>
+                            <th>PPG</th>
+                            <th>Nota</th>
+                            <th>IES</th>
+                            <th>Município</th>
+                            <th>IDH-M</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dg-ppg-tbody">
+                        <tr><td colspan="5" class="dg-ppg-vazio">Carregando…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="dg-ppg-nota">
+                Fonte: Atlas do Desenvolvimento Humano no Brasil (PNUD/IBGE). O Edital CAPES-Global.edu valoriza propostas com PPGs em municípios de IDH-M ≤ 0,699.
+            </p>
+        </div>
+    </details>
+
+    <!-- Seção SWOT qualitativa -->
+    <details class="dg-swot-details" id="dg-swot-details">
+        <summary class="dg-swot-summary">
+            <div class="dg-swot-summary-left">
+                <i class="fi fi-rr-assessment-alt" aria-hidden="true"></i>
+                <div>
+                    <span class="dg-swot-summary-title">Análise SWOT da rede</span>
+                    <span class="dg-swot-summary-sub">Diagnóstico qualitativo · pontos fortes, fracos, oportunidades e ameaças</span>
+                </div>
+            </div>
+            <span class="dg-swot-summary-badge" id="dg-swot-status">—</span>
+        </summary>
+        <div class="dg-swot-body" id="dg-swot-body"></div>
+    </details>
+
+    <!-- Seção Infraestrutura de internacionalização -->
+    <details class="dg-infra-details" id="dg-infra-details">
+        <summary class="dg-infra-summary">
+            <div class="dg-infra-summary-left">
+                <i class="fi fi-rr-building" aria-hidden="true"></i>
+                <div>
+                    <span class="dg-infra-summary-title">Infraestrutura de internacionalização</span>
+                    <span class="dg-infra-summary-sub">Itens 9.1.VI e 9.1.VII · Unidade de RI, PEI e capacitação linguística</span>
+                </div>
+            </div>
+            <span class="dg-infra-summary-count" id="dg-infra-count">—</span>
+        </summary>
+        <div class="dg-infra-body" id="dg-infra-body"></div>
+    </details>
+
+    <!-- Rodapé informativo -->
+    <div class="dg-rodape">Diagnóstico preenchido uma vez por IES no início do programa. Dados atuais alimentados automaticamente pelos módulos do sistema.</div>
+</main>
+
+<script defer src="/redes/diagnostico/diagnostico.js"></script>
+</body>
+</html>

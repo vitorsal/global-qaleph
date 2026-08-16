@@ -1,0 +1,528 @@
+/**
+ * db.js — Camada de dados compartilhada do CAPES Global (teste).
+ *
+ * Nos modulos originais (/assets/js/*-mock.js) o dado ficava embutido no topo
+ * do proprio arquivo, como um objeto por rede:
+ *
+ *     const RISCOS_POR_REDE = { gaia: [...], riuds: [...], uniclima: [...] };
+ *
+ * Aqui esse bloco nao existe. Cada modulo chama `carregar('<colecao>')` e
+ * recebe os documentos do Firestore.
+ *
+ * A rede voltou — agora de verdade. Os dados moram em
+ * `redes/{rede}/<colecao>`, uma subarvore por cliente, e este arquivo e o
+ * UNICO ponto do frontend que sabe disso. Os modulos nao mudaram: continuam
+ * pedindo 'beneficiarios' e recebendo a colecao da rede corrente.
+ *
+ * Exposto como `window.CGT` — global, e nao ES module, porque os controladores
+ * portados sao IIFEs classicas carregadas com <script defer>, iguais aos mocks
+ * que substituem.
+ */
+(function () {
+  'use strict';
+
+  const PREFIXO = 'cgt_';
+
+  // ── Rede corrente e layout ────────────────────────────────────────────
+  //
+  // Os dados migraram de `cgt_<colecao>` (plano) para
+  // `redes/{rede}/<colecao>` (multi-rede). Este e o unico lugar do frontend
+  // que sabe disso: os modulos continuam chamando carregar('beneficiarios').
+  //
+  // Endereco de cada rede:  global.qaleph.com/{nome}/{modulo}
+  //
+  //     /gaia/painel      -> redes/gaia/...
+  //     /uniclima/riscos  -> redes/uniclima/...
+  //
+  // Os arquivos continuam em /redes/{modulo}/; o Hosting reescreve
+  // /{rede}/{modulo} para la (linhas fixas em firebase.json — criar uma rede
+  // nova nao mexe em infra nenhuma).
+  //
+  // Quem resolve a rede e' o rotas.js, que carrega antes deste. Sem prefixo, o
+  // primeiro segmento e' um namespace compartilhado com as rotas do sistema, e
+  // a decisao depende de uma lista de reservadas que precisa ser UMA so'.
+  const LAYOUT = 'por_rede';   // 'plano' | 'por_rede'
+
+  const REDE = window.CGT_ROTAS.rede();
+
+  let _db = null;
+  let _initPromise = null;
+
+  /**
+   * Carrega o SDK do Firestore sob demanda. Os modulos sao scripts classicos,
+   * entao o import dinamico fica aqui dentro em vez de no topo do arquivo.
+   */
+  async function firestore() {
+    if (_db) return _db;
+    if (!_initPromise) {
+      _initPromise = (async () => {
+        const { db } = await import('/assets/js/firebase-config.js');
+        _db = db;
+        return _db;
+      })();
+    }
+    return _initPromise;
+  }
+
+  /**
+   * Le uma colecao inteira e devolve os documentos como array, cada um com
+   * `id` preenchido a partir do id do documento.
+   *
+   * Nunca lanca: em erro de permissao ou rede, loga e devolve []. Os modulos
+   * tratam array vazio como "sem dados" e mostram o estado vazio — mesmo
+   * caminho de quando a colecao existe mas esta zerada.
+   */
+  /** Nome curto da colecao, sem prefixo — a chave logica usada pelos modulos. */
+  function curto(colecao) {
+    return colecao.startsWith(PREFIXO) ? colecao.slice(PREFIXO.length) : colecao;
+  }
+
+  /** Caminho legivel, so para log e mensagem de erro. */
+  function caminho(colecao) {
+    if (LAYOUT !== 'por_rede') return PREFIXO + curto(colecao);
+    return `redes/${REDE || '?'}/${curto(colecao)}`;
+  }
+
+  /** Referencia da colecao no layout corrente. */
+  function refColecao(db, fs, colecao) {
+    const c = curto(colecao);
+    return LAYOUT === 'por_rede'
+      ? fs.collection(db, 'redes', REDE, c)
+      : fs.collection(db, PREFIXO + c);
+  }
+
+  /**
+   * Sem rede na URL nao ha o que carregar.
+   *
+   * Acontece quando alguem abre /redes/painel/ direto, ou /painel — que e'
+   * nome reservado justamente por isso. Melhor devolver vazio com um aviso
+   * claro no console do que
+   * montar `redes/null/...` e receber permission-denied — que mandaria a
+   * pessoa depurar a regra errada.
+   */
+  let _avisouSemRede = false;
+  function semRede() {
+    if (LAYOUT === 'por_rede' && !REDE) {
+      if (!_avisouSemRede) {
+        _avisouSemRede = true;
+        console.warn('[CGT] Nenhuma rede na URL. Use /{rede}/{modulo} — '
+                   + 'ex.: /gaia/painel');
+      }
+      return true;
+    }
+    return false;
+  }
+
+
+  // ── Faixas de visibilidade ────────────────────────────────────────────
+  //
+  // Nem toda colecao se lê do mesmo jeito. Sao tres faixas, e elas espelham
+  // o que `firestore.rules` decide — aqui e' so' para pedir o que se pode:
+  // regra do Firestore NAO filtra consulta, ela autoriza ou nega, entao uma
+  // consulta ampla demais e' negada por inteiro em vez de vir aparada.
+  //
+  //   REDE      todo membro le. E' o contexto sem o qual ninguem trabalha.
+  //   RESTRITA  dado pessoal e o dinheiro do repasse: so' a instancia
+  //             administrativa, e a associada so' o que e' dela.
+  //   escopo    o resto: aparada por IES, tema ou projeto.
+  //
+  // Contexto da rede: sem ver o plano de acao, os temas e a governanca
+  // ninguem trabalha, e o Coord. de Tema nem acharia o proprio tema. Tudo o
+  // mais e' de alguma IES e saiu daqui — PEI, diagnostico, dimensoes,
+  // comunicacao, contrapartidas, FAPs, termos, reunioes, relatorios,
+  // documentos e curriculo passaram a ser aparados pela sigla de quem
+  // produziu o registro.
+  const FAIXA_REDE = new Set([
+    'redes', 'painel', 'governanca', 'plano_acao', 'riscos',
+    'projetos', 'gestores', 'temas',
+  ]);
+  const FAIXA_RESTRITA = new Set(['beneficiarios', 'membros', 'repasses']);
+
+  // Ler e escrever deixaram de andar juntos. A faixa REDE encolheu porque a
+  // LEITURA passou a ser aparada por IES; quem pode CRIAR um termo de adesao,
+  // uma prestacao de contas ou uma ata nao mudou por causa disso. Esta lista
+  // e' a permissao de escrita como ela era — espelha `escritaAdministrativa`
+  // em firestore.rules, e existe para que estreitar a visibilidade nao
+  // alargue, de carona, quem produz as pecas administrativas da rede.
+  const ESCRITA_ADMINISTRATIVA = new Set([
+    'painel', 'governanca', 'plano_acao', 'plano_acao_pei',
+    'dimensoes', 'dimensoes_baseline', 'diagnostico', 'diagnostico_swot',
+    'termos', 'reunioes', 'relatorios', 'documentos', 'riscos',
+    'comunicacao', 'comunicacao_ppgs', 'contrapartidas', 'faps',
+    'gestores', 'temas', 'curriculo_internacional',
+  ]);
+
+  /**
+   * Quem enxerga a rede inteira.
+   *
+   * O Comite Gestor e' a instancia de governanca DA REDE, com representantes
+   * de todas as instituicoes. O Comite Administrativo e' de cada IES: so' o da
+   * coordenadora responde pelo conjunto, e o gate marca isso em `coordenadora`
+   * comparando `ies_origem` com `redes.ies_coordenadora`.
+   */
+  function veTudo(s) {
+    return !!s && (s.plataforma
+      || s.papel === 'comite_gestor'
+      || (s.papel === 'comite_administrativo' && s.coordenadora === true));
+  }
+
+  // Depois da normalizacao do schema a ligacao tem UM nome so' em toda a
+  // Faixa 2: `tema` (casa com plano_acao.nome) e `projeto_id` (id de
+  // projetos). Some o mapa por colecao — a regra do Firestore e o cliente
+  // passam a olhar sempre os mesmos dois campos.
+  //
+  // Nem toda colecao de escopo tem as duas pontas: convenio e parceria sao
+  // do TEMA, nao de um projeto. Por isso o filtro escolhe a ligacao mais
+  // especifica que a colecao oferece.
+  const TEM_PROJETO = new Set([
+    'bolsas', 'bolsas_cotas', 'mobilidade', 'despesas',
+    'afastamentos', 'orcamento', 'producao_cientifica', 'editais_internos',
+    'propriedade_intelectual',
+    // `pedidos` entrou quando o Coord. de Projeto ganhou a tela de pedir: sem
+    // isso ele caia no filtro por tema e "Meus pedidos" trazia os pedidos de
+    // todos os projetos do tema — inclusive valores que nao sao dele. Pedido
+    // nasce de um projeto, entao a ligacao existe e e' a especifica.
+    //
+    // Pedido antigo, gravado antes disto e sem `projeto_id`, some da lista
+    // dele: `casa()` exige os dois lados preenchidos. Quem responde pelo tema
+    // e pela rede continua vendo todos.
+    'pedidos',
+  ]);
+
+  // Onde cada colecao guarda a sigla da IES. O padrao e' `ies` — a instituicao
+  // dona do registro. Em `membros` o documento E' o vinculo de uma pessoa, e a
+  // sigla dela chama-se `ies_origem`; filtrar por `ies` ali devolvia zero, o
+  // que na tela e' indistinguivel de "sem permissao".
+  const CAMPO_IES = { membros: 'ies_origem' };
+
+  /** Sessao ja resolvida pelo gate, ou null (anonimo / sem vinculo). */
+  async function sessao() {
+    if (!window.CGT_GATE) return null;
+    try { return await window.CGT_GATE.pronta; } catch (_) { return null; }
+  }
+
+  /**
+   * Filtros que a consulta precisa levar para a regra aceitar.
+   * Devolve null quando a colecao esta fechada para este papel.
+   */
+  function filtrosDoEscopo(colecao, s, fs) {
+    const c = curto(colecao);
+    // Sem sessao nao se concede nada: a regra ja negaria, e deixar o codigo
+    // dizer "sem sessao = ve tudo" seria mentira esperando virar bug.
+    if (!s) return FAIXA_RESTRITA.has(c) ? null : [];
+    if (veTudo(s)) return [];
+    if (FAIXA_REDE.has(c)) return [];
+
+    const { where } = fs;
+
+    // Comite Administrativo de associada: a propria instituicao, inclusive na
+    // faixa restrita — a folha e o repasse DELA, nao os das outras.
+    if (s.papel === 'comite_administrativo' && s.ies_origem) {
+      return [where(CAMPO_IES[c] || 'ies', '==', s.ies_origem)];
+    }
+    // Coordenador nao entra na faixa restrita: dado pessoal e repasse nao sao
+    // escopo de tema nem de projeto.
+    if (FAIXA_RESTRITA.has(c)) return null;
+
+    // Coord. de Tema: tudo que carrega o tema dele.
+    if (s.papel === 'coord_tema' && s.tema_id) {
+      return [where('tema', '==', s.tema_id)];
+    }
+
+    // Coord. de Projeto: o projeto dele onde a colecao tem projeto_id; onde
+    // a colecao e' do tema (convenio, parceria), cai no tema — que o proprio
+    // vinculo ja guarda, porque todo projeto pertence a um tema.
+    if (s.papel === 'coord_projeto') {
+      if (TEM_PROJETO.has(c) && s.projeto_id) {
+        return [where('projeto_id', '==', s.projeto_id)];
+      }
+      if (s.tema_id) return [where('tema', '==', s.tema_id)];
+    }
+
+    // Papel desconhecido nao recebe nada: e' mais seguro a tela ficar vazia
+    // do que a regra decidir por um enum que o sistema nao conhece.
+    console.warn(`[CGT] papel sem regra de escopo: ${s.papel} — ${c} nao carregada.`);
+    return null;
+  }
+
+  /**
+   * O que quem esta logado pode CRIAR nesta colecao, e com que amarras.
+   *
+   * Espelha `podeEscreverNaRede` + `podeEscreverNaFaixaRede` +
+   * `noEscopoDaRede` das regras. Nao substitui nenhuma delas — a regra e' que
+   * decide, e vai negar de qualquer jeito. O que isto evita e' oferecer um
+   * botao que so' serve para produzir "permission-denied": o formulario que
+   * nao pode gravar nao deve aparecer.
+   *
+   * Devolve `null` quando nao pode, ou um objeto de campos FIXOS que o
+   * documento novo precisa carregar para caber no escopo de quem grava. Esses
+   * campos saem do formulario: sao decididos pelo vinculo, nao digitados. Sem
+   * eles a regra recusaria a criacao de um Coord. de Tema — `noEscopoDaRede`
+   * exige que o documento ja nasca com o tema dele.
+   */
+  function escopoDeEscrita(colecao, s) {
+    const c = curto(colecao);
+    if (!s) return null;
+    if (veTudo(s)) return {};
+
+    // CA de associada grava na propria IES — e o documento novo ja nasce com a
+    // sigla, senao a regra recusa: `noEscopoDaRede` exige que ele caiba no
+    // escopo de quem grava.
+    if (s.papel === 'comite_administrativo' && s.ies_origem) {
+      return { ies: s.ies_origem };
+    }
+
+    // Dado pessoal e dinheiro do repasse nao sao escopo de coordenador.
+    if (FAIXA_RESTRITA.has(c)) return null;
+
+    if (ESCRITA_ADMINISTRATIVA.has(c)) {
+      // Peca administrativa da rede: quem a produz e' quem a administra. A
+      // excecao e' o proprio tema, no plano de acao — e la a chave e' `nome`.
+      if (c === 'plano_acao' && s.papel === 'coord_tema' && s.tema_id) {
+        return { nome: s.tema_id };
+      }
+      return null;
+    }
+
+    if (s.papel === 'coord_tema' && s.tema_id) return { tema: s.tema_id };
+
+    if (s.papel === 'coord_projeto') {
+      // Todo projeto pertence a um tema, entao o vinculo guarda os dois. Gravar
+      // as duas pontas deixa o documento visivel tambem para o Coord. de Tema,
+      // que responde pelo conjunto.
+      if (TEM_PROJETO.has(c) && s.projeto_id) {
+        return s.tema_id
+          ? { projeto_id: s.projeto_id, tema: s.tema_id }
+          : { projeto_id: s.projeto_id };
+      }
+      if (s.tema_id) return { tema: s.tema_id };
+    }
+
+    return null;
+  }
+
+  /** Guarda por que a ultima leitura desta colecao voltou vazia. Ver `vazio`. */
+  function comMotivo(colecao, motivo) {
+    MOTIVOS.set(colecao, motivo);
+    return [];
+  }
+
+  async function carregar(colecao, opcoes) {
+    if (semRede()) return comMotivo(colecao, 'sem_rede');
+    const nome = caminho(colecao);
+    const s = await sessao();
+    try {
+      const db = await firestore();
+      const fs = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const { getDocs, query, orderBy } = fs;
+
+      const filtros = filtrosDoEscopo(colecao, s, fs);
+      if (filtros === null) {
+        console.warn(`[CGT] ${nome}: restrita ao Comite Administrativo e ao Comite Gestor.`);
+        return comMotivo(colecao, 'sem_escopo');
+      }
+
+      const ref = refColecao(db, fs, colecao);
+      const clausulas = filtros.slice();
+      if (opcoes && opcoes.ordenarPor) {
+        clausulas.push(orderBy(opcoes.ordenarPor, opcoes.direcao || 'asc'));
+      }
+      const q = clausulas.length ? query(ref, ...clausulas) : ref;
+
+      const snap = await getDocs(q);
+      const itens = [];
+      // Documento com id iniciado por "_" e de sistema, nao dado. O seed grava
+      // `_schema` em cada colecao para documentar os campos e fazer a colecao
+      // aparecer no console do Firebase (colecao sem documento nenhum nao
+      // existe no Firestore). Sem este filtro ele viraria uma linha/card em
+      // todas as telas.
+      snap.forEach(d => {
+        if (d.id.startsWith('_')) return;
+        itens.push({ id: d.id, ...d.data() });
+      });
+      console.log(`[CGT] ${nome}: ${itens.length} doc(s)`);
+      MOTIVOS.set(colecao, null);
+      return itens;
+    } catch (e) {
+      console.warn(`[CGT] falha ao ler ${nome}:`, e && e.code ? e.code : e);
+      // Negada pela regra e caiu por outro motivo são coisas diferentes para
+      // quem lê a tela: a primeira é "não é seu", a segunda é "tente de novo".
+      const negada = e && e.code === 'permission-denied';
+      return comMotivo(colecao, negada ? 'negado' : 'falhou');
+    }
+  }
+
+  /** Le um documento unico (para docs de configuracao/resumo). */
+  async function carregarDoc(colecao, docId) {
+    if (semRede()) return null;
+    const nome = caminho(colecao);
+    try {
+      const db = await firestore();
+      const { doc, getDoc } =
+        await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const ref = LAYOUT === 'por_rede'
+        ? doc(db, 'redes', REDE, curto(colecao), docId)
+        : doc(db, PREFIXO + curto(colecao), docId);
+      const snap = await getDoc(ref);
+      return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    } catch (e) {
+      console.warn(`[CGT] falha ao ler ${nome}/${docId}:`, e && e.code ? e.code : e);
+      return null;
+    }
+  }
+
+  /** Configuracao da rede corrente — nome, sigla, modulos contratados. */
+  async function configRede() {
+    if (semRede()) return null;
+    try {
+      const db = await firestore();
+      const { doc, getDoc } =
+        await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const snap = await getDoc(doc(db, 'redes', REDE));
+      return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    } catch (e) {
+      console.warn(`[CGT] falha ao ler redes/${REDE}:`, e && e.code ? e.code : e);
+      return null;
+    }
+  }
+
+  // ── Utilitarios que os mocks definiam individualmente ──
+  // Quase todo *-mock.js tinha a sua propria copia de `esc()`. Centralizado
+  // aqui para que os modulos portados nao repitam.
+
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  /** Cor vinda do banco, validada antes de entrar em `style="..."`. */
+  function cor(v, fallback) {
+    const padrao = fallback || '#999';
+    if (typeof v !== 'string') return padrao;
+    const s = v.trim();
+    if (/^#[0-9a-f]{3,8}$/i.test(s)) return s;
+    if (/^rgba?\([\d\s.,%/]+\)$/i.test(s)) return s;
+    if (/^[a-z]{3,20}$/i.test(s)) return s;
+    return padrao;
+  }
+
+  /**
+   * Estado vazio padronizado — e nem todo vazio e' o mesmo vazio.
+   *
+   * A lista voltava `[]` em quatro situacoes diferentes, e a tela dizia "Sem
+   * dados ainda." nas quatro: colecao realmente vazia, endereco sem rede,
+   * colecao que o papel de quem entrou nao alcanca, e leitura que falhou. As
+   * tres ultimas nao sao ausencia de dado — sao problema —, e a mais cara
+   * delas e' a terceira: o coordenador le "sem dados" sobre uma colecao cheia
+   * e declara a CAPES uma ausencia que nao existe.
+   *
+   * O motivo da ultima leitura de cada colecao fica em `MOTIVOS`, gravado por
+   * `carregar()`. Passe o nome da colecao como segundo argumento e o estado
+   * vazio se explica sozinho; sem ele, o texto e' o generico de sempre.
+   *
+   * O terceiro argumento (`oQue`) diz o que seria um registro ali. As 27
+   * chamadas ja' o passavam desde sempre — a funcao e' que o ignorava.
+   */
+  const MOTIVOS = new Map();
+
+  function motivoDe(colecao) {
+    return MOTIVOS.get(colecao) || null;
+  }
+
+  const VAZIO_TEXTO = {
+    sem_rede: {
+      icone: 'fi-rr-interrogation',
+      titulo: 'Endereço sem rede.',
+      corpo: 'Este endereço não aponta para nenhuma rede. Abra o endereço da sua.',
+    },
+    sem_escopo: {
+      icone: 'fi-rr-lock',
+      titulo: 'Restrito ao seu papel.',
+      corpo: 'Esta lista é do Comitê Administrativo e do Comitê Gestor — não que ela esteja vazia.',
+    },
+    negado: {
+      icone: 'fi-rr-lock',
+      titulo: 'Sem permissão para ler.',
+      corpo: 'A regra do banco negou esta consulta. Se você deveria ver isto, fale com o Comitê Administrativo.',
+    },
+    falhou: {
+      icone: 'fi-rr-info',
+      titulo: 'Não foi possível carregar.',
+      corpo: 'A leitura falhou — pode ser a conexão. Recarregue a página.',
+    },
+  };
+
+  function vazio(el, colecao, oQue) {
+    if (!el) return;
+    const t = VAZIO_TEXTO[motivoDe(colecao)];
+    if (t) {
+      el.innerHTML =
+        '<div class="cgt-vazio">' +
+          '<i class="fi ' + t.icone + '"></i>' +
+          '<strong>' + esc(t.titulo) + '</strong>' +
+          '<span>' + esc(t.corpo) + '</span>' +
+        '</div>';
+      return;
+    }
+    el.innerHTML =
+      '<div class="cgt-vazio">' +
+        '<i class="fi fi-rr-database"></i>' +
+        '<strong>Sem dados ainda.</strong>' +
+        // O que seria um registro aqui. Nao e' o caminho do Firestore nem o
+        // formato do documento — isso era instrucao de programador na tela de
+        // quem usa; e' a frase que a propria tela ja' escrevia para si.
+        (oQue ? '<span>' + esc(oQue) + '</span>' : '') +
+      '</div>';
+  }
+
+  /** Marca um container como "carregando" enquanto a leitura nao volta. */
+  function carregando(el, texto) {
+    if (!el) return;
+    el.innerHTML = '<div class="cgt-carregando">' + esc(texto || 'Carregando…') + '</div>';
+  }
+
+  function fmtMoeda(v) {
+    return (Number(v) || 0).toLocaleString('pt-br', { style: 'currency', currency: 'BRL' });
+  }
+
+  /**
+   * Data para a tela — e um dia a menos e' um dia a menos.
+   *
+   * `new Date('2026-03-15')` e' meia-noite UTC, e no Brasil (UTC-3) isso e'
+   * 21h do dia 14: TODA data ISO sem hora saia com um dia a menos em todos os
+   * modulos. Data de envio, prazo, assinatura — um dia antes do que esta'
+   * escrito no documento. Dia puro nao tem fuso, entao nem passa por `Date`.
+   */
+  function fmtData(iso) {
+    if (!iso) return '—';
+    if (typeof iso.toDate === 'function') iso = iso.toDate().toISOString().slice(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso).trim());
+    if (m) return m[3] + '/' + m[2] + '/' + m[1];
+    const d = new Date(iso);
+    return isNaN(d) ? String(iso) : d.toLocaleDateString('pt-br');
+  }
+
+  window.CGT = {
+    PREFIXO,
+    REDE,
+    LAYOUT,
+    caminho,
+    sessao,
+    FAIXA_REDE,
+    FAIXA_RESTRITA,
+    veTudo,
+    escopoDeEscrita,
+    carregar,
+    carregarDoc,
+    configRede,
+    esc,
+    cor,
+    vazio,
+    motivoDe,
+    carregando,
+    fmtMoeda,
+    fmtData,
+  };
+})();

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios · CAPES Global · teste</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <link rel="stylesheet" href="/redes/assets/relatorios.css">
+    <script defer src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/nav.js"></script>
+    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/redes/assets/db.js"></script>
+    <script defer src="/redes/assets/xlsx.js"></script>
+    <script defer src="/redes/assets/relatorios-catalogo.js"></script>
+</head>
+<body>
+<main class="rl-main">
+    <!-- O titulo e injetado pelo nav.js na topbar -->
+    <div class="rl-header-row">
+        <div class="rl-header">
+        </div>
+        <div class="rl-gerais">
+            <button class="rl-btn rl-btn-geral" id="btn-situacao" type="button">
+                <i class="fi fi-rr-list-check"></i> Situação das peças (CSV)
+            </button>
+            <button class="rl-btn rl-btn-geral" id="btn-checklist" type="button">
+                <i class="fi fi-rr-checkbox"></i> Checklist geral (CSV)
+            </button>
+            <button class="rl-btn rl-btn-geral" id="btn-base" type="button">
+                <i class="fi fi-rr-download"></i> Base completa (XLSX)
+            </button>
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="rl-kpis">
+        <div class="rl-kpi"><div class="label">Peças previstas</div><div class="val" id="kpi-pecas">—</div><div class="sub">peça × período</div></div>
+        <div class="rl-kpi"><div class="label">Vencidas</div><div class="val rl-danger" id="kpi-vencidas">—</div><div class="sub">prazo já passou</div></div>
+        <div class="rl-kpi"><div class="label">Próximas</div><div class="val rl-alerta" id="kpi-proximas">—</div><div class="sub">vencem em 60 dias</div></div>
+        <div class="rl-kpi"><div class="label">Completude</div><div class="val" id="kpi-completude">—</div><div class="sub">do dado exigido</div></div>
+        <div class="rl-kpi"><div class="label">Campos faltando</div><div class="val" id="kpi-faltando">—</div><div class="sub">distintos, em todas as peças</div></div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="rl-filtros-row">
+        <div class="rl-filtros">
+            <select id="filtro-nivel" aria-label="Filtrar por nível">
+                <option value="">Todos os níveis</option>
+                <option value="rede">Rede</option>
+                <option value="projeto">Projeto</option>
+                <option value="instrumento de repasse">Instrumento de repasse</option>
+            </select>
+            <select id="filtro-situacao" aria-label="Filtrar por situação">
+                <option value="">Todas as situações</option>
+                <option value="vencida">Vencida</option>
+                <option value="proxima">Vence em 60 dias</option>
+                <option value="futura">No prazo</option>
+                <option value="entregue">Entregue</option>
+                <option value="sem_prazo">Sem prazo</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Tabela de pecas -->
+    <div class="rl-tabela-wrap">
+        <table class="rl-tabela" id="rl-tabela">
+            <thead>
+                <tr>
+                    <th>Peça</th>
+                    <th>Nível</th>
+                    <th>Prazo</th>
+                    <th>Situação</th>
+                    <th>Completude</th>
+                    <th>Baixar</th>
+                </tr>
+            </thead>
+            <tbody id="rl-tabela-body">
+                <tr><td colspan="6" class="rl-vazio">Carregando…</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="rl-rodape" id="rl-rodape"></div>
+</main>
+
+<!-- Container da peça para impressão/PDF. O CSS de impressão esconde o resto. -->
+<div id="rl-impressao" aria-hidden="true"></div>
+
+<script defer src="/redes/relatorios/relatorios.js"></script>
+</body>
+</html>

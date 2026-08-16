@@ -1,0 +1,1157 @@
+/* ============================================================
+ * painel.js — Painel de Acompanhamento (CAPES Global · teste)
+ *
+ * Porte de /assets/js/painel-mock.js. O HTML, as classes e a logica de
+ * render sao os mesmos; o que mudou:
+ *
+ *   - os blocos *_POR_REDE (dados ficticios) sairam. O painel e o dashboard
+ *     do sistema: ele NAO tem uma colecao de numeros ja somados, ele LE as
+ *     colecoes dos modulos e agrega no render;
+ *   - a dimensao "rede" saiu (sistema de rede unica), junto com as pills, o
+ *     estado.rede, onRedeClick e o estado vazio "rede sem dados";
+ *   - o gate por perfil saiu (aplicarPerfil / __PAINEL_APLICAR_PERFIL):
+ *     a pagina de teste e publica e nao tem sessao para consultar. Com ele
+ *     saiu todo o ramo coord_tema (filtrarTemas, getKpisFiltrados, ...);
+ *   - o recalculo automatico de D3/D4 via window.D3D4 saiu: dependia de
+ *     curriculo-internacional-mock.js, que e dado ficticio. As 7 dimensoes
+ *     vem inteiras de cgt_dimensoes;
+ *   - esc()/cor()/vazio()/carregando() vem de CGT (db.js).
+ *
+ * COLECOES LIDAS
+ *   Proprias do painel (dado que nenhum outro modulo tem):
+ *     cgt_orcamento  — uma linha orcamentaria por documento (escopo tema|ies)
+ *     cgt_painel     — doc unico 'config': periodo do programa + data de corte
+ *   De outros modulos (o painel so LE; o schema pertence ao modulo dono):
+ *     cgt_plano_acao, cgt_dimensoes, cgt_convenios, cgt_producao_cientifica,
+ *     cgt_beneficiarios, cgt_diagnostico, cgt_riscos
+ *   So para o checklist de conformidade (apenas "ha registros?"):
+ *     cgt_mobilidade, cgt_curriculo_internacional, cgt_comunicacao,
+ *     cgt_usuarios
+ *
+ * Tudo o que e contagem, soma, media ou percentual e derivado aqui — nada
+ * disso e gravado no banco.
+ * ============================================================ */
+(() => {
+    'use strict';
+
+    const { carregar, carregarDoc, esc, cor, vazio, carregando, fmtMoeda, fmtData } = window.CGT;
+
+    /* ============================================================
+     * Constantes presentacionais (rotulos, paletas, estrutura do Anexo II).
+     * Nao sao dado: nenhuma delas vem do banco nem descreve um registro.
+     * ============================================================ */
+
+    /* Anexo III — as 7 dimensoes de avaliacao, so o rotulo curto. O valor de
+       cada uma vem de cgt_dimensoes. */
+    const DIMENSOES = [
+        { numero: 1, nome_curto: 'Governança' },
+        { numero: 2, nome_curto: 'Cooperação' },
+        { numero: 3, nome_curto: 'Currículo' },
+        { numero: 4, nome_curto: 'Em casa' },
+        { numero: 5, nome_curto: 'Mobilidade' },
+        { numero: 6, nome_curto: 'Produção' },
+        { numero: 7, nome_curto: 'Setor não acad.' },
+    ];
+
+    /* Regioes de cooperacao — mesmas chaves do modulo de convenios. */
+    const REGIOES = [
+        { key: 'europa',                label: 'Europa' },
+        { key: 'america_latina_caribe', label: 'Am. Latina e Caribe' },
+        { key: 'america_norte',         label: 'Am. Norte' },
+        { key: 'africa',                label: 'África' },
+        { key: 'asia',                  label: 'Ásia' },
+        { key: 'oceania',               label: 'Oceania' },
+        { key: 'brics',                 label: 'BRICS' },
+    ];
+    const REGIAO_OUTRA = { key: '__outra', label: 'Outra / não classificada' };
+
+    /* Tipos de producao — chaves do modulo de producao cientifica. */
+    const TIPOS_PROD = [
+        { key: 'artigo',   label: 'Artigos',   cor: '#378ADD' },
+        { key: 'capitulo', label: 'Capítulos', cor: '#534AB7' },
+        { key: 'anais',    label: 'Anais',     cor: '#1D9E75' },
+        { key: 'livro',    label: 'Livros',    cor: '#D85A30' },
+        { key: 'tecnica',  label: 'Técnica',   cor: '#888780' },
+    ];
+
+    const VINCULOS = {
+        discente: { label: 'Discente', cls: 'pn-v-discente' },
+        docente:  { label: 'Docente',  cls: 'pn-v-docente'  },
+        tecnico:  { label: 'Técnico',  cls: 'pn-v-tecnico'  },
+        externo:  { label: 'Externo',  cls: 'pn-v-externo'  },
+    };
+
+    const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+    /* UF -> regiao do pais (fato geografico, usado no criterio 1.5). */
+    const UF_REGIAO = (() => {
+        const grupos = {
+            Norte:        'AC AM AP PA RO RR TO',
+            Nordeste:     'AL BA CE MA PB PE PI RN SE',
+            'Centro-Oeste': 'DF GO MT MS',
+            Sudeste:      'ES MG RJ SP',
+            Sul:          'PR RS SC',
+        };
+        const m = {};
+        Object.keys(grupos).forEach(r => grupos[r].split(' ').forEach(uf => { m[uf] = r; }));
+        return m;
+    })();
+
+    /* Quantos beneficiarios aparecem na previa do painel (o resto vai para o
+       modulo de beneficiarios). */
+    const BENEF_PREVIA = 5;
+
+    /* ============================================================
+     * Estado — so o que veio do banco. Nada aqui e persistido.
+     * ============================================================ */
+    const estado = {
+        carregado: false,
+        config: null,     // cgt_painel/config
+        orcamento: [],    // cgt_orcamento
+        temas: [],        // cgt_plano_acao
+        dims: [],         // cgt_dimensoes
+        convenios: [],    // cgt_convenios
+        pubs: [],         // cgt_producao_cientifica
+        benef: [],        // cgt_beneficiarios
+        ies: [],          // cgt_diagnostico (um doc por IES)
+        riscos: [],       // cgt_riscos
+        // Modulos consultados so para saber se ja tem registro (checklist).
+        tem: { mobilidade: false, curriculo: false, comunicacao: false, usuarios: false },
+    };
+
+    /* ============================================================
+     * Helpers
+     * ============================================================ */
+
+    function n0(v) {
+        const x = Number(v);
+        return Number.isFinite(x) ? x : 0;
+    }
+
+    /** Percentual seguro: sem divisao por zero, sem NaN na tela. */
+    function pct(a, b) {
+        const d = n0(b);
+        if (d <= 0) return 0;
+        return Math.round((n0(a) * 100) / d);
+    }
+
+    function clampPct(v) {
+        return Math.max(0, Math.min(100, Math.round(n0(v))));
+    }
+
+    function soma(lista, campo) {
+        return lista.reduce((s, o) => s + n0(o && o[campo]), 0);
+    }
+
+    function faixaCor(p) {
+        if (p >= 50) return '#2E7D32';
+        if (p >= 25) return '#d97706';
+        return '#c0392b';
+    }
+
+    /** Valor compacto para o resumo do orcamento (R$ 62,4M / R$ 480 mil). */
+    function fmtCurto(v) {
+        const x = n0(v);
+        if (x >= 1000000) return 'R$ ' + (x / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'M';
+        if (x >= 1000)    return 'R$ ' + (x / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mil';
+        return fmtMoeda(x);
+    }
+
+    /** 'abr/2026' a partir de '2026-04' ou '2026-04-01'. */
+    function fmtMesAno(iso) {
+        if (!iso) return null;
+        const m = /^(\d{4})-(\d{2})/.exec(String(iso));
+        if (!m) return String(iso);
+        const mes = Number(m[2]);
+        return (MESES[mes - 1] || m[2]) + '/' + m[1];
+    }
+
+    function isDark() {
+        if (document.documentElement.classList.contains('darkmode')) return true;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    function el(id) {
+        return document.getElementById(id);
+    }
+
+    function ordenarPor(lista, campo, alt) {
+        return lista.slice().sort((a, b) => {
+            const va = a && a[campo], vb = b && b[campo];
+            const na = Number(va), nb = Number(vb);
+            if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+            const sa = String((a && a[alt]) || ''), sb = String((b && b[alt]) || '');
+            return sa.localeCompare(sb, 'pt-BR');
+        });
+    }
+
+    /* ============================================================
+     * Agregacoes — tudo derivado, nada gravado
+     * ============================================================ */
+
+    /** Progresso do tema = media do progresso dos seus planos. */
+    function temaProgresso(t) {
+        const planos = Array.isArray(t && t.planos) ? t.planos : [];
+        if (!planos.length) return 0;
+        return clampPct(soma(planos, 'progresso') / planos.length);
+    }
+
+    function temaPendente(t) {
+        return t.pendencia === true || !t.coordenador;
+    }
+
+    function orcDe(escopo) {
+        return ordenarPor(estado.orcamento.filter(o => o && o.escopo === escopo), 'ordem', 'nome');
+    }
+
+    /**
+     * Linhas que respondem pelo total do programa: as por tema. Se so houver
+     * linhas por IES, sao elas — assim as duas tabelas de orcamento e o
+     * resumo acima delas nunca discordam do mesmo total.
+     */
+    function orcBase() {
+        const porTema = orcDe('tema');
+        return porTema.length ? porTema : orcDe('ies');
+    }
+
+    /**
+     * Percentual de cada dimensao.
+     * Formato esperado (cgt_dimensoes = um doc por indicador): soma dos
+     * valores sobre soma das metas. Se o modulo tiver gravado o percentual
+     * pronto no documento, ele tem precedencia.
+     */
+    function dimensoesComPct() {
+        const acc = new Map();
+        estado.dims.forEach(d => {
+            if (!d) return;
+            const num = Number(d.dim != null ? d.dim : d.numero);
+            if (!Number.isFinite(num) || num < 1 || num > 7) return;
+            const cur = acc.get(num) || { v: 0, m: 0, pct: null };
+            if (d.pct != null && Number.isFinite(Number(d.pct))) cur.pct = clampPct(d.pct);
+            if (d.meta != null) {
+                cur.v += n0(d.valor);
+                cur.m += n0(d.meta);
+            }
+            acc.set(num, cur);
+        });
+
+        const out = [];
+        DIMENSOES.forEach(meta => {
+            const a = acc.get(meta.numero);
+            if (!a) return;
+            const p = a.pct != null ? a.pct : clampPct(pct(a.v, a.m));
+            out.push({ numero: meta.numero, nome_curto: meta.nome_curto, pct: p });
+        });
+        return out;
+    }
+
+    /** Tabela de convenios por regiao, montada a partir dos documentos. */
+    function conveniosPorRegiao() {
+        const mapa = new Map();
+        REGIOES.forEach(r => mapa.set(r.key, { key: r.key, label: r.label, convenios: 0, paises: new Set(), beneficiarios: 0 }));
+
+        const paisesGerais = new Set();
+        estado.convenios.forEach(c => {
+            if (!c) return;
+            const key = String(c.regiao || '').trim();
+            let alvo = mapa.get(key);
+            if (!alvo) {
+                alvo = mapa.get(REGIAO_OUTRA.key);
+                if (!alvo) {
+                    alvo = { key: REGIAO_OUTRA.key, label: REGIAO_OUTRA.label, convenios: 0, paises: new Set(), beneficiarios: 0 };
+                    mapa.set(REGIAO_OUTRA.key, alvo);
+                }
+            }
+            alvo.convenios += 1;
+            alvo.beneficiarios += n0(c.beneficiarios);
+            const pais = String(c.pais || '').trim();
+            if (pais) { alvo.paises.add(pais); paisesGerais.add(pais); }
+        });
+
+        const linhas = Array.from(mapa.values())
+            .filter(r => r.key !== REGIAO_OUTRA.key || r.convenios > 0)
+            .map(r => ({ label: r.label, convenios: r.convenios, paises: r.paises.size, beneficiarios: r.beneficiarios }))
+            .sort((a, b) => (b.convenios - a.convenios) || a.label.localeCompare(b.label, 'pt-BR'));
+
+        return {
+            linhas,
+            totais: {
+                convenios: estado.convenios.length,
+                paises: paisesGerais.size,
+                beneficiarios: soma(estado.convenios, 'beneficiarios'),
+                cobertas: linhas.filter(r => r.convenios > 0).length,
+                regioes: linhas.length,
+            },
+        };
+    }
+
+    function resumoProducao() {
+        const pubs = estado.pubs;
+        const tipos = {};
+        TIPOS_PROD.forEach(t => { tipos[t.key] = 0; });
+        pubs.forEach(p => {
+            const k = String((p && p.tipo) || '');
+            if (Object.prototype.hasOwnProperty.call(tipos, k)) tipos[k] += 1;
+        });
+        return {
+            detectadas: pubs.length,
+            validadas: pubs.filter(p => p && p.status === 'validado').length,
+            coautoria_intl: pubs.filter(p => p && p.coautoria === 'internacional').length,
+            citam_capes: pubs.filter(p => p && p.cita_capes === 'cita').length,
+            sem_citacao: pubs.filter(p => p && p.cita_capes === 'nao_cita').length,
+            tipos,
+        };
+    }
+
+    function totaisBeneficiarios() {
+        const b = estado.benef;
+        const porVinculo = v => b.filter(x => x && x.vinculo === v).length;
+        return {
+            total: b.length,
+            docentes: porVinculo('docente'),
+            discentes: porVinculo('discente'),
+            tecnicos: porVinculo('tecnico'),
+            externos: porVinculo('externo'),
+            sem_orcid: b.filter(x => x && !x.orcid).length,
+            sem_lattes: b.filter(x => x && !x.lattes).length,
+        };
+    }
+
+    function todosPpgs() {
+        const out = [];
+        estado.ies.forEach(i => { if (Array.isArray(i && i.ppgs)) out.push.apply(out, i.ppgs); });
+        return out;
+    }
+
+    /* ============================================================
+     * Render: cabecalho
+     *
+     * A faixa de KPIs que vinha aqui saiu: quatro dos seis numeros eram o
+     * censo da rede — IES, PPGs, temas, beneficiarios —, definidos no
+     * provisionamento e parados por quatro anos, e os outros dois ja' sao o
+     * assunto de secoes inteiras abaixo. Painel de acompanhamento responde
+     * como vamos indo, nao quem somos. `totalPpgs` foi junto: so' a faixa
+     * chamava.
+     * ============================================================ */
+
+    function renderHeader() {
+        const per = el('pn-periodo');
+        const atu = el('pn-atualizado');
+        const c = estado.config;
+        if (per) {
+            const ini = fmtMesAno(c && c.periodo_inicio);
+            const fim = fmtMesAno(c && c.periodo_fim);
+            per.textContent = ini && fim ? ini + ' — ' + fim : (ini || fim || '—');
+        }
+        if (atu) {
+            // O rótulo sai sempre, com travessão quando não há data. Some-se
+            // ele, e o painel de uma rede que nunca configurou a data de corte
+            // fica indistinguível de um recém-atualizado — dado velho passa a
+            // se ler como fresco, que é o pior jeito de um número mentir.
+            atu.textContent = 'Atualizado em ' + (c && c.atualizado_em ? fmtData(c.atualizado_em) : '—');
+        }
+    }
+
+    /* ============================================================
+     * Render: Area 1A — Radar de maturidade
+     * ============================================================ */
+
+    function limparRadar() {
+        const svg = el('pn-radar-svg');
+        if (svg) svg.innerHTML = '';
+        const d7bar = el('pn-d7-bar');
+        if (d7bar) d7bar.style.display = 'none';
+        const footer = document.querySelector('.pn-radar-footer');
+        if (footer) footer.style.display = 'none';
+        const container = el('pn-radar-container');
+        if (container) container.style.display = 'none';
+    }
+
+    function renderRadar() {
+        const svg = el('pn-radar-svg');
+        const host = el('pn-radar-estado');
+        if (!svg) return;
+
+        if (!estado.carregado) {
+            limparRadar();
+            carregando(host, 'Carregando dimensões…');
+            return;
+        }
+
+        const dims = dimensoesComPct();
+        if (!dims.length) {
+            limparRadar();
+            vazio(host, 'dimensoes', 'um documento por indicador (dim de 1 a 7, valor e meta)');
+            return;
+        }
+        if (host) host.innerHTML = '';
+        const container = el('pn-radar-container');
+        if (container) container.style.display = '';
+
+        const radarDims = dims.filter(d => d.numero <= 6);
+        const d7 = dims.find(d => d.numero === 7);
+
+        const cx = 200, cy = 195, R = 140;
+        const N = radarDims.length;
+
+        const dark = isDark();
+        const ringColor  = cor(dark ? '#555'    : '#c8c8c6');
+        const mutedColor = cor(dark ? '#999'    : '#888');
+        const fillColor  = cor(dark ? '#5DCAA5' : '#2E7D32');
+        const bgStroke   = cor(dark ? '#1a1a1a' : '#fafafa');
+
+        let html = '';
+        let eixos = [];
+
+        if (N > 0) {
+            const step = (Math.PI * 2) / N;
+
+            eixos = radarDims.map((d, i) => {
+                const ang = -Math.PI / 2 + i * step;
+                const r = R * d.pct / 100;
+                return {
+                    numero: d.numero, nome_curto: d.nome_curto, pct: d.pct, ang,
+                    ex: cx + R * Math.cos(ang),
+                    ey: cy + R * Math.sin(ang),
+                    px: cx + r * Math.cos(ang),
+                    py: cy + r * Math.sin(ang),
+                    lx: cx + (R + 24) * Math.cos(ang),
+                    ly: cy + (R + 24) * Math.sin(ang),
+                };
+            });
+
+            [25, 50, 75, 100].forEach(k => {
+                const r = R * k / 100;
+                const pts = Array.from({ length: N }, (_, i) => {
+                    const a = -Math.PI / 2 + i * step;
+                    return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+                }).join(' ');
+                html += `<polygon points="${pts}" fill="none" stroke="${ringColor}" stroke-width="${k === 50 ? 1.2 : 0.8}" />`;
+                if (k < 100) {
+                    const lx = cx + r * Math.cos(-Math.PI / 2) + 4;
+                    const ly = cy + r * Math.sin(-Math.PI / 2) - 3;
+                    html += `<text x="${lx}" y="${ly}" class="pn-radar-scale-lbl" fill="${mutedColor}" text-anchor="start">${k}%</text>`;
+                }
+            });
+
+            eixos.forEach(e => {
+                html += `<line x1="${cx}" y1="${cy}" x2="${e.ex}" y2="${e.ey}" stroke="${ringColor}" stroke-width="0.8" />`;
+            });
+
+            const polyPts = eixos.map(e => `${e.px.toFixed(1)},${e.py.toFixed(1)}`).join(' ');
+            html += `<polygon points="${polyPts}" fill="${fillColor}" fill-opacity="${dark ? 0.15 : 0.12}" stroke="${fillColor}" stroke-width="1.5" stroke-opacity="0.6" />`;
+
+            eixos.forEach(e => {
+                const anchor = Math.abs(Math.cos(e.ang)) < 0.15 ? 'middle'
+                    : Math.cos(e.ang) > 0 ? 'start' : 'end';
+                const dy = Math.sin(e.ang) < -0.3 ? -4 : Math.sin(e.ang) > 0.3 ? 14 : 4;
+                html += `<text x="${e.lx.toFixed(1)}" y="${(e.ly + dy).toFixed(1)}" text-anchor="${anchor}" class="pn-radar-lbl">${esc(e.nome_curto)}</text>`;
+                html += `<text x="${e.lx.toFixed(1)}" y="${(e.ly + dy + 14).toFixed(1)}" text-anchor="${anchor}" class="pn-radar-lbl-pct" fill="${cor(faixaCor(e.pct))}">${e.pct}%</text>`;
+            });
+
+            eixos.forEach((e, i) => {
+                html += `<g class="pn-radar-hit" data-idx="${i}">`;
+                html += `<circle cx="${e.px.toFixed(1)}" cy="${e.py.toFixed(1)}" r="3.5" fill="${cor(faixaCor(e.pct))}" stroke="${bgStroke}" stroke-width="1.5" />`;
+                html += `<circle cx="${e.px.toFixed(1)}" cy="${e.py.toFixed(1)}" r="14" fill="transparent" />`;
+                html += `</g>`;
+            });
+        }
+
+        svg.innerHTML = html;
+
+        // D7 fica fora do radar (barra horizontal)
+        const d7bar  = el('pn-d7-bar');
+        const d7fill = el('pn-d7-fill');
+        const d7val  = el('pn-d7-val');
+        const d7nome = el('pn-d7-nome');
+        if (d7 && d7bar) {
+            d7bar.style.display = '';
+            if (d7nome) d7nome.textContent = d7.nome_curto;
+            if (d7fill) {
+                d7fill.style.width = d7.pct + '%';
+                d7fill.style.background = cor(faixaCor(d7.pct));
+            }
+            if (d7val) {
+                d7val.textContent = d7.pct + '%';
+                d7val.style.color = cor(faixaCor(d7.pct));
+            }
+        } else if (d7bar) {
+            // Sem indicador medido na D7, a barra sumia — e sobravam seis
+            // dimensões desenhadas num modelo que tem sete. Quem olha conclui
+            // que o Anexo III mede seis, que é uma conclusão errada tirada de
+            // um vazio. Fica a barra em zero, dizendo que a nota é que falta.
+            d7bar.style.display = '';
+            if (d7nome) d7nome.textContent = 'Setor não acad.';
+            if (d7fill) {
+                d7fill.style.width = '0%';
+                d7fill.style.background = 'transparent';
+            }
+            if (d7val) {
+                d7val.textContent = 'sem nota';
+                d7val.style.color = 'var(--color-text-muted, #9e9e9e)';
+            }
+        }
+
+        const media = clampPct(dims.reduce((s, d) => s + d.pct, 0) / dims.length);
+        const mediaEl = el('pn-radar-media');
+        if (mediaEl) {
+            mediaEl.innerHTML = `Média das dimensões: <strong style="color:${cor(faixaCor(media))}">${media}%</strong>`;
+        }
+        const footer = document.querySelector('.pn-radar-footer');
+        if (footer) footer.style.display = '';
+
+        // Tooltip dos vertices
+        const tooltip  = el('pn-radar-tooltip');
+        const ttLabel  = el('pn-tt-label');
+        const ttVal    = el('pn-tt-val');
+        const ttFill   = el('pn-tt-fill');
+        if (tooltip && container && ttLabel && ttVal && ttFill) {
+            svg.querySelectorAll('.pn-radar-hit').forEach(g => {
+                const e = eixos[+g.dataset.idx];
+                if (!e) return;
+                g.addEventListener('mouseenter', () => {
+                    ttLabel.textContent = 'D' + e.numero + ' · ' + e.nome_curto;
+                    ttVal.textContent = e.pct + '%';
+                    ttVal.style.color = cor(faixaCor(e.pct));
+                    ttFill.style.width = e.pct + '%';
+                    ttFill.style.background = cor(faixaCor(e.pct));
+                    const rect = container.getBoundingClientRect();
+                    const svgEl = svg.getBoundingClientRect();
+                    const scaleX = svgEl.width / 400;
+                    const scaleY = svgEl.height / 390;
+                    tooltip.style.left = ((e.px * scaleX) + (svgEl.left - rect.left)) + 'px';
+                    tooltip.style.top  = ((e.py * scaleY) + (svgEl.top - rect.top)) + 'px';
+                    tooltip.style.opacity = '1';
+                });
+                g.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+            });
+        }
+    }
+
+    /* ============================================================
+     * Render: Area 1B — Temas
+     * ============================================================ */
+
+    function cardTema(t) {
+        const ods = Array.isArray(t.ods) ? t.ods : [];
+        const odsChips = ods.slice(0, 2).map(n => `<span class="pn-ods">ODS ${esc(n)}</span>`).join('');
+        const odsExtra = ods.length > 2 ? `<span class="pn-ods pn-ods--more">+${ods.length - 2}</span>` : '';
+
+        const progresso = temaProgresso(t);
+        const pendencia = temaPendente(t);
+        const c = cor(faixaCor(progresso));
+        const nPlanos = Array.isArray(t.planos) ? t.planos.length : 0;
+        const badge = pendencia
+            ? '<span class="pn-tema-pend">PEND.</span>'
+            : `<span class="pn-tema-pct" style="color:${c}">${progresso}%</span>`;
+        const numero = Number.isFinite(Number(t.numero)) ? String(Number(t.numero)).padStart(2, '0') : '—';
+
+        return `
+            <article class="pn-tema${pendencia ? ' pn-tema--pend' : ''}">
+                <div class="pn-tema-head">
+                    <span class="pn-tema-num">TEMA ${esc(numero)}</span>
+                    ${badge}
+                </div>
+                <div class="pn-tema-nome">${esc(t.nome)}</div>
+                <div class="pn-tema-bar"><span style="width:${progresso}%;background:${c}"></span></div>
+                <div class="pn-tema-rodape">
+                    <div class="pn-tema-ods">${odsChips}${odsExtra}</div>
+                    <span class="pn-tema-planos">${nPlanos} ${nPlanos === 1 ? 'plano' : 'planos'}</span>
+                </div>
+            </article>
+        `;
+    }
+
+    function renderTemas() {
+        const wrap = el('pn-temas');
+        if (!wrap) return;
+        if (!estado.carregado) { carregando(wrap, 'Carregando temas…'); return; }
+        if (!estado.temas.length) {
+            vazio(wrap, 'plano_acao', 'um documento por tema estratégico (numero, nome, coord, ods, planos)');
+            return;
+        }
+        wrap.innerHTML = estado.temas.map(cardTema).join('');
+    }
+
+    /* ============================================================
+     * Render: Area 2A — Convenios por regiao
+     * ============================================================ */
+
+    function renderConvenios() {
+        const wrap = el('pn-convenios');
+        if (!wrap) return;
+        if (!estado.carregado) { carregando(wrap, 'Carregando convênios…'); return; }
+        if (!estado.convenios.length) {
+            vazio(wrap, 'convenios', 'um documento por convênio (instituicao, pais, regiao, tipo, status)');
+            return;
+        }
+
+        const { linhas, totais } = conveniosPorRegiao();
+
+        const html = linhas.map(r => {
+            const vazia = r.convenios === 0;
+            const val = v => (vazia ? '—' : String(v));
+            return `
+                <tr class="pn-lin${vazia ? ' pn-lin-vazia' : ''}">
+                    <td class="pn-lin-regiao">${esc(r.label)}</td>
+                    <td class="pn-lin-num">${esc(val(r.convenios))}</td>
+                    <td class="pn-lin-num">${esc(val(r.paises))}</td>
+                    <td class="pn-lin-num">${esc(val(r.beneficiarios))}</td>
+                </tr>
+            `;
+        }).join('');
+
+        wrap.innerHTML = `
+            <table class="pn-tabela">
+                <thead>
+                    <tr>
+                        <th>Região</th>
+                        <th>Conv.</th>
+                        <th>Países</th>
+                        <th>Benef.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${html}
+                    <tr class="pn-lin-total">
+                        <td>Total</td>
+                        <td>${totais.convenios}</td>
+                        <td>${totais.paises}</td>
+                        <td>${totais.beneficiarios}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="pn-tabela-foot">${totais.cobertas} de ${totais.regioes} regiões cobertas · países BRICS contam também na região geográfica</p>
+        `;
+    }
+
+    /* ============================================================
+     * Render: Area 2B — Producao cientifica
+     * ============================================================ */
+
+    function renderProducao() {
+        const wrap = el('pn-producao');
+        if (!wrap) return;
+        if (!estado.carregado) { carregando(wrap, 'Carregando produção…'); return; }
+        if (!estado.pubs.length) {
+            vazio(wrap, 'producao_cientifica', 'um documento por publicação (tipo, status, coautoria, cita_capes)');
+            return;
+        }
+
+        const p = resumoProducao();
+        const pctVal = pct(p.validadas, p.detectadas);
+        const pctCoa = pct(p.coautoria_intl, p.detectadas);
+        const totalTipos = TIPOS_PROD.reduce((s, t) => s + p.tipos[t.key], 0);
+
+        const segs = TIPOS_PROD.map(t => {
+            const n = p.tipos[t.key];
+            if (!n) return '';
+            return `<span class="pn-bar-seg" style="flex:${n};background:${cor(t.cor)}" title="${esc(t.label)}: ${n}"></span>`;
+        }).join('');
+
+        const leg = TIPOS_PROD.map(t =>
+            `<span class="pn-leg-item"><i style="background:${cor(t.cor)}"></i>${esc(t.label)} <strong>${p.tipos[t.key]}</strong></span>`
+        ).join('');
+
+        wrap.innerHTML = `
+            <div class="pn-prod-kpis">
+                <div class="pn-mini">
+                    <div class="pn-mini-label">Publicações detectadas</div>
+                    <div class="pn-mini-val">${p.detectadas}</div>
+                </div>
+                <div class="pn-mini">
+                    <div class="pn-mini-label">Validadas</div>
+                    <div class="pn-mini-val">${p.validadas} <span class="pn-mini-sub">(${pctVal}%)</span></div>
+                </div>
+                <div class="pn-mini">
+                    <div class="pn-mini-label">Coautoria internacional</div>
+                    <div class="pn-mini-val">${p.coautoria_intl} <span class="pn-mini-sub">(${pctCoa}%)</span></div>
+                </div>
+                <div class="pn-mini">
+                    <div class="pn-mini-label">Citam a CAPES</div>
+                    <div class="pn-mini-val">${p.citam_capes} <span class="pn-mini-sub pn-mini-sub--danger">· ${p.sem_citacao} sem</span></div>
+                </div>
+            </div>
+            <div class="pn-prod-barra">
+                <div class="pn-prod-barra-head">
+                    <span>Publicações por tipo</span>
+                    <span class="pn-prod-barra-total">${totalTipos} total</span>
+                </div>
+                <div class="pn-bar">${segs}</div>
+                <div class="pn-leg">${leg}</div>
+            </div>
+        `;
+    }
+
+    /* ============================================================
+     * Render: Area 2.5 — Orcamento por tema e IES
+     * ============================================================ */
+
+    function barraExec(aprovado, executado) {
+        const p = pct(executado, aprovado);
+        const c = cor(p >= 50 ? '#2E7D32' : p >= 25 ? '#d97706' : '#c0392b');
+        return `<div class="pn-orc-exec-bar">
+            <div class="pn-orc-exec-track"><div class="pn-orc-exec-fill" style="width:${clampPct(p)}%;background:${c}"></div></div>
+            <span class="pn-orc-exec-pct" style="color:${c}">${p}%</span>
+        </div>`;
+    }
+
+    function linhasOrcamento(lista, subtituloDe) {
+        const totalAprov = soma(lista, 'aprovado');
+        const totalExec  = soma(lista, 'executado');
+        let html = lista.map(o => {
+            const aprovado = n0(o.aprovado);
+            const executado = n0(o.executado);
+            return `<tr>
+                <td class="pn-orc-nome">${esc(o.nome)}<br><span class="pn-orc-coord">${subtituloDe(o, totalAprov)}</span></td>
+                <td>${esc(fmtMoeda(aprovado))}</td>
+                <td>${esc(fmtMoeda(executado))}</td>
+                <td>${esc(fmtMoeda(aprovado - executado))}</td>
+                <td>${barraExec(aprovado, executado)}</td>
+            </tr>`;
+        }).join('');
+        html += `<tr class="pn-orc-total-row">
+            <td>Total</td>
+            <td>${esc(fmtMoeda(totalAprov))}</td>
+            <td>${esc(fmtMoeda(totalExec))}</td>
+            <td>${esc(fmtMoeda(totalAprov - totalExec))}</td>
+            <td>${barraExec(totalAprov, totalExec)}</td>
+        </tr>`;
+        return html;
+    }
+
+    function renderOrcamento() {
+        const resumo   = el('pn-orc-resumo');
+        const grid     = el('pn-orc-grid');
+        const temaBody = el('pn-orc-tema-body');
+        const iesBody  = el('pn-orc-ies-body');
+
+        if (!estado.carregado) {
+            carregando(resumo, 'Carregando orçamento…');
+            if (grid) grid.style.display = 'none';
+            return;
+        }
+
+        if (!estado.orcamento.length) {
+            vazio(resumo, 'orcamento', 'uma linha por tema e por IES (escopo, nome, aprovado, executado)');
+            if (grid) grid.style.display = 'none';
+            if (temaBody) temaBody.innerHTML = '';
+            if (iesBody) iesBody.innerHTML = '';
+            return;
+        }
+        if (grid) grid.style.display = '';
+
+        const porTema = orcDe('tema');
+        const porIes  = orcDe('ies');
+
+        // O total do programa e a soma das linhas — nunca um numero gravado.
+        const base = orcBase();
+        const totalAprovado  = soma(base, 'aprovado');
+        const totalExecutado = soma(base, 'executado');
+        const pctExec = pct(totalExecutado, totalAprovado);
+        const corExec = cor(pctExec >= 50 ? '#2E7D32' : pctExec >= 25 ? '#d97706' : '#c0392b');
+
+        if (resumo) {
+            resumo.innerHTML = `
+                <div class="pn-orc-resumo-head">
+                    <span>Orçamento total aprovado</span>
+                    <strong>${esc(fmtCurto(totalAprovado))}</strong>
+                </div>
+                <div class="pn-orc-resumo-bar">
+                    <div class="pn-orc-resumo-fill" style="width:${clampPct(pctExec)}%;background:${corExec}"></div>
+                </div>
+                <div class="pn-orc-resumo-labels">
+                    <span>Executado: <strong>${esc(fmtCurto(totalExecutado))}</strong> (${pctExec}%)</span>
+                    <span>Disponível: <strong>${esc(fmtCurto(totalAprovado - totalExecutado))}</strong></span>
+                </div>
+            `;
+        }
+
+        if (temaBody) {
+            temaBody.innerHTML = porTema.length
+                ? linhasOrcamento(porTema, o => 'Coord.: ' + esc(o.coordenador || '—'))
+                : `<tr><td colspan="5" class="pn-orc-nome">Nenhuma linha com <code>escopo: "tema"</code>.</td></tr>`;
+        }
+
+        if (iesBody) {
+            // Orcamento institucional do Comite Gestor: totais proprios,
+            // separados do total do programa.
+            iesBody.innerHTML = porIes.length
+                ? linhasOrcamento(porIes, (o, totalAprov) =>
+                    esc(o.papel || '—') + ' · ' + pct(o.aprovado, totalAprov) + '% do total')
+                : `<tr><td colspan="5" class="pn-orc-nome">Nenhuma linha com <code>escopo: "ies"</code>.</td></tr>`;
+        }
+    }
+
+    /* ============================================================
+     * Render: Area 3 — Beneficiarios
+     * ============================================================ */
+
+    function renderBeneficiarios() {
+        const wrap = el('pn-beneficiarios');
+        const titulo = el('pn-benef-titulo');
+        if (!wrap) return;
+
+        if (!estado.carregado) {
+            if (titulo) titulo.textContent = 'Beneficiários ativos';
+            carregando(wrap, 'Carregando beneficiários…');
+            return;
+        }
+
+        const t = totaisBeneficiarios();
+        if (titulo) titulo.textContent = `Beneficiários ativos (${t.total})`;
+
+        if (!t.total) {
+            vazio(wrap, 'beneficiarios', 'um documento por beneficiário (nome, vinculo, ies, projeto, orcid, lattes)');
+            return;
+        }
+
+        const previa = ordenarPor(estado.benef, 'ordem', 'nome').slice(0, BENEF_PREVIA);
+        const restante = t.total - previa.length;
+
+        const linhas = previa.map(b => {
+            const v = VINCULOS[b.vinculo] || VINCULOS.externo;
+            const falta = !b.orcid || !b.lattes;
+            const bolsa = b.bolsa
+                ? `<span class="pn-chip pn-chip--bolsa">${esc(b.bolsa)}</span>`
+                : `<span class="pn-tbl-none">—</span>`;
+            return `
+                <tr class="pn-b-row${falta ? ' pn-b-row--pend' : ''}">
+                    <td class="pn-b-nome">${esc(b.nome)}</td>
+                    <td><span class="pn-chip ${v.cls}">${esc(v.label)}</span></td>
+                    <td>${esc(b.ies)}</td>
+                    <td class="pn-b-proj" title="${esc(b.projeto)}">${esc(b.projeto || '—')}</td>
+                    <td class="pn-b-flag">${b.orcid  ? '<span class="pn-ok">✓</span>' : '<span class="pn-err">✗</span>'}</td>
+                    <td class="pn-b-flag">${b.lattes ? '<span class="pn-ok">✓</span>' : '<span class="pn-err">✗</span>'}</td>
+                    <td>${bolsa}</td>
+                </tr>
+            `;
+        }).join('');
+
+        wrap.innerHTML = `
+            <table class="pn-b-tabela">
+                <thead>
+                    <tr>
+                        <th>Beneficiário</th>
+                        <th>Vínculo</th>
+                        <th>IES</th>
+                        <th>Projeto</th>
+                        <th>ORCID</th>
+                        <th>Lattes</th>
+                        <th>Bolsa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${linhas}
+                    ${restante > 0 ? `<tr class="pn-b-mais">
+                        <td colspan="7">
+                            <a href="/redes/beneficiarios/">${restante} beneficiário${restante === 1 ? '' : 's'} (ver todos →)</a>
+                        </td>
+                    </tr>` : ''}
+                </tbody>
+            </table>
+            <p class="pn-b-rodape">
+                Docentes: <strong>${t.docentes}</strong> ·
+                Discentes: <strong>${t.discentes}</strong> ·
+                Técnicos: <strong>${t.tecnicos}</strong> ·
+                Externos: <strong>${t.externos}</strong> ·
+                <span class="pn-b-pend">Sem ORCID: ${t.sem_orcid}</span> ·
+                <span class="pn-b-pend">Sem Lattes: ${t.sem_lattes}</span>
+            </p>
+        `;
+    }
+
+    /* ============================================================
+     * Checklist de conformidade (Anexo II)
+     *
+     * A estrutura (criterios, pesos, itens) e o proprio Anexo II do Edital —
+     * e apresentacao, nao registro. O que mudou em relacao ao mock: cada
+     * `verificar` era um `r === 'gaia'` codificado; agora consulta o que
+     * realmente esta no banco. Banco vazio = tudo pendente, que e a leitura
+     * correta.
+     *
+     * Alguns itens dependem de modulos que o painel nao renderiza. Para esses
+     * a verificacao e "o modulo ja tem registros", que independe do schema
+     * que o modulo dono escolher.
+     * ============================================================ */
+
+    const temTodos = (lista, fn) => lista.length > 0 && lista.every(fn);
+    const temAlgum = (lista, fn) => lista.some(fn);
+
+    const CHECKLIST = [
+        {
+            criterio: '1', nome: 'Coerência e adequação', peso: 30,
+            itens: [
+                { label: 'Temas estratégicos cadastrados',         descricao: 'Ao menos 1 tema com ações vinculadas',       modulo: 'plano-acao',
+                  verificar: s => s.temas.length > 0 },
+                { label: 'Planos de ação com metas e indicadores', descricao: 'Planos cadastrados com responsável',         modulo: 'plano-acao',
+                  verificar: s => temAlgum(s.temas, t => Array.isArray(t.planos) && t.planos.length > 0) },
+                { label: 'ODS vinculados aos temas',               descricao: 'Cada tema tem ao menos 1 ODS associado',     modulo: 'plano-acao',
+                  verificar: s => temTodos(s.temas, t => Array.isArray(t.ods) && t.ods.length > 0) },
+                { label: 'Políticas públicas vinculadas',          descricao: 'Políticas do Anexo IV por tema',             modulo: 'plano-acao',
+                  verificar: s => temTodos(s.temas, t => Array.isArray(t.politicas) && t.politicas.length > 0) },
+                { label: 'IES de múltiplas regiões',               descricao: 'Rede com IES de ao menos 3 regiões do país', modulo: 'diagnostico',
+                  verificar: s => new Set(s.ies.map(i => UF_REGIAO[String(i.uf || '').toUpperCase()]).filter(Boolean)).size >= 3 },
+            ],
+        },
+        {
+            criterio: '2', nome: 'Promoção da internacionalização', peso: 35,
+            itens: [
+                { label: 'PEI registrado por IES',                 descricao: 'Status do Plano Estratégico por IES',              modulo: 'diagnostico',
+                  verificar: s => temTodos(s.ies, i => !!(i.infraestrutura && i.infraestrutura.pei)) },
+                { label: 'Convênios internacionais cadastrados',   descricao: 'Ao menos 1 convênio ativo por região coberta',     modulo: 'convenios',
+                  verificar: s => temAlgum(s.convenios, c => c.status === 'ativo') },
+                { label: 'Mobilidade IN e OUT registrada',         descricao: 'Dados de entrada e saída',                         modulo: 'mobilidade',
+                  verificar: s => s.tem.mobilidade },
+                { label: 'Disciplinas em língua estrangeira',      descricao: 'Ao menos 1 disciplina em L.E. cadastrada',         modulo: 'curriculo-internacional',
+                  verificar: s => s.tem.curriculo },
+                { label: 'Capacitação linguística registrada',     descricao: 'Cursos de idiomas para a comunidade acadêmica',    modulo: 'diagnostico',
+                  verificar: s => temAlgum(s.ies, i => !!(i.infraestrutura && i.infraestrutura.capacitacao_linguistica)) },
+                { label: 'Produção científica detectada',          descricao: 'Publicações via ORCID/OpenAlex validadas',         modulo: 'producao-cientifica',
+                  verificar: s => temAlgum(s.pubs, p => p.status === 'validado') },
+                { label: 'Coautoria internacional registrada',     descricao: 'Ao menos 1 publicação com coautor estrangeiro',    modulo: 'producao-cientifica',
+                  verificar: s => temAlgum(s.pubs, p => p.coautoria === 'internacional') },
+                { label: 'Citação CAPES nas publicações',          descricao: 'Monitoramento conforme Portaria 206/2018',         modulo: 'producao-cientifica',
+                  verificar: s => temTodos(s.pubs, p => p.cita_capes && p.cita_capes !== 'indefinida') },
+                { label: 'Cotutela com beneficiados',              descricao: 'Convênios de cotutela com campo preenchido',       modulo: 'convenios',
+                  verificar: s => temAlgum(s.convenios, c => c.tipo === 'cotutela' && n0(c.beneficiados_cotutela) > 0) },
+                { label: 'Eventos internacionais no campus',       descricao: 'Ao menos 1 evento da D4 cadastrado',               modulo: 'curriculo-internacional',
+                  verificar: s => s.tem.curriculo },
+                { label: 'Comunicação e divulgação',               descricao: 'Publicações de divulgação da rede registradas',    modulo: 'comunicacao',
+                  verificar: s => s.tem.comunicacao },
+                { label: 'Páginas de PPG em língua estrangeira',   descricao: 'Status de tradução das páginas dos PPGs',          modulo: 'comunicacao',
+                  verificar: s => s.tem.comunicacao },
+            ],
+        },
+        {
+            criterio: '3', nome: 'Inclusão e redução de assimetrias', peso: 25,
+            itens: [
+                { label: 'Diagnóstico baseline preenchido',  descricao: 'Todas as IES com diagnóstico das 7 dimensões',   modulo: 'diagnostico',
+                  verificar: s => temTodos(s.ies, i => Array.isArray(i.base) && i.base.length >= 7) },
+                { label: 'IDH-M dos municípios registrado',  descricao: 'PPGs com IDH-M do município preenchido',         modulo: 'diagnostico',
+                  verificar: s => temTodos(todosPpgs(), p => Number.isFinite(Number(p && p.idh_m))) },
+                { label: 'Orçamento distribuído por IES',    descricao: 'Distribuição equitativa com dados por IES',      modulo: 'painel',
+                  verificar: s => s.orcamento.some(o => o.escopo === 'ies') },
+                { label: 'Dados de diversidade nos benef.',  descricao: 'Campos de gênero, raça/etnia e PcD preenchidos', modulo: 'beneficiarios',
+                  verificar: s => temTodos(s.benef, b => !!b.genero && !!b.raca_etnia) },
+                { label: 'Análise SWOT da rede',             descricao: 'Pontos fortes, fracos, ameaças e oportunidades', modulo: 'diagnostico',
+                  verificar: s => temAlgum(s.ies, i => !!(i.swot || i.forcas)) },
+            ],
+        },
+        {
+            criterio: '4', nome: 'Governança e monitoramento', peso: 10,
+            itens: [
+                { label: 'Comitê Gestor registrado',        descricao: 'Membros do CG cadastrados com papel e IES',       modulo: 'usuarios',
+                  verificar: s => s.tem.usuarios },
+                { label: 'Coordenadores de tema definidos', descricao: 'Cada tema tem um coordenador designado',          modulo: 'plano-acao',
+                  verificar: s => temTodos(s.temas, t => !!t.coordenador) },
+                { label: 'Riscos cadastrados',              descricao: 'Ao menos 1 risco registrado com mitigação',       modulo: 'riscos',
+                  verificar: s => temAlgum(s.riscos, r => !!r.mitigacao) },
+                { label: 'Infraestrutura de RI registrada', descricao: 'Unidade de RI e capacitação linguística por IES', modulo: 'diagnostico',
+                  verificar: s => temTodos(s.ies, i => !!(i.infraestrutura && i.infraestrutura.unidade_ri)) },
+            ],
+        },
+    ];
+
+    function renderChecklist() {
+        const grid   = el('pn-check-grid');
+        const resumo = el('pn-check-resumo');
+        const barra  = el('pn-check-barra');
+        if (!grid || !resumo || !barra) return;
+
+        if (!estado.carregado) {
+            resumo.textContent = 'Verificando…';
+            carregando(grid, 'Verificando conformidade…');
+            barra.innerHTML = '';
+            return;
+        }
+
+        let totalItens = 0;
+        let totalOk = 0;
+
+        grid.innerHTML = CHECKLIST.map(criterio => {
+            const resultados = criterio.itens.map(item => {
+                let ok;
+                // O dado vem de colecoes que outros modulos governam: um schema
+                // diferente do esperado vira "pendente", nunca erro na tela.
+                try { ok = !!item.verificar(estado); } catch (_) { ok = false; }
+                return { item, ok };
+            });
+            const okCount = resultados.filter(r => r.ok).length;
+            totalItens += resultados.length;
+            totalOk    += okCount;
+
+            const itensHtml = resultados.map(({ item, ok }) => `
+                <div class="pn-check-item ${ok ? 'pn-check-ok' : 'pn-check-pendente'}">
+                    <i class="fi ${ok ? 'fi-rr-check-circle' : 'fi-rr-circle'}"></i>
+                    <div class="pn-check-item-info">
+                        <span class="pn-check-item-label">${esc(item.label)}</span>
+                        <span class="pn-check-item-modulo">${esc(item.modulo)} · ${esc(item.descricao)}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            return `
+                <div class="pn-check-card">
+                    <div class="pn-check-card-head">
+                        <div class="pn-check-card-head-info">
+                            <span class="pn-check-card-num">Critério ${esc(criterio.criterio)}</span>
+                            <span class="pn-check-card-nome">${esc(criterio.nome)}</span>
+                        </div>
+                        <div class="pn-check-card-score">
+                            <span class="pn-check-frac">${okCount}/${resultados.length}</span>
+                            <span class="pn-check-peso">${criterio.peso} pts</span>
+                        </div>
+                    </div>
+                    <div class="pn-check-card-body">${itensHtml}</div>
+                </div>
+            `;
+        }).join('');
+
+        const pctTotal = pct(totalOk, totalItens);
+        const corBarra = cor(pctTotal >= 90 ? '#2E7D32' : pctTotal >= 70 ? '#d97706' : '#c0392b');
+
+        resumo.textContent = `${totalOk} de ${totalItens} itens preenchidos`;
+        barra.innerHTML = `
+            <div class="pn-check-barra-info">
+                <span><strong>${totalOk}</strong> de <strong>${totalItens}</strong> itens preenchidos</span>
+                <span class="pn-check-pct" style="color:${corBarra}">${pctTotal}%</span>
+            </div>
+            <div class="pn-check-barra-track">
+                <div class="pn-check-barra-fill" style="width:${clampPct(pctTotal)}%;background:${corBarra}"></div>
+            </div>
+        `;
+    }
+
+    /* ============================================================
+     * Render geral
+     * ============================================================ */
+
+    function renderAll() {
+        renderHeader();
+        renderRadar();
+        renderTemas();
+        renderConvenios();
+        renderProducao();
+        renderOrcamento();
+        renderChecklist();
+        renderBeneficiarios();
+    }
+
+    /* ============================================================
+     * Handlers
+     * ============================================================ */
+
+    function bindTema() {
+        // O radar e desenhado em SVG inline, com cores dependentes do tema:
+        // precisa ser redesenhado quando o tema muda.
+        const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+        if (mq && mq.addEventListener) mq.addEventListener('change', renderRadar);
+        new MutationObserver(renderRadar).observe(document.documentElement, {
+            attributes: true, attributeFilter: ['class'],
+        });
+    }
+
+    function bindPdf() {
+        const btn = el('pn-btn-pdf');
+        if (!btn) return;
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fi fi-rr-spinner" style="font-size:11px;animation:spin 1s linear infinite;"></i> Gerando...';
+
+            const body = document.body;
+            let expandidos = [];
+            try {
+                if (!window.html2pdf) {
+                    await new Promise((resolve, reject) => {
+                        const s = document.createElement('script');
+                        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+                        s.onload = resolve;
+                        s.onerror = reject;
+                        document.head.appendChild(s);
+                    });
+                }
+
+                const alvo = document.querySelector('.pn-main');
+                const hoje = new Date().toLocaleDateString('pt-BR');
+
+                body.classList.add('pn-pdf-mode');
+                expandidos = Array.from(alvo.querySelectorAll('details:not([open])'));
+                expandidos.forEach(d => d.setAttribute('open', ''));
+
+                await window.html2pdf().set({
+                    margin:      [8, 8, 8, 8],
+                    filename:    `painel-capes-global-${hoje.replace(/\//g, '-')}.pdf`,
+                    image:       { type: 'jpeg', quality: 0.95 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false },
+                    jsPDF:       { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                    pagebreak:   { mode: ['avoid-all', 'css', 'legacy'] },
+                }).from(alvo).save();
+            } catch (e) {
+                console.error('Erro ao gerar PDF:', e);
+                alert('Erro ao gerar PDF. Tente novamente.');
+            } finally {
+                // Restaura o layout mesmo se a geracao falhou no meio.
+                body.classList.remove('pn-pdf-mode');
+                expandidos.forEach(d => d.removeAttribute('open'));
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fi fi-rr-download" style="font-size:11px;"></i> Exportar PDF';
+            }
+        });
+    }
+
+    /* ============================================================
+     * Init
+     * ============================================================ */
+
+    async function init() {
+        bindTema();
+        bindPdf();
+        renderAll(); // estados de carregando
+
+        const [
+            config, orcamento, temas, dims, convenios, pubs, benef, ies, riscos,
+            mobilidade, curriculo, comunicacao, usuarios,
+        ] = await Promise.all([
+            carregarDoc('painel', 'config'),
+            carregar('orcamento'),
+            carregar('plano_acao'),
+            carregar('dimensoes'),
+            carregar('convenios'),
+            carregar('producao_cientifica'),
+            carregar('beneficiarios'),
+            carregar('diagnostico'),
+            carregar('riscos'),
+            // Só contagem — o checklist precisa saber se o módulo já tem registro.
+            carregar('mobilidade'),
+            carregar('curriculo_internacional'),
+            carregar('comunicacao'),
+            carregar('usuarios'),
+        ]);
+
+        estado.config    = config;
+        estado.orcamento = orcamento;
+        estado.temas     = ordenarPor(temas, 'numero', 'nome');
+        estado.dims      = dims;
+        estado.convenios = convenios;
+        estado.pubs      = pubs;
+        estado.benef     = benef;
+        estado.ies       = ies;
+        estado.riscos    = riscos;
+        estado.tem = {
+            mobilidade:  mobilidade.length > 0,
+            curriculo:   curriculo.length > 0,
+            comunicacao: comunicacao.length > 0,
+            usuarios:    usuarios.length > 0,
+        };
+        estado.carregado = true;
+
+        renderAll();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
