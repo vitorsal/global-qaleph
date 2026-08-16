@@ -300,11 +300,17 @@
                 ? '<span class="tb-badge tb-ok">' + esc(mesBR(v.inicio))
                   + ' a ' + esc(mesBR(v.fim)) + '</span>'
                 : '<span class="tb-badge tb-danger">não informada</span>')
-            + '</div></div>'
             // Uma frase, e só enquanto falta — a mesma gramática dos blocos de
             // implantação, que explicam o vazio e calam quando estão cheios.
-            + (temAmbas ? '' : '<p class="cf-implant-vazio">Sem ela o cronograma de '
-                + 'relatórios não pode ser gerado.</p>')
+            //
+            // Na MESMA linha do título, dentro de `.tb-cab-tit`: era um <p>
+            // abaixo do cabeçalho, e uma frase de uma linha ocupando uma faixa
+            // inteira empurrava o formulário para baixo sem dizer nada a mais.
+            // O contêiner já é flex com `align-items: baseline` e `flex-wrap`,
+            // então ela assenta ao lado do selo e quebra sozinha no celular.
+            + (temAmbas ? '' : '<span class="cf-vig-motivo">Sem ela o cronograma '
+                + 'de relatórios não pode ser gerado.</span>')
+            + '</div></div>'
             + '<form class="mb-form cf-vigencia">'
               + '<div class="mb-linha">'
                 + '<label>Início<span class="mb-req">*</span>'
