@@ -37,6 +37,7 @@ import * as functions from "firebase-functions";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "./firebase";
 import { sendEmail, buildHtml } from "./mailer";
+import { FONTE, COR, ESPACO } from "./estilo";
 import type { Membro, Papel } from "./membros";
 
 // Reexportado porque varios modulos ja o importavam daqui; a definicao mora em
@@ -58,9 +59,22 @@ export function esc(v: unknown): string {
   }[c] as string));
 }
 
+/** O estilo da prosa: serifa, 16px, entrelinha larga. Ver `estilo.ts`. */
+const PROSA = `margin:0 0 ${ESPACO.paragrafo};font-family:${FONTE.serifa};`
+  + `font-size:16px;line-height:1.75;color:${COR.tinta};`;
+
+/**
+ * Rotulo de sistema: sans, caixa alta, entreletra aberta, corpo pequeno.
+ *
+ * O par com a serifa e' o que separa as duas camadas do e-mail — o que e'
+ * documento se le em serifa, o que e' etiqueta do sistema se le em sans.
+ */
+const ROTULO = `font-family:${FONTE.sans};font-size:11px;font-weight:600;`
+  + "line-height:1.4;letter-spacing:1.2px;text-transform:uppercase;";
+
 /** Paragrafo de texto corrido. O texto entra escapado. */
 export function paragrafo(texto: string): string {
-  return `<p style="font-size:14px;color:#333;line-height:1.6;margin:0 0 12px;">${esc(texto)}</p>`;
+  return `<p style="${PROSA}">${esc(texto)}</p>`;
 }
 
 /**
@@ -68,23 +82,38 @@ export function paragrafo(texto: string): string {
  * enfase. Quem usa e responsavel por passar os pedacos de banco por `esc()`.
  */
 export function paragrafoHtml(html: string): string {
-  return `<p style="font-size:14px;color:#333;line-height:1.6;margin:0 0 12px;">${html}</p>`;
+  return `<p style="${PROSA}">${html}</p>`;
 }
 
 /**
- * Tabela rotulo/valor. Linha com valor vazio some — pedido sem tema nao
+ * Ficha rotulo/valor. Linha com valor vazio some — pedido sem tema nao
  * precisa de uma linha "Tema: —" ocupando espaco.
+ *
+ * Era um bloco de celulas com fundo cinza, que num e-mail le-se como planilha.
+ * Aqui vira o que de fato e': o cabecalho de um documento. Filete fino
+ * separando as linhas, rotulo em sans de caixa alta a esquerda, valor em
+ * serifa — a mesma divisao do resto da peca.
  */
 export function tabela(linhas: Array<[string, unknown]>): string {
-  const corpo = linhas
-    .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "")
-    .map(([rotulo, valor]) => `
+  const validas = linhas.filter(
+    ([, v]) => v !== null && v !== undefined && String(v).trim() !== "");
+  if (!validas.length) return "";
+
+  const corpo = validas.map(([rotulo, valor], i) => {
+    // A ultima linha fecha a ficha embaixo; as demais so' abrem em cima, para
+    // nao dobrar filete entre duas linhas vizinhas.
+    const fim = i === validas.length - 1
+      ? `border-bottom:1px solid ${COR.linha};` : "";
+    const cel = `padding:12px 0;border-top:1px solid ${COR.linha};${fim}vertical-align:top;`;
+    return `
     <tr>
-      <td style="padding:6px 10px;background:#f5f5f5;font-weight:600;width:34%;vertical-align:top;">${esc(rotulo)}</td>
-      <td style="padding:6px 10px;vertical-align:top;white-space:pre-wrap;">${esc(valor)}</td>
-    </tr>`).join("");
-  if (!corpo) return "";
-  return `<table style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 16px;">${corpo}</table>`;
+      <td style="${cel}width:34%;padding-right:16px;${ROTULO}color:${COR.tintaSuave};">${esc(rotulo)}</td>
+      <td style="${cel}font-family:${FONTE.serifa};font-size:16px;line-height:1.5;color:${COR.tinta};white-space:pre-wrap;">${esc(valor)}</td>
+    </tr>`;
+  }).join("");
+
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"`
+    + ` style="width:100%;border-collapse:collapse;margin:${ESPACO.bloco} 0;">${corpo}</table>`;
 }
 
 /** Lista de itens. `detalhe` sai depois de dois-pontos, quando houver. */
@@ -93,10 +122,12 @@ export function lista(itens: Array<{ rotulo: unknown; detalhe?: unknown }>): str
     .filter((i) => i && String(i.rotulo ?? "").trim() !== "")
     .map((i) => {
       const det = String(i.detalhe ?? "").trim();
-      return `<li><strong>${esc(i.rotulo)}</strong>${det ? `: ${esc(det)}` : ""}</li>`;
+      return `<li style="margin-bottom:8px;"><strong>${esc(i.rotulo)}</strong>`
+        + `${det ? `: ${esc(det)}` : ""}</li>`;
     }).join("");
   if (!li) return "";
-  return `<ul style="margin:8px 0 0;padding-left:20px;color:#555;font-size:14px;line-height:1.7;">${li}</ul>`;
+  return `<ul style="margin:12px 0 0;padding-left:20px;font-family:${FONTE.serifa};`
+    + `font-size:15.5px;line-height:1.7;color:${COR.tinta};">${li}</ul>`;
 }
 
 /**
@@ -131,20 +162,40 @@ export type Tom = "alerta" | "aviso" | "ok" | "info";
  * hero, e nao promete nada.
  */
 const CORES: Record<Tom, { fundo: string; borda: string; texto: string }> = {
-  alerta: { fundo: "#FFEBEE", borda: "#EF9A9A", texto: "#C62828" },
-  aviso: { fundo: "#FFF8E1", borda: "#FFE082", texto: "#F57F17" },
-  ok: { fundo: "#E8F5E9", borda: "#C8E6C9", texto: "#2E7D32" },
-  info: { fundo: "#eef4fc", borda: "#c6dcf7", texto: "#1a3a6e" },
+  alerta: { fundo: "#FDF3F3", borda: "#C62828", texto: "#B02121" },
+  aviso: { fundo: "#FDF8EC", borda: "#C98A08", texto: "#8A5D07" },
+  ok: { fundo: "#F1F8F2", borda: "#2E7D32", texto: "#26682A" },
+  info: { fundo: COR.painel, borda: COR.destaque, texto: COR.destaque },
 };
 
-/** Caixa colorida. `conteudoHtml` vem dos blocos acima, ja escapados. */
+/**
+ * Bloco destacado. `conteudoHtml` vem dos blocos acima, ja escapados.
+ *
+ * Era um retangulo pastel arredondado com borda de todos os lados — o desenho
+ * de "callout" de documentacao de software, que num oficio institucional soa
+ * como aviso de aplicativo. Agora e' um painel com filete grosso so' na
+ * esquerda: a mesma marcacao de margem que um parecer usa para dizer "este
+ * trecho e' o que importa", e que nao rouba a atencao do texto ao redor.
+ *
+ * O titulo vira rotulo de sistema — sans, caixa alta, entreletra aberta —
+ * porque ele nomeia uma secao, nao continua a leitura.
+ *
+ * As cores ficaram mais escuras: as pastilhas anteriores vinham do Material
+ * 2014 e o texto ambar (#F57F17) dava 2,9:1 sobre o proprio fundo. Estas
+ * passam de 4,5:1.
+ */
 export function destaque(titulo: string, conteudoHtml: string, tom: Tom = "aviso"): string {
   const c = CORES[tom];
   return `
-<div style="background:${c.fundo};border:1px solid ${c.borda};border-radius:8px;padding:12px 16px;margin:16px 0;">
-  <strong style="color:${c.texto};">${esc(titulo)}</strong>
-  ${conteudoHtml}
-</div>`;
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
+       style="width:100%;border-collapse:collapse;margin:${ESPACO.secao} 0;">
+  <tr>
+    <td style="padding:24px 26px;background:${c.fundo};border-left:3px solid ${c.borda};">
+      <div style="${ROTULO}color:${c.texto};margin-bottom:14px;">${esc(titulo)}</div>
+      ${conteudoHtml}
+    </td>
+  </tr>
+</table>`;
 }
 
 /** Tabela com cabecalho — para o resumo de prazos, que tem varias colunas. */

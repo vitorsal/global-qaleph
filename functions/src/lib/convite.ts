@@ -16,6 +16,7 @@
 
 import { sendEmail, buildHtml } from "./mailer";
 import { esc, paragrafo, tabela, destaque, comRede } from "./notificar";
+import { FONTE, COR, ESPACO } from "./estilo";
 import { SITE_URL } from "./site";
 import type { Papel } from "./membros";
 import PASSOS from "./passos.json";
@@ -68,19 +69,90 @@ function passosDoPapel(papel: Papel, coordenadora: boolean): string[] {
 }
 
 /**
- * A lista de passos, com folga entre os itens.
+ * A sequencia de implantacao.
  *
- * Era `margin-bottom:6px` e `line-height:1.6`: os passos encostavam uns nos
- * outros e a lista virava um bloco cinza. Quem recebe o convite esta' lendo
- * aquilo pela primeira vez e precisa distinguir onde um passo termina e o
- * proximo comeca — e' a diferenca entre uma lista que se segue e uma que se
- * pula.
+ * E' o elemento que carrega a peca, e o unico lugar onde numerar se justifica:
+ * a ordem aqui e' INFORMACAO, nao enfeite. O passo 6 diz "so' agora: o tema
+ * precisa existir antes", e o 7 e' esperar outra pessoa — numa lista de
+ * marcadores isso vira sugestao, e quem seguir fora de ordem trava.
+ *
+ * Por isso o numeral sai da margem, em vez de ficar preso ao texto: cada passo
+ * ganha uma coluna propria de 44px, com o numero em serifa na cor do selo. Da'
+ * para varrer a sequencia so' pelos numerais, achar onde parou e voltar — e
+ * este e' um e-mail ao qual se volta, nao um que se le uma vez.
+ *
+ * Zero a esquerda ate' 09 para os numerais ficarem com a mesma largura: sem
+ * ele, "9" e "10" desalinham a coluna inteira.
+ *
+ * Uma <table> por linha, e nao <ol>: numeral pendurado exige controle de
+ * coluna, e `list-style-position` e' das propriedades que cliente de e-mail
+ * trata pior. Tabela e' o unico jeito que se comporta igual no Outlook.
  */
+/**
+ * Prosa DENTRO de um painel destacado.
+ *
+ * Um ponto menor que a prosa da coluna principal e sem margem propria: o
+ * painel ja' tem respiro interno, e somar os dois deixaria o texto boiando
+ * longe do filete que o marca.
+ */
+const PROSA_BLOCO = `margin:0;font-family:${FONTE.serifa};font-size:15.5px;`
+  + `line-height:1.7;color:${COR.tinta};`;
+
+/**
+ * A letra miuda do fim.
+ *
+ * "Este convite nao e' uma senha" e' ressalva de seguranca, nao continuacao da
+ * mensagem — e sai da serifa para a sans, num corpo menor e atras de um
+ * filete. Em pe de igualdade com a prosa, ela competia com o que a pessoa
+ * precisa fazer; aqui ela esta' onde se procura uma ressalva, e quem quiser
+ * ler, le.
+ */
+function nota(texto: string): string {
+  return `
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
+       style="width:100%;border-collapse:collapse;margin:${ESPACO.secao} 0 4px;">
+  <tr>
+    <td style="padding-top:22px;border-top:1px solid ${COR.linha};font-family:${FONTE.sans};font-size:12.5px;line-height:1.7;color:${COR.tintaSuave};">${esc(texto)}</td>
+  </tr>
+</table>`;
+}
+
 function listaNumerada(itens: string[]): string {
-  return "<ol style='margin:10px 0 2px;padding-left:22px;font-size:14px;" +
-    "line-height:1.75;color:#333'>" +
-    itens.map((i) => `<li style='margin-bottom:14px'>${esc(i)}</li>`).join("") +
-    "</ol>";
+  const linhas = itens.map((item, i) => {
+    const n = String(i + 1).padStart(2, "0");
+    // O ultimo passo nao leva folga embaixo: quem fecha o respiro do bloco e'
+    // o proprio painel, e somar os dois abriria um vao no meio do e-mail.
+    const fim = i === itens.length - 1 ? "0" : "20px";
+    return `
+    <tr>
+      <td style="width:44px;padding:0 0 ${fim};vertical-align:top;font-family:${FONTE.serifa};font-size:15px;line-height:1.7;color:${COR.selo};">${n}</td>
+      <td style="padding:0 0 ${fim};vertical-align:top;font-family:${FONTE.serifa};font-size:15.5px;line-height:1.7;color:${COR.tinta};">${esc(item)}</td>
+    </tr>`;
+  }).join("");
+
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"`
+    + ` style="width:100%;border-collapse:collapse;margin:16px 0 0;">${linhas}</table>`;
+}
+
+/**
+ * O botao de entrar.
+ *
+ * O convite tinha o endereco escrito no texto e mais nada — quem le no celular
+ * precisava selecionar a URL a mao. Um alvo de 44px resolve, e e' o minimo que
+ * um toque precisa para nao errar.
+ *
+ * Fundo na <td> e nao no <a>: no Outlook o preenchimento de um link inline nao
+ * pinta a area toda, e sobra um retangulo com o texto fora do lugar.
+ */
+function botao(url: string, texto: string): string {
+  return `
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:20px 0 4px;">
+  <tr>
+    <td style="background:${COR.marca};">
+      <a href="${esc(url)}" style="display:inline-block;padding:15px 28px;font-family:${FONTE.sans};font-size:14px;font-weight:600;line-height:1;letter-spacing:0.3px;color:#ffffff;text-decoration:none;">${esc(texto)}</a>
+    </td>
+  </tr>
+</table>`;
 }
 
 export interface DadosConvite {
@@ -134,15 +206,16 @@ export async function enviarConvite(d: DadosConvite): Promise<boolean> {
     paragrafo(PRIMEIRO_PASSO[d.papel] || "") +
     destaque(
       "Como entrar",
-      `<p style='margin:0 0 8px'>Abra <strong>${esc(SITE_URL)}</strong> e escolha ` +
-      "<strong>Entrar com Google</strong> ou <strong>receber um link por " +
-      `e-mail</strong>. Use este mesmo endereço de e-mail (${esc(d.email)}) — é ` +
-      "por ele que o seu vínculo foi registrado.</p>" +
+      `<p style="${PROSA_BLOCO}">Escolha <strong>Entrar com Google</strong> ou ` +
+      "<strong>receber um link por e-mail</strong>. Use este mesmo endereço " +
+      `(${esc(d.email)}) — é por ele que o seu vínculo foi registrado.</p>` +
+      botao(SITE_URL, "Entrar no sistema") +
       // Vale dizer que o endereco e' um so'. Quem recebe o convite nao sabe que
       // o sistema atende varias redes, e a duvida "sera' que esse link e' o
       // meu?" e' o que faz a pessoa nao clicar.
-      "<p style='margin:0'>É o mesmo endereço para todo mundo: o sistema " +
-      "reconhece a sua rede pelo seu cadastro e leva você direto para ela.</p>",
+      `<p style="${PROSA_BLOCO}margin:16px 0 0;">É o mesmo endereço para todo ` +
+      "mundo: o sistema reconhece a sua rede pelo seu cadastro e leva você " +
+      "direto para ela.</p>",
       "info",
     ) +
     (() => {
@@ -153,7 +226,7 @@ export async function enviarConvite(d: DadosConvite): Promise<boolean> {
         ? destaque("Por onde começar", listaNumerada(passos), "info")
         : "";
     })() +
-    paragrafo(
+    nota(
       "Este convite não é uma senha e não dá acesso sozinho: quem autentica " +
       "é o próprio sistema, na hora em que você entra.",
     );

@@ -38,6 +38,7 @@ import { google } from "googleapis";
 import { defineString } from "firebase-functions/params";
 import * as functions from "firebase-functions";
 import { SITE_URL } from "./site";
+import { FONTE, COR, ESPACO } from "./estilo";
 
 // OAuth2 — a conta que gerou o GMAIL_REFRESH_TOKEN precisa de "Enviar como"
 // verificado para o FROM_EMAIL. Os tres params sao os mesmos consumidos por
@@ -78,23 +79,8 @@ const FROM_NAME = "Global.Qaleph";
 /** Endereco de contato no rodape — o mesmo do remetente. */
 const CONTATO = "global@qaleph.com";
 
-/**
- * O azul da hero, a mesma paleta de `hero-widget.js`:
- *   --bg-mid #0a1f45 · --bg-accent #1a3a6e · --primary-blue #42A5F5
- *
- * Quem recebe o convite ainda nao viu o sistema — a primeira imagem dele e'
- * este e-mail, e a segunda e' a tela de entrada. Sair do verde herdado e usar o
- * azul da hero faz as duas se reconhecerem.
- *
- * O `--primary-blue` (#42A5F5) NAO serve para texto: sobre branco ele da' 2,6:1
- * de contraste, abaixo do minimo de 4,5:1, e some numa tela ao sol. Aqui ele
- * entra so' como filete de acento sob a faixa, onde e' forma e nao leitura. O
- * texto e os links usam o azul escuro (#1a3a6e, ~8:1), que e' da mesma familia
- * e se le em qualquer lugar.
- */
-const AZUL_FUNDO = "#0a1f45";
-const AZUL_LINK = "#1a3a6e";
-const AZUL_ACENTO = "#42A5F5";
+// A paleta, as familias e o ritmo vivem em `estilo.ts` — ver la' a direcao
+// inteira e por que serifa na leitura e sans no sistema.
 
 /**
  * Destino do link quando quem chama nao informa outro.
@@ -206,22 +192,38 @@ export function buildHtml(
   corpo: string,
   linkUrl: string = SITE_URL
 ): string {
+  // Layout em <table>, e nao em <div>: o Outlook para Windows renderiza com o
+  // motor do Word, que ignora boa parte do box model. Tabela e' o unico
+  // container que se comporta igual em todo cliente de e-mail.
   return `
-<div style="background:#eef2f8;padding:24px 12px;">
-  <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dbe3ef;border-radius:10px;overflow:hidden;">
-    <div style="background:${AZUL_FUNDO};padding:18px 24px;border-bottom:3px solid ${AZUL_ACENTO};">
-      <strong style="font-size:17px;color:#ffffff;letter-spacing:0.3px;">Global.Qaleph</strong>
-    </div>
-    <div style="padding:24px;">
-      <h2 style="font-size:18px;color:${AZUL_FUNDO};margin:0 0 16px;font-weight:600;">${titulo}</h2>
-      ${corpo}
-    </div>
-    <div style="padding:16px 24px;border-top:1px solid #e3e9f3;background:#f7f9fc;font-size:12px;color:#6b7a90;line-height:1.6;">
-      <a href="${linkUrl}" style="color:${AZUL_LINK};font-weight:600;text-decoration:none;">Acessar o sistema</a><br>
-      Mensagem automática do sistema Global.Qaleph. Dúvidas:
-      <a href="mailto:${CONTATO}" style="color:${AZUL_LINK};">${CONTATO}</a>
-    </div>
-  </div>
+<div style="margin:0;padding:32px 14px;background:${COR.fundo};">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
+         style="max-width:640px;margin:0 auto;border-collapse:collapse;background:${COR.papel};border:1px solid ${COR.linha};">
+    <tr>
+      <td style="padding:28px ${ESPACO.margem} 24px;background:${COR.marca};">
+        <div style="font-family:${FONTE.sans};font-size:14px;font-weight:600;line-height:1;letter-spacing:1.7px;text-transform:uppercase;color:#ffffff;">Global.Qaleph</div>
+        <!-- O selo. Um filete de 44px, e a unica coisa quente na faixa. -->
+        <div style="width:44px;height:2px;background:${COR.selo};font-size:0;line-height:0;margin-top:15px;">&nbsp;</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:${ESPACO.margem} ${ESPACO.margem} 8px;">
+        <h1 style="margin:0 0 ${ESPACO.bloco};font-family:${FONTE.serifa};font-size:27px;font-weight:400;line-height:1.25;color:${COR.marca};">${titulo}</h1>
+        ${corpo}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:22px ${ESPACO.margem} 28px;border-top:1px solid ${COR.linha};background:${COR.painel};">
+        <div style="font-family:${FONTE.sans};font-size:13px;line-height:1.6;">
+          <a href="${linkUrl}" style="color:${COR.destaque};font-weight:600;text-decoration:none;">Acessar o sistema</a>
+        </div>
+        <div style="margin-top:8px;font-family:${FONTE.sans};font-size:12px;line-height:1.65;color:${COR.tintaSuave};">
+          Mensagem automática do sistema Global.Qaleph. Dúvidas:
+          <a href="mailto:${CONTATO}" style="color:${COR.destaque};text-decoration:none;">${CONTATO}</a>
+        </div>
+      </td>
+    </tr>
+  </table>
 </div>`;
 }
 
