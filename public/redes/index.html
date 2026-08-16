@@ -68,6 +68,15 @@
         /* O código de erro do servidor. Fica legível para quem for procurar,
            sem competir com a instrução que a pessoa precisa ler primeiro. */
         .lp-detalhe { font-size: 11.5px; opacity: 0.6; }
+
+        /* Falha de carga do gate. Não depende de teste.css nem de gate.js —
+           é justamente quando um deles não veio que esta linha precisa vir. */
+        .lp-falha {
+            position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%);
+            margin: 0; z-index: 10; max-width: 90vw; text-align: center;
+            font-size: 13px; color: #ffd7d7;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
     </style>
 
     <!-- Antes do gate.js: é este sinal que o impede de tomar a tela. -->
@@ -129,9 +138,28 @@
 
         const btn = document.getElementById('lp-entrar');
         if (btn) btn.addEventListener('click', function () {
-            if (window.CGT_GATE) window.CGT_GATE.entrar();
+            if (window.CGT_GATE) { window.CGT_GATE.entrar(); return; }
+            // Aqui havia só `if (window.CGT_GATE)`. Quando o gate.js não
+            // carregava, o clique não fazia NADA — e botão morto é
+            // indistinguível de sistema lento, então ninguém reporta. Foi
+            // assim que um erro de sintaxe no gate.js ficou de pé: ele
+            // derrubava o login de TODAS as telas, calado.
+            loginIndisponivel();
         });
     };
+
+    /** O gate não carregou. Dizer isso é melhor do que um botão que não reage. */
+    function loginIndisponivel() {
+        let p = document.getElementById('lp-falha');
+        if (!p) {
+            p = document.createElement('p');
+            p.id = 'lp-falha';
+            p.className = 'lp-falha';
+            hero.appendChild(p);
+        }
+        p.textContent = 'O login não carregou. Recarregue a página — se continuar '
+            + 'assim, avise ' + CONTATO + '.';
+    }
     document.body.appendChild(s);
 
     /**

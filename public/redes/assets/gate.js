@@ -224,8 +224,14 @@
   /**
    * A rede da URL existe de verdade?
    *
-   * O rewrite `/*/{modulo}` do Hosting e coringa: serve o painel para QUALQUER
+   * O rewrite do Hosting e coringa no primeiro segmento — em firebase.json ele
+   * casa `/<qualquer>/painel` — e serve o painel para QUALQUER
    * slug. Sem esta checagem, `/gaia` — uma rede que nunca foi criada —
+   *
+   * (O padrao nao vai escrito aqui com o asterisco literal de proposito: a
+   * sequencia que ele forma fecha ESTE comentario no meio, e o resto do texto
+   * vira codigo. Foi o que aconteceu — o arquivo inteiro deixou de carregar, e
+   * com ele o login de todas as telas, sem nada no lugar que denunciasse.)
    * abria o sistema, consultava `redes/gaia/*`, nao achava nada e mostrava
    * todas as telas vazias. Ficava indistinguivel de uma rede real recem-criada,
    * e o unico jeito de descobrir era estranhar a ausencia dela na Plataforma.
