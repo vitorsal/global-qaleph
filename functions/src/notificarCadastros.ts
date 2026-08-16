@@ -26,6 +26,7 @@
 
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { REGIAO_GATILHO } from "./lib/regiao";
 import * as functions from "firebase-functions";
 import { db } from "./lib/firebase";
 import {
@@ -339,7 +340,7 @@ export const prazosDaBolsa = onSchedule(
  * fontes sao disjuntas, nao ha aviso em dobro.
  */
 export const avisarCGdeCoordTema = onDocumentWritten(
-  { region: "us-central1", document: "redes/{rede}/membros/{uid}" },
+  { region: REGIAO_GATILHO, document: "redes/{rede}/membros/{uid}" },
   async (event) => {
     const antes = event.data?.before?.data();
     const depois = event.data?.after?.data();

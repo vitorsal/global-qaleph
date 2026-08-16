@@ -22,6 +22,7 @@
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { REGIAO_GATILHO } from "./lib/regiao";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
 
@@ -42,7 +43,7 @@ function dominioDe(url: string): string {
 export const onLinkPpgCadastrado = onDocumentWritten(
   {
     document: "redes/{rede}/comunicacao_ppgs/{ppgId}",
-    region: "us-central1",
+    region: REGIAO_GATILHO,
     maxInstances: 10,
   },
   async (event) => {

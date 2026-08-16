@@ -1,7 +1,6 @@
 # Qaleph Global — gestão de internacionalização universitária
 
-Plataforma multi-inquilino que a Qaleph vende para redes e instituições de
-ensino superior. Cada cliente tem o seu endereço:
+Plataforma multi-inquilino que a Qaleph vende para redes e instituições de ensino superior. Cada cliente tem o seu endereço:
 
 ```
 global.qaleph.com/riuds/painel

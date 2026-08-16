@@ -13,6 +13,7 @@
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { REGIAO_GATILHO } from "./lib/regiao";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
 import type { UsuarioDoc, Vinculo } from "./lib/vinculos";
@@ -47,7 +48,7 @@ function arraysIguais(a: string[] | undefined, b: string[]): boolean {
 }
 
 export const onUsuarioVinculosChange = onDocumentWritten(
-  { region: "us-central1", document: "usuarios/{uid}" },
+  { region: REGIAO_GATILHO, document: "usuarios/{uid}" },
   async (event) => {
     const after = event.data?.after;
     if (!after || !after.exists) return;

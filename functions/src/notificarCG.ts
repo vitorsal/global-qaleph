@@ -16,6 +16,7 @@ import * as functions from "firebase-functions";
 import { db } from "./lib/firebase";
 import { sendEmail, buildHtml } from "./lib/mailer";
 import { urlModulo } from "./lib/notificar";
+import { REGIAO_GATILHO } from "./lib/regiao";
 import type { Vinculo, UsuarioDoc, Rede } from "./lib/vinculos";
 
 interface DiffItem {
@@ -44,7 +45,7 @@ function detectarMudancas(antes: Vinculo[], depois: Vinculo[]): DiffItem[] {
 }
 
 export const notificarCGNovoCoordTema = onDocumentWritten(
-  { region: "us-central1", document: "usuarios/{uid}" },
+  { region: REGIAO_GATILHO, document: "usuarios/{uid}" },
   async (event) => {
     const after = event.data?.after.data() as UsuarioDoc | undefined;
     const before = event.data?.before.data() as UsuarioDoc | undefined;

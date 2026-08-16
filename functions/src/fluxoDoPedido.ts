@@ -26,6 +26,7 @@
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { REGIAO_GATILHO } from "./lib/regiao";
 import { FieldValue } from "firebase-admin/firestore";
 import * as functions from "firebase-functions";
 import { db } from "./lib/firebase";
@@ -42,7 +43,7 @@ function idDoEmail(email: string): string {
 }
 
 export const fluxoDoPedido = onDocumentWritten(
-  { region: "us-central1", document: "redes/{rede}/pedidos/{pedidoId}" },
+  { region: REGIAO_GATILHO, document: "redes/{rede}/pedidos/{pedidoId}" },
   async (event) => {
     const rede = event.params.rede as string;
     const pedidoId = event.params.pedidoId as string;

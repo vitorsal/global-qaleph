@@ -12,6 +12,7 @@
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../lib/firebase";
+import { REGIAO_GATILHO } from "../lib/regiao";
 
 function calcularPendencias(dados: Record<string, unknown>) {
   const orcid = (dados.orcid_id as string | null | undefined) || "";
@@ -23,7 +24,7 @@ function calcularPendencias(dados: Record<string, unknown>) {
 }
 
 export const onBeneficiarioWrite = onDocumentWritten(
-  { region: "us-central1", document: "beneficiarios/{id}" },
+  { region: REGIAO_GATILHO, document: "beneficiarios/{id}" },
   async (event) => {
     const afterSnap = event.data?.after;
     if (!afterSnap || !afterSnap.exists) return;

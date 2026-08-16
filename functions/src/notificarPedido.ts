@@ -37,6 +37,7 @@
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { REGIAO_GATILHO } from "./lib/regiao";
 import { FieldValue } from "firebase-admin/firestore";
 import * as functions from "firebase-functions";
 import { db } from "./lib/firebase";
@@ -532,7 +533,7 @@ async function reservarMomento(
 export const notificarPedido = onDocumentWritten(
   {
     document: "redes/{rede}/pedidos/{pedidoId}",
-    region: "us-central1",
+    region: REGIAO_GATILHO,
     maxInstances: 10,
   },
   async (event) => {
