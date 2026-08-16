@@ -4,10 +4,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
-    "test": "tsc && node --test lib/test/regras.test.js",
-    "test:emulator": "firebase emulators:exec --only firestore,storage,auth --project demo-capes-global \"npm run test\"",
-    "test:murais": "tsc && node --test lib/test/tickets-murais.test.js",
-    "test:murais:emulator": "firebase emulators:exec --only firestore --project demo-atendimento-murais \"npm run test:murais\"",
+    "test": "tsc && node --test lib/test/vinculo.test.js lib/test/passos.test.js lib/test/remetente.test.js lib/test/prazos-bolsa.test.js",
+    "test:regras": "tsc && node --test lib/test/escopo.test.js lib/test/isolamento.test.js",
+    "test:emulator": "firebase emulators:exec --only firestore,storage,auth --project demo-capes-global \"npm run test:regras\"",
     "test:isolamento": "tsc && node --test lib/test/isolamento.test.js",
     "test:isolamento:emulator": "firebase emulators:exec --only firestore --project demo-capes-global \"npm run test:isolamento\"",
     "deploy": "firebase deploy --only functions",

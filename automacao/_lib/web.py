@@ -30,11 +30,22 @@ from urllib.robotparser import RobotFileParser
 import requests
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-# _lib/ -> capes-global/ -> automacao/ ; o cache vive em var/ com o resto do que e gerado.
-CACHE_DIR = os.path.join(os.path.dirname(os.path.dirname(AQUI)), 'var', 'cache')
+# _lib/ -> automacao/ ; o cache vive em var/ com o resto do que e gerado.
+#
+# UM dirname, nao dois: no repo da UFG este arquivo estava em
+# automacao/capes-global/_lib/, e dois niveis davam automacao/. Aqui a arvore
+# foi achatada, e dois niveis cairiam na RAIZ DO REPOSITORIO — o cache passaria
+# a gravar global/var/, que nenhum .gitignore cobria, e um `git add -A` levaria
+# HTML de sites de terceiros para dentro do repositorio do produto.
+CACHE_DIR = os.path.join(os.path.dirname(AQUI), 'var', 'cache')
 
-CONTATO = os.getenv('CGT_CONTATO_EMAIL', 'edimardantas@ufg.br')
-USER_AGENT = f'CAPES-Global-UFG/1.0 (+https://pos-ufg.com; mailto:{CONTATO})'
+# Quem esta batendo na porta. Nao e' cortesia: quem for bloqueado precisa saber
+# a quem reclamar, e Crossref/Unpaywall/OpenAlex dao prioridade a quem se
+# identifica. O produto nao e' da UFG — um administrador que visse a UFG
+# raspando o site dele estaria lendo uma informacao falsa, e um bloqueio
+# aplicado a este UA atingiria todos os clientes de uma vez.
+CONTATO = os.getenv('CGT_CONTATO_EMAIL', 'contato@qaleph.com')
+USER_AGENT = f'Qaleph-Global/1.0 (+https://global.qaleph.com; mailto:{CONTATO})'
 
 # Intervalo minimo entre requisicoes ao mesmo host. O robots.txt pode pedir
 # mais (Crawl-delay) e a gente obedece; nunca menos que isto.

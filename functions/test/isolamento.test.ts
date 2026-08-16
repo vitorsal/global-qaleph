@@ -1,17 +1,25 @@
 /**
- * Isolamento entre setores e entre redes — os casos que a suite de regras
- * ainda nao cobria.
+ * Isolamento entre redes — estar logado nao e' estar dentro.
  *
- * Todos os cenarios aqui tem a mesma causa: regra do Firestore e OR, nao
+ * A causa de todos os cenarios aqui e' a mesma: regra do Firestore e' OR, nao
  * hierarquia. Restricao no documento pai NAO desce para a subcolecao, e um
- * `match` especifico mais permissivo NAO e' estreitado pelo generico — a
- * ordem no arquivo nao muda nada. Onde o pai isola por mural e o filho
- * abre para qualquer autenticado, quem vence e' o filho.
+ * `match` especifico mais permissivo NAO e' estreitado pelo generico — a ordem
+ * no arquivo nao muda nada. `gestores`, `temas` e `projetos` tem regra propria,
+ * e sao justamente as tres subcolecoes que dizem quem manda em cada rede.
  *
- * Cada teste afirma o comportamento CORRETO. Rodados contra as regras como
- * estavam quando este arquivo foi escrito, os casos negativos FALHAM — e' o
- * buraco, reproduzido. Os casos positivos existem para provar que a correcao
- * fecha o acesso indevido sem derrubar o acesso legitimo.
+ * Cada teste afirma o comportamento CORRETO: quem nao tem vinculo nao tem
+ * caminho ate o dado, e quem tem continua passando. Sao os dois lados de
+ * proposito — fechar o acesso indevido sem derrubar o legitimo.
+ *
+ * Ninguem no elenco e' admin: `isBossOrAdmin()` seria uma porta legitima para
+ * tudo isto, e um admin no teste esconderia o buraco.
+ *
+ * NOTA DA SEPARACAO DO PRODUTO. Este arquivo cobria tambem `tickets`,
+ * `tickets_archive` e `prestacoes_contas` — o sistema de atendimento da UFG,
+ * que nao veio para este repositorio e cujas regras nao existem aqui. Aqueles
+ * blocos saíram: sem os `match` correspondentes eles falhavam com "No matching
+ * allow statements", que e' a resposta certa do Firestore e a errada para um
+ * teste. Eles continuam valendo no repositorio da UFG.
  *
  * Runner: node:test (Node 22 builtin). Executar via:
  *   npm run test:isolamento:emulator
@@ -26,26 +34,22 @@ import {
   assertSucceeds,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-capes-global';
 
-// Mesmo caminho relativo de regras.test.ts: com `node --test lib/test/`, a CWD
-// e' a raiz de functions/capes-global/, entao subimos dois niveis ate DAF/.
+// A CWD de `npm run test:*` e' a raiz de functions/, entao subimos UM nivel
+// ate a raiz do repo, onde as regras moram.
 const FIRESTORE_RULES = readFileSync(
-  resolve(process.cwd(), '..', '..', 'firestore.rules'),
+  resolve(process.cwd(), '..', 'firestore.rules'),
   'utf8',
 );
 
 let testEnv: RulesTestEnvironment;
 
 // ── Elenco ──────────────────────────────────────────────────────────────
-//
-// Ninguem aqui e' admin: `isBossOrAdmin()` e `isAdminGlobal()` sao portas
-// legitimas para tudo isto, e um admin no teste esconderia o buraco.
-const ANA = { uid: 'uid_ana', email: 'ana@ufg.br' };    // mural_a, coordena a prestacao
-const BRUNO = { uid: 'uid_bruno', email: 'bruno@ufg.br' }; // mural_b — o intruso
-const MARA = { uid: 'uid_mara', email: 'mara@ufg.br' };  // membro ativo da rede gaia
+const MARA = { uid: 'uid_mara', email: 'mara@exemplo.br' };   // membro ativo da rede
+const BRUNO = { uid: 'uid_bruno', email: 'bruno@exemplo.br' }; // logado, sem vinculo
 
 before(async () => {
   testEnv = await initializeTestEnvironment({
@@ -68,43 +72,11 @@ beforeEach(async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
 
-    // muralIdsDoUsuario() le `usuarios/{uid}.muralIds` — o id do doc TEM de
-    // ser o uid de login, senao o vinculo nao e' encontrado.
-    await setDoc(doc(db, 'usuarios', ANA.uid), {
-      email: ANA.email, role: 'comunidade', muralIds: ['mural_a'],
-    });
-    await setDoc(doc(db, 'usuarios', BRUNO.uid), {
-      email: BRUNO.email, role: 'comunidade', muralIds: ['mural_b'],
-    });
-    await setDoc(doc(db, 'usuarios', MARA.uid), {
-      email: MARA.email, role: 'comunidade', muralIds: [],
-    });
-
-    // Ticket do mural_a, com uma mensagem e uma nota.
-    await setDoc(doc(db, 'tickets', 'tkt_a'), {
-      muralId: 'mural_a', assunto: 'Processo 23070.000123/2026-01',
-    });
-    await setDoc(doc(db, 'tickets', 'tkt_a', 'messages', 'msg1'), {
-      de: 'reitoria@ufg.br', corpo: 'Parecer reservado sobre o processo.',
-    });
-    await setDoc(doc(db, 'tickets', 'tkt_a', 'notes', 'nota1'), {
-      autor: ANA.uid, texto: 'Nota interna do setor.',
-    });
-
-    // Mesmo ticket, ja arquivado.
-    await setDoc(doc(db, 'tickets_archive', 'arq_a'), {
-      muralId: 'mural_a', assunto: 'Processo encerrado', encerradoEm: '2026-03-01',
-    });
-
-    // Prestacao de contas da Ana, com um documento anexado.
-    await setDoc(doc(db, 'prestacoes_contas', 'pc_ana'), {
-      coordenadorId: ANA.uid, projeto: 'Edital 03/2026',
-    });
-    await setDoc(doc(db, 'prestacoes_contas', 'pc_ana', 'documentos', 'nota_fiscal'), {
-      nome: 'nota-fiscal.pdf', valor: 4200,
-    });
-
     // Rede GAIA: Mara e' membro ativo, Bruno nao tem vinculo nenhum.
+    //
+    // Nao ha doc em `usuarios/{uid}` para ninguem: `membroLegado()` le de la,
+    // e a ausencia e' o que se quer testar — o vinculo que vale e'
+    // `redes/{rede}/membros/{uid}.ativo`.
     await setDoc(doc(db, 'redes', 'gaia'), { nome: 'Rede GAIA', sigla: 'GAIA' });
     await setDoc(doc(db, 'redes', 'gaia', 'membros', MARA.uid), {
       papel: 'comite_gestor', ativo: true,
@@ -119,102 +91,6 @@ function como(quem: { uid: string; email: string }) {
   return testEnv.authenticatedContext(quem.uid, { email: quem.email }).firestore();
 }
 
-// ── Subcolecoes do ticket ───────────────────────────────────────────────
-//
-// O ticket isola por mural em `allow read: podeLerTicket(resource.data)`.
-// As subcolecoes precisam repetir a checagem: a regra do pai nao alcanca o
-// filho. `tasks` ja faz isso no delete — foi feito num filho e esquecido nos
-// outros, o que indica descuido e nao decisao de projeto.
-describe('Ticket — subcolecoes respeitam o mural do pai', () => {
-  it('quem e de outro mural NAO le as mensagens', async () => {
-    await assertFails(
-      getDoc(doc(como(BRUNO), 'tickets', 'tkt_a', 'messages', 'msg1')),
-    );
-  });
-
-  it('quem e de outro mural NAO le as notas internas', async () => {
-    await assertFails(
-      getDoc(doc(como(BRUNO), 'tickets', 'tkt_a', 'notes', 'nota1')),
-    );
-  });
-
-  it('quem e de outro mural NAO apaga nota alheia', async () => {
-    await assertFails(
-      deleteDoc(doc(como(BRUNO), 'tickets', 'tkt_a', 'notes', 'nota1')),
-    );
-  });
-
-  it('quem e do mural continua lendo as mensagens', async () => {
-    await assertSucceeds(
-      getDoc(doc(como(ANA), 'tickets', 'tkt_a', 'messages', 'msg1')),
-    );
-  });
-
-  it('quem e do mural continua apagando a propria nota', async () => {
-    await assertSucceeds(
-      deleteDoc(doc(como(ANA), 'tickets', 'tkt_a', 'notes', 'nota1')),
-    );
-  });
-});
-
-// ── Arquivo de tickets ──────────────────────────────────────────────────
-//
-// `allow create, update: if isAuth()` deixa qualquer autenticado sobrescrever
-// um ticket arquivado — justamente o que deveria ser imutavel. Note que o
-// `read` do mesmo bloco JA' checa o mural: a inconsistencia esta dentro da
-// propria regra.
-describe('tickets_archive — arquivado nao se reescreve de fora do mural', () => {
-  it('quem e de outro mural NAO sobrescreve o arquivado', async () => {
-    await assertFails(
-      updateDoc(doc(como(BRUNO), 'tickets_archive', 'arq_a'), { assunto: 'reescrito' }),
-    );
-  });
-
-  it('quem e do mural continua ajustando o arquivado', async () => {
-    await assertSucceeds(
-      updateDoc(doc(como(ANA), 'tickets_archive', 'arq_a'), { assunto: 'corrigido' }),
-    );
-  });
-});
-
-// ── Documentos da prestacao de contas ───────────────────────────────────
-//
-// O pai restringe update a `coordenadorId == uid`; a subcolecao abria
-// `read, write` para qualquer autenticado — inclusive apagar comprovante.
-describe('prestacoes_contas — anexos seguem o dono da prestacao', () => {
-  // A leitura continua aberta a autenticados DE PROPOSITO: e o mesmo criterio
-  // do documento pai (`prestacoes_contas` tem `allow read: if isAuth()`).
-  // Fechar so o anexo seria politica nova, nao conserto de descuido — e uma
-  // decisao que cabe a quem toca o processo, nao a esta correcao. Este teste
-  // fixa a escolha para que uma mudanca futura seja deliberada.
-  it('terceiro le o documento — mesmo criterio do doc pai, que e aberto', async () => {
-    await assertSucceeds(
-      getDoc(doc(como(BRUNO), 'prestacoes_contas', 'pc_ana', 'documentos', 'nota_fiscal')),
-    );
-  });
-
-  it('terceiro NAO apaga comprovante de prestacao alheia', async () => {
-    await assertFails(
-      deleteDoc(doc(como(BRUNO), 'prestacoes_contas', 'pc_ana', 'documentos', 'nota_fiscal')),
-    );
-  });
-
-  it('o coordenador continua anexando na propria prestacao', async () => {
-    await assertSucceeds(
-      setDoc(doc(como(ANA), 'prestacoes_contas', 'pc_ana', 'documentos', 'recibo'), {
-        nome: 'recibo.pdf', valor: 300,
-      }),
-    );
-  });
-});
-
-// ── Isolamento estrutural entre redes ───────────────────────────────────
-//
-// O comentario do bloco multi-rede promete que "quem nao e membro nao tem
-// caminho ate o dado". `gestores`, `temas` e `projetos` tem regra propria com
-// `allow read: if isAuth()`, mais permissiva que a generica — e como regra e'
-// OR, a generica nao estreita nada. Sao as tres subcolecoes que dizem quem
-// manda em cada rede.
 describe('redes — subcolecoes exigem vinculo, nao so login', () => {
   it('autenticado sem vinculo NAO le os gestores da rede', async () => {
     await assertFails(getDoc(doc(como(BRUNO), 'redes', 'gaia', 'gestores', 'g1')));

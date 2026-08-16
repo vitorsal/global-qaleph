@@ -93,6 +93,20 @@ O Hosting local não aplica os rewrites do mesmo jeito em todo caso; por isso
 `rotas.js` também aceita `?rede=riuds`, que é como abrir um módulo direto em
 `/redes/painel/?rede=riuds` sem passar pelo roteamento.
 
+## Testes
+
+```
+npm test               # 43 testes, sem emulador (convite, vínculo, prazos, remetente)
+npm run test:emulator  # 87 testes de regra contra o emulador (escopo + isolamento)
+```
+
+`regras.test.ts` e `tickets-murais.test.ts` não vieram: o primeiro era a matriz
+do modelo plano antigo (`usuarios/{uid}.capes_global_vinculos[]`, `atas_cg/`) e
+o segundo testava tickets e murais do atendimento da UFG. Nenhum dos dois tinha
+`match` correspondente nestas regras, então falhavam com "No matching allow
+statements" — a resposta certa do Firestore e a errada para um teste. O que
+eles cobriam de útil (`redes/{rede}/projetos`) já está em `escopo.test.ts`.
+
 ## Antes de publicar
 
 - [ ] `/plataforma` **não** é engolido pelo coringa de inquilino
@@ -120,6 +134,15 @@ migração. Podar quando o modelo próprio estiver assentado.
 **Sem índices compostos.** [`firestore.indexes.json`](firestore.indexes.json)
 está vazio: os do projeto antigo eram todos de coleções da UFG. O Firestore
 avisa, com link pronto, na primeira consulta que precisar de um.
+
+**A porta de entrada ainda mostra a marca do edital.** O hero desenha o `<h1>`
+como imagem — `capes-global-name.svg`, "CAPES global.edu" — e o ícone ao lado.
+Não é o `logos: false` que resolve: essa opção cobre só a barra institucional
+(gov.br, CAPES, UFG, PRPG, SRI), e essas duas ficam fora dela. Copiei os dois
+arquivos para não deixar a tela quebrada, mas a decisão é sua: um cliente fora
+do programa CAPES-Global vai abrir o próprio endereço e ver a marca de um
+edital do qual não participa. Trocar exige mexer no widget, que hoje não aceita
+título em texto.
 
 ## O que ficou na UFG
 

@@ -845,7 +845,7 @@
                     ${linhas}
                     ${restante > 0 ? `<tr class="pn-b-mais">
                         <td colspan="7">
-                            <a href="/redes/beneficiarios/">${restante} beneficiário${restante === 1 ? '' : 's'} (ver todos →)</a>
+                            <a href="${window.CGT_ROTAS.base()}beneficiarios/">${restante} beneficiário${restante === 1 ? '' : 's'} (ver todos →)</a>
                         </td>
                     </tr>` : ''}
                 </tbody>

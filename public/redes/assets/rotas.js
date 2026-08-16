@@ -63,7 +63,46 @@
 
   var REDE = resolver();
 
+  /** Prefixo dos arquivos, que NAO e' o endereco de navegacao. */
+  var DIR = '/redes/';
+
+  /** Subpastas de /redes/ que sao arquivo mesmo, e nao modulo. */
+  var NAO_E_MODULO = ['assets', 'hero-globo'];
+
+  /**
+   * Conserta link estatico que aponta para o caminho de ARQUIVO do modulo.
+   *
+   * Marcacao antiga tem `href="/redes/convenios/"`, que era o endereco real
+   * antes da multi-rede. Hoje esse caminho ainda RESPONDE — o arquivo existe, e
+   * arquivo estatico vence rewrite no Hosting —, so' que sem inquilino: o
+   * primeiro segmento vira `redes`, que e' reservado, `rede()` devolve null, e
+   * a partir dali a pessoa fica fora da propria rede. A tela abre vazia,
+   * indistinguivel de uma rede sem cadastro, e a barra lateral que o nav.js
+   * monta a seguir leva o problema para todos os cliques seguintes.
+   *
+   * Roda uma vez sobre a marcacao que veio no HTML. O que e' gerado em runtime
+   * deve montar o endereco com `base()` — nao ha' varredura continua aqui, e
+   * uma nao substitui a outra.
+   */
+  function corrigirLinksEstaticos(raiz) {
+    if (!REDE) return;
+    var links = (raiz || document).querySelectorAll('a[href^="' + DIR + '"]');
+    for (var i = 0; i < links.length; i++) {
+      var resto = links[i].getAttribute('href').slice(DIR.length);
+      var primeiro = resto.split('/')[0];
+      if (!primeiro || NAO_E_MODULO.indexOf(primeiro) !== -1) continue;
+      links[i].setAttribute('href', '/' + REDE + '/' + resto);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { corrigirLinksEstaticos(); });
+  } else {
+    corrigirLinksEstaticos();
+  }
+
   window.CGT_ROTAS = {
+    corrigirLinksEstaticos: corrigirLinksEstaticos,
     /** Copia: quem consome nao mexe na lista de quem decide. */
     RESERVADAS: RESERVADAS.slice(),
     reservada: reservada,

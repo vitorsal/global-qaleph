@@ -65,7 +65,7 @@
 
     <!-- Antes do gate.js: é este sinal que o impede de tomar a tela. -->
     <script>window.CGT_GATE_MANUAL = true;</script>
-    <script defer src="/redes/assets/rotas.js"></script>
+    <script src="/redes/assets/rotas.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
 </head>
 <body>
@@ -80,6 +80,14 @@
     // db.js. Aqui o `null` importa: esta é a única página que existe TAMBÉM
     // fora de uma rede — é o "endereço sem rede", e é ele que explica o que
     // fazer. Por isso não cai em `/redes/` como as outras.
+    //
+    // Este bloco é <script> inline no <body>: roda DURANTE o parse, antes de
+    // qualquer `defer`. Por isso o rotas.js é carregado sem `defer` — se ele
+    // fosse diferido, `CGT_ROTAS` ainda seria undefined aqui e o TypeError
+    // abortaria o IIFE inteiro, deixando a porta de entrada de todo cliente
+    // numa tela preta: sem globo, sem botão Entrar e sem o aviso de endereço
+    // sem rede. É diferente do `window.CGT_GATE &&` mais abaixo, que existe
+    // porque o gate.js é mesmo diferido e pode não ter carregado ainda.
     const BASE = (function () {
         const r = window.CGT_ROTAS.rede();
         return r ? '/' + r + '/' : null;

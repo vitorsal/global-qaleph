@@ -600,7 +600,7 @@
             </div>
             <div class="dm-op-grid">${cards}</div>
             <div class="dm-op-link">
-                <a href="/redes/curriculo-internacional/">
+                <a href="${window.CGT_ROTAS.base()}curriculo-internacional/">
                     Ver detalhes no módulo Currículo Internacional <i class="fi fi-rr-arrow-right" style="font-size:11px;"></i>
                 </a>
             </div>

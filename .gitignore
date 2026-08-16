@@ -16,6 +16,8 @@ __pycache__/
 *.pyc
 .cache/
 logs/
+# Tudo que a automação GERA: cache de páginas raspadas, temporários, downloads.
+var/
 
 # ── Firebase ────────────────────────────────────────────────────────────
 .firebase/

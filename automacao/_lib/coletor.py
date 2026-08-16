@@ -29,8 +29,8 @@ from _lib import contexto  # noqa: E402
 
 # Identifica a origem das requisicoes — varias APIs pedem isso e algumas
 # (Crossref, Unpaywall, OpenAlex) dao prioridade a quem se identifica.
-CONTATO = os.getenv('CGT_CONTATO_EMAIL', 'edimardantas@ufg.br')
-USER_AGENT = f'CAPES-Global-UFG/1.0 (mailto:{CONTATO})'
+CONTATO = os.getenv('CGT_CONTATO_EMAIL', 'contato@qaleph.com')
+USER_AGENT = f'Qaleph-Global/1.0 (mailto:{CONTATO})'
 
 _sessao = None
 

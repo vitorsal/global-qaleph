@@ -35,7 +35,7 @@ import { doc, getDoc } from 'firebase/firestore';
 const PROJECT_ID = 'demo-capes-escopo';
 
 const FIRESTORE_RULES = readFileSync(
-  resolve(process.cwd(), '..', '..', 'firestore.rules'),
+  resolve(process.cwd(), '..', 'firestore.rules'),
   'utf8',
 );
 
@@ -624,10 +624,20 @@ describe('Escopo nulo não casa com escopo nulo', () => {
   });
 });
 
-describe('usuarios — não se promove a admin', () => {
+describe('usuarios — a colecao de topo e fechada ao client', () => {
+  // No portal da UFG esta colecao era auto-sincronizada no login, e o proprio
+  // usuario gravava nome e foto. Neste produto ela NAO tem `match` nenhum, o
+  // que a fecha por ausencia — o mais estreito que existe.
+  //
+  // Nao e' perda de recurso: quem grava aqui e' `criarRede`/`cadastrarMembro`
+  // pelo Admin SDK, que ignora as regras, e o frontend nunca toca esta colecao
+  // — `carregar('usuarios')` resolve para `redes/{rede}/usuarios`, a subcolecao
+  // do inquilino, e nao para esta.
+  //
+  // O que estes testes guardam: `role` alimenta `isBossOrAdmin()`, que e' uma
+  // porta para tudo. Com login por link de e-mail, "autenticado" e' qualquer
+  // pessoa com um endereco.
   it('autenticado NAO se da role admin no proprio documento', async () => {
-    // Com o login por link de e-mail, "autenticado" e qualquer pessoa com um
-    // endereco. role alimenta isBossOrAdmin(), que abre o portal inteiro.
     const db = comoUsuario(FORA);
     const { setDoc } = await import('firebase/firestore');
     await assertFails(setDoc(
@@ -643,10 +653,10 @@ describe('usuarios — não se promove a admin', () => {
     ));
   });
 
-  it('autenticado atualiza o proprio nome e foto', async () => {
+  it('autenticado NAO escreve nem o proprio nome — a colecao inteira e fechada', async () => {
     const db = comoUsuario(FORA);
     const { setDoc } = await import('firebase/firestore');
-    await assertSucceeds(setDoc(
+    await assertFails(setDoc(
       doc(db, 'usuarios', FORA.uid),
       { nome: 'Fulano', photoURL: 'https://x/y.png', email: 'x@y.br' },
       { merge: true },

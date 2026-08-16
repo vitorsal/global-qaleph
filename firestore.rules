@@ -437,10 +437,25 @@ service cloud.firestore {
     }
 
     match /redes/{rede} {
-      // Leitura publica do DOC da rede: as paginas publicas /gaia, /riuds e
-      // /uniclima leem nome e cores sem login. Os DADOS, nas subcolecoes
-      // abaixo, exigem vinculo.
-      allow read: if true;
+      // GET publico do doc da rede: a porta de entrada de cada cliente mostra
+      // nome, sigla e cores antes de qualquer login, e o gate confere se a rede
+      // existe para nao abrir o sistema num endereco inventado. Os DADOS, nas
+      // subcolecoes abaixo, exigem vinculo.
+      allow get: if true;
+
+      // LIST so' para a plataforma, e aqui esta' a diferenca que separa este
+      // produto do portal de onde ele veio.
+      //
+      // Era `allow read: if true`, que em regra do Firestore cobre get E list.
+      // La isso expunha tres redes publicas e nao custava nada. Aqui a colecao
+      // `redes` E' a carteira de clientes, e `criarRede` grava no PROPRIO doc
+      // `plano`, `contrato_inicio`, `contrato_fim`, `ativa` e
+      // `criada_por_email`. Um visitante sem login rodava
+      // `getDocs(collection(db,'redes'))` com a config publica que ja vem no
+      // HTML e levava a lista completa de quem paga, quanto e ate quando.
+      //
+      // Quem lista de verdade e' a tela /plataforma, que ja exige a claim.
+      allow list: if ehPlataforma();
       // So a plataforma cria ou altera uma rede. `criarRede` roda com o Admin
       // SDK e ignora estas regras; isto barra a escrita direta pelo client.
       allow write: if ehPlataforma();

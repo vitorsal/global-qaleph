@@ -50,7 +50,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _lib.coletor import Coletor  # noqa: E402
 from _lib import contexto  # noqa: E402
 
-RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# Raiz do repositorio — e' contra ela que `--arquivo` e `--ppgs` relativos sao
+# resolvidos (ver `ler_tabela`).
+#
+# UM nivel, nao dois: no repo da UFG este script morava em
+# automacao/capes-global/, e dois niveis davam a raiz de la. Aqui a arvore foi
+# achatada para automacao/, e dois niveis cairiam em Documents/ — o diretorio
+# PAI do repositorio, que abriga varios outros. O erro seria silencioso do pior
+# jeito: um arquivo homonimo um nivel acima seria lido sem aviso, e o
+# diagnostico do cliente entraria a partir da planilha errada.
+RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
 UFS = ('AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS',
        'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC',
