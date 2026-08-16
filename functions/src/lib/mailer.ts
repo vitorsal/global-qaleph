@@ -52,15 +52,18 @@ const GMAIL_REFRESH_TOKEN = defineString("GMAIL_REFRESH_TOKEN");
 // de uma instituicao diferente: assinar as notificacoes como DAF/PRPG/UFG
 // dizia ao destinatario que a mensagem vinha de uma das concorrentes dele.
 //
-// ATENCAO: a conta que gerou o GMAIL_REFRESH_TOKEN precisa ter este endereco
-// com "Enviar como" VERIFICADO no Gmail. Sem isso a API recusa o envio, e
-// `sendEmail` engole a falha por desenho — as notificacoes parariam em
-// silencio. Conferir em Gmail > Configuracoes > Contas > Enviar e-mail como.
-const FROM_EMAIL = "capes.global@qaleph.com";
+// ATENCAO: a conta que gerou o GMAIL_REFRESH_TOKEN — hoje ruth@qaleph.com —
+// precisa ter ESTE endereco com "Enviar como" VERIFICADO no Gmail. Criar
+// global@qaleph.com como GRUPO do Google nao basta: grupo nao vira alias de
+// envio sozinho, a verificacao e' um passo separado. Sem ela a API recusa o
+// envio, e `sendEmail` engole a falha por desenho — as notificacoes parariam
+// em silencio, que e' o pior modo de falha possivel aqui.
+// Conferir em Gmail > Configuracoes > Contas > Enviar e-mail como.
+const FROM_EMAIL = "global@qaleph.com";
 const FROM_NAME = "CAPES-Global · Qaleph Tecnologia";
 
 /** Endereco de contato no rodape — o mesmo do remetente. */
-const CONTATO = "capes.global@qaleph.com";
+const CONTATO = "global@qaleph.com";
 
 /**
  * Destino do link quando quem chama nao informa outro.

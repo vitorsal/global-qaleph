@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const CONTATO = 'capes.global@qaleph.com';
+const CONTATO = 'global@qaleph.com';
 const fonte = readFileSync(join(__dirname, '../../src/lib/mailer.ts'), 'utf8');
 
 /** O corpo do template, sem os comentários — é o que o destinatário vê. */

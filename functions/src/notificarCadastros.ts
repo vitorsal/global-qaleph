@@ -451,7 +451,7 @@ export const avisarContratoAVencer = onSchedule(
                   "for renovado, tudo volta como estava, sem restaurar nada e " +
                   "sem recadastrar ninguém.",
                 ) +
-                paragrafo("Para renovar, fale com capes.global@qaleph.com.")
+                paragrafo("Para renovar, fale com global@qaleph.com.")
               : destaque(
                   `Faltam ${dias} dia(s)`,
                   "<p style='margin:0'>O contrato do sistema vence em " + fim +
@@ -464,7 +464,7 @@ export const avisarContratoAVencer = onSchedule(
                   "renovado. Mas enquanto durar, ninguém da Rede consegue " +
                   "abrir o sistema — inclusive para prestar contas à CAPES.",
                 ) +
-                paragrafo("Para renovar, fale com capes.global@qaleph.com."),
+                paragrafo("Para renovar, fale com global@qaleph.com."),
             link: urlModulo(rede, "painel"),
           },
         );

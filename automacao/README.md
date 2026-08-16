@@ -69,7 +69,7 @@ No `automacao/.env`:
 
 ```ini
 CHAVE_JSON=...\automacao\.secrets\chave.json   # já existe
-CGT_CONTATO_EMAIL=edimardantas@ufg.br          # identifica nas APIs públicas
+CGT_CONTATO_EMAIL=global@qaleph.com            # identifica nas APIs públicas
 CGT_REDE=gaia                                  # rede padrão
 CGT_LAYOUT=plano                               # plano | por_rede  (ver abaixo)
 CGT_URL_CURSOS_CAPES=                          # CSV de cursos da CAPES

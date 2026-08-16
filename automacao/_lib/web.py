@@ -44,7 +44,7 @@ CACHE_DIR = os.path.join(os.path.dirname(AQUI), 'var', 'cache')
 # identifica. O produto nao e' da UFG — um administrador que visse a UFG
 # raspando o site dele estaria lendo uma informacao falsa, e um bloqueio
 # aplicado a este UA atingiria todos os clientes de uma vez.
-CONTATO = os.getenv('CGT_CONTATO_EMAIL', 'contato@qaleph.com')
+CONTATO = os.getenv('CGT_CONTATO_EMAIL', 'global@qaleph.com')
 USER_AGENT = f'Qaleph-Global/1.0 (+https://global.qaleph.com; mailto:{CONTATO})'
 
 # Intervalo minimo entre requisicoes ao mesmo host. O robots.txt pode pedir
