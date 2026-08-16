@@ -61,6 +61,10 @@ export {
   registrarEnvioRelatorio, registrarParecerRelatorio, registrarDevolucaoRelatorio,
 } from "./relatorios";
 export { gerarCronogramaRelatorios } from "./cronogramaRelatorios";
+// A vigencia de onde o cronograma conta os prazos. Vive no doc da rede, que a
+// regra fecha para todo mundo menos a plataforma — e quem tem o edital em maos
+// e' o Comite Administrativo, nao quem vendeu a rede.
+export { definirVigencia } from "./definirVigencia";
 
 // Diagnostico e dimensoes
 export { salvarDiagnostico, salvarDiagnosticoSwot } from "./diagnostico";

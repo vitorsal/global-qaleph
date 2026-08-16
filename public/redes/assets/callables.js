@@ -67,6 +67,9 @@
     // varrer os vinculos de todas as redes. Ver functions/src/minhasRedes.ts.
     minhasRedes: () => chamar('minhasRedes'),
     reenviarConvite: p => chamar('reenviarConvite', p),
+    // Vigência do edital: mora no doc da rede, que a regra fecha para todos
+    // menos a plataforma. Ver functions/src/definirVigencia.ts.
+    definirVigencia: p => chamar('definirVigencia', p),
     cadastrarMembro: p => chamar('cadastrarMembro', p),
     alterarMembro: p => chamar('alterarMembro', p),
     desativarMembro: p => chamar('desativarMembro', p),

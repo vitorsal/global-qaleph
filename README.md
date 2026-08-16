@@ -78,14 +78,14 @@ porque o caminho curto está pronto e ninguém precisa reescrevê-lo.
 ## As Cloud Functions
 
 Uma codebase só — `firebase.json` traz `source: "functions"`, `codebase:
-"default"`. São **37 funções** exportadas em
+"default"`. São **38 funções** exportadas em
 [`functions/src/index.ts`](functions/src/index.ts), e elas não moram todas na
 mesma região:
 
 | Tipo | Quantas | Região | Quem decide |
 |---|---|---|---|
 | gatilho de Firestore | 8 | `southamerica-east1` | o banco |
-| callable | 22 | `us-central1` | o navegador |
+| callable | 23 | `us-central1` | o navegador |
 | agendada | 7 | `us-central1` | ninguém — tanto faz |
 
 Gatilho de documento não é chamado por ninguém: quem dispara é o Firestore, via

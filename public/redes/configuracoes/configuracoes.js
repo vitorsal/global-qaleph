@@ -35,7 +35,7 @@
     const PAPEIS_ADMIN = ['comite_administrativo', 'plataforma'];
 
     const estado = { dados: {}, uid: null, papel: null,
-                     liberado: false, sessao: null };
+                     liberado: false, sessao: null, rede: null };
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -159,7 +159,7 @@
      * cadastrar para quem não cadastra.
      */
     function renderRestrito() {
-        ['cf-implantacao', 'cf-membros'].forEach(id => {
+        ['cf-rede', 'cf-implantacao', 'cf-membros'].forEach(id => {
             const el = document.getElementById(id);
             if (el) { el.innerHTML = ''; el.hidden = true; }
         });
@@ -263,6 +263,100 @@
             || (s.papel === 'comite_administrativo' && s.coordenadora === true));
     }
 
+    /* ---------- Vigência do edital ---------- */
+
+    /** 'AAAA-MM' -> 'MM/AAAA'. O banco guarda ordenável; a tela mostra legível. */
+    function mesBR(v) {
+        const m = /^(\d{4})-(\d{2})/.exec(String(v || ''));
+        return m ? m[2] + '/' + m[1] : '';
+    }
+
+    /**
+     * As duas datas de que dependem todos os prazos da rede.
+     *
+     * Não é escrita direta: `firestore.rules` fecha `redes/{rede}` para todos
+     * menos a plataforma, e no mesmo documento moram `plano`, `contrato_fim` e
+     * `ativa` — abrir por causa de duas datas entregaria junto a chave do
+     * contrato. Quem grava é `definirVigencia`, que confere o papel.
+     *
+     * Fica no topo da tela porque é o passo que destrava o resto: sem ele o
+     * cronograma de relatórios não existe, e é dele que saem os prazos das
+     * peças de prestação de contas.
+     */
+    function renderVigencia() {
+        const host = document.getElementById('cf-rede');
+        if (!host) return;
+        host.innerHTML = '';
+        if (!montaARede()) return;
+
+        const v = (estado.rede && estado.rede.vigencia) || {};
+        const temAmbas = !!(v.inicio && v.fim);
+
+        const sec = document.createElement('section');
+        sec.className = 'tl-secao tl-card';
+        sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
+            + '<h3>Vigência do edital</h3>'
+            + (temAmbas
+                ? '<span class="tb-badge tb-ok">' + esc(mesBR(v.inicio))
+                  + ' a ' + esc(mesBR(v.fim)) + '</span>'
+                : '<span class="tb-badge tb-danger">não informada</span>')
+            + '</div></div>'
+            // Uma frase, e só enquanto falta — a mesma gramática dos blocos de
+            // implantação, que explicam o vazio e calam quando estão cheios.
+            + (temAmbas ? '' : '<p class="cf-implant-vazio">Sem ela o cronograma de '
+                + 'relatórios não pode ser gerado.</p>')
+            + '<form class="mb-form cf-vigencia">'
+              + '<div class="mb-linha">'
+                + '<label>Início<span class="mb-req">*</span>'
+                  + '<input type="month" name="inicio" required value="'
+                    + esc(String(v.inicio || '').slice(0, 7)) + '">'
+                + '</label>'
+                + '<label>Fim<span class="mb-req">*</span>'
+                  + '<input type="month" name="fim" required value="'
+                    + esc(String(v.fim || '').slice(0, 7)) + '">'
+                + '</label>'
+              + '</div>'
+              + '<div class="mb-acoes">'
+                + '<button type="submit" class="mb-btn mb-btn-primario">'
+                  + (temAmbas ? 'Alterar' : 'Salvar') + '</button>'
+                + '<span class="mb-status" aria-live="polite"></span>'
+              + '</div>'
+            + '</form>';
+        host.appendChild(sec);
+
+        const form = sec.querySelector('.cf-vigencia');
+        const status = sec.querySelector('.mb-status');
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const inicio = form.inicio.value;
+            const fim = form.fim.value;
+            if (!inicio || !fim) {
+                status.textContent = 'Informe início e fim.';
+                status.className = 'mb-status mb-erro';
+                return;
+            }
+            if (fim < inicio) {
+                status.textContent = 'O fim vem depois do início.';
+                status.className = 'mb-status mb-erro';
+                return;
+            }
+            status.textContent = 'Salvando…';
+            status.className = 'mb-status';
+            const r = await window.CGT_CALL.definirVigencia({
+                rede: window.CGT.REDE, vigencia: { inicio: inicio, fim: fim },
+            });
+            if (!r.ok) {
+                status.textContent = r.erro;
+                status.className = 'mb-status mb-erro';
+                return;
+            }
+            // Relê o doc da rede em vez de confiar no que foi enviado: quem diz
+            // o que ficou gravado é o banco.
+            estado.rede = await window.CGT.configRede();
+            renderVigencia();
+        });
+    }
+
     function renderImplantacao() {
         const host = document.getElementById('cf-implantacao');
         if (!host || !window.CGT_FORM || !window.CGT_CAMPOS_DE) return;
@@ -340,6 +434,10 @@
                        'diagnostico', 'orcamento', 'termos'];
         const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
         nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
+        // O doc da rede não é coleção — vem à parte, e é dele que sai a
+        // vigência do edital.
+        estado.rede = await window.CGT.configRede().catch(() => null);
+        renderVigencia();
         renderImplantacao();
         renderNominal();
         renderMembros();
@@ -357,7 +455,9 @@
                        'diagnostico', 'orcamento', 'termos'];
         const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
         nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
+        estado.rede = await window.CGT.configRede().catch(() => null);
 
+        renderVigencia();
         renderImplantacao();
         renderNominal();
         renderMembros();
