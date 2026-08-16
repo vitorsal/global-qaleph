@@ -1,0 +1,1749 @@
+{
+  "fonte": "IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br)",
+  "paises": [
+    {
+      "iso2": "AF",
+      "iso3": "AFG",
+      "nome": "Afeganistão",
+      "nome_en": "Afghanistan",
+      "moedas": [
+        "AFN"
+      ]
+    },
+    {
+      "iso2": "ZA",
+      "iso3": "ZAF",
+      "nome": "África do Sul",
+      "nome_en": "South Africa",
+      "moedas": [
+        "ZAR"
+      ]
+    },
+    {
+      "iso2": "AL",
+      "iso3": "ALB",
+      "nome": "Albânia",
+      "nome_en": "Albania",
+      "moedas": [
+        "ALL"
+      ]
+    },
+    {
+      "iso2": "DE",
+      "iso3": "DEU",
+      "nome": "Alemanha",
+      "nome_en": "Germany",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "AD",
+      "iso3": "AND",
+      "nome": "Andorra",
+      "nome_en": "Andorra",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "AO",
+      "iso3": "AGO",
+      "nome": "Angola",
+      "nome_en": "Angola",
+      "moedas": [
+        "AOA"
+      ]
+    },
+    {
+      "iso2": "AG",
+      "iso3": "ATG",
+      "nome": "Antígua e Barbuda",
+      "nome_en": "Antigua and Barbuda",
+      "moedas": [
+        "XCD"
+      ]
+    },
+    {
+      "iso2": "SA",
+      "iso3": "SAU",
+      "nome": "Arábia Saudita",
+      "nome_en": "Saudi Arabia",
+      "moedas": [
+        "SAR"
+      ]
+    },
+    {
+      "iso2": "DZ",
+      "iso3": "DZA",
+      "nome": "Argélia",
+      "nome_en": "Algeria",
+      "moedas": [
+        "DZD"
+      ]
+    },
+    {
+      "iso2": "AR",
+      "iso3": "ARG",
+      "nome": "Argentina",
+      "nome_en": "Argentina",
+      "moedas": [
+        "ARS"
+      ]
+    },
+    {
+      "iso2": "AM",
+      "iso3": "ARM",
+      "nome": "Armênia",
+      "nome_en": "Armenia",
+      "moedas": [
+        "AMD"
+      ]
+    },
+    {
+      "iso2": "AU",
+      "iso3": "AUS",
+      "nome": "Austrália",
+      "nome_en": "Australia",
+      "moedas": [
+        "AUD"
+      ]
+    },
+    {
+      "iso2": "AT",
+      "iso3": "AUT",
+      "nome": "Áustria",
+      "nome_en": "Austria",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "AZ",
+      "iso3": "AZE",
+      "nome": "Azerbaijão",
+      "nome_en": "Azerbaijan",
+      "moedas": [
+        "AZN"
+      ]
+    },
+    {
+      "iso2": "BS",
+      "iso3": "BHS",
+      "nome": "Bahamas",
+      "nome_en": "Bahamas",
+      "moedas": [
+        "BSD"
+      ]
+    },
+    {
+      "iso2": "BD",
+      "iso3": "BGD",
+      "nome": "Bangladesh",
+      "nome_en": "Bangladesh",
+      "moedas": [
+        "BDT"
+      ]
+    },
+    {
+      "iso2": "BB",
+      "iso3": "BRB",
+      "nome": "Barbados",
+      "nome_en": "Barbados",
+      "moedas": [
+        "BBD"
+      ]
+    },
+    {
+      "iso2": "BH",
+      "iso3": "BHR",
+      "nome": "Barein",
+      "nome_en": "Bahrain",
+      "moedas": [
+        "BHD"
+      ]
+    },
+    {
+      "iso2": "BY",
+      "iso3": "BLR",
+      "nome": "Belarus",
+      "nome_en": "Belarus",
+      "moedas": [
+        "BYN"
+      ]
+    },
+    {
+      "iso2": "BE",
+      "iso3": "BEL",
+      "nome": "Bélgica",
+      "nome_en": "Belgium",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "BZ",
+      "iso3": "BLZ",
+      "nome": "Belize",
+      "nome_en": "Belize",
+      "moedas": [
+        "BZD"
+      ]
+    },
+    {
+      "iso2": "BJ",
+      "iso3": "BEN",
+      "nome": "Benin",
+      "nome_en": "Benin",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "BO",
+      "iso3": "BOL",
+      "nome": "Bolívia",
+      "nome_en": "Bolivia",
+      "moedas": [
+        "BOB"
+      ]
+    },
+    {
+      "iso2": "BA",
+      "iso3": "BIH",
+      "nome": "Bósnia e Herzegovina",
+      "nome_en": "Bosnia and Herzegovina",
+      "moedas": [
+        "BAM"
+      ]
+    },
+    {
+      "iso2": "BW",
+      "iso3": "BWA",
+      "nome": "Botsuana",
+      "nome_en": "Botswana",
+      "moedas": [
+        "BWP"
+      ]
+    },
+    {
+      "iso2": "BR",
+      "iso3": "BRA",
+      "nome": "Brasil",
+      "nome_en": "Brazil",
+      "moedas": [
+        "BRL"
+      ]
+    },
+    {
+      "iso2": "BN",
+      "iso3": "BRN",
+      "nome": "Brunei",
+      "nome_en": "Brunei Darussalam",
+      "moedas": [
+        "BND"
+      ]
+    },
+    {
+      "iso2": "BG",
+      "iso3": "BGR",
+      "nome": "Bulgária",
+      "nome_en": "Bulgaria",
+      "moedas": [
+        "BGN"
+      ]
+    },
+    {
+      "iso2": "BF",
+      "iso3": "BFA",
+      "nome": "Burkina Faso",
+      "nome_en": "Burkina Faso",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "BI",
+      "iso3": "BDI",
+      "nome": "Burundi",
+      "nome_en": "Burundi",
+      "moedas": [
+        "BIF"
+      ]
+    },
+    {
+      "iso2": "BT",
+      "iso3": "BTN",
+      "nome": "Butão",
+      "nome_en": "Bhutan",
+      "moedas": [
+        "BTN",
+        "INR"
+      ]
+    },
+    {
+      "iso2": "CV",
+      "iso3": "CPV",
+      "nome": "Cabo Verde",
+      "nome_en": "Cabo Verde",
+      "moedas": [
+        "CVE"
+      ]
+    },
+    {
+      "iso2": "CM",
+      "iso3": "CMR",
+      "nome": "Camarões",
+      "nome_en": "Cameroon",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "KH",
+      "iso3": "KHM",
+      "nome": "Camboja",
+      "nome_en": "Cambodia",
+      "moedas": [
+        "KHR"
+      ]
+    },
+    {
+      "iso2": "CA",
+      "iso3": "CAN",
+      "nome": "Canadá",
+      "nome_en": "Canada",
+      "moedas": [
+        "CAD"
+      ]
+    },
+    {
+      "iso2": "QA",
+      "iso3": "QAT",
+      "nome": "Catar",
+      "nome_en": "Qatar",
+      "moedas": [
+        "QAR"
+      ]
+    },
+    {
+      "iso2": "KZ",
+      "iso3": "KAZ",
+      "nome": "Cazaquistão",
+      "nome_en": "Kazakhstan",
+      "moedas": [
+        "KZT"
+      ]
+    },
+    {
+      "iso2": "TD",
+      "iso3": "TCD",
+      "nome": "Chade",
+      "nome_en": "Chad",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "CL",
+      "iso3": "CHL",
+      "nome": "Chile",
+      "nome_en": "Chile",
+      "moedas": [
+        "CLP"
+      ]
+    },
+    {
+      "iso2": "CN",
+      "iso3": "CHN",
+      "nome": "China",
+      "nome_en": "China",
+      "moedas": [
+        "CNY"
+      ]
+    },
+    {
+      "iso2": "CY",
+      "iso3": "CYP",
+      "nome": "Chipre",
+      "nome_en": "Cyprus",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "CO",
+      "iso3": "COL",
+      "nome": "Colômbia",
+      "nome_en": "Colombia",
+      "moedas": [
+        "COP"
+      ]
+    },
+    {
+      "iso2": "KM",
+      "iso3": "COM",
+      "nome": "Comores",
+      "nome_en": "Comoros",
+      "moedas": [
+        "KMF"
+      ]
+    },
+    {
+      "iso2": "CI",
+      "iso3": "CIV",
+      "nome": "Costa do Marfim",
+      "nome_en": "Côte d'Ivoire",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "CR",
+      "iso3": "CRI",
+      "nome": "Costa Rica",
+      "nome_en": "Costa Rica",
+      "moedas": [
+        "CRC"
+      ]
+    },
+    {
+      "iso2": "HR",
+      "iso3": "HRV",
+      "nome": "Croácia",
+      "nome_en": "Croatia",
+      "moedas": [
+        "HRK"
+      ]
+    },
+    {
+      "iso2": "CU",
+      "iso3": "CUB",
+      "nome": "Cuba",
+      "nome_en": "Cuba",
+      "moedas": [
+        "CUP",
+        "CUC"
+      ]
+    },
+    {
+      "iso2": "DK",
+      "iso3": "DNK",
+      "nome": "Dinamarca",
+      "nome_en": "Denmark",
+      "moedas": [
+        "DKK"
+      ]
+    },
+    {
+      "iso2": "DJ",
+      "iso3": "DJI",
+      "nome": "Djibouti",
+      "nome_en": "Djibouti",
+      "moedas": [
+        "DJF"
+      ]
+    },
+    {
+      "iso2": "DM",
+      "iso3": "DMA",
+      "nome": "Dominica",
+      "nome_en": "Dominica",
+      "moedas": [
+        "XCD"
+      ]
+    },
+    {
+      "iso2": "EG",
+      "iso3": "EGY",
+      "nome": "Egito",
+      "nome_en": "Egypt",
+      "moedas": [
+        "EGP"
+      ]
+    },
+    {
+      "iso2": "SV",
+      "iso3": "SLV",
+      "nome": "El Salvador",
+      "nome_en": "El Salvador",
+      "moedas": [
+        "SVC",
+        "USD"
+      ]
+    },
+    {
+      "iso2": "AE",
+      "iso3": "ARE",
+      "nome": "Emirados Árabes Unidos",
+      "nome_en": "United Arab Emirates",
+      "moedas": [
+        "AED"
+      ]
+    },
+    {
+      "iso2": "EC",
+      "iso3": "ECU",
+      "nome": "Equador",
+      "nome_en": "Ecuador",
+      "moedas": [
+        "USD"
+      ]
+    },
+    {
+      "iso2": "ER",
+      "iso3": "ERI",
+      "nome": "Eritreia",
+      "nome_en": "Eritrea",
+      "moedas": [
+        "ERN"
+      ]
+    },
+    {
+      "iso2": "SK",
+      "iso3": "SVK",
+      "nome": "Eslováquia",
+      "nome_en": "Slovakia",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "SI",
+      "iso3": "SVN",
+      "nome": "Eslovênia",
+      "nome_en": "Slovenia",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "ES",
+      "iso3": "ESP",
+      "nome": "Espanha",
+      "nome_en": "Spain",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "US",
+      "iso3": "USA",
+      "nome": "Estados Unidos da América",
+      "nome_en": "United States of America",
+      "moedas": [
+        "USD"
+      ]
+    },
+    {
+      "iso2": "EE",
+      "iso3": "EST",
+      "nome": "Estônia",
+      "nome_en": "Estonia",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "SZ",
+      "iso3": "SWZ",
+      "nome": "Eswatini",
+      "nome_en": "Eswatini",
+      "moedas": [
+        "SZL"
+      ]
+    },
+    {
+      "iso2": "ET",
+      "iso3": "ETH",
+      "nome": "Etiópia",
+      "nome_en": "Ethiopia",
+      "moedas": [
+        "ETB"
+      ]
+    },
+    {
+      "iso2": "FJ",
+      "iso3": "FJI",
+      "nome": "Fiji",
+      "nome_en": "Fiji",
+      "moedas": [
+        "FJD"
+      ]
+    },
+    {
+      "iso2": "PH",
+      "iso3": "PHL",
+      "nome": "Filipinas",
+      "nome_en": "Philippines",
+      "moedas": [
+        "PHP"
+      ]
+    },
+    {
+      "iso2": "FI",
+      "iso3": "FIN",
+      "nome": "Finlândia",
+      "nome_en": "Finland",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "FR",
+      "iso3": "FRA",
+      "nome": "França",
+      "nome_en": "France",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "GA",
+      "iso3": "GAB",
+      "nome": "Gabão",
+      "nome_en": "Gabon",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "GM",
+      "iso3": "GMB",
+      "nome": "Gâmbia",
+      "nome_en": "Gambia",
+      "moedas": [
+        "GMD"
+      ]
+    },
+    {
+      "iso2": "GH",
+      "iso3": "GHA",
+      "nome": "Gana",
+      "nome_en": "Ghana",
+      "moedas": [
+        "GHS"
+      ]
+    },
+    {
+      "iso2": "GE",
+      "iso3": "GEO",
+      "nome": "Geórgia",
+      "nome_en": "Georgia",
+      "moedas": [
+        "GEL"
+      ]
+    },
+    {
+      "iso2": "GD",
+      "iso3": "GRD",
+      "nome": "Granada",
+      "nome_en": "Grenada",
+      "moedas": [
+        "XCD"
+      ]
+    },
+    {
+      "iso2": "GR",
+      "iso3": "GRC",
+      "nome": "Grécia",
+      "nome_en": "Greece",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "GT",
+      "iso3": "GTM",
+      "nome": "Guatemala",
+      "nome_en": "Guatemala",
+      "moedas": [
+        "GTQ"
+      ]
+    },
+    {
+      "iso2": "GY",
+      "iso3": "GUY",
+      "nome": "Guiana",
+      "nome_en": "Guyana",
+      "moedas": [
+        "GYD"
+      ]
+    },
+    {
+      "iso2": "GN",
+      "iso3": "GIN",
+      "nome": "Guiné",
+      "nome_en": "Guinea",
+      "moedas": [
+        "GNF"
+      ]
+    },
+    {
+      "iso2": "GQ",
+      "iso3": "GNQ",
+      "nome": "Guiné Equatorial",
+      "nome_en": "Equatorial Guinea",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "GW",
+      "iso3": "GNB",
+      "nome": "Guiné-Bissau",
+      "nome_en": "Guinea-Bissau",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "HT",
+      "iso3": "HTI",
+      "nome": "Haiti",
+      "nome_en": "Haiti",
+      "moedas": [
+        "HTG",
+        "USD"
+      ]
+    },
+    {
+      "iso2": "HN",
+      "iso3": "HND",
+      "nome": "Honduras",
+      "nome_en": "Honduras",
+      "moedas": [
+        "HNL"
+      ]
+    },
+    {
+      "iso2": "HU",
+      "iso3": "HUN",
+      "nome": "Hungria",
+      "nome_en": "Hungary",
+      "moedas": [
+        "HUF"
+      ]
+    },
+    {
+      "iso2": "YE",
+      "iso3": "YEM",
+      "nome": "Iêmen",
+      "nome_en": "Yemen",
+      "moedas": [
+        "YER"
+      ]
+    },
+    {
+      "iso2": "MH",
+      "iso3": "MHL",
+      "nome": "Ilhas Marshall",
+      "nome_en": "Marshall Islands",
+      "moedas": [
+        "USD"
+      ]
+    },
+    {
+      "iso2": "SB",
+      "iso3": "SLB",
+      "nome": "Ilhas Salomão",
+      "nome_en": "Solomon Islands",
+      "moedas": [
+        "SBD"
+      ]
+    },
+    {
+      "iso2": "IN",
+      "iso3": "IND",
+      "nome": "Índia",
+      "nome_en": "India",
+      "moedas": [
+        "INR"
+      ]
+    },
+    {
+      "iso2": "ID",
+      "iso3": "IDN",
+      "nome": "Indonésia",
+      "nome_en": "Indonesia",
+      "moedas": [
+        "IDR"
+      ]
+    },
+    {
+      "iso2": "IR",
+      "iso3": "IRN",
+      "nome": "Irã",
+      "nome_en": "Iran",
+      "moedas": [
+        "IRR"
+      ]
+    },
+    {
+      "iso2": "IQ",
+      "iso3": "IRQ",
+      "nome": "Iraque",
+      "nome_en": "Iraq",
+      "moedas": [
+        "IQD"
+      ]
+    },
+    {
+      "iso2": "IE",
+      "iso3": "IRL",
+      "nome": "Irlanda",
+      "nome_en": "Ireland",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "IS",
+      "iso3": "ISL",
+      "nome": "Islândia",
+      "nome_en": "Iceland",
+      "moedas": [
+        "ISK"
+      ]
+    },
+    {
+      "iso2": "IL",
+      "iso3": "ISR",
+      "nome": "Israel",
+      "nome_en": "Israel",
+      "moedas": [
+        "ILS"
+      ]
+    },
+    {
+      "iso2": "IT",
+      "iso3": "ITA",
+      "nome": "Itália",
+      "nome_en": "Italy",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "JM",
+      "iso3": "JAM",
+      "nome": "Jamaica",
+      "nome_en": "Jamaica",
+      "moedas": [
+        "JMD"
+      ]
+    },
+    {
+      "iso2": "JP",
+      "iso3": "JPN",
+      "nome": "Japão",
+      "nome_en": "Japan",
+      "moedas": [
+        "JPY"
+      ]
+    },
+    {
+      "iso2": "JO",
+      "iso3": "JOR",
+      "nome": "Jordânia",
+      "nome_en": "Jordan",
+      "moedas": [
+        "JOD"
+      ]
+    },
+    {
+      "iso2": "KI",
+      "iso3": "KIR",
+      "nome": "Kiribati",
+      "nome_en": "Kiribati",
+      "moedas": [
+        "AUD"
+      ]
+    },
+    {
+      "iso2": "KW",
+      "iso3": "KWT",
+      "nome": "Kuwait",
+      "nome_en": "Kuwait",
+      "moedas": [
+        "KWD"
+      ]
+    },
+    {
+      "iso2": "LA",
+      "iso3": "LAO",
+      "nome": "Laos",
+      "nome_en": "Lao People's Democratic Republic",
+      "moedas": [
+        "LAK"
+      ]
+    },
+    {
+      "iso2": "LS",
+      "iso3": "LSO",
+      "nome": "Lesoto",
+      "nome_en": "Lesotho",
+      "moedas": [
+        "LSL",
+        "ZAR"
+      ]
+    },
+    {
+      "iso2": "LV",
+      "iso3": "LVA",
+      "nome": "Letônia",
+      "nome_en": "Latvia",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "LB",
+      "iso3": "LBN",
+      "nome": "Líbano",
+      "nome_en": "Lebanon",
+      "moedas": [
+        "LBP"
+      ]
+    },
+    {
+      "iso2": "LR",
+      "iso3": "LBR",
+      "nome": "Libéria",
+      "nome_en": "Liberia",
+      "moedas": [
+        "LRD"
+      ]
+    },
+    {
+      "iso2": "LY",
+      "iso3": "LBY",
+      "nome": "Líbia",
+      "nome_en": "Libya",
+      "moedas": [
+        "LYD"
+      ]
+    },
+    {
+      "iso2": "LI",
+      "iso3": "LIE",
+      "nome": "Liechtenstein",
+      "nome_en": "Liechtenstein",
+      "moedas": [
+        "CHF"
+      ]
+    },
+    {
+      "iso2": "LT",
+      "iso3": "LTU",
+      "nome": "Lituânia",
+      "nome_en": "Lithuania",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "LU",
+      "iso3": "LUX",
+      "nome": "Luxemburgo",
+      "nome_en": "Luxembourg",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "MK",
+      "iso3": "MKD",
+      "nome": "Macedônia do Norte",
+      "nome_en": "North Macedonia",
+      "moedas": [
+        "MKD"
+      ]
+    },
+    {
+      "iso2": "MG",
+      "iso3": "MDG",
+      "nome": "Madagascar",
+      "nome_en": "Madagascar",
+      "moedas": [
+        "MGA"
+      ]
+    },
+    {
+      "iso2": "MY",
+      "iso3": "MYS",
+      "nome": "Malásia",
+      "nome_en": "Malaysia",
+      "moedas": [
+        "MYR"
+      ]
+    },
+    {
+      "iso2": "MW",
+      "iso3": "MWI",
+      "nome": "Malauí",
+      "nome_en": "Malawi",
+      "moedas": [
+        "MWK"
+      ]
+    },
+    {
+      "iso2": "MV",
+      "iso3": "MDV",
+      "nome": "Maldivas",
+      "nome_en": "Maldives",
+      "moedas": [
+        "MVR"
+      ]
+    },
+    {
+      "iso2": "ML",
+      "iso3": "MLI",
+      "nome": "Mali",
+      "nome_en": "Mali",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "MT",
+      "iso3": "MLT",
+      "nome": "Malta",
+      "nome_en": "Malta",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "MA",
+      "iso3": "MAR",
+      "nome": "Marrocos",
+      "nome_en": "Morocco",
+      "moedas": [
+        "MAD"
+      ]
+    },
+    {
+      "iso2": "MU",
+      "iso3": "MUS",
+      "nome": "Maurício",
+      "nome_en": "Mauritius",
+      "moedas": [
+        "MUR"
+      ]
+    },
+    {
+      "iso2": "MR",
+      "iso3": "MRT",
+      "nome": "Mauritânia",
+      "nome_en": "Mauritania",
+      "moedas": [
+        "MRU"
+      ]
+    },
+    {
+      "iso2": "MX",
+      "iso3": "MEX",
+      "nome": "México",
+      "nome_en": "Mexico",
+      "moedas": [
+        "MXN"
+      ]
+    },
+    {
+      "iso2": "MM",
+      "iso3": "MMR",
+      "nome": "Mianmar",
+      "nome_en": "Myanmar",
+      "moedas": [
+        "MMK"
+      ]
+    },
+    {
+      "iso2": "FM",
+      "iso3": "FSM",
+      "nome": "Micronésia",
+      "nome_en": "Micronesia",
+      "moedas": [
+        "USD"
+      ]
+    },
+    {
+      "iso2": "MZ",
+      "iso3": "MOZ",
+      "nome": "Moçambique",
+      "nome_en": "Mozambique",
+      "moedas": [
+        "MZN"
+      ]
+    },
+    {
+      "iso2": "MD",
+      "iso3": "MDA",
+      "nome": "Moldávia",
+      "nome_en": "Republic of Moldova",
+      "moedas": [
+        "MDL"
+      ]
+    },
+    {
+      "iso2": "MC",
+      "iso3": "MCO",
+      "nome": "Mônaco",
+      "nome_en": "Monaco",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "MN",
+      "iso3": "MNG",
+      "nome": "Mongólia",
+      "nome_en": "Mongolia",
+      "moedas": [
+        "MNT"
+      ]
+    },
+    {
+      "iso2": "ME",
+      "iso3": "MNE",
+      "nome": "Montenegro",
+      "nome_en": "Montenegro",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "NA",
+      "iso3": "NAM",
+      "nome": "Namíbia",
+      "nome_en": "Namibia",
+      "moedas": [
+        "NAD",
+        "ZAR"
+      ]
+    },
+    {
+      "iso2": "NR",
+      "iso3": "NRU",
+      "nome": "Nauru",
+      "nome_en": "Nauru",
+      "moedas": [
+        "AUD"
+      ]
+    },
+    {
+      "iso2": "NP",
+      "iso3": "NPL",
+      "nome": "Nepal",
+      "nome_en": "Nepal",
+      "moedas": [
+        "NPR"
+      ]
+    },
+    {
+      "iso2": "NI",
+      "iso3": "NIC",
+      "nome": "Nicarágua",
+      "nome_en": "Nicaragua",
+      "moedas": [
+        "NIO"
+      ]
+    },
+    {
+      "iso2": "NE",
+      "iso3": "NER",
+      "nome": "Niger",
+      "nome_en": "Niger",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "NG",
+      "iso3": "NGA",
+      "nome": "Nigéria",
+      "nome_en": "Nigeria",
+      "moedas": [
+        "NGN"
+      ]
+    },
+    {
+      "iso2": "NO",
+      "iso3": "NOR",
+      "nome": "Noruega",
+      "nome_en": "Norway",
+      "moedas": [
+        "NOK"
+      ]
+    },
+    {
+      "iso2": "NZ",
+      "iso3": "NZL",
+      "nome": "Nova Zelândia",
+      "nome_en": "New Zealand",
+      "moedas": [
+        "NZD"
+      ]
+    },
+    {
+      "iso2": "OM",
+      "iso3": "OMN",
+      "nome": "Omã",
+      "nome_en": "Oman",
+      "moedas": [
+        "OMR"
+      ]
+    },
+    {
+      "iso2": "NL",
+      "iso3": "NLD",
+      "nome": "Países Baixos",
+      "nome_en": "Netherlands",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "PW",
+      "iso3": "PLW",
+      "nome": "Palau",
+      "nome_en": "Palau",
+      "moedas": [
+        "USD"
+      ]
+    },
+    {
+      "iso2": "PA",
+      "iso3": "PAN",
+      "nome": "Panamá",
+      "nome_en": "Panama",
+      "moedas": [
+        "PAB",
+        "USD"
+      ]
+    },
+    {
+      "iso2": "PG",
+      "iso3": "PNG",
+      "nome": "Papua Nova Guiné",
+      "nome_en": "Papua New Guinea",
+      "moedas": [
+        "PGK"
+      ]
+    },
+    {
+      "iso2": "PK",
+      "iso3": "PAK",
+      "nome": "Paquistão",
+      "nome_en": "Pakistan",
+      "moedas": [
+        "PKR"
+      ]
+    },
+    {
+      "iso2": "PY",
+      "iso3": "PRY",
+      "nome": "Paraguai",
+      "nome_en": "Paraguay",
+      "moedas": [
+        "PYG"
+      ]
+    },
+    {
+      "iso2": "PE",
+      "iso3": "PER",
+      "nome": "Peru",
+      "nome_en": "Peru",
+      "moedas": [
+        "PEN"
+      ]
+    },
+    {
+      "iso2": "PL",
+      "iso3": "POL",
+      "nome": "Polônia",
+      "nome_en": "Poland",
+      "moedas": [
+        "PLN"
+      ]
+    },
+    {
+      "iso2": "PT",
+      "iso3": "PRT",
+      "nome": "Portugal",
+      "nome_en": "Portugal",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "KE",
+      "iso3": "KEN",
+      "nome": "Quênia",
+      "nome_en": "Kenya",
+      "moedas": [
+        "KES"
+      ]
+    },
+    {
+      "iso2": "KG",
+      "iso3": "KGZ",
+      "nome": "Quirguistão",
+      "nome_en": "Kyrgyzstan",
+      "moedas": [
+        "KGS"
+      ]
+    },
+    {
+      "iso2": "GB",
+      "iso3": "GBR",
+      "nome": "Reino Unido",
+      "nome_en": "United Kingdom of Great Britain and Northern Ireland",
+      "moedas": [
+        "GBP"
+      ]
+    },
+    {
+      "iso2": "CF",
+      "iso3": "CAF",
+      "nome": "República Centro-Africana",
+      "nome_en": "Central African Republic",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "KR",
+      "iso3": "KOR",
+      "nome": "República da Coreia",
+      "nome_en": "Republic of Korea",
+      "moedas": [
+        "KRW"
+      ]
+    },
+    {
+      "iso2": "CD",
+      "iso3": "COD",
+      "nome": "República Democrática do Congo",
+      "nome_en": "Democratic Republic of the Congo",
+      "moedas": [
+        "CDF"
+      ]
+    },
+    {
+      "iso2": "CG",
+      "iso3": "COG",
+      "nome": "República do Congo",
+      "nome_en": "Congo",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "DO",
+      "iso3": "DOM",
+      "nome": "República Dominicana",
+      "nome_en": "Dominican Republic",
+      "moedas": [
+        "DOP"
+      ]
+    },
+    {
+      "iso2": "KP",
+      "iso3": "PRK",
+      "nome": "República Popular Democrática da Coreia",
+      "nome_en": "Democratic People's Republic of Korea",
+      "moedas": [
+        "KPW"
+      ]
+    },
+    {
+      "iso2": "CZ",
+      "iso3": "CZE",
+      "nome": "República Tcheca",
+      "nome_en": "Czechia",
+      "moedas": [
+        "CZK"
+      ]
+    },
+    {
+      "iso2": "RO",
+      "iso3": "ROU",
+      "nome": "Romênia",
+      "nome_en": "Romania",
+      "moedas": [
+        "RON"
+      ]
+    },
+    {
+      "iso2": "RW",
+      "iso3": "RWA",
+      "nome": "Ruanda",
+      "nome_en": "Rwanda",
+      "moedas": [
+        "RWF"
+      ]
+    },
+    {
+      "iso2": "RU",
+      "iso3": "RUS",
+      "nome": "Rússia (Federação Russa)",
+      "nome_en": "Russian Federation",
+      "moedas": [
+        "RUB"
+      ]
+    },
+    {
+      "iso2": "WS",
+      "iso3": "WSM",
+      "nome": "Samoa",
+      "nome_en": "Samoa",
+      "moedas": [
+        "WST"
+      ]
+    },
+    {
+      "iso2": "SM",
+      "iso3": "SMR",
+      "nome": "San Marino",
+      "nome_en": "San Marino",
+      "moedas": [
+        "EUR"
+      ]
+    },
+    {
+      "iso2": "LC",
+      "iso3": "LCA",
+      "nome": "Santa Lúcia",
+      "nome_en": "Saint Lucia",
+      "moedas": [
+        "XCD"
+      ]
+    },
+    {
+      "iso2": "KN",
+      "iso3": "KNA",
+      "nome": "São Cristóvão e Nevis",
+      "nome_en": "Saint Kitts and Nevis",
+      "moedas": [
+        "XCD"
+      ]
+    },
+    {
+      "iso2": "ST",
+      "iso3": "STP",
+      "nome": "São Tomé e Príncipe",
+      "nome_en": "Sao Tome and Principe",
+      "moedas": [
+        "STN"
+      ]
+    },
+    {
+      "iso2": "VC",
+      "iso3": "VCT",
+      "nome": "São Vicente e Granadinas",
+      "nome_en": "Saint Vincent and the Grenadines",
+      "moedas": [
+        "XCD"
+      ]
+    },
+    {
+      "iso2": "SC",
+      "iso3": "SYC",
+      "nome": "Seichelles",
+      "nome_en": "Seychelles",
+      "moedas": [
+        "SCR"
+      ]
+    },
+    {
+      "iso2": "SN",
+      "iso3": "SEN",
+      "nome": "Senegal",
+      "nome_en": "Senegal",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "SL",
+      "iso3": "SLE",
+      "nome": "Serra Leoa",
+      "nome_en": "Sierra Leone",
+      "moedas": [
+        "SLL"
+      ]
+    },
+    {
+      "iso2": "RS",
+      "iso3": "SRB",
+      "nome": "Sérvia",
+      "nome_en": "Serbia",
+      "moedas": [
+        "RSD"
+      ]
+    },
+    {
+      "iso2": "SG",
+      "iso3": "SGP",
+      "nome": "Singapura",
+      "nome_en": "Singapore",
+      "moedas": [
+        "SGD"
+      ]
+    },
+    {
+      "iso2": "SY",
+      "iso3": "SYR",
+      "nome": "Síria",
+      "nome_en": "Syrian Arab Republic",
+      "moedas": [
+        "SYP"
+      ]
+    },
+    {
+      "iso2": "SO",
+      "iso3": "SOM",
+      "nome": "Somália",
+      "nome_en": "Somalia",
+      "moedas": [
+        "SOS"
+      ]
+    },
+    {
+      "iso2": "LK",
+      "iso3": "LKA",
+      "nome": "Sri Lanka",
+      "nome_en": "Sri Lanka",
+      "moedas": [
+        "LKR"
+      ]
+    },
+    {
+      "iso2": "SD",
+      "iso3": "SDN",
+      "nome": "Sudão",
+      "nome_en": "Sudan",
+      "moedas": [
+        "SDG"
+      ]
+    },
+    {
+      "iso2": "SS",
+      "iso3": "SSD",
+      "nome": "Sudão do Sul",
+      "nome_en": "South Sudan",
+      "moedas": [
+        "SSP"
+      ]
+    },
+    {
+      "iso2": "SE",
+      "iso3": "SWE",
+      "nome": "Suécia",
+      "nome_en": "Sweden",
+      "moedas": [
+        "SEK"
+      ]
+    },
+    {
+      "iso2": "CH",
+      "iso3": "CHE",
+      "nome": "Suíça",
+      "nome_en": "Switzerland",
+      "moedas": [
+        "CHF"
+      ]
+    },
+    {
+      "iso2": "SR",
+      "iso3": "SUR",
+      "nome": "Suriname",
+      "nome_en": "Suriname",
+      "moedas": [
+        "SRD"
+      ]
+    },
+    {
+      "iso2": "TJ",
+      "iso3": "TJK",
+      "nome": "Tadjiquistão",
+      "nome_en": "Tajikistan",
+      "moedas": [
+        "TJS"
+      ]
+    },
+    {
+      "iso2": "TH",
+      "iso3": "THA",
+      "nome": "Tailândia",
+      "nome_en": "Thailand",
+      "moedas": [
+        "THB"
+      ]
+    },
+    {
+      "iso2": "TZ",
+      "iso3": "TZA",
+      "nome": "Tanzânia",
+      "nome_en": "United Republic of Tanzania",
+      "moedas": [
+        "TZS"
+      ]
+    },
+    {
+      "iso2": "TL",
+      "iso3": "TLS",
+      "nome": "Timor-Leste",
+      "nome_en": "Timor-Leste",
+      "moedas": [
+        "USD"
+      ]
+    },
+    {
+      "iso2": "TG",
+      "iso3": "TGO",
+      "nome": "Togo",
+      "nome_en": "Togo",
+      "moedas": [
+        "XOF"
+      ]
+    },
+    {
+      "iso2": "TO",
+      "iso3": "TON",
+      "nome": "Tonga",
+      "nome_en": "Tonga",
+      "moedas": [
+        "TOP"
+      ]
+    },
+    {
+      "iso2": "TT",
+      "iso3": "TTO",
+      "nome": "Trinidad e Tobago",
+      "nome_en": "Trinidad and Tobago",
+      "moedas": [
+        "TTD"
+      ]
+    },
+    {
+      "iso2": "TN",
+      "iso3": "TUN",
+      "nome": "Tunísia",
+      "nome_en": "Tunisia",
+      "moedas": [
+        "TND"
+      ]
+    },
+    {
+      "iso2": "TM",
+      "iso3": "TKM",
+      "nome": "Turcomenistão",
+      "nome_en": "Turkmenistan",
+      "moedas": [
+        "TMT"
+      ]
+    },
+    {
+      "iso2": "TR",
+      "iso3": "TUR",
+      "nome": "Turquia",
+      "nome_en": "Turkey",
+      "moedas": [
+        "TRY"
+      ]
+    },
+    {
+      "iso2": "TV",
+      "iso3": "TUV",
+      "nome": "Tuvalu",
+      "nome_en": "Tuvalu",
+      "moedas": [
+        "AUD"
+      ]
+    },
+    {
+      "iso2": "UA",
+      "iso3": "UKR",
+      "nome": "Ucrânia",
+      "nome_en": "Ukraine",
+      "moedas": [
+        "UAH"
+      ]
+    },
+    {
+      "iso2": "UG",
+      "iso3": "UGA",
+      "nome": "Uganda",
+      "nome_en": "Uganda",
+      "moedas": [
+        "UGX"
+      ]
+    },
+    {
+      "iso2": "UY",
+      "iso3": "URY",
+      "nome": "Uruguai",
+      "nome_en": "Uruguay",
+      "moedas": [
+        "UYU"
+      ]
+    },
+    {
+      "iso2": "UZ",
+      "iso3": "UZB",
+      "nome": "Uzbequistão",
+      "nome_en": "Uzbekistan",
+      "moedas": [
+        "UZS"
+      ]
+    },
+    {
+      "iso2": "VU",
+      "iso3": "VUT",
+      "nome": "Vanuatu",
+      "nome_en": "Vanuatu",
+      "moedas": [
+        "VUV"
+      ]
+    },
+    {
+      "iso2": "VE",
+      "iso3": "VEN",
+      "nome": "Venezuela",
+      "nome_en": "Venezuela",
+      "moedas": [
+        "VES"
+      ]
+    },
+    {
+      "iso2": "VN",
+      "iso3": "VNM",
+      "nome": "Vietnã",
+      "nome_en": "Viet Nam",
+      "moedas": [
+        "VND"
+      ]
+    },
+    {
+      "iso2": "ZM",
+      "iso3": "ZMB",
+      "nome": "Zâmbia",
+      "nome_en": "Zambia",
+      "moedas": [
+        "ZMW"
+      ]
+    },
+    {
+      "iso2": "ZW",
+      "iso3": "ZWE",
+      "nome": "Zimbábue",
+      "nome_en": "Zimbabwe",
+      "moedas": [
+        "ZWL"
+      ]
+    }
+  ]
+}

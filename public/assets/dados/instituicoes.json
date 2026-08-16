@@ -1,0 +1,1092 @@
+{
+  "fonte": "Edital CAPES nº 13/2025 — Resultado Final (SEI 2787736), 7 páginas",
+  "observacao": "Município e UF não constam do edital: entram nulos e são preenchidos pela própria instituição, na tela.",
+  "instituicoes": [
+    {
+      "sigla": "BUTANTAN",
+      "nome": "Instituto Butantan",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "CEFET-MG",
+      "nome": "Centro Federal de Educação Tecnológica de Minas Gerais",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "CEFET-RJ",
+      "nome": "Centro Federal de Educação Tecnológica Celso Suckow da Fonseca",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "FIOCRUZ",
+      "nome": "Fundação Oswaldo Cruz",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "FURG",
+      "nome": "Universidade Federal do Rio Grande",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "IBICT",
+      "nome": "Instituto Brasileiro de Informação em Ciência e Tecnologia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "IF Goiano",
+      "nome": "Instituto Federal de Educação, Ciência e Tecnologia Goiano",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "IFAM",
+      "nome": "Instituto Federal de Educação, Ciência e Tecnologia do Amazonas",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "IFES",
+      "nome": "Instituto Federal do Espírito Santo",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "IFG",
+      "nome": "Instituto Federal de Educação, Ciência e Tecnologia de Goiás",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "IFMT",
+      "nome": "Instituto Federal de Educação, Ciência e Tecnologia de Mato Grosso",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "IFSP",
+      "nome": "Instituto Federal de Educação, Ciência e Tecnologia de São Paulo",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "ITA",
+      "nome": "Instituto Tecnológico de Aeronáutica",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "JBRJ",
+      "nome": "Instituto de Pesquisas Jardim Botânico do Rio de Janeiro",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "PUC Goiás",
+      "nome": "Pontifícia Universidade Católica de Goiás",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "PUCPR",
+      "nome": "Pontifícia Universidade Católica do Paraná",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "PUCRS",
+      "nome": "Pontifícia Universidade Católica do Rio Grande do Sul",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "SAA/SP-IP",
+      "nome": "Secretaria de Agricultura e Abastecimento do Estado de São Paulo – Instituto de Pesca",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UCS",
+      "nome": "Universidade de Caxias do Sul",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UDESC",
+      "nome": "Universidade do Estado de Santa Catarina",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEA",
+      "nome": "Universidade do Estado do Amazonas",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEFS",
+      "nome": "Universidade Estadual de Feira de Santana",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEG",
+      "nome": "Universidade Estadual de Goiás",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEL",
+      "nome": "Universidade Estadual de Londrina",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEM",
+      "nome": "Universidade Estadual de Maringá",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEMA",
+      "nome": "Universidade Estadual do Maranhão",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEMS",
+      "nome": "Universidade Estadual de Mato Grosso do Sul",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UENF",
+      "nome": "Universidade Estadual do Norte Fluminense Darcy Ribeiro",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEPA",
+      "nome": "Universidade do Estado do Pará",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UEPB",
+      "nome": "Universidade Estadual da Paraíba",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UERJ",
+      "nome": "Universidade do Estado do Rio de Janeiro",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UERN",
+      "nome": "Universidade do Estado do Rio Grande do Norte",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UERR",
+      "nome": "Universidade Estadual de Roraima",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UESB",
+      "nome": "Universidade Estadual do Sudoeste da Bahia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UESC",
+      "nome": "Universidade Estadual de Santa Cruz",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFABC",
+      "nome": "Universidade Federal do ABC",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFAC",
+      "nome": "Universidade Federal do Acre",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFAL",
+      "nome": "Universidade Federal de Alagoas",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFAM",
+      "nome": "Universidade Federal do Amazonas",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFBA",
+      "nome": "Universidade Federal da Bahia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFC",
+      "nome": "Universidade Federal do Ceará",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFCA",
+      "nome": "Universidade Federal do Cariri",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFCAT",
+      "nome": "Universidade Federal de Catalão",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFCG",
+      "nome": "Universidade Federal de Campina Grande",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFCSPA",
+      "nome": "Universidade Federal de Ciências da Saúde de Porto Alegre",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFDPAR",
+      "nome": "Universidade Federal do Delta do Parnaíba",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFERSA",
+      "nome": "Universidade Federal Rural do Semi-Árido",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFF",
+      "nome": "Universidade Federal Fluminense",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFFS",
+      "nome": "Universidade Federal da Fronteira Sul",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFG",
+      "nome": "Universidade Federal de Goiás",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFGD",
+      "nome": "Universidade Federal da Grande Dourados",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFJF",
+      "nome": "Universidade Federal de Juiz de Fora",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFLA",
+      "nome": "Universidade Federal de Lavras",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFMA",
+      "nome": "Universidade Federal do Maranhão",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFMG",
+      "nome": "Universidade Federal de Minas Gerais",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFMS",
+      "nome": "Universidade Federal de Mato Grosso do Sul",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFMT",
+      "nome": "Universidade Federal de Mato Grosso",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFNT",
+      "nome": "Universidade Federal do Norte do Tocantins",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFOB",
+      "nome": "Universidade Federal do Oeste da Bahia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFOP",
+      "nome": "Universidade Federal de Ouro Preto",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFOPA",
+      "nome": "Universidade Federal do Oeste do Pará",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFPA",
+      "nome": "Universidade Federal do Pará",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFPB",
+      "nome": "Universidade Federal da Paraíba",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFPE",
+      "nome": "Universidade Federal de Pernambuco",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFPI",
+      "nome": "Universidade Federal do Piauí",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFPR",
+      "nome": "Universidade Federal do Paraná",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFRB",
+      "nome": "Universidade Federal do Recôncavo da Bahia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFRGS",
+      "nome": "Universidade Federal do Rio Grande do Sul",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFRJ",
+      "nome": "Universidade Federal do Rio de Janeiro",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFRN",
+      "nome": "Universidade Federal do Rio Grande do Norte",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFRR",
+      "nome": "Universidade Federal de Roraima",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFRRJ",
+      "nome": "Universidade Federal Rural do Rio de Janeiro",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFS",
+      "nome": "Universidade Federal de Sergipe",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFSB",
+      "nome": "Universidade Federal do Sul da Bahia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFSC",
+      "nome": "Universidade Federal de Santa Catarina",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFSCAR",
+      "nome": "Universidade Federal de São Carlos",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFSM",
+      "nome": "Universidade Federal de Santa Maria",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFT",
+      "nome": "Universidade Federal do Tocantins",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFTM",
+      "nome": "Universidade Federal do Triângulo Mineiro",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFU",
+      "nome": "Universidade Federal de Uberlândia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFV",
+      "nome": "Universidade Federal de Viçosa",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UFVJM",
+      "nome": "Universidade Federal dos Vales do Jequitinhonha e Mucuri",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UnB",
+      "nome": "Universidade de Brasília",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNEB",
+      "nome": "Universidade do Estado da Bahia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNEMAT",
+      "nome": "Universidade do Estado de Mato Grosso Carlos Alberto Reyes Maldonado",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNESP",
+      "nome": "Universidade Estadual Paulista Júlio de Mesquita Filho",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNESPAR",
+      "nome": "Universidade Estadual do Paraná",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNICAMP",
+      "nome": "Universidade Estadual de Campinas",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNICAP",
+      "nome": "Universidade Católica de Pernambuco",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNICENTRO",
+      "nome": "Universidade Estadual do Centro-Oeste",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UniCEUB",
+      "nome": "Centro Universitário de Brasília",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIFAL-MG",
+      "nome": "Universidade Federal de Alfenas",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIFAP",
+      "nome": "Universidade Federal do Amapá",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIFEI",
+      "nome": "Universidade Federal de Itajubá",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIFESP",
+      "nome": "Universidade Federal de São Paulo",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIFESSPA",
+      "nome": "Universidade Federal do Sul e Sudeste do Pará",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIJUÍ",
+      "nome": "Universidade Regional do Noroeste do Estado do Rio Grande do Sul",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNILA",
+      "nome": "Universidade Federal da Integração Latino-Americana",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNILAB",
+      "nome": "Universidade da Integração Internacional da Lusofonia Afro-Brasileira",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIMONTES",
+      "nome": "Universidade Estadual de Montes Claros",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNINILTONLINS",
+      "nome": "Universidade Nilton Lins",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIOESTE",
+      "nome": "Universidade Estadual do Oeste do Paraná",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIPAMPA",
+      "nome": "Universidade Federal do Pampa",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIR",
+      "nome": "Universidade Federal de Rondônia",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNISC",
+      "nome": "Universidade de Santa Cruz do Sul",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNISINOS",
+      "nome": "Universidade do Vale do Rio dos Sinos",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UNIVASF",
+      "nome": "Universidade Federal do Vale do São Francisco",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UPE",
+      "nome": "Universidade de Pernambuco",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "URCA",
+      "nome": "Universidade Regional do Cariri",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "USP",
+      "nome": "Universidade de São Paulo",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UTFPR",
+      "nome": "Universidade Tecnológica Federal do Paraná",
+      "municipio": null,
+      "uf": null
+    },
+    {
+      "sigla": "UVA",
+      "nome": "Universidade Estadual Vale do Acaraú",
+      "municipio": null,
+      "uf": null
+    }
+  ],
+  "redes": [
+    {
+      "numero": 1,
+      "nome": "Rede CAPES Global para o Desenvolvimento Sustentável, Ciência e Saúde",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "FIOCRUZ",
+        "UFMS",
+        "UFOPA",
+        "UFPI",
+        "UNILA",
+        "UNIR"
+      ]
+    },
+    {
+      "numero": 2,
+      "nome": "REDE AMAZÔNIA GLOBAL",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFPA",
+        "UEM",
+        "UEMA",
+        "UFRR",
+        "UNEMAT"
+      ]
+    },
+    {
+      "numero": 3,
+      "nome": "REDE INTEGRA BRASIL",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "USP",
+        "BUTANTAN",
+        "UEG",
+        "UERR",
+        "UFERSA"
+      ]
+    },
+    {
+      "numero": 4,
+      "nome": "Rede Global para Ciência, Inovação e Desenvolvimento Social",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "PUCRS",
+        "PUCPR",
+        "UCS",
+        "UFAM",
+        "UFPI",
+        "UFU"
+      ]
+    },
+    {
+      "numero": 5,
+      "nome": "MineraMundi: Rede Internacional de Investigação da Mineração, Sustentabilidade e Desenvolvimento Social",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFOP",
+        "UFCG",
+        "UFOPA",
+        "UFRGS",
+        "UFT",
+        "UNILA"
+      ]
+    },
+    {
+      "numero": 6,
+      "nome": "REDE TEIAS – Transições sustentáveis e Integração de Água, Energia, Biodiversidade e Produção de Alimentos em um mundo teleacoplado",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFMS",
+        "UEM",
+        "UFAM",
+        "UFPB"
+      ]
+    },
+    {
+      "numero": 7,
+      "nome": "Rede Conecta Mundi (RCM)",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UNESP",
+        "UEA",
+        "UEMS",
+        "UFS",
+        "UNEB",
+        "UNIOESTE"
+      ]
+    },
+    {
+      "numero": 8,
+      "nome": "BLUE-LINK: Rede de Pesquisa em Sustentabilidade de Ecossistemas Estuarinos, Costeiros e Oceânicos para a Internacionalização da Pós-Graduação",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "FURG",
+        "SAA/SP-IP",
+        "UEFS",
+        "UFDPAR",
+        "UNIFAP"
+      ]
+    },
+    {
+      "numero": 9,
+      "nome": "Rede INTER-NÓS – Saberes Interconectados: Pesquisa, Inovação e Inclusão no Enfrentamento de Desafios Globais",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFMG",
+        "UEA",
+        "UFCSPA",
+        "UFRN",
+        "UNIFAL-MG"
+      ]
+    },
+    {
+      "numero": 10,
+      "nome": "Cidades e comunidades sustentáveis e a multidimensionalidade dos impactos da transformação digital",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UNISINOS",
+        "UFERSA",
+        "UFMA",
+        "UNICAP",
+        "UniCEUB",
+        "UNINILTONLINS"
+      ]
+    },
+    {
+      "numero": 11,
+      "nome": "SustentNET",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UNICAMP",
+        "UDESC",
+        "UEA",
+        "UEFS",
+        "UNEMAT"
+      ]
+    },
+    {
+      "numero": 12,
+      "nome": "REDECLIMA – Estudos transdisciplinares dos desastres climáticos e ambientais",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFRGS",
+        "UFCA",
+        "UFMA",
+        "UFPA",
+        "UFSB",
+        "UNIFEI"
+      ]
+    },
+    {
+      "numero": 13,
+      "nome": "REDE SINAPSE – Saberes e Territórios Interconectados para a Internacionalização Sustentável da Pós-Graduação",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFSCAR",
+        "FURG",
+        "UESB",
+        "UFCA",
+        "UFOPA",
+        "UNIFESSPA"
+      ]
+    },
+    {
+      "numero": 14,
+      "nome": "Desenvolvimento Econômico, Social, Ambiental e Tecnológico: Internacionalização com Interiorização",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFABC",
+        "PUC Goiás",
+        "UEG",
+        "UESB",
+        "UFAC",
+        "UPE"
+      ]
+    },
+    {
+      "numero": 15,
+      "nome": "Semeando equidade: cooperação global para segurança alimentar, resiliência climática e inclusão social",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFLA",
+        "UFT",
+        "UNIMONTES",
+        "UNIVASF"
+      ]
+    },
+    {
+      "numero": 16,
+      "nome": "Rede UniClima Global – Cooperação Internacional no Enfrentamento às Mudanças Climáticas",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFRRJ",
+        "IF Goiano",
+        "UERR",
+        "UFFS",
+        "UFG",
+        "UFRB"
+      ]
+    },
+    {
+      "numero": 17,
+      "nome": "DIÁLOGOS GLOBAIS PARA COOPERAÇÕES MULTILATERAIS E EQUITATIVAS",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFRJ",
+        "JBRJ",
+        "UERN",
+        "UESB",
+        "UFAC",
+        "UTFPR"
+      ]
+    },
+    {
+      "numero": 18,
+      "nome": "RECOLPRI: Rede Colaborativa para Internacionalização em Prioridades Globais de Pesquisa e Inovação",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFPB",
+        "IFAM",
+        "UFCSPA",
+        "UFMS",
+        "UNEB",
+        "UNIFESP"
+      ]
+    },
+    {
+      "numero": 19,
+      "nome": "CAPES GLOBAL– UFF: Energia Limpa, Ordenamento Territorial e Sociedade (ELOS)",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFF",
+        "UESC",
+        "UFAC",
+        "UFRB"
+      ]
+    },
+    {
+      "numero": 20,
+      "nome": "REDE CONVERGE – Ciência Global para um Futuro Sustentável",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFC",
+        "UFJF",
+        "UFPI",
+        "UFRR",
+        "UNILAB",
+        "UNIPAMPA"
+      ]
+    },
+    {
+      "numero": 21,
+      "nome": "Rede Global de Pesquisa para cooperação e desenvolvimento",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UnB",
+        "UEPA",
+        "UERN",
+        "UFSM",
+        "UNESP",
+        "UNIR"
+      ]
+    },
+    {
+      "numero": 22,
+      "nome": "INTEGRAT – Interiorem Universum",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFV",
+        "CEFET-MG",
+        "UFAL",
+        "UFMT",
+        "UFRR",
+        "UFVJM"
+      ]
+    },
+    {
+      "numero": 23,
+      "nome": "Rede Integrada de Universidades para o Desenvolvimento Sustentável (RIUDS)",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UNIFESP",
+        "ITA",
+        "UFG",
+        "UFPB",
+        "UNIFESSPA",
+        "UNIPAMPA"
+      ]
+    },
+    {
+      "numero": 24,
+      "nome": "Tecnologias Convergentes para a Sustentabilidade, Inclusão e Cooperação Global",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFPE",
+        "CEFET-RJ",
+        "IFG",
+        "UFAL",
+        "UFJF",
+        "UFSM"
+      ]
+    },
+    {
+      "numero": 25,
+      "nome": "Aliança Inter-regional de Internacionalização",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFSM",
+        "IFMT",
+        "UEPB",
+        "UFT",
+        "UnB"
+      ]
+    },
+    {
+      "numero": 26,
+      "nome": "Rede para Ciência Globalmente Relevante e Socialmente Responsável",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFU",
+        "UFCA",
+        "UFCAT",
+        "UFPA",
+        "UFTM",
+        "UNESPAR"
+      ]
+    },
+    {
+      "numero": 27,
+      "nome": "UFRN-UEL-UFLA-UNIFAP-UNIJUÍ: rede de cooperação internacional",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFRN",
+        "UEL",
+        "UFLA",
+        "UNIFAP",
+        "UNIJUÍ"
+      ]
+    },
+    {
+      "numero": 28,
+      "nome": "Rede Conexões Globais e Saberes Locais: Internacionalização e Cooperação UFBA-UFGD-UFNT-UFOB",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFBA",
+        "UFGD",
+        "UFNT",
+        "UFOB"
+      ]
+    },
+    {
+      "numero": 29,
+      "nome": "Rede GAIA: Rede Global para Ações Integradas em Sustentabilidade e Equidade Social",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFG",
+        "IF Goiano",
+        "UFRRJ",
+        "UNIFESP",
+        "UNISC",
+        "URCA"
+      ]
+    },
+    {
+      "numero": 30,
+      "nome": "Políticas Públicas para o enfrentamento das desigualdades sociais",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UERJ",
+        "UDESC",
+        "UESC",
+        "UFMT",
+        "UNEB",
+        "UNIR"
+      ]
+    },
+    {
+      "numero": 31,
+      "nome": "BRIDGES – Building Research and Innovation towards Development and Global Exchange for Sustainability",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFSC",
+        "UDESC",
+        "UENF",
+        "UFAM",
+        "UFFS",
+        "UNIVASF"
+      ]
+    },
+    {
+      "numero": 32,
+      "nome": "Rede GLOBALIS – Cooperação Internacional para o Desenvolvimento Sustentável",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UEM",
+        "IFES",
+        "UEMA",
+        "UNICENTRO"
+      ]
+    },
+    {
+      "numero": 33,
+      "nome": "Sul Global 2030 para Cooperação Científica e Desenvolvimento Sustentável",
+      "resultado": "Aprovado",
+      "instituicoes": [
+        "UFPR",
+        "IBICT",
+        "IFSP",
+        "UFF",
+        "UNICENTRO",
+        "UVA"
+      ]
+    }
+  ]
+}

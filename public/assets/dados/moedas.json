@@ -1,0 +1,1220 @@
+{
+  "fonte": "IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br)",
+  "moedas": [
+    {
+      "codigo": "AED",
+      "numerico": "784",
+      "nome": "Dirham dos Emirados Árabes Unidos",
+      "paises": [
+        "AE"
+      ]
+    },
+    {
+      "codigo": "AFN",
+      "numerico": "971",
+      "nome": "Afegane",
+      "paises": [
+        "AF"
+      ]
+    },
+    {
+      "codigo": "ALL",
+      "numerico": "008",
+      "nome": "Lek",
+      "paises": [
+        "AL"
+      ]
+    },
+    {
+      "codigo": "AMD",
+      "numerico": "051",
+      "nome": "Dram armênio",
+      "paises": [
+        "AM"
+      ]
+    },
+    {
+      "codigo": "AOA",
+      "numerico": "973",
+      "nome": "Kuanza",
+      "paises": [
+        "AO"
+      ]
+    },
+    {
+      "codigo": "ARS",
+      "numerico": "032",
+      "nome": "Peso argentino",
+      "paises": [
+        "AR"
+      ]
+    },
+    {
+      "codigo": "AUD",
+      "numerico": "036",
+      "nome": "Dólar australiano",
+      "paises": [
+        "AU",
+        "KI",
+        "NR",
+        "TV"
+      ]
+    },
+    {
+      "codigo": "AZN",
+      "numerico": "944",
+      "nome": "Manat azerbaijano",
+      "paises": [
+        "AZ"
+      ]
+    },
+    {
+      "codigo": "BAM",
+      "numerico": "977",
+      "nome": "Marco convertível",
+      "paises": [
+        "BA"
+      ]
+    },
+    {
+      "codigo": "BBD",
+      "numerico": "052",
+      "nome": "Dólar de Barbados",
+      "paises": [
+        "BB"
+      ]
+    },
+    {
+      "codigo": "BDT",
+      "numerico": "050",
+      "nome": "Taka",
+      "paises": [
+        "BD"
+      ]
+    },
+    {
+      "codigo": "BGN",
+      "numerico": "975",
+      "nome": "Lev búlgaro",
+      "paises": [
+        "BG"
+      ]
+    },
+    {
+      "codigo": "BHD",
+      "numerico": "048",
+      "nome": "Dinar bareinita",
+      "paises": [
+        "BH"
+      ]
+    },
+    {
+      "codigo": "BIF",
+      "numerico": "108",
+      "nome": "Franco burundiano",
+      "paises": [
+        "BI"
+      ]
+    },
+    {
+      "codigo": "BND",
+      "numerico": "096",
+      "nome": "Dólar bruneíno",
+      "paises": [
+        "BN"
+      ]
+    },
+    {
+      "codigo": "BOB",
+      "numerico": "068",
+      "nome": "Boliviano",
+      "paises": [
+        "BO"
+      ]
+    },
+    {
+      "codigo": "BRL",
+      "numerico": "986",
+      "nome": "Real brasileiro",
+      "paises": [
+        "BR"
+      ]
+    },
+    {
+      "codigo": "BSD",
+      "numerico": "044",
+      "nome": "Dólar bahamense",
+      "paises": [
+        "BS"
+      ]
+    },
+    {
+      "codigo": "BTN",
+      "numerico": "064",
+      "nome": "Ngultrum",
+      "paises": [
+        "BT"
+      ]
+    },
+    {
+      "codigo": "BWP",
+      "numerico": "072",
+      "nome": "Pula",
+      "paises": [
+        "BW"
+      ]
+    },
+    {
+      "codigo": "BYN",
+      "numerico": "933",
+      "nome": "Rublo bielorrusso",
+      "paises": [
+        "BY"
+      ]
+    },
+    {
+      "codigo": "BZD",
+      "numerico": "084",
+      "nome": "Dólar do Belize",
+      "paises": [
+        "BZ"
+      ]
+    },
+    {
+      "codigo": "CAD",
+      "numerico": "124",
+      "nome": "Dólar canadense",
+      "paises": [
+        "CA"
+      ]
+    },
+    {
+      "codigo": "CDF",
+      "numerico": "976",
+      "nome": "Franco congolês",
+      "paises": [
+        "CD"
+      ]
+    },
+    {
+      "codigo": "CHF",
+      "numerico": "756",
+      "nome": "Franco suíco",
+      "paises": [
+        "CH",
+        "LI"
+      ]
+    },
+    {
+      "codigo": "CLP",
+      "numerico": "152",
+      "nome": "Peso chileno",
+      "paises": [
+        "CL"
+      ]
+    },
+    {
+      "codigo": "CNY",
+      "numerico": "156",
+      "nome": "Iuane Renminbi",
+      "paises": [
+        "CN"
+      ]
+    },
+    {
+      "codigo": "COP",
+      "numerico": "170",
+      "nome": "Peso colombiano",
+      "paises": [
+        "CO"
+      ]
+    },
+    {
+      "codigo": "CRC",
+      "numerico": "188",
+      "nome": "Colón costa-riquenho",
+      "paises": [
+        "CR"
+      ]
+    },
+    {
+      "codigo": "CUC",
+      "numerico": "931",
+      "nome": "Peso convertível",
+      "paises": [
+        "CU"
+      ]
+    },
+    {
+      "codigo": "CUP",
+      "numerico": "192",
+      "nome": "Peso cubano",
+      "paises": [
+        "CU"
+      ]
+    },
+    {
+      "codigo": "CVE",
+      "numerico": "132",
+      "nome": "Escudo de Cabo Verde",
+      "paises": [
+        "CV"
+      ]
+    },
+    {
+      "codigo": "CZK",
+      "numerico": "203",
+      "nome": "Coroa tcheca",
+      "paises": [
+        "CZ"
+      ]
+    },
+    {
+      "codigo": "DJF",
+      "numerico": "262",
+      "nome": "Franco do Djibouti",
+      "paises": [
+        "DJ"
+      ]
+    },
+    {
+      "codigo": "DKK",
+      "numerico": "208",
+      "nome": "Coroa dinamarquesa",
+      "paises": [
+        "DK"
+      ]
+    },
+    {
+      "codigo": "DOP",
+      "numerico": "214",
+      "nome": "Peso dominicano",
+      "paises": [
+        "DO"
+      ]
+    },
+    {
+      "codigo": "DZD",
+      "numerico": "012",
+      "nome": "Dinar argelino",
+      "paises": [
+        "DZ"
+      ]
+    },
+    {
+      "codigo": "EGP",
+      "numerico": "818",
+      "nome": "Libra egípcia",
+      "paises": [
+        "EG"
+      ]
+    },
+    {
+      "codigo": "ERN",
+      "numerico": "232",
+      "nome": "Nakfa",
+      "paises": [
+        "ER"
+      ]
+    },
+    {
+      "codigo": "ETB",
+      "numerico": "230",
+      "nome": "Birr etíope",
+      "paises": [
+        "ET"
+      ]
+    },
+    {
+      "codigo": "EUR",
+      "numerico": "978",
+      "nome": "Euro",
+      "paises": [
+        "AD",
+        "AT",
+        "BE",
+        "CY",
+        "DE",
+        "EE",
+        "ES",
+        "FI",
+        "FR",
+        "GR",
+        "IE",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "MC",
+        "ME",
+        "MT",
+        "NL",
+        "PT",
+        "SI",
+        "SK",
+        "SM"
+      ]
+    },
+    {
+      "codigo": "FJD",
+      "numerico": "242",
+      "nome": "Dólar de Fiji",
+      "paises": [
+        "FJ"
+      ]
+    },
+    {
+      "codigo": "GBP",
+      "numerico": "826",
+      "nome": "Libra esterlina",
+      "paises": [
+        "GB"
+      ]
+    },
+    {
+      "codigo": "GEL",
+      "numerico": "981",
+      "nome": "Lari",
+      "paises": [
+        "GE"
+      ]
+    },
+    {
+      "codigo": "GHS",
+      "numerico": "936",
+      "nome": "Cedi de Gana",
+      "paises": [
+        "GH"
+      ]
+    },
+    {
+      "codigo": "GMD",
+      "numerico": "270",
+      "nome": "Dalasi",
+      "paises": [
+        "GM"
+      ]
+    },
+    {
+      "codigo": "GNF",
+      "numerico": "324",
+      "nome": "Franco guineense",
+      "paises": [
+        "GN"
+      ]
+    },
+    {
+      "codigo": "GTQ",
+      "numerico": "320",
+      "nome": "Quetzal",
+      "paises": [
+        "GT"
+      ]
+    },
+    {
+      "codigo": "GYD",
+      "numerico": "328",
+      "nome": "Dólar guianense",
+      "paises": [
+        "GY"
+      ]
+    },
+    {
+      "codigo": "HNL",
+      "numerico": "340",
+      "nome": "Lempira",
+      "paises": [
+        "HN"
+      ]
+    },
+    {
+      "codigo": "HRK",
+      "numerico": "191",
+      "nome": "Kuna",
+      "paises": [
+        "HR"
+      ]
+    },
+    {
+      "codigo": "HTG",
+      "numerico": "332",
+      "nome": "Gurde",
+      "paises": [
+        "HT"
+      ]
+    },
+    {
+      "codigo": "HUF",
+      "numerico": "348",
+      "nome": "Forinte",
+      "paises": [
+        "HU"
+      ]
+    },
+    {
+      "codigo": "IDR",
+      "numerico": "360",
+      "nome": "Rupia indonésia",
+      "paises": [
+        "ID"
+      ]
+    },
+    {
+      "codigo": "ILS",
+      "numerico": "376",
+      "nome": "Novo shekel israelense",
+      "paises": [
+        "IL"
+      ]
+    },
+    {
+      "codigo": "INR",
+      "numerico": "356",
+      "nome": "Rupia indiana",
+      "paises": [
+        "BT",
+        "IN"
+      ]
+    },
+    {
+      "codigo": "IQD",
+      "numerico": "368",
+      "nome": "Dinar iraquiano",
+      "paises": [
+        "IQ"
+      ]
+    },
+    {
+      "codigo": "IRR",
+      "numerico": "364",
+      "nome": "Rial iraniano",
+      "paises": [
+        "IR"
+      ]
+    },
+    {
+      "codigo": "ISK",
+      "numerico": "352",
+      "nome": "Coroa islandesa",
+      "paises": [
+        "IS"
+      ]
+    },
+    {
+      "codigo": "JMD",
+      "numerico": "388",
+      "nome": "Dólar jamaicano",
+      "paises": [
+        "JM"
+      ]
+    },
+    {
+      "codigo": "JOD",
+      "numerico": "400",
+      "nome": "Dinar jordaniano",
+      "paises": [
+        "JO"
+      ]
+    },
+    {
+      "codigo": "JPY",
+      "numerico": "392",
+      "nome": "Iene",
+      "paises": [
+        "JP"
+      ]
+    },
+    {
+      "codigo": "KES",
+      "numerico": "404",
+      "nome": "Xelim queniano",
+      "paises": [
+        "KE"
+      ]
+    },
+    {
+      "codigo": "KGS",
+      "numerico": "417",
+      "nome": "Som",
+      "paises": [
+        "KG"
+      ]
+    },
+    {
+      "codigo": "KHR",
+      "numerico": "116",
+      "nome": "Riel",
+      "paises": [
+        "KH"
+      ]
+    },
+    {
+      "codigo": "KMF",
+      "numerico": "174",
+      "nome": "Franco comoriano",
+      "paises": [
+        "KM"
+      ]
+    },
+    {
+      "codigo": "KPW",
+      "numerico": "408",
+      "nome": "Won norte-coreano",
+      "paises": [
+        "KP"
+      ]
+    },
+    {
+      "codigo": "KRW",
+      "numerico": "410",
+      "nome": "Won sul-coreano",
+      "paises": [
+        "KR"
+      ]
+    },
+    {
+      "codigo": "KWD",
+      "numerico": "414",
+      "nome": "Dinar kuwaitiano",
+      "paises": [
+        "KW"
+      ]
+    },
+    {
+      "codigo": "KZT",
+      "numerico": "398",
+      "nome": "Tenge",
+      "paises": [
+        "KZ"
+      ]
+    },
+    {
+      "codigo": "LAK",
+      "numerico": "418",
+      "nome": "Quipe laosiano",
+      "paises": [
+        "LA"
+      ]
+    },
+    {
+      "codigo": "LBP",
+      "numerico": "422",
+      "nome": "Libra libanesa",
+      "paises": [
+        "LB"
+      ]
+    },
+    {
+      "codigo": "LKR",
+      "numerico": "144",
+      "nome": "Rupia do Sri Lanka",
+      "paises": [
+        "LK"
+      ]
+    },
+    {
+      "codigo": "LRD",
+      "numerico": "430",
+      "nome": "Dólar liberiano",
+      "paises": [
+        "LR"
+      ]
+    },
+    {
+      "codigo": "LSL",
+      "numerico": "426",
+      "nome": "Loti",
+      "paises": [
+        "LS"
+      ]
+    },
+    {
+      "codigo": "LYD",
+      "numerico": "434",
+      "nome": "Dinar líbio",
+      "paises": [
+        "LY"
+      ]
+    },
+    {
+      "codigo": "MAD",
+      "numerico": "504",
+      "nome": "Dirham marroquino",
+      "paises": [
+        "MA"
+      ]
+    },
+    {
+      "codigo": "MDL",
+      "numerico": "498",
+      "nome": "Leu moldávio",
+      "paises": [
+        "MD"
+      ]
+    },
+    {
+      "codigo": "MGA",
+      "numerico": "969",
+      "nome": "Ariari malgaxe",
+      "paises": [
+        "MG"
+      ]
+    },
+    {
+      "codigo": "MKD",
+      "numerico": "807",
+      "nome": "Denar",
+      "paises": [
+        "MK"
+      ]
+    },
+    {
+      "codigo": "MMK",
+      "numerico": "104",
+      "nome": "Quiate",
+      "paises": [
+        "MM"
+      ]
+    },
+    {
+      "codigo": "MNT",
+      "numerico": "496",
+      "nome": "Tugrik",
+      "paises": [
+        "MN"
+      ]
+    },
+    {
+      "codigo": "MRU",
+      "numerico": "929",
+      "nome": "Ouguiya",
+      "paises": [
+        "MR"
+      ]
+    },
+    {
+      "codigo": "MUR",
+      "numerico": "480",
+      "nome": "Rupia do Maurício",
+      "paises": [
+        "MU"
+      ]
+    },
+    {
+      "codigo": "MVR",
+      "numerico": "462",
+      "nome": "Rufia",
+      "paises": [
+        "MV"
+      ]
+    },
+    {
+      "codigo": "MWK",
+      "numerico": "454",
+      "nome": "Quacha do Maláui",
+      "paises": [
+        "MW"
+      ]
+    },
+    {
+      "codigo": "MXN",
+      "numerico": "484",
+      "nome": "Peso mexicano",
+      "paises": [
+        "MX"
+      ]
+    },
+    {
+      "codigo": "MYR",
+      "numerico": "458",
+      "nome": "Ringgit malaio",
+      "paises": [
+        "MY"
+      ]
+    },
+    {
+      "codigo": "MZN",
+      "numerico": "943",
+      "nome": "Metical de Moçambique",
+      "paises": [
+        "MZ"
+      ]
+    },
+    {
+      "codigo": "NAD",
+      "numerico": "516",
+      "nome": "Dólar da Namíbia",
+      "paises": [
+        "NA"
+      ]
+    },
+    {
+      "codigo": "NGN",
+      "numerico": "566",
+      "nome": "Naira",
+      "paises": [
+        "NG"
+      ]
+    },
+    {
+      "codigo": "NIO",
+      "numerico": "558",
+      "nome": "Córdoba Ouro",
+      "paises": [
+        "NI"
+      ]
+    },
+    {
+      "codigo": "NOK",
+      "numerico": "578",
+      "nome": "Coroa norueguesa",
+      "paises": [
+        "NO"
+      ]
+    },
+    {
+      "codigo": "NPR",
+      "numerico": "524",
+      "nome": "Rupia nepalesa",
+      "paises": [
+        "NP"
+      ]
+    },
+    {
+      "codigo": "NZD",
+      "numerico": "554",
+      "nome": "Dólar da Nova Zelândia",
+      "paises": [
+        "NZ"
+      ]
+    },
+    {
+      "codigo": "OMR",
+      "numerico": "512",
+      "nome": "Rial omanense",
+      "paises": [
+        "OM"
+      ]
+    },
+    {
+      "codigo": "PAB",
+      "numerico": "590",
+      "nome": "Balboa",
+      "paises": [
+        "PA"
+      ]
+    },
+    {
+      "codigo": "PEN",
+      "numerico": "604",
+      "nome": "Sol",
+      "paises": [
+        "PE"
+      ]
+    },
+    {
+      "codigo": "PGK",
+      "numerico": "598",
+      "nome": "Kina",
+      "paises": [
+        "PG"
+      ]
+    },
+    {
+      "codigo": "PHP",
+      "numerico": "608",
+      "nome": "Peso filipino",
+      "paises": [
+        "PH"
+      ]
+    },
+    {
+      "codigo": "PKR",
+      "numerico": "586",
+      "nome": "Rupia paquistanesa",
+      "paises": [
+        "PK"
+      ]
+    },
+    {
+      "codigo": "PLN",
+      "numerico": "985",
+      "nome": "Zlóti",
+      "paises": [
+        "PL"
+      ]
+    },
+    {
+      "codigo": "PYG",
+      "numerico": "600",
+      "nome": "Guarani",
+      "paises": [
+        "PY"
+      ]
+    },
+    {
+      "codigo": "QAR",
+      "numerico": "634",
+      "nome": "Rial catariano",
+      "paises": [
+        "QA"
+      ]
+    },
+    {
+      "codigo": "RON",
+      "numerico": "946",
+      "nome": "Leu romeno",
+      "paises": [
+        "RO"
+      ]
+    },
+    {
+      "codigo": "RSD",
+      "numerico": "941",
+      "nome": "Dinar sérvio",
+      "paises": [
+        "RS"
+      ]
+    },
+    {
+      "codigo": "RUB",
+      "numerico": "643",
+      "nome": "Rublo russo",
+      "paises": [
+        "RU"
+      ]
+    },
+    {
+      "codigo": "RWF",
+      "numerico": "646",
+      "nome": "Franco ruandês",
+      "paises": [
+        "RW"
+      ]
+    },
+    {
+      "codigo": "SAR",
+      "numerico": "682",
+      "nome": "Rial saudita",
+      "paises": [
+        "SA"
+      ]
+    },
+    {
+      "codigo": "SBD",
+      "numerico": "090",
+      "nome": "Dólar das Ilhas Salomão",
+      "paises": [
+        "SB"
+      ]
+    },
+    {
+      "codigo": "SCR",
+      "numerico": "690",
+      "nome": "Rupia das Seichelles",
+      "paises": [
+        "SC"
+      ]
+    },
+    {
+      "codigo": "SDG",
+      "numerico": "938",
+      "nome": "Libra sudanesa",
+      "paises": [
+        "SD"
+      ]
+    },
+    {
+      "codigo": "SEK",
+      "numerico": "752",
+      "nome": "Coroa sueca",
+      "paises": [
+        "SE"
+      ]
+    },
+    {
+      "codigo": "SGD",
+      "numerico": "702",
+      "nome": "Dólar de Singapura",
+      "paises": [
+        "SG"
+      ]
+    },
+    {
+      "codigo": "SLL",
+      "numerico": "694",
+      "nome": "Leone",
+      "paises": [
+        "SL"
+      ]
+    },
+    {
+      "codigo": "SOS",
+      "numerico": "706",
+      "nome": "Xelim somali",
+      "paises": [
+        "SO"
+      ]
+    },
+    {
+      "codigo": "SRD",
+      "numerico": "968",
+      "nome": "Dólar surinamês",
+      "paises": [
+        "SR"
+      ]
+    },
+    {
+      "codigo": "SSP",
+      "numerico": "728",
+      "nome": "Libra sul-sudanesa",
+      "paises": [
+        "SS"
+      ]
+    },
+    {
+      "codigo": "STN",
+      "numerico": "930",
+      "nome": "Dobra",
+      "paises": [
+        "ST"
+      ]
+    },
+    {
+      "codigo": "SVC",
+      "numerico": "222",
+      "nome": "Cólon salvadorenho",
+      "paises": [
+        "SV"
+      ]
+    },
+    {
+      "codigo": "SYP",
+      "numerico": "760",
+      "nome": "Libra síria",
+      "paises": [
+        "SY"
+      ]
+    },
+    {
+      "codigo": "SZL",
+      "numerico": "748",
+      "nome": "Lilangeni",
+      "paises": [
+        "SZ"
+      ]
+    },
+    {
+      "codigo": "THB",
+      "numerico": "764",
+      "nome": "Baht",
+      "paises": [
+        "TH"
+      ]
+    },
+    {
+      "codigo": "TJS",
+      "numerico": "972",
+      "nome": "Somoni",
+      "paises": [
+        "TJ"
+      ]
+    },
+    {
+      "codigo": "TMT",
+      "numerico": "934",
+      "nome": "Novo Manat turcomano",
+      "paises": [
+        "TM"
+      ]
+    },
+    {
+      "codigo": "TND",
+      "numerico": "788",
+      "nome": "Dinar tunisiano",
+      "paises": [
+        "TN"
+      ]
+    },
+    {
+      "codigo": "TOP",
+      "numerico": "776",
+      "nome": "Paanga",
+      "paises": [
+        "TO"
+      ]
+    },
+    {
+      "codigo": "TRY",
+      "numerico": "949",
+      "nome": "Lira turca",
+      "paises": [
+        "TR"
+      ]
+    },
+    {
+      "codigo": "TTD",
+      "numerico": "780",
+      "nome": "Dólar de Trinidad e Tobago",
+      "paises": [
+        "TT"
+      ]
+    },
+    {
+      "codigo": "TZS",
+      "numerico": "834",
+      "nome": "Xelim tanzaniano",
+      "paises": [
+        "TZ"
+      ]
+    },
+    {
+      "codigo": "UAH",
+      "numerico": "980",
+      "nome": "Hryvnia",
+      "paises": [
+        "UA"
+      ]
+    },
+    {
+      "codigo": "UGX",
+      "numerico": "800",
+      "nome": "Xelim da Uganda",
+      "paises": [
+        "UG"
+      ]
+    },
+    {
+      "codigo": "USD",
+      "numerico": "840",
+      "nome": "Dólar dos Estados Unidos",
+      "paises": [
+        "EC",
+        "FM",
+        "HT",
+        "MH",
+        "PA",
+        "PW",
+        "SV",
+        "TL",
+        "US"
+      ]
+    },
+    {
+      "codigo": "UYU",
+      "numerico": "858",
+      "nome": "Peso uruguaio",
+      "paises": [
+        "UY"
+      ]
+    },
+    {
+      "codigo": "UZS",
+      "numerico": "860",
+      "nome": "Som uzbeque",
+      "paises": [
+        "UZ"
+      ]
+    },
+    {
+      "codigo": "VES",
+      "numerico": "928",
+      "nome": "Bolívar soberano",
+      "paises": [
+        "VE"
+      ]
+    },
+    {
+      "codigo": "VND",
+      "numerico": "704",
+      "nome": "Dongue",
+      "paises": [
+        "VN"
+      ]
+    },
+    {
+      "codigo": "VUV",
+      "numerico": "548",
+      "nome": "Vatu",
+      "paises": [
+        "VU"
+      ]
+    },
+    {
+      "codigo": "WST",
+      "numerico": "882",
+      "nome": "Tala",
+      "paises": [
+        "WS"
+      ]
+    },
+    {
+      "codigo": "XCD",
+      "numerico": "951",
+      "nome": "Dólar do Caribe Oriental",
+      "paises": [
+        "AG",
+        "DM",
+        "GD",
+        "KN",
+        "LC",
+        "VC"
+      ]
+    },
+    {
+      "codigo": "XOF",
+      "numerico": "952",
+      "nome": "Franco CFA",
+      "paises": [
+        "BF",
+        "BJ",
+        "CF",
+        "CG",
+        "CI",
+        "CM",
+        "GA",
+        "GQ",
+        "GW",
+        "ML",
+        "NE",
+        "SN",
+        "TD",
+        "TG"
+      ]
+    },
+    {
+      "codigo": "YER",
+      "numerico": "886",
+      "nome": "Rial iemenita",
+      "paises": [
+        "YE"
+      ]
+    },
+    {
+      "codigo": "ZAR",
+      "numerico": "710",
+      "nome": "Rand",
+      "paises": [
+        "LS",
+        "NA",
+        "ZA"
+      ]
+    },
+    {
+      "codigo": "ZMW",
+      "numerico": "967",
+      "nome": "Quacha zambiana",
+      "paises": [
+        "ZM"
+      ]
+    },
+    {
+      "codigo": "ZWL",
+      "numerico": "932",
+      "nome": "Dolar zimbabueano",
+      "paises": [
+        "ZW"
+      ]
+    }
+  ]
+}
