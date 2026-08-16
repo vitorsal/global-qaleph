@@ -352,7 +352,56 @@
    * página de entrada resolve o destino — a mesma divisão de sempre, o gate
    * descobre quem é, a tela decide o que mostrar.
    */
+  /**
+   * Devolve quem bateu num endereço que não abre para a porta de entrada.
+   *
+   * Endereço errado não é beco. Quem digita `/gaia` e recebe "Rede não
+   * encontrada" fica sem próximo passo — e o próximo passo existe: em `/` o
+   * sistema pergunta ao servidor de que redes a pessoa é e a leva para a certa,
+   * ou oferece a escolha, ou explica que ainda não há cadastro. Essa decisão
+   * depende de quem está entrando, não do que foi digitado.
+   *
+   * Vale para os dois casos em que o endereço não abre: a rede não existe, e a
+   * rede existe mas a pessoa não é dela. No segundo, quem é de OUTRA rede era
+   * mandado embora quando bastava ir para o lugar certo.
+   *
+   * A trava de repique é obrigatória. Existe um caminho que fecharia o ciclo:
+   * `minhasRedes` também devolve rede vinda do modelo legado
+   * (`usuarios/{uid}.authz_redes_ca_cg`), e o gate daqui resolve vínculo só por
+   * `redes/{rede}/membros/{uid}`. Uma pessoa nessa situação seria mandada para
+   * `/`, de lá de volta para a rede, e de novo para `/` — para sempre. Com a
+   * marca na aba, o segundo encontro mostra o aviso em vez de redirecionar.
+   *
+   * Devolve `true` se redirecionou — quem chama deve parar o que estava
+   * fazendo.
+   */
+  function mandarParaPortaDeEntrada(motivo) {
+    const CHAVE_REPIQUE = 'cgt-ja-voltou-de';
+    try {
+      if (sessionStorage.getItem(CHAVE_REPIQUE) === REDE) return false;
+      sessionStorage.setItem(CHAVE_REPIQUE, REDE);
+      // A porta de entrada explica o que houve com o endereço digitado; sem
+      // isso a pessoa é teleportada e não entende por que saiu de onde estava.
+      sessionStorage.setItem('cgt-endereco-recusado', JSON.stringify({
+        slug: REDE, motivo: motivo,
+      }));
+    } catch (_) {
+      // Navegação privada sem storage: melhor redirecionar sem o recado do que
+      // travar a pessoa numa tela sem saída. O risco de repique some junto,
+      // porque sem storage o `getItem` acima nunca casa — mas o caso que
+      // repicaria (vínculo só legado) é raro o bastante para não valer prender
+      // todo mundo por causa dele.
+    }
+    window.location.replace('/');
+    return true;
+  }
+
   async function iniciarSemRede() {
+    // Chegou na porta de entrada: a viagem terminou, a trava pode sair. Sem
+    // isto, quem voltasse a digitar o mesmo endereço errado na MESMA aba veria
+    // o beco em vez de ser trazido para cá de novo.
+    try { sessionStorage.removeItem('cgt-ja-voltou-de'); } catch (_) {}
+
     let ctx;
     try {
       ctx = await sdk();
@@ -403,7 +452,11 @@
     await concluirLink(ctx);
 
     // Antes de qualquer login: se a rede nao existe, nao ha o que autenticar.
+    // Em vez do beco, a porta de entrada — la' o destino sai do cadastro de
+    // quem esta' entrando, e nao do que foi digitado.
     if (!(await redeExiste(ctx))) {
+      if (mandarParaPortaDeEntrada('inexistente')) return;
+      // So' chega aqui se a pessoa ja' voltou de `/` uma vez nesta aba.
       aviso(
         'Rede não encontrada',
         'O endereço <code>/' + esc(REDE) + '</code> não corresponde a nenhuma '
@@ -428,6 +481,13 @@
       const sessao = await resolverVinculo(ctx, user);
 
       if (!sessao.papel) {
+        // A rede existe, a pessoa nao e' dela — mas pode ser de OUTRA. Quem
+        // decide isso e' `minhasRedes`, na porta de entrada: quem tem uma rede
+        // vai para ela, quem tem duas escolhe, e quem nao tem nenhuma recebe la'
+        // o aviso certo, com o que fazer. Barrar aqui mandava embora gente que
+        // so' tinha errado o endereco.
+        if (mandarParaPortaDeEntrada('sem-vinculo')) return;
+
         aviso('Sem vínculo com esta rede',
           'A conta <strong>' + esc(sessao.email) + '</strong> entrou, mas não está '
           + 'cadastrada na rede <strong>' + esc(REDE) + '</strong>. '
@@ -449,8 +509,10 @@
           + '<strong>Nada foi apagado</strong>: os dados da rede continuam '
           + 'inteiros e voltam exatamente como estavam assim que o contrato '
           + 'for renovado — sem restaurar nada e sem recadastrar ninguém.'
+          // Contrato e' assunto comercial, nao suporte: quem responde por
+          // renovacao nao e' a mesma fila que responde por uso do sistema.
           + '<br><br>Para renovar, fale com '
-          + '<a href="mailto:global@qaleph.com">global@qaleph.com</a>.',
+          + '<a href="mailto:contato@qaleph.com">contato@qaleph.com</a>.',
           botaoSair());
         const bs = document.getElementById('cgt-gate-sair');
         if (bs) bs.addEventListener('click', () => sair(ctx));

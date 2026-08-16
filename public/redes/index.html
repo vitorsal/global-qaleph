@@ -69,8 +69,22 @@
            sem competir com a instrução que a pessoa precisa ler primeiro. */
         .lp-detalhe { font-size: 11.5px; opacity: 0.6; }
 
+        /* Por que a pessoa foi trazida para cá, na tela de escolha de rede.
+           Discreta: a instrução que ela precisa seguir são os botões abaixo,
+           e este parágrafo só responde a pergunta "por que eu saí de lá?". */
+        .lp-desvio {
+            font-size: 12.5px; opacity: 0.72; margin: 0 0 14px;
+            line-height: 1.5; text-align: left;
+        }
+        .lp-desvio code {
+            font-size: 0.92em; padding: 0.1em 0.3em; border-radius: 3px;
+            background: rgba(127, 127, 127, 0.18);
+        }
+
         /* Falha de carga do gate. Não depende de teste.css nem de gate.js —
-           é justamente quando um deles não veio que esta linha precisa vir. */
+           é justamente quando um deles não veio que esta linha precisa vir.
+           A mesma classe serve ao aviso de desvio no hero: os dois são a linha
+           que aparece sobre o globo antes de a pessoa entrar. */
         .lp-falha {
             position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%);
             margin: 0; z-index: 10; max-width: 90vw; text-align: center;
@@ -147,6 +161,12 @@
             // derrubava o login de TODAS as telas, calado.
             loginIndisponivel();
         });
+
+        // Quem foi desviado para cá e ainda não entrou precisa saber por quê —
+        // senão o clique em Entrar parece um começo, e não a continuação do
+        // que ela estava tentando fazer. Roda depois do IIFE (é `onload`),
+        // então `RECUSADO` já existe.
+        avisarDesvioNoHero();
     };
 
     /** O gate não carregou. Dizer isso é melhor do que um botão que não reage. */
@@ -211,7 +231,12 @@
     // `membros` de todas as redes, e abrir essa regra alargaria a superfície
     // só para atender esta tela.
 
+    // Dois endereços, dois assuntos. `CONTATO` é o suporte de quem já usa o
+    // sistema — o mesmo que assina todo e-mail e todo rodapé. `COMERCIAL` é
+    // para quem ainda não é cliente: rede sem contrato não tem a quem pedir
+    // cadastro, e mandá-la ao suporte seria mandá-la à fila errada.
     const CONTATO = 'global@qaleph.com';
+    const COMERCIAL = 'contato@qaleph.com';
 
     function esc(s) {
         return window.CGT_GATE.esc(s);
@@ -219,7 +244,51 @@
 
     function comercial() {
         return 'Se a sua rede ainda não tem contrato, fale com '
-            + '<a href="mailto:' + CONTATO + '">' + CONTATO + '</a>.';
+            + '<a href="mailto:' + COMERCIAL + '">' + COMERCIAL + '</a>.';
+    }
+
+    /**
+     * De onde a pessoa veio, quando veio empurrada.
+     *
+     * O gate manda para cá quem digitou um endereço que não abre — porque o
+     * destino certo sai do cadastro de quem entra, não do que foi digitado.
+     * Sem este recado a pessoa seria teleportada sem entender por quê, e
+     * concluiria que o sistema perdeu o endereço dela.
+     *
+     * Lido UMA vez e apagado: é recado de viagem, não estado. Se ficasse, a
+     * próxima visita a `/` na mesma aba repetiria um aviso sobre algo que já
+     * passou.
+     */
+    const RECUSADO = (function () {
+        try {
+            const cru = sessionStorage.getItem('cgt-endereco-recusado');
+            if (!cru) return null;
+            sessionStorage.removeItem('cgt-endereco-recusado');
+            const d = JSON.parse(cru);
+            return d && d.slug ? d : null;
+        } catch (_) {
+            return null;
+        }
+    })();
+
+    /** A frase que explica o desvio. Vazia quando a pessoa veio por vontade própria. */
+    function motivoDoDesvio() {
+        if (!RECUSADO) return '';
+        return RECUSADO.motivo === 'inexistente'
+            ? 'O endereço <code>/' + esc(RECUSADO.slug) + '</code> não corresponde '
+              + 'a nenhuma rede cadastrada, então trouxemos você para a entrada.'
+            : 'Você não tem cadastro na rede <strong>' + esc(RECUSADO.slug)
+              + '</strong>, então trouxemos você para a entrada.';
+    }
+
+    /** O mesmo recado, como parágrafo no hero — para quem ainda nem entrou. */
+    function avisarDesvioNoHero() {
+        if (!RECUSADO || !hero) return;
+        const p = document.createElement('p');
+        p.className = 'lp-falha';
+        p.innerHTML = motivoDoDesvio()
+            + ' Entre para que o sistema encontre a sua rede.';
+        hero.appendChild(p);
     }
 
     function ligarSair() {
@@ -253,12 +322,15 @@
      * da própria rede. A Qaleph só entra quando não existe rede a que pedir.
      */
     function semCadastro(quem) {
+        const desvio = motivoDoDesvio();
         window.CGT_GATE.aviso(
             'Ainda sem cadastro',
-            'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas não '
+            (desvio ? desvio + '<br><br>' : '')
+            + 'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas não '
             + 'está cadastrada em nenhuma rede.'
-            + '<br><br>Solicite ao <strong>Comitê Administrativo da sua rede</strong> '
-            + 'que faça o seu cadastro — é ele quem cadastra os membros.'
+            + '<br><br>Solicite ao <strong>Comitê Administrativo da sua '
+            + 'universidade</strong> que faça o seu cadastro — é ele quem '
+            + 'cadastra os membros da rede.'
             + '<br><br>' + comercial(),
             window.CGT_GATE.botaoSair()
         );
@@ -275,9 +347,11 @@
      * o endereço direto da rede.
      */
     function naoDeuParaSaber(quem, r) {
+        const desvio = motivoDoDesvio();
         window.CGT_GATE.aviso(
             'Não foi possível identificar a sua rede',
-            'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas a '
+            (desvio ? desvio + '<br><br>' : '')
+            + 'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas a '
             + 'consulta às suas redes não respondeu — então <strong>não dá para '
             + 'afirmar</strong> que você não tem cadastro.'
             + '<br><br>Se souber o endereço da sua rede, abra direto: '
@@ -299,9 +373,14 @@
      * outra.
      */
     function escolher(redes) {
+        const desvio = motivoDoDesvio();
         window.CGT_GATE.pintar(
             '<i class="fi fi-rr-users-alt cgt-gate-icone"></i>' +
             '<h2>Escolha a rede</h2>' +
+            // Quem foi desviado precisa do porquê aqui também: a tela de
+            // escolha, sem explicação, parece que o sistema ignorou o endereço
+            // que a pessoa digitou.
+            (desvio ? '<p class="lp-desvio">' + desvio + '</p>' : '') +
             '<div class="lp-redes">' +
             redes.map(function (r) {
                 return '<a class="cgt-gate-btn" href="/' + esc(r.slug) + '/painel/">'
