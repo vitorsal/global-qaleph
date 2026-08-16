@@ -48,25 +48,23 @@ aqui: todo HTML os referencia por caminho absoluto (`/assets/js/theme.js`,
 
 ## Subir do zero
 
-**1. Projeto Firebase** — plano Blaze (as Functions exigem). Habilite Firestore,
-Storage e Authentication com Google **e** link por e-mail.
+**1. Projeto Firebase** — `global-qaleph`, criado. Falta garantir o **plano
+Blaze** (as Functions exigem) e habilitar Firestore, Storage e Authentication
+com Google **e** link por e-mail.
 
-**2. Ajuste o id do projeto** em [`.firebaserc`](.firebaserc) — está como
-`qaleph-global`, um palpite. Tem de ser o id real.
-
-**3. Credenciais do cliente** em
+O id do projeto já está em [`.firebaserc`](.firebaserc), e as credenciais do
+cliente em
 [`public/assets/js/firebase-config.js`](public/assets/js/firebase-config.js) —
-é o único lugar do frontend com a config do Firebase, e ainda está com a do
-`financeprpg`.
+o único lugar do frontend com a config do Firebase.
 
-**4. Domínio.** No Console → Hosting → Adicionar domínio personalizado →
+**2. Domínio.** No Console → Hosting → Adicionar domínio personalizado →
 `global.qaleph.com`. Ele dá um TXT de verificação e depois dois registros A,
 que vão no DNS do `qaleph.com`, no nome `global`. Não mexe no apex nem no `www`.
 
-**5. Authentication → Settings → Authorized domains** → `global.qaleph.com`.
+**3. Authentication → Settings → Authorized domains** → `global.qaleph.com`.
 Sem isso o login do Google recusa a origem.
 
-**6. A primeira credencial de plataforma.** Entre uma vez no site com a sua
+**4. A primeira credencial de plataforma.** Entre uma vez no site com a sua
 conta Google (é o login que cria o uid), depois:
 
 ```
@@ -77,7 +75,7 @@ cd functions && node ferramentas/bootstrap-plataforma.js voce@qaleph.com
 Saia e entre de novo — a claim só entra no token na emissão seguinte. Sem esse
 passo a tela `/plataforma` abre vazia e `criarRede` recusa toda chamada.
 
-**7. Deploy.**
+**5. Deploy.**
 
 ```
 firebase deploy --only firestore:rules,storage:rules

@@ -1,5 +1,5 @@
 {
-  "name": "qaleph-global-functions",
+  "name": "global-qaleph-functions",
   "description": "Cloud Functions da plataforma de internacionalizacao — governanca, vinculos, notificacoes",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
