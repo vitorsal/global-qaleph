@@ -71,8 +71,9 @@ set GOOGLE_APPLICATION_CREDENTIALS=C:\caminho\chave.json
 cd functions && node ferramentas/bootstrap-plataforma.js voce@qaleph.com
 ```
 
-Saia e entre de novo — a claim só entra no token na emissão seguinte. Sem esse
-passo a tela `/plataforma` abre vazia e `criarRede` recusa toda chamada.
+Recarregue `/plataforma`: a tela pede um token novo antes de decidir, então a
+claim vale já no carregamento seguinte, sem sair e entrar de novo. Sem a
+concessão, a tela não explica nada — manda a conta para fora do domínio.
 
 **5. Deploy.**
 

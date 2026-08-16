@@ -23,7 +23,7 @@
     // vale a escolha de quem clicou, e ela atravessa os redesenhos.
     const estado = {
         sessao: null, redes: [], cas: {}, aberta: null, recado: null,
-        ligada: false, nova: null,
+        ligada: false, nova: null, entrando: false,
     };
 
     const RE_ENDERECO = /^[a-z0-9][a-z0-9-]{1,38}$/;
@@ -32,6 +32,11 @@
     // para o cliente. Fica numa constante só: apareceu em três lugares, e o
     // domínio antigo sobreviveu em dois deles até a separação do produto.
     const SITE = 'global.qaleph.com';
+
+    // Para onde vai quem não é da plataforma. Um destino neutro e fora do
+    // domínio: a saída não pode ser outra tela nossa, senão o tranco vira
+    // pista de que existe algo aqui para se tentar de novo.
+    const FORA = 'https://www.google.com';
 
     function esc(s) {
         if (s === null || s === undefined) return '';
@@ -74,6 +79,38 @@
                 window.location.reload();
             });
         }
+
+        // A marca é a porta. Não vira `<button>`, não ganha cursor de mão,
+        // título nem foco: quem não sabe não vê botão nenhum, e nesta tela é
+        // isso que se quer. Deslogado, o clique abre o login do Google;
+        // logado, não faz nada — a sessão já existe.
+        const marca = document.getElementById('pl-marca');
+        if (marca) marca.addEventListener('click', () => entrar(ctx));
+    }
+
+    /**
+     * Login do Google. Era um botão na tela; agora a única chamada é o clique
+     * na marca, e por isso ele mora numa função só — repetir a montagem do
+     * provedor em dois lugares era como o caminho se perdia.
+     *
+     * A trava existe porque a marca não parece botão: sem o retorno visual de
+     * um, o clique repetido é o reflexo natural de quem acha que não pegou —
+     * e o segundo `signInWithPopup` derruba a janela que o primeiro abriu.
+     */
+    async function entrar(ctx) {
+        if (estado.entrando || ctx.auth.currentUser) return;
+        estado.entrando = true;
+        try {
+            const { GoogleAuthProvider, signInWithPopup } = ctx.fbAuth;
+            await signInWithPopup(ctx.auth, new GoogleAuthProvider());
+        } catch (e) {
+            // Fechar a janela do Google é desistir, não é erro.
+            if (!e || e.code !== 'auth/popup-closed-by-user') {
+                console.warn('[plataforma] login:', e && e.code ? e.code : e);
+            }
+        } finally {
+            estado.entrando = false;
+        }
     }
 
     /** Com que conta se está aqui — e o botão de sair dela. */
@@ -99,21 +136,16 @@
     }
 
     /**
-     * Estado de bloqueio. SEMPRE oferece uma saída: sem isso a tela vira um
-     * beco — quem chega logado com a conta errada não tem como trocar de
-     * conta, e quem chega deslogado não tem como entrar.
+     * Estado de bloqueio. Sobrou um caso só: o Firebase que não respondeu — e
+     * esse tem de oferecer o "tentar de novo", senão a tela vira um beco.
+     *
+     * Os outros dois saíram daqui. Conta sem credencial não é barrada, é
+     * levada embora (`expulsar`); e quem chega deslogado não vê aviso nenhum —
+     * a porta é a marca no cabeçalho, e anunciá-la aqui desfaria o ponto.
      */
-    function barrar(titulo, texto, ctx, opcoes) {
+    function barrar(titulo, texto, opcoes) {
         const o = opcoes || {};
         const botoes = [];
-        if (o.entrar) {
-            botoes.push('<button type="button" class="mb-btn mb-btn-primario" id="pl-entrar">'
-                + '<i class="fi fi-rr-user"></i> Entrar com Google</button>');
-        }
-        if (o.trocar) {
-            botoes.push('<button type="button" class="mb-btn" id="pl-trocar">'
-                + 'Sair e entrar com outra conta</button>');
-        }
         if (o.recarregar) {
             botoes.push('<button type="button" class="mb-btn" id="pl-recarregar">'
                 + 'Tentar de novo</button>');
@@ -128,27 +160,31 @@
             + (botoes.length ? '<div class="mb-acoes">' + botoes.join('') + '</div>' : '')
             + '</div></div></div>';
 
-        const entrar = document.getElementById('pl-entrar');
-        if (entrar && ctx) {
-            entrar.addEventListener('click', async () => {
-                const { GoogleAuthProvider, signInWithPopup } = ctx.fbAuth;
-                try {
-                    await signInWithPopup(ctx.auth, new GoogleAuthProvider());
-                } catch (e) {
-                    if (e && e.code === 'auth/popup-closed-by-user') return;
-                    console.warn('[plataforma] login:', e && e.code ? e.code : e);
-                }
-            });
-        }
-        const trocar = document.getElementById('pl-trocar');
-        if (trocar && ctx) {
-            trocar.addEventListener('click', async () => {
-                await ctx.fbAuth.signOut(ctx.auth);
-                window.location.reload();
-            });
-        }
         const rec = document.getElementById('pl-recarregar');
         if (rec) rec.addEventListener('click', () => window.location.reload());
+    }
+
+    /**
+     * Quem não tem a credencial não é avisado: é levado embora. A tela não
+     * confirma nada sobre a conta — nem que existe, nem que falta pouco, nem
+     * por onde se consegue acesso —, e não deixa rastro de como a credencial
+     * é concedida. Quem chegou aqui sem ser da plataforma não tem assunto
+     * nesta página.
+     *
+     * Sai da sessão antes de sair da página: sem isso, a conta continuaria
+     * logada no domínio depois do tranco, e a próxima visita repetiria o
+     * mesmo tranco em silêncio.
+     */
+    async function expulsar(ctx) {
+        try {
+            await ctx.fbAuth.signOut(ctx.auth);
+        } catch (e) {
+            // Sair é cortesia; ir embora não é negociável.
+            console.warn('[plataforma] saída:', e && e.code ? e.code : e);
+        }
+        // `replace` e não `href`: sem entrada no histórico, o "voltar" do
+        // navegador não devolve ninguém para a tela de onde foi tirado.
+        window.location.replace(FORA);
     }
 
     /* ---------- Lista de redes ---------- */
@@ -271,6 +307,28 @@
 
     /* ---------- Formulário ---------- */
 
+    /**
+     * O que acontece depois de criar. Fica ao lado do formulário, e não
+     * embaixo: o formulário mede 560px numa página de 1080, e a metade que
+     * sobrava era vazio — agora é o passo seguinte, que é justamente o que a
+     * lista marca em vermelho quando ninguém dá.
+     */
+    function ajudaHTML() {
+        return '<aside class="pl-ajuda">'
+            + '<span class="pl-ajuda-tit">Depois de criar</span>'
+            + '<ol class="pl-ajuda-passos">'
+              // Sem ponto no fim: o `<code>` tem respiro próprio, e o ponto
+              // depois dele fica boiando longe da última letra.
+              + '<li>A rede nasce no endereço escolhido — o painel dela abre em '
+                + '<code>/<i>nome</i>/painel</code></li>'
+              + '<li>Ela entra na lista <strong>sem comitê</strong> — e rede sem '
+                + 'comitê não anda.</li>'
+              + '<li>Cadastre quem administra pelo botão <strong>Cadastrar comitê</strong> '
+                + 'da linha: o convite sai por e-mail.</li>'
+            + '</ol>'
+          + '</aside>';
+    }
+
     function formularioHTML() {
         return ''
         + '<form class="mb-form pl-form-rede" id="pl-form" novalidate>'
@@ -288,13 +346,20 @@
             + '</div>'
             + '<p class="pl-dica" id="pl-previa" aria-live="polite"></p>'
           + '</div>'
-          + '<div class="mb-linha">'
-            + '<label>Sigla<span class="mb-req">*</span>'
-              + '<input type="text" name="sigla" required placeholder="SIGLA" autocomplete="off">'
-            + '</label>'
-            + '<label>IES coordenadora<span class="mb-req">*</span>'
-              + '<input type="text" name="ies_coordenadora" required placeholder="UFX" autocomplete="off">'
-            + '</label>'
+          // Sigla e IES são um par: como se chama a rede e quem a coordena. Em
+          // grupo, o formulário passa a ter três blocos com o mesmo desenho —
+          // endereço, identificação e vigência — em vez de campos soltos entre
+          // dois grupos nomeados.
+          + '<div class="pl-grupo" role="group" aria-labelledby="pl-identificacao">'
+            + '<span class="pl-grupo-rot" id="pl-identificacao">Identificação</span>'
+            + '<div class="mb-linha">'
+              + '<label>Sigla<span class="mb-req">*</span>'
+                + '<input type="text" name="sigla" required placeholder="SIGLA" autocomplete="off">'
+              + '</label>'
+              + '<label>IES coordenadora<span class="mb-req">*</span>'
+                + '<input type="text" name="ies_coordenadora" required placeholder="UFX" autocomplete="off">'
+              + '</label>'
+            + '</div>'
           + '</div>'
           // Vigência do CONTRATO, que decide acesso — não a do edital, que
           // calcula prazo de relatório.
@@ -321,7 +386,7 @@
               + 'abrir — o dado continua inteiro e volta com a renovação. Avisamos o '
               + 'Comitê Administrativo e o Gestor 30 dias antes.</p>'
           + '</div>'
-          + '<div class="mb-acoes">'
+          + '<div class="mb-acoes pl-rodape">'
             + '<button type="submit" class="mb-btn mb-btn-primario">Criar rede</button>'
             + '<span class="mb-status" id="pl-status" aria-live="polite"></span>'
           + '</div>'
@@ -407,13 +472,26 @@
         // Fechado, o formulário custa uma barra, e a lista sobe para o topo.
         // O recolhível é o `.fc-bloco` — o mesmo dos outros formulários do
         // sistema, e não uma gramática nova só para esta tela.
-        const abrirNova = estado.nova === null ? !estado.redes.length : estado.nova;
+        //
+        // Nasce fechado SEMPRE. Antes abria sozinho com a lista vazia, mas
+        // nesse caso o vazio da lista já traz o botão que abre — eram duas
+        // coisas dizendo a mesma; o que restava era a tela abrindo em
+        // formulário para quem só veio conferir as redes.
+        const abrirNova = estado.nova === true;
 
         document.getElementById('pl-conteudo').innerHTML =
             recadoHTML()
             + '<details class="fc-bloco pl-nova" id="pl-nova"' + (abrirNova ? ' open' : '') + '>'
-              + '<summary>Nova rede</summary>'
-              + formularioHTML()
+              // A barra fechada é a única pista do que há aqui dentro: com uma
+              // palavra só, sobrava uma faixa de mil pixels sem dizer nada.
+              + '<summary>'
+                + '<span class="pl-nova-tit">Nova rede</span>'
+                + '<span class="pl-nova-sub">endereço, identificação e vigência do contrato</span>'
+              + '</summary>'
+              + '<div class="pl-nova-corpo">'
+                + formularioHTML()
+                + ajudaHTML()
+              + '</div>'
             + '</details>'
             + '<section class="tl-secao tl-card">'
               + '<div class="tb-cab"><div class="tb-cab-tit">'
@@ -677,7 +755,7 @@
         } catch (e) {
             barrar('Não foi possível carregar o Firebase',
                 'O SDK não respondeu. Pode ser conexão, bloqueador de script ou '
-                + 'indisponibilidade momentânea.', null, { recarregar: true });
+                + 'indisponibilidade momentânea.', { recarregar: true });
             return;
         }
 
@@ -687,21 +765,25 @@
             mostrarConta(user ? user.email : null);
 
             if (!user) {
-                // Só o título e o botão. Dizer de quem é a tela não muda o que
-                // se faz nela — entrar —, e quem chega aqui já sabe.
-                barrar('Entre para continuar', '', ctx, { entrar: true });
+                // Página muda: nem convite, nem aviso, nem botão. Quem tem o
+                // que fazer aqui sabe onde clicar; para o resto do mundo esta
+                // é uma página em branco com uma marca no alto.
+                host.innerHTML = '';
                 return;
             }
-            const token = await user.getIdTokenResult().catch(() => null);
-            const ehPlataforma = !!(token && token.claims && token.claims.plataforma === true);
+            let token = await user.getIdTokenResult().catch(() => null);
+            let ehPlataforma = !!(token && token.claims && token.claims.plataforma === true);
             if (!ehPlataforma) {
-                barrar('Acesso restrito à plataforma',
-                    'A conta <strong>' + esc(user.email) + '</strong> entrou, mas não tem a '
-                    + 'credencial de plataforma. Ela é concedida fora do sistema, pelo comando '
-                    + '<code>bootstrap-plataforma.js --conceder ' + esc(user.email) + '</code>, '
-                    + 'e só passa a valer no login seguinte — depois de conceder, é preciso '
-                    + 'sair e entrar de novo.',
-                    ctx, { trocar: true });
+                // A credencial vive no token, e token não se renova sozinho:
+                // quem acabou de receber a concessão chega com o token velho.
+                // Antes valia perguntar de novo depois de sair e entrar; agora
+                // que a resposta é a porta da rua, pergunta-se ao servidor aqui
+                // mesmo — expulsar quem já tem acesso não teria conserto.
+                token = await user.getIdTokenResult(true).catch(() => null);
+                ehPlataforma = !!(token && token.claims && token.claims.plataforma === true);
+            }
+            if (!ehPlataforma) {
+                await expulsar(ctx);
                 return;
             }
             estado.sessao = { uid: user.uid, email: user.email };

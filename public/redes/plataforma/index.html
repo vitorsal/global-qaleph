@@ -21,12 +21,16 @@
   alternador de tema e, depois de entrar, nenhum jeito de ver com que conta se
   entrou ou de sair dela. A barra é a mesma do resto (`top-navbar`), montada à
   mão porque o nav.js monta junto a sidebar que aqui não cabe.
+
+  A barra não diz mais "Plataforma", e a marca ficou sozinha à esquerda: o
+  cabeçalho deixou de anunciar que tela é esta. A marca é também a porta de
+  entrada — sem cursor, sem título, sem realce —, e isso mora no
+  `plataforma.js`, não aqui: no HTML seria um `<button>`, e botão se
+  anuncia sozinho para quem navega por teclado ou leitor de tela.
 -->
 <header class="top-navbar" role="banner">
     <div class="navbar-left">
-        <span class="cgt-rede-id"><span class="cgt-rede-sigla">CAPES Global</span></span>
-        <span class="nav-sep"></span>
-        <h1 class="cg-topbar-title">Plataforma</h1>
+        <span class="cgt-rede-id"><span class="cgt-rede-sigla" id="pl-marca">CAPES Global</span></span>
     </div>
     <div class="cgt-topbar-acoes">
         <span class="pl-conta" id="pl-conta" hidden>
