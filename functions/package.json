@@ -1,6 +1,6 @@
 {
-  "name": "daf-capes-global-functions",
-  "description": "Cloud Functions do projeto CAPES-Global (Onda 1+) — governanca, vinculos, notificacoes",
+  "name": "qaleph-global-functions",
+  "description": "Cloud Functions da plataforma de internacionalizacao — governanca, vinculos, notificacoes",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
@@ -10,8 +10,8 @@
     "test:murais:emulator": "firebase emulators:exec --only firestore --project demo-atendimento-murais \"npm run test:murais\"",
     "test:isolamento": "tsc && node --test lib/test/isolamento.test.js",
     "test:isolamento:emulator": "firebase emulators:exec --only firestore --project demo-capes-global \"npm run test:isolamento\"",
-    "deploy": "firebase deploy --only functions:capes-global",
-    "logs": "firebase functions:log --only functions:capes-global",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log",
     "test:escopo": "tsc && node --test lib/test/escopo.test.js",
     "test:escopo:emulator": "firebase emulators:exec --only firestore --project demo-capes-escopo \"npm run test:escopo\"",
     "test:vinculo": "tsc && node --test lib/test/vinculo.test.js",
