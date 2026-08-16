@@ -81,10 +81,87 @@
             background: rgba(127, 127, 127, 0.18);
         }
 
+        /* ── Aviso de desvio, para quem ainda não entrou ──────────────────
+           Era uma linha no rodapé do hero, e ficava ilegível sobre o globo:
+           o texto que explica por que a pessoa saiu de onde estava competia
+           com uma animação de tela cheia e perdia. Como caixa, ele para a
+           tela — que é o que um desvio merece — e traz o botão Entrar junto,
+           porque explicar sem oferecer o próximo passo é meio caminho.
+
+           Não usa a caixa do gate de propósito: aquela é modal sem saída (os
+           avisos dela não fecham, e é certo que não fechem), e aqui a pessoa
+           PRECISA poder fechar para alcançar o Entrar do cabeçalho. */
+        .lp-modal {
+            position: fixed; inset: 0; z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+            background: rgba(3, 8, 20, 0.72);
+            backdrop-filter: blur(3px);
+            animation: lp-fade 160ms ease-out;
+        }
+        @keyframes lp-fade { from { opacity: 0 } to { opacity: 1 } }
+        @media (prefers-reduced-motion: reduce) {
+            .lp-modal { animation: none; }
+        }
+
+        .lp-modal-caixa {
+            position: relative;
+            width: min(460px, 100%);
+            box-sizing: border-box;
+            padding: 28px 28px 24px;
+            border-radius: 14px;
+            background: #0d1b36;
+            border: 1px solid rgba(120, 170, 255, 0.22);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            color: #e8eefc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            text-align: left;
+        }
+        .lp-modal-caixa h2 {
+            margin: 0 0 10px; font-size: 19px; font-weight: 600; color: #fff;
+        }
+        .lp-modal-caixa p {
+            margin: 0 0 14px; font-size: 14px; line-height: 1.6;
+            color: #c2d2ee;
+        }
+        .lp-modal-caixa p:last-of-type { margin-bottom: 20px; }
+        /* Cores opacas, e não rgba sobre o fundo: o valor final fica escrito,
+           dá para conferir o contraste lendo, e o verificador não precisa
+           adivinhar o que está atrás. */
+        .lp-modal-caixa code {
+            font-size: 0.92em; padding: 0.12em 0.4em; border-radius: 4px;
+            background: #1e3256; color: #e6efff;
+        }
+        .lp-modal-acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+        .lp-modal-btn {
+            flex: 1 1 auto; padding: 11px 18px; border-radius: 8px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            border: 1px solid #34517f;
+            background: #122341; color: #dbe6fa;
+            font-family: inherit;
+        }
+        .lp-modal-btn:hover { background: #1c2f52; }
+        .lp-modal-btn-principal {
+            background: #2f6fd0; border-color: #2f6fd0; color: #fff;
+        }
+        .lp-modal-btn-principal:hover { background: #3a7ee4; }
+        .lp-modal-btn:focus-visible {
+            outline: 2px solid #7fb0ff; outline-offset: 2px;
+        }
+        .lp-modal-x {
+            position: absolute; top: 10px; right: 12px;
+            width: 30px; height: 30px; padding: 0;
+            border: none; border-radius: 50%;
+            background: #0d1b36; color: #b9c9e4;
+            font-size: 19px; line-height: 1; cursor: pointer;
+        }
+        .lp-modal-x:hover { background: #1c2f52; color: #ffffff; }
+        .lp-modal-x:focus-visible { outline: 2px solid #7fb0ff; outline-offset: 2px; }
+
         /* Falha de carga do gate. Não depende de teste.css nem de gate.js —
            é justamente quando um deles não veio que esta linha precisa vir.
-           A mesma classe serve ao aviso de desvio no hero: os dois são a linha
-           que aparece sobre o globo antes de a pessoa entrar. */
+           É o único texto que ainda mora sobre o globo, e por um motivo: se o
+           gate não carregou, não há caixa nem botão para oferecer. */
         .lp-falha {
             position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%);
             margin: 0; z-index: 10; max-width: 90vw; text-align: center;
@@ -166,7 +243,7 @@
         // senão o clique em Entrar parece um começo, e não a continuação do
         // que ela estava tentando fazer. Roda depois do IIFE (é `onload`),
         // então `RECUSADO` já existe.
-        avisarDesvioNoHero();
+        abrirPopupDesvio();
     };
 
     /** O gate não carregou. Dizer isso é melhor do que um botão que não reage. */
@@ -281,14 +358,82 @@
               + '</strong>, então trouxemos você para a entrada.';
     }
 
-    /** O mesmo recado, como parágrafo no hero — para quem ainda nem entrou. */
-    function avisarDesvioNoHero() {
-        if (!RECUSADO || !hero) return;
-        const p = document.createElement('p');
-        p.className = 'lp-falha';
-        p.innerHTML = motivoDoDesvio()
-            + ' Entre para que o sistema encontre a sua rede.';
-        hero.appendChild(p);
+    /**
+     * O mesmo recado, como caixa — para quem ainda nem entrou.
+     *
+     * Era uma linha no pé do hero e ficava ilegível: texto pequeno e
+     * transparente sobre um globo animado de tela cheia. Quem foi desviado
+     * merece que a tela pare e explique, e a caixa traz o Entrar junto — o
+     * aviso e o próximo passo no mesmo lugar.
+     *
+     * Só aparece para quem NÃO está autenticado. Quem já entrou segue pelo
+     * fluxo do `cgt-autenticado`, e lá o mesmo motivo já é dito dentro da tela
+     * de escolha ou do aviso de sem cadastro; duas explicações do mesmo desvio
+     * seria uma a mais.
+     */
+    let autenticou = false;
+    let focoAnterior = null;
+
+    function fecharPopupDesvio() {
+        const m = document.getElementById('lp-modal');
+        if (!m) return;
+        m.remove();
+        document.removeEventListener('keydown', escFechaPopup);
+        if (focoAnterior && focoAnterior.focus) focoAnterior.focus();
+    }
+
+    function escFechaPopup(ev) {
+        if (ev.key === 'Escape') fecharPopupDesvio();
+    }
+
+    function abrirPopupDesvio() {
+        if (!RECUSADO || autenticou || document.getElementById('lp-modal')) return;
+
+        const titulo = RECUSADO.motivo === 'inexistente'
+            ? 'Endereço não encontrado'
+            : 'Você não tem acesso a essa rede';
+
+        const div = document.createElement('div');
+        div.id = 'lp-modal';
+        div.className = 'lp-modal';
+        div.setAttribute('role', 'dialog');
+        div.setAttribute('aria-modal', 'true');
+        div.setAttribute('aria-labelledby', 'lp-modal-tit');
+        div.innerHTML =
+            '<div class="lp-modal-caixa">'
+            + '<button type="button" class="lp-modal-x" id="lp-modal-x" '
+            + 'aria-label="Fechar">&times;</button>'
+            + '<h2 id="lp-modal-tit">' + titulo + '</h2>'
+            + '<p>' + motivoDoDesvio() + '</p>'
+            + '<p>Entre com a sua conta: o sistema encontra a sua rede pelo seu '
+            + 'cadastro e leva você direto para ela.</p>'
+            + '<div class="lp-modal-acoes">'
+            + '<button type="button" class="lp-modal-btn lp-modal-btn-principal" '
+            + 'id="lp-modal-entrar">Entrar</button>'
+            + '<button type="button" class="lp-modal-btn" id="lp-modal-fechar">'
+            + 'Fechar</button>'
+            + '</div>'
+            + '</div>';
+        document.body.appendChild(div);
+
+        focoAnterior = document.activeElement;
+
+        document.getElementById('lp-modal-entrar').addEventListener('click', function () {
+            fecharPopupDesvio();
+            // O gate pode não ter carregado; `entrar` nasce como recado e o
+            // próprio gate a substitui quando tem com o que abrir.
+            if (window.CGT_GATE && window.CGT_GATE.entrar) window.CGT_GATE.entrar();
+        });
+        document.getElementById('lp-modal-fechar').addEventListener('click', fecharPopupDesvio);
+        document.getElementById('lp-modal-x').addEventListener('click', fecharPopupDesvio);
+        // Clique no fundo fecha; clique dentro da caixa, não.
+        div.addEventListener('click', function (ev) {
+            if (ev.target === div) fecharPopupDesvio();
+        });
+        document.addEventListener('keydown', escFechaPopup);
+
+        const entrar = document.getElementById('lp-modal-entrar');
+        if (entrar) entrar.focus();
     }
 
     function ligarSair() {
@@ -297,6 +442,12 @@
     }
 
     document.addEventListener('cgt-autenticado', async function (ev) {
+        // Entrou: o desvio passa a ser explicado dentro do fluxo (na escolha de
+        // rede ou no aviso de sem cadastro), então a caixa sai da frente para
+        // não dizer duas vezes a mesma coisa.
+        autenticou = true;
+        fecharPopupDesvio();
+
         const quem = (ev && ev.detail) || {};
         window.CGT_GATE.carregando('Procurando as suas redes…');
 

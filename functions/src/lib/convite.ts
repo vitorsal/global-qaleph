@@ -15,7 +15,8 @@
  */
 
 import { sendEmail, buildHtml } from "./mailer";
-import { esc, paragrafo, tabela, destaque, urlModulo } from "./notificar";
+import { esc, paragrafo, tabela, destaque } from "./notificar";
+import { SITE_URL } from "./site";
 import type { Papel } from "./membros";
 import PASSOS from "./passos.json";
 
@@ -89,9 +90,18 @@ export interface DadosConvite {
 
 /** Devolve `true` se o convite saiu. Ver a nota em mailer.ts:sendEmail. */
 export async function enviarConvite(d: DadosConvite): Promise<boolean> {
-  // Pelo helper, e nao montado a mao: era a terceira copia do endereco no
-  // backend, e a que sanitiza o slug antes de po-lo dentro de um HTML.
-  const url = urlModulo(d.rede, "painel");
+  // A porta de entrada, e nao o painel da rede.
+  //
+  // O convite mandava `global.qaleph.com/{rede}/painel`. Isso exigia que a
+  // pessoa — que acabou de ser cadastrada e nunca viu o sistema — guardasse o
+  // endereco especifico dela, e cada rede tinha um. Quem perdesse o e-mail
+  // perdia o caminho.
+  //
+  // Agora a raiz resolve sozinha: entrou, o servidor responde de que redes a
+  // pessoa e' e a leva para a certa; se for de duas, ela escolhe; se ainda nao
+  // tiver cadastro, recebe ali o que fazer. Um endereco so' para todo mundo, e
+  // que continua valendo se ela trocar de rede ou passar a atuar em duas.
+  const url = SITE_URL;
   const papel = NOME_DO_PAPEL[d.papel] || d.papel;
   const rede = d.redeNome || d.rede;
 
@@ -112,10 +122,15 @@ export async function enviarConvite(d: DadosConvite): Promise<boolean> {
     paragrafo(PRIMEIRO_PASSO[d.papel] || "") +
     destaque(
       "Como entrar",
-      "<p style='margin:0'>Abra o endereço abaixo e escolha <strong>Entrar com " +
-      "Google</strong> ou <strong>receber um link por e-mail</strong>. Use este " +
-      `mesmo endereço de e-mail (${esc(d.email)}) — é por ele que o seu ` +
-      "vínculo foi registrado.</p>",
+      `<p style='margin:0 0 8px'>Abra <strong>${esc(SITE_URL)}</strong> e escolha ` +
+      "<strong>Entrar com Google</strong> ou <strong>receber um link por " +
+      `e-mail</strong>. Use este mesmo endereço de e-mail (${esc(d.email)}) — é ` +
+      "por ele que o seu vínculo foi registrado.</p>" +
+      // Vale dizer que o endereco e' um so'. Quem recebe o convite nao sabe que
+      // o sistema atende varias redes, e a duvida "sera' que esse link e' o
+      // meu?" e' o que faz a pessoa nao clicar.
+      "<p style='margin:0'>É o mesmo endereço para todo mundo: o sistema " +
+      "reconhece a sua rede pelo seu cadastro e leva você direto para ela.</p>",
       "ok",
     ) +
     (() => {
