@@ -62,6 +62,10 @@
 
   window.CGT_CALL = {
     criarRede: p => chamar('criarRede', p),
+    // A porta de entrada em `/` nao sabe de que rede se trata: quem responde
+    // isso e' o servidor, porque a regra do Firestore nao deixa o navegador
+    // varrer os vinculos de todas as redes. Ver functions/src/minhasRedes.ts.
+    minhasRedes: () => chamar('minhasRedes'),
     reenviarConvite: p => chamar('reenviarConvite', p),
     cadastrarMembro: p => chamar('cadastrarMembro', p),
     alterarMembro: p => chamar('alterarMembro', p),

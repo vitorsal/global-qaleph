@@ -3,6 +3,8 @@
  *
  * Funcoes exportadas:
  *   - criarRede (callable v2)             — plataforma cria uma rede cliente
+ *   - minhasRedes (callable v2)           — de que redes o chamador participa,
+ *                                           para a porta de entrada em `/`
  *   - cadastrarMembro / alterarMembro / desativarMembro (callable v2)
  *                                         — gestao de vinculo com auditoria
  *   - criarCoordTema (callable v2)        — CA registra novo Coord. de Tema
@@ -19,6 +21,7 @@
 import "./lib/firebase"; // garante init do admin SDK
 
 export { criarRede } from "./criarRede";
+export { minhasRedes } from "./minhasRedes";
 export { cadastrarMembro, alterarMembro, desativarMembro } from "./gerirMembros";
 export { reenviarConvite } from "./reenviarConvite";
 export { criarCoordTema } from "./criarCoordTema";

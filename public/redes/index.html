@@ -52,21 +52,31 @@
             backdrop-filter: blur(6px);
         }
 
-        /* Endereço sem rede (`/redes/`, servidor local): o hero fica, o botão
-           não, e esta linha diz por quê. */
-        .lp-sem-rede {
-            position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%);
-            margin: 0; z-index: 10; max-width: 90vw; text-align: center;
-            font-size: 12.5px; color: rgba(255, 255, 255, 0.72);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        /* Escolha de rede: só aparece para quem tem mais de uma. Cada item é
+           um <a> de verdade — abrir em nova aba é gesto comum de quem atua em
+           duas redes, e um <button> com JS tiraria isso da pessoa. */
+        .lp-redes { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; }
+        .lp-redes .cgt-gate-btn {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; text-decoration: none; text-align: left;
         }
-        .lp-sem-rede code { color: #7dcfff; font-size: 12px; }
+        .lp-papel {
+            font-size: 11.5px; opacity: 0.66; text-transform: lowercase;
+            white-space: nowrap;
+        }
+
+        /* O código de erro do servidor. Fica legível para quem for procurar,
+           sem competir com a instrução que a pessoa precisa ler primeiro. */
+        .lp-detalhe { font-size: 11.5px; opacity: 0.6; }
     </style>
 
     <!-- Antes do gate.js: é este sinal que o impede de tomar a tela. -->
     <script>window.CGT_GATE_MANUAL = true;</script>
     <script src="/redes/assets/rotas.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
+    <!-- Quem entra em `/` não disse de que rede é. Só o servidor sabe responder
+         isso — ver functions/src/minhasRedes.ts. -->
+    <script defer src="/redes/assets/callables.js"></script>
 </head>
 <body>
 
@@ -109,15 +119,18 @@
             assinatura: 'Qaleph Tecnologia',
             // Não há navbar nesta página para o hero esconder.
             hideNavbarSelector: null,
-            acao: BASE ? { rotulo: 'Entrar', id: 'lp-entrar' } : null,
+            // O botão existe SEMPRE. Ele dependia de haver rede no endereço, e
+            // em `/` — a raiz do domínio, o endereço que a pessoa digita
+            // primeiro — não há: a porta de entrada do produto não tinha porta,
+            // só um recado mandando adivinhar o próprio endereço. Descobrir de
+            // que rede alguém é passou a ser trabalho do sistema.
+            acao: { rotulo: 'Entrar', id: 'lp-entrar' },
         });
 
         const btn = document.getElementById('lp-entrar');
         if (btn) btn.addEventListener('click', function () {
             if (window.CGT_GATE) window.CGT_GATE.entrar();
         });
-
-        if (!BASE) semRede();
     };
     document.body.appendChild(s);
 
@@ -161,12 +174,116 @@
         if (btn) btn.focus();
     }
 
-    function semRede() {
-        const p = document.createElement('p');
-        p.className = 'lp-sem-rede';
-        p.innerHTML = 'Este endereço não aponta para nenhuma rede. '
-            + 'Abra o endereço da sua — <code>/<i>nome</i>/</code>.';
-        hero.appendChild(p);
+    // ── Entrou por `/`, sem rede no endereço ────────────────────────────
+    //
+    // O gate autenticou e parou aí: ele resolve vínculo DENTRO de uma rede, e
+    // aqui não há nenhuma nomeada. Quem sabe responder "de que redes esta
+    // pessoa é" é o servidor — `firestore.rules` não deixa o navegador varrer
+    // `membros` de todas as redes, e abrir essa regra alargaria a superfície
+    // só para atender esta tela.
+
+    const CONTATO = 'global@qaleph.com';
+
+    function esc(s) {
+        return window.CGT_GATE.esc(s);
+    }
+
+    function comercial() {
+        return 'Se a sua rede ainda não tem contrato, fale com '
+            + '<a href="mailto:' + CONTATO + '">' + CONTATO + '</a>.';
+    }
+
+    function ligarSair() {
+        const b = document.getElementById('cgt-gate-sair');
+        if (b) b.addEventListener('click', () => window.CGT_GATE.sair());
+    }
+
+    document.addEventListener('cgt-autenticado', async function (ev) {
+        const quem = (ev && ev.detail) || {};
+        window.CGT_GATE.carregando('Procurando as suas redes…');
+
+        const r = await window.CGT_CALL.minhasRedes();
+        if (!r.ok) { naoDeuParaSaber(quem, r); return; }
+
+        const redes = (r.dados && r.dados.redes) || [];
+        if (redes.length === 1) {
+            window.location.replace('/' + redes[0].slug + '/painel/');
+            return;
+        }
+        if (redes.length > 1) { escolher(redes); return; }
+        semCadastro(quem);
+    });
+
+    /**
+     * Entrou, e não é de rede nenhuma.
+     *
+     * É o caso que esta tela existe para atender: a pessoa tem conta Google
+     * válida — ou clicou num link de e-mail válido — e mesmo assim não há o que
+     * abrir. Dizer só "sem acesso" a deixaria sem próximo passo, e o próximo
+     * passo não é com a Qaleph: quem cadastra membro é o Comitê Administrativo
+     * da própria rede. A Qaleph só entra quando não existe rede a que pedir.
+     */
+    function semCadastro(quem) {
+        window.CGT_GATE.aviso(
+            'Ainda sem cadastro',
+            'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas não '
+            + 'está cadastrada em nenhuma rede.'
+            + '<br><br>Solicite ao <strong>Comitê Administrativo da sua rede</strong> '
+            + 'que faça o seu cadastro — é ele quem cadastra os membros.'
+            + '<br><br>' + comercial(),
+            window.CGT_GATE.botaoSair()
+        );
+        ligarSair();
+    }
+
+    /**
+     * A consulta falhou — e isso NÃO é o mesmo que não ter cadastro.
+     *
+     * Enquanto `minhasRedes` não estiver publicada a chamada volta
+     * `unavailable`, e tratar isso como "você não tem cadastro" mandaria um
+     * Comitê Administrativo legítimo pedir cadastro a si mesmo. A tela diz o
+     * que sabe e o que não sabe, e oferece o caminho que independe da função:
+     * o endereço direto da rede.
+     */
+    function naoDeuParaSaber(quem, r) {
+        window.CGT_GATE.aviso(
+            'Não foi possível identificar a sua rede',
+            'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas a '
+            + 'consulta às suas redes não respondeu — então <strong>não dá para '
+            + 'afirmar</strong> que você não tem cadastro.'
+            + '<br><br>Se souber o endereço da sua rede, abra direto: '
+            + '<code>/<i>nome</i>/</code>.'
+            + '<br><br>Se não souber, peça ao Comitê Administrativo da sua rede. '
+            + comercial()
+            + '<br><br><span class="lp-detalhe">' + esc(r.erro || '') + '</span>',
+            window.CGT_GATE.botaoSair()
+        );
+        ligarSair();
+    }
+
+    /**
+     * Mais de uma rede: quem escolhe é a pessoa.
+     *
+     * Acontece com quem atua em duas redes — e com quem é da plataforma. Mandar
+     * para a primeira da lista acertaria metade das vezes e não avisaria do
+     * erro: a pessoa veria o painel da rede errada sem nada indicando que havia
+     * outra.
+     */
+    function escolher(redes) {
+        window.CGT_GATE.pintar(
+            '<i class="fi fi-rr-users-alt cgt-gate-icone"></i>' +
+            '<h2>Escolha a rede</h2>' +
+            '<div class="lp-redes">' +
+            redes.map(function (r) {
+                return '<a class="cgt-gate-btn" href="/' + esc(r.slug) + '/painel/">'
+                    + esc(r.nome)
+                    + (r.papel ? '<span class="lp-papel">' + esc(r.papel) + '</span>' : '')
+                    + '</a>';
+            }).join('') +
+            '</div>' +
+            window.CGT_GATE.botaoSair()
+        );
+        ligarSair();
     }
 })();
 </script>

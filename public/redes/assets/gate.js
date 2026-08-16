@@ -331,12 +331,54 @@
   // depressa clica no vazio e conclui que o botão não funciona.
   let pedidoDeLogin = false;
 
+  /**
+   * Porta de entrada em `/`: há login a fazer, mas não há vínculo a resolver.
+   *
+   * Aqui era um `return` seco. Sem rede na URL o gate desistia — e junto com
+   * ele desistia o botão "Entrar", porque `CGT_GATE.entrar` nunca chegava a ser
+   * trocada pela função de verdade: o clique caía no vazio. Quem chegasse na
+   * raiz do domínio só podia adivinhar o endereço da própria rede.
+   *
+   * O que este caminho NÃO faz é decidir para onde a pessoa vai. Isso depende
+   * de quais redes ela integra, e `firestore.rules` não deixa o navegador
+   * perguntar: `membros` só é legível dentro de uma rede já nomeada. Quem
+   * responde é a callable `minhasRedes`. O gate diz apenas que autenticou, e a
+   * página de entrada resolve o destino — a mesma divisão de sempre, o gate
+   * descobre quem é, a tela decide o que mostrar.
+   */
+  async function iniciarSemRede() {
+    let ctx;
+    try {
+      ctx = await sdk();
+    } catch (e) {
+      console.warn('[CGT] SDK indisponível:', e);
+      resolverPronta(null);
+      fechar();
+      return;
+    }
+
+    // O link por e-mail volta para a MESMA página — e em `/` ela é esta.
+    await concluirLink(ctx);
+
+    window.CGT_GATE.entrar = () => abrirLogin(ctx);
+    window.CGT_GATE.sair = () => sair(ctx);
+
+    ctx.fbAuth.onAuthStateChanged(ctx.auth, (user) => {
+      resolverPronta(null);
+      if (!user) {
+        if (!MANUAL || pedidoDeLogin) abrirLogin(ctx);
+        return;
+      }
+      fechar();
+      document.dispatchEvent(new CustomEvent('cgt-autenticado', {
+        detail: { email: user.email, nome: user.displayName || user.email },
+      }));
+    });
+  }
+
   async function iniciar() {
     if (!REDE) {
-      // Sem rede na URL não há vínculo a resolver. A tela já sabe explicar
-      // isso pelo db.js; não faz sentido pedir login para depois não ter o
-      // que mostrar.
-      resolverPronta(null);
+      await iniciarSemRede();
       return;
     }
 
@@ -402,7 +444,7 @@
           + 'inteiros e voltam exatamente como estavam assim que o contrato '
           + 'for renovado — sem restaurar nada e sem recadastrar ninguém.'
           + '<br><br>Para renovar, fale com '
-          + '<a href="mailto:capes.global@qaleph.com">capes.global@qaleph.com</a>.',
+          + '<a href="mailto:global@qaleph.com">global@qaleph.com</a>.',
           botaoSair());
         const bs = document.getElementById('cgt-gate-sair');
         if (bs) bs.addEventListener('click', () => sair(ctx));
@@ -445,6 +487,12 @@
   window.CGT_GATE = {
     pronta, sessao: null, sair: null, REDE,
     entrar: () => { pedidoDeLogin = true; },
+    // A porta de entrada em `/` tem recados próprios — quem entrou mas não tem
+    // cadastro, quem tem mais de uma rede. Eles saem na MESMA caixa do resto do
+    // gate: uma segunda linguagem visual só para aquela página seria uma
+    // terceira coisa a manter, e a pessoa que vê "Sem vínculo" em `/` e em
+    // `/gaia/` deve ver a mesma tela.
+    aviso, carregando, fechar, botaoSair, pintar, esc,
   };
 
   if (document.readyState === 'loading') {
