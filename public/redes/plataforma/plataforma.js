@@ -386,6 +386,49 @@
               + 'abrir — o dado continua inteiro e volta com a renovação. Avisamos o '
               + 'Comitê Administrativo e o Gestor 30 dias antes.</p>'
           + '</div>'
+          // Vigência do EDITAL — outra data, outro papel. O contrato acima
+          // decide se a rede abre; esta calcula os prazos das peças de
+          // prestação de contas. O formulário não a coletava, e a rede nascia
+          // com `vigencia: {inicio: null, fim: null}`: enquanto o cronograma
+          // não estava publicado ninguém notava, mas ele está agora, e sem
+          // estas duas datas ele não tem de onde contar.
+          + '<div class="pl-grupo" role="group" aria-labelledby="pl-edital">'
+            + '<span class="pl-grupo-rot" id="pl-edital">Vigência do edital</span>'
+            + '<div class="mb-linha">'
+              + '<label>Início'
+                + '<input type="month" name="vigencia_inicio"'
+                  + ' aria-describedby="pl-edital-nota">'
+              + '</label>'
+              + '<label>Fim'
+                + '<input type="month" name="vigencia_fim">'
+              + '</label>'
+            + '</div>'
+            + '<p class="mb-nota" id="pl-edital-nota">É desta janela que sai o '
+              + 'cronograma de relatórios da rede. Sem ela, o cronograma não '
+              + 'pode ser gerado.</p>'
+          + '</div>'
+          // Quem administra a rede. Era o campo que faltava: a rotina do
+          // servidor exige e-mail e nome do primeiro Comitê Administrativo —
+          // uma rede não nasce sem administrador —, e o formulário não tinha
+          // onde digitá-los. O operador via na tela a recusa do servidor sobre
+          // um campo que o formulário não possuía.
+          + '<div class="pl-grupo" role="group" aria-labelledby="pl-admin">'
+            + '<span class="pl-grupo-rot" id="pl-admin">Quem administra</span>'
+            + '<div class="mb-linha">'
+              + '<label>Nome<span class="mb-req">*</span>'
+                + '<input type="text" name="admin_nome" required placeholder="Nome completo"'
+                  + ' autocomplete="off">'
+              + '</label>'
+              + '<label>E-mail<span class="mb-req">*</span>'
+                + '<input type="email" name="admin_email" required'
+                  + ' placeholder="pessoa@instituicao.br" autocomplete="off"'
+                  + ' aria-describedby="pl-admin-nota">'
+              + '</label>'
+            + '</div>'
+            + '<p class="mb-nota" id="pl-admin-nota">Entra como Comitê '
+              + 'Administrativo pela IES coordenadora e recebe o convite por '
+              + 'e-mail.</p>'
+          + '</div>'
           + '<div class="mb-acoes pl-rodape">'
             + '<button type="submit" class="mb-btn mb-btn-primario">Criar rede</button>'
             + '<span class="mb-status" id="pl-status" aria-live="polite"></span>'
@@ -534,13 +577,28 @@
             ev.preventDefault();
             const status = document.getElementById('pl-status');
             const sigla = form.sigla.value.trim();
+            // `rede_id`, e não `rede`. A rotina do servidor lê `p.rede_id`, e
+            // o formulário mandava `rede`: o campo chegava vazio, a validação
+            // recusava com "rede_id deve ter de 2 a 39 caracteres", e o botão
+            // Criar rede FALHAVA SEMPRE — a tela nunca criou uma rede. Não há
+            // camada nenhuma entre isto e a callable que traduza o nome.
             const p = {
-                rede: form.rede.value.trim().toLowerCase(),
+                rede_id: form.rede.value.trim().toLowerCase(),
                 sigla: sigla,
                 ies_coordenadora: form.ies_coordenadora.value.trim(),
                 contrato: {
                     inicio: form.contrato_inicio.value || null,
                     fim: form.contrato_fim.value || null,
+                },
+                // Vigência do edital: entra como veio do campo `month`
+                // (AAAA-MM), que é a granularidade do edital.
+                vigencia: {
+                    inicio: form.vigencia_inicio.value || null,
+                    fim: form.vigencia_fim.value || null,
+                },
+                admin: {
+                    nome: form.admin_nome.value.trim(),
+                    email: form.admin_email.value.trim().toLowerCase(),
                 },
                 // O nome por extenso não é decidido aqui: a sigla serve de
                 // rótulo até alguém preenchê-lo, e nenhuma tela fica em branco.
@@ -555,27 +613,33 @@
 
             status.textContent = 'Criando…';
             status.className = 'mb-status';
-            let r = await window.CGT_CALL.criarRede(p);
-            if (!r.ok && rotinaAusente(r.codigo)) {
-                // A callable ainda nao esta publicada. A regra de `redes/{rede}`
-                // permite escrita a quem tem a credencial de plataforma, entao a
-                // criacao nao depende dela — o que se perde e' a validacao do
-                // lado do servidor, que aqui e' feita antes de enviar.
-                //
-                // O cadastro de MEMBRO nao tem essa saida: `membros` e'
-                // `allow write: if false`, e e' essa regra que impede alguem de
-                // se promover. Ali a callable e' a unica porta, mesmo.
-                r = await criarDireto(ctx, p);
-            }
+            // Sem caminho alternativo. Havia um `criarDireto` que gravava a rede
+            // pelo cliente quando a callable "ainda não estava publicada" — ela
+            // está, desde então, e o desvio nunca chegava a rodar mesmo: só
+            // disparava para códigos como `unavailable`, e o erro real era
+            // `invalid-argument`. O que ele fazia de fato era prometer uma saída
+            // que não existia e pular a validação do servidor.
+            const r = await window.CGT_CALL.criarRede(p);
             if (r.ok) {
-                estado.recado = {
-                    tipo: 'ok',
-                    html: '<strong>Rede criada.</strong> '
-                        + '<code>' + SITE + '/' + esc(p.rede) + '/painel</code>'
-                        + (r.direto
-                            ? ' — gravada direto: a rotina do servidor ainda não está publicada.'
-                            : ''),
-                };
+                // O convite sai da própria rotina de criar, mas o envio não
+                // derruba a criação: a rede existe mesmo que o e-mail falhe.
+                // Por isso o resultado dele volta separado — e a tela diz o que
+                // de fato aconteceu, em vez de afirmar "enviado" sem saber.
+                const enviou = r.dados && r.dados.convite_enviado;
+                estado.recado = enviou
+                    ? {
+                        tipo: 'ok',
+                        html: '<strong>Rede criada.</strong> '
+                            + '<code>' + SITE + '/' + esc(p.rede_id) + '/painel</code>'
+                            + ' — convite enviado para <strong>'
+                            + esc(p.admin.email) + '</strong>.',
+                    }
+                    : {
+                        tipo: 'erro',
+                        html: '<strong>Rede criada — mas o convite não saiu.</strong> '
+                            + 'Avise ' + esc(p.admin.email) + ' e passe o endereço: '
+                            + '<code>' + SITE + '/' + esc(p.rede_id) + '/painel</code>',
+                    };
                 // Feito o que se veio fazer, o formulário recolhe: o recado
                 // confirma, a rede nova aparece na lista, e a tela volta ao
                 // repouso em vez de deixar oito campos em branco abertos.
@@ -591,14 +655,21 @@
 
     /** Validação que a callable faria no servidor — feita aqui quando ela falta. */
     function validar(p) {
-        if (!RE_ENDERECO.test(p.rede)) {
+        if (!RE_ENDERECO.test(p.rede_id)) {
             return 'Endereço inválido: minúsculas, números e hífen, de 2 a 39 caracteres.';
         }
-        if (estado.redes.some(r => r.id === p.rede)) {
+        if (estado.redes.some(r => r.id === p.rede_id)) {
             return 'Já existe uma rede neste endereço.';
         }
         if (!p.sigla) return 'A sigla é obrigatória.';
         if (!p.ies_coordenadora) return 'A IES coordenadora é obrigatória.';
+        // Mesma exigência do servidor: uma rede não nasce sem administrador.
+        // Conferir aqui evita uma ida ao servidor para receber a recusa.
+        if (!p.admin.nome) return 'O nome de quem administra a rede é obrigatório.';
+        if (!p.admin.email) return 'O e-mail de quem administra a rede é obrigatório.';
+        if (p.vigencia.inicio && p.vigencia.fim && p.vigencia.inicio > p.vigencia.fim) {
+            return 'O fim da vigência do edital tem de ser depois do início.';
+        }
         // Sem data de fim a rede nunca expira — o que e' o certo para as redes
         // antigas, e errado para uma que esta nascendo agora com contrato.
         if (!p.contrato || !p.contrato.fim) {
@@ -611,64 +682,16 @@
         return null;
     }
 
-    /** Códigos que indicam rotina não publicada, e não recusa de permissão. */
-    function rotinaAusente(codigo) {
-        return /not-found|unavailable|not-implemented|internal/.test(String(codigo || ''));
-    }
-
-    /**
-     * Data do contrato, na mesma convenção da callable (`dataOuNull`, em
-     * criarRede.js): o ÚLTIMO instante do dia em Brasília, e não a meia-noite.
-     *
-     * Quem compara `contrato_fim` é a regra do Firestore, contra `request.time`.
-     * Gravar meia-noite tiraria o acesso no começo do último dia — um dia antes
-     * do que o contrato diz. O SDK converte `Date` em `Timestamp` na gravação,
-     * que é o tipo que a regra sabe comparar.
-     */
-    function dataOuNull(iso) {
-        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
-        return new Date(iso + 'T23:59:59-03:00');
-    }
-
-    async function criarDireto(ctx, p) {
-        const { doc, setDoc, serverTimestamp } = ctx.fbStore;
-        const dados = {
-            nome: p.nome,
-            sigla: p.sigla || p.rede.toUpperCase(),
-            ies_coordenadora: p.ies_coordenadora || null,
-            // As duas datas do contrato, iguais às que a callable grava. Aqui
-            // estava `if (p.vigencia) dados.vigencia = p.vigencia`, que nunca
-            // rodava: o formulário monta `p.contrato`, e `p.vigencia` — a do
-            // edital, que calcula prazo de relatório — não é pedida nesta tela.
-            // O efeito era `validar()` exigir a data de fim dizendo que é ela
-            // que decide o acesso, e a gravação jogá-la fora em seguida: a rede
-            // nascia sem prazo, isto é, sem nunca expirar.
-            contrato_inicio: dataOuNull(p.contrato && p.contrato.inicio),
-            contrato_fim: dataOuNull(p.contrato && p.contrato.fim),
-            ativa: true,
-            // Não se escolhe módulo: toda rede recebe o sistema inteiro, e é
-            // `plano` que diz isso. Uma lista de módulos por rede seria um
-            // contrato que ninguém cobra — nada no cliente lê esse campo, a
-            // barra filtra por papel — e que envelhece a cada tela nova.
-            plano: 'completo',
-            // 2, e não 1: o documento agora tem a forma que a callable grava.
-            schema_versao: 2,
-            criada_em: serverTimestamp(),
-            criada_por: estado.sessao ? estado.sessao.uid : 'plataforma',
-            criada_por_email: estado.sessao ? estado.sessao.email : null,
-        };
-        try {
-            await setDoc(doc(ctx.db, 'redes', p.rede), dados, { merge: true });
-            return { ok: true, direto: true };
-        } catch (e) {
-            return {
-                ok: false,
-                erro: 'Falha ao criar direto: ' + ((e && e.code) || e)
-                    + '. A rotina do servidor também não está publicada.',
-            };
-        }
-    }
-
+    // Aqui viviam `rotinaAusente`, `dataOuNull` e `criarDireto` — a gravação da
+    // rede pelo próprio cliente, para quando "a callable ainda não estivesse
+    // publicada". Ela está, e o desvio saiu inteiro, por três motivos que se
+    // somam: nunca chegava a rodar (só disparava para códigos como
+    // `unavailable`, e o erro real da tela era `invalid-argument`); pulava toda
+    // a validação do servidor, inclusive a lista de rotas reservadas, que
+    // deixaria criar uma rede com endereço que ninguém consegue abrir; e não
+    // sabia criar a conta do primeiro administrador nem mandar o convite, que
+    // exigem credencial que só existe no servidor. O que ele oferecia era uma
+    // saída de emergência que não funcionava e deixava a rede pela metade.
     /* ---------- Comitê Administrativo ---------- */
 
     /**
@@ -706,8 +729,17 @@
             status.textContent = 'Cadastrando…';
             status.className = 'mb-status';
 
+            // `ies_origem` vai junto. Sem ele o vínculo nascia com `null`, e nas
+            // regras a comparação de IES exige string não vazia dos dois lados:
+            // o Comitê Administrativo entrava sem enxergar a própria rede e sem
+            // conseguir criar nem o próprio diagnóstico. O default é a IES que
+            // coordena a rede, que é de onde o CA responde por ela. O servidor
+            // aplica o mesmo default por segurança — mandar daqui evita
+            // depender disso e deixa explícito na tela o que está sendo gravado.
+            const redeDoc = estado.redes.find(x => x.id === rede);
             const r = await window.CGT_CALL.cadastrarMembro({
                 rede, email, papel: 'comite_administrativo',
+                ies_origem: (redeDoc && redeDoc.ies_coordenadora) || null,
             });
 
             if (r.ok) {
@@ -726,20 +758,20 @@
                 return;
             }
 
-            // Este e' o unico cadastro que NAO tem alternativa no cliente:
-            // criar a conta de quem nunca entrou exige Admin SDK, `membros` e'
-            // `allow write: if false` de proposito, e o e-mail sai com
-            // credencial que vive no servidor. Sem a rotina publicada, o
-            // caminho e' o comando — e a tela entrega ele pronto.
-            if (rotinaAusente(r.codigo)) {
-                status.innerHTML = 'A rotina do servidor ainda não está publicada. '
-                    + 'Pelo terminal:<br><code class="pl-cmd">node provisionar-rede.js --rede '
-                    + esc(rede) + ' --ca-email ' + esc(email) + '</code>';
-                status.className = 'mb-status mb-erro';
-            } else {
-                status.textContent = r.erro;
-                status.className = 'mb-status mb-erro';
-            }
+            // Este é o único cadastro que NÃO tem alternativa no cliente: criar
+            // a conta de quem nunca entrou exige Admin SDK, `membros` é
+            // `allow write: if false` de propósito, e o e-mail sai com
+            // credencial que vive no servidor. A rotina é o caminho, e é o
+            // único.
+            //
+            // Aqui a tela imprimia, em produção, `node provisionar-rede.js
+            // --rede X --ca-email Y` como saída de emergência. Esse arquivo não
+            // existe neste repositório e nunca existiu: o operador que batesse
+            // nesta mensagem ia procurar um comando que ninguém pode rodar.
+            // Mostrar o erro de verdade é menos acolhedor e infinitamente mais
+            // útil.
+            status.textContent = r.erro;
+            status.className = 'mb-status mb-erro';
         });
     }
 

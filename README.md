@@ -8,9 +8,28 @@ global.qaleph.com/gaia/convenios
 global.qaleph.com/uniclima/mobilidade
 ```
 
+Endereço é `global.qaleph.com/{rede}/{modulo}`, e nada disso é público:
+[`gate.js`](public/redes/assets/gate.js) barra quem não tem vínculo na rede do
+endereço, antes de a tela montar. **Dado de cliente** segue o mesmo recorte —
+`redes/{rede}/{coleção}`, sempre.
+
+Fora da rede só mora o que não é de cliente nenhum: os catálogos da plataforma
+(`receitas_scraping`, `plataforma_fila_receitas`, `ies`, `ods` e
+`politicas_publicas`, cada um com o seu `match` em
+[`firestore.rules`](firestore.rules)) e a identidade global `usuarios/{uid}`, que
+`criarRede` e `gerirMembros` mantêm. Nenhum deles guarda dado de cliente, e a
+leitura acompanha isso: `plataforma_fila_receitas` só para a plataforma, os
+outros para quem está autenticado, e `ies` — catálogo de instituições, que não é
+segredo de ninguém — aberto. Uma receita de scraping escrita para um
+cliente já serve o próximo — copiá-la para dentro de cada rede seria reescrever o
+mesmo conhecimento a cada venda. Uma versão anterior deste README dizia "não há
+coleção fora de uma rede"; não é verdade, e a própria seção de lacunas depende de
+`usuarios/` existir.
+
 Nasceu separada de `pos-ufg.com` / projeto `financeprpg`, onde convivia com o
-portal DAF da UFG. Projeto Firebase próprio, repositório próprio, domínio
-próprio — dado de cliente comercial não mora no projeto da universidade.
+portal DAF da UFG. Projeto Firebase próprio (`global-qaleph`), repositório
+próprio, domínio próprio — dado de cliente comercial não mora no projeto da
+universidade.
 
 ## O que mudou em relação à origem
 
@@ -32,24 +51,115 @@ daí a lista de reservados, que existe em **dois lugares que precisam concordar*
 
 ```
 public/
-  redes/          as telas — 19 módulos, o seletor /plataforma e a porta de entrada
-    assets/       rotas.js, gate.js, db.js, nav.js e o resto do que é comum
+  redes/          as telas — 18 módulos, o seletor /plataforma e a porta de entrada
+    assets/       rotas.js, gate.js, db.js, nav.js, callables.js e o resto do comum
     hero-globo/   o globo da porta de entrada
-  assets/         css/js compartilhados que vieram do portal (21 arquivos)
+  assets/         css/js/dados compartilhados que vieram do portal (23 arquivos)
 functions/        Cloud Functions: criarRede, cadastrarMembro, notificações
-  ferramentas/    scripts de operação, não vão para o deploy
+  ferramentas/    bootstrap-plataforma.js — operação, `ignore` no firebase.json
 automacao/        coletores Python (OpenAlex, ROR, PTAX, Sucupira)
 ```
 
 `public/redes/` e `public/assets/` mantêm esses nomes mesmo sendo redundantes
 aqui: todo HTML os referencia por caminho absoluto (`/assets/js/theme.js`,
-`/redes/assets/nav.js`), e preservá-los evitou editar 21 arquivos.
+`/redes/assets/nav.js`), e preservá-los evitou editar os 20 HTML.
+
+Não existe módulo **Usuários**. Quem administra pessoas é **Configurações →
+"Membros da rede"** ([`membros-ui.js`](public/redes/assets/membros-ui.js)), que
+chama `cadastrarMembro`, `reenviarConvite` e `desativarMembro` — callables que
+conferem o papel de quem chama no servidor. Um segundo lugar para a mesma coisa
+é um segundo lugar para divergir.
+
+`alterarMembro` existe no servidor e tem invólucro em
+[`callables.js`](public/redes/assets/callables.js), mas **nenhuma tela a chama**:
+trocar o papel de alguém hoje é desativar e cadastrar de novo. Fica registrado
+porque o caminho curto está pronto e ninguém precisa reescrevê-lo.
+
+## As Cloud Functions
+
+Uma codebase só — `firebase.json` traz `source: "functions"`, `codebase:
+"default"`. São **37 funções** exportadas em
+[`functions/src/index.ts`](functions/src/index.ts), e elas não moram todas na
+mesma região:
+
+| Tipo | Quantas | Região | Quem decide |
+|---|---|---|---|
+| gatilho de Firestore | 8 | `southamerica-east1` | o banco |
+| callable | 22 | `us-central1` | o navegador |
+| agendada | 7 | `us-central1` | ninguém — tanto faz |
+
+Gatilho de documento não é chamado por ninguém: quem dispara é o Firestore, via
+Eventarc, a partir da região do **banco**, que aqui é `southamerica-east1`.
+Enquanto os gatilhos declaravam `us-central1`, cada escrita atravessava o
+continente para acordar a função e voltava para ler e gravar. Por isso a
+constante em [`functions/src/lib/regiao.ts`](functions/src/lib/regiao.ts) se
+chama `REGIAO_GATILHO`, e não `REGIAO`: ela responde por um tipo de função só.
+
+As callables ficam em `us-central1` porque quem fixa a região delas é o outro
+lado: [`callables.js`](public/redes/assets/callables.js) passa `'us-central1'`
+para `getFunctions()`. Mudar a região no servidor quebraria a chamada no
+navegador sem que teste nenhum reclamasse. As agendadas ficam junto por não
+haver salto a economizar — o Cloud Scheduler acorda a função onde ela estiver.
+
+Nenhuma whitelist de rede. `criarCoordTema`, `criarProjeto`, `proporProjeto` e
+`aprovarProposta` conferem se o documento `redes/{rede}` existe — e é só isso.
+A lista `['riuds','gaia','uniclima']` que vivia nas quatro datava de quando o
+produto era um edital com três consórcios; num produto vendido, ela recusaria em
+silêncio o primeiro cliente novo. Pelo mesmo motivo o tipo `Rede` deixou de ser
+união fechada: um tipo que enumera clientes precisa de recompilação a cada
+venda.
+
+## Quem envia, quem responde
+
+Todo e-mail sai de **global@qaleph.com**, e é esse o contato do rodapé de cada
+mensagem e da barra de [`nav.js`](public/redes/assets/nav.js) — a Qaleph
+desenvolveu e administra o sistema. O nome que o destinatário lê é o `FROM_NAME`
+de [`functions/src/lib/mailer.ts`](functions/src/lib/mailer.ts), hoje
+`CAPES-Global · Qaleph Tecnologia`: quem quiser outro texto troca ali, num lugar
+só. Nada assina como UFG, PRPG ou DAF, e
+[`remetente.test.ts`](functions/test/remetente.test.ts) reprova se voltar a
+assinar — o produto é vendido a redes de várias universidades, e assinar como
+uma delas diz ao destinatário que a mensagem veio de uma concorrente.
+
+`FROM_EMAIL` e `FROM_NAME` são **constantes**, não params: em
+firebase-functions 7.x o `default` de um `defineString` é só o valor sugerido no
+prompt de deploy, não um fallback de runtime — sem `.env` o remetente sairia
+vazio. Params mesmo há três, todos de credencial: `GMAIL_CLIENT_ID`,
+`GMAIL_CLIENT_SECRET` e `GMAIL_REFRESH_TOKEN`, lidos de `functions/.env`.
+
+A conta que gerou o `GMAIL_REFRESH_TOKEN` precisa ter `global@qaleph.com` com
+**"Enviar como" verificado** no Gmail. Criar o endereço como grupo do Google não
+basta: grupo não vira alias de envio sozinho, a verificação é um passo separado.
+Sem ela a Gmail API recusa **todas** as mensagens de uma vez — é o modo de falha
+mais provável logo depois de trocar o remetente, e o mais difícil de reconhecer,
+porque a resposta é um 400 genérico.
+
+`sendEmail` não propaga a exceção: um endereço inválido não pode derrubar um
+lote de notificações. Mas **devolve `false`**, e quem chama decide.
+`reenviarConvite` falha com erro — enviar é a única coisa que essa rotina faz —
+e `cadastrarMembro` responde `convite_enviado: false` com um `convite_erro` que
+diz onde olhar. Antes o retorno era `void`, e a tela escrevia "convite enviado
+para fulano" sem que nada tivesse sido verificado; o convite é o único aviso que
+a pessoa tem de que existe uma área dela. Quem envia em lote
+(`enviarNotificacao`) continua ignorando o resultado de propósito: ali o certo é
+seguir para o próximo destinatário.
+
+Nem todo aviso é e-mail. O sino da barra superior lê
+`redes/{rede}/membros/{uid}/notificacoes`, que o servidor escreve pelo Admin SDK.
+A regra deixa só o dono ler, e a única escrita permitida ao cliente é marcar como
+lida (`lida`, `lida_em`) — nem o CA que enxerga o vínculo pela hierarquia entra
+ali: poder saber que você existe na rede não é poder ler o que chegou para você.
+Antes isso morava em `usuarios/{uid}/notificacoes`, fora da rede, onde não há um
+só `match`: o Firestore negava a leitura para todo mundo, inclusive para o dono.
+Era escrita paga sem leitor, e um sino que nunca acendia.
 
 ## Subir do zero
 
 **1. Projeto Firebase** — `global-qaleph`, criado. Falta garantir o **plano
 Blaze** (as Functions exigem) e habilitar Firestore, Storage e Authentication
-com Google **e** link por e-mail.
+com Google **e** link por e-mail. O Firestore fica em **`southamerica-east1`**;
+região de banco não se muda depois, e é ela que decide onde os gatilhos rodam —
+ver [As Cloud Functions](#as-cloud-functions).
 
 O id do projeto já está em [`.firebaserc`](.firebaserc), e as credenciais do
 cliente em
@@ -67,21 +177,58 @@ Sem isso o login do Google recusa a origem.
 conta Google (é o login que cria o uid), depois:
 
 ```
-set GOOGLE_APPLICATION_CREDENTIALS=C:\caminho\chave.json
+gcloud auth application-default login
 cd functions && node ferramentas/bootstrap-plataforma.js voce@qaleph.com
 ```
 
-Recarregue `/plataforma`: a tela pede um token novo antes de decidir, então a
-claim vale já no carregamento seguinte, sem sair e entrar de novo. Sem a
-concessão, a tela não explica nada — manda a conta para fora do domínio.
+Não use `GOOGLE_APPLICATION_CREDENTIALS` com uma chave `.json`: a organização
+`qaleph.com` bloqueia a criação de chave de conta de serviço
+(`constraints/iam.disableServiceAccountKeyCreation`), e com razão — é credencial
+eterna, que não expira, não se rastreia até uma pessoa e vaza em repositório. O
+Application Default Credentials autentica a **pessoa**, o token expira sozinho,
+e `gcloud auth application-default revoke` desfaz. O próprio
+[`bootstrap-plataforma.js`](functions/ferramentas/bootstrap-plataforma.js)
+explica isso no cabeçalho e sabe reconhecer a falta de credencial.
+
+Recarregue `/plataforma`: a tela lê a claim, e se não achar chama
+`getIdTokenResult(true)` antes de decidir — a claim vale já no carregamento
+seguinte, sem sair e entrar de novo. Sem a concessão, a tela não explica nada:
+manda a conta para fora do domínio.
 
 **5. Deploy.**
 
 ```
-firebase deploy --only firestore:rules,storage:rules
+firebase deploy --only firestore:rules,firestore:indexes,storage:rules
 cd functions && npm install && npm run build && cd ..
 firebase deploy --only functions,hosting
 ```
+
+`firestore:indexes` não é opcional. Os índices vão no mesmo passo das regras
+porque consulta sem índice não falha no deploy — falha na tela do usuário, com
+`FAILED_PRECONDITION`, depois que tudo já subiu.
+
+### O arquivo de índices nunca esteve vazio
+
+Uma versão anterior deste README dizia que
+[`firestore.indexes.json`](firestore.indexes.json) estava vazio e que o
+Firestore avisaria com link pronto quando faltasse algum. Era falso, e do jeito
+perigoso: quem acreditasse recriaria o arquivo do zero e derrubaria a porta de
+entrada em `/`. O arquivo tem duas partes, e as duas são carregáveis:
+
+- `indexes` — seis índices compostos: `convenios`, `dimensoes` e
+  `dimensoes_baseline`, cada um por `[ies, ordem]` e por `[tema, ordem]`. Saem
+  de [`db.js`](public/redes/assets/db.js): quem tem escopo pede só o que pode
+  ler, porque regra do Firestore não filtra consulta. Então a leitura leva
+  `where('ies'|'tema', '==', …)` junto com o `orderBy('ordem')` da tela — e
+  igualdade em um campo com ordenação em outro é exatamente o caso que exige
+  índice composto.
+- `fieldOverrides` — `membros.uid` com escopo `COLLECTION_GROUP`. Sem ele a
+  consulta `collectionGroup('membros').where('uid','==',uid)` de
+  [`minhasRedes`](functions/src/minhasRedes.ts) volta `FAILED_PRECONDITION`, e
+  `/` para de listar as redes de quem acabou de entrar — sem nenhuma tela
+  quebrada para denunciar o motivo.
+
+Acrescente, não substitua.
 
 ## Rodar local
 
@@ -95,8 +242,11 @@ O Hosting local não aplica os rewrites do mesmo jeito em todo caso; por isso
 
 ## Testes
 
+Os dois rodam de dentro de `functions/` — não há `package.json` na raiz.
+
 ```
-npm test               # 43 testes, sem emulador (convite, vínculo, prazos, remetente)
+cd functions
+npm test               # 43 testes, sem emulador (vínculo, passos, remetente, prazos)
 npm run test:emulator  # 87 testes de regra contra o emulador (escopo + isolamento)
 ```
 
@@ -110,10 +260,17 @@ eles cobriam de útil (`redes/{rede}/projetos`) já está em `escopo.test.ts`.
 ## Antes de publicar
 
 - [ ] `/plataforma` **não** é engolido pelo coringa de inquilino
-- [ ] os 19 módulos abrem em `/riuds/<modulo>` sem 404 de asset no console
+- [ ] os 18 módulos abrem em `/riuds/<modulo>` sem 404 de asset no console —
+      `dimensao` é o único que exige o segundo segmento
+      (`/riuds/dimensao/governanca`); o rewrite dele é `/*/dimensao/**`, e
+      sozinho ele cai no coringa e serve o painel, sem erro nenhum na tela
+- [ ] quem não tem vínculo na rede do endereço é barrado pelo `gate.js`
 - [ ] login Google e link por e-mail funcionam no domínio novo
 - [ ] criar rede com slug `plataforma` é recusado
-- [ ] um convite chega com link `global.qaleph.com/{slug}/painel`
+- [ ] uma rede recém-criada, de nome qualquer, abre e aceita cadastro
+- [ ] `/` lista as redes de quem entra (é o índice `membros.uid` respondendo)
+- [ ] um convite chega de `global@qaleph.com` com link
+      `global.qaleph.com/{slug}/painel`
 - [ ] um coletor da automação grava em `redes/{rede}/`
 
 ## Lacunas conhecidas
@@ -125,21 +282,40 @@ Ficou no repositório em vez de ser apagado porque a *função* (carga inicial d
 execução financeira a partir de planilha) é do produto; o que não serve é a
 fonte. Quando um cliente precisar disso, se escreve contra a planilha dele.
 
-**Regras de segurança carregam código morto.** `isBossOrAdmin()` e
-`membroLegado()` vieram intactos de [`firestore.rules`](firestore.rules) e leem
-`users/` e `usuarios/`, coleções que não existem aqui — avaliam `false` e não
-concedem nada. Foram mantidas para não reescrever regra de segurança durante uma
-migração. Podar quando o modelo próprio estiver assentado.
+**As regras carregam um caminho legado que ainda está vivo.**
+[`firestore.rules`](firestore.rules) traz `isBossOrAdmin()` e `membroLegado()`
+intactos da origem. Os dois lados são diferentes, e o README dizia antes que
+ambos liam coleções inexistentes — metade disso é falso, e a metade falsa é a
+que concede acesso:
 
-**Sem índices compostos.** [`firestore.indexes.json`](firestore.indexes.json)
-está vazio: os do projeto antigo eram todos de coleções da UFG. O Firestore
-avisa, com link pronto, na primeira consulta que precisar de um.
+- `users/` de fato não existe aqui (era do atendimento da UFG). Nada neste
+  repositório escreve nessa coleção, então esse ramo avalia `false`.
+- `usuarios/` **existe**. [`criarRede`](functions/src/criarRede.ts) e
+  [`gerirMembros`](functions/src/gerirMembros.ts) gravam `usuarios/{uid}` como
+  identidade global, e o gatilho
+  [`onUsuarioVinculosChange`](functions/src/onUsuarioVinculosChange.ts), que
+  está no ar, deriva e escreve nesse mesmo documento o campo
+  `authz_redes_ca_cg[]` — que é exatamente o que `membroLegado()` confere.
+
+Hoje o array sai vazio, porque nada aqui grava `capes_global_vinculos[]`, a
+fonte de onde ele é derivado. Então o efeito prático é o mesmo de código morto —
+mas a causa não é, e a diferença importa: qualquer coisa que volte a popular
+`capes_global_vinculos[]` passa a conceder acesso de rede por esse caminho, sem
+passar por `redes/{rede}/membros`. `minhasRedes` já lê o campo de propósito, para
+não sumir da porta de entrada com um CA que só existe no modelo legado. Podar
+exige apagar as duas pontas juntas.
+
+O comentário no alto do próprio `firestore.rules` ainda repete o diagnóstico
+errado — diz que as duas funções leem coleções que "não existem aqui". Quem for
+podar começa por corrigi-lo, senão o próximo leitor conclui de novo que não há
+nada a fazer.
 
 **A porta de entrada ainda mostra a marca do edital.** O hero desenha o `<h1>`
 como imagem — `capes-global-name.svg`, "CAPES global.edu" — e o ícone ao lado.
 Não é o `logos: false` que resolve: essa opção cobre só a barra institucional
-(gov.br, CAPES, UFG, PRPG, SRI), e essas duas ficam fora dela. Copiei os dois
-arquivos para não deixar a tela quebrada, mas a decisão é sua: um cliente fora
+(gov.br, CAPES, UFG, PRPG, SRI), e essas duas ficam fora dela — moram no
+`hgo-content`, junto do texto. Os dois arquivos vieram para não deixar a tela
+quebrada, e a decisão de trocá-los é de produto: um cliente fora
 do programa CAPES-Global vai abrir o próprio endereço e ver a marca de um
 edital do qual não participa. Trocar exige mexer no widget, que hoje não aceita
 título em texto.
@@ -148,8 +324,17 @@ título em texto.
 
 `pos-ufg.com` segue com o portal DAF, o CAPES-Global privado em
 `/privado/projetos/capes-global/`, a geração antiga (`/riuds`, `/gaia`,
-`/uniclima`) e as coleções `pedidos_capes` e `catalogo_servicos`. Nada disso
-depende deste repositório, e este repositório não depende de nada de lá.
+`/uniclima`) e as coleções `pedidos_capes` e `catalogo_servicos` — o que de fato
+resta lá se confere lá, não daqui. O que se confere daqui é a independência: nada
+neste repositório lê aquele banco nem aponta para aquele domínio, e
+`remetente.test.ts` reprova o rodapé que voltar a apontar para `financeprpg`.
 
-Quando este produto estiver populado e validado, o repositório da UFG troca as
-22 linhas de rewrite `/rede-*` por um 301 para cá.
+Quando este produto estiver populado e validado, o repositório da UFG troca os
+rewrites `/rede-*` por um 301 para cá. Quantos são se confere lá, não aqui — o
+número não é verificável deste lado, e documento não deve afirmar o que não
+alcança.
+
+---
+
+**Qaleph Tecnologia** — desenvolve e administra o sistema.
+Contato: [global@qaleph.com](mailto:global@qaleph.com) · https://global.qaleph.com

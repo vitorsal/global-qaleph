@@ -71,10 +71,6 @@
         "destination": "/redes/riscos/index.html"
       },
       {
-        "source": "/*/usuarios{,/**}",
-        "destination": "/redes/usuarios/index.html"
-      },
-      {
         "source": "/*/capes-pedidos{,/**}",
         "destination": "/redes/capes-pedidos/index.html"
       },

@@ -1,5 +1,54 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "convenios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ies", "order": "ASCENDING" },
+        { "fieldPath": "ordem", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "convenios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tema", "order": "ASCENDING" },
+        { "fieldPath": "ordem", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "dimensoes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ies", "order": "ASCENDING" },
+        { "fieldPath": "ordem", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "dimensoes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tema", "order": "ASCENDING" },
+        { "fieldPath": "ordem", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "dimensoes_baseline",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ies", "order": "ASCENDING" },
+        { "fieldPath": "ordem", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "dimensoes_baseline",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tema", "order": "ASCENDING" },
+        { "fieldPath": "ordem", "order": "ASCENDING" }
+      ]
+    }
+  ],
   "fieldOverrides": [
     {
       "collectionGroup": "membros",

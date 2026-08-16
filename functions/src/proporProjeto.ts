@@ -25,6 +25,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
+import { getRede } from "./lib/membros";
 import {
   getVinculosAtivos,
   type UsuarioDoc,
@@ -66,9 +67,9 @@ export const proporProjeto = onCall<Payload>(
         "Campos obrigatorios: rede, tema_id, titulo, data_inicio.",
       );
     }
-    if (!["riuds", "gaia", "uniclima"].includes(p.rede)) {
-      throw new HttpsError("invalid-argument", `Rede invalida: ${p.rede}`);
-    }
+    // Rede valida e' rede que existe e esta ativa no banco — nao rede que
+    // constava de uma lista escrita a mao. Ver a nota em lib/vinculos.ts.
+    await getRede(p.rede);
     if (typeof p.titulo !== "string" || p.titulo.trim().length < 3) {
       throw new HttpsError("invalid-argument", "Titulo deve ter pelo menos 3 caracteres.");
     }

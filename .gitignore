@@ -54,3 +54,17 @@ ui-debug.log
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ── Acervo de documentos ────────────────────────────────────────────────
+# `docs/` guarda o acervo da CAPES — edital, anexos, portarias, ofícios,
+# manuais, e as gravações dos webinários. São ~2,6 GB de binário, com um .zip
+# de 890 MB e duas cópias do mesmo .mp4 de 864 MB. Versionar isso sem LFS
+# inviabiliza o clone do repositório, e não há como desfazer depois: blob que
+# entra no histórico do git fica.
+#
+# O material é público e vem do próprio site da CAPES — quem precisar baixa de
+# novo. O que NÃO é público são os quatro documentos de trabalho na raiz de
+# `docs/` (implantação da rede, schema, lacunas do edital, origem dos dados);
+# se um dia forem versionados, converta-os antes para um formato que gere
+# diff legível — .docx e .xlsx são zip, e cada salvamento vira um blob novo.
+docs/

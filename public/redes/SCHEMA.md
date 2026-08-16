@@ -1,12 +1,54 @@
 # Que dado vai em cada coleção
 
-Referência de conteúdo das coleções do sistema CAPES Global (`/teste`).
+Referência de conteúdo das coleções do Qaleph Global (CAPES-Global.edu), em
+`https://global.qaleph.com`.
 
-**Layout multi-rede.** Os dados moram em `redes/{redeId}/<coleção>` — uma
+**Layout multi-rede.** Os dados moram em `redes/{rede}/<coleção>` — uma
 subárvore por rede cliente. Ao longo deste documento, `beneficiarios` significa
-`redes/gaia/beneficiarios`. Quem resolve o caminho é
-`DAF/public/redes/assets/db.js` no frontend e `_lib/contexto.py` nos coletores;
-nenhum módulo escreve o caminho literal.
+`redes/{rede}/beneficiarios`, com `{rede}` valendo o primeiro segmento do
+endereço (`global.qaleph.com/{rede}/{módulo}`); nenhuma rede é especial, e o
+documento não fixa nenhuma. Quem resolve o caminho é
+`public/redes/assets/db.js` no frontend e `automacao/_lib/contexto.py` nos
+coletores; nenhum módulo escreve o caminho literal.
+
+O layout "plano" (`cgt_<coleção>`) que `contexto.py` ainda sabe montar **nunca
+existiu neste banco**, que nasceu vazio na separação do produto. Nenhuma
+coleção viva carrega o prefixo `cgt_`: em `por_rede` a variável `CGT_PREFIXO`
+serve só para *remover* um `cgt_` passado por engano, e `firestore.rules` não
+autoriza caminho fora de `redes/{rede}/`. Rodar um coletor com `CGT_LAYOUT=plano`
+não é configuração alternativa: deposita dado de cliente na raiz, fora do
+alcance de qualquer regra e invisível para as telas.
+
+*(Dizia aqui que `cgt_` "sobrevive para câmbio, receitas de coleta e ROR". Não
+sobrevive em nenhum dos três: `cambio_ptax.py` chama `col('cambio')`, que em
+`por_rede` grava em `redes/{rede}/cambio`; `instituicoes_ror.py` grava nos
+próprios `convenios` e `setor_nao_academico` da rede; e `receitas_scraping` e
+`plataforma_fila_receitas` são de raiz, escritas sem prefixo direto por
+`_lib/receitas.py` e `ppgs_urls.py` — nem passam por `col()`. Quem lesse aquilo
+iria procurar, ou criar, coleções `cgt_*` na raiz.)*
+
+**Contagem.** 43 verbetes: 37 coleções de rede (`redes/{rede}/…`) e 6 de raiz
+(`redes`, `ies`, `ods`, `politicas_publicas`, `receitas_scraping`,
+`plataforma_fila_receitas`). Destes, 38 — 35 de rede e 3 de raiz — foram
+conferidos campo a campo e têm aba correspondente na planilha de conferência
+(`docs/capes-global-teste-schema.xlsx`; `docs/` fica fora do versionamento).
+Os cinco acrescentados depois (`gestores`, `temas`, `ies`, `ods`,
+`politicas_publicas`) não estão na planilha: entraram porque têm regra em
+`firestore.rules` e nenhum verbete aqui, e o verbete de cada um diz o que
+existe de código vivo por trás. Em quatro dos cinco, nada: só a regra.
+
+A conta é de verbetes, não de caminhos: subcoleção descrita dentro de um
+verbete não soma. É o caso de `membros/{uid}/notificacoes`, documentada no
+verbete de `membros` porque só faz sentido junto do vínculo.
+
+E a conta também não é de tudo o que existe no banco. **Duas coleções de rede
+ficam de fora**, e vale nomeá-las para que ninguém as tome por lixo:
+`redes/{rede}/cambio` (uma cotação PTAX por moeda por dia, `cambio_ptax.py`) e
+`redes/{rede}/coletores` (o batimento de cada coletor mais o documento
+`_execucao`, gravados por `_lib/coletor.py` e `executar_diario.py`). São
+operação da automação, não dado do programa: nenhuma tela as lê, e quem as
+escreve é o Admin SDK, que não passa por `firestore.rules` (pelo navegador elas
+caem no `match /{colecao}/{docId}` genérico, como qualquer outra).
 
 Convenções:
 
@@ -134,14 +176,22 @@ Cada documento é um indicador que pertence a uma delas.
 | `ies` | string | IES a que se refere, quando aplicável |
 | `ppg` | string | PPG, quando aplicável |
 | `data_inicio` | string | ISO |
-| `atualizado_em` | string | ISO — alimenta a fila de pendências |
+| `atualizado_em` | string | ISO da última medição; vazio significa "nunca preenchido" |
 | `atualizado_por` | string | quem atualizou |
-| `fonte_auto` | boolean | indicador alimentado automaticamente |
+| `fonte_auto` | string | **de onde** veio o valor automático, não se ele é automático: `dimensoes.js` normaliza com `texto()` e imprime "Calculado a partir de: {fonte_auto}", caindo em "dados do sistema" quando vazio. Quem é automático ou manual é `tipo` |
+| `tipo` | string | `'auto'` \| `'manual'` — qualquer outro valor é lido como `'manual'` |
+| `unidade` | string | unidade do valor; `'R$'` formata como moeda e `'sim/não'` imprime Sim/Não em vez do número |
+| `proxima` | string | ISO da próxima medição prevista |
 | `observacao` | string | livre |
 | `ordem` | number | opcional |
 | `periodo_referencia` | string | Periodo/ano de referencia da medicao ('AAAA' ou 'AAAA-S'). O Anexo III mede EVOLUCAO ao longo da execucao, mas cada documento de dimensoes guarda um unico 'valor' corrente com 'atualizado_em' — a nova medicao sobrescreve a anterior e a serie historica se perde. |
 
 O % de cada dimensão é `soma(valor) / soma(meta)` dos seus indicadores.
+
+A **fila de pendências** não sai de um campo só: pendente é o indicador
+`tipo: 'manual'` que nunca foi preenchido (`atualizado_em` vazio) **ou** cuja
+`proxima` já passou — e `proxima` vazia conta como vencida. Indicador `'auto'`
+nunca entra na fila: quem o alimenta é o sistema, não uma pessoa.
 
 ### `dimensoes_baseline` — diagnóstico inicial por IES
 
@@ -671,8 +721,21 @@ Inventário de páginas traduzidas (Item 12.1.12.b do Edital).
 
 ### `pedidos` — um pedido por documento
 
-Única coleção que a interface **escreve** (aprovar/devolver) — e só com sessão
-de admin.
+A interface escreve nos dois sentidos, e por caminhos diferentes:
+`assets/pedido-novo.js` **cria** o pedido (`setDoc` em
+`redes/{rede}/pedidos/{id}`, status `rascunho` ou `enviado`), e
+`capes-pedidos/capes-pedidos.js` **revisa** (`updateDoc`: aprovar, devolver,
+prestação). A revisão depende de `PODE_APROVAR`, que é `plataforma`,
+`comite_administrativo` ou `comite_gestor` — a tela só esconde os botões; quem
+nega de verdade é `firestore.rules`, no `match /pedidos/{pedidoId}`, que reserva
+os estados de decisão a `ehAdministrativo(rede)` e prende o autor a
+`rascunho`/`enviado`.
+
+*(Dizia aqui que `pedidos` era a única coleção escrita pela interface, e só por
+admin. As duas metades estavam erradas: `assets/form-cadastro.js` grava direto
+em `redes/{rede}/{coleção}` para as coleções sem tela própria — a regra genérica
+já decide quem escreve —, e quem aprova pedido é a instância administrativa, não
+o admin do portal.)*
 
 | campo | tipo | conteúdo |
 |---|---|---|
@@ -718,13 +781,16 @@ isso: o período é derivado, e por três caminhos de precisão diferente.
 |---|---|---|---|
 | missão, diária, passagem | `data_ida` → `data_volta` | 11 | sim |
 | bolsa | `data_inicio` + `meses` | 7 | sim |
-| **os demais** | `ano` → o exercício inteiro | **64** | **não** |
+| **os demais** | `ano` → o exercício inteiro | **66** | **não** |
 
-Os 64 saem dos itens sem `calculo` em `pedido-itens.js`: o formulário não pede
-data nenhuma para eles, só o ano de execução. Para esses, o período vira
-1º de janeiro a 31 de dezembro, e a virada para "sem prestar contas" cai em
-31/12 — a tela marca o total aproximado em vez de apresentar estimativa como
-medida.
+Os 66 são 64 itens sem `calculo` em `pedido-itens.js` mais os 2 de
+`calculo: 'seguro'`: o modo `seguro` em `MODOS` (`assets/pedido-novo.js`) pede
+pessoas e valor da apólice, e nenhuma data — só os modos com `datas` (`missao`,
+`diarias`, `diarias_brasil`, `passagem` = 11 itens) e o com `meses`
+(`bolsa_exterior` = 7) coletam período. Para os 66 o formulário não pede data
+nenhuma, só o ano de execução: o período vira 1º de janeiro a 31 de dezembro, a
+virada para "sem prestar contas" cai em 31/12, e a tela marca o total como
+aproximado em vez de apresentar estimativa como medida.
 
 Fechar essa lacuna é acrescentar um par de datas de uso ao formulário dos itens
 sem modo de cálculo; `orcamento.js` já lê o campo exato quando ele existe, e
@@ -839,7 +905,7 @@ Custódia documental única, com prazo. Hoje só o PEI tem onde ficar (`plano_ac
 | `data_envio` | string | `'AAAA-MM-DD'` |
 | `status` | string | `pendente` \| `enviado` \| `aceito` \| `recusado` |
 | `arquivo` | string | URL |
-| `enviado_por` | string | e-mail de `usuarios` |
+| `enviado_por` | string | e-mail de quem enviou — o mesmo valor de `membros.email` |
 | `ies` | string | sigla da IES a que o documento comprobatório pertence. **Escopo**. |
 
 *Fonte: Manual do Sistema Global v2, itens 10 e 11; Portaria 289/2018, arts. 67 e 96*
@@ -992,7 +1058,7 @@ A cópia da ata da **primeira** reunião é a comprovação formal do início da
 | `data` | string | `'AAAA-MM-DD'` |
 | `primeira_reuniao` | boolean | marca a ata que comprova o início das atividades |
 | `pauta` | string | pauta da reunião |
-| `participantes` | string[] | e-mails de `usuarios` |
+| `participantes` | string[] | e-mails de `membros` |
 | `deliberacoes` | string | o que foi decidido |
 | `arquivo_ata` | string | URL da ata |
 | `data_envio_capes` | string | `'AAAA-MM-DD'` |
@@ -1010,7 +1076,7 @@ A cópia da ata da **primeira** reunião é a comprovação formal do início da
 | `gestao_riscos_estrategia` | string | Descricao da estrategia de gestao de riscos da Rede (como identificar, avaliar e mitigar). E texto de politica, distinto de riscos, que guarda os riscos individuais; o schema tem a lista mas nao a politica declarada a CAPES. |
 | `justificativa_composicao_rede` | string | Texto da Justificativa da Composicao da Rede, exigido na aba Dados da Rede. Nao ha colecao de governanca/proposta no schema; diagnostico_swot (doc unico 'rede') so tem os quatro blocos do SWOT. |
 | `responsabilidades_comite_administrativo` | string | Definicao das responsabilidades do Comite Administrativo (operacionalizacao de editais, gerenciamento das bolsas etc.). Texto exigido no formulario, sem lugar no schema. |
-| `responsabilidades_comite_gestor` | object | { responsabilidades, decisoes_exclusivas, periodicidade_reuniao, papeis_atores } — como o Comite Gestor atuara. A periodicidade de reuniao em especial e um compromisso verificavel; nada disso tem onde ser guardado hoje (usuarios so lista membros). |
+| `responsabilidades_comite_gestor` | object | { responsabilidades, decisoes_exclusivas, periodicidade_reuniao, papeis_atores } — como o Comite Gestor atuara. A periodicidade de reuniao em especial e um compromisso verificavel; nada disso tem onde ser guardado hoje (`membros` so guarda o vinculo de cada pessoa). |
 | `distribuicao_equitativa` | string | Texto sobre a distribuição equitativa de recursos entre IES e temas. Consolidado aqui vindo de `orcamento` e `plano_acao`: é narrativa única da rede, exigida no formulário oficial, não um atributo de cada linha orçamentária. |
 
 *Fonte: Manual do Sistema Global v2, item 7.1.3 (I)*
@@ -1042,14 +1108,39 @@ Criado **apenas** pela callable `criarRede`, restrita à claim `plataforma`.
 
 ### `membros` — quem tem acesso, desde quando, e com que comprovante
 
-A pessoa vive em `usuarios/{uid}` (global, uma por sistema). O **vínculo** dela
-com esta rede vive aqui — por isso exportar ou apagar um cliente leva os
+A pessoa vive em `usuarios/{uid}` (raiz, global, uma por sistema). O **vínculo**
+dela com esta rede vive aqui — por isso exportar ou apagar um cliente leva os
 vínculos junto.
 
-Escrita **sempre** por callable (`cadastrarMembro`, `alterarMembro`,
-`desativarMembro`). A regra do Firestore bloqueia escrita direta: cadastrar
-exige validar hierarquia, exigir o comprovante e acrescentar ao histórico de
-forma atômica — coisa que regra não faz.
+**Não existe `redes/{rede}/usuarios`.** Havia um módulo Usuários, com tela,
+rota e coleção por rede; ele foi removido. Quem gere pessoas é
+Configurações → Membros, pela callable `cadastrarMembro`, e o que aquele módulo
+guardava está na segunda tabela deste verbete. A raiz `usuarios/{uid}` é outra
+coisa e continua existindo: é a identidade global, escrita só pelo Admin SDK —
+não há `match /usuarios` em `firestore.rules`, então o navegador não a lê nem a
+escreve.
+
+Escrita **sempre** por callable: `firestore.rules` tem `allow write: if false`
+em `redes/{rede}/membros/{uid}`, porque cadastrar exige validar hierarquia,
+exigir o comprovante e acrescentar ao histórico de forma atômica — coisa que
+regra não faz.
+
+Das três callables, **duas têm chamador**: `cadastrarMembro`
+(`assets/membros-ui.js` e a tela `/plataforma`) e `desativarMembro`
+(`assets/membros-ui.js`). `alterarMembro` existe no backend
+(`functions/src/gerirMembros.ts`) e no wrapper `assets/callables.js`, mas
+nenhuma tela a chama. Na prática, **hoje não se troca o papel de um membro pela
+interface**: `cadastrarMembro` recusa quem já é membro ativo com a mensagem
+"Use alterarMembro para trocar o papel", e o caminho que resta é desativar e
+cadastrar de novo — o que registra saída e reentrada no `historico`, não a
+troca. Quem for ligar a tela ao `alterarMembro` fecha essa lacuna sem tocar no
+backend.
+
+O `uid` não é só cópia do id do documento: é o campo pelo qual `minhasRedes`
+consulta `membros` por `collectionGroup`, e a consulta depende do
+`fieldOverride` de escopo `COLLECTION_GROUP` declarado em
+`firestore.indexes.json`. Id de documento não é filtrável entre coleções — daí
+o campo repetido.
 
 | campo | tipo | conteúdo |
 |---|---|---|
@@ -1069,7 +1160,9 @@ forma atômica — coisa que regra não faz.
 | `motivo_saida` | string \| null | obrigatório ao desativar |
 | `historico` | object[] | append-only: `{ acao, por, por_nome, em, detalhe, documento }` |
 
-**Campos de domínio** — o que o módulo de usuários já registrava sobre o membro, além do vínculo em si.
+**Campos de domínio** — o que se sabe da pessoa, além do vínculo em si. É o
+conteúdo que o módulo Usuários registrava antes de ser removido; ele passou
+para cá em vez de sumir junto com a tela.
 
 | campo | tipo | conteúdo |
 |---|---|---|
@@ -1102,6 +1195,79 @@ auditoria vai querer conferir. O período de uso fica legível em
 O documento comprobatório fica no Storage em
 `redes/{rede}/membros/{uid}/{arquivo}`, e não pode ser excluído pelo cliente.
 
+**`notificacoes`** — subcoleção do vínculo, em
+`redes/{rede}/membros/{uid}/notificacoes`. É o que o sino da barra superior lê.
+Quem cria é sempre o servidor, pelo Admin SDK, e os dois escritores não gravam
+o mesmo conjunto: `functions/src/lib/notificar.ts` põe `tipo`, `titulo`,
+`mensagem`, `link` do módulo, `rede`, `lida: false`, `created_at` e um `meta`
+opcional; `notificarCG.ts` põe os mesmos **menos `rede`** — que ali seria
+redundante, porque o caminho do documento já carrega a rede — e mais
+`ata_path`, o caminho no Storage da ata do Comitê Gestor. Ler um aviso pelo
+campo `rede` só funciona, portanto, para os do primeiro. Ao cliente a regra
+deixa uma escrita só — marcar
+como lida —, e por lista fechada de campos (`lida`, `lida_em`): sem isso o dono
+reescreveria o título e o link do próprio aviso, e o que o sistema notificou
+deixaria de ser o que ele avisou.
+
+Mora sob o vínculo, e não sob a identidade global, porque em
+`usuarios/{uid}/notificacoes` o aviso era gravado e **nunca podia ser lido**:
+não há `match /usuarios` em `firestore.rules`, e o padrão do Firestore é negar.
+Aqui, além de ter leitor — só o dono; nem o CA que enxerga o vínculo pela
+hierarquia entra —, o aviso some junto com a rede quando um cliente é removido.
+
+### `temas` — o id do tema para o backend, e ninguém que o crie
+
+Não confundir com `plano_acao`, que é onde o tema estratégico vive de verdade
+(número, nome, coordenador, ODS, indicadores, planos). Esta subcoleção existe
+para dar ao tema um **id de documento** contra o qual o backend possa autorizar.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| *(id do doc)* | string | o `tema_id` que as callables recebem no payload |
+| `nome` | string | nome do tema; `notificarCG.ts` o lê para escrever o aviso, e sem ele cai no próprio `tema_id` — só quando os dois faltam é que sai `"(tema sem nome)"` |
+| `coord_tema_ativo_uid` | string | uid do Coord. de Tema vigente — `criarCoordTema` o sobrescreve a cada indicação ou substituição |
+| `atualizado_em` | timestamp | carimbo da última troca de coordenação, escrito no mesmo `update` |
+
+**Nada cria o documento.** `criarCoordTema`, `criarProjeto` e `proporProjeto`
+fazem `redes/{rede}/temas/{tema_id}.get()` e lançam `not-found` quando ele não
+existe; `criarCoordTema` ainda dá `update` nele, que também falha em documento
+inexistente. Não há tela, callable, ferramenta nem coletor que o crie, e a
+regra do Firestore (`match /temas/{temaId}`) só libera escrita direta para o
+admin do portal. As três callables, por sua vez, não têm chamador no frontend:
+`assets/callables.js` só embrulha `criarRede`, `minhasRedes`,
+`reenviarConvite` e as três de membros — há um `chamar` genérico ao lado delas,
+mas nenhuma tela o usa com esses nomes.
+
+Há ainda um descasamento de vocabulário para resolver antes de ligar isso: o
+`tema_id` que a interface produz é o **nome** do tema, tirado de
+`plano_acao[].nome` no seletor de Configurações → Membros, e é esse nome que
+`firestore.rules` compara com o campo `tema` dos documentos de escopo. Já o
+`tema_id` que `criarCoordTema` espera é o id de um documento **desta**
+coleção. Os dois só coincidem se os documentos de `temas` forem criados com o
+nome do tema como id.
+
+### `gestores` — regra, faixa, e nada mais
+
+Tem regra própria em `firestore.rules` (leitura para a plataforma ou membro da
+rede; criação, alteração e exclusão só para o admin do portal) e está nas duas
+listas de faixa de `assets/db.js` — `FAIXA_REDE`, ao lado de `plano_acao` e
+`temas`, e `ESCRITA_ADMINISTRATIVA`.
+
+Fora isso, **nada**: nenhuma tela lê, nenhuma callable escreve, nenhum coletor
+grava, e ela não tem aba na planilha de conferência. A única outra aparição no
+repositório é `functions/test/isolamento.test.ts`, que cria um documento só para
+provar que membro de outra rede não o lê — o `{ nome: 'Coordenacao GAIA' }` de
+lá é fixture inventado para o teste, não um campo definido em lugar nenhum.
+
+O verbete existe para dizer exatamente isso — sem ele, a próxima leitura do
+`firestore.rules` faz supor que há dado aqui. Quem for usá-la define o formato
+do zero, sem campo herdado a respeitar. Quem for removê-la precisa tirar três
+coisas juntas: o `match /gestores/{docId}`, as duas menções em `db.js` e o nome
+dentro da exclusão do match genérico
+(`!(colecao in ['membros', 'gestores', 'temas', 'projetos'])`) — é essa
+exclusão que impede a regra ampla de anular a estreita, já que match no
+Firestore é OR.
+
 ---
 
 ## Coleta e raspagem
@@ -1113,13 +1279,22 @@ cliente tem IES diferentes.
 
 | campo | tipo | conteúdo |
 |---|---|---|
-| `ies` | string | sigla |
-| `dominio` | string | domínio da instituição (ex.: `ufg.br`) — chave para achar a receita |
-| `padroes_ppg` | string[] | usados só quando a receita é `estrategia: padrao`. `{dominio}` e `{slug}` são substituídos |
-| `rotas_idioma` | string[] | rotas a testar para achar tradução (`/en`, `/en-us`) |
-| `respeitar_robots` | boolean | sempre `true` — está aqui para ser auditável, não para desligar |
-| `intervalo_ms` | number | intervalo mínimo entre acessos a este domínio |
-| `ativo` | boolean | |
+| `dominio` | string | domínio da instituição (ex.: `ufg.br`) — **o único campo lido**: `ppgs_urls.py` monta `{sigla → domínio}` daqui e é por ele que acha a receita. Documento sem `dominio` é ignorado; nenhum documento com `dominio` faz a coleta parar com "nenhuma IES em config_coleta/" |
+| `ies` | string | sigla — redundante com o id do documento, que é a própria sigla (`ppgs_urls.py` usa o id, em maiúsculas, e não este campo) |
+| `ativo` | boolean | proposto. Nada o consulta: desmarcar não tira a IES da coleta. Para tirar, apagar o documento ou esvaziar `dominio` |
+
+Não há tela: `config_coleta` não aparece em `assets/cadastro-campos.js` nem em
+módulo nenhum. Hoje se popula pelo console do Firestore ou pelo Admin SDK.
+
+**Onde NÃO ficam as regras de raspagem.** `padroes_ppg` e `rotas_idioma` são da
+receita, não da IES: quem os lê é `_lib/receitas.py` sobre o documento de
+`receitas_scraping`, porque a unidade da raspagem é o domínio e não a
+instituição. E `respeitar_robots` / `intervalo_ms` não existem como decisão de
+cadastro: `_lib/web.py` lê o `robots.txt` de cada host sempre, obedece a
+`Crawl-delay` quando ela pede mais, e nunca desce abaixo de
+`CGT_INTERVALO_DOMINIO_S` (2 s por padrão). Não há campo que desligue nem que
+afrouxe isso — e é assim de propósito: o User-Agent identifica a Qaleph, e um
+bloqueio aplicado a ele atingiria todos os clientes de uma vez.
 
 ### `receitas_scraping` — GLOBAL, fora de `redes/`; id = domínio
 
@@ -1164,6 +1339,53 @@ avisos. Domínio que já tem receita ativa nunca chega aqui — o trabalho manua
 
 ---
 
+## Catálogos da raiz
+
+Três coleções fora de `redes/`, cada uma com regra própria em
+`firestore.rules`. São catálogos de referência — a mesma lista serve todas as
+redes, e por isso não se duplicam por cliente.
+
+**As três estão vazias de código.** Nenhuma tela, callable, ferramenta ou
+coletor deste repositório lê ou escreve qualquer uma delas; o que existe é a
+regra, e a intenção declarada no comentário ao lado dela. Onde os módulos hoje
+precisam desses dados, guardam o valor direto no documento — sigla de IES como
+texto, ODS como `number[]` de 1 a 17, política como sigla do Anexo IV — sem
+consultar catálogo nenhum. Quem for ligá-los tem duas decisões pela frente:
+qual o formato do documento, e se as coleções que hoje guardam o valor passam a
+guardar o id.
+
+| coleção | id | leitura | escrita |
+|---|---|---|---|
+| `ies` | slug da instituição | qualquer um, sem login | admin do portal |
+| `ods` | id do objetivo | autenticados | admin do portal |
+| `politicas_publicas` | id da política | autenticados | admin do portal |
+
+### `ies` — catálogo de instituições
+
+Único dos três com `allow read: if true`: a regra foi escrita para alimentar
+seletor público. Não confundir com o campo `ies` das coleções de rede (sigla,
+e o **escopo** por onde a regra apara o que cada IES vê), nem com o registro
+`ies` de `curriculo_internacional`. As siglas que o sistema usa hoje são
+digitadas em cada coleção e conferidas por convenção — é o que a nota do topo
+sobre `UFG` × `ufg` está pedindo, e é o que um catálogo resolveria.
+
+### `ods` — os 17 Objetivos da Agenda 2030
+
+Lista fixa. Os módulos guardam `ods` como `number[]` de 1 a 17
+(`plano_acao.ods`, `producao_cientifica.ods`), não como ids deste catálogo. A
+única coisa no código que fala em id é o payload `ods_ids` de `criarProjeto`,
+que exige um array não vazio e **não confere nenhum id** contra a coleção:
+grava o que vier.
+
+### `politicas_publicas` — as políticas do Anexo IV
+
+Lista mutável: muda conforme o edital, e é por isso que não é taxonomia fixa no
+JS como as 7 dimensões do Anexo III. `plano_acao.politicas` guarda as siglas
+(`PNEDH`, `PNDR`, …), não ids. Vale aqui a mesma observação de `ods`:
+`criarProjeto.politica_ids` exige array não vazio e não valida id algum.
+
+---
+
 ## Como se cruzam
 
 ### Por id de documento
@@ -1199,15 +1421,16 @@ plano_acao.nome  ←→  producao_cientifica.tema
                      ←→  projetos.tema
 
 sigla de IES  →  usada igual em: orcamento, plano_acao_pei, dimensoes_baseline,
-                 diagnostico.sigla, convenios, beneficiarios, projetos, usuarios,
+                 diagnostico.sigla, convenios, beneficiarios, projetos, membros,
                  comunicacao, comunicacao_ppgs, curriculo_internacional, pedidos
 
-usuarios.email  →  chave natural das pessoas dos comitês
+membros.email  →  chave natural das pessoas dos comitês
 ```
 
-`usuarios` (membros de comitê) e `beneficiarios` (pessoas dos projetos)
-são cadastros separados e hoje não se ligam. Se a mesma pessoa aparecer nos
-dois, não há nada que os una automaticamente.
+`membros` (quem tem acesso à rede) e `beneficiarios` (pessoas dos projetos) são
+cadastros separados e hoje não se ligam. Se a mesma pessoa aparecer nos dois,
+não há nada que os una automaticamente: `membros.beneficiario_id` está proposto
+no verbete de `membros` e não existe em código.
 
 ## Ordem sugerida para popular
 

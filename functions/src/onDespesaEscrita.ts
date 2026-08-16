@@ -36,6 +36,7 @@
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { REGIAO_GATILHO } from "./lib/regiao";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
 import {
@@ -108,7 +109,7 @@ async function recalcularLinha(rede: string, orcamentoId: string): Promise<numbe
 export const onDespesaEscrita = onDocumentWritten(
   {
     document: "redes/{rede}/despesas/{despesaId}",
-    region: "us-central1",
+    region: REGIAO_GATILHO,
     maxInstances: 10,
   },
   async (event) => {

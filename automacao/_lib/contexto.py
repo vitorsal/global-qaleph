@@ -2,21 +2,41 @@
 """
 contexto.py — Firestore, rede corrente e resolucao de caminho de colecao.
 
-TODO COLETOR PASSA POR AQUI. Nenhum script escreve o nome da colecao
-literalmente: usa `col('beneficiarios')`. Isso existe por um motivo — hoje o
-sistema atende uma rede so (GAIA) e as colecoes sao planas (`cgt_beneficiarios`),
-mas a intencao e atender varias redes. Quando a migracao acontecer, muda-se
-`_caminho()` aqui e nenhum coletor precisa ser tocado.
+TODO COLETOR PASSA POR AQUI. Nenhum script escreve literalmente o nome de uma
+colecao de cliente: usa `col('beneficiarios')`. Este e o unico arquivo que sabe
+onde o dado mora — trocar o layout e mexer nas quatro funcoes que olham LAYOUT
+(`col`, `caminho`, `redes_ativas`, `config_rede`), sem tocar em coletor nenhum.
 
 Layouts suportados:
 
-  plano       cgt_<colecao>                          (hoje)
-  por_rede    redes/<rede>/<colecao>                 (multi-rede)
+  por_rede    redes/<rede>/<colecao>      DEFAULT, e o unico em uso
+  plano       cgt_<colecao> na raiz       legado do portal de origem
 
-Controlado por CGT_LAYOUT no .env. Aqui o default e 'por_rede': este banco
-nasceu vazio na separacao do produto e nunca teve o layout plano, entao nao ha
-o que preservar. `cgt_*` continua existindo, mas so para o que e conhecimento
-da plataforma e nao pertence a cliente nenhum — cambio, coletores, ROR.
+CGT_LAYOUT escolhe, e a escolha certa e uma so. `plano` nunca existiu NESTE
+banco: ele nasceu vazio na separacao do produto. E o `firestore.rules` so
+autoriza caminho sob `redes/{rede}/` — rodar com CGT_LAYOUT=plano faz todo
+coletor depositar dado de cliente em `cgt_<colecao>` na raiz, fora da subarvore
+da rede, fora do alcance de qualquer regra e invisivel para as telas, que leem
+`redes/{rede}/`. Nao e configuracao alternativa, e defeito. O codigo continua
+sabendo ler o layout antigo porque remove-lo seria mexer em `col()` sem
+necessidade, nao porque haja dado esperando la.
+
+Um aviso que o .env.example nao deixa claro: em `por_rede` NADA que passe por
+`col()` fica fora da rede — `col('cambio')` grava em `redes/<rede>/cambio` e
+`col('coletores')` em `redes/<rede>/coletores`. CGT_PREFIXO so define o nome no
+layout `plano`; aqui ele apenas remove um `cgt_` passado por engano. O que e de
+fato conhecimento da plataforma nao passa por aqui: `receitas_scraping` e
+`plataforma_fila_receitas` sao escritas direto por `_lib/receitas.py` e
+`ppgs_urls.py`.
+
+CREDENCIAL — hoje isto e um bloqueio conhecido, nao um passo esquecido.
+`db()` inicializa o Admin SDK com `credentials.Certificate(...)`, ou seja,
+exige um ARQUIVO de chave de conta de servico. A organizacao qaleph.com bloqueia
+a criacao dessas chaves (constraints/iam.disableServiceAccountKeyCreation), e
+`gcloud auth application-default login` — o caminho que
+`functions/ferramentas/bootstrap-plataforma.js` ja usa — nao ajuda enquanto
+`_chave()` nao aceitar ApplicationDefault. Quem for rodar os coletores contra
+`global-qaleph` fecha essa lacuna primeiro.
 """
 
 import os
@@ -41,9 +61,22 @@ except ImportError:
     pass
 
 # ── Rede corrente ─────────────────────────────────────────────────────────
-# Toda execucao acontece no contexto de UMA rede. O default vem do .env; cada
-# script aceita --rede para sobrescrever, e o orquestrador itera as redes.
-REDE = os.getenv('CGT_REDE', 'gaia')
+# Toda execucao acontece no contexto de UMA rede. Ela vem do .env; cada script
+# aceita --rede para sobrescrever, e o orquestrador itera as redes ativas.
+#
+# SEM NOME DE REDE EMBUTIDO, de proposito. Ate a separacao do produto isto era
+# `os.getenv('CGT_REDE', 'gaia')`, e o resultado era o pior tipo de erro: um
+# coletor rodado sem --rede e sem .env gravava dentro do cliente `gaia` em
+# silencio, terminando com codigo 0. Cada rede e um cliente diferente; escolher
+# um por omissao e escrever no cliente errado sem que ninguem perceba.
+#
+# Vazio, nada e escrito em cliente nenhum: `col()` monta `redes//<colecao>` — o
+# SDK aceita montar, mas o Firestore recusa a operacao com INVALID_ARGUMENT na
+# primeira leitura ou escrita. Antes disso o banner que todo coletor imprime ja
+# mostra `rede=` em branco, e `caminho()` aparece no log com a barra dupla.
+# Falhar alto custa um segundo; dado no cliente errado custa a confianca no
+# sistema.
+REDE = os.getenv('CGT_REDE', '')
 LAYOUT = os.getenv('CGT_LAYOUT', 'por_rede')
 PREFIXO = os.getenv('CGT_PREFIXO', 'cgt_')
 
@@ -73,10 +106,24 @@ def db():
 
 
 def definir_rede(rede):
-    """Troca a rede corrente. Chamado pelo parser de --rede e pelo orquestrador."""
+    """
+    Troca a rede corrente. Chamado pelo parser de --rede e pelo orquestrador.
+
+    Falha aqui, e nao la' na frente. Sem rede definida o `col()` monta
+    `redes//<colecao>` e o Firestore recusa com INVALID_ARGUMENT — mas so' na
+    primeira operacao, com uma mensagem que nao diz o que faltou, depois de o
+    coletor ja' ter baixado tudo. Um segundo de execucao contra uma mensagem
+    que aponta o problema: nao ha' o que pesar.
+    """
     global REDE
     if rede:
         REDE = rede
+    if not REDE:
+        raise SystemExit(
+            'Nenhuma rede definida. Passe --rede <nome> ou defina CGT_REDE no .env.\n'
+            'Nao ha default de proposito: o default era `gaia`, e um coletor '
+            'rodado sem --rede gravava dentro desse cliente sem ninguem perceber.'
+        )
     return REDE
 
 
@@ -107,6 +154,13 @@ def redes_ativas():
 
     No layout 'por_rede' vem dos documentos de `redes/`; no plano e so a rede
     do .env, porque nao ha como separar.
+
+    Atencao ao `or [REDE]` do fim: com `redes/` vazia — projeto novo, antes da
+    primeira `criarRede` — a lista volta com a rede do .env, que por default e
+    ''. O laco do orquestrador entao roda uma volta na rede vazia e cada coletor
+    falha na primeira consulta. E o resultado certo (falhar alto, ver o bloco de
+    REDE acima), mas o erro aponta para credencial e a causa e outra: nao ha
+    rede nenhuma criada ainda.
     """
     if LAYOUT != 'por_rede':
         return [REDE]

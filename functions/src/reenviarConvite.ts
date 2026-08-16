@@ -61,8 +61,9 @@ export const reenviarConvite = onCall<Payload>(
       );
     }
 
+    let saiu = false;
     try {
-      await enviarConvite({
+      saiu = await enviarConvite({
         email: membro.email,
         nome: membro.nome,
         papel: membro.papel,
@@ -79,6 +80,20 @@ export const reenviarConvite = onCall<Payload>(
       throw new HttpsError(
         "internal",
         "Nao foi possivel enviar: " + (e instanceof Error ? e.message : String(e)),
+      );
+    }
+
+    // O catch acima era INALCANCAVEL para a falha que mais acontece: a Gmail
+    // API recusando o envio. `sendEmail` engole essa excecao por desenho, e a
+    // rotina chegava ao `ok: true` com o convite parado. A unica coisa que esta
+    // funcao faz e' enviar — se nao enviou, ela falhou, e quem clicou precisa
+    // saber para tentar de novo em vez de esperar.
+    if (!saiu) {
+      throw new HttpsError(
+        "internal",
+        "O e-mail nao saiu. Veja o log da funcao: se disser que o remetente nao "
+        + "esta autorizado, falta concluir a verificacao de \"Enviar como\" na "
+        + "conta do Gmail que assina as notificacoes.",
       );
     }
 

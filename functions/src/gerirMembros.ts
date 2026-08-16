@@ -134,6 +134,20 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
       );
     }
 
+    // O Comite Administrativo responde pela rede a partir da IES que a
+    // coordena. Quando quem chama nao informa a IES — e a tela da plataforma
+    // nao informava —, `ies_origem` ficava `null`, e nas regras a comparacao de
+    // IES exige string nao vazia dos dois lados: `casa()` devolvia falso, e com
+    // ela `daIesCoordenadora`, `veTudoCom` e `noEscopoCom`. O CA nascia sem
+    // enxergar a propria rede e sem conseguir criar nem o proprio diagnostico,
+    // porque a escrita generica exige que o documento caia no escopo de quem
+    // escreve. Nao da' para depender de o cliente lembrar de mandar o campo: o
+    // default certo mora aqui, e e' o mesmo que criarRede ja' aplicava.
+    const iesOrigem = p.ies_origem
+      ?? (p.papel === "comite_administrativo"
+        ? (redeDoc.data()?.ies_coordenadora as string | undefined) ?? null
+        : null);
+
     const lote = db.batch();
 
     if (existente) {
@@ -141,7 +155,7 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
       lote.update(ref, {
         papel: p.papel,
         nome, email,
-        ies_origem: p.ies_origem ?? existente.ies_origem ?? null,
+        ies_origem: iesOrigem ?? existente.ies_origem ?? null,
         tema_id: temaId,
         projeto_id: p.projeto_id ?? null,
         documento: p.documento ?? existente.documento ?? null,
@@ -159,7 +173,7 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
     } else {
       lote.set(ref, montarVinculo({
         uid, nome, email, papel: p.papel,
-        ies_origem: p.ies_origem ?? null,
+        ies_origem: iesOrigem,
         tema_id: temaId,
         projeto_id: p.projeto_id ?? null,
         ator, documento: p.documento ?? null,
@@ -184,7 +198,7 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
     let conviteEnviado = false;
     let conviteErro: string | null = null;
     try {
-      await enviarConvite({
+      conviteEnviado = await enviarConvite({
         email,
         nome,
         papel: p.papel,
@@ -196,10 +210,18 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
         // As duas siglas decidem QUAIS passos vao no convite: quem e' da IES
         // coordenadora recebe a ordem de implantacao da rede inteira; quem e'
         // de uma associada recebe a da propria instituicao.
-        iesOrigem: p.ies_origem ?? null,
+        iesOrigem,
         iesCoordenadora: redeDoc?.data()?.ies_coordenadora ?? null,
       });
-      conviteEnviado = true;
+      // `enviarConvite` nao lanca quando a Gmail API recusa — devolve false. O
+      // catch abaixo cobre o que acontece ANTES do envio (montagem do corpo,
+      // leitura de passos); os dois caminhos precisam existir.
+      if (!conviteEnviado) {
+        conviteErro = "O servidor nao conseguiu enviar o e-mail. "
+          + "Veja o log da funcao: se disser que o remetente nao esta autorizado, "
+          + "falta concluir a verificacao de \"Enviar como\" na conta do Gmail.";
+        console.warn(`[cadastrarMembro] convite nao saiu para ${email}`);
+      }
     } catch (e) {
       conviteErro = e instanceof Error ? e.message : String(e);
       console.warn(`[cadastrarMembro] convite nao enviado a ${email}:`, e);

@@ -8,8 +8,8 @@
      hideNavbarSelector: '.top-navbar'           (CSS selector; null desabilita)
      audioVolume:      0.35
      audioEnabled:     true
-     logos:            true                      (false tira a barra institucional)
-     assinatura:       'Diretoria Administrativa…' (o rodapé do hero)
+     logos:            false                     (true traz a barra institucional)
+     assinatura:       'Qaleph Tecnologia · global@qaleph.com' (o rodapé do hero)
      acao:             null                      ({ rotulo, id }: botão no fim do texto)
 
    As três últimas existem porque este hero deixou de ser de uma página só. A
@@ -39,8 +39,16 @@
     audioSrc: '/redes/hero-globo/data/audio/alvorada.mp3',
     videoEnabled: true,
     videoId: 'Yrg6n7b0ow0',
-    logos: true,
-    assinatura: 'Diretoria Administrativa e Financeira &middot; DAF/PRPG &middot; 2026',
+    // Os padroes eram os da pagina /gaia de antes da separacao: logos ligadas e
+    // assinatura da DAF/PRPG. Isso virou armadilha — o unico chamador de hoje
+    // passa `logos:false` e a assinatura da Qaleph, e quem esquecesse de passar
+    // veria a marca de UMA universidade na porta de entrada do cliente, mais
+    // cinco arquivos de logo que nem estao neste repositorio. O padrao agora e'
+    // o que vale em toda parte: quem fez e administra o sistema, e o endereco
+    // para onde escrever. O mesmo par do rodape dos e-mails e da sidebar.
+    logos: false,
+    assinatura: 'Qaleph Tecnologia &middot; '
+      + '<a href="mailto:global@qaleph.com" style="color:inherit;">global@qaleph.com</a>',
     acao: null
   };
 

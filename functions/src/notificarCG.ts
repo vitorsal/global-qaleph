@@ -118,7 +118,12 @@ async function processarVinculo(
   // Para cada destinatario, criar notificacao + e-mail
   for (const dest of destinatarios) {
     try {
-      const notifRef = db.collection("usuarios").doc(dest.uid).collection("notificacoes").doc();
+      // Sob o membro, dentro da rede — ver a nota em lib/notificar.ts. Em
+      // `usuarios/{uid}/notificacoes` o aviso era gravado e nunca podia ser
+      // lido: nao existe regra para `usuarios`, e o padrao do Firestore nega.
+      const notifRef = db.collection("redes").doc(rede)
+        .collection("membros").doc(dest.uid)
+        .collection("notificacoes").doc();
       await notifRef.set({
         tipo,
         titulo,

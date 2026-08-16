@@ -66,7 +66,13 @@
     'comunicacao':             { titleId: 'cm-titulo', title: 'Comunicação' },
     'riscos':                  { titleId: 'rk-titulo', title: 'Gestão de riscos' },
     'beneficiarios':           { titleId: 'bn-titulo', title: 'Beneficiários' },
-    'usuarios':                { titleId: 'us-titulo', title: 'Usuários' },
+    // O modulo 'usuarios' foi removido. A tela lia `redes/{rede}/usuarios`,
+    // colecao em que NADA no sistema escreve — pessoa mora em
+    // `redes/{rede}/membros` desde a migracao. Era uma tela estruturalmente
+    // vazia, e o checklist do painel dependia dela para acender "Comite Gestor
+    // registrado", que por isso nunca ficava verde em rede nenhuma.
+    // Quem gere pessoas e' Configuracoes -> Membros, pela callable
+    // cadastrarMembro, que valida hierarquia e escreve o historico.
   };
 
   // A sidebar segue o Anexo III: as sete dimensões são o critério pelo qual a
@@ -189,9 +195,39 @@
             : '') +
         '</div>' +
         '<div class="cgt-topbar-acoes">' +
+          sinoHTML() +
           avatarHTML() +
         '</div>' +
       '</header>';
+  }
+
+  /**
+   * O sino.
+   *
+   * O servidor ja' gravava aviso in-app desde sempre — e ninguem nunca viu um.
+   * Iam para `usuarios/{uid}/notificacoes`, fora da rede, e nao ha' regra para
+   * `usuarios`: o Firestore negava a leitura para todo mundo, inclusive para o
+   * dono. Escrita paga, sem leitor e sem tela. Agora o dado mora em
+   * `redes/{rede}/membros/{uid}/notificacoes`, so' o dono le', e isto aqui e' a
+   * tela que faltava.
+   *
+   * Nasce escondido, como o avatar: antes de o gate resolver o vinculo nao ha'
+   * de quem buscar aviso, e um sino vazio no canto so' ocupa lugar.
+   */
+  function sinoHTML() {
+    return '' +
+      '<div class="cgt-sino-wrap" id="cgt-sino-wrap" hidden>' +
+        '<button type="button" class="cgt-sino" id="cgt-sino"' +
+          ' aria-haspopup="true" aria-expanded="false" aria-label="Avisos">' +
+          '<i class="fi fi-rr-bell"></i>' +
+          '<span class="cgt-sino-contador" id="cgt-sino-contador" hidden></span>' +
+        '</button>' +
+        '<div class="cgt-sino-painel" id="cgt-sino-painel" hidden role="dialog"' +
+          ' aria-label="Avisos">' +
+          '<div class="cgt-sino-topo">Avisos</div>' +
+          '<div class="cgt-sino-lista" id="cgt-sino-lista"></div>' +
+        '</div>' +
+      '</div>';
   }
 
   /**
@@ -297,6 +333,16 @@
           '<i class="fi fi-rr-moon"></i>' +
           '<span>Modo escuro</span>' +
         '</button>' +
+        // Quem fez e administra o sistema, em toda tela. E' o mesmo par que
+        // assina o rodape de todo e-mail (functions/src/lib/mailer.ts): quem
+        // precisa de suporte acha o endereco sem procurar, e acha o MESMO,
+        // tenha chegado pela tela ou por uma notificacao. A sidebar e' o unico
+        // elemento presente em todos os modulos — por isso mora aqui, e nao
+        // repetido em vinte `index.html` que sairiam de sincronia.
+        '<div class="cg-nav-assinatura">' +
+          '<span>Qaleph Tecnologia</span>' +
+          '<a href="mailto:global@qaleph.com">global@qaleph.com</a>' +
+        '</div>' +
       '</div>' +
     '</aside>';
 
@@ -547,6 +593,150 @@
     }
   }
 
+  /* ── Sino: dado e comportamento ──────────────────────────────────────── */
+
+  // Sem `where('lida','==',false)` de proposito: combinar a igualdade com o
+  // orderBy exigiria indice composto em CADA rede nova, e a caixa de um membro
+  // tem dezenas de avisos, nao milhares. Traz os ultimos e conta os nao lidos
+  // em memoria — um indice a menos para criar em cada cliente.
+  const SINO_LIMITE = 20;
+
+  let sinoAvisos = [];
+  let sinoAberto = false;
+
+  async function carregarAvisos(uid) {
+    const [{ db }, fs] = await Promise.all([
+      import('/assets/js/firebase-config.js'),
+      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
+    ]);
+    const ref = fs.collection(db, 'redes', REDE, 'membros', uid, 'notificacoes');
+    const snap = await fs.getDocs(
+      fs.query(ref, fs.orderBy('created_at', 'desc'), fs.limit(SINO_LIMITE)),
+    );
+    return snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  }
+
+  async function marcarLido(uid, id) {
+    const [{ db }, fs] = await Promise.all([
+      import('/assets/js/firebase-config.js'),
+      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
+    ]);
+    // Exatamente estes dois campos: a regra usa `hasOnly(['lida','lida_em'])`.
+    // Mandar mais um campo aqui derruba a escrita inteira.
+    await fs.updateDoc(
+      fs.doc(db, 'redes', REDE, 'membros', uid, 'notificacoes', id),
+      { lida: true, lida_em: fs.serverTimestamp() },
+    );
+  }
+
+  function quandoTexto(ts) {
+    if (!ts) return '';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    if (isNaN(d)) return '';
+    const min = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (min < 1) return 'agora';
+    if (min < 60) return 'há ' + min + ' min';
+    if (min < 1440) return 'há ' + Math.floor(min / 60) + ' h';
+    if (min < 10080) return 'há ' + Math.floor(min / 1440) + ' d';
+    return d.toLocaleDateString('pt-br');
+  }
+
+  function pintarSino() {
+    const naoLidos = sinoAvisos.filter(a => !a.lida).length;
+    const cont = document.getElementById('cgt-sino-contador');
+    if (cont) {
+      cont.textContent = naoLidos > 9 ? '9+' : String(naoLidos);
+      cont.hidden = naoLidos === 0;
+    }
+    const lista = document.getElementById('cgt-sino-lista');
+    if (!lista) return;
+
+    if (!sinoAvisos.length) {
+      // Caixa vazia e' o estado normal de quem esta em dia — nao um erro.
+      lista.innerHTML = '<p class="cgt-sino-vazio">Nenhum aviso por aqui.</p>';
+      return;
+    }
+
+    lista.innerHTML = sinoAvisos.map(a =>
+      '<a class="cgt-sino-item' + (a.lida ? '' : ' nao-lido') + '"' +
+        ' href="' + esc(a.link || '#') + '" data-id="' + esc(a.id) + '">' +
+        '<span class="cgt-sino-titulo">' + esc(a.titulo || 'Aviso') + '</span>' +
+        '<span class="cgt-sino-msg">' + esc(a.mensagem || '') + '</span>' +
+        '<span class="cgt-sino-quando">' + esc(quandoTexto(a.created_at)) + '</span>' +
+      '</a>').join('');
+  }
+
+  function wireSino(sessao) {
+    if (!sessao || !sessao.uid || !REDE) return;
+    const wrap = document.getElementById('cgt-sino-wrap');
+    const btn = document.getElementById('cgt-sino');
+    const painel = document.getElementById('cgt-sino-painel');
+    if (!wrap || !btn || !painel) return;
+
+    wrap.hidden = false;
+
+    function fechar() {
+      sinoAberto = false;
+      painel.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    btn.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      sinoAberto = !sinoAberto;
+      painel.hidden = !sinoAberto;
+      btn.setAttribute('aria-expanded', sinoAberto ? 'true' : 'false');
+      if (!sinoAberto) return;
+      // Recarrega ao abrir: quem deixa a aba aberta o dia inteiro veria a lista
+      // do login. Nao ha' listener em tempo real de proposito — seria uma
+      // conexao aberta por aba em toda tela do sistema, para um dado que muda
+      // algumas vezes por dia.
+      try {
+        sinoAvisos = await carregarAvisos(sessao.uid);
+      } catch (e) {
+        console.warn('[sino] nao foi possivel carregar os avisos', e);
+        const lista = document.getElementById('cgt-sino-lista');
+        if (lista) {
+          lista.innerHTML = '<p class="cgt-sino-vazio">Não foi possível carregar '
+            + 'os avisos agora.</p>';
+        }
+        return;
+      }
+      pintarSino();
+    });
+
+    // Marca como lido ao clicar, mas NAO segura a navegacao esperando a
+    // gravacao: o aviso existe para levar a pessoa a algum lugar. Se a escrita
+    // falhar, o pior que acontece e' o item continuar em negrito.
+    painel.addEventListener('click', (ev) => {
+      const item = ev.target.closest('.cgt-sino-item');
+      if (!item) return;
+      const id = item.getAttribute('data-id');
+      const aviso = sinoAvisos.find(a => a.id === id);
+      if (aviso && !aviso.lida) {
+        aviso.lida = true;
+        item.classList.remove('nao-lido');
+        marcarLido(sessao.uid, id).catch(e =>
+          console.warn('[sino] nao foi possivel marcar como lido', e));
+        pintarSino();
+      }
+    });
+
+    document.addEventListener('click', (ev) => {
+      if (sinoAberto && !wrap.contains(ev.target)) fechar();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && sinoAberto) { fechar(); btn.focus(); }
+    });
+
+    // Primeira carga em segundo plano, so' para o contador. Falha aqui e'
+    // silenciosa: o sino sem numero e' melhor do que um erro no cabecalho de
+    // toda tela por causa de um aviso.
+    carregarAvisos(sessao.uid)
+      .then(a => { sinoAvisos = a; pintarSino(); })
+      .catch(e => console.warn('[sino] carga inicial falhou', e));
+  }
+
   function insert() {
     document.body.classList.add('has-cg-sidebar');
     try {
@@ -564,6 +754,12 @@
     wireAvatar();
     filtrarPorPapel();
     identificarRede();
+
+    // O sino precisa do uid, que so' existe depois do gate. Mesmo par de
+    // caminhos do avatar: a promessa cobre quem ja' tinha sessao, o evento
+    // cobre quem chega depois.
+    if (window.CGT_GATE && window.CGT_GATE.sessao) wireSino(window.CGT_GATE.sessao);
+    else document.addEventListener('cgt-sessao', ev => wireSino(ev.detail), { once: true });
   }
 
   if (document.readyState === 'loading') {

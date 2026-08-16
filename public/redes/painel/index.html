@@ -184,8 +184,17 @@
     </div>
 
     <!-- Área 4 — Rodapé -->
+    <!-- O texto anterior dizia "coleções cgt_*", nome do layout plano que este
+         banco nunca teve: os dados moram em redes/{rede}/. E o rodapé de uma
+         tela que se exporta em PDF é onde a assinatura mais importa — o arquivo
+         circula fora do sistema, e quem o receber precisa saber a quem
+         recorrer. -->
     <footer class="pn-rodape">
-        <span>Dados consolidados a partir das coleções <code>cgt_*</code> do Firestore</span>
+        <span>
+            Dados consolidados a partir das coleções da rede.
+            Sistema desenvolvido e administrado pela Qaleph Tecnologia —
+            <a href="mailto:global@qaleph.com">global@qaleph.com</a>
+        </span>
         <button type="button" class="pn-btn-pdf" id="pn-btn-pdf">
             <i class="fi fi-rr-download" style="font-size:11px;"></i> Exportar PDF
         </button>

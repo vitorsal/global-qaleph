@@ -18,8 +18,20 @@
 
 import type { Timestamp } from "firebase-admin/firestore";
 
-/** Redes do projeto CAPES-Global. */
-export type Rede = "riuds" | "gaia" | "uniclima";
+/**
+ * O identificador de uma rede.
+ *
+ * Era a uniao fechada `"riuds" | "gaia" | "uniclima"` — as tres redes que
+ * existiam quando o sistema atendia um cliente so'. O produto passou a ser
+ * vendido a redes de varias universidades, e `criarRede` aceita qualquer slug
+ * que case `^[a-z0-9][a-z0-9-]{1,38}$`; manter a uniao aqui fazia quatro
+ * callables recusarem, com "Rede invalida", toda rede criada depois dessas
+ * tres. O tipo dizia ao compilador uma verdade que o banco ja' nao tinha.
+ *
+ * Quem valida rede agora e' `getRede` (lib/membros.ts), que confere no banco se
+ * ela existe e esta' ativa — checagem que acompanha a realidade sozinha.
+ */
+export type Rede = string;
 
 /**
  * Papeis que podem aparecer dentro de um vinculo. 'admin_sistema' fica de

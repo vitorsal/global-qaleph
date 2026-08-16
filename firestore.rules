@@ -473,6 +473,33 @@ service cloud.firestore {
           || request.auth.uid == uid
           || (membroNovo(rede) && podeLerVinculo(rede, resource.data));
         allow write: if false;
+
+        // ── Aviso in-app: o sino ─────────────────────────────────────────
+        //
+        // Antes isto morava em `usuarios/{uid}/notificacoes`, fora da rede — e
+        // nao ha' um so' `match /usuarios` neste arquivo. O padrao do Firestore
+        // e' negar: o servidor gravava o aviso e NINGUEM, nem o dono, podia
+        // le-lo. Escrita paga sem leitor, e um sino que nunca acendia.
+        //
+        // Aqui e' so' do dono. Nem quem ve' o vinculo pela hierarquia (o CA
+        // que enxerga a IES inteira, pela regra de leitura acima) entra: quem
+        // pode saber que voce EXISTE na rede nao pode, por isso, ler os avisos
+        // que chegaram para voce. Sao duas perguntas diferentes.
+        match /notificacoes/{notifId} {
+          allow read: if isAuth() && request.auth.uid == uid;
+
+          // Quem CRIA e' sempre o servidor, pelo Admin SDK, que ignora estas
+          // regras. Ao cliente resta uma unica escrita: marcar como lida. Por
+          // isso e' `update` e nao `write`, e a lista de campos e' fechada —
+          // senao o dono reescreveria o titulo e o link do proprio aviso, e o
+          // que o sistema notificou deixaria de ser o que ele avisou.
+          allow update: if isAuth()
+            && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['lida', 'lida_em']);
+
+          allow create, delete: if false;
+        }
       }
 
       // ── Dados da rede (as ~35 colecoes migradas) ──

@@ -186,25 +186,38 @@ export function buildHtml(
   ${corpo}
   <div style="margin-top:24px;padding-top:16px;border-top:1px solid #ddd;font-size:12px;color:#999;">
     <a href="${linkUrl}" style="color:#2E7D32;">Acessar o sistema</a><br>
-    Mensagem automática do sistema CAPES-Global.edu, enviada por
-    Qaleph Tecnologia. Dúvidas: <a href="mailto:${CONTATO}"
+    Mensagem automática do sistema CAPES-Global.edu, desenvolvido e
+    administrado pela Qaleph Tecnologia. Dúvidas: <a href="mailto:${CONTATO}"
     style="color:#2E7D32;">${CONTATO}</a>
   </div>
 </div>`;
 }
 
 /**
- * Envia um e-mail HTML pela Gmail API.
+ * Envia um e-mail HTML pela Gmail API. Devolve `true` se saiu.
  *
- * Falha de envio NAO propaga: e so registrada no log, para que um destinatario
- * com endereco invalido nao derrube o restante do lote de notificacoes.
+ * Falha de envio NAO propaga por excecao: um destinatario com endereco
+ * invalido nao pode derrubar o restante de um lote de notificacoes. Mas o
+ * resultado VOLTA, e quem chama decide o que fazer com ele.
+ *
+ * Antes esta funcao devolvia `void`, e o silencio era total: `enviarConvite`
+ * marcava "enviado" fixo, a callable devolvia `convite_enviado: true` e a tela
+ * escrevia "Convite enviado para fulano" — sem que nada disso tivesse sido
+ * verificado. Quem cadastrava ficava esperando resposta de um e-mail que podia
+ * nunca ter saido, e o convite e' o unico aviso que a pessoa tem de que existe
+ * uma area dela. Pior: o modo de falha mais provavel (remetente sem "Enviar
+ * como" verificado) derruba TODAS as mensagens de uma vez, e mesmo assim toda
+ * tela do sistema continuava dizendo que estava tudo certo.
+ *
+ * Quem envia em lote (`enviarNotificacao`) continua ignorando o retorno de
+ * proposito — ali o certo e' seguir para o proximo destinatario.
  */
 export async function sendEmail(
   to: string,
   subject: string,
   htmlBody: string
-): Promise<void> {
-  if (!to) return;
+): Promise<boolean> {
+  if (!to) return false;
   try {
     const gmail = getGmailClient();
     const raw = buildRawEmail({
@@ -218,6 +231,7 @@ export async function sendEmail(
       requestBody: { raw },
     });
     functions.logger.info(`[mailer] e-mail enviado a ${to}: ${subject}`);
+    return true;
   } catch (err) {
     // Recusa por remetente nao autorizado e' a falha mais provavel logo depois
     // de trocar o FROM, e a mais dificil de reconhecer: a Gmail API responde
@@ -232,8 +246,9 @@ export async function sendEmail(
         "Va em Gmail > Configuracoes > Contas e importacao > Enviar e-mail como, " +
         `acrescente ${FROM_EMAIL} e conclua a verificacao. Erro cru: ${msg}`,
       );
-      return;
+      return false;
     }
     functions.logger.error(`[mailer] falha ao enviar a ${to}:`, err);
+    return false;
   }
 }

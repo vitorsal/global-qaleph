@@ -21,6 +21,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { db } from "./lib/firebase";
+import { getRede } from "./lib/membros";
 import {
   getVinculosAtivos,
   getIesComPapel,
@@ -51,9 +52,9 @@ export const aprovarProposta = onCall<Payload>(
         "Campos obrigatorios: rede, projeto_id, acao.",
       );
     }
-    if (!["riuds", "gaia", "uniclima"].includes(p.rede)) {
-      throw new HttpsError("invalid-argument", `Rede invalida: ${p.rede}`);
-    }
+    // Rede valida e' rede que existe e esta ativa no banco — nao rede que
+    // constava de uma lista escrita a mao. Ver a nota em lib/vinculos.ts.
+    await getRede(p.rede);
     if (!["aprovar", "rejeitar"].includes(p.acao)) {
       throw new HttpsError("invalid-argument", `Acao invalida: ${p.acao}`);
     }

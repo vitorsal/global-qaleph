@@ -354,16 +354,29 @@ export async function enviarNotificacao(
   for (const d of destinatarios) {
     try {
       if (d.uid) {
-        await db.collection("usuarios").doc(d.uid).collection("notificacoes").add({
-          tipo: msg.tipo,
-          titulo: msg.titulo,
-          mensagem: msg.resumo,
-          link: msg.link,
-          rede,
-          lida: false,
-          created_at: FieldValue.serverTimestamp(),
-          ...(msg.meta ? { meta: msg.meta } : {}),
-        });
+        // Dentro da rede, sob o membro — nao em `usuarios/{uid}/notificacoes`.
+        //
+        // A colecao `usuarios` e' global a todos os inquilinos, e nao ha' um
+        // so' `match /usuarios` em firestore.rules: o padrao do Firestore e'
+        // negar, entao o aviso era gravado e NUNCA podia ser lido por ninguem.
+        // Escrita paga, sem leitor.
+        //
+        // Aqui ele fica na subarvore da rede, coberto pela regra que so' deixa
+        // o proprio dono ler e marcar como lida, e some junto com a rede
+        // quando um cliente e' removido — que e' a promessa de isolamento do
+        // produto.
+        await db.collection("redes").doc(rede)
+          .collection("membros").doc(d.uid)
+          .collection("notificacoes").add({
+            tipo: msg.tipo,
+            titulo: msg.titulo,
+            mensagem: msg.resumo,
+            link: msg.link,
+            rede,
+            lida: false,
+            created_at: FieldValue.serverTimestamp(),
+            ...(msg.meta ? { meta: msg.meta } : {}),
+          });
       }
 
       if (d.email) {

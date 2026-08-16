@@ -804,9 +804,14 @@
             return '<section class="rl-imp-secao"><h2>' + esc(sec.nome) + '</h2>' + blocos + '</section>';
         }).join('');
 
+        // A peça impressa é o que mais sai do sistema — vai anexada, encaminhada
+        // e arquivada por gente que nunca abriu a tela. Sem a assinatura, chega
+        // ao destinatário um documento sem dono e sem para onde escrever.
         host.innerHTML = cabecalho + corpo
             + '<footer class="rl-imp-rodape">Gerado pelo sistema da rede — não substitui a '
-            + 'submissão pelo Sistema Global da CAPES.</footer>';
+            + 'submissão pelo Sistema Global da CAPES.<br>'
+            + 'Sistema desenvolvido e administrado pela Qaleph Tecnologia — '
+            + 'global@qaleph.com</footer>';
         document.body.classList.add('rl-imprimindo');
         window.print();
         // Não limpa no `afterprint`: o usuário pode cancelar e reimprimir.

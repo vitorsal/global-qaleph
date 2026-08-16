@@ -116,7 +116,7 @@
         ies: [],          // cgt_diagnostico (um doc por IES)
         riscos: [],       // cgt_riscos
         // Modulos consultados so para saber se ja tem registro (checklist).
-        tem: { mobilidade: false, curriculo: false, comunicacao: false, usuarios: false },
+        tem: { mobilidade: false, curriculo: false, comunicacao: false, comiteGestor: false },
     };
 
     /* ============================================================
@@ -941,8 +941,8 @@
         {
             criterio: '4', nome: 'Governança e monitoramento', peso: 10,
             itens: [
-                { label: 'Comitê Gestor registrado',        descricao: 'Membros do CG cadastrados com papel e IES',       modulo: 'usuarios',
-                  verificar: s => s.tem.usuarios },
+                { label: 'Comitê Gestor registrado',        descricao: 'Membros do CG cadastrados com papel e IES',       modulo: 'configuracoes',
+                  verificar: s => s.tem.comiteGestor },
                 { label: 'Coordenadores de tema definidos', descricao: 'Cada tema tem um coordenador designado',          modulo: 'plano-acao',
                   verificar: s => temTodos(s.temas, t => !!t.coordenador) },
                 { label: 'Riscos cadastrados',              descricao: 'Ao menos 1 risco registrado com mitigação',       modulo: 'riscos',
@@ -1111,7 +1111,7 @@
 
         const [
             config, orcamento, temas, dims, convenios, pubs, benef, ies, riscos,
-            mobilidade, curriculo, comunicacao, usuarios,
+            mobilidade, curriculo, comunicacao, membros,
         ] = await Promise.all([
             carregarDoc('painel', 'config'),
             carregar('orcamento'),
@@ -1126,7 +1126,17 @@
             carregar('mobilidade'),
             carregar('curriculo_internacional'),
             carregar('comunicacao'),
-            carregar('usuarios'),
+            // `membros`, nao `usuarios`. Lia-se `redes/{rede}/usuarios`, uma
+            // colecao em que nada no sistema escreve: o item "Comite Gestor
+            // registrado" abaixo consultava uma lista sempre vazia e NUNCA
+            // ficava verde, em rede nenhuma, derrubando a nota de prontidao
+            // para sempre. Pessoa mora em `redes/{rede}/membros`.
+            // `.catch` porque `membros` esta na faixa restrita: a regra apara a
+            // leitura por vinculo e escopo, e um papel que nao alcance a lista
+            // inteira devolveria erro. O painel inteiro nao pode deixar de
+            // carregar por causa de um item do checklist — mesmo cuidado que
+            // configuracoes.js ja' toma.
+            carregar('membros').catch(() => []),
         ]);
 
         estado.config    = config;
@@ -1142,7 +1152,11 @@
             mobilidade:  mobilidade.length > 0,
             curriculo:   curriculo.length > 0,
             comunicacao: comunicacao.length > 0,
-            usuarios:    usuarios.length > 0,
+            // O item pergunta se o Comite Gestor esta registrado — entao conta
+            // membro com o papel, nao membro qualquer. Contar todos acenderia
+            // o item assim que a rede tivesse o primeiro Comite Administrativo,
+            // que e' justamente quem ainda vai cadastrar o CG.
+            comiteGestor: membros.some(m => m.papel === 'comite_gestor' && m.ativo !== false),
         };
         estado.carregado = true;
 

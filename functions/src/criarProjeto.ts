@@ -36,6 +36,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
+import { getRede } from "./lib/membros";
 import {
   getVinculosAtivos,
   getIesComPapel,
@@ -85,9 +86,9 @@ export const criarProjeto = onCall<Payload>(
     if (!p.rede || !p.tema_id || !p.tipo || !p.titulo || !p.responsavel_uid || !p.data_inicio) {
       throw new HttpsError("invalid-argument", "Campos obrigatorios: rede, tema_id, tipo, titulo, responsavel_uid, data_inicio.");
     }
-    if (!["riuds", "gaia", "uniclima"].includes(p.rede)) {
-      throw new HttpsError("invalid-argument", `Rede invalida: ${p.rede}`);
-    }
+    // Rede valida e' rede que existe e esta ativa no banco — nao rede que
+    // constava de uma lista escrita a mao. Ver a nota em lib/vinculos.ts.
+    await getRede(p.rede);
     if (!TIPOS_VALIDOS.has(p.tipo)) {
       throw new HttpsError("invalid-argument", `Tipo invalido: ${p.tipo}`);
     }

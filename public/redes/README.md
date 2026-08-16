@@ -1,306 +1,426 @@
-# CAPES Global — ambiente de teste (`/teste`)
+# `public/redes/` — as telas do sistema
 
-Porte dos 13 módulos do sistema CAPES Global
-(`/privado/projetos/capes-global/`) para uma área **pública, sem login**, com
-**banco próprio** e **sem os dados mockup**.
+Esta pasta é o front do Qaleph Global. O Firebase Hosting serve o conteúdo de
+`public/` em **https://global.qaleph.com** (a mesma constante que as Cloud
+Functions usam para montar link de e-mail — `SITE_URL`, em
+[`functions/src/lib/site.ts`](../../functions/src/lib/site.ts)).
 
-## O que mudou em relação ao original
+Não há build, bundler nem framework. Cada módulo é um `index.html` com um
+controlador clássico carregado por `<script defer>`; o que os módulos
+compartilham mora em [`assets/`](assets/). O que muda de verdade entre eles é o
+que cada um pede ao Firestore.
 
-No original cada módulo era um `index.html` esqueleto mais um
-`/assets/js/<modulo>-mock.js` que trazia, no mesmo arquivo, os dados fictícios
-no topo e a lógica de render embaixo — ~446 KB de mock ao todo. Só o
-`capes-pedidos` lia Firestore de verdade.
+> Este documento já se apresentou como "ambiente de teste (`/teste`)", "área
+> pública, sem login", com "seletor RIUDS / GAIA / UNICLIMA" e coleções `cgt_*`
+> planas. Nada disso existe: não há rota `/teste`, o acesso exige vínculo, a
+> rede vem do endereço e os dados sempre moram em `redes/{rede}/…`. A nota fica
+> porque essas afirmações já voltaram a circular mais de uma vez, e cada uma
+> delas manda alguém procurar um endereço ou uma coleção que não existe.
 
-Aqui o render é o mesmo; o bloco de dados foi substituído por leitura do
-Firestore. Nenhum registro fictício foi copiado.
+## O endereço
 
-| | original | `/teste` |
+O primeiro segmento do caminho é a **rede**; o segundo é o **módulo**:
+
+```
+global.qaleph.com/riuds/painel
+global.qaleph.com/gaia/convenios
+global.qaleph.com/uniclima/dimensao/mobilidade
+```
+
+Não há prefixo `/rede-…`. O que se ganha é a URL que o cliente mostra em
+proposta e material impresso; o que se paga é que o primeiro segmento vira um
+namespace compartilhado entre nome de cliente e rota do sistema — daí a lista de
+slugs reservados em [`assets/rotas.js`](assets/rotas.js), que precisa ser a
+mesma de `criarRede.ts`: um slug aceito lá e reservado aqui nasceria uma rede
+que ninguém consegue abrir.
+
+Quem traduz esse endereço em arquivo são os **rewrites** de
+[`firebase.json`](../../firebase.json): `/*/convenios` aponta para
+`/redes/convenios/index.html`. As pastas continuam onde estão — criar uma rede
+nova **não mexe em infraestrutura nenhuma**, porque o coringa é o primeiro
+segmento.
+
+Quem responde "que rede é esta?" dentro da página é `assets/rotas.js`, que
+carrega antes de `nav.js`, `gate.js` e `db.js`. Ele também aceita `?rede=` como
+segundo caminho, para o servidor local, onde não há rewrite do Hosting.
+
+### Módulos
+
+Cada linha abaixo tem um rewrite em `firebase.json` e uma pasta aqui.
+
+| endereço | pasta | o que é |
 |---|---|---|
-| Dados | embutidos no `*-mock.js` | coleções `cgt_*` no Firestore |
-| Redes | seletor RIUDS / GAIA / UNICLIMA | rede única |
-| Acesso | privado, com gate por perfil | **público, sem login** |
-| Escrita | vários módulos | só `capes-pedidos`, e exige admin |
+| `/{rede}/painel` | `painel/` | painel de acompanhamento; é também o destino do cabeçalho da barra lateral |
+| `/{rede}/dimensao/{slug}` | `dimensao/` | uma tela, sete endereços — as dimensões do Anexo III |
+| `/{rede}/plano-acao` | `plano-acao/` | temas estratégicos e projetos |
+| `/{rede}/orcamento` | `orcamento/` | orçamento e execução |
+| `/{rede}/capes-pedidos` | `capes-pedidos/` | pedidos, com fluxo e numeração próprios |
+| `/{rede}/relatorios` | `relatorios/` | as peças devidas à CAPES — ver [`RELATORIOS.md`](RELATORIOS.md) |
+| `/{rede}/instrumentos` | `instrumentos/` | termos, atas e documentos comprobatórios |
+| `/{rede}/configuracoes` | `configuracoes/` | membros da rede e dado nominal de beneficiários |
+| `/{rede}/dimensoes` | `dimensoes/` | metas e indicadores por dimensão |
+| `/{rede}/diagnostico` | `diagnostico/` | diagnóstico e SWOT |
+| `/{rede}/convenios` | `convenios/` | convênios internacionais |
+| `/{rede}/mobilidade` | `mobilidade/` | mobilidade acadêmica |
+| `/{rede}/curriculo-internacional` | `curriculo-internacional/` | disciplinas, cursos e eventos |
+| `/{rede}/producao-cientifica` | `producao-cientifica/` | produção intelectual |
+| `/{rede}/comunicacao` | `comunicacao/` | comunicação e PPGs |
+| `/{rede}/riscos` | `riscos/` | gestão de riscos |
+| `/{rede}/beneficiarios` | `beneficiarios/` | pessoas dos projetos |
+| `/{rede}/meus-dados` | `meus-dados/` | área do beneficiário — portão próprio, ver abaixo |
+| `/plataforma` | `plataforma/` | acima das redes: cria e acompanha as redes clientes |
+| `/{rede}` (sem módulo) | `index.html` | porta de entrada: hero, login e encaminhamento |
 
-Constantes **presentacionais** ficaram: mapas de rótulo (`{alta:'Alta'}`),
-paletas de cor, as 7 dimensões do Anexo III, as políticas públicas do Anexo IV
-e as tabelas de diária das Portarias CAPES. São taxonomia e apresentação, não
-dado do projeto.
+A **raiz nua** (`/`, sem segmento nenhum) não tem rewrite: o coringa é `/*`, que
+casa um segmento, e não existe `public/index.html`. A mesma porta de entrada
+responde sem rede no endereço em `/redes/` — `redes` é slug reservado, `rotas.js`
+devolve `null`, e a página trata esse caso de propósito, porque é o único lugar
+que existe fora de uma rede.
 
-## Estrutura
+Não existe módulo de Usuários. **Quem gere pessoas é Configurações → Membros**,
+pela callable `cadastrarMembro`; a tela, a pasta, o item de menu e o rewrite de
+"Usuários" saíram. A tela lia `redes/{rede}/usuarios`, coleção em que nada no
+sistema escreve — pessoa mora em `redes/{rede}/membros`.
 
-```
-teste/
-  assets/
-    nav.js                   topbar + sidebar agrupada
-    db.js                    window.CGT — carregar(), esc(), cor(), vazio(), fmt*()
-    tabela.js                CGT_TABELA — tabela de coleção com busca e export
-    xlsx.js                  CGT_XLSX — escritor de .xlsx e .csv, sem dependência
-    dimensoes-taxonomia.js   as 7 dimensões do Anexo III e o que cada uma mostra
-    relatorios-catalogo.js   GERADO de RELATORIOS.md — as peças e seus campos
-    teste.css                badge de ambiente, tema, estados vazio/carregando
-    telas.css                base das telas novas + a tabela compartilhada
-    relatorios.css           tela de Relatórios e o CSS de impressão (PDF)
-  index.html                 redireciona para painel/
-  dimensao/                  uma tela, sete endereços
-  <modulo>/index.html + <modulo>.js
-```
+A coleção de topo `usuarios/` continua existindo como identidade global, gravada
+pelo servidor com o Admin SDK. Ao cliente ela é fechada, e **não por uma regra**:
+não há um só `match /usuarios` em `firestore.rules`, e o padrão do Firestore é
+negar — o mais estreito que existe. Três casos de `escopo.test.ts` guardam isso,
+porque `usuarios/{uid}.role` alimenta `isBossOrAdmin()`, que é porta para tudo.
+Foi essa mesma ausência que obrigou os avisos do sino a mudar de lugar (adiante).
 
-Os CSS por módulo (`riscos.css`, `painel.css`, …) e `capes-global.css` são
-reaproveitados de `/assets/css/` por caminho absoluto — nada foi duplicado.
-
-## Navegação
-
-A sidebar segue o **Anexo III**: as sete dimensões são o critério pelo qual a
-CAPES avalia a Rede, então são elas que organizam a tela. O que o Anexo III não
-mede — plano, dinheiro, instrumentos — não cabe nelas e vai em blocos próprios.
-
-```
-  Painel
-
-AVALIAÇÃO · Anexo III        Execução              Prestação de contas
-  1 Governança                 Plano de Ação         Relatórios
-  2 Cooperação                 Orçamento             Instrumentos
-  3 Currículo internacional    Pedidos
-  4 Internacionalização em casa
-  5 Mobilidade               ⚙ Configurações
-  6 Produção intelectual
-  7 Setor não acadêmico
-```
-
-O `plano_acao` **não** foi dissolvido nas dimensões de propósito: um tema tem
-ações em várias dimensões ao mesmo tempo, e diluí-lo perderia o objeto contra o
-qual se mede a regra dos 80%.
+`assets/` e `hero-globo/` são subpastas de arquivo, não módulos. É por isso que
+`rotas.js` as trata à parte ao corrigir links estáticos antigos que ainda
+apontam para `/redes/{modulo}/`: esse caminho ainda responde (arquivo estático
+vence rewrite), só que sem inquilino — o primeiro segmento vira `redes`, que é
+reservado, e a pessoa sai da própria rede no primeiro clique.
 
 ### As sete dimensões são uma tela só
 
-`dimensao/` é um arquivo, parametrizado pelo último segmento da URL
-(`/{rede}/dimensao/mobilidade`). As sete têm a mesma anatomia — indicadores
-medidos contra meta, a fatia do diagnóstico daquela dimensão, e as coleções de
-domínio. A taxonomia está em
+`dimensao/` é um arquivo, parametrizado pelo último segmento da URL. Os slugs
+válidos são `governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`,
+`producao` e `setor-nao-academico`; a taxonomia — o que cada uma mede e de que
+coleções — está em
 [`assets/dimensoes-taxonomia.js`](assets/dimensoes-taxonomia.js).
 
-**O diagnóstico entra dentro de cada dimensão**, e não em tela própria, porque
-`diagnostico.base` e `diagnostico.atual` já são `number[7]` — um valor por
-dimensão. Fatiar por índice é ler o campo como ele foi desenhado.
+As sete têm a mesma anatomia: indicadores medidos contra meta, a fatia do
+diagnóstico daquela dimensão, e as coleções de domínio. O diagnóstico entra
+**dentro** de cada dimensão, e não em tela própria, porque `diagnostico.base` e
+`diagnostico.atual` já são `number[7]` — um valor por dimensão. Fatiar por
+índice é ler o campo como ele foi desenhado.
 
-### Dado pessoal saiu da vitrine
+O Plano de Ação **não** foi dissolvido nas dimensões: um tema tem ações em
+várias dimensões ao mesmo tempo, e diluí-lo perderia o objeto contra o qual se
+mede a regra dos 80%.
 
-`beneficiarios` guarda `raca_cor`, `pcd`, `faixa_socioeconomica`,
-`licenca_maternidade`, `cpf`, `passaporte` e `adimplencia` — raça e saúde são
-dado sensível pela LGPD. Em **Configurações**, o agregado continua visível (é o
-que sustenta a análise de inclusão, 25 dos 100 pontos de mérito) e o **nominal
-exige Comitê Administrativo**.
+## Quem entra
 
-O portão dessa tela é de interface. **Quem impede de verdade é
-[`firestore.rules`](../../firestore.rules)** — enquanto a regra de
-`beneficiarios` for a genérica de membro da rede, esconder na tela não protege:
-basta ler a coleção direto. A restrição por papel precisa descer para a regra.
+[`assets/gate.js`](assets/gate.js) roda **antes** do `db.js` em toda página. A
+área não é pública: as coleções em `redes/{rede}/*` exigem vínculo, e escopo por
+tema ou projeto só existe se o sistema souber quem é a pessoa.
 
-### Módulos de segundo nível
-
-Os módulos portados continuam existindo e ficaram como detalhe, alcançados pelo
-botão "Ver completo" de cada bloco — o que mudou foi por onde se chega neles:
-
-`dimensoes` · `diagnostico` · `convenios` · `mobilidade` ·
-`curriculo-internacional` · `producao-cientifica` · `comunicacao` · `riscos` ·
-`beneficiarios` · `usuarios`
-
-### Telas novas, que não vieram do porte
-
-| tela | por quê |
-|---|---|
-| `dimensao/` × 7 | a navegação pelo critério de avaliação do Anexo III |
-| `orcamento` | a camada financeira inteira não tinha tela — `pedidos` é o pedido interno, não a execução |
-| `instrumentos` | termos, documentos e atas: a comprovação formal, ordenada por prazo |
-| `configuracoes` | membros e beneficiários, com o nominal atrás de papel |
-| `relatorios` | as peças devidas à CAPES, com prazo e completude — ver [`RELATORIOS.md`](RELATORIOS.md) |
-
-Duas peças compartilhadas sustentam as quatro:
-[`assets/tabela.js`](assets/tabela.js) (tabela de coleção com busca e export) e
-[`assets/xlsx.js`](assets/xlsx.js) (escritor de `.xlsx` sem dependência).
-
-Das 38 coleções, **34 têm tela**; 3 são infraestrutura da plataforma e nunca
-terão; sobra `diagnostico_swot`, que foi peça da proposta e não do
-monitoramento.
-
-## Banco
-
-Hoje são **38 coleções em `redes/{rede}/`**, separadas das de produção
-(`capes_global`, `pedidos_capes`, …). A página de teste nunca lê nem escreve
-nos dados reais.
-
-A tabela abaixo é a do porte original, com o prefixo `cgt_` plano que existia
-antes da migração multi-rede — vale como mapa de módulo × coleção, não como
-inventário. O inventário corrente sai do banco:
-
-```bash
-node automacao/ferramentas/estado-cgt.js       # o que existe, por rede
-```
-
-e o campo a campo das 38 está em [`SCHEMA.md`](SCHEMA.md) e na planilha
-`docs/capes-global-teste-schema.xlsx`.
-
-| coleção | tipo | módulos |
-|---|---|---|
-| `cgt_painel` | doc `config` | painel |
-| `cgt_orcamento` | lista | painel |
-| `cgt_plano_acao` | lista | plano-acao, painel |
-| `cgt_plano_acao_pei` | lista | plano-acao |
-| `cgt_dimensoes` | lista | dimensoes, painel |
-| `cgt_dimensoes_baseline` | lista | dimensoes |
-| `cgt_diagnostico` | lista | diagnostico, painel |
-| `cgt_diagnostico_swot` | doc `rede` | diagnostico |
-| `cgt_convenios` | lista | convenios, painel |
-| `cgt_mobilidade` | lista | mobilidade, painel |
-| `cgt_curriculo_internacional` | lista | curriculo-internacional, dimensoes, painel |
-| `cgt_producao_cientifica` | lista | producao-cientifica, painel |
-| `cgt_beneficiarios` | lista | beneficiarios, painel |
-| `cgt_projetos` | lista | — (sem tela ainda) |
-| `cgt_bolsas` | lista | — (sem tela ainda) |
-| `cgt_comunicacao` | lista | comunicacao, painel |
-| `cgt_comunicacao_ppgs` | lista | comunicacao |
-| `cgt_riscos` | lista | riscos, painel |
-| `cgt_usuarios` | lista | usuarios, painel |
-| `cgt_pedidos` | lista | capes-pedidos |
-
-O campo a campo de cada uma está em
-[`automacao/ferramentas/seed-cgt.js`](../../../automacao/ferramentas/seed-cgt.js)
-e no cabeçalho de cada `<modulo>.js`.
-
-```bash
-cd automacao/ferramentas
-node seed-cgt.js --status        # conta os documentos de cada coleção
-node seed-cgt.js --com-schema    # cria o doc _schema documentando os campos
-node seed-cgt.js --limpar        # remove os docs _schema
-```
-
-O script **não insere registros** — popular é trabalho do usuário. Com o banco
-vazio cada seção mostra qual coleção preencher.
-
-### Chaves entre coleções
-
-**Por id de documento** — o núcleo pessoa / projeto / bolsa:
-
-- `cgt_bolsas.beneficiario_id` → id de `cgt_beneficiarios`
-- `cgt_projetos.beneficiarios[]` → ids de `cgt_beneficiarios`
-
-O Firestore não valida essas referências: id inexistente não dá erro, a pessoa
-só some da contagem. Apagar um beneficiário exige limpar as duas pontas.
-
-**Por texto** — o resto, e precisa bater exatamente:
-
-- `cgt_producao_cientifica.tema` ↔ `cgt_plano_acao.nome`
-- `cgt_orcamento.nome` (escopo `tema`) ↔ `cgt_plano_acao.nome`
-- `cgt_projetos.tema` ↔ `cgt_plano_acao.nome`
-- a sigla em `ies` é a mesma em todas as coleções que a usam
-
-`cgt_usuarios` (membros de comitê) e `cgt_beneficiarios` (pessoas dos projetos)
-são cadastros separados e não se ligam hoje.
-
-## Acesso: quem entra e o que enxerga
-
-A área deixou de ser pública. Vender para várias redes exige três coisas, e
-as três moram aqui.
-
-### Entrar
-
-[`assets/gate.js`](assets/gate.js) roda antes do `db.js` em toda página.
-Dois caminhos, os dois do Firebase Auth:
+Dois caminhos de entrada, os dois do Firebase Auth:
 
 - **Google**, para quem tem conta Google;
-- **link por e-mail**, para quem não tem — que é boa parte dos membros das
-  IES associadas. Sem esse caminho, metade da rede fica de fora.
+- **link por e-mail**, para quem não tem — que é boa parte dos membros das IES
+  associadas. Sem esse caminho, metade da rede fica de fora.
 
-O link volta para a mesma página da rede e sai da barra de endereço depois de
-usado, para não ficar no histórico nem viajar num compartilhamento. O gate
-distingue quatro estados: sem sessão, entrou mas sem vínculo com aquela rede,
-vínculo desativado, e dentro.
+O link volta para a **mesma** página e sai da barra de endereço depois de usado:
+a URL de retorno *é* a credencial, e ela não deve ficar no histórico nem viajar
+num compartilhamento.
 
 > O login por link precisa estar habilitado no console do Firebase
 > (Authentication → Sign-in method → Email/Password → **Email link**). O gate
 > detecta quando está desligado e diz isso, em vez de falhar em silêncio.
 
+O gate resolve o vínculo lendo **duas** coisas de uma vez: `redes/{rede}/membros/{uid}`
+(quem é a pessoa, de que IES, com que papel) e `redes/{rede}` (qual IES coordena
+a rede). É a comparação entre as duas que decide se ela vê a rede inteira ou só
+a própria instituição.
+
+Antes de qualquer login o gate confere se a rede do endereço **existe**. O
+rewrite é coringa e serviria o painel para qualquer slug: `/gaia` numa
+instalação onde a GAIA nunca foi criada abriria o sistema, consultaria
+`redes/gaia/*`, não acharia nada e mostraria todas as telas vazias —
+indistinguível de uma rede real recém-criada. Ler **um** documento de rede é
+público (`allow get: if true` — a porta de entrada mostra nome, sigla e cores
+antes de qualquer login), então dá para responder antes de pedir senha. Listar
+a coleção `redes` não é: ela é a carteira de clientes, e `list` é só da
+plataforma. Em erro de conexão o gate deixa passar — falha passageira não é
+prova de inexistência, e trancar quem tem rede legítima é pior do que deixar
+passar um endereço errado.
+
+Seis desfechos, e cada um tem tela própria — nenhum deles é silêncio:
+
+| situação | o que a pessoa vê |
+|---|---|
+| rede do endereço não existe | "Rede não encontrada", com o slug que ela digitou |
+| sem sessão | a caixa de login (Google ou link) |
+| entrou, sem vínculo naquela rede | quem cadastra é o Comitê Administrativo da rede, mais "sair e entrar com outra conta" |
+| contrato da rede vencido | "Acesso suspenso", dizendo que **nada foi apagado**, e o contato para renovar |
+| vínculo desativado | procure o Comitê Administrativo |
+| tudo certo | a tela, e o evento `cgt-sessao` com o vínculo resolvido |
+
+A porta de entrada (`index.html`, a mesma em `/{rede}` e em `/redes/`) é o único
+arquivo que liga `CGT_GATE_MANUAL`, e nenhuma outra tela do sistema o define:
+ali a página monta o hero primeiro e só pede login no clique, porque cobrir a
+apresentação com uma caixa de login antes de a pessoa ver onde chegou inverte a
+ordem das coisas. Os avisos acima continuam aparecendo sozinhos mesmo assim —
+quem já entrou e ainda não passa precisa saber por quê.
+
+Sem rede no endereço não há vínculo a resolver, e o navegador **não pode**
+descobrir sozinho de que redes ele é membro: `firestore.rules` só deixa ler
+`membros` dentro de uma rede já nomeada. Quem responde é a callable
+`minhasRedes`, e é ela que a página de entrada chama para decidir o destino.
+
+`meus-dados/` tem portão **diferente**, de propósito. O bolsista existe no
+sistema como registro, não como usuário: não tem vínculo em `membros` e não
+coordena nada. A única identidade que carrega é o e-mail em que foi cadastrado,
+e é a regra do Firestore que autoriza, comparando o e-mail do token com o do
+documento. Nenhuma lista de permissão no cliente — se ele lê, é dele.
+
 ### Papéis
 
 Quatro, definidos em
-[`functions/capes-global/src/lib/membros.ts`](../../functions/capes-global/src/lib/membros.ts):
+[`functions/src/lib/membros.ts`](../../functions/src/lib/membros.ts), mais a
+credencial de plataforma, que não é papel de rede e sim uma marca no próprio
+token:
 
-| papel | cadastra | enxerga |
+| papel | cadastra | alcance |
 |---|---|---|
-| `plataforma` (claim) | cria redes, cadastra em qualquer uma | tudo |
-| `comite_administrativo` | cadastra e desativa na sua rede | tudo da rede |
-| `comite_gestor` | não | tudo da rede |
-| `coord_tema` | não | o tema dele + o contexto da rede |
-| `coord_projeto` | não | o projeto dele + o tema dele + o contexto |
+| `plataforma` (custom claim) | cria redes e cadastra em qualquer uma | tudo |
+| `comite_administrativo` | cadastra e desativa na sua rede | a rede inteira se for da IES coordenadora; só a própria IES se for de associada |
+| `comite_gestor` | não | a rede inteira |
+| `coord_tema` | não | o tema dele, mais o contexto da rede |
+| `coord_projeto` | não | o projeto dele, mais o tema, mais o contexto |
 
-`tecnico` e `leitor` foram removidos.
+O corte por IES não é detalhe: o Comitê Gestor é a instância de governança **da
+rede**, com representantes de todas as instituições; o Comitê Administrativo é
+**de cada IES**. Dar ao CA de uma associada o conjunto entregaria o orçamento e
+a folha das concorrentes.
 
-### Três faixas de visibilidade
+## Como as telas leem e escrevem
+
+Três portas, e a escolha entre elas não é de estilo.
+
+### Leitura — [`assets/db.js`](assets/db.js)
+
+Exposto como `window.CGT`. Os módulos chamam `CGT.carregar('beneficiarios')` e
+recebem os documentos da rede corrente: **nenhum módulo monta caminho de coleção
+para listar**, e mudar o layout de leitura é mudar `refColecao()` num arquivo só.
+
+O cabeçalho do próprio `db.js` vai além e diz que ele é o *único* ponto do front
+que sabe onde os dados moram. Isso descreve a leitura de coleção pelos módulos, e
+só ela: sete outros arquivos montam `redes/{rede}/…` à mão, cada um por um
+motivo que o `db.js` não atende.
+
+| arquivo | o que endereça direto | por quê |
+|---|---|---|
+| `assets/gate.js` | `redes/{rede}` e `.../membros/{uid}` | é ele que produz a sessão de que o `db.js` depende; não pode depender do `db.js` |
+| `assets/nav.js` | `.../membros/{uid}/notificacoes` | lê os avisos do sino e marca como lidos |
+| `assets/form-cadastro.js` | a coleção que o formulário grava | escrita direta, com `addDoc`/`setDoc` |
+| `assets/pedido-novo.js` | `.../pedidos` | pedido tem fluxo e numeração próprios |
+| `capes-pedidos/capes-pedidos.js` | `.../pedidos` | idem, do outro lado do fluxo |
+| `meus-dados/meus-dados.js` | `.../beneficiarios` e `.../pedidos` | portão próprio: consulta pelo e-mail do token, sem sessão de membro |
+| `plataforma/plataforma.js` | `redes` inteira e os `membros` de cada uma | é a tela acima das redes, e só a claim de plataforma lista `redes` |
+
+Quem for mexer no layout precisa desta lista, não da frase do cabeçalho.
+
+O `db.js` também monta o `where` do papel antes de consultar. O motivo é técnico e
+vale repetir: **regra do Firestore não filtra consulta** — ela autoriza ou nega
+o pedido inteiro. Uma consulta ampla demais não volta aparada, volta negada.
+Então quem tem escopo precisa pedir só o que pode, e isso se resolve num lugar
+só, em vez de dezoito módulos reimplementando a mesma condição.
+
+São três faixas, espelhando o que `firestore.rules` decide:
 
 | faixa | coleções | quem lê |
 |---|---|---|
-| **rede** | `painel` `governanca` `plano_acao` `plano_acao_pei` `dimensoes` `dimensoes_baseline` `diagnostico` `diagnostico_swot` `termos` `reunioes` `relatorios` `documentos` `riscos` `comunicacao` `comunicacao_ppgs` `contrapartidas` `faps` | todo membro |
-| **restrita** | `beneficiarios` `membros` `repasses` | só CA e CG |
-| **escopo** | o resto | aparada por `tema` / `projeto_id` |
+| **rede** | `redes` `painel` `governanca` `plano_acao` `riscos` `projetos` `gestores` `temas` | todo membro |
+| **restrita** | `beneficiarios` `membros` `repasses` | a instância administrativa; a associada só o que é dela |
+| **escopo** | o resto | aparada por IES, `tema` ou `projeto_id` |
 
-A faixa **rede** é o contexto sem o qual ninguém trabalha — não dá para
-cumprir meta sem ver a meta. A **restrita** é dado pessoal sensível (LGPD) e o
-dinheiro do repasse.
-
-### A ligação mora no documento
+A faixa **rede** é o contexto sem o qual ninguém trabalha: sem ver o plano de
+ação, os temas e a governança o Coord. de Tema nem acharia o próprio tema. A
+**restrita** é dado pessoal sensível (LGPD) e o dinheiro do repasse.
 
 Regra do Firestore **não faz join**. Para o Coord. de Tema ler só as bolsas do
-tema dele, o tema tem de estar no documento da bolsa — não adianta o sistema
-saber chegar lá pelo projeto.
+tema dele, o tema precisa estar no documento da bolsa — não adianta o sistema
+saber chegar lá pelo projeto. Por isso toda coleção de escopo carrega os dois
+campos canônicos `tema` e `projeto_id`, e o filtro escolhe a ligação mais
+específica que a coleção oferece: convênio é do tema, bolsa é do projeto.
 
-Por isso toda coleção de escopo carrega dois campos canônicos: **`tema`** e
-**`projeto_id`**. Como todo projeto pertence a um tema, o `tema` é **derivado**
-de `projetos.tema` na escrita — ninguém digita duas vezes. É o mesmo padrão
-que `beneficiarios.temas_ids[]` já usa em produção.
+Ler e escrever deixaram de andar juntos. A faixa de leitura encolheu quando ela
+passou a ser aparada por IES; quem pode **criar** um termo de adesão, uma
+prestação de contas ou uma ata não mudou por causa disso, e é o que a lista
+`ESCRITA_ADMINISTRATIVA` guarda — estreitar visibilidade não deve alargar, de
+carona, quem produz as peças administrativas da rede.
 
-E porque regra **não filtra consulta** — autoriza ou nega —, quem tem escopo
-precisa pedir só o que pode. Isso resolve num lugar só: o
-[`db.js`](assets/db.js) monta a consulta com o `where` do papel, e nenhum
-módulo precisa saber disso. Mesma jogada do layout multi-rede.
+Texto vindo do banco passa por `CGT.esc()` antes de entrar em `innerHTML`, e cor
+vinda do banco por `CGT.cor()`, que só devolve o que for hex, `rgb()`/`rgba()` ou
+nome de cor — qualquer outra coisa vira o padrão, em vez de ser injetada num
+atributo `style`. Quem escreve numa coleção é um conjunto diferente de quem lê.
 
-### Verificação
+Quando não há o que mostrar, `CGT.motivoDe()` diz por quê. A lista voltava `[]`
+em cinco situações e a tela dizia "Sem dados ainda." nas cinco: coleção
+realmente vazia (motivo `null`), endereço sem rede, coleção que o papel não
+alcança, consulta negada pela regra, e leitura que falhou. Quatro delas não são
+ausência de dado, são problema — e a mais cara é a terceira: o coordenador lê
+"sem dados" sobre uma coleção cheia e declara à CAPES uma ausência que não
+existe.
 
-[`functions/capes-global/test/escopo.test.ts`](../../functions/capes-global/test/escopo.test.ts)
-— 22 casos contra o emulador, com positivo e negativo para cada faixa:
-Coord. de Tema lê a bolsa do próprio tema e não lê a do outro; não lê
-beneficiários nem repasses; Coord. de Projeto lê o convênio do próprio tema;
-documento órfão (sem tema e sem projeto) não vira porta dos fundos; membro
-desativado e quem não tem vínculo não leem nada.
+### Escrita direta — [`assets/form-cadastro.js`](assets/form-cadastro.js)
+
+A maior parte das coleções não tem formulário próprio. Escrever um à mão para
+cada uma seria escrever o mesmo defeito dezenas de vezes, e a descrição de cada
+campo — nome, tipo, explicação — já existe: está em
+[`assets/cadastro-campos.js`](assets/cadastro-campos.js), que é **gerado** e não
+se edita à mão. Ele cobre hoje **30 coleções**, de `orcamento` a `governanca`.
+
+Ficam de fora, e o próprio arquivo diz por quê: campo automatizável (tem API ou
+base aberta — digitar à mão criaria divergência com a fonte), campo derivado,
+campo `object`/`object[]` que não cabe num `<input>`, e as coleções que têm
+porta própria — `membros` e `redes` pela callable, `projetos` dentro do tema no
+Plano de Ação, `pedidos` pelo fluxo com numeração.
+
+A escrita aqui vai **direto** ao Firestore, sem callable, e pode: essas coleções
+são dado da rede, e a regra já decide quem escreve — papel, faixa e escopo. Sem
+`id` cria (`addDoc`, carimbando `criado_em`); com `id` atualiza com `merge`
+(`atualizado_em`), e os campos que a pessoa esvaziou vão explicitamente como
+`deleteField()` — com merge, não mandar o campo significa "não mexa nele", não
+"apague".
+
+Quem chama passa o escopo obtido de `CGT.escopoDeEscrita()`, para que o
+documento novo já nasça com o `tema`, o `projeto_id` ou a `ies` que fazem ele
+caber no escopo de quem gravou. Do contrário o autor gravaria um registro que
+ele mesmo não consegue ler de volta.
+
+Campo booleano vira `<select>` de três estados, e não caixa de marcar: "não
+respondido" é diferente de "não", e a checkbox gravaria `false` em todo campo
+que a pessoa nem leu — mentira que depois conta como resposta no relatório.
+
+Duas peças acompanham: [`assets/tabela.js`](assets/tabela.js) (tabela de coleção
+com busca, cadastro e export) e [`assets/xlsx.js`](assets/xlsx.js) (escritor de
+`.xlsx` e `.csv` sem dependência externa — a política de conteúdo bloqueia CDN).
+
+### Servidor — [`assets/callables.js`](assets/callables.js)
+
+O que exige validação transacional ou de identidade não passa pela regra: passa
+por Cloud Function. Criar rede e cadastrar membro precisam validar hierarquia,
+exigir o documento comprobatório, gravar histórico e disparar o convite, tudo
+atomicamente — e regra do Firestore não faz nada disso. É por isso que
+`redes/{rede}/membros` tem `allow write: if false`: a única porta é o servidor.
+
+`window.CGT_CALL` expõe `criarRede`, `minhasRedes`, `cadastrarMembro`,
+`alterarMembro`, `desativarMembro` e `reenviarConvite`, mais o `chamar` genérico.
+Os consumidores são a porta de entrada (`minhasRedes`), `assets/membros-ui.js`
+(Configurações → Membros: cadastrar, reenviar convite, desativar) e a tela de
+plataforma (`criarRede`, `cadastrarMembro`). `alterarMembro` está publicada e
+exposta aqui, e nenhuma tela a chama ainda — trocar o papel de alguém hoje é
+desativar e cadastrar de novo. Todas as seis são exportadas em
+[`functions/src/index.ts`](../../functions/src/index.ts).
+
+A região é fixada em `us-central1` no `httpsCallable`. **É essa fixação que
+define onde as callables têm de ser publicadas** — os gatilhos de Firestore
+rodam em `southamerica-east1`, junto do banco, mas mover uma callable para lá
+quebraria a chamada deste lado sem que teste nenhum reclamasse.
+
+O erro que volta é traduzido antes de chegar à tela: `permission-denied` cru
+manda a pessoa depurar a regra errada; o que ela precisa ler é "só o Comitê
+Administrativo desta rede cadastra". `already-exists` é a exceção deliberada —
+a mensagem do servidor diz *quem* já existe e com que papel, e trocar isso por
+texto fixo deixa quem cadastra sem saber o que fazer a seguir.
+
+### Escrever aqui dispara e-mail
+
+`capes-pedidos/` grava em `redes/{rede}/pedidos`, e é exatamente esse o caminho
+do gatilho `notificarPedido`
+([`functions/src/notificarPedido.ts`](../../functions/src/notificarPedido.ts)),
+que roda em `southamerica-east1` e avisa nos seis momentos do fluxo. Já se
+afirmou aqui o contrário — que "nenhuma notificação por e-mail é disparada",
+citando um `pedidoNotify.js` que não existe neste repositório. Não é verdade e
+nunca foi inofensivo: quem testa o fluxo com endereço real manda e-mail real.
+
+Notificações no sistema são gravadas em
+`redes/{rede}/membros/{uid}/notificacoes` e aparecem no **sino** da barra
+superior, que o `nav.js` monta ao lado do avatar — e, como ele, nasce escondido
+até o gate resolver o vínculo.
+
+Elas moravam em `usuarios/{uid}/notificacoes`, fora da rede, e ninguém nunca viu
+uma: sem `match /usuarios`, o Firestore negava a leitura para todo mundo,
+inclusive para o dono. Era escrita paga, sem leitor e sem tela. No lugar novo a
+regra é do dono e só dele — nem o Comitê Administrativo que enxerga o vínculo
+pela hierarquia entra, porque saber que alguém existe na rede não é o mesmo que
+ler os avisos dela. Do cliente, a única escrita permitida é marcar como lida
+(`lida` e `lida_em`, e mais nada): sem essa lista fechada o dono reescreveria o
+título e o link do próprio aviso, e o que o sistema notificou deixaria de ser o
+que ele avisou. Criar e apagar são só do servidor.
+
+## Testes das regras
+
+O que protege estas telas não é o `gate.js` — ele é interface. Quem decide é
+[`firestore.rules`](../../firestore.rules), e é ele que os testes atacam. Eles
+moram em `functions/test/` e rodam contra o emulador, **a partir de
+`functions/`** (não existe mais `DAF/functions/capes-global`):
 
 ```bash
-cd DAF/functions/capes-global
-npm run test:escopo:emulator        # o escopo dentro da rede
-npm run test:isolamento:emulator    # o isolamento entre redes
+cd functions
+npm run test:escopo:emulator       # o escopo dentro da rede
+npm run test:isolamento:emulator   # o isolamento entre redes
+npm run test:emulator              # as duas suítes, com storage e auth
 ```
 
-## Tratamento de dados do banco
+[`functions/test/escopo.test.ts`](../../functions/test/escopo.test.ts) tem **81
+casos** em 15 blocos, com positivo e negativo para cada faixa: o Coord. de Tema
+lê a bolsa do próprio tema e não lê a do vizinho, não lê beneficiários nem
+repasses, não reetiqueta a bolsa de outro para si nem empurra a própria para
+outro tema; o CA de associada vê só a própria IES, inclusive em `membros`;
+documento órfão (sem tema e sem projeto) não vira porta dos fundos; quem pede
+não aprova; escrita não vira leitura; e ninguém se concede papel escrevendo no
+próprio documento.
 
-Todo texto vindo do Firestore passa por `CGT.esc()` antes de entrar em
-`innerHTML`; toda cor passa por `CGT.cor()`. O dado é tratado como não
-confiável porque quem escreve (`isBossOrAdmin`) é um conjunto diferente de quem
-lê (qualquer um).
+[`functions/test/isolamento.test.ts`](../../functions/test/isolamento.test.ts)
+tem **6 casos**, e cobre a pergunta mais barata de errar: autenticado **sem
+vínculo** não lê gestores, temas nem projetos da rede — login não é vínculo. Os
+outros três são o contrapositivo, e existem para que o teste não passe por ter
+trancado tudo: membro ativo continua lendo as três coleções.
 
-## Verificação
+Não há harness de teste de tela neste repositório. Se alguém precisar de um, ele
+precisa ser escrito; não existe bateria jsdom para rodar, apesar de o texto
+anterior descrever uma.
 
-Todas as telas são executadas num DOM real (jsdom), em **dois cenários** — banco
-vazio e banco com dado —, com as interações disparadas: cada botão clicado, cada
-opção de cada `<select>` percorrida, cada busca digitada. O critério é o mesmo
-desde o porte: nenhum erro, nenhuma rejeição não tratada, e nenhum `NaN`,
-`Infinity`, `undefined`, `null` ou `[object Object]` visível na tela.
+## O rodapé do produto
 
-Os 13 módulos do porte passaram assim (102 interações). As telas novas — as 7
-dimensões, orçamento, instrumentos, configurações e relatórios — passam nos dois
-cenários, incluindo o endereço de dimensão inexistente, que precisa dizer quais
-são os válidos em vez de quebrar.
+A assinatura **Qaleph Tecnologia · global@qaleph.com** é montada por
+[`assets/nav.js`](assets/nav.js), no pé da barra lateral. Ela mora ali por dois
+motivos:
 
-## Cloud Functions
+1. a barra lateral é o único elemento presente em todos os módulos — repetir a
+   assinatura em cada `index.html` seria garantir que eles saiam de sincronia;
+2. é o **mesmo** par que fecha o rodapé de todo e-mail do produto — "sistema
+   CAPES-Global.edu, desenvolvido e administrado pela Qaleph Tecnologia.
+   Dúvidas: global@qaleph.com" —, montado por `buildHtml()` em
+   [`functions/src/lib/mailer.ts`](../../functions/src/lib/mailer.ts). Quem
+   precisa de suporte acha o endereço sem procurar, e acha o mesmo, tenha
+   chegado pela tela ou por uma notificação.
 
-`functions/lib/pedidoNotify.js` dispara em `pedidos_capes/{id}` — coleção de
-produção. Como esta página escreve em `cgt_pedidos`, **nenhuma notificação por
-e-mail é disparada** por ações feitas aqui. O upload de anexos (Storage)
-também está fora: as URLs vêm prontas nos documentos.
+O endereço é constante de código, não param do Firebase: `FROM_EMAIL` e
+`CONTATO` valem `global@qaleph.com`, e `FROM_NAME` — o nome que aparece no campo
+"de" da mensagem, não no rodapé — é `CAPES-Global · Qaleph Tecnologia`. O
+próprio `mailer.ts` explica por que não podem ser param: em firebase-functions
+7.x o `default` de `defineString` é só o valor sugerido no prompt de deploy, e
+sem `.env` o remetente sairia **vazio**. Params ali são três, e só de
+credencial: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`.
+
+O cabeçalho não leva logo institucional nenhuma. As que havia eram gov.br,
+CAPES, UFG, PRPG e SRI — as três últimas de **uma** universidade, e cada rede é
+de outra. Marca de terceiro no cabeçalho do cliente é erro de fato, não enfeite,
+e as duas federais dariam a entender endosso do que a rede escreve ali dentro.
+No lugar vai o que o cabeçalho deveria dizer desde o início: em que rede a
+pessoa está.
+
+## Onde está o resto
+
+- [`SCHEMA.md`](SCHEMA.md) — campo a campo de cada coleção.
+- [`RELATORIOS.md`](RELATORIOS.md) — as peças devidas à CAPES e seus campos.
+- [`../../firestore.rules`](../../firestore.rules) — quem pode o quê, de verdade.

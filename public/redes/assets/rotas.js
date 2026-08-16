@@ -31,7 +31,7 @@
     // vazia sem dizer por que. Reservado, a pagina de entrada explica na hora.
     'painel', 'meus-dados', 'dimensoes', 'dimensao', 'diagnostico', 'plano-acao',
     'convenios', 'mobilidade', 'curriculo-internacional', 'producao-cientifica',
-    'beneficiarios', 'comunicacao', 'riscos', 'usuarios', 'capes-pedidos',
+    'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
     'relatorios', 'orcamento', 'instrumentos', 'configuracoes'
   ];
 

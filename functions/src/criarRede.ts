@@ -42,6 +42,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { db } from "./lib/firebase";
 import { ehPlataforma, montarVinculo, type DocumentoComprobatorio } from "./lib/membros";
+import { enviarConvite } from "./lib/convite";
 
 const MODULOS_PADRAO = [
   "painel", "dimensoes", "diagnostico", "plano-acao", "convenios", "mobilidade",
@@ -238,15 +239,40 @@ export const criarRede = onCall<Payload>(
 
     await lote.commit();
 
+    // O convite sai daqui.
+    //
+    // Antes nao saia: esta funcao devolvia um `proximo_passo` dizendo "envie ao
+    // admin o convite", com a justificativa de nao acoplar o provedor de
+    // e-mail. Isso ja' nao vale — `cadastrarMembro`, que grava o mesmo tipo de
+    // vinculo, chama `enviarConvite` desde entao, e o acoplamento existe de
+    // qualquer forma, num lugar so' (lib/mailer.ts). O que restava era a
+    // assimetria: a pessoa cadastrada pelo Comite Administrativo recebia
+    // e-mail, e a primeira pessoa da rede — a que nao tem quem a avise — nao
+    // recebia. Ela ficava esperando um endereco que ninguem mandou.
+    //
+    // Depois do commit, de proposito: convite e' aviso, nao transacao. Se o
+    // e-mail falhar, a rede EXISTE e o vinculo tambem; desfazer os dois porque
+    // uma mensagem nao saiu seria trocar um problema pequeno por um grande. O
+    // resultado volta em `convite_enviado`, e a tela sabe dizer a verdade.
+    const conviteEnviado = await enviarConvite({
+      email,
+      nome: p.admin.nome.trim(),
+      papel: "comite_administrativo",
+      rede: redeId,
+      redeNome: p.nome.trim(),
+      convidadoPor: ator.nome,
+      // Quem abre a rede responde por ela pela IES que a coordena — mesmo
+      // default que o vinculo acima grava.
+      iesOrigem: p.admin.ies_origem ?? p.ies_coordenadora ?? null,
+      iesCoordenadora: p.ies_coordenadora ?? null,
+    });
+
     return {
       ok: true,
       rede_id: redeId,
       admin_uid: adminUid,
       admin_email: email,
-      // O convite em si (e-mail com link) e responsabilidade da camada de
-      // interface: gere um link de redefinicao de senha ou instrua o login
-      // por Google. A funcao nao envia e-mail para nao acoplar o provedor.
-      proximo_passo: "Envie ao admin o convite de acesso. Ele podera cadastrar os demais membros.",
+      convite_enviado: conviteEnviado,
     };
   },
 );

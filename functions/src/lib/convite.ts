@@ -87,7 +87,8 @@ export interface DadosConvite {
   iesCoordenadora?: string | null;
 }
 
-export async function enviarConvite(d: DadosConvite): Promise<void> {
+/** Devolve `true` se o convite saiu. Ver a nota em mailer.ts:sendEmail. */
+export async function enviarConvite(d: DadosConvite): Promise<boolean> {
   // Pelo helper, e nao montado a mao: era a terceira copia do endereco no
   // backend, e a que sanitiza o slug antes de po-lo dentro de um HTML.
   const url = urlModulo(d.rede, "painel");
@@ -130,7 +131,7 @@ export async function enviarConvite(d: DadosConvite): Promise<void> {
       "é o próprio sistema, na hora em que você entra.",
     );
 
-  await sendEmail(
+  return sendEmail(
     d.email,
     `Seu acesso à rede ${rede} — CAPES-Global.edu`,
     buildHtml(`Bem-vindo à rede ${rede}`, corpo, url),

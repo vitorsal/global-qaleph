@@ -174,6 +174,104 @@ html.darkmode .cgt-tema-btn:hover { background: #2D2D2D; }
    Google as vezes devolve 403 — nos dois casos o que aparece e' o circulo com
    as iniciais, que e' o padrao do portal, e nao um vazio. */
 .cgt-avatar-wrap { margin-left: 4px; }
+
+/* ── Sino ────────────────────────────────────────────────────────────────
+   O servidor gravava aviso in-app desde sempre e ninguem nunca viu um: iam
+   para fora da rede, onde nem o dono podia ler. Esta e' a tela que faltava.
+   Reusa a linguagem do avatar ao lado — mesmo tamanho de alvo, mesmo painel
+   flutuante — para nao inventar um terceiro componente no cabecalho. */
+.cgt-sino-wrap { position: relative; display: flex; }
+
+.cgt-sino {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+}
+.cgt-sino:hover { background: rgba(127, 127, 127, .16); }
+.cgt-sino:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* O contador nao usa vermelho: no resto do sistema vermelho e' erro e prazo
+   vencido, e um aviso comum nao e' nenhum dos dois. */
+.cgt-sino-contador {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: #2E7D32;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 15px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.cgt-sino-painel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: min(340px, calc(100vw - 32px));
+    max-height: 60vh;
+    overflow-y: auto;
+    background: var(--cor-superficie, #fff);
+    border: 1px solid var(--cor-borda, #e2e5e2);
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+    z-index: 60;
+}
+
+.cgt-sino-topo {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--cor-borda, #e2e5e2);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+.cgt-sino-item {
+    display: grid;
+    gap: 2px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--cor-borda, #e2e5e2);
+    color: inherit;
+    text-decoration: none;
+}
+.cgt-sino-item:last-child { border-bottom: none; }
+.cgt-sino-item:hover { background: rgba(127, 127, 127, .09); }
+
+/* Nao lido se distingue por peso e por uma marca a esquerda, nao so' por cor:
+   a diferenca precisa sobreviver a quem nao distingue as duas tintas. */
+.cgt-sino-item.nao-lido {
+    border-left: 3px solid #2E7D32;
+    padding-left: 11px;
+    font-weight: 600;
+}
+
+.cgt-sino-titulo { font-size: 13px; }
+.cgt-sino-msg { font-size: 12px; opacity: .78; font-weight: 400; }
+.cgt-sino-quando { font-size: 10.5px; opacity: .6; font-weight: 400; }
+
+.cgt-sino-vazio {
+    margin: 0;
+    padding: 22px 14px;
+    text-align: center;
+    font-size: 12.5px;
+    opacity: .65;
+}
 .navbar-avatar { position: relative; overflow: hidden; }
 .cgt-avatar-img {
     position: absolute; inset: 0;
@@ -199,6 +297,27 @@ html.darkmode .cgt-tema-btn:hover { background: #2D2D2D; }
     padding-bottom: 16px;
 }
 .cg-nav-rodape .cg-nav-sep { margin-bottom: 4px; }
+
+/* Assinatura de quem fez e administra, no pe' de toda tela — o mesmo par que
+   fecha todo e-mail do sistema. Discreta de proposito: nao disputa atencao com
+   a navegacao, mas o endereco de suporte nunca precisa ser cacado. */
+.cg-nav-assinatura {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 10px 12px 0;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: var(--color-text-mid, #6b7280);
+}
+.cg-nav-assinatura a {
+    color: inherit;
+    text-decoration: none;
+    /* O endereco e' mais largo que a barra em janela estreita; deixar quebrar
+       mantem as duas metades legiveis em vez de estourar a coluna. */
+    overflow-wrap: anywhere;
+}
+.cg-nav-assinatura a:hover { text-decoration: underline; }
 .cg-nav-tema {
     width: 100%;
     background: none;
@@ -622,7 +741,10 @@ body.cg-sidebar-collapsed .cg-nav-grupo > i:not(.cg-nav-chevron) { display: inli
    grupos ficam sempre abertos (senao os icones sumiriam sem saida visivel) e
    o icone da secao vira a marca do grupo. */
 body.cg-sidebar-collapsed .cg-nav-grupo > span,
-body.cg-sidebar-collapsed .cg-nav-chevron {
+body.cg-sidebar-collapsed .cg-nav-chevron,
+/* A assinatura e' texto corrido: na barra recolhida, que tem largura de icone,
+   ela estouraria a coluna. Some junto com os rotulos e volta com eles. */
+body.cg-sidebar-collapsed .cg-nav-assinatura {
     display: none;
 }
 body.cg-sidebar-collapsed .cg-nav-grupo {
