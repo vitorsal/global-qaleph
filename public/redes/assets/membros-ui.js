@@ -34,6 +34,63 @@
 
   const { esc } = window.CGT;
 
+  // Os mesmos limites de `storage.rules`. Repetidos aqui de proposito: quem
+  // decide continua sendo a regra: o navegador so' antecipa o "nao", para a
+  // pessoa saber ANTES de esperar o upload de um arquivo que sera' recusado.
+  const MAX_BYTES = 10 * 1024 * 1024;
+  const TIPOS_OK = /^(application\/pdf|image\/)/;
+
+  /**
+   * O SDK de Storage, carregado so' quando ha' arquivo para subir.
+   *
+   * `gate.js` monta um contexto com auth, firestore e nada mais — Storage nao
+   * entrava porque nenhuma tela subia arquivo por ele. Em vez de engordar o
+   * contexto de TODA tela do sistema por causa desta, carrego aqui, no momento
+   * do envio. Mesmo caminho de `pedido-novo.js`.
+   */
+  async function sdkStorage() {
+    const [{ storage }, st] = await Promise.all([
+      import('/assets/js/firebase-config.js'),
+      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js'),
+    ]);
+    return { storage, st };
+  }
+
+  /**
+   * Nome do objeto no bucket.
+   *
+   * Sem o e-mail da pessoa: o nome de um objeto de Storage aparece em URL, em
+   * log e no console, e o vinculo entre arquivo e pessoa ja' esta' gravado no
+   * documento do membro — que e' onde ele pertence, atras da regra do
+   * Firestore. Aqui basta o tipo, para quem abrir o bucket saber o que e'.
+   */
+  function nomeDoDocumento(tipo, arquivo) {
+    const ext = (/\.[a-z0-9]+$/i.exec(arquivo.name) || [''])[0].toLowerCase();
+    return tipo + '-' + Date.now().toString(36)
+      + '-' + Math.random().toString(36).slice(2, 8) + ext;
+  }
+
+  /**
+   * Sobe o comprovante e devolve o CAMINHO no bucket.
+   *
+   * Caminho, e nao URL de download: `DocumentoComprobatorio.arquivo` e' tipado
+   * como "caminho no Storage" no servidor, e a leitura passa pela regra, que
+   * so' libera plataforma ou membro ativo da rede. Uma URL com token seria um
+   * link eterno e sem dono, valido para qualquer um que o recebesse.
+   */
+  async function subirDocumento(tipo, arquivo, rede) {
+    if (arquivo.size >= MAX_BYTES) {
+      throw new Error('"' + arquivo.name + '" passa de 10 MB.');
+    }
+    if (!TIPOS_OK.test(arquivo.type)) {
+      throw new Error('"' + arquivo.name + '" não é PDF nem imagem.');
+    }
+    const { storage, st } = await sdkStorage();
+    const caminho = 'redes/' + rede + '/membros/' + nomeDoDocumento(tipo, arquivo);
+    await st.uploadBytes(st.ref(storage, caminho), arquivo);
+    return caminho;
+  }
+
   // Mensagem que precisa atravessar o redesenho. Cadastrar recarrega a lista,
   // e o `render` seguinte apagava o "Cadastrado" antes de alguem ler. Com o
   // formulario recolhido por padrao o problema piora: ele fecha junto, e nada
@@ -117,8 +174,22 @@
               + TIPOS_DOC.map(t => '<option value="' + t.id + '">' + esc(t.label) + '</option>').join('')
             + '</select>'
           + '</label>'
-          + '<label>Arquivo (URL ou caminho)'
-            + '<input type="text" name="documento_arquivo" placeholder="link do PDF da ata/portaria">'
+          // Campo de ARQUIVO, nao de link.
+          //
+          // Era `type="text"` pedindo "link do PDF da ata/portaria": quem
+          // cadastrava tinha a ata na mao, clicava no campo esperando o
+          // seletor de arquivos, e nao acontecia nada — nao havia o que abrir.
+          // Para obedecer, a pessoa teria de subir o PDF em algum outro lugar
+          // primeiro e colar a URL, e o sistema nao dizia isso em lugar
+          // nenhum. Na pratica o campo travava o cadastro dos tres papeis que
+          // exigem comprovante.
+          //
+          // A regra de Storage para `redes/{rede}/membros/` ja' existia e
+          // descrevia exatamente este upload — faltava a tela.
+          + '<label>Arquivo<span class="mb-req">*</span>'
+            + '<input type="file" name="documento_arquivo" class="mb-arquivo"'
+              + ' accept="application/pdf,image/*">'
+            + '<small class="mb-dica">PDF ou imagem, até 10 MB.</small>'
           + '</label>'
         + '</div>'
       + '</fieldset>'
@@ -182,13 +253,40 @@
         dados.projeto_id = form.elements.projeto_id.value;
       }
       if (p && p.doc) {
-        const arquivo = form.elements.documento_arquivo.value.trim();
+        const campo = form.elements.documento_arquivo;
+        const arquivo = campo.files && campo.files[0];
         if (!arquivo) {
           status.textContent = 'O papel "' + p.label + '" exige o documento que o comprova.';
           status.className = 'mb-status mb-erro';
           return;
         }
-        dados.documento = { tipo: form.elements.documento_tipo.value, arquivo };
+        const tipo = form.elements.documento_tipo.value;
+        // O upload vem ANTES da callable, e nao dentro dela: o arquivo sobe do
+        // navegador direto para o Storage, sob a regra de `redes/{rede}/
+        // membros/`. Passar o PDF pela funcao seria trafegar megabytes por uma
+        // chamada que tem limite de payload e cobra por tempo de execucao.
+        status.textContent = 'Enviando documento…';
+        status.className = 'mb-status';
+        let caminho;
+        try {
+          caminho = await subirDocumento(tipo, arquivo, window.CGT.REDE);
+        } catch (e) {
+          // Falha de upload PARA o cadastro. Aqui e' o contrario do convite:
+          // sem o comprovante o vinculo nao pode nascer — o papel exige a
+          // prova, e cadastrar sem ela deixaria no sistema uma delegacao que
+          // ninguem consegue justificar numa auditoria.
+          status.textContent = 'Não foi possível enviar o documento: '
+            + (e && e.message ? e.message : e);
+          status.className = 'mb-status mb-erro';
+          return;
+        }
+        dados.documento = {
+          tipo,
+          arquivo: caminho,
+          // O nome que a pessoa enviou, para a tela poder mostrar "ata-cg.pdf"
+          // em vez do nome gerado do bucket.
+          nome_original: arquivo.name,
+        };
       }
 
       status.textContent = 'Cadastrando…';
