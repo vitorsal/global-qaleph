@@ -17,10 +17,23 @@
  * global.qaleph.com com o Google antes de rodar isto, senão não há uid.
  *
  * USO
- *   set GOOGLE_APPLICATION_CREDENTIALS=C:\caminho\chave-do-projeto-novo.json
+ *   gcloud auth application-default login
  *   node ferramentas/bootstrap-plataforma.js alguem@qaleph.com
  *   node ferramentas/bootstrap-plataforma.js alguem@qaleph.com --remover
  *   node ferramentas/bootstrap-plataforma.js --listar
+ *
+ * CREDENCIAL — duas possíveis, e a ordem importa.
+ *
+ * O jeito antigo era GOOGLE_APPLICATION_CREDENTIALS apontando para uma chave de
+ * conta de serviço. Organizações novas bloqueiam a criação dessas chaves
+ * (constraints/iam.disableServiceAccountKeyCreation), e com razão: é credencial
+ * eterna, que não expira, não se rastreia até uma pessoa e vaza em repositório.
+ * O `qaleph.com` bloqueia. A variável continua funcionando para quem já tem uma
+ * chave, mas não é mais o caminho.
+ *
+ * O caminho é o Application Default Credentials: `gcloud auth
+ * application-default login` autentica a PESSOA, o token expira sozinho, e
+ * `gcloud auth application-default revoke` desfaz. Nada permanente em disco.
  *
  * Depois de conceder, a pessoa precisa SAIR E ENTRAR de novo: a claim entra no
  * token na próxima emissão, e o token em mãos continua valendo sem ela por até
@@ -40,15 +53,31 @@ if (!listar && !email) {
   process.exit(1);
 }
 
-if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-  console.error(
-    'GOOGLE_APPLICATION_CREDENTIALS não está definida.\n'
-    + 'Aponte para a conta de serviço do projeto do PRODUTO — não a do financeprpg.'
-  );
-  process.exit(1);
-}
+// Com ADC de usuário não há project_id embutido, como haveria numa chave de
+// conta de serviço. Sem dizer qual é, o SDK não sabe em que projeto mexer — e
+// errar o projeto aqui é conceder acesso total no lugar errado.
+const PROJETO = process.env.GOOGLE_CLOUD_PROJECT
+  || process.env.GCLOUD_PROJECT
+  || 'global-qaleph';
 
-admin.initializeApp();
+admin.initializeApp({ projectId: PROJETO });
+
+/** Falta de credencial tem conserto conhecido — vale dizer qual, não só falhar. */
+function explicarCredencial(e) {
+  const msg = String((e && e.message) || e);
+  if (!/credential|default credentials|UNAUTHENTICATED|could not load/i.test(msg)) {
+    return false;
+  }
+  console.error(
+    'Não há credencial para falar com o projeto ' + PROJETO + '.\n\n'
+    + 'Autentique-se como você mesmo (não cria chave nenhuma):\n'
+    + '  gcloud auth application-default login\n\n'
+    + 'Se preferir usar uma chave de conta de serviço que já exista:\n'
+    + '  set GOOGLE_APPLICATION_CREDENTIALS=C:\\caminho\\chave.json\n\n'
+    + 'Detalhe original: ' + msg
+  );
+  return true;
+}
 
 async function listarTodos() {
   const donos = [];
@@ -101,6 +130,6 @@ async function conceder() {
 }
 
 (listar ? listarTodos() : conceder()).catch((e) => {
-  console.error(e && e.message ? e.message : e);
+  if (!explicarCredencial(e)) console.error(e && e.message ? e.message : e);
   process.exit(1);
 });
