@@ -206,7 +206,6 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
         redeNome: redeDoc?.data()?.nome,
         tema: temaId,
         projeto: p.projeto_id || null,
-        convidadoPor: ator.nome,
         // As duas siglas decidem QUAIS passos vao no convite: quem e' da IES
         // coordenadora recebe a ordem de implantacao da rede inteira; quem e'
         // de uma associada recebe a da propria instituicao.

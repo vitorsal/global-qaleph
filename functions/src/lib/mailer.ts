@@ -62,10 +62,39 @@ const GMAIL_REFRESH_TOKEN = defineString("GMAIL_REFRESH_TOKEN");
 // em silencio, que e' o pior modo de falha possivel aqui.
 // Conferir em Gmail > Configuracoes > Contas > Enviar e-mail como.
 const FROM_EMAIL = "global@qaleph.com";
-const FROM_NAME = "CAPES-Global · Qaleph Tecnologia";
+// O nome do remetente e' o do SISTEMA, e so' ele.
+//
+// Era "CAPES-Global · Qaleph Tecnologia": dois nomes e um separador para dizer
+// uma coisa. O remetente e' o primeiro campo que a pessoa le na caixa de
+// entrada, e cliente de e-mail corta o que passa de uns 25 caracteres — no
+// celular aquilo chegava partido no meio, virando um fragmento que nao era nem
+// o sistema nem a empresa. Nome curto sobrevive ao corte.
+//
+// A razao de NAO assinar como UFG continua valendo (nota acima); o que mudou e'
+// que a fornecedora nao precisa aparecer no remetente para isso. Ela aparece no
+// rodape, que e' onde se procura quem responde pelo sistema.
+const FROM_NAME = "Global.Qaleph";
 
 /** Endereco de contato no rodape — o mesmo do remetente. */
 const CONTATO = "global@qaleph.com";
+
+/**
+ * O azul da hero, a mesma paleta de `hero-widget.js`:
+ *   --bg-mid #0a1f45 · --bg-accent #1a3a6e · --primary-blue #42A5F5
+ *
+ * Quem recebe o convite ainda nao viu o sistema — a primeira imagem dele e'
+ * este e-mail, e a segunda e' a tela de entrada. Sair do verde herdado e usar o
+ * azul da hero faz as duas se reconhecerem.
+ *
+ * O `--primary-blue` (#42A5F5) NAO serve para texto: sobre branco ele da' 2,6:1
+ * de contraste, abaixo do minimo de 4,5:1, e some numa tela ao sol. Aqui ele
+ * entra so' como filete de acento sob a faixa, onde e' forma e nao leitura. O
+ * texto e os links usam o azul escuro (#1a3a6e, ~8:1), que e' da mesma familia
+ * e se le em qualquer lugar.
+ */
+const AZUL_FUNDO = "#0a1f45";
+const AZUL_LINK = "#1a3a6e";
+const AZUL_ACENTO = "#42A5F5";
 
 /**
  * Destino do link quando quem chama nao informa outro.
@@ -178,17 +207,20 @@ export function buildHtml(
   linkUrl: string = SITE_URL
 ): string {
   return `
-<div style="font-family:'Segoe UI',Roboto,sans-serif;max-width:620px;margin:0 auto;padding:20px;">
-  <div style="border-bottom:2px solid #2E7D32;padding-bottom:12px;margin-bottom:20px;">
-    <strong style="font-size:16px;color:#2E7D32;">CAPES-Global.edu</strong>
-  </div>
-  <h2 style="font-size:18px;color:#333;margin:0 0 16px;">${titulo}</h2>
-  ${corpo}
-  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #ddd;font-size:12px;color:#999;">
-    <a href="${linkUrl}" style="color:#2E7D32;">Acessar o sistema</a><br>
-    Mensagem automática do sistema CAPES-Global.edu, desenvolvido e
-    administrado pela Qaleph Tecnologia. Dúvidas: <a href="mailto:${CONTATO}"
-    style="color:#2E7D32;">${CONTATO}</a>
+<div style="background:#eef2f8;padding:24px 12px;">
+  <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dbe3ef;border-radius:10px;overflow:hidden;">
+    <div style="background:${AZUL_FUNDO};padding:18px 24px;border-bottom:3px solid ${AZUL_ACENTO};">
+      <strong style="font-size:17px;color:#ffffff;letter-spacing:0.3px;">Global.Qaleph</strong>
+    </div>
+    <div style="padding:24px;">
+      <h2 style="font-size:18px;color:${AZUL_FUNDO};margin:0 0 16px;font-weight:600;">${titulo}</h2>
+      ${corpo}
+    </div>
+    <div style="padding:16px 24px;border-top:1px solid #e3e9f3;background:#f7f9fc;font-size:12px;color:#6b7a90;line-height:1.6;">
+      <a href="${linkUrl}" style="color:${AZUL_LINK};font-weight:600;text-decoration:none;">Acessar o sistema</a><br>
+      Mensagem automática do sistema Global.Qaleph. Dúvidas:
+      <a href="mailto:${CONTATO}" style="color:${AZUL_LINK};">${CONTATO}</a>
+    </div>
   </div>
 </div>`;
 }

@@ -99,12 +99,42 @@ export function lista(itens: Array<{ rotulo: unknown; detalhe?: unknown }>): str
   return `<ul style="margin:8px 0 0;padding-left:20px;color:#555;font-size:14px;line-height:1.7;">${li}</ul>`;
 }
 
-export type Tom = "alerta" | "aviso" | "ok";
+/**
+ * "rede X" sem repetir a palavra quando o nome ja' a carrega.
+ *
+ * O nome cadastrado costuma ser "Rede GAIA", e os textos escreviam
+ * `a rede ${nome}`: o convite saia com "Seu acesso à rede Rede GAIA" — no
+ * assunto e mais duas vezes no corpo. Quem le nao pensa "o template
+ * concatenou"; pensa que o sistema e' mal feito, e essa e' literalmente a
+ * primeira impressao que a pessoa tem dele.
+ *
+ * Quem passar "GAIA" continua recebendo "rede GAIA". Quem passar "Rede GAIA"
+ * recebe "Rede GAIA".
+ */
+export function comRede(nome: unknown): string {
+  const limpo = String(nome ?? "").trim();
+  if (!limpo) return "rede";
+  return /^redes?\b/i.test(limpo) ? limpo : `rede ${limpo}`;
+}
 
+export type Tom = "alerta" | "aviso" | "ok" | "info";
+
+/**
+ * Os tres primeiros tons SIGNIFICAM alguma coisa: vermelho e' problema, ambar e'
+ * prazo se aproximando, verde e' aprovado. Sao lidos assim nas notificacoes de
+ * pedido e de prestacao de contas, e mexer neles mudaria o recado.
+ *
+ * `info` existe porque faltava um tom NEUTRO. O convite usava "ok" na caixa
+ * "Como entrar" e "aviso" na "Por onde comecar" — verde e ambar sem que nada
+ * tivesse sido aprovado nem estivesse vencendo. Alem de dizer o que nao era, o
+ * par verde-e-ambar brigava com o azul do resto do e-mail. `info` e' o azul da
+ * hero, e nao promete nada.
+ */
 const CORES: Record<Tom, { fundo: string; borda: string; texto: string }> = {
   alerta: { fundo: "#FFEBEE", borda: "#EF9A9A", texto: "#C62828" },
   aviso: { fundo: "#FFF8E1", borda: "#FFE082", texto: "#F57F17" },
   ok: { fundo: "#E8F5E9", borda: "#C8E6C9", texto: "#2E7D32" },
+  info: { fundo: "#eef4fc", borda: "#c6dcf7", texto: "#1a3a6e" },
 };
 
 /** Caixa colorida. `conteudoHtml` vem dos blocos acima, ja escapados. */

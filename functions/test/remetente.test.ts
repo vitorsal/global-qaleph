@@ -79,7 +79,12 @@ describe('template — nada de universidade no corpo', () => {
   });
 
   it('o rodapé diz quem enviou', () => {
-    assert.match(html, /Qaleph Tecnologia/,
+    // O que este teste guarda e' que o rodape IDENTIFIQUE quem manda — nunca
+    // foi sobre a razao social. O nome do sistema passou a ser "Global.Qaleph"
+    // no remetente, no cabecalho e aqui; "Qaleph Tecnologia" saiu porque dizia
+    // duas coisas onde cabia uma, e quem recebe procura o sistema, nao a
+    // empresa que o fez.
+    assert.match(html, /Global\.Qaleph/,
       'o rodapé não identifica quem manda a mensagem');
   });
 });

@@ -277,7 +277,6 @@ export const criarRede = onCall<Payload>(
       papel: "comite_administrativo",
       rede: redeId,
       redeNome: p.nome.trim(),
-      convidadoPor: ator.nome,
       // Quem abre a rede responde por ela pela IES que a coordena — mesmo
       // default que o vinculo acima grava.
       iesOrigem: p.admin.ies_origem ?? p.ies_coordenadora ?? null,

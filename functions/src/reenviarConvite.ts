@@ -39,7 +39,10 @@ export const reenviarConvite = onCall<Payload>(
     }
 
     const redeDoc = await getRede(rede);
-    const ator = await exigirPodeGerirMembros(request.auth as never, rede);
+    // Sem guardar o retorno: o convite deixou de dizer quem o disparou, e aqui
+    // nao ha' o que gravar. A chamada FICA — ela e' o portao de autorizacao,
+    // lanca quando quem pede nao pode gerir membros desta rede.
+    await exigirPodeGerirMembros(request.auth as never, rede);
 
     // Acha o vinculo: por uid quando veio, senao pelo e-mail cadastrado.
     let membro: Membro | null = p.uid ? await getMembro(rede, p.uid) : null;
@@ -71,7 +74,6 @@ export const reenviarConvite = onCall<Payload>(
         redeNome: redeDoc?.data()?.nome,
         tema: membro.tema_id || null,
         projeto: membro.projeto_id || null,
-        convidadoPor: ator.nome,
         iesOrigem: membro.ies_origem ?? null,
         iesCoordenadora: redeDoc?.data()?.ies_coordenadora ?? null,
       });

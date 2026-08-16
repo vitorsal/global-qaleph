@@ -15,7 +15,7 @@
  */
 
 import { sendEmail, buildHtml } from "./mailer";
-import { esc, paragrafo, tabela, destaque } from "./notificar";
+import { esc, paragrafo, tabela, destaque, comRede } from "./notificar";
 import { SITE_URL } from "./site";
 import type { Papel } from "./membros";
 import PASSOS from "./passos.json";
@@ -67,10 +67,19 @@ function passosDoPapel(papel: Papel, coordenadora: boolean): string[] {
   return bloco && Array.isArray(bloco.passos) ? bloco.passos : [];
 }
 
+/**
+ * A lista de passos, com folga entre os itens.
+ *
+ * Era `margin-bottom:6px` e `line-height:1.6`: os passos encostavam uns nos
+ * outros e a lista virava um bloco cinza. Quem recebe o convite esta' lendo
+ * aquilo pela primeira vez e precisa distinguir onde um passo termina e o
+ * proximo comeca — e' a diferenca entre uma lista que se segue e uma que se
+ * pula.
+ */
 function listaNumerada(itens: string[]): string {
-  return "<ol style='margin:8px 0 0;padding-left:20px;font-size:14px;" +
-    "line-height:1.6;color:#333'>" +
-    itens.map((i) => `<li style='margin-bottom:6px'>${esc(i)}</li>`).join("") +
+  return "<ol style='margin:10px 0 2px;padding-left:22px;font-size:14px;" +
+    "line-height:1.75;color:#333'>" +
+    itens.map((i) => `<li style='margin-bottom:14px'>${esc(i)}</li>`).join("") +
     "</ol>";
 }
 
@@ -82,7 +91,6 @@ export interface DadosConvite {
   redeNome?: string;
   tema?: string | null;
   projeto?: string | null;
-  convidadoPor?: string;
   /** IES da pessoa, e a que coordena a rede — juntas decidem os passos. */
   iesOrigem?: string | null;
   iesCoordenadora?: string | null;
@@ -111,12 +119,16 @@ export async function enviarConvite(d: DadosConvite): Promise<boolean> {
   ];
   if (d.tema) linhas.push(["Tema", d.tema]);
   if (d.projeto) linhas.push(["Projeto", d.projeto]);
-  if (d.convidadoPor) linhas.push(["Cadastrado por", d.convidadoPor]);
+  // Sem "Cadastrado por". A linha expunha o e-mail pessoal de quem operou o
+  // cadastro a alguem que ainda nao faz parte da rede, e nao respondia nenhuma
+  // pergunta de quem esta' lendo: o que a pessoa precisa saber e' de que rede
+  // se trata, qual o papel dela e como entrar. Quem clicou no botao e' assunto
+  // da trilha de auditoria, que registra isso no vinculo.
 
   const corpo =
     paragrafo(
       `${d.nome ? esc(d.nome) + ", v" : "V"}ocê foi cadastrado no sistema de ` +
-      `gestão da rede ${esc(rede)}, no programa CAPES-Global.edu.`,
+      `gestão da ${esc(comRede(rede))}, no programa CAPES-Global.edu.`,
     ) +
     tabela(linhas) +
     paragrafo(PRIMEIRO_PASSO[d.papel] || "") +
@@ -131,14 +143,14 @@ export async function enviarConvite(d: DadosConvite): Promise<boolean> {
       // meu?" e' o que faz a pessoa nao clicar.
       "<p style='margin:0'>É o mesmo endereço para todo mundo: o sistema " +
       "reconhece a sua rede pelo seu cadastro e leva você direto para ela.</p>",
-      "ok",
+      "info",
     ) +
     (() => {
       const coordenadora = !!(d.iesOrigem && d.iesCoordenadora &&
         d.iesOrigem === d.iesCoordenadora);
       const passos = passosDoPapel(d.papel, coordenadora);
       return passos.length
-        ? destaque("Por onde começar", listaNumerada(passos), "aviso")
+        ? destaque("Por onde começar", listaNumerada(passos), "info")
         : "";
     })() +
     paragrafo(
@@ -146,9 +158,13 @@ export async function enviarConvite(d: DadosConvite): Promise<boolean> {
       "é o próprio sistema, na hora em que você entra.",
     );
 
+  // O assunto assina com o nome do SISTEMA, nao com o do programa. Era
+  // "— CAPES-Global.edu": o programa e' da CAPES e continua citado no corpo,
+  // mas quem manda o e-mail e quem a pessoa vai procurar depois e' o
+  // Global.Qaleph — o mesmo nome do remetente e do rodape.
   return sendEmail(
     d.email,
-    `Seu acesso à rede ${rede} — CAPES-Global.edu`,
-    buildHtml(`Bem-vindo à rede ${rede}`, corpo, url),
+    `Seu acesso à ${comRede(rede)} — Global.Qaleph`,
+    buildHtml(`Bem-vindo à ${comRede(rede)}`, corpo, url),
   );
 }

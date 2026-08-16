@@ -31,7 +31,7 @@ import * as functions from "firebase-functions";
 import { db } from "./lib/firebase";
 import {
   notificar, getRedeInfo, listarMembrosAtivos, urlModulo,
-  paragrafo, destaque, grade, lista, fmtData,
+  paragrafo, destaque, grade, lista, fmtData, comRede,
 } from "./lib/notificar";
 import { sendEmail, buildHtml } from "./lib/mailer";
 
@@ -633,7 +633,7 @@ export const lembrarBeneficiarioDaFicha = onSchedule(
               "Complete o seu cadastro",
               paragrafo(
                 `${b.nome ? String(b.nome).split(" ")[0] + ", v" : "V"}ocê foi ` +
-                `cadastrado como beneficiário na rede ${info.nome || rede}, do ` +
+                `cadastrado como beneficiário na ${comRede(info.nome || rede)}, do ` +
                 "programa CAPES-Global.edu, por quem coordena o seu tema ou projeto.",
               ) +
               paragrafo(
