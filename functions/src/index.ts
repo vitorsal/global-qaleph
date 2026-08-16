@@ -1,5 +1,6 @@
 /**
- * Cloud Functions do projeto CAPES-Global (codebase 'capes-global').
+ * Cloud Functions do projeto CAPES-Global (codebase 'default' — ha uma so'
+ * neste repositorio; ver firebase.json).
  *
  * Funcoes exportadas:
  *   - criarRede (callable v2)             — plataforma cria uma rede cliente

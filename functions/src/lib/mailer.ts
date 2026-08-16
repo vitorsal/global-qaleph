@@ -10,15 +10,17 @@
  * DAF/PRPG/UFG. Ver a nota em FROM_EMAIL.
  *
  * As credenciais vem de tres params: GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET e
- * GMAIL_REFRESH_TOKEN, os mesmos que functions/src/lib/{gmail,sheets,drive}.ts
- * consomem.
+ * GMAIL_REFRESH_TOKEN. (No repositorio de origem havia irmaos gmail/sheets/
+ * drive que consumiam os mesmos params; nenhum deles veio na separacao, entao
+ * aqui este e' o unico consumidor.)
  *
- * ATENCAO ao deploy: firebase-tools resolve dotenv POR DIRETORIO DE SOURCE, e
- * `capes-global` e uma codebase separada (firebase.json aponta
- * source: functions/capes-global). O DAF/functions/.env que abastece esses
- * params pertence a codebase `atendimento` — aqui ele NAO e lido. Sem um
- * DAF/functions/capes-global/.env, o deploy para e pergunta os valores no
- * terminal, e falha em modo nao-interativo.
+ * ATENCAO ao deploy: firebase-tools resolve dotenv POR DIRETORIO DE SOURCE.
+ * Neste repositorio ha uma codebase so' — firebase.json aponta
+ * source: "functions", codebase: "default" —, e o arquivo lido e' entao
+ * `functions/.env`. Sem ele o deploy para e pergunta os valores no terminal, e
+ * falha em modo nao-interativo. (O texto anterior descrevia o arranjo do
+ * repositorio antigo, com `source: functions/capes-global` convivendo com a
+ * codebase `atendimento`; nada disso existe aqui.)
  *
  * O remetente NAO e param, e constante — igual a pedidoNotify.ts e
  * latoNotify.ts. Nao adianta usar defineString com `default` aqui: em
@@ -109,11 +111,19 @@ function buildRawEmail(opts: {
   const encodeHeader = (s: string) =>
     `=?UTF-8?B?${Buffer.from(s, "utf-8").toString("base64")}?=`;
 
-  // CR/LF fora de um header terminam o header e comecam outro. O destinatario
-  // vem de `usuarios/{uid}.email`, que o proprio usuario grava (firestore.rules
-  // permite `docId == request.auth.uid`), entao um endereco com "\r\nBcc: ..."
-  // injetaria cabecalho no e-mail enviado. Nenhum endereco ou assunto legitimo
-  // contem CR/LF, entao remover e inofensivo para o caso normal.
+  // CR/LF fora de um header terminam o header e comecam outro: um endereco com
+  // "\r\nBcc: ..." injetaria cabecalho no e-mail enviado.
+  //
+  // O endereco NAO e' gravado pelo proprio dono — nao existe `match /usuarios`
+  // em firestore.rules, e o texto antigo daqui citava uma permissao
+  // `docId == request.auth.uid` que nunca existiu. As tres origens reais sao
+  // `redes/{rede}/membros` (notificar.ts), `usuarios/{uid}` escrito pelo
+  // servidor (notificarCG.ts) e a ficha do beneficiario. Em todas elas quem
+  // digita e' alguem com poder de cadastro — o que reduz o risco, mas nao o
+  // zera: continua sendo entrada humana chegando a um header.
+  //
+  // Nenhum endereco ou assunto legitimo contem CR/LF, entao remover e
+  // inofensivo para o caso normal.
   const semQuebra = (s: string) => String(s == null ? "" : s).replace(/[\r\n]+/g, " ").trim();
 
   const to = semQuebra(opts.to);
@@ -176,8 +186,8 @@ export function buildHtml(
   ${corpo}
   <div style="margin-top:24px;padding-top:16px;border-top:1px solid #ddd;font-size:12px;color:#999;">
     <a href="${linkUrl}" style="color:#2E7D32;">Acessar o sistema</a><br>
-    Mensagem automatica do sistema CAPES-Global.edu, enviada por
-    Qaleph Tecnologia. Duvidas: <a href="mailto:${CONTATO}"
+    Mensagem automática do sistema CAPES-Global.edu, enviada por
+    Qaleph Tecnologia. Dúvidas: <a href="mailto:${CONTATO}"
     style="color:#2E7D32;">${CONTATO}</a>
   </div>
 </div>`;

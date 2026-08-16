@@ -15,7 +15,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import * as functions from "firebase-functions";
 import { db } from "./lib/firebase";
 import { sendEmail, buildHtml } from "./lib/mailer";
-import { urlModulo } from "./lib/notificar";
+import { urlModulo, esc } from "./lib/notificar";
 import { REGIAO_GATILHO } from "./lib/regiao";
 import type { Vinculo, UsuarioDoc, Rede } from "./lib/vinculos";
 
@@ -100,9 +100,14 @@ async function processarVinculo(
 
   functions.logger.info(`[notificarCG] ${tipo} rede=${rede} tema=${tema_id} destinatarios=${destinatarios.length}`);
 
+  // Dois usos, duas formas. `titulo` vai cru para o assunto do e-mail, que e'
+  // texto (buildRawEmail ja tira CR/LF e codifica em RFC 2047); `tituloHtml`
+  // vai para o <h2> do corpo, e ali um `<` no nome da rede seria marcacao.
+  // Escapar o assunto encheria a caixa de entrada de `&amp;`.
   const titulo = tipo === "novo_coord_tema"
-    ? `Nova indicacao de Coord. de Tema na Rede ${nomeRede}`
-    : `Substituicao de Coord. de Tema na Rede ${nomeRede}`;
+    ? `Nova indicação de Coord. de Tema na Rede ${nomeRede}`
+    : `Substituição de Coord. de Tema na Rede ${nomeRede}`;
+  const tituloHtml = esc(titulo);
 
   // O link levava ao modulo antigo do portal da UFG
   // (financeprpg.web.app/privado/projetos/capes-global/usuarios), que nao e' a
@@ -125,13 +130,16 @@ async function processarVinculo(
       });
 
       if (dest.doc.email) {
+        // Todo valor abaixo vem do banco e foi digitado por alguem com poder
+        // de cadastro (plataforma ou CA). `esc` impede que um "<" no nome de
+        // uma pessoa ou de um tema vire marcacao no e-mail de todo o CG e CA.
         const html = buildHtml(
-          titulo,
-          `<p>Prezado(a) <strong>${dest.doc.nome || dest.doc.email}</strong>,</p>
-           <p>A ${redeData?.ies_coordenadora?.toUpperCase() || "IES coordenadora"}, na qualidade de coordenadora da Rede ${nomeRede}, registrou a indicacao de
-           <strong>${usuarioCoordTema.nome || usuarioCoordTema.email}</strong> como Coordenador(a) do Tema "<em>${nomeTema}</em>".</p>
-           <p>A indicacao foi aprovada pelo Comite Gestor conforme ata arquivada no sistema.</p>
-           <p>Acesse o registro: <a href="${linkRegistro}">${linkRegistro}</a></p>`,
+          tituloHtml,
+          `<p>Prezado(a) <strong>${esc(dest.doc.nome || dest.doc.email)}</strong>,</p>
+           <p>A ${esc(redeData?.ies_coordenadora?.toUpperCase() || "IES coordenadora")}, na qualidade de coordenadora da Rede ${esc(nomeRede)}, registrou a indicação de
+           <strong>${esc(usuarioCoordTema.nome || usuarioCoordTema.email)}</strong> como Coordenador(a) do Tema "<em>${esc(nomeTema)}</em>".</p>
+           <p>A indicação foi aprovada pelo Comitê Gestor conforme ata arquivada no sistema.</p>
+           <p>Acesse o registro: <a href="${esc(linkRegistro)}">${esc(linkRegistro)}</a></p>`,
           linkRegistro
         );
         await sendEmail(dest.doc.email, titulo, html);
