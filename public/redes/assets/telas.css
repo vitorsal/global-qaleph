@@ -524,15 +524,7 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
    mesmo raio, mesmo respiro, e o titulo no mesmo corpo do `.tb-cab-tit h3`,
    senao ficavam duas secoes empilhadas com dois tamanhos de titulo. */
 .pl-nova { border-radius: 10px; margin-bottom: 18px; }
-.pl-nova > summary { font-size: 15px; gap: 10px; flex-wrap: wrap; }
-/* A barra fechada e' a unica pista do que ha' dentro. Com uma palavra so',
-   sobravam mil pixels de faixa sem dizer nada — a linha de apoio ocupa o
-   vazio com o que se vai preencher. No telefone ela sai: ali o titulo ja'
-   toma a largura, e duas linhas empilhadas engordam a barra a' toa. */
-.pl-nova-sub {
-    font-size: 12px; font-weight: 400; color: var(--color-text-muted, #9e9e9e);
-}
-@media (max-width: 720px) { .pl-nova-sub { display: none; } }
+.pl-nova > summary { font-size: 15px; gap: 10px; }
 /* Aberto, o cabecalho vira cabecalho: sem a divisoria, o primeiro rotulo do
    formulario encostava na barra e os dois liam como um bloco so'. */
 .pl-nova[open] > summary { border-bottom: 1px solid var(--color-border-light, #efefef); }
@@ -542,55 +534,21 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
     outline: 2px solid var(--color-primary, #2E7D32); outline-offset: -2px;
 }
 
-/* Duas colunas: o formulario continua com a medida de leitura de 560px, e a
-   metade que sobrava — cartao de 1080 menos formulario de 560 — deixa de ser
-   vazio e passa a ser o passo seguinte. Empilha antes de a coluna da ajuda
-   ficar estreita demais para uma frase. */
-.pl-nova-corpo {
-    display: grid;
-    grid-template-columns: minmax(0, 560px) minmax(250px, 1fr);
-    gap: 24px; padding: 18px; align-items: start;
-}
-/* Mesmo ponto de quebra do `.mb-linha`: as duas colunas do formulario e as
-   duas do bloco caem juntas, e nao em dois passos. Empilhado, o formulario
-   guarda a medida de 560px — solto na largura toda, os campos viravam reguas
-   de oitocentos pixels. */
-@media (max-width: 860px) {
-    .pl-nova-corpo { grid-template-columns: minmax(0, 560px); gap: 16px; }
-    .pl-ajuda { max-width: 560px; }
-}
+/* Uma coluna. Havia duas — formulario e um painel que explicava o que
+   acontecia depois de criar —, e o painel saiu junto com o resto do texto:
+   quem opera esta tela e' uma pessoa so', e ela nao le' duas vezes o que ja'
+   sabe. O que sobra e' o quadro do formulario, na medida de leitura. */
+.pl-nova-corpo { padding: 18px; }
 
 /* Dentro do bloco, o respiro separa os grupos — dentro de cada grupo os campos
-   andam colados de proposito. Com o mesmo espaco em toda parte, os tres blocos
-   liam como oito campos empilhados. */
+   andam colados de proposito. Com o mesmo espaco em toda parte, os blocos liam
+   como uma pilha de campos. */
 .pl-nova-corpo .pl-form-rede { margin: 0; gap: 15px; }
 .pl-nova-corpo .pl-form-rede .pl-grupo { margin-top: 0; }
 /* A acao fecha o formulario, e nao e' mais um campo dele. */
 .pl-form-rede .pl-rodape {
     margin-top: 1px; padding-top: 14px;
     border-top: 1px solid var(--color-border-light, #efefef);
-}
-
-.pl-ajuda {
-    background: var(--color-bg-alt, #f7f7f5);
-    border: 1px solid var(--color-border-light, #efefef);
-    border-radius: var(--radius-md, 8px);
-    padding: 14px 16px;
-}
-.pl-ajuda-tit {
-    display: block; margin-bottom: 9px;
-    font-size: 12px; font-weight: var(--font-w-semibold, 600);
-    color: var(--color-text, #1a1a1a);
-}
-.pl-ajuda-passos {
-    margin: 0; padding-left: 17px; display: grid; gap: 8px;
-    font-size: 12.5px; line-height: 1.5; color: var(--color-text-mid, #6b6b6b);
-}
-.pl-ajuda-passos strong { color: var(--color-text, #1a1a1a); font-weight: var(--font-w-semibold, 600); }
-.pl-ajuda-passos code { font-size: 11.5px; }
-html.darkmode .pl-ajuda {
-    background: var(--color-surface-alt, #2D2D2D);
-    border-color: var(--color-border, #3a3a3a);
 }
 
 /* Vigencia e' UM dado com duas pontas, e nao dois campos soltos. O nome do par

@@ -307,28 +307,15 @@
 
     /* ---------- Formulário ---------- */
 
-    /**
-     * O que acontece depois de criar. Fica ao lado do formulário, e não
-     * embaixo: o formulário mede 560px numa página de 1080, e a metade que
-     * sobrava era vazio — agora é o passo seguinte, que é justamente o que a
-     * lista marca em vermelho quando ninguém dá.
+    /*
+     * Este formulário não explica nada, de propósito.
+     *
+     * Saíram daqui: o painel "Depois de criar", a linha de apoio do título, o
+     * "Não muda depois de criado", o aviso do fim do contrato e o do e-mail de
+     * quem administra. Quem usa esta tela é uma pessoa só, que vendeu a rede e
+     * conhece cada campo — para ela o texto não ensinava, atrapalhava a leitura
+     * dos campos. Rótulo, campo, e o erro quando houver: o resto é ruído.
      */
-    function ajudaHTML() {
-        return '<aside class="pl-ajuda">'
-            + '<span class="pl-ajuda-tit">Depois de criar</span>'
-            + '<ol class="pl-ajuda-passos">'
-              // Sem ponto no fim: o `<code>` tem respiro próprio, e o ponto
-              // depois dele fica boiando longe da última letra.
-              + '<li>A rede nasce no endereço escolhido — o painel dela abre em '
-                + '<code>/<i>nome</i>/painel</code></li>'
-              + '<li>Ela entra na lista <strong>sem comitê</strong> — e rede sem '
-                + 'comitê não anda.</li>'
-              + '<li>Cadastre quem administra pelo botão <strong>Cadastrar comitê</strong> '
-                + 'da linha: o convite sai por e-mail.</li>'
-            + '</ol>'
-          + '</aside>';
-    }
-
     function formularioHTML() {
         return ''
         + '<form class="mb-form pl-form-rede" id="pl-form" novalidate>'
@@ -378,57 +365,26 @@
                 + '<input type="date" name="contrato_inicio">'
               + '</label>'
               + '<label>Fim<span class="mb-req">*</span>'
-                + '<input type="date" name="contrato_fim" required'
-                  + ' aria-describedby="pl-vigencia-nota">'
+                + '<input type="date" name="contrato_fim" required>'
               + '</label>'
             + '</div>'
-            + '<p class="mb-nota" id="pl-vigencia-nota">Passado o fim, a rede para de '
-              + 'abrir — o dado continua inteiro e volta com a renovação. Avisamos o '
-              + 'Comitê Administrativo e o Gestor 30 dias antes.</p>'
           + '</div>'
-          // Vigência do EDITAL — outra data, outro papel. O contrato acima
-          // decide se a rede abre; esta calcula os prazos das peças de
-          // prestação de contas. O formulário não a coletava, e a rede nascia
-          // com `vigencia: {inicio: null, fim: null}`: enquanto o cronograma
-          // não estava publicado ninguém notava, mas ele está agora, e sem
-          // estas duas datas ele não tem de onde contar.
-          + '<div class="pl-grupo" role="group" aria-labelledby="pl-edital">'
-            + '<span class="pl-grupo-rot" id="pl-edital">Vigência do edital</span>'
-            + '<div class="mb-linha">'
-              + '<label>Início'
-                + '<input type="month" name="vigencia_inicio"'
-                  + ' aria-describedby="pl-edital-nota">'
-              + '</label>'
-              + '<label>Fim'
-                + '<input type="month" name="vigencia_fim">'
-              + '</label>'
-            + '</div>'
-            + '<p class="mb-nota" id="pl-edital-nota">É desta janela que sai o '
-              + 'cronograma de relatórios da rede. Sem ela, o cronograma não '
-              + 'pode ser gerado.</p>'
-          + '</div>'
-          // Quem administra a rede. Era o campo que faltava: a rotina do
-          // servidor exige e-mail e nome do primeiro Comitê Administrativo —
-          // uma rede não nasce sem administrador —, e o formulário não tinha
-          // onde digitá-los. O operador via na tela a recusa do servidor sobre
-          // um campo que o formulário não possuía.
-          + '<div class="pl-grupo" role="group" aria-labelledby="pl-admin">'
-            + '<span class="pl-grupo-rot" id="pl-admin">Quem administra</span>'
-            + '<div class="mb-linha">'
-              + '<label>Nome<span class="mb-req">*</span>'
-                + '<input type="text" name="admin_nome" required placeholder="Nome completo"'
-                  + ' autocomplete="off">'
-              + '</label>'
-              + '<label>E-mail<span class="mb-req">*</span>'
-                + '<input type="email" name="admin_email" required'
-                  + ' placeholder="pessoa@instituicao.br" autocomplete="off"'
-                  + ' aria-describedby="pl-admin-nota">'
-              + '</label>'
-            + '</div>'
-            + '<p class="mb-nota" id="pl-admin-nota">Entra como Comitê '
-              + 'Administrativo pela IES coordenadora e recebe o convite por '
-              + 'e-mail.</p>'
-          + '</div>'
+          // A vigência do EDITAL saiu do formulário. Ela calcula os prazos do
+          // cronograma de relatórios, mas quem vende a rede não tem essas datas
+          // na hora do cadastro — exigi-las aqui era pedir que se inventasse
+          // mês para poder criar. A rede nasce com `vigencia` nula, e quem
+          // preenche depois é o Comitê Administrativo, que tem o edital em mãos.
+          //
+          // Quem administra: só o e-mail. O nome vem do Google no primeiro
+          // login, com a foto — digitá-lo aqui era cadastrar à mão um dado que
+          // chega sozinho, e errado se a pessoa se apresentar de outro jeito. O
+          // papel é sempre Comitê Administrativo e a IES é sempre a
+          // coordenadora da rede: nenhum dos dois é escolha, então nenhum dos
+          // dois é campo — o servidor já resolve os dois assim.
+          + '<label>Quem administra<span class="mb-req">*</span>'
+            + '<input type="email" name="admin_email" required'
+              + ' placeholder="pessoa@instituicao.br" autocomplete="off">'
+          + '</label>'
           + '<div class="mb-acoes pl-rodape">'
             + '<button type="submit" class="mb-btn mb-btn-primario">Criar rede</button>'
             + '<span class="mb-status" id="pl-status" aria-live="polite"></span>'
@@ -464,6 +420,10 @@
     /**
      * Diz na hora se o endereço serve. Enviar para descobrir que o nome já
      * existe é caro numa tela onde o endereço não muda depois.
+     *
+     * Só fala quando há problema. O estado bom era uma confirmação —
+     * "Não muda depois de criado." — que aparecia a cada tecla certa; quem
+     * cadastra rede sabe disso desde a primeira, e o aviso virou mobília.
      */
     function conferirEndereco(form, previa) {
         const endereco = form.rede.value.trim().toLowerCase();
@@ -494,8 +454,8 @@
             previa.innerHTML = '<i class="fi fi-rr-exclamation"></i>Já existe uma rede neste endereço.';
             return;
         }
-        previa.className = 'pl-dica pl-dica-ok';
-        previa.innerHTML = '<i class="fi fi-rr-lock"></i>Não muda depois de criado.';
+        previa.className = 'pl-dica';
+        previa.textContent = '';
     }
 
     /** Mensagem que atravessa o redesenho. Pintada uma vez, some na ação seguinte. */
@@ -525,16 +485,8 @@
         document.getElementById('pl-conteudo').innerHTML =
             recadoHTML()
             + '<details class="fc-bloco pl-nova" id="pl-nova"' + (abrirNova ? ' open' : '') + '>'
-              // A barra fechada é a única pista do que há aqui dentro: com uma
-              // palavra só, sobrava uma faixa de mil pixels sem dizer nada.
-              + '<summary>'
-                + '<span class="pl-nova-tit">Nova rede</span>'
-                + '<span class="pl-nova-sub">endereço, identificação e vigência do contrato</span>'
-              + '</summary>'
-              + '<div class="pl-nova-corpo">'
-                + formularioHTML()
-                + ajudaHTML()
-              + '</div>'
+              + '<summary>Nova rede</summary>'
+              + '<div class="pl-nova-corpo">' + formularioHTML() + '</div>'
             + '</details>'
             + '<section class="tl-secao tl-card">'
               + '<div class="tb-cab"><div class="tb-cab-tit">'
@@ -590,14 +542,12 @@
                     inicio: form.contrato_inicio.value || null,
                     fim: form.contrato_fim.value || null,
                 },
-                // Vigência do edital: entra como veio do campo `month`
-                // (AAAA-MM), que é a granularidade do edital.
-                vigencia: {
-                    inicio: form.vigencia_inicio.value || null,
-                    fim: form.vigencia_fim.value || null,
-                },
+                // Sem `vigencia`: a do edital não é pedida aqui. O servidor a
+                // grava nula, e ela fica pendente para o Comitê Administrativo.
+                //
+                // Sem `admin.nome`: o servidor aceita só o e-mail, e o nome
+                // entra no primeiro login pelo Google.
                 admin: {
-                    nome: form.admin_nome.value.trim(),
                     email: form.admin_email.value.trim().toLowerCase(),
                 },
                 // O nome por extenso não é decidido aqui: a sigla serve de
@@ -664,12 +614,9 @@
         if (!p.sigla) return 'A sigla é obrigatória.';
         if (!p.ies_coordenadora) return 'A IES coordenadora é obrigatória.';
         // Mesma exigência do servidor: uma rede não nasce sem administrador.
-        // Conferir aqui evita uma ida ao servidor para receber a recusa.
-        if (!p.admin.nome) return 'O nome de quem administra a rede é obrigatório.';
+        // Conferir aqui evita uma ida ao servidor para receber a recusa. Só o
+        // e-mail — o nome dele não é mais pedido nem aqui nem lá.
         if (!p.admin.email) return 'O e-mail de quem administra a rede é obrigatório.';
-        if (p.vigencia.inicio && p.vigencia.fim && p.vigencia.inicio > p.vigencia.fim) {
-            return 'O fim da vigência do edital tem de ser depois do início.';
-        }
         // Sem data de fim a rede nunca expira — o que e' o certo para as redes
         // antigas, e errado para uma que esta nascendo agora com contrato.
         if (!p.contrato || !p.contrato.fim) {

@@ -93,7 +93,13 @@ interface Payload {
   modulos?: string[];
   admin: {
     email: string;
-    nome: string;
+    /**
+     * Opcional. A tela da plataforma pede so' o e-mail: o nome chega do
+     * Google no primeiro login, junto com a foto. Digita-lo no cadastro era
+     * gravar a mao um dado que vem sozinho — e errado, quando a pessoa se
+     * apresenta de outro jeito.
+     */
+    nome?: string;
     cpf?: string;
     ies_origem?: string;
     documento?: DocumentoComprobatorio;
@@ -140,10 +146,10 @@ export const criarRede = onCall<Payload>(
       );
     }
     if (!p.nome?.trim()) throw new HttpsError("invalid-argument", "nome e obrigatorio.");
-    if (!p.admin?.email?.trim() || !p.admin?.nome?.trim()) {
+    if (!p.admin?.email?.trim()) {
       throw new HttpsError(
         "invalid-argument",
-        "admin.email e admin.nome sao obrigatorios — uma rede nao nasce sem administrador.",
+        "admin.email e obrigatorio — uma rede nao nasce sem administrador.",
       );
     }
 
@@ -157,13 +163,20 @@ export const criarRede = onCall<Payload>(
     // Google ou por link de redefinicao. Nunca definimos senha aqui.
     const auth = getAuth();
     const email = p.admin.email.trim().toLowerCase();
+    // Vazio quando nao veio — e vazio e' o certo, nao o e-mail no lugar do
+    // nome. `gate.js` le `membro.nome || user.displayName || user.email`: com
+    // o e-mail gravado como nome, o primeiro termo vence para sempre e o nome
+    // do Google nunca aparece. Em branco, a pessoa entra e o proprio nome dela
+    // assume.
+    const nomeAdmin = p.admin.nome?.trim() || "";
     let adminUid: string;
     try {
       adminUid = (await auth.getUserByEmail(email)).uid;
     } catch {
       adminUid = (await auth.createUser({
         email,
-        displayName: p.admin.nome.trim(),
+        // Sem nome, sem displayName: o login pelo Google traz o dele.
+        ...(nomeAdmin ? { displayName: nomeAdmin } : {}),
         emailVerified: false,
       })).uid;
     }
@@ -175,7 +188,7 @@ export const criarRede = onCall<Payload>(
 
     const membro = montarVinculo({
       uid: adminUid,
-      nome: p.admin.nome.trim(),
+      nome: nomeAdmin,
       email,
       papel: "comite_administrativo",
       ies_origem: p.admin.ies_origem ?? p.ies_coordenadora ?? null,
@@ -229,9 +242,11 @@ export const criarRede = onCall<Payload>(
       });
     }
 
-    // Identidade global — merge para nao pisar em quem ja existe.
+    // Identidade global — merge para nao pisar em quem ja existe. `nome` so'
+    // entra quando veio: e' um merge, e gravar "" aqui APAGARIA o nome de
+    // alguem que ja usa o sistema em outra rede.
     lote.set(db.collection("usuarios").doc(adminUid), {
-      nome: p.admin.nome.trim(),
+      ...(nomeAdmin ? { nome: nomeAdmin } : {}),
       email,
       cpf: p.admin.cpf || null,
       criado_em: FieldValue.serverTimestamp(),
@@ -256,7 +271,9 @@ export const criarRede = onCall<Payload>(
     // resultado volta em `convite_enviado`, e a tela sabe dizer a verdade.
     const conviteEnviado = await enviarConvite({
       email,
-      nome: p.admin.nome.trim(),
+      // Sem nome o convite abre com "Você foi cadastrado…", em vez de
+      // "Fulano, você foi cadastrado…" — `convite.ts` ja' escreve as duas.
+      nome: nomeAdmin || undefined,
       papel: "comite_administrativo",
       rede: redeId,
       redeNome: p.nome.trim(),
