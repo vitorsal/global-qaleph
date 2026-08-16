@@ -3,5 +3,8 @@ node_modules/
 # src/lib/ e os fontes compartilhados nunca eram commitados.
 /lib/
 *.log
+# O deploy escreve .env.<projeto> aqui por conta própria — ver .gitignore da raiz.
 .env
+.env.*
+!.env.example
 serviceAccount.json

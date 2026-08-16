@@ -4,9 +4,17 @@
 .secrets/
 *.json.key
 **/chave.json
+# O Console baixa a conta de serviço já nomeada; cobrir só `chave.json` supõe
+# que alguém lembrou de renomear.
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+# Toda a família .env, não só o nome exato: o `firebase deploy --only functions`
+# GRAVA sozinho os params resolvidos em functions/.env.<projeto> — é assim que
+# GMAIL_CLIENT_SECRET e GMAIL_REFRESH_TOKEN aparecem no diretório sem ninguém
+# ter criado arquivo nenhum. O .example é template vazio e continua versionado.
 .env
-.env.local
-automacao/.env
+.env.*
+!.env.example
 
 # ── Build e dependências ────────────────────────────────────────────────
 node_modules/
