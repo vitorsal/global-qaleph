@@ -891,9 +891,24 @@
        entrasse lá — em silêncio, porque nada quebraria. */
     function dimensoes() { return window.CGT_DIMENSOES || []; }
 
-    /* O que o painel já leu por outro motivo. Sem isto a seção pagaria a
-       leitura de convênios, riscos e produção uma segunda vez, na mesma carga. */
-    const PEND_REUSA = { convenios: 'convenios', riscos: 'riscos', producao_cientifica: 'pubs' };
+    /* O que o painel já lê por outro motivo, e que as pendências reaproveitam
+       em vez de pagar a mesma leitura duas vezes na mesma carga.
+
+       As três últimas continuam na onda principal, e não na das dimensões, de
+       propósito: o Checklist do Anexo II depende delas (`estado.tem`). Se
+       viessem da taxonomia, um `dimensoes-taxonomia.js` que não carregasse
+       apagaria cinco itens do checklist em silêncio — a seção nova pode
+       degradar, o checklist não. */
+    const PEND_REUSA = {
+        convenios: 'convenios',
+        riscos: 'riscos',
+        producao_cientifica: 'pubs',
+    };
+
+    /* Coleções de dimensão que a onda principal já carrega para o Checklist —
+       ver PEND_REUSA. Ficam de fora da onda das pendências pelo mesmo motivo:
+       uma leitura só. */
+    const DIM_NA_ONDA_PRINCIPAL = ['mobilidade', 'curriculo_internacional', 'comunicacao'];
 
     function colecoesDasDimensoes() {
         const s = new Set();
@@ -930,9 +945,10 @@
                 dim: d,
                 total: blocos.length,
                 faltando: faltando,
+                incertos: blocos.filter(b => b.incerto).length,
                 inteira: blocos.length > 0 && faltando.length === blocos.length,
             };
-        }).filter(p => p.faltando.length > 0);
+        });
     }
 
     function renderPendencias() {
@@ -957,18 +973,34 @@
             return;
         }
 
-        const pend = pendenciasDasDimensoes();
+        const todas = pendenciasDasDimensoes();
+        const pend = todas.filter(p => p.faltando.length > 0);
+        // Coleção que não deu para ler não é coleção vazia. Sem esta contagem o
+        // painel diria "todas as dimensões têm registro" sobre uma leitura que
+        // falhou — a mesma afirmação falsa, só que na direção contrária.
+        const incertas = todas.filter(p => p.incertos > 0 && !p.faltando.length).length;
+
         if (resumo) {
-            resumo.textContent = pend.length
-                ? `${pend.length} de ${total} dimensões com cadastro pendente`
-                : `as ${total} dimensões têm registro`;
+            if (pend.length) {
+                resumo.textContent =
+                    `${pend.length} de ${total} dimensões com cadastro pendente`;
+            } else {
+                resumo.textContent = incertas
+                    ? `${total - incertas} de ${total} dimensões conferidas`
+                    : `as ${total} dimensões têm registro`;
+            }
         }
 
         if (!pend.length) {
             host.innerHTML = '<p class="pn-pend-ok">'
                 + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i>'
-                + 'Todas as dimensões do Anexo III já têm registro. O que falta '
-                + 'para cada uma ficar completa está no checklist abaixo.</p>';
+                + (incertas
+                    ? 'Nenhuma pendência entre as dimensões que deu para conferir. '
+                      + incertas + ' não foi possível ler — pode ser o alcance do '
+                      + 'seu papel ou a conexão.'
+                    : 'Todas as dimensões do Anexo III já têm registro. O que falta '
+                      + 'para cada uma ficar completa está no checklist abaixo.')
+                + '</p>';
             return;
         }
 
@@ -1251,18 +1283,15 @@
         //
         // As que o painel já lê por outro motivo ficam de fora: pagar duas
         // vezes a leitura de convênios, riscos e produção na mesma carga seria
-        // cobrança de Firestore sem nada em troca. `mobilidade`, `comunicacao`
-        // e `curriculo_internacional` saíram da onda de baixo e entram aqui —
-        // o checklist só precisava do booleano, as pendências precisam dos
-        // documentos, e é a mesma leitura.
+        // cobrança de Firestore sem nada em troca.
         const colecoesDim = colecoesDasDimensoes()
-            .filter(c => !PEND_REUSA[c]);
+            .filter(c => !PEND_REUSA[c] && !DIM_NA_ONDA_PRINCIPAL.includes(c));
         const promDim = Promise.all(colecoesDim.map(
             c => carregar(c).catch(() => [])));
 
         const [
             config, orcamento, temas, dims, convenios, pubs, benef, ies, riscos,
-            membros,
+            mobilidade, curriculo, comunicacao, membros,
         ] = await Promise.all([
             carregarDoc('painel', 'config'),
             carregar('orcamento'),
@@ -1273,6 +1302,11 @@
             carregar('beneficiarios'),
             carregar('diagnostico'),
             carregar('riscos'),
+            // Contagem para o checklist E documentos para as pendências: e' a
+            // mesma leitura, e ela fica aqui — ver DIM_NA_ONDA_PRINCIPAL.
+            carregar('mobilidade'),
+            carregar('curriculo_internacional'),
+            carregar('comunicacao'),
             // `membros`, nao `usuarios`. Lia-se `redes/{rede}/usuarios`, uma
             // colecao em que nada no sistema escreve: o item "Comite Gestor
             // registrado" abaixo consultava uma lista sempre vazia e NUNCA
@@ -1303,12 +1337,14 @@
         Object.keys(PEND_REUSA).forEach(c => {
             estado.dimDocs[c] = estado[PEND_REUSA[c]] || [];
         });
+        estado.dimDocs.mobilidade = mobilidade;
+        estado.dimDocs.curriculo_internacional = curriculo;
+        estado.dimDocs.comunicacao = comunicacao;
 
-        const doDim = c => estado.dimDocs[c] || [];
         estado.tem = {
-            mobilidade:  doDim('mobilidade').length > 0,
-            curriculo:   doDim('curriculo_internacional').length > 0,
-            comunicacao: doDim('comunicacao').length > 0,
+            mobilidade:  mobilidade.length > 0,
+            curriculo:   curriculo.length > 0,
+            comunicacao: comunicacao.length > 0,
             // O item pergunta se o Comite Gestor esta registrado — entao conta
             // membro com o papel, nao membro qualquer. Contar todos acenderia
             // o item assim que a rede tivesse o primeiro Comite Administrativo,

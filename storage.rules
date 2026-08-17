@@ -35,6 +35,31 @@ service firebase.storage {
       allow delete: if false;
     }
 
+    // ── Termo de outorga e adesao ────────────────────────────────────────
+    //
+    // Path: redes/{rede}/termos/{arquivo} — o PDF assinado do termo de adesao
+    // da coordenadora (Anexo VIII) ou de uma associada (Anexo IX).
+    //
+    // LEITURA: membro ativo da rede. O termo e' o documento que funda a
+    //   participacao de cada instituicao, e a data de assinatura dele e' o que
+    //   faz o sistema calcular TODOS os prazos — quem trabalha na rede precisa
+    //   poder conferir o original.
+    // ESCRITA: plataforma ou CA da rede, como o comprobatorio de papel. O
+    //   arquivo sobe ANTES de a linha ser gravada, e o caminho fica no campo
+    //   `arquivo` do documento.
+    // EXCLUSAO: bloqueada, pelo mesmo motivo do comprobatorio — instrumento
+    //   assinado nao se apaga. Termo substituido ganha linha nova; o anterior
+    //   continua provando o que valia a epoca.
+    match /redes/{rede}/termos/{allPaths=**} {
+      allow read: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede));
+      allow create, update: if request.auth != null
+                  && (ehPlataformaStorage() || ehCaDaRede(rede))
+                  && request.resource.size < 10 * 1024 * 1024
+                  && request.resource.contentType.matches('application/pdf');
+      allow delete: if false;
+    }
+
     // ── Anexos de pedido (CAPES-Global) ──────────────────────────────────
     //
     // Path: redes/{rede}/pedidos/{pedidoId}/{arquivo} — cotacoes, documentos

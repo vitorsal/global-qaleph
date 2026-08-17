@@ -266,8 +266,27 @@
         {
             colecao: 'termos', titulo: 'Termo de outorga',
             singular: 'termo', rotulo: 'tipo',
-            campos: ['tipo', 'numero_processo', 'data_assinatura',
-                     'vigencia_inicio', 'vigencia_fim'],
+            // Qual adesão, quando foi assinada, e o PDF. Nada mais.
+            //
+            // O número do processo SEI e a vigência saíram: os dois estão
+            // DENTRO do PDF que se anexa aqui, e quem monta a rede está com o
+            // documento na mão — copiá-los à mão é transcrever o que já
+            // subiu, com a chance de errar um dígito que ninguém confere.
+            // Ficam para Instrumentos, com quem trata do processo.
+            //
+            // A data de assinatura fica porque não é transcrição: é dela que
+            // o sistema calcula TODOS os prazos da rede, e nenhuma outra
+            // coisa nesta tela tem esse alcance.
+            campos: ['tipo', 'data_assinatura', 'arquivo'],
+            obrigatorios: ['tipo', 'data_assinatura', 'arquivo'],
+            // Dos seis tipos do catálogo, só os dois de ADESÃO. Os outros
+            // quatro — outorga de projeto, de bolsista e de rede — são
+            // instrumentos de execução, assinados ao longo do programa por
+            // quem coordena. Aqui é implantação: o que existe é a adesão da
+            // coordenadora (Anexo VIII) e a de cada associada (Anexo IX).
+            tipos: {
+                tipo: ['adesao_coordenadora', 'adesao_associada'],
+            },
             completa: { onde: 'Instrumentos', href: '../instrumentos/' },
             porque: 'A data de assinatura é o que faz o sistema calcular TODOS os '
                   + 'prazos da Rede.',
@@ -295,6 +314,28 @@
     function comOpcoes(campos, nome, opcoes, extras) {
         return campos.map(c => (c.nome === nome
             ? Object.assign({}, c, { tipo: 'select', opcoes: opcoes }, extras || {})
+            : c));
+    }
+
+    /**
+     * O campo `arquivo` vira seletor de arquivo de verdade.
+     *
+     * Ele não está no catálogo do edital — o catálogo descreve os DADOS do
+     * instrumento, e o PDF é o instrumento. Sem esta linha `camposBasicos` cai
+     * no fallback e desenha uma caixa de texto: a pessoa com o termo assinado
+     * na mão clicaria esperando o seletor e não aconteceria nada. Foi
+     * exatamente o defeito que o comprovante de papel tinha.
+     */
+    function comoArquivo(campos, b) {
+        if ((b.campos || []).indexOf('arquivo') < 0) return campos;
+        return campos.map(c => (c.nome === 'arquivo'
+            ? Object.assign({}, c, {
+                tipo: 'arquivo',
+                label: 'PDF assinado',
+                accept: 'application/pdf',
+                obrigatorio: (b.obrigatorios || []).indexOf('arquivo') >= 0,
+                largo: true,
+            })
             : c));
     }
 
@@ -582,6 +623,14 @@
                 const alvo = b.lista === 'instituicoes' ? 'sigla' : 'tema';
                 campos = comOpcoes(campos, alvo, opcoes, { obrigatorio: true });
             }
+            // Um subconjunto das opções que o catálogo traz. O catálogo é do
+            // edital inteiro; esta tela é a implantação, e mostrar as seis
+            // espécies de termo aqui convida a cadastrar na hora errada o que
+            // só existe meses depois.
+            Object.keys(b.tipos || {}).forEach(nome => {
+                campos = comOpcoes(campos, nome, b.tipos[nome], { obrigatorio: true });
+            });
+            campos = comoArquivo(campos, b);
 
             window.CGT_FORM.render(sec.querySelector('.cf-implant-form'), {
                 colecao: b.colecao,

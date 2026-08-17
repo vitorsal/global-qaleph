@@ -98,7 +98,7 @@ porque prazo de edital se conta no horário de Brasília.
 | `avisarContratoAVencer` | `0 7 * * *` | Avisa o contrato da rede a vencer. Rede sem `contrato_fim` não expira, por decisão. |
 | `prazosDaBolsa` | `0 8 * * *` | Os dois prazos do termo de outorga que viram devolução de dinheiro: apólice em 30 dias corridos da chegada, e antecedência de retorno (6 meses no doutorado, 4 no mestrado). |
 | `lembrarCadastroIncompleto` | `0 9 * * 1` | Cobra o que falta no vínculo — nome, IES de origem, documento do papel — e para de cobrar quando completa. |
-| `lembrarDadosDaRede` | `0 9 * * 3` | Percorre a ordem de implantação e diz onde a rede parou. Só cobra o passo cujo pré-requisito existe. |
+| `lembrarDadosDaRede` | `0 9 * * 3` | Percorre a ordem de implantação e diz onde a rede parou. Só cobra o passo cujo pré-requisito existe. Depois das IES cadastradas, cobra também as dimensões do Anexo III sem nenhum registro. |
 | `lembrarBeneficiarioDaFicha` | `0 10 * * 2` | Único aviso que não vai a membro da rede: vai ao próprio beneficiário, até `cadastro_completo` virar true. |
 | `resumoDeCadastros` | `0 18 * * 1-5` | Um resumo por dia do que entrou, em vez de um e-mail por registro criado. |
 
@@ -109,6 +109,25 @@ continua incompleto"), não evento — gatilho avisaria no instante da escrita, 
 ainda descreve três: nasceu com `lembrarCadastroIncompleto`, `resumoDeCadastros`
 e `prazosDaBolsa`, e as outras três entraram depois sem que a contagem no topo
 acompanhasse.
+
+### A taxonomia do Anexo III, dos dois lados
+
+`lembrarDadosDaRede` precisa saber em que coleções mora o registro de cada uma
+das sete dimensões, e essa lista já existia no frontend
+(`public/redes/assets/dimensoes-taxonomia.js`), que é um `<script>` clássico —
+não é módulo nem JSON, e não há como importá-lo daqui sem inventar um passo de
+build para sete itens. `src/lib/anexo3.ts` é a cópia reduzida ao que o servidor
+usa: número, slug, nome e os blocos.
+
+Duas cópias divergem, e a divergência aqui é silenciosa: um bloco novo só no
+frontend faria o aviso deixar de cobrar exatamente o cadastro recém-criado, sem
+nada quebrar. Por isso `test/anexo3.test.ts` lê o arquivo do frontend, o executa
+num sandbox `vm` com um `window` de mentira e compara item a item — divergir
+quebra o build, não a produção.
+
+O `filtro` de bloco existe por causa de `curriculo_internacional`, que guarda
+disciplina e curso (Dimensão 3) e evento (Dimensão 4) na mesma coleção. Sem ele,
+"a Dimensão 4 tem registro?" responderia sim por causa de uma disciplina.
 
 ## Como rodar
 

@@ -113,6 +113,26 @@ O Plano de Ação **não** foi dissolvido nas dimensões: um tema tem ações em
 várias dimensões ao mesmo tempo, e diluí-lo perderia o objeto contra o qual se
 mede a regra dos 80%.
 
+Uma dimensão recém-aberta tem até cinco lugares por preencher ao mesmo tempo, e
+cada um dizia isso por conta própria. Onde a tela deixou de repetir, três
+superfícies passaram a responder "o que falta", cada uma na escala em que ela é
+útil — e a taxonomia é a mesma nas três, para que não digam coisas diferentes:
+
+| Onde | O que responde | Fonte |
+| --- | --- | --- |
+| a própria dimensão | o que falta **ali**, em uma linha por bloco | a tela |
+| Painel → Pendências de cadastro | quais das sete não têm **nada**, com o caminho | `window.CGT_DIMENSOES` |
+| e-mail `lembrarDadosDaRede` | a mesma pergunta, semanal, para quem administra | `functions/src/lib/anexo3.ts`, pinado por teste |
+
+A seção do Painel lê as coleções por `CGT.carregar()`, e portanto **pelo escopo
+de quem está olhando**: um Coord. de Tema vê pendência sobre o tema dele. O
+e-mail roda com o Admin SDK, sem escopo, e vai para o Comitê Administrativo e o
+Comitê Gestor — os dois respondem à mesma pergunta na faixa de cada leitor, que
+é o que se quer. O que nenhum dos dois faz é chamar de "falta cadastrar" uma
+coleção que a regra negou: `CGT.motivoDe()` separa os dois casos na tela, e no
+servidor um erro de leitura conta como "tem registro", porque errar para o lado
+de cobrar produziria um e-mail semanal pedindo o que já está lá.
+
 ## Quem entra
 
 [`assets/gate.js`](assets/gate.js) roda **antes** do `db.js` em toda página. A

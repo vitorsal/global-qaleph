@@ -103,6 +103,17 @@
         controle = '<input type="text" name="' + c.nome + '"'
           + ' placeholder="' + esc(c.placeholder || 'separe por vírgula') + '">';
         break;
+      // Arquivo de verdade, e não um campo de texto pedindo link. O que se
+      // grava no documento é o CAMINHO no bucket, não a URL de download: a
+      // leitura passa pela regra do Storage, que só libera membro ativo da
+      // rede — uma URL com token seria link eterno e sem dono.
+      case 'arquivo':
+        controle = '<input type="file" name="' + c.nome + '" class="fc-arquivo"'
+          + ' accept="' + esc(c.accept || 'application/pdf') + '"'
+          + (c.obrigatorio ? ' required' : '') + '>'
+          + '<small class="fc-dica-campo">'
+          + esc(c.dicaArquivo || 'PDF, até 10 MB.') + '</small>';
+        break;
       default:
         controle = '<input type="text" name="' + c.nome + '"'
           + (c.obrigatorio ? ' required' : '')
@@ -113,8 +124,65 @@
       + esc(c.label) + req + dica + controle + '</label>';
   }
 
+  /** Os mesmos limites da regra de Storage — o navegador só antecipa o "não". */
+  const ARQ_MAX_BYTES = 10 * 1024 * 1024;
+
+  /**
+   * Sobe os campos de arquivo e devolve `{ nome: caminho }`.
+   *
+   * O upload vem ANTES da gravação, e não dentro dela: o arquivo vai do
+   * navegador direto para o Storage, sob a regra de `redes/{rede}/{colecao}/`.
+   * Se ele falhar, nada é gravado — uma linha apontando para um caminho que
+   * não existe é pior que linha nenhuma, porque parece completa.
+   *
+   * O SDK de Storage é carregado só quando há arquivo para subir: nenhuma das
+   * outras coleções tem campo de arquivo, e elas não devem pagar por este.
+   */
+  async function subirArquivos(form, campos, colecao) {
+    const daVez = campos.filter(c => c.tipo === 'arquivo');
+    if (!daVez.length) return {};
+
+    const pendentes = daVez
+      .map(c => ({ c, f: form.elements[c.nome] && form.elements[c.nome].files[0] }))
+      .filter(x => x.f);
+    if (!pendentes.length) return {};
+
+    const rede = window.CGT.REDE;
+    if (!rede) throw new Error('Sem rede na URL.');
+
+    const [{ storage }, st] = await Promise.all([
+      import('/assets/js/firebase-config.js'),
+      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js'),
+    ]);
+
+    const saida = {};
+    for (const { c, f } of pendentes) {
+      if (f.size >= ARQ_MAX_BYTES) {
+        throw new Error('"' + f.name + '" passa de 10 MB.');
+      }
+      const aceito = (c.accept || 'application/pdf').split(',').map(s => s.trim());
+      if (!aceito.some(a => a.endsWith('/*')
+          ? f.type.startsWith(a.slice(0, -1)) : f.type === a)) {
+        throw new Error('"' + f.name + '" não é do tipo aceito.');
+      }
+      // Sem o nome original no caminho: nome de objeto aparece em URL e em log,
+      // e o original já vai gravado no documento, atrás da regra do Firestore.
+      const ext = (/\.[a-z0-9]+$/i.exec(f.name) || ['.pdf'])[0].toLowerCase();
+      const caminho = 'redes/' + rede + '/' + colecao + '/'
+        + c.nome + '-' + Date.now().toString(36)
+        + '-' + Math.random().toString(36).slice(2, 8) + ext;
+      await st.uploadBytes(st.ref(storage, caminho), f);
+      saida[c.nome] = caminho;
+      saida[c.nome + '_nome_original'] = f.name;
+    }
+    return saida;
+  }
+
   /** Converte o que veio do formulário para o tipo que a coleção espera. */
   function valorDe(form, c) {
+    // Arquivo não sai do `value` do campo: o que se grava é o caminho que
+    // `subirArquivos` devolve depois do upload.
+    if (c.tipo === 'arquivo') return undefined;
     if (c.tipo === 'chips') {
       const marcados = [...form.querySelectorAll(
         '.fc-chips[data-campo="' + c.nome + '"] .fc-chip[aria-pressed="true"]')];
@@ -299,6 +367,17 @@
       status.textContent = 'Salvando…';
       status.className = 'mb-status';
       try {
+        // O arquivo sobe primeiro, e o caminho entra no documento. Se o upload
+        // falhar, nada e' gravado: uma linha apontando para um arquivo que nao
+        // existe parece completa, e e' pior que linha nenhuma.
+        //
+        // Depois dos fixos, e nao antes: o caminho e' resultado do envio, nao
+        // escopo de quem grava, e nao deve ser sobrescrito por eles.
+        const arqs = await subirArquivos(form, cfg.campos || [], cfg.colecao);
+        if (Object.keys(arqs).length) {
+          status.textContent = 'Enviando arquivo…';
+          Object.assign(dados, arqs);
+        }
         // `cfg.gravar` existe para o teste conseguir ver o que iria ao banco.
         // Sem essa costura, exercitar o formulario ate' o fim exigiria subir o
         // Firestore — e o que mais importa aqui e' justamente o objeto final,
