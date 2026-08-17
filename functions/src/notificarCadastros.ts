@@ -34,7 +34,9 @@ import {
   paragrafo, destaque, grade, lista, fmtData, comRede,
 } from "./lib/notificar";
 import { sendEmail, buildHtml } from "./lib/mailer";
-import { DIMENSOES_ANEXO3, caminhoDaDimensao, BlocoDimensao } from "./lib/anexo3";
+import {
+  DIMENSOES_ANEXO3, caminhoDaDimensao, blocoCasa, BlocoDimensao,
+} from "./lib/anexo3";
 
 /** Fuso de todas as agendas: o prazo do edital é contado no horário de Brasília. */
 const FUSO = "America/Sao_Paulo";
@@ -517,6 +519,15 @@ const ETAPAS: Array<{
 ];
 
 /**
+ * As etapas sem as quais cadastrar numa dimensão não faz sentido.
+ *
+ * Subconjunto de `ETAPAS`, e não ela inteira: `reunioes` e `dimensoes_baseline`
+ * são cadastro corrente, e `comunicacao_ppgs` é bloco da própria Dimensão 2.
+ * Ver a guarda em `lembrarDadosDaRede`.
+ */
+const FUNDACAO = ["diagnostico", "orcamento", "plano_acao", "projetos", "termos"];
+
+/**
  * Existe algum registro neste bloco de dimensão?
  *
  * `curriculo_internacional` guarda disciplina, curso e evento na mesma coleção,
@@ -532,12 +543,38 @@ const ETAPAS: Array<{
 async function blocoTemRegistro(
   base: FirebaseFirestore.DocumentReference,
   bloco: BlocoDimensao,
+  cache: Map<string, Array<Record<string, unknown>>>,
 ): Promise<boolean> {
   try {
-    let q: FirebaseFirestore.Query = base.collection(bloco.colecao);
-    if (bloco.filtro) q = q.where(bloco.filtro.campo, "==", bloco.filtro.valor);
-    const snap = await q.limit(2).get();
-    return snap.docs.some((d) => !d.id.startsWith("_"));
+    // Bloco SEM filtro: a pergunta é "existe alguma?", e duas linhas bastam
+    // (duas, e não uma, por causa do `_schema` do seed).
+    if (!bloco.filtro) {
+      const snap = await base.collection(bloco.colecao).limit(2).get();
+      return snap.docs.some((d) => !d.id.startsWith("_"));
+    }
+
+    // Bloco COM filtro: a coleção inteira, uma vez, classificada em memória.
+    //
+    // `where('registro','==','evento')` seria mais barato e está errado: a
+    // consulta do Firestore não casa documento SEM o campo, e `registro` é
+    // opcional por decisão — as telas inferem a variante pelo formato quando
+    // ele falta, para que seed incompleto não suma. Com o `where`, um evento
+    // importado sem o campo apareceria no módulo Currículo, contaria no
+    // indicador da Dimensão 4 e ainda assim seria cobrado por este e-mail como
+    // "nada cadastrado". Quem recebe os dois vê a contradição.
+    //
+    // O preço é uma leitura de `curriculo_internacional` por rede por semana,
+    // e o cache faz dela UMA: a coleção serve três blocos (disciplina e curso
+    // na Dimensão 3, evento na 4).
+    let docs = cache.get(bloco.colecao);
+    if (!docs) {
+      const snap = await base.collection(bloco.colecao).get();
+      docs = snap.docs
+        .filter((d) => !d.id.startsWith("_"))
+        .map((d) => d.data() as Record<string, unknown>);
+      cache.set(bloco.colecao, docs);
+    }
+    return docs.some((d) => blocoCasa(d, bloco.filtro));
   } catch (e) {
     // Coleção que ainda não existe devolve consulta vazia, não erro; se der
     // erro de verdade, a resposta segura é "não sei", e não sei não vira
@@ -550,10 +587,13 @@ async function blocoTemRegistro(
 
 /** As dimensões do Anexo III que não têm nenhum registro em nenhum bloco. */
 async function dimensoesVazias(base: FirebaseFirestore.DocumentReference) {
+  // O cache atravessa as sete dimensões: `curriculo_internacional` serve a D3
+  // e a D4, e sem ele a mesma coleção seria lida três vezes por rede.
+  const cache = new Map<string, Array<Record<string, unknown>>>();
   const vazias = [];
   for (const d of DIMENSOES_ANEXO3) {
-    const achados = await Promise.all(
-      d.blocos.map((b) => blocoTemRegistro(base, b)));
+    const achados = [];
+    for (const b of d.blocos) achados.push(await blocoTemRegistro(base, b, cache));
     if (!achados.some(Boolean)) vazias.push(d);
   }
   return vazias;
@@ -612,9 +652,20 @@ export const lembrarDadosDaRede = onSchedule(
         // da rede, e a tela da plataforma exige esse campo. A coleção nasce
         // preenchida, a guarda abriria no segundo zero da rede, e o primeiro
         // e-mail traria as sete dimensões — exatamente o ruído que ela existe
-        // para evitar. `bloqueadas` entra junto porque etapa que espera
-        // pré-requisito também é implantação por terminar.
-        const implantada = !faltando.length && !bloqueadas.length;
+        // para evitar.
+        //
+        // E ela também não pode ser "todas as ETAPAS", que foi a primeira
+        // tentativa: três delas não são fundação de nada. `reunioes` e
+        // `dimensoes_baseline` são cadastro corrente, e `comunicacao_ppgs` é um
+        // BLOCO da própria Dimensão 2 — condicionar o aviso de dimensão a um
+        // cadastro de dimensão trava a escalada em círculo. Uma rede cujos PPGs
+        // não têm página em língua estrangeira ficaria com `comunicacao_ppgs`
+        // pendente para sempre e nunca seria avisada de que a D5, a D6 e a D7
+        // estão vazias — que são justamente as que a CAPES lê uma a uma.
+        //
+        // FUNDACAO é o que precisa existir para que cadastrar numa dimensão
+        // faça sentido: as IES, o dinheiro, os temas, os projetos e o termo.
+        const implantada = FUNDACAO.every((c) => tem[c]);
         const semDimensao = implantada ? await dimensoesVazias(base) : [];
 
         if (!faltando.length && !semDimensao.length) continue;   // rede em dia
@@ -657,7 +708,7 @@ export const lembrarDadosDaRede = onSchedule(
                 : "") +
               (semDimensao.length
                 ? destaque(
-                    semDimensao.length === 7
+                    semDimensao.length === DIMENSOES_ANEXO3.length
                       ? "Nenhuma das sete dimensões tem registro"
                       : `${semDimensao.length} das sete dimensões sem registro`,
                     lista(semDimensao.map((d) => ({

@@ -115,8 +115,20 @@
 
   /* ---------- Render ---------- */
 
+  /**
+   * O recorte do bloco.
+   *
+   * Quando a taxonomia está carregada, quem decide é ela: `registro` ausente é
+   * inferido pelo formato do documento, e um evento importado sem o campo
+   * continua aparecendo na Dimensão 4 em vez de sumir de todas as sete. Sem a
+   * taxonomia (Orçamento, Instrumentos, Configurações também usam esta tabela)
+   * a comparação é a literal de sempre.
+   */
   function aplicarFiltro(docs, filtro) {
     if (!filtro) return docs;
+    if (window.CGT_BLOCO_CASA) {
+      return docs.filter(d => window.CGT_BLOCO_CASA(d, filtro));
+    }
     return docs.filter(d => String(valorBruto(d, filtro.campo) || '') === filtro.valor);
   }
 

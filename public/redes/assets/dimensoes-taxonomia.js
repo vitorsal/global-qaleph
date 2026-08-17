@@ -357,4 +357,43 @@
   window.CGT_DIMENSAO_POR_SLUG = function (slug) {
     return window.CGT_DIMENSOES.find(d => d.slug === slug) || null;
   };
+
+  /**
+   * Que variante é este documento de `curriculo_internacional`.
+   *
+   * `registro` manda; sem ele, o formato decide — assim um seed incompleto não
+   * some da tela. A heurística já existia duas vezes, em `dimensoes.js` e em
+   * `curriculo-internacional.js`, e agora que o Painel e a tela de dimensão
+   * também perguntam "esta variante tem registro?" ela precisa morar onde o
+   * `filtro` é DECLARADO. Três leitores respondendo diferente sobre o mesmo
+   * documento é o defeito que o `filtro` existe para evitar.
+   *
+   * O documento gravado pelo formulário sempre traz `registro` — `fixos` o
+   * carimba a partir do próprio `filtro` do bloco. Quem chega sem ele é seed e
+   * importação, que é justamente o dado que ninguém conferiu.
+   */
+  window.CGT_TIPO_REGISTRO = function (d) {
+    if (!d) return '';
+    const r = String(d.registro == null ? '' : d.registro).trim().toLowerCase();
+    if (r) return r;
+    if (Array.isArray(d.ppgs)) return 'ies';
+    if (d.ppg || d.discentes_matriculados !== undefined) return 'disciplina';
+    if (d.publico_estimado !== undefined || d.data_inicio) return 'evento';
+    if (d.vagas !== undefined || d.publico_alvo) return 'curso';
+    return '';
+  };
+
+  /**
+   * O documento cabe no filtro do bloco?
+   *
+   * Só `registro` passa pela inferência acima; qualquer outro campo é
+   * comparado como está. Quem chama sem filtro recebe `true`.
+   */
+  window.CGT_BLOCO_CASA = function (d, filtro) {
+    if (!filtro) return true;
+    if (filtro.campo === 'registro') {
+      return window.CGT_TIPO_REGISTRO(d) === filtro.valor;
+    }
+    return String((d && d[filtro.campo]) || '') === filtro.valor;
+  };
 })();

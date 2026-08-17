@@ -923,7 +923,7 @@
     function docsDoBloco(b) {
         const todos = estado.dimDocs[b.colecao] || [];
         if (!b.filtro) return todos;
-        return todos.filter(d => String(d[b.filtro.campo] || '') === b.filtro.valor);
+        return todos.filter(d => window.CGT_BLOCO_CASA(d, b.filtro));
     }
 
     /**
@@ -986,25 +986,33 @@
         // nada. A contagem vale nos dois ramos, e não só quando não há
         // pendência — que era o furo: a proteção existia e ficava desligada
         // justamente quando havia mais texto na tela para escondê-la.
-        const incertas = todas.filter(p => p.incertos > 0 && !p.faltando.length);
-        const conferidas = total - incertas.length;
+        // Toda dimensão com bloco ilegível é nomeada, esteja ela em `pend` ou
+        // não: a que tem bloco faltando E bloco ilegível entra na lista de
+        // pendências e a fração do cartão não denuncia o ilegível, então sem
+        // isto ela apareceria como se o que se vê fosse tudo o que há.
+        const incertas = todas.filter(p => p.incertos > 0);
+        // Só as que sumiram da lista entram na conta — as que estão em `pend`
+        // aparecem na tela, ainda que incompletas.
+        const conferidas = total - incertas.filter(p => !p.faltando.length).length;
+        const uma = incertas.length === 1;
         const avisoIncerto = incertas.length
             ? '<p class="pn-pend-ok pn-pend-erro">'
               + '<i class="fi fi-rr-info" aria-hidden="true"></i>'
-              + (incertas.length === 1 ? 'A dimensão ' : 'As dimensões ')
+              + (uma ? 'A dimensão ' : 'As dimensões ')
               + incertas.map(p => 'D' + esc(String(p.dim.num))).join(', ')
-              + (incertas.length === 1 ? ' não pôde' : ' não puderam')
-              + ' ser conferida'
-              + (incertas.length === 1 ? '' : 's')
+              + (uma ? ' tem bloco que não pôde' : ' têm blocos que não puderam')
+              + ' ser lido' + (uma ? '' : 's')
               + ' — pode ser o alcance do seu papel ou a conexão. '
-              + 'Não estão contadas acima.</p>'
+              + 'Pode haver mais cadastro faltando do que o que está acima.</p>'
             : '';
 
+        // O resumo conta o que ele sabe; a ressalva fica no aviso abaixo, que
+        // nomeia as dimensões. Espremer as duas coisas numa linha só produzia
+        // "1 de 7 conferidas com pendência", que não é português nem verdade.
         if (resumo) {
             if (pend.length) {
-                resumo.textContent = incertas.length
-                    ? `${pend.length} de ${conferidas} dimensões conferidas com pendência`
-                    : `${pend.length} de ${total} dimensões com cadastro pendente`;
+                resumo.textContent =
+                    `${pend.length} de ${total} dimensões com cadastro pendente`;
             } else {
                 resumo.textContent = incertas.length
                     ? `${conferidas} de ${total} dimensões conferidas`
@@ -1097,7 +1105,7 @@
                 // Pendências, logo acima na mesma tela, dizia o contrário.
                 { label: 'Disciplinas em língua estrangeira',      descricao: 'Ao menos 1 disciplina em L.E. cadastrada',         modulo: 'curriculo-internacional',
                   verificar: s => temAlgum(s.dimDocs.curriculo_internacional || [],
-                                           c => c.registro === 'disciplina') },
+                                           c => window.CGT_TIPO_REGISTRO(c) === 'disciplina') },
                 { label: 'Capacitação linguística registrada',     descricao: 'Cursos de idiomas para a comunidade acadêmica',    modulo: 'diagnostico',
                   verificar: s => temAlgum(s.ies, i => !!(i.infraestrutura && i.infraestrutura.capacitacao_linguistica)) },
                 { label: 'Produção científica detectada',          descricao: 'Publicações via ORCID/OpenAlex validadas',         modulo: 'producao-cientifica',
@@ -1110,7 +1118,7 @@
                   verificar: s => temAlgum(s.convenios, c => c.tipo === 'cotutela' && n0(c.beneficiados_cotutela) > 0) },
                 { label: 'Eventos internacionais no campus',       descricao: 'Ao menos 1 evento da D4 cadastrado',               modulo: 'curriculo-internacional',
                   verificar: s => temAlgum(s.dimDocs.curriculo_internacional || [],
-                                           c => c.registro === 'evento') },
+                                           c => window.CGT_TIPO_REGISTRO(c) === 'evento') },
                 { label: 'Comunicação e divulgação',               descricao: 'Publicações de divulgação da rede registradas',    modulo: 'comunicacao',
                   verificar: s => s.tem.comunicacao },
                 { label: 'Páginas de PPG em língua estrangeira',   descricao: 'Status de tradução das páginas dos PPGs',          modulo: 'comunicacao',

@@ -20,7 +20,9 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vm from 'node:vm';
-import { DIMENSOES_ANEXO3, caminhoDaDimensao } from '../src/lib/anexo3';
+import {
+  DIMENSOES_ANEXO3, caminhoDaDimensao, tipoRegistro, blocoCasa,
+} from '../src/lib/anexo3';
 
 /**
  * A raiz do repositório, subindo até achar `firebase.json`.
@@ -42,8 +44,8 @@ function raizDoRepo(): string {
 interface BlocoFront { colecao: string; filtro?: { campo: string; valor: string } }
 interface DimFront { num: number; slug: string; nome: string; blocos: BlocoFront[] }
 
-/** Executa a taxonomia do frontend e devolve `window.CGT_DIMENSOES`. */
-function taxonomiaDoFrontend(): DimFront[] {
+/** Executa o arquivo do frontend e devolve o `window` que ele montou. */
+function janelaDoFrontend(): Record<string, unknown> {
   const arquivo = path.join(
     raizDoRepo(), 'public', 'redes', 'assets', 'dimensoes-taxonomia.js');
   const fonte = fs.readFileSync(arquivo, 'utf8');
@@ -51,6 +53,12 @@ function taxonomiaDoFrontend(): DimFront[] {
   const ctx: Record<string, unknown> = { window: janela };
   vm.createContext(ctx);
   vm.runInContext(fonte, ctx);
+  return janela;
+}
+
+/** Executa a taxonomia do frontend e devolve `window.CGT_DIMENSOES`. */
+function taxonomiaDoFrontend(): DimFront[] {
+  const janela = janelaDoFrontend();
   const dims = janela.CGT_DIMENSOES as DimFront[] | undefined;
   assert.ok(Array.isArray(dims), 'o arquivo do frontend nao definiu window.CGT_DIMENSOES');
   // Volta e meia por JSON, e não por gosto: o `vm` cria outro realm, e o array
@@ -128,5 +136,89 @@ describe('anexo3 — a cópia do servidor não pode divergir do frontend', () =>
       assert.equal(caminhoDaDimensao(d), `dimensao/${d.slug}`);
       assert.ok(/^dimensao\/[a-z0-9-]+$/.test(caminhoDaDimensao(d)));
     }
+  });
+});
+
+/**
+ * A segunda cópia dentro da cópia.
+ *
+ * `registro` é opcional: sem ele a variante é inferida pelo formato, para que
+ * seed e importação não sumam da tela. Se o servidor inferir diferente, um
+ * evento importado sem o campo aparece no módulo Currículo, conta no indicador
+ * da Dimensão 4 e ainda assim é cobrado pelo e-mail como "nada cadastrado" —
+ * e quem recebe os dois vê a contradição sem ter como explicá-la.
+ */
+describe('tipoRegistro — a inferência não pode divergir do frontend', () => {
+  const janela = janelaDoFrontend();
+  const doFront = janela.CGT_TIPO_REGISTRO as (d: unknown) => string;
+  const casaNoFront = janela.CGT_BLOCO_CASA as
+    (d: unknown, f?: { campo: string; valor: string }) => boolean;
+
+  // Um caso por ramo da heurística, mais as bordas que separam um ramo do
+  // seguinte — a ordem dos `if` é parte do contrato: um documento com `ppgs` E
+  // `ppg` é `ies`, e não `disciplina`.
+  const CASOS: Array<[string, Record<string, unknown>]> = [
+    ['campo explícito manda', { registro: 'evento', ppg: 'PPGX' }],
+    ['campo com espaço e caixa', { registro: '  Disciplina ' }],
+    ['ppgs array vira ies', { ppgs: ['PPGA', 'PPGB'] }],
+    ['ppgs vazio ainda é ies', { ppgs: [] }],
+    ['ppg vira disciplina', { ppg: 'PPGA' }],
+    ['discentes zero vira disciplina', { discentes_matriculados: 0 }],
+    ['publico_estimado vira evento', { publico_estimado: 300 }],
+    ['publico zero ainda é evento', { publico_estimado: 0 }],
+    ['data_inicio vira evento', { data_inicio: '2026-05-10' }],
+    ['vagas vira curso', { vagas: 30 }],
+    ['publico_alvo vira curso', { publico_alvo: 'discentes' }],
+    ['documento sem pista nenhuma', { titulo: 'algo' }],
+    ['documento vazio', {}],
+    ['registro nulo cai na inferência', { registro: null, vagas: 10 }],
+    ['registro vazio cai na inferência', { registro: '', ppg: 'PPGA' }],
+    ['ppgs vence ppg', { ppgs: ['A'], ppg: 'B' }],
+    ['ppg vence publico_estimado', { ppg: 'A', publico_estimado: 9 }],
+    ['publico_estimado vence vagas', { publico_estimado: 9, vagas: 3 }],
+  ];
+
+  for (const [nome, doc] of CASOS) {
+    it(nome, () => {
+      assert.equal(
+        tipoRegistro(doc), doFront(doc),
+        `divergiu para ${JSON.stringify(doc)}`,
+      );
+    });
+  }
+
+  it('null e undefined não quebram nenhum dos dois', () => {
+    assert.equal(tipoRegistro(null), doFront(null));
+    assert.equal(tipoRegistro(undefined), doFront(undefined));
+  });
+
+  it('blocoCasa concorda com o frontend nos filtros que a taxonomia usa', () => {
+    const filtros = DIMENSOES_ANEXO3
+      .flatMap((d) => d.blocos)
+      .map((b) => b.filtro)
+      .filter((f): f is { campo: string; valor: string } => !!f);
+    assert.ok(filtros.length >= 3, 'a taxonomia deveria ter os filtros da D3 e da D4');
+
+    for (const f of filtros) {
+      for (const [, doc] of CASOS) {
+        assert.equal(
+          blocoCasa(doc, f), casaNoFront(doc, f),
+          `divergiu em ${f.campo}=${f.valor} para ${JSON.stringify(doc)}`,
+        );
+      }
+    }
+  });
+
+  it('sem filtro, tudo cabe — nos dois lados', () => {
+    assert.equal(blocoCasa({}, undefined), true);
+    assert.equal(casaNoFront({}, undefined), true);
+  });
+
+  it('um evento SEM `registro` cabe no bloco da Dimensão 4', () => {
+    // É o caso que motivou tudo isto: com `where('registro','==','evento')` o
+    // servidor não o encontraria, e cobraria a D4 de uma rede que a tem.
+    const d4 = DIMENSOES_ANEXO3.find((d) => d.num === 4)!;
+    const evento = { publico_estimado: 300, data_inicio: '2026-05-10' };
+    assert.ok(d4.blocos.some((b) => blocoCasa(evento, b.filtro)));
   });
 });

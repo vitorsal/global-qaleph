@@ -55,6 +55,37 @@
         document.title = DIM.nome + ' · CAPES Global · teste';
     }
 
+    /**
+     * Estado vazio de seção que tem caminho próprio a oferecer.
+     *
+     * Estas duas seções — Indicadores e Diagnóstico — montavam o cartão à mão
+     * para poder dizer onde se cadastra, e eram os únicos estados vazios da
+     * tela fora da disciplina do motivo: `CGT.vazio()` distingue "não há
+     * registro" de "não deu para ler", e elas afirmavam a primeira coisa em
+     * qualquer caso.
+     *
+     * O preço aparecia inteiro para quem lê por escopo. Um Coord. de Tema faz
+     * `carregar('diagnostico')` com `where('tema','==',…)` injetado; a coleção
+     * não tem campo `tema`, a consulta é válida, volta com zero linhas e grava
+     * motivo NULO. Ele lia "Sem diagnóstico das IES" numa rede com quinze IES
+     * cadastradas — e é dessa leitura que sai uma ausência declarada à CAPES
+     * que não existe.
+     *
+     * Agora o motivo decide: quando ele existe, quem responde é `CGT.vazio()`,
+     * com o texto que explica o que de fato aconteceu. Sem motivo, o cartão com
+     * o caminho continua, que é o que ele foi feito para dizer.
+     */
+    function vazioDaSecao(colecao, icone, titulo, corpo) {
+        if (window.CGT.motivoDe(colecao)) {
+            const caixa = document.createElement('div');
+            window.CGT.vazio(caixa, colecao, null);
+            return caixa.innerHTML;
+        }
+        return '<div class="cgt-vazio"><i class="fi ' + icone + '"></i>'
+             + '<strong>' + esc(titulo) + '</strong>'
+             + '<span>' + esc(corpo) + '</span></div>';
+    }
+
     /* ---------- Indicadores ---------- */
 
     function renderIndicadores() {
@@ -66,11 +97,9 @@
             host.innerHTML = ''
                 + '<div class="tb-cab"><div class="tb-cab-tit"><h3>Indicadores</h3></div>'
                   + '<div class="tb-cab-acoes">' + LINK_DIMENSOES + '</div></div>'
-                + '<div class="cgt-vazio">'
-                + '<i class="fi fi-rr-chart-histogram"></i>'
-                + '<strong>Sem indicador medido nesta dimensão.</strong>'
-                + '<span>É lá que o indicador e a linha de base são cadastrados.</span>'
-                + '</div>';
+                + vazioDaSecao('dimensoes', 'fi-rr-chart-histogram',
+                    'Sem indicador medido nesta dimensão.',
+                    'É lá que o indicador e a linha de base são cadastrados.');
             return;
         }
 
@@ -124,9 +153,9 @@
             host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
                 + '<h3>Diagnóstico</h3></div>'
                 + '<div class="tb-cab-acoes">' + LINK_DIAGNOSTICO + '</div></div>'
-                + '<div class="cgt-vazio"><i class="fi fi-rr-pulse"></i>'
-                + '<strong>Sem diagnóstico das IES.</strong>'
-                + '<span>É lá que cada instituição da Rede é cadastrada.</span></div>';
+                + vazioDaSecao('diagnostico', 'fi-rr-pulse',
+                    'Sem diagnóstico das IES.',
+                    'É lá que cada instituição da Rede é cadastrada.');
             return;
         }
 
@@ -243,7 +272,7 @@
     function docsDoBloco(b) {
         const todos = estado.dados[b.colecao] || [];
         if (!b.filtro) return todos;
-        return todos.filter(d => String(d[b.filtro.campo] || '') === b.filtro.valor);
+        return todos.filter(d => window.CGT_BLOCO_CASA(d, b.filtro));
     }
 
     /**

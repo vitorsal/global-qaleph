@@ -117,3 +117,42 @@ export const DIMENSOES_ANEXO3: DimensaoAnexo3[] = [
 export function caminhoDaDimensao(d: DimensaoAnexo3): string {
   return `dimensao/${d.slug}`;
 }
+
+/**
+ * Que variante é este documento de `curriculo_internacional`.
+ *
+ * Porta de `window.CGT_TIPO_REGISTRO`, em
+ * `public/redes/assets/dimensoes-taxonomia.js`, e pinada pelo mesmo teste.
+ *
+ * `registro` manda; sem ele, o formato decide. O documento gravado pelo
+ * formulário sempre traz o campo — `fixos` o carimba a partir do próprio
+ * `filtro` do bloco —, então quem chega sem ele é seed e importação. E é
+ * justamente esse dado que não pode divergir entre as telas e o aviso: um
+ * evento importado sem `registro` aparece no módulo Currículo, conta no
+ * indicador da Dimensão 4 e apareceria como "nada cadastrado" no e-mail, que é
+ * a contradição visível a quem recebe os dois.
+ *
+ * Por isso o servidor NÃO responde esta pergunta com `where('registro','==',…)`:
+ * a consulta do Firestore não casa documento sem o campo, e não há como ensinar
+ * a inferência a ela. Ver `blocoTemRegistro`.
+ */
+export function tipoRegistro(d: Record<string, unknown> | null | undefined): string {
+  if (!d) return "";
+  const r = String(d.registro ?? "").trim().toLowerCase();
+  if (r) return r;
+  if (Array.isArray(d.ppgs)) return "ies";
+  if (d.ppg || d.discentes_matriculados !== undefined) return "disciplina";
+  if (d.publico_estimado !== undefined || d.data_inicio) return "evento";
+  if (d.vagas !== undefined || d.publico_alvo) return "curso";
+  return "";
+}
+
+/** O documento cabe no filtro do bloco? Só `registro` passa pela inferência. */
+export function blocoCasa(
+  d: Record<string, unknown>,
+  filtro?: { campo: string; valor: string },
+): boolean {
+  if (!filtro) return true;
+  if (filtro.campo === "registro") return tipoRegistro(d) === filtro.valor;
+  return String(d[filtro.campo] ?? "") === filtro.valor;
+}
