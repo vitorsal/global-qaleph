@@ -76,13 +76,28 @@
             // com exercício escolhido, dizer QUAL exercício está vazio é a
             // metade útil da informação.
             const ex = estado.exercicio;
-            host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-                + '<h3>Execução por rubrica</h3></div></div>'
-                + '<div class="cgt-vazio"><i class="fi fi-rr-database"></i>'
-                + '<strong>' + (ex
-                    ? 'Nenhuma linha no exercício ' + esc(ex) + '.'
-                    : 'Nenhuma linha orçamentária.') + '</strong>'
-                + '<span>uma linha por rubrica, com aprovado e executado</span></div>';
+            const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
+                + '<h3>Execução por rubrica</h3></div></div>';
+            // Leitura que não aconteceu não é orçamento zerado — e num módulo
+            // de dinheiro a diferença entre as duas é a diferença entre "a
+            // rede não lançou nada" e "não consegui ler". `CGT.vazio()` sabe
+            // qual foi, e o cartão à mão nunca perguntou.
+            if (window.CGT.motivoDe('orcamento')) {
+                host.innerHTML = cab + '<div class="orc-vazio"></div>';
+                window.CGT.vazio(host.querySelector('.orc-vazio'), 'orcamento',
+                    'uma linha por rubrica, com aprovado e executado');
+                return;
+            }
+            // Vazio de verdade — e vazio de exercício é o curso normal de uma
+            // rede que ainda não lançou aquele ano. A linha discreta é a forma
+            // que o sistema reserva para o normal; o cartão tracejado foi
+            // desenhado para parar quem lê, e parar por isto é alarme falso.
+            host.innerHTML = cab
+                + '<p class="cgt-sem-registro"><i class="fi fi-rr-file" aria-hidden="true"></i>'
+                + '<span>' + (ex
+                    ? 'Nenhuma linha no exercício ' + esc(ex)
+                    : 'Nenhuma linha orçamentária')
+                + ' — uma linha por rubrica, com aprovado e executado.</span></p>';
             return;
         }
         const porRubrica = new Map();
@@ -395,13 +410,25 @@
             + '</div></div>';
 
         if (!linhas.length) {
-            // Mesma regra do bloco de rubricas: o título fica, some só o corpo.
+            // Mesma regra do bloco de rubricas: o título fica, some só o corpo
+            // — e, como lá, primeiro se pergunta se houve leitura. Este bloco
+            // cruza DUAS coleções, então basta uma delas não ter sido lida
+            // para a lista sair curta sem que isso signifique ausência.
+            const cru = window.CGT.motivoDe('orcamento') ? 'orcamento'
+                      : (window.CGT.motivoDe('pedidos') ? 'pedidos' : null);
+            if (cru) {
+                host.innerHTML = cab + '<div class="orc-vazio"></div>';
+                window.CGT.vazio(host.querySelector('.orc-vazio'), cru,
+                    'a linha de cada instituição, com orçamento ou pedido aprovado');
+                return;
+            }
             host.innerHTML = cab
-                + '<div class="cgt-vazio"><i class="fi fi-rr-bank"></i><strong>'
-                + (ex ? 'Nenhuma IFES com orçamento ou pedido em ' + esc(ex) + '.'
-                      : 'Nenhuma IFES com orçamento ou pedido.') + '</strong>'
-                + '<span>a linha de cada instituição aparece aqui quando houver '
-                + 'orçamento com IES ou pedido aprovado</span></div>';
+                + '<p class="cgt-sem-registro"><i class="fi fi-rr-file" aria-hidden="true"></i>'
+                + '<span>' + (ex
+                    ? 'Nenhuma IFES com orçamento ou pedido em ' + esc(ex)
+                    : 'Nenhuma IFES com orçamento ou pedido')
+                + ' — a linha de cada instituição aparece aqui quando houver '
+                + 'orçamento com IES ou pedido aprovado.</span></p>';
             return;
         }
 

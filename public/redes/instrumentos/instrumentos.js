@@ -67,13 +67,37 @@
             : '';
 
         if (!itens.length) {
-            host.innerHTML = alerta
-                + '<div class="tb-cab"><div class="tb-cab-tit"><h3>Pendências com prazo</h3></div></div>'
-                + '<div class="cgt-vazio"><i class="fi fi-rr-time-check"></i>'
-                + '<strong>Nenhuma pendência.</strong>'
-                + '<span>Ou está tudo entregue, ou <code>'
-                + esc(window.CGT.caminho('documentos')) + '</code> e <code>'
-                + esc(window.CGT.caminho('termos')) + '</code> ainda estão vazios.</span></div>';
+            const cab = alerta + '<div class="tb-cab"><div class="tb-cab-tit">'
+                + '<h3>Pendências com prazo</h3></div></div>';
+
+            // Leitura que não aconteceu não é lista limpa. "Nenhuma pendência"
+            // é notícia BOA, e dá-la a quem simplesmente não conseguiu ler é o
+            // pior erro possível numa tela de prazo: a pessoa fecha tranquila
+            // com um termo vencendo do outro lado.
+            const cru = window.CGT.motivoDe('documentos') ? 'documentos'
+                      : (window.CGT.motivoDe('termos') ? 'termos' : null);
+            if (cru) {
+                host.innerHTML = cab + '<div class="in-vazio"></div>';
+                window.CGT.vazio(host.querySelector('.in-vazio'), cru,
+                    'um documento ou termo com prazo');
+                return;
+            }
+
+            // Os dois estados que o texto antigo tentava separar mostrando o
+            // CAMINHO das coleções no Firestore — `redes/gaia/documentos` na
+            // tela de quem usa. Isso é instrução de programador, e nem
+            // respondia a pergunta: quem lê quer saber se pode ficar tranquilo.
+            //
+            // Quem responde é a contagem, que a tela já tem na mão.
+            const nada = !(estado.dados.documentos || []).length
+                      && !(estado.dados.termos || []).length;
+            host.innerHTML = cab
+                + '<p class="cgt-sem-registro"><i class="fi fi-rr-file" aria-hidden="true"></i>'
+                + '<span>' + (nada
+                    ? 'Nenhum instrumento cadastrado ainda — os termos e documentos '
+                      + 'da Rede entram aqui, e é o prazo deles que esta lista vigia.'
+                    : 'Nenhuma pendência: todo instrumento cadastrado está entregue.')
+                + '</span></p>';
             return;
         }
 

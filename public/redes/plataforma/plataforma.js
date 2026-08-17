@@ -24,6 +24,9 @@
     const estado = {
         sessao: null, redes: [], cas: {}, aberta: null, recado: null,
         ligada: false, nova: null, entrando: false,
+        // A listagem falhou? `redes: []` sozinho não distingue "não há rede"
+        // de "não deu para listar", e as duas frases levam a lugares opostos.
+        redesIlegivel: false,
     };
 
     const RE_ENDERECO = /^[a-z0-9][a-z0-9-]{1,38}$/;
@@ -196,9 +199,11 @@
             const redes = [];
             snap.forEach(d => redes.push({ id: d.id, ...d.data() }));
             estado.redes = redes.sort((a, b) => a.id.localeCompare(b.id));
+            estado.redesIlegivel = false;
         } catch (e) {
             console.warn('[plataforma] falha ao listar redes:', e && e.code ? e.code : e);
             estado.redes = [];
+            estado.redesIlegivel = true;
         }
 
         // Quem ja' administra cada rede. A credencial de plataforma le
@@ -230,6 +235,20 @@
     }
 
     function listaHTML() {
+        // A leitura que falhou vem ANTES do vazio, e é o caso mais perigoso
+        // desta tela. `carregarRedes` engolia a falha em `redes: []`, e daí
+        // saía "Nenhuma rede provisionada" com um botão convidando a criar a
+        // primeira — para quem administra a plataforma e acabou de perder a
+        // conexão. Duas redes com o mesmo cliente nascem assim.
+        //
+        // Sem lista não se oferece ação: o que fazer aqui é tentar de novo.
+        if (estado.redesIlegivel) {
+            return '<div class="cgt-vazio"><i class="fi fi-rr-info"></i>'
+                + '<strong>Não foi possível listar as redes.</strong>'
+                + '<span>A leitura falhou — pode ser a conexão. <strong>Não quer dizer '
+                  + 'que não haja rede provisionada.</strong> Recarregue a página.</span>'
+                + '</div>';
+        }
         if (!estado.redes.length) {
             return '<div class="cgt-vazio"><i class="fi fi-rr-site-alt"></i>'
                 + '<strong>Nenhuma rede provisionada.</strong>'

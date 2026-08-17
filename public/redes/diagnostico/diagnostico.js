@@ -375,10 +375,21 @@
         if (!estado.carregado) { carregando(host, 'Carregando IES…'); return; }
 
         if (!estado.ies.length) {
-            // Estado vazio COM caminho: sem as IES nao ha diagnostico, e esta e
-            // a primeira secao da tela. `vazio()` diz o que seria um registro
-            // ali, numa linha — aqui falta dizer onde a instituicao entra no
-            // sistema, e por isso o cartao continua escrito a mao.
+            // Antes de afirmar a ausência, perguntar se houve leitura.
+            //
+            // O cartão escrito à mão dizia "Nenhuma IES na Rede" em QUALQUER
+            // caso — inclusive quando a regra negou a consulta ou a conexão
+            // caiu. É uma frase forte: quem a lê numa rede com quinze IES
+            // cadastradas conclui que o sistema perdeu os dados, e é dela que
+            // sai uma ausência declarada à CAPES que não existe. `CGT.vazio()`
+            // guarda o motivo da última leitura e sabe dizer qual foi.
+            if (window.CGT.motivoDe('diagnostico')) {
+                window.CGT.vazio(host, 'diagnostico', 'uma instituição da Rede');
+                return;
+            }
+            // Vazio de verdade. Aqui o cartão fica: é o único da tela, e
+            // carrega a porta para onde a instituição entra no sistema —
+            // informação que a linha discreta não tem onde pôr.
             host.innerHTML = '<div class="cgt-vazio">'
                 + '<i class="fi fi-rr-building"></i>'
                 + '<strong>Nenhuma IES na Rede.</strong>'

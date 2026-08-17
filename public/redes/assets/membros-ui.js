@@ -405,6 +405,16 @@
 
   function listaHTML(membros, iesFixa) {
     if (!membros.length) {
+      // "Nenhum membro além de você" é uma afirmação sobre a rede inteira, e
+      // era feita sem olhar se a leitura chegou a acontecer. Para o Comitê
+      // Administrativo de uma rede montada, ler isso é ver a equipe sumir —
+      // e o passo seguinte é recadastrar quem já está lá, o que duplica
+      // vínculo e dispara convite para quem já recebeu.
+      if (window.CGT.motivoDe && window.CGT.motivoDe('membros')) {
+        const caixa = document.createElement('div');
+        window.CGT.vazio(caixa, 'membros', 'uma pessoa com papel nesta rede');
+        return caixa.innerHTML;
+      }
       return '<div class="cgt-vazio"><i class="fi fi-rr-users"></i>'
         + '<strong>Nenhum membro além de você.</strong>'
         + '<span>Em <b>Cadastrar membro</b>, acima, entram o Comitê Gestor e os '
