@@ -68,6 +68,13 @@
      * resto do sistema usa para dizer a mesma coisa.
      */
     const SC = {
+        // O rascunho FALTAVA, e `SC[p.status] || SC.enviado` fazia ele cair no
+        // rótulo do enviado: um pedido que ninguém mandou aparecia como
+        // "Aguardando aprovação" — para quem o escreveu e para o Comitê
+        // Administrativo, que via na fila dele um rascunho alheio pela metade.
+        // O botão de aprovar não aparecia (`p.status === 'enviado'` barrava),
+        // então a etiqueta prometia uma decisão que a tela não oferecia.
+        rascunho:         { tb: 'tb-neutro', t: 'Rascunho — não enviado', css: '' },
         enviado:          { tb: 'tb-neutro', t: 'Aguardando aprovação',  css: '' },
         em_analise:       { tb: 'tb-alerta', t: 'Em análise',            css: 'cp-status-badge--yellow' },
         aprovado:         { tb: 'tb-ok',     t: 'Aprovado',              css: 'cp-status-badge--green' },
@@ -80,6 +87,7 @@
     };
 
     const DOT = {
+        rascunho: 'gray',
         enviado: 'blue', em_analise: 'blue',
         aprovado: 'green',
         devolvido: 'red', rejeitado: 'red',
@@ -172,6 +180,22 @@
     function dataBR(v) {
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v).trim());
         return m ? m[3] + '/' + m[2] + '/' + m[1] : txt(v);
+    }
+
+    /**
+     * Rascunho MEU, que eu posso continuar.
+     *
+     * Rascunho não é pedido: é um formulário guardado no meio. Quem o escreveu
+     * precisa voltar nele; qualquer outra pessoa não tem por que abri-lo — nem
+     * o Comitê Administrativo, que não decide sobre o que ainda não foi
+     * enviado. A regra do Firestore já entrega ao Coord. de Projeto só os
+     * pedidos do projeto dele; aqui se aperta mais, até o autor.
+     *
+     * `criadoPor` é gravado por `pedido-novo.js` com o uid de quem montou.
+     */
+    function meuRascunho(p) {
+        const s = estado.sessao;
+        return !!p && p.status === 'rascunho' && !!s && !!s.uid && p.criadoPor === s.uid;
     }
 
     /** Dias de uma viagem, contando ida e volta. Zero quando falta data. */
@@ -641,6 +665,8 @@
                     <div class="cp-pedido-right">
                         <span class="cp-pedido-valor">${esc(fmtMoeda(somarValores(p)))}</span>
                         <span class="tb-badge ${sc.tb}">${esc(sc.t)}</span>
+                        ${meuRascunho(p) ? `<button type="button" class="cp-continuar"
+                            data-continuar="${esc(p.id)}">Continuar</button>` : ''}
                     </div>
                 </div>`;
         }).join('');
@@ -1660,10 +1686,40 @@
         });
     }
 
+    /**
+     * Reabre o rascunho no MESMO formulário em que ele foi escrito.
+     *
+     * Não é uma tela de edição nova: é `CGT_PEDIDO.abrir` recebendo o
+     * documento. O caminho de gravação já sabia atualizar — `gravar` usa
+     * `setDoc(..., { merge: true })` sobre `ctx.id` —, o que faltava era o
+     * caminho de volta.
+     */
+    function continuarRascunho(id) {
+        const p = estado.pedidos.find(x => x && x.id === id);
+        if (!p || !meuRascunho(p) || !window.CGT_PEDIDO) return;
+        window.CGT_PEDIDO.abrir({
+            sessao: estado.sessao,
+            rede: estado.rede,
+            projeto_nome: nomeDoProjeto(),
+            pedido: p,
+            aoGravar: recarregar,
+        });
+    }
+
     function bindPainel() {
         const lista = document.getElementById('cp-lista');
         if (lista) {
             lista.addEventListener('click', e => {
+                // "Continuar" vem ANTES do card, e para o clique ali: o botão
+                // vive dentro da linha, que é clicável inteira. Sem isto, o
+                // clique abriria o painel de leitura por cima do formulário
+                // que ele acabou de pedir.
+                const cont = e.target.closest('[data-continuar]');
+                if (cont) {
+                    e.stopPropagation();
+                    continuarRascunho(cont.dataset.continuar);
+                    return;
+                }
                 const card = e.target.closest('.cp-pedido');
                 if (card && card.dataset.id) abrirPainel(card.dataset.id);
             });

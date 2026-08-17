@@ -997,6 +997,21 @@
         data_inicio: v('inicio'),
         meses: Number(String(v('meses')).replace(',', '.')) || 0,
         participantes: conta.pessoas,
+        // Os campos CRUS da calculadora, para o rascunho poder voltar inteiro.
+        //
+        // A `memoria_calculo` guarda o RESULTADO em prosa — "9 diárias × US$
+        // 370" —, e disso não se remonta o formulário: a passagem, a
+        // mensalidade, a região e o alto custo não aparecem lá como número
+        // isolado. Sem estes, continuar um rascunho devolvia a tela com o
+        // destino e as datas preenchidos e o valor da passagem em branco, e a
+        // conta caía sozinha para menos do que já estava salvo.
+        calculo_campos: {
+          pais: v('pais'), cidade: v('cidade'), uf: v('uf'), municipio: v('municipio'),
+          ida: v('ida'), volta: v('volta'), inicio: v('inicio'), meses: v('meses'),
+          pessoas: v('pessoas'), passagem: v('passagem'),
+          mensalidade: v('mensalidade'), regiao: v('regiao'),
+          altocusto: !!(modal.querySelector('#pn-c-altocusto') || {}).checked,
+        },
         cambio: conta.cambio,
         // A taxa sozinha não se defende numa prestação de contas: "R$ 5,20"
         // pode ser o fechamento do Banco Central de um dia ou um número que
@@ -1046,10 +1061,20 @@
       + Math.random().toString(36).slice(2, 6) + ext;
   }
 
-  /** Sobe os anexos e devolve a lista no formato de `attachments`. */
+  /**
+   * Sobe os anexos NOVOS e devolve a lista inteira, com os que já estavam.
+   *
+   * `gravar` escreve com `{ merge: true }`, mas array não se funde: gravar
+   * `attachments: [...]` SUBSTITUI o array inteiro. Continuando um rascunho
+   * sem anexar nada de novo, isto devolveria `[]` e apagaria do documento os
+   * arquivos já enviados — que continuariam no bucket, sem ninguém que os
+   * alcançasse, porque o caminho deles só existia ali.
+   *
+   * Por isso a lista começa no que veio do documento, e não vazia.
+   */
   async function subirAnexos(modal, ctx, id) {
     const { storage, st } = ctx.sdk;
-    const anexos = [];
+    const anexos = (ctx.anexos || []).slice();
     const inputs = modal.querySelectorAll('.pn-arquivo');
     for (const inp of inputs) {
       if (!inp.files || !inp.files.length) continue;
@@ -1097,8 +1122,13 @@
       return false;
     }
     if (status === 'enviado') {
+      // O que já subiu num salvamento anterior conta. Sem isto, continuar um
+      // rascunho exigiria reanexar tudo — e o campo de arquivo do navegador
+      // não se preenche por script, então não haveria como a pessoa "manter" o
+      // que já estava lá: ela teria de caçar os PDFs de novo no computador.
+      const jaVeio = new Set((ctx.anexos || []).map(a => (a && a.label) || ''));
       const semDoc = [...modal.querySelectorAll('.pn-arquivo[data-obrigatorio]')]
-        .filter(i => !i.files || !i.files.length)
+        .filter(i => (!i.files || !i.files.length) && !jaVeio.has(i.dataset.nome))
         .map(i => i.dataset.nome);
       if (semDoc.length) {
         status_el.textContent = 'Falta anexar: ' + semDoc.join(', ') + '.';
@@ -1368,6 +1398,93 @@
     item.disabled = true;
   }
 
+  /**
+   * Devolve o rascunho ao formulário, campo a campo.
+   *
+   * A ordem importa e não é arbitrária: a rubrica preenche a lista de itens, e
+   * o item desenha o bloco do cálculo. Preencher o país antes de escolher o
+   * item seria preencher um campo que ainda não existe.
+   *
+   * O município espera a lista da UF, que é buscada por rede — daí o `await`
+   * no meio: sem ele, o `<select>` ainda estaria com "Carregando…" quando o
+   * valor fosse atribuído, e a escolha se perderia em silêncio.
+   */
+  async function preencher(modal, p) {
+    if (!p) return;
+    const põe = (id, v) => {
+      const e = modal.querySelector('#' + id);
+      if (e && v !== undefined && v !== null && v !== '') e.value = String(v);
+      return e;
+    };
+
+    const rub = modal.querySelector('#pn-rubrica');
+    if (rub && p.rubrica) {
+      rub.value = p.rubrica;
+      rub.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const item = modal.querySelector('#pn-item');
+    if (item && p.item) {
+      item.value = p.item;
+      item.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    põe('pn-ano', p.ano);
+    põe('pn-valor', typeof p.valor === 'number' ? numBR(p.valor) : p.valor);
+    põe('pn-descricao', p.descricao);
+    põe('pn-beneficiario', p.beneficiario);
+    põe('pn-beneficiario_email', p.beneficiario_email);
+    põe('pn-beneficiario_vinculo', p.beneficiario_vinculo);
+    põe('pn-observacoes', p.observacoes);
+
+    // Os campos do cálculo. `calculo_campos` é o registro cru; pedido antigo
+    // não o tem, e aí se aproveita o que está no topo do documento.
+    const c = p.calculo_campos || {};
+    põe('pn-c-pais', c.pais || p.destino_pais);
+    põe('pn-c-cidade', c.cidade || p.destino_cidade);
+    põe('pn-c-ida', c.ida || p.data_ida);
+    põe('pn-c-volta', c.volta || p.data_volta);
+    põe('pn-c-inicio', c.inicio || p.data_inicio);
+    põe('pn-c-meses', c.meses || p.meses);
+    põe('pn-c-pessoas', c.pessoas || p.participantes);
+    põe('pn-c-passagem', c.passagem);
+    põe('pn-c-mensalidade', c.mensalidade);
+    põe('pn-c-regiao', c.regiao);
+    const alto = modal.querySelector('#pn-c-altocusto');
+    if (alto) alto.checked = !!c.altocusto;
+
+    const uf = c.uf || p.destino_uf;
+    if (uf && modal.querySelector('#pn-c-uf')) {
+      const sel = põe('pn-c-uf', uf);
+      if (sel) {
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        // `encherMunicipios` é assíncrono; sem esperar, o valor abaixo cairia
+        // num `<select>` que ainda diz "Carregando…".
+        for (let i = 0; i < 40; i++) {
+          const m = modal.querySelector('#pn-c-municipio');
+          if (m && !m.disabled && m.options.length > 1) break;
+          await new Promise(r => setTimeout(r, 50));
+        }
+        põe('pn-c-municipio', c.municipio || p.destino_cidade);
+      }
+    }
+
+    // A conta se refaz com o que voltou, senão o total mostrado seria o de um
+    // formulário vazio enquanto os campos já estão cheios.
+    const calc = modal.querySelector('#pn-calculo');
+    if (calc) calc.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  /** O que já subiu, dito no lugar dos campos de arquivo. */
+  function anexosJaEnviadosHTML(anexos) {
+    if (!anexos || !anexos.length) return '';
+    return '<div class="pn-anexos-antes">'
+      + '<strong>Já anexado neste rascunho:</strong><ul>'
+      + anexos.map(a => '<li>' + esc((a && (a.nome_original || a.label || a.name)) || '')
+          + '</li>').join('')
+      + '</ul><span>Continuam valendo. Só anexe de novo o que quiser '
+      + 'acrescentar ou substituir.</span></div>';
+  }
+
   async function abrir(opcoes) {
     const o = opcoes || {};
     const sessao = o.sessao || (window.CGT_GATE && window.CGT_GATE.sessao);
@@ -1400,7 +1517,13 @@
       REF.estados = es || [];
     }
 
-    const ctx = { sessao, rede: o.rede || null, id: null, sdk: null,
+    // Continuando um rascunho, o id vem dele: `gravar` grava com
+    // `{ merge: true }` sobre `ctx.id`, então o mesmo documento é atualizado
+    // em vez de nascer um segundo pedido a cada "Salvar rascunho".
+    const rascunho = o.pedido || null;
+    const ctx = { sessao, rede: o.rede || null, sdk: null,
+                  id: rascunho ? rascunho.id : null,
+                  anexos: (rascunho && rascunho.attachments) || [],
                   projeto_nome: o.projeto_nome || '' };
     modal.innerHTML = esqueleto(ctx);
     document.body.appendChild(overlay);
@@ -1415,6 +1538,15 @@
     }
 
     ligarRubrica(modal, ctx);
+
+    if (rascunho) {
+      const cab = modal.querySelector('.srv-modal-header h3');
+      if (cab) cab.textContent = 'Continuando um rascunho — ' + (rascunho.id || '');
+      const anexos = modal.querySelector('#pn-anexos');
+      if (anexos) anexos.insertAdjacentHTML('beforebegin',
+        anexosJaEnviadosHTML(ctx.anexos));
+      await preencher(modal, rascunho);
+    }
 
     overlay.addEventListener('click', () => fechar(false));
     modal.querySelector('#pn-cancelar').addEventListener('click', () => fechar(false));
@@ -1450,7 +1582,7 @@
   // gravacao.
   window.CGT_PEDIDO = { abrir, CAMPOS, DOCUMENTOS, moedaParaNumero, anosDe,
                         ligarRubrica, guiaHTML, documentosHTML, esqueleto,
-                        calculoHTML, calcular, pintarConta, MODOS,
+                        calculoHTML, calcular, pintarConta, MODOS, subirAnexos, preencher,
                         // A ponte entre a lista do IBGE e o grupo de diária da
                         // Portaria é onde um nome novo quebra o orçamento em
                         // silêncio. Sai daqui para o teste poder varrer as
