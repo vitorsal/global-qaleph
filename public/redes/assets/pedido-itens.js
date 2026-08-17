@@ -1067,7 +1067,7 @@
     {
       "item": "Suplementação do recurso de manutenção com verba de missões de trabalho",
       "pedivel": false,
-      "porque_nao": "Remanejamento entre naturezas de despesa, que a CAPES autoriza ANTES. Autorizado, o gasto entra pelo item de manutenção que o descreve.",
+      "porque_nao": "Move o ENVELOPE, não paga ninguém: o beneficiário deste item é o próprio projeto. A CAPES autoriza o remanejamento antes; autorizado, a despesa entra pelo item de manutenção que a descreve. Não confundir com \"Suplementação de item de missão de trabalho com recurso de manutenção\", que continua no seletor — lá há beneficiário e há desembolso.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
