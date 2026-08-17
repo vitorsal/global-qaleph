@@ -794,6 +794,37 @@
    * rubrica NÃO paga — que é a informação que faz a pessoa parar antes de
    * montar um pedido que seria devolvido.
    */
+  /**
+   * O que precisa ser dito da rubrica INTEIRA, com item escolhido ou não.
+   *
+   * Bolsa não é gasto da Rede: a CAPES paga o bolsista direto, e o dinheiro
+   * nunca passa pela conta do projeto. Quem diz isso é o próprio catálogo, na
+   * vedação "pagamento de bolsa com recurso de custeio": «nenhum pedido de
+   * gasto da Rede deve conter mensalidade, passagem ou seguro de bolsista do
+   * Anexo VII — esses valores nunca transitam pela conta da Rede».
+   *
+   * A rubrica fica no formulário mesmo assim, por decisão de produto: é aqui
+   * que a indicação do bolsista é registrada e acompanhada junto com o resto,
+   * numa fila só. Só que a tela precisa dizer o que a pessoa está fazendo —
+   * senão ela preenche um valor achando que está pedindo dinheiro, e o
+   * Comitê aprova achando que está comprometendo orçamento que não existe.
+   *
+   * Vai ACIMA da regra do item e aparece com item escolhido: é justamente na
+   * hora de preencher o valor que o mal-entendido acontece.
+   */
+  const AVISO_RUBRICA = {
+    bolsas: '<strong>Esta rubrica não move dinheiro da Rede.</strong> A CAPES '
+      + 'paga a bolsa direto ao bolsista — mensalidade, passagem e seguro do '
+      + 'Anexo VII nunca transitam pela conta do projeto. O que se faz aqui é '
+      + '<strong>indicar o bolsista e usar a cota da Rede</strong>; o valor '
+      + 'serve para dimensionar e acompanhar, não para desembolsar.',
+  };
+
+  function avisoRubricaHTML(rubrica) {
+    const t = AVISO_RUBRICA[rubrica];
+    return t ? '<div class="pn-guia-rubrica">' + t + '</div>' : '';
+  }
+
   function guiaHTML(rubrica, item, escondidos, procedimentos) {
     const lista = (t, arr) => arr && arr.length
       ? '<h4>' + t + '</h4><ul>'
@@ -823,7 +854,7 @@
           + '<strong>Comitê Administrativo</strong> — saem de outro envelope do '
           + 'orçamento.</div>'
         : '';
-      return nota + (ved.length
+      return avisoRubricaHTML(rubrica) + nota + (ved.length
           // Classe própria: cada vedação é um bloco de três a quatro linhas —
           // o nome em negrito e a norma que proíbe — e precisa respirar mais
           // que uma lista de documentos, que são frases curtas.
@@ -841,7 +872,7 @@
         + '<li>Acompanhe o andamento em Meus pedidos.</li></ol>';
     }
 
-    return '<h4>' + esc(item.item) + '</h4>'
+    return avisoRubricaHTML(rubrica) + '<h4>' + esc(item.item) + '</h4>'
       + (item.quem ? '<p><strong>Quem recebe:</strong> ' + esc(item.quem) + '</p>' : '')
       + (item.paga ? '<p><strong>Paga:</strong> ' + esc(item.paga) + '</p>' : '')
       + (item.valor ? '<p><strong>Valor:</strong> ' + esc(item.valor) + '</p>' : '')
