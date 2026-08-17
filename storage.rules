@@ -2,6 +2,37 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
+    // ┌──────────────────────────────────────────────────────────────────┐
+    // │ ESTE ARQUIVO NAO FUNCIONA SO' PUBLICADO.                         │
+    // └──────────────────────────────────────────────────────────────────┘
+    //
+    // Todas as regras abaixo dependem de `firestore.exists()` e
+    // `firestore.get()` — e' assim que `membroAtivoStorage()` confere se quem
+    // sobe o arquivo tem vinculo ativo com a rede. Isso e' "cross-service
+    // Rules", e o Google exige uma permissao de IAM para ligar os dois
+    // produtos:
+    //
+    //   papel   roles/firebaserules.firestoreServiceAgent
+    //   para    service-{NUMERO_DO_PROJETO}@gcp-sa-firebasestorage.iam.gserviceaccount.com
+    //
+    // Sem ela, a consulta ao Firestore falha DENTRO da regra e a regra nega.
+    // Do lado de quem usa isso aparece como `storage/unauthorized` em todo
+    // upload — o comprobatorio de papel, o termo de outorga, o anexo de
+    // pedido —, com as regras corretas e publicadas. Nao ha nada no erro que
+    // aponte para a permissao.
+    //
+    // ARMADILHA DO CLI, que custou caro: `firebase deploy --only storage`
+    // pergunta se pode conceder o papel, MAS so' quando ele de fato sobe um
+    // ruleset novo. Em `rulesDeploy.js`, a checagem esta' depois do
+    // `continue` de "already up to date, skipping upload" — arquivo igual ao
+    // publicado passa direto e a permissao nunca e' conferida. E em terminal
+    // sem TTY a checagem e' pulada inteira, em silencio.
+    //
+    // Para conferir ou conceder a mao:
+    //   gcloud projects add-iam-policy-binding <projeto> \
+    //     --member="serviceAccount:service-<numero>@gcp-sa-firebasestorage.iam.gserviceaccount.com" \
+    //     --role="roles/firebaserules.firestoreServiceAgent"
+    //
     // Extraido de DAF/storage.rules na separacao do produto.
     //
     // Veio so' o que o produto usa: os anexos de pedido em

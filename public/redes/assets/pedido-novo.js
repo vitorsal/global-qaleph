@@ -474,27 +474,35 @@
         + '</span></label>';
     }
 
-    // O câmbio não se digita, e agora nem parece que se digita.
+    // O câmbio não se digita, e vem do dia.
     //
-    // Era campo aberto com o valor sugerido. Quem o mudasse produzia um pedido
-    // orçado numa taxa que a CAPES não usa para conferir — e a conferência é
-    // contra a premissa do EDITAL, não contra o mercado: R$ 6,00 por dólar no
-    // custeio (Anexo V) e R$ 6,59 na bolsa no exterior (Anexo VI). Um pedido
-    // fechado ao dólar do dia sai menor que o teto do anexo, e a diferença
-    // reaparece na execução como recurso que não existe.
+    // Duas taxas convivem no programa, e servem a momentos diferentes:
+    //
+    //   R$ 6,00 / R$ 6,59   premissa dos Anexos V e VI. Dimensionou a
+    //                       PROPOSTA — é com ela que o teto de cada rubrica
+    //                       foi calculado, lá atrás.
+    //   PTAX do dia         o que a CAPES paga de verdade. "A conversão será
+    //                       feita pela taxa de venda do dólar divulgada pelo
+    //                       Banco Central na data do pagamento."
+    //
+    // A fase do edital passou; a rede está executando. Um pedido de gasto é
+    // desembolso, não proposta — então quem fecha o valor é a taxa do dia, e
+    // a premissa do edital fica ao lado, como referência de quanto o teto
+    // comportava. Fechar hoje a R$ 6,00 pediria mais reais do que os dólares
+    // custam, e a diferença voltaria como glosa na prestação de contas.
+    //
+    // Enquanto o Banco Central não responde, o campo segura a premissa: é
+    // melhor um número conhecido e nomeado do que um campo vazio.
     //
     // `readonly`, e não `disabled`: o valor precisa continuar sendo lido pela
     // conta e ir junto na gravação.
     const premissa = m.bolsa ? T.cambio_bolsa_exterior : T.cambio_custeio;
-    h += cx(rot('cambio', 'Câmbio do orçamento (R$ por US$)')
+    h += cx(rot('cambio', 'Câmbio do pedido — dólar do dia (R$ por US$)')
       + '<input type="text" class="srv-form-input pn-travado" id="pn-c-cambio"'
       + ' readonly tabindex="-1" aria-readonly="true"'
-      + ' title="Fixado pelo edital — não se digita"'
+      + ' data-fonte="edital" data-premissa="' + numBR(premissa) + '"'
+      + ' title="Cotação do Banco Central — não se digita"'
       + ' value="' + numBR(premissa) + '">'
-      // O dólar de hoje entra como INFORMAÇÃO, ao lado. Ele é o que a CAPES
-      // vai pagar de fato (taxa do Banco Central no dia do pagamento), e quem
-      // orça precisa saber a distância entre as duas — mas não é ele que fecha
-      // o pedido, senão o pedido não bate com o anexo do edital.
       + '<span class="pn-dica" id="pn-c-ptax">Consultando o dólar de hoje no '
       + 'Banco Central…</span>');
 
@@ -545,31 +553,51 @@
     return ptax;
   }
 
-  /** Escreve o dólar de hoje ao lado do câmbio do edital. */
-  async function pintarPtax(modal) {
-    const el = modal.querySelector('#pn-c-ptax');
-    if (!el) return;
-    const campo = modal.querySelector('#pn-c-cambio');
-    const premissa = campo ? campo.value : '';
+  /**
+   * Põe a cotação do dia no campo do câmbio e refaz a conta.
+   *
+   * A conta é refeita porque o valor mudou embaixo dela: o formulário desenha
+   * com a premissa do edital, e o Banco Central responde depois. Sem refazer,
+   * o total continuaria o da premissa e ninguém veria o número trocar.
+   */
+  async function pintarPtax(modal, item) {
+    if (!modal.querySelector('#pn-c-ptax')) return;
     const c = await buscarPtax();
     // O bloco pode ter sido redesenhado enquanto a consulta ia e voltava.
     const alvo = modal.querySelector('#pn-c-ptax');
-    if (!alvo) return;
+    const campo = modal.querySelector('#pn-c-cambio');
+    if (!alvo || !campo) return;
+    const premissa = campo.dataset.premissa || '';
+
     if (!c) {
-      alvo.textContent = 'Não foi possível consultar o dólar de hoje no Banco Central. '
-        + 'O orçamento não depende disso: ele usa a premissa do edital, acima.';
+      // Sem cotação, a premissa do edital segura o pedido — e a tela DIZ que
+      // é ela, com todas as letras. Um número que se apresenta como "o dólar
+      // de hoje" sem ser é pior do que um número velho assumido.
+      alvo.innerHTML = '<strong>Não foi possível consultar o dólar de hoje</strong> no '
+        + 'Banco Central. O valor está fechado em <strong>R$ ' + esc(premissa)
+        + '</strong>, a premissa do edital que dimensionou a proposta — não é a taxa '
+        + 'do dia. Confira antes de enviar.';
       return;
     }
-    const d = c.dia.split('-');
+
     // Quatro casas: é taxa de câmbio, e o BCB publica assim. Arredondar para
     // dois centavos numa taxa que multiplica dezenas de milhares de dólares
     // esconde diferença de centenas de reais.
     const taxa = Number(c.valor).toLocaleString('pt-BR',
       { minimumFractionDigits: 4, maximumFractionDigits: 4 });
-    alvo.innerHTML = 'Dólar de hoje (PTAX/BCB, ' + esc(d[2] + '/' + d[1] + '/' + d[0])
-      + '): <strong>R$ ' + esc(taxa) + '</strong>. O orçamento fecha em '
-      + '<strong>R$ ' + esc(premissa) + '</strong>, que é a premissa do edital e o que '
-      + 'a CAPES confere. O pagamento sai pela taxa do dia.';
+    campo.value = taxa;
+    campo.dataset.fonte = 'ptax';
+    campo.dataset.dia = c.dia;
+
+    const d = c.dia.split('-');
+    alvo.innerHTML = 'Cotação de fechamento do Banco Central em <strong>'
+      + esc(d[2] + '/' + d[1] + '/' + d[0]) + '</strong> — é por ela que a CAPES '
+      + 'converte o pagamento. Para referência, o edital dimensionou a proposta a '
+      + 'R$ ' + esc(premissa) + ' por dólar.';
+
+    // O total muda com a taxa: refazer é o que faz o número na tela ser o
+    // número do pedido.
+    pintarConta(modal, item);
   }
 
   /**
@@ -594,6 +622,13 @@
 
     const cambio = moedaParaNumero(val('cambio'))
       || (m.bolsa ? T.cambio_bolsa_exterior : T.cambio_custeio) || 1;
+    // De onde saiu a taxa, e de que dia. Vai junto no pedido: quem refizer
+    // esta conta na prestação de contas, meses depois, precisa saber se o
+    // número veio do Banco Central — e de qual pregão — ou se é a premissa do
+    // edital porque a consulta não respondeu naquele momento.
+    const campoCambio = modal.querySelector('#pn-c-cambio');
+    const cambioFonte = (campoCambio && campoCambio.dataset.fonte) || 'edital';
+    const cambioDia = (campoCambio && campoCambio.dataset.dia) || '';
     const pessoas = Math.max(1, parseInt(val('pessoas'), 10) || 1);
     const linhas = [], avisos = [];
     let usd = 0, reais = 0;
@@ -699,8 +734,8 @@
     }
 
     const porPessoa = usd * cambio + reais;
-    return { modo: item.calculo, linhas, avisos, cambio, pessoas, dias,
-             porPessoa, total: porPessoa * pessoas };
+    return { modo: item.calculo, linhas, avisos, cambio, cambioFonte, cambioDia,
+             pessoas, dias, porPessoa, total: porPessoa * pessoas };
   }
 
   /** Escreve a conta e leva o total para o campo Valor. */
@@ -726,10 +761,22 @@
         ? '<table class="pn-conta-tab"><tbody>' + corpo + fecho + '</tbody></table>'
         : '<p class="pn-conta-vazio">Preencha os campos acima — o valor aparece aqui.</p>')
       + c.avisos.map(a => '<p class="pn-conta-aviso">' + esc(a) + '</p>').join('')
-      + '<p class="pn-conta-nota">Convertido a <strong>R$ ' + esc(numBR(c.cambio))
-      + '</strong> por dólar, que é a premissa de orçamento do edital. A CAPES '
-      + 'paga pela taxa do Banco Central do dia do pagamento — o valor final '
-      + 'muda com o câmbio.</p>';
+      // A nota diz de onde veio a taxa, porque as duas origens têm peso
+      // diferente na hora de conferir: a do Banco Central é a que a CAPES usa,
+      // a do edital é a que dimensionou a proposta e está aqui só porque a
+      // consulta não respondeu.
+      + '<p class="pn-conta-nota">Convertido a <strong>R$ '
+      + esc(Number(c.cambio).toLocaleString('pt-BR',
+          { minimumFractionDigits: 4, maximumFractionDigits: 4 }))
+      + '</strong> por dólar — '
+      + (c.cambioFonte === 'ptax'
+          ? 'cotação de fechamento do Banco Central'
+            + (c.cambioDia ? ' em ' + esc(c.cambioDia.split('-').reverse().join('/')) : '')
+            + '. A conversão do pagamento usa a taxa da data em que ele sair, '
+            + 'então o valor final ainda pode variar.'
+          : '<strong>premissa do edital</strong>, e não a taxa do dia: a consulta ao '
+            + 'Banco Central não respondeu. Confira o câmbio antes de enviar.')
+      + '</p>';
 
     // O campo Valor passa a ser o resultado da conta, e continua editável: há
     // caso que a tabela não cobre, e travar o campo obrigaria a pessoa a
@@ -907,9 +954,17 @@
         meses: Number(String(v('meses')).replace(',', '.')) || 0,
         participantes: conta.pessoas,
         cambio: conta.cambio,
+        // A taxa sozinha não se defende numa prestação de contas: "R$ 5,20"
+        // pode ser o fechamento do Banco Central de um dia ou um número que
+        // alguém teclou. A origem e a data do pregão vão junto.
+        cambio_fonte: conta.cambioFonte,
+        cambio_data: conta.cambioDia || null,
         memoria_calculo: {
           modo: conta.modo,
           dias: conta.dias,
+          cambio: conta.cambio,
+          cambio_fonte: conta.cambioFonte,
+          cambio_data: conta.cambioDia || null,
           linhas: conta.linhas.map(l => ({
             rotulo: l.rotulo, detalhe: l.detalhe, valor: cent(l.brl),
           })),
@@ -1167,10 +1222,10 @@
       if (calc) {
         calc.innerHTML = calculoHTML(i);
         pintarConta(modal, i);
-        // A cotação do dia vem depois, quando o Banco Central responder. O
-        // formulário não espera por ela: o que decide o valor é a premissa do
-        // edital, que já está preenchida.
-        pintarPtax(modal);
+        // A cotação do dia chega depois, quando o Banco Central responder — e
+        // aí ela entra no campo e a conta se refaz. Até lá o formulário
+        // trabalha com a premissa do edital, dita como tal.
+        pintarPtax(modal, i);
       }
     }
 
