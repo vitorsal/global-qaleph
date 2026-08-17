@@ -28,7 +28,7 @@
 
 import "./lib/firebase"; // garante init do admin SDK
 
-// ── Callables — us-central1 (22) ────────────────────────────────────────
+// ── Callables — us-central1 (23) ────────────────────────────────────────
 //
 // Governanca da plataforma e das redes
 export { criarRede } from "./criarRede";

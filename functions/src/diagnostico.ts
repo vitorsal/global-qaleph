@@ -38,7 +38,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
-import { ehPlataforma, getMembro, getRede } from "./lib/membros";
+import { ehPlataforma, getMembro, getRede, nomeDoAtor } from "./lib/membros";
 
 /* ══════════════════════════════════════════════════════════════════
  * Normalizacao de sigla
@@ -569,7 +569,7 @@ async function exigirPodeEditarDiagnostico(
   // Ver o cabecalho: CA sem IES declarada e o admin da rede, nao um orfao.
   if (!ies) {
     if (m.papel === "comite_administrativo") {
-      return { uid: auth.uid, nome: m.nome, via: "comite_administrativo", abrangencia: "rede", ies: null };
+      return { uid: auth.uid, nome: nomeDoAtor(m, auth.uid), via: "comite_administrativo", abrangencia: "rede", ies: null };
     }
     throw new HttpsError(
       "failed-precondition",
@@ -580,7 +580,7 @@ async function exigirPodeEditarDiagnostico(
 
   return {
     uid: auth.uid,
-    nome: m.nome,
+    nome: nomeDoAtor(m, auth.uid),
     via: m.papel === "comite_administrativo" ? "comite_administrativo" : "comite_gestor",
     abrangencia: daCoordenadora ? "rede" : "ies",
     ies,

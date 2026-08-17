@@ -143,7 +143,15 @@
    * o ano corrente e os três seguintes, para o formulário não nascer travado.
    */
   function anosDe(rede) {
-    const texto = String((rede && rede.vigencia) || '');
+    // `vigencia` é um OBJETO `{inicio, fim}` — é assim que `criarRede` e
+    // `definirVigencia` gravam. `String({...})` devolve '[object Object]', que
+    // não tem grupo nenhum de quatro dígitos: o `match` dava null e esta função
+    // caía SEMPRE no fallback do ano corrente. Nenhum pedido jamais foi medido
+    // contra a vigência real da rede.
+    //
+    // O ramo de string continua porque pode haver dado antigo gravado assim.
+    const v = (rede && rede.vigencia) || '';
+    const texto = typeof v === 'string' ? v : [v.inicio, v.fim].filter(Boolean).join(' ');
     const achados = (texto.match(/\d{4}/g) || []).map(Number);
     const hoje = new Date().getFullYear();
     const ini = achados.length ? Math.min.apply(null, achados) : hoje;

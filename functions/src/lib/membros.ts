@@ -90,6 +90,21 @@ export async function getMembro(rede: string, uid: string): Promise<Membro | nul
   return snap.exists ? (snap.data() as Membro) : null;
 }
 
+/**
+ * Como chamar quem agiu, numa trilha de auditoria.
+ *
+ * `membro.nome` pode ser vazio de proposito: desde que `criarRede` parou de
+ * pedir o nome do primeiro administrador, o vinculo nasce sem ele e so' ganha
+ * nome quando a pessoa entra pelo Google. Sem os degraus, toda trilha gravava
+ * string vazia no caso que virou o mais comum — e trilha existe para responder
+ * "quem fez isto?" muito depois, quando ninguem lembra.
+ *
+ * O uid no fim nunca e' bonito, mas e' sempre resolvivel.
+ */
+export function nomeDoAtor(m: { nome?: string; email?: string }, uid: string): string {
+  return m.nome || m.email || uid;
+}
+
 export async function getRede(rede: string) {
   const snap = await db.collection("redes").doc(rede).get();
   if (!snap.exists) throw new HttpsError("not-found", `Rede "${rede}" nao existe.`);
@@ -127,7 +142,7 @@ export async function exigirPodeGerirMembros(
       "Apenas o Comite Administrativo da rede pode cadastrar ou desativar membros.",
     );
   }
-  return { uid: auth.uid, nome: m.nome, via: "comite_administrativo" };
+  return { uid: auth.uid, nome: nomeDoAtor(m, auth.uid), via: "comite_administrativo" };
 }
 
 export function hoje(): string {

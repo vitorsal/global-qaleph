@@ -92,14 +92,28 @@
 
     /* ---------- Datas ---------- */
 
-    /** 'AAAA-MM-DD' ou 'AAAA-MM' -> Date (UTC, para não deslizar um dia). */
-    function paraData(v) {
+    /**
+     * 'AAAA-MM-DD' ou 'AAAA-MM' -> Date (UTC, para não deslizar um dia).
+     *
+     * `fim: true` muda o que o mês sem dia significa: o ÚLTIMO dia dele, e não
+     * o primeiro. Mês sem dia numa data de encerramento é o mês inteiro — ler
+     * '2028-02' como 01/02 corta 28 dias de vigência. É a mesma regra de
+     * `normalizarVigencia` no servidor (cronogramaRelatorios.ts), e as duas
+     * pontas precisam concordar: era o mesmo dado significando dois meses
+     * diferentes conforme a tela que o lia.
+     */
+    function paraData(v, fim) {
         if (!v) return null;
         if (v && typeof v.toDate === 'function') return v.toDate();
         const s = String(v).trim();
         const m = s.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
         if (!m) return null;
-        const d = new Date(Date.UTC(+m[1], +m[2] - 1, +(m[3] || 1)));
+        // Dia 0 do mês SEGUINTE é o último dia deste — o próprio Date resolve
+        // fevereiro e ano bissexto.
+        const d = m[3]
+            ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
+            : (fim ? new Date(Date.UTC(+m[1], +m[2], 0))
+                   : new Date(Date.UTC(+m[1], +m[2] - 1, 1)));
         return isNaN(d) ? null : d;
     }
 
@@ -149,14 +163,14 @@
                      || termos.find(t => String(t.tipo || '').indexOf('adesao_coordenadora') === 0);
         if (outorga) {
             const ini = paraData(outorga.vigencia_inicio) || paraData(outorga.data_assinatura);
-            const fim = paraData(outorga.vigencia_fim);
+            const fim = paraData(outorga.vigencia_fim, true);
             if (ini) return { inicio: ini, fim: fim, origem: 'termos.data_assinatura' };
         }
         const rede = estado.rede;
         if (rede && rede.vigencia && paraData(rede.vigencia.inicio)) {
             return {
                 inicio: paraData(rede.vigencia.inicio),
-                fim: paraData(rede.vigencia.fim),
+                fim: paraData(rede.vigencia.fim, true),
                 origem: 'redes.vigencia',
             };
         }
@@ -164,7 +178,7 @@
         if (painel && paraData(painel.periodo_inicio)) {
             return {
                 inicio: paraData(painel.periodo_inicio),
-                fim: paraData(painel.periodo_fim),
+                fim: paraData(painel.periodo_fim, true),
                 origem: 'painel.periodo_inicio',
             };
         }
@@ -233,7 +247,7 @@
                         semPrazo('nenhum projeto cadastrado em `projetos`'))];
                 }
                 return projetos.map(p => {
-                    const fim = paraData(p.data_fim);
+                    const fim = paraData(p.data_fim, true);
                     const ehFinal = peca.id === 'relatorio_tecnico_final';
                     return {
                         rotulo: p.nome || p.id,
@@ -257,7 +271,7 @@
                 const linhas = [];
                 repasses.forEach(r => {
                     const ini = paraData(r.vigencia && r.vigencia.inicio);
-                    const fim = paraData(r.vigencia && r.vigencia.fim);
+                    const fim = paraData(r.vigencia && r.vigencia.fim, true);
                     const nome = r.numero_auxpe || r.numero_processo || r.id;
                     if (!ini || !fim) {
                         linhas.push(Object.assign(
@@ -288,7 +302,7 @@
                         semPrazo('nenhum instrumento em `repasses`'))];
                 }
                 return repasses.map(r => {
-                    const fim = paraData(r.vigencia && r.vigencia.fim);
+                    const fim = paraData(r.vigencia && r.vigencia.fim, true);
                     return {
                         rotulo: r.numero_auxpe || r.numero_processo || r.id,
                         ano: fim ? fim.getUTCFullYear() : null,

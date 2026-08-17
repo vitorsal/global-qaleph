@@ -31,7 +31,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
-import { ehPlataforma, getMembro, getRede, hoje } from "./lib/membros";
+import { ehPlataforma, getMembro, getRede, hoje, nomeDoAtor } from "./lib/membros";
 
 /* ══════════════════════════════════════════════════════════════════
  * Vocabulario controlado (espelha o SCHEMA.md)
@@ -275,7 +275,7 @@ export async function exigirPodeLancar(
       "Coordenador de tema ou de projeto solicita recurso por `pedidos`; a aprovacao vira despesa.",
     );
   }
-  return { uid: auth.uid, nome: m.nome, via: "comite_administrativo" };
+  return { uid: auth.uid, nome: nomeDoAtor(m, auth.uid), via: "comite_administrativo" };
 }
 
 /** Evento de trilha. `Timestamp.now()` porque serverTimestamp nao vale dentro de array. */

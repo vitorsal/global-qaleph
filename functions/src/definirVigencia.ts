@@ -27,19 +27,25 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
 import { ehPlataforma, getMembro, getRede } from "./lib/membros";
+// Quem decide o que e' vigencia valida e' o consumidor dela. Repetir aqui os
+// limites (dia que existe no calendario, teto de anos, fim depois do inicio)
+// criaria duas definicoes que precisam ser conferidas uma contra a outra — e
+// era assim que uma vigencia aceita pela gravacao morria na geracao.
+import { normalizarVigencia } from "./cronogramaRelatorios";
 
 interface Payload {
   rede: string;
   vigencia: { inicio?: string; fim?: string };
 }
 
-/** 'AAAA-MM' ou 'AAAA-MM-DD'. */
+/** 'AAAA-MM' ou 'AAAA-MM-DD'. Forma; o calendario quem confere e' o cronograma. */
 const RE_MES = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
 
-/** Compara so' ano e mes: 'AAAA-MM' e 'AAAA-MM-DD' precisam medir igual. */
-function mes(v: string): string {
-  return v.slice(0, 7);
-}
+/**
+ * Mesmo desenho de `criarRede`: o id da rede vira caminho de documento, e
+ * caminho nao se monta com o que chegou do cliente sem conferir a forma.
+ */
+const RE_REDE = /^[a-z0-9][a-z0-9-]{1,38}$/;
 
 interface Ator { uid: string; nome: string; via: "plataforma" | "comite_administrativo" }
 
@@ -90,18 +96,36 @@ async function exigirPodeDefinirVigencia(
       + `Comite Administrativo da ${iesCoordenadora}, que a coordena.`,
     );
   }
-  return { uid: auth.uid, nome: m.nome, via: "comite_administrativo" };
+  // `m.nome` pode ser vazio de proposito: desde que `criarRede` parou de pedir
+  // o nome do primeiro administrador, o vinculo nasce sem ele e so' ganha nome
+  // quando a pessoa entra pelo Google. Sem os degraus abaixo, a trilha de
+  // auditoria — que existe para responder "de onde saiu esta data?" — gravaria
+  // string vazia justamente no caso mais comum.
+  return { uid: auth.uid, nome: m.nome || m.email || auth.uid, via: "comite_administrativo" };
 }
 
 export const definirVigencia = onCall<Payload>(
   { region: "us-central1", maxInstances: 10 },
   async (request) => {
-    const p = request.data || ({} as Payload);
-    const rede = String(p.rede || "").trim();
-    if (!rede) throw new HttpsError("invalid-argument", "rede e obrigatoria.");
+    // Login primeiro. Antes a existencia da rede era conferida antes de saber
+    // quem chamava — barato de responder e sem segredo nenhum (`redes/{rede}`
+    // tem `allow get: if true`), mas trabalho feito para quem nao se
+    // identificou, e a ordem certa nao custa nada.
+    if (!request.auth) throw new HttpsError("unauthenticated", "Login necessario.");
 
-    // `getRede` recusa rede inexistente e rede inativa — nesta ordem, antes de
-    // qualquer conferencia de papel, para nao vazar quem e' membro do que.
+    const p = request.data || ({} as Payload);
+    const rede = String(p.rede || "").trim().toLowerCase();
+    // A forma antes do banco: `rede` vira caminho de documento em `getRede`, e
+    // uma string com barra monta um caminho de outra profundidade, que o SDK
+    // rejeita com erro cru — 'internal' na cara de quem chamou, no lugar de
+    // "endereco invalido".
+    if (!RE_REDE.test(rede)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Endereco de rede invalido: minusculas, numeros e hifen, de 2 a 39 caracteres.",
+      );
+    }
+
     const snap = await getRede(rede);
     const iesCoordenadora = (snap.data()?.ies_coordenadora as string) || null;
 
@@ -117,12 +141,21 @@ export const definirVigencia = onCall<Payload>(
         "Informe inicio e fim da vigencia no formato AAAA-MM.",
       );
     }
-    if (mes(fim) < mes(inicio)) {
-      throw new HttpsError("invalid-argument", "O fim da vigencia vem depois do inicio.");
-    }
+
+    // Daqui para baixo quem manda e' o cronograma. `normalizarVigencia` recusa
+    // dia que nao existe no calendario ('2026-02-31' passava na regex e virava
+    // 03/03 por overflow silencioso), exige o fim depois do inicio e barra
+    // duracao implausivel — e devolve as duas pontas em 'AAAA-MM-DD', com o fim
+    // no ULTIMO dia do mes.
+    //
+    // E' esse resultado que se grava, e nao o que o formulario mandou. 'AAAA-MM'
+    // no fim se lia de dois jeitos: dia 1o para a tela de Relatorios, ultimo dia
+    // para o cronograma — o mesmo dado significando dois meses diferentes. Com
+    // o dia explicito no banco, so' resta uma leitura.
+    const normal = normalizarVigencia({ inicio, fim });
 
     await snap.ref.update({
-      vigencia: { inicio, fim },
+      vigencia: { inicio: normal.inicio, fim: normal.fim },
       // Quem informou e quando. Sao datas que movem TODOS os prazos da rede:
       // quando um relatorio vencer no dia errado, a primeira pergunta e' de
       // onde saiu a vigencia.
@@ -132,6 +165,6 @@ export const definirVigencia = onCall<Payload>(
       vigencia_definida_em: FieldValue.serverTimestamp(),
     });
 
-    return { ok: true, vigencia: { inicio, fim } };
+    return { ok: true, vigencia: { inicio: normal.inicio, fim: normal.fim } };
   },
 );

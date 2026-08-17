@@ -265,6 +265,9 @@
 
     /* ---------- Vigência do edital ---------- */
 
+    /** A mesma forma que `definirVigencia` exige no servidor. */
+    const RE_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
+
     /** 'AAAA-MM' -> 'MM/AAAA'. O banco guarda ordenável; a tela mostra legível. */
     function mesBR(v) {
         const m = /^(\d{4})-(\d{2})/.exec(String(v || ''));
@@ -283,11 +286,46 @@
      * cronograma de relatórios não existe, e é dele que saem os prazos das
      * peças de prestação de contas.
      */
+    /**
+     * Quem informa a vigência, nesta tela.
+     *
+     * NÃO é `montaARede()`. Aquele exige `coordenadora === true`, que o gate
+     * calcula comparando a IES do vínculo com a da rede — e devolve `false`
+     * quando a rede não tem `ies_coordenadora` gravada, que é o caso das
+     * provisionadas antes de o campo existir. A callable abre esse caso de
+     * propósito (senão a rede fica sem cronograma e sem ninguém que possa
+     * resolver), e a tela escondia justamente ele: o servidor deixava, e não
+     * havia formulário na tela para chegar lá.
+     */
+    function informaVigencia() {
+        const s = estado.sessao;
+        if (!s) return false;
+        if (s.plataforma === true) return true;
+        if (s.papel !== 'comite_administrativo') return false;
+        return s.coordenadora === true
+            || !(estado.rede && estado.rede.ies_coordenadora);
+    }
+
     function renderVigencia() {
         const host = document.getElementById('cf-rede');
         if (!host) return;
         host.innerHTML = '';
-        if (!montaARede()) return;
+        if (!informaVigencia()) return;
+
+        // `configRede()` devolve null tanto para "rede não existe" quanto para
+        // "a leitura falhou" — e os dois viravam o selo vermelho "não
+        // informada", que manda preencher de novo o que talvez já esteja lá.
+        if (estado.redeIlegivel) {
+            host.innerHTML = '<section class="tl-secao tl-card">'
+                + '<div class="tb-cab"><div class="tb-cab-tit">'
+                  + '<h3>Vigência do edital</h3>'
+                  + '<span class="tb-badge tb-neutro">sem leitura</span>'
+                + '</div></div>'
+                + '<p class="cf-implant-vazio">Não foi possível ler a configuração '
+                  + 'da rede agora. Recarregue a página.</p>'
+              + '</section>';
+            return;
+        }
 
         const v = (estado.rede && estado.rede.vigencia) || {};
         const temAmbas = !!(v.inicio && v.fim);
@@ -313,12 +351,19 @@
             + '</div></div>'
             + '<form class="mb-form cf-vigencia">'
               + '<div class="mb-linha">'
+                // `pattern` e `placeholder` não são enfeite: Safari e Firefox
+                // no desktop não implementam `type="month"` e o campo cai para
+                // texto livre. Sem eles, `required` passava com qualquer coisa
+                // digitada e a conferência de ordem virava comparação
+                // alfabética de frase. Quem suporta `month` ignora os dois.
                 + '<label>Início<span class="mb-req">*</span>'
-                  + '<input type="month" name="inicio" required value="'
+                  + '<input type="month" name="inicio" required placeholder="AAAA-MM"'
+                    + ' pattern="\\d{4}-(0[1-9]|1[0-2])" value="'
                     + esc(String(v.inicio || '').slice(0, 7)) + '">'
                 + '</label>'
                 + '<label>Fim<span class="mb-req">*</span>'
-                  + '<input type="month" name="fim" required value="'
+                  + '<input type="month" name="fim" required placeholder="AAAA-MM"'
+                    + ' pattern="\\d{4}-(0[1-9]|1[0-2])" value="'
                     + esc(String(v.fim || '').slice(0, 7)) + '">'
                 + '</label>'
               + '</div>'
@@ -334,10 +379,13 @@
         const status = sec.querySelector('.mb-status');
         form.addEventListener('submit', async (ev) => {
             ev.preventDefault();
-            const inicio = form.inicio.value;
-            const fim = form.fim.value;
-            if (!inicio || !fim) {
-                status.textContent = 'Informe início e fim.';
+            const inicio = String(form.inicio.value || '').trim();
+            const fim = String(form.fim.value || '').trim();
+            // A mesma forma que o servidor exige, conferida antes de comparar:
+            // onde `type="month"` não existe, o campo é texto livre e
+            // `'setembro' < 'agosto'` não quer dizer nada.
+            if (!RE_MES.test(inicio) || !RE_MES.test(fim)) {
+                status.textContent = 'Use o formato AAAA-MM (ex.: 2026-08).';
                 status.className = 'mb-status mb-erro';
                 return;
             }
@@ -356,10 +404,28 @@
                 status.className = 'mb-status mb-erro';
                 return;
             }
-            // Relê o doc da rede em vez de confiar no que foi enviado: quem diz
-            // o que ficou gravado é o banco.
-            estado.rede = await window.CGT.configRede();
+            // O que a rotina devolve É o que ficou gravado — e vem normalizado,
+            // com o dia explícito, que não é o que foi enviado. Usar a resposta
+            // evita uma segunda leitura que pode falhar e apagar da tela o que
+            // acabou de ser salvo.
+            if (estado.rede) estado.rede.vigencia = (r.dados && r.dados.vigencia) || estado.rede.vigencia;
+            // Redesenha PRIMEIRO, confirma depois — e no nó novo.
+            //
+            // Escrever antes não funcionava: `renderVigencia()` começa com
+            // `host.innerHTML = ''`, e as duas instruções rodam na mesma tarefa
+            // síncrona. O `<span aria-live>` que recebia o texto era destruído
+            // antes de o navegador pintar e antes de o leitor de tela processar
+            // a fila da região viva: ninguém via, ninguém ouvia. Reenviar as
+            // mesmas datas ficava indistinguível de não ter feito nada.
             renderVigencia();
+            const novo = document.querySelector('#cf-rede .cf-vigencia');
+            const st = novo && novo.querySelector('.mb-status');
+            if (st) {
+                st.textContent = 'Vigência salva.';
+                st.className = 'mb-status mb-ok';
+            }
+            const dnv = novo && novo.querySelector('button[type="submit"]');
+            if (dnv) dnv.focus();
         });
     }
 
@@ -442,7 +508,16 @@
         nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
         // O doc da rede não é coleção — vem à parte, e é dele que sai a
         // vigência do edital.
-        estado.rede = await window.CGT.configRede().catch(() => null);
+        // Estrito: distingue "rede sem doc" de "nao deu para ler". O bloco da
+        // vigencia oferece um formulario, e formulario que nasce vazio por
+        // falha de leitura pede para redigitar o que ja' esta' gravado.
+        try {
+            estado.rede = await window.CGT.configRede({ estrito: true });
+            estado.redeIlegivel = false;
+        } catch (e) {
+            estado.rede = null;
+            estado.redeIlegivel = true;
+        }
         renderVigencia();
         renderImplantacao();
         renderNominal();
@@ -461,7 +536,16 @@
                        'diagnostico', 'orcamento', 'termos'];
         const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
         nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
-        estado.rede = await window.CGT.configRede().catch(() => null);
+        // Estrito: distingue "rede sem doc" de "nao deu para ler". O bloco da
+        // vigencia oferece um formulario, e formulario que nasce vazio por
+        // falha de leitura pede para redigitar o que ja' esta' gravado.
+        try {
+            estado.rede = await window.CGT.configRede({ estrito: true });
+            estado.redeIlegivel = false;
+        } catch (e) {
+            estado.rede = null;
+            estado.redeIlegivel = true;
+        }
 
         renderVigencia();
         renderImplantacao();

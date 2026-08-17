@@ -371,8 +371,17 @@
     }
   }
 
-  /** Configuracao da rede corrente — nome, sigla, modulos contratados. */
-  async function configRede() {
+  /**
+   * Configuracao da rede corrente — nome, sigla, modulos contratados.
+   *
+   * Devolve `null` em dois casos que nao sao o mesmo: a rede nao existe, ou a
+   * leitura falhou. Quem so' quer pintar um cabecalho nao precisa distinguir;
+   * quem oferece um FORMULARIO precisa — sem isso, uma queda de rede vira
+   * "campo vazio", e a tela pede para preencher de novo o que talvez ja'
+   * esteja gravado. Por isso `{ estrito: true }`, que propaga a excecao em vez
+   * de engoli-la. O comportamento antigo continua sendo o padrao.
+   */
+  async function configRede(opcoes) {
     if (semRede()) return null;
     try {
       const db = await firestore();
@@ -382,6 +391,7 @@
       return snap.exists() ? { id: snap.id, ...snap.data() } : null;
     } catch (e) {
       console.warn(`[CGT] falha ao ler redes/${REDE}:`, e && e.code ? e.code : e);
+      if (opcoes && opcoes.estrito) throw e;
       return null;
     }
   }

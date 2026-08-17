@@ -46,7 +46,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
-import { ehPlataforma, getMembro, getRede, hoje, type Papel } from "./lib/membros";
+import { ehPlataforma, getMembro, getRede, hoje, type Papel, nomeDoAtor } from "./lib/membros";
 
 /* ══════════════════════════════════════════════════════════════════
  * Tipos e constantes do dominio
@@ -122,7 +122,7 @@ export async function exigirPapelNaRede(
       `Este registro e responsabilidade de: ${papeis.join(", ")}. Seu papel: ${m.papel}.`,
     );
   }
-  return { uid: auth.uid, nome: m.nome, via: m.papel };
+  return { uid: auth.uid, nome: nomeDoAtor(m, auth.uid), via: m.papel };
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -202,6 +202,21 @@ export function normalizarVigencia(v: { inicio?: unknown; fim?: unknown } | unde
       "Informe em `vigencia` no payload ou preencha no documento da rede.",
     );
   }
+  // Dia que nao existe no calendario: '2026-02-31' separa em partes sem
+  // reclamar, e `iso()` monta `Date.UTC(2026, 1, 31)`, que o proprio Date
+  // empurra para 3 de marco. O deslize e' silencioso e contamina TODOS os
+  // prazos derivados — e desde que `definirVigencia` grava o resultado desta
+  // funcao, ele passou a ficar gravado no documento da rede. `ehDataValida`
+  // existe neste arquivo justamente para isso e nao estava sendo usada aqui.
+  for (const [rotulo, valor] of [["inicio", v?.inicio], ["fim", v?.fim]] as const) {
+    if (!ehDataValida(valor)) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Vigencia com ${rotulo} invalido: "${String(valor)}" nao e uma data do calendario.`,
+      );
+    }
+  }
+
   const inicio = iso(pi.y, pi.m, pi.d);
   // Sem dia informado no fim, o encerramento e o ultimo dia daquele mes.
   const fimDia = /^\d{4}-\d{2}$/.test(String(v?.fim).trim())

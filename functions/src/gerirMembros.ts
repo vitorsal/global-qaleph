@@ -143,10 +143,31 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
     // porque a escrita generica exige que o documento caia no escopo de quem
     // escreve. Nao da' para depender de o cliente lembrar de mandar o campo: o
     // default certo mora aqui, e e' o mesmo que criarRede ja' aplicava.
-    const iesOrigem = p.ies_origem
-      ?? (p.papel === "comite_administrativo"
-        ? (redeDoc.data()?.ies_coordenadora as string | undefined) ?? null
-        : null);
+    const iesCoordenadora = (redeDoc.data()?.ies_coordenadora as string | undefined) ?? null;
+    const iesDoAtor = ator.via === "plataforma"
+      ? null
+      : (await getMembro(rede, ator.uid))?.ies_origem ?? null;
+
+    // Papel de rede inteira nao se distribui de dentro de uma associada. Sem
+    // isto, fechar `ies_origem` nao adiantava nada: bastava cadastrar um
+    // Comite Gestor — que `veTudoCom` enxerga sem olhar IES — com um e-mail
+    // proprio e entrar por ele.
+    if (!podeAtribuirPapel({ papel: p.papel, ator, iesDoAtor, iesCoordenadora })) {
+      throw new HttpsError(
+        "permission-denied",
+        `"${p.papel}" responde pela rede inteira, entao quem cadastra e' a plataforma `
+        + `ou o Comite Administrativo da ${iesCoordenadora}, que a coordena. `
+        + "Da sua instituicao voce cadastra os demais papeis normalmente.",
+      );
+    }
+
+    const iesOrigem = iesDoCadastro({
+      pedida: p.ies_origem,
+      papel: p.papel,
+      ator,
+      iesDoAtor,
+      iesCoordenadora,
+    });
 
     const lote = db.batch();
 
@@ -249,6 +270,131 @@ interface PayloadAlteracao {
   motivo?: string;
 }
 
+/**
+ * A IES do vinculo NAO e' um campo comum, e por isso nao entra no laco dos
+ * outros.
+ *
+ * `ies_origem` e' o que decide o alcance de quem le': `firestore.rules` da' a
+ * visao da rede inteira a quem e' `comite_administrativo` E cuja sigla casa com
+ * `redes/{rede}.ies_coordenadora` (`veTudoCom`), e `definirVigencia` usa o
+ * mesmo par para decidir quem informa a vigencia do edital.
+ *
+ * Enquanto qualquer Comite Administrativo ativo pudesse grava-lo — inclusive
+ * no PROPRIO vinculo, que era o caso —, o corte nao existia: bastava ao CA de
+ * uma associada chamar esta rotina com o proprio uid e a sigla da coordenadora
+ * para passar a ler beneficiarios, orcamento e repasses de todas as IES da
+ * rede. A autorizacao desta callable e' por PAPEL (`exigirPodeGerirMembros`
+ * nao olha IES), entao a conferencia precisa estar aqui.
+ *
+ * Quem troca a IES de alguem e' a plataforma. Nao e' rigor por rigor: mudar a
+ * instituicao de um vinculo e' refazer a designacao, e quem responde por isso
+ * esta' fora da rede.
+ */
+export function podeTrocarIes(
+  ator: { uid: string; via: "plataforma" | "comite_administrativo" },
+): boolean {
+  return ator.via === "plataforma";
+}
+
+/** Compara sigla de IES do jeito que as regras comparam: sem caixa, sem borda. */
+function mesmaIes(a: unknown, b: unknown): boolean {
+  const na = String(a ?? "").trim().toUpperCase();
+  const nb = String(b ?? "").trim().toUpperCase();
+  return na !== "" && na === nb;
+}
+
+/**
+ * Quem responde pela REDE INTEIRA, e nao so' pela propria instituicao.
+ *
+ * A plataforma e o Comite Administrativo da coordenadora. Rede sem
+ * `ies_coordenadora` gravada nao tem com que comparar: nesse caso vale
+ * qualquer CA, senao a rede antiga ficaria sem cadastro nenhum e sem ninguem
+ * que pudesse resolver.
+ */
+export function mandaNaRede(args: {
+  ator: { via: "plataforma" | "comite_administrativo" };
+  iesDoAtor: string | null;
+  iesCoordenadora: string | null;
+}): boolean {
+  return args.ator.via === "plataforma"
+    || !args.iesCoordenadora
+    || mesmaIes(args.iesDoAtor, args.iesCoordenadora);
+}
+
+/**
+ * Papeis que alcancam a rede inteira, e por isso nao se distribuem de dentro
+ * de uma associada.
+ *
+ * Fechar `ies_origem` nao bastava, e este e' o buraco que sobrou: em
+ * `firestore.rules`, `veTudoCom` da' a visao da rede toda a quem e'
+ * `comite_gestor` SEM comparar IES nenhuma — a clausula de IES existe so' no
+ * ramo do Comite Administrativo. E `ehAdministrativo` inclui o CG, o que soma
+ * ESCRITA em termos, relatorios e prestacao de contas de toda a rede.
+ *
+ * Ou seja: o CA de uma associada nao precisava trocar a propria sigla para
+ * enxergar tudo — bastava cadastrar um Comite Gestor com um e-mail que ele
+ * controla e entrar por ele. Caminho mais curto e mais forte que o que a
+ * fronteira de IES fechou.
+ *
+ * `comite_administrativo` entra na mesma lista pelo motivo simetrico: um CA
+ * novo apontado para a coordenadora tambem ve a rede inteira.
+ */
+const PAPEIS_DA_REDE_INTEIRA = ["comite_gestor", "comite_administrativo"];
+
+export function podeAtribuirPapel(args: {
+  papel: string;
+  ator: { via: "plataforma" | "comite_administrativo" };
+  iesDoAtor: string | null;
+  iesCoordenadora: string | null;
+}): boolean {
+  if (!PAPEIS_DA_REDE_INTEIRA.includes(args.papel)) return true;
+  return mandaNaRede(args);
+}
+
+/**
+ * Com que IES um vinculo NOVO nasce.
+ *
+ * Fechar so' `alterarMembro` deixaria a mesma escalada por outra porta: em vez
+ * de trocar a propria IES, o Comite Administrativo de uma associada cadastrava
+ * um segundo vinculo — com um e-mail que ele controla — ja' apontando para a
+ * sigla da coordenadora, e entrava por ele. O alcance de leitura sai do mesmo
+ * campo, entao a fronteira precisa valer nas duas rotinas.
+ *
+ * Quem escolhe a IES livremente e' quem responde pela rede inteira: a
+ * plataforma e o CA da coordenadora — este ultimo ja' enxerga tudo e e' quem
+ * cadastra as IES participantes. O CA de uma associada cadastra para a PROPRIA
+ * instituicao, e nada mais; e' o que a tela ja' mostrava (`membros-ui.js` fixa
+ * o campo em modo leitura para ele), e agora tambem o que o servidor garante.
+ *
+ * Sem IES nenhuma no pedido, vale o default de sempre: Comite Administrativo
+ * nasce na coordenadora, porque e' de la' que ele responde pela rede.
+ */
+export function iesDoCadastro(args: {
+  pedida?: string | null;
+  papel: string;
+  ator: { via: "plataforma" | "comite_administrativo" };
+  iesDoAtor: string | null;
+  iesCoordenadora: string | null;
+}): string | null {
+  const { pedida, papel, ator, iesDoAtor, iesCoordenadora } = args;
+
+  // Ator sem IES no proprio vinculo — vinculo antigo, de quando a tela da
+  // plataforma nao informava o campo — nao tem fronteira que se possa aplicar:
+  // devolver `iesDoAtor` aqui apagaria em silencio a sigla que o formulario
+  // exige como obrigatoria, e o cadastrado nasceria mudo para as regras
+  // (`casa()` precisa de string nao vazia dos dois lados). Honra-se o pedido,
+  // como antes desta funcao existir. O poder que importa — atribuir papel de
+  // rede inteira — nao vem daqui, vem de `podeAtribuirPapel`, e la' ele
+  // continua barrado.
+  const semIesDeclarada = !String(iesDoAtor ?? "").trim();
+
+  if (mandaNaRede(args) || semIesDeclarada) {
+    return pedida ?? (papel === "comite_administrativo" ? iesCoordenadora : null);
+  }
+  // CA de associada: a propria IES, tenha ele pedido o que for.
+  return iesDoAtor;
+}
+
 export const alterarMembro = onCall<PayloadAlteracao>(
   { region: "us-central1", maxInstances: 10 },
   async (request) => {
@@ -258,13 +404,49 @@ export const alterarMembro = onCall<PayloadAlteracao>(
       throw new HttpsError("invalid-argument", "rede e uid sao obrigatorios.");
     }
 
-    await getRede(rede);
+    const redeDoc = await getRede(rede);
     const ator = await exigirPodeGerirMembros(request.auth as never, rede);
 
     const atual = await getMembro(rede, p.uid);
     if (!atual) throw new HttpsError("not-found", "Membro nao encontrado nesta rede.");
     if (p.papel && !PAPEIS.includes(p.papel)) {
       throw new HttpsError("invalid-argument", `papel invalido: ${p.papel}`);
+    }
+
+    const iesCoordenadora = (redeDoc.data()?.ies_coordenadora as string | undefined) ?? null;
+    const iesDoAtor = ator.via === "plataforma"
+      ? null
+      : (await getMembro(rede, ator.uid))?.ies_origem ?? null;
+
+    // A mesma fronteira do cadastro: promover alguem a papel de rede inteira
+    // vale tanto quanto cadastra-lo assim. Sem esta linha, bastava cadastrar
+    // um coordenador qualquer e promove-lo no minuto seguinte.
+    if (p.papel && !podeAtribuirPapel({ papel: p.papel, ator, iesDoAtor, iesCoordenadora })) {
+      throw new HttpsError(
+        "permission-denied",
+        `"${p.papel}" responde pela rede inteira, entao quem designa e' a plataforma `
+        + `ou o Comite Administrativo da ${iesCoordenadora}, que a coordena.`,
+      );
+    }
+
+    // Ninguem se altera. Papel e IES sao os dois campos de que depende o
+    // alcance de quem le', e mexer neles no proprio vinculo dispensa a segunda
+    // pessoa que toda designacao tem. Trocar de papel exige documento; trocar
+    // de IES, a plataforma — e as duas exigencias se dissolvem quando o
+    // interessado e' tambem quem assina.
+    //
+    // A plataforma fica de fora: ela ja' pode alterar qualquer vinculo desta e
+    // de todas as redes, entao travar o dela nao protege nada — so' cria um
+    // caso em que a operacao precisa de duas contas para fazer o que uma ja'
+    // podia.
+    if (ator.via !== "plataforma"
+        && p.uid === ator.uid
+        && (p.papel !== undefined || p.ies_origem !== undefined)) {
+      throw new HttpsError(
+        "permission-denied",
+        "Voce nao pode alterar o proprio papel nem a propria IES. "
+        + "Peca a outro Comite Administrativo da rede, ou a' plataforma.",
+      );
     }
 
     const patch: Record<string, unknown> = {};
@@ -282,7 +464,19 @@ export const alterarMembro = onCall<PayloadAlteracao>(
         );
       }
     }
-    for (const campo of ["ies_origem", "tema_id", "projeto_id"] as const) {
+    // `ies_origem` sai do laco: e' campo privilegiado, ver `podeTrocarIes`.
+    if (p.ies_origem !== undefined && p.ies_origem !== atual.ies_origem) {
+      if (!podeTrocarIes(ator)) {
+        throw new HttpsError(
+          "permission-denied",
+          "Trocar a IES de um vinculo e' da plataforma — e' ela que decide o "
+          + "alcance de quem le' na rede.",
+        );
+      }
+      patch.ies_origem = p.ies_origem;
+      mudancas.push(`ies_origem: ${atual.ies_origem ?? "—"} -> ${p.ies_origem}`);
+    }
+    for (const campo of ["tema_id", "projeto_id"] as const) {
       if (p[campo] !== undefined && p[campo] !== atual[campo]) {
         patch[campo] = p[campo];
         mudancas.push(`${campo}: ${atual[campo] ?? "—"} -> ${p[campo] ?? "—"}`);
@@ -294,8 +488,17 @@ export const alterarMembro = onCall<PayloadAlteracao>(
     }
     if (!mudancas.length) return { ok: true, alterado: false };
 
+    // O rotulo era binario — ou "papel_alterado", ou "documento_trocado" —, e
+    // uma troca de IES, tema ou projeto sem documento entrava no histórico como
+    // "documento_trocado", que nao aconteceu. Trilha que registra o que nao
+    // houve e' pior que trilha nenhuma: ela e' consultada quando algo deu
+    // errado, e ai' manda quem procura para o lado oposto.
+    const acao = p.papel && p.papel !== atual.papel
+      ? "papel_alterado"
+      : (patch.documento ? "documento_trocado" : "vinculo_alterado");
+
     patch.historico = FieldValue.arrayUnion({
-      acao: p.papel && p.papel !== atual.papel ? "papel_alterado" : "documento_trocado",
+      acao,
       por: ator.uid, por_nome: ator.nome, em: Timestamp.now(),
       detalhe: mudancas.join(" · ") + (p.motivo ? ` — ${p.motivo}` : ""),
       ...(p.documento ? { documento: p.documento } : {}),
@@ -329,12 +532,34 @@ export const desativarMembro = onCall<PayloadDesativacao>(
       throw new HttpsError("invalid-argument", "motivo e obrigatorio — fica na trilha de auditoria.");
     }
 
-    await getRede(rede);
+    const redeDoc = await getRede(rede);
     const ator = await exigirPodeGerirMembros(request.auth as never, rede);
 
     const atual = await getMembro(rede, p.uid);
     if (!atual) throw new HttpsError("not-found", "Membro nao encontrado nesta rede.");
     if (!atual.ativo) return { ok: true, ja_estava_inativo: true };
+
+    // Desativar tambem cruza a fronteira de instituicao, e a autorizacao desta
+    // rotina e' por papel. Sem esta conferencia, o Comite Administrativo de uma
+    // associada desativava o da coordenadora — o uid dele esta' em
+    // `cadastrado_por` do proprio vinculo, e a unica trava existente era nao
+    // zerar os CAs ativos, contagem em que o atacante entra. A rede perdia
+    // quem informa a vigencia e quem cadastra, e trocava de dono.
+    //
+    // Desativar gente da PROPRIA instituicao continua com o CA da associada,
+    // que e' o caso legitimo de todo dia.
+    const iesCoordenadora = (redeDoc.data()?.ies_coordenadora as string | undefined) ?? null;
+    const iesDoAtor = ator.via === "plataforma"
+      ? null
+      : (await getMembro(rede, ator.uid))?.ies_origem ?? null;
+    const daOutraIes = !mesmaIes(atual.ies_origem, iesDoAtor);
+    if (daOutraIes && !mandaNaRede({ ator, iesDoAtor, iesCoordenadora })) {
+      throw new HttpsError(
+        "permission-denied",
+        "Este vinculo e' de outra instituicao. Quem desativa alem da propria IES "
+        + `e' a plataforma ou o Comite Administrativo da ${iesCoordenadora}, que coordena a rede.`,
+      );
+    }
 
     // Nao deixa a rede ficar sem administrador.
     if (atual.papel === "comite_administrativo") {

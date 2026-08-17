@@ -41,7 +41,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "./lib/firebase";
-import { ehPlataforma, getMembro, getRede } from "./lib/membros";
+import { ehPlataforma, getMembro, getRede, nomeDoAtor } from "./lib/membros";
 
 /** Justificativa curta demais nao e trilha de auditoria, e ruido. */
 const MIN_JUSTIFICATIVA = 10;
@@ -92,7 +92,7 @@ async function exigirComiteAdministrativo(
       "Apenas o Comite Administrativo da rede pode alterar a meta de um indicador.",
     );
   }
-  return { uid: auth.uid, nome: m.nome, via: "comite_administrativo" };
+  return { uid: auth.uid, nome: nomeDoAtor(m, auth.uid), via: "comite_administrativo" };
 }
 
 export const definirMetaDimensao = onCall<Payload>(

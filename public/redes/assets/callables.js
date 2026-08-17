@@ -26,8 +26,14 @@
 
   const TRADUCAO = {
     'unauthenticated': 'Sessão expirada. Entre de novo.',
-    'permission-denied': 'Você não tem permissão para isso nesta rede. '
-      + 'Cadastro de membro é do Comitê Administrativo; criar rede é da plataforma.',
+    // `null` de propósito: quem sabe QUAL permissão faltou é o servidor, e cada
+    // rotina desta frente já responde nomeando a instância certa — "só o Comitê
+    // Administrativo da UFG, que coordena", "trocar a IES de um vínculo é da
+    // plataforma". A frase fixa que morava aqui ("Cadastro de membro é do
+    // Comitê Administrativo; criar rede é da plataforma") apagava as três, e
+    // ainda falava de cadastro de membro para quem tentou salvar uma data.
+    // `traduzir()` devolve `e.message`, e só cai no genérico se vier vazio.
+    'permission-denied': null,
     // `already-exists` NAO entra aqui de proposito: a mensagem do servidor
     // diz QUEM ja existe e com que papel, e trocar isso por um texto fixo
     // deixa quem cadastra sem saber o que fazer a seguir.
@@ -40,13 +46,20 @@
     'not-implemented': 'Esta rotina ainda não foi publicada no projeto.',
   };
 
+  // Rede de segurança: o que dizer quando o servidor não disse nada. Não
+  // substitui a mensagem dele — só cobre o caso de ela vir vazia, que sem isto
+  // viraria "Falha (permission-denied)" na cara de quem usa o sistema.
+  const GENERICO = {
+    'permission-denied': 'Você não tem permissão para isso nesta rede.',
+  };
+
   function traduzir(e) {
     const codigo = String((e && e.code) || '').replace(/^functions\//, '');
     const daTabela = TRADUCAO[codigo];
     if (daTabela) return daTabela;
     // 'internal' com mensagem própria do servidor é mais útil que a genérica.
     if (e && e.message && !/^INTERNAL$/i.test(e.message)) return e.message;
-    return 'Falha (' + (codigo || 'desconhecida') + ').';
+    return GENERICO[codigo] || 'Falha (' + (codigo || 'desconhecida') + ').';
   }
 
   async function chamar(nome, dados) {
