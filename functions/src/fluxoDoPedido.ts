@@ -42,6 +42,59 @@ function idDoEmail(email: string): string {
   return email.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 120);
 }
 
+/** Dias entre o fim do uso e a entrega da prestacao de contas. */
+const DIAS_PARA_PRESTAR = 5;
+
+/**
+ * 'AAAA-MM-DD' + n meses, preservando o fim de mes.
+ *
+ * Espelha `somarMeses` de orcamento.js. Somar 1 mes a 31/01 daria 03/03 com
+ * `Date` puro, porque fevereiro nao tem 31 — aqui o dia e' aparado para o
+ * ultimo do mes de destino, que e' o que "bolsa de 1 mes" significa.
+ */
+function somarMeses(iso: string, n: number): string {
+  const [a, m, d] = iso.split("-").map(Number);
+  const alvo = new Date(Date.UTC(a, m - 1 + n, 1));
+  const ultimo = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate();
+  const dia = String(Math.min(d, ultimo)).padStart(2, "0");
+  return `${alvo.getUTCFullYear()}-${String(alvo.getUTCMonth() + 1).padStart(2, "0")}-${dia}`;
+}
+
+/** 'AAAA-MM-DD' + n dias. Aritmetica em UTC: fuso nao troca o dia da virada. */
+function somarDias(iso: string, n: number): string {
+  const [a, m, d] = iso.split("-").map(Number);
+  const t = new Date(Date.UTC(a, m - 1, d + n));
+  return t.toISOString().slice(0, 10);
+}
+
+/**
+ * Quando termina o uso do dinheiro deste pedido. `null` quando nao da' para
+ * saber.
+ *
+ * Mesma leitura de `periodoDeUso` (orcamento.js), com uma diferenca deliberada:
+ * la o exercicio inteiro serve de aproximacao para o funil, marcada como
+ * `exato: false`. Aqui NAO serve. Um prazo e' uma data que se cobra de alguem;
+ * derivar "31 de dezembro" de um pedido que nunca declarou data de missao seria
+ * inventar a obrigacao e depois cobra-la por e-mail.
+ *
+ * Dos 84 itens do catalogo, 20 coletam data. Os outros 64 ficam sem prazo — e
+ * sem prazo e' melhor que com prazo falso.
+ */
+function fimDoUso(p: Record<string, unknown>): string | null {
+  const iso = (v: unknown) =>
+    typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+
+  const volta = iso(p.data_volta);
+  if (iso(p.data_ida) && volta) return volta;
+
+  const inicio = iso(p.data_inicio);
+  const meses = Number(p.meses);
+  if (inicio && Number.isFinite(meses) && meses > 0) {
+    return somarMeses(inicio, meses);
+  }
+  return null;
+}
+
 export const fluxoDoPedido = onDocumentWritten(
   { region: REGIAO_GATILHO, document: "redes/{rede}/pedidos/{pedidoId}" },
   async (event) => {
@@ -85,6 +138,28 @@ export const fluxoDoPedido = onDocumentWritten(
         // Não derruba o pedido: o gasto é o que a pessoa veio fazer, e a ficha
         // se conserta depois. O nome continua no pedido, então nada se perde.
         functions.logger.error(`[pedido] beneficiario nao criado em ${rede}:`, e);
+      }
+    }
+
+    // ── 1b. Prazo de prestação de contas ────────────────────────────────
+    //
+    // `prazo_prestacao` era LIDO em três lugares — o funil do orçamento, o
+    // aviso de pedido e a varredura agendada de prazos — e ESCRITO em nenhum.
+    // A rotina que deveria cobrar prestação varria um campo que nunca existiu.
+    //
+    // Quem grava é o servidor, e não a tela: é prazo, não preferência. Fica no
+    // gatilho de escrita, e não na aprovação, porque a data de uso pode ser
+    // corrigida depois — e o prazo tem de acompanhar a correção.
+    const fim = fimDoUso(depois);
+    const prazo = fim ? somarDias(fim, DIAS_PARA_PRESTAR) : null;
+    if ((depois.prazo_prestacao ?? null) !== prazo) {
+      try {
+        await base.collection("pedidos").doc(pedidoId)
+          .set({ prazo_prestacao: prazo }, { merge: true });
+        functions.logger.info(
+          `[pedido] ${rede}/${pedidoId}: prazo_prestacao = ${prazo ?? "sem data de uso"}`);
+      } catch (e) {
+        functions.logger.error(`[pedido] prazo nao gravado em ${rede}:`, e);
       }
     }
 

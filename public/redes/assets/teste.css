@@ -377,6 +377,25 @@ html.darkmode .cgt-vazio strong { color: #D4D4D4; }
 }
 html.darkmode .cgt-vazio code { background: #2D2D2D; }
 
+/* Coleção vazia de verdade — o quinto motivo, e o único que não é problema.
+   Uma linha, e não a moldura tracejada acima: uma dimensão abre com até cinco
+   blocos por preencher, e cinco cartões seguidos dizem "alarme" sobre o que é
+   só o começo do preenchimento. O peso do cartão fica para os quatro motivos
+   que precisam parar quem lê. */
+.cgt-sem-registro {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 2px 4px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--color-text-muted, #9e9e9e);
+}
+.cgt-sem-registro i { font-size: 12px; opacity: .7; }
+/* Dentro de célula, a linha herda o respiro da própria tabela. */
+td > .cgt-sem-registro, th > .cgt-sem-registro { padding: 12px 10px; }
+
 /* ── Pedidos: o que a folha portada ainda puxa para o outro lado ─────
    `capes-pedidos.css` e' compartilhada com a tela de producao
    (/privado/projetos/capes-global/capes-pedidos/), entao nao se mexe nela: o
@@ -421,6 +440,37 @@ body.has-cg-sidebar > main.cp-main {
    deixaria um buraco no lugar do que foi tirado. */
 .cp-main .tl-header-row[hidden] { display: none; }
 .cp-main .tl-kpis:empty { display: none; }
+
+/* O número da faixa de Pedidos sai na tinta do texto, e não no verde.
+   `.tl-kpi .val` está cravado em `--uc-primary`, que é o mesmo hex de
+   `--cgt-ok-fg` — a cor que nesta mesma tela significa "resolvido", nas
+   pastilhas três centímetros abaixo. Ela pintava de verde justamente o monte
+   que exige ação, e como era constante nos cinco cartões não distinguia nada:
+   o único canal visual disponível, gasto sem informar.
+
+   O que precisa chamar atenção agora é a etiqueta de demora, que tem fundo e
+   borda próprios. Override escopado em `.cp-` de propósito: Orçamento usa
+   `.tl-kpi` e não muda. */
+.cp-main .cp-kpi .val {
+    color: var(--color-text, #1a1a1a);
+    font-variant-numeric: tabular-nums;
+}
+/* A etiqueta assenta na linha de apoio, que é 11,5px. */
+.cp-main .cp-kpi .sub .tb-badge { font-size: 10.5px; padding: 1px 7px; }
+
+/* A idade na linha do pedido. Peso, e não cor, marca a demora: `--cgt-alerta-fg`
+   sobre o fundo do cartão dá 4,24:1, abaixo do mínimo. O negrito distingue sem
+   depender de cor nenhuma, e quem precisa de mais que isso tem a etiqueta no
+   cartão do topo. */
+.cp-main .cp-idade { white-space: nowrap; }
+.cp-main .cp-idade-demora { font-weight: 700; color: var(--color-text, #1a1a1a); }
+
+/* Dois cartões pedem mais largura que os cinco de antes: o rótulo
+   "Devolvidos, esperando correção" quebra em três linhas a 150px. */
+.cp-main .tl-kpis { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+@media (max-width: 640px) {
+    .cp-main .tl-kpis { grid-template-columns: 1fr; }
+}
 
 /* A lista mora dentro de um `.tl-card` agora: o cartao de cada pedido perde a
    borda e o fundo proprios e vira linha, separada como as da `.tb-tabela`. */

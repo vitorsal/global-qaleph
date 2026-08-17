@@ -45,6 +45,16 @@
 
     /** Papeis que revisam pedido. Os demais acompanham o proprio. */
     const PAPEIS_QUE_APROVAM = ['comite_administrativo', 'comite_gestor'];
+
+    /**
+     * A partir de quantos dias a fila deixa de ser rotina.
+     *
+     * Nao e' SLA pactuado, e o rotulo nao promete que seja: diz "demora", nao
+     * "atrasado". Quinze dias e' meio mes — tempo em que um pedido de missao
+     * ja' compromete a compra da passagem. Se a rede pactuar outro numero,
+     * muda-se aqui, num lugar so'.
+     */
+    const DIAS_DEMORA = 15;
     const AUTOR = 'teste';            // substitui _user.uid no historico
 
     /* ---------- Rotulos e cores (presentacional, nao e dado) ---------- */
@@ -299,7 +309,11 @@
         // papel chegar também fica vazio: pintar o esqueleto de cinco cartões
         // para depois recolhê-lo é a mesma faixa aparecendo e sumindo na cara
         // de quem pede.
-        if (!estado.papelResolvido || podeFazerPedido()) {
+        // `PODE_APROVAR`, e não `!podeFazerPedido()`. A faixa fala de fila de
+        // decisão, e quem só acompanha a rede não decide nada — para essa
+        // pessoa "o mais antigo há 23 dias" é acusação sobre trabalho alheio.
+        // Ela recebe, três linhas abaixo, o aviso de que aprovar é do Comitê.
+        if (!estado.papelResolvido || !PODE_APROVAR) {
             host.innerHTML = '';
             return;
         }
@@ -308,32 +322,145 @@
         const traco = !estado.carregado || !base.length;
         const soma = (lst) => lst.reduce((acc, p) => acc + somarValores(p), 0);
 
-        const grupos = [
-            { rot: 'Aguardando', lst: base.filter(p => PILL_STATUSES.aguardando.includes(p.status)) },
-            { rot: 'Aprovados',  lst: base.filter(p => p.status === 'aprovado') },
-            { rot: 'Prestação',  lst: base.filter(p => PILL_STATUSES.prest.includes(p.status)) },
-            { rot: 'Concluídos', lst: base.filter(p => p.status === 'prest_aprovada') },
-        ];
+        const aguardando = base.filter(p => PILL_STATUSES.aguardando.includes(p.status));
+        const devolvidos = base.filter(p => p.status === 'devolvido');
+        const aPrestar   = base.filter(p => PILL_STATUSES.prest.includes(p.status));
 
-        // O valor em aberto abre a fila: é o número que o Comitê Administrativo
-        // olha primeiro, e o que decide o que fazer no dia.
-        const emAberto = grupos[0];
-        const cartoes = [{
-            rot: 'Em aberto',
-            val: traco ? '—' : fmtMoeda(soma(emAberto.lst)),
-            sub: traco ? '—' : emAberto.lst.length
-                + ' pedido' + (emAberto.lst.length !== 1 ? 's' : '') + ' aguardando',
-        }].concat(grupos.map(g => ({
-            rot: g.rot,
-            val: traco ? '—' : String(g.lst.length),
-            sub: traco ? '—' : fmtMoeda(soma(g.lst)),
-        })));
+        const cartoes = [];
 
-        host.innerHTML = cartoes.map(c => '<div class="tl-kpi">'
+        // ── 1. A fila de decisão, em dinheiro e em tempo ──
+        //
+        // Os dois primeiros cartões da versão anterior eram o MESMO conjunto
+        // impresso duas vezes, com valor e apoio trocados de lugar: 20% da
+        // faixa por zero informação. A contagem desce para a linha de apoio, e
+        // o espaço que sobra vai para o que ninguém tinha — o relógio.
+        cartoes.push({
+            rot: 'Aguardando o Comitê',
+            val: traco ? '—' : fmtMoeda(soma(aguardando)),
+            sub: traco ? '—' : contagemComIdade(aguardando, 'aguardando'),
+        });
+
+        // ── 2. O que voltou ──
+        //
+        // `devolvido` é escrito por ESTA tela e não aparecia em cartão nenhum:
+        // quem devolveu de manhã não tinha onde ver o que voltou, e o filtro
+        // que alcançaria só aparece acima de 8 pedidos.
+        //
+        // Só entra quando há: a grade é `auto-fit` e fecha sozinha, então o
+        // cartão nunca vira um zero mudo dizendo "sistema vazio".
+        if (devolvidos.length) {
+            cartoes.push({
+                rot: 'Devolvidos, esperando correção',
+                val: String(devolvidos.length),
+                sub: fmtMoeda(soma(devolvidos)) + ' · ' + idadeDoMaisAntigo(devolvidos),
+            });
+        }
+
+        // ── 3. A prestação de contas ──
+        //
+        // O prazo é 5 dias depois do fim da missão ou da bolsa, gravado pelo
+        // servidor em `prazo_prestacao` (fluxoDoPedido.ts). Pedido sem data de
+        // uso não tem prazo — e são 64 dos 84 itens do catálogo —, então o
+        // apoio conta quantos VENCEM, não quantos existem: anunciar "0 vencem"
+        // sobre uma pilha sem prazo seria dizer que está tudo em dia.
+        if (aPrestar.length) {
+            const venc = aVencer(aPrestar, 15);
+            cartoes.push({
+                rot: 'A prestar contas',
+                val: String(aPrestar.length),
+                sub: venc.vencidos
+                    ? venc.vencidos + ' vencid' + (venc.vencidos !== 1 ? 'os' : 'o')
+                      + badge('atrasado')
+                    : (venc.proximos
+                        ? venc.proximos + ' vence' + (venc.proximos !== 1 ? 'm' : '') + ' em 15 dias'
+                        : fmtMoeda(soma(aPrestar))),
+            });
+        }
+
+        host.innerHTML = cartoes.map(c => '<div class="tl-kpi cp-kpi">'
             + '<div class="label">' + esc(c.rot) + '</div>'
             + '<div class="val">' + esc(c.val) + '</div>'
-            + '<div class="sub">' + esc(c.sub) + '</div>'
+            // `sub` pode trazer a etiqueta de atraso, que é marcação. Cada
+            // pedaço de texto já entrou por `esc()` na função que o montou.
+            + '<div class="sub">' + c.sub + '</div>'
             + '</div>').join('');
+    }
+
+    /* ---------- Tempo ---------- */
+
+    /**
+     * Há quantos dias o pedido mais antigo do lote está aberto.
+     *
+     * `ms()` devolve 0 para campo ausente, e existem pedidos sem `criadoEm` —
+     * o próprio arquivo registra isso na ordenação. Sem filtrar o zero antes
+     * de tirar o mínimo, a conta parte de 1970 e a manchete vira "aberto há
+     * 20.700 dias". O filtro é a linha mais importante desta função.
+     *
+     * Devolve `null` quando nenhum pedido do lote tem data utilizável.
+     */
+    /** Dias desde uma data. `null` quando o campo não é utilizável. */
+    function diasDesde(v) {
+        const t = ms(v);
+        if (!t) return null;
+        return Math.floor((Date.now() - t) / 86400000);
+    }
+
+    function diasDoMaisAntigo(lista) {
+        const tempos = lista.map(p => ms(p.criadoEm)).filter(t => t > 0);
+        if (!tempos.length) return null;
+        return Math.floor((Date.now() - Math.min.apply(null, tempos)) / 86400000);
+    }
+
+    /** "há N dias" — ou nada, quando não há data em que confiar. */
+    function idadeDoMaisAntigo(lista) {
+        const d = diasDoMaisAntigo(lista);
+        if (d === null) return '';
+        return 'o mais antigo há ' + d + ' dia' + (d !== 1 ? 's' : '');
+    }
+
+    /**
+     * "12 pedidos · o mais antigo aberto há 23 dias".
+     *
+     * "Aberto há", e não "esperando há": `criadoEm` conta desde a criação, e
+     * devolver e reenviar não zera o relógio. A palavra tem de dizer o que o
+     * número mede.
+     */
+    function contagemComIdade(lista, tom) {
+        const n = lista.length;
+        const txt = n + ' pedido' + (n !== 1 ? 's' : '');
+        const d = diasDoMaisAntigo(lista);
+        if (d === null) return txt;
+        return txt + ' · o mais antigo aberto há ' + d + ' dia' + (d !== 1 ? 's' : '')
+            + (tom === 'aguardando' && d >= DIAS_DEMORA ? badge('demora') : '');
+    }
+
+    /**
+     * Etiqueta, e não recoloração do número.
+     *
+     * Medi `--cgt-alerta-fg` (#B26A00) sobre o branco do cartão: 4,24:1, abaixo
+     * dos 4,5 exigidos para texto de 11,5px. A `.tb-badge` tem fundo e borda
+     * próprios, já passa, e não comunica só por cor — esta tela já a usa nove
+     * vezes nas pastilhas de status.
+     */
+    function badge(texto) {
+        return ' <span class="tb-badge tb-alerta">' + esc(texto) + '</span>';
+    }
+
+    /** Prestações vencidas e a vencer, por `prazo_prestacao` (AAAA-MM-DD). */
+    function aVencer(lista, dias) {
+        const hoje = new Date().toISOString().slice(0, 10);
+        const limite = new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
+        let vencidos = 0, proximos = 0;
+        lista.forEach(p => {
+            const pz = p.prazo_prestacao;
+            // Sem prazo não entra em nenhuma das duas contas: 64 dos 84 itens
+            // do catálogo não coletam data, e contá-los como "em dia" diria
+            // que estão em dia.
+            if (typeof pz !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(pz)) return;
+            if (pz < hoje) vencidos++;
+            else if (pz <= limite) proximos++;
+        });
+        return { vencidos, proximos };
     }
 
     /**
@@ -365,6 +492,37 @@
         return true;
     }
 
+    /**
+     * A ordem da lista depende do que se está fazendo com ela.
+     *
+     * O padrão é o mais recente primeiro, que é o certo para acompanhar. Mas
+     * quando o filtro é uma fila de decisão — "Aguardando aprovação" ou "Em
+     * análise" —, a pergunta muda: quem espera há mais tempo? Nessa hora o
+     * mais recente primeiro empurra o caso pior para a última linha, fora da
+     * tela, justamente enquanto o cartão do topo anuncia que ele existe.
+     *
+     * A faixa denunciava o atraso e a lista escondia onde ele estava.
+     *
+     * Só inverte para quem aprova: quem acompanha os próprios pedidos quer o
+     * que acabou de mandar.
+     */
+    function ordenar(lista) {
+        const filaDeDecisao = PODE_APROVAR
+            && PILL_STATUSES.aguardando.indexOf(estado.status) >= 0;
+        // Pedido sem `criadoEm` tem ms()=0. No ramo crescente ele iria para o
+        // topo fingindo ser o mais antigo do mundo — vai para o fim, junto com
+        // os demais sem data.
+        if (filaDeDecisao) {
+            return lista.slice().sort((a, b) => {
+                const ta = ms(a.criadoEm), tb = ms(b.criadoEm);
+                if (!ta) return 1;
+                if (!tb) return -1;
+                return ta - tb;
+            });
+        }
+        return lista.slice().sort((a, b) => ms(b.criadoEm) - ms(a.criadoEm));
+    }
+
     function renderLista() {
         const host = document.getElementById('cp-lista');
         const sumBar = document.getElementById('cp-sum-bar');
@@ -382,7 +540,7 @@
             return;
         }
 
-        const lista = estado.pedidos.filter(aplicaFiltros);
+        const lista = ordenar(estado.pedidos.filter(aplicaFiltros));
         if (!lista.length) {
             host.innerHTML = '<div class="cp-empty"><i class="fi fi-rr-inbox"></i><p>Nenhum pedido encontrado.</p></div>';
             if (sumBar) sumBar.textContent = '0 pedidos encontrados';
@@ -396,8 +554,17 @@
             const iesLabel = getCv(p, 'ppg', 'ies') || p.ies || '—';
             const iesNome  = getCv(p, 'universidade', 'ies') || p.ies || '';
             const ppgNome  = getCv(p, 'programa', 'ppg') || '';
+            // A idade entra ao lado da data, e só para quem aprova e só na
+            // fila de decisão: a data diz QUANDO chegou, e quem decide precisa
+            // de HÁ QUANTO TEMPO. Fora da fila é ruído — num pedido concluído
+            // ninguém está esperando nada.
+            const emFila = PODE_APROVAR
+                && PILL_STATUSES.aguardando.indexOf(p.status) >= 0;
+            const dias = emFila ? diasDesde(p.criadoEm) : null;
             const meta = [dataCurta(p.criadoEm), p.clientName, iesNome, ppgNome]
-                .filter(Boolean).map(m => esc(m)).join(' · ');
+                .filter(Boolean).map(m => esc(m)).join(' · ')
+                + (dias === null ? '' : ' · <span class="cp-idade' + (dias >= DIAS_DEMORA ? ' cp-idade-demora' : '')
+                    + '">há ' + dias + ' dia' + (dias !== 1 ? 's' : '') + '</span>');
             return `
                 <div class="cp-pedido" data-id="${esc(p.id)}" role="button" tabindex="0">
                     <div class="cp-pedido-dot cp-pedido-dot--${esc(DOT[p.status] || 'gray')}"></div>

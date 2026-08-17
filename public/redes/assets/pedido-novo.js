@@ -787,6 +787,28 @@
         beneficiario_email: (dados.beneficiario_email || '').trim().toLowerCase(),
         beneficiario_vinculo: dados.beneficiario_vinculo || null,
         observacoes: dados.observacoes,
+        // As datas de uso no TOPO do documento, e não só dentro de
+        // `campos_valores`.
+        //
+        // Elas dizem quando o dinheiro é usado, e duas coisas leem isso de
+        // fora do array: `periodoDeUso` (orcamento.js), que classifica o
+        // pedido no funil, e o cálculo do prazo de prestação de contas, que
+        // conta 5 dias do fim da missão ou da bolsa.
+        //
+        // Enterradas no array, nenhuma das duas as alcançava: `periodoDeUso`
+        // caía sempre no ramo do exercício, e o funil do Orçamento
+        // classificava a rede inteira por ano civil — 31 de dezembro para
+        // todo mundo, inclusive para a missão de março. Mesmo motivo pelo
+        // qual `beneficiario_email` já subiu para cá.
+        //
+        // Só entram quando existem: 20 dos 84 itens do catálogo coletam data
+        // (11 de missão/diária/passagem, 7 de bolsa). Para os outros 64 a
+        // chave fica ausente, e quem lê distingue "não há data" de "data
+        // vazia".
+        ...(dados.data_ida ? { data_ida: dados.data_ida } : {}),
+        ...(dados.data_volta ? { data_volta: dados.data_volta } : {}),
+        ...(dados.data_inicio ? { data_inicio: dados.data_inicio } : {}),
+        ...(Number(dados.meses) > 0 ? { meses: Number(dados.meses) } : {}),
         campos_valores: Object.keys(dados).map(k => ({ nome: k, valor: dados[k] })),
         attachments: anexos,
         clientName: ctx.sessao.nome || '',
