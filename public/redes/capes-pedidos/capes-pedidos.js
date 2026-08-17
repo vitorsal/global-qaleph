@@ -136,7 +136,51 @@
         papelResolvido: false,  // ate' o gate responder, a tela nao sabe de quem e'
         rede: null,      // doc da rede: sigla e vigencia, para o modal de pedido
         projetos: [],    // para traduzir `projeto_id` no nome do projeto
+        orcamento: [],   // para dizer, na aprovação, se ainda cabe no exercício
     };
+
+    /**
+     * A partir de que estado o pedido vira dinheiro comprometido.
+     *
+     * A MESMA lista de `orcamento.js` (`PEDIDO_VALE`), e tem de continuar
+     * sendo: enviado e devolvido não são dinheiro, aprovado é. Se as duas
+     * telas contarem diferente, o Orçamento e a aprovação passam a dizer
+     * saldos diferentes sobre a mesma rubrica — e quem aprova acredita no
+     * número que está na frente dele.
+     */
+    const PEDIDO_COMPROMETE = new Set([
+        'aprovado', 'prest_pendente', 'prest_em_analise', 'prest_pendencia', 'prest_aprovada',
+    ]);
+
+    /**
+     * Nome da rubrica por extenso.
+     *
+     * `CGT_TABELA.rotulo` não serve aqui: `tabela.js` não é carregado nesta
+     * página. A fonte certa é a mesma do formulário de pedido — o
+     * levantamento do edital —, e não uma transformação do nome do campo.
+     */
+    function rotuloRubrica(r) {
+        return (window.CGT_PEDIDO_RUBRICAS || {})[txt(r)] || txt(r).replace(/_/g, ' ');
+    }
+
+    /** `beneficiario_email` -> `Beneficiario email`. Último recurso de rótulo. */
+    function rotuloCampo(n) {
+        return txt(n).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+    }
+
+    /** Data ISO na tela: 2026-07-01 -> 01/07/2026. O resto passa intacto. */
+    function dataBR(v) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v).trim());
+        return m ? m[3] + '/' + m[2] + '/' + m[1] : txt(v);
+    }
+
+    /** Dias de uma viagem, contando ida e volta. Zero quando falta data. */
+    function diasDeViagem(p) {
+        const ida = txt(p && p.data_ida), volta = txt(p && p.data_volta);
+        if (!ida || !volta) return 0;
+        const d = Math.round((Date.parse(volta) - Date.parse(ida)) / 86400000) + 1;
+        return d > 0 ? d : 0;
+    }
 
     /**
      * O nome do projeto de quem está olhando.
@@ -727,6 +771,116 @@
     }
 
     /**
+     * Ainda cabe na rubrica deste exercício?
+     *
+     * O teto do programa é ANUAL e o remanejamento entre exercícios é vedado —
+     * então a conta que importa na aprovação é rubrica × exercício, não o
+     * total da rede. Aprovado já conta como comprometido: é a mesma régua de
+     * `orcamento.js`, e é a régua certa, porque a partir dali o dinheiro tem
+     * dono.
+     *
+     * Devolve `null` quando NÃO HÁ linha de orçamento para aquela rubrica e
+     * exercício. Zero e ausência são coisas diferentes: mostrar "saldo R$
+     * 0,00" para uma rubrica que ninguém lançou faria o Comitê recusar um
+     * pedido legítimo por causa de um cadastro que falta.
+     */
+    function saldoDaRubrica(p) {
+        const ex = txt(p.ano);
+        const rub = norm(p.rubrica);
+        if (!rub) return null;
+        const linhas = arr(estado.orcamento).filter(l => l
+            && norm(l.rubrica || l.natureza_despesa) === rub
+            && (!ex || String(l.exercicio || '') === ex));
+        if (!linhas.length) return null;
+
+        const aprovado = linhas.reduce((s, l) => s + (Number(l.aprovado) || 0), 0);
+        // O próprio pedido fica de fora da soma: ele é o que está sendo
+        // decidido, e somá-lo ao comprometido o contaria duas vezes.
+        const comprometido = arr(estado.pedidos)
+            .filter(q => q && q.id !== p.id && PEDIDO_COMPROMETE.has(q.status)
+                && norm(q.rubrica) === rub && txt(q.ano) === ex)
+            .reduce((s, q) => s + (Number(q.valor) || 0), 0);
+        const este = Number(p.valor) || 0;
+        return { aprovado, comprometido, este, sobra: aprovado - comprometido - este };
+    }
+
+    function saldoHTML(p) {
+        const s = saldoDaRubrica(p);
+        const rot = rotuloRubrica(p.rubrica);
+        let html = '<div class="cp-dl-separator"></div><div class="cp-dl-section">'
+            + '<div class="cp-dl-section-label">Cabe no orçamento?</div>';
+        if (!s) {
+            html += '<p class="cp-saldo-sem">Não há linha de orçamento cadastrada para '
+                + '<strong>' + esc(rot) + '</strong> no exercício <strong>' + esc(txt(p.ano))
+                + '</strong>. Sem ela o sistema não tem contra o que medir este pedido — '
+                + 'não quer dizer que não haja verba.</p>';
+            return html + '</div>';
+        }
+        const linha = (r, v, cls) => '<div class="cp-dl-row"><div class="cp-dl-label">' + esc(r)
+            + '</div><div class="cp-dl-value cp-dl-value--money' + (cls ? ' ' + cls : '')
+            + '">' + esc(fmtMoeda(v)) + '</div></div>';
+        html += linha('Aprovado na rubrica · ' + txt(p.ano), s.aprovado)
+             +  linha('Já comprometido', -s.comprometido)
+             +  linha('Este pedido', -s.este)
+             +  linha('Sobra depois deste', s.sobra, s.sobra < 0 ? 'cp-saldo-estouro' : 'cp-saldo-ok');
+        if (s.sobra < 0) {
+            html += '<div class="cp-regra-alerta"><i class="fi fi-rr-triangle-warning"></i>'
+                + '<span>Aprovar este pedido estoura a rubrica em <strong>'
+                + esc(fmtMoeda(-s.sobra)) + '</strong>. O teto é anual e o remanejamento '
+                + 'entre exercícios é vedado.</span></div>';
+        }
+        return html + '</div>';
+    }
+
+    /**
+     * O que esta pessoa já consumiu — com a ressalva escrita.
+     *
+     * O edital limita missão por pessoa (uma por ano, exceto o coordenador) e
+     * dá ao coordenador um teto de 180 dias na vigência inteira do projeto.
+     * Quem aprova não tem como somar isso de cabeça.
+     *
+     * A RESSALVA não é rodapé: esta soma só enxerga o que passou por este
+     * sistema. Missão aprovada por fora — ou antes de a rede entrar aqui — não
+     * aparece. Um número que parece completo e não é, num campo de
+     * conformidade, é pior que número nenhum; então ele vem dito como o que é,
+     * na mesma caixa, e não em letra miúda embaixo.
+     */
+    function historicoHTML(p) {
+        const email = txt(p.beneficiario_email).toLowerCase();
+        const nome = norm(p.beneficiario);
+        if (!email && !nome) return '';
+
+        const mesma = arr(estado.pedidos).filter(q => q && q.id !== p.id
+            && PEDIDO_COMPROMETE.has(q.status)
+            && (email ? txt(q.beneficiario_email).toLowerCase() === email
+                      : norm(q.beneficiario) === nome));
+        const noAno = mesma.filter(q => txt(q.ano) === txt(p.ano));
+        const diasTotais = mesma.reduce((s, q) => s + diasDeViagem(q), 0);
+        const diasEste = diasDeViagem(p);
+
+        const plural = (n, s1, s2) => n + ' ' + (n === 1 ? s1 : s2);
+        let html = '<div class="cp-dl-separator"></div><div class="cp-dl-section">'
+            + '<div class="cp-dl-section-label">Histórico de '
+            + esc(txt(p.beneficiario) || txt(p.beneficiario_email)) + '</div>';
+
+        html += '<div class="cp-dl-row"><div class="cp-dl-label">Aprovados em '
+            + esc(txt(p.ano)) + '</div><div class="cp-dl-value">'
+            + esc(plural(noAno.length, 'pedido', 'pedidos')) + '</div></div>';
+        html += '<div class="cp-dl-row"><div class="cp-dl-label">Dias fora, somados</div>'
+            + '<div class="cp-dl-value">' + esc(plural(diasTotais, 'dia', 'dias'))
+            + (diasEste ? ' · <span class="cp-hist-este">+' + diasEste
+                          + ' neste pedido = ' + (diasTotais + diasEste) + '</span>' : '')
+            + '</div></div>';
+
+        html += '<p class="cp-hist-ressalva"><i class="fi fi-rr-info"></i>'
+            + '<span>Esta soma conta <strong>apenas o que passou por este sistema</strong>. '
+            + 'Missão aprovada fora dele, ou antes de a Rede começar a usá-lo, não aparece '
+            + 'aqui — confirme com a instituição antes de usar este número para aplicar '
+            + 'limite do edital.</span></p>';
+        return html + '</div>';
+    }
+
+    /**
      * A regra do item, para quem aprova.
      *
      * Quem PEDE via a norma inteira ao escolher o item: quem pode receber, o
@@ -879,7 +1033,8 @@
                 }
                 return v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 !== 0 ? 2 : 0 });
             }
-            return txt(v);
+            // Data ISO é formato de banco. Quem aprova lê 01/07/2026.
+            return dataBR(v);
         };
         const linha = (label, valor, money) =>
             `<div class="cp-dl-row"><div class="cp-dl-label">${esc(label)}</div>` +
@@ -918,7 +1073,7 @@
                         feitos.add(c.nome); feitos.add(ano.nome); return;
                     }
                     if (c === ano && objetivo && feitos.has(objetivo.nome)) return;
-                    html += linha(c.nome, fmtVal(c), false);
+                    html += linha(rotuloCampo(c.nome), fmtVal(c), false);
                     feitos.add(c.nome);
                 });
                 html += '</div>';
@@ -931,7 +1086,14 @@
                 const campos = grupos.viagem;
                 const acha = (kw) => campos.find(c => norm(c.nome).includes(kw));
                 const pais = acha('pais'), cidade = acha('cidade');
-                const saida = acha('saida'), retorno = acha('retorno'), diarias = acha('diaria');
+                // `data_ida`/`data_volta` são os nomes que o formulário grava;
+                // `saida`/`retorno` são os da vitrine, que ainda podem estar em
+                // pedido antigo. Os dois pares caem na mesma linha de Período —
+                // sem isto, as datas escorriam para o rodapé genérico e saíam
+                // como `data_ida  2026-07-01`, rótulo e formato de banco.
+                const saida = acha('data_ida') || acha('saida');
+                const retorno = acha('data_volta') || acha('retorno');
+                const diarias = acha('diaria');
                 const feitos = new Set();
                 if (pais && cidade) {
                     html += linha('Destino', fmtVal(cidade) + ', ' + fmtVal(pais), false);
@@ -939,13 +1101,18 @@
                 }
                 if (saida && retorno) {
                     let v = fmtVal(saida) + ' — ' + fmtVal(retorno);
+                    // Quantos dias, contando ida e volta. É o número contra o
+                    // qual o prazo do edital se confere, e ninguém o faz de
+                    // cabeça a partir de duas datas.
+                    const d = diasDeViagem({ data_ida: saida.valor, data_volta: retorno.valor });
+                    if (d) v += ' · ' + d + (d === 1 ? ' dia' : ' dias');
                     if (diarias) { v += ' (' + fmtVal(diarias) + ' diárias)'; feitos.add(diarias.nome); }
                     html += linha('Período', v, false);
                     feitos.add(saida.nome); feitos.add(retorno.nome);
                 }
                 campos.forEach(c => {
                     if (feitos.has(c.nome)) return;
-                    html += linha(c.nome, fmtVal(c), false);
+                    html += linha(rotuloCampo(c.nome), fmtVal(c), false);
                     feitos.add(c.nome);
                 });
                 html += '</div>';
@@ -1010,12 +1177,12 @@
                     }
 
                     if (info) {
-                        html += `<div class="cp-dl-row"><div class="cp-dl-label">${esc(c.nome)}</div>` +
+                        html += `<div class="cp-dl-row"><div class="cp-dl-label">${esc(rotuloCampo(c.nome))}</div>` +
                                 `<div class="cp-dl-value cp-dl-value--money">${esc(fmtVal(c))}` +
                                 `<div style="font-size:11px;color:var(--color-text-mid);font-weight:400;margin-top:2px;">${info}</div>` +
                                 `</div></div>`;
                     } else {
-                        html += linha(c.nome, fmtVal(c), true);
+                        html += linha(rotuloCampo(c.nome), fmtVal(c), true);
                     }
                 });
 
@@ -1029,10 +1196,18 @@
             }
         }
 
-        // A conta ANTES da norma, e as duas antes do solicitante: quem aprova
-        // lê "o que é", depois "quanto dá e como", depois "posso pagar isto".
+        // A ordem é a das perguntas de quem aprova, e não a do documento no
+        // banco: o que é → quanto dá e como → posso pagar isto → cabe no
+        // orçamento → esta pessoa já usou quanto.
         html += memoriaHTML(p);
         html += regraHTML(p);
+        // Saldo e histórico são de quem decide. Para quem só acompanha o
+        // próprio pedido, o saldo da rubrica da rede inteira não é assunto —
+        // e `orcamento` nem chega a ser lido.
+        if (PODE_APROVAR) {
+            html += saldoHTML(p);
+            html += historicoHTML(p);
+        }
 
         // Solicitante
         html += '<div class="cp-dl-separator"></div>';
@@ -1527,6 +1702,12 @@
         // Antes do cabeçalho: é dela que sai o nome do projeto que o cabeçalho
         // mostra. Falhar aqui não impede nada — cai no nome do tema.
         estado.projetos = await carregar('projetos').catch(() => []);
+        // O orçamento entra para a aprovação poder dizer se o pedido ainda
+        // cabe na rubrica do exercício. Quem só acompanha não lê a coleção —
+        // e o bloco do saldo simplesmente não aparece para ele.
+        if (PODE_APROVAR) {
+            estado.orcamento = await carregar('orcamento').catch(() => []);
+        }
         avisoDeAcompanhamento();
         cabecalhoDoCoordenador();
 
