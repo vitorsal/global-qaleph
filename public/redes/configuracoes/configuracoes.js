@@ -35,7 +35,8 @@
     const PAPEIS_ADMIN = ['comite_administrativo', 'plataforma'];
 
     const estado = { dados: {}, uid: null, papel: null,
-                     liberado: false, sessao: null, rede: null };
+                     liberado: false, sessao: null, rede: null,
+                     instituicoes: [] };
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -201,28 +202,64 @@
             // diferentes: "1 instituição" se lê bem, "Cadastrar instituição"
             // não é como se fala aqui — no edital e na boca de todo mundo é IES.
             singular: 'instituição', acao: 'IES', rotulo: 'sigla',
-            campos: ['sigla', 'nome_completo', 'papel', 'uf', 'municipio'],
+            // Sigla e papel, e nada mais. A sigla vem da lista fechada das 112
+            // IES do edital (`instituicoes.json`) e o nome por extenso é
+            // COMPLETADO dela — ver `derivar`. Digitá-lo de novo é pedir o que
+            // o sistema já sabe, e a segunda grafia da mesma instituição quebra
+            // o casamento por sigla de que dependem o id do documento e o
+            // vínculo de cada membro.
+            //
+            // UF e município saíram: o edital traz só sigla e nome, o JSON os
+            // guarda nulos, e quem os preenche é a tela de Diagnóstico, com
+            // quem sabe. Aqui eles eram dois campos vazios travando a
+            // implantação.
+            campos: ['sigla', 'papel'],
+            // Sem papel a IES entra sem se saber se coordena — e e' o papel que
+            // decide quem enxerga a rede inteira.
+            obrigatorios: ['sigla', 'papel'],
+            lista: 'instituicoes',
             completa: { onde: 'Diagnóstico', href: '../diagnostico/' },
-            porque: 'Uma instituição por vez, com a sigla.',
+            porque: 'Escolha a instituição e diga se ela coordena.',
         },
         {
             colecao: 'plano_acao', titulo: 'Temas estratégicos',
             singular: 'tema', rotulo: 'nome',
-            campos: ['numero', 'nome', 'coordenador', 'objetivos'],
+            // Só o nome. Número, coordenador e objetivos são do Coordenador de
+            // Tema, que ainda não existe quando o tema é cadastrado — o tema
+            // precisa existir ANTES de alguém coordená-lo, e pedir o
+            // coordenador aqui é pedir uma resposta que a ordem dos fatos não
+            // permite dar.
+            campos: ['nome'],
+            obrigatorios: ['nome'],
             completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
             porque: 'O tema precisa existir antes de alguém coordená-lo.',
         },
         {
             colecao: 'orcamento', titulo: 'Orçamento',
-            singular: 'linha', rotulo: 'nome',
-            campos: ['exercicio', 'escopo', 'nome', 'rubrica', 'aprovado'],
+            singular: 'linha', rotulo: 'aprovado',
+            // O valor global, e só. Exercício, escopo, rubrica e nome detalham
+            // a execução — e quem detalha é quem executa: o Coordenador de
+            // Tema e o de Projeto, na tela de Orçamento. Na implantação o que
+            // se sabe é quanto a rede tem.
+            campos: ['aprovado'],
+            obrigatorios: ['aprovado'],
             completa: { onde: 'Orçamento', href: '../orcamento/' },
-            porque: 'É o aprovado que a execução compara depois, por exercício.',
+            porque: 'Quanto a rede tem. O detalhamento por rubrica vem depois.',
         },
         {
             colecao: 'projetos', titulo: 'Projetos',
             singular: 'projeto', rotulo: 'nome', depende: 'plano_acao',
-            campos: ['nome', 'tema', 'ies', 'contraparte', 'status'],
+            // Nome e tema. O tema não é digitado: sai dos temas já cadastrados
+            // logo acima — projeto pertence a um tema, e o nome do tema é a
+            // chave que os liga (`projetos.tema` casa com `plano_acao.nome`).
+            // Digitado, um acento a mais desliga o projeto do tema e ele some
+            // da tela de quem o coordena.
+            //
+            // IES, contraparte e status ficaram para a tela do Plano de Ação:
+            // são decisões de quem toca o projeto, não de quem monta a rede.
+            campos: ['nome', 'tema'],
+            obrigatorios: ['nome', 'tema'],
+            lista: 'temas',
             completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
             porque: 'O projeto pertence a um tema — cadastre os temas primeiro.',
         },
@@ -247,6 +284,55 @@
             .map(n => porNome[n] || {
                 nome: n, label: window.CGT_TABELA.rotulo(n),
             });
+    }
+
+    /**
+     * Troca um campo de texto por uma lista fechada.
+     *
+     * Devolve uma CÓPIA: os campos vêm do catálogo compartilhado, e mexer neles
+     * no lugar mudaria o formulário de todas as outras telas junto.
+     */
+    function comOpcoes(campos, nome, opcoes, extras) {
+        return campos.map(c => (c.nome === nome
+            ? Object.assign({}, c, { tipo: 'select', opcoes: opcoes }, extras || {})
+            : c));
+    }
+
+    /**
+     * As opções de cada bloco que tem lista, e o que a escolha completa.
+     *
+     * `instituicoes` vem do JSON servido pelo Hosting; `temas`, do que já está
+     * cadastrado na própria rede — a lista de temas não é catálogo externo, é o
+     * que esta rede decidiu.
+     */
+    function opcoesDoBloco(b) {
+        if (b.lista === 'instituicoes') {
+            return (estado.instituicoes || []).map(i => ({
+                valor: i.sigla, label: i.sigla + ' — ' + i.nome,
+            }));
+        }
+        if (b.lista === 'temas') {
+            return (estado.dados.plano_acao || [])
+                .map(t => t.nome).filter(Boolean);
+        }
+        return null;
+    }
+
+    /** O que a escolha da sigla completa sozinha, sem perguntar de novo. */
+    function derivarDoBloco(b) {
+        if (b.lista !== 'instituicoes') return null;
+        return (dados) => {
+            const escolhida = (estado.instituicoes || []).find(
+                i => String(i.sigla) === String(dados.sigla));
+            if (!escolhida) return null;
+            // Município e UF entram só quando o catálogo os tiver: hoje vêm
+            // nulos do edital, e gravar null apagaria o que a tela de
+            // Diagnóstico tenha preenchido depois.
+            const completado = { nome_completo: escolhida.nome };
+            if (escolhida.uf) completado.uf = escolhida.uf;
+            if (escolhida.municipio) completado.municipio = escolhida.municipio;
+            return completado;
+        };
     }
 
     /**
@@ -454,8 +540,14 @@
                 + '</div></div>'
                 + (itens.length
                     ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
+                        // O orçamento é rotulado pelo valor, e valor cru na
+                        // etiqueta ("1200000") não se lê como dinheiro.
+                        const cru = i[b.rotulo];
+                        const texto = (b.colecao === 'orcamento' && cru != null)
+                            ? window.CGT.fmtMoeda(cru)
+                            : (cru || i.id);
                         return '<span class="tb-badge tb-neutro">'
-                             + esc(i[b.rotulo] || i.id) + '</span>';
+                             + esc(texto) + '</span>';
                       }).join(' ')
                       + (itens.length > 12
                           ? ' <span class="cf-implant-mais">e mais '
@@ -476,11 +568,27 @@
                 continue;
             }
 
+            let campos = camposBasicos(b.colecao, b.campos, escopo);
+            // Com um punhado de campos, "opcional" nao existe: cada um que
+            // sobrou e' o minimo para o registro significar alguma coisa.
+            const exigidos = new Set(b.obrigatorios || []);
+            campos = campos.map(c => (exigidos.has(c.nome)
+                ? Object.assign({}, c, { obrigatorio: true })
+                : c));
+            const opcoes = opcoesDoBloco(b);
+            if (opcoes && opcoes.length) {
+                // O campo que a lista substitui é o primeiro do bloco no caso
+                // das IES (`sigla`) e o `tema` no caso dos projetos.
+                const alvo = b.lista === 'instituicoes' ? 'sigla' : 'tema';
+                campos = comOpcoes(campos, alvo, opcoes, { obrigatorio: true });
+            }
+
             window.CGT_FORM.render(sec.querySelector('.cf-implant-form'), {
                 colecao: b.colecao,
                 titulo: 'Cadastrar ' + (b.acao || b.singular),
-                campos: camposBasicos(b.colecao, b.campos, escopo),
+                campos: campos,
                 fixos: escopo,
+                derivar: derivarDoBloco(b),
                 aoSalvar: recarregar,
             });
         }
@@ -518,6 +626,13 @@
             estado.rede = null;
             estado.redeIlegivel = true;
         }
+        // As 112 IES do edital, para o cadastro escolher em vez de digitar.
+        // Falha vira lista vazia: `opcoesDoBloco` devolve nada e o campo
+        // continua sendo o do catálogo — cadastro sem sugestão, mas aberto.
+        estado.instituicoes = window.CGT_LISTAS
+            ? await window.CGT_LISTAS.instituicoes().catch(() => [])
+            : [];
+
         renderVigencia();
         renderImplantacao();
         renderNominal();
@@ -546,6 +661,13 @@
             estado.rede = null;
             estado.redeIlegivel = true;
         }
+
+        // As 112 IES do edital, para o cadastro escolher em vez de digitar.
+        // Falha vira lista vazia: `opcoesDoBloco` devolve nada e o campo
+        // continua sendo o do catálogo — cadastro sem sugestão, mas aberto.
+        estado.instituicoes = window.CGT_LISTAS
+            ? await window.CGT_LISTAS.instituicoes().catch(() => [])
+            : [];
 
         renderVigencia();
         renderImplantacao();

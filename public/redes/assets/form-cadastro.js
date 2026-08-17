@@ -266,6 +266,15 @@
         const v = valorDe(form, c);
         if (v !== undefined && !(Array.isArray(v) && !v.length)) dados[c.nome] = v;
       }
+      // Campos que a tela COMPLETA a partir do que foi escolhido, em vez de
+      // pedir. Nasceu do cadastro de IES: escolhida a sigla numa lista fechada,
+      // o nome por extenso vem do próprio catálogo — pedi-lo de novo é pedir
+      // que se digite o que o sistema já sabe, e abre a porta para a segunda
+      // grafia do mesmo nome.
+      //
+      // Roda ANTES dos fixos: fixo é escopo de quem grava e não se negocia.
+      if (cfg.derivar) Object.assign(dados, cfg.derivar(dados) || {});
+
       // Campos fixos que a tela conhece e o operador não deveria digitar
       // (o tema de uma linha de orçamento, por exemplo, quando já se sabe).
       Object.assign(dados, cfg.fixos || {});
