@@ -1054,3 +1054,265 @@ body.has-cg-sidebar .cp-sidebar {
 body.has-cg-sidebar .cp-main {
     margin-left: 210px; /* largura da cp-sidebar */
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Modal "Fazer pedido" — as peças que o porte trouxe sem folha
+
+   `pedido-novo.js` veio da vitrine e trouxe de lá as classes `srv-*` e
+   `pdc-*`, que a página carrega em `style-coordenador.css`. O que ele
+   INVENTOU no caminho — o bloco da conta, a memória de cálculo, o painel
+   do que o vínculo já decidiu, o status — nasceu com nome próprio (`pn-*`)
+   e sem uma linha de CSS em lugar nenhum.
+
+   O resultado é que a parte do formulário que o edital mais exige — a
+   conta da missão: datas, país, diárias, câmbio e o total — aparecia como
+   um amontoado de campos sem separação, sem título com peso e sem tabela.
+   Quem abria o modal não reconhecia ali um bloco de cálculo, e não é falta
+   de atenção: nada na tela dizia que aquilo era um.
+
+   ATENÇÃO ao nome: `painel.css` também define `.pn-*`, para a tela de
+   Painel (`.pn-secao`, `.pn-check-*`, `.pn-kpi`). São dois prefixos iguais
+   com donos diferentes. Hoje não colidem porque nenhuma página carrega as
+   duas folhas — se um dia carregar, esta é a primeira coisa a conferir.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── O que o vínculo já decidiu ──────────────────────────────────────── */
+.pn-fixos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 22px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 4px);
+}
+.pn-fixos dt {
+    font-size: 11px;
+    font-weight: var(--font-w-semibold, 600);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--color-text-muted);
+    margin-bottom: 3px;
+}
+.pn-fixos dd {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+/* ── Divisórias do formulário ────────────────────────────────────────── */
+.pn-secao {
+    margin: 26px 0 14px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--color-border-light);
+    font-size: 13px;
+    font-weight: var(--font-w-semibold, 600);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-mid);
+}
+
+/* ── O bloco da conta ────────────────────────────────────────────────── */
+.pn-calc {
+    padding: 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 4px);
+    margin-bottom: 22px;
+}
+.pn-calc > .srv-form-group:last-child { margin-bottom: 0; }
+
+/* Ida e volta, início e meses: pares que se leem juntos. */
+.pn-par {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.pn-par > .srv-form-group { margin-bottom: 14px; }
+
+.pn-dica {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+}
+
+.pn-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-text-mid);
+    cursor: pointer;
+}
+.pn-check input { margin-top: 3px; flex-shrink: 0; }
+
+/* Sem tabela de cálculo: o motivo ocupa o lugar da conta. */
+.pn-sem-calc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--color-text-mid);
+}
+.pn-sem-calc strong { color: var(--color-text); }
+
+/* ── A memória de cálculo ────────────────────────────────────────────── */
+.pn-conta { margin-top: 16px; }
+.pn-conta-tab {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.pn-conta-tab th,
+.pn-conta-tab td {
+    padding: 8px 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-border-light);
+}
+.pn-conta-tab th {
+    width: 30%;
+    font-weight: var(--font-w-semibold, 600);
+    color: var(--color-text);
+}
+.pn-conta-det {
+    color: var(--color-text-mid);
+    line-height: 1.45;
+    padding-right: 12px !important;
+}
+.pn-conta-num {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+.pn-conta-sub th, .pn-conta-sub td { color: var(--color-text-mid); }
+.pn-conta-tot th, .pn-conta-tot td {
+    border-bottom: none;
+    border-top: 2px solid var(--color-border);
+    padding-top: 10px;
+    font-size: 15px;
+    font-weight: var(--font-w-semibold, 600);
+    color: var(--color-text);
+}
+.pn-conta-vazio {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+/* Aviso é da CONTA, não do sistema: diz que o número saiu diferente do que
+   a norma orienta, e quem decide o que fazer com isso é quem pede. */
+.pn-conta-aviso {
+    margin: 10px 0 0;
+    padding: 9px 12px;
+    background: var(--cgt-alerta-bg, #FFF4E5);
+    border-left: 3px solid var(--color-warning, #d97706);
+    border-radius: 0 var(--radius-sm, 4px) var(--radius-sm, 4px) 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--cgt-alerta-fg, #B26A00);
+}
+.pn-conta-nota {
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+}
+
+/* ── Anexos e painel da regra ────────────────────────────────────────── */
+.pn-selo {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--color-primary-light);
+    color: var(--color-primary);
+    font-size: 10px;
+    font-weight: var(--font-w-semibold, 600);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    vertical-align: middle;
+}
+.srv-panel-left p {
+    margin: 0 0 10px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--color-text);
+}
+.srv-panel-left ul {
+    padding-left: 20px;
+    margin: 0 0 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+.pn-guia-alerta {
+    padding: 10px 13px;
+    border-left: 3px solid var(--color-negative);
+    border-radius: 0 var(--radius-sm, 4px) var(--radius-sm, 4px) 0;
+    background: var(--cgt-erro-bg, rgba(192, 57, 43, 0.07));
+    color: var(--cgt-erro-fg, #a5281c);
+    font-size: 13px !important;
+}
+.pn-guia-vedados { list-style: none; padding-left: 0 !important; }
+.pn-guia-vedados li {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+.pn-guia-vedados li:last-child { border-bottom: none; }
+.pn-guia-vedados strong { display: block; color: var(--color-text); }
+.pn-guia-vedados span {
+    display: block;
+    margin-top: 3px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--color-text-mid);
+}
+
+/* ── Rodapé de ação ──────────────────────────────────────────────────── */
+.pn-status {
+    display: block;
+    margin: 16px 0 0;
+    min-height: 18px;
+    font-size: 13px;
+    color: var(--color-text-mid);
+}
+.pn-status.pn-ok  { color: var(--color-positive); font-weight: var(--font-w-semibold, 600); }
+.pn-status.pn-erro { color: var(--color-negative); font-weight: var(--font-w-semibold, 600); }
+.pn-btn-rascunho { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 600px) {
+    .pn-fixos { grid-template-columns: 1fr; }
+    .pn-par { grid-template-columns: 1fr; }
+    .pn-conta-tab th { width: auto; }
+}
+
+/* O seletor de arquivo herda `.srv-form-input`, mas o botão nativo dentro
+   dele não: sem isto o campo fica mais alto que os vizinhos e com o botão
+   cinza do sistema operacional no meio de um formulário que não é dele. */
+.pn-arquivo {
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.pn-arquivo::file-selector-button {
+    margin-right: 10px;
+    padding: 5px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm, 4px);
+    background: var(--color-surface-alt);
+    color: var(--color-text-mid);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.pn-arquivo::file-selector-button:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
