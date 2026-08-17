@@ -62,7 +62,7 @@
 
            O tom continua o do hero — mesmo azul, mesma escala — para a
            passagem de um para o outro não parecer outro site. */
-        .lp-sobre { background: #050d1f; color: #c8d6ee; padding: 88px 24px 0; }
+        .lp-sobre { background: #050d1f; color: #c8d6ee; padding: 88px 24px 80px; }
         .lp-env { max-width: 860px; margin: 0 auto; }
 
         .lp-marca {
@@ -100,13 +100,26 @@
         }
         .lp-nota p { margin: 0; }
 
+        /* Faixa própria, um tom abaixo do corpo da página. O escurecimento é
+           o que o separa sem precisar de uma linha divisória — a mesma
+           gradação que o hero usa entre `--bg-mid` e `--bg-deep`. */
         .lp-rodape {
-            margin-top: 64px; padding: 26px 0 56px;
-            border-top: 1px solid #1e3256;
-            font-size: 13px; line-height: 1.8; color: #8fa2c2;
+            background: #030913;
+            border-top: 1px solid #16244071;
+            padding: 34px 24px 44px;
+            font-size: 13px; line-height: 1.75; color: #8fa2c2;
         }
+        .lp-rodape p { margin: 0 0 14px; max-width: 74ch; }
+        .lp-rodape p:last-child { margin-bottom: 0; }
         .lp-rodape a { color: #9dc4ff; }
-        .lp-rodape .lp-legal { margin: 0 0 8px; }
+        /* Os dois links abrem o rodapé: são o que se vem buscar aqui, e o
+           resto é identificação. */
+        .lp-rodape .lp-legal {
+            font-size: 13.5px; font-weight: 600; margin-bottom: 18px;
+        }
+        /* A isenção é a letra miúda da letra miúda: verdadeira, necessária, e
+           não é o que ninguém veio ler. */
+        .lp-rodape .lp-isencao { font-size: 12px; color: #6f82a1; }
 
         @media (max-width: 620px) {
             .lp-sobre { padding-top: 56px; }
@@ -319,25 +332,35 @@
       o Comitê Administrativo da sua rede.</p>
     </div>
 
-    <footer class="lp-rodape">
-      <p class="lp-legal">
-        <a href="/privacidade">Política de Privacidade</a> ·
-        <a href="/termos">Termos de Serviço</a>
-      </p>
-      <p>
-        Global.Qaleph é desenvolvido e operado por Qaleph Tecnologia Inova
-        Simples I.S. - ME, CNPJ 66.669.846/0001-27.<br>
-        Dúvidas e suporte: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.
-      </p>
-      <p>
-        CAPES-Global.edu é um programa da Coordenação de Aperfeiçoamento de
-        Pessoal de Nível Superior. A Qaleph Tecnologia não tem vínculo
-        institucional com a CAPES nem com as universidades atendidas.
-      </p>
-    </footer>
-
   </div>
 </section>
+
+<!--
+  Rodapé de página, e não último parágrafo do texto.
+
+  Estava dentro da coluna de conteúdo, e por isso se lia como mais um bloco do
+  que vinha antes — a pessoa terminava de ler sobre indicadores e emendava na
+  razão social. Solto aqui fora, com faixa própria, ele é o que se procura no
+  pé de um site: quem responde, como falar, e onde estão as peças jurídicas.
+-->
+<footer class="lp-rodape">
+  <div class="lp-env">
+    <p class="lp-legal">
+      <a href="/privacidade">Política de Privacidade</a> ·
+      <a href="/termos">Termos de Serviço</a>
+    </p>
+    <p>
+      Global.Qaleph é desenvolvido e operado por Qaleph Tecnologia Inova
+      Simples I.S. - ME, CNPJ 66.669.846/0001-27.<br>
+      Dúvidas e suporte: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.
+    </p>
+    <p class="lp-isencao">
+      CAPES-Global.edu é um programa da Coordenação de Aperfeiçoamento de
+      Pessoal de Nível Superior. A Qaleph Tecnologia não tem vínculo
+      institucional com a CAPES nem com as universidades atendidas.
+    </p>
+  </div>
+</footer>
 
 <script>
 (function () {
