@@ -206,14 +206,44 @@
      * zero itens, e essas a tela tem de dizer uma a uma: resumi-las em "ainda
      * não tem nada cadastrado" é exatamente a declaração de ausência falsa que
      * `CGT.motivoDe()` existe para impedir.
+     *
+     * E `motivoDe()` não basta. Ele só acusa a coleção que a leitura recusou;
+     * a leitura APARADA por escopo é aceita, volta com zero linhas e registra
+     * motivo nulo. Para um Coord. de Tema, `carregar()` injeta
+     * `where('tema','==',…)`, e `dimensoes`, `diagnostico` e
+     * `curriculo_internacional` não têm campo `tema` — a consulta é válida e
+     * nunca casa. Sem a trava abaixo, ele abriria uma dimensão de uma rede com
+     * quinze IES e todos os indicadores medidos e leria "esta dimensão ainda
+     * não tem nada cadastrado".
+     *
+     * Por isso o aviso único é de quem enxerga a rede inteira. Para os demais
+     * a tela continua dizendo bloco a bloco, que é uma afirmação menor e do
+     * tamanho do que aquela pessoa realmente vê.
      */
     function tudoPorPreencher() {
+        if (!window.CGT.veTudo(estado.sessao)) return false;
         const semIndicador = !(estado.dados.dimensoes || [])
             .some(d => Number(d.dim) === DIM.num);
         const semDiagnostico = !(estado.dados.diagnostico || []).length;
-        const semBloco = DIM.blocos.every(b => !(estado.dados[b.colecao] || []).length);
+        const semBloco = DIM.blocos.every(b => !docsDoBloco(b).length);
         if (!semIndicador || !semDiagnostico || !semBloco) return false;
         return colecoes().every(n => !window.CGT.motivoDe(n));
+    }
+
+    /**
+     * Os documentos de um bloco, com o filtro que a tabela aplicaria.
+     *
+     * `curriculo_internacional` é polimórfica: ies, disciplina, curso e evento
+     * na mesma coleção. Contá-la crua fazia a Dimensão 3 se dar por preenchida
+     * por causa de um evento, que é da 4 — e por causa de um registro `ies`,
+     * que não é de dimensão nenhuma. É o mesmo recorte de `aplicarFiltro()` em
+     * `tabela.js`, de `docsDoBloco()` no painel e do `where()` no aviso
+     * semanal: quatro lugares perguntando a mesma coisa têm de contar igual.
+     */
+    function docsDoBloco(b) {
+        const todos = estado.dados[b.colecao] || [];
+        if (!b.filtro) return todos;
+        return todos.filter(d => String(d[b.filtro.campo] || '') === b.filtro.valor);
     }
 
     /**

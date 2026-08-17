@@ -122,7 +122,10 @@
         // responder pela outra.
         dimDocs: {},
         // Modulos consultados so para saber se ja tem registro (checklist).
-        tem: { mobilidade: false, curriculo: false, comunicacao: false, comiteGestor: false },
+        // Sem `curriculo`: os dois itens do checklist que o liam passaram a
+        // olhar o campo `registro` em `dimDocs`, porque a colecao e' polimorfica
+        // e um booleano sobre ela nao distingue disciplina de evento.
+        tem: { mobilidade: false, comunicacao: false, comiteGestor: false },
     };
 
     /* ============================================================
@@ -1106,7 +1109,8 @@
                 { label: 'Cotutela com beneficiados',              descricao: 'Convênios de cotutela com campo preenchido',       modulo: 'convenios',
                   verificar: s => temAlgum(s.convenios, c => c.tipo === 'cotutela' && n0(c.beneficiados_cotutela) > 0) },
                 { label: 'Eventos internacionais no campus',       descricao: 'Ao menos 1 evento da D4 cadastrado',               modulo: 'curriculo-internacional',
-                  verificar: s => s.tem.curriculo },
+                  verificar: s => temAlgum(s.dimDocs.curriculo_internacional || [],
+                                           c => c.registro === 'evento') },
                 { label: 'Comunicação e divulgação',               descricao: 'Publicações de divulgação da rede registradas',    modulo: 'comunicacao',
                   verificar: s => s.tem.comunicacao },
                 { label: 'Páginas de PPG em língua estrangeira',   descricao: 'Status de tradução das páginas dos PPGs',          modulo: 'comunicacao',
@@ -1366,7 +1370,6 @@
 
         estado.tem = {
             mobilidade:  mobilidade.length > 0,
-            curriculo:   curriculo.length > 0,
             comunicacao: comunicacao.length > 0,
             // O item pergunta se o Comite Gestor esta registrado — entao conta
             // membro com o papel, nao membro qualquer. Contar todos acenderia

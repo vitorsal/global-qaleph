@@ -1211,8 +1211,13 @@ html.darkmode .pn-check-pendente i { color: #555; }
     color: var(--color-text-mid);
 }
 .pn-pend-ok i { color: var(--color-positive); font-size: 12px; }
-.pn-pend-erro i { color: var(--color-warning, #d97706); }
 html.darkmode .pn-pend-ok i { color: #5DCAA5; }
+/* Depois do dark mode, e com a mesma especificidade dele. O elemento de erro
+   sai com as DUAS classes (`pn-pend-ok pn-pend-erro`), e uma regra de um
+   seletor perdia para `html.darkmode .pn-pend-ok i`: no tema escuro o aviso de
+   "não foi possível ler" aparecia com o verde de sucesso. */
+.pn-pend-erro i,
+html.darkmode .pn-pend-erro i { color: var(--color-warning, #d97706); }
 
 /* ============================================================
    Modo PDF — ativado via body.pn-pdf-mode durante captura

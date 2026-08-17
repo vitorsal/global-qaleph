@@ -178,7 +178,12 @@
         <section class="pn-secao" aria-label="Pendências de cadastro">
             <div class="pn-secao-head">
                 <h2>Pendências de cadastro</h2>
-                <span class="pn-secao-link" id="pn-pend-resumo"></span>
+                <!-- Cor neutralizada como na Área 2.5: `.pn-secao-link` pinta
+                     de azul de link e sublinha no hover, e este é um contador,
+                     não um link. Todas as outras seções põem um <a> de verdade
+                     nesse canto. -->
+                <span class="pn-secao-link" id="pn-pend-resumo"
+                      style="color:var(--color-text-mid);"></span>
             </div>
             <div id="pn-pendencias"></div>
         </section>
