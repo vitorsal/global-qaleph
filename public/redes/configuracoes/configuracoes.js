@@ -101,8 +101,12 @@
     const BLOCOS = [
         {
             colecao: 'beneficiarios', titulo: 'Beneficiários',
-            vazioDica: 'cadastrados na tela de Pedidos, por quem coordena o tema '
-                     + 'ou o projeto que banca a bolsa',
+            // Começa dizendo O QUE é um registro, que é a pergunta do slot; de
+            // onde ele vem entra depois, como oração. Estava só a segunda parte
+            // ("cadastrados na tela de Pedidos, por quem coordena…"), e a frase
+            // saía sem sujeito.
+            vazioDica: 'uma pessoa com bolsa — quem cadastra é quem coordena o '
+                     + 'tema ou o projeto que a banca, na tela de Pedidos',
             detalhe: '../beneficiarios/',
             // Aqui se ve e se edita; quem cadastra e' quem faz o pedido.
             semCadastro: true,

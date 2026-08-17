@@ -95,9 +95,14 @@
             host.innerHTML = cab
                 + '<p class="cgt-sem-registro"><i class="fi fi-rr-file" aria-hidden="true"></i>'
                 + '<span>' + (ex
-                    ? 'Nenhuma linha no exercício ' + esc(ex)
-                    : 'Nenhuma linha orçamentária')
-                + ' — uma linha por rubrica, com aprovado e executado.</span></p>';
+                    ? 'Nenhuma linha no exercício ' + esc(ex) + '.'
+                    : 'Nenhuma linha orçamentária.')
+                // Mesmo acerto de `CGT.vazio()`: o travessão pendurava um
+                // sintagma nominal sem verbo, e o leitor tinha de adivinhar a
+                // ligação. Aqui a frase é escrita à mão porque nomeia o
+                // exercício, que a rotina compartilhada não conhece.
+                + ' Aqui entra uma linha por rubrica, com aprovado e '
+                + 'executado.</span></p>';
             return;
         }
         const porRubrica = new Map();
@@ -419,7 +424,7 @@
             if (cru) {
                 host.innerHTML = cab + '<div class="orc-vazio"></div>';
                 window.CGT.vazio(host.querySelector('.orc-vazio'), cru,
-                    'a linha de cada instituição, com orçamento ou pedido aprovado');
+                    'uma linha por instituição, com orçamento ou pedido aprovado');
                 return;
             }
             host.innerHTML = cab
@@ -482,8 +487,10 @@
             // dinheiro gasto sem pedido que o autorizasse, e a conferencia
             // deixaria de fechar contra a fila de pedidos.
             semCadastro: true,
-            vazioDica: 'as despesas chegam pela prestação de contas dos pedidos '
-                     + 'aprovados — não se lançam aqui',
+            // O QUE é um registro primeiro; de onde ele vem depois. Estava só a
+            // proveniência, e a frase saía sem sujeito.
+            vazioDica: 'uma despesa por comprovante — ela chega pela prestação de '
+                     + 'contas de um pedido aprovado, e não se lança à mão',
             colunas: [
                 { campo: 'data_despesa', label: 'Data', tipo: 'data' },
                 { campo: 'tipo_despesa', label: 'Tipo', tipo: 'badge' },

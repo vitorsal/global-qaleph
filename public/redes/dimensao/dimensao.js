@@ -106,7 +106,14 @@
             secaoVazia(host,
                 '<div class="tb-cab"><div class="tb-cab-tit"><h3>Indicadores</h3></div>'
                   + '<div class="tb-cab-acoes">' + LINK_DIMENSOES + '</div></div>',
-                'dimensoes', 'um indicador desta dimensão e a linha de base dele');
+                // A meta, e não a linha de base. A linha de base não mora aqui:
+                // ela é `diagnostico.base[dim]`, um número por dimensão em cada
+                // IES — é o que a seção logo abaixo, de Diagnóstico, tabula na
+                // coluna "Base". `dimensoes` guarda o indicador e a META que ele
+                // persegue, e é dela que sai o "X% da meta da dimensão" do
+                // resumo. A frase mandava procurar neste bloco um campo que
+                // está no outro.
+                'dimensoes', 'um indicador desta dimensão, com a meta que ele persegue');
             return;
         }
 

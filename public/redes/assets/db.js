@@ -488,15 +488,34 @@
     // o cartao repetia esses tres com peso de aviso. Sobra aqui o unico que
     // nenhum deles da': o que seria um registro ali.
     //
+    // `oQue` responde a essa pergunta, e so' a ela. Nao e' lugar para "de onde
+    // vem" nem "quem cadastra" — isso entra depois, como oracao, se couber.
+    //
     // Nao e' o caminho do Firestore nem o formato do documento — isso era
     // instrucao de programador na tela de quem usa; e' a frase que a propria
     // tela ja' escrevia para si. E vai para todo mundo, nao so' para quem pode
     // gravar: ela diz o que FALTA, nao promete um botao, e quem nao cadastra e'
     // justamente quem precisa saber o que cobrar.
+    //
+    // ── Duas frases, e um verbo entre elas ──
+    //
+    // Era "Nenhum registro — <oQue>.", e o travessao pedia ao leitor um verbo
+    // que ninguem escreveu. `oQue` e' um sintagma NOMINAL — "um indicador desta
+    // dimensao e a linha de base dele", "uma linha por rubrica e exercicio" —,
+    // e pendurado num travessao ele nao se liga a coisa nenhuma:
+    //
+    //     Nenhum registro — um indicador desta dimensao e a linha de base dele.
+    //
+    // Nao e' frase. Sao dois pedacos parados um ao lado do outro, e quem le'
+    // tem de adivinhar se o segundo e' o que falta, o que existe ou onde
+    // procurar. "Aqui entra" diz as tres coisas de uma vez, e e' o mesmo verbo
+    // que a tela de Instrumentos ja' usava por conta propria ("os termos e
+    // documentos da Rede entram aqui").
     el.innerHTML =
       '<p class="cgt-sem-registro">' +
         '<i class="fi fi-rr-file" aria-hidden="true"></i>' +
-        '<span>Nenhum registro' + (oQue ? ' — ' + esc(oQue) : '') + '.</span>' +
+        '<span>Nada cadastrado ainda.' +
+          (oQue ? ' Aqui entra ' + esc(oQue) + '.' : '') + '</span>' +
       '</p>';
   }
 
