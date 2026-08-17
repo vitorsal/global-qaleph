@@ -12,6 +12,7 @@
  *       colunas: [{ campo: 'titulo', label: 'Convênio', tipo: 'texto' }],
  *       detalhe: 'convenios',        // módulo com a visão completa, opcional
  *       vazioDica: 'um documento por convênio',
+ *       vazioSilencioso: true,       // a tela já avisou no alto, opcional
  *     });
  *
  * Tipos de coluna: texto (padrão), numero, data, badge, sim_nao, lista, link.
@@ -249,6 +250,19 @@
             // para quem pode gravar: ela diz o que FALTA ali, não promete um
             // botão, e quem não cadastra é justamente quem precisa saber o
             // que cobrar.
+            //
+            // `vazioSilencioso` cala esta linha, e só ela. Quem pede isso é a
+            // tela que já disse, uma vez e no alto, que não há nada cadastrado
+            // ainda — repetir bloco a bloco é o que se quis evitar. O cabeçalho
+            // fica, com a contagem em zero e o botão de cadastrar.
+            //
+            // O motivo que NÃO é ausência de dado continua passando: coleção
+            // fora do papel, negada pela regra ou que falhou ao ler não se cala
+            // por decisão de layout.
+            if (cfg.vazioSilencioso && !window.CGT.motivoDe(cfg.colecao)) {
+                corpo.innerHTML = '';
+                return;
+            }
             window.CGT.vazio(corpo, cfg.colecao, cfg.vazioDica);
             return;
         }
@@ -340,7 +354,12 @@
   function renderTexto(host, cfg) {
     if (!host) return;
     const doc = (cfg.docs || [])[0] || {};
-    const blocos = (cfg.campos || []).map(c => {
+    // Mesma decisão da tabela: quando a tela já avisou no alto que a dimensão
+    // inteira está por preencher, os sete "Não preenchido" deste bloco são a
+    // repetição que se quis tirar. Sobra o cabeçalho, com o botão que preenche.
+    const silenciar = cfg.vazioSilencioso && !doc.id
+        && !window.CGT.motivoDe(cfg.colecao);
+    const blocos = silenciar ? '' : (cfg.campos || []).map(c => {
         const v = achatar(valorBruto(doc, c.campo));
         // "Não preenchido", e só. Vinha com o endereço do campo no banco
         // (`governanca.responsabilidades_comite_gestor`) em monoespaçada — sete

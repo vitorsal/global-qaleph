@@ -34,6 +34,7 @@ import {
   paragrafo, destaque, grade, lista, fmtData, comRede,
 } from "./lib/notificar";
 import { sendEmail, buildHtml } from "./lib/mailer";
+import { DIMENSOES_ANEXO3, caminhoDaDimensao, BlocoDimensao } from "./lib/anexo3";
 
 /** Fuso de todas as agendas: o prazo do edital é contado no horário de Brasília. */
 const FUSO = "America/Sao_Paulo";
@@ -515,6 +516,49 @@ const ETAPAS: Array<{
     porque: "sem o ponto de partida não há como medir evolução na avaliação" },
 ];
 
+/**
+ * Existe algum registro neste bloco de dimensão?
+ *
+ * `curriculo_internacional` guarda disciplina, curso e evento na mesma coleção,
+ * e por isso a pergunta às vezes leva `where`: sem ele, "a Dimensão 4 tem
+ * registro?" responderia sim por causa de uma disciplina, que é da Dimensão 3.
+ *
+ * O `_schema` que o seed grava em cada coleção existe para a coleção aparecer
+ * no console do Firebase, e não é dado. Com `limit(1)` ele seria o único
+ * documento lido numa coleção recém-criada, e a resposta viria "tem registro"
+ * sobre uma coleção vazia — o oposto do que este aviso precisa saber. Daí o
+ * `limit(2)` e o descarte por id, do mesmo jeito que `db.js` faz na tela.
+ */
+async function blocoTemRegistro(
+  base: FirebaseFirestore.DocumentReference,
+  bloco: BlocoDimensao,
+): Promise<boolean> {
+  try {
+    let q: FirebaseFirestore.Query = base.collection(bloco.colecao);
+    if (bloco.filtro) q = q.where(bloco.filtro.campo, "==", bloco.filtro.valor);
+    const snap = await q.limit(2).get();
+    return snap.docs.some((d) => !d.id.startsWith("_"));
+  } catch (e) {
+    // Coleção que ainda não existe devolve consulta vazia, não erro; se der
+    // erro de verdade, a resposta segura é "não sei", e não sei não vira
+    // cobrança. Errar para o lado de cobrar geraria um e-mail semanal pedindo
+    // o cadastro de algo que já está lá.
+    functions.logger.warn(`[dados-rede] falha lendo ${bloco.colecao}:`, e);
+    return true;
+  }
+}
+
+/** As dimensões do Anexo III que não têm nenhum registro em nenhum bloco. */
+async function dimensoesVazias(base: FirebaseFirestore.DocumentReference) {
+  const vazias = [];
+  for (const d of DIMENSOES_ANEXO3) {
+    const achados = await Promise.all(
+      d.blocos.map((b) => blocoTemRegistro(base, b)));
+    if (!achados.some(Boolean)) vazias.push(d);
+  }
+  return vazias;
+}
+
 export const lembrarDadosDaRede = onSchedule(
   { schedule: "0 9 * * 3", timeZone: FUSO, region: "us-central1" },
   async () => {
@@ -523,19 +567,19 @@ export const lembrarDadosDaRede = onSchedule(
         const info = await getRedeInfo(rede);
         const base = db.collection("redes").doc(rede);
 
-        // Uma leitura por coleção, limitada a 1 documento: a pergunta é
+        // Uma leitura por coleção, limitada a 2 documentos: a pergunta é
         // "existe alguma?", e não "quantas". Ler a coleção inteira de vinte
-        // redes por semana custaria caro para responder um sim ou não.
+        // redes por semana custaria caro para responder um sim ou não. São
+        // dois, e não um, pelo `_schema` do seed — ver `blocoTemRegistro`.
         const tem: Record<string, boolean> = {};
         for (const e of ETAPAS) {
-          const snap = await base.collection(e.colecao).limit(1).get().catch(() => null);
-          tem[e.colecao] = !!snap && !snap.empty;
+          const snap = await base.collection(e.colecao).limit(2).get().catch(() => null);
+          tem[e.colecao] = !!snap && snap.docs.some((d) => !d.id.startsWith("_"));
         }
 
         const faltando = ETAPAS.filter(
           (e) => !tem[e.colecao] && (!e.depende || tem[e.depende]),
         );
-        if (!faltando.length) continue;   // rede em dia não recebe nada
 
         // Bloqueadas por dependência: ditas à parte, para a pessoa entender
         // que a ordem existe e não que o sistema esqueceu de cobrar.
@@ -543,22 +587,44 @@ export const lembrarDadosDaRede = onSchedule(
           (e) => !tem[e.colecao] && e.depende && !tem[e.depende],
         );
 
+        // As sete dimensões do Anexo III, e só depois das IES.
+        //
+        // Enquanto não houver instituição cadastrada, TODAS as sete estão
+        // vazias, e listá-las é repetir de sete formas o que a primeira linha
+        // da tabela acima já diz — a mesma razão pela qual `depende` existe.
+        // A partir do diagnóstico preenchido, a dimensão vazia passa a ser
+        // informação: é uma frente inteira do Anexo III sem nada declarado, e
+        // a avaliação da CAPES lê dimensão por dimensão.
+        const semDimensao = tem.diagnostico ? await dimensoesVazias(base) : [];
+
+        if (!faltando.length && !semDimensao.length) continue;   // rede em dia
+
+        const total = faltando.length + semDimensao.length;
+        // O link leva ao primeiro item que dá para resolver — a implantação
+        // tem ordem, e mandar para a dimensão vazia enquanto falta o termo de
+        // outorga é mandar para o lugar errado.
+        const destino = faltando.length
+          ? faltando[0].onde
+          : caminhoDaDimensao(semDimensao[0]);
+
         await notificar(
           { rede, papeis: ["comite_administrativo", "comite_gestor"] },
           {
             tipo: "dados_faltando",
             titulo: "O que a Rede ainda não cadastrou",
-            assunto: `${faltando.length} item(ns) pendente(s) — Rede ${info.sigla || rede}`,
-            resumo: `${faltando.length} item(ns) da implantação ainda não foram cadastrados.`,
+            assunto: `${total} item(ns) pendente(s) — Rede ${info.sigla || rede}`,
+            resumo: `${total} item(ns) da implantação ainda não foram cadastrados.`,
             corpoHtml:
-              paragrafo(
-                "Estes itens ainda não têm nenhum registro na Rede. A ordem " +
-                "abaixo é a que funciona: cada um depende do anterior.",
-              ) +
-              grade(
-                ["O que falta", "Onde", "Por que importa"],
-                faltando.map((e) => [e.rotulo, e.onde, e.porque]),
-              ) +
+              (faltando.length
+                ? paragrafo(
+                    "Estes itens ainda não têm nenhum registro na Rede. A ordem " +
+                    "abaixo é a que funciona: cada um depende do anterior.",
+                  ) +
+                  grade(
+                    ["O que falta", "Onde", "Por que importa"],
+                    faltando.map((e) => [e.rotulo, e.onde, e.porque]),
+                  )
+                : "") +
               (bloqueadas.length
                 ? destaque(
                     "Depois destes",
@@ -569,15 +635,33 @@ export const lembrarDadosDaRede = onSchedule(
                     "aviso",
                   )
                 : "") +
+              (semDimensao.length
+                ? destaque(
+                    semDimensao.length === 7
+                      ? "Nenhuma das sete dimensões tem registro"
+                      : `${semDimensao.length} das sete dimensões sem registro`,
+                    lista(semDimensao.map((d) => ({
+                      rotulo: `Dimensão ${d.num} — ${d.nome}`,
+                      detalhe: urlModulo(rede, caminhoDaDimensao(d)),
+                    }))),
+                    "aviso",
+                  ) +
+                  paragrafo(
+                    "Dimensão sem nenhum registro é uma frente inteira do " +
+                    "Anexo III sem nada a declarar, e a avaliação da CAPES lê " +
+                    "dimensão por dimensão — não o total da Rede.",
+                  )
+                : "") +
               paragrafo(
                 "Este aviso para de chegar sozinho, item a item, conforme a " +
                 "Rede cadastra.",
               ),
-            link: urlModulo(rede, faltando[0].onde.split("/")[0]),
+            link: urlModulo(rede, destino),
           },
         );
         functions.logger.info(
-          `[dados-rede] ${rede}: ${faltando.length} pendente(s)`);
+          `[dados-rede] ${rede}: ${faltando.length} etapa(s) e ` +
+          `${semDimensao.length} dimensao(oes) sem registro`);
       } catch (e) {
         functions.logger.error(`[dados-rede] falha em ${rede}:`, e);
       }

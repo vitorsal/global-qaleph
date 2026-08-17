@@ -195,6 +195,16 @@
 .dm-diag-campos ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.8; }
 .dm-falta { color: var(--cgt-erro-fg, #C62828); }
 
+/* A dimensão inteira por preencher: um aviso só, no alto, no lugar dos cinco
+   que cada seção dava por conta própria. Este mantém a moldura do `.cgt-vazio`
+   porque é o único da tela — e porque carrega as duas portas (Diagnóstico e
+   Dimensões) que não existem na barra lateral. */
+.dm-comeco { padding: 34px 22px; }
+.dm-comeco-acoes {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    justify-content: center; margin-top: 12px;
+}
+
 /* ---------- Orçamento ---------- */
 .orc-rubricas { display: grid; gap: 10px; }
 .orc-rubrica { display: grid; grid-template-columns: 190px 1fr 190px; gap: 12px; align-items: center; }

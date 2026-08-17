@@ -269,6 +269,25 @@ ausência de dado, são problema — e a mais cara é a terceira: o coordenador 
 "sem dados" sobre uma coleção cheia e declara à CAPES uma ausência que não
 existe.
 
+O motivo também decide o **peso** do aviso, e não só o texto. Os quatro que são
+problema mantêm o cartão tracejado, que foi desenhado para parar quem lê; o
+quinto — coleção vazia de verdade — virou uma linha discreta. Ele é o curso
+normal da implantação: uma dimensão abre com até cinco lugares por preencher, e
+cinco cartões seguidos transformam o normal em alarme — alarme repetido deixa de
+ser lido justamente nas quatro vezes em que importa. O que o cartão dizia
+continua dito pelo cabeçalho do bloco (nome da coleção, contagem em zero, botão
+de cadastrar); sobra na linha o que nenhum deles dá, que é o que seria um
+registro ali.
+
+E quando a dimensão inteira está por preencher — sem indicador, sem diagnóstico
+e sem nenhum bloco, todos com motivo `null` —, a tela diz isso **uma vez**, no
+alto, com as duas portas que os blocos vazios levavam cada um por si:
+Diagnóstico e Dimensões não estão na barra lateral, e sem esses links o primeiro
+passo da implantação só seria alcançável digitando a URL no navegador. Os blocos
+abaixo ficam com o cabeçalho e o botão, via `vazioSilencioso` — que cala a linha
+do vazio e só ela: coleção negada pela regra ou que falhou ao ler não se cala
+por decisão de layout.
+
 ### Escrita direta — [`assets/form-cadastro.js`](assets/form-cadastro.js)
 
 A maior parte das coleções não tem formulário próprio. Escrever um à mão para

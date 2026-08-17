@@ -115,6 +115,12 @@
         benef: [],        // cgt_beneficiarios
         ies: [],          // cgt_diagnostico (um doc por IES)
         riscos: [],       // cgt_riscos
+        // Uma entrada por colecao que as 7 dimensoes esperam, para a secao de
+        // pendencias. Guarda os DOCUMENTOS, e nao um booleano: a mesma colecao
+        // `curriculo_internacional` serve a D3 e a D4, separada pelo campo
+        // `registro` — sem os documentos nao da' para perguntar por uma sem
+        // responder pela outra.
+        dimDocs: {},
         // Modulos consultados so para saber se ja tem registro (checklist).
         tem: { mobilidade: false, curriculo: false, comunicacao: false, comiteGestor: false },
     };
@@ -862,6 +868,135 @@
     }
 
     /* ============================================================
+     * Pendências de cadastro
+     *
+     * As sete telas de dimensão pararam de dizer "sem dados" bloco a bloco —
+     * uma dimensão recém-aberta empilhava cinco avisos iguais, e aviso repetido
+     * deixa de ser lido. O que elas deixaram de dizer sete vezes, esta seção diz
+     * uma vez: onde não há NADA cadastrado, e por qual porta se cadastra.
+     *
+     * Ela não substitui o Checklist logo abaixo. As duas perguntas são
+     * diferentes: aqui é "existe registro?", lá é "está completo segundo o
+     * Anexo II". Uma dimensão pode ter registro e continuar reprovando o
+     * critério — e é por isso que as duas convivem, adjacentes.
+     *
+     * O que ela NÃO cobre, de propósito: a ordem da implantação (termo de
+     * outorga, ata da primeira reunião, orçamento aprovado). Isso é assunto do
+     * aviso semanal `lembrarDadosDaRede`, que já percorre a ordem e sabe o que
+     * depende do quê. Repetir a lista aqui criaria uma terceira cópia dela.
+     * ============================================================ */
+
+    /* A taxonomia vem do MESMO arquivo que desenha as telas de dimensão. Uma
+       segunda lista aqui deixaria de cobrar exatamente o bloco novo que só
+       entrasse lá — em silêncio, porque nada quebraria. */
+    function dimensoes() { return window.CGT_DIMENSOES || []; }
+
+    /* O que o painel já leu por outro motivo. Sem isto a seção pagaria a
+       leitura de convênios, riscos e produção uma segunda vez, na mesma carga. */
+    const PEND_REUSA = { convenios: 'convenios', riscos: 'riscos', producao_cientifica: 'pubs' };
+
+    function colecoesDasDimensoes() {
+        const s = new Set();
+        dimensoes().forEach(d => (d.blocos || []).forEach(b => s.add(b.colecao)));
+        return [...s];
+    }
+
+    /** Os documentos de um bloco, já aparado o filtro da coleção polimórfica. */
+    function docsDoBloco(b) {
+        const todos = estado.dimDocs[b.colecao] || [];
+        if (!b.filtro) return todos;
+        return todos.filter(d => String(d[b.filtro.campo] || '') === b.filtro.valor);
+    }
+
+    /**
+     * O que falta em cada dimensão.
+     *
+     * `incerto` é o cuidado que a tela de dimensão já toma: coleção negada pela
+     * regra, fora do escopo do papel ou que falhou ao ler volta como lista de
+     * zero itens sem estar vazia. Chamar isso de "falta cadastrar" é a
+     * declaração de ausência falsa que `CGT.motivoDe()` existe para impedir —
+     * e aqui seria pior, porque esta seção é justamente a que se lê para saber
+     * o que ainda não foi feito.
+     */
+    function pendenciasDasDimensoes() {
+        return dimensoes().map(d => {
+            const blocos = (d.blocos || []).map(b => ({
+                titulo: b.titulo || b.colecao,
+                vazio: docsDoBloco(b).length === 0,
+                incerto: !!window.CGT.motivoDe(b.colecao),
+            }));
+            const faltando = blocos.filter(b => b.vazio && !b.incerto);
+            return {
+                dim: d,
+                total: blocos.length,
+                faltando: faltando,
+                inteira: blocos.length > 0 && faltando.length === blocos.length,
+            };
+        }).filter(p => p.faltando.length > 0);
+    }
+
+    function renderPendencias() {
+        const host   = el('pn-pendencias');
+        const resumo = el('pn-pend-resumo');
+        if (!host) return;
+
+        if (!estado.carregado) {
+            if (resumo) resumo.textContent = '';
+            carregando(host, 'Verificando cadastros…');
+            return;
+        }
+
+        const total = dimensoes().length;
+        if (!total) {
+            // A taxonomia não carregou. Dizer "tudo cadastrado" aqui seria
+            // afirmar o contrário do que se sabe, que é nada.
+            if (resumo) resumo.textContent = '';
+            host.innerHTML = '<p class="pn-pend-ok pn-pend-erro">'
+                + '<i class="fi fi-rr-info" aria-hidden="true"></i>'
+                + 'Não foi possível ler a lista de dimensões. Recarregue a página.</p>';
+            return;
+        }
+
+        const pend = pendenciasDasDimensoes();
+        if (resumo) {
+            resumo.textContent = pend.length
+                ? `${pend.length} de ${total} dimensões com cadastro pendente`
+                : `as ${total} dimensões têm registro`;
+        }
+
+        if (!pend.length) {
+            host.innerHTML = '<p class="pn-pend-ok">'
+                + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i>'
+                + 'Todas as dimensões do Anexo III já têm registro. O que falta '
+                + 'para cada uma ficar completa está no checklist abaixo.</p>';
+            return;
+        }
+
+        // `CGT_ROTAS.base()` porque isto é gerado em runtime: a correção de
+        // links estáticos do rotas.js roda uma vez sobre a marcação do HTML e
+        // não varre o que o JS escreve depois. Um href fixo `/redes/dimensao/…`
+        // tiraria a pessoa da própria rede no clique.
+        const base = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
+
+        host.innerHTML = '<div class="pn-pend-grid">' + pend.map(p => `
+            <a class="pn-pend-card${p.inteira ? ' pn-pend-inteira' : ''}"
+               href="${esc(base)}dimensao/${esc(p.dim.slug)}/">
+                <div class="pn-pend-card-head">
+                    <span class="pn-pend-num">D${esc(String(p.dim.num))}</span>
+                    <span class="pn-pend-nome">${esc(p.dim.nome)}</span>
+                    <span class="pn-pend-frac">${p.faltando.length}/${p.total}</span>
+                </div>
+                <ul class="pn-pend-itens">
+                    ${p.faltando.map(b => `<li>${esc(b.titulo)}</li>`).join('')}
+                </ul>
+                <span class="pn-pend-ir">${p.inteira
+                    ? 'Nada cadastrado nesta dimensão'
+                    : 'Cadastrar o que falta'} →</span>
+            </a>
+        `).join('') + '</div>';
+    }
+
+    /* ============================================================
      * Checklist de conformidade (Anexo II)
      *
      * A estrutura (criterios, pesos, itens) e o proprio Anexo II do Edital —
@@ -1034,6 +1169,7 @@
         renderConvenios();
         renderProducao();
         renderOrcamento();
+        renderPendencias();
         renderChecklist();
         renderBeneficiarios();
     }
@@ -1109,9 +1245,24 @@
         bindPdf();
         renderAll(); // estados de carregando
 
+        // As coleções das dimensões, disparadas ANTES do `await` abaixo para as
+        // duas ondas correrem juntas — são leituras independentes, e esperar
+        // uma para começar a outra dobraria o tempo de tela em branco.
+        //
+        // As que o painel já lê por outro motivo ficam de fora: pagar duas
+        // vezes a leitura de convênios, riscos e produção na mesma carga seria
+        // cobrança de Firestore sem nada em troca. `mobilidade`, `comunicacao`
+        // e `curriculo_internacional` saíram da onda de baixo e entram aqui —
+        // o checklist só precisava do booleano, as pendências precisam dos
+        // documentos, e é a mesma leitura.
+        const colecoesDim = colecoesDasDimensoes()
+            .filter(c => !PEND_REUSA[c]);
+        const promDim = Promise.all(colecoesDim.map(
+            c => carregar(c).catch(() => [])));
+
         const [
             config, orcamento, temas, dims, convenios, pubs, benef, ies, riscos,
-            mobilidade, curriculo, comunicacao, membros,
+            membros,
         ] = await Promise.all([
             carregarDoc('painel', 'config'),
             carregar('orcamento'),
@@ -1122,10 +1273,6 @@
             carregar('beneficiarios'),
             carregar('diagnostico'),
             carregar('riscos'),
-            // Só contagem — o checklist precisa saber se o módulo já tem registro.
-            carregar('mobilidade'),
-            carregar('curriculo_internacional'),
-            carregar('comunicacao'),
             // `membros`, nao `usuarios`. Lia-se `redes/{rede}/usuarios`, uma
             // colecao em que nada no sistema escreve: o item "Comite Gestor
             // registrado" abaixo consultava uma lista sempre vazia e NUNCA
@@ -1148,10 +1295,20 @@
         estado.benef     = benef;
         estado.ies       = ies;
         estado.riscos    = riscos;
+
+        const listasDim = await promDim;
+        colecoesDim.forEach((c, i) => { estado.dimDocs[c] = listasDim[i] || []; });
+        // As reaproveitadas apontam para a lista que já está no estado — mesma
+        // referência, não uma cópia: quem escreve nelas é a onda de cima.
+        Object.keys(PEND_REUSA).forEach(c => {
+            estado.dimDocs[c] = estado[PEND_REUSA[c]] || [];
+        });
+
+        const doDim = c => estado.dimDocs[c] || [];
         estado.tem = {
-            mobilidade:  mobilidade.length > 0,
-            curriculo:   curriculo.length > 0,
-            comunicacao: comunicacao.length > 0,
+            mobilidade:  doDim('mobilidade').length > 0,
+            curriculo:   doDim('curriculo_internacional').length > 0,
+            comunicacao: doDim('comunicacao').length > 0,
             // O item pergunta se o Comite Gestor esta registrado — entao conta
             // membro com o papel, nao membro qualquer. Contar todos acenderia
             // o item assim que a rede tivesse o primeiro Comite Administrativo,

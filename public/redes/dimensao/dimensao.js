@@ -190,9 +190,60 @@
                 : '');
     }
 
+    /* ---------- A dimensão inteira por preencher ---------- */
+
+    /**
+     * Nada cadastrado nesta dimensão — e isso é o começo, não um defeito.
+     *
+     * A tela tem até cinco lugares que podem estar vazios ao mesmo tempo:
+     * indicadores, diagnóstico e um a três blocos de domínio. No primeiro dia
+     * de uma rede os cinco estão, e cada um dizia isso por conta própria. Cinco
+     * avisos empilhados não informam cinco vezes mais — informam uma vez e
+     * atrapalham quatro.
+     *
+     * Só quando o vazio é vazio mesmo. Coleção fora do papel de quem entrou,
+     * negada pela regra ou que falhou ao ler também chega aqui como lista de
+     * zero itens, e essas a tela tem de dizer uma a uma: resumi-las em "ainda
+     * não tem nada cadastrado" é exatamente a declaração de ausência falsa que
+     * `CGT.motivoDe()` existe para impedir.
+     */
+    function tudoPorPreencher() {
+        const semIndicador = !(estado.dados.dimensoes || [])
+            .some(d => Number(d.dim) === DIM.num);
+        const semDiagnostico = !(estado.dados.diagnostico || []).length;
+        const semBloco = DIM.blocos.every(b => !(estado.dados[b.colecao] || []).length);
+        if (!semIndicador || !semDiagnostico || !semBloco) return false;
+        return colecoes().every(n => !window.CGT.motivoDe(n));
+    }
+
+    /**
+     * O aviso único, e por onde se começa.
+     *
+     * Ele carrega os dois links que os blocos vazios levavam cada um por si —
+     * e isso não é enfeite: Diagnóstico e Dimensões não estão na barra lateral,
+     * e sem porta aqui o primeiro passo da implantação (cadastrar as IES) só
+     * seria alcançável digitando a URL no navegador.
+     */
+    function renderTudoPorPreencher() {
+        const host = document.getElementById('dm-indicadores');
+        if (!host) return;
+        host.innerHTML = ''
+            + '<div class="cgt-vazio dm-comeco">'
+              + '<i class="fi fi-rr-flag" aria-hidden="true"></i>'
+              + '<strong>Esta dimensão ainda não tem nada cadastrado.</strong>'
+              + '<span>Começa pelo diagnóstico, onde cada instituição da Rede '
+              + 'entra; depois vêm o indicador e a linha de base. Os blocos '
+              + 'abaixo já aceitam cadastro.</span>'
+              + '<div class="dm-comeco-acoes">'
+                + '<a class="tb-btn" href="../../diagnostico/">Cadastrar as IES</a>'
+                + '<a class="tb-btn" href="../../dimensoes/">Cadastrar indicadores</a>'
+              + '</div>'
+            + '</div>';
+    }
+
     /* ---------- Blocos de domínio ---------- */
 
-    function renderBlocos() {
+    function renderBlocos(silencioso) {
         const host = document.getElementById('dm-blocos');
         if (!host) return;
         host.innerHTML = '';
@@ -208,6 +259,9 @@
                 // pode gravar naquela colecao nao ve o botao.
                 sessao: estado.sessao,
                 aoSalvar: iniciar,
+                // O aviso do alto ja' disse, por todos, que nao ha nada
+                // cadastrado ainda: aqui o bloco fica so' com o cabecalho.
+                vazioSilencioso: !!silencioso,
             });
             if (b.formato === 'texto') window.CGT_TABELA.renderTexto(div, cfg);
             else window.CGT_TABELA.render(div, cfg);
@@ -248,9 +302,22 @@
         nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
         estado.carregado = true;
 
-        renderIndicadores();
-        renderDiagnostico();
-        renderBlocos();
+        // A secao do diagnostico sai da tela quando nada foi cadastrado — nao
+        // por estar vazia, mas porque o aviso do alto ja' diz o que ela diria e
+        // leva ao mesmo lugar. Ela e' escondida por `display`, e nao esvaziada:
+        // `iniciar()` roda de novo a cada cadastro salvo, e o primeiro registro
+        // precisa devolver a secao inteira.
+        const comeco = tudoPorPreencher();
+        const secaoDiag = document.getElementById('dm-diagnostico');
+        if (secaoDiag) secaoDiag.style.display = comeco ? 'none' : '';
+
+        if (comeco) {
+            renderTudoPorPreencher();
+        } else {
+            renderIndicadores();
+            renderDiagnostico();
+        }
+        renderBlocos(comeco);
     }
 
     if (document.readyState === 'loading') {

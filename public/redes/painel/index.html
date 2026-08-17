@@ -16,6 +16,10 @@
     <script defer src="/redes/assets/nav.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
     <script defer src="/redes/assets/db.js"></script>
+    <!-- A taxonomia das 7 dimensões, para a seção de pendências saber o que
+         cada uma espera. Mesmo arquivo que as telas de dimensão usam: uma
+         segunda lista aqui deixaria de cobrar o bloco novo que só entrasse lá. -->
+    <script defer src="/redes/assets/dimensoes-taxonomia.js"></script>
 </head>
 <body>
 
@@ -157,6 +161,26 @@
                     </div>
                 </div>
             </div>
+        </section>
+
+        <!--
+          Área 2.6 — Pendências de cadastro
+
+          Entra aqui, e não antes: a tela vai do diagnóstico agregado (radar,
+          temas) para os números de execução (convênios, produção, orçamento) e
+          só então cobra o que falta. E fica colada ao Checklist porque as duas
+          respondem a mesma pergunta em graus diferentes — esta diz onde não há
+          NADA, o checklist diz o que ainda não está completo.
+
+          As telas de dimensão deixaram de repetir "sem dados" bloco a bloco; é
+          esta seção que junta as sete numa lista só, com o caminho para cadastrar.
+        -->
+        <section class="pn-secao" aria-label="Pendências de cadastro">
+            <div class="pn-secao-head">
+                <h2>Pendências de cadastro</h2>
+                <span class="pn-secao-link" id="pn-pend-resumo"></span>
+            </div>
+            <div id="pn-pendencias"></div>
         </section>
 
         <!-- Checklist de conformidade com o Edital -->

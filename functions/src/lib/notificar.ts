@@ -223,6 +223,16 @@ export function grade(cabecalho: string[], linhas: Array<unknown[]>): string {
  * O slug e sanitizado porque ele vem do parametro do gatilho (id de documento,
  * que aceita mais caracteres do que `criarRede` valida) e vai parar dentro de
  * uma URL em HTML.
+ *
+ * O MODULO aceita subcaminho — `dimensao/mobilidade`. Ate aqui a barra caia na
+ * mesma faxina do slug, e `urlModulo(rede, "dimensao/mobilidade")` devolvia
+ * `/{rede}/dimensaomobilidade`: uma URL invalida, sem erro e sem log, dentro de
+ * um e-mail que existe justamente para levar alguem ate' aquela tela. Quem
+ * chamava se defendia com `.split("/")[0]`, que troca o link errado por um link
+ * incompleto — `/{rede}/dimensao` sem slug e' a tela "Dimensao nao encontrada".
+ *
+ * A barra passa, mas so' como separador: segmento vazio e `..` saem, para um
+ * rotulo mal digitado nao virar caminho para fora do modulo.
  */
 export function urlModulo(
   rede: string,
@@ -230,7 +240,11 @@ export function urlModulo(
   query?: Record<string, string | number | null | undefined>,
 ): string {
   const slug = String(rede || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
-  const mod = String(modulo || "painel").toLowerCase().replace(/[^a-z0-9-]/g, "");
+  const mod = String(modulo || "painel").toLowerCase()
+    .split("/")
+    .map((p) => p.replace(/[^a-z0-9-]/g, ""))
+    .filter((p) => p !== "")
+    .join("/");
   const base = `${SITE_URL}/${slug}/${mod || "painel"}`;
   const qs = Object.entries(query || {})
     .filter(([, v]) => v !== null && v !== undefined && String(v) !== "")

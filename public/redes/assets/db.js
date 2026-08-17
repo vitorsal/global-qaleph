@@ -434,6 +434,13 @@
    *
    * O terceiro argumento (`oQue`) diz o que seria um registro ali. As 27
    * chamadas ja' o passavam desde sempre — a funcao e' que o ignorava.
+   *
+   * Sao DUAS formas, porque sao duas coisas. Os quatro motivos acima ganham o
+   * cartao tracejado, que foi desenhado para parar quem le. O quinto — colecao
+   * vazia de verdade — ganha uma linha discreta: ele e' o curso normal da
+   * implantacao, e o cartao repetido cinco vezes numa tela transforma o normal
+   * em alarme. Alarme repetido deixa de ser lido justamente nas quatro vezes
+   * em que ele importa.
    */
   const MOTIVOS = new Map();
 
@@ -476,15 +483,21 @@
         '</div>';
       return;
     }
+    // Uma linha, e nao o cartao. O cabecalho do bloco ja' diz o nome da
+    // colecao, a contagem em zero e — para quem grava — o botao de cadastrar;
+    // o cartao repetia esses tres com peso de aviso. Sobra aqui o unico que
+    // nenhum deles da': o que seria um registro ali.
+    //
+    // Nao e' o caminho do Firestore nem o formato do documento — isso era
+    // instrucao de programador na tela de quem usa; e' a frase que a propria
+    // tela ja' escrevia para si. E vai para todo mundo, nao so' para quem pode
+    // gravar: ela diz o que FALTA, nao promete um botao, e quem nao cadastra e'
+    // justamente quem precisa saber o que cobrar.
     el.innerHTML =
-      '<div class="cgt-vazio">' +
-        '<i class="fi fi-rr-database"></i>' +
-        '<strong>Sem dados ainda.</strong>' +
-        // O que seria um registro aqui. Nao e' o caminho do Firestore nem o
-        // formato do documento — isso era instrucao de programador na tela de
-        // quem usa; e' a frase que a propria tela ja' escrevia para si.
-        (oQue ? '<span>' + esc(oQue) + '</span>' : '') +
-      '</div>';
+      '<p class="cgt-sem-registro">' +
+        '<i class="fi fi-rr-file" aria-hidden="true"></i>' +
+        '<span>Nenhum registro' + (oQue ? ' — ' + esc(oQue) : '') + '.</span>' +
+      '</p>';
   }
 
   /** Marca um container como "carregando" enquanto a leitura nao volta. */

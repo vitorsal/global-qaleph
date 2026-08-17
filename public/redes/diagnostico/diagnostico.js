@@ -376,8 +376,9 @@
 
         if (!estado.ies.length) {
             // Estado vazio COM caminho: sem as IES nao ha diagnostico, e esta e
-            // a primeira secao da tela. `vazio()` diz so "Sem dados ainda." —
-            // aqui falta dizer onde a instituicao entra no sistema.
+            // a primeira secao da tela. `vazio()` diz o que seria um registro
+            // ali, numa linha — aqui falta dizer onde a instituicao entra no
+            // sistema, e por isso o cartao continua escrito a mao.
             host.innerHTML = '<div class="cgt-vazio">'
                 + '<i class="fi fi-rr-building"></i>'
                 + '<strong>Nenhuma IES na Rede.</strong>'
