@@ -35,10 +35,16 @@
     // daqui; sem estes links elas ficavam sem porta nenhuma, e o primeiro
     // passo da implantacao (cadastrar as IES da Rede) so' era alcancavel
     // digitando a URL na barra do navegador.
+    //
+    // O rótulo NOMEIA a tela. "Ver completo" dizia o gesto e escondia o
+    // destino — e era o único link da seção, então o estado vazio ao lado dele
+    // não tinha como se referir a um lugar sem virar pronome sem antecedente
+    // ("É lá que…"). Com o nome no botão, a linha do vazio pode ser só o que
+    // falta, e quem quiser o caminho já o tem escrito na mesma linha do título.
     const LINK_DIAGNOSTICO =
-      '<a class="tb-btn tb-btn-link" href="../../diagnostico/">Ver completo</a>';
+      '<a class="tb-btn tb-btn-link" href="../../diagnostico/">Abrir Diagnóstico</a>';
     const LINK_DIMENSOES =
-      '<a class="tb-btn tb-btn-link" href="../../dimensoes/">Ver completo</a>';
+      '<a class="tb-btn tb-btn-link" href="../../dimensoes/">Abrir Dimensões</a>';
 
     /* ---------- Estado ---------- */
     const estado = { dados: {}, carregado: false, sessao: null };
@@ -56,34 +62,37 @@
     }
 
     /**
-     * Estado vazio de seção que tem caminho próprio a oferecer.
+     * Seção vazia: o cabeçalho, e abaixo dele o que `CGT.vazio()` decidir.
      *
-     * Estas duas seções — Indicadores e Diagnóstico — montavam o cartão à mão
-     * para poder dizer onde se cadastra, e eram os únicos estados vazios da
-     * tela fora da disciplina do motivo: `CGT.vazio()` distingue "não há
-     * registro" de "não deu para ler", e elas afirmavam a primeira coisa em
-     * qualquer caso.
+     * Estas duas seções — Indicadores e Diagnóstico — eram as últimas da tela
+     * fora da disciplina do vazio, e o preço vinha em duas contas.
      *
-     * O preço aparecia inteiro para quem lê por escopo. Um Coord. de Tema faz
+     * A PRIMEIRA já estava paga: quem lê por escopo. Um Coord. de Tema faz
      * `carregar('diagnostico')` com `where('tema','==',…)` injetado; a coleção
      * não tem campo `tema`, a consulta é válida, volta com zero linhas e grava
      * motivo NULO. Ele lia "Sem diagnóstico das IES" numa rede com quinze IES
      * cadastradas — e é dessa leitura que sai uma ausência declarada à CAPES
-     * que não existe.
+     * que não existe. Delegar ao motivo resolveu isso.
      *
-     * Agora o motivo decide: quando ele existe, quem responde é `CGT.vazio()`,
-     * com o texto que explica o que de fato aconteceu. Sem motivo, o cartão com
-     * o caminho continua, que é o que ele foi feito para dizer.
+     * A SEGUNDA sobrou, e é a que ficava à vista. Sem motivo — coleção vazia de
+     * verdade — elas montavam à mão o CARTÃO TRACEJADO. Só que `db.js` reserva
+     * esse cartão para os quatro motivos anormais, "desenhado para parar quem
+     * lê"; coleção genuinamente vazia é o curso normal de uma rede em
+     * implantação, e ganha uma linha discreta. As duas seções levantavam alarme
+     * pelo estado esperado, ao lado de blocos que, no mesmo estado, sussurram.
+     *
+     * E o texto do cartão apontava para lugar nenhum: "É lá que o indicador e a
+     * linha de base são cadastrados" — com o "lá" sem antecedente, porque o
+     * único link da seção dizia "Ver completo" e não nomeava destino. Duas
+     * frases soltas no meio da tela, uma delas um pronome órfão.
+     *
+     * Agora quem responde é `CGT.vazio()`, sempre — cartão quando houve motivo,
+     * linha quando não houve —, e quem nomeia o caminho é o link do cabeçalho,
+     * que passou a dizer para onde vai.
      */
-    function vazioDaSecao(colecao, icone, titulo, corpo) {
-        if (window.CGT.motivoDe(colecao)) {
-            const caixa = document.createElement('div');
-            window.CGT.vazio(caixa, colecao, null);
-            return caixa.innerHTML;
-        }
-        return '<div class="cgt-vazio"><i class="fi ' + icone + '"></i>'
-             + '<strong>' + esc(titulo) + '</strong>'
-             + '<span>' + esc(corpo) + '</span></div>';
+    function secaoVazia(host, cabecalho, colecao, oQue) {
+        host.innerHTML = cabecalho + '<div class="dm-vazio"></div>';
+        window.CGT.vazio(host.querySelector('.dm-vazio'), colecao, oQue);
     }
 
     /* ---------- Indicadores ---------- */
@@ -94,12 +103,10 @@
         const meus = (estado.dados.dimensoes || []).filter(d => Number(d.dim) === DIM.num);
 
         if (!meus.length) {
-            host.innerHTML = ''
-                + '<div class="tb-cab"><div class="tb-cab-tit"><h3>Indicadores</h3></div>'
-                  + '<div class="tb-cab-acoes">' + LINK_DIMENSOES + '</div></div>'
-                + vazioDaSecao('dimensoes', 'fi-rr-chart-histogram',
-                    'Sem indicador medido nesta dimensão.',
-                    'É lá que o indicador e a linha de base são cadastrados.');
+            secaoVazia(host,
+                '<div class="tb-cab"><div class="tb-cab-tit"><h3>Indicadores</h3></div>'
+                  + '<div class="tb-cab-acoes">' + LINK_DIMENSOES + '</div></div>',
+                'dimensoes', 'um indicador desta dimensão e a linha de base dele');
             return;
         }
 
@@ -147,15 +154,15 @@
         const ies = estado.dados.diagnostico || [];
 
         if (!ies.length) {
-            // Estado vazio COM caminho. A tela de Diagnostico e' onde cada IES
-            // da Rede e' cadastrada — primeiro passo da implantacao — e ela
-            // nao tinha link de lugar nenhum: so' se chegava digitando a URL.
-            host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-                + '<h3>Diagnóstico</h3></div>'
-                + '<div class="tb-cab-acoes">' + LINK_DIAGNOSTICO + '</div></div>'
-                + vazioDaSecao('diagnostico', 'fi-rr-pulse',
-                    'Sem diagnóstico das IES.',
-                    'É lá que cada instituição da Rede é cadastrada.');
+            // O caminho continua dito — mas pelo link do cabeçalho, que agora
+            // nomeia a tela de Diagnóstico. Ela é onde cada IES da Rede é
+            // cadastrada, o primeiro passo da implantação, e não está na barra
+            // lateral: sem porta aqui, só se chega digitando a URL.
+            secaoVazia(host,
+                '<div class="tb-cab"><div class="tb-cab-tit">'
+                  + '<h3>Diagnóstico</h3></div>'
+                  + '<div class="tb-cab-acoes">' + LINK_DIAGNOSTICO + '</div></div>',
+                'diagnostico', 'uma instituição da Rede');
             return;
         }
 
