@@ -1101,12 +1101,17 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
 
 /* ── Blocos de implantação (Configurações) ───────────────────────────────
    Cada bloco mostra o que já existe e pede só o básico. As etiquetas são as
-   mesmas `.tb-badge` das tabelas — nada de componente novo. */
+   mesmas `.tb-badge` das tabelas — nada de componente novo.
+
+   Margem lateral zero, e não 18px: o cartão (`.tl-card`) já afasta 18px, e o
+   par somava 36. As etiquetas começavam meio centímetro à direita do título e
+   da sugestão do edital, que assentam na borda do cartão — três recuos
+   diferentes dentro do mesmo quadro, que é o que se lê como desalinho. */
 .cf-implant-itens {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin: 10px 18px 4px;
+    margin: 10px 0 4px;
 }
 .cf-implant-mais {
     font-size: 12px;
@@ -1114,7 +1119,7 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
     align-self: center;
 }
 .cf-implant-vazio {
-    margin: 10px 18px 4px;
+    margin: 10px 0 4px;
     font-size: 13px;
     line-height: 1.6;
     color: var(--color-text-mid, #666);
@@ -1177,12 +1182,39 @@ button.cf-sug-add:focus-visible {
     line-height: 1.5;
     color: var(--color-text-mid, #666);
 }
-/* O formulário dentro do bloco não repete a moldura do cartão. */
+/* ── O painel de cadastro da implantação ─────────────────────────────────
+   A AÇÃO subiu para a barra do cabeçalho — é a `.tb-btn-cadastro` das tabelas
+   e do cadastro de membros. Fechada, ela ocupava uma faixa inteira do cartão
+   para dizer duas palavras, e com cinco blocos empilhados a mesma ação
+   aparecia em cinco alturas diferentes: achá-la exigia procurar em cada
+   cartão. Na barra ela fica sempre no mesmo lugar em relação ao título.
+
+   O PAINEL não subiu junto. Ele abre abaixo das etiquetas e da sugestão do
+   edital porque é essa a ordem das perguntas — a sugestão responde "quais são
+   as minhas?" e o formulário pergunta "qual você quer cadastrar?" —, e porque
+   são os chips da sugestão que preenchem o formulário. Aberto acima deles, o
+   chip preencheria um formulário que a pessoa já passou.
+
+   Fechado, é `[hidden]`, e a regra global de `telas.css` o tira do fluxo com
+   a margem junto. */
+.cf-implant-form {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border-light, #efefef);
+}
+/* O formulário dentro do painel não repete a moldura do cartão. */
 .cf-implant-form .fc-bloco {
     border: none;
     margin-bottom: 0;
 }
 .cf-implant-form .fc-bloco[open] { border: none; }
+/* O nome da ação já está no botão do cabeçalho; o recolhível que
+   `form-cadastro.js` monta traria um segundo "Cadastrar IES" a dois dedos do
+   primeiro. O `<details>` continua ali e sempre aberto — quem abre e fecha é o
+   botão —, e sem a barra dele o formulário não precisa mais do recuo que a
+   compensava: alinha-se ao título, como o resto do cartão. */
+.cf-implant-form .fc-bloco > summary { display: none; }
+.cf-implant-form .fc-bloco > .fc-form { padding: 0; }
 
 /* ── Área do beneficiário ────────────────────────────────────────────────
    Tela sem sidebar: quem entra aqui não é membro da rede, e as treze portas

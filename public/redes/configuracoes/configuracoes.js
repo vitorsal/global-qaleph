@@ -36,7 +36,13 @@
 
     const estado = { dados: {}, uid: null, papel: null,
                      liberado: false, sessao: null, rede: null,
-                     instituicoes: [] };
+                     instituicoes: [],
+                     // Quais blocos da implantação estão com o formulário
+                     // aberto, e qual acabou de gravar. Os dois sobrevivem ao
+                     // redesenho de propósito: `recarregar()` refaz a
+                     // implantação inteira a cada gravação, e quem implanta uma
+                     // rede cadastra seis IES seguidas, não uma.
+                     cadastroAberto: new Set(), salvou: null };
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -659,6 +665,163 @@
         });
     }
 
+    /** Rolagem suave, menos para quem pediu ao sistema para reduzir movimento. */
+    function suavidade() {
+        return (window.matchMedia
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+            ? 'auto' : 'smooth';
+    }
+
+    /**
+     * Monta o formulário do bloco dentro do painel, uma vez só.
+     *
+     * Na primeira abertura, e não no desenho da tela: os cinco blocos somados
+     * passam de vinte campos, e o comum aqui é cadastrar num bloco de cada vez
+     * — montar todos de saída é trabalho para formulário que ninguém abriu.
+     */
+    function montarCadastro(sec, b, escopo) {
+        const painel = sec.querySelector('.cf-implant-form');
+        if (!painel || painel.firstChild) return painel;
+
+        let campos = camposBasicos(b.colecao, b.campos, escopo);
+        // Com um punhado de campos, "opcional" nao existe: cada um que
+        // sobrou e' o minimo para o registro significar alguma coisa.
+        const exigidos = new Set(b.obrigatorios || []);
+        campos = campos.map(c => (exigidos.has(c.nome)
+            ? Object.assign({}, c, { obrigatorio: true })
+            : c));
+        const opcoes = opcoesDoBloco(b);
+        if (opcoes && opcoes.length) {
+            // O campo que a lista substitui é o primeiro do bloco no caso
+            // das IES (`sigla`) e o `tema` no caso dos projetos.
+            const alvo = b.lista === 'instituicoes' ? 'sigla' : 'tema';
+            campos = comOpcoes(campos, alvo, opcoes, { obrigatorio: true });
+        }
+        // Um subconjunto das opções que o catálogo traz. O catálogo é do
+        // edital inteiro; esta tela é a implantação, e mostrar as seis
+        // espécies de termo aqui convida a cadastrar na hora errada o que
+        // só existe meses depois.
+        Object.keys(b.tipos || {}).forEach(nome => {
+            campos = comOpcoes(campos, nome, b.tipos[nome], { obrigatorio: true });
+        });
+        campos = comoArquivo(campos, b);
+
+        window.CGT_FORM.render(painel, {
+            colecao: b.colecao,
+            titulo: 'Cadastrar ' + (b.acao || b.singular),
+            campos: campos,
+            fixos: escopo,
+            derivar: derivarDoBloco(b),
+            // Já aberto: quem abre e fecha é o botão do cabeçalho, e o
+            // recolhível que `form-cadastro.js` monta seria um segundo
+            // "Cadastrar IES" a dois dedos do primeiro. A folha esconde o
+            // `<summary>` dele.
+            aberto: true,
+            aoSalvar: function () {
+                estado.salvou = b.colecao;
+                return recarregar();
+            },
+        });
+        return painel;
+    }
+
+    /**
+     * Abre ou fecha o painel de cadastro do bloco.
+     *
+     * Devolve o formulário quando fica aberto, e `null` quando fecha — quem
+     * chama costuma querer mexer no que abriu.
+     */
+    function alternarCadastro(sec, b, escopo, abrir) {
+        const botao = sec.querySelector('[data-cadastro]');
+        const painel = sec.querySelector('.cf-implant-form');
+        if (!botao || !painel) return null;
+        if (abrir === undefined) {
+            abrir = botao.getAttribute('aria-expanded') !== 'true';
+        }
+        botao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        painel.hidden = !abrir;
+        if (abrir) estado.cadastroAberto.add(b.colecao);
+        else estado.cadastroAberto.delete(b.colecao);
+        if (!abrir) return null;
+        montarCadastro(sec, b, escopo);
+        return painel.querySelector('form');
+    }
+
+    /** Abre pelo botão do cabeçalho: foco no primeiro campo, painel à vista. */
+    function abrirPeloBotao(sec, b, escopo) {
+        const form = alternarCadastro(sec, b, escopo);
+        if (!form) return;
+        const primeiro = form.querySelector('input, select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+        const painel = sec.querySelector('.cf-implant-form');
+        if (painel && painel.scrollIntoView) {
+            painel.scrollIntoView({ block: 'nearest', behavior: suavidade() });
+        }
+    }
+
+    /**
+     * Clicar numa sigla sugerida PREENCHE o formulário — não grava.
+     *
+     * A validação que o operador faz é apertar Cadastrar depois de ver o que
+     * entrou; gravar no clique tiraria dele justamente o ato de conferir, que é
+     * o motivo de a sugestão poder errar sem custo.
+     *
+     * Abrir vem ANTES de preencher: com o painel fechado o formulário não está
+     * na tela, a sigla entrava num campo que ninguém via e o `focus()` no botão
+     * de salvar não ia a lugar nenhum. Clicar numa sigla não fazia nada.
+     *
+     * O papel vem derivado: coordenadora é a que o documento da rede declara, e
+     * o resto é associada. É a mesma conta que o servidor faz, e pedi-la de
+     * novo seria perguntar o que o sistema sabe.
+     */
+    function preencherComSugestao(sec, b, escopo, chip) {
+        const form = alternarCadastro(sec, b, escopo, true);
+        if (!form) return;
+        const sigla = chip.dataset.sigla;
+        const coord = String((estado.rede && estado.rede.ies_coordenadora) || '');
+        if (form.elements.sigla) form.elements.sigla.value = sigla;
+        if (form.elements.papel) {
+            form.elements.papel.value =
+                sigla === coord ? 'coordenadora' : 'associada';
+        }
+        const submit = form.querySelector('button[type="submit"]');
+        if (submit) submit.focus();
+    }
+
+    /** As duas ações do bloco: o botão do cabeçalho e os chips da sugestão. */
+    function aoClicarNoBloco(sec, b, escopo, ev) {
+        const alvo = ev.target.closest
+            && ev.target.closest('[data-cadastro], .cf-sug-add');
+        if (!alvo || !sec.contains(alvo)) return;
+        if (alvo.classList.contains('cf-sug-add')) {
+            preencherComSugestao(sec, b, escopo, alvo);
+        } else {
+            abrirPeloBotao(sec, b, escopo);
+        }
+    }
+
+    /**
+     * Reabre o painel que estava aberto antes do redesenho.
+     *
+     * `recarregar()` refaz a implantação inteira a cada gravação, e quem
+     * implanta uma rede cadastra seis IES seguidas: fechar o formulário a cada
+     * uma cobrava um clique por instituição só para voltar ao mesmo lugar.
+     *
+     * O foco volta ao primeiro campo de quem acabou de gravar — ele tinha
+     * ficado no botão que o redesenho destruiu, ou seja, de volta ao `<body>`,
+     * e quem cadastra a lista pelo teclado perdia o lugar a cada registro. Só
+     * se ninguém o pegou no caminho: a releitura leva um instante, e tomá-lo de
+     * onde a pessoa já está é pior do que não devolver.
+     */
+    function reabrirCadastro(sec, b, escopo) {
+        if (!estado.cadastroAberto.has(b.colecao)) return;
+        const form = alternarCadastro(sec, b, escopo, true);
+        if (!form || estado.salvou !== b.colecao) return;
+        if (document.activeElement !== document.body) return;
+        const primeiro = form.querySelector('input, select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+    }
+
     function renderImplantacao() {
         const host = document.getElementById('cf-implantacao');
         if (!host || !window.CGT_FORM || !window.CGT_CAMPOS_DE) return;
@@ -670,7 +833,13 @@
             if (!escopo) continue;
 
             const itens = estado.dados[b.colecao] || [];
-            const bloqueado = b.depende && !(estado.dados[b.depende] || []).length;
+            // O bloco de que este depende, quando ele ainda está vazio. Nomeado
+            // pelo que se faz com ele: é o título dele que a frase mostra, e é
+            // a existência dele que decide se há botão de cadastrar.
+            const antes = (b.depende && !(estado.dados[b.depende] || []).length)
+                ? IMPLANTACAO.find(function (x) { return x.colecao === b.depende; })
+                : null;
+            const idPainel = 'cf-cad-' + b.colecao;
 
             const sec = document.createElement('section');
             sec.className = 'tl-secao tl-card';
@@ -679,6 +848,21 @@
                 + '<span class="tb-contagem">' + itens.length + ' '
                   + esc(b.singular) + (itens.length === 1 ? '' : 's') + '</span>'
                 + '</div><div class="tb-cab-acoes">'
+                  // Cadastrar na MESMA linha do título, e não numa faixa
+                  // própria embaixo. É a `.tb-btn-cadastro` das tabelas e do
+                  // cadastro de membros, na mesma ordem que lá: a ação antes
+                  // do link, porque o link leva embora.
+                  //
+                  // Sem a dependência não há botão: o que se pede não é um
+                  // clique aqui, é cadastrar outra coisa antes. Botão desligado
+                  // diria isso só a quem passasse o mouse por cima — quem diz é
+                  // a frase no corpo do bloco.
+                  + (antes ? ''
+                     : '<button type="button" class="tb-btn tb-btn-cadastro"'
+                       + ' data-cadastro aria-expanded="false"'
+                       + ' aria-controls="' + idPainel + '">'
+                       + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
+                       + 'Cadastrar ' + esc(b.acao || b.singular) + '</button>')
                   + '<a class="tb-btn tb-btn-link" href="' + esc(b.completa.href)
                   + '">Completar em ' + esc(b.completa.onde) + '</a>'
                 + '</div></div>'
@@ -706,75 +890,30 @@
                     ? sugestaoHTML(estado.doEdital,
                         new Set(itens.map(i => i.sigla || i.id)))
                     : '')
-                + '<div class="cf-implant-form"></div>';
+                // O botão subiu para o cabeçalho; o PAINEL ficou aqui embaixo,
+                // e não foi esquecimento. É daqui que ele responde à pergunta
+                // anterior — e são os chips logo acima que o preenchem: chip
+                // que preenche um formulário desenhado antes dele preenche o
+                // que a pessoa já passou.
+                + (antes
+                    ? '<p class="cf-implant-vazio">Cadastre antes: '
+                      + esc(antes.titulo) + '.</p>'
+                    : '<div class="cf-implant-form" id="' + idPainel
+                      + '" hidden></div>');
             host.appendChild(sec);
 
-            // Clicar numa sigla sugerida PREENCHE o formulário — não grava.
-            // A validação que o operador faz é apertar Cadastrar depois de ver
-            // o que entrou; gravar no clique tiraria dele justamente o ato de
-            // conferir, que é o motivo de a sugestão poder errar sem custo.
-            //
-            // O papel vem derivado: coordenadora é a que o documento da rede
-            // declara, e o resto é associada. É a mesma conta que o servidor
-            // faz, e pedi-la de novo seria perguntar o que o sistema sabe.
-            sec.addEventListener('click', (ev) => {
-                const bt = ev.target.closest && ev.target.closest('.cf-sug-add');
-                if (!bt || !sec.contains(bt)) return;
-                const form = sec.querySelector('.cf-implant-form form');
-                if (!form) return;
-                const sigla = bt.dataset.sigla;
-                const coord = String(estado.rede && estado.rede.ies_coordenadora || '');
-                if (form.elements.sigla) form.elements.sigla.value = sigla;
-                if (form.elements.papel) {
-                    form.elements.papel.value =
-                        sigla === coord ? 'coordenadora' : 'associada';
-                }
-                const submit = form.querySelector('button[type="submit"]');
-                if (submit) submit.focus();
-            });
+            if (antes) continue;
 
-            if (bloqueado) {
-                const antes = IMPLANTACAO.find(function (x) {
-                    return x.colecao === b.depende;
-                });
-                sec.querySelector('.cf-implant-form').innerHTML =
-                    '<p class="cf-implant-vazio">Cadastre antes: '
-                    + esc(antes.titulo) + '.</p>';
-                continue;
-            }
+            sec.addEventListener('click',
+                (ev) => aoClicarNoBloco(sec, b, escopo, ev));
 
-            let campos = camposBasicos(b.colecao, b.campos, escopo);
-            // Com um punhado de campos, "opcional" nao existe: cada um que
-            // sobrou e' o minimo para o registro significar alguma coisa.
-            const exigidos = new Set(b.obrigatorios || []);
-            campos = campos.map(c => (exigidos.has(c.nome)
-                ? Object.assign({}, c, { obrigatorio: true })
-                : c));
-            const opcoes = opcoesDoBloco(b);
-            if (opcoes && opcoes.length) {
-                // O campo que a lista substitui é o primeiro do bloco no caso
-                // das IES (`sigla`) e o `tema` no caso dos projetos.
-                const alvo = b.lista === 'instituicoes' ? 'sigla' : 'tema';
-                campos = comOpcoes(campos, alvo, opcoes, { obrigatorio: true });
-            }
-            // Um subconjunto das opções que o catálogo traz. O catálogo é do
-            // edital inteiro; esta tela é a implantação, e mostrar as seis
-            // espécies de termo aqui convida a cadastrar na hora errada o que
-            // só existe meses depois.
-            Object.keys(b.tipos || {}).forEach(nome => {
-                campos = comOpcoes(campos, nome, b.tipos[nome], { obrigatorio: true });
-            });
-            campos = comoArquivo(campos, b);
-
-            window.CGT_FORM.render(sec.querySelector('.cf-implant-form'), {
-                colecao: b.colecao,
-                titulo: 'Cadastrar ' + (b.acao || b.singular),
-                campos: campos,
-                fixos: escopo,
-                derivar: derivarDoBloco(b),
-                aoSalvar: recarregar,
-            });
+            reabrirCadastro(sec, b, escopo);
         }
+        // Consumido, e depois do laço: o foco volta UMA vez, para quem acabou
+        // de gravar. Zerar dentro do laço deixava a marca pendurada quando o
+        // bloco que gravou saía cedo — e o redesenho seguinte, que não tem nada
+        // com ela, roubaria o foco de onde a pessoa estivesse.
+        estado.salvou = null;
     }
 
     /**
