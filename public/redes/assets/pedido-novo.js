@@ -794,7 +794,7 @@
    * rubrica NÃO paga — que é a informação que faz a pessoa parar antes de
    * montar um pedido que seria devolvido.
    */
-  function guiaHTML(rubrica, item, escondidos) {
+  function guiaHTML(rubrica, item, escondidos, procedimentos) {
     const lista = (t, arr) => arr && arr.length
       ? '<h4>' + t + '</h4><ul>'
         + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'
@@ -802,6 +802,18 @@
 
     if (!item) {
       const ved = (window.CGT_PEDIDO_VEDADOS || {})[rubrica] || [];
+      // O que a rubrica descreve e não se pede aqui. Sai do seletor, mas
+      // continua dito: quem procura "Resposta a diligência no SIPREC" e não
+      // acha precisa ler que aquilo existe e não é pedido de gasto — senão
+      // conclui que o sistema esqueceu, e abre chamado.
+      const proc = procedimentos || [];
+      const procHTML = proc.length
+        ? '<h4>Desta rubrica, mas não se pede aqui</h4>'
+          + '<ul class="pn-guia-proc">'
+          + proc.map(p => '<li><strong>' + esc(p.item) + '</strong>'
+              + (p.porque_nao ? '<span>' + esc(p.porque_nao) + '</span>' : '') + '</li>').join('')
+          + '</ul>'
+        : '';
       // Dizer o que foi escondido, e por quê. Lista curta sem explicação faz a
       // pessoa procurar o item que viu no manual e concluir que o sistema
       // quebrou — quando ele está certo e ela é que não pede aquilo.
@@ -821,6 +833,7 @@
             + '</ul>'
           : '<h4>Escolha a rubrica</h4><p>As regras e os documentos aparecem '
             + 'aqui assim que você escolher o que está pedindo.</p>')
+        + procHTML
         + '<h4>Como proceder</h4>'
         + '<ol><li>Escolha a rubrica e o item.</li>'
         + '<li>Anexe os documentos que o edital pede para aquele item.</li>'
@@ -1189,15 +1202,46 @@
       return i.quem_pede !== 'comite_gestor';
     }
 
+    const listaCrua = (r) => (window.CGT_PEDIDO_ITENS && window.CGT_PEDIDO_ITENS[r]) || [];
+
+    /**
+     * Isto é um GASTO, ou é outra coisa que o catálogo também descreve?
+     *
+     * O catálogo veio do levantamento do edital e alimenta duas coisas: este
+     * formulário e a tabela do manual de implantação. O manual quer tudo —
+     * inclusive "Resposta a diligência no SIPREC", "Assinatura do AUXPE" e
+     * "Taxas acadêmicas — VEDADO". O formulário é PEDIDO DE GASTO, e nenhum
+     * dos três é dinheiro saindo: dois são ato administrativo, o terceiro é
+     * proibição.
+     *
+     * Ofertados no seletor, eles fazem a pessoa montar um pedido inteiro —
+     * valor, anexos, envio — por algo que não se paga. O pedido volta
+     * devolvido, e o motivo não estava em lugar nenhum da tela.
+     *
+     * `pedivel: false` sai do seletor e vai para o painel da regra, como
+     * orientação: a informação não se perde, muda de lugar.
+     */
+    function ehGasto(i) { return !!i && i.pedivel !== false; }
+
     function itensDa(r) {
-      return ((window.CGT_PEDIDO_ITENS && window.CGT_PEDIDO_ITENS[r]) || [])
-        .filter(podeEsteItem);
+      return listaCrua(r).filter(ehGasto).filter(podeEsteItem);
     }
 
-    /** Quantos itens desta rubrica são de outro papel. */
+    /**
+     * Quantos itens desta rubrica são de outro papel.
+     *
+     * Conta só entre os que SÃO gasto: o aviso diz "outros N itens desta
+     * rubrica são pedidos pelo Comitê Gestor", e somar aí os procedimentos
+     * faria a frase mentir sobre eles.
+     */
     function escondidosEm(r) {
-      const todos = (window.CGT_PEDIDO_ITENS && window.CGT_PEDIDO_ITENS[r]) || [];
+      const todos = listaCrua(r).filter(ehGasto);
       return todos.length - todos.filter(podeEsteItem).length;
+    }
+
+    /** O que a rubrica descreve mas não se pede: ato, obrigação, proibição. */
+    function procedimentosDe(r) {
+      return listaCrua(r).filter(i => i && i.pedivel === false);
     }
     function achar() {
       return itensDa(rub.value).find(i => i.item === item.value) || null;
@@ -1215,7 +1259,7 @@
     function pintarGuia() {
       const i = achar();
       const guia = modal.querySelector('#pn-guia');
-      if (guia) guia.innerHTML = guiaHTML(rub.value, i, escondidosEm(rub.value));
+      if (guia) guia.innerHTML = guiaHTML(rub.value, i, escondidosEm(rub.value), procedimentosDe(rub.value));
       const anexos = modal.querySelector('#pn-anexos');
       if (anexos) anexos.innerHTML = documentosHTML(i);
       const calc = modal.querySelector('#pn-calculo');

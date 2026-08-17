@@ -1066,6 +1066,8 @@
     },
     {
       "item": "Suplementação do recurso de manutenção com verba de missões de trabalho",
+      "pedivel": false,
+      "porque_nao": "Remanejamento entre naturezas de despesa, que a CAPES autoriza ANTES. Autorizado, o gasto entra pelo item de manutenção que o descreve.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1085,6 +1087,8 @@
     },
     {
       "item": "Uso de saldo remanescente de manutenção de ano anterior",
+      "pedivel": false,
+      "porque_nao": "Autorização de uso de saldo, e não a despesa. Autorizado o uso, o gasto entra pelo item dele.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1192,6 +1196,8 @@
     },
     {
       "item": "Assinatura e implementação do AUXPE (Termo de Outorga) — pacote documental de abertura",
+      "pedivel": false,
+      "porque_nao": "Pacote documental de abertura do Termo de Outorga. É ato administrativo junto à CAPES: não há desembolso a autorizar aqui.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1214,6 +1220,8 @@
     },
     {
       "item": "Prestação de contas final do AUXPE no SIPREC — pacote documental",
+      "pedivel": false,
+      "porque_nao": "Obrigação de prestar contas do que já foi gasto — e cada gasto entrou por um item próprio. Não é despesa nova.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1239,6 +1247,8 @@
     },
     {
       "item": "Resposta a diligência no SIPREC",
+      "pedivel": false,
+      "porque_nao": "Ato processual dentro do SIPREC, com prazo de 30 dias. Não há dinheiro a liberar.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1258,6 +1268,8 @@
     },
     {
       "item": "Devolução de saldo remanescente ou de recurso glosado (GRU)",
+      "pedivel": false,
+      "porque_nao": "Dinheiro VOLTANDO para a CAPES por GRU, não saindo da Rede.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1277,6 +1289,8 @@
     },
     {
       "item": "Uso do Cartão BB Pesquisa/CAPES — regras operacionais e comprovação",
+      "pedivel": false,
+      "porque_nao": "Regra de COMO se paga, não do que se paga. A despesa entra pelo item dela; o cartão é o meio.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1298,6 +1312,8 @@
     },
     {
       "item": "Alteração de vigência, remanejamento entre naturezas de despesa e substituição de outorgado",
+      "pedivel": false,
+      "porque_nao": "Alteração do instrumento junto à CAPES. Autorizada, a despesa continua entrando pelo item que a descreve.",
       "quem_pede": "coordenacao",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1425,6 +1441,8 @@
     },
     {
       "item": "Taxas acadêmicas e administrativas (tuition/fees e bench fees) — VEDADO",
+      "pedivel": false,
+      "porque_nao": "VEDADO pelo edital — nem com recurso de custeio, nem com bolsa. Está na lista do que esta rubrica não paga.",
       "quem_pede": "todos",
       "calculo": "",
       "mensalidade_usd": 0,
@@ -1489,6 +1507,8 @@
     },
     {
       "item": "Professor Visitante no Brasil — fracionamento em até 3 períodos de estadia",
+      "pedivel": false,
+      "porque_nao": "O próprio item diz: \"Não é um item adicional: é a regra de como o pacote é pago quando fracionado\", e não há valor próprio. O pedido é o do Professor Visitante no Brasil.",
       "quem_pede": "todos",
       "calculo": "",
       "mensalidade_usd": 0,
