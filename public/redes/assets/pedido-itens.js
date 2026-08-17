@@ -5,6 +5,20 @@
  * levantado do Edital 13/2025 e seus anexos com a citação da norma em cada
  * item. Regenerar com automacao/ferramentas/gerar-itens-pedido-js.py.
  *
+ * ATENÇÃO — a fonte NÃO veio na separação do produto: nem
+ * `automacao/dados/itens-pedido.json` nem o gerador existem neste
+ * repositório. Na prática este arquivo É a fonte aqui, e não há como
+ * regenerá-lo. Uma correção foi feita nele à mão e precisa subir para o
+ * repositório de origem junto com a próxima retificação do edital:
+ *
+ *   "Missão de trabalho internacional — CUSTEIO, não é bolsa (fronteira de
+ *   rubrica)" tinha `calculo: ""`. Escolhido no formulário, ele não abria
+ *   campo nenhum — nem data de ida e volta, nem país, nem câmbio —, quando o
+ *   próprio item descreve o pacote da missão (deslocamento, diárias e seguro)
+ *   e manda seguir a Portaria 132/2016 para as diárias. Passou a
+ *   `calculo: "missao"`, que é a mesma conta dos outros cinco itens de missão
+ *   desta rubrica.
+ *
  * O mesmo arquivo alimenta a tabela do manual de implantação. Se o formulário
  * tivesse a lista própria, a tela e o documento passariam a dizer coisas
  * diferentes na primeira retificação do edital — e quem preenche não teria
@@ -203,7 +217,7 @@
     {
       "item": "Missão de trabalho internacional — CUSTEIO, não é bolsa (fronteira de rubrica)",
       "quem_pede": "coordenacao",
-      "calculo": "",
+      "calculo": "missao",
       "mensalidade_usd": 0,
       "paga": "Auxílio-deslocamento (passagens), auxílio-diário (diárias) e auxílio referente a seguro-viagem ou saúde, para missões INTERNACIONAIS de viabilização de acordos, execução de projetos, apresentação de resultados em congre…",
       "quem": "Para missões do Comitê Gestor: exclusivamente membros formalmente vinculados ao Comitê Gestor e ao Comitê Administrativo da Rede — outros membros da IES, ainda que Reitores, não estão autorizados, e sua participação dev…",

@@ -1316,3 +1316,15 @@ body.has-cg-sidebar .cp-main {
     border-color: var(--color-primary);
     color: var(--color-primary);
 }
+
+/* Campo que o edital decide, e não a pessoa. O câmbio do orçamento é premissa
+   normativa (R$ 6,00 no custeio, R$ 6,59 na bolsa no exterior); editável, ele
+   produzia pedido que não bate com o anexo pelo qual a CAPES confere. Fica com
+   cara de valor, e não de campo: sem cursor de texto, sem foco por Tab. */
+.pn-travado {
+    background: var(--color-surface-alt) !important;
+    color: var(--color-text-mid) !important;
+    cursor: default;
+    font-weight: var(--font-w-semibold, 600);
+}
+.pn-travado:focus { border-color: var(--color-border-light) !important; box-shadow: none !important; }

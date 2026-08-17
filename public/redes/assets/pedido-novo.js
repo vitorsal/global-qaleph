@@ -244,10 +244,101 @@
     missao:         { pais: 'destino', datas: 1, pessoas: 1, diarias: 1, seguro: 1, passagem: 1 },
     diarias:        { pais: 'destino', datas: 1, pessoas: 1, diarias: 1 },
     passagem:       { pais: 'destino', datas: 1, pessoas: 1, passagem: 1 },
-    seguro:         { pessoas: 1, seguro: 1 },
-    diarias_brasil: { pais: 'origem', datas: 1, pessoas: 1, diarias: 1, grupoFixo: 'B' },
+    // O seguro é DE UMA MISSÃO, e missão tem ida e volta. Sem `datas` o pedido
+    // nascia sem elas — e duas coisas leem `data_ida`/`data_volta` de fora do
+    // formulário: `periodoDeUso`, que classifica o pedido no funil do
+    // Orçamento, e o prazo de prestação de contas, que conta 5 dias do fim da
+    // missão. Sem as datas, os dois caíam no ano civil: 31 de dezembro para o
+    // seguro de uma missão de março.
+    seguro:         { datas: 1, pessoas: 1, seguro: 1 },
+    diarias_brasil: { pais: 'origem', brasil: 1, datas: 1, pessoas: 1, diarias: 1,
+                      grupoFixo: 'B' },
     bolsa_exterior: { pais: 'destino', meses: 1, bolsa: 1 },
   };
+
+  /* ---------- Listas de referência ---------- */
+
+  // Carregadas uma vez por abertura do modal, de `/assets/dados/`. Ficam aqui
+  // porque `calculoHTML` é síncrono — ele desenha o formulário inteiro de uma
+  // vez, e não pode esperar um `fetch` no meio.
+  const REF = { paises: [], estados: [], municipios: null, uf: null };
+
+  /** Sem acento, sem pontuação, minúsculas — para casar nome com nome. */
+  function chave(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  /**
+   * Onde o IBGE e a Portaria 132/2016 escrevem o mesmo país de formas
+   * diferentes.
+   *
+   * A lista que a pessoa escolhe é a do IBGE (`/assets/dados/paises.json`), que
+   * é a lista de referência do sistema. Mas quem decide a DIÁRIA é o grupo da
+   * Portaria, e as duas fontes divergem em 19 dos 193 nomes: "Eswatini" e
+   * "Suazilândia", "Mianmar" e "Myanmar", "República da Coreia" e "Coréia do
+   * Sul". Sem esta ponte, escolher a Coreia daria diária zero — e zero não
+   * parece erro, parece um orçamento apertado.
+   *
+   * Há teste que confere as duas listas inteiras: se uma delas mudar e sobrar
+   * país sem grupo, ele falha antes de o orçamento sair errado.
+   */
+  const PAIS_ALIAS = {
+    'bosnia e herzegovina': 'Bósnia-Herzegóvina',
+    'brunei': 'Brunei Darussalam',
+    'burkina faso': 'Burkina-Fasso',
+    'djibouti': 'Djibuti',
+    'emirados arabes unidos': 'Emirados Árabes',
+    'eslovaquia': 'República Eslovaca',
+    'eswatini': 'Suazilândia',
+    'ilhas salomao': 'Salomão',
+    'kuwait': 'Kuaite',
+    'macedonia do norte': 'Macedônia',
+    'mianmar': 'Myanmar',
+    'quirguistao': 'República Quirguiz',
+    'republica centro africana': 'Rep. Centro Africana',
+    'republica da coreia': 'Coréia do Sul',
+    'republica do congo': 'Congo',
+    'russia federacao russa': 'Rússia',
+    'seichelles': 'Seicheles',
+    'singapura': 'Cingapura',
+    'togo': 'República Togolesa',
+  };
+
+  /** O grupo de diária daquele país, ou null se a Portaria não o traz. */
+  function grupoDoPais(nome) {
+    const tabela = (window.CGT_TABELAS || {}).paises || {};
+    if (tabela[nome]) return tabela[nome];
+    const k = chave(nome);
+    const porChave = {};
+    Object.keys(tabela).forEach(p => { porChave[chave(p)] = tabela[p]; });
+    if (porChave[k]) return porChave[k];
+    const apelido = PAIS_ALIAS[k];
+    return (apelido && tabela[apelido]) || null;
+  }
+
+  /**
+   * A lista do seletor de país.
+   *
+   * Vem do JSON do IBGE, e não da tabela da Portaria — é a lista de referência
+   * do sistema, a mesma que as outras telas usam. Mas a Portaria tem dois
+   * destinos que o IBGE não lista, porque não são Estados-membro da ONU: Hong
+   * Kong (grupo D) e Taiwan (grupo C). Tirá-los da lista seria tirar da rede
+   * dois destinos que o edital paga, então eles entram no fim.
+   */
+  function paisesParaSelect() {
+    const T = window.CGT_TABELAS || {};
+    const doIbge = (REF.paises || []).map(p => p.nome).filter(Boolean);
+    const vistos = new Set(doIbge.map(chave));
+    const soDaPortaria = Object.keys(T.paises || {})
+      .filter(p => !vistos.has(chave(p)) && !PAIS_ALIAS[chave(p)]
+                   && !Object.values(PAIS_ALIAS).includes(p));
+    // Sem o JSON (falha de rede), a tabela da Portaria segura o formulário:
+    // cadastro sem a lista bonita é melhor que cadastro travado.
+    const lista = doIbge.length ? doIbge.concat(soDaPortaria)
+                                : Object.keys(T.paises || {});
+    return lista.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }
 
   const numBR = n => Number(n || 0).toLocaleString('pt-BR',
     { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -285,7 +376,6 @@
     const m = MODOS[item && item.calculo];
     if (!m) return semCalculoHTML(item);
     const T = window.CGT_TABELAS || {};
-    const grupo = window.CGT_TABELAS && T.paises || {};
     const cx = (r) => '<div class="srv-form-group">' + r + '</div>';
     const rot = (id, t) => '<label class="srv-form-label" for="pn-c-' + id + '">' + t + '</label>';
     let h = '';
@@ -297,11 +387,34 @@
       h += cx(rot('pais', m.pais === 'origem' ? 'País de origem' : 'País de destino')
         + '<select class="srv-form-input" id="pn-c-pais">'
         + '<option value="">Selecione…</option>'
-        + Object.keys(grupo).map(p => '<option value="' + esc(p) + '">' + esc(p)
-            + (m.grupoFixo || !T.diaria_usd ? ''
-               : ' — Grupo ' + grupo[p] + ' · US$ ' + T.diaria_usd[grupo[p]] + '/dia')
-            + '</option>').join('')
+        + paisesParaSelect().map(p => {
+            const g = grupoDoPais(p);
+            const sufixo = (m.grupoFixo || !T.diaria_usd) ? ''
+              : (g ? ' — Grupo ' + g + ' · US$ ' + T.diaria_usd[g] + '/dia'
+                   : ' — sem grupo na Portaria 132/2016');
+            return '<option value="' + esc(p) + '">' + esc(p) + esc(sufixo) + '</option>';
+          }).join('')
         + '</select>');
+    }
+
+    // Atividade NO BRASIL: o lugar não é uma cidade digitada, são a UF e o
+    // município do IBGE — as mesmas listas que o resto do sistema usa. Vale
+    // só aqui: para destino no exterior não existe lista de cidades do mundo
+    // em `/assets/dados/`, e inventar uma seria pior que o campo aberto.
+    if (m.brasil) {
+      h += '<div class="pn-par">'
+        + cx(rot('uf', 'Estado da atividade (Brasil)')
+            + '<select class="srv-form-input" id="pn-c-uf">'
+            + '<option value="">Selecione…</option>'
+            + (REF.estados || []).map(e => '<option value="' + esc(e.sigla) + '">'
+                + esc(e.sigla + ' — ' + e.nome) + '</option>').join('')
+            + '</select>')
+        + cx(rot('municipio', 'Município')
+            + '<select class="srv-form-input" id="pn-c-municipio" disabled>'
+            + '<option value="">Escolha o estado primeiro…</option>'
+            + '</select>')
+        + '</div>';
+    } else if (m.pais) {
       h += cx(rot('cidade', m.bolsa ? 'Cidade da instituição de destino' : 'Cidade')
         + '<input type="text" class="srv-form-input" id="pn-c-cidade">');
     }
@@ -361,12 +474,102 @@
         + '</span></label>';
     }
 
+    // O câmbio não se digita, e agora nem parece que se digita.
+    //
+    // Era campo aberto com o valor sugerido. Quem o mudasse produzia um pedido
+    // orçado numa taxa que a CAPES não usa para conferir — e a conferência é
+    // contra a premissa do EDITAL, não contra o mercado: R$ 6,00 por dólar no
+    // custeio (Anexo V) e R$ 6,59 na bolsa no exterior (Anexo VI). Um pedido
+    // fechado ao dólar do dia sai menor que o teto do anexo, e a diferença
+    // reaparece na execução como recurso que não existe.
+    //
+    // `readonly`, e não `disabled`: o valor precisa continuar sendo lido pela
+    // conta e ir junto na gravação.
+    const premissa = m.bolsa ? T.cambio_bolsa_exterior : T.cambio_custeio;
     h += cx(rot('cambio', 'Câmbio do orçamento (R$ por US$)')
-      + '<input type="text" inputmode="decimal" class="srv-form-input" id="pn-c-cambio"'
-      + ' value="' + numBR(m.bolsa ? T.cambio_bolsa_exterior : T.cambio_custeio) + '">');
+      + '<input type="text" class="srv-form-input pn-travado" id="pn-c-cambio"'
+      + ' readonly tabindex="-1" aria-readonly="true"'
+      + ' title="Fixado pelo edital — não se digita"'
+      + ' value="' + numBR(premissa) + '">'
+      // O dólar de hoje entra como INFORMAÇÃO, ao lado. Ele é o que a CAPES
+      // vai pagar de fato (taxa do Banco Central no dia do pagamento), e quem
+      // orça precisa saber a distância entre as duas — mas não é ele que fecha
+      // o pedido, senão o pedido não bate com o anexo do edital.
+      + '<span class="pn-dica" id="pn-c-ptax">Consultando o dólar de hoje no '
+      + 'Banco Central…</span>');
 
     return '<h4 class="pn-secao">Cálculo</h4><div class="pn-calc">' + h
       + '<div class="pn-conta" id="pn-conta"></div></div>';
+  }
+
+  /* ---------- O dólar de hoje ---------- */
+
+  // Uma consulta por sessão. `null` = ainda não veio; `false` = tentou e não
+  // deu — e os dois se dizem de formas diferentes na tela.
+  let ptax = null;
+
+  /**
+   * A PTAX de fechamento mais recente, do Banco Central.
+   *
+   * Janela de dez dias porque a PTAX não publica em fim de semana nem feriado:
+   * pedir "a cotação de hoje" num sábado devolve lista vazia, e a tela diria
+   * que a consulta falhou quando o que houve foi o calendário.
+   *
+   * Mesma fonte de `automacao/cambio_ptax.py`, que guarda a série histórica
+   * para a prestação de contas — aqui só se lê o último fechamento, e por
+   * isso a consulta vai direto ao BCB em vez de passar pelo banco: o valor é
+   * público, não é dado da rede, e não precisa de sessão para ser lido.
+   */
+  async function buscarPtax() {
+    if (ptax !== null) return ptax;
+    const p = n => String(n).padStart(2, '0');
+    const fmt = d => p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + d.getFullYear();
+    const url = 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/'
+      + 'CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)'
+      + '?@dataInicial=%27' + fmt(new Date(Date.now() - 10 * 86400000)) + '%27'
+      + '&@dataFinalCotacao=%27' + fmt(new Date()) + '%27'
+      + '&$format=json&$top=200';
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const v = (j.value || []).filter(x => x.cotacaoVenda);
+      const ultimo = v[v.length - 1];
+      if (!ultimo) throw new Error('sem cotação na janela');
+      ptax = { valor: Number(ultimo.cotacaoVenda),
+               dia: String(ultimo.dataHoraCotacao || '').slice(0, 10) };
+    } catch (e) {
+      console.warn('[CGT] PTAX indisponível:', e && e.message ? e.message : e);
+      ptax = false;
+    }
+    return ptax;
+  }
+
+  /** Escreve o dólar de hoje ao lado do câmbio do edital. */
+  async function pintarPtax(modal) {
+    const el = modal.querySelector('#pn-c-ptax');
+    if (!el) return;
+    const campo = modal.querySelector('#pn-c-cambio');
+    const premissa = campo ? campo.value : '';
+    const c = await buscarPtax();
+    // O bloco pode ter sido redesenhado enquanto a consulta ia e voltava.
+    const alvo = modal.querySelector('#pn-c-ptax');
+    if (!alvo) return;
+    if (!c) {
+      alvo.textContent = 'Não foi possível consultar o dólar de hoje no Banco Central. '
+        + 'O orçamento não depende disso: ele usa a premissa do edital, acima.';
+      return;
+    }
+    const d = c.dia.split('-');
+    // Quatro casas: é taxa de câmbio, e o BCB publica assim. Arredondar para
+    // dois centavos numa taxa que multiplica dezenas de milhares de dólares
+    // esconde diferença de centenas de reais.
+    const taxa = Number(c.valor).toLocaleString('pt-BR',
+      { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    alvo.innerHTML = 'Dólar de hoje (PTAX/BCB, ' + esc(d[2] + '/' + d[1] + '/' + d[0])
+      + '): <strong>R$ ' + esc(taxa) + '</strong>. O orçamento fecha em '
+      + '<strong>R$ ' + esc(premissa) + '</strong>, que é a premissa do edital e o que '
+      + 'a CAPES confere. O pagamento sai pela taxa do dia.';
   }
 
   /**
@@ -406,12 +609,21 @@
     }
 
     if (m.diarias) {
-      const g = m.grupoFixo || (T.paises || {})[val('pais')];
+      const g = m.grupoFixo || grupoDoPais(val('pais'));
       // Dias menos um: o primeiro e o último valem meia diária cada. É a regra
       // do material da CAPES, e o exemplo oficial dela — 10 dias, 9 diárias.
       const q = Math.max(0, dias - 1);
-      if (!g) avisos.push('Escolha o país: é ele que decide o valor da diária.');
-      else if (!q) avisos.push('Informe ida e volta para o sistema contar as diárias.');
+      // Dois motivos diferentes para não haver grupo, e o segundo não se
+      // resolve escolhendo de novo: há país na lista do IBGE que a Portaria de
+      // 2016 não traz. Dizer "escolha o país" a quem já escolheu manda a
+      // pessoa procurar um erro que não é dela.
+      if (!g && !val('pais')) {
+        avisos.push('Escolha o país: é ele que decide o valor da diária.');
+      } else if (!g) {
+        avisos.push('A Portaria 132/2016 não traz grupo de diária para "'
+          + val('pais') + '". Confirme o enquadramento com o Comitê '
+          + 'Administrativo antes de orçar as diárias.');
+      } else if (!q) avisos.push('Informe ida e volta para o sistema contar as diárias.');
       else {
         const dia = (T.diaria_usd || {})[g] || 0;
         usd += q * dia;
@@ -684,7 +896,11 @@
       const cent = n => Math.round((n || 0) * 100) / 100;
       Object.assign(dados, {
         destino_pais: v('pais'),
-        destino_cidade: v('cidade'),
+        // Atividade no Brasil grava o município escolhido no MESMO campo da
+        // cidade digitada: quem lê o pedido quer o lugar, não a origem do
+        // dado. A UF entra à parte porque só existe no caso nacional.
+        destino_cidade: v('cidade') || v('municipio'),
+        destino_uf: v('uf'),
         data_ida: v('ida'),
         data_volta: v('volta'),
         data_inicio: v('inicio'),
@@ -948,7 +1164,45 @@
       const anexos = modal.querySelector('#pn-anexos');
       if (anexos) anexos.innerHTML = documentosHTML(i);
       const calc = modal.querySelector('#pn-calculo');
-      if (calc) { calc.innerHTML = calculoHTML(i); pintarConta(modal, i); }
+      if (calc) {
+        calc.innerHTML = calculoHTML(i);
+        pintarConta(modal, i);
+        // A cotação do dia vem depois, quando o Banco Central responder. O
+        // formulário não espera por ela: o que decide o valor é a premissa do
+        // edital, que já está preenchida.
+        pintarPtax(modal);
+      }
+    }
+
+    /**
+     * Escolhido o estado, os municípios dele.
+     *
+     * `municipios.json` tem 441 KB e 5.571 linhas — só é buscado quando alguém
+     * escolhe uma UF, e um `<select>` com o país inteiro não seria escolha, era
+     * rolagem. O filtro por UF deixa a maior lista em algumas centenas.
+     */
+    async function encherMunicipios(uf) {
+      const sel = modal.querySelector('#pn-c-municipio');
+      if (!sel) return;
+      if (!uf) {
+        sel.disabled = true;
+        sel.innerHTML = '<option value="">Escolha o estado primeiro…</option>';
+        return;
+      }
+      sel.disabled = true;
+      sel.innerHTML = '<option value="">Carregando…</option>';
+      const lista = window.CGT_LISTAS
+        ? await window.CGT_LISTAS.municipios(uf).catch(() => []) : [];
+      // Trocou de estado enquanto a lista vinha: quem manda é a escolha atual.
+      const agora = modal.querySelector('#pn-c-uf');
+      if (!agora || agora.value !== uf) return;
+      sel.innerHTML = '<option value="">Selecione…</option>'
+        + lista.map(x => '<option value="' + esc(x.nome) + '">'
+            + esc(x.nome) + '</option>').join('');
+      sel.disabled = !lista.length;
+      if (!lista.length) {
+        sel.innerHTML = '<option value="">Não foi possível carregar os municípios</option>';
+      }
     }
 
     // A escuta fica no contêiner, que não é refeito — os campos de dentro são.
@@ -958,7 +1212,12 @@
     if (calc) {
       const refazer = () => pintarConta(modal, achar());
       calc.addEventListener('input', refazer);
-      calc.addEventListener('change', refazer);
+      calc.addEventListener('change', (ev) => {
+        // O estado reescreve a lista de municípios. Ouvido no contêiner, que
+        // sobrevive à troca de item — os campos de dentro não.
+        if (ev.target && ev.target.id === 'pn-c-uf') encherMunicipios(ev.target.value);
+        refazer();
+      });
     }
 
     // Rubrica em que este papel não pede nada sai do select: oferecer uma
@@ -998,7 +1257,21 @@
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-label', 'Fazer pedido');
 
-    const ctx = { sessao, rede: o.rede || null, id: null, sdk: null };
+    // As listas de referência ANTES do desenho: `calculoHTML` monta o
+    // formulário inteiro de uma vez e não pode esperar um `fetch` no meio.
+    // São dois arquivos pequenos, com `max-age=3600` no Hosting, e a falha de
+    // qualquer um deixa a tabela da Portaria segurar o formulário.
+    if (window.CGT_LISTAS && !REF.paises.length) {
+      const [ps, es] = await Promise.all([
+        window.CGT_LISTAS.paises().catch(() => []),
+        window.CGT_LISTAS.estados().catch(() => []),
+      ]);
+      REF.paises = ps || [];
+      REF.estados = es || [];
+    }
+
+    const ctx = { sessao, rede: o.rede || null, id: null, sdk: null,
+                  projeto_nome: o.projeto_nome || '' };
     modal.innerHTML = esqueleto(ctx);
     document.body.appendChild(overlay);
     document.body.appendChild(modal);
@@ -1047,5 +1320,10 @@
   // gravacao.
   window.CGT_PEDIDO = { abrir, CAMPOS, DOCUMENTOS, moedaParaNumero, anosDe,
                         ligarRubrica, guiaHTML, documentosHTML, esqueleto,
-                        calculoHTML, calcular, pintarConta, MODOS };
+                        calculoHTML, calcular, pintarConta, MODOS,
+                        // A ponte entre a lista do IBGE e o grupo de diária da
+                        // Portaria é onde um nome novo quebra o orçamento em
+                        // silêncio. Sai daqui para o teste poder varrer as
+                        // duas listas inteiras a cada mudança.
+                        grupoDoPais, paisesParaSelect, PAIS_ALIAS };
 })();
