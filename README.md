@@ -198,7 +198,7 @@ manda a conta para fora do domínio.
 **5. Deploy.**
 
 ```
-firebase deploy --only firestore:rules,firestore:indexes,storage:rules
+firebase deploy --only firestore:rules,firestore:indexes,storage
 cd functions && npm install && npm run build && cd ..
 firebase deploy --only functions,hosting
 ```
@@ -206,6 +206,23 @@ firebase deploy --only functions,hosting
 `firestore:indexes` não é opcional. Os índices vão no mesmo passo das regras
 porque consulta sem índice não falha no deploy — falha na tela do usuário, com
 `FAILED_PRECONDITION`, depois que tudo já subiu.
+
+### `storage`, e não `storage:rules`
+
+Esta linha já dizia `storage:rules`, e o alvo **não existe**. Depois dos dois
+pontos o Firebase CLI espera um *deploy target* — o apelido de um bucket, para
+quem tem mais de um —, e não o nome do artefato. Sem nenhum bucket apelidado de
+`rules`, o comando morre em `Could not find rules for the following storage
+targets: rules` **antes de publicar qualquer coisa**: as regras do Firestore e
+os índices, que vinham na mesma linha, também não sobem.
+
+Custou caro. As regras de `storage.rules` ficaram só no repositório, e o bucket
+continuou com o que o Console pôs nele no dia em que o Storage foi habilitado —
+que nega tudo. Quem anexava a ata do Comitê Gestor em Configurações recebia
+`storage/unauthorized` e não tinha como saber que o arquivo do repositório
+estava certo: ele estava, só nunca tinha sido publicado.
+
+Para o bucket padrão, o alvo é `storage`, sem sufixo.
 
 ### O arquivo de índices nunca esteve vazio
 
