@@ -3,8 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CAPES Global</title>
-    <meta name="robots" content="noindex, nofollow">
+    <title>Global.Qaleph — gestão de redes do CAPES-Global.edu</title>
+    <meta name="description" content="Sistema de gestão para as redes de internacionalização da pós-graduação do programa CAPES-Global.edu: plano de ação, orçamento, bolsas, indicadores e os prazos de prestação de contas.">
+    <!-- Indexável. Era `noindex, nofollow`, de quando esta página era só uma
+         passagem para o painel. Ela passou a ser a porta pública do produto —
+         explica o que o sistema faz, leva à política e aos termos, e é o
+         endereço que a tela de consentimento do Google aponta como página
+         inicial do app. Página que precisa ser encontrada e conferida por
+         terceiros não se esconde dos buscadores. -->
 
     <!--
       A porta de entrada da rede.
@@ -30,19 +36,82 @@
     <link rel="stylesheet" href="/redes/assets/teste.css">
 
     <style>
-        /* O hero é a página inteira: não há nada abaixo dele para rolar.
-           Vertical fica livre mesmo assim — o widget tem `min-height: 600px`,
-           e numa janela mais baixa que isso travar a rolagem cortaria o
-           rodapé em vez de deixar alcançá-lo. */
-        html, body { height: 100%; }
+        /* O hero deixou de ser a página inteira: agora HÁ o que ler abaixo
+           dele. `height: 100%` no body prendia a página na altura da janela e
+           impedia a rolagem de alcançar o que vem depois. */
         body { margin: 0; background: #050d1f; overflow-x: hidden; }
         /* `dvh` para o hero não pular quando a barra do navegador some no
            telefone; a linha anterior é o que os navegadores antigos leem. */
         #hero { height: 100vh; height: 100dvh; }
 
-        /* A seta que convida a rolar prometia uma página abaixo do hero. Na
-           /gaia ela existe; aqui embaixo não há nada. */
-        #hero .hgo-scroll-hint { display: none; }
+        /* A seta de rolagem volta: ela prometia uma página abaixo do hero, e
+           agora a promessa é verdadeira. */
+
+        /* ── O que o sistema é ──────────────────────────────────────────────
+           Esta seção existe por dois motivos, e os dois são de fora do código.
+
+           Quem chega em `global.qaleph.com` sem convite via um globo e um
+           botão Entrar, e nada dizia o que havia atrás deles — a porta do
+           produto não se apresentava.
+
+           E a verificação de marca do Google recusou a tela de consentimento
+           por isso, com estas palavras: "A página inicial não explica a
+           finalidade do app" e "o nome do app não corresponde ao nome na sua
+           página inicial". Sem esta seção, o popup de login continua exibindo
+           `global-qaleph.firebaseapp.com` no lugar do nome.
+
+           O tom continua o do hero — mesmo azul, mesma escala — para a
+           passagem de um para o outro não parecer outro site. */
+        .lp-sobre { background: #050d1f; color: #c8d6ee; padding: 88px 24px 0; }
+        .lp-env { max-width: 860px; margin: 0 auto; }
+
+        .lp-marca {
+            font-size: 13px; font-weight: 700; letter-spacing: 2px;
+            text-transform: uppercase; color: #7fb0ff; margin: 0 0 18px;
+        }
+        .lp-sobre h1 {
+            margin: 0 0 22px; font-size: clamp(28px, 4.6vw, 42px);
+            font-weight: 600; line-height: 1.2; color: #fff;
+            letter-spacing: -0.4px; text-wrap: balance;
+        }
+        .lp-lead {
+            margin: 0 0 18px; font-size: clamp(17px, 2.2vw, 20px);
+            line-height: 1.65; color: #dbe6fa; max-width: 62ch;
+        }
+        .lp-sobre p { line-height: 1.75; max-width: 62ch; }
+
+        .lp-oque {
+            display: grid; gap: 18px; margin: 44px 0 0;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        }
+        .lp-item {
+            background: #0d1b36; border: 1px solid #1e3256;
+            border-radius: 10px; padding: 20px 22px;
+        }
+        .lp-item h2 {
+            margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #fff;
+        }
+        .lp-item p { margin: 0; font-size: 14px; line-height: 1.7; color: #b9c9e4; }
+
+        .lp-nota {
+            margin: 40px 0 0; padding: 20px 24px;
+            background: #0d1b36; border-left: 3px solid #42A5F5;
+            border-radius: 0 8px 8px 0; font-size: 15px;
+        }
+        .lp-nota p { margin: 0; }
+
+        .lp-rodape {
+            margin-top: 64px; padding: 26px 0 56px;
+            border-top: 1px solid #1e3256;
+            font-size: 13px; line-height: 1.8; color: #8fa2c2;
+        }
+        .lp-rodape a { color: #9dc4ff; }
+        .lp-rodape .lp-legal { margin: 0 0 8px; }
+
+        @media (max-width: 620px) {
+            .lp-sobre { padding-top: 56px; }
+            .lp-oque { margin-top: 32px; }
+        }
 
         /* A caixa de login abre POR CIMA do globo, e não sobre a chapa cinza
            que o gate usa nas telas do sistema: ali não há nada atrás que
@@ -182,6 +251,93 @@
 <body>
 
 <div id="hero"></div>
+
+<!--
+  O nome escrito por extenso, e a finalidade em uma frase.
+
+  A ordem é deliberada: quem rola o globo quer saber ONDE chegou antes de
+  saber o que pode fazer. E o revisor do Google procura exatamente estas duas
+  coisas — o nome que consta da tela de consentimento, e uma explicação do que
+  o aplicativo faz.
+-->
+<section class="lp-sobre">
+  <div class="lp-env">
+
+    <p class="lp-marca">Global.Qaleph</p>
+
+    <h1>O sistema de gestão das redes do CAPES-Global.edu</h1>
+
+    <p class="lp-lead">
+      O <strong>Global.Qaleph</strong> reúne num lugar só o que a gestão de uma
+      rede de internacionalização da pós-graduação hoje espalha por dezenas de
+      planilhas — do plano de ação aos prazos de prestação de contas à CAPES.
+    </p>
+
+    <p>
+      Ele atende as redes aprovadas no Edital CAPES nº 13/2025, formadas por
+      universidades e institutos federais e estaduais de todo o país. Cada rede
+      tem o seu espaço, e nenhuma enxerga os dados da outra.
+    </p>
+
+    <div class="lp-oque">
+      <div class="lp-item">
+        <h2>Plano de ação</h2>
+        <p>Temas estratégicos, projetos, instituições participantes, ODS e
+        políticas públicas a que cada tema responde.</p>
+      </div>
+      <div class="lp-item">
+        <h2>Orçamento e pedidos</h2>
+        <p>O recurso aprovado por exercício e rubrica, e os pedidos de missão,
+        diária, passagem e bolsa — do envio à aprovação e à prestação de contas.</p>
+      </div>
+      <div class="lp-item">
+        <h2>Pessoas e mobilidade</h2>
+        <p>Bolsistas e participantes, com os prazos do termo de outorga que
+        produzem devolução de recurso quando estouram.</p>
+      </div>
+      <div class="lp-item">
+        <h2>Cooperação e produção</h2>
+        <p>Convênios, parcerias, currículo internacional e a produção
+        científica vinculada a cada tema.</p>
+      </div>
+      <div class="lp-item">
+        <h2>Indicadores</h2>
+        <p>As sete dimensões do Anexo III do edital, com linha de base e
+        acompanhamento semestral.</p>
+      </div>
+      <div class="lp-item">
+        <h2>Prestação de contas</h2>
+        <p>O cronograma das peças devidas à CAPES, calculado a partir da
+        vigência, com aviso de prazo a quem responde por ele.</p>
+      </div>
+    </div>
+
+    <div class="lp-nota">
+      <p><strong>O acesso é por convite.</strong> Não há autocadastro: quem
+      entra foi cadastrado por quem administra uma das redes, e recebe o
+      endereço por e-mail. Se você deveria ter acesso e ainda não tem, procure
+      o Comitê Administrativo da sua rede.</p>
+    </div>
+
+    <footer class="lp-rodape">
+      <p class="lp-legal">
+        <a href="/privacidade">Política de Privacidade</a> ·
+        <a href="/termos">Termos de Serviço</a>
+      </p>
+      <p>
+        Global.Qaleph é desenvolvido e operado por Qaleph Tecnologia Inova
+        Simples I.S. - ME, CNPJ 66.669.846/0001-27.<br>
+        Dúvidas e suporte: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.
+      </p>
+      <p>
+        CAPES-Global.edu é um programa da Coordenação de Aperfeiçoamento de
+        Pessoal de Nível Superior. A Qaleph Tecnologia não tem vínculo
+        institucional com a CAPES nem com as universidades atendidas.
+      </p>
+    </footer>
+
+  </div>
+</section>
 
 <script>
 (function () {
