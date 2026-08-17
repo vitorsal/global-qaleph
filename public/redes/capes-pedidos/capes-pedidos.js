@@ -726,11 +726,147 @@
         return '';
     }
 
+    /**
+     * A regra do item, para quem aprova.
+     *
+     * Quem PEDE via a norma inteira ao escolher o item: quem pode receber, o
+     * que a rubrica paga, o teto, o prazo, a ressalva, e a lista do que aquela
+     * rubrica NÃO paga. Quem APROVA não via nada disso — decidia de memória,
+     * ou abrindo o edital em outra aba.
+     *
+     * É a assimetria mais cara desta tela: o pedido chega aqui com um número e
+     * três anexos, e a pergunta que o Comitê Administrativo tem de responder é
+     * justamente a normativa. Devolver custa uma semana de ida e volta.
+     *
+     * A fonte é a MESMA de `pedido-novo.js` (`CGT_PEDIDO_ITENS` e
+     * `CGT_PEDIDO_VEDADOS`, levantados do Edital 13/2025) — as duas pontas
+     * leem o mesmo levantamento, então não há como a tela de pedir e a de
+     * aprovar discordarem na próxima retificação.
+     */
+    function regraHTML(p) {
+        const rubrica = txt(p.rubrica);
+        const itens = (window.CGT_PEDIDO_ITENS || {})[rubrica] || [];
+        const it = itens.find(x => x && x.item === txt(p.item)) || null;
+        const vedados = (window.CGT_PEDIDO_VEDADOS || {})[rubrica] || [];
+        if (!it && !vedados.length) return '';
+
+        let html = '<div class="cp-dl-separator"></div><div class="cp-dl-section">'
+            + '<div class="cp-dl-section-label">A norma deste item</div>';
+
+        if (it) {
+            const p_ = (rot, v) => v
+                ? '<div class="cp-regra-p"><strong>' + rot + '</strong> ' + esc(v) + '</div>' : '';
+            html += p_('Quem pode receber:', it.quem)
+                 +  p_('O que paga:', it.paga)
+                 +  p_('Valor:', it.valor)
+                 +  p_('Prazo:', it.prazo);
+            if (it.alerta) {
+                html += '<div class="cp-regra-alerta"><i class="fi fi-rr-triangle-warning"></i>'
+                     + '<span>' + esc(it.alerta) + '</span></div>';
+            }
+            // O que o edital manda anexar PARA ESTE ITEM, conferido contra o
+            // que veio. Aprovar sem um documento que o edital exige é o
+            // caminho mais curto para a glosa — e quem aprova não tem como
+            // saber a lista de cor: são 84 itens, cada um com a sua.
+            const exigidos = arr(it.docs);
+            if (exigidos.length) {
+                const anexados = arr(p.attachments).map(a => norm((a && (a.label || a.name)) || ''));
+                html += '<div class="cp-regra-docs"><strong>Documentos que o edital exige:</strong><ul>'
+                    + exigidos.map(d => {
+                        const veio = anexados.some(a => a.includes(norm(d).slice(0, 24)));
+                        return '<li class="' + (veio ? 'cp-regra-doc-ok' : 'cp-regra-doc-falta') + '">'
+                            + '<i class="fi fi-rr-' + (veio ? 'check' : 'cross-small') + '"></i>'
+                            + '<span>' + esc(d) + '</span></li>';
+                    }).join('')
+                    + '</ul><span class="cp-regra-nota">A conferência é pelo rótulo do anexo — '
+                    + 'confirme abrindo cada documento.</span></div>';
+            }
+        }
+
+        if (vedados.length) {
+            html += '<details class="cp-vedados"><summary>'
+                + '<i class="fi fi-rr-ban"></i> O que esta rubrica <strong>não paga</strong>'
+                + '<span class="cp-vedados-n">' + vedados.length + '</span></summary><ul>'
+                + vedados.map(v => '<li><strong>' + esc(v.item) + '</strong>'
+                    + (v.porque ? '<span>' + esc(v.porque) + '</span>' : '') + '</li>').join('')
+                + '</ul></details>';
+        }
+
+        return html + '</div>';
+    }
+
+    /**
+     * A memória de cálculo, que era `[object Object]`.
+     *
+     * `campos_valores` é uma lista de `{nome, valor}` despejada na tela, e o
+     * despejo passava qualquer coisa por `String()`. Objeto virava
+     * `[object Object]` — e o objeto em questão é justamente a peça mais útil
+     * para quem aprova: quantas diárias, de que grupo de país, a que câmbio,
+     * de que dia.
+     *
+     * Pior: logo abaixo há uma heurística que tenta ADIVINHAR o grupo da
+     * diária a partir do valor, testando cotações até uma bater. Ela nasceu
+     * quando o pedido não trazia a conta. Agora traz — e a tela destruía o
+     * dado explícito enquanto reconstituía o mesmo dado por tentativa.
+     */
+    function memoriaHTML(p) {
+        const m = p && p.memoria_calculo;
+        if (!m || typeof m !== 'object') return '';
+        const linhas = arr(m.linhas).filter(l => l && (l.rotulo || l.valor));
+        if (!linhas.length) return '';
+
+        const dinheiro = (v) => fmtMoeda(Number(v) || 0);
+        let html = '<div class="cp-dl-separator"></div><div class="cp-dl-section">'
+            + '<div class="cp-dl-section-label">Memória de cálculo</div>'
+            + '<table class="cp-mem"><tbody>'
+            + linhas.map(l => '<tr><th>' + esc(txt(l.rotulo)) + '</th>'
+                + '<td>' + esc(txt(l.detalhe)) + '</td>'
+                + '<td class="cp-mem-num">' + esc(dinheiro(l.valor)) + '</td></tr>').join('');
+
+        const pessoas = Number(p.participantes) || 1;
+        if (pessoas > 1 && m.por_pessoa) {
+            html += '<tr class="cp-mem-sub"><th>Por pessoa</th><td></td>'
+                + '<td class="cp-mem-num">' + esc(dinheiro(m.por_pessoa)) + '</td></tr>'
+                + '<tr class="cp-mem-tot"><th>' + pessoas + ' pessoas</th><td></td>'
+                + '<td class="cp-mem-num">' + esc(dinheiro(m.total)) + '</td></tr>';
+        } else if (m.total) {
+            html += '<tr class="cp-mem-tot"><th>Total da conta</th><td></td>'
+                + '<td class="cp-mem-num">' + esc(dinheiro(m.total)) + '</td></tr>';
+        }
+        html += '</tbody></table>';
+
+        // O câmbio com a PROCEDÊNCIA. "R$ 5,20" tanto pode ser o fechamento do
+        // Banco Central de um dia quanto um número que alguém teclou, e quem
+        // aprova precisa saber qual dos dois está assinando.
+        const cambio = Number(m.cambio) || Number(p.cambio) || 0;
+        if (cambio) {
+            const taxa = cambio.toLocaleString('pt-BR',
+                { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+            const fonte = txt(m.cambio_fonte || p.cambio_fonte);
+            const dia = txt(m.cambio_data || p.cambio_data);
+            html += '<p class="cp-mem-nota">Convertido a <strong>R$ ' + esc(taxa) + '</strong> por dólar — '
+                + (fonte === 'ptax'
+                    ? 'cotação de fechamento do Banco Central'
+                      + (dia ? ' em ' + esc(dia.split('-').reverse().join('/')) : '') + '.'
+                    : fonte === 'edital'
+                      ? '<strong>premissa do edital</strong>, não a taxa do dia: a consulta ao '
+                        + 'Banco Central não respondeu quando o pedido foi montado.'
+                      : 'origem não registrada — pedido montado antes de o sistema gravar a procedência.')
+                + '</p>';
+        }
+        return html + '</div>';
+    }
+
     /* ---------- Painel: coluna esquerda (dados do pedido) ---------- */
     function colunaEsquerda(p, valorTotal) {
         let html = '';
         const cv = arr(p.campos_valores).filter(c =>
-            c && c.valor !== undefined && c.valor !== null && c.valor !== '' && c.valor !== 0 && c.nome !== 'Rubrica');
+            c && c.valor !== undefined && c.valor !== null && c.valor !== '' && c.valor !== 0 && c.nome !== 'Rubrica'
+            // Objeto e lista NUNCA vão para a tela por `String()`: o resultado
+            // é `[object Object]`, que não informa nada e ainda parece defeito
+            // do sistema. Quem tem forma própria — `memoria_calculo` — ganha
+            // seção própria; o que não tiver fica de fora até ganhar uma.
+            && typeof c.valor !== 'object');
 
         const fmtVal = (c) => {
             const v = c.valor;
@@ -892,6 +1028,11 @@
                 html += '</div>';
             }
         }
+
+        // A conta ANTES da norma, e as duas antes do solicitante: quem aprova
+        // lê "o que é", depois "quanto dá e como", depois "posso pagar isto".
+        html += memoriaHTML(p);
+        html += regraHTML(p);
 
         // Solicitante
         html += '<div class="cp-dl-separator"></div>';
