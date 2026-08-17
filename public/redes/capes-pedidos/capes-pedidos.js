@@ -135,7 +135,29 @@
         sessao: null,    // vinculo resolvido pelo gate
         papelResolvido: false,  // ate' o gate responder, a tela nao sabe de quem e'
         rede: null,      // doc da rede: sigla e vigencia, para o modal de pedido
+        projetos: [],    // para traduzir `projeto_id` no nome do projeto
     };
+
+    /**
+     * O nome do projeto de quem está olhando.
+     *
+     * `sessao.projeto_id` é o ID DO DOCUMENTO no Firestore — vinte caracteres
+     * como `KYjCnN4Kzu8Sn4YAC2pV`, gerados pelo banco. A tela mostrava isso
+     * cru, ao lado do título e dentro do modal de pedido, e quem lia não tinha
+     * como saber que aquilo era o projeto dele: parecia sujeira ou erro.
+     *
+     * O `tema_id` do mesmo vínculo nunca teve esse problema porque tema é
+     * escolhido pelo NOME (`plano_acao.nome`) — só o projeto guarda id.
+     *
+     * `projetos` está na faixa da rede: qualquer membro lê a coleção inteira,
+     * então esta tradução não depende de permissão nova.
+     */
+    function nomeDoProjeto() {
+        const id = estado.sessao && estado.sessao.projeto_id;
+        if (!id) return '';
+        const p = (estado.projetos || []).find(x => x.id === id);
+        return (p && p.nome) || '';
+    }
 
     /* ---------- Helpers de leitura defensiva ---------- */
     // Tudo abaixo assume que o documento pode vir incompleto ou com o tipo
@@ -1361,6 +1383,9 @@
         // A sigla e a vigência da rede alimentam o cabeçalho e o seletor de ano
         // do pedido. Falhar aqui não impede pedir: o modal cai no ano corrente.
         estado.rede = await window.CGT.configRede().catch(() => null);
+        // Antes do cabeçalho: é dela que sai o nome do projeto que o cabeçalho
+        // mostra. Falhar aqui não impede nada — cai no nome do tema.
+        estado.projetos = await carregar('projetos').catch(() => []);
         avisoDeAcompanhamento();
         cabecalhoDoCoordenador();
 
@@ -1430,12 +1455,20 @@
         const titulo = document.querySelector('.cg-topbar-title');
         if (titulo) {
             titulo.textContent = 'Meus pedidos';
-            const escopo = estado.sessao.projeto_id || estado.sessao.tema_id || '';
+            // Nome do projeto, ou o do tema — nunca o id. Esta marca fica
+            // solta ao lado do título, sem rótulo nenhum que a explique: uma
+            // sequência de vinte caracteres ali não informa, assusta. Sem o
+            // cadastro do projeto (apagado, ou ainda não criado), o tema é o
+            // escopo verdadeiro mais próximo, e é o que o vínculo garante ter.
+            const escopo = nomeDoProjeto() || estado.sessao.tema_id || '';
             if (escopo && !document.getElementById('cp-escopo')) {
                 const marca = document.createElement('span');
                 marca.id = 'cp-escopo';
                 marca.className = 'cp-escopo';
                 marca.textContent = escopo;
+                // O id fica ao alcance de quem precisa dele para dar suporte,
+                // sem ocupar a tela de quem não precisa.
+                if (estado.sessao.projeto_id) marca.title = estado.sessao.projeto_id;
                 titulo.insertAdjacentElement('afterend', marca);
             }
         }
@@ -1461,6 +1494,9 @@
             window.CGT_PEDIDO.abrir({
                 sessao: estado.sessao,
                 rede: estado.rede,
+                // O modal repete "de onde sai o pedido"; sem o nome, ele
+                // repetia o id do banco no lugar do projeto.
+                projeto_nome: nomeDoProjeto(),
                 // Pedido novo entra na lista sem recarregar a página: quem
                 // acabou de enviar quer ver o próprio pedido ali.
                 aoGravar: recarregar,

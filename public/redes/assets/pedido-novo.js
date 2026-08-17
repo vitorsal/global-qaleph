@@ -253,10 +253,37 @@
     { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const emReais = n => 'R$ ' + numBR(n);
 
-  /** Os campos que a conta daquele item precisa. Sem modo, nada. */
+  /**
+   * O que fica no lugar da conta quando não há conta.
+   *
+   * Antes ficava o vazio, e o vazio mentia. Escolhida a rubrica "Missões de
+   * trabalho", quem esperava as datas de ida e volta e o câmbio via a tela
+   * não mudar — e concluía, com razão, que o formulário estava quebrado. Não
+   * estava: a calculadora é DO ITEM, não da rubrica, e há itens sem tabela
+   * nenhuma no edital (material de consumo, serviço de terceiros, e a linha
+   * de fronteira de rubrica dentro das próprias missões).
+   *
+   * Dois vazios diferentes, e a diferença importa: um se resolve escolhendo o
+   * item, o outro não se resolve — o valor daquele item é digitado mesmo.
+   */
+  function semCalculoHTML(item) {
+    const corpo = item
+      ? '<strong>Este item não tem tabela de cálculo.</strong> O edital não fixa '
+        + 'valor para ele, então o <em>Valor</em> é digitado por você, com a '
+        + 'cotação anexada. A conta automática — datas, país, diárias e câmbio — '
+        + 'existe nos itens de missão, diária, passagem, seguro e bolsa no exterior.'
+      : '<strong>Escolha o item acima.</strong> É o item que decide o que a conta '
+        + 'pergunta: data de ida e volta, país de destino, número de pessoas — e é '
+        + 'dele que sai o câmbio de orçamento do edital. A rubrica sozinha não '
+        + 'basta, porque dentro de uma mesma rubrica há item com tabela e item sem.';
+    return '<h4 class="pn-secao">Cálculo</h4>'
+      + '<div class="pn-calc"><p class="pn-sem-calc">' + corpo + '</p></div>';
+  }
+
+  /** Os campos que a conta daquele item precisa. Sem modo, o motivo. */
   function calculoHTML(item) {
     const m = MODOS[item && item.calculo];
-    if (!m) return '';
+    if (!m) return semCalculoHTML(item);
     const T = window.CGT_TABELAS || {};
     const grupo = window.CGT_TABELAS && T.paises || {};
     const cx = (r) => '<div class="srv-form-group">' + r + '</div>';
@@ -561,11 +588,22 @@
     const L = '<div id="pn-guia">' + guiaHTML('', null) + '</div>';
 
     // O que o vínculo já decidiu aparece, mas como fato, não como campo.
+    // O projeto entra pelo NOME. `sessao.projeto_id` é o id do documento no
+    // Firestore — vinte caracteres gerados pelo banco —, e era ele que
+    // aparecia aqui: um campo rotulado "Projeto" com uma sequência que não
+    // quer dizer nada para quem coordena o projeto. Quem resolve o nome é a
+    // tela que abre o modal, que já lê a coleção `projetos`.
+    //
+    // Sem o nome, o id fica: é o caso em que o cadastro do projeto sumiu, e
+    // dizer "—" ali afirmaria que o pedido não tem projeto, quando tem.
+    const projeto = ctx.projeto_nome || ctx.sessao.projeto_id || '';
     const fixos = ''
       + '<div class="pn-fixos">'
         + '<div><dt>Instituição</dt><dd>' + esc(ctx.sessao.ies_origem || '—') + '</dd></div>'
         + '<div><dt>Tema</dt><dd>' + esc(ctx.sessao.tema_id || '—') + '</dd></div>'
-        + '<div><dt>Projeto</dt><dd>' + esc(ctx.sessao.projeto_id || '—') + '</dd></div>'
+        + '<div><dt>Projeto</dt><dd'
+          + (ctx.sessao.projeto_id ? ' title="' + esc(ctx.sessao.projeto_id) + '"' : '')
+          + '>' + esc(projeto || '—') + '</dd></div>'
       + '</div>';
 
     return ''
@@ -593,8 +631,13 @@
             // A conta entra logo depois do item, e antes do Valor: é ela que
             // preenche o Valor, e um campo que se preenche sozinho precisa
             // vir DEPOIS do que o preenche para a pessoa ver acontecer.
+            // O bloco já nasce dizendo o que falta. Vazio, ele era um buraco
+            // entre o item e o Valor, e não havia como adivinhar que ali
+            // apareceria alguma coisa depois de escolher o item.
             + campos.map(c => campoHTML(c)
-                + (c.chave === 'item' ? '<div id="pn-calculo"></div>' : '')).join('')
+                + (c.chave === 'item'
+                    ? '<div id="pn-calculo">' + calculoHTML(null) + '</div>'
+                    : '')).join('')
             + '<h4 class="pn-secao">Documentos</h4>'
             + '<div id="pn-anexos">' + documentosHTML(null) + '</div>'
           + '</form>'
@@ -1003,6 +1046,6 @@
   // baixar o SDK do Firebase — o que ele exercita e' a escolha do item, nao a
   // gravacao.
   window.CGT_PEDIDO = { abrir, CAMPOS, DOCUMENTOS, moedaParaNumero, anosDe,
-                        ligarRubrica, guiaHTML, documentosHTML,
+                        ligarRubrica, guiaHTML, documentosHTML, esqueleto,
                         calculoHTML, calcular, pintarConta, MODOS };
 })();
