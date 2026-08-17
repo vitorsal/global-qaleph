@@ -62,41 +62,55 @@
 
            O tom continua o do hero — mesmo azul, mesma escala — para a
            passagem de um para o outro não parecer outro site. */
-        .lp-sobre { background: #050d1f; color: #c8d6ee; padding: 88px 24px 80px; }
+        /* Claro entre dois escuros.
+           O hero e o rodapé seguram as pontas em azul-noite, e o meio — que é
+           onde se LÊ — vira papel. Texto longo sobre fundo escuro cansa, e
+           esta é a única parte da página feita para ser lida inteira.
+           A paleta é a mesma dos e-mails e das páginas jurídicas: azul da hero
+           nos títulos, e o acento cor de selo. */
+        .lp-sobre {
+            background: #f2f5fa; color: #25303f;
+            padding: 84px 24px 80px;
+        }
         .lp-env { max-width: 860px; margin: 0 auto; }
 
         .lp-marca {
             font-size: 13px; font-weight: 700; letter-spacing: 2px;
-            text-transform: uppercase; color: #7fb0ff; margin: 0 0 18px;
+            /* O selo dos e-mails (#A16207) dá 4,51:1 sobre este fundo — passa
+               por um centésimo, e margem assim quebra com qualquer ajuste
+               futuro no tom do papel. Este é o mesmo âmbar, dois passos mais
+               escuro: 5,49:1. */
+            text-transform: uppercase; color: #8f5606; margin: 0 0 16px;
         }
         .lp-sobre h1 {
             margin: 0 0 22px; font-size: clamp(28px, 4.6vw, 42px);
-            font-weight: 600; line-height: 1.2; color: #fff;
+            font-weight: 600; line-height: 1.2; color: #0a1f45;
             letter-spacing: -0.4px; text-wrap: balance;
         }
         .lp-lead {
             margin: 0 0 18px; font-size: clamp(17px, 2.2vw, 20px);
-            line-height: 1.65; color: #dbe6fa; max-width: 62ch;
+            line-height: 1.65; color: #1c2735; max-width: 62ch;
         }
         .lp-sobre p { line-height: 1.75; max-width: 62ch; }
+        .lp-sobre strong { color: #0a1f45; }
 
         .lp-oque {
             display: grid; gap: 18px; margin: 44px 0 0;
             grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
         }
         .lp-item {
-            background: #0d1b36; border: 1px solid #1e3256;
+            background: #fff; border: 1px solid #dde5f0;
             border-radius: 10px; padding: 20px 22px;
         }
         .lp-item h2 {
-            margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #fff;
+            margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #0a1f45;
         }
-        .lp-item p { margin: 0; font-size: 14px; line-height: 1.7; color: #b9c9e4; }
+        .lp-item p { margin: 0; font-size: 14px; line-height: 1.7; color: #46566c; }
 
         .lp-nota {
             margin: 40px 0 0; padding: 20px 24px;
-            background: #0d1b36; border-left: 3px solid #42A5F5;
-            border-radius: 0 8px 8px 0; font-size: 15px;
+            background: #e9eff8; border-left: 3px solid #1a3a6e;
+            border-radius: 0 8px 8px 0; font-size: 15px; color: #1c2735;
         }
         .lp-nota p { margin: 0; }
 
