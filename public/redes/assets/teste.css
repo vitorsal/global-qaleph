@@ -1005,9 +1005,14 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
 .fc-grade textarea:focus-visible {
     outline: 2px solid var(--color-primary, #2E7D32); outline-offset: -1px;
 }
+/* Rótulo e asterisco numa linha só — ver o comentário em `campoHTML`. Como o
+   label é grid, basta serem UM filho; `block` é para os labels que alguma tela
+   devolveu ao fluxo normal com `display: block`. */
+.fc-rot { display: block; }
 .fc-dica {
     font-weight: 400; font-size: 11px; text-transform: none; letter-spacing: 0;
     color: var(--color-text-muted, #9e9e9e);
+    line-height: 1.45;
 }
 
 /* Os chips: mesmos de .pa-chip, clicáveis e apagados até serem marcados. */

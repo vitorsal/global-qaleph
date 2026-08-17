@@ -401,7 +401,14 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
    ordem de carregamento: `.mb-form label { display: grid }` está nesta folha,
    que index.html carrega DEPOIS de teste.css. Com a mesma especificidade, a
    última vence — e a correção do asterisco não valia de lá. */
-.cf-vigencia { max-width: 560px; margin: 10px 18px 4px; }
+/* Margem lateral zero: o `.tl-card` já afasta 18px, e o par somava 36 — o
+   formulário começava meio centímetro à direita do próprio título. É o mesmo
+   acerto que os blocos de implantação levaram. */
+.cf-vigencia { max-width: 560px; margin: 10px 0 4px; }
+/* Recolhido, o cartão é uma linha só: o fato — o selo com as duas datas — e o
+   botão que o altera. Os 12px que `.tb-cab` reserva para o conteúdo de baixo
+   viram um vão no pé de um cartão que não tem conteúdo de baixo. */
+.cf-vig-so-cabecalho .tb-cab { margin-bottom: 0; }
 /* O `<span class="mb-req">*</span>` é filho do label, que é grid: o asterisco
    caía numa linha só dele, embaixo do rótulo. Aqui o rótulo volta ao fluxo
    normal — a mesma correção que `.pl-body` faz na tela da plataforma. */

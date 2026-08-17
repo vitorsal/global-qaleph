@@ -42,7 +42,11 @@
                      // redesenho de propósito: `recarregar()` refaz a
                      // implantação inteira a cada gravação, e quem implanta uma
                      // rede cadastra seis IES seguidas, não uma.
-                     cadastroAberto: new Set(), salvou: null };
+                     cadastroAberto: new Set(), salvou: null,
+                     // O formulário da vigência, quando ela JÁ existe: aí ele é
+                     // alteração eventual, e abre por botão. Faltando, ele abre
+                     // sozinho e este campo não decide nada.
+                     vigenciaAberta: false };
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -290,9 +294,24 @@
             // instrumentos de execução, assinados ao longo do programa por
             // quem coordena. Aqui é implantação: o que existe é a adesão da
             // coordenadora (Anexo VIII) e a de cada associada (Anexo IX).
+            //
+            // Com rótulo, e não com a chave crua. `adesao_coordenadora` é o que
+            // vai ao banco; quem assina o termo o conhece pelo anexo do edital,
+            // e é assim que ele está escrito no documento em cima da mesa.
             tipos: {
-                tipo: ['adesao_coordenadora', 'adesao_associada'],
+                tipo: [
+                    { valor: 'adesao_coordenadora',
+                      label: 'Adesão da coordenadora — Anexo VIII' },
+                    { valor: 'adesao_associada',
+                      label: 'Adesão da associada — Anexo IX' },
+                ],
             },
+            // O catálogo descreve o campo para quem lê a planilha de schema: a
+            // dica de `data_assinatura` abre dizendo o formato `'AAAA-MM-DD'`,
+            // que num `<input type="date">` é falso — o navegador mostra
+            // dd/mm/aaaa e não aceita outra coisa —, e fecha repetindo o que a
+            // frase do bloco já diz logo acima, com menos palavras.
+            dicas: { data_assinatura: '' },
             completa: { onde: 'Instrumentos', href: '../instrumentos/' },
             porque: 'A data de assinatura é o que faz o sistema calcular TODOS os '
                   + 'prazos da Rede.',
@@ -316,10 +335,18 @@
      *
      * Devolve uma CÓPIA: os campos vêm do catálogo compartilhado, e mexer neles
      * no lugar mudaria o formulário de todas as outras telas junto.
+     *
+     * A dica do catálogo cai junto. Ela descreve o que se DIGITA — "sigla da
+     * IES", ou a lista das seis espécies de termo separadas por barra —, e
+     * virou lista fechada: no melhor caso repete o rótulo, e no pior contradiz
+     * o seletor logo abaixo, oferecendo por escrito quatro opções que esta tela
+     * não tem. `extras` vem depois e pode repor uma dica, se houver o que
+     * dizer.
      */
     function comOpcoes(campos, nome, opcoes, extras) {
         return campos.map(c => (c.nome === nome
-            ? Object.assign({}, c, { tipo: 'select', opcoes: opcoes }, extras || {})
+            ? Object.assign({}, c, { tipo: 'select', opcoes: opcoes, dica: '' },
+                            extras || {})
             : c));
     }
 
@@ -566,8 +593,25 @@
         const v = (estado.rede && estado.rede.vigencia) || {};
         const temAmbas = !!(v.inicio && v.fim);
 
+        // Recolhido só depois de informada.
+        //
+        // Faltando, este formulário é o passo que trava a rede inteira — sem as
+        // duas datas não há cronograma de relatórios, e nenhum prazo de
+        // prestação de contas existe. Escondê-lo atrás de um botão poria uma
+        // porta na frente da única coisa que a tela precisa que aconteça.
+        //
+        // Informada, a vigência já está DITA no selo verde ao lado do título:
+        // o formulário deixa de informar e passa a ser o que é, a alteração
+        // eventual — e vai para trás do mesmo botão de cabeçalho que os blocos
+        // de implantação usam, com o verbo que o próprio botão de salvar usa.
+        const aberto = !temAmbas || estado.vigenciaAberta;
+        const idForm = 'cf-vigencia-form';
+
         const sec = document.createElement('section');
-        sec.className = 'tl-secao tl-card';
+        // Recolhido, o cartão é uma linha só — o fato e o botão que o altera —,
+        // e os 12px que o cabeçalho reserva para o que viria embaixo viram um
+        // vão no pé de um cartão que não tem embaixo.
+        sec.className = 'tl-secao tl-card' + (aberto ? '' : ' cf-vig-so-cabecalho');
         sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
             + '<h3>Vigência do edital</h3>'
             + (temAmbas
@@ -584,8 +628,21 @@
             // então ela assenta ao lado do selo e quebra sozinha no celular.
             + (temAmbas ? '' : '<span class="cf-vig-motivo">Sem ela o cronograma '
                 + 'de relatórios não pode ser gerado.</span>')
-            + '</div></div>'
-            + '<form class="mb-form cf-vigencia">'
+            + '</div>'
+            // Botão só quando há o que alterar. Faltando a vigência o
+            // formulário já está aberto, e um botão de recolher ao lado dele
+            // ofereceria fechar justamente o que trava a rede.
+            + (temAmbas
+                ? '<div class="tb-cab-acoes">'
+                  + '<button type="button" class="tb-btn tb-btn-cadastro"'
+                  + ' data-vigencia aria-expanded="' + (aberto ? 'true' : 'false') + '"'
+                  + ' aria-controls="' + idForm + '">'
+                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i>Alterar</button>'
+                  + '</div>'
+                : '')
+            + '</div>'
+            + '<form class="mb-form cf-vigencia" id="' + idForm + '"'
+              + (aberto ? '' : ' hidden') + '>'
               + '<div class="mb-linha">'
                 // `pattern` e `placeholder` não são enfeite: Safari e Firefox
                 // no desktop não implementam `type="month"` e o campo cai para
@@ -613,6 +670,23 @@
 
         const form = sec.querySelector('.cf-vigencia');
         const status = sec.querySelector('.mb-status');
+
+        const botao = sec.querySelector('[data-vigencia]');
+        if (botao) {
+            botao.addEventListener('click', () => {
+                estado.vigenciaAberta = !estado.vigenciaAberta;
+                botao.setAttribute('aria-expanded',
+                    estado.vigenciaAberta ? 'true' : 'false');
+                form.hidden = !estado.vigenciaAberta;
+                sec.classList.toggle('cf-vig-so-cabecalho', !estado.vigenciaAberta);
+                if (!estado.vigenciaAberta) return;
+                // O mês de início é onde a alteração começa, e chegar nele pelo
+                // teclado custaria dois Tab depois do clique que já foi dado.
+                const primeiro = form.querySelector('input');
+                if (primeiro) primeiro.focus({ preventScroll: true });
+            });
+        }
+
         form.addEventListener('submit', async (ev) => {
             ev.preventDefault();
             const inicio = String(form.inicio.value || '').trim();
@@ -645,6 +719,14 @@
             // evita uma segunda leitura que pode falhar e apagar da tela o que
             // acabou de ser salvo.
             if (estado.rede) estado.rede.vigencia = (r.dados && r.dados.vigencia) || estado.rede.vigencia;
+            // Aberto ao redesenhar, e não recolhido pela boa notícia.
+            //
+            // Gravada a vigência, `temAmbas` passa a ser verdadeiro e o bloco
+            // nasceria fechado — levando junto o `<span aria-live>` que recebe
+            // "Vigência salva." e o botão que recebe o foco, os dois para
+            // dentro de um `[hidden]`. Ninguém veria, ninguém ouviria, e o
+            // foco cairia no `<body>`. Quem recolhe é o botão, depois.
+            estado.vigenciaAberta = true;
             // Redesenha PRIMEIRO, confirma depois — e no nó novo.
             //
             // Escrever antes não funcionava: `renderVigencia()` começa com
@@ -689,6 +771,10 @@
         const exigidos = new Set(b.obrigatorios || []);
         campos = campos.map(c => (exigidos.has(c.nome)
             ? Object.assign({}, c, { obrigatorio: true })
+            : c));
+        // Dicas que o bloco cala, uma a uma e com o motivo dito em `IMPLANTACAO`.
+        campos = campos.map(c => ((b.dicas && c.nome in b.dicas)
+            ? Object.assign({}, c, { dica: b.dicas[c.nome] })
             : c));
         const opcoes = opcoesDoBloco(b);
         if (opcoes && opcoes.length) {

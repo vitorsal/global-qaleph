@@ -120,8 +120,15 @@
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '>';
     }
 
+    // O rótulo e o asterisco vão num filho só. `.fc-grade label` é grid, e
+    // cada filho solto vira uma LINHA: o nome do campo numa, o "*" noutra, a
+    // dica numa terceira — três linhas de texto antes de o campo aparecer, e
+    // um asterisco boiando sozinho debaixo do nome. O sistema já remendou isso
+    // com `display: block` em três telas, uma de cada vez; aqui é na raiz, no
+    // HTML que serve a todas.
     return '<label class="' + (c.largo ? 'fc-largo' : '') + '">'
-      + esc(c.label) + req + dica + controle + '</label>';
+      + '<span class="fc-rot">' + esc(c.label) + req + '</span>'
+      + dica + controle + '</label>';
   }
 
   /** Os mesmos limites da regra de Storage — o navegador só antecipa o "não". */
