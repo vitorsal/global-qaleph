@@ -858,3 +858,83 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
     padding: 14px 18px;
     font-size: 14px;
 }
+
+/* ── Fila de suporte, na plataforma ──────────────────────────────────────
+   Cada chamado é um cartão de três faixas: o que é e quando (topo), o relato
+   (meio), e quem mandou, de onde, e a ação (pé). A ordem é a da leitura de
+   quem tria: classificar, ler, decidir.
+
+   Cartão e não linha de tabela: o relato é texto livre de até duas mil letras,
+   e texto livre numa célula ou estoura a largura ou vira reticências — e um
+   chamado com reticências obriga a abrir cada um para saber se importa. */
+.pl-chamados { display: flex; flex-direction: column; gap: 10px; }
+
+.pl-ch {
+    padding: 13px 15px;
+    border: 1px solid var(--color-border, #e6e6e6);
+    border-radius: 10px;
+    background: var(--color-bg-card, #fff);
+}
+/* Resolvido continua na lista e sai do primeiro plano — some seria fazer a
+   pessoa procurar em outro lugar o que ela acabou de fechar. */
+.pl-ch-feito { opacity: .58; }
+.pl-ch-feito .pl-ch-texto { font-weight: 400; }
+
+.pl-ch-topo {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 9px;
+}
+.pl-ch-rede {
+    font-size: 12px; font-weight: var(--font-w-semibold, 600);
+    color: var(--color-text, #1a1a1a);
+}
+.pl-ch-papel, .pl-ch-quando {
+    font-size: 11.5px; color: var(--color-text-muted, #8a8a8a);
+}
+/* A hora encosta na direita: é o campo que se lê em varredura vertical, e no
+   meio da linha ela mudava de lugar a cada chamado. */
+.pl-ch-quando { margin-left: auto; white-space: nowrap; }
+
+/* `pre-wrap` guarda as quebras de linha de quem escreveu. Sem ele, um relato
+   em três parágrafos chega à triagem como um bloco só, e a estrutura que a
+   pessoa deu ao contar — o que fez, o que esperava, o que houve — se perde. */
+.pl-ch-texto {
+    margin: 0;
+    font-size: 13px; line-height: 1.6;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+.pl-ch-pe {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    margin-top: 11px; padding-top: 10px;
+    border-top: 1px solid var(--color-border-light, #efefef);
+    font-size: 11.5px; color: var(--color-text-muted, #8a8a8a);
+}
+.pl-ch-quem { font-weight: var(--font-w-semibold, 600); color: var(--color-text-mid, #666); }
+.pl-ch-url {
+    padding: 2px 7px; border-radius: 5px;
+    background: var(--color-bg-alt, #f4f4f4);
+    font-size: 11px; overflow-wrap: anywhere;
+}
+html.darkmode .pl-ch-url { background: var(--color-surface-alt, #2D2D2D); }
+.pl-ch-btn { margin-left: auto; }
+
+/* O filtro em vigor não é um botão a mais na barra: é o estado em que a lista
+   está. Sem a marca, os dois pareciam duas ações e ninguém sabia o que estava
+   vendo. */
+.pl-ch-ativo {
+    border-color: var(--color-primary, #2E7D32);
+    color: var(--color-primary, #2E7D32);
+    background: var(--color-primary-light);
+}
+/* Teto dito, e não silencioso: uma lista cortada que não avisa que cortou se
+   lê como a lista inteira. */
+.pl-ch-teto {
+    margin: 12px 0 0;
+    font-size: 11.5px; color: var(--color-text-muted, #8a8a8a);
+}
+
+@media (max-width: 560px) {
+    .pl-ch-quando { margin-left: 0; }
+    .pl-ch-btn { margin-left: 0; width: 100%; }
+}

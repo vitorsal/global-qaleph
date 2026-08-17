@@ -1437,3 +1437,217 @@ button.cf-sug-add:focus-visible {
     color: var(--cgt-alerta-fg, #B26A00);
     border: 1px solid var(--cgt-alerta-borda, #FFE0B2);
 }
+
+/* ── Suporte: o botão do canto, e o painel que ele abre ──────────────────
+   Mora AQUI porque `suporte.js` roda em dezoito telas — as dezessete do
+   sistema de gestão e a área do beneficiário —, e `teste.css` é a única folha
+   que todas as dezoito já carregam. Numa folha própria seriam dezoito
+   `<link>` a mais para uma tela de comentário.
+
+   `z-index` 9998, um degrau abaixo do aviso de armazenamento (9999): quando
+   os dois estão na tela, quem manda é o aviso — ele aparece uma vez na vida
+   de cada pessoa, e o botão está lá todo dia. `--sp-piso` afasta o botão da
+   faixa enquanto ela existir; `suporte.js` mede e zera. */
+.sp-raiz {
+    --sp-piso: 0px;
+    position: fixed;
+    right: 20px;
+    bottom: calc(20px + var(--sp-piso));
+    z-index: 9998;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    /* O contêiner não pode capturar clique fora dos filhos: ele é uma coluna
+       que chega a 460px de altura com o painel aberto, e um retângulo
+       invisível desse tamanho engoliria a interface embaixo dele. */
+    pointer-events: none;
+}
+.sp-raiz > * { pointer-events: auto; }
+
+/* Pílula, e não círculo com ícone só. Um alvo redondo de 56px com um balão
+   dentro pede que se adivinhe o que ele faz — e ícone sozinho é justamente o
+   que a disciplina de acessibilidade manda evitar. A palavra cabe, e resolve. */
+.sp-botao {
+    display: inline-flex; align-items: center; gap: 8px;
+    /* 44px de altura: o mínimo de toque, o mesmo que o aviso de
+       armazenamento adota logo ao lado. */
+    height: 44px; padding: 0 18px;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: 999px;
+    background: var(--color-bg-card, #fff);
+    color: var(--color-text, #1a1a1a);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, .13);
+    transition: border-color .12s, color .12s, box-shadow .12s;
+}
+.sp-botao i { font-size: 15px; line-height: 1; color: var(--color-primary, #2E7D32); }
+.sp-botao:hover {
+    border-color: var(--color-primary, #2E7D32);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .18);
+}
+.sp-botao:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+.sp-botao[aria-expanded="true"] {
+    border-color: var(--color-primary, #2E7D32);
+    color: var(--color-primary, #2E7D32);
+}
+html.darkmode .sp-botao { box-shadow: 0 3px 16px rgba(0, 0, 0, .5); }
+
+/* Largura de leitura, e não de tela: o campo é de texto corrido, e um painel
+   de 600px faria linhas que o olho perde ao voltar. `min()` cuida do celular,
+   onde os 20px de cada lado da raiz são o respiro que sobra. */
+.sp-painel {
+    width: min(360px, calc(100vw - 40px));
+    max-height: min(560px, calc(100vh - 120px));
+    overflow-y: auto;
+    background: var(--color-bg-card, #fff);
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .2);
+}
+html.darkmode .sp-painel { box-shadow: 0 12px 44px rgba(0, 0, 0, .6); }
+
+.sp-cab {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 14px 12px 14px 18px;
+    border-bottom: 1px solid var(--color-border-light, #efefef);
+}
+.sp-cab h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.sp-fechar {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; flex: none;
+    border: none; border-radius: 8px;
+    background: none; color: var(--color-text-mid, #666);
+    font-size: 14px; cursor: pointer;
+}
+.sp-fechar:hover { background: var(--color-bg-alt, #f4f4f4); }
+.sp-fechar:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: -2px;
+}
+html.darkmode .sp-fechar:hover { background: var(--color-surface-alt, #2D2D2D); }
+
+.sp-form { padding: 16px 18px 18px; }
+
+/* O `<fieldset>` traz borda e recuo do navegador, e os dois desenhariam uma
+   caixa em volta de três pastilhas. A `<legend>` fica: é ela que o leitor de
+   tela anuncia antes do grupo. */
+.sp-tipos { border: none; margin: 0 0 14px; padding: 0; }
+.sp-tipos legend {
+    padding: 0; margin-bottom: 7px;
+    font-size: 11.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+    color: var(--color-text-secondary, #666);
+}
+/* O rádio some da vista, e não da árvore: `display: none` o tiraria do foco e
+   das setas do teclado, que é o que faz um grupo de rádio ser um grupo. */
+.sp-tipos input {
+    position: absolute; width: 1px; height: 1px;
+    margin: -1px; padding: 0; border: 0;
+    clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden;
+}
+.sp-tipos label {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-right: 6px; padding: 7px 13px;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: 999px;
+    font-size: 12.5px; cursor: pointer;
+    transition: border-color .12s, background .12s;
+}
+.sp-tipos label i { font-size: 12px; line-height: 1; }
+.sp-tipos label:hover { border-color: var(--color-text-secondary, #999); }
+.sp-tipos input:checked + label {
+    border-color: var(--color-primary, #2E7D32);
+    background: var(--color-primary-light);
+    color: var(--color-primary, #2E7D32);
+    font-weight: 600;
+}
+/* O anel acompanha o rádio escondido; sem isto, navegar o grupo pelo teclado
+   não mostra onde se está. */
+.sp-tipos input:focus-visible + label {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+
+.sp-campo {
+    display: block;
+    font-size: 11.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+    color: var(--color-text-secondary, #666);
+}
+.sp-campo textarea {
+    display: block; width: 100%; margin-top: 6px;
+    padding: 10px 13px;
+    border: 1px solid var(--color-border, #e0e0e0);
+    border-radius: 12px;
+    background: var(--color-background, #fff);
+    color: var(--color-text, #1a1a1a);
+    font-family: inherit; font-size: 13px; font-weight: 400;
+    text-transform: none; letter-spacing: 0; line-height: 1.55;
+    resize: vertical;
+}
+.sp-campo textarea:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: -1px;
+}
+
+.sp-contexto {
+    margin: 10px 0 0;
+    font-size: 11.5px; line-height: 1.5;
+    color: var(--color-text-mid, #666);
+}
+
+.sp-acoes { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.sp-enviar {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 36px; padding: 0 16px;
+    border: none; border-radius: 999px;
+    background: var(--color-primary, #2E7D32); color: #fff;
+    font-family: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+}
+.sp-enviar i { font-size: 12px; line-height: 1; }
+.sp-enviar:hover { background: var(--color-primary-hover, #1B5E20); }
+.sp-enviar:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+.sp-enviar:disabled { opacity: .6; cursor: default; }
+.sp-status { font-size: 11.5px; line-height: 1.45; color: var(--color-text-mid, #666); }
+.sp-status.sp-erro { color: var(--color-negative, #c0392b); }
+
+.sp-recibo { padding: 22px 18px 20px; text-align: center; }
+.sp-recibo > i {
+    font-size: 26px; line-height: 1;
+    color: var(--color-primary, #2E7D32);
+}
+.sp-recibo p { margin: 10px 0 0; font-size: 13px; line-height: 1.55; }
+.sp-protocolo { color: var(--color-text-mid, #666); font-size: 11.5px !important; }
+.sp-protocolo code {
+    font-size: 11.5px;
+    padding: 2px 6px; border-radius: 5px;
+    background: var(--color-bg-alt, #f4f4f4);
+}
+html.darkmode .sp-protocolo code { background: var(--color-surface-alt, #2D2D2D); }
+.sp-outro {
+    margin-top: 14px; height: 32px; padding: 0 14px;
+    border: 1px solid var(--color-border, #dcdcdc); border-radius: 999px;
+    background: none; color: inherit;
+    font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.sp-outro:hover { border-color: var(--color-primary, #2E7D32); }
+.sp-outro:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+
+/* No celular a pílula vira o ícone: a palavra ao lado cobre um pedaço real da
+   tela, e ali o balão no canto já é o gesto que todo mundo conhece. O nome
+   continua dito — pelo texto escondido, que o leitor de tela lê. */
+@media (max-width: 560px) {
+    .sp-raiz { right: 14px; bottom: calc(14px + var(--sp-piso)); }
+    .sp-botao { width: 44px; padding: 0; justify-content: center; }
+    .sp-botao span {
+        position: absolute; width: 1px; height: 1px;
+        margin: -1px; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden;
+    }
+    .sp-botao i { font-size: 17px; }
+}

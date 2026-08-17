@@ -91,7 +91,11 @@
         const s = await quemSou();
         estado.sessao = s;
         mostrar(!!s);
-        if (s || (window.CGT_GATE && window.CGT_GATE.pronta)) return;
+        // Onde há gate, ele já é a assinatura: quem perde a sessão perde a
+        // tela inteira, e não só este botão. Onde não há — a área do
+        // beneficiário —, a conta vai e vem com a página aberta, nos dois
+        // sentidos: entra pelo link do e-mail e sai pelo fim da sessão.
+        if (window.CGT_GATE && window.CGT_GATE.pronta) return;
         try {
             const [{ auth }, fbAuth] = await Promise.all([
                 import('/assets/js/firebase-config.js'),

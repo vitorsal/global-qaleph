@@ -671,5 +671,55 @@ service cloud.firestore {
       allow read: if isAuth();
       allow write: if isAuth() && isBossOrAdmin();
     }
+
+    // ── Chamados de suporte ──
+    //
+    // O botao do canto de cada tela escreve aqui (public/redes/assets/
+    // suporte.js), e a plataforma le a fila.
+    //
+    // De TOPO, e nao dentro de `redes/{rede}/`: chamado nao e' dado do
+    // cliente, e' sobre o produto. Dentro da rede, listar a fila exigiria
+    // `collectionGroup` com indice proprio — e a faixa de leitura de
+    // `redes/{rede}/{colecao}` abriria o chamado de um membro para os outros
+    // membros da mesma rede, que e' exatamente quem nao tem por que ler o
+    // relato alheio.
+    //
+    // CRIAR: qualquer conta autenticada, com o `uid` PRESO ao de quem escreve.
+    // Sem essa amarra, qualquer pessoa abriria chamado em nome de outra — e a
+    // fila da plataforma passaria a ter autoria que nao se pode acreditar.
+    //
+    // A situacao nasce 'aberto' por regra, e nao por convencao da tela: o
+    // cliente e' quem monta o objeto, e sem isto um chamado poderia nascer
+    // 'resolvido' e nunca ser visto por ninguem.
+    //
+    // O tamanho do texto e' limitado AQUI, e nao so' no `maxlength` do campo:
+    // atributo de HTML e' sugestao para quem usa a tela, e nao trava para quem
+    // fala direto com o banco. Sem teto, um documento de 1 MB por chamado.
+    //
+    // LER: a plataforma le' tudo, porque atender e' o ponto. O autor le' o que
+    // ele mesmo abriu — uma linha, e e' ela que permite uma tela de "meus
+    // chamados" depois sem mexer em regra. `list` NAO acompanha: `get` por id
+    // e' o que o autor precisa, e uma listagem aberta devolveria a fila
+    // inteira a quem so' pode ver a propria linha.
+    //
+    // ATUALIZAR: so' a plataforma, que e' quem move a situacao. O autor nao
+    // edita o que ja' mandou — o relato e' o registro do que ele viu naquele
+    // instante, e reescreve-lo depois apagaria o que a triagem leu.
+    //
+    // APAGAR: ninguem. Chamado sumido e' reclamacao que virou silencio.
+    match /chamados/{id} {
+      allow create: if isAuth()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.situacao == 'aberto'
+        && request.resource.data.tipo in ['erro', 'sugestao', 'duvida']
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0
+        && request.resource.data.texto.size() <= 2000;
+      allow get: if ehPlataforma()
+        || (isAuth() && resource.data.uid == request.auth.uid);
+      allow list: if ehPlataforma();
+      allow update: if ehPlataforma();
+      allow delete: if false;
+    }
   }
 }

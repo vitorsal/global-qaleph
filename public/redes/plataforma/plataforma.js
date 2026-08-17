@@ -27,6 +27,9 @@
         // A listagem falhou? `redes: []` sozinho não distingue "não há rede"
         // de "não deu para listar", e as duas frases levam a lugares opostos.
         redesIlegivel: false,
+        // A fila de suporte, e o mesmo cuidado: lista vazia por falha de
+        // leitura, numa tela de reclamação, se lê como "ninguém reclamou".
+        chamados: [], chamadosIlegivel: false, chamadoFiltro: 'aberto',
     };
 
     const RE_ENDERECO = /^[a-z0-9][a-z0-9-]{1,38}$/;
@@ -477,6 +480,204 @@
         previa.textContent = '';
     }
 
+    /* ---------- Chamados de suporte ---------- */
+
+    const TIPO_CHAMADO = {
+        erro: { label: 'Erro', classe: 'tb-danger' },
+        sugestao: { label: 'Sugestão', classe: 'tb-ok' },
+        duvida: { label: 'Dúvida', classe: 'tb-neutro' },
+    };
+
+    /**
+     * A fila, do mais novo para o mais velho.
+     *
+     * `limit` porque a tela é de triagem, não de arquivo: duzentos chamados já
+     * são mais do que alguém lê numa sentada, e sem teto a primeira leitura de
+     * um ano de uso traria tudo de uma vez. Quando o teto encostar, o lugar de
+     * resolver isso é a paginação — e a tela DIZ que encostou, em vez de
+     * mostrar duzentos como se fossem todos.
+     */
+    async function carregarChamados(ctx) {
+        const { collection, getDocs, query, orderBy, limit } = ctx.fbStore;
+        try {
+            const q = query(collection(ctx.db, 'chamados'),
+                orderBy('criado_em', 'desc'), limit(200));
+            const snap = await getDocs(q);
+            const lista = [];
+            snap.forEach(d => lista.push({ id: d.id, ...d.data() }));
+            estado.chamados = lista;
+            estado.chamadosIlegivel = false;
+        } catch (e) {
+            console.warn('[plataforma] falha ao listar chamados:',
+                e && e.code ? e.code : e);
+            estado.chamados = [];
+            estado.chamadosIlegivel = true;
+        }
+    }
+
+    /** Timestamp do Firestore -> "14/08 09:32". O ano só quando não é este. */
+    function quando(ts) {
+        if (!ts || typeof ts.toDate !== 'function') return '';
+        const d = ts.toDate();
+        const dois = n => String(n).padStart(2, '0');
+        const dia = dois(d.getDate()) + '/' + dois(d.getMonth() + 1);
+        const ano = d.getFullYear() === new Date().getFullYear()
+            ? '' : '/' + d.getFullYear();
+        return dia + ano + ' ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
+    }
+
+    /**
+     * O navegador em duas palavras.
+     *
+     * A string crua do `user-agent` tem 120 caracteres e enterra a linha do
+     * chamado. O que a triagem usa dela é "isto acontece só no Safari?" — e
+     * essa pergunta se responde com o nome. A string inteira fica no `title`,
+     * para quando a resposta curta não bastar.
+     */
+    function navegador(ua) {
+        const s = String(ua || '');
+        if (!s) return '';
+        const nome = /Edg\//.test(s) ? 'Edge'
+            : /OPR\//.test(s) ? 'Opera'
+            : /Firefox\//.test(s) ? 'Firefox'
+            : /Chrome\//.test(s) ? 'Chrome'
+            : /Safari\//.test(s) ? 'Safari'
+            : 'navegador';
+        const so = /Android/.test(s) ? 'Android'
+            : /iPhone|iPad/.test(s) ? 'iOS'
+            : /Windows/.test(s) ? 'Windows'
+            : /Mac OS X/.test(s) ? 'macOS'
+            : /Linux/.test(s) ? 'Linux'
+            : '';
+        return so ? nome + ' · ' + so : nome;
+    }
+
+    function chamadoHTML(c) {
+        const t = TIPO_CHAMADO[c.tipo] || { label: c.tipo || '—', classe: 'tb-neutro' };
+        const resolvido = c.situacao === 'resolvido';
+        const nav = navegador(c.user_agent);
+        return ''
+            + '<article class="pl-ch' + (resolvido ? ' pl-ch-feito' : '') + '">'
+              + '<div class="pl-ch-topo">'
+                + '<span class="tb-badge ' + t.classe + '">' + esc(t.label) + '</span>'
+                + (c.rede ? '<span class="pl-ch-rede">' + esc(c.rede) + '</span>' : '')
+                + (c.papel ? '<span class="pl-ch-papel">' + esc(c.papel) + '</span>' : '')
+                + '<span class="pl-ch-quando">' + esc(quando(c.criado_em)) + '</span>'
+              + '</div>'
+              // O texto vai como texto: `white-space: pre-wrap` na folha guarda
+              // as quebras de linha de quem escreveu, e `esc()` garante que um
+              // relato colado de outra tela não vire marcação aqui dentro.
+              + '<p class="pl-ch-texto">' + esc(c.texto || '') + '</p>'
+              + '<div class="pl-ch-pe">'
+                + '<span class="pl-ch-quem" title="' + esc(c.email || '') + '">'
+                  + esc(c.nome || c.email || 'sem nome') + '</span>'
+                + (c.url ? '<code class="pl-ch-url">' + esc(c.url) + '</code>' : '')
+                + (nav ? '<span class="pl-ch-nav" title="' + esc(c.user_agent || '')
+                       + '">' + esc(nav) + '</span>' : '')
+                + (c.viewport ? '<span class="pl-ch-nav">' + esc(c.viewport) + '</span>' : '')
+                + '<button type="button" class="tb-btn pl-ch-btn" data-chamado="'
+                  + esc(c.id) + '" data-para="' + (resolvido ? 'aberto' : 'resolvido') + '">'
+                  + (resolvido ? 'Reabrir' : 'Marcar resolvido') + '</button>'
+              + '</div>'
+            + '</article>';
+    }
+
+    function chamadosHTML() {
+        // O filtro nasce em "abertos" porque a tela é de fila: o que já foi
+        // resolvido não é o que se vem ver aqui, e abrir na lista completa
+        // enterraria os três que importam sob os cem que não importam mais.
+        const filtro = estado.chamadoFiltro || 'aberto';
+        const abertos = estado.chamados.filter(c => c.situacao !== 'resolvido');
+        const mostrados = filtro === 'aberto' ? abertos : estado.chamados;
+
+        const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
+            + '<h3>Chamados de suporte</h3>'
+            + (abertos.length
+                ? '<span class="tb-badge tb-danger">' + abertos.length + ' aberto'
+                  + (abertos.length === 1 ? '' : 's') + '</span>'
+                : '<span class="tb-contagem">nenhum aberto</span>')
+            + '</div><div class="tb-cab-acoes">'
+              + '<button type="button" class="tb-btn' + (filtro === 'aberto'
+                  ? ' pl-ch-ativo' : '') + '" data-filtro="aberto">Abertos</button>'
+              + '<button type="button" class="tb-btn' + (filtro === 'todos'
+                  ? ' pl-ch-ativo' : '') + '" data-filtro="todos">Todos ('
+                  + estado.chamados.length + ')</button>'
+            + '</div></div>';
+
+        // Leitura que não aconteceu não é fila vazia. Num lugar onde a ausência
+        // de chamado se lê como "está tudo bem", confundir as duas é dizer que
+        // não há reclamação quando o que houve foi uma consulta negada.
+        if (estado.chamadosIlegivel) {
+            return '<section class="tl-secao tl-card">' + cab
+                + '<p class="cgt-sem-registro"><i class="fi fi-rr-info"'
+                + ' aria-hidden="true"></i><span>Não foi possível ler os chamados '
+                + 'agora. Recarregue a página.</span></p></section>';
+        }
+
+        if (!mostrados.length) {
+            return '<section class="tl-secao tl-card">' + cab
+                + '<p class="cgt-sem-registro"><i class="fi fi-rr-inbox"'
+                + ' aria-hidden="true"></i><span>'
+                + (filtro === 'aberto' && estado.chamados.length
+                    ? 'Nenhum chamado aberto. Os resolvidos estão em "Todos".'
+                    : 'Nada por aqui ainda. Aqui entra o que as pessoas relatam '
+                      + 'pelo botão de suporte, em qualquer tela.')
+                + '</span></p></section>';
+        }
+
+        return '<section class="tl-secao tl-card">' + cab
+            + '<div class="pl-chamados">' + mostrados.map(chamadoHTML).join('') + '</div>'
+            + (estado.chamados.length >= 200
+                ? '<p class="pl-ch-teto">A lista mostra os 200 mais recentes.</p>'
+                : '')
+            + '</section>';
+    }
+
+    /**
+     * Filtro e mudança de situação, por delegação no `#pl-conteudo`.
+     *
+     * Delegado, e ligado UMA vez: `render()` reescreve o conteúdo inteiro a
+     * cada ação, e ouvinte preso a botão não sobrevive a isso — voltaria mudo
+     * depois do primeiro clique.
+     */
+    function ligarChamados(ctx) {
+        const host = document.getElementById('pl-conteudo');
+        if (!host) return;
+        host.addEventListener('click', async (ev) => {
+            const filtro = ev.target.closest('[data-filtro]');
+            if (filtro) {
+                estado.chamadoFiltro = filtro.dataset.filtro;
+                render(ctx);
+                return;
+            }
+            const bt = ev.target.closest('[data-chamado]');
+            if (!bt) return;
+
+            const id = bt.dataset.chamado;
+            const para = bt.dataset.para;
+            bt.disabled = true;
+            try {
+                const { doc, updateDoc } = ctx.fbStore;
+                await updateDoc(doc(ctx.db, 'chamados', id), { situacao: para });
+                // Muda na memória e redesenha, em vez de reler a coleção: a
+                // resposta já é conhecida, e uma segunda leitura custa a lista
+                // inteira para confirmar um campo.
+                const c = estado.chamados.find(x => x.id === id);
+                if (c) c.situacao = para;
+                render(ctx);
+            } catch (e) {
+                console.warn('[plataforma] falha ao mudar chamado:',
+                    e && e.code ? e.code : e);
+                bt.disabled = false;
+                estado.recado = {
+                    tipo: 'erro',
+                    html: 'Não foi possível mudar a situação do chamado.',
+                };
+                render(ctx);
+            }
+        });
+    }
+
     /** Mensagem que atravessa o redesenho. Pintada uma vez, some na ação seguinte. */
     function recadoHTML() {
         if (!estado.recado) return '';
@@ -514,7 +715,12 @@
                 + (paradas ? '<span class="tb-badge tb-danger">' + paradas + ' sem comitê</span>' : '')
               + '</div></div>'
               + listaHTML()
-            + '</section>';
+            + '</section>'
+            // Depois das redes, e não antes: a lista de redes é o motivo de a
+            // tela existir, e a fila de suporte é o que se olha em seguida. O
+            // selo vermelho de "N abertos" alcança quem rolou até aqui, e o
+            // cabeçalho não deixa de ser o do cliente para virar o da queixa.
+            + chamadosHTML();
 
         // Consumido: o que ficou pintado sobrevive nesta tela, e o próximo
         // redesenho — que só acontece por outra ação — nasce limpo.
@@ -785,9 +991,15 @@
                 return;
             }
             estado.sessao = { uid: user.uid, email: user.email };
-            await carregarRedes(ctx);
+            // Em paralelo: são duas coleções independentes, e uma esperar a
+            // outra só somaria as duas viagens.
+            await Promise.all([carregarRedes(ctx), carregarChamados(ctx)]);
             render(ctx);
-            if (!estado.ligada) { ligarLista(ctx); estado.ligada = true; }
+            if (!estado.ligada) {
+                ligarLista(ctx);
+                ligarChamados(ctx);
+                estado.ligada = true;
+            }
         });
     }
 
