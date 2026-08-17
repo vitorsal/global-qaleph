@@ -1122,6 +1122,55 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
 /* O motivo de a vigência importar, ao lado do título e não embaixo dele.
    Um ponto abaixo do `.tb-cab-tit h3` e sem peso: é a legenda do selo
    vermelho ao lado, não um segundo título disputando a linha. */
+/* ── Sugestão do edital, no cadastro de IES ──────────────────────────────
+   O edital já sabe quais instituições formam esta rede. Oferecê-las é a
+   diferença entre procurar seis siglas numa lista de 112 e conferir seis
+   linhas — e conferir é o que a pessoa de fato tem condições de fazer.
+
+   Painel com filete à esquerda, e não caixa colorida: é apoio ao formulário
+   logo abaixo, não aviso. A mesma marcação de margem do resto do sistema. */
+.cf-sugestao {
+    margin: 0 0 14px;
+    padding: 14px 16px;
+    background: var(--color-bg-alt, #f7f9fc);
+    border-left: 3px solid var(--color-primary, #2E7D32);
+    border-radius: 0 6px 6px 0;
+}
+.cf-sugestao-cab { font-size: 13px; line-height: 1.55; }
+.cf-sugestao-cab span { color: var(--color-text-mid, #666); }
+/* A rede casada, à vista: é o que torna o palpite conferível. */
+.cf-sugestao-fonte {
+    margin: 4px 0 10px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--color-text-muted, #8a8a8a);
+}
+.cf-sugestao-itens { display: flex; flex-wrap: wrap; gap: 7px; }
+.cf-sug-item {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; font-family: inherit;
+    border: 1px solid var(--color-border, #dcdcdc);
+    background: var(--color-bg-card, #fff);
+    color: inherit;
+}
+/* Botão: é o que se clica para preencher o formulário. */
+button.cf-sug-add { cursor: pointer; transition: border-color .12s, color .12s; }
+button.cf-sug-add:hover {
+    border-color: var(--color-primary, #2E7D32);
+    color: var(--color-primary, #2E7D32);
+}
+button.cf-sug-add:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+/* Já cadastrada: sai do fluxo de ação, e não some — some seria fazer a
+   pessoa contar de novo quantas das seis já entraram. */
+.cf-sug-ok {
+    color: var(--color-text-muted, #8a8a8a);
+    border-style: dashed;
+    font-weight: 400;
+}
+
 .cf-vig-motivo {
     font-size: 12.5px;
     font-weight: 400;

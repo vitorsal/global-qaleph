@@ -975,18 +975,36 @@
 
         const todas = pendenciasDasDimensoes();
         const pend = todas.filter(p => p.faltando.length > 0);
-        // Coleção que não deu para ler não é coleção vazia. Sem esta contagem o
-        // painel diria "todas as dimensões têm registro" sobre uma leitura que
-        // falhou — a mesma afirmação falsa, só que na direção contrária.
-        const incertas = todas.filter(p => p.incertos > 0 && !p.faltando.length).length;
+
+        // Coleção que não deu para ler não é coleção vazia — e a dimensão cujos
+        // blocos são TODOS ilegíveis sai de `pend` sem nada a mostrar. Ela não
+        // pode simplesmente sumir: quem lê "1 de 7 com cadastro pendente"
+        // entende que as outras seis têm registro, e sobre estas não se sabe
+        // nada. A contagem vale nos dois ramos, e não só quando não há
+        // pendência — que era o furo: a proteção existia e ficava desligada
+        // justamente quando havia mais texto na tela para escondê-la.
+        const incertas = todas.filter(p => p.incertos > 0 && !p.faltando.length);
+        const conferidas = total - incertas.length;
+        const avisoIncerto = incertas.length
+            ? '<p class="pn-pend-ok pn-pend-erro">'
+              + '<i class="fi fi-rr-info" aria-hidden="true"></i>'
+              + (incertas.length === 1 ? 'A dimensão ' : 'As dimensões ')
+              + incertas.map(p => 'D' + esc(String(p.dim.num))).join(', ')
+              + (incertas.length === 1 ? ' não pôde' : ' não puderam')
+              + ' ser conferida'
+              + (incertas.length === 1 ? '' : 's')
+              + ' — pode ser o alcance do seu papel ou a conexão. '
+              + 'Não estão contadas acima.</p>'
+            : '';
 
         if (resumo) {
             if (pend.length) {
-                resumo.textContent =
-                    `${pend.length} de ${total} dimensões com cadastro pendente`;
+                resumo.textContent = incertas.length
+                    ? `${pend.length} de ${conferidas} dimensões conferidas com pendência`
+                    : `${pend.length} de ${total} dimensões com cadastro pendente`;
             } else {
-                resumo.textContent = incertas
-                    ? `${total - incertas} de ${total} dimensões conferidas`
+                resumo.textContent = incertas.length
+                    ? `${conferidas} de ${total} dimensões conferidas`
                     : `as ${total} dimensões têm registro`;
             }
         }
@@ -994,13 +1012,11 @@
         if (!pend.length) {
             host.innerHTML = '<p class="pn-pend-ok">'
                 + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i>'
-                + (incertas
-                    ? 'Nenhuma pendência entre as dimensões que deu para conferir. '
-                      + incertas + ' não foi possível ler — pode ser o alcance do '
-                      + 'seu papel ou a conexão.'
+                + (incertas.length
+                    ? 'Nenhuma pendência entre as dimensões que deu para conferir.'
                     : 'Todas as dimensões do Anexo III já têm registro. O que falta '
                       + 'para cada uma ficar completa está no checklist abaixo.')
-                + '</p>';
+                + '</p>' + avisoIncerto;
             return;
         }
 
@@ -1025,7 +1041,7 @@
                     ? 'Nada cadastrado nesta dimensão'
                     : 'Cadastrar o que falta'} →</span>
             </a>
-        `).join('') + '</div>';
+        `).join('') + '</div>' + avisoIncerto;
     }
 
     /* ============================================================
@@ -1070,8 +1086,15 @@
                   verificar: s => temAlgum(s.convenios, c => c.status === 'ativo') },
                 { label: 'Mobilidade IN e OUT registrada',         descricao: 'Dados de entrada e saída',                         modulo: 'mobilidade',
                   verificar: s => s.tem.mobilidade },
+                // `curriculo_internacional` guarda ies, disciplina, curso e
+                // evento na mesma coleção. Contá-la inteira acendia ESTE item e
+                // o de eventos, mais abaixo, com o mesmo documento: quatro
+                // disciplinas cadastradas e nenhum evento marcavam "Eventos
+                // internacionais no campus" como preenchido — e a seção de
+                // Pendências, logo acima na mesma tela, dizia o contrário.
                 { label: 'Disciplinas em língua estrangeira',      descricao: 'Ao menos 1 disciplina em L.E. cadastrada',         modulo: 'curriculo-internacional',
-                  verificar: s => s.tem.curriculo },
+                  verificar: s => temAlgum(s.dimDocs.curriculo_internacional || [],
+                                           c => c.registro === 'disciplina') },
                 { label: 'Capacitação linguística registrada',     descricao: 'Cursos de idiomas para a comunidade acadêmica',    modulo: 'diagnostico',
                   verificar: s => temAlgum(s.ies, i => !!(i.infraestrutura && i.infraestrutura.capacitacao_linguistica)) },
                 { label: 'Produção científica detectada',          descricao: 'Publicações via ORCID/OpenAlex validadas',         modulo: 'producao-cientifica',

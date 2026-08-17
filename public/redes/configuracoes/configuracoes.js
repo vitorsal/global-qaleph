@@ -339,6 +339,100 @@
             : c));
     }
 
+    /* ---------- Sugestão do edital ---------- */
+
+    /** Sem acento, sem pontuação, minúsculas — para comparar nome com nome. */
+    function chave(s) {
+        return String(s || '')
+            .normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    /**
+     * Qual das 33 redes do edital é esta.
+     *
+     * O casamento é por SEMELHANÇA, e pode errar — foi decisão consciente: a
+     * sugestão é conferida item a item por quem cadastra, então um palpite
+     * ruim custa um "não é essa" e nada mais. A alternativa era gravar o
+     * número do edital em cada rede, o que resolve com exatidão e cobra um
+     * preenchimento a mais de todo mundo para um problema que a conferência
+     * já cobre.
+     *
+     * Por isso a tela DIZ qual rede casou. Palpite que não se pode conferir
+     * seria outra coisa; este a pessoa vê e recusa.
+     *
+     * Pontua o slug e a sigla como palavra inteira do nome do edital — "gaia"
+     * casa "Rede GAIA: ...", e não casa "Rede GLOBALIS". Empate fica com o
+     * nome mais curto, que é o menos genérico.
+     */
+    function redeDoEdital(redes) {
+        const alvos = [chave(window.CGT.REDE),
+                       chave(estado.rede && estado.rede.sigla),
+                       chave(estado.rede && estado.rede.nome)].filter(Boolean);
+        if (!alvos.length) return null;
+
+        let melhor = null;
+        (redes || []).forEach(r => {
+            const palavras = chave(r.nome).split(' ');
+            let pontos = 0;
+            alvos.forEach((a, i) => {
+                if (!a) return;
+                // Peso maior para o slug e a sigla, que são identificadores;
+                // o nome por extenso da rede casa por palavra.
+                if (palavras.indexOf(a) >= 0) pontos += (i < 2 ? 10 : 4);
+                else if (a.length > 3 && chave(r.nome).indexOf(a) >= 0) pontos += 2;
+            });
+            if (!pontos) return;
+            if (!melhor || pontos > melhor.pontos
+                || (pontos === melhor.pontos && r.nome.length < melhor.r.nome.length)) {
+                melhor = { r: r, pontos: pontos };
+            }
+        });
+        return melhor ? melhor.r : null;
+    }
+
+    /**
+     * O bloco "o edital diz que esta rede tem estas".
+     *
+     * Some quando todas já estiverem cadastradas: cumprido o seu papel, ele
+     * vira ruído permanente no alto da tela. É a mesma gramática dos outros
+     * blocos da implantação, que explicam o vazio e calam quando estão cheios.
+     */
+    function sugestaoHTML(doEdital, jaTem) {
+        if (!doEdital || !doEdital.instituicoes) return '';
+        const faltam = doEdital.instituicoes.filter(s => !jaTem.has(s));
+        if (!faltam.length) return '';
+
+        const porSigla = {};
+        (estado.instituicoes || []).forEach(i => { porSigla[i.sigla] = i; });
+
+        return ''
+            + '<div class="cf-sugestao">'
+              + '<div class="cf-sugestao-cab">'
+                + '<strong>O edital diz que esta rede tem '
+                  + doEdital.instituicoes.length + ' instituições.</strong> '
+                + '<span>Confira e cadastre as que faltam.</span>'
+              + '</div>'
+              // O nome da rede casada fica à vista, e é o que torna o palpite
+              // conferível: casou errado, a pessoa vê aqui antes de cadastrar.
+              + '<p class="cf-sugestao-fonte">Rede ' + esc(String(doEdital.numero))
+                + ' — ' + esc(doEdital.nome) + '</p>'
+              + '<div class="cf-sugestao-itens">'
+                + doEdital.instituicoes.map(sigla => {
+                    const info = porSigla[sigla];
+                    const nome = info ? info.nome : '';
+                    if (jaTem.has(sigla)) {
+                        return '<span class="cf-sug-item cf-sug-ok" title="' + esc(nome) + '">'
+                            + esc(sigla) + ' · cadastrada</span>';
+                    }
+                    return '<button type="button" class="cf-sug-item cf-sug-add"'
+                        + ' data-sigla="' + esc(sigla) + '" title="' + esc(nome) + '">'
+                        + esc(sigla) + '</button>';
+                }).join('')
+              + '</div>'
+            + '</div>';
+    }
+
     /**
      * As opções de cada bloco que tem lista, e o que a escolha completa.
      *
@@ -366,10 +460,19 @@
             const escolhida = (estado.instituicoes || []).find(
                 i => String(i.sigla) === String(dados.sigla));
             if (!escolhida) return null;
-            // Município e UF entram só quando o catálogo os tiver: hoje vêm
-            // nulos do edital, e gravar null apagaria o que a tela de
-            // Diagnóstico tenha preenchido depois.
-            const completado = { nome_completo: escolhida.nome };
+            // `ies` é a própria sigla, e sem ele a IES nasce invisível para
+            // quem responde por ela.
+            //
+            // A regra compara `doc.ies` com o `ies_origem` de quem lê, e
+            // `casa()` recusa vazio dos dois lados: documento sem `ies` some
+            // para o Comitê Administrativo daquela instituição. Quem monta a
+            // rede é o CA da coordenadora, e para ele `escopoDeEscrita`
+            // devolve `{}` — então nada preenchia o campo, e cada IES
+            // cadastrada aqui ficava legível só para a coordenadora.
+            //
+            // `criarRede` já grava assim a coordenadora (`ies: sigla`); esta
+            // linha faz a tela dizer o mesmo.
+            const completado = { nome_completo: escolhida.nome, ies: escolhida.sigla };
             if (escolhida.uf) completado.uf = escolhida.uf;
             if (escolhida.municipio) completado.municipio = escolhida.municipio;
             return completado;
@@ -596,8 +699,39 @@
                           : '')
                       + '</p>'
                     : '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>')
+                // A sugestão do edital vem ANTES do formulário: a pergunta que
+                // ela responde ("quais são as minhas?") vem antes da que o
+                // formulário faz ("qual você quer cadastrar?").
+                + (b.lista === 'instituicoes'
+                    ? sugestaoHTML(estado.doEdital,
+                        new Set(itens.map(i => i.sigla || i.id)))
+                    : '')
                 + '<div class="cf-implant-form"></div>';
             host.appendChild(sec);
+
+            // Clicar numa sigla sugerida PREENCHE o formulário — não grava.
+            // A validação que o operador faz é apertar Cadastrar depois de ver
+            // o que entrou; gravar no clique tiraria dele justamente o ato de
+            // conferir, que é o motivo de a sugestão poder errar sem custo.
+            //
+            // O papel vem derivado: coordenadora é a que o documento da rede
+            // declara, e o resto é associada. É a mesma conta que o servidor
+            // faz, e pedi-la de novo seria perguntar o que o sistema sabe.
+            sec.addEventListener('click', (ev) => {
+                const bt = ev.target.closest && ev.target.closest('.cf-sug-add');
+                if (!bt || !sec.contains(bt)) return;
+                const form = sec.querySelector('.cf-implant-form form');
+                if (!form) return;
+                const sigla = bt.dataset.sigla;
+                const coord = String(estado.rede && estado.rede.ies_coordenadora || '');
+                if (form.elements.sigla) form.elements.sigla.value = sigla;
+                if (form.elements.papel) {
+                    form.elements.papel.value =
+                        sigla === coord ? 'coordenadora' : 'associada';
+                }
+                const submit = form.querySelector('button[type="submit"]');
+                if (submit) submit.focus();
+            });
 
             if (bloqueado) {
                 const antes = IMPLANTACAO.find(function (x) {
@@ -682,6 +816,13 @@
             ? await window.CGT_LISTAS.instituicoes().catch(() => [])
             : [];
 
+        // E as 33 redes aprovadas, para saber quais IES sao as DESTA. O
+        // casamento e por semelhanca e pode errar — a tela diz qual rede
+        // casou, e quem cadastra confere antes de aceitar.
+        estado.doEdital = window.CGT_LISTAS
+            ? redeDoEdital(await window.CGT_LISTAS.redes().catch(() => []))
+            : null;
+
         renderVigencia();
         renderImplantacao();
         renderNominal();
@@ -717,6 +858,13 @@
         estado.instituicoes = window.CGT_LISTAS
             ? await window.CGT_LISTAS.instituicoes().catch(() => [])
             : [];
+
+        // E as 33 redes aprovadas, para saber quais IES sao as DESTA. O
+        // casamento e por semelhanca e pode errar — a tela diz qual rede
+        // casou, e quem cadastra confere antes de aceitar.
+        estado.doEdital = window.CGT_LISTAS
+            ? redeDoEdital(await window.CGT_LISTAS.redes().catch(() => []))
+            : null;
 
         renderVigencia();
         renderImplantacao();

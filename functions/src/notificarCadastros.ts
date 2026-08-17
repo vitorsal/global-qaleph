@@ -571,10 +571,22 @@ export const lembrarDadosDaRede = onSchedule(
         // "existe alguma?", e não "quantas". Ler a coleção inteira de vinte
         // redes por semana custaria caro para responder um sim ou não. São
         // dois, e não um, pelo `_schema` do seed — ver `blocoTemRegistro`.
+        // Leitura que FALHA não é coleção vazia — e aqui ela virava cobrança.
+        // `.catch(() => null)` seguido de `!!snap` respondia "não cadastrou"
+        // para um DEADLINE_EXCEEDED transitório, que é comum em rotina que
+        // varre vinte redes seguidas: o e-mail de quarta pedia o termo de
+        // outorga que está assinado e no sistema desde o mês passado, e quem
+        // recebe aprende a ignorar o remetente. Não saber vira "tem", como já
+        // fazia `blocoTemRegistro` — o aviso é semanal e a cobrança volta
+        // sozinha na semana seguinte, mas a confiança no aviso não volta.
         const tem: Record<string, boolean> = {};
         for (const e of ETAPAS) {
-          const snap = await base.collection(e.colecao).limit(2).get().catch(() => null);
-          tem[e.colecao] = !!snap && snap.docs.some((d) => !d.id.startsWith("_"));
+          const snap = await base.collection(e.colecao).limit(2).get()
+            .catch((err) => {
+              functions.logger.warn(`[dados-rede] falha lendo ${e.colecao}:`, err);
+              return null;
+            });
+          tem[e.colecao] = !snap || snap.docs.some((d) => !d.id.startsWith("_"));
         }
 
         const faltando = ETAPAS.filter(
@@ -587,15 +599,23 @@ export const lembrarDadosDaRede = onSchedule(
           (e) => !tem[e.colecao] && e.depende && !tem[e.depende],
         );
 
-        // As sete dimensões do Anexo III, e só depois das IES.
+        // As sete dimensões do Anexo III, e só depois que a implantação fechou.
         //
-        // Enquanto não houver instituição cadastrada, TODAS as sete estão
-        // vazias, e listá-las é repetir de sete formas o que a primeira linha
-        // da tabela acima já diz — a mesma razão pela qual `depende` existe.
-        // A partir do diagnóstico preenchido, a dimensão vazia passa a ser
-        // informação: é uma frente inteira do Anexo III sem nada declarado, e
-        // a avaliação da CAPES lê dimensão por dimensão.
-        const semDimensao = tem.diagnostico ? await dimensoesVazias(base) : [];
+        // Enquanto faltar fundação, TODAS as sete estão vazias, e listá-las é
+        // repetir de sete formas o que a tabela acima já diz — a mesma razão
+        // pela qual `depende` existe. Fechada a ordem, a dimensão vazia passa a
+        // ser informação: é uma frente inteira do Anexo III sem nada declarado,
+        // e a avaliação da CAPES lê dimensão por dimensão.
+        //
+        // A guarda NÃO pode ser `tem.diagnostico`: `criarRede` já semeia
+        // `diagnostico/{SIGLA}` com a IES coordenadora no mesmo lote da criação
+        // da rede, e a tela da plataforma exige esse campo. A coleção nasce
+        // preenchida, a guarda abriria no segundo zero da rede, e o primeiro
+        // e-mail traria as sete dimensões — exatamente o ruído que ela existe
+        // para evitar. `bloqueadas` entra junto porque etapa que espera
+        // pré-requisito também é implantação por terminar.
+        const implantada = !faltando.length && !bloqueadas.length;
+        const semDimensao = implantada ? await dimensoesVazias(base) : [];
 
         if (!faltando.length && !semDimensao.length) continue;   // rede em dia
 
