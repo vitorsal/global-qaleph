@@ -108,24 +108,62 @@
 
   /* ---------- Formulário ---------- */
 
-  function formularioHTML(temas, projetos, iesFixa) {
+  /**
+   * A IES de origem sai da lista das que a rede cadastrou.
+   *
+   * Era caixa de texto pedindo "sigla", e a sigla digitada não é um rótulo: é
+   * a CHAVE de que depende o alcance de quem entra. A regra do Firestore casa
+   * `doc.ies` com o `ies_origem` do vínculo, e `casa()` recusa vazio dos dois
+   * lados — então "UFG " com espaço, "ufg" minúsculo, ou a sigla de uma
+   * instituição que não é da rede produziam um vínculo que nasce mudo: a
+   * pessoa recebe o convite, entra, e não enxerga nada. Nada na tela dizia
+   * por quê, e quem cadastrou não tinha como desconfiar — do lado de cá o
+   * cadastro parecia ter dado certo.
+   *
+   * A lista é das IES DESTA rede (`diagnostico`), e não do catálogo do edital:
+   * cadastrar alguém numa instituição que não entrou na rede tem o mesmo fim
+   * que digitar a sigla errada.
+   */
+  function campoIesHTML(iesFixa, ies) {
+    // Quem administra uma associada só enxerga a própria instituição: se
+    // cadastrasse alguém de outra sigla, a pessoa sumiria da lista dele no
+    // instante seguinte. O campo vem preenchido e trancado — `readonly`, e
+    // não `disabled`, porque o valor precisa ir junto no envio.
+    if (iesFixa) {
+      return '<label>IES de origem<span class="mb-req">*</span>'
+          + '<input type="text" name="ies_origem" required value="' + esc(iesFixa) + '"'
+            + ' readonly title="Você cadastra na sua instituição">'
+        + '</label>';
+    }
+    // Sem nenhuma IES cadastrada não há o que escolher — e o passo que falta
+    // é o primeiro desta mesma tela. Mesma gramática do tema e do projeto:
+    // explicar o vazio e dizer onde ele se resolve, em vez de um seletor
+    // vazio que só mostra que alguma coisa está errada.
+    if (!ies.length) {
+      return '<div class="mb-vazio-dep">'
+          + '<strong>Nenhuma IES cadastrada ainda.</strong> '
+          + 'Toda pessoa entra por uma instituição da rede. Cadastre as '
+          + '<a href="#cf-implantacao">IES da Rede</a>, acima, antes de '
+          + 'cadastrar quem trabalha nelas.'
+        + '</div>';
+    }
+    return '<label>IES de origem<span class="mb-req">*</span>'
+        + '<select name="ies_origem" required>'
+          + '<option value="">selecione…</option>'
+          + ies.map(i => '<option value="' + esc(i.sigla) + '">' + esc(i.sigla)
+              + (i.nome ? ' — ' + esc(i.nome) : '') + '</option>').join('')
+        + '</select>'
+      + '</label>';
+  }
+
+  function formularioHTML(temas, projetos, iesFixa, ies) {
     return ''
     + '<form class="mb-form" id="mb-form">'
       + '<div class="mb-linha">'
         + '<label>E-mail<span class="mb-req">*</span>'
           + '<input type="email" name="email" required placeholder="pessoa@instituicao.br">'
         + '</label>'
-        // Quem administra uma associada só enxerga a própria instituição: se
-        // cadastrasse alguém de outra sigla, a pessoa sumiria da lista dele no
-        // instante seguinte. O campo vem preenchido e trancado — `readonly`, e
-        // não `disabled`, porque o valor precisa ir junto no envio.
-        + '<label>IES de origem<span class="mb-req">*</span>'
-          + '<input type="text" name="ies_origem" required placeholder="sigla"'
-            + (iesFixa
-                ? ' value="' + esc(iesFixa) + '" readonly'
-                  + ' title="Você cadastra na sua instituição"'
-                : '') + '>'
-        + '</label>'
+        + campoIesHTML(iesFixa, ies)
       + '</div>'
       + '<div class="mb-linha">'
         + '<label>Papel<span class="mb-req">*</span>'
@@ -227,6 +265,16 @@
       ev.preventDefault();
       const status = host.querySelector('#mb-status');
       const p = papelDe(form.elements.papel.value);
+      // O campo da IES pode nao existir: sem nenhuma instituicao cadastrada,
+      // `campoIesHTML` poe o aviso no lugar do seletor. Ler `.value` dele ali
+      // seria erro de script, que nao chega a lugar nenhum — o formulario
+      // simplesmente pararia de responder ao botao.
+      if (!form.elements.ies_origem) {
+        status.textContent = 'Cadastre as IES da Rede, acima, antes de cadastrar '
+          + 'quem trabalha nelas.';
+        status.className = 'mb-status mb-erro';
+        return;
+      }
       // Sem `nome`: quem cadastra tem o e-mail, nao a ficha. O nome correto
       // e' o que a propria pessoa informa depois, no cadastro dela.
       const dados = {
@@ -501,7 +549,8 @@
 
   /**
    * @param host   elemento onde a seção é desenhada
-   * @param ctx    { membros, temas, projetos, podeCadastrar, sessao, aoMudar }
+   * @param ctx    { membros, temas, projetos, ies, podeCadastrar, sessao,
+   *                 aoMudar }
    */
   function render(host, ctx) {
     if (!host) return;
@@ -559,7 +608,8 @@
         // formulario de oito campos.
         + '<details class="fc-bloco mb-novo">'
           + '<summary>Cadastrar membro</summary>'
-          + formularioHTML(ctx.temas || [], ctx.projetos || [], iesFixa)
+          + formularioHTML(ctx.temas || [], ctx.projetos || [], iesFixa,
+                           ctx.ies || [])
         + '</details>'
       + '</div>'
       + recadoHTML()

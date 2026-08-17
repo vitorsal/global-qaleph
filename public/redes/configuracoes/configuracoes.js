@@ -777,6 +777,32 @@
         }
     }
 
+    /**
+     * As IES que ESTA rede cadastrou — não as 112 do edital.
+     *
+     * A sigla escolhida no cadastro de membro vira o `ies_origem` do vínculo,
+     * e é por ela que a regra do Firestore decide o que a pessoa enxerga
+     * (`doc.ies` contra `ies_origem`). Oferecer o catálogo inteiro deixaria
+     * cadastrar alguém numa instituição que não é da rede: o vínculo nasce, o
+     * convite sai, a pessoa entra e não vê nada — com a mesma cara de um
+     * sistema quebrado.
+     *
+     * A fonte é `diagnostico`, que é onde uma IES existe: é lá que o bloco
+     * "IES da Rede", acima nesta mesma tela, grava cada uma, e é lá que
+     * `criarRede` põe a coordenadora quando a rede nasce.
+     */
+    function iesDaRede() {
+        const vistas = new Set();
+        const lista = [];
+        (estado.dados.diagnostico || []).forEach(i => {
+            const sigla = i.sigla || i.id;
+            if (!sigla || vistas.has(sigla)) return;
+            vistas.add(sigla);
+            lista.push({ sigla: sigla, nome: i.nome_completo || '' });
+        });
+        return lista.sort((a, b) => a.sigla.localeCompare(b.sigla));
+    }
+
     function renderMembros() {
         const host = document.getElementById('cf-membros');
         if (!host || !window.CGT_MEMBROS_UI) return;
@@ -784,6 +810,7 @@
             membros: estado.dados.membros || [],
             temas: (estado.dados.plano_acao || []).map(t => t.nome).filter(Boolean),
             projetos: estado.dados.projetos || [],
+            ies: iesDaRede(),
             podeCadastrar: podeCadastrar(),
             // A lista já vem aparada pela regra; a sessão é o que permite à tela
             // DIZER de quem ela é, em vez de parecer uma rede com pouca gente.
