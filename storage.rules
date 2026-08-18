@@ -37,7 +37,11 @@ service firebase.storage {
     //
     // Veio so' o que o produto usa: os anexos de pedido em
     // redes/{rede}/pedidos/{id}/ e o comprobatorio de papel em
-    // redes/{rede}/membros/. Ficaram para tras pedidos_capes/, tickets/ e
+    // redes/{rede}/membros/. Depois entraram o termo de outorga em
+    // redes/{rede}/termos/ e o acordo da parceria em
+    // redes/{rede}/setor_nao_academico/ — a lista destes quatro caminhos e' o
+    // inventario do bucket, e um caminho sem regra aqui recusa o upload
+    // DEPOIS de a pessoa escolher o arquivo. Ficaram para tras pedidos_capes/, tickets/ e
     // signatures/ (portal da UFG), e tambem atas_cg/ e convenios/ — os dois
     // liam usuarios/{uid}.capes_global_vinculos[], do modelo plano antigo, que
     // nao existe aqui.
