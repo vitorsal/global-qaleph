@@ -572,7 +572,7 @@
         },
         {
             colecao: 'repasses', titulo: 'Instrumentos de repasse',
-            vazioDica: 'um instrumento (TED, AUXPE, convênio) por documento',
+            vazioDica: 'um instrumento de repasse: TED, AUXPE ou convênio',
             colunas: [
                 { campo: 'tipo_instrumento', label: 'Instrumento', tipo: 'badge' },
                 { campo: 'numero_processo', label: 'Processo' },
@@ -584,7 +584,7 @@
         },
         {
             colecao: 'contrapartidas', titulo: 'Contrapartidas das IES',
-            vazioDica: 'uma contrapartida por documento (item 12.1.12)',
+            vazioDica: 'uma contrapartida da IES (item 12.1.12 do edital)',
             colunas: [
                 { campo: 'ies', label: 'IES' },
                 { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
@@ -596,7 +596,7 @@
         },
         {
             colecao: 'faps', titulo: 'Fundações de Amparo à Pesquisa',
-            vazioDica: 'uma adesão de FAP por documento',
+            vazioDica: 'uma adesão de FAP, uma por fundação',
             colunas: [
                 { campo: 'fap', label: 'FAP' },
                 { campo: 'uf', label: 'UF' },

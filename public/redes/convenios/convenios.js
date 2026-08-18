@@ -209,7 +209,7 @@
         if (!estado.convenios.length) {
             linhaUnica(body, td => vazio(
                 td, 'convenios',
-                'um documento por convênio (titulo, instituicao, pais, regiao, tipo, status)'
+                'um convênio por parceiro, com o país e o objeto'
             ));
             return;
         }
@@ -537,7 +537,7 @@
 
         if (!estado.convenios.length) {
             vazio(host, 'convenios',
-                'um documento por convênio (titulo, instituicao, pais, regiao, tipo, status)');
+                'um convênio por parceiro, com o país e o objeto');
             return;
         }
 

@@ -16,12 +16,16 @@
 (function () {
   'use strict';
 
+  // O rotulo vem do `db.js`, que e' onde ele passou a morar: tres telas
+  // mostram papel, e so' esta tinha a tabela. O que fica aqui e' o que so'
+  // interessa ao cadastro de membro — se o papel exige documento de posse,
+  // se exige tema, se exige projeto.
   const PAPEIS = [
-    { id: 'comite_administrativo', label: 'Comitê Administrativo', doc: true },
-    { id: 'comite_gestor', label: 'Comitê Gestor', doc: true },
-    { id: 'coord_tema', label: 'Coordenação de Tema', doc: true, exigeTema: true },
-    { id: 'coord_projeto', label: 'Coordenação de Projeto', doc: false, exigeProjeto: true },
-  ];
+    { id: 'comite_administrativo', doc: true },
+    { id: 'comite_gestor', doc: true },
+    { id: 'coord_tema', doc: true, exigeTema: true },
+    { id: 'coord_projeto', doc: false, exigeProjeto: true },
+  ].map(p => Object.assign({ label: window.CGT.papelLabel(p.id) }, p));
 
   const TIPOS_DOC = [
     { id: 'ata_cg', label: 'Ata do Comitê Gestor' },

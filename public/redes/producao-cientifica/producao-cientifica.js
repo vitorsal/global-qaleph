@@ -476,7 +476,7 @@
 
         if (!estado.pubs.length) {
             vazio(feed, COLECAO,
-                'um documento por publicação (titulo, autores, periodico, tipo, status, cita_capes)');
+                'um artigo por publicação, com o periódico e a coautoria internacional');
             return;
         }
 

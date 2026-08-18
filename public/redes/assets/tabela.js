@@ -11,7 +11,10 @@
  *       docs:    [...],
  *       colunas: [{ campo: 'titulo', label: 'Convênio', tipo: 'texto' }],
  *       detalhe: 'convenios',        // módulo com a visão completa, opcional
- *       vazioDica: 'um documento por convênio',
+ *       // O que seria um registro ali, em portugues de quem usa a tela.
+ *       // NAO a lista de campos do schema: 'documento', 'cita_capes' e
+ *       // 'campos_valores' sao vocabulario de quem escreveu o banco.
+ *       vazioDica: 'um convênio por parceiro, com o país e o objeto',
  *       vazioSilencioso: true,       // a tela já avisou no alto, opcional
  *     });
  *
@@ -189,6 +192,54 @@
     // negaria a gravacao sem ela entender por que.
     const campos = catalogo.campos.filter(c => !(c.nome in fixos));
     if (!campos.length) return null;
+
+    // ── O bloco pode dizer o que se pede, e o que so' fica disponivel ──
+    //
+    // Sem `cfg.cadastro`, a frente do formulario e' o catalogo inteiro: tudo o
+    // que a planilha marcou `frente`, mais tudo o que a tabela mostra. Numa
+    // colecao como `convenios` isso da' DEZOITO campos a' vista para cadastrar
+    // um convenio, e o formulario deixa de ser formulario e vira parede.
+    //
+    // Com ele, o bloco declara os poucos que a tela cobra, na ordem em que se
+    // pergunta. O resto NAO some: desce para "Outros campos" e perde a
+    // obrigatoriedade. "Nao cobrar" e "nao existir" sao coisas diferentes —
+    // `tema`, por exemplo, e' a chave de escopo do convenio, e um convenio sem
+    // ele fica invisivel para quem coordena aquele tema.
+    //
+    // `ajustes` reescreve rotulo, tipo e opcoes de um campo, e tambem CRIA o
+    // que o catalogo nao tem: a planilha exclui `object[]` de proposito, e e'
+    // essa a forma de que a lista de instituicoes precisa.
+    const cad = cfg.cadastro;
+    if (cad && cad.campos) {
+      const porNome = {};
+      campos.forEach(c => { porNome[c.nome] = c; });
+      const ajustes = cad.ajustes || {};
+      const exigidos = new Set(cad.obrigatorios || []);
+      // Campo ja' decidido pelo vinculo sai da lista: pedir de novo o que
+      // `fixos` carimba e' pedir o que a tela sabe, e a resposta seria ignorada.
+      const pedidos = cad.campos.filter(n => !(n in fixos));
+
+      const frente = pedidos.map(nome => Object.assign(
+        { nome: nome, label: rotulo(nome) },
+        porNome[nome] || {},
+        ajustes[nome] || {},
+        { obrigatorio: exigidos.has(nome) }));
+
+      // Sem `frente` e sem `obrigatorio`, para `separar()` os deixar na gaveta.
+      // O primeiro e' o que os trazia de volta a' tona: a marca vem da planilha,
+      // que descreve o campo e nao sabe em que tela ele esta' sendo pedido.
+      const naFrente = new Set(pedidos);
+      const resto = campos.filter(c => !naFrente.has(c.nome)).map(
+        c => Object.assign({}, c, ajustes[c.nome] || {},
+          { obrigatorio: false, frente: false }));
+
+      return {
+        campos: frente.concat(resto),
+        fixos: fixos,
+        titulo: catalogo.titulo,
+        principais: pedidos,
+      };
+    }
 
     return {
       campos: campos,

@@ -482,6 +482,18 @@
 
     /* ---------- Chamados de suporte ---------- */
 
+    // A copia da tabela do `db.js`, e nao um import: esta tela nao carrega o
+    // `db.js` — ele resolve tudo DENTRO de uma rede, e a plataforma esta' acima
+    // delas. Sao cinco linhas; puxar a camada de dados inteira por causa delas
+    // custaria mais do que a repeticao.
+    const PAPEL_CHAMADO = {
+        comite_administrativo: 'Comitê Administrativo',
+        comite_gestor: 'Comitê Gestor',
+        coord_tema: 'Coordenação de Tema',
+        coord_projeto: 'Coordenação de Projeto',
+        plataforma: 'Plataforma',
+    };
+
     const TIPO_CHAMADO = {
         erro: { label: 'Erro', classe: 'tb-danger' },
         sugestao: { label: 'Sugestão', classe: 'tb-ok' },
@@ -561,7 +573,8 @@
               + '<div class="pl-ch-topo">'
                 + '<span class="tb-badge ' + t.classe + '">' + esc(t.label) + '</span>'
                 + (c.rede ? '<span class="pl-ch-rede">' + esc(c.rede) + '</span>' : '')
-                + (c.papel ? '<span class="pl-ch-papel">' + esc(c.papel) + '</span>' : '')
+                + (c.papel ? '<span class="pl-ch-papel">'
+                    + esc(PAPEL_CHAMADO[c.papel] || c.papel) + '</span>' : '')
                 + '<span class="pl-ch-quando">' + esc(quando(c.criado_em)) + '</span>'
               + '</div>'
               // O texto vai como texto: `white-space: pre-wrap` na folha guarda

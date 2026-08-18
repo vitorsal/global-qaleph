@@ -292,7 +292,7 @@
             // Estado vazio do CGT: diz qual colecao popular, em vez do texto
             // "nenhum beneficiário" do original.
             linhaEstado(body, td => vazio(td, 'beneficiarios',
-                'um documento por pessoa (nome, vinculo, ies, orcid, lattes, bolsa)'));
+                'uma pessoa com bolsa, com o vínculo e a IES dela'));
             return;
         }
 

@@ -568,7 +568,7 @@
 
         if (!estado.temas.length) {
             vazio(host, 'plano_acao',
-                'um documento por tema estratégico (numero, nome, coordenador, ods, politicas, indicadores, planos)');
+                'um tema estratégico, com quem o coordena e os planos dele');
             return;
         }
 
@@ -603,7 +603,7 @@
         if (!itens.length) {
             if (countEl) countEl.textContent = '—';
             linhaUnica(tbody, 5, td => vazio(td, 'plano_acao_pei',
-                'um documento por IES (ies, papel, status do PEI, data de envio)'));
+                'uma IES por plano de internacionalização, com a situação do envio'));
             return;
         }
 

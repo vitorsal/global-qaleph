@@ -133,7 +133,7 @@
     const BLOCOS = [
         {
             colecao: 'termos', titulo: 'Termos assinados',
-            vazioDica: 'um instrumento jurídico por documento (Anexos VIII a XII)',
+            vazioDica: 'um instrumento jurídico assinado (Anexos VIII a XII)',
             colunas: [
                 { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
                 { campo: 'parte_tipo', label: 'Parte', tipo: 'badge' },
@@ -147,7 +147,7 @@
         },
         {
             colecao: 'documentos', titulo: 'Documentos comprobatórios',
-            vazioDica: 'um documento por registro, com prazo',
+            vazioDica: 'um comprovante por entrega, com o prazo dela',
             colunas: [
                 { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
                 { campo: 'escopo', label: 'Escopo', tipo: 'badge' },
@@ -161,7 +161,7 @@
         },
         {
             colecao: 'reunioes', titulo: 'Reuniões das instâncias',
-            vazioDica: 'uma reunião por documento, com ata',
+            vazioDica: 'uma reunião registrada, com a ata dela',
             colunas: [
                 { campo: 'instancia', label: 'Instância', tipo: 'badge' },
                 { campo: 'data', label: 'Data', tipo: 'data' },

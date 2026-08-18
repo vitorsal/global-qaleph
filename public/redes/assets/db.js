@@ -72,6 +72,37 @@
    * tratam array vazio como "sem dados" e mostram o estado vazio — mesmo
    * caminho de quando a colecao existe mas esta zerada.
    */
+  // ── Papel de quem entra, em portugues ─────────────────────────────────
+  //
+  // `comite_administrativo` e' chave de banco: e' o que a regra do Firestore
+  // compara e o que o vinculo guarda. Na tela, e' o nome do orgao — e ele
+  // aparecia cru em mais de um lugar, com underline e sem acento, do mesmo
+  // jeito que a lista de campos aparecia no estado vazio.
+  //
+  // A tabela mora AQUI porque tres telas precisam dela e nenhuma delas e' dona
+  // do assunto: `membros-ui` (que ja' tinha a sua, e agora bebe desta),
+  // Configuracoes e a fila de suporte da plataforma. Duas copias da mesma
+  // tabela e' uma que envelhece sozinha.
+  const PAPEL_LABEL = {
+    comite_administrativo: 'Comitê Administrativo',
+    comite_gestor: 'Comitê Gestor',
+    coord_tema: 'Coordenação de Tema',
+    coord_projeto: 'Coordenação de Projeto',
+    plataforma: 'Plataforma',
+  };
+
+  /**
+   * O nome do papel, ou o proprio id quando ele nao esta' na tabela.
+   *
+   * Devolver o id cru no caso desconhecido e' de proposito: papel novo que
+   * ninguem rotulou ainda aparece feio, e feio se ve'. Devolver vazio o
+   * esconderia, e a tela diria que a pessoa nao tem papel nenhum.
+   */
+  function papelLabel(id) {
+    const k = String(id == null ? '' : id).trim();
+    return PAPEL_LABEL[k] || k;
+  }
+
   /** Nome curto da colecao, sem prefixo — a chave logica usada pelos modulos. */
   function curto(colecao) {
     return colecao.startsWith(PREFIXO) ? colecao.slice(PREFIXO.length) : colecao;
@@ -618,6 +649,7 @@
     moedaParaNumero,
     numeroParaMoeda,
     motivoDe,
+    papelLabel,
     carregando,
     fmtMoeda,
     fmtData,

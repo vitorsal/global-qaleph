@@ -219,7 +219,7 @@
             return;
         }
         if (!estado.publicacoes.length) {
-            vazio(feed, 'comunicacao', 'um documento por publicação (titulo, tipo, idioma, canal, ies, data)');
+            vazio(feed, 'comunicacao', 'uma peça divulgada, com o canal e o idioma');
             return;
         }
 
@@ -275,7 +275,7 @@
         if (!estado.ppgs.length) {
             linhaAviso(tbody, td => vazio(
                 td, 'comunicacao_ppgs',
-                'um documento por PPG (ppg, ies, nota, traduzido, idiomas)'
+                'um PPG por página, com os idiomas em que ela existe'
             ));
             return;
         }

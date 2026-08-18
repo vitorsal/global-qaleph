@@ -26,6 +26,61 @@
 (function () {
   'use strict';
 
+  /**
+   * O que uma parceria pede, e o que ela so' oferece.
+   *
+   * As duas telas de parceria — o convenio internacional (dimensao 2) e a acao
+   * com o setor nao academico (dimensao 7) — pediam o catalogo inteiro: dezoito
+   * campos a' vista num caso, sete no outro, com regiao, BRICS, presenca
+   * permanente e quantidade de beneficiados cobrados de quem so' queria
+   * registrar que existe um acordo com Coimbra.
+   *
+   * O que se pergunta agora e' o que quem cadastra tem na mao ao abrir a tela:
+   * com quem, de onde, de quando a quando, e para que. O resto continua no
+   * formulario, em "Outros campos", e sem asterisco.
+   *
+   * Regiao e BRICS saem da COBRANCA, e nao do modelo: os dois se derivam do
+   * pais, e derivar e' o passo seguinte — por ora esperam na gaveta, em vez de
+   * serem perguntados a quem ja' informou o pais na linha de cima.
+   */
+
+  // A instituicao com o pais dela, uma por linha. Nasceu de uma frase de quem
+  // usa: "as vezes o convenio e' com umas 4 universidades, cada uma de um
+  // pais". Um par instituicao/pais guarda a primeira e perde as outras tres.
+  const CAMPO_INSTITUICOES = {
+    tipo: 'pares',
+    label: 'Instituições',
+    largo: true,
+    rotuloA: 'Instituição',
+    rotuloB: 'País',
+    rotuloMais: 'Acrescentar instituição',
+    campoA: 'instituicao',
+    campoB: 'pais',
+    dica: 'uma linha por instituição, com o país de cada uma',
+  };
+
+  // As larguras montam as linhas: quem (4+2), quando e para que (2+2+2), e
+  // com quem mais (a linha inteira). O nome do parceiro e' o campo que mais
+  // recebe texto — 'Universidade de Santiago de Compostela' nao cabe em 1/3 de
+  // painel —, e o pais, com a lista sugerindo, cabe em menos.
+  const CAMPO_PAIS = { label: 'País', lista: 'paises', dica: '', span: 2 };
+  const CAMPO_INICIO = { tipo: 'data', label: 'Data de início', dica: '', span: 2 };
+  const CAMPO_FIM = { tipo: 'data', label: 'Data de fim', dica: '', span: 2 };
+
+  // Os quatro que quem usa nomeou vem na frente; os que o catalogo ja' trazia
+  // seguem depois, porque tirar opcao de um enum apaga da tela o que ja' foi
+  // gravado com ela.
+  const OBJETO_CONVENIO = [
+    { valor: 'pesquisa', label: 'Pesquisa' },
+    { valor: 'cotutela', label: 'Cotutela de tese de doutorado' },
+    { valor: 'mobilidade_docente', label: 'Mobilidade docente' },
+    { valor: 'mobilidade_discente', label: 'Mobilidade discente' },
+    { valor: 'acordo_cooperacao', label: 'Acordo de cooperação' },
+    { valor: 'convenio_estagio', label: 'Convênio de estágio' },
+    { valor: 'projeto_conjunto', label: 'Projeto conjunto' },
+    { valor: 'outro', label: 'Outro' },
+  ];
+
   window.CGT_DIMENSOES = [
     {
       num: 1,
@@ -102,14 +157,41 @@
         {
           colecao: 'convenios', titulo: 'Convênios internacionais',
           detalhe: 'convenios',
+          // O parceiro abre a linha, e nao o titulo. `titulo` deixou de ser
+          // cobrado, entao a coluna que identificava cada convenio nasceria
+          // vazia em todo registro novo — e quem le' a tabela procura pelo nome
+          // de com quem se fez o acordo, que e' o que quem usa chamou de "nome
+          // do parceiro".
           colunas: [
-            { campo: 'titulo', label: 'Convênio' },
-            { campo: 'instituicao', label: 'Instituição' },
+            { campo: 'instituicao', label: 'Parceiro' },
             { campo: 'pais', label: 'País' },
-            { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
-            { campo: 'status', label: 'Status', tipo: 'badge' },
-            { campo: 'tema', label: 'Tema' },
+            { campo: 'tipo', label: 'Objeto', tipo: 'badge' },
+            { campo: 'inicio', label: 'Início', tipo: 'data' },
+            { campo: 'fim', label: 'Fim', tipo: 'data' },
           ],
+          // Situacao saiu da tabela junto com a cobranca dela. `status` (e
+          // `situacao`, na dimensao 7) nao esta' entre as informacoes basicas, e
+          // coluna que nao e' perguntada nasce vazia em todo registro novo —
+          // foi por isso que `titulo` deixou de abrir a linha. As datas dizem o
+          // que a situacao diria na maior parte dos casos, e quem precisar dela
+          // a preenche em "Outros campos".
+          cadastro: {
+            campos: ['instituicao', 'pais', 'inicio', 'fim', 'tipo', 'instituicoes'],
+            // O fim fica fora da cobranca: convenio em negociacao ou de
+            // vigencia indeterminada nao tem data de termino, e exigi-la
+            // ensinaria a inventar uma. As instituicoes tambem — o parceiro
+            // principal ja' foi nomeado acima, e a lista so' faz falta quando
+            // ha' mais de um.
+            obrigatorios: ['instituicao', 'pais', 'inicio', 'tipo'],
+            ajustes: {
+              instituicao: { label: 'Nome do parceiro', dica: '', span: 4 },
+              pais: CAMPO_PAIS,
+              inicio: CAMPO_INICIO,
+              fim: CAMPO_FIM,
+              tipo: { label: 'Objeto', opcoes: OBJETO_CONVENIO, dica: '', span: 2 },
+              instituicoes: CAMPO_INSTITUICOES,
+            },
+          },
         },
         {
           colecao: 'projetos', titulo: 'Projetos em cooperação internacional',
@@ -276,7 +358,7 @@
           // campo, 180 dias no exterior do coordenador) só são conferíveis
           // com o histórico guardado.
           colecao: 'afastamentos', titulo: 'Afastamentos',
-          vazioDica: 'um afastamento por documento',
+          vazioDica: 'um afastamento por pessoa, com o período dele',
           colunas: [
             { campo: 'vinculo_tipo', label: 'Vínculo', tipo: 'badge' },
             { campo: 'motivo', label: 'Motivo', tipo: 'badge' },
@@ -340,14 +422,37 @@
         {
           colecao: 'setor_nao_academico', titulo: 'Parcerias e ações',
           colunas: [
-            { campo: 'nome_organizacao', label: 'Organização' },
-            { campo: 'tipo_parceiro', label: 'Tipo', tipo: 'badge' },
+            { campo: 'nome_organizacao', label: 'Parceiro' },
             { campo: 'pais', label: 'País' },
-            { campo: 'ies', label: 'IES' },
-            { campo: 'tema', label: 'Tema' },
-            { campo: 'foco', label: 'Foco' },
-            { campo: 'situacao', label: 'Situação', tipo: 'badge' },
+            { campo: 'foco', label: 'Objeto', tipo: 'badge' },
+            { campo: 'inicio', label: 'Início', tipo: 'data' },
+            { campo: 'fim', label: 'Fim', tipo: 'data' },
           ],
+          // A mesma forma da tela de convenios: com quem, de onde, de quando a
+          // quando, para que.
+          //
+          // O "objeto" aqui e' o `foco` que a colecao ja' tinha, com o rotulo
+          // trocado. Criar um campo `objeto` novo ao lado dele poria duas
+          // perguntas para a mesma coisa — e as opcoes do foco (ensino,
+          // pesquisa, extensao, inovacao...) sao justamente o objeto de uma
+          // parceria com empresa ou governo, onde "cotutela de tese" nao cabe.
+          //
+          // `inicio` e `fim` NAO existem no catalogo desta colecao: a planilha
+          // de schema ainda nao os descreve. Sao gravados assim mesmo — o
+          // Firestore aceita e a regra da colecao tambem —, e a planilha os
+          // alcanca na proxima geracao.
+          cadastro: {
+            campos: ['nome_organizacao', 'pais', 'inicio', 'fim', 'foco', 'instituicoes'],
+            obrigatorios: ['nome_organizacao', 'pais', 'inicio', 'foco'],
+            ajustes: {
+              nome_organizacao: { label: 'Nome do parceiro', dica: '', span: 4 },
+              pais: CAMPO_PAIS,
+              inicio: CAMPO_INICIO,
+              fim: CAMPO_FIM,
+              foco: { label: 'Objeto', dica: '', span: 2 },
+              instituicoes: CAMPO_INSTITUICOES,
+            },
+          },
         },
       ],
     },

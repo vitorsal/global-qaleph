@@ -138,7 +138,11 @@
                       + 'quem precisa do conjunto pede ao Comitê Administrativo.</p>'
                     + '<p class="cf-restrito-tec">'
                       + (estado.uid
-                         ? 'Sessão ativa com papel <code>' + esc(estado.papel || 'sem papel na rede') + '</code>.'
+                         // O nome do orgao, e nao a chave do banco. `<code>`
+                         // dizia a quem le' que aquilo era codigo — e era: a
+                         // frase mostrava `comite_gestor` para quem se conhece
+                         // como Comitê Gestor.
+                         ? 'Sessão ativa como ' + esc(window.CGT.papelLabel(estado.papel) || 'sem papel na rede') + '.'
                          : 'Sem sessão nesta página.')
                     + '</p>'
                   + '</div>'
@@ -188,7 +192,7 @@
                 + 'parte deles sensíveis pela LGPD.</p>'
               + '<p class="cf-restrito-tec">'
                 + (estado.uid
-                   ? 'Sessão ativa com papel <code>' + esc(estado.papel || 'sem papel na rede') + '</code>.'
+                   ? 'Sessão ativa como ' + esc(window.CGT.papelLabel(estado.papel) || 'sem papel na rede') + '.'
                    : 'Sem sessão nesta página.')
               + '</p>'
             + '</div></div>';

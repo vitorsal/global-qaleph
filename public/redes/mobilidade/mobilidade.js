@@ -365,7 +365,7 @@
         vazio(
             document.getElementById('mb-vazio'),
             'mobilidade',
-            'um documento por movimentação (sentido, vínculo, modalidade, região, país, ano)'
+            'uma pessoa que foi ou veio, com o destino e o ano'
         );
         renderKpis([]);
         if (chartInstance) { chartInstance.destroy(); chartInstance = null; }

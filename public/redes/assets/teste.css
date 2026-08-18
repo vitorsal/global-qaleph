@@ -1655,3 +1655,100 @@ html.darkmode .sp-protocolo code { background: var(--color-surface-alt, #2D2D2D)
 /* Disponível negativo: reservado e executado passaram do aprovado. É o único
    número da faixa de KPIs que pede ação, e por isso é o único que muda de cor. */
 .tl-kpi .val.orc-negativo { color: var(--color-negative, #c0392b); }
+
+/* ── Campo de pares: uma instituição e o país dela por linha ─────────────
+   Nasceu do convênio internacional, onde "às vezes o convênio é com umas 4
+   universidades, cada uma de um país". O par instituicao/pais guardava só a
+   primeira; uma lista de nomes por vírgula guardaria as quatro e perderia de
+   qual país é cada uma — que é o dado de que a derivação de BRICS e região vai
+   precisar depois.
+
+   Grade de três colunas, e a mesma em todas as larguras. Empilhar no celular
+   pediria esconder o cabeçalho, e aí os dois campos ficariam identificados só
+   por placeholder — que some assim que se digita, bem quando a pessoa quer
+   conferir se acertou a coluna. */
+.fc-pares { display: grid; gap: 6px; }
+.fc-par-cab, .fc-par {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 30px;
+    gap: 6px;
+    align-items: center;
+}
+.fc-par-cab {
+    font-size: 10.5px; font-weight: var(--font-w-semibold, 600);
+    text-transform: uppercase; letter-spacing: .04em;
+    color: var(--color-text-muted, #9e9e9e);
+    padding: 0 2px;
+}
+/* Os campos herdam a forma dos outros da grade — pílula, mesma altura, mesmo
+   anel de foco —, e não redesenham nada: duas gramáticas de campo no mesmo
+   formulário se leem como dois formulários. */
+.fc-pares input { min-width: 0; }
+.fc-par-x {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 34px; padding: 0;
+    border: none; border-radius: 9px;
+    background: none; color: var(--color-text-muted, #9e9e9e);
+    font-size: 13px; cursor: pointer;
+    transition: background .12s, color .12s;
+}
+.fc-par-x:hover { background: var(--cgt-erro-bg, #FDECEA); color: var(--cgt-erro-fg, #C62828); }
+.fc-par-x:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: -2px;
+}
+html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
+
+/* Tracejado, e do tamanho do bloco: é o convite para a próxima linha, e não
+   uma ação de peso igual ao Salvar logo abaixo. */
+.fc-par-mais {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 2px; padding: 7px;
+    border: 1px dashed var(--color-border, #dcdcdc); border-radius: 9px;
+    background: none; color: var(--color-text-mid, #666);
+    font-family: inherit; font-size: 12px; font-weight: var(--font-w-semibold, 600);
+    text-transform: none; letter-spacing: 0;
+    cursor: pointer;
+    transition: border-color .12s, color .12s;
+}
+.fc-par-mais i { font-size: 12px; line-height: 1; }
+.fc-par-mais:hover {
+    border-color: var(--color-primary, #2E7D32); color: var(--color-primary, #2E7D32);
+}
+.fc-par-mais:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+    .fc-par-cab, .fc-par { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 26px; gap: 4px; }
+    .fc-par-x { width: 26px; }
+}
+
+/* ── Grade de seis colunas, quando o formulário quer agrupar ─────────────
+   `auto-fit` acomoda de três a um campo por linha e trata todos por igual —
+   que é o certo para um formulário genérico e errado quando os campos se leem
+   em grupos. Numa parceria são três grupos: com quem (parceiro e país),
+   quando e para quê (as duas datas e o objeto), e com quem mais (a lista de
+   instituições).
+
+   Seis colunas porque seis divide por dois e por três: `span 4 + 2` faz a
+   primeira linha, `2 + 2 + 2` faz a segunda, e `1 / -1` faz a terceira. */
+.fc-grade-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* Padrão de duas colunas — três campos por linha, que é o que `auto-fit` dava.
+   Campo sem `span` declarado não muda de tamanho por causa dos vizinhos. */
+.fc-grade-6 > label { grid-column: span 2; }
+.fc-grade-6 > .fc-span-2 { grid-column: span 2; }
+.fc-grade-6 > .fc-span-3 { grid-column: span 3; }
+.fc-grade-6 > .fc-span-4 { grid-column: span 4; }
+.fc-grade-6 > .fc-largo  { grid-column: 1 / -1; }
+
+/* No estreito a grade de seis vira uma coluna, como a de `auto-fit` já fazia:
+   `span 4` de seis num celular é um campo de 200px ao lado de um de 100px, e
+   o país não cabe em 100px. */
+@media (max-width: 720px) {
+    .fc-grade-6 { grid-template-columns: 1fr; }
+    .fc-grade-6 > label,
+    .fc-grade-6 > .fc-span-2,
+    .fc-grade-6 > .fc-span-3,
+    .fc-grade-6 > .fc-span-4,
+    .fc-grade-6 > .fc-largo { grid-column: 1 / -1; }
+}

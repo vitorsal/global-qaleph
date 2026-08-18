@@ -123,7 +123,7 @@
             // "neste protótipo" do original.
             const td = document.createElement('td');
             td.colSpan = 6;
-            vazio(td, 'riscos', 'um documento por risco (titulo, probabilidade, impacto, status)');
+            vazio(td, 'riscos', 'um risco identificado, com a probabilidade e o impacto');
             body.innerHTML = '';
             const tr = document.createElement('tr');
             tr.appendChild(td);

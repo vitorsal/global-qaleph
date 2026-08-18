@@ -390,7 +390,7 @@
         const dims = dimensoesComPct();
         if (!dims.length) {
             limparRadar();
-            vazio(host, 'dimensoes', 'um documento por indicador (dim de 1 a 7, valor e meta)');
+            vazio(host, 'dimensoes');
             return;
         }
         if (host) host.innerHTML = '';
@@ -576,7 +576,7 @@
         if (!wrap) return;
         if (!estado.carregado) { carregando(wrap, 'Carregando temas…'); return; }
         if (!estado.temas.length) {
-            vazio(wrap, 'plano_acao', 'um documento por tema estratégico (numero, nome, coord, ods, planos)');
+            vazio(wrap, 'plano_acao');
             return;
         }
         wrap.innerHTML = estado.temas.map(cardTema).join('');
@@ -591,7 +591,7 @@
         if (!wrap) return;
         if (!estado.carregado) { carregando(wrap, 'Carregando convênios…'); return; }
         if (!estado.convenios.length) {
-            vazio(wrap, 'convenios', 'um documento por convênio (instituicao, pais, regiao, tipo, status)');
+            vazio(wrap, 'convenios');
             return;
         }
 
@@ -643,7 +643,7 @@
         if (!wrap) return;
         if (!estado.carregado) { carregando(wrap, 'Carregando produção…'); return; }
         if (!estado.pubs.length) {
-            vazio(wrap, 'producao_cientifica', 'um documento por publicação (tipo, status, coautoria, cita_capes)');
+            vazio(wrap, 'producao_cientifica');
             return;
         }
 
@@ -779,7 +779,7 @@
         if (temaBody) {
             temaBody.innerHTML = porTema.length
                 ? linhasOrcamento(porTema, o => 'Coord.: ' + esc(o.coordenador || '—'))
-                : `<tr><td colspan="5" class="pn-orc-nome">Nenhuma linha com <code>escopo: "tema"</code>.</td></tr>`;
+                : `<tr><td colspan="5" class="pn-orc-nome">Nenhum tema com orçamento lançado.</td></tr>`;
         }
 
         if (iesBody) {
@@ -788,7 +788,7 @@
             iesBody.innerHTML = porIes.length
                 ? linhasOrcamento(porIes, (o, totalAprov) =>
                     esc(o.papel || '—') + ' · ' + pct(o.aprovado, totalAprov) + '% do total')
-                : `<tr><td colspan="5" class="pn-orc-nome">Nenhuma linha com <code>escopo: "ies"</code>.</td></tr>`;
+                : `<tr><td colspan="5" class="pn-orc-nome">Nenhuma IES com orçamento lançado.</td></tr>`;
         }
     }
 
@@ -811,7 +811,7 @@
         if (titulo) titulo.textContent = `Beneficiários ativos (${t.total})`;
 
         if (!t.total) {
-            vazio(wrap, 'beneficiarios', 'um documento por beneficiário (nome, vinculo, ies, projeto, orcid, lattes)');
+            vazio(wrap, 'beneficiarios');
             return;
         }
 

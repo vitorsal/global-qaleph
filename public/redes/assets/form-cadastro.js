@@ -31,6 +31,61 @@
 
   const { esc } = window.CGT;
 
+  /* ---------- Lista de países, para o campo de pares ---------- */
+
+  // Carregada UMA vez e compartilhada por todos os campos que pedem país. A
+  // falha vira lista vazia de propósito: o campo continua sendo texto livre, e
+  // cadastrar um convênio não para porque um JSON de referência não veio.
+  let _paises = null;
+  function paises() {
+    if (_paises) return _paises;
+    _paises = Promise.resolve(
+      window.CGT_LISTAS && window.CGT_LISTAS.paises
+        ? window.CGT_LISTAS.paises() : [])
+      .then(l => (l || []).map(p => p.nome).filter(Boolean))
+      .catch(() => []);
+    return _paises;
+  }
+
+  /** Sem acento, sem pontuação, minúsculas — para comparar nome com nome. */
+  function chave(x) {
+    return String(x || '')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  /**
+   * "portugal" vira "Portugal".
+   *
+   * O país digitado é conferido contra a lista do IBGE e devolvido na grafia
+   * dela. Não é preciosismo: é dele que se vai derivar depois se a instituição
+   * é do BRICS ou de que região — e "Portugal", "portugal" e "PORTUGAL" seriam
+   * três países diferentes para qualquer casamento por nome.
+   *
+   * Não reconhecido, passa como foi digitado. Recusar seria travar o cadastro
+   * por causa de um território que a lista do IBGE não traz.
+   */
+  let _porChave = null;
+  function paisCanonico(v) {
+    const t = String(v || '').trim();
+    if (!t || !_porChave) return t;
+    return _porChave.get(chave(t)) || t;
+  }
+
+  /** Uma linha do campo de pares: dois campos e o botão de tirar a linha. */
+  function parLinhaHTML(c, a, b) {
+    return '<div class="fc-par">'
+      + '<input type="text" class="fc-par-a" value="' + esc(a || '') + '"'
+        + ' aria-label="' + esc(c.rotuloA || 'Instituição') + '">'
+      + '<input type="text" class="fc-par-b" list="fc-lista-paises"'
+        + ' value="' + esc(b || '') + '" autocomplete="off"'
+        + ' aria-label="' + esc(c.rotuloB || 'País') + '">'
+      + '<button type="button" class="fc-par-x" data-par-tirar'
+        + ' aria-label="Tirar esta linha">'
+        + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
+      + '</div>';
+  }
+
   function campoHTML(c) {
     const req = c.obrigatorio ? '<span class="mb-req">*</span>' : '';
     const dica = c.dica ? '<span class="fc-dica">' + esc(c.dica) + '</span>' : '';
@@ -117,6 +172,32 @@
             }).join('')
           + '</div>';
         break;
+      // Lista de pares — uma instituição e o país dela por linha.
+      //
+      // Nasceu do convênio internacional: "às vezes o convênio é com umas 4
+      // universidades, cada uma de um país". Um par `instituicao`/`pais` só
+      // guarda a primeira, e uma lista de nomes separada por vírgula guarda as
+      // quatro e perde de qual país é cada uma — que é justamente o dado de
+      // que a derivação de BRICS e região vai precisar depois.
+      //
+      // Cabeçalho de coluna à vista, e `aria-label` em cada campo: o rótulo
+      // visível serve a quem olha, e o rótulo programático a quem navega por
+      // leitor de tela, onde o cabeçalho de uma coluna não alcança o campo.
+      case 'pares':
+        controle = '<div class="fc-pares" data-campo="' + c.nome + '">'
+          + '<div class="fc-par-cab">'
+            + '<span>' + esc(c.rotuloA || 'Instituição') + '</span>'
+            + '<span>' + esc(c.rotuloB || 'País') + '</span>'
+            // A terceira coluna do cabecalho fica vaga: e' a do botao de tirar,
+            // que nao tem rotulo. A grade nao precisa de um <span> vazio para
+            // deixa-la em branco — ela ja' fica.
+          + '</div>'
+          + parLinhaHTML(c, '', '')
+          + '<button type="button" class="fc-par-mais" data-par-mais>'
+            + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
+            + esc(c.rotuloMais || 'Acrescentar instituição') + '</button>'
+          + '</div>';
+        break;
       case 'lista':
         controle = '<input type="text" name="' + c.nome + '"'
           + ' placeholder="' + esc(c.placeholder || 'separe por vírgula') + '">';
@@ -133,7 +214,13 @@
           + esc(c.dicaArquivo || 'PDF, até 10 MB.') + '</small>';
         break;
       default:
+        // `lista: 'paises'` liga o campo ao mesmo <datalist> do campo de pares.
+        // Continua sendo texto: 193 países num <select> obrigam a rolar até
+        // achar, e o que se quer aqui é digitar "por" e ver Portugal. Quem
+        // digitar um território fora da lista do IBGE grava assim mesmo — a
+        // sugestão ajuda, não tranca.
         controle = '<input type="text" name="' + c.nome + '"'
+          + (c.lista === 'paises' ? ' list="fc-lista-paises" autocomplete="off"' : '')
           + (c.obrigatorio ? ' required' : '')
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '>';
     }
@@ -144,7 +231,13 @@
     // um asterisco boiando sozinho debaixo do nome. O sistema já remendou isso
     // com `display: block` em três telas, uma de cada vez; aqui é na raiz, no
     // HTML que serve a todas.
-    return '<label class="' + (c.largo ? 'fc-largo' : '') + '">'
+    // `span` e' largura em colunas de uma grade de seis. Sem ele, o campo
+    // ocupa duas — tres por linha, que e' o que `auto-fit` ja' dava. Com ele,
+    // a tela agrupa o que se le' junto: o nome do parceiro ao lado do pais numa
+    // linha, as duas datas e o objeto na seguinte.
+    const largura = c.largo ? 'fc-largo'
+      : (c.span ? 'fc-span-' + c.span : '');
+    return '<label class="' + largura + '">'
       + '<span class="fc-rot">' + esc(c.label) + req + '</span>'
       + dica + controle + '</label>';
   }
@@ -208,6 +301,21 @@
     // Arquivo não sai do `value` do campo: o que se grava é o caminho que
     // `subirArquivos` devolve depois do upload.
     if (c.tipo === 'arquivo') return undefined;
+    // Linha em branco não vira registro: a última linha costuma ficar vazia
+    // porque a pessoa clicou em acrescentar e mudou de ideia, e gravá-la poria
+    // uma instituição sem nome na lista do convênio.
+    if (c.tipo === 'pares') {
+      const a = c.campoA || 'instituicao';
+      const b = c.campoB || 'pais';
+      const linhas = [...form.querySelectorAll(
+        '.fc-pares[data-campo="' + c.nome + '"] .fc-par')];
+      return linhas.map(l => {
+        const par = {};
+        par[a] = String((l.querySelector('.fc-par-a') || {}).value || '').trim();
+        par[b] = paisCanonico((l.querySelector('.fc-par-b') || {}).value);
+        return par;
+      }).filter(p => p[a] || p[b]);
+    }
     if (c.tipo === 'chips') {
       const marcados = [...form.querySelectorAll(
         '.fc-chips[data-campo="' + c.nome + '"] .fc-chip[aria-pressed="true"]')];
@@ -236,6 +344,10 @@
       const n = Number(bruto);
       return isFinite(n) ? n : undefined;
     }
+    // A mesma normalização do campo de pares: "portugal" vira "Portugal". É
+    // dela que a derivação de BRICS e região vai depender, e três grafias do
+    // mesmo país seriam três países para qualquer casamento por nome.
+    if (c.lista === 'paises') return paisCanonico(bruto);
     if (c.tipo === 'lista') {
       return bruto.split(',').map(s => s.trim()).filter(Boolean)
         .map(v => (c.numerico ? Number(v) : v));
@@ -300,7 +412,13 @@
         + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
         + (cfg.ajuda ? '<p class="mb-ajuda">' + esc(cfg.ajuda) + '</p>' : '')
         + '<form class="mb-form fc-form">'
-          + '<div class="fc-grade">' + frente.map(campoHTML).join('') + '</div>'
+          // A grade de seis so' entra quando algum campo declara `span`. Os
+          // outros formularios do sistema continuam com `auto-fit`, que
+          // acomoda de tres a um campo por linha conforme a largura — trocar
+          // isso em todos por causa de dois seria mexer em vinte telas para
+          // arrumar duas.
+          + '<div class="fc-grade' + (frente.some(c => c.span) ? ' fc-grade-6' : '')
+            + '">' + frente.map(campoHTML).join('') + '</div>'
           + (resto.length
               ? '<details class="fc-mais">'
                 + '<summary>Outros campos (' + resto.length + ')</summary>'
@@ -314,6 +432,26 @@
         + '</form>'
       + '</details>';
 
+    // O `<datalist>` dos países mora no documento, e não no formulário: vários
+    // formulários podem estar montados na mesma tela, e 193 <option> repetidos
+    // por formulário é peso sem uso. Um só, com id fixo, serve a todos.
+    //
+    // Preenchido DEPOIS, e sem travar nada: o campo já funciona como texto
+    // livre enquanto o JSON não chega, e chega para virar autocompletar.
+    if ((cfg.campos || []).some(c => c.tipo === 'pares' || c.lista === 'paises')) {
+      if (!document.getElementById('fc-lista-paises')) {
+        const dl = document.createElement('datalist');
+        dl.id = 'fc-lista-paises';
+        document.body.appendChild(dl);
+      }
+      paises().then(nomes => {
+        _porChave = new Map(nomes.map(n => [chave(n), n]));
+        const dl = document.getElementById('fc-lista-paises');
+        if (!dl || dl.childElementCount) return;
+        dl.innerHTML = nomes.map(n => '<option value="' + esc(n) + '">').join('');
+      });
+    }
+
     const form = host.querySelector('form');
     const status = host.querySelector('.mb-status');
 
@@ -324,6 +462,17 @@
       for (const c of cfg.campos || []) {
         const v = cfg.valores[c.nome];
         if (v === undefined || v === null) continue;
+        if (c.tipo === 'pares') {
+          const caixa = form.querySelector('.fc-pares[data-campo="' + c.nome + '"]');
+          const linhas = Array.isArray(v) ? v : [];
+          if (caixa && linhas.length) {
+            caixa.querySelectorAll('.fc-par').forEach(l => l.remove());
+            const mais = caixa.querySelector('[data-par-mais]');
+            linhas.forEach(p => mais.insertAdjacentHTML('beforebegin',
+              parLinhaHTML(c, p[c.campoA || 'instituicao'], p[c.campoB || 'pais'])));
+          }
+          continue;
+        }
         if (c.tipo === 'chips') {
           const marcar = new Set((Array.isArray(v) ? v : [v]).map(String));
           form.querySelectorAll('.fc-chips[data-campo="' + c.nome + '"] .fc-chip')
@@ -362,7 +511,57 @@
       if (n !== null) el.value = window.CGT.numeroParaMoeda(n);
     }, true);
 
+    /** O campo de pares a que este nó pertence, para achar os rótulos dele. */
+    function paresDe(no) {
+      const caixa = no.closest('.fc-pares');
+      if (!caixa) return null;
+      return (cfg.campos || []).find(c => c.nome === caixa.dataset.campo) || {};
+    }
+
     form.addEventListener('click', (ev) => {
+      const mais = ev.target.closest('[data-par-mais]');
+      if (mais) {
+        const campo = paresDe(mais);
+        if (!campo) return;
+        mais.insertAdjacentHTML('beforebegin', parLinhaHTML(campo, '', ''));
+        // O foco vai para a linha nova. Sem isto, quem acrescenta pelo teclado
+        // apertava o botão e continuava nele, com a linha nova fora de alcance
+        // sem uma volta inteira de Tab.
+        const nova = mais.previousElementSibling;
+        const alvo = nova && nova.querySelector('.fc-par-a');
+        if (alvo) alvo.focus();
+        return;
+      }
+
+      const tirar = ev.target.closest('[data-par-tirar]');
+      if (tirar) {
+        const linha = tirar.closest('.fc-par');
+        const caixa = tirar.closest('.fc-pares');
+        if (!linha || !caixa) return;
+        const linhas = [...caixa.querySelectorAll('.fc-par')];
+        // A última não some, esvazia. Um campo de pares sem nenhuma linha vira
+        // um rótulo com um botão embaixo, e quem chega nele não tem como saber
+        // que ali se digita alguma coisa.
+        if (linhas.length === 1) {
+          linha.querySelectorAll('input').forEach(i => { i.value = ''; });
+          const p = linha.querySelector('.fc-par-a');
+          if (p) p.focus();
+          return;
+        }
+        const vizinha = linha.previousElementSibling
+          && linha.previousElementSibling.classList.contains('fc-par')
+            ? linha.previousElementSibling
+            : linha.nextElementSibling;
+        linha.remove();
+        // O foco ia para o `<body>` junto com o botão apagado. Vai para a linha
+        // vizinha — quem tira a terceira de quatro continua onde estava.
+        const seguir = vizinha && vizinha.classList.contains('fc-par')
+          ? vizinha.querySelector('.fc-par-a')
+          : caixa.querySelector('[data-par-mais]');
+        if (seguir) seguir.focus();
+        return;
+      }
+
       const chip = ev.target.closest('.fc-chip');
       if (!chip) return;
       const marcado = chip.getAttribute('aria-pressed') === 'true';
@@ -372,6 +571,15 @@
     form.addEventListener('reset', () => {
       form.querySelectorAll('.fc-chip[aria-pressed="true"]')
         .forEach(b => b.setAttribute('aria-pressed', 'false'));
+      // `form.reset()` devolve o valor de cada campo, mas não desfaz linha que
+      // o clique CRIOU: depois de salvar um convênio de quatro instituições, o
+      // formulário seguinte abria com quatro linhas em branco.
+      form.querySelectorAll('.fc-pares').forEach(caixa => {
+        const campo = (cfg.campos || []).find(c => c.nome === caixa.dataset.campo) || {};
+        caixa.querySelectorAll('.fc-par').forEach(l => l.remove());
+        const mais = caixa.querySelector('[data-par-mais]');
+        if (mais) mais.insertAdjacentHTML('beforebegin', parLinhaHTML(campo, '', ''));
+      });
     });
 
     // Trava de reentrada. Sem ela, dois cliques rapidos em "Salvar" — ou um
@@ -388,6 +596,21 @@
       for (const c of cfg.campos || []) {
         const v = valorDe(form, c);
         if (v !== undefined && !(Array.isArray(v) && !v.length)) dados[c.nome] = v;
+      }
+
+      // `required` não alcança o campo de pares: para o navegador ele é um
+      // punhado de <input> soltos numa <div>, e o envio passaria com a lista
+      // vazia. A conferência é aqui, e diz QUAL campo falta — erro de formulário
+      // que não aponta o campo obriga a pessoa a caçar o que ela errou.
+      const faltando = (cfg.campos || []).find(c => c.tipo === 'pares'
+        && c.obrigatorio && !(dados[c.nome] || []).length);
+      if (faltando) {
+        status.textContent = 'Preencha ' + faltando.label + '.';
+        status.className = 'mb-status mb-erro';
+        const alvo = form.querySelector(
+          '.fc-pares[data-campo="' + faltando.nome + '"] .fc-par-a');
+        if (alvo) alvo.focus();
+        return;
       }
       // Campos que a tela COMPLETA a partir do que foi escolhido, em vez de
       // pedir. Nasceu do cadastro de IES: escolhida a sigla numa lista fechada,

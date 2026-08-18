@@ -532,7 +532,7 @@
 
         if (!indicadores().length) {
             vazio(wrap, 'dimensoes',
-                'um documento por indicador (dim de 1 a 7, nome, tipo, valor, meta, unidade)');
+                'um indicador por dimensão, com o valor medido e a meta');
             return;
         }
 
