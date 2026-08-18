@@ -522,7 +522,7 @@ service cloud.firestore {
         // Sem o lado `request.resource`, um coord_tema reetiquetaria o
         // documento alheio (`tema` e' campo comum) e o leria em seguida:
         // escrita sem escopo vira leitura.
-        allow write: if !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'pedidos'])
+        allow write: if !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'pedidos', 'contadores'])
           && podeEscreverNaRede(rede, colecao)
           && podeEscreverNaFaixaRede(rede, colecao)
           && (resource == null || podeLerNaRede(rede, colecao, resource.data))
@@ -575,6 +575,51 @@ service cloud.firestore {
                 && statusDeAutor(request.resource.data.get('status', '')))
           );
 
+        // Rascunho o autor apaga; pedido nao.
+        //
+        // A trava acima nasceu porque pedido carrega anexo de prestacao de
+        // contas, e apagar o documento levaria o comprovante junto. Rascunho
+        // nao tem prestacao — ela so' existe depois de aprovado e executado —
+        // e ninguem alem do autor o enxerga.
+        //
+        // A excecao existe por necessidade, e nao por conveniencia: o codigo
+        // do pedido e' o ID do documento, entao o rascunho vira pedido
+        // nascendo de novo com o numero por nome. Sem este `delete`, o
+        // rascunho sobreviveria ao envio e a pessoa veria o mesmo pedido duas
+        // vezes.
+        allow delete: if isAuth()
+          && podeEscreverNaRede(rede, 'pedidos')
+          && resource.data.get('status', '') == 'rascunho'
+          && resource.data.get('criadoPor', '') == request.auth.uid;
+      }
+
+      // ── O contador que da' numero ao pedido ──────────────────────────────
+      //
+      // Um documento so', `contadores/pedidos`, com um campo: `proximo`. Quem
+      // envia um pedido le e incrementa em transacao, e o valor lido vira o ID
+      // do documento — `P00000000`, `P00000001`, e assim por diante.
+      //
+      // A regra existe pelo que acontece se o numero repetir. O pedido e'
+      // gravado com `{ merge: true }`, entao um numero ja' usado NAO daria
+      // erro: ele se fundiria ao pedido de outra pessoa, calado, e o primeiro
+      // deixaria de existir sem que ninguem visse acontecer. Um cliente
+      // adulterado que reescrevesse o contador para tras teria essa porta —
+      // uma linha no console do navegador bastaria.
+      //
+      // Por isso a escrita so' passa se o valor SUBIR exatamente um. Nao ha'
+      // como voltar, nao ha' como pular, e nao ha' como apagar o contador para
+      // recomecar do zero. O `create` cobra 1 porque o primeiro pedido leva o
+      // numero 0: quem le zero grava um.
+      //
+      // `contadores` esta' excluido do match generico la' em cima. Regra no
+      // Firestore e' OR: sem a exclusao, a escrita generica concederia o que
+      // esta aqui nega, e a trava seria decorativa.
+      match /contadores/{qual} {
+        allow read: if isAuth() && membroDaRede(rede);
+        allow create: if isAuth() && podeEscreverNaRede(rede, 'pedidos')
+          && request.resource.data.proximo == 1;
+        allow update: if isAuth() && podeEscreverNaRede(rede, 'pedidos')
+          && request.resource.data.proximo == resource.data.proximo + 1;
         allow delete: if false;
       }
 

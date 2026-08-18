@@ -502,8 +502,8 @@ function montarMensagem(itens: Item[], multiRede: boolean): Mensagem {
       if (!doGrupo.length) return "";
 
       const cabecalho = multiRede
-        ? ["Rede", "Item", "Identificacao", "Prazo", "Situacao"]
-        : ["Item", "Identificacao", "Prazo", "Situacao"];
+        ? ["Rede", "Item", "Identificação", "Prazo", "Situação"]
+        : ["Item", "Identificação", "Prazo", "Situação"];
 
       const linhas = doGrupo.map((i) => {
         const base = [i.tipo, i.identificacao, i.prazo.split("-").reverse().join("/"), situacao(i.dias)];

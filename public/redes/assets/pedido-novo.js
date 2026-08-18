@@ -181,6 +181,50 @@
     return { db, storage, fs, st };
   }
 
+  /* ---------- O código do pedido ---------- */
+
+  /**
+   * `P00000000`, `P00000001`, e assim por diante — o número É o id do
+   * documento.
+   *
+   * O id anterior era carimbo de tempo com sufixo aleatório
+   * (`PED-20260817161253-0jav`): único, ordenável, e impossível de ditar por
+   * telefone ou achar numa lista. Quem opera a fila pede "o pedido tal" em voz
+   * alta, e essa é a forma que o sistema tem de responder.
+   *
+   * O contador mora DENTRO da rede — `redes/{rede}/contadores/pedidos` —, e
+   * não em `config/`, na raiz. Um contador global entre inquilinos faria duas
+   * coisas erradas de uma vez: contaria para gaia o volume de todas as outras
+   * redes (`P00000412` diz quantos pedidos existem no sistema inteiro), e
+   * amarraria a numeração de uma rede ao movimento das demais. A subárvore por
+   * rede existe justamente para isso não acontecer.
+   *
+   * A transação é o que impede dois coordenadores pedindo ao mesmo tempo de
+   * receberem o mesmo número. E o mesmo número seria pior que um erro: a
+   * gravação usa `{ merge: true }`, então o segundo pedido não falharia — ele
+   * se fundiria ao primeiro, em silêncio, e o primeiro deixaria de existir sem
+   * que ninguém visse acontecer.
+   *
+   * O número é reservado ANTES de subir anexo e ANTES de gravar. Se algo
+   * falhar depois, aquele número fica vago e a sequência ganha um buraco. É o
+   * lado certo do erro: pular número é contabilmente inofensivo — a auditoria
+   * pergunta e a resposta é "envio que falhou" —, repetir número apaga pedido.
+   */
+  async function proximoCodigo(ctx) {
+    const { db, fs } = ctx.sdk;
+    const ref = fs.doc(db, 'redes', REDE, 'contadores', 'pedidos');
+    const n = await fs.runTransaction(db, async (tx) => {
+      const atual = await tx.get(ref);
+      const prox = atual.exists() ? (Number(atual.data().proximo) || 0) : 0;
+      tx.set(ref, { proximo: prox + 1 }, { merge: true });
+      return prox;
+    });
+    return 'P' + String(n).padStart(8, '0');
+  }
+
+  /** Já tem código de pedido? (Rascunho e pedido antigo não têm.) */
+  const temCodigo = (id) => /^P\d{8}$/.test(String(id || ''));
+
   /* ---------- Moldura ---------- */
 
   function campoHTML(c) {
@@ -1159,15 +1203,52 @@
     status_el.className = 'pn-status';
 
     const { db, fs } = ctx.sdk;
-    // Id legível e ordenável, no lugar do contador em transação da vitrine:
-    // aquele mora em `config/pedidoCapeCounter`, um documento fora da rede, e
-    // um contador global entre inquilinos é justamente o que a subárvore por
-    // rede existe para não ter.
-    const id = ctx.id || ('PED-' + new Date().toISOString().replace(/\D/g, '').slice(0, 14)
-      + '-' + Math.random().toString(36).slice(2, 6));
-    ctx.id = id;
+
+    // O rascunho não gasta número.
+    //
+    // Id de documento não se renomeia. Como o código só nasce no envio, o
+    // documento do rascunho NÃO pode ser o documento do pedido: no envio nasce
+    // outro, com o número por nome, e o rascunho morre no mesmo lote.
+    //
+    // Por isso o rascunho leva um id que ninguém confunde com código — quem vê
+    // `RASC-…` no console sabe que aquilo ainda não é pedido, e quem vê a
+    // lista não lê um número que pode nunca ser usado.
+    //
+    // O `enviado` só pede número quando ainda não tem: pedido devolvido que
+    // volta a ser enviado mantém o dele. Renumerar quebraria a única coisa que
+    // o código promete — que ele identifica o mesmo pedido do começo ao fim.
+    let id = ctx.id;
+    let rascunhoASubstituir = null;
 
     try {
+      // Dentro do `try`: reservar número fala com o banco, e falar com o banco
+      // falha. Fora daqui, um contador que a regra recusasse subiria como
+      // exceção não tratada — o modal ficava aberto, com o botão de volta ao
+      // normal e nenhuma linha de status dizendo o que houve.
+      if (status === 'enviado' && !temCodigo(id)) {
+        rascunhoASubstituir = id || null;
+        try {
+          id = await proximoCodigo(ctx);
+        } catch (e) {
+          // Um erro com nome, e não `permission-denied` cru.
+          //
+          // Só há um jeito de o contador negar a quem já podia abrir pedido: a
+          // regra que o protege não está publicada. Isso acontece quando o
+          // Hosting sai na frente do `firestore.rules` — e quem lê a tela é o
+          // coordenador, que não tem como adivinhar que o problema é de
+          // publicação e vai reclamar do próprio pedido.
+          if (e && e.code === 'permission-denied') {
+            throw new Error('o numerador de pedidos ainda não foi liberado nesta '
+              + 'rede. Avise a coordenação: falta publicar as regras do banco '
+              + '(firebase deploy --only firestore:rules). O rascunho está salvo.');
+          }
+          throw e;
+        }
+      } else if (!id) {
+        id = 'RASC-' + new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+          + '-' + Math.random().toString(36).slice(2, 6);
+      }
+
       const anexos = await subirAnexos(modal, ctx, id);
       const agora = new Date().toISOString();
       const doc = Object.assign({}, escopo, {
@@ -1227,10 +1308,30 @@
         historico: [{ acao: status === 'enviado' ? 'enviado' : 'rascunho_criado',
                       por: ctx.sessao.uid, em: agora }],
       });
-      await fs.setDoc(fs.doc(db, 'redes', REDE, 'pedidos', id), doc, { merge: true });
+      const ref = fs.doc(db, 'redes', REDE, 'pedidos', id);
+      if (rascunhoASubstituir) {
+        // Os dois num LOTE, que no Firestore é atômico: ou o pedido nasce e o
+        // rascunho morre, ou nada acontece.
+        //
+        // Em sequência haveria dois meios-caminhos, e os dois ruins. Se o
+        // apagar falhasse depois do gravar, a pessoa veria o mesmo pedido duas
+        // vezes — um numerado e um rascunho — e não saberia qual editar. Se
+        // fosse na ordem inversa e o gravar falhasse, o rascunho estaria
+        // perdido e o pedido não existiria.
+        const lote = fs.writeBatch(db);
+        lote.set(ref, doc, { merge: true });
+        lote.delete(fs.doc(db, 'redes', REDE, 'pedidos', rascunhoASubstituir));
+        await lote.commit();
+      } else {
+        await fs.setDoc(ref, doc, { merge: true });
+      }
+      // Só depois de gravar: se falhou, `ctx.id` continua apontando para o
+      // rascunho, e tentar de novo continua de onde parou em vez de abrir um
+      // pedido órfão.
+      ctx.id = id;
 
       status_el.textContent = status === 'enviado'
-        ? 'Pedido enviado. O Comitê Administrativo vai analisar.'
+        ? 'Pedido ' + id + ' enviado. O Comitê Administrativo vai analisar.'
         : 'Rascunho salvo.';
       status_el.className = 'pn-status pn-ok';
       return true;
@@ -1592,7 +1693,11 @@
 
     if (rascunho) {
       const cab = modal.querySelector('.srv-modal-header h3');
-      if (cab) cab.textContent = 'Continuando um rascunho — ' + (rascunho.id || '');
+      // Sem o id: rascunho não tem código, e mostrar `RASC-20260818…` seria
+      // ensinar como número um texto que o pedido nunca vai carregar.
+      if (cab) cab.textContent = temCodigo(rascunho.id)
+        ? 'Editando o pedido ' + rascunho.id
+        : 'Continuando um rascunho — o código sai ao enviar';
       const anexos = modal.querySelector('#pn-anexos');
       if (anexos) anexos.insertAdjacentHTML('beforebegin',
         anexosJaEnviadosHTML(ctx.anexos));
@@ -1645,5 +1750,16 @@
                         // Portaria é onde um nome novo quebra o orçamento em
                         // silêncio. Sai daqui para o teste poder varrer as
                         // duas listas inteiras a cada mudança.
-                        grupoDoPais, paisesParaSelect, PAIS_ALIAS };
+                        grupoDoPais, paisesParaSelect, PAIS_ALIAS,
+                        // `temCodigo` decide se um id é código de pedido ou id
+                        // de rascunho, e essa decisão aparece em três telas.
+                        // Sai daqui para a prova poder cobrar as duas formas.
+                        //
+                        // `gravar` e `proximoCodigo` saem pelo mesmo motivo, e
+                        // com mais razão: o que eles fazem — reservar número em
+                        // transação, trocar o rascunho pelo pedido num lote —
+                        // não tem como ser conferido por fora. Ou a prova
+                        // enxerga a chamada, ou ninguém sabe se o número
+                        // repetiu antes de repetir em produção.
+                        temCodigo, proximoCodigo, gravar };
 })();

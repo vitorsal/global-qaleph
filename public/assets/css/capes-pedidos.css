@@ -277,6 +277,18 @@ body { background: var(--color-surface); padding-top: 60px; }
 
 .cp-pedido-info { flex: 1; min-width: 0; }
 .cp-pedido-titulo { font-size: 14px; font-weight: 500; color: var(--color-text); }
+/* O codigo do pedido, na frente do titulo.
+   Monoespacado de proposito: em `P00000107` e `P00000701` a diferenca esta' na
+   posicao do zero, e fonte proporcional embaralha justamente isso. Alinhado em
+   coluna, o olho compara digito a digito. */
+.cp-codigo {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    letter-spacing: .02em;
+    margin-right: 2px;
+}
 .cp-pedido-meta { font-size: 12px; color: var(--color-text-muted); margin-top: 2px; }
 .cp-pedido-valor { font-size: 13px; font-weight: 500; color: var(--color-text); white-space: nowrap; font-family: var(--font-mono); }
 .cp-pedido-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }

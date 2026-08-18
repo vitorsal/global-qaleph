@@ -14,7 +14,7 @@
 #      única forma de ela não mentir.
 #   2. confere `SCHEMA.md` contra o que o código grava. Campo novo sem
 #      documentação PARA o commit.
-#   3. roda as 97 provas do servidor.
+#   3. roda as 110 provas do servidor.
 #
 # O que ele NÃO faz: commitar por você, empurrar, publicar. Ele recusa, e a
 # recusa é a proteção — publicar continua sendo decisão de quem responde pela
@@ -59,7 +59,12 @@ fi
 
 # ── 3. As provas do servidor ────────────────────────────────────────────
 #
-# Só as do servidor: as provas de navegador rodam em jsdom, fora do
+# Só as do servidor, e só as que rodam sem emulador. As 118 provas de REGRA
+# (`npm run test:emulator`) sobem Firestore e Storage e levam ~15 s: cobrá-las
+# a cada commit ensinaria a usar `--no-verify` por hábito, e um gancho que se
+# aprende a pular não protege nada. Elas entram no ciclo do deploy.
+#
+# As provas de navegador rodam em jsdom, fora do
 # repositório, e um gancho que finge cobrir o que não cobre ensina a confiar
 # no que não deve. Quando elas entrarem em `functions/test` ou em suíte
 # própria, esta linha as pega junto.

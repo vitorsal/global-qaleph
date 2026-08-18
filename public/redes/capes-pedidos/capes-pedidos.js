@@ -322,6 +322,26 @@
         return v ? fmtData(v) : '—';
     }
 
+    /**
+     * O codigo que se diz em voz alta: `P00000007`.
+     *
+     * Ele E' o id do documento — nao ha' campo separado, e por isso nao ha'
+     * como um divergir do outro. Tres formas de id convivem na lista, e cada
+     * uma sai daqui de um jeito:
+     *
+     *   `P00000007`   pedido numerado. Aparece.
+     *   `RASC-…`      rascunho, que so' ganha numero ao ser enviado. NAO
+     *                 aparece: mostrar seria ensinar como codigo um texto que
+     *                 o pedido nunca vai carregar.
+     *   `PED-…`       pedido aberto antes da numeracao existir. Aparece como
+     *                 esta': feio, mas e' o que consta na conversa de quem o
+     *                 abriu, e reescrever aqui nao mudaria o banco.
+     */
+    function codigo(p) {
+        const id = (p && p.id) || '';
+        return /^RASC-/.test(id) ? '' : id;
+    }
+
     function dataHora(v) {
         const t = ms(v);
         if (!t) return '—';
@@ -672,11 +692,32 @@
         if (estado.status && rotuloStatus(p.status) !== rotuloStatus(estado.status)) return false;
 
         if (estado.busca) {
-            const alvo = [p.ies, p.beneficiario, p.rubrica, p.clientName, p.descricao, p.tema]
+            const alvo = [codigo(p), p.ies, p.beneficiario, p.rubrica, p.clientName,
+                          p.descricao, p.tema]
                 .map(txt).join(' ').toLowerCase();
-            if (!alvo.includes(estado.busca)) return false;
+            const porCodigo = comoCodigo(estado.busca);
+            if (!alvo.includes(estado.busca)
+                && !(porCodigo && alvo.includes(porCodigo))) return false;
         }
         return true;
+    }
+
+    /**
+     * "p7", "007", "P00000007" — tudo isso e' o pedido `P00000007`.
+     *
+     * Quem procura digita o numero que leu num e-mail ou ouviu no telefone, e
+     * ninguem repete oito zeros. Sem isto a busca so' acharia quem colasse o
+     * codigo inteiro — que e' justamente o caso em que a pessoa NAO precisava
+     * procurar, porque ja' o tinha na mao.
+     *
+     * Devolve '' quando o texto nao tem cara de codigo, e ai' a busca segue so'
+     * pelo texto. O casamento e' somado ao de sempre, nunca no lugar dele:
+     * digitar "2026" continua achando o que fala de 2026, e de quebra acha o
+     * pedido P00002026 se ele existir.
+     */
+    function comoCodigo(q) {
+        const m = /^p?0*(\d{1,8})$/i.exec(String(q || '').trim());
+        return m ? 'p' + m[1].padStart(8, '0') : '';
     }
 
     /**
@@ -756,7 +797,9 @@
                 <div class="cp-pedido" data-id="${esc(p.id)}" role="button" tabindex="0">
                     <div class="cp-pedido-dot cp-pedido-dot--${esc(DOT[p.status] || 'gray')}"></div>
                     <div class="cp-pedido-info">
-                        <div class="cp-pedido-titulo">${esc(iesLabel)} · ${esc(p.rubrica || '')}</div>
+                        <div class="cp-pedido-titulo">${codigo(p)
+                            ? `<span class="cp-codigo">${esc(codigo(p))}</span> `
+                            : ''}${esc(iesLabel)} · ${esc(p.rubrica || '')}</div>
                         <div class="cp-pedido-meta">${meta}</div>
                     </div>
                     <div class="cp-pedido-right">
@@ -1551,7 +1594,8 @@
             <div class="cp-painel-header-top">
                 <div class="cp-painel-header-left">
                     <h3 class="cp-painel-titulo">${esc(titulo)}</h3>
-                    <span class="cp-painel-subtitulo">${esc(p.id)} · ${esc(p.rubrica || '')} · ${esc(dataCurta(p.criadoEm))}</span>
+                    <span class="cp-painel-subtitulo">${[codigo(p), p.rubrica || '', dataCurta(p.criadoEm)]
+                        .filter(Boolean).map(x => esc(x)).join(' · ')}</span>
                 </div>
                 <div class="cp-painel-header-right">
                     <span class="tb-badge ${sc.tb}">${esc(sc.t)}</span>

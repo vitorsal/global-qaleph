@@ -173,15 +173,15 @@ function acharSolicitante(p: Pedido) {
 /** Identificacao do pedido, repetida no topo de todos os e-mails. */
 function blocoPedido(c: Contexto): string {
   return tabela([
-    ["Pedido", `#${c.pedidoId}`],
+    ["Pedido", c.pedidoId],
     ["Rede", c.sigla],
     ["IES", c.p.ies],
     ["Solicitante", c.solicitante.nome],
-    ["Beneficiario", c.p.beneficiario],
+    ["Beneficiário", c.p.beneficiario],
     ["Tema", c.p.tema],
     ["Rubrica", c.p.rubrica],
     ["Valor", fmtValor(c.p.valor)],
-    ["Descricao", c.p.descricao],
+    ["Descrição", c.p.descricao],
   ]);
 }
 
@@ -254,9 +254,9 @@ function blocoParaBeneficiario(c: Contexto): string {
     ["O que foi aprovado", p.item || p.rubrica],
     ["Valor", fmtValor(p.valor)],
     ["Destino", destino],
-    ["Periodo", periodo],
+    ["Período", periodo],
     ["Prestar contas até", fmtData(p.prazo_prestacao)],
-    ["Pedido", `#${c.pedidoId}`],
+    ["Pedido", c.pedidoId],
     ["Quem pediu", c.solicitante.nome],
   ] as Array<[string, string | undefined]>).filter((l) => l[1]) as Array<[string, string]>);
 }

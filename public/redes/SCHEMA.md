@@ -743,6 +743,26 @@ em `redes/{rede}/{coleção}` para as coleções sem tela própria — a regra g
 já decide quem escreve —, e quem aprova pedido é a instância administrativa, não
 o admin do portal.)*
 
+**O id do documento é o código do pedido**, e não há campo que o repita — não
+há como um divergir do outro. Três formas convivem:
+
+| forma | o que é |
+|---|---|
+| `P00000000`, `P00000001`, … | pedido enviado. O número sai de `contadores/pedidos`, em transação (`proximoCodigo`, em `pedido-novo.js`) |
+| `RASC-<carimbo>-<4 aleatórios>` | rascunho. Rascunho **não gasta número**: o código só nasce no envio |
+| `PED-<carimbo>-<4 aleatórios>` | pedido aberto antes da numeração existir. Continua como está |
+
+Como id de documento não se renomeia, enviar um rascunho **não** o converte:
+nasce outro documento, com o número por nome, e o rascunho é apagado no mesmo
+`writeBatch` — atômico, para nunca haver o pedido em duplicata nem o rascunho
+perdido. É por isso que `match /pedidos/{pedidoId}` abre exceção no
+`allow delete` para o rascunho do próprio autor; o resto continua indelével.
+
+Rascunho abandonado não deixa buraco (nunca teve número), mas **envio que falha
+depois de reservar deixa**: a sequência pula. É o lado certo do erro — pular
+número é inofensivo, repetir número funde dois pedidos em silêncio, porque a
+gravação usa `{ merge: true }`.
+
 | campo | tipo | conteúdo |
 |---|---|---|
 | `status` | string | `'enviado'` \| `'em_analise'` \| `'aprovado'` \| `'devolvido'` \| `'rejeitado'` \| `'prest_pendente'` \| `'prest_em_analise'` \| `'prest_pendencia'` \| `'prest_aprovada'` |
@@ -822,6 +842,31 @@ ele não os carrega, de `projeto_id` → `projetos.ies` / `projetos.tema` — to
 pedido nasce de um projeto, e todo projeto está num tema.
 
 ---
+
+### `contadores` — um documento, `pedidos`, com um campo
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `proximo` | number | o número que o **próximo** pedido vai receber |
+
+O primeiro pedido da rede leva `P00000000`: quem lê zero grava um. Só
+`pedido-novo.js` toca aqui, dentro de `runTransaction` — e a transação não é
+zelo, é o que impede dois coordenadores pedindo ao mesmo tempo de receberem o
+mesmo número.
+
+Fica **dentro da rede**, e não em `config/` na raiz, por duas razões: um
+contador global contaria para uma rede o volume de todas as outras
+(`P00000412` diria quantos pedidos existem no sistema inteiro), e amarraria a
+numeração de cada uma ao movimento das demais.
+
+`firestore.rules` só aceita a escrita se o valor **subir exatamente um** — não
+há como voltar, pular, nem apagar o contador para recomeçar. Sem isso, uma
+linha no console do navegador reescreveria `proximo` para trás e o pedido
+seguinte se fundiria a um já existente, sem erro nenhum. Por ser regra estreita,
+`contadores` está na exclusão do `allow write` do match genérico: match no
+Firestore é OR, e sem a exclusão a regra ampla concederia o que esta nega.
+
+Não passa por `db.js` — é lido pelo caminho direto, dentro da transação.
 
 ---
 
