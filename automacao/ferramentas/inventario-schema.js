@@ -164,6 +164,16 @@ function daTaxonomia() {
       if (!b || !b.colecao || !cad || !Array.isArray(cad.campos)) continue;
       achados[b.colecao] = achados[b.colecao] || new Set();
       cad.campos.forEach((n) => achados[b.colecao].add(n));
+      // Campo de arquivo grava DOIS: o caminho no bucket e o nome que o
+      // arquivo tinha na maquina de quem subiu (`subirArquivos`, em
+      // `form-cadastro.js`). O segundo e' chave montada em tempo de execucao
+      // — nenhuma varredura de texto o encontra —, e por isso escapava.
+      const aj = (cad.ajustes || {});
+      Object.keys(aj).forEach((n) => {
+        if (aj[n] && aj[n].tipo === 'arquivo') {
+          achados[b.colecao].add(n + '_nome_original');
+        }
+      });
     }
   }
   const saida = {};

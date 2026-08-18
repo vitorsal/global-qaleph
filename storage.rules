@@ -91,6 +91,36 @@ service firebase.storage {
       allow delete: if false;
     }
 
+    // ── Acordo da parceria com setor nao academico ───────────────────────
+    //
+    // Path: redes/{rede}/setor_nao_academico/{arquivo} — o PDF do acordo
+    // assinado, quando ele existe. E' "quando existe" por definicao: o Anexo
+    // III 6.2.6 pede INICIATIVA ESTRATEGICA, e iniciativa nao exige instrumento
+    // assinado. Parceria sem PDF e' caso normal, nao registro pela metade.
+    //
+    // LEITURA: membro ativo da rede. O acordo com a prefeitura ou com a empresa
+    //   e' contexto de quem toca a dimensao 7, e nao dado pessoal.
+    // ESCRITA: so' CRIAR, e so' membro ativo — quem cadastra a parceria e' quem
+    //   anexa o acordo dela, e a colecao nao esta na faixa administrativa. O
+    //   recorte fino de quem escreve qual parceria esta na regra do Firestore,
+    //   sobre o documento; repeti-lo aqui exigiria ler a parceria a cada
+    //   arquivo, e o nome do arquivo nao a carrega. Mesma decisao, e mesmo
+    //   motivo, do anexo de pedido logo abaixo.
+    // SOBRESCRITA E EXCLUSAO: bloqueadas, como no termo de outorga. Acordo
+    //   assinado nao se troca por outro PDF sem deixar rastro: o caminho fica
+    //   no campo `arquivo` do documento, e quem le a parceria o conhece.
+    //   Acordo substituido ganha registro novo; o anterior continua provando o
+    //   que valia a epoca.
+    match /redes/{rede}/setor_nao_academico/{allPaths=**} {
+      allow read: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede));
+      allow create: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede))
+                  && request.resource.size < 10 * 1024 * 1024
+                  && request.resource.contentType.matches('application/pdf');
+      allow update, delete: if false;
+    }
+
     // ── Anexos de pedido (CAPES-Global) ──────────────────────────────────
     //
     // Path: redes/{rede}/pedidos/{pedidoId}/{arquivo} — cotacoes, documentos

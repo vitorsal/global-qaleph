@@ -113,6 +113,7 @@ Fora destes caminhos, nada é lido nem escrito.
 
 - `/redes/{rede}/membros/{allPaths=**}`
 - `/redes/{rede}/termos/{allPaths=**}`
+- `/redes/{rede}/setor_nao_academico/{allPaths=**}`
 - `/redes/{rede}/pedidos/{pedidoId}/{allPaths=**}`
 
 ## Listas de referência

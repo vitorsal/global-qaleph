@@ -460,6 +460,7 @@
           cadastro: {
             campos: ['nome_organizacao', 'pais', 'tipo_parceiro',
                      'inicio', 'fim',
+                     'numero_processo', 'arquivo',
                      'foco',
                      'objeto', 'resultado'],
             obrigatorios: ['nome_organizacao', 'pais', 'tipo_parceiro',
@@ -470,6 +471,23 @@
               tipo_parceiro: { label: 'Tipo de parceiro', dica: '', span: 2 },
               inicio: { tipo: 'data', label: 'Data de início', dica: '', span: 3 },
               fim: { tipo: 'data', label: 'Data de fim', dica: '', span: 3 },
+              // O instrumento, quando ha' um. Nenhum dos dois e'
+              // obrigatorio: "iniciativa estrategica" nao exige acordo
+              // assinado, e exigir o PDF faria a parceria com a prefeitura
+              // que comecou por oficio nao caber na tela.
+              //
+              // Os dois juntos na mesma linha porque sao a mesma coisa — o
+              // processo e o papel dele.
+              numero_processo: {
+                label: 'Número do processo', span: 3,
+                dica: 'SEI ou equivalente, quando houver',
+              },
+              arquivo: {
+                tipo: 'arquivo', label: 'PDF do acordo assinado', span: 3,
+                accept: 'application/pdf',
+                dicaArquivo: 'PDF, até 10 MB. Não se substitui depois de '
+                           + 'enviado — acordo novo entra como registro novo.',
+              },
               foco: { label: 'Foco', dica: '', span: 2 },
               // Escrito, e nao escolhido. `foco` ja' classifica em sete
               // gavetas; o objeto e' o que a parceria FAZ, e isso nao cabe num
