@@ -76,7 +76,19 @@
         // então a etiqueta prometia uma decisão que a tela não oferecia.
         rascunho:         { tb: 'tb-neutro', t: 'Rascunho — não enviado', css: '' },
         enviado:          { tb: 'tb-neutro', t: 'Aguardando aprovação',  css: '' },
-        em_analise:       { tb: 'tb-alerta', t: 'Em análise',            css: 'cp-status-badge--yellow' },
+        // `em_analise` mostra o MESMO rotulo de `enviado`, de proposito.
+        //
+        // Os dois sao o mesmo momento visto de dois lugares: o pedido esta'
+        // na fila esperando decisao. A diferenca — alguem do comite ja' o
+        // pegou para analisar — e' de quem opera a fila, e para quem pede ela
+        // nao muda nada: continua esperando, e continua sem poder mexer.
+        // Duas etiquetas para uma espera so' faziam a pessoa perguntar qual
+        // das duas e' pior.
+        //
+        // O VALOR continua distinto no banco: e' ele que dispara o e-mail
+        // "seu pedido entrou em analise" e que a fila usa para saber o que ja'
+        // foi pego. So' o rotulo funde.
+        em_analise:       { tb: 'tb-neutro', t: 'Aguardando aprovação',  css: '' },
         aprovado:         { tb: 'tb-ok',     t: 'Aprovado',              css: 'cp-status-badge--green' },
         devolvido:        { tb: 'tb-danger', t: 'Devolvido',             css: 'cp-status-badge--red' },
         rejeitado:        { tb: 'tb-danger', t: 'Rejeitado',             css: 'cp-status-badge--red' },
@@ -562,17 +574,41 @@
      * filtro nenhum. Lendo de SC, quem acrescentar um status ganha a opção de
      * graça.
      */
+    /** O rotulo visivel de um status — e' por ele que a tela agrupa. */
+    function rotuloStatus(st) {
+        const sc = SC[st];
+        return sc ? sc.t : '';
+    }
+
+    /**
+     * Uma opcao por ROTULO, e nao por status.
+     *
+     * `enviado` e `em_analise` mostram o mesmo "Aguardando aprovacao" desde que
+     * a espera deixou de ser contada em dois tempos para quem pede. Uma opcao
+     * por status poria a mesma palavra duas vezes na lista, e escolher uma
+     * delas esconderia metade da fila sem dizer por que.
+     */
     function montarFiltroStatus() {
         const sel = document.getElementById('filtro-status');
         if (!sel || sel.dataset.pronto) return;
         sel.dataset.pronto = '1';
-        sel.insertAdjacentHTML('beforeend', Object.keys(SC).map(s =>
-            '<option value="' + esc(s) + '">' + esc(SC[s].t) + '</option>').join(''));
+        const vistos = new Set();
+        const opcoes = [];
+        Object.keys(SC).forEach(st => {
+            const rot = SC[st].t;
+            if (vistos.has(rot)) return;
+            vistos.add(rot);
+            opcoes.push('<option value="' + esc(st) + '">' + esc(rot) + '</option>');
+        });
+        sel.insertAdjacentHTML('beforeend', opcoes.join(''));
     }
 
     /* ---------- Lista ---------- */
     function aplicaFiltros(p) {
-        if (estado.status && p.status !== estado.status) return false;
+        // Compara pelo ROTULO: escolher "Aguardando aprovacao" tem de trazer o
+        // que esta' `enviado` e o que ja' esta' `em_analise` — sao a mesma
+        // espera, e a lista promete isso na etiqueta de cada linha.
+        if (estado.status && rotuloStatus(p.status) !== rotuloStatus(estado.status)) return false;
 
         if (estado.busca) {
             const alvo = [p.ies, p.beneficiario, p.rubrica, p.clientName, p.descricao, p.tema]

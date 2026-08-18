@@ -1651,3 +1651,7 @@ html.darkmode .sp-protocolo code { background: var(--color-surface-alt, #2D2D2D)
     }
     .sp-botao i { font-size: 17px; }
 }
+
+/* Disponível negativo: reservado e executado passaram do aprovado. É o único
+   número da faixa de KPIs que pede ação, e por isso é o único que muda de cor. */
+.tl-kpi .val.orc-negativo { color: var(--color-negative, #c0392b); }

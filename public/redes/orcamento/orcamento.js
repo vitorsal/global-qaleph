@@ -32,34 +32,89 @@
         return todas.filter(l => String(l.exercicio || '') === estado.exercicio);
     }
 
+    /**
+     * O que o pedido aprovado faz com o saldo.
+     *
+     * Aprovado deixa de ser promessa: a partir do "sim" aquele dinheiro tem
+     * dono, e some do que a rede pode comprometer com outra coisa. So' que ele
+     * ainda NAO foi gasto — e a diferenca entre as duas coisas e' o que a CAPES
+     * le no percentual de execucao.
+     *
+     * Por isso tres faixas, e nao duas:
+     *
+     *   reservado   aprovado, uso ainda nao terminou. Dinheiro com dono.
+     *   executado   o uso passou ou a prestacao anda. Dinheiro que saiu.
+     *   sem prestar o uso terminou e a prestacao nao veio. E' executado
+     *               tambem — mas com pendencia, e vale ver separado.
+     *
+     * A classificacao e' a MESMA de `faixaDoPedido`, que o funil por IFES ja'
+     * usava: duas contas do mesmo dinheiro com regras diferentes fariam a
+     * tela discordar de si mesma na mesma pagina.
+     */
+    function saldoDosPedidos() {
+        const hoje = new Date().toISOString().slice(0, 10);
+        const ex = estado.exercicio;
+        const acc = { reservado: 0, executado: 0, sem_prestar: 0 };
+        (estado.dados.pedidos || []).forEach(p => {
+            if (!p || !PEDIDO_VALE.has(p.status)) return;
+            const per = periodoDeUso(p);
+            if (ex && !noExercicio(p, per, ex)) return;
+            const v = num(p.valor);
+            const faixa = faixaDoPedido(p, per, hoje);
+            if (faixa === 'aprovado') acc.reservado += v;
+            else if (faixa === 'sem_prestar') { acc.executado += v; acc.sem_prestar += v; }
+            else acc.executado += v;   // 'executado' e 'prestado'
+        });
+        return acc;
+    }
+
     function renderKpis() {
         const linhas = linhasDoExercicio();
-        const solicitado = linhas.reduce((s, l) => s + num(l.solicitado), 0);
         const aprovado = linhas.reduce((s, l) => s + num(l.aprovado), 0);
-        const empenhado = linhas.reduce((s, l) => s + num(l.valor_empenhado), 0);
-        const executado = linhas.reduce((s, l) => s + num(l.executado), 0);
-        const pct = aprovado > 0 ? Math.round((executado / aprovado) * 100) : null;
+
+        // O executado sai do PEDIDO, e nao da coluna `executado` da linha de
+        // orcamento. Sao duas fontes para o mesmo numero, e a que anda sozinha
+        // e' esta: a coluna e' lancada a mao, o pedido se move quando alguem
+        // aprova. Onde a linha tiver lancamento proprio maior, ele vence — e'
+        // gasto que nao passou por pedido (repasse, taxa) e existe mesmo.
+        const doPedido = saldoDosPedidos();
+        const executadoLancado = linhas.reduce((s, l) => s + num(l.executado), 0);
+        const executado = Math.max(doPedido.executado, executadoLancado);
+        const reservado = doPedido.reservado;
+        const disponivel = aprovado - reservado - executado;
 
         const put = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        put('kpi-solicitado', linhas.length ? fmtMoeda(solicitado) : '—');
+        const temBase = linhas.length || reservado || executado;
         put('kpi-aprovado', linhas.length ? fmtMoeda(aprovado) : '—');
-        put('kpi-empenhado', linhas.length ? fmtMoeda(empenhado) : '—');
-        put('kpi-executado', linhas.length ? fmtMoeda(executado) : '—');
-        put('kpi-pct', pct === null ? '—' : pct + '%');
+        put('kpi-reservado', temBase ? fmtMoeda(reservado) : '—');
+        put('kpi-executado', temBase ? fmtMoeda(executado) : '—');
+        put('kpi-disponivel', linhas.length ? fmtMoeda(disponivel) : '—');
+        put('kpi-sem-prestar', temBase ? fmtMoeda(doPedido.sem_prestar) : '—');
 
-        // O corte que a CAPES pode aplicar (até 30% do solicitado) obriga
-        // readequação do plano — vale dizer quando ele existe.
+        // Estourou o que foi aprovado: reservado e executado juntos passaram do
+        // que a CAPES liberou. E' o unico numero desta faixa que pede acao.
+        const kpiDisp = document.getElementById('kpi-disponivel');
+        if (kpiDisp) kpiDisp.classList.toggle('orc-negativo', linhas.length > 0 && disponivel < 0);
+
         const aviso = document.getElementById('orc-aviso');
-        if (aviso) {
-            if (solicitado > 0 && aprovado > 0 && aprovado < solicitado) {
-                const corte = Math.round(((solicitado - aprovado) / solicitado) * 100);
-                aviso.innerHTML = '<i class="fi fi-rr-triangle-warning"></i> Aprovado '
-                    + corte + '% abaixo do solicitado neste recorte. '
-                    + 'Redução de orçamento obriga readequação do Plano de Ação.';
-                aviso.hidden = false;
-            } else {
-                aviso.hidden = true;
-            }
+        if (!aviso) return;
+        const solicitado = linhas.reduce((s, l) => s + num(l.solicitado), 0);
+        if (linhas.length && disponivel < 0) {
+            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning"></i> Reservado e '
+                + 'executado somam ' + esc(fmtMoeda(reservado + executado)) + ', acima dos '
+                + esc(fmtMoeda(aprovado)) + ' aprovados neste recorte. '
+                + 'O teto é anual e o remanejamento entre exercícios é vedado.';
+            aviso.hidden = false;
+        } else if (solicitado > 0 && aprovado > 0 && aprovado < solicitado) {
+            // O corte que a CAPES pode aplicar (até 30% do solicitado) obriga
+            // readequação do plano — vale dizer quando ele existe.
+            const corte = Math.round(((solicitado - aprovado) / solicitado) * 100);
+            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning"></i> Aprovado '
+                + corte + '% abaixo do solicitado neste recorte. '
+                + 'Redução de orçamento obriga readequação do Plano de Ação.';
+            aviso.hidden = false;
+        } else {
+            aviso.hidden = true;
         }
     }
 
