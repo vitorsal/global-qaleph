@@ -1049,15 +1049,27 @@
      * quando o pedido não trazia a conta. Agora traz — e a tela destruía o
      * dado explícito enquanto reconstituía o mesmo dado por tentativa.
      */
-    function memoriaHTML(p) {
+    /** As parcelas da conta, ou lista vazia quando o pedido nao traz memoria. */
+    function parcelasDaConta(p) {
+        const m = p && p.memoria_calculo;
+        if (!m || typeof m !== 'object') return [];
+        return arr(m.linhas).filter(l => l && (l.rotulo || l.valor));
+    }
+
+    /**
+     * @param p       o pedido
+     * @param nu      `true` devolve so' a tabela, sem a moldura de secao — e'
+     *                a forma que entra recolhida dentro do Total.
+     */
+    function memoriaHTML(p, nu) {
         const m = p && p.memoria_calculo;
         if (!m || typeof m !== 'object') return '';
-        const linhas = arr(m.linhas).filter(l => l && (l.rotulo || l.valor));
+        const linhas = parcelasDaConta(p);
         if (!linhas.length) return '';
 
         const dinheiro = (v) => fmtMoeda(Number(v) || 0);
-        let html = '<div class="cp-dl-separator"></div><div class="cp-dl-section">'
-            + '<div class="cp-dl-section-label">Memória de cálculo</div>'
+        let html = (nu ? '' : '<div class="cp-dl-separator"></div><div class="cp-dl-section">'
+            + '<div class="cp-dl-section-label">Memória de cálculo</div>')
             + '<table class="cp-mem"><tbody>'
             + linhas.map(l => '<tr><th>' + esc(txt(l.rotulo)) + '</th>'
                 + '<td>' + esc(txt(l.detalhe)) + '</td>'
@@ -1094,7 +1106,7 @@
                       : 'origem não registrada — pedido montado antes de o sistema gravar a procedência.')
                 + '</p>';
         }
-        return html + '</div>';
+        return html + (nu ? '' : '</div>');
     }
 
     /* ---------- Painel: coluna esquerda (dados do pedido) ---------- */
@@ -1273,10 +1285,38 @@
                 });
 
                 if (valorTotal > 0) {
-                    html += `<div class="cp-dl-total">
-                        <span class="cp-dl-total-label">Total</span>
-                        <span class="cp-dl-total-val">${esc(fmtMoeda(valorTotal))}</span>
-                    </div>`;
+                    // O total ABRE a conta quando ele e' soma de varias
+                    // parcelas — deslocamento, diarias, seguro, instalacao.
+                    //
+                    // Recolhido de proposito: a pergunta de quem aprova comeca
+                    // em "quanto e'", e o detalhamento so' interessa a quem
+                    // desconfiou do numero. Aberto sempre, empurra a norma e os
+                    // documentos para baixo da dobra em todo pedido.
+                    //
+                    // `<details>` e nao um botao com script: o teclado, o Enter
+                    // e o leitor de tela ja' sabem lidar com ele, e o estado
+                    // aberto sobrevive a impressao da pagina.
+                    //
+                    // Uma parcela so' NAO ganha o "+": abrir para ver a mesma
+                    // linha que ja' esta' na frente e' promessa que nao se
+                    // cumpre.
+                    const parcelas = parcelasDaConta(p);
+                    if (parcelas.length > 1) {
+                        html += `<details class="cp-total-det">
+                            <summary class="cp-dl-total">
+                                <span class="cp-dl-total-label">
+                                    <span class="cp-total-mais" aria-hidden="true"></span>Total
+                                </span>
+                                <span class="cp-dl-total-val">${esc(fmtMoeda(valorTotal))}</span>
+                            </summary>
+                            <div class="cp-total-corpo">${memoriaHTML(p, true)}</div>
+                        </details>`;
+                    } else {
+                        html += `<div class="cp-dl-total">
+                            <span class="cp-dl-total-label">Total</span>
+                            <span class="cp-dl-total-val">${esc(fmtMoeda(valorTotal))}</span>
+                        </div>`;
+                    }
                 }
                 html += '</div>';
             }
@@ -1285,7 +1325,10 @@
         // A ordem é a das perguntas de quem aprova, e não a do documento no
         // banco: o que é → quanto dá e como → posso pagar isto → cabe no
         // orçamento → esta pessoa já usou quanto.
-        html += memoriaHTML(p);
+        // A memoria so' vira secao propria quando NAO coube no Total — pedido
+        // sem bloco de Valores, ou com uma parcela so'. Duas copias da mesma
+        // tabela na mesma tela seria a terceira vez que este arquivo faz isso.
+        if (parcelasDaConta(p).length <= 1 || !cv.length) html += memoriaHTML(p);
         html += regraHTML(p);
         // Saldo e histórico são de quem decide. Para quem só acompanha o
         // próprio pedido, o saldo da rubrica da rede inteira não é assunto —
