@@ -1431,9 +1431,40 @@
    */
   async function preencher(modal, p) {
     if (!p) return;
+    /**
+     * Devolve o valor ao campo — e, num `<select>`, GARANTE que ele existe.
+     *
+     * Este e' o defeito que fazia o rascunho voltar pela metade. Atribuir a um
+     * `<select>` um valor que nao esta' entre as opcoes nao da' erro: o
+     * navegador simplesmente deixa o campo vazio. E as opcoes de tres campos
+     * nao sao fixas —
+     *
+     *   pais       vem do JSON do IBGE. Se a leitura falhar, a lista cai para
+     *              a tabela da Portaria, cujos nomes divergem em 19 dos 193
+     *              paises: "Republica da Coreia" salvo, e nao existe na lista
+     *   ano        sai da vigencia da rede. Se `configRede` falhar, a lista
+     *              vira "ano corrente + 3", e um ano fora disso some
+     *   municipio  depende da UF e chega por rede
+     *
+     * Ou seja: bastava uma leitura lenta entre salvar e reabrir para o pedido
+     * voltar sem destino e sem ano — e a conta entao pedia para escolher o
+     * pais DE NOVO, como se a pessoa nunca o tivesse escolhido.
+     *
+     * Preservar o que foi salvo vem antes de manter a lista pura: a opcao e'
+     * acrescentada, marcada, e o valor sobrevive. Quem escolheu ja' escolheu.
+     */
     const põe = (id, v) => {
       const e = modal.querySelector('#' + id);
-      if (e && v !== undefined && v !== null && v !== '') e.value = String(v);
+      if (!e || v === undefined || v === null || v === '') return e;
+      const valor = String(v);
+      if (e.tagName === 'SELECT'
+          && ![...e.options].some(o => o.value === valor)) {
+        const op = document.createElement('option');
+        op.value = valor;
+        op.textContent = valor + ' — do rascunho';
+        e.appendChild(op);
+      }
+      e.value = valor;
       return e;
     };
 
@@ -1565,7 +1596,14 @@
       const anexos = modal.querySelector('#pn-anexos');
       if (anexos) anexos.insertAdjacentHTML('beforebegin',
         anexosJaEnviadosHTML(ctx.anexos));
-      await preencher(modal, rascunho);
+      // Um campo que falhe nao pode levar os outros junto: `preencher` roda
+      // no meio de `abrir`, e uma excecao ali deixava o modal aberto com so' a
+      // rubrica preenchida — que foi como este defeito apareceu primeiro.
+      try {
+        await preencher(modal, rascunho);
+      } catch (e) {
+        console.warn('[CGT] rascunho voltou incompleto:', e && e.message ? e.message : e);
+      }
     }
 
     overlay.addEventListener('click', () => fechar(false));
