@@ -39,6 +39,14 @@ Object.entries(inv.escrita_direta).forEach(([c, lista]) => {
   doCodigo[c] = doCodigo[c] || new Set();
   lista.forEach((x) => doCodigo[c].add(x));
 });
+// Os campos que a taxonomia das dimensoes pede — inclusive os que ela CRIA em
+// `cadastro.ajustes`, fora do catalogo. Era o ponto cego: o conferidor dava o
+// SCHEMA.md por em dia enquanto tres campos novos de `setor_nao_academico`
+// eram gravados sem verbete nenhum.
+Object.entries(inv.da_taxonomia || {}).forEach(([c, lista]) => {
+  doCodigo[c] = doCodigo[c] || new Set();
+  lista.forEach((x) => doCodigo[c].add(x));
+});
 
 let achados = 0;
 Object.keys(doCodigo).sort().forEach((col) => {

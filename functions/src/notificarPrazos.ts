@@ -59,6 +59,28 @@ const RESPONSAVEIS_PRESTACAO: Papel[] = ["comite_administrativo"];
 const RESPONSAVEIS_RELATORIO: Papel[] = ["comite_administrativo", "comite_gestor"];
 const RESPONSAVEIS_REPASSE: Papel[] = ["comite_administrativo"];
 
+// Parceria com setor nao academico tem janela PROPRIA, e mais larga.
+//
+// 120 dias porque o que se prepara nesse prazo nao e' um pagamento: e' a
+// renovacao de um acordo, que passa por conversa com o parceiro, aprovacao
+// interna e assinatura. Os 60 dias das outras fontes chegam tarde para isso.
+//
+// O atraso tambem e' maior. Prazo de prestacao de contas vencido vira
+// inadimplencia e alguem corre atras em dias; resultado de parceria por
+// registrar nao dispara nada sozinho — se sair da lista em 30 dias, sai para
+// sempre, e a Rede chega ao relatorio sem o dado que o Anexo III avalia.
+const PARCERIA_JANELA_DIAS = 120;
+const PARCERIA_ATRASO_DIAS = 180;
+const PARCERIA_MARCOS = new Set([120, 90, 60, 30, 15, 7, 1, 0, -1, -7, -30, -60, -90, -180]);
+
+// Os dois comites. A parceria e' da Rede, nao de uma IES: quem responde por
+// ela e' a governanca (Comite Gestor) e quem administra o registro e' o
+// Comite Administrativo.
+const RESPONSAVEIS_PARCERIA: Papel[] = ["comite_administrativo", "comite_gestor"];
+
+// Parceria que nem comecou nao tem fim a preparar nem resultado a cobrar.
+const PARCERIA_PROSPECCAO = "prospeccao";
+
 /** Pedido cujo prazo de prestacao ainda corre contra o solicitante. */
 const PEDIDO_PRESTACAO_ABERTA = new Set(["aprovado", "prest_pendente", "prest_pendencia"]);
 
@@ -69,14 +91,14 @@ const RELATORIO_ABERTO = new Set(["", "pendente", "com_pendencia"]);
 const REPASSE_ENCERRADO = new Set(["concluido", "arquivado", "aprovado", "aprovado_com_ressalva"]);
 
 const ROTULO_RELATORIO: Record<string, string> = {
-  relatorio_anual: "Relatorio anual",
-  avaliacao_intermediaria: "Avaliacao intermediaria",
-  avaliacao_final: "Avaliacao final",
-  relatorio_tecnico_parcial: "Relatorio tecnico parcial",
-  relatorio_tecnico_final: "Relatorio tecnico final",
-  prestacao_contas_anual: "Prestacao de contas anual",
-  prestacao_contas_final: "Prestacao de contas final",
-  solicitacao_avulsa: "Solicitacao avulsa",
+  relatorio_anual: "Relatório anual",
+  avaliacao_intermediaria: "Avaliação intermediária",
+  avaliacao_final: "Avaliação final",
+  relatorio_tecnico_parcial: "Relatório tecnico parcial",
+  relatorio_tecnico_final: "Relatório tecnico final",
+  prestacao_contas_anual: "Prestação de contas anual",
+  prestacao_contas_final: "Prestação de contas final",
+  solicitacao_avulsa: "Solicitação avulsa",
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -142,12 +164,13 @@ function situacao(dias: number): string {
 // Itens
 // ═══════════════════════════════════════════════════════════════
 
-type Categoria = "prestacao" | "relatorio" | "repasse";
+type Categoria = "prestacao" | "relatorio" | "repasse" | "parceria";
 
 const TITULO_CATEGORIA: Record<Categoria, string> = {
-  prestacao: "Prestacao de contas",
-  relatorio: "Relatorios e entregas periodicas",
-  repasse: "Vigencia de repasse",
+  prestacao: "Prestação de contas",
+  relatorio: "Relatórios e entregas periodicas",
+  repasse: "Vigência de repasse",
+  parceria: "Parcerias com setor não academico",
 };
 
 interface Item {
@@ -229,7 +252,7 @@ async function varrerPedidos(
     itens.push({
       rede, sigla,
       categoria: "prestacao",
-      tipo: "Prestacao de contas de pedido",
+      tipo: "Prestação de contas de pedido",
       identificacao: `#${doc.id}${p.rubrica ? ` — ${String(p.rubrica)}` : ""}`,
       valor: fmtValor(p.valor),
       prazo, dias,
@@ -319,7 +342,7 @@ async function varrerRepasses(
         itens.push({
           rede, sigla,
           categoria: "repasse",
-          tipo: `Fim da vigencia (${String(r.tipo_instrumento || "repasse")})`,
+          tipo: `Fim da vigência (${String(r.tipo_instrumento || "repasse")})`,
           identificacao,
           prazo: fim, dias,
           gatilho: MARCOS.has(dias),
@@ -339,7 +362,7 @@ async function varrerRepasses(
         itens.push({
           rede, sigla,
           categoria: "prestacao",
-          tipo: "Prestacao de contas do repasse",
+          tipo: "Prestação de contas do repasse",
           identificacao,
           prazo: prazoPc, dias,
           gatilho: MARCOS.has(dias),
@@ -348,6 +371,90 @@ async function varrerRepasses(
         });
       }
     }
+  }
+
+  return itens;
+}
+
+/**
+ * A pendencia de UMA parceria, ou nada.
+ *
+ * Separada da varredura de proposito: e' aqui que moram as bordas que falham
+ * caladas — 120 dias e nao 121, o dia do fim contando como terminada e nao
+ * como a vencer, o resultado preenchido tirando o item da lista sozinho. Sem
+ * banco no meio, isso se prova; dentro do `for` do Firestore, so' se descobre
+ * quando um aviso deixa de chegar, que e' quando ninguem esta olhando.
+ */
+function pendenciaDaParceria(
+  p: Record<string, unknown>, hoje: string,
+): { tipo: string; prazo: string; dias: number } | null {
+  if (String(p.situacao || "") === PARCERIA_PROSPECCAO) return null;
+
+  const fim = paraIso(p.fim);
+  if (!fim) return null;
+
+  const dias = diasAte(fim, hoje);
+  if (!Number.isFinite(dias)) return null;
+
+  // Ainda corre: o assunto e' a renovacao, e o resultado nao se cobra.
+  if (dias > 0) {
+    if (dias > PARCERIA_JANELA_DIAS) return null;
+    return { tipo: "Fim da parceria — preparar renovação", prazo: fim, dias };
+  }
+
+  // Terminada — inclusive HOJE, que ja' e' dia de ter o que relatar. So' entra
+  // na lista enquanto faltar o resultado: preenchido, o item some sozinho, sem
+  // ninguem precisar dar baixa em nada.
+  if (String(p.resultado || "").trim().length > 0) return null;
+  if (dias < -PARCERIA_ATRASO_DIAS) return null;
+  return { tipo: "Resultado da parceria por registrar", prazo: fim, dias };
+}
+
+/**
+ * Parcerias com o setor nao academico: o fim que se aproxima, e o resultado
+ * que ficou por escrever.
+ *
+ * Sao DOIS itens da mesma data, e nunca ao mesmo tempo:
+ *
+ *   fim se aproxima     ate' 120 dias antes. O aviso existe para dar tempo de
+ *                       preparar a renovacao, quando ela interessar — depois
+ *                       do fim nao ha o que renovar, ha o que registrar.
+ *
+ *   resultado em falta  do dia do fim em diante, e so' enquanto o campo
+ *                       estiver vazio. E' o que o Anexo III, 6.2.6, avalia:
+ *                       "serao considerados os RESULTADOS dessas
+ *                       colaboracoes". Preenchido, o item some da lista
+ *                       sozinho, sem ninguem precisar dar baixa.
+ *
+ * Parceria em prospeccao fica de fora: ela nao comecou, e cobrar o resultado
+ * de algo que nao aconteceu e' pedir que se invente um.
+ */
+async function varrerParcerias(
+  rede: string, sigla: string, membros: MembroAtivo[], hoje: string,
+): Promise<Item[]> {
+  const itens: Item[] = [];
+  const responsaveis = porPapel(membros, RESPONSAVEIS_PARCERIA);
+  if (!responsaveis.length) return itens;
+
+  const snap = await db.collection("redes").doc(rede)
+    .collection("setor_nao_academico").get();
+
+  for (const doc of snap.docs) {
+    const p = doc.data() as Record<string, unknown>;
+    const achado = pendenciaDaParceria(p, hoje);
+    if (!achado) continue;
+
+    itens.push({
+      rede, sigla,
+      categoria: "parceria",
+      tipo: achado.tipo,
+      identificacao: String(p.nome_organizacao || doc.id),
+      prazo: achado.prazo,
+      dias: achado.dias,
+      gatilho: PARCERIA_MARCOS.has(achado.dias),
+      link: urlModulo(rede, "dimensao/setor-nao-academico"),
+      destinatarios: responsaveis,
+    });
   }
 
   return itens;
@@ -389,7 +496,7 @@ function montarMensagem(itens: Item[], multiRede: boolean): Mensagem {
   const vencidos = itens.filter((i) => i.dias < 0).length;
   const total = itens.length;
 
-  const secoes = (["prestacao", "relatorio", "repasse"] as Categoria[])
+  const secoes = (["prestacao", "relatorio", "repasse", "parceria"] as Categoria[])
     .map((cat) => {
       const doGrupo = itens.filter((i) => i.categoria === cat);
       if (!doGrupo.length) return "";
@@ -415,18 +522,25 @@ function montarMensagem(itens: Item[], multiRede: boolean): Mensagem {
     ? destaque(
       `${vencidos} item(ns) com prazo VENCIDO`,
       paragrafo(
-        "Prazo vencido de prestacao de contas caracteriza inadimplencia, impede o recebimento de novos recursos e pode gerar Tomada de Contas Especial.",
+        "Prazo vencido de prestação de contas caracteriza inadimplência, impede o recebimento de novos recursos e pode gerar Tomada de Contas Especial.",
       ),
       "alerta",
     )
     : "";
 
+  // A janela nao e' uma so' desde que as parcerias entraram: prazo financeiro
+  // olha 60 dias a' frente, parceria olha 120. Dizer "janela de 60 dias" num
+  // resumo que traz um fim de parceria a 90 seria o proprio texto desmentindo
+  // a tabela logo acima dele.
+  const temParceria = itens.some((i) => i.categoria === "parceria");
   const fecho = paragrafoHtml(
-    `Total: <strong>${total}</strong> item(ns) na janela de ${JANELA_DIAS} dias.`,
+    `Total: <strong>${total}</strong> item(ns) na janela de ${JANELA_DIAS} dias`
+    + (temParceria ? `, e de ${PARCERIA_JANELA_DIAS} dias para parcerias` : "")
+    + ".",
   );
 
   const rodape = paragrafo(
-    "Mensagem automatica: resumo nos dias 1, 10 e 20 de cada mes e sempre que um prazo cruza um marco de alerta.",
+    "Mensagem automática: resumo nos dias 1, 10 e 20 de cada mês e sempre que um prazo cruza um marco de alerta.",
   );
 
   return {
@@ -436,7 +550,7 @@ function montarMensagem(itens: Item[], multiRede: boolean): Mensagem {
       ? `Prazos CAPES-Global: ${total} item(ns), ${vencidos} vencido(s)`
       : `Prazos CAPES-Global: ${total} item(ns) a vencer`,
     resumo: vencidos
-      ? `${total} prazo(s) na janela, ${vencidos} ja vencido(s).`
+      ? `${total} prazo(s) na janela, ${vencidos} já vencido(s).`
       : `${total} prazo(s) a vencer nos proximos ${JANELA_DIAS} dias.`,
     corpoHtml: abertura + alertaVencidos + secoes + fecho + rodape,
     link: itens[0].link,
@@ -480,7 +594,7 @@ export const notificarPrazos = onSchedule(
     const diaDeResumo = DIAS_RESUMO.has(diaDoMes);
 
     if (!(await travarExecucao(hoje))) {
-      functions.logger.info(`[notificarPrazos] ${hoje} ja processado, nada a fazer`);
+      functions.logger.info(`[notificarPrazos] ${hoje} já processado, nada a fazer`);
       return;
     }
 
@@ -519,6 +633,7 @@ export const notificarPrazos = onSchedule(
         guardar("pedidos", varrerPedidos(rede, sigla, membros, hoje)),
         guardar("relatorios", varrerRelatorios(rede, sigla, membros, hoje)),
         guardar("repasses", varrerRepasses(rede, sigla, membros, hoje)),
+        guardar("parcerias", varrerParcerias(rede, sigla, membros, hoje)),
       ];
 
       for (const promessa of varreduras) {

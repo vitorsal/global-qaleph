@@ -423,34 +423,71 @@
           colecao: 'setor_nao_academico', titulo: 'Parcerias e ações',
           colunas: [
             { campo: 'nome_organizacao', label: 'Parceiro' },
+            { campo: 'tipo_parceiro', label: 'Tipo', tipo: 'badge' },
             { campo: 'pais', label: 'País' },
-            { campo: 'foco', label: 'Objeto', tipo: 'badge' },
             { campo: 'inicio', label: 'Início', tipo: 'data' },
             { campo: 'fim', label: 'Fim', tipo: 'data' },
+            { campo: 'resultado', label: 'Resultado' },
           ],
-          // A mesma forma da tela de convenios: com quem, de onde, de quando a
-          // quando, para que.
+          // ESTA tela nao e' a de convenios, e a primeira versao dela foi feita
+          // como se fosse. O Anexo III, 6.2.6, pede outra coisa:
           //
-          // O "objeto" aqui e' o `foco` que a colecao ja' tinha, com o rotulo
-          // trocado. Criar um campo `objeto` novo ao lado dele poria duas
-          // perguntas para a mesma coisa — e as opcoes do foco (ensino,
-          // pesquisa, extensao, inovacao...) sao justamente o objeto de uma
-          // parceria com empresa ou governo, onde "cotutela de tese" nao cabe.
+          //   "Informe as INICIATIVAS ESTRATEGICAS que envolvam a
+          //    internacionalizacao da Rede com setores nao academicos, setores
+          //    economicos e sociais, governos, representacoes da sociedade
+          //    civil organizada e polos de desenvolvimento DO BRASIL. Serao
+          //    considerados os RESULTADOS dessas colaboracoes (...)"
           //
-          // `inicio` e `fim` NAO existem no catalogo desta colecao: a planilha
-          // de schema ainda nao os descreve. Sao gravados assim mesmo — o
-          // Firestore aceita e a regra da colecao tambem —, e a planilha os
-          // alcanca na proxima geracao.
+          // Tres consequencias, e as tres estavam erradas:
+          //
+          //   o parceiro pode ser brasileiro   nao e' uma tela de acordo com
+          //         instituicao estrangeira. O que precisa ser internacional e'
+          //         a ACAO, nao o parceiro.
+          //
+          //   nao e' so' convenio   "iniciativa estrategica" nao exige
+          //         instrumento assinado. Por isso a lista de instituicoes saiu:
+          //         ela e' a forma do convenio com quatro universidades, e nao
+          //         a de uma parceria com uma prefeitura.
+          //
+          //   o resultado E' o que se avalia   estava na gaveta. Volta para a
+          //         frente, e cobrado — depois que a parceria termina.
+          //
+          // `tipo_parceiro` volta junto: as opcoes dele (empresa, governo,
+          // orgao publico, sociedade civil, polo de desenvolvimento,
+          // instituicao cultural, organismo internacional) sao a lista do
+          // edital quase palavra por palavra, e e' ela que diz em qual
+          // categoria a parceria entra.
           cadastro: {
-            campos: ['nome_organizacao', 'pais', 'inicio', 'fim', 'foco', 'instituicoes'],
-            obrigatorios: ['nome_organizacao', 'pais', 'inicio', 'foco'],
+            campos: ['nome_organizacao', 'pais', 'tipo_parceiro',
+                     'inicio', 'fim',
+                     'foco',
+                     'objeto', 'resultado'],
+            obrigatorios: ['nome_organizacao', 'pais', 'tipo_parceiro',
+                           'inicio', 'foco'],
             ajustes: {
-              nome_organizacao: { label: 'Nome do parceiro', dica: '', span: 4 },
-              pais: CAMPO_PAIS,
-              inicio: CAMPO_INICIO,
-              fim: CAMPO_FIM,
-              foco: { label: 'Objeto', dica: '', span: 2 },
-              instituicoes: CAMPO_INSTITUICOES,
+              nome_organizacao: { label: 'Nome do parceiro', dica: '', span: 2 },
+              pais: { label: 'País', lista: 'paises', dica: '', span: 2 },
+              tipo_parceiro: { label: 'Tipo de parceiro', dica: '', span: 2 },
+              inicio: { tipo: 'data', label: 'Data de início', dica: '', span: 3 },
+              fim: { tipo: 'data', label: 'Data de fim', dica: '', span: 3 },
+              foco: { label: 'Foco', dica: '', span: 2 },
+              // Escrito, e nao escolhido. `foco` ja' classifica em sete
+              // gavetas; o objeto e' o que a parceria FAZ, e isso nao cabe num
+              // enum — "formar 12 professores da rede municipal em avaliacao
+              // de impacto" nao e' nenhuma das sete opcoes, e e' a frase que o
+              // avaliador le'.
+              objeto: {
+                tipo: 'area', label: 'Objeto', largo: true,
+                dica: 'o que a parceria faz, em uma ou duas frases',
+              },
+              // Opcional enquanto a parceria corre; obrigatorio depois da data
+              // de fim. Ver `obrigatorioApos` em `form-cadastro.js`.
+              resultado: {
+                tipo: 'area', label: 'Resultado', largo: true,
+                obrigatorioApos: 'fim',
+                dica: 'o que a colaboração produziu — obrigatório depois da '
+                    + 'data de fim',
+              },
             },
           },
         },

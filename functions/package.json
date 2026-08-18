@@ -4,7 +4,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
-    "test": "tsc && node --test lib/test/vinculo.test.js lib/test/passos.test.js lib/test/remetente.test.js lib/test/prazos-bolsa.test.js lib/test/privilegio.test.js lib/test/anexo3.test.js lib/test/url-modulo.test.js",
+    "test": "tsc && node --test lib/test/vinculo.test.js lib/test/passos.test.js lib/test/remetente.test.js lib/test/prazos-bolsa.test.js lib/test/privilegio.test.js lib/test/anexo3.test.js lib/test/url-modulo.test.js lib/test/parcerias.test.js",
     "test:regras": "tsc && node --test lib/test/escopo.test.js lib/test/isolamento.test.js lib/test/chamados.test.js",
     "test:emulator": "firebase emulators:exec --only firestore,storage,auth --project demo-capes-global \"npm run test:regras\"",
     "test:isolamento": "tsc && node --test lib/test/isolamento.test.js",
@@ -18,7 +18,8 @@
     "test:remetente": "tsc && node --test lib/test/remetente.test.js",
     "test:prazos": "tsc && node --test lib/test/prazos-bolsa.test.js",
     "test:chamados": "tsc && node --test lib/test/chamados.test.js",
-    "test:chamados:emulator": "firebase emulators:exec --only firestore --project demo-capes-chamados \"npm run test:chamados\""
+    "test:chamados:emulator": "firebase emulators:exec --only firestore --project demo-capes-chamados \"npm run test:chamados\"",
+    "test:parcerias": "tsc && node --test lib/test/parcerias.test.js"
   },
   "engines": {
     "node": "22"

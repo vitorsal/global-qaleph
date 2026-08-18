@@ -248,14 +248,14 @@ function blocoParaBeneficiario(c: Contexto): string {
   const periodo = p.data_ida && p.data_volta
     ? `${fmtData(p.data_ida)} a ${fmtData(p.data_volta)}`
     : (p.data_inicio
-        ? `a partir de ${fmtData(p.data_inicio)}` + (p.meses ? ` — ${p.meses} mes(es)` : "")
+        ? `a partir de ${fmtData(p.data_inicio)}` + (p.meses ? ` — ${p.meses} mês(es)` : "")
         : "");
   return tabela(([
     ["O que foi aprovado", p.item || p.rubrica],
     ["Valor", fmtValor(p.valor)],
     ["Destino", destino],
     ["Periodo", periodo],
-    ["Prestar contas ate", fmtData(p.prazo_prestacao)],
+    ["Prestar contas até", fmtData(p.prazo_prestacao)],
     ["Pedido", `#${c.pedidoId}`],
     ["Quem pediu", c.solicitante.nome],
   ] as Array<[string, string | undefined]>).filter((l) => l[1]) as Array<[string, string]>);
@@ -284,11 +284,11 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
           tipo: "pedido_criado",
           titulo: "Pedido de gasto recebido",
           assunto: `Pedido #${id} recebido — Rede ${sigla}`,
-          resumo: `Seu pedido #${id} foi recebido e aguarda analise.`,
+          resumo: `Seu pedido #${id} foi recebido e aguarda análise.`,
           corpoHtml:
-            paragrafo("Seu pedido de gasto foi registrado e entrou na fila de analise.") +
+            paragrafo("Seu pedido de gasto foi registrado e entrou na fila de análise.") +
             cab +
-            paragrafo("Voce sera avisado(a) a cada mudanca de situacao."),
+            paragrafo("Você será avisado(a) a cada mudança de situação."),
         },
       };
 
@@ -299,15 +299,15 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
         msg: {
           ...base,
           tipo: "pedido_aguardando_analise",
-          titulo: "Novo pedido de gasto aguardando analise",
+          titulo: "Novo pedido de gasto aguardando análise",
           assunto: `Novo pedido #${id} na fila — Rede ${sigla}`,
-          resumo: `Pedido #${id} de ${c.solicitante.nome} entrou na fila de analise.`,
+          resumo: `Pedido #${id} de ${c.solicitante.nome} entrou na fila de análise.`,
           corpoHtml:
             paragrafoHtml(
-              `<strong>${esc(c.solicitante.nome)}</strong> submeteu um pedido de gasto que aguarda decisao do comite.`,
+              `<strong>${esc(c.solicitante.nome)}</strong> submeteu um pedido de gasto que aguarda decisão do comitê.`,
             ) +
             cab +
-            paragrafo("Abra o pedido no sistema para aprovar, devolver para correcao ou rejeitar."),
+            paragrafo("Abra o pedido no sistema para aprovar, devolver para correção ou rejeitar."),
         },
       };
 
@@ -322,11 +322,11 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
           msg: {
             ...base,
             tipo: "pedido_em_analise",
-            titulo: "Pedido em analise",
-            assunto: `Pedido #${id} em analise — Rede ${sigla}`,
-            resumo: `Seu pedido #${id} entrou em analise.`,
+            titulo: "Pedido em análise",
+            assunto: `Pedido #${id} em análise — Rede ${sigla}`,
+            resumo: `Seu pedido #${id} entrou em análise.`,
             corpoHtml:
-              paragrafo("Seu pedido esta sendo analisado pelo comite.") + cab,
+              paragrafo("Seu pedido esta sendo analisado pelo comitê.") + cab,
           },
         },
         {
@@ -334,11 +334,11 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
           msg: {
             ...base,
             tipo: "pedido_para_decisao",
-            titulo: "Pedido em analise aguarda decisao",
-            assunto: `Pedido #${id} aguarda decisao — Rede ${sigla}`,
-            resumo: `Pedido #${id} esta em analise e aguarda decisao.`,
+            titulo: "Pedido em análise aguarda decisão",
+            assunto: `Pedido #${id} aguarda decisão — Rede ${sigla}`,
+            resumo: `Pedido #${id} esta em análise e aguarda decisão.`,
             corpoHtml:
-              paragrafo("O pedido abaixo esta em analise e ainda nao tem decisao registrada.") + cab,
+              paragrafo("O pedido abaixo esta em análise e ainda não tem decisão registrada.") + cab,
           },
         },
       ];
@@ -357,18 +357,18 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
         msg: {
           ...base,
           tipo: "pedido_devolvido_beneficiario",
-          titulo: "Pedido em seu nome ainda nao foi aprovado",
-          assunto: `Ainda nao aprovado: ${c.p.item || c.p.rubrica || "pedido"} — Rede ${sigla}`,
-          resumo: `O pedido em seu nome voltou para complementacao.`,
+          titulo: "Pedido em seu nome ainda não foi aprovado",
+          assunto: `Ainda não aprovado: ${c.p.item || c.p.rubrica || "pedido"} — Rede ${sigla}`,
+          resumo: `O pedido em seu nome voltou para complementação.`,
           corpoHtml:
             paragrafoHtml(
-              `O pedido aberto em seu nome <strong>ainda nao foi aprovado</strong>: o comite `
-              + `pediu complementacao, e ele voltou para quem o abriu.`,
+              `O pedido aberto em seu nome <strong>ainda não foi aprovado</strong>: o comitê `
+              + `pediu complementação, e ele voltou para quem o abriu.`,
             )
             + blocoParaBeneficiario(c)
             + paragrafoHtml(
-                `<strong>Nao ha nada a fazer da sua parte</strong>, e nao conte com o recurso `
-                + `ate receber o aviso de aprovacao. Quem responde pela correcao e `
+                `<strong>Não ha nada a fazer da sua parte</strong>, e não conte com o recurso `
+                + `até receber o aviso de aprovação. Quem responde pela correção e `
                 + `${esc(c.solicitante.nome)}.`,
               ),
         },
@@ -383,22 +383,22 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
         msg: {
           ...base,
           tipo: "pedido_devolvido",
-          titulo: "Pedido devolvido para correcao",
+          titulo: "Pedido devolvido para correção",
           assunto: `Pedido #${id} devolvido — Rede ${sigla}`,
-          resumo: `Seu pedido #${id} foi devolvido para correcao.`,
+          resumo: `Seu pedido #${id} foi devolvido para correção.`,
           corpoHtml:
-            paragrafo("Seu pedido foi devolvido: falta documento ou informacao para a analise seguir.") +
+            paragrafo("Seu pedido foi devolvido: falta documento ou informação para a análise seguir.") +
             cab +
             destaque(
-              "Motivo da devolucao",
-              paragrafo(motivo || "Nao informado."),
+              "Motivo da devolução",
+              paragrafo(motivo || "Não informado."),
               "aviso",
             ) +
             (rejeitados.length
               ? destaque("Documentos a corrigir", lista(itensDeAnexo(rejeitados)), "alerta")
               : "") +
             (aprovados.length
-              ? destaque("Documentos ja aceitos", lista(itensDeAnexo(aprovados)), "ok")
+              ? destaque("Documentos já aceitos", lista(itensDeAnexo(aprovados)), "ok")
               : "") +
             paragrafo("Corrija os itens acima e reenvie o pedido pelo sistema."),
         },
@@ -441,13 +441,13 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
                 : "")
             + (prazo
                 ? paragrafoHtml(
-                    `A prestacao de contas vence em <strong>${esc(prazo)}</strong>. `
+                    `A prestação de contas vence em <strong>${esc(prazo)}</strong>. `
                     + `Sem ela, o valor pode ser cobrado de volta.`,
                   )
                 : "")
             + paragrafo(
-                `Duvidas sobre datas, remarcacao ou reembolso: fale com `
-                + `${c.solicitante.nome}, que abriu o pedido. Este aviso e automatico.`,
+                `Dúvidas sobre datas, remarcação ou reembolso: fale com `
+                + `${c.solicitante.nome}, que abriu o pedido. Este aviso e automático.`,
               ),
         },
       }] : [];
@@ -467,11 +467,11 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
               ) +
               cab +
               destaque(
-                "Proximo passo: prestacao de contas",
+                "Próximo passo: prestação de contas",
                 paragrafo(
                   prazo
-                    ? `Apos a execucao, envie os comprovantes pelo sistema ate ${prazo}.`
-                    : "Apos a execucao, envie os comprovantes pelo sistema.",
+                    ? `Após a execução, envie os comprovantes pelo sistema até ${prazo}.`
+                    : "Após a execução, envie os comprovantes pelo sistema.",
                 ),
                 "aviso",
               ),
@@ -482,11 +482,11 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
           msg: {
             ...base,
             tipo: "pedido_aprovado_execucao",
-            titulo: "Pedido aprovado — providenciar execucao",
-            assunto: `Pedido #${id} aprovado, aguardando execucao — Rede ${sigla}`,
-            resumo: `Pedido #${id} aprovado e aguarda execucao financeira.`,
+            titulo: "Pedido aprovado — providenciar execução",
+            assunto: `Pedido #${id} aprovado, aguardando execução — Rede ${sigla}`,
+            resumo: `Pedido #${id} aprovado e aguarda execução financeira.`,
             corpoHtml:
-              paragrafo("O pedido abaixo foi aprovado e aguarda a execucao financeira.") + cab,
+              paragrafo("O pedido abaixo foi aprovado e aguarda a execução financeira.") + cab,
           },
         },
       ]);
@@ -508,13 +508,13 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
           resumo: `O pedido em seu nome foi recusado pela Rede.`,
           corpoHtml:
             paragrafoHtml(
-              `O pedido aberto em seu nome foi <strong>recusado</strong> pelo comite da Rede `
-              + `${esc(sigla)}. Ele nao sera pago.`,
+              `O pedido aberto em seu nome foi <strong>recusado</strong> pelo comitê da Rede `
+              + `${esc(sigla)}. Ele não será pago.`,
             )
             + blocoParaBeneficiario(c)
             + paragrafo(
-                `O motivo e as alternativas sao assunto de ${c.solicitante.nome}, que abriu `
-                + `o pedido. Este aviso e automatico.`,
+                `O motivo e as alternativas são assunto de ${c.solicitante.nome}, que abriu `
+                + `o pedido. Este aviso e automático.`,
               ),
         },
       }] : [];
@@ -534,8 +534,8 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
               `Seu pedido foi <span style="color:#D32F2F;font-weight:600;">rejeitado</span>.`,
             ) +
             cab +
-            destaque("Motivo", paragrafo(motivo || "Nao informado."), "alerta") +
-            paragrafo("Em caso de duvida, procure o Comite Administrativo da rede."),
+            destaque("Motivo", paragrafo(motivo || "Não informado."), "alerta") +
+            paragrafo("Em caso de dúvida, procure o Comitê Administrativo da rede."),
         },
       }]);
     }
@@ -554,23 +554,23 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
         msg: {
           ...base,
           tipo: "prestacao_pendente",
-          titulo: "Prestacao de contas pendente",
-          assunto: `Prestacao de contas do pedido #${id} — Rede ${sigla}`,
+          titulo: "Prestação de contas pendente",
+          assunto: `Prestação de contas do pedido #${id} — Rede ${sigla}`,
           resumo: prazo
-            ? `Prestacao de contas do pedido #${id} pendente ate ${prazo}.`
-            : `Prestacao de contas do pedido #${id} pendente.`,
+            ? `Prestação de contas do pedido #${id} pendente até ${prazo}.`
+            : `Prestação de contas do pedido #${id} pendente.`,
           corpoHtml:
-            paragrafo("O recurso foi liberado e a prestacao de contas deste pedido esta em aberto.") +
+            paragrafo("O recurso foi liberado e a prestação de contas deste pedido esta em aberto.") +
             cab +
             destaque(
-              prazo ? `Prazo: ate ${prazo}` : "Documentos a enviar",
+              prazo ? `Prazo: até ${prazo}` : "Documentos a enviar",
               exigidos.length
                 ? lista(exigidos)
                 : paragrafo("Envie os comprovantes da despesa pelo sistema."),
               "aviso",
             ) +
             paragrafo(
-              "Perder o prazo de prestacao de contas caracteriza inadimplencia e impede novos pedidos.",
+              "Perder o prazo de prestação de contas caracteriza inadimplência e impede novos pedidos.",
             ),
         },
       }];
@@ -583,12 +583,12 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
         msg: {
           ...base,
           tipo: "prestacao_para_analise",
-          titulo: "Prestacao de contas aguardando conferencia",
-          assunto: `Prestacao do pedido #${id} para conferir — Rede ${sigla}`,
-          resumo: `Prestacao de contas do pedido #${id} foi enviada e aguarda conferencia.`,
+          titulo: "Prestação de contas aguardando conferência",
+          assunto: `Prestação do pedido #${id} para conferir — Rede ${sigla}`,
+          resumo: `Prestação de contas do pedido #${id} foi enviada e aguarda conferência.`,
           corpoHtml:
             paragrafoHtml(
-              `<strong>${esc(c.solicitante.nome)}</strong> enviou a prestacao de contas do pedido abaixo.`,
+              `<strong>${esc(c.solicitante.nome)}</strong> enviou a prestação de contas do pedido abaixo.`,
             ) + cab,
         },
       }];
@@ -603,11 +603,11 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
         msg: {
           ...base,
           tipo: "prestacao_com_pendencia",
-          titulo: "Prestacao de contas com pendencia",
-          assunto: `Prestacao do pedido #${id} com pendencia — Rede ${sigla}`,
-          resumo: `A prestacao de contas do pedido #${id} tem documentos a corrigir.`,
+          titulo: "Prestação de contas com pendência",
+          assunto: `Prestação do pedido #${id} com pendência — Rede ${sigla}`,
+          resumo: `A prestação de contas do pedido #${id} tem documentos a corrigir.`,
           corpoHtml:
-            paragrafo("Um ou mais documentos da prestacao de contas precisam ser reenviados.") +
+            paragrafo("Um ou mais documentos da prestação de contas precisam ser reenviados.") +
             cab +
             (rejeitados.length
               ? destaque("Documentos a corrigir", lista(itensDeAnexo(rejeitados)), "alerta")
@@ -628,12 +628,12 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
           msg: {
             ...base,
             tipo: "prestacao_aprovada",
-            titulo: "Prestacao de contas aprovada",
-            assunto: `Prestacao do pedido #${id} aprovada — Rede ${sigla}`,
-            resumo: `A prestacao de contas do pedido #${id} foi aprovada.`,
+            titulo: "Prestação de contas aprovada",
+            assunto: `Prestação do pedido #${id} aprovada — Rede ${sigla}`,
+            resumo: `A prestação de contas do pedido #${id} foi aprovada.`,
             corpoHtml:
               paragrafoHtml(
-                `A prestacao de contas foi <span style="color:#2E7D32;font-weight:600;">aprovada</span> e o pedido esta encerrado.`,
+                `A prestação de contas foi <span style="color:#2E7D32;font-weight:600;">aprovada</span> e o pedido esta encerrado.`,
               ) + cab,
           },
         },
@@ -642,11 +642,11 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
           msg: {
             ...base,
             tipo: "prestacao_aprovada_registro",
-            titulo: "Prestacao de contas aprovada",
-            assunto: `Prestacao do pedido #${id} aprovada — Rede ${sigla}`,
-            resumo: `Prestacao de contas do pedido #${id} aprovada.`,
+            titulo: "Prestação de contas aprovada",
+            assunto: `Prestação do pedido #${id} aprovada — Rede ${sigla}`,
+            resumo: `Prestação de contas do pedido #${id} aprovada.`,
             corpoHtml:
-              paragrafo("O pedido abaixo teve a prestacao de contas aprovada e esta encerrado.") + cab,
+              paragrafo("O pedido abaixo teve a prestação de contas aprovada e esta encerrado.") + cab,
           },
         },
       ];
@@ -700,7 +700,7 @@ export const notificarPedido = onDocumentWritten(
     const reservado = await reservarMomento(ref, momento, event.id);
     if (!reservado) {
       functions.logger.info(
-        `[notificarPedido] momento=${momento} pedido=${pedidoId} rede=${rede} ja notificado (evento repetido)`,
+        `[notificarPedido] momento=${momento} pedido=${pedidoId} rede=${rede} já notificado (evento repetido)`,
       );
       return;
     }

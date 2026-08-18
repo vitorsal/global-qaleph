@@ -568,7 +568,70 @@
       chip.setAttribute('aria-pressed', marcado ? 'false' : 'true');
     });
 
+    /**
+     * Campo que so' passa a ser obrigatorio depois de uma data.
+     *
+     * Nasceu do resultado da parceria: enquanto ela corre, nao ha resultado a
+     * relatar e cobra-lo seria pedir que se invente um; terminada, ele e' a
+     * coisa que o edital de fato avalia ("serao considerados os resultados
+     * dessas colaboracoes"). O mesmo campo, portanto, e' opcional numa metade
+     * da vida do registro e obrigatorio na outra.
+     *
+     * A cobranca acompanha a data DIGITADA, e nao a gravada: quem cadastra uma
+     * parceria que ja' terminou tem o asterisco na hora, sem precisar salvar
+     * para descobrir que faltava.
+     *
+     * Nao ha' trava equivalente na regra do Firestore, e e' de proposito. A
+     * regra so' saberia comparar com `request.time`, e exigir o resultado la'
+     * impediria de EDITAR qualquer outro campo de uma parceria terminada sem
+     * resultado — que e' exatamente o registro que se quer que alguem abra e
+     * complete. Quem cobra de fora e' o aviso de prazo, que chama pelo nome.
+     */
+    function ligarObrigatorioApos() {
+      const condicionais = (cfg.campos || []).filter(c => c.obrigatorioApos);
+      if (!condicionais.length) return;
+
+      function reavaliar() {
+        const hoje = new Date().toISOString().slice(0, 10);
+        for (const c of condicionais) {
+          const gatilho = form.elements[c.obrigatorioApos];
+          const alvo = form.elements[c.nome];
+          if (!gatilho || !alvo) continue;
+          const data = String(gatilho.value || '').trim();
+          const passou = !!data && data <= hoje;
+          alvo.required = passou;
+
+          // O asterisco acompanha. Campo que o navegador vai recusar sem
+          // mostrar por que e' o pior dos dois mundos: a pessoa aperta Salvar
+          // e leva um "preencha este campo" de um campo que estava sem marca.
+          const rot = alvo.closest('label') && alvo.closest('label').querySelector('.fc-rot');
+          if (!rot) continue;
+          const marca = rot.querySelector('.mb-req');
+          if (passou && !marca) {
+            rot.insertAdjacentHTML('beforeend', '<span class="mb-req">*</span>');
+          } else if (!passou && marca) {
+            marca.remove();
+          }
+        }
+      }
+
+      // `change` alcanca o seletor de data do navegador, que nem sempre dispara
+      // `input` a cada clique no calendario.
+      const nomes = new Set(condicionais.map(c => c.obrigatorioApos));
+      const talvez = (ev) => { if (nomes.has(ev.target.name)) reavaliar(); };
+      form.addEventListener('input', talvez);
+      form.addEventListener('change', talvez);
+      reavaliar();
+      return reavaliar;
+    }
+    const reavaliarObrigatorios = ligarObrigatorioApos();
+
     form.addEventListener('reset', () => {
+      // O evento `reset` dispara ANTES de os campos serem limpos: lido aqui,
+      // o valor ainda e' o antigo. A reavaliacao vai para a tarefa seguinte,
+      // quando o formulario ja' esta' vazio — senao o asterisco do resultado
+      // ficava pendurado num formulario sem data de fim nenhuma.
+      if (reavaliarObrigatorios) setTimeout(reavaliarObrigatorios, 0);
       form.querySelectorAll('.fc-chip[aria-pressed="true"]')
         .forEach(b => b.setAttribute('aria-pressed', 'false'));
       // `form.reset()` devolve o valor de cada campo, mas não desfaz linha que

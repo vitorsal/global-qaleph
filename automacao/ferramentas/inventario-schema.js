@@ -126,7 +126,52 @@ function daEscrita() {
   return saida;
 }
 
-/* ---------- 3. Que coleções o servidor toca ---------- */
+/* ---------- 3. Que campos a taxonomia das dimensões pede ---------- */
+
+/**
+ * O quarto lugar de onde sai campo — e o que escapava.
+ *
+ * `dimensoes-taxonomia.js` declara, por bloco, o que o formulário de cadastro
+ * daquela dimensão pergunta (`cadastro.campos`). Em `cadastro.ajustes` ele pode
+ * CRIAR campo que o catálogo não tem: foi assim que `objeto`, `inicio` e `fim`
+ * entraram em `setor_nao_academico` — a planilha de schema exclui o que não
+ * cabe num <input>, e esses três nasceram fora dela.
+ *
+ * Sem esta leitura, o conferidor dava o SCHEMA.md por em dia enquanto o código
+ * gravava três campos que ele não documentava. Um conferidor com ponto cego é
+ * pior que nenhum: ele diz "em dia" com autoridade.
+ *
+ * Avaliado, e não lido por regex: o arquivo é uma IIFE que atribui em `window`,
+ * então rodá-lo num contexto de mentira devolve a estrutura de verdade — sem
+ * supor como as chaves foram escritas.
+ */
+function daTaxonomia() {
+  const vm = require('node:vm');
+  const achados = {};
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  try {
+    vm.runInContext(ler('public/redes/assets/dimensoes-taxonomia.js'), ctx);
+  } catch (e) {
+    // Taxonomia que não avalia é problema dela, e o conferidor não é o lugar
+    // de descobrir isso — mas calar seria voltar ao ponto cego.
+    process.stderr.write('[inventario] taxonomia nao avaliou: ' + e.message + '\n');
+    return {};
+  }
+  for (const dim of (ctx.window.CGT_DIMENSOES || [])) {
+    for (const b of (dim.blocos || [])) {
+      const cad = b && b.cadastro;
+      if (!b || !b.colecao || !cad || !Array.isArray(cad.campos)) continue;
+      achados[b.colecao] = achados[b.colecao] || new Set();
+      cad.campos.forEach((n) => achados[b.colecao].add(n));
+    }
+  }
+  const saida = {};
+  Object.keys(achados).forEach((c) => { saida[c] = [...achados[c]].sort(); });
+  return saida;
+}
+
+/* ---------- 4. Que coleções o servidor toca ---------- */
 
 function doServidor() {
   const achados = {};
@@ -157,6 +202,7 @@ const inventario = {
   gerado_em: process.env.DATA_GERACAO || '',
   catalogo: doCatalogo(),
   escrita_direta: daEscrita(),
+  da_taxonomia: daTaxonomia(),
   tocadas_pelo_servidor: doServidor(),
 };
 
