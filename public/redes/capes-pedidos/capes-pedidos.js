@@ -210,6 +210,30 @@
         return !!p && p.status === 'rascunho' && !!s && !!s.uid && p.criadoPor === s.uid;
     }
 
+    /**
+     * O que esta tela mostra: tudo, menos rascunho dos outros.
+     *
+     * Rascunho nao e' pedido — e' um formulario guardado no meio, e nao ha' o
+     * que decidir sobre ele. Aparecendo na lista do Comite Administrativo, do
+     * Comite Gestor ou do Coord. de Tema, ele so' faz duas coisas, as duas
+     * ruins: ocupa a fila de quem procura o que decidir, e expoe trabalho pela
+     * metade — texto rascunhado, valor que ainda vai mudar, beneficiario que
+     * talvez nem seja aquele.
+     *
+     * O corte e' na ENTRADA, e nao no desenho da lista, porque os KPIs e a
+     * soma "em aberto" leem `estado.pedidos` direto: filtrar so' na lista
+     * deixaria a faixa de cima contando o que a lista de baixo nao mostra.
+     *
+     * ATENCAO — isto e' portao de INTERFACE. A regra de `redes/{rede}/pedidos`
+     * continua entregando o rascunho a quem le' a colecao, e quem quiser ler
+     * pelo SDK le'. Fechar de verdade exige a consulta partida em duas (o que
+     * nao e' rascunho, mais os meus rascunhos), porque regra do Firestore nao
+     * filtra consulta: ela autoriza ou nega inteira.
+     */
+    function soVisiveis(itens) {
+        return (itens || []).filter(p => p && (p.status !== 'rascunho' || meuRascunho(p)));
+    }
+
     /** Dias de uma viagem, contando ida e volta. Zero quando falta data. */
     function diasDeViagem(p) {
         const ida = txt(p && p.data_ida), volta = txt(p && p.data_volta);
@@ -1807,7 +1831,7 @@
         // o campo seria descartado pelo Firestore sem aviso.
         const itens = await carregar(KEY);
         itens.sort((a, b) => ms(b.criadoEm) - ms(a.criadoEm));
-        estado.pedidos = itens;
+        estado.pedidos = soVisiveis(itens);
         estado.carregado = true;
         render();
     }
@@ -1921,7 +1945,7 @@
     async function recarregar() {
         const itens = await carregar(KEY);
         itens.sort((a, b) => ms(b.criadoEm) - ms(a.criadoEm));
-        estado.pedidos = itens;
+        estado.pedidos = soVisiveis(itens);
         render();
     }
 
