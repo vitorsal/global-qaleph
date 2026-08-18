@@ -767,6 +767,14 @@ o admin do portal.)*
 | `participantes` | number | pessoas na missão. O total é o valor por pessoa vezes isto — o exemplo oficial da CAPES orça cinco de uma vez. |
 | `cambio` | number | R$ por US$ usados na conta: 6,00 no custeio (Anexo V) e 6,59 nas bolsas no exterior (Anexo VI). É **premissa de orçamento**, não taxa de pagamento — a CAPES paga pela taxa do Banco Central do dia. Guardado porque sem ele não há como refazer a conta depois. |
 | `memoria_calculo` | object | `{ modo, dias, linhas: [{ rotulo, detalhe, valor }], por_pessoa, total }` — a conta aberta, parcela por parcela. Quem aprova recebia um número e a palavra do autor; e a prestação de contas é feita meses depois por quem não montou o pedido. |
+| `calculo_campos` | object | `{ pais, cidade, uf, municipio, ida, volta, inicio, meses, pessoas, passagem, mensalidade, regiao, altocusto }` — os valores CRUS da calculadora, como foram digitados. A `memoria_calculo` guarda o resultado em prosa ("9 diárias × US$ 370"), e disso não se remonta o formulário: a passagem, a mensalidade e a região não aparecem lá como número isolado. Sem estes, continuar um rascunho devolvia a tela com destino e datas preenchidos e a passagem em branco. |
+| `cambio_fonte` | string | `'ptax'` \| `'edital'` — de onde veio a taxa que fechou o pedido. "R$ 5,20" tanto pode ser o fechamento do Banco Central de um dia quanto um número que alguém teclou, e quem aprova precisa saber qual dos dois está assinando. |
+| `cambio_data` | string | `'AAAA-MM-DD'` — o dia do pregão da PTAX usada. Nulo quando a fonte é a premissa do edital. |
+| `destino_uf` | string | UF da atividade quando ela é NO BRASIL (diárias de pesquisador estrangeiro). Só existe nesse caso: para destino no exterior não há lista de estados. O município escolhido vai em `destino_cidade`, no mesmo campo da cidade digitada — quem lê o pedido quer o lugar, não a origem do dado. |
+| `obrigacoes` | string[] | O que o BENEFICIÁRIO tem de guardar, copiado do campo `contas` do item no momento do pedido. Copiado, e não consultado depois: o servidor não tem o catálogo do edital (ele vive sob `public/`), e o edital pode ser retificado entre o pedido e a viagem — o que vale para quem viaja é a regra do dia em que se pediu. Vai no e-mail de aprovação que o beneficiário recebe. |
+| `criadoPor` | string | uid de quem montou o pedido. É por ele que a lista decide de quem é um rascunho — rascunho é de quem escreveu, e nem o Comitê Administrativo o vê. |
+| `atualizadoEm` | timestamp | carimbo da última gravação. `criadoEm` não serve: continuar um rascunho grava por cima com `merge`. |
+| `aprovadoPor` / `aprovadoPor_nome` | string | uid e nome de quem aprovou. Os dois: o uid não muda e é o que uma auditoria persegue; o nome é o que se lê na tela. Só o uid mostraria `KYjCnN4K…`; só o nome perde a âncora quando alguém troca de nome. |
 
 Só `status='enviado'` mostra os botões Aprovar/Devolver.
 
