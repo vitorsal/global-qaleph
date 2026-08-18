@@ -1523,3 +1523,14 @@ body.has-cg-sidebar .cp-main {
     border-left: 2px solid var(--color-border-light);
     margin-left: 7px;
 }
+
+/* Desfazer a avaliação de um documento. Discreto de propósito: é conserto de
+   engano, não uma terceira decisão a oferecer com o mesmo peso das outras. */
+.cp-doc-btn--desfazer {
+    border-color: var(--color-border) !important;
+    color: var(--color-text-muted) !important;
+}
+.cp-doc-btn--desfazer:hover {
+    border-color: var(--color-text-mid) !important;
+    color: var(--color-text) !important;
+}

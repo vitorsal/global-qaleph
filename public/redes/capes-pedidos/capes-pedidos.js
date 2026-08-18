@@ -121,6 +121,7 @@
         pedido_devolvido:      'Pedido devolvido',
         pedido_rejeitado:      'Pedido rejeitado',
         doc_pedido_aprovado:   'Documento do pedido aprovado',
+        doc_pedido_avaliacao_desfeita: 'Avaliação de documento desfeita',
         doc_pedido_rejeitado:  'Documento do pedido rejeitado',
         doc_aprovado:          'Documento de prestação aprovado',
         doc_rejeitado:         'Documento de prestação rejeitado',
@@ -801,10 +802,22 @@
             : '<span class="cp-doc-row-link cp-doc-row-link--disabled">Não enviado</span>';
         const motivo = (key === 'rejeitado' && justificativaRejeicao)
             ? `<div class="cp-doc-row-motivo"><strong>Motivo:</strong> ${esc(justificativaRejeicao)}</div>` : '';
-        const acoes = showActions ? `
+        // Avaliado, some o par aprovar/rejeitar e entra o DESFAZER.
+        //
+        // Antes o documento aprovado perdia os botoes e nao ganhava nada no
+        // lugar: quem clicasse no certo por engano — os dois ficam colados —
+        // nao tinha caminho nenhum de volta pela tela. Nao ha' contagem de
+        // tempo aqui: o que fecha a janela e' a DECISAO do pedido, e enquanto
+        // ela nao sai, mudar de ideia sobre um anexo e' parte de revisar.
+        const acoes = !showActions ? ''
+            : (key === 'pendente' ? `
             <button class="cp-doc-btn cp-doc-btn--aprovar ${actionClass || ''}" data-idx="${idx}" title="Aprovar"><i class="fi fi-rr-check"></i></button>
             <button class="cp-doc-btn cp-doc-btn--rejeitar ${actionClass || ''}" data-idx="${idx}" title="Rejeitar"><i class="fi fi-rr-cross"></i></button>
-        ` : '';
+        ` : `
+            <button class="cp-doc-btn cp-doc-btn--desfazer ${actionClass || ''}" data-idx="${idx}"
+                data-desfazer="1" title="Desfazer esta avaliação e voltar a pendente">
+                <i class="fi fi-rr-undo"></i></button>
+        `);
         return `
             <div class="cp-doc-row cp-doc-row--${esc(key)}" data-idx="${idx}">
                 <div class="cp-doc-row-left">
@@ -1369,14 +1382,18 @@
             ['prest_em_analise', 'prest_pendencia', 'prest_pendente', 'prest_aprovada'].includes(p.status);
 
         if (anexos.length) {
-            const revisar = p.status === 'enviado' && PODE_APROVAR;
+            // `em_analise` entra junto: desde que as duas etiquetas viraram
+            // "Aguardando aprovacao", um pedido que alguem pegou para analisar
+            // aparecia como esperando decisao e nao oferecia botao nenhum.
+            const revisar = (p.status === 'enviado' || p.status === 'em_analise') && PODE_APROVAR;
             const itens = anexos.map((a, i) => ({
                 idx: i,
                 nome: (a && (a.label || a.name)) || '',
                 url: a && a.url,
                 status: (a && a.status) || 'pendente',
                 justificativaRejeicao: a && a.justificativaRejeicao,
-                showActions: revisar && ((a && a.status) || 'pendente') !== 'aprovado',
+                // Tambem no ja' avaliado — la' o botao e' o de desfazer.
+                showActions: revisar,
                 actionClass: 'cp-att-action',
             }));
             const variante = p.status === 'devolvido' ? 'rejeitado'
@@ -1574,6 +1591,14 @@
             });
         });
 
+        document.querySelectorAll(`${seletorLista} .cp-doc-btn--desfazer`).forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (rejeitando !== null) return;
+                btn.disabled = true;
+                avaliar(parseInt(btn.dataset.idx, 10), 'pendente');
+            });
+        });
+
         document.querySelectorAll(`${seletorLista} .cp-doc-btn--rejeitar`).forEach(btn => {
             btn.addEventListener('click', () => {
                 const idx = parseInt(btn.dataset.idx, 10);
@@ -1608,16 +1633,25 @@
         if (!p) return;
         const anexos = arr(p.attachments).map(a => Object.assign({}, a));
         if (!anexos[idx]) return;
+        const antes = anexos[idx].status || 'pendente';
         anexos[idx].status = status;
         if (justificativa) anexos[idx].justificativaRejeicao = justificativa;
+        // Voltando a pendente, o motivo da rejeicao sai junto: ele explicava
+        // uma decisao que deixou de existir, e deixado ali reapareceria na
+        // proxima rejeicao como se fosse o motivo dela.
+        if (status === 'pendente') delete anexos[idx].justificativaRejeicao;
 
         const historico = arr(p.historico).slice();
+        // Desfazer NAO apaga a avaliacao anterior da trilha — acrescenta uma
+        // linha. Quem audita precisa ver que houve um aprovado e um recuo, e
+        // nao uma tela onde nada aconteceu.
         const entrada = {
-            acao: `doc_pedido_${status}`,
+            acao: status === 'pendente' ? 'doc_pedido_avaliacao_desfeita' : `doc_pedido_${status}`,
             doc: anexos[idx].label || anexos[idx].name || '',
             por: AUTOR,
             em: new Date().toISOString(),
         };
+        if (status === 'pendente') entrada.detalhe = `estava ${antes}`;
         if (justificativa) entrada.justificativa = justificativa;
         historico.push(entrada);
 
@@ -1625,7 +1659,9 @@
             await gravar(pedidoId, { attachments: anexos, historico });
             p.attachments = anexos;
             p.historico = historico;
-            mostrarStatus(`Documento ${status === 'aprovado' ? 'aprovado' : 'rejeitado'}`);
+            mostrarStatus(status === 'pendente'
+                ? 'Avaliacao desfeita — o documento voltou a pendente'
+                : `Documento ${status === 'aprovado' ? 'aprovado' : 'rejeitado'}`);
             abrirPainel(pedidoId);
         } catch (e) {
             console.error(e);

@@ -72,8 +72,19 @@
   //
   // "Outros documentos" fica porque nenhum levantamento cobre tudo, e um
   // campo a mais é melhor que um pedido travado por falta de onde anexar.
+  // "Formulario de solicitacao" SAIU, e a razao e' a mais simples possivel:
+  // este modal E' o formulario de solicitacao. Pedir que a pessoa anexe um
+  // formulario enquanto preenche o formulario e' pedir que ela preencha duas
+  // vezes a mesma coisa, uma delas em papel — e, por ser obrigatorio, ele
+  // TRAVAVA o envio de quem tinha todos os documentos do edital em maos.
+  //
+  // Conferido antes de tirar: nenhum dos 84 itens do catalogo pede formulario
+  // como anexo. As duas mencoes a "formulario" nos `docs` sao ao formulario de
+  // inscricao do ORCID, que nao se anexa aqui.
+  //
+  // "Outros documentos" fica: nenhum levantamento cobre tudo, e um campo a
+  // mais e' melhor que um pedido travado por falta de onde anexar.
   const DOCUMENTOS = [
-    { nome: 'Formulário de solicitação', obrigatorio: true },
     { nome: 'Outros documentos', obrigatorio: false },
   ];
 
