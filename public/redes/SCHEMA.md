@@ -266,8 +266,7 @@ nunca entra na fila: quem o alimenta é o sistema, não uma pessoa.
 |---|---|---|
 | `titulo` | string | título do convênio |
 | `instituicao` | string | instituição parceira — o parceiro principal, o que abre a linha da tabela |
-| `instituicoes` | object[] | `[{ instituicao, pais }]` — quando o convênio é multilateral. O campo `instituicao` acima guarda UMA parceira, e o formulário da Dimensão 2 passou a aceitar várias linhas (`tipo: 'pares'`), cada uma com o seu país. Os dois convivem: convênio bilateral continua preenchendo só `instituicao`, e a tela lê o par quando ele existe. |
-| `instituicoes` | object[] | `[{ instituicao, pais }]` — as demais instituições do acordo, uma linha por país. `instituicao`/`pais` guardam só a primeira, e um convênio com quatro universidades de quatro países perdia três; é também a única forma que sustenta derivar região e BRICS por instituição, e não por convênio. Escrito pelo campo `pares` de `form-cadastro.js`, declarado em `dimensoes-taxonomia.js`. |
+| `instituicoes` | object[] | `[{ instituicao, pais }]` — quando o convênio é multilateral, uma linha por instituição com o país de cada uma. O campo `instituicao` acima guarda UMA parceira, e um convênio com quatro universidades de quatro países perdia três. Os dois convivem: convênio bilateral continua preenchendo só `instituicao`, e a tela lê o par quando ele existe. É também a única forma que sustenta derivar região e BRICS por instituição, e não por convênio. Escrito pelo campo `pares` de `form-cadastro.js`, declarado em `dimensoes-taxonomia.js`. |
 | `pais` | string | país |
 | `regiao` | string | `'africa'` \| `'america_norte'` \| `'america_latina_caribe'` \| `'asia'` \| `'europa'` \| `'oceania'` |
 | `brics` | boolean | conta também na linha BRICS da tabela |
@@ -419,11 +418,9 @@ Evento internacional sediado pela rede (Dimensão 4).
 | `tema` | string | casa com `plano_acao.nome` |
 | `justificativa` | string | por que a parceria existe |
 | `foco` | string | `ensino` \| `pesquisa` \| `extensao` \| `inovacao` \| `empreendedorismo` \| `economia_criativa` \| `sustentabilidade` |
-| `inicio` / `fim` | string | `'AAAA-MM-DD'` — período da parceria. É deles que sai o aviso de renovação: `notificarPrazos` abre a janela 120 dias antes do fim e, passado o fim, cobra o `resultado` enquanto ele faltar. |
-| `objeto` | string | texto livre — o que a parceria faz, na prática. Distinto de `foco` (lista fechada) e de `justificativa` (por que ela existe). |
+| `objeto` | string | texto livre — o que a parceria faz, na prática. Distinto de `foco` (lista fechada, sete gavetas) e de `justificativa` (por que ela existe): o objeto é a frase que o avaliador lê, e o Anexo III 6.2.6 pede "iniciativas estratégicas", não uma categoria. |
 | `inicio` | string | `'AAAA-MM-DD'` — início da parceria |
 | `fim` | string | `'AAAA-MM-DD'` — fim da parceria. **Substitui o `periodo: { inicio, fim }`** que este verbete declarava e que nenhum código jamais escreveu: `convenios` já modela a vigência em dois campos rasos, e duas formas para a mesma coisa fariam a varredura de prazos perguntar duas vezes. É dele que saem os dois avisos de `notificarPrazos` — renovação a 120 dias do fim, e resultado por registrar depois dele. |
-| `objeto` | string | o que a parceria faz, em texto livre. O `foco` classifica em sete gavetas; o objeto é a frase que o avaliador lê, e o Anexo III 6.2.6 pede "iniciativas estratégicas", não uma categoria. |
 | `resultado` | string | o que a colaboração produziu. **É o que a dimensão 7 é avaliada por ter** — "serão considerados os resultados dessas colaborações" (Anexo III, 6.2.6). Opcional enquanto a parceria corre, obrigatório depois de `fim` (ver `obrigatorioApos` em `form-cadastro.js`); a cobrança de fora é o aviso diário de `notificarPrazos`, e não a regra do Firestore — travar ali impediria de editar qualquer outro campo do registro que se quer que alguém abra e complete. |
 | `destaque_impacto` | boolean | marca os casos de impacto a relatar |
 | `evidencia` | string | comprovação |
