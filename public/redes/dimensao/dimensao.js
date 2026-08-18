@@ -174,6 +174,24 @@
         }
 
         const i = DIM.diagIdx;
+
+        // Seis linhas de travessao nao sao uma tabela.
+        //
+        // As IES existem — foram cadastradas na implantacao —, mas nenhuma tem
+        // medicao NESTA dimensao. A tabela desenhava seis linhas com quatro
+        // travessoes cada uma, e isso e' pior que um vazio declarado: tem
+        // cabecalho, tem borda, tem cara de dado. Quem le' passa o olho e
+        // conclui que ha' algo medido ali.
+        //
+        // A contagem fica, porque ela e' a informacao verdadeira desta tela
+        // ("as IES estao cadastradas") e o que falta e' so' a medicao. O link
+        // do cabecalho ja' diz para onde ir.
+        const semMedicao = ies.every(d => {
+            const b = Array.isArray(d.base) ? Number(d.base[i]) : NaN;
+            const a = Array.isArray(d.atual) ? Number(d.atual[i]) : NaN;
+            return !isFinite(b) && !isFinite(a);
+        });
+
         const linhas = ies.map(d => {
             const base = Array.isArray(d.base) ? Number(d.base[i]) : NaN;
             const atual = Array.isArray(d.atual) ? Number(d.atual[i]) : NaN;
@@ -223,10 +241,15 @@
               + '<span class="tb-contagem">' + ies.length + ' IES</span>'
             + '</div>'
             + '<div class="tb-cab-acoes">' + LINK_DIAGNOSTICO + '</div></div>'
-            + '<div class="tb-wrap"><table class="tb-tabela">'
-              + '<thead><tr><th>IES</th><th class="tb-num">Base</th><th class="tb-num">Atual</th>'
-              + '<th class="tb-num">Δ</th><th>Situação</th></tr></thead>'
-              + '<tbody>' + linhas + '</tbody></table></div>'
+            + (semMedicao
+                ? '<p class="cgt-sem-registro">'
+                  + '<i class="fi fi-rr-file" aria-hidden="true"></i><span>'
+                  + 'As ' + ies.length + ' instituições da Rede estão cadastradas, '
+                  + 'e nenhuma tem medição nesta dimensão ainda.</span></p>'
+                : '<div class="tb-wrap"><table class="tb-tabela">'
+                  + '<thead><tr><th>IES</th><th class="tb-num">Base</th><th class="tb-num">Atual</th>'
+                  + '<th class="tb-num">Δ</th><th>Situação</th></tr></thead>'
+                  + '<tbody>' + linhas + '</tbody></table></div>')
             + (detalhes
                 ? '<div class="dm-diag-campos"><h4>Declarações desta dimensão</h4>'
                   + '<ul>' + detalhes + '</ul></div>'

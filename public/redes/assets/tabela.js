@@ -326,6 +326,18 @@
                 corpo.innerHTML = '';
                 return;
             }
+            // Com o formulario aberto logo acima, "Nada cadastrado ainda" e'
+            // a terceira coisa dizendo o mesmo na mesma secao — a contagem em
+            // zero no cabecalho ja' disse, e o formulario aberto e' a resposta.
+            // Quem esta' cadastrando nao precisa ser informado de que ainda
+            // nao cadastrou.
+            //
+            // So' o vazio NORMAL cala: colecao negada pela regra ou que falhou
+            // ao ler continua falando, formulario aberto ou nao.
+            if (estado.cadastroAberto && !window.CGT.motivoDe(cfg.colecao)) {
+                corpo.innerHTML = '';
+                return;
+            }
             window.CGT.vazio(corpo, cfg.colecao, cfg.vazioDica);
             return;
         }
@@ -364,6 +376,11 @@
         estado.cadastroAberto = !estado.cadastroAberto;
         botao.setAttribute('aria-expanded', estado.cadastroAberto ? 'true' : 'false');
         painel.hidden = !estado.cadastroAberto;
+        // O corpo se redesenha porque ele MUDA com o painel: com o formulario
+        // aberto, a linha "Nada cadastrado ainda" cala. `desenhar()` reescreve
+        // cabecalho e corpo, e nao o painel — que mora fora dos dois, de
+        // proposito, para a busca nao apagar o que ja' foi digitado.
+        desenhar();
         if (!estado.cadastroAberto || painel.firstChild) return;
         window.CGT_FORM.render(painel, {
             colecao: cfg.colecao,

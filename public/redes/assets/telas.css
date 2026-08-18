@@ -801,6 +801,22 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
     background: var(--color-primary-light);
 }
 
+/* O nome da ação já está no botão do cabeçalho.
+
+   O painel abria com um SEGUNDO recolhível dentro — "Cadastrar parceria",
+   com a bolinha verde de expandir —, a dois dedos do "+ Cadastrar" que
+   acabara de ser clicado. E ele não era só repetição: parece o próximo passo,
+   então se clica nele, e o clique FECHA o formulário que acabou de abrir.
+   Dois cliques para chegar onde um bastava, e o segundo desfazendo o
+   primeiro.
+
+   Mesma correção que os blocos de implantação das Configurações levaram. O
+   `<details>` continua ali, sempre aberto — quem abre e fecha é o botão. */
+.tb-cadastro .fc-bloco > summary { display: none; }
+.tb-cadastro .fc-bloco { border: none; margin-bottom: 0; }
+.tb-cadastro .fc-bloco[open] { border: none; }
+.tb-cadastro .fc-bloco > .fc-form { padding: 0; }
+
 /* O painel abre entre o cabeçalho e a tabela, e não sobre ela: o formulário
    precisa da lista à vista para a pessoa conferir o que já existe antes de
    duplicar um registro. */
