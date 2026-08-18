@@ -26,6 +26,15 @@
     <script defer src="/redes/assets/nav.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
     <script defer src="/redes/assets/db.js"></script>
+    <!-- As listas do IBGE (paises, estados, municipios).
+         Faltava aqui, e a falta era invisivel: `paisesParaSelect` cai na
+         tabela da Portaria quando a lista do IBGE nao veio, entao o campo de
+         pais aparecia cheio e ninguem procurou o defeito. O `<select>` de UF
+         nao tem essa rede: nascia vazio, e "Estado da atividade (Brasil)" era
+         uma lista de nada. A ponte PAIS_ALIAS de `pedido-novo.js` foi escrita
+         para casar os nomes do IBGE com os da Portaria — sem esta tag ela
+         nunca rodou em producao uma unica vez. -->
+    <script defer src="/redes/assets/listas.js"></script>
     <script defer src="/redes/assets/pedido-itens.js"></script>
     <script defer src="/redes/assets/pedido-tabelas.js"></script>
     <script defer src="/redes/assets/pedido-novo.js"></script>

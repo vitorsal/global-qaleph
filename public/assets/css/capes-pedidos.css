@@ -1497,6 +1497,36 @@ body.has-cg-sidebar .cp-main {
     display: block; margin-top: 7px; font-size: 11.5px;
     color: var(--color-text-muted);
 }
+/* Recusado tem cor. O bloco inteiro muda de tom quando ha' um: a pessoa abriu
+   o pedido para consertar alguma coisa, e a lista de anexos e' onde a coisa
+   esta' — nao adianta ser uma linha igual as outras. */
+.pn-anexos-com-recusa {
+    background: var(--color-danger-bg, #fef3f2);
+    border-color: var(--color-danger-border, #fecdca);
+}
+.pn-anexos-antes li.pn-anexo-recusado {
+    color: var(--color-danger, #b42318);
+}
+.pn-anexos-antes li.pn-anexo-recusado strong { font-weight: 600; }
+
+/* O motivo da devolucao, repetido dentro do modal.
+   Ele ja' aparece no painel lateral — que o modal cobre. Sem esta copia, quem
+   corrige teria de fechar o formulario para reler o pedido do comite, e
+   reabri-lo perdendo o que digitou. */
+.pn-devolvido {
+    padding: 12px 14px; margin-bottom: 16px;
+    background: var(--color-danger-bg, #fef3f2);
+    border: 1px solid var(--color-danger-border, #fecdca);
+    border-left: 3px solid var(--color-danger, #b42318);
+    border-radius: var(--radius-sm, 4px);
+}
+.pn-devolvido strong {
+    display: block; font-size: 12px; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--color-danger, #b42318);
+}
+.pn-devolvido p {
+    margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--color-text);
+}
 
 /* ── Total que abre a conta ──────────────────────────────────────────────
    O "+" é o afluente do total, não um botão ao lado dele: quem quer saber de

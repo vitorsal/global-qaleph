@@ -205,6 +205,28 @@ service cloud.firestore {
     }
 
     /**
+     * Quem DECIDE um pedido de gasto. So' o Comite Administrativo.
+     *
+     * Existe separada de `ehAdministrativo` de proposito, e as duas NAO devem
+     * ser fundidas — sao quase iguais e ficam lado a lado, o que convida ao
+     * erro. Quem fundir quebra uma das duas pontas:
+     *
+     *   se vencer `ehAdministrativo`, o Comite Gestor volta a aprovar pedido;
+     *   se vencer esta, o Comite Gestor perde a escrita da faixa restrita
+     *   (`beneficiarios`, `membros`, `repasses`) e das 20 colecoes de
+     *   `escritaAdministrativa` — ata de reuniao, termo, relatorio, risco, que
+     *   sao literalmente os passos de onboarding dele.
+     *
+     * O CG continua LENDO todo pedido da rede (`veTudoCom`) e continua podendo
+     * PEDIR: ele executa as rubricas institucionais. O que ele perde e' so' o
+     * "sim" — pedir e decidir sobre o proprio pedido era a mesma instancia nas
+     * duas pontas.
+     */
+    function ehDecisorDePedido(rede) {
+      return papelNaRede(rede) == 'comite_administrativo';
+    }
+
+    /**
      * O e-mail autenticado, em minusculas. Vazio quando nao ha sessao.
      *
      * E' a unica identidade que o beneficiario tem: ele nao e' membro da rede,
@@ -562,18 +584,38 @@ service cloud.firestore {
           && request.resource.data.get('criadoPor', '') == request.auth.uid
           && statusDeAutor(request.resource.data.get('status', ''));
 
-        allow update: if isAuth() && contratoVigente(rede)
-          && podeEscreverNaRede(rede, 'pedidos')
-          && noEscopoDaRede(rede, resource.data)
-          && noEscopoDaRede(rede, request.resource.data)
-          // O autor nao troca de dono nem se transfere de projeto.
-          && request.resource.data.get('criadoPor', '') == resource.data.get('criadoPor', '')
-          && (
-               ehAdministrativo(rede)
-            || (resource.data.get('criadoPor', '') == request.auth.uid
-                && resource.data.get('status', '') in ['rascunho', 'devolvido']
-                && statusDeAutor(request.resource.data.get('status', '')))
-          );
+        // A plataforma sai ANTES de qualquer get() no doc de membro.
+        //
+        // E' a invariante que este arquivo declara la' em cima ("plataforma,
+        // admin e vinculo legado saem antes de qualquer get() no doc de membro,
+        // que para eles nao existe") e que `podeEscreverNaRede` respeita — mas
+        // que este bloco violava: `noEscopoDaRede` chama `membroDoc`, que faz
+        // `get(...).data` SEM `exists()`. Sem doc em `membros`, e' deref de
+        // nulo, e a plataforma era negada aqui.
+        //
+        // Passava despercebido enquanto o Comite Gestor decidia qualquer
+        // pedido: sempre havia alguem. Com a decisao so' no CA da IES certa,
+        // uma rede sem CA ativo ficaria com a fila parada e SEM saida pela
+        // interface — nem a plataforma destravaria.
+        allow update: if isAuth() && (
+             ehPlataforma()
+          || (contratoVigente(rede)
+              && podeEscreverNaRede(rede, 'pedidos')
+              && noEscopoDaRede(rede, resource.data)
+              && noEscopoDaRede(rede, request.resource.data)
+              // O autor nao troca de dono nem se transfere de projeto.
+              && request.resource.data.get('criadoPor', '') == resource.data.get('criadoPor', '')
+              && (
+                   // Decidir e' do Comite Administrativo — e so' dele. Era
+                   // `ehAdministrativo`, que inclui o Comite Gestor: quem
+                   // executa a rubrica institucional aprovava o proprio
+                   // pedido nela.
+                   ehDecisorDePedido(rede)
+                || (resource.data.get('criadoPor', '') == request.auth.uid
+                    && resource.data.get('status', '') in ['rascunho', 'devolvido']
+                    && statusDeAutor(request.resource.data.get('status', '')))
+              ))
+        );
 
         // Rascunho o autor apaga; pedido nao.
         //

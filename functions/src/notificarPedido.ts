@@ -48,9 +48,17 @@ import {
   type AlvoNotificacao, type Mensagem,
 } from "./lib/notificar";
 
-// Quem decide sobre o pedido. Comite Gestor delibera, Comite Administrativo
-// operacionaliza — os dois precisam ver a fila.
-const FILA_APROVACAO: Papel[] = ["comite_administrativo", "comite_gestor"];
+// Quem decide sobre o pedido — e por isso quem precisa ver a fila.
+//
+// So' o Comite Administrativo. O Comite Gestor saiu daqui junto com o poder de
+// aprovar: manter o aviso seria pior que tira-lo, porque o texto manda AGIR
+// ("abra o pedido para aprovar, devolver ou rejeitar") e ele nao consegue mais.
+// Aviso que promete o que o destinatario nao pode fazer ensina a ignorar o
+// remetente.
+//
+// Ele continua vendo todo pedido da rede na tela, com a faixa de indicadores e
+// o saldo da rubrica: o que mudou foi quem decide, nao quem enxerga.
+const FILA_APROVACAO: Papel[] = ["comite_administrativo"];
 
 // Quem executa o pagamento depois do "sim".
 const EXECUCAO_FINANCEIRA: Papel[] = ["comite_administrativo"];

@@ -42,9 +42,37 @@
     // esta tela vinha recebendo os botoes de aprovar e devolver os pedidos
     // dos outros.
     let PODE_APROVAR = false;
+    // Ligada por `PAPEIS_QUE_ACOMPANHAM` — ver o comentario delas abaixo.
+    let PODE_ACOMPANHAR = false;
 
-    /** Papeis que revisam pedido. Os demais acompanham o proprio. */
-    const PAPEIS_QUE_APROVAM = ['comite_administrativo', 'comite_gestor'];
+    /**
+     * Quem DECIDE o pedido. So' o Comite Administrativo.
+     *
+     * O Comite Gestor saiu daqui. Ele delibera sobre a rede e executa as
+     * rubricas institucionais — inclusive PEDINDO nelas —, e deixa-lo tambem
+     * aprovar punha o pedido e a decisao sobre ele na mesma instancia.
+     *
+     * Aprovar o pedido e aprovar os DOCUMENTOS dele sao a mesma decisao, e
+     * saem juntos: carimbar o comprovante de um pedido que nao se pode aprovar
+     * nao e' meia autoridade, e' autoridade pela porta dos fundos.
+     */
+    const PAPEIS_QUE_APROVAM = ['comite_administrativo'];
+
+    /**
+     * Quem ACOMPANHA a fila — que nao e' a mesma pergunta.
+     *
+     * O Comite Gestor perdeu os botoes, e nao devia perder a vista: ele
+     * responde pelo teto das rubricas da rede, e a faixa de KPIs, o saldo da
+     * rubrica e o historico do beneficiario sao leitura de governanca, nao
+     * poder de decisao. Fundir as duas coisas numa constante so' teria
+     * apagado da tela dele tudo que nao fosse a lista crua — bem mais do que
+     * "tirar a aprovacao".
+     *
+     * A trilha de auditoria (quem aprovou, quando, com que motivo) nunca
+     * dependeu de nenhuma das duas: ela aparece para todo mundo que ve o
+     * pedido, e e' assim que tem de continuar.
+     */
+    const PAPEIS_QUE_ACOMPANHAM = ['comite_administrativo', 'comite_gestor'];
 
     /**
      * A partir de quantos dias a fila deixa de ser rotina.
@@ -152,6 +180,14 @@
 
     const ACAO_LABEL = {
         pedido_enviado:        'Pedido enviado',
+        // O reenvio de um pedido devolvido. Merece linha propria: na trilha,
+        // "enviado" duas vezes esconde que houve uma correcao no meio.
+        pedido_reenviado:      'Pedido corrigido e reenviado',
+        rascunho_criado:       'Rascunho criado',
+        rascunho_salvo:        'Rascunho salvo',
+        // Escrito por `pedido-novo.js` antes de os nomes se alinharem a este
+        // mapa. Fica para as linhas ja' gravadas nao virarem 'enviado' cru.
+        enviado:               'Pedido enviado',
         formulario_preenchido: 'Formulário preenchido',
         pedido_aprovado:       'Pedido aprovado',
         pedido_devolvido:      'Pedido devolvido',
@@ -245,6 +281,38 @@
     function meuRascunho(p) {
         const s = estado.sessao;
         return !!p && p.status === 'rascunho' && !!s && !!s.uid && p.criadoPor === s.uid;
+    }
+
+    /**
+     * O que EU ainda posso mexer — que nao e' a mesma pergunta que "isto e'
+     * rascunho?".
+     *
+     * Sao duas perguntas e precisam continuar sendo duas funcoes.
+     * `meuRascunho` responde "isto e' rascunho meu?", e e' dela que `soVisiveis`
+     * depende para esconder rascunho ALHEIO; alarga-la faria o devolvido de
+     * outro projeto reaparecer onde nao devia.
+     *
+     * Esta responde "eu posso reabrir isto?", e o devolvido cabe: ele voltou
+     * PARA CORRECAO. Ate agora nao cabia em lugar nenhum — o botao so' nascia
+     * sob `meuRascunho`, e `continuarRascunho` conferia a mesma coisa de novo.
+     * Resultado: o pedido voltava com "corrija tal documento" e o solicitante
+     * nao tinha, em tela nenhuma, onde anexar o documento novo. Lia o motivo e
+     * parava ali.
+     *
+     * O resto da pilha ja' estava pronto para isto: `firestore.rules` ja' lista
+     * 'devolvido' entre os estados que o autor altera, `storage.rules` ja'
+     * aceita anexo novo, e `gravar` ja' sabe nao renumerar quem tem codigo.
+     * Faltava so' a porta.
+     */
+    function meuEEditavel(p) {
+        const s = estado.sessao;
+        if (!p || !s || !s.uid || p.criadoPor !== s.uid) return false;
+        return p.status === 'rascunho' || p.status === 'devolvido';
+    }
+
+    /** O que o botao diz, que nao e' a mesma acao nos dois casos. */
+    function rotuloReabrir(p) {
+        return p && p.status === 'devolvido' ? 'Corrigir' : 'Continuar';
     }
 
     /**
@@ -492,11 +560,11 @@
         // papel chegar também fica vazio: pintar o esqueleto de cinco cartões
         // para depois recolhê-lo é a mesma faixa aparecendo e sumindo na cara
         // de quem pede.
-        // `PODE_APROVAR`, e não `!podeFazerPedido()`. A faixa fala de fila de
+        // `PODE_ACOMPANHAR`, e não `!podeFazerPedido()`. A faixa fala de fila de
         // decisão, e quem só acompanha a rede não decide nada — para essa
         // pessoa "o mais antigo há 23 dias" é acusação sobre trabalho alheio.
         // Ela recebe, três linhas abaixo, o aviso de que aprovar é do Comitê.
-        if (!estado.papelResolvido || !PODE_APROVAR) {
+        if (!estado.papelResolvido || !PODE_ACOMPANHAR) {
             host.innerHTML = '';
             return;
         }
@@ -735,7 +803,7 @@
      * que acabou de mandar.
      */
     function ordenar(lista) {
-        const filaDeDecisao = PODE_APROVAR
+        const filaDeDecisao = PODE_ACOMPANHAR
             && PILL_STATUSES.aguardando.indexOf(estado.status) >= 0;
         // Pedido sem `criadoEm` tem ms()=0. No ramo crescente ele iria para o
         // topo fingindo ser o mais antigo do mundo — vai para o fim, junto com
@@ -786,7 +854,7 @@
             // fila de decisão: a data diz QUANDO chegou, e quem decide precisa
             // de HÁ QUANTO TEMPO. Fora da fila é ruído — num pedido concluído
             // ninguém está esperando nada.
-            const emFila = PODE_APROVAR
+            const emFila = PODE_ACOMPANHAR
                 && PILL_STATUSES.aguardando.indexOf(p.status) >= 0;
             const dias = emFila ? diasDesde(p.criadoEm) : null;
             const meta = [dataCurta(p.criadoEm), p.clientName, iesNome, ppgNome]
@@ -805,8 +873,8 @@
                     <div class="cp-pedido-right">
                         <span class="cp-pedido-valor">${esc(fmtMoeda(somarValores(p)))}</span>
                         <span class="tb-badge ${sc.tb}">${esc(sc.t)}</span>
-                        ${meuRascunho(p) ? `<button type="button" class="cp-continuar"
-                            data-continuar="${esc(p.id)}">Continuar</button>` : ''}
+                        ${meuEEditavel(p) ? `<button type="button" class="cp-continuar"
+                            data-continuar="${esc(p.id)}">${esc(rotuloReabrir(p))}</button>` : ''}
                     </div>
                 </div>`;
         }).join('');
@@ -942,7 +1010,7 @@
     function timelineDotClass(acao) {
         const a = txt(acao);
         if (!a) return '';
-        if (/pedido_enviado|formulario_preenchido/.test(a)) return 'cp-tl-dot--blue';
+        if (/pedido_enviado|pedido_reenviado|formulario_preenchido/.test(a)) return 'cp-tl-dot--blue';
         if (/pedido_aprovado|doc_aprovado|doc_pedido_aprovado/.test(a)) return 'cp-tl-dot--green';
         if (/pedido_rejeitado|doc_rejeitado|doc_pedido_rejeitado/.test(a)) return 'cp-tl-dot--red';
         return '';
@@ -1425,7 +1493,7 @@
         // Saldo e histórico são de quem decide. Para quem só acompanha o
         // próprio pedido, o saldo da rubrica da rede inteira não é assunto —
         // e `orcamento` nem chega a ser lido.
-        if (PODE_APROVAR) {
+        if (PODE_ACOMPANHAR) {
             html += saldoHTML(p);
             html += historicoHTML(p);
         }
@@ -1608,6 +1676,10 @@
                         <button type="button" class="mb-btn mb-btn-primario" id="btn-aprovar">
                             <i class="fi fi-rr-check"></i> Aprovar</button>
                     ` : ''}
+                    ${meuEEditavel(p) ? `
+                        <button type="button" class="mb-btn mb-btn-primario" id="btn-corrigir">
+                            <i class="fi fi-rr-edit"></i> ${esc(rotuloReabrir(p))}</button>
+                    ` : ''}
                     <button class="cp-painel-close" id="painel-close"><i class="fi fi-rr-cross"></i></button>
                 </div>
             </div>`;
@@ -1626,6 +1698,12 @@
     function ligarAcoesPainel(p) {
         const close = document.getElementById('painel-close');
         if (close) close.addEventListener('click', fecharPainel);
+
+        // O botao do AUTOR, no mesmo lugar em que ele acabou de ler o motivo
+        // da devolucao. Sem ele, corrigir exigia fechar o painel e procurar o
+        // botao na linha da lista — com o motivo ja' fora da vista.
+        const corrigir = document.getElementById('btn-corrigir');
+        if (corrigir) corrigir.addEventListener('click', () => reabrirParaAutor(p.id));
 
         if (p.status === 'enviado' && PODE_APROVAR) {
             const btnAprovar = document.getElementById('btn-aprovar');
@@ -1926,9 +2004,21 @@
      * `setDoc(..., { merge: true })` sobre `ctx.id` —, o que faltava era o
      * caminho de volta.
      */
-    function continuarRascunho(id) {
+    /**
+     * Reabre o formulario do AUTOR — rascunho ou devolvido.
+     *
+     * `fecharPainel()` antes de abrir, e nao por elegancia: o painel lateral e'
+     * `z-index: 501` sobre um veu de 500, e o modal do pedido e' 301 sobre 300.
+     * Os dois sao filhos de `body`, no mesmo contexto de empilhamento — aberto
+     * de dentro do painel, o modal nascia ATRAS dele. A pessoa via o painel de
+     * sempre, o primeiro clique caia no veu (que fecha o painel) e so' o
+     * segundo revelava o formulario, com o foco ja' perdido num campo que ela
+     * nao enxergava.
+     */
+    function reabrirParaAutor(id) {
         const p = estado.pedidos.find(x => x && x.id === id);
-        if (!p || !meuRascunho(p) || !window.CGT_PEDIDO) return;
+        if (!p || !meuEEditavel(p) || !window.CGT_PEDIDO) return;
+        fecharPainel();
         window.CGT_PEDIDO.abrir({
             sessao: estado.sessao,
             rede: estado.rede,
@@ -1949,7 +2039,7 @@
                 const cont = e.target.closest('[data-continuar]');
                 if (cont) {
                     e.stopPropagation();
-                    continuarRascunho(cont.dataset.continuar);
+                    reabrirParaAutor(cont.dataset.continuar);
                     return;
                 }
                 const card = e.target.closest('.cp-pedido');
@@ -1979,6 +2069,9 @@
             : null;
         const s = estado.sessao;
         PODE_APROVAR = !s || s.plataforma || PAPEIS_QUE_APROVAM.indexOf(s.papel) >= 0;
+        // Quem decide tambem acompanha; o contrario nao vale.
+        PODE_ACOMPANHAR = PODE_APROVAR
+            || (!!s && PAPEIS_QUE_ACOMPANHAM.indexOf(s.papel) >= 0);
         // Com o papel na mão a tela já sabe o que mostrar, e os pedidos ainda
         // vêm a caminho: quem aprova ganha aqui o esqueleto dos KPIs, quem
         // pede segue sem faixa nenhuma.
@@ -1993,7 +2086,7 @@
         // O orçamento entra para a aprovação poder dizer se o pedido ainda
         // cabe na rubrica do exercício. Quem só acompanha não lê a coleção —
         // e o bloco do saldo simplesmente não aparece para ele.
-        if (PODE_APROVAR) {
+        if (PODE_ACOMPANHAR) {
             estado.orcamento = await carregar('orcamento').catch(() => []);
         }
         avisoDeAcompanhamento();

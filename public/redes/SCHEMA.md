@@ -731,11 +731,40 @@ A interface escreve nos dois sentidos, e por caminhos diferentes:
 `assets/pedido-novo.js` **cria** o pedido (`setDoc` em
 `redes/{rede}/pedidos/{id}`, status `rascunho` ou `enviado`), e
 `capes-pedidos/capes-pedidos.js` **revisa** (`updateDoc`: aprovar, devolver,
-prestação). A revisão depende de `PODE_APROVAR`, que é `plataforma`,
-`comite_administrativo` ou `comite_gestor` — a tela só esconde os botões; quem
-nega de verdade é `firestore.rules`, no `match /pedidos/{pedidoId}`, que reserva
-os estados de decisão a `ehAdministrativo(rede)` e prende o autor a
-`rascunho`/`enviado`.
+prestação).
+
+**Quem decide é só o Comitê Administrativo.** A tela separa duas perguntas que
+antes eram uma: `PODE_APROVAR` (`plataforma` ou `comite_administrativo`) manda
+nos botões — aprovar, devolver, recusar, e o carimbo de cada documento do
+pedido e da prestação; `PODE_ACOMPANHAR` (os mesmos, mais `comite_gestor`) manda
+na *vista* — a faixa de indicadores, a fila por antiguidade, o selo de idade, o
+saldo da rubrica e o histórico do beneficiário. O Comitê Gestor executa as
+rubricas institucionais e **pede** nelas; deixá-lo também aprovar punha o pedido
+e a decisão sobre ele na mesma instância. Ele continua vendo tudo — a trilha de
+auditoria, aliás, nunca dependeu de nenhuma das duas constantes e aparece para
+todo mundo que vê o pedido.
+
+A tela só esconde os botões; quem nega de verdade é `firestore.rules`, no
+`match /pedidos/{pedidoId}`, que reserva os estados de decisão a
+`ehDecisorDePedido(rede)` — **não** a `ehAdministrativo`, que inclui o Comitê
+Gestor e continua valendo para a escrita da faixa restrita e das coleções
+administrativas. As duas funções são quase iguais e ficam lado a lado: fundi-las
+devolve a aprovação ao CG ou tira dele a ata de reunião, o termo e o relatório.
+
+O autor transita entre `rascunho`, `enviado` e — a partir de um `devolvido` —
+`enviado` de novo. É por isso que **um pedido devolvido reabre no formulário**:
+o botão "Corrigir" aparece na linha e no cabeçalho do painel, e o reenvio *não*
+renumera, *não* regrava `criadoEm`, *não* reescreve o escopo e *acrescenta* à
+trilha em vez de substituí-la. Documento recusado não conta como entregue: o
+reenvio é barrado enquanto ele não for substituído, e o arquivo novo aposenta o
+recusado (o aprovado fica — é decisão tomada).
+
+O `allow update` começa com `ehPlataforma() ||`, e isso não é redundância: o
+resto do bloco chama `noEscopoDaRede`, que faz `get()` no documento de membro
+sem `exists()`, e a plataforma não tem esse documento. Sem o desvio, uma rede
+sem Comitê Administrativo ativo ficaria com a fila parada e **sem saída pela
+interface**. Passava despercebido enquanto o Comitê Gestor decidia qualquer
+pedido — sempre havia alguém.
 
 *(Dizia aqui que `pedidos` era a única coleção escrita pela interface, e só por
 admin. As duas metades estavam erradas: `assets/form-cadastro.js` grava direto

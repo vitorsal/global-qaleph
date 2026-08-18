@@ -289,8 +289,8 @@ Os dois rodam de dentro de `functions/` — não há `package.json` na raiz.
 ```
 cd functions
 npm test               # 43 testes, sem emulador (vínculo, passos, remetente, prazos)
-npm run test:emulator  # 118 provas de regra contra o emulador
-                       # (escopo, isolamento, chamados, contador de pedidos)
+npm run test:emulator  # 131 provas de regra contra o emulador
+                       # (escopo, isolamento, chamados, contador, quem decide o pedido)
 ```
 
 `regras.test.ts` e `tickets-murais.test.ts` não vieram: o primeiro era a matriz

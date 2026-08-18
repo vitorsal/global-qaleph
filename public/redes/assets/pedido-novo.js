@@ -381,7 +381,7 @@
    * Kong (grupo D) e Taiwan (grupo C). Tirá-los da lista seria tirar da rede
    * dois destinos que o edital paga, então eles entram no fim.
    */
-  function paisesParaSelect() {
+  function paisesParaSelect(papelDoPais) {
     const T = window.CGT_TABELAS || {};
     const doIbge = (REF.paises || []).map(p => p.nome).filter(Boolean);
     const vistos = new Set(doIbge.map(chave));
@@ -392,7 +392,20 @@
     // cadastro sem a lista bonita é melhor que cadastro travado.
     const lista = doIbge.length ? doIbge.concat(soDaPortaria)
                                 : Object.keys(T.paises || {});
-    return lista.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    // O Brasil sai do DESTINO.
+    //
+    // A lista do IBGE o traz e a Portaria 132/2016 não — ela é tabela de
+    // diária INTERNACIONAL. Escolhido "Brasil" como destino, `grupoDoPais`
+    // devolve vazio, a conta pula a linha das diárias e o total sai sem elas.
+    //
+    // E a escolha nem faz sentido: atividade no Brasil é outro modo
+    // (`diarias_brasil`, Grupo B fixo, com UF e município). Destino Brasil numa
+    // missão internacional é sempre erro de quem preenche — e antes desta
+    // linha nem existia, porque a lista da Portaria não tinha o Brasil para
+    // oferecer. Ele só apareceu quando a lista do IBGE entrou.
+    const podados = papelDoPais === 'destino'
+      ? lista.filter(p => chave(p) !== 'brasil') : lista;
+    return podados.sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }
 
   const numBR = n => Number(n || 0).toLocaleString('pt-BR',
@@ -442,7 +455,7 @@
       h += cx(rot('pais', m.pais === 'origem' ? 'País de origem' : 'País de destino')
         + '<select class="srv-form-input" id="pn-c-pais">'
         + '<option value="">Selecione…</option>'
-        + paisesParaSelect().map(p => {
+        + paisesParaSelect(m.pais).map(p => {
             const g = grupoDoPais(p);
             const sufixo = (m.grupoFixo || !T.diaria_usd) ? ''
               : (g ? ' — Grupo ' + g + ' · US$ ' + T.diaria_usd[g] + '/dia'
@@ -973,10 +986,24 @@
           // unicas duas que a folha define — inventar `dash-btn-salvar` dava
           // botao sem estilo nenhum.
           + '<button type="button" class="dash-btn-cancelar" id="pn-cancelar">Cancelar</button>'
-          + '<button type="button" class="dash-btn-cancelar pn-btn-rascunho" id="pn-rascunho">'
-            + '<i class="fi fi-rr-disk"></i> Salvar rascunho</button>'
+          // "Salvar rascunho" some quando o pedido JÁ TEM código.
+          //
+          // Não é enfeite: o botão grava `status: 'rascunho'`, e a regra
+          // aceita isso vindo de um pedido devolvido. Um clique rebaixaria
+          // `P00000007` a rascunho — e rascunho some da lista de todo mundo
+          // menos do autor, não dispara aviso nenhum, e a própria regra passa
+          // a permitir que o autor o APAGUE, com os anexos junto. O pedido
+          // sumiria da fila do Comitê sem que ninguém soubesse.
+          //
+          // Quem está corrigindo um pedido devolvido tem duas saídas honestas:
+          // enviar, ou cancelar e voltar depois.
+          + (temCodigo(ctx && ctx.id) ? ''
+             : '<button type="button" class="dash-btn-cancelar pn-btn-rascunho" id="pn-rascunho">'
+               + '<i class="fi fi-rr-disk"></i> Salvar rascunho</button>')
           + '<button type="button" class="dash-btn-nova" id="pn-enviar">'
-            + '<i class="fi fi-rr-paper-plane"></i> Enviar pedido</button>'
+            + '<i class="fi fi-rr-paper-plane"></i> '
+            + (ctx && ctx.statusAnterior === 'devolvido'
+               ? 'Reenviar para análise' : 'Enviar pedido') + '</button>'
         + '</div>'
         + '<button type="button" class="srv-modal-close" id="pn-fechar" title="Fechar" aria-label="Fechar">'
           + '<i class="fi fi-rr-cross"></i></button>'
@@ -1137,6 +1164,20 @@
       if (f.size >= MAX_BYTES) throw new Error('"' + f.name + '" passa de 10 MB.');
       if (!TIPOS_OK.test(f.type)) throw new Error('"' + f.name + '" não é PDF nem imagem.');
       const rotulo = inp.dataset.nome || '';
+      // O arquivo novo APOSENTA o recusado do mesmo rótulo.
+      //
+      // Deixados os dois, a lista do comitê mostrava duas linhas com o mesmo
+      // nome, uma vermelha — e ela não sai mais: "Aprovar todos" só toca no
+      // que está `pendente`, então o recusado ficaria recusado para sempre e o
+      // pedido nunca fecharia.
+      //
+      // Só o RECUSADO sai. O que já foi aprovado fica: substituir arquivo
+      // aprovado sem ninguém decidir seria apagar uma decisão. E a trilha não
+      // se perde — `historico` guarda a recusa, com o motivo e quem recusou.
+      for (let k = anexos.length - 1; k >= 0; k--) {
+        const a = anexos[k];
+        if (a && a.status === 'rejeitado' && (a.label || '') === rotulo) anexos.splice(k, 1);
+      }
       const nome = nomeDoAnexo(rotulo, f);
       const ref = st.ref(storage, 'redes/' + REDE + '/pedidos/' + id + '/' + nome);
       await st.uploadBytes(ref, f);
@@ -1181,7 +1222,35 @@
       // rascunho exigiria reanexar tudo — e o campo de arquivo do navegador
       // não se preenche por script, então não haveria como a pessoa "manter" o
       // que já estava lá: ela teria de caçar os PDFs de novo no computador.
-      const jaVeio = new Set((ctx.anexos || []).map(a => (a && a.label) || ''));
+      // País sem grupo na Portaria não vira diária zero, calado.
+      //
+      // `calcular` só empurra um aviso quando o país escolhido não tem grupo,
+      // e aviso não segura o envio: o pedido saía com o total sem a linha das
+      // diárias — um valor errado, com cara de valor certo, para quem aprova.
+      //
+      // Não é hipótese: a lista do IBGE tem país que a Portaria de 2016 não
+      // traz (hoje, "Sudão do Sul"; amanhã, o próximo país que nascer). O
+      // enquadramento é decisão do Comitê Administrativo, não do formulário.
+      const itemDoModo = itemEscolhido(modal);
+      const modoDoItem = MODOS[itemDoModo && itemDoModo.calculo];
+      if (modoDoItem && modoDoItem.diarias && !modoDoItem.grupoFixo) {
+        const paisEscolhido = (modal.querySelector('#pn-c-pais') || {}).value || '';
+        if (paisEscolhido && !grupoDoPais(paisEscolhido)) {
+          status_el.textContent = 'A Portaria 132/2016 não traz grupo de diária para "'
+            + paisEscolhido + '", e sem grupo o sistema não calcula o valor. '
+            + 'Procure o Comitê Administrativo para enquadrar o país antes de enviar.';
+          status_el.className = 'pn-status pn-erro';
+          return false;
+        }
+      }
+
+      // Documento RECUSADO não conta como entregue. Sem este filtro, o pedido
+      // devolvido por documento ilegível podia ser reenviado sem trocar nada:
+      // a validação via o rótulo na lista, dava por cumprido, e o comitê
+      // reabria para encontrar exatamente o mesmo arquivo que tinha recusado.
+      const jaVeio = new Set((ctx.anexos || [])
+        .filter(a => a && a.status !== 'rejeitado')
+        .map(a => a.label || ''));
       const semDoc = [...modal.querySelectorAll('.pn-arquivo[data-obrigatorio]')]
         .filter(i => (!i.files || !i.files.length) && !jaVeio.has(i.dataset.nome))
         .map(i => i.dataset.nome);
@@ -1189,6 +1258,30 @@
         status_el.textContent = 'Falta anexar: ' + semDoc.join(', ') + '.';
         status_el.className = 'pn-status pn-erro';
         return false;
+      }
+
+      // E o recusado tem de ser SUBSTITUÍDO, não só existir.
+      //
+      // A troca é cobrada pelo rótulo, quando há campo com aquele rótulo na
+      // tela. Quando não há — o catálogo do item mudou entre o pedido e a
+      // correção, e o campo daquele documento não existe mais —, cobra-se
+      // qualquer anexo novo: recusar o reenvio sem oferecer onde anexar
+      // deixaria a pessoa presa num pedido que ela não tem como consertar.
+      const recusados = (ctx.anexos || []).filter(a => a && a.status === 'rejeitado');
+      if (recusados.length) {
+        const campos = [...modal.querySelectorAll('.pn-arquivo')];
+        const temCampo = new Set(campos.map(i => i.dataset.nome));
+        const comArquivoNovo = new Set(campos.filter(i => i.files && i.files.length)
+          .map(i => i.dataset.nome));
+        const faltaTrocar = [...new Set(recusados
+          .map(a => a.label || a.nome_original || a.name || 'documento'))]
+          .filter(r => (temCampo.has(r) ? !comArquivoNovo.has(r) : comArquivoNovo.size === 0));
+        if (faltaTrocar.length) {
+          status_el.textContent = 'Foi recusado e precisa ser enviado de novo: '
+            + faltaTrocar.join(', ') + '.';
+          status_el.className = 'pn-status pn-erro';
+          return false;
+        }
       }
     }
 
@@ -1251,9 +1344,29 @@
 
       const anexos = await subirAnexos(modal, ctx, id);
       const agora = new Date().toISOString();
-      const doc = Object.assign({}, escopo, {
+
+      // Este documento está NASCENDO, ou já existia?
+      //
+      // A pergunta não é "tem `ctx.id`?": o rascunho tem id e mesmo assim o
+      // envio grava num documento novo, porque o número vira o nome. Nasce
+      // quando não havia id nenhum, ou quando há um rascunho sendo trocado
+      // pelo pedido numerado.
+      //
+      // Três campos dependem disso, e os três estavam errados no reenvio de um
+      // pedido devolvido — que até agora era impossível, e por isso ninguém
+      // tinha visto.
+      const nascendo = !ctx.id || !!rascunhoASubstituir;
+
+      const doc = Object.assign({},
+        // O ESCOPO só se grava no nascimento. Ele traz `projeto_id` e `tema`
+        // da sessão de HOJE: se a pessoa mudou de projeto entre o pedido e a
+        // correção, regravá-lo MOVERIA o pedido de projeto em silêncio — e o
+        // Orçamento agrega por `projeto_id`. Um pedido pertence ao projeto em
+        // que nasceu.
+        nascendo ? escopo : {},
+        nascendo ? { ies: ctx.sessao.ies_origem || '' } : {},
+        {
         status: status,
-        ies: ctx.sessao.ies_origem || '',
         rubrica: dados.rubrica,
         ano: dados.ano,
         valor: dados.valor,
@@ -1303,10 +1416,29 @@
         clientName: ctx.sessao.nome || '',
         clientContact: ctx.sessao.email || '',
         criadoPor: ctx.sessao.uid,
-        criadoEm: fs.serverTimestamp(),
+        // `criadoEm` é a data de ABERTURA, e ela não se repete.
+        //
+        // Regravada no reenvio, ela zeraria o relógio: a lista ordena por ela,
+        // a linha mostra "há N dias" a partir dela, e o KPI do pedido mais
+        // antigo da fila a usa. Um pedido devolvido em março e corrigido em
+        // agosto voltaria para a fila como se tivesse nascido em agosto — e a
+        // demora que a tela existe para denunciar sumiria.
+        ...(nascendo ? { criadoEm: fs.serverTimestamp() } : {}),
         atualizadoEm: fs.serverTimestamp(),
-        historico: [{ acao: status === 'enviado' ? 'enviado' : 'rascunho_criado',
-                      por: ctx.sessao.uid, em: agora }],
+        // A trilha ACRESCENTA. Array não se funde: gravar `historico: [x]`
+        // substitui o array inteiro, e no reenvio isso apagaria o envio
+        // original, a devolução e o motivo dela — justamente o que a pessoa
+        // está corrigindo, e o que a auditoria vai procurar.
+        historico: (ctx.historico || []).concat([{
+          acao: status !== 'enviado' ? (nascendo ? 'rascunho_criado' : 'rascunho_salvo')
+              : (ctx.statusAnterior === 'devolvido' ? 'pedido_reenviado' : 'pedido_enviado'),
+          por: ctx.sessao.uid, em: agora,
+        }]),
+        // O motivo da devolução descrevia o ciclo que acabou de se fechar.
+        // Deixado no documento, ele reapareceria no painel ao lado de um
+        // pedido que já foi corrigido, como se a pendência continuasse.
+        ...(ctx.statusAnterior === 'devolvido' && status === 'enviado'
+            ? { motivoDevolucao: null } : {}),
       });
       const ref = fs.doc(db, 'redes', REDE, 'pedidos', id);
       if (rascunhoASubstituir) {
@@ -1374,8 +1506,10 @@
      * Comitê Gestor E missão da equipe do projeto. Filtrar a rubrica inteira
      * tiraria do coordenador a missão que é dele.
      *
-     * Quem administra a rede vê tudo — é quem aprova, e precisa poder abrir
-     * pedido em nome de quem não tem acesso.
+     * Quem administra a rede vê o catálogo inteiro, e não por aprovar — o
+     * Comitê Gestor não aprova mais nada. É porque as missões e ações
+     * institucionais são rubrica DELE: se o filtro as escondesse, os itens que
+     * ele executa não teriam requerente em tela nenhuma.
      */
     function podeEsteItem(i) {
       const s = ctx.sessao || {};
@@ -1627,14 +1761,44 @@
   }
 
   /** O que já subiu, dito no lugar dos campos de arquivo. */
-  function anexosJaEnviadosHTML(anexos) {
+  /**
+   * O que já subiu — e o que foi RECUSADO.
+   *
+   * Dizia sempre "neste rascunho", e num pedido devolvido isso é falso duas
+   * vezes: o documento não é rascunho, e "continuam valendo" é exatamente o
+   * contrário do que o comitê acabou de decidir sobre o arquivo recusado.
+   *
+   * Quem abre um pedido devolvido veio consertar alguma coisa, e o motivo mora
+   * aqui: sem esta lista, a pessoa lê "motivo da devolução" numa tela e tem de
+   * adivinhar, na outra, qual dos anexos ele descreve.
+   */
+  function anexosJaEnviadosHTML(anexos, jaEPedido) {
     if (!anexos || !anexos.length) return '';
-    return '<div class="pn-anexos-antes">'
-      + '<strong>Já anexado neste rascunho:</strong><ul>'
-      + anexos.map(a => '<li>' + esc((a && (a.nome_original || a.label || a.name)) || '')
-          + '</li>').join('')
-      + '</ul><span>Continuam valendo. Só anexe de novo o que quiser '
-      + 'acrescentar ou substituir.</span></div>';
+    const recusados = anexos.filter(a => a && a.status === 'rejeitado');
+    const item = (a) => {
+      const nome = esc((a && (a.nome_original || a.label || a.name)) || '');
+      if (!a || a.status !== 'rejeitado') return '<li>' + nome + '</li>';
+      return '<li class="pn-anexo-recusado">' + nome + ' — <strong>recusado</strong>'
+        + (a.justificativaRejeicao ? ': ' + esc(a.justificativaRejeicao) : '') + '</li>';
+    };
+    // As duas classes escritas por extenso, e não montadas com `+` dentro das
+    // aspas: há prova que varre `class="…"` deste arquivo e cobra folha de
+    // estilo para cada `pn-`. Concatenar ali dentro entrega à varredura um
+    // nome com aspa colada — e "consertar" a prova para aceitar isso a
+    // deixaria cega justamente para a classe que ninguém estilizou.
+    return (recusados.length
+            ? '<div class="pn-anexos-antes pn-anexos-com-recusa">'
+            : '<div class="pn-anexos-antes">')
+      + '<strong>Já anexado neste ' + (jaEPedido ? 'pedido' : 'rascunho') + ':</strong><ul>'
+      + anexos.map(item).join('')
+      + '</ul><span>'
+      + (recusados.length
+          ? 'O que está <strong>recusado</strong> precisa ser enviado de novo — '
+            + 'o arquivo antigo não serve, e o pedido não sai enquanto ele não '
+            + 'for substituído.'
+          : 'Continuam valendo. Só anexe de novo o que quiser acrescentar ou '
+            + 'substituir.')
+      + '</span></div>';
   }
 
   async function abrir(opcoes) {
@@ -1660,10 +1824,17 @@
     // formulário inteiro de uma vez e não pode esperar um `fetch` no meio.
     // São dois arquivos pequenos, com `max-age=3600` no Hosting, e a falha de
     // qualquer um deixa a tabela da Portaria segurar o formulário.
-    if (window.CGT_LISTAS && !REF.paises.length) {
+    // Cada lista com a SUA condição de recarga.
+    //
+    // A guarda era só `!REF.paises.length`, para as duas. Bastava
+    // `estados.json` falhar com `paises.json` chegando para o país encher, a
+    // guarda passar a ser falsa e os estados nunca mais serem tentados naquela
+    // sessão — o mesmo campo vazio que o defeito da tag produzia, só que
+    // intermitente, que é pior de achar.
+    if (window.CGT_LISTAS) {
       const [ps, es] = await Promise.all([
-        window.CGT_LISTAS.paises().catch(() => []),
-        window.CGT_LISTAS.estados().catch(() => []),
+        REF.paises.length ? REF.paises : window.CGT_LISTAS.paises().catch(() => []),
+        REF.estados.length ? REF.estados : window.CGT_LISTAS.estados().catch(() => []),
       ]);
       REF.paises = ps || [];
       REF.estados = es || [];
@@ -1676,6 +1847,13 @@
     const ctx = { sessao, rede: o.rede || null, sdk: null,
                   id: rascunho ? rascunho.id : null,
                   anexos: (rascunho && rascunho.attachments) || [],
+                  // A trilha e o estado de onde ele veio. `gravar` precisa dos
+                  // dois: da trilha para acrescentar em vez de substituir, e do
+                  // estado para saber se isto é um envio ou um REENVIO — e um
+                  // reenvio não zera a data de abertura nem reescreve o
+                  // projeto.
+                  historico: (rascunho && rascunho.historico) || [],
+                  statusAnterior: (rascunho && rascunho.status) || null,
                   projeto_nome: o.projeto_nome || '' };
     modal.innerHTML = esqueleto(ctx);
     document.body.appendChild(overlay);
@@ -1695,12 +1873,24 @@
       const cab = modal.querySelector('.srv-modal-header h3');
       // Sem o id: rascunho não tem código, e mostrar `RASC-20260818…` seria
       // ensinar como número um texto que o pedido nunca vai carregar.
-      if (cab) cab.textContent = temCodigo(rascunho.id)
-        ? 'Editando o pedido ' + rascunho.id
-        : 'Continuando um rascunho — o código sai ao enviar';
+      if (cab) cab.textContent = rascunho.status === 'devolvido'
+        ? 'Corrigindo o pedido ' + rascunho.id
+        : (temCodigo(rascunho.id) ? 'Editando o pedido ' + rascunho.id
+                                  : 'Continuando um rascunho — o código sai ao enviar');
+      // O motivo da devolução, na tela em que se corrige.
+      //
+      // Ele já aparece no painel lateral — que o modal cobre. Sem repeti-lo
+      // aqui, a pessoa teria de fechar o modal para reler o que o comitê
+      // pediu, e reabri-lo perdendo o que digitou.
+      if (rascunho.status === 'devolvido' && rascunho.motivoDevolucao) {
+        const corpo = modal.querySelector('.srv-modal-body') || modal;
+        corpo.insertAdjacentHTML('afterbegin',
+          '<div class="pn-devolvido"><strong>Devolvido para correção</strong>'
+          + '<p>' + esc(rascunho.motivoDevolucao) + '</p></div>');
+      }
       const anexos = modal.querySelector('#pn-anexos');
       if (anexos) anexos.insertAdjacentHTML('beforebegin',
-        anexosJaEnviadosHTML(ctx.anexos));
+        anexosJaEnviadosHTML(ctx.anexos, temCodigo(rascunho.id)));
       // Um campo que falhe nao pode levar os outros junto: `preencher` roda
       // no meio de `abrir`, e uma excecao ali deixava o modal aberto com so' a
       // rubrica preenchida — que foi como este defeito apareceu primeiro.
@@ -1724,7 +1914,9 @@
     // Storage, que é o pedaço mais pesado.
     ctx.sdk = await sdk();
 
-    modal.querySelector('#pn-rascunho').addEventListener('click', async (ev) => {
+    // `?.` porque o botão não existe quando o pedido já tem código — ver o
+    // comentário em `esqueleto`.
+    modal.querySelector('#pn-rascunho')?.addEventListener('click', async (ev) => {
       ev.target.disabled = true;
       await gravar(modal, ctx, 'rascunho');
       ev.target.disabled = false;
