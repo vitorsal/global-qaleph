@@ -1,0 +1,79 @@
+#!/bin/sh
+#
+# pre-commit — a documentação e as provas antes do commit.
+#
+# Fica VERSIONADO, em `automacao/ganchos/`, e não em `.git/hooks/`: aquele
+# diretório não entra no repositório, então um gancho ali protege só a máquina
+# de quem o escreveu. Quem liga é `git config core.hooksPath automacao/ganchos`,
+# uma vez por cópia do repositório — a instalação está no README.
+#
+# O que ele faz, nesta ordem:
+#
+#   1. regenera `ESPECIFICACAO.md` e a acrescenta ao commit, se mudou. Ela é
+#      GERADA do código; sair do commit junto com o código que a produziu é a
+#      única forma de ela não mentir.
+#   2. confere `SCHEMA.md` contra o que o código grava. Campo novo sem
+#      documentação PARA o commit.
+#   3. roda as 97 provas do servidor.
+#
+# O que ele NÃO faz: commitar por você, empurrar, publicar. Ele recusa, e a
+# recusa é a proteção — publicar continua sendo decisão de quem responde pela
+# rede.
+#
+# Para pular numa emergência:  git commit --no-verify
+# Use com parcimônia: o que ele cobra é o que já quebrou antes.
+
+set -e
+
+RAIZ=$(git rev-parse --show-toplevel)
+cd "$RAIZ"
+
+falhou() {
+    echo ""
+    echo "  ---------------------------------------------------------------"
+    echo "  COMMIT RECUSADO: $1"
+    echo "  ---------------------------------------------------------------"
+    echo "  Conserte e tente de novo, ou use 'git commit --no-verify' se"
+    echo "  souber por que está pulando."
+    echo ""
+    exit 1
+}
+
+# ── 1. A especificação, regerada e incluída ─────────────────────────────
+#
+# Se ela mudou, entra NESTE commit. Uma especificação gerada que fica para
+# trás é pior que nenhuma: ela tem data, tem cara de atual, e descreve o
+# sistema de ontem.
+if ! node automacao/ferramentas/gerar-especificacao.js > /dev/null 2>&1; then
+    falhou "nao foi possivel gerar ESPECIFICACAO.md"
+fi
+if ! git diff --quiet -- ESPECIFICACAO.md 2>/dev/null; then
+    git add ESPECIFICACAO.md
+    echo "  ESPECIFICACAO.md regerada e incluida no commit."
+fi
+
+# ── 2. O schema ─────────────────────────────────────────────────────────
+if ! node automacao/ferramentas/conferir-schema.js; then
+    falhou "ha campo que o codigo grava e o SCHEMA.md nao documenta"
+fi
+
+# ── 3. As provas do servidor ────────────────────────────────────────────
+#
+# Só as do servidor: as provas de navegador rodam em jsdom, fora do
+# repositório, e um gancho que finge cobrir o que não cobre ensina a confiar
+# no que não deve. Quando elas entrarem em `functions/test` ou em suíte
+# própria, esta linha as pega junto.
+if [ -d functions/node_modules ]; then
+    if ! (cd functions && npm test --silent > /dev/null 2>&1); then
+        echo ""
+        echo "  As provas do servidor falharam. Saida completa:"
+        (cd functions && npm test) || true
+        falhou "provas do servidor falhando"
+    fi
+    echo "  Provas do servidor: OK."
+else
+    echo "  (functions/node_modules ausente — provas do servidor puladas)"
+fi
+
+echo "  Documentacao e provas conferidas."
+exit 0

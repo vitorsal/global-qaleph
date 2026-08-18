@@ -195,7 +195,32 @@ Recarregue `/plataforma`: a tela lê a claim, e se não achar chama
 seguinte, sem sair e entrar de novo. Sem a concessão, a tela não explica nada:
 manda a conta para fora do domínio.
 
-**5. Deploy.**
+**5. Ligar o gancho de commit.** Uma vez por cópia do repositório:
+
+```
+git config core.hooksPath automacao/ganchos
+```
+
+`.git/hooks/` não entra no repositório, então um gancho ali protegeria só a
+máquina de quem o escreveu. Com `core.hooksPath` apontando para
+[`automacao/ganchos/`](automacao/ganchos/), ele viaja com o código.
+
+O que o `pre-commit` faz, e por que cada linha existe:
+
+| passo | por quê |
+|---|---|
+| regera `ESPECIFICACAO.md` e a inclui no commit | especificação gerada que fica para trás é pior que nenhuma: tem data, tem cara de atual, e descreve o sistema de ontem |
+| confere `SCHEMA.md` contra o que o código grava | a referência já ficou nove campos atrás sem ninguém notar |
+| roda as 97 provas do servidor | um deploy já saiu com prova falhando porque os comandos foram encadeados com `;` em vez de `&&` |
+
+Ele **recusa** o commit quando algo falha. Não commita, não empurra, não
+publica — publicar continua sendo decisão de quem responde pela rede. Para
+pular numa emergência, `git commit --no-verify`.
+
+Os três caminhos foram provados: árvore em ordem passa; campo sem
+documentação recusa; prova do servidor falhando recusa.
+
+**6. Deploy.**
 
 ```
 firebase deploy --only firestore:rules,firestore:indexes,storage
