@@ -55,7 +55,43 @@
      * muda-se aqui, num lugar so'.
      */
     const DIAS_DEMORA = 15;
-    const AUTOR = 'teste';            // substitui _user.uid no historico
+    /**
+     * Quem esta' agindo, para a trilha de auditoria.
+     *
+     * Era `const AUTOR = 'teste'` — marcador do porte, que nunca foi ligado a'
+     * sessao. TODA linha do historico foi gravada com "teste" no lugar de quem
+     * decidiu, desde que esta tela existe.
+     *
+     * E' funcao, e nao constante, de proposito: a sessao chega depois do
+     * carregamento do arquivo. Uma constante avaliada no topo pegaria `null` e
+     * o defeito voltaria por outra porta.
+     *
+     * Grava os DOIS: o uid, que nao muda e e' o que uma auditoria persegue, e o
+     * nome, que e' o que se le' na tela. Guardar so' o uid faria a linha do
+     * tempo mostrar `KYjCnN4K...` — o mesmo defeito que o campo Projeto tinha.
+     * Guardar so' o nome deixaria a trilha sem ancora quando a pessoa trocar de
+     * nome, ou quando duas se chamarem igual.
+     */
+    function autorDaAcao() {
+        const s = estado.sessao || {};
+        return {
+            uid: s.uid || null,
+            nome: s.nome || s.email || s.uid || 'sem identificacao',
+        };
+    }
+
+    /**
+     * O nome de quem agiu numa linha do historico.
+     *
+     * `'teste'` volta como vazio: e' o marcador antigo, e escrever "teste" ao
+     * lado de uma aprovacao de dinheiro e' pior do que nao escrever nada — quem
+     * audita leria como se houvesse um usuario chamado teste decidindo.
+     */
+    function quemAgiu(item) {
+        const nome = String((item && (item.por_nome || item.por)) || '').trim();
+        if (!nome || nome === 'teste') return '';
+        return nome;
+    }
 
     /* ---------- Rotulos e cores (presentacional, nao e dado) ---------- */
     /* ---------- Rotulos e cores (presentacional, nao e dado) ----------
@@ -686,7 +722,7 @@
         }
 
         if (!estado.pedidos.length) {
-            vazio(host, KEY, 'um documento por pedido (ies, rubrica, status, campos_valores)');
+            vazio(host, KEY, 'um pedido de gasto, com a rubrica e o valor solicitado');
             if (sumBar) sumBar.textContent = '';
             return;
         }
@@ -1463,7 +1499,11 @@
             html += '<h4>Histórico</h4><div class="cp-timeline-v2">';
             historico.forEach((h, i) => {
                 const item = h || {};
-                const quem = item.por ? (p.clientName || 'Solicitante') : '';
+                // Mostrava o SOLICITANTE em toda linha: testava `item.por` e
+                // imprimia `p.clientName`. Aprovacao, devolucao e recusa
+                // apareciam assinadas por quem tinha pedido — exatamente o
+                // contrario do que a trilha existe para dizer.
+                const quem = quemAgiu(item);
                 const acao = ACAO_LABEL[item.acao] || txt(item.acao).replace(/_/g, ' ');
                 const doc = rotuloDoc(item.doc, item.acao);
                 const just = item.justificativa || item.motivo;
@@ -1648,7 +1688,8 @@
         const entrada = {
             acao: status === 'pendente' ? 'doc_pedido_avaliacao_desfeita' : `doc_pedido_${status}`,
             doc: anexos[idx].label || anexos[idx].name || '',
-            por: AUTOR,
+            por: autorDaAcao().uid,
+            por_nome: autorDaAcao().nome,
             em: new Date().toISOString(),
         };
         if (status === 'pendente') entrada.detalhe = `estava ${antes}`;
@@ -1683,7 +1724,8 @@
                 historico.push({
                     acao: 'doc_pedido_aprovado',
                     doc: a.label || a.name || '',
-                    por: AUTOR,
+                    por: autorDaAcao().uid,
+                    por_nome: autorDaAcao().nome,
                     em: new Date().toISOString(),
                 });
                 mudou = true;
@@ -1722,7 +1764,9 @@
         else                     { novoStatus = 'prest_em_analise'; novoPrest = 'em_analise'; }
 
         const historico = arr(p.historico).slice();
-        const entrada = { acao: `doc_${status}`, doc: docs[idx].nome || '', por: AUTOR, em: new Date().toISOString() };
+        const a = autorDaAcao();
+        const entrada = { acao: `doc_${status}`, doc: docs[idx].nome || '',
+                          por: a.uid, por_nome: a.nome, em: new Date().toISOString() };
         if (justificativa) entrada.justificativa = justificativa;
         historico.push(entrada);
 
@@ -1753,9 +1797,12 @@
         const btn = document.getElementById('btn-aprovar');
         if (btn) { btn.disabled = true; btn.textContent = 'Aprovando...'; }
         const historico = arr(p.historico).slice();
-        historico.push({ acao: 'pedido_aprovado', por: AUTOR, em: new Date().toISOString() });
+        const aA = autorDaAcao();
+        historico.push({ acao: 'pedido_aprovado', por: aA.uid, por_nome: aA.nome,
+                         em: new Date().toISOString() });
         try {
-            await gravar(id, { status: 'aprovado', aprovadoPor: AUTOR, historico });
+            await gravar(id, { status: 'aprovado', aprovadoPor: aA.uid,
+                               aprovadoPor_nome: aA.nome, historico });
             p.status = 'aprovado';
             p.historico = historico;
             mostrarStatus('Pedido aprovado com sucesso!');
@@ -1774,7 +1821,9 @@
         const btn = document.getElementById('btn-rejeitar');
         if (btn) { btn.disabled = true; btn.textContent = 'Devolvendo...'; }
         const historico = arr(p.historico).slice();
-        historico.push({ acao: 'pedido_devolvido', por: AUTOR, motivo, em: new Date().toISOString() });
+        const aD = autorDaAcao();
+        historico.push({ acao: 'pedido_devolvido', por: aD.uid, por_nome: aD.nome,
+                         motivo, em: new Date().toISOString() });
         try {
             await gravar(id, { status: 'devolvido', motivoDevolucao: motivo, historico });
             p.status = 'devolvido';
