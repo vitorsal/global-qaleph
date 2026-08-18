@@ -1174,6 +1174,15 @@
         // Enterrado no array, nenhum dos dois o alcancaria.
         beneficiario_email: (dados.beneficiario_email || '').trim().toLowerCase(),
         beneficiario_vinculo: dados.beneficiario_vinculo || null,
+        // O que o BENEFICIÁRIO tem de guardar, copiado do item no momento do
+        // pedido. Vai para o e-mail que ele recebe quando o pedido é aprovado.
+        //
+        // Copiado, e não consultado depois: o servidor não tem o catálogo do
+        // edital — ele vive em `pedido-itens.js`, sob `public/` —, e mesmo que
+        // tivesse, o edital pode ser retificado entre o pedido e a viagem. O
+        // que vale para quem viaja é a regra do dia em que ele pediu, e é essa
+        // que a auditoria vai cobrar.
+        obrigacoes: (itemEscolhido(modal) || {}).contas || [],
         observacoes: dados.observacoes,
         // As datas de uso no TOPO do documento, e não só dentro de
         // `campos_valores`.

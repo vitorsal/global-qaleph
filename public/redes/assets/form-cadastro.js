@@ -38,11 +38,29 @@
 
     switch (c.tipo) {
       case 'numero':
-      case 'moeda':
         controle = '<input type="number" name="' + c.nome + '"'
-          + (c.tipo === 'moeda' ? ' step="0.01"' : '')
           + (c.obrigatorio ? ' required' : '')
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '>';
+        break;
+      // Dinheiro nao e' `type="number"`.
+      //
+      // Era, e o campo saia sem separador de milhar e sem R$: para lancar uma
+      // linha de orcamento a pessoa digitava `1200000` e tinha de contar os
+      // zeros na tela para conferir se eram um milhao e duzentos mil ou doze
+      // milhoes. Num campo em que o erro de um zero passa direto pela revisao,
+      // contar zero e' o pior jeito de conferir.
+      //
+      // Agora e' texto com mascara: o `R$` fica colado no campo, e ao sair
+      // dele o valor se reescreve em `1.200.000,00`. Aceita o que a pessoa
+      // digitar — com ponto, com virgula ou so' os digitos —, porque quem
+      // decide o que aquilo vale e' `CGT.moedaParaNumero`, o mesmo parser do
+      // pedido de gasto.
+      case 'moeda':
+        controle = '<span class="fc-moeda"><span class="fc-moeda-simbolo">R$</span>'
+          + '<input type="text" inputmode="decimal" class="fc-moeda-campo"'
+          + ' name="' + c.nome + '"'
+          + (c.obrigatorio ? ' required' : '')
+          + ' placeholder="' + esc(c.placeholder || '0,00') + '"></span>';
         break;
       case 'data':
         controle = '<input type="date" name="' + c.nome + '"'
@@ -207,7 +225,14 @@
     if (!bruto) return undefined;
 
     if (c.tipo === 'booleano') return bruto === 'sim';
-    if (c.tipo === 'numero' || c.tipo === 'moeda') {
+    if (c.tipo === 'moeda') {
+      // `undefined` quando nao da' para ler — e nao zero. Zero e' um valor
+      // plausivel numa linha de orcamento, e gravar zero por causa de um
+      // parser que desistiu poe' na tela um numero que ninguem digitou.
+      const n = window.CGT.moedaParaNumero(bruto);
+      return n === null ? undefined : n;
+    }
+    if (c.tipo === 'numero') {
       const n = Number(bruto);
       return isFinite(n) ? n : undefined;
     }
@@ -310,9 +335,32 @@
         const el = form.elements[c.nome];
         if (!el) continue;
         if (c.tipo === 'booleano') { el.value = v ? 'sim' : 'nao'; continue; }
+        // Editando: o banco guarda numero, e o campo mostra dinheiro.
+        if (c.tipo === 'moeda') { el.value = window.CGT.numeroParaMoeda(v); continue; }
         el.value = Array.isArray(v) ? v.join(', ') : String(v);
       }
     }
+
+    /**
+     * A mascara age ao SAIR do campo, e nao a cada tecla.
+     *
+     * Formatar durante a digitacao obriga a mexer no cursor — e quem digita
+     * "1200000" veria o cursor pular a cada milhar, porque o texto cresce por
+     * dentro. Ao sair, o valor se reescreve uma vez e a pessoa CONFERE o que
+     * entendeu: `1.200.000,00` se le' de relance, `1200000` se conta.
+     *
+     * O que nao da' para ler fica como esta'. Reescrever "abc" como "0,00"
+     * transformaria um erro visivel num valor plausivel — e a gravacao ja'
+     * recusa o ilegivel, com o campo em vermelho e o nome dele no aviso.
+     */
+    form.addEventListener('blur', (ev) => {
+      const el = ev.target;
+      if (!el || !el.classList || !el.classList.contains('fc-moeda-campo')) return;
+      const bruto = String(el.value || '').trim();
+      if (!bruto) return;
+      const n = window.CGT.moedaParaNumero(bruto);
+      if (n !== null) el.value = window.CGT.numeroParaMoeda(n);
+    }, true);
 
     form.addEventListener('click', (ev) => {
       const chip = ev.target.closest('.fc-chip');

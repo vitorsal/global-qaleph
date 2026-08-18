@@ -938,3 +938,30 @@ html.darkmode .pl-ch-url { background: var(--color-surface-alt, #2D2D2D); }
     .pl-ch-quando { margin-left: 0; }
     .pl-ch-btn { margin-left: 0; width: 100%; }
 }
+
+/* ── Campo de dinheiro ───────────────────────────────────────────────────
+   O `R$` fica DENTRO da moldura do campo, e não como rótulo ao lado: é a
+   unidade do que se digita, não o nome do que se pede. Fora dela, some da
+   vista justamente na hora de conferir o número. */
+.fc-moeda {
+    display: flex; align-items: stretch;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: var(--radius-sm, 4px);
+    background: var(--color-bg, #fff);
+    overflow: hidden;
+}
+.fc-moeda:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+.fc-moeda-simbolo {
+    display: flex; align-items: center; padding: 0 10px;
+    background: var(--color-surface-alt); color: var(--color-text-mid);
+    font-size: 12.5px; font-weight: var(--font-w-semibold, 600);
+    border-right: 1px solid var(--color-border-light);
+}
+.fc-moeda-campo {
+    flex: 1; min-width: 0; border: none !important;
+    background: transparent !important; box-shadow: none !important;
+    text-align: right; font-variant-numeric: tabular-nums;
+}

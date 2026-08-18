@@ -525,6 +525,59 @@
     el.innerHTML = '<div class="cgt-carregando">' + esc(texto || 'Carregando…') + '</div>';
   }
 
+  /**
+   * Texto de valor -> numero. `null` quando nao da' para ler.
+   *
+   * Mora aqui, e nao na tela que precisa dele, porque duas telas precisam: o
+   * pedido de gasto e o cadastro de orcamento. Duas copias do mesmo parser
+   * divergem na primeira correcao — e a correcao ja' aconteceu uma vez.
+   *
+   * A primeira versao era "se tem virgula, o ponto e' milhar; senao, Number()".
+   * Ela acertava "40.000,00" e errava justamente o que o placeholder ensina
+   * quando o valor e' redondo: "40.000" virava 40, e "2.000.000" virava 0 —
+   * `Number()` devolve NaN com dois pontos, e o NaN caia em zero. Ninguem via:
+   * abria-se um pedido de quarenta mil escrito R$ 40,00 e aprovava-se por ele.
+   *
+   * Agora quem decide e' o ULTIMO separador. Tres digitos depois dele, e so' um
+   * tipo de separador no texto, e' milhar — "40.000" e' quarenta mil, que e'
+   * como se escreve dinheiro aqui. E o que nao parece dinheiro volta `null` em
+   * vez de virar zero: zero e' um numero plausivel, e um valor de R$ 0,00 nao
+   * se distingue de um parser que desistiu.
+   */
+  function moedaParaNumero(txt) {
+    const limpo = String(txt || '').trim().replace(/[^\d,.]/g, '');
+    if (!/\d/.test(limpo)) return null;
+
+    const virgula = limpo.lastIndexOf(',');
+    const ponto = limpo.lastIndexOf('.');
+    const sep = Math.max(virgula, ponto);
+
+    let inteiro = limpo;
+    let decimal = '';
+    if (sep >= 0) {
+      const depois = limpo.slice(sep + 1);
+      // Com os DOIS tipos de separador, o ultimo e' sempre o decimal:
+      // "1.234.567,89" e "1,234,567.89" caem aqui.
+      const milhar = depois.length === 3 && !(virgula >= 0 && ponto >= 0);
+      if (!milhar) {
+        inteiro = limpo.slice(0, sep);
+        decimal = depois;
+      }
+    }
+    if (decimal.length > 2) return null;      // "1.2345" nao e' dinheiro
+    inteiro = inteiro.replace(/[.,]/g, '');
+    if (!inteiro && !decimal) return null;
+
+    const n = Number((inteiro || '0') + (decimal ? '.' + decimal : ''));
+    return isFinite(n) && n >= 0 ? n : null;
+  }
+
+  /** Numero -> "1.200.000,00". Sem o "R$", que a tela poe' ao lado do campo. */
+  function numeroParaMoeda(n) {
+    return Number(n || 0).toLocaleString('pt-BR',
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   function fmtMoeda(v) {
     return (Number(v) || 0).toLocaleString('pt-br', { style: 'currency', currency: 'BRL' });
   }
@@ -562,6 +615,8 @@
     esc,
     cor,
     vazio,
+    moedaParaNumero,
+    numeroParaMoeda,
     motivoDe,
     carregando,
     fmtMoeda,

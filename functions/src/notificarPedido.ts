@@ -76,6 +76,16 @@ interface Pedido {
   descricao?: string;
   observacoes?: string;
   beneficiario?: string;
+  beneficiario_email?: string;
+  /** O que o beneficiario tem de guardar, copiado do item quando ele pediu. */
+  obrigacoes?: string[];
+  destino_pais?: string;
+  destino_cidade?: string;
+  data_ida?: string;
+  data_volta?: string;
+  data_inicio?: string;
+  meses?: number;
+  item?: string;
   valor?: number;
 
   // Solicitante: os campos canonicos e os herdados do sistema antigo, que a
@@ -209,6 +219,48 @@ function alvoPapeis(c: Contexto, papeis: Papel[]): AlvoNotificacao {
   };
 }
 
+/**
+ * O beneficiario — a pessoa que vai viajar, ou receber a bolsa.
+ *
+ * Ate' aqui ele nao recebia nada: aparecia como LINHA na tabela do e-mail que
+ * ia para os outros, e era o unico envolvido que so' ficava sabendo do proprio
+ * pedido por fora do sistema. Quem viaja precisa saber que foi aprovado — e
+ * precisa saber o que passa a dever a partir do "sim".
+ *
+ * `null` quando nao ha' e-mail, ou quando ele E' o solicitante: o coordenador
+ * que pede para si mesmo ja' recebe a via dele, e dois e-mails do mesmo fato
+ * ensinam a ignorar o remetente.
+ */
+function alvoBeneficiario(c: Contexto): AlvoNotificacao | null {
+  const email = String(c.p.beneficiario_email || "").trim().toLowerCase();
+  if (!email) return null;
+  if (email === String(c.solicitante.email || "").trim().toLowerCase()) return null;
+  return {
+    rede: c.rede,
+    extras: [{ uid: null, nome: String(c.p.beneficiario || email), email }],
+  };
+}
+
+/** O que o pedido paga, quando e para onde — na lingua de quem vai usar. */
+function blocoParaBeneficiario(c: Contexto): string {
+  const p = c.p;
+  const destino = [p.destino_cidade, p.destino_pais].filter(Boolean).join(", ");
+  const periodo = p.data_ida && p.data_volta
+    ? `${fmtData(p.data_ida)} a ${fmtData(p.data_volta)}`
+    : (p.data_inicio
+        ? `a partir de ${fmtData(p.data_inicio)}` + (p.meses ? ` — ${p.meses} mes(es)` : "")
+        : "");
+  return tabela(([
+    ["O que foi aprovado", p.item || p.rubrica],
+    ["Valor", fmtValor(p.valor)],
+    ["Destino", destino],
+    ["Periodo", periodo],
+    ["Prestar contas ate", fmtData(p.prazo_prestacao)],
+    ["Pedido", `#${c.pedidoId}`],
+    ["Quem pediu", c.solicitante.nome],
+  ] as Array<[string, string | undefined]>).filter((l) => l[1]) as Array<[string, string]>);
+}
+
 type Envio = { alvo: AlvoNotificacao; msg: Mensagem };
 
 /**
@@ -294,11 +346,39 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
 
     // ── 3 e 5. Devolvido para complementar documento ────────────
     case "devolvido": {
+      // O beneficiario e' avisado, mas com outra frase: devolvido NAO e'
+      // recusado — o pedido voltou para quem o abriu completar. Quem viaja
+      // precisa saber que AINDA NAO pode contar com o recurso, e nao precisa
+      // fazer nada: a correcao e' de quem pediu. Sem este aviso ele fica
+      // achando que esta' tudo correndo, e compra passagem por conta.
+      const paraBenefDev = alvoBeneficiario(c);
+      const doBenefDev: Envio[] = paraBenefDev ? [{
+        alvo: paraBenefDev,
+        msg: {
+          ...base,
+          tipo: "pedido_devolvido_beneficiario",
+          titulo: "Pedido em seu nome ainda nao foi aprovado",
+          assunto: `Ainda nao aprovado: ${c.p.item || c.p.rubrica || "pedido"} — Rede ${sigla}`,
+          resumo: `O pedido em seu nome voltou para complementacao.`,
+          corpoHtml:
+            paragrafoHtml(
+              `O pedido aberto em seu nome <strong>ainda nao foi aprovado</strong>: o comite `
+              + `pediu complementacao, e ele voltou para quem o abriu.`,
+            )
+            + blocoParaBeneficiario(c)
+            + paragrafoHtml(
+                `<strong>Nao ha nada a fazer da sua parte</strong>, e nao conte com o recurso `
+                + `ate receber o aviso de aprovacao. Quem responde pela correcao e `
+                + `${esc(c.solicitante.nome)}.`,
+              ),
+        },
+      }] : [];
+
       const rejeitados = anexosPorStatus(c.p.attachments, "rejeitado");
       const aprovados = anexosPorStatus(c.p.attachments, "aprovado");
       const motivo = String(c.p.motivoDevolucao || "").trim();
 
-      return [{
+      return doBenefDev.concat([{
         alvo: alvoSolicitante(c),
         msg: {
           ...base,
@@ -322,14 +402,57 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
               : "") +
             paragrafo("Corrija os itens acima e reenvie o pedido pelo sistema."),
         },
-      }];
+      }]);
     }
 
     // ── 4. Aprovado ─────────────────────────────────────────────
     case "aprovado": {
       const prazo = fmtData(c.p.prazo_prestacao);
 
-      return [
+      // O beneficiario entra AQUI, e o e-mail dele nao e' o do solicitante.
+      //
+      // Quem pediu recebe "seu pedido foi aprovado" — informacao de processo.
+      // Quem VIAJA precisa de outra coisa: o que foi aprovado, quanto, para
+      // onde, quando, ate' quando prestar contas, e o que guardar desde ja'.
+      // Guardar comprovante e' obrigacao que comeca no primeiro gasto, e
+      // ninguem a cumpre retroativamente — por isso a lista vai no aviso de
+      // aprovacao, e nao no de cobranca da prestacao, que chega tarde.
+      const paraBenef = alvoBeneficiario(c);
+      const doBenef: Envio[] = paraBenef ? [{
+        alvo: paraBenef,
+        msg: {
+          ...base,
+          tipo: "pedido_aprovado_beneficiario",
+          titulo: "Pedido aprovado em seu nome",
+          assunto: `Aprovado: ${c.p.item || c.p.rubrica || "pedido"} — Rede ${sigla}`,
+          resumo: `A Rede aprovou ${fmtValor(c.p.valor)} em seu nome.`,
+          corpoHtml:
+            paragrafoHtml(
+              `A Rede ${esc(sigla)} <span style="color:#2E7D32;font-weight:600;">aprovou</span> `
+              + `um pedido em seu nome. Abaixo, o que foi aprovado e o que fica sob a sua `
+              + `responsabilidade.`,
+            )
+            + blocoParaBeneficiario(c)
+            + ((c.p.obrigacoes || []).length
+                ? destaque(
+                    "Guarde desde o primeiro gasto",
+                    lista((c.p.obrigacoes || []).map((o) => ({ rotulo: o }))),
+                  )
+                : "")
+            + (prazo
+                ? paragrafoHtml(
+                    `A prestacao de contas vence em <strong>${esc(prazo)}</strong>. `
+                    + `Sem ela, o valor pode ser cobrado de volta.`,
+                  )
+                : "")
+            + paragrafo(
+                `Duvidas sobre datas, remarcacao ou reembolso: fale com `
+                + `${c.solicitante.nome}, que abriu o pedido. Este aviso e automatico.`,
+              ),
+        },
+      }] : [];
+
+      return doBenef.concat([
         {
           alvo: alvoSolicitante(c),
           msg: {
@@ -366,14 +489,39 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
               paragrafo("O pedido abaixo foi aprovado e aguarda a execucao financeira.") + cab,
           },
         },
-      ];
+      ]);
     }
 
     // ── 5. Rejeitado ────────────────────────────────────────────
     case "rejeitado": {
+      // Recusado e' definitivo, e o beneficiario tem de saber — e' ele quem
+      // deixaria de comprar a passagem, cancelaria a inscricao no congresso ou
+      // procuraria outra fonte. Saber tarde custa dinheiro dele.
+      const paraBenefRej = alvoBeneficiario(c);
+      const doBenefRej: Envio[] = paraBenefRej ? [{
+        alvo: paraBenefRej,
+        msg: {
+          ...base,
+          tipo: "pedido_rejeitado_beneficiario",
+          titulo: "Pedido em seu nome foi recusado",
+          assunto: `Recusado: ${c.p.item || c.p.rubrica || "pedido"} — Rede ${sigla}`,
+          resumo: `O pedido em seu nome foi recusado pela Rede.`,
+          corpoHtml:
+            paragrafoHtml(
+              `O pedido aberto em seu nome foi <strong>recusado</strong> pelo comite da Rede `
+              + `${esc(sigla)}. Ele nao sera pago.`,
+            )
+            + blocoParaBeneficiario(c)
+            + paragrafo(
+                `O motivo e as alternativas sao assunto de ${c.solicitante.nome}, que abriu `
+                + `o pedido. Este aviso e automatico.`,
+              ),
+        },
+      }] : [];
+
       const motivo = String(c.p.motivoRejeicao || "").trim();
 
-      return [{
+      return doBenefRej.concat([{
         alvo: alvoSolicitante(c),
         msg: {
           ...base,
@@ -389,7 +537,7 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
             destaque("Motivo", paragrafo(motivo || "Nao informado."), "alerta") +
             paragrafo("Em caso de duvida, procure o Comite Administrativo da rede."),
         },
-      }];
+      }]);
     }
 
     // ── 6. Prestacao de contas aberta ───────────────────────────
