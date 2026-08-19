@@ -1251,3 +1251,122 @@ body.pn-pdf-mode .pn-orc-grid {
 body.pn-pdf-mode .pn-check-grid {
     grid-template-columns: 1fr 1fr;
 }
+
+/* ---------- Roteiro de implantação ----------
+   Aparece enquanto houver passo por fazer, e some sozinho quando o último é
+   cumprido — não precisa ser dispensado para sumir. */
+.pn-roteiro {
+    margin: 0 0 20px; padding: 16px 18px 6px;
+    border: 1px solid var(--color-border, #e3e3e3);
+    border-radius: 10px;
+    background: var(--color-bg-card, #fff);
+}
+.pn-roteiro[hidden] { display: none; }
+
+.pn-rot-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px 20px; flex-wrap: wrap;
+}
+.pn-rot-tit {
+    margin: 0; font-size: 15px; font-weight: 600;
+    color: var(--color-text, #1a1a1a);
+}
+.pn-rot-sub {
+    margin: 3px 0 0; font-size: 12.5px;
+    color: var(--color-text-mid, #6b6b6b);
+    font-variant-numeric: tabular-nums;
+}
+.pn-rot-sair {
+    border: 1px solid var(--color-border, #e3e3e3);
+    background: none; border-radius: 7px;
+    padding: 5px 11px; height: 28px;
+    font: inherit; font-size: 12px;
+    color: var(--color-text-mid, #6b6b6b); cursor: pointer;
+}
+.pn-rot-sair:hover { color: var(--color-text, #1a1a1a); border-color: var(--color-text-mid, #6b6b6b); }
+.pn-rot-sair:focus-visible { outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px; }
+
+.pn-rot-passos { list-style: none; margin: 14px 0 0; padding: 0; }
+
+/* Uma linha por passo: marca, rótulo, ação. A marca é o estado, e ela nunca
+   depende só de cor — feito traz ✓, o de agora traz o número em círculo cheio,
+   e os seguintes o número em círculo vazado. */
+.pn-rot-passo {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: baseline; gap: 12px;
+    padding: 9px 0;
+    border-top: 1px solid var(--color-border-light, #f0f0f0);
+    font-size: 13.5px;
+}
+.pn-rot-passo:first-child { border-top: 0; }
+
+.pn-rot-marca {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 21px; height: 21px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; line-height: 1;
+    align-self: center;
+    border: 1px solid var(--color-border, #d8d8d8);
+    color: var(--color-text-mid, #6b6b6b);
+}
+.pn-rot-feito .pn-rot-marca {
+    background: var(--cgt-ok-bg, #E8F5E9);
+    border-color: var(--cgt-ok-borda, #C8E6C9);
+    color: var(--cgt-ok-fg, #2E7D32);
+}
+.pn-rot-agora .pn-rot-marca {
+    background: var(--color-text, #1a1a1a);
+    border-color: var(--color-text, #1a1a1a);
+    color: var(--color-bg-card, #fff);
+}
+
+.pn-rot-rot { color: var(--color-text-mid, #6b6b6b); }
+/* Só o passo de agora fica em tinta cheia. É o que faz a lista ter UM assunto
+   em vez de sete, e é a diferença entre roteiro e checklist. */
+.pn-rot-agora .pn-rot-rot { color: var(--color-text, #1a1a1a); font-weight: 600; }
+.pn-rot-feito .pn-rot-rot { text-decoration: line-through; text-decoration-thickness: 1px; }
+.pn-rot-dica {
+    display: block; margin-top: 2px; font-size: 12px;
+    color: var(--color-text-mid, #6b6b6b); font-weight: 400;
+    text-decoration: none;
+}
+
+.pn-rot-ir {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 5px 11px; white-space: nowrap;
+    border: 1px solid var(--color-border, #e3e3e3); border-radius: 7px;
+    background: var(--color-bg-card, #fff);
+    font-size: 12px; font-weight: 600;
+    color: inherit; text-decoration: none;
+}
+.pn-rot-ir:hover {
+    border-color: var(--color-primary, #2E7D32); color: var(--color-primary, #2E7D32);
+}
+.pn-rot-ir:focus-visible { outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px; }
+/* Passo cumprido não tem botão, e passo futuro tem link discreto: a ação de
+   agora é uma só, e dar seis botões iguais desfaz a ordem que a lista propõe. */
+.pn-rot-passo:not(.pn-rot-agora) .pn-rot-ir {
+    border-color: transparent; font-weight: 400;
+    color: var(--color-text-mid, #6b6b6b);
+}
+
+.pn-rot-voltar { margin: 0 0 18px; font-size: 12.5px; }
+.pn-rot-voltar:empty { display: none; }
+.pn-rot-voltar button {
+    border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px;
+    color: var(--cgt-link, #1565C0); cursor: pointer; text-decoration: underline;
+}
+
+@media (max-width: 620px) {
+    .pn-rot-passo { grid-template-columns: 24px minmax(0, 1fr); row-gap: 6px; }
+    .pn-rot-ir { grid-column: 2; justify-self: start; }
+}
+
+/* Rede sem nada em lugar nenhum: o corpo inteiro cala, e ficam so o roteiro e
+   a linha que o traz de volta.
+
+   Cada secao dele so teria a dizer que nao ha nada — e a tela repetia isso
+   onze vezes, entre quatro "nada cadastrado ainda", sete cartoes de dimensao
+   pendente, duas tabelas de orcamento vazias e "2 de 26 itens preenchidos".
+   Quem acabou de comecar nao tem falha nenhuma a corrigir: tem um roteiro a
+   seguir, e ele esta logo acima. */
+.pn-body--vazio > *:not(.pn-roteiro):not(.pn-rot-voltar) { display: none; }

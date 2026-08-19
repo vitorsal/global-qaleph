@@ -115,6 +115,11 @@
         benef: [],        // cgt_beneficiarios
         ies: [],          // cgt_diagnostico (um doc por IES)
         riscos: [],       // cgt_riscos
+        // Os dois primeiros passos do roteiro: o Termo de Outorga da Rede, de
+        // onde corre o prazo do 25.3, e a ata da primeira reuniao do Comite
+        // Gestor, que e' a unica comprovacao do inicio das atividades.
+        termos: [],       // cgt_termos
+        reunioes: [],     // cgt_reunioes
         // Uma entrada por colecao que as 7 dimensoes esperam, para a secao de
         // pendencias. Guarda os DOCUMENTOS, e nao um booleano: a mesma colecao
         // `curriculo_internacional` serve a D3 e a D4, separada pelo campo
@@ -205,8 +210,21 @@
         return clampPct(soma(planos, 'progresso') / planos.length);
     }
 
+    /**
+     * Tema com pendencia DECLARADA.
+     *
+     * `!coordenador` saiu daqui. Coordenador nao e' exigido no cadastro do tema
+     * — decisao de quem opera a Rede — e o painel pintava de vermelho, com
+     * tarja PEND. e borda, os quatro temas de uma rede recem-aprovada. Alarme
+     * que soa no estado normal do sistema para de ser ouvido, e leva junto a
+     * credibilidade dos que soam por motivo.
+     *
+     * Quem nao tem coordenador continua dizendo isso na linha do proprio tema,
+     * onde e' fato; e o que fazer primeiro passou a ser o roteiro, aqui em
+     * cima, em vez de sete tarjas espalhadas.
+     */
     function temaPendente(t) {
-        return t.pendencia === true || !t.coordenador;
+        return t.pendencia === true;
     }
 
     function orcDe(escopo) {
@@ -543,7 +561,9 @@
 
     function cardTema(t) {
         const ods = Array.isArray(t.ods) ? t.ods : [];
-        const odsChips = ods.slice(0, 2).map(n => `<span class="pn-ods">ODS ${esc(n)}</span>`).join('');
+        const odsChips = ods.slice(0, 2).map(n => NOME_ODS[n]
+            ? `<span class="pn-ods" title="${esc(NOME_ODS[n])}">ODS ${esc(n)}</span>`
+            : `<span class="pn-ods">ODS ${esc(n)}</span>`).join('');
         const odsExtra = ods.length > 2 ? `<span class="pn-ods pn-ods--more">+${ods.length - 2}</span>` : '';
 
         const progresso = temaProgresso(t);
@@ -1229,7 +1249,149 @@
      * Render geral
      * ============================================================ */
 
+    /* ============================================================
+     * Roteiro de implantação
+     * ============================================================ */
+
+    /**
+     * A ordem do que fazer numa rede recém-aprovada.
+     *
+     * Cada passo se da' por feito quando O DADO EXISTE — nenhum deles e'
+     * marcado a mao. E' o que impede o roteiro de ficar desencontrado de quem
+     * ja' cadastrou, e o que dispensa guardar progresso em lugar nenhum.
+     *
+     * A ordem e' de dependencia, e nao de gosto: sem Termo de Outorga nao ha
+     * prazo correndo; sem IES nao ha a quem distribuir; sem tema nao ha plano
+     * de acao nem orcamento por tema.
+     */
+    function passosDoRoteiro() {
+        const temTermo = (estado.termos || []).some(
+            t => t && t.tipo === 'outorga_rede' && t.data_assinatura);
+        const ata = (estado.reunioes || []).find(
+            r => r && r.primeira_reuniao && r.instancia === 'comite_gestor');
+        const temasComPlano = (estado.temas || []).filter(
+            t => t && (t.planos || []).length).length;
+        const dimComRegistro = Object.keys(estado.dimDocs || {}).filter(
+            c => (estado.dimDocs[c] || []).length).length;
+
+        return [
+            { rot: 'Registrar o Termo de Outorga da Rede assinado',
+              dica: 'é dele que corre o prazo de 60 dias para iniciar as atividades',
+              feito: temTermo, href: '/redes/instrumentos/' },
+            { rot: 'Enviar a ata da primeira reunião do Comitê Gestor',
+              dica: 'é a única comprovação de que a Rede iniciou (Edital 13/2025, 25.3)',
+              feito: !!(ata && ata.data_envio_capes), href: '/redes/instrumentos/' },
+            { rot: 'Cadastrar as IES participantes',
+              dica: 'coordenadora e associadas, com o papel de cada uma',
+              feito: (estado.ies || []).length > 0, href: '/redes/configuracoes/' },
+            { rot: 'Cadastrar os temas estratégicos',
+              dica: 'os aprovados pela CAPES, na ordem da proposta',
+              feito: (estado.temas || []).length > 0, href: '/redes/configuracoes/' },
+            { rot: 'Lançar as linhas orçamentárias',
+              dica: 'o teto aprovado, por exercício e rubrica',
+              feito: (estado.orcamento || []).length > 0, href: '/redes/orcamento/' },
+            { rot: 'Escrever os planos de ação dos temas',
+              dica: temasComPlano
+                  ? temasComPlano + ' de ' + (estado.temas || []).length + ' temas já têm plano'
+                  : 'um plano por tema, com indicadores e metas',
+              feito: (estado.temas || []).length > 0
+                  && temasComPlano === (estado.temas || []).length,
+              href: '/redes/plano-acao/' },
+            { rot: 'Lançar o diagnóstico de 2017 a 2025',
+              dica: 'o histórico entra pelas telas de dimensão, com a data real de cada registro',
+              feito: dimComRegistro > 0, href: '/redes/dimensao/governanca/' },
+        ];
+    }
+
+    /** A rede não tem nada em lugar nenhum? */
+    function redeVazia() {
+        return !(estado.temas || []).length
+            && !(estado.orcamento || []).length
+            && !(estado.convenios || []).length
+            && !(estado.pubs || []).length
+            && !(estado.benef || []).length
+            && !Object.keys(estado.dimDocs || {}).some(
+                c => (estado.dimDocs[c] || []).length);
+    }
+
+    /** Preferência de leitura, e não estado da rede: mora só neste navegador. */
+    function chaveRoteiro() {
+        return 'cgt-roteiro-fora:' + (window.CGT.REDE || '');
+    }
+    function roteiroDispensado() {
+        try { return localStorage.getItem(chaveRoteiro()) === '1'; } catch (e) { return false; }
+    }
+    function dispensarRoteiro(sim) {
+        try {
+            if (sim) localStorage.setItem(chaveRoteiro(), '1');
+            else localStorage.removeItem(chaveRoteiro());
+        } catch (e) { /* navegador sem storage: o roteiro volta na próxima visita */ }
+    }
+
+    function renderRoteiro() {
+        const sec = el('pn-roteiro');
+        const lista = el('pn-rot-passos');
+        const sub = el('pn-rot-sub');
+        const voltar = el('pn-rot-voltar');
+        if (!sec || !lista || !sub || !voltar) return;
+
+        voltar.innerHTML = '';
+        const passos = passosDoRoteiro();
+        const feitos = passos.filter(p => p.feito).length;
+
+        // Implantação concluída: o roteiro some sozinho, sem precisar ser
+        // dispensado. Um roteiro todo riscado é ruído com aparência de tarefa.
+        if (!estado.carregado || feitos === passos.length) { sec.hidden = true; return; }
+
+        if (roteiroDispensado()) {
+            sec.hidden = true;
+            voltar.innerHTML = '<button type="button" id="pn-rot-mostrar">'
+                + 'Mostrar o roteiro de implantação (' + feitos + ' de '
+                + passos.length + ' passos concluídos)</button>';
+            const b = el('pn-rot-mostrar');
+            if (b) b.addEventListener('click', () => { dispensarRoteiro(false); renderAll(); });
+            return;
+        }
+
+        sec.hidden = false;
+        sub.textContent = feitos + ' de ' + passos.length + ' passos concluídos';
+
+        // Só o PRIMEIRO passo em aberto é o de agora. É o que faz a lista ter um
+        // assunto em vez de sete, e é a diferença entre roteiro e checklist.
+        let jaMarcou = false;
+        lista.innerHTML = passos.map((p, i) => {
+            let classe = 'pn-rot-passo';
+            let marca = String(i + 1);
+            if (p.feito) { classe += ' pn-rot-feito'; marca = '✓'; }
+            else if (!jaMarcou) { classe += ' pn-rot-agora'; jaMarcou = true; }
+
+            return '<li class="' + classe + '">'
+                + '<span class="pn-rot-marca" aria-hidden="true">' + esc(marca) + '</span>'
+                + '<span class="pn-rot-rot">'
+                +   (p.feito ? '<span class="sr-only">Concluído: </span>' : '')
+                +   esc(p.rot)
+                +   (p.feito ? '' : '<span class="pn-rot-dica">' + esc(p.dica) + '</span>')
+                + '</span>'
+                + (p.feito ? '<span></span>'
+                    : '<a class="pn-rot-ir" href="' + esc(p.href) + '">Ir</a>')
+                + '</li>';
+        }).join('');
+    }
+
     function renderAll() {
+        renderRoteiro();
+
+        // Rede sem nada: o corpo inteiro cala. Cada secao dele so' teria a
+        // dizer que nao ha nada — e a tela repetia isso onze vezes, entre
+        // "nada cadastrado ainda", sete cartoes de dimensao pendente, duas
+        // tabelas de orcamento vazias e "2 de 26 itens preenchidos". Quem
+        // acabou de comecar nao tem falha nenhuma a corrigir: tem um roteiro
+        // a seguir, e ele esta' logo acima.
+        const corpo = el('pn-body');
+        const vazia = estado.carregado && redeVazia();
+        if (corpo) corpo.classList.toggle('pn-body--vazio', vazia);
+        if (vazia) return;
+
         renderHeader();
         renderRadar();
         renderTemas();
@@ -1253,6 +1415,19 @@
         new MutationObserver(renderRadar).observe(document.documentElement, {
             attributes: true, attributeFilter: ['class'],
         });
+    }
+
+    /**
+     * O botao de dispensar.
+     *
+     * Ligado UMA vez, aqui, e nao dentro de `renderRoteiro`: aquele desenha a
+     * cada leitura, e um ouvinte por desenho empilharia clique sobre clique —
+     * o segundo render faria a dispensa acontecer duas vezes.
+     */
+    function bindRoteiro() {
+        const b = el('pn-rot-sair');
+        if (!b) return;
+        b.addEventListener('click', () => { dispensarRoteiro(true); renderAll(); });
     }
 
     function bindPdf() {
@@ -1307,10 +1482,21 @@
      * Init
      * ============================================================ */
 
+    /* Numero -> nome da ODS, de `/assets/dados/ods.json` pelo CGT_LISTAS.
+     * O cartao de tema mostrava so "ODS 7". Aqui o espaco e curto — cabem dois
+     * chips e um "+N" —, entao o nome vai no `title`, nao no texto. */
+    let NOME_ODS = {};
+
     async function init() {
         bindTema();
         bindPdf();
+        bindRoteiro();
         renderAll(); // estados de carregando
+
+        // Falha de rede devolve {} e o chip cai no numero puro, como ja era.
+        if (window.CGT_LISTAS) {
+            NOME_ODS = await window.CGT_LISTAS.odsPorNumero();
+        }
 
         // As coleções das dimensões, disparadas ANTES do `await` abaixo para as
         // duas ondas correrem juntas — são leituras independentes, e esperar
@@ -1326,6 +1512,7 @@
 
         const [
             config, orcamento, temas, dims, convenios, pubs, benef, ies, riscos,
+            termos, reunioes,
             mobilidade, curriculo, comunicacao, membros,
         ] = await Promise.all([
             carregarDoc('painel', 'config'),
@@ -1337,6 +1524,8 @@
             carregar('beneficiarios'),
             carregar('diagnostico'),
             carregar('riscos'),
+            carregar('termos'),
+            carregar('reunioes'),
             // Contagem para o checklist E documentos para as pendências: e' a
             // mesma leitura, e ela fica aqui — ver DIM_NA_ONDA_PRINCIPAL.
             carregar('mobilidade'),
@@ -1364,6 +1553,8 @@
         estado.benef     = benef;
         estado.ies       = ies;
         estado.riscos    = riscos;
+        estado.termos    = termos;
+        estado.reunioes  = reunioes;
 
         const listasDim = await promDim;
         colecoesDim.forEach((c, i) => { estado.dimDocs[c] = listasDim[i] || []; });

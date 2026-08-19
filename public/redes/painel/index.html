@@ -22,6 +22,8 @@
     <script defer src="/redes/assets/nav.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
     <script defer src="/redes/assets/db.js"></script>
+    <!-- ODS e politicas vem de /assets/dados/, via CGT_LISTAS. -->
+    <script defer src="/redes/assets/listas.js"></script>
     <!-- A taxonomia das 7 dimensões, para a seção de pendências saber o que
          cada uma espera. Mesmo arquivo que as telas de dimensão usam: uma
          segunda lista aqui deixaria de cobrar o bloco novo que só entrasse lá. -->
@@ -55,6 +57,42 @@
       passa a ser a primeira coisa da tela em vez da sétima.
     -->
     <div id="pn-body">
+
+        <!-- O ROTEIRO DE IMPLANTAÇÃO.
+
+             Uma rede recém-aprovada não tem nada cadastrado — e o painel
+             dedicava quase toda a altura a enumerar isso: quatro temas com
+             tarja PEND., sete cartões de "nada cadastrado nesta dimensão",
+             quatro "nada cadastrado ainda", "2 de 26 itens preenchidos", "sem
+             ORCID: 2", "sem Lattes: 2". Nada disso é problema; é o estado
+             inicial de quem acabou de começar, dito como se fosse falha.
+
+             No lugar, a ordem do que fazer. Os passos NÃO são marcados à mão:
+             cada um se dá por feito quando o dado existe, e por isso nunca
+             ficam desencontrados de quem já cadastrou. O primeiro que faltar é
+             o de agora; os seguintes ficam quietos.
+
+             Sair do roteiro é decisão de quem lê, guardada só no navegador
+             dela: é preferência de leitura, não estado da rede, e gravá-la no
+             Firestore faria a escolha de uma pessoa valer para todo o comitê.
+
+             Com a rede vazia e o roteiro dispensado, o painel fica em branco,
+             com uma linha para trazê-lo de volta. -->
+        <section class="pn-roteiro" id="pn-roteiro" hidden
+                 aria-labelledby="pn-rot-tit">
+            <div class="pn-rot-head">
+                <div>
+                    <h2 class="pn-rot-tit" id="pn-rot-tit">Implantação da Rede</h2>
+                    <p class="pn-rot-sub" id="pn-rot-sub"></p>
+                </div>
+                <button type="button" class="pn-rot-sair" id="pn-rot-sair">Dispensar</button>
+            </div>
+            <ol class="pn-rot-passos" id="pn-rot-passos"></ol>
+        </section>
+
+        <!-- Volta o roteiro. Vazio, some por :empty. -->
+        <p class="pn-rot-voltar" id="pn-rot-voltar"></p>
+
 
         <!-- Área 1 — Radar + Temas -->
         <section class="pn-secao pn-area-1" aria-label="Maturidade e plano de ação">
