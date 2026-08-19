@@ -99,7 +99,22 @@
 
         /* --- Botão e painel --- */
         '.qg-raiz{--qg-piso:0px;position:fixed;left:16px;bottom:calc(16px + var(--qg-piso));',
-        'z-index:9998;font:400 14px/1.5 system-ui,sans-serif}',
+        'z-index:9998;font:400 14px/1.5 system-ui,sans-serif;',
+        'transition:left .2s ease}',
+        /* Nas telas com barra lateral, o botao passa a ser ancorado NELA.
+         *
+         * Em `left: 16px` ele caia' exatamente sobre a assinatura no pe' da
+         * barra — 16..64 contra 12..202 — e escondia o comeco de "Qaleph
+         * Tecnologia" e do endereco de suporte. Nao havia como resolver dentro
+         * da barra: o texto vai ate' 202 e ela acaba em 220, dezoito pixels
+         * para um botao de quarenta e oito.
+         *
+         * A conta usa a MESMA variavel que da' largura a barra, entao o botao
+         * segue os tres estados sozinho: 220+16 aberta, 64+16 recolhida, e
+         * 0+16 abaixo de 900px, onde a barra vira faixa horizontal no topo e o
+         * canto inferior esquerdo volta a ser dele. Um numero cravado aqui
+         * erraria em dois desses tres. */
+        'body.has-cg-sidebar .qg-raiz{left:calc(var(--cg-sidebar-width, 0px) + 16px)}',
         '.qg-botao{width:48px;height:48px;border-radius:50%;border:2px solid #fff;',
         'background:#1a4d8f;color:#fff;cursor:pointer;display:flex;align-items:center;',
         'justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:22px;',
