@@ -155,6 +155,38 @@
 
     /* ---------- Diagnóstico, fatiado por dimensão ---------- */
 
+    /** Campo preenchido — vale para texto, lista e objeto declaratório. */
+    function temValor(v) {
+        return v !== null && v !== undefined && v !== ''
+            && !(Array.isArray(v) && !v.length)
+            && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+    }
+
+    /**
+     * Esta dimensão foi medida por alguém?
+     *
+     * Duas formas de medir, e as duas contam: a NOTA (`base`/`atual` no índice
+     * desta dimensão) e a DECLARAÇÃO (os campos que a taxonomia lista em
+     * `diagCampos` — "Integração com a sociedade civil", na 7). Uma IES que
+     * escreveu a declaração registrou algo aqui, ainda que sem número, e
+     * chamar isso de dimensão vazia seria apagar o trabalho dela da tela.
+     *
+     * Mora fora do `render` porque duas perguntas dependem dela: se a tabela
+     * de notas vale a pena, e se a tela inteira deve falar uma vez só.
+     */
+    function semMedicaoNaDimensao() {
+        const ies = estado.dados.diagnostico || [];
+        const i = DIM.diagIdx;
+        const semNota = ies.every(d => {
+            const b = Array.isArray(d.base) ? Number(d.base[i]) : NaN;
+            const a = Array.isArray(d.atual) ? Number(d.atual[i]) : NaN;
+            return !isFinite(b) && !isFinite(a);
+        });
+        if (!semNota) return false;
+        return (DIM.diagCampos || []).every(
+            c => ies.every(d => !temValor(d[c.campo])));
+    }
+
     function renderDiagnostico() {
         const host = document.getElementById('dm-diagnostico');
         if (!host) return;
@@ -186,11 +218,7 @@
         // A contagem fica, porque ela e' a informacao verdadeira desta tela
         // ("as IES estao cadastradas") e o que falta e' so' a medicao. O link
         // do cabecalho ja' diz para onde ir.
-        const semMedicao = ies.every(d => {
-            const b = Array.isArray(d.base) ? Number(d.base[i]) : NaN;
-            const a = Array.isArray(d.atual) ? Number(d.atual[i]) : NaN;
-            return !isFinite(b) && !isFinite(a);
-        });
+        const semMedicao = semMedicaoNaDimensao();
 
         const linhas = ies.map(d => {
             const base = Array.isArray(d.base) ? Number(d.base[i]) : NaN;
@@ -223,12 +251,7 @@
         // o catálogo de cadastro não tem esses rótulos: ele exclui `object` de
         // propósito, que é justamente o que todos estes são.
         const detalhes = DIM.diagCampos.length ? DIM.diagCampos.map(c => {
-            const comValor = ies.filter(d => {
-                const v = d[c.campo];
-                return v !== null && v !== undefined && v !== ''
-                    && !(Array.isArray(v) && !v.length)
-                    && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
-            });
+            const comValor = ies.filter(d => temValor(d[c.campo]));
             return '<li>' + esc(c.label || c.campo) + ' — '
                  + (comValor.length
                     ? comValor.length + ' de ' + ies.length + ' IES preencheram'
@@ -290,27 +313,25 @@
         if (!window.CGT.veTudo(estado.sessao)) return false;
         const semIndicador = !(estado.dados.dimensoes || [])
             .some(d => Number(d.dim) === DIM.num);
-        const semDiagnostico = !(estado.dados.diagnostico || []).length;
-        const semBloco = DIM.blocos.every(b => !docsDoBloco(b).length);
-        if (!semIndicador || !semDiagnostico || !semBloco) return false;
+        // Era `!(estado.dados.diagnostico || []).length` — "a REDE nao tem IES".
+        // Numa rede com as seis IES cadastradas e nada medido, a condicao dizia
+        // que havia algo, e a tela devolvia quatro avisos separados a dizer que
+        // nao havia: um por indicador, um por nota, um por declaracao e um por
+        // parceria. A pergunta certa nunca foi sobre a rede, e sim sobre ESTA
+        // dimensao.
+        if (!semIndicador || !semMedicaoNaDimensao()) return false;
+        // `semBloco` saiu da conta. Ele fazia o aviso unico depender das
+        // colecoes de dominio: bastava UMA parceria cadastrada para os tres
+        // vazios da avaliacao voltarem a falar cada um por si. O aviso cobre a
+        // metade que ele de fato substitui — indicador e diagnostico —, e os
+        // blocos continuam falando por si quando tem conteudo.
         return colecoes().every(n => !window.CGT.motivoDe(n));
     }
 
-    /**
-     * Os documentos de um bloco, com o filtro que a tabela aplicaria.
-     *
-     * `curriculo_internacional` é polimórfica: ies, disciplina, curso e evento
-     * na mesma coleção. Contá-la crua fazia a Dimensão 3 se dar por preenchida
-     * por causa de um evento, que é da 4 — e por causa de um registro `ies`,
-     * que não é de dimensão nenhuma. É o mesmo recorte de `aplicarFiltro()` em
-     * `tabela.js`, de `docsDoBloco()` no painel e do `where()` no aviso
-     * semanal: quatro lugares perguntando a mesma coisa têm de contar igual.
-     */
-    function docsDoBloco(b) {
-        const todos = estado.dados[b.colecao] || [];
-        if (!b.filtro) return todos;
-        return todos.filter(d => window.CGT_BLOCO_CASA(d, b.filtro));
-    }
+    // `docsDoBloco()` saiu daqui com o `semBloco`, que era seu unico chamador.
+    // O recorte polimorfico de `curriculo_internacional` que ela fazia continua
+    // vivo nos tres lugares que de fato contam: `aplicarFiltro()` em
+    // `tabela.js`, o homonimo no painel, e o `where()` do aviso semanal.
 
     /**
      * O aviso único, e por onde se começa.
@@ -323,16 +344,30 @@
     function renderTudoPorPreencher() {
         const host = document.getElementById('dm-indicadores');
         if (!host) return;
+        // Quem lê esta tela é mestre ou doutor administrando uma rede. Não
+        // precisa que se explique o que é um indicador, nem ouvir quatro vezes
+        // que não há nada: precisa saber que esta dimensão está no dia zero e
+        // por onde se entra. Duas linhas, e os dois caminhos.
+        //
+        // A frase muda com o que existe: dizer "começa pelo diagnóstico, onde
+        // cada IES entra" para quem já cadastrou as seis é mandar fazer o que
+        // já está feito.
+        const n = (estado.dados.diagnostico || []).length;
+        const contexto = n
+            ? (n === 1 ? 'A IES da Rede está cadastrada' : 'As ' + n + ' IES da Rede estão cadastradas')
+              + '; falta a nota desta dimensão.'
+            : 'Começa no Diagnóstico, onde cada IES da Rede entra.';
+
         host.innerHTML = ''
             + '<div class="cgt-vazio dm-comeco">'
               + '<i class="fi fi-rr-flag" aria-hidden="true"></i>'
-              + '<strong>Esta dimensão ainda não tem nada cadastrado.</strong>'
-              + '<span>Começa pelo diagnóstico, onde cada instituição da Rede '
-              + 'entra; depois vêm o indicador e a linha de base. Os blocos '
-              + 'abaixo já aceitam cadastro.</span>'
+              + '<strong>Esta dimensão ainda não foi medida.</strong>'
+              + '<span>' + contexto + '</span>'
               + '<div class="dm-comeco-acoes">'
-                + '<a class="tb-btn" href="../../diagnostico/">Cadastrar as IES</a>'
-                + '<a class="tb-btn" href="../../dimensoes/">Cadastrar indicadores</a>'
+                // O mesmo rótulo dos cabeçalhos das seções que este aviso
+                // substitui: a ação não muda de nome no meio do caminho.
+                + '<a class="tb-btn" href="../../diagnostico/">Abrir Diagnóstico</a>'
+                + '<a class="tb-btn" href="../../dimensoes/">Abrir Dimensões</a>'
               + '</div>'
             + '</div>';
     }
