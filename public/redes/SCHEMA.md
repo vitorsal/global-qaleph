@@ -733,6 +733,28 @@ A interface escreve nos dois sentidos, e por caminhos diferentes:
 `capes-pedidos/capes-pedidos.js` **revisa** (`updateDoc`: aprovar, devolver,
 prestação).
 
+**Quem pede: coordenador de projeto, coordenador de tema e o Comitê Gestor.** Os
+dois primeiros gastam no envelope do tema e do projeto; o Comitê Gestor executa
+as **ações institucionais** (a rubrica inteira, 25 itens pedíveis) e as **missões
+do próprio comitê** (4). Antes de ele ter o botão esses 29 itens não tinham
+requerente em tela nenhuma: o filtro do modal os escondia de quem tinha o botão,
+e quem eles nomeiam não conseguia abrir o modal.
+
+O pedido grava **`nivel`** — `comite_gestor` | `tema` | `projeto` —, derivado do
+`quem_pede` do item escolhido e do escopo de quem grava. É a chave que a coleção
+`orcamento` sempre teve e que faltava do lado do pedido: sem ela o custeio
+institucional da rede era lançado contra a IFES de origem de quem clicou (e
+`fluxoDoPedido` copiava a mesma `ies` para a despesa, então o carimbo errado
+ficava **gravado**). Com ela, o Orçamento mostra o envelope da rede em bloco
+próprio, e `saldoDaRubrica` para de somar a missão institucional com a missão da
+equipe — que são a mesma rubrica e potes diferentes. Pedido e linha **sem**
+`nivel` seguem no comportamento anterior: até o Comitê Gestor ganhar a tela, todo
+pedido era de coordenador.
+
+`podeEsteItem` (`pedido-novo.js`) é o **único** lugar da pilha onde essa divisão
+existe do lado do pedido — `firestore.rules` não olha rubrica nem item, e
+`escopoDeEscrita` devolve `{}` para o Comitê Gestor.
+
 **Quem decide é só o Comitê Administrativo.** A tela separa duas perguntas que
 antes eram uma: `PODE_APROVAR` (`plataforma` ou `comite_administrativo`) manda
 nos botões — aprovar, devolver, recusar, e o carimbo de cada documento do
@@ -800,6 +822,7 @@ gravação usa `{ merge: true }`.
 | `beneficiario` | string | beneficiário do recurso |
 | `tema` `rubrica` `descricao` `observacoes` | string | classificação e texto |
 | `valor` | number | valor solicitado |
+| `nivel` | string | `'comite_gestor'` \| `'tema'` \| `'projeto'` — o envelope do orçamento. Só no nascimento |
 | `campos_valores` | object | campos do formulário, agrupados |
 | `cotacoes` | object[] | cotações anexadas |
 | `attachments` | object[] | documentos do pedido |

@@ -143,6 +143,29 @@ describe('o Comite Gestor nao decide pedido', () => {
       projeto_id: 'proj1', tema: TEMA, valor: 500,
     }));
   });
+
+  it('abre pedido INSTITUCIONAL — sem projeto_id e sem tema', async () => {
+    // O caso de verdade, e o que faltava. `escopoDeEscrita` (db.js) devolve
+    // `{}` para o Comite Gestor, entao o pedido dele NAO nasce com projeto_id
+    // nem com tema — o caso acima, com os dois preenchidos, nao e' a forma que
+    // a interface produz. Quem o aprova na regra e' `veTudoCom`, que basta o
+    // papel.
+    await assertSucceeds(setDoc(ped(como(CG), 'P00000010'), {
+      status: 'enviado', criadoPor: CG.uid, ies: IES_ASSOC,
+      nivel: 'comite_gestor', rubrica: 'acoes_institucionais', valor: 5000,
+    }));
+  });
+
+  it('e o institucional continua sendo decidido pelo CA da coordenadora', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await crua(ctx.firestore(), `redes/${REDE}/pedidos/P00000011`,
+        { status: 'enviado', criadoPor: CG.uid, ies: IES_ASSOC,
+          nivel: 'comite_gestor', rubrica: 'acoes_institucionais', valor: 5000 });
+    });
+    await assertSucceeds(updateDoc(ped(como(CA), 'P00000011'), { status: 'aprovado' }));
+    // E o proprio CG segue sem decidir o que ele mesmo pediu.
+    await assertFails(updateDoc(ped(como(CG), 'P00000011'), { status: 'aprovado' }));
+  });
 });
 
 describe('o Comite Administrativo decide', () => {
@@ -163,6 +186,21 @@ describe('o Comite Administrativo decide', () => {
 });
 
 describe('a plataforma continua sendo a saida de emergencia', () => {
+  it('ABRE pedido mesmo sem vinculo em `membros`', async () => {
+    // O `allow create` tinha o mesmo defeito que o `update`: `noEscopoDaRede`
+    // le o doc de membro sem `exists()`, e a plataforma nao tem esse doc.
+    await assertSucceeds(setDoc(ped(comoPlataforma(), 'P00000020'), {
+      status: 'enviado', criadoPor: PLAT.uid, ies: IES_COORD,
+      nivel: 'comite_gestor', rubrica: 'acoes_institucionais', valor: 100,
+    }));
+  });
+
+  it('mas NAO abre pedido em nome de outra pessoa', async () => {
+    await assertFails(setDoc(ped(comoPlataforma(), 'P00000021'), {
+      status: 'enviado', criadoPor: CP.uid, ies: IES_COORD, valor: 100,
+    }));
+  });
+
   it('decide pedido mesmo sem vinculo em `membros`', async () => {
     // O bloco de `pedidos` chamava `noEscopoDaRede` para todo mundo, e ele faz
     // `get()` no doc de membro sem `exists()`. A plataforma nao tem esse doc:

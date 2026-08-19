@@ -893,7 +893,7 @@
     return t ? '<div class="pn-guia-rubrica">' + t + '</div>' : '';
   }
 
-  function guiaHTML(rubrica, item, escondidos, procedimentos) {
+  function guiaHTML(rubrica, item, escondidos, procedimentos, donoDosEscondidos) {
     const lista = (t, arr) => arr && arr.length
       ? '<h4>' + t + '</h4><ul>'
         + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'
@@ -916,11 +916,17 @@
       // Dizer o que foi escondido, e por quê. Lista curta sem explicação faz a
       // pessoa procurar o item que viu no manual e concluir que o sistema
       // quebrou — quando ele está certo e ela é que não pede aquilo.
+      //
+      // De quem sao os escondidos depende de QUEM OLHA. A frase era fixa —
+      // "sao pedidos pelo Comite Gestor ou pelo Comite Administrativo" — e
+      // passou a mentir no dia em que o proprio Comite Gestor ganhou a tela:
+      // para ele, o que esta escondido e' o envelope de tema e projeto.
       const nota = escondidos
         ? '<div class="guidelines-obs">Outros ' + escondidos + ' item(ns) desta '
-          + 'rubrica são pedidos pelo <strong>Comitê Gestor</strong> ou pelo '
-          + '<strong>Comitê Administrativo</strong> — saem de outro envelope do '
-          + 'orçamento.</div>'
+          + 'rubrica são pedidos ' + (donoDosEscondidos
+              || 'pelo <strong>Comitê Gestor</strong> ou pelo '
+                 + '<strong>Comitê Administrativo</strong>')
+          + ' — saem de outro envelope do orçamento.</div>'
         : '';
       return avisoRubricaHTML(rubrica) + nota + (ved.length
           // Classe própria: cada vedação é um bloco de três a quatro linhas —
@@ -947,8 +953,12 @@
       + (item.prazo ? '<p><strong>Prazo:</strong> ' + esc(item.prazo) + '</p>' : '')
       + (item.alerta ? '<p class="pn-guia-alerta">' + esc(item.alerta) + '</p>' : '')
       + lista('Guarde para a prestação de contas', item.contas)
+      // "envelope" em vez de "tema e projeto": para o Comitê Gestor o envelope
+      // é a rede, e ele não tem nem tema nem projeto. A frase vale para os
+      // dois, e `pn-fixos` diz qual é o de quem está olhando.
       + '<div class="guidelines-obs"><strong>De onde sai o pedido:</strong> '
-      + 'instituição, tema e projeto vêm do seu vínculo — não se escolhem aqui.</div>';
+      + 'instituição e envelope do orçamento vêm do seu vínculo — não se '
+      + 'escolhem aqui.</div>';
   }
 
   function esqueleto(ctx) {
@@ -968,13 +978,20 @@
     // Sem o nome, o id fica: é o caso em que o cadastro do projeto sumiu, e
     // dizer "—" ali afirmaria que o pedido não tem projeto, quando tem.
     const projeto = ctx.projeto_nome || ctx.sessao.projeto_id || '';
+    // O Comite Gestor nao tem tema nem projeto, e isso nao e' falta de
+    // cadastro: o envelope dele e' a REDE. Mostrar "Tema —" e "Projeto —"
+    // debaixo da frase "tema e projeto vem do seu vinculo" afirmava um vinculo
+    // que ele nao tem, e parecia ficha pela metade.
+    const daRede = (ctx.sessao.papel === 'comite_gestor');
     const fixos = ''
       + '<div class="pn-fixos">'
         + '<div><dt>Instituição</dt><dd>' + esc(ctx.sessao.ies_origem || '—') + '</dd></div>'
-        + '<div><dt>Tema</dt><dd>' + esc(ctx.sessao.tema_id || '—') + '</dd></div>'
-        + '<div><dt>Projeto</dt><dd'
-          + (ctx.sessao.projeto_id ? ' title="' + esc(ctx.sessao.projeto_id) + '"' : '')
-          + '>' + esc(projeto || '—') + '</dd></div>'
+        + (daRede
+           ? '<div><dt>Envelope</dt><dd>Rede — ações institucionais</dd></div>'
+           : '<div><dt>Tema</dt><dd>' + esc(ctx.sessao.tema_id || '—') + '</dd></div>'
+             + '<div><dt>Projeto</dt><dd'
+               + (ctx.sessao.projeto_id ? ' title="' + esc(ctx.sessao.projeto_id) + '"' : '')
+               + '>' + esc(projeto || '—') + '</dd></div>')
       + '</div>';
 
     return ''
@@ -1357,6 +1374,26 @@
       // tinha visto.
       const nascendo = !ctx.id || !!rascunhoASubstituir;
 
+      /**
+       * De qual envelope do orcamento este pedido sai.
+       *
+       * `orcamento.nivel` sempre existiu — comite_gestor | tema | projeto, e o
+       * SCHEMA diz que a chave da linha e' (nivel, rubrica, exercicio). O
+       * PEDIDO nunca gravou o campo, e por isso a metade do dinheiro que ele
+       * representa nao tinha como achar a linha certa: o Orcamento acabava
+       * lancando tudo pela `ies`, que e' a instituicao de quem clicou.
+       *
+       * Sai do proprio item, que ja' diz quem pede — o mesmo dado que
+       * `podeEsteItem` le para montar o formulario. Nao ha' o que perguntar a
+       * pessoa: o envelope e' consequencia do que ela escolheu.
+       *
+       * So' no nascimento, pela mesma razao do escopo: um pedido pertence ao
+       * envelope em que nasceu, e o reenvio de um devolvido nao o muda de pote.
+       */
+      const nivel = (itemEscolhido(modal) || {}).quem_pede === 'comite_gestor'
+        ? 'comite_gestor'
+        : (escopo.projeto_id ? 'projeto' : 'tema');
+
       const doc = Object.assign({},
         // O ESCOPO só se grava no nascimento. Ele traz `projeto_id` e `tema`
         // da sessão de HOJE: se a pessoa mudou de projeto entre o pedido e a
@@ -1364,7 +1401,7 @@
         // Orçamento agrega por `projeto_id`. Um pedido pertence ao projeto em
         // que nasceu.
         nascendo ? escopo : {},
-        nascendo ? { ies: ctx.sessao.ies_origem || '' } : {},
+        nascendo ? { ies: ctx.sessao.ies_origem || '', nivel: nivel } : {},
         {
         status: status,
         rubrica: dados.rubrica,
@@ -1432,7 +1469,19 @@
         historico: (ctx.historico || []).concat([{
           acao: status !== 'enviado' ? (nascendo ? 'rascunho_criado' : 'rascunho_salvo')
               : (ctx.statusAnterior === 'devolvido' ? 'pedido_reenviado' : 'pedido_enviado'),
-          por: ctx.sessao.uid, em: agora,
+          por: ctx.sessao.uid,
+          // O NOME, e não só o uid.
+          //
+          // A tela grava `por_nome` nas ações dela — aprovar, devolver,
+          // carimbar documento — e a trilha lê `por_nome || por`. Só o envio
+          // não gravava, então a primeira linha do histórico de todo pedido
+          // aparecia como vinte caracteres do Firestore.
+          //
+          // Passou a incomodar de verdade com o Comitê Gestor pedindo: quem
+          // decide precisa ver QUEM abriu, porque o `quem` de metade dos itens
+          // institucionais exige vínculo formal ao próprio comitê.
+          por_nome: ctx.sessao.nome || '',
+          em: agora,
         }]),
         // O motivo da devolução descrevia o ciclo que acabou de se fechar.
         // Deixado no documento, ele reapareceria no painel ao lado de um
@@ -1506,15 +1555,28 @@
      * Comitê Gestor E missão da equipe do projeto. Filtrar a rubrica inteira
      * tiraria do coordenador a missão que é dele.
      *
-     * Quem administra a rede vê o catálogo inteiro, e não por aprovar — o
-     * Comitê Gestor não aprova mais nada. É porque as missões e ações
-     * institucionais são rubrica DELE: se o filtro as escondesse, os itens que
-     * ele executa não teriam requerente em tela nenhuma.
+     * O Comitê Gestor vê o envelope DELE, e não o catálogo inteiro.
+     *
+     * Enquanto ele não tinha o botão de pedir, este filtro devolvia `true` e
+     * ninguém notava — era ramo morto, decidindo o que mostrar num formulário
+     * que aquele papel não conseguia abrir. Com o botão, `true` passaria a
+     * significar coisa bem concreta: ele poderia abrir pedido de material de
+     * consumo de projeto, sem projeto nenhum, contra o teto que os
+     * coordenadores disputam.
+     *
+     * E não haveria segunda trava. `firestore.rules` não olha rubrica nem
+     * item, e `escopoDeEscrita` devolve `{}` para ele: este filtro é o ÚNICO
+     * lugar da pilha inteira onde a divisão de três níveis de `orcamento.nivel`
+     * ainda existe do lado do pedido.
+     *
+     * A plataforma e o Comitê Administrativo continuam vendo tudo. Nenhum dos
+     * dois tem o botão de pedir; a passagem que resta é reabrir um rascunho
+     * antigo, e ali esconder o item seria apagar o que a pessoa escreveu.
      */
     function podeEsteItem(i) {
       const s = ctx.sessao || {};
-      if (s.plataforma || s.papel === 'comite_administrativo'
-          || s.papel === 'comite_gestor') return true;
+      if (s.plataforma || s.papel === 'comite_administrativo') return true;
+      if (s.papel === 'comite_gestor') return i.quem_pede !== 'coordenacao';
       return i.quem_pede !== 'comite_gestor';
     }
 
@@ -1555,6 +1617,13 @@
       return todos.length - todos.filter(podeEsteItem).length;
     }
 
+    /** De quem e' o envelope que ESTE papel nao alcanca. */
+    function donoDosEscondidos() {
+      return (ctx.sessao || {}).papel === 'comite_gestor'
+        ? 'pelo <strong>Coordenador de Tema</strong> ou de <strong>Projeto</strong>'
+        : 'pelo <strong>Comitê Gestor</strong>';
+    }
+
     /** O que a rubrica descreve mas não se pede: ato, obrigação, proibição. */
     function procedimentosDe(r) {
       return listaCrua(r).filter(i => i && i.pedivel === false);
@@ -1575,7 +1644,8 @@
     function pintarGuia() {
       const i = achar();
       const guia = modal.querySelector('#pn-guia');
-      if (guia) guia.innerHTML = guiaHTML(rub.value, i, escondidosEm(rub.value), procedimentosDe(rub.value));
+      if (guia) guia.innerHTML = guiaHTML(rub.value, i, escondidosEm(rub.value),
+                                          procedimentosDe(rub.value), donoDosEscondidos());
       const anexos = modal.querySelector('#pn-anexos');
       if (anexos) anexos.innerHTML = documentosHTML(i);
       const calc = modal.querySelector('#pn-calculo');
@@ -1696,23 +1766,34 @@
           && ![...e.options].some(o => o.value === valor)) {
         const op = document.createElement('option');
         op.value = valor;
-        op.textContent = valor + ' — do rascunho';
+        // "do pedido salvo", e nao "do rascunho": este resgate agora vale
+        // tambem para o devolvido, que tem codigo e nao e' rascunho.
+        op.textContent = valor + ' — do pedido salvo';
         e.appendChild(op);
       }
       e.value = valor;
       return e;
     };
 
-    const rub = modal.querySelector('#pn-rubrica');
-    if (rub && p.rubrica) {
-      rub.value = p.rubrica;
-      rub.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    const item = modal.querySelector('#pn-item');
-    if (item && p.item) {
-      item.value = p.item;
-      item.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+    // A rubrica e o item passam pelo MESMO resgate dos outros campos.
+    //
+    // Eram os dois únicos atribuídos direto, e a atribuição direta some em
+    // silêncio quando a opção não existe. E elas podem não existir: o
+    // `<select>` de rubrica descarta a rubrica que ficou sem item para este
+    // papel, e o de item só tem o que este papel pode pedir. Um pedido
+    // devolvido cujo item saiu do filtro reabria com os dois campos vazios —
+    // sem erro, sem aviso.
+    //
+    // O estrago passava longe de cosmético: sem item, `itemEscolhido` devolve
+    // `null`, o bloco de anexos nasce sem nenhum documento obrigatório, a
+    // validação do envio não acha o que cobrar, e o reenvio PASSA — gravando
+    // `obrigacoes: []` por cima do que o beneficiário recebe no e-mail de
+    // aprovação. Um pedido reenviado sem os documentos que o edital exige e
+    // sem as obrigações de prestação de contas.
+    const rub = põe('pn-rubrica', p.rubrica);
+    if (rub && p.rubrica) rub.dispatchEvent(new Event('change', { bubbles: true }));
+    const item = põe('pn-item', p.item);
+    if (item && p.item) item.dispatchEvent(new Event('change', { bubbles: true }));
 
     põe('pn-ano', p.ano);
     põe('pn-valor', typeof p.valor === 'number' ? numBR(p.valor) : p.valor);

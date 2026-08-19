@@ -121,6 +121,20 @@ export const fluxoDoPedido = onDocumentWritten(
           ies: depois.ies || null,
           tema: depois.tema || null,
           projeto_id: depois.projeto_id || null,
+          // O ENVELOPE do orcamento — comite_gestor | tema | projeto.
+          //
+          // Vem junto porque `ies` sozinha mente sobre o gasto institucional:
+          // ela e' a instituicao de quem ABRIU o pedido, e nao a dona do
+          // dinheiro. Uma acao institucional da rede pedida por um membro do
+          // Comite Gestor da UNIFESP nascia aqui como despesa da UNIFESP, e
+          // isso fica GRAVADO — nao e' agregacao de tela que se conserta
+          // mudando a soma.
+          //
+          // `nivel` e' a mesma chave que `registrarDespesa` ja' exige para
+          // achar a linha do orcamento (exercicio, fonte, nivel, rubrica,
+          // escopo, nome). Sem ele, a despesa nascida da aprovacao nao tem como
+          // ser ligada a linha nenhuma.
+          nivel: depois.nivel || null,
           cadastro_completo: false,
           origem: "pedido",
           criado_em: FieldValue.serverTimestamp(),

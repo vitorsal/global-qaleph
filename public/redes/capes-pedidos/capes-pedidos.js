@@ -901,7 +901,7 @@
     function textoDaContagem(lista) {
         const n = lista.length;
         const s = n !== 1 ? 's' : '';
-        if (!podeFazerPedido() || estado.busca || estado.status) {
+        if (!listaEhMeuEscopo() || estado.busca || estado.status) {
             return n + ' pedido' + s + ' encontrado' + s;
         }
         const soma = (status) => estado.pedidos
@@ -1034,9 +1034,30 @@
         const ex = txt(p.ano);
         const rub = norm(p.rubrica);
         if (!rub) return null;
+
+        /**
+         * O corte por NÍVEL, que faltava.
+         *
+         * `missoes_trabalho` tem duas coisas dentro: a missão institucional do
+         * Comitê Gestor e a missão da equipe do tema ou do projeto. Elas saem
+         * de envelopes diferentes — é o que `orcamento.nivel` diz —, e sem este
+         * corte comiam o saldo uma da outra: o "sobra depois deste" e o alerta
+         * de estouro apontavam o pote errado nos dois sentidos.
+         *
+         * Pedido e linha SEM `nivel` continuam no comportamento de antes, e não
+         * são resíduo a limpar: até o Comitê Gestor ganhar o botão, todo pedido
+         * era de coordenador, e a rede pode ter lançado a linha sem o campo.
+         * Quando um dos dois lados cala, a comparação não acontece — é a
+         * escolha honesta, porque afirmar nível onde ele não foi declarado
+         * inventaria uma separação que o cadastro não fez.
+         */
+        const nivel = txt(p.nivel);
+        const mesmoNivel = (x) => !nivel || !txt(x && x.nivel) || txt(x.nivel) === nivel;
+
         const linhas = arr(estado.orcamento).filter(l => l
             && norm(l.rubrica || l.natureza_despesa) === rub
-            && (!ex || String(l.exercicio || '') === ex));
+            && (!ex || String(l.exercicio || '') === ex)
+            && mesmoNivel(l));
         if (!linhas.length) return null;
 
         const aprovado = linhas.reduce((s, l) => s + (Number(l.aprovado) || 0), 0);
@@ -1044,7 +1065,7 @@
         // decidido, e somá-lo ao comprometido o contaria duas vezes.
         const comprometido = arr(estado.pedidos)
             .filter(q => q && q.id !== p.id && PEDIDO_COMPROMETE.has(q.status)
-                && norm(q.rubrica) === rub && txt(q.ano) === ex)
+                && norm(q.rubrica) === rub && txt(q.ano) === ex && mesmoNivel(q))
             .reduce((s, q) => s + (Number(q.valor) || 0), 0);
         const este = Number(p.valor) || 0;
         return { aprovado, comprometido, este, sobra: aprovado - comprometido - este };
@@ -2109,14 +2130,21 @@
      * com o botao de pedir: para ele o aviso seria redundante.
      */
     function avisoDeAcompanhamento() {
-        if (PODE_APROVAR || podeFazerPedido()) return;
+        // `listaEhMeuEscopo`, e nao `podeFazerPedido`: o Comite Gestor passou a
+        // ter o botao e continua sendo o unico publico desta faixa. Amarrada ao
+        // botao, ela sumiria justamente de quem precisa dela — quem ve a fila
+        // inteira, com os indicadores de fila, e nao tem os botoes de decidir.
+        if (PODE_APROVAR || listaEhMeuEscopo()) return;
         const main = document.querySelector('.cp-main') || document.body;
         if (document.getElementById('cp-aviso-papel')) return;
         const el = document.createElement('div');
         el.id = 'cp-aviso-papel';
         el.className = 'cgt-aviso';
+        // "a rede inteira", e nao "o seu escopo": o unico papel que le esta
+        // faixa e' o Comite Gestor, e o escopo dele e' a rede toda.
         el.innerHTML = '<i class="fi fi-rr-info"></i> <span>Você acompanha aqui os pedidos '
-            + 'do seu escopo. Aprovar e devolver é do Comitê Administrativo.</span>';
+            + 'da rede inteira, e abre os do envelope institucional. '
+            + 'Aprovar e devolver é do Comitê Administrativo.</span>';
         main.insertBefore(el, main.firstChild);
     }
 
@@ -2128,6 +2156,35 @@
       * o botao. Quem coordena um tema tambem gasta: missao, evento, material.
       */
     function podeFazerPedido() {
+        const s = estado.sessao;
+        return !!s && !s.plataforma
+            && (s.papel === 'coord_projeto' || s.papel === 'coord_tema'
+                // O Comite Gestor executa as acoes institucionais e as missoes
+                // do proprio comite — 29 itens do catalogo carregam o nome
+                // dele, a rubrica `acoes_institucionais` inteira entre eles. Sem
+                // o botao, esses itens nao tinham requerente em tela nenhuma: o
+                // filtro do modal os escondia de quem tinha o botao, e quem
+                // eles nomeiam nao tinha como abrir o modal.
+                //
+                // Ele NAO decide: aprovar continua sendo do Comite
+                // Administrativo. Pedir e decidir voltaram a ser duas maos.
+                || s.papel === 'comite_gestor');
+    }
+
+    /**
+     * A lista desta tela e' o MEU escopo?
+     *
+     * Nao e' a mesma pergunta que "tenho o botao de pedir", e por um tempo foi:
+     * o unico jeito de ter o botao era ser coordenador, e coordenador so' le o
+     * proprio projeto ou tema. O Comite Gestor quebrou o par — ele pede, e ao
+     * mesmo tempo le a fila da rede inteira.
+     *
+     * Tres textos dependem DESTA pergunta, e nao da outra: o titulo "Meus
+     * pedidos", a linha de contagem com o proprio gasto, e a faixa que explica
+     * a quem nao decide por que ele nao decide. Amarrados ao botao, o titulo
+     * passaria a chamar de "meus" os pedidos de todos os coordenadores da rede.
+     */
+    function listaEhMeuEscopo() {
         const s = estado.sessao;
         return !!s && !s.plataforma
             && (s.papel === 'coord_projeto' || s.papel === 'coord_tema');
@@ -2155,7 +2212,7 @@
 
         // O topbar é montado por `nav.js`, script `defer` que roda antes deste
         // e insere na hora; aqui, depois do vínculo chegar, ele já existe.
-        const titulo = document.querySelector('.cg-topbar-title');
+        const titulo = listaEhMeuEscopo() ? document.querySelector('.cg-topbar-title') : null;
         if (titulo) {
             titulo.textContent = 'Meus pedidos';
             // Nome do projeto, ou o do tema — nunca o id. Esta marca fica

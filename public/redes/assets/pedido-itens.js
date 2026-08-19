@@ -38,6 +38,22 @@
   "bolsas": "Bolsas"
 };
 
+  // CORRECAO A MAO — "Missao de trabalho internacional — CUSTEIO, nao e' bolsa
+  // (fronteira de rubrica)", em `missoes_trabalho`: `quem_pede` estava como
+  // "coordenacao" e passou a "todos".
+  //
+  // O texto do proprio item o desmente: `quem` abre com "Para missoes do Comite
+  // Gestor: exclusivamente membros formalmente vinculados ao Comite Gestor e ao
+  // Comite Administrativo da Rede", e o primeiro documento obrigatorio e'
+  // "Comprovacao de vinculo formal ao Comite Gestor ou Comite Administrativo".
+  // Etiquetado como "coordenacao", ele ficava escondido justamente de quem ele
+  // descreve — o que so' passou a doer quando o Comite Gestor ganhou a tela.
+  //
+  // "todos", e nao "comite_gestor": o `quem` esta' TRUNCADO na geracao (termina
+  // em reticencias), entao nao da' para ler se ha' um segundo caso, de
+  // coordenacao, na parte que falta. "todos" e' a unica troca que nao esconde o
+  // item de ninguem — e este e' o unico item da rubrica que carrega o alerta de
+  // fronteira rigida entre bolsa e custeio, que ninguem pode deixar de ler.
   window.CGT_PEDIDO_ITENS = {
     "missoes_trabalho": [
       {
@@ -224,7 +240,7 @@
       },
       {
         "item": "Missão de trabalho internacional — CUSTEIO, não é bolsa (fronteira de rubrica)",
-        "quem_pede": "coordenacao",
+        "quem_pede": "todos",
         "calculo": "missao",
         "mensalidade_usd": 0,
         "paga": "Auxílio-deslocamento (passagens), auxílio-diário (diárias) e auxílio referente a seguro-viagem ou saúde, para missões INTERNACIONAIS de viabilização de acordos, execução de projetos, apresentação de resultados em congre…",

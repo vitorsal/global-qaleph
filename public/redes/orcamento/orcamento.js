@@ -306,6 +306,36 @@
      * projeto (`projeto_id` → `projetos.tema`), que é o caminho que sempre
      * existe: todo pedido nasce de um projeto, e todo projeto está num tema.
      */
+    /**
+     * O gasto da REDE nao e' de IFES nenhuma.
+     *
+     * As acoes institucionais e as missoes do Comite Gestor saem do envelope da
+     * rede. Como o pedido carrega a `ies` de quem o abriu — e nao a dona do
+     * dinheiro —, sem este desvio o custeio institucional inteiro era lancado
+     * contra a instituicao de origem do membro do CG que clicou: ela aparecia
+     * com dinheiro comprometido que nao e' dela, num bloco chamado "Sem tema",
+     * com o "nao comprometido" dela encolhido e, passada a virada do ano, com o
+     * selo de "a prestar contas".
+     *
+     * E nao era so' tela: `fluxoDoPedido` copia a mesma `ies` para a despesa
+     * que nasce da aprovacao.
+     *
+     * A chave que separa os dois mundos e' `nivel`, que a colecao `orcamento`
+     * sempre teve e que o pedido passou a gravar. Pedido antigo nao o tem, e
+     * cai no caminho de antes — que continua certo para ele, porque ate' agora
+     * so' coordenador abria pedido.
+     */
+    const REDE_ENVELOPE = 'Rede — envelope institucional';
+    const ehDaRede = (x) => !!x && x.nivel === 'comite_gestor';
+    const RUBRICA_NOME = {
+        missoes_trabalho: 'Missões de trabalho',
+        acoes_institucionais: 'Ações institucionais',
+        manutencao_projetos: 'Manutenção de projetos',
+        bolsas: 'Bolsas',
+    };
+    const nomeRubrica = (r) => RUBRICA_NOME[String(r || '')]
+        || String(r || '').replace(/_/g, ' ') || 'Sem rubrica';
+
     function agregarPorIes() {
         const hoje = hojeISO();
         const ex = estado.exercicio;
@@ -328,12 +358,23 @@
         // Orçamento: o teto de cada IFES, e o de cada tema dentro dela.
         (estado.dados.orcamento || []).forEach(l => {
             if (ex && String(l.exercicio || '') !== ex) return;
-            const ies = l.ies || (l.escopo === 'ies' ? l.nome : '');
+            // Linha de nivel `comite_gestor` e' teto da REDE: ela nao tem por que
+            // trazer `ies`, e ate' agora o `if (!ies) return` abaixo a jogava
+            // fora — o teto institucional nao aparecia em lugar nenhum desta
+            // tela, enquanto o gasto dele aparecia na IFES errada. Os dois erros
+            // somavam na mesma direcao.
+            const daRede = ehDaRede(l);
+            const ies = daRede ? REDE_ENVELOPE : (l.ies || (l.escopo === 'ies' ? l.nome : ''));
             if (!ies) return;
             const a = pegaIes(ies);
             a.orcamento += num(l.aprovado);
-            if (l.papel && !a.papel) a.papel = l.papel;
-            const tema = l.tema || (l.escopo === 'tema' ? l.nome : '');
+            if (daRede) a.papel = 'rede';
+            else if (l.papel && !a.papel) a.papel = l.papel;
+            // Dentro do envelope da rede o recorte util e' a RUBRICA — nao ha'
+            // tema. E' o que separa as acoes institucionais das missoes do
+            // proprio comite, que sao os dois potes que ele executa.
+            const tema = daRede ? nomeRubrica(l.rubrica)
+                                : (l.tema || (l.escopo === 'tema' ? l.nome : ''));
             if (tema) pegaTema(a, tema).orcamento += num(l.aprovado);
         });
 
@@ -341,7 +382,8 @@
         (estado.dados.pedidos || []).forEach(p => {
             if (!PEDIDO_VALE.has(p.status)) return;
             const pr = p.projeto_id ? projetos[p.projeto_id] : null;
-            const ies = p.ies || (pr && pr.ies) || '';
+            const daRede = ehDaRede(p);
+            const ies = daRede ? REDE_ENVELOPE : (p.ies || (pr && pr.ies) || '');
             if (!ies) return;
             const per = periodoDeUso(p);
             if (ex && !noExercicio(p, per, ex)) return;
@@ -350,7 +392,8 @@
             const v = num(p.valor);
             const vencido = faixa === 'sem_prestar' && p.prazo_prestacao
                             && hoje > p.prazo_prestacao;
-            const tema = p.tema || (pr && pr.tema) || 'Sem tema';
+            const tema = daRede ? nomeRubrica(p.rubrica)
+                                : (p.tema || (pr && pr.tema) || 'Sem tema');
 
             [pegaIes(ies), pegaTema(pegaIes(ies), tema)].forEach(alvo => {
                 alvo[faixa] += v;
@@ -462,8 +505,12 @@
         const ex = estado.exercicio;
         const vencidas = linhas.filter(a => a.vencido > 0).length;
 
+        // O titulo conta o que a lista TEM. Com o envelope da rede dentro, uma
+        // secao chamada so' "por IFES" traria uma linha que nao e' IFES — e o
+        // leitor a somaria as instituicoes sem perceber.
+        const temRede = linhas.some(a => a.ies === REDE_ENVELOPE);
         const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
-            + '<h3>Execução por IFES</h3>'
+            + '<h3>Execução por IFES' + (temRede ? ' e pela rede' : '') + '</h3>'
             + (linhas.length ? '<span class="tb-contagem">' + linhas.length + '</span>' : '')
             + (vencidas ? '<span class="tb-badge tb-danger">' + vencidas
                 + ' com prestação vencida</span>' : '')
