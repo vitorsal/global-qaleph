@@ -52,7 +52,7 @@
               + '<h2>Seus dados nesta rede</h2>'
               + '<p>Informe o e-mail em que você foi cadastrado. Enviamos um link '
                 + 'de acesso — não há senha para lembrar.</p>'
-              + (erro ? '<p class="md-erro">' + esc(erro) + '</p>' : '')
+              + (erro ? '<p class="md-erro" role="alert">' + esc(erro) + '</p>' : '')
               + '<form class="cgt-gate-form" id="md-form">'
                 + '<input type="email" id="md-email" required autocomplete="email"'
                   + ' placeholder="seu@email.br" aria-label="Seu e-mail">'

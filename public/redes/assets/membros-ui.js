@@ -237,7 +237,7 @@
       + '</fieldset>'
       + '<div class="mb-acoes">'
         + '<button type="submit" class="mb-btn mb-btn-primario">Cadastrar e enviar convite</button>'
-        + '<span class="mb-status" id="mb-status"></span>'
+        + '<span class="mb-status" id="mb-status" role="status" aria-live="polite"></span>'
       + '</div>'
     + '</form>';
   }

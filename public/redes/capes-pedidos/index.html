@@ -38,6 +38,7 @@
          nunca rodou em producao uma unica vez. -->
     <script defer src="/redes/assets/listas.js"></script>
     <script defer src="/redes/assets/pedido-itens.js"></script>
+    <script defer src="/redes/assets/pedido-catalogo.js"></script>
     <script defer src="/redes/assets/pedido-tabelas.js"></script>
     <script defer src="/redes/assets/pedido-novo.js"></script>
     <!-- O botao de suporte, no canto de toda tela. -->
@@ -55,7 +56,7 @@
   verticais e duas gramáticas visuais na mesma tela.
 -->
 <main id="conteudo" class="tl-main cp-main">
-    <div id="cp-status" class="cp-status"></div>
+    <div id="cp-status" class="cp-status" role="status" aria-live="polite"></div>
 
     <div class="tl-header-row">
         <div class="tl-header"></div>

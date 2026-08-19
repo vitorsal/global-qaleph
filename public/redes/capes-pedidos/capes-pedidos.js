@@ -1207,8 +1207,9 @@
      */
     function regraHTML(p) {
         const rubrica = txt(p.rubrica);
-        const itens = (window.CGT_PEDIDO_ITENS || {})[rubrica] || [];
-        const it = itens.find(x => x && x.item === txt(p.item)) || null;
+        // Casa por `item_id` e cai no título para os pedidos gravados antes
+        // desse campo. Ver o cabeçalho de `pedido-catalogo.js`.
+        const it = window.CGT_PEDIDO_CATALOGO.achar(rubrica, p);
         const vedados = (window.CGT_PEDIDO_VEDADOS || {})[rubrica] || [];
         if (!it && !vedados.length) return '';
 

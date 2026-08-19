@@ -95,6 +95,22 @@
   }
 
   /**
+   * O logotipo da Microsoft desenhado à mão, em vez de mais um `fi-rr-user`.
+   *
+   * Duas razões. A marca é o que a pessoa procura na tela — ela não lê "Entrar
+   * com Microsoft", ela varre a caixa atrás dos quatro quadrados —, e a família
+   * de ícones do projeto não tem marcas. Quatro `<rect>` custam menos que uma
+   * dependência nova e não dependem de o CDN de ícones responder.
+   */
+  const LOGO_MICROSOFT =
+    '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+      '<rect x="0" y="0" width="7" height="7" fill="#F25022"/>' +
+      '<rect x="9" y="0" width="7" height="7" fill="#7FBA00"/>' +
+      '<rect x="0" y="9" width="7" height="7" fill="#00A4EF"/>' +
+      '<rect x="9" y="9" width="7" height="7" fill="#FFB900"/>' +
+    '</svg>';
+
+  /**
    * A caixa diz o que fazer, e só.
    *
    * Saíram de dentro dela duas explicações — a de que o acesso é por vínculo e
@@ -114,6 +130,9 @@
       (erro ? '<div class="cgt-gate-erro">' + esc(erro) + '</div>' : '') +
       '<button type="button" class="cgt-gate-btn cgt-gate-btn-primario" id="cgt-gate-google">' +
         '<i class="fi fi-rr-user" aria-hidden="true"></i> Entrar com Google' +
+      '</button>' +
+      '<button type="button" class="cgt-gate-btn" id="cgt-gate-microsoft">' +
+        LOGO_MICROSOFT + ' Entrar com Microsoft' +
       '</button>' +
       '<div class="cgt-gate-ou"><span>ou</span></div>' +
       '<form class="cgt-gate-form" id="cgt-gate-form">' +
@@ -138,6 +157,8 @@
     telaLogin(erro);
     const g = document.getElementById('cgt-gate-google');
     if (g) g.addEventListener('click', () => entrarComGoogle(ctx));
+    const m = document.getElementById('cgt-gate-microsoft');
+    if (m) m.addEventListener('click', () => entrarComMicrosoft(ctx));
     const f = document.getElementById('cgt-gate-form');
     if (f) {
       f.addEventListener('submit', ev => {
@@ -159,14 +180,64 @@
     return { auth, db, fbAuth, fbStore };
   }
 
-  async function entrarComGoogle(ctx) {
-    const { GoogleAuthProvider, signInWithPopup } = ctx.fbAuth;
+  /**
+   * Entrar por um provedor de identidade. Google e Microsoft são o MESMO
+   * caminho: o que muda entre eles é o objeto do provedor e o nome que aparece
+   * se der errado. Por isso moram numa função só — este desenho já existia
+   * para o Google sozinho, e duplicá-lo para a Microsoft seria criar dois
+   * tratamentos de erro que envelhecem separados.
+   *
+   * `account-exists-with-different-credential` ganhou frase própria porque é
+   * o tropeço que este projeto vai ver mais, agora que há dois botões: o
+   * Firebase guarda UMA conta por e-mail, então quem se cadastrou pelo Google e
+   * volta pela Microsoft com o mesmo endereço é recusado. Sem explicação, a
+   * pessoa lê um código em inglês e conclui que perdeu o acesso — quando ela só
+   * bateu na outra porta da própria casa.
+   */
+  async function entrarComProvedor(ctx, montar, nome) {
+    const { signInWithPopup } = ctx.fbAuth;
     try {
-      await signInWithPopup(ctx.auth, new GoogleAuthProvider());
+      await signInWithPopup(ctx.auth, montar());
     } catch (e) {
-      if (e && e.code === 'auth/popup-closed-by-user') return;
-      abrirLogin(ctx, 'Não foi possível entrar com Google: ' + (e && e.code ? e.code : e));
+      const cod = e && e.code ? e.code : e;
+      // Fechar a janela do provedor é desistir, não é erro. O segundo código
+      // aparece quando a pessoa clica de novo achando que o primeiro clique não
+      // pegou: a janela anterior morre, e isso também não é erro dela.
+      if (cod === 'auth/popup-closed-by-user' ||
+          cod === 'auth/cancelled-popup-request') return;
+      if (cod === 'auth/account-exists-with-different-credential') {
+        abrirLogin(ctx, 'Este e-mail já entra por outro caminho. Tente o outro ' +
+          'botão, ou peça o link por e-mail aqui embaixo.');
+        return;
+      }
+      abrirLogin(ctx, 'Não foi possível entrar com ' + nome + ': ' + cod);
     }
+  }
+
+  function entrarComGoogle(ctx) {
+    const { GoogleAuthProvider } = ctx.fbAuth;
+    return entrarComProvedor(ctx, () => new GoogleAuthProvider(), 'Google');
+  }
+
+  /**
+   * Microsoft cobre conta corporativa (Entra ID) e conta pessoal — Hotmail,
+   * Outlook, Live — no MESMO botão, porque `microsoft.com` sem `tenant` fixo
+   * cai no endpoint comum da Microsoft. É o que se quer aqui: as universidades
+   * que este sistema vai atender não estão todas no mesmo diretório, e boa
+   * parte de quem vai entrar não está em diretório nenhum. Fixar um `tenant`
+   * fecharia a porta justamente para o Hotmail.
+   *
+   * `prompt: select_account` porque quem tem a conta da instituição e a conta
+   * pessoal no mesmo navegador seria levado direto pela última usada, sem ver a
+   * escolha acontecer — e a conta errada é exatamente a que já estava logada.
+   */
+  function entrarComMicrosoft(ctx) {
+    const { OAuthProvider } = ctx.fbAuth;
+    return entrarComProvedor(ctx, () => {
+      const p = new OAuthProvider('microsoft.com');
+      p.setCustomParameters({ prompt: 'select_account' });
+      return p;
+    }, 'Microsoft');
   }
 
   async function enviarLink(ctx, email) {

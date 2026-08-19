@@ -6,209 +6,216 @@
 <title>Termos de Serviço — Global.Qaleph</title>
 <meta name="description" content="Condições de uso do sistema Global.Qaleph: quem pode acessar, o que se espera de cada parte, de quem são os dados e como o acesso termina.">
 <link rel="stylesheet" href="/assets/css/documento.css">
+<!-- No <head> e sem defer, ao contrário dos outros scripts desta página, que
+     ficam no fim do <body>: o idioma tem de valer antes da primeira pintura.
+     É ele que acerta <html lang>, por onde o leitor de tela escolhe a voz. -->
+<script src="/assets/js/i18n.js"></script>
 </head>
 <body>
 
 <header class="doc-topo">
   <div class="doc-topo-interno">
     <a class="doc-marca" href="/">Global.Qaleph</a>
+    <span data-qg-idioma="menu"></span>
     <div class="doc-selo"></div>
   </div>
 </header>
 
 <main id="conteudo" class="doc-folha">
 
-  <h1 class="doc-titulo">Termos de Serviço</h1>
-  <p class="doc-data">Última atualização: 16 de agosto de 2026</p>
+  <h1 class="doc-titulo" data-t>Termos de Serviço</h1>
+  <!-- Trava contra tradução defasada. Ver a nota em privacidade.html. -->
+  <p class="doc-data" data-doc="termos" data-doc-data="2026-08-16" data-t>Última atualização: 16 de agosto de 2026</p>
+  <p class="doc-aviso-traducao" id="qg-aviso-traducao" role="note" hidden></p>
 
   <nav class="doc-sumario" aria-label="Sumário">
-    <h2>Nesta página</h2>
+    <h2 data-t>Nesta página</h2>
     <ol>
-      <li><a href="#oque">O que é o Global.Qaleph</a></li>
-      <li><a href="#quem-usa">Quem pode usar</a></li>
-      <li><a href="#contrato">A quem estes termos se aplicam</a></li>
-      <li><a href="#conta">A sua conta</a></li>
-      <li><a href="#uso">Uso aceitável</a></li>
-      <li><a href="#dados">De quem são os dados</a></li>
-      <li><a href="#disponibilidade">Disponibilidade e suporte</a></li>
-      <li><a href="#fim">Quando o acesso termina</a></li>
-      <li><a href="#responsabilidade">Limites de responsabilidade</a></li>
-      <li><a href="#mudancas">Mudanças nestes termos</a></li>
-      <li><a href="#lei">Lei aplicável</a></li>
+      <li data-t-html><a href="#oque">O que é o Global.Qaleph</a></li>
+      <li data-t-html><a href="#quem-usa">Quem pode usar</a></li>
+      <li data-t-html><a href="#contrato">A quem estes termos se aplicam</a></li>
+      <li data-t-html><a href="#conta">A sua conta</a></li>
+      <li data-t-html><a href="#uso">Uso aceitável</a></li>
+      <li data-t-html><a href="#dados">De quem são os dados</a></li>
+      <li data-t-html><a href="#disponibilidade">Disponibilidade e suporte</a></li>
+      <li data-t-html><a href="#fim">Quando o acesso termina</a></li>
+      <li data-t-html><a href="#responsabilidade">Limites de responsabilidade</a></li>
+      <li data-t-html><a href="#mudancas">Mudanças nestes termos</a></li>
+      <li data-t-html><a href="#lei">Lei aplicável</a></li>
     </ol>
   </nav>
 
   <section class="doc-secao">
-    <h2 id="oque">O que é o Global.Qaleph</h2>
-    <p>O <strong>Global.Qaleph</strong> é um sistema de gestão para redes de
+    <h2 id="oque" data-t>O que é o Global.Qaleph</h2>
+    <p data-t-html>O <strong>Global.Qaleph</strong> é um sistema de gestão para redes de
     internacionalização da pós-graduação, em especial as do programa
     CAPES-Global.edu. Ele reúne num lugar só o que hoje se espalha por planilhas:
     plano de ação, orçamento, convênios, mobilidade, bolsas, produção científica,
     indicadores e os prazos de prestação de contas.</p>
-    <p>O sistema é desenvolvido e operado pela <strong>Qaleph Tecnologia</strong>,
+    <p data-t-html>O sistema é desenvolvido e operado pela <strong>Qaleph Tecnologia</strong>,
     que não tem vínculo institucional com a CAPES nem com qualquer das
     universidades atendidas.</p>
     <table class="doc-tabela">
       <tr>
-        <th>Razão social</th>
-        <td>Qaleph Tecnologia Inova Simples I.S. - ME</td>
+        <th data-t>Razão social</th>
+        <td data-t>Qaleph Tecnologia Inova Simples I.S. - ME</td>
       </tr>
       <tr>
-        <th>Nome fantasia</th>
+        <th data-t>Nome fantasia</th>
         <td>Qaleph Tecnologia</td>
       </tr>
       <tr>
-        <th>CNPJ</th>
+        <th data-t>CNPJ</th>
         <td>66.669.846/0001-27</td>
       </tr>
       <tr>
-        <th>Contato</th>
+        <th data-t>Contato</th>
         <td><a href="mailto:global@qaleph.com">global@qaleph.com</a></td>
       </tr>
     </table>
   </section>
 
   <section class="doc-secao">
-    <h2 id="quem-usa">Quem pode usar</h2>
-    <p>O acesso não é aberto: <strong>não há autocadastro</strong>. Você entra
+    <h2 id="quem-usa" data-t>Quem pode usar</h2>
+    <p data-t-html>O acesso não é aberto: <strong>não há autocadastro</strong>. Você entra
     porque alguém com poder para isso o cadastrou em uma rede — normalmente o
     Comitê Administrativo dela.</p>
-    <p>Ao entrar, você declara ter capacidade civil e atuar no interesse da
+    <p data-t>Ao entrar, você declara ter capacidade civil e atuar no interesse da
     instituição que o cadastrou.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="contrato">A quem estes termos se aplicam</h2>
-    <p>O contrato comercial é firmado entre a <strong>Qaleph Tecnologia</strong>
+    <h2 id="contrato" data-t>A quem estes termos se aplicam</h2>
+    <p data-t-html>O contrato comercial é firmado entre a <strong>Qaleph Tecnologia</strong>
     e a <strong>instituição que coordena a rede</strong>. Estes termos regem o
     uso individual do sistema por você e <strong>não substituem</strong> aquele
     contrato.</p>
     <div class="doc-nota">
-      <p>Se houver divergência entre estes termos e o contrato firmado com a sua
+      <p data-t-html>Se houver divergência entre estes termos e o contrato firmado com a sua
       instituição, <strong>prevalece o contrato</strong>.</p>
     </div>
   </section>
 
   <section class="doc-secao">
-    <h2 id="conta">A sua conta</h2>
-    <p>A entrada é feita por conta Google ou por link enviado ao seu e-mail. Não
+    <h2 id="conta" data-t>A sua conta</h2>
+    <p data-t>A entrada é feita por conta Google ou por link enviado ao seu e-mail. Não
     criamos senha e não temos acesso à sua.</p>
     <ul>
-      <li>A conta é <strong>pessoal e intransferível</strong>. Não compartilhe o
+      <li data-t-html>A conta é <strong>pessoal e intransferível</strong>. Não compartilhe o
       acesso: tudo o que for feito por ela será registrado como seu.</li>
-      <li>Mantenha o seu e-mail atualizado — é por ele que chegam os avisos de
+      <li data-t>Mantenha o seu e-mail atualizado — é por ele que chegam os avisos de
       prazo e as pendências pelas quais você responde.</li>
-      <li>Se suspeitar de uso indevido da sua conta, avise imediatamente quem
+      <li data-t-html>Se suspeitar de uso indevido da sua conta, avise imediatamente quem
       administra a sua rede e escreva para
       <a href="mailto:global@qaleph.com">global@qaleph.com</a>.</li>
     </ul>
   </section>
 
   <section class="doc-secao">
-    <h2 id="uso">Uso aceitável</h2>
-    <p>Ao usar o sistema, você concorda em:</p>
+    <h2 id="uso" data-t>Uso aceitável</h2>
+    <p data-t>Ao usar o sistema, você concorda em:</p>
     <ul>
-      <li>lançar informação <strong>verdadeira</strong> — os dados aqui alimentam
+      <li data-t-html>lançar informação <strong>verdadeira</strong> — os dados aqui alimentam
       prestação de contas a órgão público, e informação falsa tem consequência
       fora deste sistema;</li>
-      <li>cadastrar dados de outras pessoas apenas quando houver base legal, e
+      <li data-t>cadastrar dados de outras pessoas apenas quando houver base legal, e
       somente o necessário;</li>
-      <li>não tentar acessar dados de rede, tema ou projeto que não sejam seus;</li>
-      <li>não tentar contornar os controles de acesso, nem sondar, varrer ou
+      <li data-t>não tentar acessar dados de rede, tema ou projeto que não sejam seus;</li>
+      <li data-t>não tentar contornar os controles de acesso, nem sondar, varrer ou
       sobrecarregar a infraestrutura;</li>
-      <li>não usar o sistema para finalidade ilícita ou estranha à gestão da
+      <li data-t>não usar o sistema para finalidade ilícita ou estranha à gestão da
       rede.</li>
     </ul>
-    <p>O descumprimento pode levar à suspensão do seu acesso, sem prejuízo das
+    <p data-t>O descumprimento pode levar à suspensão do seu acesso, sem prejuízo das
     medidas cabíveis pela sua instituição.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="dados">De quem são os dados</h2>
+    <h2 id="dados" data-t>De quem são os dados</h2>
     <table class="doc-tabela">
       <tr>
-        <th>Dados da rede</th>
-        <td>São da <strong>instituição</strong> que a coordena. Não os usamos
+        <th data-t>Dados da rede</th>
+        <td data-t-html>São da <strong>instituição</strong> que a coordena. Não os usamos
         para outra finalidade, não os cedemos e não os comercializamos.</td>
       </tr>
       <tr>
-        <th>O sistema</th>
-        <td>Código, telas, textos e estrutura são da <strong>Qaleph
+        <th data-t>O sistema</th>
+        <td data-t-html>Código, telas, textos e estrutura são da <strong>Qaleph
         Tecnologia</strong>. O contrato dá direito de uso, não de propriedade.</td>
       </tr>
       <tr>
-        <th>Exportação</th>
-        <td>A instituição pode obter os seus dados em formato legível por
+        <th data-t>Exportação</th>
+        <td data-t>A instituição pode obter os seus dados em formato legível por
         máquina, a qualquer tempo.</td>
       </tr>
     </table>
-    <p>Como tratamos dados pessoais está detalhado na
+    <p data-t-html>Como tratamos dados pessoais está detalhado na
     <a href="/privacidade">Política de Privacidade</a>, que integra estes termos.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="disponibilidade">Disponibilidade e suporte</h2>
-    <p>Trabalhamos para manter o sistema disponível de forma contínua, mas
+    <h2 id="disponibilidade" data-t>Disponibilidade e suporte</h2>
+    <p data-t-html>Trabalhamos para manter o sistema disponível de forma contínua, mas
     <strong>não garantimos operação ininterrupta ou livre de falhas</strong>.
     Pode haver indisponibilidade por manutenção, por falha da infraestrutura de
     terceiros ou por evento fora do nosso controle.</p>
-    <p>Manutenções programadas são avisadas com antecedência sempre que possível.
+    <p data-t-html>Manutenções programadas são avisadas com antecedência sempre que possível.
     O canal de suporte é <a href="mailto:global@qaleph.com">global@qaleph.com</a>.</p>
-    <p>Compromissos específicos de nível de serviço, quando existirem, constam do
+    <p data-t>Compromissos específicos de nível de serviço, quando existirem, constam do
     contrato com a sua instituição.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="fim">Quando o acesso termina</h2>
+    <h2 id="fim" data-t>Quando o acesso termina</h2>
     <ul>
-      <li><strong>Fim do contrato.</strong> Encerrada a vigência contratual da
+      <li data-t-html><strong>Fim do contrato.</strong> Encerrada a vigência contratual da
       rede, o acesso dela ao sistema cessa.</li>
-      <li><strong>Desligamento.</strong> Quem administra a rede pode desativar o
+      <li data-t-html><strong>Desligamento.</strong> Quem administra a rede pode desativar o
       seu vínculo a qualquer tempo — por exemplo, quando você deixa a função.</li>
-      <li><strong>Descumprimento.</strong> Podemos suspender acesso que viole
+      <li data-t-html><strong>Descumprimento.</strong> Podemos suspender acesso que viole
       estes termos.</li>
     </ul>
-    <p>Encerrado o acesso, os registros de auditoria permanecem: eles comprovam
+    <p data-t-html>Encerrado o acesso, os registros de auditoria permanecem: eles comprovam
     quem fez o quê enquanto o vínculo existia, e é isso que uma prestação de
     contas exige. O tratamento desses dados segue a
     <a href="/privacidade">Política de Privacidade</a>.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="responsabilidade">Limites de responsabilidade</h2>
-    <p>O sistema é uma ferramenta de apoio. <strong>A responsabilidade pelo
+    <h2 id="responsabilidade" data-t>Limites de responsabilidade</h2>
+    <p data-t-html>O sistema é uma ferramenta de apoio. <strong>A responsabilidade pelo
     conteúdo lançado e pelo cumprimento dos prazos do edital é de quem os
     lança</strong> e da instituição a que pertence.</p>
-    <p>Os cálculos e alertas do sistema — prazos, indicadores, cronogramas — são
+    <p data-t>Os cálculos e alertas do sistema — prazos, indicadores, cronogramas — são
     derivados dos dados informados por você. Dado errado produz resultado errado,
     e o sistema não substitui a conferência de quem responde pela rede.</p>
-    <p>Na máxima extensão permitida pela lei, a Qaleph Tecnologia não responde por
+    <p data-t>Na máxima extensão permitida pela lei, a Qaleph Tecnologia não responde por
     danos indiretos, lucros cessantes ou perda de oportunidade decorrentes do uso
     ou da indisponibilidade do sistema. Os limites de responsabilidade acordados
     com a sua instituição constam do contrato.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="mudancas">Mudanças nestes termos</h2>
-    <p>Quando estes termos mudarem, a data no topo muda junto. Alterações
+    <h2 id="mudancas" data-t>Mudanças nestes termos</h2>
+    <p data-t>Quando estes termos mudarem, a data no topo muda junto. Alterações
     relevantes são comunicadas pelo e-mail cadastrado antes de passarem a valer.
     Continuar usando o sistema depois disso significa concordar com a nova
     versão.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="lei">Lei aplicável</h2>
-    <p>Estes termos são regidos pela legislação brasileira, em especial o Marco
+    <h2 id="lei" data-t>Lei aplicável</h2>
+    <p data-t>Estes termos são regidos pela legislação brasileira, em especial o Marco
     Civil da Internet (Lei 12.965/2014) e a Lei Geral de Proteção de Dados
     (Lei 13.709/2018).</p>
-    <p>Eventuais controvérsias serão dirimidas no foro eleito no contrato firmado
+    <p data-t>Eventuais controvérsias serão dirimidas no foro eleito no contrato firmado
     entre a Qaleph Tecnologia e a instituição contratante. Na ausência de eleição
     de foro, aplicam-se as regras de competência da legislação brasileira.</p>
   </section>
 
   <footer class="doc-rodape">
-    <p><a href="/privacidade">Política de Privacidade</a> · <a href="/acessibilidade">Acessibilidade</a> · <a href="/">Página inicial</a></p>
-    <p>Global.Qaleph — sistema de gestão para redes do programa
+    <p data-t-html><a href="/privacidade">Política de Privacidade</a> · <a href="/acessibilidade">Acessibilidade</a> · <a href="/">Página inicial</a></p>
+    <p data-t-html>Global.Qaleph — sistema de gestão para redes do programa
     CAPES-Global.edu. Desenvolvido e operado por Qaleph Tecnologia Inova
     Simples I.S. - ME, CNPJ 66.669.846/0001-27.
     Dúvidas: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.</p>

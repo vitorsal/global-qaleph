@@ -53,8 +53,111 @@ const EXCECOES = [
     o_que: '--color-info 4,4:1 | --color-warning 3,1:1 | --color-text-muted 2,6:1 | --color-placeholder 2,2:1',
     porque: 'corrigir muda a identidade visual do sistema inteiro; adiado por decisao de projeto em 19/08/2026. '
           + 'O modo de alto contraste e a alternativa conforme enquanto isso.'
+  },
+  {
+    criterio: 'WCAG 1.4.11 (contraste de conteudo nao textual)',
+    o_que: 'a borda dos campos de formulario da 1,10:1 contra o fundo, e o preenchimento e a MESMA cor da pagina '
+         + '(style-global.css:490-491, telas.css:22 e :306, style-coordenador.css:13 e :48). '
+         + 'No escuro e pior: --color-border #3E3E42 sobre campo #3C3C3C, ~1,01:1. '
+         + 'Soma-se `appearance: none` sem repor a seta, e o <select> fica indistinguivel de texto.',
+    porque: 'o usuario decidiu em 19/08/2026 NAO mexer. E criterio diferente do 1.4.3 acima: aquele trata de '
+          + 'token de TEXTO, este de BORDA de componente, e exige 3:1. Prejudica baixa visao, catarata e uso '
+          + 'sob luz forte. O modo de alto contraste cobre, mas e opt-in — a conformidade se julga no estado padrao.'
   }
 ];
+
+
+/* ---------- Checagens que a auditoria de 19/08/2026 mostrou faltar ---------- */
+
+/* (A) Caixa de status vazia sem regiao viva.
+ *
+ * `<span class="mb-status"></span>` nasce vazia e e preenchida por JS com
+ * "Salvo.", "Preencha X" ou a falha de gravacao. Sem `aria-live`, o texto
+ * entra no DOM e o leitor de tela nao anuncia nada: o foco continua no botao,
+ * o botao reabilita, e a pessoa nao distingue isso de "nao aconteceu nada".
+ *
+ * O criterio e' 4.1.3 (Mensagens de Status), AA na WCAG 2.1. Elemento VAZIO
+ * com "status" na classe e sinal seguro — se nasce vazio, alguem o preenche
+ * depois, e e' por isso que ele existe.
+ */
+function statusSemRegiaoViva(src) {
+  const re = /<(span|div)\b([^>]*)><\/\1>/gi;
+  const achados = [];
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const attrs = m[2];
+    const mc = attrs.match(/class\s*=\s*"([^"]*)"/);
+    if (!mc) continue;
+    /* Tira a expressao dinamica ANTES de procurar a palavra: em
+     * `cp-pedido-dot--${DOT[p.status]}` o "status" e o nome do campo lido, nao
+     * a classe. Sem isto o conferidor acusa uma pastilha colorida de ser
+     * mensagem muda. */
+    const classe = mc[1]
+      .replace(/\$\{[^}]*\}/g, '')
+      .replace(/'\s*\+[\s\S]*?\+\s*'/g, '');
+    if (!/status/i.test(classe)) continue;
+    if (/aria-live\s*=/.test(attrs)) continue;
+    if (/role\s*=\s*["'](status|alert)["']/.test(attrs)) continue;
+    achados.push(m[0].slice(0, 70));
+  }
+  return achados;
+}
+
+/* (B) `outline: none` no estado de foco.
+ *
+ * Apagar o contorno de foco e' 2.4.7. Estava em tres regras da barra lateral,
+ * agrupadas com o `:hover`, e o unico retorno virava o mesmo cinza de 4% do
+ * hover — indistinguivel do estado normal, em dezessete telas.
+ *
+ * Tirar o contorno so' e' aceitavel quando a MESMA regra repoe outro
+ * indicador; por isso a checagem aceita `box-shadow` ou `border` no bloco.
+ */
+function focoSemContorno(css) {
+  /* O anel pode ser do GRUPO, e nao do campo. `.pl-url:focus-within` desenha
+   * um anel em volta do conjunto inteiro, e por isso o <input> de dentro apaga
+   * o proprio -- senao ficariam dois retangulos, um dentro do outro. Sem esta
+   * conta o conferidor acusa exatamente quem resolveu direito. */
+  const grupoTemAnel = new Set();
+  const reFW = /([^{}]+):focus-within[^{}]*\{([^}]*)\}/g;
+  let f;
+  while ((f = reFW.exec(css)) !== null) {
+    if (!/outline\s*:|box-shadow\s*:|border(-color)?\s*:/.test(f[2])) continue;
+    (f[1].match(/\.[A-Za-z0-9_-]+/g) || []).forEach((c) => grupoTemAnel.add(c));
+  }
+
+  const re = /([^{}]+)\{([^}]*)\}/g;
+  const achados = [];
+  let m;
+  while ((m = re.exec(css)) !== null) {
+    const seletor = m[1];
+    const corpo = m[2];
+    if (!/:focus(-visible)?\b/.test(seletor)) continue;
+    if (!/outline\s*:\s*(none|0)\b/.test(corpo)) continue;
+    /* Repor o indicador por outro caminho e legitimo: borda ou sombra.
+     * `background` NAO conta -- foi exatamente o disfarce da barra lateral,
+     * que trocava o contorno por um cinza de 4% igual ao do hover. */
+    if (/box-shadow\s*:|border(-color)?\s*:/.test(corpo)) continue;
+    const classes = seletor.match(/\.[A-Za-z0-9_-]+/g) || [];
+    if (classes.some((c) => grupoTemAnel.has(c))) continue;
+    achados.push(seletor.trim().replace(/\s+/g, ' ').slice(0, 70));
+  }
+  return achados;
+}
+
+/* (C) `role="dialog"` sem ninguem mover o foco.
+ *
+ * Dialogo que abre sem levar o foco obriga quem usa teclado a tabular a pagina
+ * inteira ate alcanca-lo, e quem usa leitor de tela nao e avisado de que algo
+ * abriu. A checagem e' grosseira de proposito — so pergunta se o arquivo que
+ * declara o papel chama `.focus(` em algum lugar. Nao prova gestao correta;
+ * prova que nem foi tentada.
+ */
+function dialogoSemFoco(src) {
+  // `\\?` = uma contrabarra OPCIONAL: em .js o papel aparece escapado dentro
+  // de string (role=\"dialog\"), e em .html aparece cru (role="dialog").
+  if (!/role\s*=\s*\\?["']dialog\\?["']/.test(src)) return false;
+  return !/\.focus\s*\(/.test(src);
+}
 
 /* ---------- Coleta ---------- */
 
@@ -150,6 +253,9 @@ for (const p of paginas) {
     if (!/\salt\s*=/.test(tag)) erro('<img> sem alt: ' + tag.slice(0, 70));
   }
 
+  // 8. Caixa de status vazia que ninguem vai ouvir (4.1.3).
+  statusSemRegiaoViva(html).forEach((t) => erro('status sem aria-live: ' + t));
+
   // 7. Icone decorativo que o leitor de tela leria como lixo.
   iconesSemAriaHidden(html).forEach((t) => erro('<i> sem aria-hidden: ' + t.slice(0, 58)));
 
@@ -225,6 +331,8 @@ for (const p of listarJs(PUBLICO)) {
   // vem ANTES do `continue` abaixo, que pula arquivo sem campo.
   iconesSemAriaHidden(js).forEach((t) => problemas.push(rel(p).padEnd(42)
     + '<i> sem aria-hidden: ' + t.slice(0, 58)));
+  statusSemRegiaoViva(js).forEach((t) => problemas.push(rel(p).padEnd(42)
+    + 'status sem aria-live: ' + t));
   const campos = (js.match(/<(?:input|select|textarea)\b/gi) || []).length;
   if (!campos) continue;
   const rotulos = (js.match(/<label\b/gi) || []).length;
@@ -239,6 +347,31 @@ for (const p of listarJs(PUBLICO)) {
   geradores.push({ nome: rel(p), campos, rotulos, comAria, cego });
 }
 geradores.sort((a, b) => (b.cego - a.cego) || (b.campos - a.campos));
+
+/* ---------- Foco apagado no CSS (2.4.7) ---------- */
+function listarCss(dir) {
+  const achados = [];
+  for (const nome of fs.readdirSync(dir)) {
+    if (nome === 'node_modules' || nome.startsWith('.')) continue;
+    const q = path.join(dir, nome);
+    const st = fs.statSync(q);
+    if (st.isDirectory()) achados.push(...listarCss(q));
+    else if (nome.endsWith('.css')) achados.push(q);
+  }
+  return achados;
+}
+
+for (const q of listarCss(PUBLICO)) {
+  const css = fs.readFileSync(q, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+  focoSemContorno(css).forEach((sel) => problemas.push(rel(q).padEnd(42)
+    + 'foco sem contorno: ' + sel));
+}
+
+/* ---------- Dialogo sem gestao de foco (sinal) ---------- */
+const dialogos = [];
+for (const q of listarJs(PUBLICO)) {
+  if (dialogoSemFoco(fs.readFileSync(q, 'utf8'))) dialogos.push(rel(q));
+}
 
 /* ---------- Saida ---------- */
 
@@ -275,6 +408,15 @@ console.log('');
 console.log('  REVISAR = gera campo e nao escreve <label> nem aria-label em lugar nenhum.');
 console.log('  Total a revisar: ' + cegos + '. Padrao a seguir: rot() em pedido-novo.js:448,');
 console.log('  ou o <label> envolvente de form-cadastro.js:240.');
+console.log('');
+
+console.log('SINAL — role="dialog" sem ninguem chamar focus() (nao reprova)');
+if (!dialogos.length) {
+  console.log('  nenhum.');
+} else {
+  dialogos.forEach((d) => console.log('  ' + d));
+  console.log('  Checagem grosseira: nao prova gestao correta, prova que nao foi tentada.');
+}
 console.log('');
 
 console.log('EXCECOES ACEITAS (nao conformidade declarada, nao esquecida)');

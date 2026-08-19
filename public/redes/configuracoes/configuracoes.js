@@ -259,10 +259,34 @@
             // a execução — e quem detalha é quem executa: o Coordenador de
             // Tema e o de Projeto, na tela de Orçamento. Na implantação o que
             // se sabe é quanto a rede tem.
-            campos: ['aprovado'],
-            obrigatorios: ['aprovado'],
+            campos: ['aprovado', 'fonte', 'fonte_nome'],
+            obrigatorios: ['aprovado', 'fonte'],
+            // A ORIGEM do dinheiro, ao lado do valor.
+            //
+            // A rede não vive só do repasse da CAPES: agência estadual, edital
+            // próprio da IES e fundação entram no mesmo orçamento e obedecem a
+            // regras diferentes. Somados num número só, o teto da rubrica que o
+            // Comitê consulta ao aprovar pedido passa a incluir dinheiro que
+            // aquele pedido não pode gastar.
+            //
+            // `fonte` já existia no schema, e é chave de `registrarDespesa` —
+            // (exercicio, fonte, nivel, rubrica, escopo, nome). O que faltava
+            // era pedi-la aqui, onde a linha nasce.
+            fonteRotulos: [
+                { valor: 'capes', label: 'CAPES-Global (o repasse do edital)' },
+                { valor: 'fap', label: 'Fundação de Amparo à Pesquisa (FAP)' },
+                { valor: 'outra', label: 'Outra agência ou edital' },
+                { valor: 'contrapartida_ies', label: 'Contrapartida da IES' },
+                { valor: 'internacional', label: 'Parceiro internacional' },
+            ],
+            dicas: {
+                fonte: 'de onde vem o recurso desta linha',
+                fonte_nome: 'qual — FAPEG, FAPESP, edital interno da IES… '
+                          + 'deixe em branco se for o repasse da CAPES',
+            },
             completa: { onde: 'Orçamento', href: '../orcamento/' },
-            porque: 'Quanto a rede tem. O detalhamento por rubrica vem depois.',
+            porque: 'Quanto a rede tem, e de onde vem. O detalhamento por '
+                  + 'rubrica vem depois.',
         },
         {
             colecao: 'projetos', titulo: 'Projetos',
@@ -784,6 +808,10 @@
         campos = campos.map(c => ((b.dicas && c.nome in b.dicas)
             ? Object.assign({}, c, { dica: b.dicas[c.nome] })
             : c));
+        // Os rótulos humanos da fonte. O catálogo traz `capes | fap |
+        // contrapartida_ies | internacional | outra` — vocabulário de banco,
+        // que numa tela de implantação faz a pessoa escolher no chute.
+        if (b.fonteRotulos) campos = comOpcoes(campos, 'fonte', b.fonteRotulos);
         const opcoes = opcoesDoBloco(b);
         if (opcoes && opcoes.length) {
             // O campo que a lista substitui é o primeiro do bloco no caso

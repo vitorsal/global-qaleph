@@ -2186,7 +2186,28 @@ html.darkmode .cg-topbar-title {
 .cg-nav-brand:hover,
 .cg-nav-brand:focus-visible {
     background: var(--color-bg-hover, rgba(0, 0, 0, 0.04));
-    outline: none;
+}
+
+/* O foco tem de ter contorno PROPRIO, e nao so o fundo do hover.
+ *
+ * Estas regras traziam `outline: none` agrupado com o `:hover`, e o unico
+ * retorno de foco virava o mesmo cinza de 4% do hover -- indistinguivel do
+ * estado normal. Pior: `--color-bg-hover` NAO e definida em lugar nenhum do
+ * repositorio, entao valia sempre o fallback `rgba(0,0,0,0.04)`, ~1,08:1.
+ * Quem navega por teclado passava por ~20 paradas da barra lateral sem saber
+ * onde estava, nas dezessete telas que carregam o nav.js.
+ *
+ * A regra global de `style-global.css:119` existia e perdia por
+ * especificidade: `.cg-nav-link:focus-visible` e (0,2,0) contra (0,1,0).
+ *
+ * `outline-offset` NEGATIVO: a barra tem overflow, e um contorno para fora
+ * seria cortado na borda. `--color-primary` serve aos dois temas -- #2E7D32
+ * da ~4,5:1 no claro, e no escuro ela vira #4EC9B0, ~6,8:1 sobre o #2d2d2d
+ * do hover escuro.
+ */
+.cg-nav-brand:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
 }
 
 /* Botao de recolher/expandir */
@@ -2215,7 +2236,11 @@ html.darkmode .cg-topbar-title {
 .cg-nav-toggle:focus-visible {
     background: var(--color-bg-hover, rgba(0, 0, 0, 0.06));
     color: var(--color-text, #333);
-    outline: none;
+}
+
+.cg-nav-toggle:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
 }
 
 /* No estado recolhido, o icone do toggle aponta pra direita (expandir) */
@@ -2269,7 +2294,11 @@ html.darkmode .cg-nav-sep {
 .cg-nav-link:hover,
 .cg-nav-link:focus-visible {
     background: var(--color-bg-hover, rgba(0, 0, 0, 0.04));
-    outline: none;
+}
+
+.cg-nav-link:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
 }
 
 .cg-nav-link,

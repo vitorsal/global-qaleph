@@ -50,7 +50,19 @@ body {
     background: var(--doc-marca);
     padding: 26px 24px 24px;
 }
-.doc-topo-interno { max-width: 760px; margin: 0 auto; }
+/* Grid, e não flex-wrap, por causa do seletor de idioma que entra à direita da
+   marca. Com `flex-wrap` o selo só quebrava de linha recebendo `flex-basis:
+   100%` — que sobrepõe o `width: 44px` dele e transformava o traço curto numa
+   régua de ponta a ponta. No grid ele apenas ocupa as duas colunas da segunda
+   linha e mantém a largura que sempre teve. */
+.doc-topo-interno {
+    max-width: 760px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 16px;
+}
 .doc-marca {
     display: inline-block;
     font-family: var(--doc-sans);
@@ -63,7 +75,11 @@ body {
 }
 .doc-marca:hover { text-decoration: underline; text-underline-offset: 4px; }
 /* O selo: único elemento quente da página, e o mesmo do e-mail. */
-.doc-selo { width: 44px; height: 2px; background: var(--doc-selo); margin-top: 15px; }
+.doc-selo {
+    width: 44px; height: 2px; background: var(--doc-selo); margin-top: 15px;
+    /* Segunda linha da grade, sob a marca — onde sempre esteve. */
+    grid-column: 1 / -1;
+}
 
 /* ── Folha ──────────────────────────────────────────────────────────────── */
 
@@ -90,6 +106,21 @@ body {
     font-size: 13px;
     color: var(--doc-tinta-suave);
 }
+
+/* Aviso de que o português é a versão que vale. Só existe fora do português —
+   o i18n.js o revela. Fica acima do sumário, e não no rodapé, porque quem
+   precisa dele precisa ANTES de ler, não depois. */
+.doc-aviso-traducao {
+    margin: -24px 0 40px;
+    padding: 12px 16px;
+    font-family: var(--doc-sans);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--doc-tinta);
+    background: var(--doc-papel);
+    border-left: 3px solid var(--doc-selo);
+}
+.doc-aviso-traducao[hidden] { display: none; }
 
 /* ── Sumário ────────────────────────────────────────────────────────────── */
 

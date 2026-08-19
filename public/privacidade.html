@@ -6,170 +6,182 @@
 <title>Política de Privacidade — Global.Qaleph</title>
 <meta name="description" content="Como o sistema Global.Qaleph trata dados pessoais: o que coleta, por quê, onde guarda e quais são os seus direitos sob a LGPD.">
 <link rel="stylesheet" href="/assets/css/documento.css">
+<!-- No <head> e sem defer, ao contrário dos outros scripts desta página, que
+     ficam no fim do <body>: o idioma tem de valer antes da primeira pintura.
+     É ele que acerta <html lang>, por onde o leitor de tela escolhe a voz. -->
+<script src="/assets/js/i18n.js"></script>
 </head>
 <body>
 
 <header class="doc-topo">
   <div class="doc-topo-interno">
     <a class="doc-marca" href="/">Global.Qaleph</a>
+    <span data-qg-idioma="menu"></span>
     <div class="doc-selo"></div>
   </div>
 </header>
 
 <main id="conteudo" class="doc-folha">
 
-  <h1 class="doc-titulo">Política de Privacidade</h1>
-  <p class="doc-data">Última atualização: 16 de agosto de 2026</p>
+  <h1 class="doc-titulo" data-t>Política de Privacidade</h1>
+  <!-- `data-doc-data` é a trava contra tradução defasada: cada dicionário
+       declara em `_base` a data do texto que traduziu. Se alguém revisar o
+       português e não a tradução, as duas divergem — e a partir daí a página em
+       inglês passa a AFIRMAR, com cara de oficial, uma política que já mudou.
+       Divergindo, o i18n.js mostra o original e diz por quê. -->
+  <p class="doc-data" data-doc="privacidade" data-doc-data="2026-08-16" data-t>Última atualização: 16 de agosto de 2026</p>
+  <!-- Vazio e escondido: só aparece fora do português. Ver `travaJuridica`. -->
+  <p class="doc-aviso-traducao" id="qg-aviso-traducao" role="note" hidden></p>
 
   <nav class="doc-sumario" aria-label="Sumário">
-    <h2>Nesta página</h2>
+    <h2 data-t>Nesta página</h2>
     <ol>
-      <li><a href="#quem">Quem trata os seus dados</a></li>
-      <li><a href="#dados">Que dados são tratados</a></li>
-      <li><a href="#porque">Por que tratamos, e com que base legal</a></li>
-      <li><a href="#onde">Onde os dados ficam</a></li>
-      <li><a href="#compartilha">Com quem compartilhamos</a></li>
-      <li><a href="#rastreadores">Cookies e rastreadores</a></li>
-      <li><a href="#quanto-tempo">Por quanto tempo guardamos</a></li>
-      <li><a href="#direitos">Os seus direitos</a></li>
-      <li><a href="#seguranca">Segurança</a></li>
-      <li><a href="#mudancas">Mudanças nesta política</a></li>
-      <li><a href="#contato">Contato</a></li>
+      <li data-t-html><a href="#quem">Quem trata os seus dados</a></li>
+      <li data-t-html><a href="#dados">Que dados são tratados</a></li>
+      <li data-t-html><a href="#porque">Por que tratamos, e com que base legal</a></li>
+      <li data-t-html><a href="#onde">Onde os dados ficam</a></li>
+      <li data-t-html><a href="#compartilha">Com quem compartilhamos</a></li>
+      <li data-t-html><a href="#rastreadores">Cookies e rastreadores</a></li>
+      <li data-t-html><a href="#quanto-tempo">Por quanto tempo guardamos</a></li>
+      <li data-t-html><a href="#direitos">Os seus direitos</a></li>
+      <li data-t-html><a href="#seguranca">Segurança</a></li>
+      <li data-t-html><a href="#mudancas">Mudanças nesta política</a></li>
+      <li data-t-html><a href="#contato">Contato</a></li>
     </ol>
   </nav>
 
   <section class="doc-secao">
-    <h2 id="quem">Quem trata os seus dados</h2>
-    <p>O <strong>Global.Qaleph</strong> é um sistema de gestão para redes de
+    <h2 id="quem" data-t>Quem trata os seus dados</h2>
+    <p data-t-html>O <strong>Global.Qaleph</strong> é um sistema de gestão para redes de
     internacionalização da pós-graduação, desenvolvido e operado pela
     <strong>Qaleph Tecnologia</strong>.</p>
     <table class="doc-tabela">
       <tr>
-        <th>Razão social</th>
-        <td>Qaleph Tecnologia Inova Simples I.S. - ME</td>
+        <th data-t>Razão social</th>
+        <td data-t>Qaleph Tecnologia Inova Simples I.S. - ME</td>
       </tr>
       <tr>
-        <th>Nome fantasia</th>
+        <th data-t>Nome fantasia</th>
         <td>Qaleph Tecnologia</td>
       </tr>
       <tr>
-        <th>CNPJ</th>
+        <th data-t>CNPJ</th>
         <td>66.669.846/0001-27</td>
       </tr>
       <tr>
-        <th>Contato</th>
+        <th data-t>Contato</th>
         <td><a href="mailto:global@qaleph.com">global@qaleph.com</a></td>
       </tr>
     </table>
-    <p>Há dois papéis distintos, e a diferença importa para os seus direitos:</p>
+    <p data-t>Há dois papéis distintos, e a diferença importa para os seus direitos:</p>
     <table class="doc-tabela">
       <tr>
-        <th>Dados da sua conta</th>
-        <td>Nome, e-mail e foto de perfil, usados para autenticar você e mostrar
+        <th data-t>Dados da sua conta</th>
+        <td data-t-html>Nome, e-mail e foto de perfil, usados para autenticar você e mostrar
         quem é quem no sistema. Aqui a Qaleph Tecnologia é a
         <strong>controladora</strong>.</td>
       </tr>
       <tr>
-        <th>Dados do programa</th>
-        <td>Tudo o que a rede cadastra para gerir e prestar contas — bolsistas,
+        <th data-t>Dados do programa</th>
+        <td data-t-html>Tudo o que a rede cadastra para gerir e prestar contas — bolsistas,
         mobilidade, produção científica, convênios, orçamento. Aqui quem decide
         é a <strong>instituição que coordena a rede</strong>, e a Qaleph
         Tecnologia atua como <strong>operadora</strong>, seguindo as instruções
         dela.</td>
       </tr>
     </table>
-    <p>Na prática: dúvidas sobre o seu acesso falam conosco; dúvidas sobre dados
+    <p data-t>Na prática: dúvidas sobre o seu acesso falam conosco; dúvidas sobre dados
     do programa da sua rede falam com o Comitê Administrativo dela, e nós
     atendemos ao que ele determinar.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="dados">Que dados são tratados</h2>
+    <h2 id="dados" data-t>Que dados são tratados</h2>
 
-    <h3>O que você fornece ao entrar</h3>
-    <p>O acesso é por conta Google ou por link enviado ao seu e-mail. Quando
+    <h3 data-t>O que você fornece ao entrar</h3>
+    <p data-t-html>O acesso é por conta Google ou por link enviado ao seu e-mail. Quando
     você entra com Google, recebemos do Google o seu <strong>nome, endereço de
     e-mail e foto de perfil</strong> — nada além disso. Quando você entra por
     link, recebemos apenas o <strong>endereço de e-mail</strong>.</p>
-    <p>Não pedimos senha, e não temos como saber a sua: quem autentica é o
+    <p data-t>Não pedimos senha, e não temos como saber a sua: quem autentica é o
     Google ou o próprio link enviado ao seu e-mail.</p>
 
-    <h3>O que a sua rede cadastra sobre você</h3>
-    <p>Quem administra a rede registra o seu vínculo com ela:</p>
+    <h3 data-t>O que a sua rede cadastra sobre você</h3>
+    <p data-t>Quem administra a rede registra o seu vínculo com ela:</p>
     <ul>
-      <li><strong>papel</strong> — Comitê Administrativo, Comitê Gestor,
+      <li data-t-html><strong>papel</strong> — Comitê Administrativo, Comitê Gestor,
       Coordenação de Tema ou Coordenação de Projeto;</li>
-      <li><strong>instituição de origem</strong>;</li>
-      <li><strong>CPF</strong>, quando informado;</li>
-      <li><strong>documento que comprova o papel</strong> — ata, portaria,
+      <li data-t-html><strong>instituição de origem</strong>;</li>
+      <li data-t-html><strong>CPF</strong>, quando informado;</li>
+      <li data-t-html><strong>documento que comprova o papel</strong> — ata, portaria,
       ofício ou termo de posse, exigido pelo edital para papéis de decisão.</li>
     </ul>
 
-    <h3>Dados de terceiros lançados pela rede</h3>
-    <p>Se você atua na rede, pode cadastrar dados de outras pessoas — bolsistas,
+    <h3 data-t>Dados de terceiros lançados pela rede</h3>
+    <p data-t>Se você atua na rede, pode cadastrar dados de outras pessoas — bolsistas,
     participantes de missões, autores de produção científica. Esses dados são de
     responsabilidade da instituição que coordena a rede, e você deve lançá-los
     apenas quando houver base legal para isso.</p>
 
-    <h3>Registros de uso</h3>
-    <p>Guardamos quem criou, alterou ou desativou cada registro, e quando. É
+    <h3 data-t>Registros de uso</h3>
+    <p data-t>Guardamos quem criou, alterou ou desativou cada registro, e quando. É
     trilha de auditoria: o edital exige que a prestação de contas seja
     rastreável, e sem ela não há como responder a um questionamento da CAPES.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="porque">Por que tratamos, e com que base legal</h2>
+    <h2 id="porque" data-t>Por que tratamos, e com que base legal</h2>
     <table class="doc-tabela">
       <tr>
-        <th>Dar acesso ao sistema</th>
-        <td>Execução de contrato entre a Qaleph Tecnologia e a instituição
+        <th data-t>Dar acesso ao sistema</th>
+        <td data-t>Execução de contrato entre a Qaleph Tecnologia e a instituição
         contratante (LGPD, art. 7º, V).</td>
       </tr>
       <tr>
-        <th>Gerir a rede e prestar contas</th>
-        <td>Cumprimento de obrigação legal e regulatória da instituição perante
+        <th data-t>Gerir a rede e prestar contas</th>
+        <td data-t>Cumprimento de obrigação legal e regulatória da instituição perante
         a CAPES (art. 7º, II), e execução de políticas públicas (art. 7º, III).</td>
       </tr>
       <tr>
-        <th>Avisar por e-mail</th>
-        <td>Legítimo interesse em comunicar prazos, cadastros e pendências a
+        <th data-t>Avisar por e-mail</th>
+        <td data-t>Legítimo interesse em comunicar prazos, cadastros e pendências a
         quem responde por eles (art. 7º, IX). São mensagens operacionais do
         sistema — não fazemos marketing.</td>
       </tr>
       <tr>
-        <th>Trilha de auditoria</th>
-        <td>Cumprimento de obrigação legal e exercício regular de direitos
+        <th data-t>Trilha de auditoria</th>
+        <td data-t>Cumprimento de obrigação legal e exercício regular de direitos
         (art. 7º, II e VI).</td>
       </tr>
     </table>
   </section>
 
   <section class="doc-secao">
-    <h2 id="onde">Onde os dados ficam</h2>
-    <p>A infraestrutura é do Google Cloud / Firebase. As localizações são
+    <h2 id="onde" data-t>Onde os dados ficam</h2>
+    <p data-t>A infraestrutura é do Google Cloud / Firebase. As localizações são
     diferentes conforme o tipo de dado, e nós as declaramos porque uma delas
     envolve transferência internacional:</p>
     <table class="doc-tabela">
       <tr>
-        <th>Banco de dados</th>
-        <td>São Paulo, Brasil <span style="color:#5d6b82">(southamerica-east1)</span></td>
+        <th data-t>Banco de dados</th>
+        <td data-t-html>São Paulo, Brasil <span style="color:#5d6b82">(southamerica-east1)</span></td>
       </tr>
       <tr>
-        <th>Arquivos enviados</th>
-        <td>Estados Unidos <span style="color:#5d6b82">(us-east1)</span> — são os
+        <th data-t>Arquivos enviados</th>
+        <td data-t-html>Estados Unidos <span style="color:#5d6b82">(us-east1)</span> — são os
         documentos comprobatórios e anexos de pedidos</td>
       </tr>
       <tr>
-        <th>Rotinas do sistema</th>
-        <td>São Paulo, Brasil, e Estados Unidos <span style="color:#5d6b82">(us-central1)</span></td>
+        <th data-t>Rotinas do sistema</th>
+        <td data-t-html>São Paulo, Brasil, e Estados Unidos <span style="color:#5d6b82">(us-central1)</span></td>
       </tr>
       <tr>
-        <th>Envio de e-mail</th>
-        <td>Google, servidores nos Estados Unidos</td>
+        <th data-t>Envio de e-mail</th>
+        <td data-t>Google, servidores nos Estados Unidos</td>
       </tr>
     </table>
     <div class="doc-nota">
-      <p><strong>Transferência internacional.</strong> Os arquivos que você envia
+      <p data-t-html><strong>Transferência internacional.</strong> Os arquivos que você envia
       e parte do processamento ocorrem nos Estados Unidos, em infraestrutura do
       Google LLC. A transferência se apoia nas cláusulas contratuais padrão do
       Google Cloud e é necessária à execução do contrato (LGPD, art. 33, II,
@@ -178,49 +190,49 @@
   </section>
 
   <section class="doc-secao">
-    <h2 id="compartilha">Com quem compartilhamos</h2>
-    <p><strong>Não vendemos dados pessoais, e não os cedemos para publicidade.</strong>
+    <h2 id="compartilha" data-t>Com quem compartilhamos</h2>
+    <p data-t-html><strong>Não vendemos dados pessoais, e não os cedemos para publicidade.</strong>
     Nunca.</p>
-    <p>Há três destinos, e só três:</p>
+    <p data-t>Há três destinos, e só três:</p>
     <ul>
-      <li><strong>Google Cloud / Firebase</strong>, como operador de
+      <li data-t-html><strong>Google Cloud / Firebase</strong>, como operador de
       infraestrutura — hospedagem, banco, arquivos e envio de e-mail;</li>
-      <li><strong>outros membros da sua rede</strong>, na medida do papel de cada
+      <li data-t-html><strong>outros membros da sua rede</strong>, na medida do papel de cada
       um. Quem coordena um tema vê o tema dele; quem administra a rede vê a rede
       inteira; ninguém vê dados de outra rede;</li>
-      <li><strong>órgãos públicos</strong>, quando a instituição precisar prestar
+      <li data-t-html><strong>órgãos públicos</strong>, quando a instituição precisar prestar
       contas ou quando houver determinação legal ou judicial.</li>
     </ul>
-    <p>Redes diferentes não enxergam dados umas das outras. A separação é
+    <p data-t>Redes diferentes não enxergam dados umas das outras. A separação é
     aplicada no servidor, não apenas na tela.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="rastreadores">Cookies e rastreadores</h2>
-    <p><strong>O sistema não usa nenhuma ferramenta de rastreamento, análise de
+    <h2 id="rastreadores" data-t>Cookies e rastreadores</h2>
+    <p data-t-html><strong>O sistema não usa nenhuma ferramenta de rastreamento, análise de
     audiência ou publicidade.</strong> Não há Google Analytics, não há pixel de
     rede social, não há mapa de calor. Nada do que você faz aqui é medido para
     fins de marketing, nossos ou de terceiros.</p>
-    <p>O que existe é armazenamento local no seu navegador, usado para o sistema
+    <p data-t>O que existe é armazenamento local no seu navegador, usado para o sistema
     funcionar:</p>
     <table class="doc-tabela">
       <tr>
-        <th>Sessão</th>
-        <td>Mantém você autenticado entre uma página e outra. Gerenciado pelo
+        <th data-t>Sessão</th>
+        <td data-t>Mantém você autenticado entre uma página e outra. Gerenciado pelo
         Firebase Authentication. Sem isso, você faria login a cada clique.</td>
       </tr>
       <tr>
-        <th>E-mail do link de acesso</th>
-        <td>Quando você pede um link por e-mail, guardamos o endereço no seu
+        <th data-t>E-mail do link de acesso</th>
+        <td data-t>Quando você pede um link por e-mail, guardamos o endereço no seu
         navegador para concluir a entrada quando você voltar. É apagado depois.</td>
       </tr>
       <tr>
-        <th>Preferências de tela</th>
-        <td>Tema claro ou escuro, menu lateral recolhido, grupos de menu
+        <th data-t>Preferências de tela</th>
+        <td data-t>Tema claro ou escuro, menu lateral recolhido, grupos de menu
         fechados. São escolhas suas, e ficam só no seu navegador.</td>
       </tr>
     </table>
-    <p>Todos são estritamente necessários ou preferências que você mesmo definiu
+    <p data-t>Todos são estritamente necessários ou preferências que você mesmo definiu
     — por isso são informados a você, e não submetidos a consentimento prévio.
     Você pode apagá-los a qualquer momento limpando os dados do site no seu
     navegador; o efeito é que você sairá do sistema e as preferências voltarão ao
@@ -228,38 +240,38 @@
   </section>
 
   <section class="doc-secao">
-    <h2 id="quanto-tempo">Por quanto tempo guardamos</h2>
+    <h2 id="quanto-tempo" data-t>Por quanto tempo guardamos</h2>
     <ul>
-      <li><strong>Enquanto a rede estiver ativa</strong>, os dados do programa
+      <li data-t-html><strong>Enquanto a rede estiver ativa</strong>, os dados do programa
       permanecem — a prestação de contas é plurianual e alcança exercícios
       anteriores.</li>
-      <li><strong>Desativar um membro não apaga o registro dele.</strong> O
+      <li data-t-html><strong>Desativar um membro não apaga o registro dele.</strong> O
       vínculo fica com data de fim e motivo, porque o que aquela pessoa aprovou
       continua apontando para ela. É o que uma auditoria procura.</li>
-      <li><strong>Documentos comprobatórios não são excluídos</strong> enquanto
+      <li data-t-html><strong>Documentos comprobatórios não são excluídos</strong> enquanto
       durar o dever de prestar contas: eles são a prova de que um papel foi
       legitimamente exercido.</li>
-      <li><strong>Encerrado o contrato</strong>, os dados são devolvidos ou
+      <li data-t-html><strong>Encerrado o contrato</strong>, os dados são devolvidos ou
       eliminados conforme instrução da instituição contratante, respeitados os
       prazos legais de guarda.</li>
     </ul>
   </section>
 
   <section class="doc-secao">
-    <h2 id="direitos">Os seus direitos</h2>
-    <p>A LGPD (art. 18) garante a você, a qualquer momento e gratuitamente:</p>
+    <h2 id="direitos" data-t>Os seus direitos</h2>
+    <p data-t>A LGPD (art. 18) garante a você, a qualquer momento e gratuitamente:</p>
     <ul>
-      <li>confirmação de que tratamos dados seus, e acesso a eles;</li>
-      <li>correção de dado incompleto, inexato ou desatualizado;</li>
-      <li>anonimização, bloqueio ou eliminação de dado desnecessário ou tratado
+      <li data-t>confirmação de que tratamos dados seus, e acesso a eles;</li>
+      <li data-t>correção de dado incompleto, inexato ou desatualizado;</li>
+      <li data-t>anonimização, bloqueio ou eliminação de dado desnecessário ou tratado
       em desconformidade com a lei;</li>
-      <li>portabilidade a outro fornecedor;</li>
-      <li>informação sobre com quem compartilhamos os seus dados;</li>
-      <li>revogação do consentimento, quando o tratamento se basear nele.</li>
+      <li data-t>portabilidade a outro fornecedor;</li>
+      <li data-t>informação sobre com quem compartilhamos os seus dados;</li>
+      <li data-t>revogação do consentimento, quando o tratamento se basear nele.</li>
     </ul>
-    <p>Boa parte disso você resolve sozinho, sem pedir a ninguém: abra
+    <p data-t-html>Boa parte disso você resolve sozinho, sem pedir a ninguém: abra
     <strong>Meus dados</strong> no sistema e corrija o que estiver errado.</p>
-    <p>Para o restante, escreva para
+    <p data-t-html>Para o restante, escreva para
     <a href="mailto:global@qaleph.com">global@qaleph.com</a>. Respondemos em até
     15 dias. Se o pedido for sobre dados do programa da sua rede, precisaremos
     encaminhá-lo à instituição que a coordena — é ela quem decide sobre esses
@@ -267,50 +279,50 @@
   </section>
 
   <section class="doc-secao">
-    <h2 id="seguranca">Segurança</h2>
+    <h2 id="seguranca" data-t>Segurança</h2>
     <ul>
-      <li>Todo o tráfego é cifrado em trânsito (HTTPS), e os dados são cifrados
+      <li data-t>Todo o tráfego é cifrado em trânsito (HTTPS), e os dados são cifrados
       em repouso pela infraestrutura do Google Cloud.</li>
-      <li>Não guardamos senhas: a autenticação é delegada ao Google ou a um link
+      <li data-t>Não guardamos senhas: a autenticação é delegada ao Google ou a um link
       de uso único enviado ao seu e-mail.</li>
-      <li>O que cada pessoa pode ver e escrever é decidido no servidor, a partir
+      <li data-t>O que cada pessoa pode ver e escrever é decidido no servidor, a partir
       do papel dela na rede — não é uma restrição de tela que se contorne
       abrindo o console do navegador.</li>
-      <li>Toda alteração relevante fica registrada com autor e data.</li>
+      <li data-t>Toda alteração relevante fica registrada com autor e data.</li>
     </ul>
-    <p>Nenhum sistema é imune. Se ocorrer incidente de segurança com risco
+    <p data-t>Nenhum sistema é imune. Se ocorrer incidente de segurança com risco
     relevante a você, comunicaremos você e a ANPD nos termos do art. 48 da LGPD.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="mudancas">Mudanças nesta política</h2>
-    <p>Quando esta política mudar, a data no topo muda junto. Se a alteração
+    <h2 id="mudancas" data-t>Mudanças nesta política</h2>
+    <p data-t>Quando esta política mudar, a data no topo muda junto. Se a alteração
     afetar de forma relevante como tratamos os seus dados, avisaremos pelo
     e-mail cadastrado antes de ela valer.</p>
   </section>
 
   <section class="doc-secao">
-    <h2 id="contato">Contato</h2>
-    <p>Encarregado pelo tratamento de dados pessoais (DPO) e canal de
+    <h2 id="contato" data-t>Contato</h2>
+    <p data-t>Encarregado pelo tratamento de dados pessoais (DPO) e canal de
     atendimento:</p>
     <table class="doc-tabela">
       <tr>
-        <th>E-mail</th>
+        <th data-t>E-mail</th>
         <td><a href="mailto:global@qaleph.com">global@qaleph.com</a></td>
       </tr>
       <tr>
-        <th>Responsável</th>
-        <td>Qaleph Tecnologia Inova Simples I.S. - ME<br>
+        <th data-t>Responsável</th>
+        <td data-t-html>Qaleph Tecnologia Inova Simples I.S. - ME<br>
         CNPJ 66.669.846/0001-27</td>
       </tr>
     </table>
-    <p>Você também pode reclamar diretamente à Autoridade Nacional de Proteção
+    <p data-t>Você também pode reclamar diretamente à Autoridade Nacional de Proteção
     de Dados (ANPD).</p>
   </section>
 
   <footer class="doc-rodape">
-    <p><a href="/termos">Termos de Serviço</a> · <a href="/acessibilidade">Acessibilidade</a> · <a href="/">Página inicial</a></p>
-    <p>Global.Qaleph — sistema de gestão para redes do programa
+    <p data-t-html><a href="/termos">Termos de Serviço</a> · <a href="/acessibilidade">Acessibilidade</a> · <a href="/">Página inicial</a></p>
+    <p data-t-html>Global.Qaleph — sistema de gestão para redes do programa
     CAPES-Global.edu. Desenvolvido e operado por Qaleph Tecnologia Inova
     Simples I.S. - ME, CNPJ 66.669.846/0001-27.
     Dúvidas: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.</p>

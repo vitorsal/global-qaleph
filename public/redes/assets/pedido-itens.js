@@ -19,6 +19,21 @@
  *   `calculo: "missao"`, que é a mesma conta dos outros cinco itens de missão
  *   desta rubrica.
  *
+ * ACRÉSCIMO À MÃO — `id` em cada um dos 105 itens (84 aqui, 21 em
+ * `CGT_PEDIDO_VEDADOS`). Até então a chave de junção era o próprio `item`, o
+ * título em português: `pedido-novo.js` e `capes-pedidos.js` casam o pedido
+ * gravado com o catálogo por comparação de string, e é o título que vai para o
+ * Firestore. Isso significa que renomear um item — numa retificação do edital,
+ * ou ao traduzir a tela — desliga do catálogo TODO pedido já feito: o painel de
+ * guia normativa fica vazio e as obrigações deixam de ser derivadas. O `id` foi
+ * gerado a partir do título de hoje e está congelado aqui; é ele que passa a
+ * ser gravado, em `item_id`, ao lado do título. O título continua indo junto
+ * porque os pedidos antigos só têm ele.
+ *
+ * Os `id` precisam subir para o repositório de origem junto com a próxima
+ * retificação, e o gerador precisa passar a emiti-los — se a regeneração os
+ * derrubar, a junção volta a depender do título.
+ *
  * O mesmo arquivo alimenta a tabela do manual de implantação. Se o formulário
  * tivesse a lista própria, a tela e o documento passariam a dizer coisas
  * diferentes na primeira retificação do edital — e quem preenche não teria
@@ -57,6 +72,7 @@
   window.CGT_PEDIDO_ITENS = {
     "missoes_trabalho": [
       {
+        "id": "mt_missao_de_trabalho_internacional_comite_gestor_acao",
         "item": "Missão de trabalho internacional – Comitê Gestor (ação institucional): diárias internacionais",
         "quem_pede": "comite_gestor",
         "calculo": "diarias",
@@ -83,6 +99,7 @@
         "alerta": "ATENÇÃO — a tabela de grupos de países é a da Portaria 132/2016; conferir em qual grupo está o destino antes de fechar o valor (ex.: África do Sul e Argentina = Grupo B; EUA, Alemanha, França, Japão, Portugal, Reino Unido = Grupo D; Canadá, México, Rússia = Grupo C). Os valores são TETO (\"Até\"), nã… […] Quem já recebe diária do serviço público federal/estadual/municipal pela mesma viagem NÃO pode receber o auxílio diário da CAPES; e quem tiver hospedagem, alimentação e deslocamento urbano custeados de outro modo também não. Acumular vira devolução. No SIPREC, \"Diárias\" é o único subtipo dispensado…"
       },
       {
+        "id": "mt_missao_de_trabalho_internacional_comite_gestor_passagem_aerea",
         "item": "Missão de trabalho internacional – Comitê Gestor: passagem aérea internacional (auxílio-deslocamento)",
         "quem_pede": "comite_gestor",
         "calculo": "passagem",
@@ -104,6 +121,7 @@
         "alerta": "Só classe econômica e tarifa promocional. A CAPES NÃO paga remarcação de passagem nem excesso de bagagem (Portaria 08/2018 art. 13 §3º e Manual AUXPE 3.1). Na Portaria 37/2026 (AUXPE) art. 11, VIII, é vedado pagar \"taxas ou multas decorrentes de remarcação ou cancelamento de passagens, exceto nos c…"
       },
       {
+        "id": "mt_missao_de_trabalho_internacional_auxilio_seguro_saude_seguro",
         "item": "Missão de trabalho internacional: auxílio seguro-saúde / seguro-viagem",
         "quem_pede": "todos",
         "calculo": "seguro",
@@ -122,6 +140,7 @@
         "alerta": "É PROIBIDO usar o seguro de cortesia que vem junto com a passagem aérea — tem de haver apólice contratada com o valor pago pela CAPES. A contratação é responsabilidade exclusiva do beneficiário e a CAPES não cobre nenhuma despesa médica/hospitalar adicional. No exemplo oficial da CAPES o seguro foi… […] É VEDADO usar o seguro oferecido como cortesia na compra da passagem aérea — o benefício pago pela CAPES tem de ser efetivamente usado para contratar seguro adequado. Usar a cortesia e gastar o recurso em outra coisa é desvio de finalidade."
       },
       {
+        "id": "mt_missao_de_pesquisador_estrangeiro_com_destino_ao_brasil_diarias",
         "item": "Missão de pesquisador estrangeiro com destino ao Brasil: diárias nacionais",
         "quem_pede": "coordenacao",
         "calculo": "diarias_brasil",
@@ -146,6 +165,7 @@
         "alerta": "A conversão para reais é feita pela taxa do BCB NO DIA DO PAGAMENTO (Portaria 132/2016, parágrafo único do art. 3º) — não pela cotação de R$ 6,00, que serve só para orçar a proposta; errar isso vira glosa. O Manual AUXPE e o Manual TED preveem expressamente a rubrica \"Diárias nacionais para estrang… […] Conversão errada é fonte clássica de glosa: a norma manda usar a taxa do Banco Central do DIA DO PAGAMENTO ao beneficiário, não a do dia da viagem nem os R$ 6,00/USD usados só para montar o orçamento da proposta."
       },
       {
+        "id": "mt_missao_de_trabalho_internacional_para_execucao_de_projeto_de",
         "item": "Missão de trabalho internacional para execução de projeto de pesquisa em cooperação internacional (rubrica Temas/Projetos)",
         "quem_pede": "coordenacao",
         "calculo": "missao",
@@ -169,6 +189,7 @@
         "alerta": "ALTERAÇÃO DE 16/04/2026: o item 13.1.2 passou a citar também a \"Portaria CAPES nº 37/2026 de 26 de janeiro de 2026\" além das Portarias 59/2013, 132/2016 e 08/2018 — é a Portaria 37/2026 que rege hoje a concessão, uso e prestação de contas do AUXPE. Não confundir esta rubrica com a do Comitê Gestor:…"
       },
       {
+        "id": "mt_missao_de_trabalho_para_apresentacao_de_resultados_de_pesquisa",
         "item": "Missão de trabalho para apresentação de resultados de pesquisa em congresso/evento internacional (com visita técnica)",
         "quem_pede": "coordenacao",
         "calculo": "missao",
@@ -191,6 +212,7 @@
         "alerta": "NÃO EXISTE na documentação um teto de 10 dias por evento — o único teto de duração é o de 7 a 20 dias por missão (item 13.2 do Edital e Manual AUXPE 3.1). Os 10 dias que circulam vêm de um EXEMPLO do webinário de 21/08/2025 (\"5 membros do Comitê Gestor... para África do Sul... por 10 dias\"), não de…"
       },
       {
+        "id": "mt_missao_de_trabalho_do_a_coordenador_a_de_projeto_no_exterior",
         "item": "Missão de trabalho do(a) coordenador(a) de projeto no exterior",
         "quem_pede": "coordenacao",
         "calculo": "missao",
@@ -210,6 +232,7 @@
         "alerta": "O LIMITE DE 180 DIAS EXISTE E ESTÁ CONFIRMADO em três documentos, com a redação acima. Cuidado: são 180 dias na VIGÊNCIA TODA do projeto (não por ano) e contam períodos intercalados — o formulário precisa acumular o saldo de dias do coordenador ao longo dos anos. O coordenador também não pode ser b…"
       },
       {
+        "id": "mt_missao_de_trabalho_de_pro_reitor_a_comite_gestor",
         "item": "Missão de trabalho de pró-reitor(a) (Comitê Gestor)",
         "quem_pede": "comite_gestor",
         "calculo": "missao",
@@ -223,6 +246,7 @@
         "alerta": "Esta é a exceção explícita à vedação de auto-indicação: pró-reitor NÃO pode receber bolsa, mas PODE fazer missão de trabalho. Em caso de substituição do pró-reitor, \"o gestor substituído deverá prestar contas à CAPES acerca dos recursos recebidos por ele no âmbito do projeto durante o período de ex…"
       },
       {
+        "id": "mt_missao_de_trabalho_de_profissional_aposentado",
         "item": "Missão de trabalho de profissional aposentado",
         "quem_pede": "coordenacao",
         "calculo": "missao",
@@ -239,6 +263,7 @@
         "alerta": "Aposentado PODE missão, NÃO pode bolsa nem coordenação de projeto. Exige documento comprobatório de afastamento formal com ônus CAPES por TODO o período da missão — sem esse documento a despesa é glosável."
       },
       {
+        "id": "mt_missao_de_trabalho_internacional_custeio_nao_e_bolsa_fronteira",
         "item": "Missão de trabalho internacional — CUSTEIO, não é bolsa (fronteira de rubrica)",
         "quem_pede": "todos",
         "calculo": "missao",
@@ -258,6 +283,7 @@
         "alerta": "FRONTEIRA RÍGIDA DE RUBRICA: é vedada a transformação, conversão, compensação, complementação ou transferência de recursos ENTRE bolsas e custeio. Recurso aprovado para bolsas só pode virar bolsa; recurso de custeio só pode virar custeio. Também não é permitido remanejar de um exercício financeiro…"
       },
       {
+        "id": "mt_passagens_aereas_internacionais_missao_de_trabalho_execucao_via",
         "item": "Passagens aéreas internacionais (missão de trabalho) — execução via AUXPE",
         "quem_pede": "comite_gestor",
         "calculo": "passagem",
@@ -282,6 +308,7 @@
         "alerta": "Três armadilhas: (1) remarcação de passagem e excesso de bagagem são VEDADOS — a CAPES não paga e vira glosa; (2) no SIPREC o cartão de embarque é documento SEPARADO da nota — quem anexa só a nota cai em diligência; (3) o Manual do SIPREC (v3.0/2019) só exige pesquisa de preço acima de R$ 17.600,00…"
       },
       {
+        "id": "mt_diarias_internacionais_missao_de_trabalho",
         "item": "Diárias internacionais (missão de trabalho)",
         "quem_pede": "comite_gestor",
         "calculo": "diarias",
@@ -305,6 +332,7 @@
         "porque_nao": "Esta despesa se pede pelo item \"Missão de trabalho internacional – Comitê Gestor (ação institucional): diárias internacionais\", que paga as mesmas diárias de subsistência no exterior, pela mesma tabela de grupos de países da Portaria 132/2016. Escolha aquele item."
       },
       {
+        "id": "mt_diarias_nacionais_para_pesquisador_estrangeiro_no_brasil",
         "item": "Diárias nacionais para pesquisador estrangeiro no Brasil",
         "quem_pede": "coordenacao",
         "calculo": "diarias_brasil",
@@ -328,6 +356,7 @@
         "porque_nao": "Esta despesa se pede pelo item \"Missão de pesquisador estrangeiro com destino ao Brasil: diárias nacionais\", que paga as mesmas diárias de subsistência no Brasil do convidado vindo do exterior. Escolha aquele item."
       },
       {
+        "id": "mt_seguro_saude_da_missao_de_trabalho",
         "item": "Seguro-saúde da missão de trabalho",
         "quem_pede": "todos",
         "calculo": "seguro",
@@ -350,6 +379,7 @@
     ],
     "acoes_institucionais": [
       {
+        "id": "ai_recursos_de_custeio_para_acoes_institucionais_comite_gestor",
         "item": "Recursos de custeio para ações institucionais (Comitê Gestor) — rubrica-mãe",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -371,6 +401,7 @@
         "alerta": "HOUVE ALTERAÇÃO (16/04/2026): o item 13.1.1 passou a admitir também AUXPE como forma de repasse — antes só descentralização orçamentária/transferência voluntária. O FAQ III de 30/09/2025 (P20: \"Não. O repasse será realizado de forma institucional...\") está SUPERADO nesse ponto. O Ofício Circular 4/…"
       },
       {
+        "id": "ai_locacao_de_maquinas_e_equipamentos_servicos_de_terceiros_pj",
         "item": "Locação de máquinas e equipamentos (Serviços de Terceiros PJ)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -396,6 +427,7 @@
         "alerta": "CUIDADO: é VEDADA a \"Locação de máquinas e equipamentos de uso rotineiro, tais como computadores, impressoras e outros itens de natureza administrativa, que deverão ser considerados como contrapartida institucional\". Locar computador/projetor só se colar em 'locação de equipamentos destinados ao ev…"
       },
       {
+        "id": "ai_servicos_de_traducao_e_revisao_de_textos_pessoa_juridica",
         "item": "Serviços de Tradução e Revisão de Textos — Pessoa Jurídica",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -422,6 +454,7 @@
         "alerta": "VEDADO se for tradução/revisão \"de natureza contínua ou institucional, não vinculados a demandas específicas da Rede, produtos ou entregas diretamente relacionadas ao Programa\". Ou seja: tradução do site institucional em geral é contrapartida; tradução de um produto identificável da Rede é financiá… […] É financiável só o serviço PONTUAL e vinculado a entrega da Rede. Tradução/revisão \"de natureza contínua ou institucional\", não vinculada a demanda específica, é VEDADA. E existe vedação de nepotismo explícita: não contratar cônjuge, companheiro ou parente até o 3º grau, nem empresa deles."
       },
       {
+        "id": "ai_servicos_de_traducao_e_revisao_textual_pessoa_fisica",
         "item": "Serviços de Tradução e Revisão Textual — Pessoa Física",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -443,6 +476,7 @@
         "alerta": "NÃO pode ser servidor ou empregado público, nem pessoa com vínculo profissional ativo com a IES/IP contemplada (Portaria 37/2026, art. 11, XII; vedação III do Manual). NÃO pode ser cônjuge, companheiro ou parente até 3º grau do outorgado. Serviço continuado descaracteriza a despesa."
       },
       {
+        "id": "ai_servicos_de_apoio_tecnico_especializado_pj",
         "item": "Serviços de Apoio Técnico Especializado (PJ)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -467,6 +501,7 @@
         "alerta": "VEDADOS \"Serviços de apoio técnico que caracterizem substituição de atividades permanentes da instituição ou que configurem vínculo continuado\" e a contratação de serviços \"para a realização de atividades que sejam desenvolvidas pela própria instituição coordenadora ou associada, por intermédio de… […] Duas vedações que derrubam este item: serviço que \"caracterize substituição de atividades permanentes da instituição ou que configure vínculo continuado\", e comunicação/divulgação \"de caráter promocional ou institucional genérico\" não ligada às ações da Rede. Brindes e ornamentação são vedados."
       },
       {
+        "id": "ai_servicos_tecnicos_especializados_pontuais_pessoa_fisica",
         "item": "Serviços técnicos especializados pontuais — Pessoa Física",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -488,6 +523,7 @@
         "alerta": "Mesmas vedações da tradução PF: nada de servidor/empregado público, de pessoa com vínculo ativo na IES, nem de parente até 3º grau. Também é vedado \"Pagamento de consultoria, gratificação ou remuneração para apresentação de palestras, conferências, simpósios, workshops\" — não use esta linha para pa…"
       },
       {
+        "id": "ai_servicos_de_comunicacao_e_divulgacao_pj",
         "item": "Serviços de Comunicação e Divulgação (PJ)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -509,6 +545,7 @@
         "alerta": "É AQUI que entra diagramação (design gráfico). VEDADOS \"Serviços de comunicação e divulgação de caráter promocional ou institucional genérico, não diretamente vinculados às ações da Rede, bem como despesas com brindes, ornamentação e itens similares\". Comunicação institucional da UFG em geral = con…"
       },
       {
+        "id": "ai_servicos_de_interpretacao_e_traducao_simultanea_pj",
         "item": "Serviços de Interpretação e Tradução Simultânea (PJ)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -529,6 +566,7 @@
         "alerta": "Condicionado à existência de participação internacional na atividade. Para eventos, há linha específica (tradução simultânea e Libras), inclusive com pagamento direto a tradutor pessoa física."
       },
       {
+        "id": "ai_materiais_graficos_e_tecnicos_material_de_consumo",
         "item": "Materiais gráficos e técnicos (Material de Consumo)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -552,6 +590,7 @@
         "alerta": "Não pode virar material de expediente: \"Despesas de manutenção institucional, incluindo gastos rotineiros de funcionamento, como material de expediente, água, energia elétrica, telefonia, internet e similares\" são contrapartida obrigatória e vedadas. Crachás, pastas e certificados são VEDADOS mesmo… […] Material de expediente e gastos rotineiros de funcionamento (água, energia, telefonia, internet) são contrapartida obrigatória da instituição — VEDADOS. Despesas de CAPITAL (bem permanente) são vedadas em todo o Programa; comprar equipamento e classificar como consumo é glosa e pode virar devolução."
       },
       {
+        "id": "ai_passagens_para_palestrantes_e_conferencistas_do_evento",
         "item": "Passagens para palestrantes e conferencistas do evento",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -572,6 +611,7 @@
         "alerta": "VEDADOS pagamentos de remarcação de passagem ou excesso de bagagem. Esta linha é para palestrante de EVENTO — não confunda com missão de trabalho, cujos beneficiários só podem ser membros do Comitê Gestor e do Comitê Administrativo. Recomenda-se no mínimo três cotações (Manual TED Parte 1) / três p…"
       },
       {
+        "id": "ai_hospedagem_locomocao_urbana_e_alimentacao_de_palestrantes_e",
         "item": "Hospedagem, locomoção urbana e alimentação de palestrantes e conferencistas do evento",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -593,6 +633,7 @@
         "alerta": "PEGADINHA: o pagamento tem de ser DIRETO ao estabelecimento — não é reembolso ao palestrante nem diária em dinheiro. E a Portaria 132/2016, art. 1º, §2º, impede acumular: \"Aquele que, de outro modo, tiver custeadas despesas de hospedagem, alimentação e deslocamento urbano, relacionadas à mesma viag…"
       },
       {
+        "id": "ai_revisao_e_publicacao_de_anais_do_evento",
         "item": "Revisão e publicação de anais do evento",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -613,6 +654,7 @@
         "alerta": "VEDADO \"efetuar a editoração de revistas científicas, livros, e-books e materiais didáticos, com fins lucrativos\" (Portaria 37/2026, art. 11, IX). Obrigatória a citação da CAPES nos anais: \"O presente trabalho foi realizado com apoio da Coordenação de Aperfeiçoamento de Pessoal de Nível Superior -…"
       },
       {
+        "id": "ai_confeccao_de_material_para_divulgacao_do_evento",
         "item": "Confecção de material para divulgação do evento",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -633,6 +675,7 @@
         "alerta": "Linha estreita: divulgação SIM, mas são VEDADOS \"crachás, pastas, certificados, ornamentação\" e \"brindes, ornamentação e itens similares\". Sacola, caneta e camiseta de evento são brinde — voltam glosados."
       },
       {
+        "id": "ai_locacao_ou_montagem_de_estrutura_para_o_evento",
         "item": "Locação ou montagem de estrutura para o evento",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -653,6 +696,7 @@
         "alerta": "Locação/montagem temporária SIM; \"Realização de obras, reformas ou intervenções em infraestrutura\" NÃO — vedação II do Manual e Edital 13.5, II. Não use esta linha para adaptar sala ou auditório."
       },
       {
+        "id": "ai_locacao_de_equipamentos_destinados_ao_evento",
         "item": "Locação de equipamentos destinados ao evento",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -673,6 +717,7 @@
         "alerta": "CONTRASTE que precisa constar do pedido: locação de computador PARA O EVENTO é permitida, mas \"Locação de máquinas e equipamentos de uso rotineiro, tais como computadores, impressoras e outros itens de natureza administrativa\" é vedada e vira contrapartida. Amarre a locação às datas do evento. Comp…"
       },
       {
+        "id": "ai_contratacao_de_servicos_de_tecnologia_da_informacao_para_o",
         "item": "Contratação de serviços de tecnologia da informação para o evento",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -693,6 +738,7 @@
         "alerta": "Não pode substituir atividade que a própria IES executa com seu quadro de pessoal (Portaria 37/2026, art. 11, X) nem configurar vínculo continuado. Internet e telefonia rotineiras são vedadas como contrapartida obrigatória."
       },
       {
+        "id": "ai_servicos_para_registro_do_evento_filmagem_e_fotografia",
         "item": "Serviços para registro do evento (filmagem e fotografia)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -713,6 +759,7 @@
         "alerta": "O produto do registro serve de evidência na prestação de contas — guarde-o. Se virar peça promocional institucional genérica, cai na vedação XVI."
       },
       {
+        "id": "ai_traducao_simultanea_e_libras_no_evento_pessoa_juridica",
         "item": "Tradução simultânea e Libras no evento — Pessoa Jurídica",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -733,6 +780,7 @@
         "alerta": "Libras está expressamente prevista — é item de acessibilidade financiável, não precisa de justificativa extraordinária. Diferente da linha 3.2.1.5 (interpretação em atividades da Rede em geral), esta é específica de evento."
       },
       {
+        "id": "ai_traducao_simultanea_e_libras_no_evento_pessoa_fisica_pago",
         "item": "Tradução simultânea e Libras no evento — Pessoa Física (pago diretamente ao tradutor)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -753,6 +801,7 @@
         "alerta": "Não pode ser servidor/empregado público, nem pessoa com vínculo profissional ativo com a IES/IP contemplada, nem parente até 3º grau do outorgado. O outorgado assume as obrigações legais da contratação (Portaria 37/2026, art. 10, XVII)."
       },
       {
+        "id": "ai_servicos_administrativos_para_organizacao_e_logistica_do_evento",
         "item": "Serviços administrativos para organização e logística do evento (PJ e PF)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -773,6 +822,7 @@
         "alerta": "CONTRADIÇÃO APARENTE que precisa de cuidado na redação do pedido: o mesmo Manual diz, na seção de missões, que \"São vedados pagamentos de taxas de gerenciamento ou administração de recursos bem como pagamento de apoio administrativo com recursos da CAPES\", e veda \"Contratação ou complementação sala…"
       },
       {
+        "id": "ai_coffee_break_lanche_para_intervalos_curtos_do_evento",
         "item": "Coffee break (lanche para intervalos curtos do evento)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -793,6 +843,7 @@
         "alerta": "É a ÚNICA alimentação coletiva permitida. São VEDADOS \"coquetéis, jantares e similares\" e \"Solenidades, coquetéis, churrascos, festividades, serviços de buffet para eventos comemorativos, como confraternização de dirigentes\". Jantar de encerramento de rede volta glosado. Descreva sempre como 'coffe…"
       },
       {
+        "id": "ai_brinquedoteca_no_evento",
         "item": "Brinquedoteca no evento",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -814,6 +865,7 @@
         "alerta": "Duas condições cumulativas e literais: criança com até DOZE ANOS INCOMPLETOS e pai/responsável EFETIVAMENTE participando do evento, com \"demanda previamente identificada\". Sem levantamento prévio de demanda documentado, o pedido é frágil."
       },
       {
+        "id": "ai_assinatura_de_software_item_em_conflito_normativo_pedir",
         "item": "Assinatura de software (item em conflito normativo — pedir confirmação à CAPES antes)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -838,6 +890,7 @@
         "alerta": "CONFLITO NORMATIVO. O Manual AUXPE (Maio/2026) e o Manual TED (Abril/2026) vedam, no inciso XII, \"Assinaturas e anuidades, incluindo aquisição de periódicos e pagamento de taxas de filiação a associações, entidades ou organizações, devendo tais despesas ser consideradas como contrapartida instituci… […] Cuidado com a fronteira: assinatura de SOFTWARE é permitida (FAQ Execução, item 6), mas \"assinaturas e anuidades, incluindo aquisição de periódicos e pagamento de taxas de filiação a associações\" são VEDADAS e devem ser contrapartida institucional. Assinatura de periódico não é assinatura de softwa…"
       },
       {
+        "id": "ai_servicos_de_terceiros_pessoa_juridica_traducao_e_revisao_de",
         "item": "Serviços de terceiros — Pessoa Jurídica: tradução e revisão de textos",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -863,6 +916,7 @@
         "porque_nao": "Tradução e revisão de textos contratadas de empresa com CNPJ se pedem pelo item \"Serviços de Tradução e Revisão de Textos — Pessoa Jurídica\". É a mesma despesa, com as mesmas exigências — inclusive a verificação de parentesco do contratado."
       },
       {
+        "id": "ai_servicos_de_terceiros_pessoa_juridica_apoio_tecnico",
         "item": "Serviços de terceiros — Pessoa Jurídica: apoio técnico especializado, comunicação/divulgação e interpretação simultânea",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -887,6 +941,7 @@
         "porque_nao": "Apoio técnico especializado contratado de empresa com CNPJ se pede pelo item \"Serviços de Apoio Técnico Especializado (PJ)\". Os outros dois serviços que este item juntava têm linha própria nesta mesma rubrica: \"Serviços de Comunicação e Divulgação (PJ)\" e \"Serviços de Interpretação e Tradução Simultânea (PJ)\"."
       },
       {
+        "id": "ai_servicos_de_terceiros_pessoa_fisica_pf",
         "item": "Serviços de terceiros — Pessoa Física (PF)",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -910,6 +965,7 @@
         "alerta": "Vedações duras que atingem PF: (a) pró-labore, gratificação ou remuneração a quem tem vínculo profissional ativo com a IES/IP contemplada; (b) pagamento a servidor ou empregado público por prestação de serviço, consultoria ou assistência técnica, salvo lei específica; (c) pagamento a si próprio, a…"
       },
       {
+        "id": "ai_material_de_consumo_materiais_graficos_e_tecnicos",
         "item": "Material de consumo — materiais gráficos e técnicos",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -933,6 +989,7 @@
         "porque_nao": "Impressos técnicos, relatórios, manuais, guias e material de divulgação científica se pedem pelo item \"Materiais gráficos e técnicos (Material de Consumo)\", que é a mesma despesa."
       },
       {
+        "id": "ai_organizacao_de_evento_seminario_ou_congresso_servicos_pj_e_pf",
         "item": "Organização de evento, seminário ou congresso — serviços PJ e PF",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -957,6 +1014,7 @@
         "alerta": "O corte fino que gera glosa: hospedagem, locomoção e alimentação de palestrante têm de ser pagas DIRETAMENTE AO ESTABELECIMENTO — não vire dinheiro na mão do convidado. E é VEDADO pagar consultoria, gratificação ou remuneração pela palestra em si; VEDADAS taxas de inscrição em evento, crachás, past…"
       },
       {
+        "id": "ai_assinatura_de_software",
         "item": "Assinatura de software",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -978,6 +1036,7 @@
         "porque_nao": "Assinatura de software se pede pelo item \"Assinatura de software (item em conflito normativo — pedir confirmação à CAPES antes)\". É a mesma despesa; o item que ficou é o mais cauteloso, porque exige consulta prévia à CAPES antes de contratar."
       },
       {
+        "id": "ai_locacao_de_maquinas_e_equipamentos",
         "item": "Locação de máquinas e equipamentos",
         "quem_pede": "comite_gestor",
         "calculo": "",
@@ -1002,6 +1061,7 @@
     ],
     "manutencao_projetos": [
       {
+        "id": "mp_material_de_consumo",
         "item": "Material de consumo",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1025,6 +1085,7 @@
         "alerta": "Não confundir com material de expediente/escritório: este é VEDADO como despesa de contrapartida obrigatória da instituição (Edital 13.5 V e Portaria 08/2018 Art. 19 V). Bens permanentes são despesa de capital e são vedados no Programa. […] Saldo de ano anterior só pode ser usado com discriminação do uso na prestação de contas subsequente e mediante plano de trabalho atualizado — e o FAQ de Execução é taxativo: remanejamento de custeio de um exercício financeiro para outro NÃO é permitido (a exceção foi o remanejamento de 2026 para 20…"
       },
       {
+        "id": "mp_servico_de_terceiros_pessoa_juridica_pj",
         "item": "Serviço de terceiros - pessoa jurídica (PJ)",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1047,6 +1108,7 @@
         "alerta": "VEDADO contratar PJ para atividade que a própria instituição coordenadora/associada executa com seu quadro de pessoal (Portaria 37/2026, Art. 11, X); VEDADO contratar empresa em que cônjuge/parente até 3º grau seja sócio (Art. 11, XI); VEDADO pagar despesas operacionais/administrativas a fundação d… […] A Portaria 8/2018 exige nota fiscal DETALHADA para PJ. Nota com descrição genérica (\"serviços prestados\") é o motivo mais comum de diligência financeira. Vedado ainda contratar PJ ou PF para atividade que a própria instituição desenvolve com seu quadro de pessoal."
       },
       {
+        "id": "mp_servico_de_terceiros_pessoa_fisica_pf",
         "item": "Serviço de terceiros - pessoa física (PF)",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1071,6 +1133,7 @@
         "alerta": "PEGADINHA DUPLA: (1) o inciso exige 'desde que aprovado pela Capes' - não é contratação livre; (2) é VEDADO pagamento a qualquer título a servidor ou empregado público (federal, estadual ou municipal) por serviços, consultoria ou assistência técnica (Portaria 37/2026, Art. 11, XII; Portaria 08/2018… […] Este item tem TRÊS filtros cumulativos que quase ninguém cumpre inteiro: sem vínculo com a instituição, sem vínculo com a Administração Pública, e com aprovação prévia da CAPES. Pagar bolsista ou servidor por 'serviço' aqui é irregularidade direta."
       },
       {
+        "id": "mp_assinatura_de_software",
         "item": "Assinatura de software",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1090,6 +1153,7 @@
         "alerta": "HÁ TENSÃO ENTRE DOCUMENTOS: o FAQ Execução (03/08/2026, o mais NOVO) autoriza assinatura de software; já o Manual AUXPE Global.edu (25/05/2026), item XII das vedações, veda 'Assinaturas e anuidades, incluindo aquisição de periódicos e pagamento de taxas de filiação'. O FAQ é posterior e específico…"
       },
       {
+        "id": "mp_servicos_de_traducao_e_revisao_de_textos_pj_ou_pf",
         "item": "Serviços de tradução e revisão de textos (PJ ou PF)",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1110,6 +1174,7 @@
         "alerta": "CUIDADO DE ESCOPO: esta previsão está no Manual do COMITÊ GESTOR (ações institucionais), não na norma de manutenção de projetos. Para a rubrica manutenção de projetos, enquadrar como 'serviço de terceiros' da Portaria 08/2018, Art. 18, II ou III. VEDADOS serviços de tradução/revisão 'de natureza co…"
       },
       {
+        "id": "mp_suplementacao_de_item_de_missao_de_trabalho_com_recurso_de",
         "item": "Suplementação de item de missão de trabalho com recurso de manutenção",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1128,6 +1193,7 @@
         "alerta": "EXIGE ANUÊNCIA PRÉVIA DA CAPES. Sem ela, vira glosa. Reforçado pelo Anexo X do Edital (Termo de Outorga), item XVII: 'ter ciência de que o remanejamento de despesas de manutenção de Projeto, se houver, deverá ser prévia e formalmente aprovado pela CAPES'."
       },
       {
+        "id": "mp_suplementacao_do_recurso_de_manutencao_com_verba_de_missoes_de",
         "item": "Suplementação do recurso de manutenção com verba de missões de trabalho",
         "pedivel": false,
         "porque_nao": "Move o ENVELOPE, não paga ninguém: o beneficiário deste item é o próprio projeto. A CAPES autoriza o remanejamento antes; autorizado, a despesa entra pelo item de manutenção que a descreve. Não confundir com \"Suplementação de item de missão de trabalho com recurso de manutenção\", que continua no seletor — lá há beneficiário e há desembolso.",
@@ -1149,6 +1215,7 @@
         "alerta": "CONDIÇÃO NÃO QUANTIFICADA: a norma condiciona à 'quantidade mínima de missões anuais definida no instrumento de seleção', mas o Edital 13/2025 NÃO define esse mínimo - não previsto na documentação. Confirmar com a CAPES antes de usar este mecanismo."
       },
       {
+        "id": "mp_uso_de_saldo_remanescente_de_manutencao_de_ano_anterior",
         "item": "Uso de saldo remanescente de manutenção de ano anterior",
         "pedivel": false,
         "porque_nao": "Autorização de uso de saldo, e não a despesa. Autorizado o uso, o gasto entra pelo item dele.",
@@ -1168,6 +1235,7 @@
         "alerta": "CONFLITO DE VERSÃO - CUIDADO MÁXIMO: a Portaria 08/2018 admite uso de saldo do ano anterior, mas o FAQ Execução (03/08/2026, o mais NOVO) e o FAQ III (30/09/2025) dizem: 'O remanejamento de bolsas e custeio de um exercício financeiro para outro não é permitido.' Prevalece a orientação mais nova e e…"
       },
       {
+        "id": "mp_nao_previsto_taxa_de_publicacao_de_artigo_apc_article",
         "item": "NÃO PREVISTO - Taxa de publicação de artigo (APC / article processing charge)",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1181,6 +1249,7 @@
         "alerta": "NÃO PREVISTO NA DOCUMENTAÇÃO - não pedir sem consulta formal prévia à CAPES (capesglobal.edu@capes.gov.br ou Linha Direta). O Manual AUXPE do Comitê Gestor autoriza 'revisão e publicação de anais' de evento da Rede, mas isso não é APC de artigo em periódico. Registrar a resposta da CAPES antes de e…"
       },
       {
+        "id": "mp_nao_previsto_expressamente_manutencao_conserto_de_equipamento",
         "item": "NÃO PREVISTO EXPRESSAMENTE - Manutenção/conserto de equipamento",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1194,6 +1263,7 @@
         "alerta": "Zona cinzenta: não há vedação explícita nem autorização explícita. Como o Programa veda despesa de capital, o conserto não pode configurar melhoria/incorporação patrimonial. Exigir consulta prévia à CAPES e justificativa de essencialidade antes de aprovar o pedido."
       },
       {
+        "id": "mp_material_de_consumo_do_projeto_de_pesquisa_em_cooperacao",
         "item": "Material de consumo do projeto de pesquisa em cooperação internacional",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1217,6 +1287,7 @@
         "porque_nao": "Mesma despesa do item \"Material de consumo\", que continua no seletor — é o material de custeio do projeto descrito com outras palavras. Peça por lá: o plano de trabalho anual, a fatura do Cartão BB e a regra de saldo de ano anterior já foram levadas para aquele item."
       },
       {
+        "id": "mp_servico_de_terceiros_pessoa_juridica_manutencao_do_projeto",
         "item": "Serviço de terceiros — pessoa jurídica (manutenção do projeto)",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1240,6 +1311,7 @@
         "porque_nao": "Mesma despesa do item \"Serviço de terceiros - pessoa jurídica (PJ)\", que continua no seletor. Peça por lá: a exigência de plano de trabalho anual aprovado e o aviso sobre nota fiscal com descrição genérica já foram levados para aquele item."
       },
       {
+        "id": "mp_servico_de_terceiros_pessoa_fisica_manutencao_do_projeto",
         "item": "Serviço de terceiros — pessoa física (manutenção do projeto)",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1264,6 +1336,7 @@
         "porque_nao": "Mesma despesa do item \"Serviço de terceiros - pessoa física (PF)\", que continua no seletor. Peça por lá: a exigência de 3 propostas de preços, a pesquisa de preço na prestação de contas e o aviso de que bolsista também não pode receber já foram levados para aquele item."
       },
       {
+        "id": "mp_assinatura_e_implementacao_do_auxpe_termo_de_outorga_pacote",
         "item": "Assinatura e implementação do AUXPE (Termo de Outorga) — pacote documental de abertura",
         "pedivel": false,
         "porque_nao": "Pacote documental de abertura do Termo de Outorga. É ato administrativo junto à CAPES: não há desembolso a autorizar aqui.",
@@ -1288,6 +1361,7 @@
         "alerta": "MUDANÇA RECENTE: a Portaria 148/2026 (02/04/2026) alterou o Anexo I da Portaria 37/2026 para incluir três assinaturas institucionais além da do outorgado (dirigente máximo, área finalística e ordenador de despesa). Termo de Outorga no modelo antigo, só com a assinatura do pesquisador, está desatual…"
       },
       {
+        "id": "mp_prestacao_de_contas_final_do_auxpe_no_siprec_pacote_documental",
         "item": "Prestação de contas final do AUXPE no SIPREC — pacote documental",
         "pedivel": false,
         "porque_nao": "Obrigação de prestar contas do que já foi gasto — e cada gasto entrou por um item próprio. Não é despesa nova.",
@@ -1315,6 +1389,7 @@
         "alerta": "O QUE ACONTECE SE ESTOURAR: não enviar no prazo (ou não responder diligência) inscreve o auxílio AUTOMATICAMENTE em INADIMPLÊNCIA no SIPREC — o outorgado fica impedido de receber qualquer recurso da CAPES até regularizar, o processo vai para Cobrança Administrativa, fica BLOQUEADO para inserir docu…"
       },
       {
+        "id": "mp_resposta_a_diligencia_no_siprec",
         "item": "Resposta a diligência no SIPREC",
         "pedivel": false,
         "porque_nao": "Ato processual dentro do SIPREC, com prazo de 30 dias. Não há dinheiro a liberar.",
@@ -1336,6 +1411,7 @@
         "alerta": "O prazo de prorrogação é UM SÓ por processo: se você já usou a prorrogação para enviar a prestação de contas, não terá outra para responder a diligência. Esgotado o prazo sem manifestação, a inadimplência é automática."
       },
       {
+        "id": "mp_devolucao_de_saldo_remanescente_ou_de_recurso_glosado_gru",
         "item": "Devolução de saldo remanescente ou de recurso glosado (GRU)",
         "pedivel": false,
         "porque_nao": "Dinheiro VOLTANDO para a CAPES por GRU, não saindo da Rede.",
@@ -1357,6 +1433,7 @@
         "alerta": "Depois do fim da vigência, a ÚNICA movimentação permitida no Cartão BB Pesquisa/CAPES é o pagamento da GRU de devolução de saldo. E o cartão só pode ser encerrado pela CAPES — o Banco do Brasil não cancela a pedido do pesquisador; peça por cgofi@capes.gov.br. A devolução não é 'devolver o dinheiro…"
       },
       {
+        "id": "mp_uso_do_cartao_bb_pesquisa_capes_regras_operacionais_e",
         "item": "Uso do Cartão BB Pesquisa/CAPES — regras operacionais e comprovação",
         "pedivel": false,
         "porque_nao": "Regra de COMO se paga, não do que se paga. A despesa entra pelo item dela; o cartão é o meio.",
@@ -1380,6 +1457,7 @@
         "alerta": "Pontos que viram glosa: (1) é VEDADA transferência para conta do MESMO titular — o outorgado não pode se autotransferir; (2) o outorgado responde EXCLUSIVAMENTE também pelos gastos dos cartões adicionais; (3) saques só em TAA do Banco do Brasil, nunca Banco 24 Horas, e a norma manda priorizar pagam…"
       },
       {
+        "id": "mp_alteracao_de_vigencia_remanejamento_entre_naturezas_de_despesa",
         "item": "Alteração de vigência, remanejamento entre naturezas de despesa e substituição de outorgado",
         "pedivel": false,
         "porque_nao": "Alteração do instrumento junto à CAPES. Autorizada, a despesa continua entrando pelo item que a descreve.",
@@ -1404,6 +1482,7 @@
     ],
     "bolsas": [
       {
+        "id": "bo_doutorado_sanduiche_no_brasil",
         "item": "Doutorado Sanduíche no Brasil",
         "quem_pede": "todos",
         "calculo": "",
@@ -1437,6 +1516,7 @@
         "alerta": "É A ÚNICA modalidade do Anexo VII fechada a brasileiros — PVB, Jovem Talento e Pós-doutorado aceitam 'brasileiros ou estrangeiros' residentes no exterior, esta não. Um brasileiro (ou filho de brasileiro com direito a nacionalidade) indicado aqui é indeferimento certo. Também é a única sem renovação… […] É a modalidade com a lista de inelegibilidade mais longa do Programa — 17 requisitos, incluindo o ORCID obrigatório e o interstício de 2 anos para egressos de PEC-G/PEC-PG. Checar item a item ANTES de indicar; indicação recusada por inelegibilidade consome cota."
       },
       {
+        "id": "bo_professor_visitante_senior_no_exterior",
         "item": "Professor Visitante Sênior (no exterior)",
         "quem_pede": "todos",
         "calculo": "bolsa_exterior",
@@ -1466,6 +1546,7 @@
         "alerta": "Professor Visitante Sênior e Júnior são tipologias INDEPENDENTES: não é permitido remanejamento nem intercâmbio de uma para a outra, porque o tempo de doutorado exigido é diferente. Errar a tipologia na indicação não é corrigível por transformação. Pró-reitor(a) não pode ser bolsista enquanto no ca… […] O corte é a DATA DA INSCRIÇÃO, não a data do início da bolsa: candidato com 9 anos e 11 meses de doutorado na inscrição é Júnior, e não pode ser transformado em Sênior depois. Docentes aposentados NÃO são elegíveis a bolsa de estudos (só a missão de trabalho, com afastamento formal comprovado)."
       },
       {
+        "id": "bo_professor_visitante_junior_no_exterior",
         "item": "Professor Visitante Júnior (no exterior)",
         "quem_pede": "todos",
         "calculo": "bolsa_exterior",
@@ -1496,6 +1577,7 @@
         "alerta": "O corte é a DATA DA INSCRIÇÃO, não a data da viagem: candidato com 10 anos e 1 mês de titulação na inscrição deixa de ser Júnior. Tipologia Júnior e Sênior são independentes — não é permitido remanejamento nem intercâmbio de uma para a outra. Pró-reitor(a) não pode ser bolsista enquanto no cargo; a… […] Declaração de fluência linguística NÃO está listada nos requisitos de PV Júnior no Guia de Bolsas — é exigida para Doutorado Sanduíche e para Capacitação. Exigir a mais não é erro grave; exigir a menos onde é obrigatória, sim. Outro alerta: Júnior e Sênior são tipologias INDEPENDENTES, sem remaneja…"
       },
       {
+        "id": "bo_capacitacao_de_curta_duracao_no_exterior",
         "item": "Capacitação de curta duração (no exterior)",
         "quem_pede": "coordenacao",
         "calculo": "bolsa_exterior",
@@ -1522,6 +1604,7 @@
         "alerta": "ATENÇÃO À VERSÃO: a definição de pós-graduando foi ampliada pela alteração do Anexo I publicada em 27/07/2026 — passou de \"PPG de doutorado\" para \"mestrado ou doutorado\". Mestrandos que eram inelegíveis passaram a ser elegíveis; usar a redação original barra candidato legítimo. Mesmo em estada de 1… […] Capacitação LINGUÍSTICA está EXPRESSAMENTE fora: a definição do Anexo I do Edital exclui capacitação linguística, e as despesas com cursos de idiomas e atividades correlatas são vedação expressa do custeio. Aqui é UMA declaração de fluência (Anexo III), não duas."
       },
       {
+        "id": "bo_taxas_academicas_e_administrativas_tuition_fees_e_bench_fees",
         "item": "Taxas acadêmicas e administrativas (tuition/fees e bench fees) — VEDADO",
         "pedivel": false,
         "porque_nao": "VEDADO pelo edital — nem com recurso de custeio, nem com bolsa. Está na lista do que esta rubrica não paga.",
@@ -1537,6 +1620,7 @@
         "alerta": "Vedação em três camadas, sem brecha: (1) Edital 13/2025, item 13.5.IV veda tuition/fees e bench fees; (2) para Doutorado Sanduíche, a instituição receptora DEVE isentar o doutorando de taxas acadêmicas e de bancada, e a CAPES não se responsabiliza por elas; (3) para Professor Visitante, a CAPES não…"
       },
       {
+        "id": "bo_professor_visitante_no_brasil_pvb_vigencia_0_5_ate_15_dias",
         "item": "Professor Visitante no Brasil (PVB) — vigência 0,5 (até 15 dias)",
         "quem_pede": "todos",
         "calculo": "",
@@ -1562,6 +1646,7 @@
         "alerta": "ARMADILHA DE NOME: a linha do Anexo VII se chama só 'Professor Visitante', mas é o 'Professor Visitante no Brasil' do item 13.4-I do Edital — NÃO é o Professor Visitante Sênior/Júnior do Anexo VI (esses são brasileiros indo ao exterior). O Guia de Bolsas v2 (Maio/2026) fixa duração mínima de 15 dia…"
       },
       {
+        "id": "bo_professor_visitante_no_brasil_pvb_vigencia_de_1_a_12_meses",
         "item": "Professor Visitante no Brasil (PVB) — vigência de 1 a 12 meses",
         "quem_pede": "coordenacao",
         "calculo": "",
@@ -1590,6 +1675,7 @@
         "alerta": "NÃO INTERPOLE a tabela: a linha de 11 meses (R$ 170.700,00) sobe R$ 19.450,00 sobre a de 10 meses, enquanto os demais degraus sobem R$ 14.400,00 — isso porque acima de 10 meses entra uma segunda parcela de auxílio deslocamento (Portaria nº 1/2020, art. 3º, II, 'b'). Calcular por regra de três produ… […] Este é o valor de PAGAMENTO ao bolsista; o valor de ORÇAMENTO é o da linha do Anexo VII, que embute mensalidade + seguro-saúde + deslocamento + instalação. Os dois não batem e não devem ser somados. A Portaria 1/2020 também lista 'Professor Convidado R$ 24.000,00' — essa modalidade NÃO existe no An… […] DOIS RISCOS DE DEVOLUÇÃO: (1) o recebimento do auxílio seguro-saúde obriga a contratar o seguro por todo o período no Brasil — o descumprimento \"poderá acarretar a devolução integral do valor recebido a esse título\"; (2) o visto é responsabilidade do próprio professor estrangeiro, e sem ele a prest…"
       },
       {
+        "id": "bo_professor_visitante_no_brasil_fracionamento_em_ate_3_periodos",
         "item": "Professor Visitante no Brasil — fracionamento em até 3 períodos de estadia",
         "pedivel": false,
         "porque_nao": "O próprio item diz: \"Não é um item adicional: é a regra de como o pacote é pago quando fracionado\", e não há valor próprio. O pedido é o do Professor Visitante no Brasil.",
@@ -1611,6 +1697,7 @@
         "alerta": "Erro clássico de orçamento: somar deslocamento e instalação por período. São pagos UMA vez só, mesmo com 3 idas e voltas. Quem orçar 3 passagens está pedindo o que a norma não paga."
       },
       {
+        "id": "bo_jovem_talento_com_experiencia_no_exterior",
         "item": "Jovem Talento com experiência no exterior",
         "quem_pede": "todos",
         "calculo": "",
@@ -1640,6 +1727,7 @@
         "alerta": "O CPF é exigência de INSCRIÇÃO, não de chegada: o candidato residente no exterior precisa já ter CPF ao ser indicado. Sem CPF a indicação não passa no SCBA. A renovação até 36 meses NÃO é automática nem cabe no mesmo orçamento — cada renovação consome nova cota do exercício seguinte. Igual ao PVB,… […] A Portaria nº 1/2020 é de 2020 e não foi reajustada para esta modalidade nos documentos disponíveis. Se a CAPES publicar reajuste, o valor de pagamento muda, mas o valor de ORÇAMENTO da proposta continua sendo o do Anexo VII (congelado no Edital). Não corrija a tabela do Anexo VII por conta própria. […] O CPF é requisito de INSCRIÇÃO, não de chegada — sem CPF não se indica o candidato, e obter CPF de quem mora fora leva tempo; comece cedo. A renovação até 36 meses tem de caber dentro da vigência das atividades da Rede: bolsa iniciada tarde não se estica além do Programa."
       },
       {
+        "id": "bo_pos_doutorado_com_experiencia_no_exterior",
         "item": "Pós-doutorado com experiência no exterior",
         "quem_pede": "todos",
         "calculo": "",
@@ -1669,6 +1757,7 @@
         "alerta": "ATENÇÃO À CONTRADIÇÃO NO PRÓPRIO GUIA v2: o texto descritivo diz 'com vigência mínima de 6 meses e máxima de 36 meses', mas a linha 'Duração' logo abaixo diz 'Mínimo de 6 meses e máximo de 12 meses, renováveis até o máximo de 36 meses'. Vale a segunda, que é a redação do Edital (13.4-III) e a única… […] NÃO use R$ 4.100,00 em nenhum documento de pedido ou prestação de contas: o próprio Anexo VII avisa que pós-doutorado segue a Portaria 33/2023, que não está no acervo. Antes de preencher qualquer campo com valor mensal de pós-doutorado, obter a Portaria 33/2023 junto à CAPES. Para orçar, use exclus… […] Há um descompasso no próprio Guia: o texto corrido do item 1.2 fala em \"vigência mínima de 6 meses e máxima de 36 meses\", enquanto o campo Duração logo abaixo fixa \"Mínimo de 6 meses e máximo de 12 meses, renováveis até o máximo de 36 meses\". Use a redação da Duração (12 meses renováveis até 36) e…"
       },
       {
+        "id": "bo_mensalidade_professor_visitante_bolsa_no_pais",
         "item": "Mensalidade — Professor Visitante (bolsa no país)",
         "quem_pede": "todos",
         "calculo": "",
@@ -1688,6 +1777,7 @@
         "porque_nao": "A mensalidade não é um pedido próprio: é componente do pacote fechado da bolsa. Peça por \"Professor Visitante no Brasil (PVB) — vigência de 1 a 12 meses\" (ou pela linha de vigência 0,5, se a estada for de até 15 dias), cuja linha do Anexo VII já embute mensalidade, deslocamento, instalação e seguro-saúde."
       },
       {
+        "id": "bo_mensalidade_jovem_talento_bolsa_no_pais",
         "item": "Mensalidade — Jovem Talento (bolsa no país)",
         "quem_pede": "todos",
         "calculo": "",
@@ -1707,6 +1797,7 @@
         "porque_nao": "A mensalidade do Jovem Talento não se pede sozinha — é componente do pacote fechado pago diretamente pela CAPES. Peça por \"Jovem Talento com experiência no exterior\", cuja linha do Anexo VII já inclui mensalidade, deslocamento, instalação e seguro-saúde."
       },
       {
+        "id": "bo_mensalidade_pos_doutorado_bolsa_no_pais",
         "item": "Mensalidade — Pós-Doutorado (bolsa no país)",
         "quem_pede": "todos",
         "calculo": "",
@@ -1726,6 +1817,7 @@
         "porque_nao": "A mensalidade do pós-doutorado não é pedido próprio: é componente do pacote fechado pago pela CAPES. Peça por \"Pós-doutorado com experiência no exterior\", que traz a linha do Anexo VII — e leia ali o aviso sobre não usar o valor mensal de R$ 4.100,00."
       },
       {
+        "id": "bo_doutorado_sanduiche_no_exterior_mensalidade_e_demais_beneficios",
         "item": "Doutorado Sanduíche no exterior — mensalidade e demais benefícios",
         "quem_pede": "todos",
         "calculo": "bolsa_exterior",
@@ -1753,6 +1845,7 @@
         "alerta": "PRAZOS QUE MATAM: a prestação de contas de RETORNO é de até 60 dias, IMPRORROGÁVEIS, após o término da concessão ou a conclusão dos trabalhos, o que ocorrer primeiro (Portaria 289/2018, art. 22); o art. 96 conta os 60 dias do envio da primeira cobrança de documentos pela CAPES. O ex-bolsista deve r…"
       },
       {
+        "id": "bo_professor_visitante_junior_no_exterior_mensalidade_e_beneficios",
         "item": "Professor Visitante Júnior no exterior — mensalidade e benefícios",
         "quem_pede": "todos",
         "calculo": "bolsa_exterior",
@@ -1781,6 +1874,7 @@
         "porque_nao": "É a mesma bolsa, descrita duas vezes. Peça por \"Professor Visitante Júnior (no exterior)\", que é a redação com os valores do Anexo VI (US$ 2.100/mês) e já reúne todos os documentos e as contas das duas versões."
       },
       {
+        "id": "bo_professor_visitante_senior_no_exterior_mensalidade_e_beneficios",
         "item": "Professor Visitante Sênior no exterior — mensalidade e benefícios",
         "quem_pede": "todos",
         "calculo": "bolsa_exterior",
@@ -1808,6 +1902,7 @@
         "porque_nao": "É a mesma bolsa, descrita duas vezes. Peça por \"Professor Visitante Sênior (no exterior)\", que é a redação com os valores do Anexo VI (US$ 2.300/mês) e já reúne os documentos e as contas das duas versões."
       },
       {
+        "id": "bo_capacitacao_de_curta_duracao_no_exterior_mensalidade_e",
         "item": "Capacitação de curta duração no exterior — mensalidade e benefícios",
         "quem_pede": "todos",
         "calculo": "bolsa_exterior",
@@ -1835,6 +1930,7 @@
         "porque_nao": "Esta é a mesma bolsa do item \"Capacitação de curta duração (no exterior)\", que é por onde ela se pede. Aquele item já traz o pacote inteiro — mensalidade (ou meia mensalidade), instalação, deslocamento e seguro-saúde — e ainda o valor de referência da Portaria 1/2020."
       },
       {
+        "id": "bo_professor_visitante_no_brasil_pvb_mensalidade_e_beneficios",
         "item": "Professor Visitante no Brasil (PVB) — mensalidade e benefícios",
         "quem_pede": "todos",
         "calculo": "",
@@ -1859,6 +1955,7 @@
         "porque_nao": "É o mesmo pacote do item \"Professor Visitante no Brasil (PVB) — vigência de 1 a 12 meses\", que é por onde ele se pede, com a tabela de valores do Anexo VII. Para estadas de até 15 dias, use o item \"Professor Visitante no Brasil (PVB) — vigência 0,5 (até 15 dias)\"."
       },
       {
+        "id": "bo_jovem_talento_com_experiencia_no_exterior_mensalidade_e",
         "item": "Jovem talento com experiência no exterior — mensalidade e benefícios",
         "quem_pede": "todos",
         "calculo": "",
@@ -1884,6 +1981,7 @@
         "porque_nao": "É a mesma bolsa do item \"Jovem Talento com experiência no exterior\", que é por onde ela se pede — aquele item já cobre mensalidade, instalação, deslocamento e seguro-saúde, com a tabela de valores por número de meses."
       },
       {
+        "id": "bo_pos_doutorado_com_experiencia_no_exterior_mensalidade_e",
         "item": "Pós-doutorado com experiência no exterior — mensalidade e benefícios",
         "quem_pede": "todos",
         "calculo": "",
@@ -1909,6 +2007,7 @@
         "porque_nao": "É a mesma bolsa do item \"Pós-doutorado com experiência no exterior\", que é por onde ela se pede — aquele item já traz o pacote completo e a tabela de valores por número de meses do Anexo VII."
       },
       {
+        "id": "bo_doutorado_sanduiche_no_brasil_mensalidade_e_beneficios",
         "item": "Doutorado Sanduíche no Brasil — mensalidade e benefícios",
         "quem_pede": "todos",
         "calculo": "",
@@ -1942,92 +2041,113 @@
   window.CGT_PEDIDO_VEDADOS = {
   "missoes_trabalho": [
     {
+      "id": "ved_mt_missao_de_trabalho_nacional_deslocamento_dentro_do_brasil_de",
       "item": "Missão de trabalho nacional (deslocamento dentro do Brasil de integrante brasileiro da Rede)",
       "porque": "PEGADINHA CLÁSSICA: o edital e todos os manuais falam sempre em \"missões de trabalho INTERNACIONAIS\". Diária nacional só existe na rubrica de missões para pagar PESQUISADOR ESTRANGEIRO recebido no Brasil — nunca para brasileiro viajando de…"
     },
     {
+      "id": "ved_mt_taxa_de_inscricao_em_evento_congresso_ou_simposio",
       "item": "Taxa de inscrição em evento, congresso ou simpósio",
       "porque": "Vedação confirmada e reforçada pelo Manual AUXPE de maio/2026, que é o documento mais recente. Também são vedados nessa mesma lista: taxas administrativas e acadêmicas (tuition and fees) e taxas de bancada (bench fees) a instituições parce…"
     },
     {
+      "id": "ved_mt_remarcacao_de_passagem_excesso_de_bagagem_taxas_de",
       "item": "Remarcação de passagem, excesso de bagagem, taxas de administração e apoio administrativo",
       "porque": "Há uma ABERTURA na norma mais nova: a Portaria 37/2026 (AUXPE), art. 11, VIII, veda pagar \"taxas ou multas decorrentes de remarcação ou cancelamento de passagens, EXCETO nos casos formalmente justificados e autorizados pela CAPES\". Ou seja…"
     },
     {
+      "id": "ved_mt_missao_de_trabalho_durante_ferias_ou_licencas_do_beneficiario",
       "item": "Missão de trabalho durante férias ou licenças do beneficiário",
       "porque": "Há duas redações no mesmo normativo: o art. 13 §1º veda sem ressalva; o Termo de Compromisso do Coordenador ressalva licenças \"de caráter de aperfeiçoamento\". Para o formulário, adote a regra mais restritiva (art. 13 §1º) e exija sempre o…"
     },
     {
+      "id": "ved_mt_acumulo_do_auxilio_diario_com_diarias_legais_ou_com_despesas_ja",
       "item": "Acúmulo do auxílio diário com diárias legais ou com despesas já custeadas na mesma viagem",
       "porque": "Esta é a vedação de acúmulo que de fato existe para MISSÕES. Não há na documentação uma vedação explícita de \"missão + bolsa\" — o que há é: (a) coordenador não pode ser bolsista do próprio projeto e nenhum membro pode ter mais de uma bolsa…"
     }
   ],
   "acoes_institucionais": [
     {
+      "id": "ved_ai_taxa_de_inscricao_em_evento",
       "item": "taxa de inscrição em evento",
       "porque": "Este é o pedido que mais volta. A Rede pode ORGANIZAR e custear um evento, mas não pode pagar a inscrição de ninguém em evento de terceiros com esta rubrica. Também vedado pagar \"taxas administrativas, acadêmicas ou institucionais, tais co…"
     },
     {
+      "id": "ved_ai_crachas_pastas_certificados_ornamentacao_coquetel_e_jantares",
       "item": "crachás, pastas, certificados, ornamentação, coquetel e jantares",
       "porque": "O único gasto com alimentação coletiva permitido é o coffee break de intervalo. Certificado e crachá, mesmo impressos internamente, são vedados. Brindes e ornamentação também (vedação XVI)."
     },
     {
+      "id": "ved_ai_obra_reforma_equipamento_permanente_e_pagamento_de_pessoal",
       "item": "obra, reforma, equipamento permanente e pagamento de pessoal",
       "porque": "O palestrante convidado pode receber passagem, hospedagem, locomoção e alimentação — mas NUNCA cachê, jetom ou gratificação pela palestra. Servidor público não pode receber por prestação de serviços/consultoria (Portaria 37/2026, art. 11,…"
     },
     {
+      "id": "ved_ai_missao_nacional_e_beneficiario_fora_do_comite_gestor",
       "item": "missão nacional e beneficiário fora do Comitê Gestor/Administrativo",
       "porque": "Nem o Reitor pode fazer missão com recurso do Programa se não integrar formalmente o Comitê Gestor/Administrativo — a participação dele é contrapartida institucional. Atenção: essa restrição é da rubrica de MISSÕES; para EVENTOS, palestran…"
     }
   ],
   "manutencao_projetos": [
     {
+      "id": "ved_mp_despesas_de_capital_bens_permanentes_equipamento",
       "item": "Despesas de capital / bens permanentes / equipamento",
       "porque": "Vedação absoluta e dupla (Edital 13.5 I + definição do Anexo I). A Portaria 08/2018, Art. 20, prevê 'Recurso de capital' como benefício possível 'quando previsto por um programa em seu instrumento de seleção' - mas o Edital 13/2025 NÃO pre…"
     },
     {
+      "id": "ved_mp_obras_reformas_aquisicao_aluguel_de_imoveis",
       "item": "Obras, reformas, aquisição/aluguel de imóveis",
       "porque": "A ÚNICA ressalva (instalações/adaptações para funcionamento de equipamentos) é da Portaria 08/2018 e exige justificativa no orçamento detalhado da proposta - mas como o Edital veda capital/equipamento, a ressalva perde objeto neste Program…"
     },
     {
+      "id": "ved_mp_pagamento_de_pessoal_pro_labore_salario_e_servidor_publico",
       "item": "Pagamento de pessoal, pró-labore, salário e servidor público",
       "porque": "Reforçado pela Portaria 37/2026, Art. 11, XII, e pelo Manual AUXPE Global.edu: 'São vedados pagamentos de taxas de gerenciamento ou administração de recursos bem como pagamento de apoio administrativo com recursos da CAPES.' Apoio administ…"
     },
     {
+      "id": "ved_mp_taxas_administrativas_taxa_de_administracao_de_fundacao_de",
       "item": "Taxas administrativas, taxa de administração de fundação de apoio, tuition and fees, bench fees",
       "porque": "Vale inclusive para rendimentos de aplicação financeira (no caso de TED): FAQ Execução (03/08/2026), pergunta 5: 'não é permitida a utilização desses rendimentos para pagamento de taxa de administração de fundação de apoio'. No AUXPE a apl…"
     },
     {
+      "id": "ved_mp_taxas_bancarias_multas_juros_e_encargos_por_atraso",
       "item": "Taxas bancárias, multas, juros e encargos por atraso",
       "porque": "Sim, taxa bancária é expressamente vedada - responde diretamente à dúvida. Inclui remarcação de passagem e excesso de bagagem (Portaria 08/2018, Art. 13, §3º; Portaria 37/2026, Art. 11, VIII, salvo casos formalmente justificados e autoriza…"
     },
     {
+      "id": "ved_mp_taxa_de_inscricao_em_eventos_crachas_pastas_certificados",
       "item": "Taxa de inscrição em eventos, crachás, pastas, certificados, coquetel, jantares, ornamentação",
       "porque": "Atenção: 'inscrições' no item 13.5 VII do Edital alcança taxa de inscrição em congresso. Ou seja, a missão de trabalho para apresentar resultado em congresso é financiável (passagem, diária, seguro), mas a TAXA DE INSCRIÇÃO no congresso NÃ…"
     },
     {
+      "id": "ved_mp_anuidade_filiacao_a_associacao_rede_cientifica_e_assinatura_de",
       "item": "Anuidade, filiação a associação/rede científica e assinatura de periódico",
       "porque": "Responde ao item 'participação em rede': taxa de filiação/anuidade a rede ou sociedade científica NÃO é financiável - é contrapartida institucional. Não confundir com assinatura de software, que o FAQ Execução autoriza."
     },
     {
+      "id": "ved_mp_despesas_de_rotina_e_manutencao_institucional_agua_luz_telefone",
       "item": "Despesas de rotina e manutenção institucional (água, luz, telefone, internet, correios, reprografia, material de escritório)",
       "porque": "ARMADILHA DE NOME: a rubrica se chama 'manutenção de projetos', mas 'manutenção das atividades da instituição' é justamente o que é vedado. Manutenção de projeto = consumo e serviços do projeto de pesquisa; não é custeio predial nem admini…"
     },
     {
+      "id": "ved_mp_bolsa_paga_com_recurso_de_custeio_e_capacitacao_linguistica",
       "item": "Bolsa paga com recurso de custeio e capacitação linguística",
       "porque": "Responde à dúvida sobre 'bolsa por fora': as bolsas são pagas diretamente pela CAPES ao bolsista (Portaria 08/2018, Art. 23) e o custeio de manutenção NÃO pode virar bolsa, nem o contrário. Curso de idioma também é vedado."
     }
   ],
   "bolsas": [
     {
+      "id": "ved_bo_pos_doutorado_no_exterior_nao_oferecido_pelo_programa",
       "item": "Pós-doutorado no exterior — NÃO OFERECIDO pelo Programa",
       "porque": "Erro de rubrica frequente: quem quer enviar um docente ao exterior para pós-doutorado deve usar Professor Visitante (Sênior ou Júnior), que exige vínculo empregatício em instituição brasileira. Quem não tem vínculo empregatício não se enqu…"
     },
     {
+      "id": "ved_bo_vedacao_pagamento_de_bolsa_com_recurso_de_custeio_auxpe_ted_ou",
       "item": "Vedação — pagamento de bolsa com recurso de custeio (AUXPE, TED ou Convênio)",
       "porque": "CONSEQUÊNCIA DIRETA PARA O FORMULÁRIO DE PEDIDO: nenhum pedido de gasto da Rede deve conter mensalidade, passagem ou seguro de bolsista do Anexo VII — esses valores nunca transitam pela conta da Rede. Confundir 'trazer um estrangeiro como…"
     },
     {
+      "id": "ved_bo_vedacao_quem_nao_pode_ser_bolsista_no_ambito_da_rede",
       "item": "Vedação — quem não pode ser bolsista no âmbito da Rede",
       "porque": "São quatro bloqueios distintos: (1) pró-reitor(a) em exercício não pode ser bolsista — mas PODE participar de missões de trabalho custeadas com recurso de custeio; (2) coordenador(a) de tema/projeto não pode ser bolsista no projeto sob sua…"
     }

@@ -94,11 +94,20 @@
         return Number.isFinite(n) ? n : 0;
     }
 
-    /** Card mostra "desde MM/AAAA", como no original. */
+    /**
+     * Card mostra "desde MM/AAAA".
+     *
+     * Lido da string, e não por `new Date(iso)` — que era o que estava aqui e
+     * mostrava o mês ERRADO em todo convênio iniciado no dia 1º. `inicio` é
+     * `'AAAA-MM-DD'` (SCHEMA), e dia puro não tem fuso: `new Date('2026-03-01')`
+     * é meia-noite UTC, que no Brasil é 21h de 28/02 — e o card dizia "desde
+     * 02/2026" para um acordo que começou em março. Mesma armadilha que o
+     * `fmtData` do `db.js` já documenta, e a mesma saída: não passar por `Date`.
+     */
     function fmtMesAno(iso) {
         if (!iso) return '—';
-        const d = new Date(iso);
-        return isNaN(d) ? String(iso) : d.toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' });
+        const m = /^(\d{4})-(\d{2})/.exec(String(iso).trim());
+        return m ? m[2] + '/' + m[1] : String(iso);
     }
 
     /** Tolerante a base antiga que gravava regiao: 'brics' em vez do flag. */

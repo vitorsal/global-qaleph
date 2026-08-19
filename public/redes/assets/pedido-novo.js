@@ -88,13 +88,21 @@
     { nome: 'Outros documentos', obrigatorio: false },
   ];
 
-  /** O item escolhido no formulário, ou null. */
+  /**
+   * O item escolhido no formulário, ou null.
+   *
+   * O `<option>` vale pelo `id` do catálogo, não mais pelo título por extenso:
+   * título é texto do edital, e texto do edital muda — na retificação e na
+   * tradução. Ver o cabeçalho de `pedido-catalogo.js`.
+   */
   function itemEscolhido(modal) {
     const r = modal.querySelector('#pn-rubrica');
     const i = modal.querySelector('#pn-item');
     if (!r || !i || !i.value) return null;
-    const lista = (window.CGT_PEDIDO_ITENS || {})[r.value] || [];
-    return lista.find(x => x.item === i.value) || null;
+    return window.CGT_PEDIDO_CATALOGO.acharPorId(i.value)
+      // Opção de resgate do `põe`: pedido salvo cujo item saiu do catálogo
+      // entra no `<select>` com o TÍTULO no value, não com um id.
+      || window.CGT_PEDIDO_CATALOGO.achar(r.value, i.value);
   }
 
   // Mesma trava da regra de Storage. O front recusa antes de subir para a
@@ -1077,6 +1085,16 @@
     // prestação de contas, meses depois, é feita por quem não montou o pedido
     // — sem isso, refazer a conta é reabrir a portaria.
     const item = itemEscolhido(modal);
+
+    // O `<select>` devolve o id; o banco guarda os dois.
+    //
+    // `item` (o título) continua sendo gravado porque é o que se lê no console
+    // do Firestore, é o que a exportação para a CAPES imprime — sempre em
+    // português —, e é a única chave que os pedidos anteriores a este campo
+    // têm. `item_id` é o que passa a valer para casar com o catálogo.
+    dados.item_id = item ? String(item.id || '') : '';
+    if (item) dados.item = item.item;
+
     const conta = calcular(modal, item);
     if (conta) {
       const v = k => {
@@ -1409,6 +1427,10 @@
         valor: dados.valor,
         descricao: dados.descricao,
         item: dados.item,
+        // A chave estável do catálogo, ao lado do título. Ver o cabeçalho de
+        // `pedido-catalogo.js`: sem ela, renomear um item do edital desliga do
+        // catálogo todo pedido já gravado.
+        item_id: dados.item_id,
         beneficiario: dados.beneficiario,
         // No topo do documento, e nao so' dentro de `campos_valores`: e' por
         // `beneficiario_email` que o gatilho cria a ficha da pessoa, e e' por
@@ -1629,6 +1651,12 @@
       return listaCrua(r).filter(i => i && i.pedivel === false);
     }
     function achar() {
+      // Casa por `id` — o `value` do `<option>` — e confere que o item ainda
+      // pertence ao que este papel pode pedir nesta rubrica. A conferência
+      // importa: `acharPorId` varre o catálogo inteiro de propósito, e aqui a
+      // pergunta é sobre a lista filtrada que está na tela.
+      const achado = window.CGT_PEDIDO_CATALOGO.acharPorId(item.value);
+      if (achado && itensDa(rub.value).indexOf(achado) !== -1) return achado;
       return itensDa(rub.value).find(i => i.item === item.value) || null;
     }
 
@@ -1713,8 +1741,10 @@
 
     rub.addEventListener('change', () => {
       const itens = itensDa(rub.value);
+      // `value` é o id; o texto é o título. Eram os dois a mesma string até
+      // agora, e é isso que amarrava o pedido gravado ao texto do edital.
       item.innerHTML = '<option value="">Selecione…</option>'
-        + itens.map(i => '<option value="' + esc(i.item) + '">'
+        + itens.map(i => '<option value="' + esc(i.id) + '">'
             + esc(i.item) + '</option>').join('');
       item.disabled = !itens.length;
       pintarGuia();
@@ -1792,7 +1822,12 @@
     // sem as obrigações de prestação de contas.
     const rub = põe('pn-rubrica', p.rubrica);
     if (rub && p.rubrica) rub.dispatchEvent(new Event('change', { bubbles: true }));
-    const item = põe('pn-item', p.item);
+    // O `<select>` de item passou a valer por `id`. Um pedido gravado antes
+    // desse campo só tem o título: acha-se o item por ele e usa-se o id dele.
+    // Se o item saiu do catálogo, cai no título e o resgate acima o devolve
+    // marcado como "do pedido salvo", igual a qualquer outro campo.
+    const itemCat = window.CGT_PEDIDO_CATALOGO.achar(p.rubrica, p);
+    const item = põe('pn-item', (itemCat && itemCat.id) || p.item_id || p.item);
     if (item && p.item) item.dispatchEvent(new Event('change', { bubbles: true }));
 
     põe('pn-ano', p.ano);

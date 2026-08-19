@@ -120,11 +120,24 @@ positivo conhecido.)*
 
 ## O que ainda não atende
 
+Levantado por auditoria em 19/08/2026: 50 achados brutos, 46 verificados por dois
+céticos independentes cada, **12 confirmados e 34 refutados**. A taxa de refutação
+é o dado mais importante da tabela — análise estática desta base produz muito falso
+positivo, e por isso nada abaixo entrou sem prova em arquivo:linha.
+
 | critério | situação | onde |
 |---|---|---|
-| **1.4.3** contraste | 4 tokens reprovam. Exceção aceita — ver abaixo | `style-global.css:31-61` |
-| **1.1.1** gráficos | 12 `<svg>` + 2 `<canvas>` sem dados em texto | vários |
+| **1.4.3** contraste de texto | 4 tokens reprovam. Exceção aceita | `style-global.css:31-61` |
+| **1.4.11** contraste de borda | campos quase invisíveis. Exceção aceita | `style-global.css:490` |
+| **2.1.1** teclado | acordeão do Plano de Ação só abre com mouse | `plano-acao.js:421` |
+| **2.4.3** ordem do foco | painel de pedidos e modal de pedido não movem o foco | `capes-pedidos.js:1767`, `pedido-novo.js:2134` |
+| **1.1.1** gráficos | radar do painel sem os percentuais; 12 `<svg>` + 2 `<canvas>` | `painel/index.html:62` |
+| **3.3.1** erro | validação só visual em 3 formulários | `comunicacao.js:376`, `dimensao.js:363` |
 | **1.2.2** legenda | vídeo do hero — depende do dono do conteúdo | `hero-widget.js:1448` |
+
+Fora da tabela, um defeito não relacionado a acessibilidade que a auditoria achou de
+brinde: `pedido-novo.js:2131` só remove o listener de Escape no ramo do Escape, então
+fechar por clique **vaza o listener no `document`, e cada abertura empilha mais um**.
 
 ### Exceção aceita: contraste (WCAG 1.4.3)
 
@@ -146,6 +159,56 @@ teve critério.
 **Consequência declarada:** o site não fecha 1.4.3, e o ASES vai apontar. O modo
 de alto contraste é a alternativa conforme enquanto isso. A exceção está
 repetida em `conferir-acessibilidade.js` para não sumir do radar.
+
+### Exceção aceita: contraste de borda de campo (WCAG 1.4.11)
+
+Critério **diferente** do 1.4.3 acima: aquele trata de token de *texto*, este de *borda
+de componente*, e exige 3:1.
+
+Em `style-global.css:490-491` o preenchimento do campo é `var(--color-bg)` — a mesma
+tinta do `body` — e a borda dá **1,10:1**. No escuro é pior: `--color-border` (`#3E3E42`)
+sobre campo `#3C3C3C`, ~1,01:1. Soma-se `appearance: none` na linha 495 sem repor a
+seta, e o `<select>` fica indistinguível de um rótulo de texto. Mesmo padrão em
+`telas.css:22` e `:306`, e `style-coordenador.css:13,48`.
+
+**Decisão de projeto em 19/08/2026: não corrigir.** O modo de alto contraste cobre,
+mas é opt-in — e conformidade se julga no estado padrão. Registrado em
+`conferir-acessibilidade.js` junto com o 1.4.3.
+
+### Lote corrigido em 19/08/2026
+
+- `form-cadastro.js:430` e `membros-ui.js:240` — as caixas de status ganharam
+  `role="status" aria-live="polite"`. São dois formulários **compartilhados** por
+  `tabela.js`, `configuracoes.js`, `dimensoes.js`, `meus-dados.js` e `plano-acao.js`:
+  "Salvo.", "Preencha X" e as falhas de gravação entravam no DOM sem nenhum anúncio.
+- `capes-global.css:2186, 2214, 2269` — o foco da barra lateral voltou a ter contorno.
+  As três regras traziam `outline: none` agrupado com o `:hover`, e o
+  `--color-bg-hover` que deveria compensar **não existe no repositório** — valia sempre
+  o fallback de 4%, ~1,08:1. Medido no navegador depois da correção:
+  `outline: 2px solid rgb(46,125,50)`, offset `-2px`, em `:focus-visible`.
+- `painel/index.html:58` — `<h3>` virou `<h2>`, e `painel.css:261` acompanhou. Era o
+  único salto de nível com efeito real.
+- `capes-pedidos/index.html`, `diagnostico/index.html`, `meus-dados.js:55` — mais três
+  regiões de status mudas, achadas pelo verificador novo (não pela auditoria).
+
+### Três checagens novas no verificador
+
+Sem elas, esses defeitos voltam no próximo componente copiado — foi exatamente assim
+que `membros-ui.js` e `form-cadastro.js` divergiram de `configuracoes.js` e
+`plataforma.js`, que já estavam certos.
+
+| checagem | regra |
+|---|---|
+| caixa de status vazia sem região viva | dura |
+| `outline: none` em `:focus`/`:focus-visible` sem repor indicador | dura |
+| `role="dialog"` sem ninguém chamar `focus()` | sinal |
+
+As três nasceram dando **falso positivo** e precisaram de refino, o que vale registrar:
+a de status acusava `cp-pedido-dot--${DOT[p.status]}` porque a palavra estava na
+*expressão*, não na classe; a de foco acusava `.pl-url input`, cujo anel é do grupo via
+`:focus-within`, e dois campos que compensam com `border-color`. Análise estática desta
+base erra por padrão — todo checador novo aqui precisa ser testado contra os arquivos
+que fazem *certo*, não só contra os que fazem errado.
 
 ### Rótulos: resolvido, e o número real era outro
 

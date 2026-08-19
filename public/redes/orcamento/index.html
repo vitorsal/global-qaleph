@@ -32,6 +32,18 @@
         <div class="tl-header">
         </div>
         <div class="tl-filtros">
+            <!-- A origem primeiro, porque e' o corte que muda o SIGNIFICADO do
+                 numero. Exercicio e rubrica recortam o mesmo dinheiro; a fonte
+                 separa dinheiros que obedecem a regras diferentes e nao se
+                 somam para efeito de teto. -->
+            <select id="filtro-fonte" aria-label="Filtrar por origem do recurso">
+                <option value="">CAPES-Global e outras origens</option>
+                <option value="capes">Só CAPES-Global</option>
+                <option value="outras">Só outras agências e editais</option>
+            </select>
+            <select id="filtro-rubrica" aria-label="Filtrar por rubrica">
+                <option value="">Todas as rubricas</option>
+            </select>
             <select id="filtro-exercicio" aria-label="Filtrar por exercício">
                 <option value="">Todos os exercícios</option>
             </select>

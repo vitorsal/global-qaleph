@@ -17,18 +17,58 @@
     // `pedidos` e `projetos` não têm tabela nesta tela: entram para alimentar o
     // funil por IFES. O tema do pedido sai do projeto quando ele não o carrega,
     // e é esse caminho que permite cruzar IFES × tema.
-    const COLECOES = ['orcamento', 'despesas', 'bolsas_cotas', 'repasses',
-                      'contrapartidas', 'faps', 'pedidos', 'projetos'];
+    // Quatro coleções saíram da tela, e saem também da LEITURA: `despesas`,
+    // `bolsas_cotas`, `repasses` e `contrapartidas` eram carregadas a cada
+    // abertura para alimentar tabelas que não existem mais. Ler o que não se
+    // mostra é cobrança de banco por nada.
+    //
+    // `faps` saiu junto, e por decisão de produto: a adesão de fundação deixou
+    // de ser um cadastro à parte e virou uma LINHA de orçamento com
+    // `fonte: 'fap'` — mesmo lugar, mesmo teto, mesma conta. Dinheiro em duas
+    // tabelas paralelas é dinheiro que ninguém soma.
+    const COLECOES = ['orcamento', 'pedidos', 'projetos'];
 
-    const estado = { dados: {}, exercicio: '', sessao: null,
+    const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', sessao: null,
                      iesCache: null, iesChave: null, filtroTocado: false };
 
     /* ---------- KPIs ---------- */
 
     function num(v) { return Number(v) || 0; }
 
+    /**
+     * De qual dinheiro este registro é — o do edital, ou de fora dele.
+     *
+     * A rede não vive só do repasse da CAPES: agência estadual, edital próprio
+     * da IES e fundação entram no mesmo orçamento e obedecem a regras
+     * diferentes. Somados num número só, o teto que o Comitê consulta ao
+     * aprovar pedido passa a incluir dinheiro que aquele pedido não pode gastar.
+     *
+     * Linha SEM `fonte` conta como CAPES, e isso não é chute: o campo só passou
+     * a ser pedido agora, e tudo que a rede lançou até aqui é o repasse do
+     * edital. O contrário — tratar o não declarado como "outra" — tiraria da
+     * conta da CAPES o orçamento inteiro que já existe.
+     *
+     * PEDIDO não tem `fonte`, e também é CAPES: a fila de pedidos É o fluxo do
+     * edital. Recurso de outra agência não passa por ela.
+     */
+    function ehDaCapes(x) {
+        const f = String((x && x.fonte) || 'capes');
+        return f === 'capes';
+    }
+
+    /** O registro sobrevive aos filtros de origem e de rubrica? */
+    function passaFiltros(x) {
+        if (estado.fonte === 'capes' && !ehDaCapes(x)) return false;
+        if (estado.fonte === 'outras' && ehDaCapes(x)) return false;
+        if (estado.rubrica) {
+            const r = String((x && (x.rubrica || x.natureza_despesa)) || '');
+            if (r !== estado.rubrica) return false;
+        }
+        return true;
+    }
+
     function linhasDoExercicio() {
-        const todas = estado.dados.orcamento || [];
+        const todas = (estado.dados.orcamento || []).filter(passaFiltros);
         if (!estado.exercicio) return todas;
         return todas.filter(l => String(l.exercicio || '') === estado.exercicio);
     }
@@ -58,6 +98,7 @@
         const acc = { reservado: 0, executado: 0, sem_prestar: 0 };
         (estado.dados.pedidos || []).forEach(p => {
             if (!p || !PEDIDO_VALE.has(p.status)) return;
+            if (!passaFiltros(p)) return;
             const per = periodoDeUso(p);
             if (ex && !noExercicio(p, per, ex)) return;
             const v = num(p.valor);
@@ -112,6 +153,12 @@
         return [fmt(n), fmt(100 - n)];
     }
 
+    /** As rubricas que a rede realmente lancou — nao a lista teorica do edital. */
+    function rubricasDoOrcamento() {
+        return [...new Set((estado.dados.orcamento || [])
+            .map(l => l.rubrica || l.natureza_despesa).filter(Boolean).map(String))].sort();
+    }
+
     function anosDoOrcamento() {
         return [...new Set((estado.dados.orcamento || [])
             .map(l => l.exercicio).filter(Boolean).map(String))].sort();
@@ -124,8 +171,12 @@
      * que alguém mexer numa delas.
      */
     function porIes() {
-        if (estado.iesCache && estado.iesChave === estado.exercicio) return estado.iesCache;
-        estado.iesChave = estado.exercicio;
+        // A chave do cache tem de conter TODO filtro que muda a agregacao.
+        // Com so' o exercicio, trocar a origem ou a rubrica devolvia o resultado
+        // do filtro anterior — numero errado, sem erro na tela.
+        const chave = [estado.exercicio, estado.fonte, estado.rubrica].join('|');
+        if (estado.iesCache && estado.iesChave === chave) return estado.iesCache;
+        estado.iesChave = chave;
         estado.iesCache = agregarPorIes();
         return estado.iesCache;
     }
@@ -594,6 +645,7 @@
         // Pedidos: o dinheiro andando pelas faixas.
         (estado.dados.pedidos || []).forEach(p => {
             if (!PEDIDO_VALE.has(p.status)) return;
+            if (!passaFiltros(p)) return;
             const pr = p.projeto_id ? projetos[p.projeto_id] : null;
             const daRede = ehDaRede(p);
             const ies = daRede ? REDE_ENVELOPE : (p.ies || (pr && pr.ies) || '');
@@ -779,6 +831,19 @@
             + anos.map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('');
         sel.value = estado.exercicio;
         sel.disabled = !anos.length;
+
+        // A rubrica sai do que a rede LANCOU, e nao da lista teorica do edital:
+        // oferecer rubrica sem linha nenhuma e' oferecer um filtro que so' sabe
+        // esvaziar a tela.
+        const selR = document.getElementById('filtro-rubrica');
+        if (selR) {
+            const rubs = rubricasDoOrcamento();
+            selR.innerHTML = '<option value="">Todas as rubricas</option>'
+                + rubs.map(r => '<option value="' + esc(r) + '">'
+                    + esc(nomeRubrica(r)) + '</option>').join('');
+            selR.value = estado.rubrica;
+            selR.disabled = !rubs.length;
+        }
     }
 
     /* ---------- Tabelas ---------- */
@@ -800,79 +865,7 @@
                 { campo: 'fonte', label: 'Fonte', tipo: 'badge' },
             ],
         },
-        {
-            colecao: 'despesas', titulo: 'Despesas lançadas',
-            // Todo gasto nasce de um pedido. A despesa e' o que sobra dele
-            // depois de aprovado e executado, e chega pela prestacao de contas
-            // — nao por digitacao direta. Um lancamento avulso aqui seria
-            // dinheiro gasto sem pedido que o autorizasse, e a conferencia
-            // deixaria de fechar contra a fila de pedidos.
-            semCadastro: true,
-            // O QUE é um registro primeiro; de onde ele vem depois. Estava só a
-            // proveniência, e a frase saía sem sujeito.
-            vazioDica: 'uma despesa por comprovante — ela chega pela prestação de '
-                     + 'contas de um pedido aprovado, e não se lança à mão',
-            colunas: [
-                { campo: 'data_despesa', label: 'Data', tipo: 'data' },
-                { campo: 'tipo_despesa', label: 'Tipo', tipo: 'badge' },
-                { campo: 'subtipo_despesa', label: 'Subtipo' },
-                { campo: 'favorecido', label: 'Favorecido' },
-                { campo: 'numero_comprovante', label: 'Comprovante' },
-                { campo: 'forma_pagamento', label: 'Pagamento', tipo: 'badge' },
-                { campo: 'analise', label: 'Análise' },
-            ],
-        },
-        {
-            colecao: 'bolsas_cotas', titulo: 'Cotas de bolsa planejadas',
-            vazioDica: 'uma cota por modalidade e exercício',
-            colunas: [
-                { campo: 'ano', label: 'Ano', tipo: 'numero' },
-                { campo: 'modalidade', label: 'Modalidade' },
-                { campo: 'destino', label: 'Destino', tipo: 'badge' },
-                { campo: 'quantidade', label: 'Qtd.', tipo: 'numero' },
-                { campo: 'valor_unitario', label: 'Unitário', tipo: 'numero' },
-                { campo: 'valor_total', label: 'Total', tipo: 'numero' },
-                { campo: 'alocacao_instancia', label: 'Alocação', tipo: 'badge' },
-                { campo: 'ies', label: 'IES' },
-            ],
-        },
-        {
-            colecao: 'repasses', titulo: 'Instrumentos de repasse',
-            vazioDica: 'um instrumento de repasse: TED, AUXPE ou convênio',
-            colunas: [
-                { campo: 'tipo_instrumento', label: 'Instrumento', tipo: 'badge' },
-                { campo: 'numero_processo', label: 'Processo' },
-                { campo: 'numero_auxpe', label: 'AUXPE' },
-                { campo: 'vigencia', label: 'Vigência' },
-                { campo: 'situacao', label: 'Situação', tipo: 'badge' },
-                { campo: 'prazo_prestacao_contas', label: 'Prazo p/ contas', tipo: 'data' },
-            ],
-        },
-        {
-            colecao: 'contrapartidas', titulo: 'Contrapartidas das IES',
-            vazioDica: 'uma contrapartida da IES (item 12.1.12 do edital)',
-            colunas: [
-                { campo: 'ies', label: 'IES' },
-                { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
-                { campo: 'descricao', label: 'Descrição' },
-                { campo: 'valor_estimado', label: 'Valor estimado', tipo: 'numero' },
-                { campo: 'exercicio', label: 'Exercício', tipo: 'numero' },
-                { campo: 'status', label: 'Status', tipo: 'badge' },
-            ],
-        },
-        {
-            colecao: 'faps', titulo: 'Fundações de Amparo à Pesquisa',
-            vazioDica: 'uma adesão de FAP, uma por fundação',
-            colunas: [
-                { campo: 'fap', label: 'FAP' },
-                { campo: 'uf', label: 'UF' },
-                { campo: 'ies_beneficiaria', label: 'IES' },
-                { campo: 'itens_fomentados', label: 'Itens fomentados' },
-                { campo: 'valor_repassado', label: 'Repassado', tipo: 'numero' },
-                { campo: 'valor_executado', label: 'Executado', tipo: 'numero' },
-                { campo: 'status', label: 'Status', tipo: 'badge' },
-            ],
-        },
+
     ];
 
     function renderBlocos() {
@@ -932,6 +925,20 @@
                 renderPorRubrica();
             });
         }
+        // Origem e rubrica redesenham tudo, como o exercicio. O cache por IES
+        // cai junto: a chave dele contem os tres filtros.
+        ['filtro-fonte', 'filtro-rubrica'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('change', e => {
+                if (id === 'filtro-fonte') estado.fonte = e.target.value;
+                else estado.rubrica = e.target.value;
+                estado.iesCache = null;
+                renderKpis();
+                renderPorIes();
+                renderPorRubrica();
+            });
+        });
         await recarregar();
     }
 

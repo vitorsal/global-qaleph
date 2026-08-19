@@ -28,6 +28,10 @@
     -->
 
     <script src="/assets/js/theme.js"></script>
+    <!-- Antes do acessibilidade.js, e sem defer: o idioma tem de valer antes
+         da primeira pintura, e quem lê `<html lang>` para escolher a voz da
+         leitura em voz alta precisa encontrá-lo já certo. -->
+    <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
@@ -115,6 +119,59 @@
             border-radius: 0 8px 8px 0; font-size: 15px; color: #1c2735;
         }
         .lp-nota p { margin: 0; }
+
+        /* ── Seletor de idioma, na linha de comandos do hero ────────────────
+           Canto esquerdo, na altura do "Entrar" e dos botões de som e vídeo.
+           A tinta é a deles: o verde do sistema não existe sobre #050d1f — ali
+           ele apaga —, então vale o mesmo vidro com borda ciano do `.hgo-cta`,
+           e a mesma altura de 40px, para os quatro pousarem na mesma linha. */
+        .lp-idioma-hero {
+            position: fixed; top: 20px; left: 20px; z-index: 60;
+            transition: opacity .35s ease, transform .35s ease;
+        }
+        .lp-idioma-hero .qg-idioma-btn {
+            height: 40px; padding: 0 18px;
+            border: 1.5px solid rgba(125, 207, 255, .55);
+            border-radius: 999px;
+            background: rgba(66, 165, 245, .16);
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+            color: #eaf3ff;
+            font-size: 13px; font-weight: 600; letter-spacing: .02em;
+            transition: background .25s ease, border-color .25s ease;
+        }
+        .lp-idioma-hero .qg-idioma-btn:hover {
+            background: rgba(66, 165, 245, .3); border-color: #7dcfff;
+        }
+        .lp-idioma-hero .qg-idioma-btn:focus-visible {
+            outline: 2px solid #7dcfff; outline-offset: 3px;
+        }
+        /* O menu cai sobre o céu escuro: painel claro ali seria um bloco branco
+           no meio da noite. Segue a mesma família de vidro do botão. */
+        .lp-idioma-hero .qg-idioma-menu {
+            background: rgba(9, 22, 48, .94);
+            border-color: rgba(125, 207, 255, .35);
+            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+        }
+        .lp-idioma-hero .qg-idioma-item { color: #dce9fb; }
+        .lp-idioma-hero .qg-idioma-item:hover { background: rgba(66, 165, 245, .22); }
+        .lp-idioma-hero .qg-idioma-item[aria-checked="true"] { color: #7dcfff; }
+
+        /* Some quando o hero sai da tela, pela mesma razão que o "Entrar" some:
+           daqui para baixo o fundo é claro, e vidro azul sobre papel não se lê.
+           `visibility` junto do `opacity` para o botão não continuar recebendo
+           foco de teclado depois de invisível. */
+        .lp-idioma-hero.lp-idioma-oculto {
+            opacity: 0; visibility: hidden; transform: translateY(-8px);
+        }
+
+        @media (max-width: 620px) {
+            /* Acompanha o `top: 16px` que os controles do hero assumem quando
+               não há barra de logos — e esta página não tem. */
+            .lp-idioma-hero { top: 16px; left: 16px; }
+            .lp-idioma-hero .qg-idioma-btn {
+                height: 32px; padding: 0 13px; border-width: 1px; font-size: 12.5px;
+            }
+        }
 
         /* Faixa própria, um tom abaixo do corpo da página. O escurecimento é
            o que o separa sem precisar de uma linha divisória — a mesma
@@ -288,6 +345,23 @@
 -->
 <main id="conteudo">
 
+<!--
+  O seletor de idioma, na mesma linha de comandos do hero e no canto oposto ao
+  "Entrar".
+
+  Estava no rodapé, e medir mostrou por que aquilo não servia: ficava a 1.970px
+  do topo de uma página de 2.207px — 89% para baixo, duas telas e meia de
+  rolagem. O argumento de que a detecção automática do navegador já resolveria
+  só vale quando ela acerta; um pesquisador estrangeiro num computador de
+  laboratório com o Chrome em português cairia numa página em português sem
+  nenhum jeito visível de sair dela, na porta de um programa que se chama
+  CAPES-Global.
+
+  Fora do #hero de propósito: o widget do globo é genérico e serve outras
+  telas, e o idioma não é assunto dele.
+-->
+<div class="lp-idioma-hero" id="lp-idioma-hero" data-qg-idioma="esquerda"></div>
+
 <div id="hero"></div>
 
 <!--
@@ -303,15 +377,15 @@
 
     <p class="lp-marca">Global.Qaleph</p>
 
-    <h1>O sistema de gestão das redes do CAPES-Global.edu</h1>
+    <h1 data-t>O sistema de gestão das redes do CAPES-Global.edu</h1>
 
-    <p class="lp-lead">
+    <p class="lp-lead" data-t-html>
       O <strong>Global.Qaleph</strong> reúne num lugar só o que a gestão de uma
       rede de internacionalização da pós-graduação hoje espalha por dezenas de
       planilhas — do plano de ação aos prazos de prestação de contas à CAPES.
     </p>
 
-    <p>
+    <p data-t>
       Ele atende as redes aprovadas no Edital CAPES nº 13/2025, formadas por
       universidades e institutos federais e estaduais de todo o país. Cada rede
       tem o seu espaço, e nenhuma enxerga os dados da outra.
@@ -319,39 +393,39 @@
 
     <div class="lp-oque">
       <div class="lp-item">
-        <h2>Plano de ação</h2>
-        <p>Temas estratégicos, projetos, instituições participantes, ODS e
+        <h2 data-t>Plano de ação</h2>
+        <p data-t>Temas estratégicos, projetos, instituições participantes, ODS e
         políticas públicas a que cada tema responde.</p>
       </div>
       <div class="lp-item">
-        <h2>Orçamento e pedidos</h2>
-        <p>O recurso aprovado por exercício e rubrica, e os pedidos de missão,
+        <h2 data-t>Orçamento e pedidos</h2>
+        <p data-t>O recurso aprovado por exercício e rubrica, e os pedidos de missão,
         diária, passagem e bolsa — do envio à aprovação e à prestação de contas.</p>
       </div>
       <div class="lp-item">
-        <h2>Pessoas e mobilidade</h2>
-        <p>Bolsistas e participantes, com os prazos do termo de outorga que
+        <h2 data-t>Pessoas e mobilidade</h2>
+        <p data-t>Bolsistas e participantes, com os prazos do termo de outorga que
         produzem devolução de recurso quando estouram.</p>
       </div>
       <div class="lp-item">
-        <h2>Cooperação e produção</h2>
-        <p>Convênios, parcerias, currículo internacional e a produção
+        <h2 data-t>Cooperação e produção</h2>
+        <p data-t>Convênios, parcerias, currículo internacional e a produção
         científica vinculada a cada tema.</p>
       </div>
       <div class="lp-item">
-        <h2>Indicadores</h2>
-        <p>As sete dimensões do Anexo III do edital, com linha de base e
+        <h2 data-t>Indicadores</h2>
+        <p data-t>As sete dimensões do Anexo III do edital, com linha de base e
         acompanhamento semestral.</p>
       </div>
       <div class="lp-item">
-        <h2>Prestação de contas</h2>
-        <p>O cronograma das peças devidas à CAPES, calculado a partir da
+        <h2 data-t>Prestação de contas</h2>
+        <p data-t>O cronograma das peças devidas à CAPES, calculado a partir da
         vigência, com aviso de prazo a quem responde por ele.</p>
       </div>
     </div>
 
     <div class="lp-nota">
-      <p><strong>O acesso é por convite.</strong> Não há autocadastro: quem
+      <p data-t-html><strong>O acesso é por convite.</strong> Não há autocadastro: quem
       entra foi cadastrado por quem administra uma das redes, e recebe o
       endereço por e-mail. Se você deveria ter acesso e ainda não tem, procure
       o Comitê Administrativo da sua rede.</p>
@@ -435,6 +509,24 @@
             // que rede alguém é passou a ser trabalho do sistema.
             acao: { rotulo: 'Entrar', id: 'lp-entrar' },
         });
+
+        /* O seletor de idioma acompanha o sumiço do "Entrar".
+         *
+         * Os controles do hero desaparecem quando ele sai da tela, e o seletor
+         * precisa fazer o mesmo por um motivo concreto: daqui para baixo o
+         * fundo vira papel claro, e o vidro azul dele ficaria ilegível — um
+         * borrão sobre o texto que a pessoa está lendo.
+         *
+         * Observador em vez de ouvir `scroll`: a pergunta é "o hero ainda está
+         * à vista?", e essa é exatamente a pergunta que o IntersectionObserver
+         * responde, sem disparar a cada pixel rolado.
+         */
+        const slotIdioma = document.getElementById('lp-idioma-hero');
+        if (slotIdioma && 'IntersectionObserver' in window) {
+            new IntersectionObserver(function (entradas) {
+                slotIdioma.classList.toggle('lp-idioma-oculto', !entradas[0].isIntersecting);
+            }, { threshold: 0.15 }).observe(hero);
+        }
 
         const btn = document.getElementById('lp-entrar');
         if (btn) btn.addEventListener('click', function () {
