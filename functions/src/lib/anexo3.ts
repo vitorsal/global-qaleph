@@ -66,7 +66,6 @@ export const DIMENSOES_ANEXO3: DimensaoAnexo3[] = [
       { colecao: "projetos_cooperacao" },
       { colecao: "projetos" },
       { colecao: "comunicacao" },
-      { colecao: "comunicacao_ppgs" },
     ],
   },
   {
@@ -74,6 +73,8 @@ export const DIMENSOES_ANEXO3: DimensaoAnexo3[] = [
     slug: "curriculo",
     nome: "Internacionalização do currículo (IoC)",
     blocos: [
+      // Multilinguismo e' 6.2.7, e nao 6.2.x da dimensao 2 — veio de la'.
+      { colecao: "comunicacao_ppgs" },
       { colecao: "curriculo_internacional", filtro: { campo: "registro", valor: "disciplina" } },
       { colecao: "curriculo_internacional", filtro: { campo: "registro", valor: "curso" } },
     ],

@@ -370,15 +370,6 @@
             { campo: 'cita_capes', label: 'Cita CAPES', tipo: 'sim_nao' },
           ],
         },
-        {
-          colecao: 'comunicacao_ppgs', titulo: 'Páginas dos PPGs em outros idiomas',
-          colunas: [
-            { campo: 'ppg', label: 'PPG' },
-            { campo: 'ies', label: 'IES' },
-            { campo: 'traduzido', label: 'Traduzido', tipo: 'sim_nao' },
-            { campo: 'idiomas', label: 'Idiomas' },
-          ],
-        },
       ],
     },
 
@@ -396,6 +387,21 @@
         { campo: 'periodos_apurados',            label: 'Períodos letivos apurados' },
       ],
       blocos: [
+        // Veio da dimensao 2, onde estava por causa da palavra "visibilidade"
+        // no nome dela. A pagina do PPG em outro idioma e' MULTILINGUISMO, e o
+        // Anexo III o poe em 6.2.7 — "Internacionalizacao do Curriculo e
+        // promocao do multilinguismo" —, que e' esta dimensao. O texto do
+        // Anexo II para a 2 fala de acordos, projetos, redes, bancas e
+        // eventos; site nao aparece nele.
+        {
+          colecao: 'comunicacao_ppgs', titulo: 'Páginas dos PPGs em outros idiomas',
+          colunas: [
+            { campo: 'ppg', label: 'PPG' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'traduzido', label: 'Traduzido', tipo: 'sim_nao' },
+            { campo: 'idiomas', label: 'Idiomas' },
+          ],
+        },
         {
           colecao: 'curriculo_internacional', titulo: 'Disciplinas em língua estrangeira',
           detalhe: 'curriculo-internacional',
