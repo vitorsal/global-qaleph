@@ -101,7 +101,85 @@
     return (j && j.paises) || [];
   }
 
+  /* ---------- Regiao e BRICS, derivados do pais ---------- */
+
+  /**
+   * A regiao do pais, na divisao que o edital usa.
+   *
+   * Deixou de ser digitada. Era um `select` de sete ao lado do pais, e nada
+   * conferia se os dois combinavam: uma mobilidade para a China lancada como
+   * `asia` tirava um da contagem do BRICS e punha um a mais na da Asia, e o
+   * erro nao aparece em lugar nenhum da tela.
+   *
+   * BRICS e' EXCLUSIVO aqui, e nao transversal: o Anexo III 6.2.8 repete
+   * "exceto paises do BRICS" em cada continente. Um pais do bloco devolve
+   * `brics` e nao devolve o continente dele.
+   *
+   * A COMPOSICAO E' A VIGENTE (11 paises, apos a ampliacao de 2024-2025), e
+   * vale para TODO o periodo — inclusive para o historico anterior a' entrada
+   * de cada um. Decisao de quem opera a Rede, para que a mesma contagem valha
+   * no diagnostico e no acompanhamento. Onde o numero for impresso, o rodape
+   * precisa dizer isso: e' o que `CGT_LISTAS.NOTA_BRICS` carrega.
+   */
+  let _mapaRegiao = null;
+
+  async function regioes() {
+    const j = await buscar('paises-regiao.json');
+    return j || {};
+  }
+
+  /** Sem acento, minusculas — para casar nome digitado com nome de lista. */
+  function chaveNome(x) {
+    return String(x || '')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  /**
+   * Monta, uma vez, o mapa nome-do-pais -> regiao.
+   *
+   * Precisa das DUAS listas: `paises.json` liga nome a iso3, e
+   * `paises-regiao.json` liga iso3 a regiao. Falha de qualquer uma devolve
+   * mapa vazio, e ai a derivacao nao acontece — o campo fica como estava, em
+   * vez de gravar uma regiao errada.
+   */
+  async function carregarRegioes() {
+    if (_mapaRegiao) return _mapaRegiao;
+    const [lista, tabela] = await Promise.all([
+      paises().catch(() => []),
+      regioes().catch(() => ({})),
+    ]);
+    const porIso = {};
+    Object.keys((tabela && tabela.regioes) || {}).forEach(reg => {
+      (tabela.regioes[reg] || []).forEach(iso => { porIso[iso] = reg; });
+    });
+    // O BRICS vem por ultimo e sobrescreve: e' o balde exclusivo.
+    ((tabela && tabela.brics) || []).forEach(iso => { porIso[iso] = 'brics'; });
+
+    const mapa = new Map();
+    (lista || []).forEach(p => {
+      const reg = porIso[p.iso3];
+      if (!reg) return;
+      mapa.set(chaveNome(p.nome), reg);
+      if (p.nome_en) mapa.set(chaveNome(p.nome_en), reg);
+    });
+    _mapaRegiao = mapa;
+    return mapa;
+  }
+
+  /** A regiao de um pais escrito por extenso, ou null se nao se reconhece. */
+  async function regiaoDoPais(nome) {
+    const mapa = await carregarRegioes();
+    return mapa.get(chaveNome(nome)) || null;
+  }
+
+  const NOTA_BRICS = 'A linha BRICS usa a composição vigente do bloco '
+    + '(11 países, após a ampliação de 2024-2025) em todo o período, '
+    + 'inclusive no histórico anterior à entrada de cada país. Cada continente '
+    + 'exclui os países do BRICS, como pede o Anexo III (6.2.8).';
+
   window.CGT_LISTAS = {
     instituicoes, porSigla, redes, estados, municipios, moedas, paises,
+    regioes, regiaoDoPais, carregarRegioes, NOTA_BRICS,
   };
 })();

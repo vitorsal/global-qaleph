@@ -123,6 +123,22 @@
     return saida;
   }
 
+  /**
+   * As derivacoes que um bloco pode pedir, por nome.
+   *
+   * `regiaoDoPais` tira a regiao — e o balde BRICS — do pais ja' informado.
+   * Devolver `{}` quando nao se reconhece o pais e' de proposito: melhor
+   * gravar sem regiao, e alguem ver o vazio, do que gravar uma regiao chutada
+   * que ninguem confere.
+   */
+  const DERIVACOES = {
+    regiaoDoPais: async (dados) => {
+      if (!window.CGT_LISTAS || !window.CGT_LISTAS.regiaoDoPais) return {};
+      const reg = await window.CGT_LISTAS.regiaoDoPais(dados.pais);
+      return reg ? { regiao: reg } : {};
+    },
+  };
+
   function rotulo(v) {
     return String(v).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
   }
@@ -526,6 +542,11 @@
             campos: cadastro.campos,
             principais: cadastro.principais,
             fixos: cadastro.fixos,
+            // O bloco pede a derivacao pelo NOME, e nao passa funcao: a
+            // taxonomia e' dado, e uma funcao dentro dela nao sobreviveria a
+            // ser lida por outro processo — o teste que compara a taxonomia do
+            // frontend com a do servidor a avalia num sandbox.
+            derivar: DERIVACOES[cfg.derivar] || null,
             aberto: true,
             ajuda: cfg.cadastroAjuda,
             aoSalvar: cfg.aoSalvar,

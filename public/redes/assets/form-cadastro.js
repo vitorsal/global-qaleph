@@ -682,7 +682,11 @@
       // grafia do mesmo nome.
       //
       // Roda ANTES dos fixos: fixo é escopo de quem grava e não se negocia.
-      if (cfg.derivar) Object.assign(dados, cfg.derivar(dados) || {});
+      // `await`: a derivacao pode precisar de uma lista que chega da rede —
+      // a regiao do pais sai de `paises.json` cruzado com
+      // `paises-regiao.json`. Sincrona continua funcionando; `await` de um
+      // valor que nao e' promessa devolve o proprio valor.
+      if (cfg.derivar) Object.assign(dados, (await cfg.derivar(dados)) || {});
 
       // Campos fixos que a tela conhece e o operador não deveria digitar
       // (o tema de uma linha de orçamento, por exemplo, quando já se sabe).

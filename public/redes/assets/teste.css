@@ -1774,3 +1774,21 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
    sumir sozinha — sete notas seguidas deixariam sete avisos na tela. */
 .dm-nota-ok { background: var(--cgt-ok-bg, #E8F5E9); border-color: var(--color-primary, #2E7D32); }
 .dm-nota-erro { border-color: var(--color-negative, #c0392b); background: var(--cgt-erro-bg, #FDECEA); }
+
+/* ── A nota de rodapé da tabela por região ───────────────────────────────
+   Ela existe para o PAPEL. Na tela, quem lê a tabela tem o sistema inteiro em
+   volta para perguntar; impressa ou em PDF, a tabela viaja sozinha — e um
+   número de BRICS sem a nota é um número que o leitor não tem como conferir.
+
+   `print` não a esconde, ao contrário do resto do enfeite: é justamente na
+   impressão que ela mais serve. */
+.tb-nota-brics {
+    margin: 10px 0 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--color-text-muted, #8a8a8a);
+    max-width: 92ch;
+}
+@media print {
+    .tb-nota-brics { color: #000; font-size: 9pt; break-inside: avoid; }
+}

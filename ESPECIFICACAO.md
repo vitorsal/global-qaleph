@@ -128,4 +128,5 @@ Servidas pelo Hosting em `/assets/dados/`, com `max-age=3600`.
 | `instituicoes.json` | 112 | Edital CAPES nº 13/2025 — Resultado Final (SEI 2787736), 7 páginas |
 | `moedas.json` | 145 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
 | `municipios.json` | 5571 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
+| `paises-regiao.json` | 4 | Agrupamento por continente das 193 nações da lista do IBGE (paises.jso |
 | `paises.json` | 193 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |

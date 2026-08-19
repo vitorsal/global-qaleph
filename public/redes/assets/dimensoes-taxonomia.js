@@ -661,6 +661,79 @@
           // `ano` e nao `data_inicio`: a mobilidade e' contada por ano no
           // indicador 2.3.2.c, e o ano e' o campo que todo registro tem.
           campoData: 'ano',
+          // A REGIAO NAO SE DIGITA MAIS.
+          //
+          // Era um `select` de sete ao lado do pais, e nada conferia se os dois
+          // combinavam. Uma mobilidade para a China lancada como `asia` tirava
+          // um da contagem do BRICS e punha um a mais na da Asia — e o Anexo
+          // III 6.2.8 repete "exceto paises do BRICS" em cada continente
+          // justamente porque essa e' a confusao que ele quer evitar.
+          //
+          // Sai de `paises-regiao.json`, com a regra do Mexico (America Latina
+          // e Caribe, e nao America do Norte) escrita na propria tabela. O
+          // campo continua no documento e na gaveta: quem precisar corrigir um
+          // caso de fronteira ainda consegue.
+          derivar: 'regiaoDoPais',
+          cadastro: {
+            campos: ['sentido', 'vinculo', 'modalidade',
+                     'pais', 'ano',
+                     'com_acordo', 'fonte_recurso',
+                     'data_inicio', 'data_fim'],
+            obrigatorios: ['sentido', 'vinculo', 'modalidade', 'pais', 'ano'],
+            ajustes: {
+              sentido: {
+                tipo: 'select', label: 'Sentido', span: 2,
+                opcoes: [
+                  { valor: 'out', label: 'Saída — brasileiro ao exterior' },
+                  { valor: 'in', label: 'Entrada — estrangeiro ao Brasil' },
+                ],
+              },
+              // As QUATRO categorias do edital. O enum do catalogo tinha tres
+              // — faltava `pesquisador`, e o Anexo II ainda acrescenta
+              // `gestores`. Um pesquisador visitante virava "docente", e a
+              // contagem por categoria que a CAPES pede saia errada na origem.
+              vinculo: {
+                tipo: 'select', label: 'Vínculo', span: 2,
+                opcoes: [
+                  { valor: 'discente', label: 'Pós-graduando' },
+                  { valor: 'docente', label: 'Docente' },
+                  { valor: 'pesquisador', label: 'Pesquisador' },
+                  { valor: 'tecnico', label: 'Técnico' },
+                  { valor: 'gestor', label: 'Gestor' },
+                ],
+              },
+              modalidade: { label: 'Modalidade', span: 2, dica: '' },
+              pais: {
+                label: 'País', lista: 'paises', span: 3,
+                dica: 'destino, na saída; origem, na entrada — a região sai daqui',
+              },
+              ano: { tipo: 'numero', label: 'Ano de referência', span: 3, dica: '' },
+              com_acordo: {
+                tipo: 'booleano', label: 'Ao amparo de acordo formal', span: 3,
+                dica: 'o edital conta as duas — com e sem acordo',
+              },
+              // O FILTRO DO 6.2.8, dito onde se preenche.
+              //
+              // "Informe apenas as bolsas internacionais que a instituicao foi
+              // mantenedora (bolsas nao Capes)". O campo existia e nada na tela
+              // dizia para que ele serve — quem preenche nao tinha como saber
+              // que a bolsa CAPES do proprio programa NAO entra naquela conta.
+              fonte_recurso: {
+                tipo: 'select', label: 'Fonte do recurso', span: 3,
+                dica: 'a contagem do Anexo III (6.2.8) conta só as bolsas em '
+                    + 'que a própria instituição foi mantenedora — bolsa CAPES '
+                    + 'fica de fora dela',
+                opcoes: [
+                  { valor: 'capes', label: 'CAPES' },
+                  { valor: 'fap', label: 'FAP' },
+                  { valor: 'contrapartida', label: 'Contrapartida da IES' },
+                  { valor: 'outro', label: 'Outra' },
+                ],
+              },
+              data_inicio: { tipo: 'data', label: 'Data de início', span: 3, dica: '' },
+              data_fim: { tipo: 'data', label: 'Data de fim', span: 3, dica: '' },
+            },
+          },
           detalhe: 'mobilidade',
           colunas: [
             { campo: 'sentido', label: 'Sentido', tipo: 'badge' },

@@ -4,7 +4,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
-    "test": "tsc && node --test lib/test/vinculo.test.js lib/test/passos.test.js lib/test/remetente.test.js lib/test/prazos-bolsa.test.js lib/test/privilegio.test.js lib/test/anexo3.test.js lib/test/url-modulo.test.js lib/test/parcerias.test.js lib/test/cadastro-blocos.test.js lib/test/periodo-registro.test.js lib/test/prestacao-pendente.test.js",
+    "test": "tsc && node --test lib/test/vinculo.test.js lib/test/passos.test.js lib/test/remetente.test.js lib/test/prazos-bolsa.test.js lib/test/privilegio.test.js lib/test/anexo3.test.js lib/test/url-modulo.test.js lib/test/parcerias.test.js lib/test/cadastro-blocos.test.js lib/test/periodo-registro.test.js lib/test/regiao-pais.test.js lib/test/prestacao-pendente.test.js",
     "test:prestacao": "tsc && node --test lib/test/prestacao-pendente.test.js",
     "test:regras": "tsc && node --test lib/test/escopo.test.js lib/test/isolamento.test.js lib/test/chamados.test.js lib/test/contador.test.js lib/test/decisao-pedido.test.js",
     "test:decisao": "tsc && node --test lib/test/decisao-pedido.test.js",
@@ -26,7 +26,8 @@
     "test:chamados:emulator": "firebase emulators:exec --only firestore --project demo-capes-chamados \"npm run test:chamados\"",
     "test:parcerias": "tsc && node --test lib/test/parcerias.test.js",
     "test:cadastro": "tsc && node --test lib/test/cadastro-blocos.test.js",
-    "test:periodo": "tsc && node --test lib/test/periodo-registro.test.js"
+    "test:periodo": "tsc && node --test lib/test/periodo-registro.test.js",
+    "test:regiao": "tsc && node --test lib/test/regiao-pais.test.js"
   },
   "engines": {
     "node": "22"
