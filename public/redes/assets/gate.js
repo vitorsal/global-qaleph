@@ -87,7 +87,7 @@
 
   function aviso(titulo, corpo, acao) {
     pintar(
-      '<i class="fi fi-rr-lock cgt-gate-icone"></i>' +
+      '<i class="fi fi-rr-lock cgt-gate-icone" aria-hidden="true"></i>' +
       '<h2>' + esc(titulo) + '</h2>' +
       '<p>' + corpo + '</p>' +
       (acao || '')
@@ -110,10 +110,10 @@
    */
   function telaLogin(erro) {
     pintar(
-      '<i class="fi fi-rr-sign-in-alt cgt-gate-icone"></i>' +
+      '<i class="fi fi-rr-sign-in-alt cgt-gate-icone" aria-hidden="true"></i>' +
       (erro ? '<div class="cgt-gate-erro">' + esc(erro) + '</div>' : '') +
       '<button type="button" class="cgt-gate-btn cgt-gate-btn-primario" id="cgt-gate-google">' +
-        '<i class="fi fi-rr-user"></i> Entrar com Google' +
+        '<i class="fi fi-rr-user" aria-hidden="true"></i> Entrar com Google' +
       '</button>' +
       '<div class="cgt-gate-ou"><span>ou</span></div>' +
       '<form class="cgt-gate-form" id="cgt-gate-form">' +
@@ -178,7 +178,7 @@
       await sendSignInLinkToEmail(ctx.auth, email, config);
       try { localStorage.setItem(CHAVE_EMAIL, email); } catch (_) {}
       pintar(
-        '<i class="fi fi-rr-envelope cgt-gate-icone"></i>' +
+        '<i class="fi fi-rr-envelope cgt-gate-icone" aria-hidden="true"></i>' +
         '<h2>Link enviado</h2>' +
         '<p>Enviamos um link de acesso para <strong>' + esc(email) + '</strong>. ' +
           'Abra a mensagem <strong>neste mesmo dispositivo</strong> e clique no link.</p>' +

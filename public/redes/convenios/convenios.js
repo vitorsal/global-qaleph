@@ -571,8 +571,8 @@
                                 ? '<span class="cv-chip-origem-auto">criado via pedido</span>'
                                 : '<span class="cv-chip-origem-manual">cadastro direto</span>'}
                             ${benef ? `<span class="cv-chip-projeto">${benef} beneficiário${benef === 1 ? '' : 's'}</span>` : ''}
-                            ${cotut > 0 ? `<span class="cv-badge cv-badge-cotutela" title="Cotutela: ${cotut} beneficiado${cotut === 1 ? '' : 's'} (Crit. 2.3.d)"><i class="fi fi-rr-users" style="font-size:10px;"></i> ${cotut} em cotutela</span>` : ''}
-                            ${c.presenca_permanente ? `<span class="cv-badge cv-badge-presenca" title="Estrangeiro com vínculo permanente na IES (Crit. 2.3.g)"><i class="fi fi-rr-user-check" style="font-size:10px;"></i> Vínculo permanente${presQtd ? ` (${presQtd})` : ''}</span>` : ''}
+                            ${cotut > 0 ? `<span class="cv-badge cv-badge-cotutela" title="Cotutela: ${cotut} beneficiado${cotut === 1 ? '' : 's'} (Crit. 2.3.d)"><i class="fi fi-rr-users" style="font-size:10px;" aria-hidden="true"></i> ${cotut} em cotutela</span>` : ''}
+                            ${c.presenca_permanente ? `<span class="cv-badge cv-badge-presenca" title="Estrangeiro com vínculo permanente na IES (Crit. 2.3.g)"><i class="fi fi-rr-user-check" style="font-size:10px;" aria-hidden="true"></i> Vínculo permanente${presQtd ? ` (${presQtd})` : ''}</span>` : ''}
                         </div>
                     </div>
                     <div class="cv-card-fim">

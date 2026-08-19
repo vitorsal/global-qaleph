@@ -433,7 +433,7 @@
                             <div class="pa-tema-prog-fill ${progClass}" style="width:${progresso || 0}%"></div>
                         </div>
                     </div>
-                    <div class="pa-tema-caret"><i class="fi fi-rr-angle-down"></i></div>
+                    <div class="pa-tema-caret"><i class="fi fi-rr-angle-down" aria-hidden="true"></i></div>
                 </div>
                 <div class="pa-tema-corpo">
                     ${chipsOdsPol}
@@ -623,7 +623,7 @@
                 ? ` <span style="color:var(--color-text-muted);font-weight:400;">(${esc(p.tamanho)})</span>`
                 : '';
             const docHtml = p.arquivo
-                ? `<a href="#" class="pa-pei-link" onclick="event.preventDefault()"><i class="fi fi-rr-download"></i> ${esc(p.arquivo)}${tamanho}</a>`
+                ? `<a href="#" class="pa-pei-link" onclick="event.preventDefault()"><i class="fi fi-rr-download" aria-hidden="true"></i> ${esc(p.arquivo)}${tamanho}</a>`
                 : `<span class="pa-pei-sem">Não enviado</span>`;
 
             return `

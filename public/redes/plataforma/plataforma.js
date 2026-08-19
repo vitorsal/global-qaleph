@@ -160,7 +160,7 @@
         // Sem texto, sem parágrafo: um <p> vazio não é invisível, é um vão
         // entre o título e os botões.
         document.getElementById('pl-conteudo').innerHTML =
-            '<div class="pl-bloqueio"><div class="cf-restrito"><i class="fi fi-rr-lock"></i><div>'
+            '<div class="pl-bloqueio"><div class="cf-restrito"><i class="fi fi-rr-lock" aria-hidden="true"></i><div>'
             + '<strong>' + esc(titulo) + '</strong>'
             + (texto ? '<p>' + texto + '</p>' : '')
             + (botoes.length ? '<div class="mb-acoes">' + botoes.join('') + '</div>' : '')
@@ -246,14 +246,14 @@
         //
         // Sem lista não se oferece ação: o que fazer aqui é tentar de novo.
         if (estado.redesIlegivel) {
-            return '<div class="cgt-vazio"><i class="fi fi-rr-info"></i>'
+            return '<div class="cgt-vazio"><i class="fi fi-rr-info" aria-hidden="true"></i>'
                 + '<strong>Não foi possível listar as redes.</strong>'
                 + '<span>A leitura falhou — pode ser a conexão. <strong>Não quer dizer '
                   + 'que não haja rede provisionada.</strong> Recarregue a página.</span>'
                 + '</div>';
         }
         if (!estado.redes.length) {
-            return '<div class="cgt-vazio"><i class="fi fi-rr-site-alt"></i>'
+            return '<div class="cgt-vazio"><i class="fi fi-rr-site-alt" aria-hidden="true"></i>'
                 + '<strong>Nenhuma rede provisionada.</strong>'
                 + '<button type="button" class="mb-btn mb-btn-primario pl-vazio-acao" id="pl-primeira">'
                   + 'Criar a primeira rede</button>'
@@ -296,7 +296,7 @@
                     + (semCA ? 'Cadastrar comitê' : 'Adicionar')
                   + '</button>'
                   + '<a class="tb-btn" href="/' + esc(r.id) + '/painel">Abrir'
-                    + '<i class="fi fi-rr-angle-small-right"></i></a>'
+                    + '<i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></a>'
                 + '</td>'
                 + '</tr>';
 
@@ -456,7 +456,7 @@
         }
         if (!RE_ENDERECO.test(endereco)) {
             previa.className = 'pl-dica pl-dica-erro';
-            previa.innerHTML = '<i class="fi fi-rr-exclamation"></i>'
+            previa.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
                 + 'Minúsculas, números e hífen, de 2 a 39 caracteres.';
             return;
         }
@@ -467,13 +467,13 @@
         // de o operador digitar o resto do formulário.
         if (window.CGT_ROTAS && window.CGT_ROTAS.reservada(endereco)) {
             previa.className = 'pl-dica pl-dica-erro';
-            previa.innerHTML = '<i class="fi fi-rr-exclamation"></i>'
+            previa.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
                 + 'Este nome é uma rota do sistema. Escolha outro.';
             return;
         }
         if (estado.redes.some(r => r.id === endereco)) {
             previa.className = 'pl-dica pl-dica-erro';
-            previa.innerHTML = '<i class="fi fi-rr-exclamation"></i>Já existe uma rede neste endereço.';
+            previa.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>Já existe uma rede neste endereço.';
             return;
         }
         previa.className = 'pl-dica';
@@ -696,7 +696,7 @@
         if (!estado.recado) return '';
         const r = estado.recado;
         return '<div class="cgt-recado cgt-recado-' + (r.tipo === 'ok' ? 'ok' : 'erro') + '" role="status">'
-            + '<i class="fi fi-rr-' + (r.tipo === 'ok' ? 'check' : 'exclamation') + '"></i>'
+            + '<i class="fi fi-rr-' + (r.tipo === 'ok' ? 'check' : 'exclamation') + '" aria-hidden="true"></i>'
             + '<span>' + r.html + '</span>'
             + '</div>';
     }

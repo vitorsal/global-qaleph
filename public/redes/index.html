@@ -29,6 +29,8 @@
 
     <script src="/assets/js/theme.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <!-- Ícones e estilo da caixa de login: são os do gate, e o gate é o mesmo
          das telas do sistema. -->
@@ -277,6 +279,15 @@
 </head>
 <body>
 
+<!--
+  A pagina inteira, do hero ao fim do texto, e o conteudo principal: e para
+  onde o link de pular leva, e e o landmark que o leitor de tela procura para
+  sair da moldura e chegar no assunto. O rodape fica FORA, porque rodape nao e
+  conteudo -- e o mesmo criterio que ja separou a faixa .lp-rodape da coluna
+  de texto.
+-->
+<main id="conteudo">
+
 <div id="hero"></div>
 
 <!--
@@ -349,6 +360,8 @@
   </div>
 </section>
 
+</main>
+
 <!--
   Rodapé de página, e não último parágrafo do texto.
 
@@ -361,7 +374,8 @@
   <div class="lp-env">
     <p class="lp-legal">
       <a href="/privacidade">Política de Privacidade</a> ·
-      <a href="/termos">Termos de Serviço</a>
+      <a href="/termos">Termos de Serviço</a> ·
+      <a href="/acessibilidade">Acessibilidade</a>
     </p>
     <p>
       Global.Qaleph é desenvolvido e operado por Qaleph Tecnologia Inova
@@ -720,7 +734,7 @@
     function escolher(redes) {
         const desvio = motivoDoDesvio();
         window.CGT_GATE.pintar(
-            '<i class="fi fi-rr-users-alt cgt-gate-icone"></i>' +
+            '<i class="fi fi-rr-users-alt cgt-gate-icone" aria-hidden="true"></i>' +
             '<h2>Escolha a rede</h2>' +
             // Quem foi desviado precisa do porquê aqui também: a tela de
             // escolha, sem explicação, parece que o sistema ignorou o endereço

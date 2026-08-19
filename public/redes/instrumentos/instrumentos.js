@@ -60,7 +60,7 @@
 
         const primeira = (estado.dados.reunioes || []).find(r => r.primeira_reuniao);
         const alerta = !primeira
-            ? '<div class="in-alerta"><i class="fi fi-rr-triangle-warning"></i> '
+            ? '<div class="in-alerta"><i class="fi fi-rr-triangle-warning" aria-hidden="true"></i> '
               + 'Nenhuma reunião marcada como <code>primeira_reuniao</code>. A cópia dessa ata '
               + 'é a comprovação formal do início das atividades da Rede; sem ela a liberação '
               + 'de recursos pode ser suspensa.</div>'

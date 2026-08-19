@@ -58,6 +58,71 @@
   }
 
   /** Rótulo legível de um enum em snake_case. */
+  /* ---------- Diagnostico e acompanhamento, pela data ---------- */
+
+  /**
+   * O ultimo ano que conta como diagnostico.
+   *
+   * O Anexo III pede o passivo "dos ultimos 8 anos (2017 a 2024)"; a Rede
+   * estendeu ate' 2025. De 2026 em diante e' acompanhamento — o que ela faz
+   * durante o programa.
+   *
+   * NAO ha formulario separado para o diagnostico, e e' o ponto do desenho:
+   * cadastra-se a parceria, a cotutela, a mobilidade com a DATA REAL delas, e
+   * a data classifica. Uma parceria assinada em 2019 entra pela mesma tela e
+   * conta no historico. Assim as contagens que o edital pede sao APURADAS, e
+   * nao declaradas — que e' a diferenca entre um numero que se confere e um
+   * que se acredita.
+   */
+  const ANO_CORTE = 2025;
+
+  /**
+   * O ano de um valor de data: 'AAAA-MM-DD', 'AAAA-MM', 'AAAA' ou o ano cru.
+   *
+   * A expressao exige a FORMA inteira, e nao os quatro primeiros digitos. Com
+   * `/^(\d{4})/` solto, `999999` virava o ano 9999 e caia no acompanhamento —
+   * qualquer numero comprido no campo errado viraria uma data plausivel, e o
+   * registro mudava de lado da contagem sem ninguem ver.
+   *
+   * `toDate` cobre o Timestamp do Firestore. As colecoes daqui guardam data
+   * como texto, mas uma que guarde objeto cairia inteira em "sem data" — e
+   * "sem data" e' o balde que existe para o caso raro, nao para uma colecao.
+   */
+  function anoDe(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (typeof v === 'object' && typeof v.toDate === 'function') {
+      const d = v.toDate();
+      return d && isFinite(d.getTime()) ? d.getFullYear() : null;
+    }
+    const t = String(v).trim();
+    const m = /^(\d{4})(?:$|-\d{2}(?:$|-\d{2}))/.exec(t);
+    const n = m ? Number(m[1]) : Number(t);
+    return (isFinite(n) && n >= 1900 && n <= 2200) ? n : null;
+  }
+
+  /**
+   * Separa os documentos pela data que o bloco declarou em `campoData`.
+   *
+   * Sem `campoData`, nao ha separacao: a colecao nao e' das que o Anexo III
+   * conta por periodo, e inventar um corte nela seria dividir o que ninguem
+   * pediu para dividir.
+   *
+   * Documento SEM data cai em `sem` — nao no acompanhamento. Chutar o lado de
+   * um registro sem data e' escolher por ele, e o numero sai errado sem que
+   * ninguem veja; separado, ele aparece e alguem completa.
+   */
+  function porPeriodo(docs, campoData) {
+    const saida = { diagnostico: [], acompanhamento: [], sem: [] };
+    if (!campoData) return saida;
+    for (const d of (docs || [])) {
+      const ano = anoDe(d && d[campoData]);
+      if (ano === null) saida.sem.push(d);
+      else if (ano <= ANO_CORTE) saida.diagnostico.push(d);
+      else saida.acompanhamento.push(d);
+    }
+    return saida;
+  }
+
   function rotulo(v) {
     return String(v).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
   }
@@ -296,7 +361,10 @@
     const colunas = cfg.colunas || [];
     const todos = aplicarFiltro(cfg.docs || [], cfg.filtro);
 
-    const estado = { termo: '', limite: LIMITE_INICIAL, cadastroAberto: false };
+    // `periodo` nasce vazio: sem escolha, a lista mostra tudo. Abrir filtrada
+    // esconderia registro de quem nem sabe que ha' filtro.
+    const estado = { termo: '', limite: LIMITE_INICIAL, cadastroAberto: false,
+                     periodo: '' };
     const cadastro = cadastroDoBloco(cfg, cfg.sessao);
     const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
 
@@ -311,16 +379,46 @@
     const painel = host.querySelector('.tb-cadastro');
 
     function desenhar() {
-        const visiveis = busca(todos, estado.termo, colunas);
+        // A separacao por periodo vem ANTES da busca: quem filtrou "ate' 2025"
+        // e depois digitou na busca espera procurar dentro do que escolheu.
+        const fatias = porPeriodo(todos, cfg.campoData);
+        const doPeriodo = !cfg.campoData || !estado.periodo ? todos
+            : (estado.periodo === 'sem' ? fatias.sem : fatias[estado.periodo]);
+        const visiveis = busca(doPeriodo, estado.termo, colunas);
         const mostrados = visiveis.slice(0, estado.limite);
+
+        // A contagem so' se parte quando ha' o que partir. Numa rede que ainda
+        // nao cadastrou nada, ou que so' tem registro de um lado, "12 registros
+        // - 0 no diagnostico" e' aritmetica na cara de quem nao perguntou.
+        const parte = !!cfg.campoData
+            && [fatias.diagnostico, fatias.acompanhamento, fatias.sem]
+                 .filter(f => f.length).length > 1;
+        const contagem = parte
+            ? todos.length + ' registro(s) · ' + fatias.diagnostico.length
+              + ' até ' + ANO_CORTE + ' · ' + fatias.acompanhamento.length
+              + ' de ' + (ANO_CORTE + 1)
+              + (fatias.sem.length ? ' · ' + fatias.sem.length + ' sem data' : '')
+            : todos.length + ' registro(s)';
+
+        // Os botoes so' aparecem com a contagem partida, pelo mesmo motivo.
+        const filtros = parte
+            ? [['', 'Todos'],
+               ['diagnostico', 'Até ' + ANO_CORTE],
+               ['acompanhamento', 'De ' + (ANO_CORTE + 1)]]
+              .concat(fatias.sem.length ? [['sem', 'Sem data']] : [])
+              .map(([v, r]) => '<button type="button" class="tb-btn'
+                  + (estado.periodo === v ? ' tb-btn-ativo' : '')
+                  + '" data-periodo="' + v + '">' + esc(r) + '</button>').join('')
+            : '';
 
         const cabecalho = ''
             + '<div class="tb-cab">'
               + '<div class="tb-cab-tit">'
                 + '<h3>' + esc(cfg.titulo || cfg.colecao) + '</h3>'
-                + '<span class="tb-contagem">' + todos.length + ' registro(s)</span>'
+                + '<span class="tb-contagem">' + esc(contagem) + '</span>'
               + '</div>'
               + '<div class="tb-cab-acoes">'
+                + filtros
                 + (todos.length > LIMITE_INICIAL
                     ? '<input type="search" class="tb-busca" placeholder="Buscar…" '
                       + 'value="' + esc(estado.termo) + '" aria-label="Buscar em ' + esc(cfg.titulo || '') + '">'
@@ -443,6 +541,14 @@
     host.addEventListener('click', ev => {
         const btnCad = ev.target.closest('[data-cadastro]');
         if (btnCad) { alternarCadastro(btnCad); return; }
+
+        const per = ev.target.closest('[data-periodo]');
+        if (per) {
+            estado.periodo = per.dataset.periodo;
+            estado.limite = LIMITE_INICIAL;
+            desenhar();
+            return;
+        }
 
         const exp = ev.target.closest('[data-exp]');
         if (exp) {

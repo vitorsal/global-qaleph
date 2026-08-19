@@ -153,6 +153,50 @@
             + '<div class="dm-inds">' + cards + '</div>';
     }
 
+    /* ---------- A nota desta dimensão ---------- */
+
+    /**
+     * Quem preenche o diagnóstico. Mesma regra do servidor
+     * (`PAPEIS_QUE_PREENCHEM`, em functions/src/diagnostico.ts): Comitê
+     * Administrativo e Comitê Gestor. O CA de uma associada só edita a própria
+     * IES, e disso quem cuida é a callable — a tela mostra o campo e o servidor
+     * recusa com mensagem, que é melhor do que a tela adivinhar o vínculo.
+     */
+    function podeDarNota() {
+        const s = estado.sessao;
+        return !!s && (s.plataforma === true
+            || s.papel === 'comite_administrativo'
+            || s.papel === 'comite_gestor');
+    }
+
+    /**
+     * Grava a nota de UMA dimensão sem perder as outras seis.
+     *
+     * `base` e `atual` são `number[7]` — um valor por dimensão —, e a callable
+     * recebe o vetor inteiro. Então o caminho é ler o que está lá, trocar a
+     * posição desta dimensão e devolver o vetor completo.
+     *
+     * RISCO CONHECIDO: duas pessoas editando dimensões diferentes da MESMA IES
+     * ao mesmo tempo se sobrescrevem — a última leva, e a nota da outra volta
+     * ao que era. Resolver isso de verdade é a callable aceitar posição em vez
+     * de vetor, e isso é mudança de servidor. Numa tela que uma ou duas pessoas
+     * por IES usam, o risco é pequeno; fica escrito para quando não for.
+     */
+    async function salvarNota(sigla, campo, valor) {
+        const doc = (estado.dados.diagnostico || []).find(
+            d => (d.sigla || d.id) === sigla);
+        const vetor = Array.isArray(doc && doc[campo])
+            ? doc[campo].slice() : new Array(7).fill(null);
+        while (vetor.length < 7) vetor.push(null);
+        vetor[DIM.diagIdx] = valor;
+
+        const dados = {};
+        dados[campo] = vetor;
+        return window.CGT_CALL.salvarDiagnostico({
+            rede: window.CGT.REDE, sigla: sigla, dados: dados,
+        });
+    }
+
     /* ---------- Diagnóstico, fatiado por dimensão ---------- */
 
     /** Campo preenchido — vale para texto, lista e objeto declaratório. */
@@ -185,6 +229,17 @@
         if (!semNota) return false;
         return (DIM.diagCampos || []).every(
             c => ies.every(d => !temValor(d[c.campo])));
+    }
+
+    /** A célula da nota: campo para quem preenche, número para quem só lê. */
+    function celulaNota(d, campo, valor, tem) {
+        const sigla = esc(String(d.sigla || d.id));
+        if (!podeDarNota()) return tem ? String(valor) : '—';
+        return '<input type="number" class="dm-nota" min="0" max="100"'
+            + ' data-sigla="' + sigla + '" data-campo="' + campo + '"'
+            + ' value="' + (tem ? String(valor) : '') + '"'
+            + ' aria-label="' + (campo === 'base' ? 'Linha de base' : 'Valor atual')
+            + ' de ' + sigla + ' nesta dimensão">';
     }
 
     function renderDiagnostico() {
@@ -230,8 +285,16 @@
             return '<tr>'
                  + '<td><strong>' + esc(d.sigla || d.id) + '</strong>'
                    + (d.papel ? '<span class="dm-papel">' + esc(d.papel) + '</span>' : '') + '</td>'
-                 + '<td class="tb-num">' + (temBase ? base : '—') + '</td>'
-                 + '<td class="tb-num">' + (temAtual ? atual : '—') + '</td>'
+                 // A nota deixa de ser so' leitura para quem preenche o
+                 // diagnostico. E' o unico dado desta tela que nao se deriva de
+                 // registro nenhum: `base` e `atual` sao a avaliacao que a IES
+                 // faz de si mesma, 0 a 100, e alimentam o radar do painel.
+                 //
+                 // Grava ao SAIR do campo (`change`), e nao a cada tecla: sao
+                 // sete dimensoes por IES e uma chamada por digito seria uma
+                 // rajada de escritas para um numero de dois digitos.
+                 + '<td class="tb-num">' + celulaNota(d, 'base', base, temBase) + '</td>'
+                 + '<td class="tb-num">' + celulaNota(d, 'atual', atual, temAtual) + '</td>'
                  + '<td class="tb-num ' + sinal + '">'
                    + (delta === null ? '—' : (delta > 0 ? '+' : '') + delta) + '</td>'
                  + '<td>' + (temAtual
@@ -277,6 +340,57 @@
                 ? '<div class="dm-diag-campos"><h4>Declarações desta dimensão</h4>'
                   + '<ul>' + detalhes + '</ul></div>'
                 : '');
+
+        ligarNotas(host);
+    }
+
+    /**
+     * Salva a nota ao sair do campo, e diz o que aconteceu na própria célula.
+     *
+     * Sem retorno visual, gravar um número num campo solto é indistinguível de
+     * não gravar — e quem digita sete notas não vai recarregar a página para
+     * conferir cada uma.
+     */
+    function ligarNotas(host) {
+        if (!podeDarNota()) return;
+        host.addEventListener('change', async (ev) => {
+            const campo = ev.target.closest('.dm-nota');
+            if (!campo) return;
+
+            const bruto = String(campo.value || '').trim();
+            const n = bruto === '' ? null : Number(bruto);
+            if (n !== null && (!isFinite(n) || n < 0 || n > 100)) {
+                campo.classList.add('dm-nota-erro');
+                campo.title = 'A nota vai de 0 a 100.';
+                return;
+            }
+
+            campo.classList.remove('dm-nota-erro');
+            campo.disabled = true;
+            const r = await salvarNota(campo.dataset.sigla, campo.dataset.campo, n);
+            campo.disabled = false;
+
+            if (!r || !r.ok) {
+                campo.classList.add('dm-nota-erro');
+                campo.title = (r && r.erro) || 'Não foi possível salvar.';
+                return;
+            }
+            campo.title = '';
+            // Atualiza o que está em memória para o próximo desenho não
+            // ressuscitar o valor antigo — e o radar do painel, que lê a mesma
+            // coleção, passa a bater na próxima visita.
+            const doc = (estado.dados.diagnostico || []).find(
+                d => (d.sigla || d.id) === campo.dataset.sigla);
+            if (doc) {
+                const v = Array.isArray(doc[campo.dataset.campo])
+                    ? doc[campo.dataset.campo].slice() : new Array(7).fill(null);
+                while (v.length < 7) v.push(null);
+                v[DIM.diagIdx] = n;
+                doc[campo.dataset.campo] = v;
+            }
+            campo.classList.add('dm-nota-ok');
+            setTimeout(() => campo.classList.remove('dm-nota-ok'), 1200);
+        });
     }
 
     /* ---------- A dimensão inteira por preencher ---------- */
@@ -415,7 +529,7 @@
             // para as sete dimensoes.
             const host = document.getElementById('dm-indicadores');
             if (host) {
-                host.innerHTML = '<div class="cgt-vazio"><i class="fi fi-rr-interrogation"></i>'
+                host.innerHTML = '<div class="cgt-vazio"><i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
                     + '<strong>Dimensão não encontrada.</strong>'
                     + '<span>Escolha uma dimensão no menu ao lado.</span></div>';
             }

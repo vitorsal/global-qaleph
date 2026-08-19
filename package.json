@@ -5,7 +5,8 @@
   "scripts": {
     "docs": "node automacao/ferramentas/gerar-especificacao.js && node automacao/ferramentas/conferir-schema.js",
     "conferir": "node automacao/ferramentas/conferir-schema.js",
+    "acessibilidade": "node automacao/ferramentas/conferir-acessibilidade.js",
     "provas": "cd functions && npm test",
-    "publicar": "npm run docs && npm run provas && echo \"\nDocumentacao e provas OK. O commit, o push e o deploy sao seus:\n  git add -A && git commit && git push\n  firebase deploy --only hosting\n  firebase deploy --only firestore:rules,storage,functions   (quando mexer neles)\""
+    "publicar": "npm run docs && npm run provas && npm run acessibilidade && echo \"\nDocumentacao, provas e acessibilidade OK. O commit, o push e o deploy sao seus:\n  git add -A && git commit && git push\n  firebase deploy --only hosting\n  firebase deploy --only firestore:rules,storage,functions   (quando mexer neles)\""
   }
 }

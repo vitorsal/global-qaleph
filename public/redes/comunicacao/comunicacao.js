@@ -176,7 +176,7 @@
     function renderCard(p) {
         const badges = [];
         if (p.destaque) {
-            badges.push('<span class="cm-badge-destaque"><i class="fi fi-rr-star"></i> Destaque</span>');
+            badges.push('<span class="cm-badge-destaque"><i class="fi fi-rr-star" aria-hidden="true"></i> Destaque</span>');
         }
         badges.push(`<span class="cm-pub-tipo cm-pub-tipo-${classeDe(p.tipo)}">${esc(TIPOS[p.tipo] || p.tipo || '—')}</span>`);
         badges.push(`<span class="cm-pub-idioma cm-pub-idioma-${classeDe(p.idioma)}">${esc(IDIOMA_LABEL[p.idioma] || '—')}</span>`);
@@ -187,10 +187,10 @@
             : esc(p.titulo);
 
         const metaCanal = p.canal_nome
-            ? `<span class="cm-pub-canal"><i class="fi fi-rr-link-alt"></i> ${esc(p.canal_nome)}</span>`
+            ? `<span class="cm-pub-canal"><i class="fi fi-rr-link-alt" aria-hidden="true"></i> ${esc(p.canal_nome)}</span>`
             : '';
         const metaAutor = p.autor
-            ? `<span class="cm-pub-autor"><i class="fi fi-rr-user"></i> ${esc(p.autor)}</span>`
+            ? `<span class="cm-pub-autor"><i class="fi fi-rr-user" aria-hidden="true"></i> ${esc(p.autor)}</span>`
             : '';
 
         return `
@@ -202,7 +202,7 @@
                 <h3 class="cm-pub-titulo">${tituloHtml}</h3>
                 <p class="cm-pub-resumo">${esc(p.resumo || '')}</p>
                 <div class="cm-pub-meta">
-                    <span class="cm-pub-ies"><i class="fi fi-rr-building"></i> ${esc(p.ies || '—')}</span>
+                    <span class="cm-pub-ies"><i class="fi fi-rr-building" aria-hidden="true"></i> ${esc(p.ies || '—')}</span>
                     ${metaCanal}
                     ${metaAutor}
                 </div>
@@ -282,8 +282,8 @@
 
         tbody.innerHTML = estado.ppgs.map(p => {
             const status = p.traduzido
-                ? '<span class="cm-status cm-status-sim"><i class="fi fi-rr-check"></i> Sim</span>'
-                : '<span class="cm-status cm-status-nao"><i class="fi fi-rr-cross-small"></i> Não</span>';
+                ? '<span class="cm-status cm-status-sim"><i class="fi fi-rr-check" aria-hidden="true"></i> Sim</span>'
+                : '<span class="cm-status cm-status-nao"><i class="fi fi-rr-cross-small" aria-hidden="true"></i> Não</span>';
 
             const idiomas = Array.isArray(p.idiomas) && p.idiomas.length
                 ? `<div class="cm-ppg-idiomas">${p.idiomas
@@ -293,7 +293,7 @@
 
             const href = urlSegura(p.link);
             const linkCell = href
-                ? `<a class="cm-ppg-link" href="${esc(href)}" target="_blank" rel="noopener"><i class="fi fi-rr-link-alt"></i> abrir</a>`
+                ? `<a class="cm-ppg-link" href="${esc(href)}" target="_blank" rel="noopener"><i class="fi fi-rr-link-alt" aria-hidden="true"></i> abrir</a>`
                 : '<span class="cm-ppg-sem">—</span>';
 
             return `

@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -21,7 +23,7 @@
 </head>
 <body>
 
-<main class="cm-main">
+<main id="conteudo" class="cm-main">
     <!-- Subtítulo (o título é injetado pelo nav.js na topbar) -->
     <div class="cm-header-row">
         <div class="cm-header">
@@ -44,7 +46,7 @@
         <div class="cm-secao-head">
             <h2 id="cm-pub-titulo">Publicações e divulgação</h2>
             <button type="button" class="cm-btn-primario" id="cm-btn-nova">
-                <i class="fi fi-rr-plus" style="font-size:11px;"></i> Nova publicação
+                <i class="fi fi-rr-plus" style="font-size:11px;" aria-hidden="true"></i> Nova publicação
             </button>
         </div>
 
@@ -100,7 +102,7 @@
         <details class="cm-ppg-details" id="cm-ppg-details" open>
             <summary class="cm-ppg-summary">
                 <div class="cm-ppg-summary-left">
-                    <i class="fi fi-rr-globe" style="font-size:14px;"></i>
+                    <i class="fi fi-rr-globe" style="font-size:14px;" aria-hidden="true"></i>
                     <div>
                         <span class="cm-ppg-summary-title">Páginas de PPG em língua estrangeira</span>
                         <span class="cm-ppg-summary-sub">Item 12.1.12.b · Produção das páginas dos PPGs em outros idiomas</span>
@@ -147,7 +149,7 @@
             <h2 id="cm-modal-titulo">Nova publicação</h2>
             <div class="sub" id="cm-modal-sub">Registrar uma ação de divulgação. Neste ambiente de teste a publicação fica só nesta sessão — não é gravada no banco.</div>
         </div>
-        <button class="close" type="button" aria-label="Fechar" data-close="cm-modal"><i class="fi fi-rr-cross-small"></i></button>
+        <button class="close" type="button" aria-label="Fechar" data-close="cm-modal"><i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>
     </div>
     <form id="cm-form-nova" novalidate>
         <div class="cm-modal-body">

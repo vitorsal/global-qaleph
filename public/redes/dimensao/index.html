@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -21,6 +23,10 @@
     <script defer src="/redes/assets/tabela.js"></script>
     <script defer src="/redes/assets/cadastro-campos.js"></script>
     <!-- A lista de paises do IBGE, que o campo de instituicoes sugere. -->
+    <!-- A nota do diagnostico e gravada por callable: `base` e `atual`
+         moram no doc da IES e a regra do Firestore nao os abre a' escrita
+         direta. Ver functions/src/diagnostico.ts. -->
+    <script defer src="/redes/assets/callables.js"></script>
     <script defer src="/redes/assets/listas.js"></script>
     <script defer src="/redes/assets/form-cadastro.js"></script>
     <script defer src="/redes/assets/dimensoes-taxonomia.js"></script>
@@ -28,7 +34,7 @@
     <script defer src="/redes/assets/suporte.js"></script>
 </head>
 <body>
-<main class="tl-main">
+<main id="conteudo" class="tl-main">
     <!-- O titulo e injetado pelo nav.js na topbar -->
 
     <section class="tl-secao" id="dm-indicadores"></section>

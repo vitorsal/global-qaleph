@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -21,7 +23,7 @@
 </head>
 <body>
 
-<main class="pc-main">
+<main id="conteudo" class="pc-main">
     <!-- O titulo (pc-titulo) e injetado pelo nav.js na topbar -->
     <header class="pc-header">
         <p class="pc-subt">Publicações detectadas automaticamente via ORCID e OpenAlex, sujeitas a validação.</p>
@@ -86,7 +88,7 @@
             <option value="contestado">Contestada</option>
         </select>
         <button type="button" class="pc-chip-quick" id="chip-sem-citacao" aria-pressed="false">
-            <i class="fi fi-rr-exclamation"></i> Sem citação CAPES
+            <i class="fi fi-rr-exclamation" aria-hidden="true"></i> Sem citação CAPES
         </button>
     </div>
 

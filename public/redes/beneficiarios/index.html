@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -21,7 +23,7 @@
 </head>
 <body>
 
-<main class="bn-main">
+<main id="conteudo" class="bn-main">
     <!-- O titulo e injetado pelo nav.js na topbar -->
     <div class="bn-header-row">
         <div class="bn-header">
@@ -39,7 +41,8 @@
 
     <!-- Busca + filtros -->
     <div class="bn-filtros">
-        <input type="search" id="bn-busca" placeholder="Buscar por nome…" class="bn-busca" autocomplete="off">
+        <input type="search" id="bn-busca" placeholder="Buscar por nome…" class="bn-busca" autocomplete="off"
+               aria-label="Buscar beneficiario por nome">
         <select id="filtro-vinculo" aria-label="Filtrar por tipo de vínculo">
             <option value="">Todos os vínculos</option>
             <option value="docente">Docente</option>

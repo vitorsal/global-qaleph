@@ -981,3 +981,13 @@ html.darkmode .pl-ch-url { background: var(--color-surface-alt, #2D2D2D); }
     background: transparent !important; box-shadow: none !important;
     text-align: right; font-variant-numeric: tabular-nums;
 }
+
+/* O filtro em vigor não é mais um botão na barra: é o estado em que a lista
+   está. Sem a marca, "Todos / Até 2025 / De 2026" leem como três ações
+   possíveis, e ninguém sabe qual delas está valendo. Mesma marcação da fila de
+   suporte da plataforma, que resolve o mesmo problema. */
+.tb-btn-ativo {
+    border-color: var(--color-primary, #2E7D32);
+    color: var(--color-primary, #2E7D32);
+    background: var(--color-primary-light);
+}

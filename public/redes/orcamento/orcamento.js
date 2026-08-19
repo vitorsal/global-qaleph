@@ -100,7 +100,7 @@
         if (!aviso) return;
         const solicitado = linhas.reduce((s, l) => s + num(l.solicitado), 0);
         if (linhas.length && disponivel < 0) {
-            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning"></i> Reservado e '
+            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning" aria-hidden="true"></i> Reservado e '
                 + 'executado somam ' + esc(fmtMoeda(reservado + executado)) + ', acima dos '
                 + esc(fmtMoeda(aprovado)) + ' aprovados neste recorte. '
                 + 'O teto é anual e o remanejamento entre exercícios é vedado.';
@@ -109,7 +109,7 @@
             // O corte que a CAPES pode aplicar (até 30% do solicitado) obriga
             // readequação do plano — vale dizer quando ele existe.
             const corte = Math.round(((solicitado - aprovado) / solicitado) * 100);
-            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning"></i> Aprovado '
+            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning" aria-hidden="true"></i> Aprovado '
                 + corte + '% abaixo do solicitado neste recorte. '
                 + 'Redução de orçamento obriga readequação do Plano de Ação.';
             aviso.hidden = false;
@@ -445,7 +445,7 @@
     /** Estado da IFES em uma etiqueta — o vencido é o único que alarma. */
     function etiqueta(a) {
         if (a.vencido > 0) {
-            return '<span class="tb-badge tb-danger"><i class="fi fi-rr-exclamation"></i> '
+            return '<span class="tb-badge tb-danger"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> '
                  + esc(fmtMoeda(a.vencido)) + ' vencidos</span>';
         }
         if (a.sem_prestar > 0) {
@@ -476,7 +476,7 @@
         return '<details class="oi-ifes">'
             + '<summary>'
               + '<div class="oi-cab">'
-                + '<i class="fi fi-rr-angle-small-right oi-seta"></i>'
+                + '<i class="fi fi-rr-angle-small-right oi-seta" aria-hidden="true"></i>'
                 + '<span class="oi-nome">' + esc(a.ies) + '</span>'
                 + (a.papel ? '<span class="oi-papel">' + esc(a.papel) + '</span>' : '')
                 + etiqueta(a)
@@ -489,7 +489,7 @@
             + '</summary>'
             + '<div class="oi-temas">' + corpo
               + (a.aproximado > 0
-                  ? '<p class="oi-nota"><i class="fi fi-rr-info"></i> '
+                  ? '<p class="oi-nota"><i class="fi fi-rr-info" aria-hidden="true"></i> '
                     + esc(fmtMoeda(a.aproximado)) + ' em pedidos sem data de uso — o '
                     + 'exercício inteiro contou como período, e a virada cai em 31/12.</p>'
                   : '')

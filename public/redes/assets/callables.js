@@ -86,6 +86,15 @@
     cadastrarMembro: p => chamar('cadastrarMembro', p),
     alterarMembro: p => chamar('alterarMembro', p),
     desativarMembro: p => chamar('desativarMembro', p),
+    // Diagnostico: a rotina existe e valida no servidor desde sempre — 33
+    // campos com dominio, minimo e maximo, historico de mudanca campo a campo,
+    // e o CA de associada preso a' propria IES. O que nunca existiu foi ESTA
+    // linha: o navegador nao tinha como chama-la, entao `base` e `atual` — a
+    // nota 0-100 de cada IES em cada dimensao — nao tinham por onde ser
+    // preenchidos, e o radar do painel so' sabia mostrar travessao.
+    //
+    // Ver functions/src/diagnostico.ts.
+    salvarDiagnostico: p => chamar('salvarDiagnostico', p),
     chamar,
   };
 })();

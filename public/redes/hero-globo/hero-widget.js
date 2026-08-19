@@ -219,6 +219,14 @@
   opacity: 0 !important;
   transform: translateY(-100%) !important;
   pointer-events: none !important;
+  /* "opacity: 0" esconde do olho e NAO do teclado: sem isto o botao sai da
+     tela e continua no tab order, e quem navega por teclado tabula por um
+     controle invisivel. "pointer-events" resolve so o mouse.
+     O atraso de 0.35s -- a mesma duracao do fade -- faz a visibilidade virar
+     DEPOIS da animacao, entao o sumico continua suave. Na volta, a regra base
+     nao anima "visibility", e o botao reaparece na hora. */
+  visibility: hidden !important;
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s linear 0.35s !important;
 }
 
 .hgo-root .hgo-scroll-hint {
@@ -256,6 +264,14 @@
   opacity: 0 !important;
   transform: translateY(-100%) !important;
   pointer-events: none !important;
+  /* "opacity: 0" esconde do olho e NAO do teclado: sem isto o botao sai da
+     tela e continua no tab order, e quem navega por teclado tabula por um
+     controle invisivel. "pointer-events" resolve so o mouse.
+     O atraso de 0.35s -- a mesma duracao do fade -- faz a visibilidade virar
+     DEPOIS da animacao, entao o sumico continua suave. Na volta, a regra base
+     nao anima "visibility", e o botao reaparece na hora. */
+  visibility: hidden !important;
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s linear 0.35s !important;
 }
 .hgo-root .hgo-audio-toggle:hover {
   border-color: rgba(255, 255, 255, 0.55);
@@ -321,6 +337,14 @@
   opacity: 0 !important;
   transform: translateY(-100%) !important;
   pointer-events: none !important;
+  /* "opacity: 0" esconde do olho e NAO do teclado: sem isto o botao sai da
+     tela e continua no tab order, e quem navega por teclado tabula por um
+     controle invisivel. "pointer-events" resolve so o mouse.
+     O atraso de 0.35s -- a mesma duracao do fade -- faz a visibilidade virar
+     DEPOIS da animacao, entao o sumico continua suave. Na volta, a regra base
+     nao anima "visibility", e o botao reaparece na hora. */
+  visibility: hidden !important;
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s linear 0.35s !important;
 }
 .hgo-root .hgo-video-toggle:hover {
   border-color: rgba(255, 255, 255, 0.55);

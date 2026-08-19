@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -22,7 +24,7 @@
 </head>
 <body>
 
-<main class="pa-main">
+<main id="conteudo" class="pa-main">
     <!-- O titulo e injetado pelo nav.js na topbar -->
     <div class="pa-header-row">
         <div class="pa-header">
@@ -76,7 +78,7 @@
         <details class="pa-pei-details">
             <summary class="pa-pei-summary">
                 <div class="pa-pei-summary-left">
-                    <i class="fi fi-rr-document-signed" style="font-size:14px;"></i>
+                    <i class="fi fi-rr-document-signed" style="font-size:14px;" aria-hidden="true"></i>
                     <div>
                         <span class="pa-pei-summary-title">Planos Estratégicos de Internacionalização</span>
                         <span class="pa-pei-summary-sub">Um documento por IES · Critério 2.2.a do edital</span>

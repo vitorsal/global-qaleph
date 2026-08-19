@@ -529,7 +529,7 @@
     if (t) {
       el.innerHTML =
         '<div class="cgt-vazio">' +
-          '<i class="fi ' + t.icone + '"></i>' +
+          '<i class="fi ' + t.icone + '" aria-hidden="true"></i>' +
           '<strong>' + esc(t.titulo) + '</strong>' +
           '<span>' + esc(t.corpo) + '</span>' +
         '</div>';

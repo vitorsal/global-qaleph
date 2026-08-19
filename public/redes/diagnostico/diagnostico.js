@@ -391,7 +391,7 @@
             // carrega a porta para onde a instituição entra no sistema —
             // informação que a linha discreta não tem onde pôr.
             host.innerHTML = '<div class="cgt-vazio">'
-                + '<i class="fi fi-rr-building"></i>'
+                + '<i class="fi fi-rr-building" aria-hidden="true"></i>'
                 + '<strong>Nenhuma IES na Rede.</strong>'
                 + '<span>As instituições se cadastram em '
                 + '<a href="../configuracoes/">Configurações</a> — uma por vez, com a sigla.</span>'

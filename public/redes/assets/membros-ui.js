@@ -419,7 +419,7 @@
         window.CGT.vazio(caixa, 'membros', 'uma pessoa com papel nesta rede');
         return caixa.innerHTML;
       }
-      return '<div class="cgt-vazio"><i class="fi fi-rr-users"></i>'
+      return '<div class="cgt-vazio"><i class="fi fi-rr-users" aria-hidden="true"></i>'
         + '<strong>Nenhum membro além de você.</strong>'
         + '<span>Em <b>Cadastrar membro</b>, acima, entram o Comitê Gestor e os '
         + 'coordenadores.</span></div>';
@@ -558,7 +558,7 @@
     recado = null;
     return '<div class="cgt-recado cgt-recado-' + (r.tipo === 'ok' ? 'ok' : 'erro') + '"'
       + ' role="status"><i class="fi fi-rr-' + (r.tipo === 'ok' ? 'check' : 'exclamation')
-      + '"></i><span>' + esc(r.texto) + '</span></div>';
+      + '" aria-hidden="true"></i><span>' + esc(r.texto) + '</span></div>';
   }
 
   /**
@@ -572,7 +572,7 @@
     if (!ctx.podeCadastrar) {
       host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
         + '<h3>Membros da rede</h3></div></div>'
-        + '<div class="cf-restrito"><i class="fi fi-rr-lock"></i><div>'
+        + '<div class="cf-restrito"><i class="fi fi-rr-lock" aria-hidden="true"></i><div>'
         + '<strong>Cadastro restrito ao Comitê Administrativo.</strong>'
         + '<p>Quem cadastra o Comitê Gestor e os coordenadores é o Comitê '
         + 'Administrativo da rede. Se você deveria ter esse papel, procure quem '

@@ -471,7 +471,7 @@
                     .map(p => `<span class="ci-cap-tag">${esc(PUBLICO_CAP_LABEL[p] || p)}</span>`)
                     .join('');
                 const parceiro = c.parceiro
-                    ? `<div class="ci-cap-parceiro" title="Parceiro"><i class="fi fi-rr-handshake"></i> ${esc(c.parceiro)}</div>`
+                    ? `<div class="ci-cap-parceiro" title="Parceiro"><i class="fi fi-rr-handshake" aria-hidden="true"></i> ${esc(c.parceiro)}</div>`
                     : '';
                 const flags = [];
                 if (c.compartilhado_rede) flags.push('<span class="ci-cap-flag" title="Compartilhado com a rede">Compartilhado</span>');
@@ -484,10 +484,10 @@
                         </div>
                         <h4 class="ci-cap-titulo">${esc(c.nome)}</h4>
                         <div class="ci-cap-meta">
-                            <span><i class="fi fi-rr-building"></i> ${esc(c.ies)}</span>
-                            <span><i class="fi fi-rr-clock"></i> ${esc(num(c.carga_horaria))}h</span>
-                            <span><i class="fi fi-rr-users"></i> ${esc(num(c.inscritos))}/${esc(num(c.vagas))} inscritos</span>
-                            <span><i class="fi fi-rr-calendar"></i> ${esc(fmtPeriodo(c.periodo))}</span>
+                            <span><i class="fi fi-rr-building" aria-hidden="true"></i> ${esc(c.ies)}</span>
+                            <span><i class="fi fi-rr-clock" aria-hidden="true"></i> ${esc(num(c.carga_horaria))}h</span>
+                            <span><i class="fi fi-rr-users" aria-hidden="true"></i> ${esc(num(c.inscritos))}/${esc(num(c.vagas))} inscritos</span>
+                            <span><i class="fi fi-rr-calendar" aria-hidden="true"></i> ${esc(fmtPeriodo(c.periodo))}</span>
                         </div>
                         ${publico ? `<div class="ci-cap-tags">${publico}</div>` : ''}
                         ${parceiro}
@@ -544,14 +544,14 @@
                 const paisesLinha = nPaises ? `${nPaises} ${nPaises === 1 ? 'país' : 'países'}` : '';
                 const intl = num(e.publico_internacional);
                 const intlLinha = intl
-                    ? `<span><i class="fi fi-rr-world"></i> ${esc(intl)} internacionais${paisesLinha ? ' · ' + esc(paisesLinha) : ''}</span>`
+                    ? `<span><i class="fi fi-rr-world" aria-hidden="true"></i> ${esc(intl)} internacionais${paisesLinha ? ' · ' + esc(paisesLinha) : ''}</span>`
                     : '';
                 const parceirosArr = lista(e.parceiros).map(texto).filter(Boolean);
                 const parceiros = parceirosArr.length
                     ? `<div class="ci-evt-parceiros"><strong>Parceiros:</strong> ${esc(parceirosArr.join(', '))}</div>`
                     : '';
                 const online = e.transmissao_online
-                    ? '<span class="ci-evt-online"><i class="fi fi-rr-video-camera-alt"></i> Transmissão online</span>'
+                    ? '<span class="ci-evt-online"><i class="fi fi-rr-video-camera-alt" aria-hidden="true"></i> Transmissão online</span>'
                     : '';
                 return `
                     <div class="ci-evt-card" data-evt-id="${esc(e.id)}">
@@ -560,9 +560,9 @@
                                 <span class="ci-evt-tipo-badge">${esc(tipoLbl)}</span>
                                 <h4 class="ci-evt-titulo">${esc(e.titulo)}</h4>
                                 <div class="ci-evt-meta">
-                                    <span><i class="fi fi-rr-building"></i> ${esc(e.ies)}</span>
-                                    <span><i class="fi fi-rr-calendar"></i> ${esc(fmtIntervaloDatas(e.data_inicio, e.data_fim))}</span>
-                                    <span><i class="fi fi-rr-users"></i> ~${esc(num(e.publico_estimado).toLocaleString('pt-BR'))} participantes</span>
+                                    <span><i class="fi fi-rr-building" aria-hidden="true"></i> ${esc(e.ies)}</span>
+                                    <span><i class="fi fi-rr-calendar" aria-hidden="true"></i> ${esc(fmtIntervaloDatas(e.data_inicio, e.data_fim))}</span>
+                                    <span><i class="fi fi-rr-users" aria-hidden="true"></i> ~${esc(num(e.publico_estimado).toLocaleString('pt-BR'))} participantes</span>
                                     ${intlLinha}
                                 </div>
                             </div>
@@ -595,7 +595,7 @@
                     <h2 id="ci-modal-detalhe-titulo">${esc(d.nome)}</h2>
                     <div class="sub">Dimensão 3 · Internacionalização do currículo</div>
                 </div>
-                <button type="button" class="ci-modal-close" data-close aria-label="Fechar"><i class="fi fi-rr-cross-small"></i></button>
+                <button type="button" class="ci-modal-close" data-close aria-label="Fechar"><i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>
             </div>
             <div class="ci-modal-body">
                 ${campoDetalhe('PPG', d.ppg)}

@@ -129,7 +129,7 @@
         if (!estado.liberado) {
             host.innerHTML = ''
                 + '<div class="cf-restrito">'
-                  + '<i class="fi fi-rr-lock"></i>'
+                  + '<i class="fi fi-rr-lock" aria-hidden="true"></i>'
                   + '<div>'
                     + '<strong>Dados nominais restritos ao Comitê Administrativo.</strong>'
                     + '<p>Nome, CPF, passaporte, e-mail, situação de adimplência e os campos '
@@ -185,7 +185,7 @@
         const host = document.getElementById('cf-nominal');
         if (!host) return;
         host.innerHTML = ''
-            + '<div class="cf-restrito"><i class="fi fi-rr-lock"></i><div>'
+            + '<div class="cf-restrito"><i class="fi fi-rr-lock" aria-hidden="true"></i><div>'
               + '<strong>Configurações são do Comitê Administrativo.</strong>'
               + '<p>Aqui ficam o cadastro de membros e os dados nominais dos '
                 + 'beneficiários — nome, CPF, passaporte e os campos de diversidade, '

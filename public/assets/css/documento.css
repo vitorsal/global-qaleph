@@ -226,3 +226,29 @@ a:focus-visible {
     .doc-topo { background: none; padding-left: 0; }
     .doc-marca { color: #000; }
 }
+
+
+/* ----------------------------------------------------------------
+   3c. ACESSIBILIDADE — Texto so para leitor de tela
+   ----------------------------------------------------------------
+   `display: none` e `visibility: hidden` tirariam o elemento TAMBEM da
+   arvore de acessibilidade, que e justamente o contrario do que se quer
+   aqui: o texto precisa sumir da tela e continuar sendo lido. O recorte
+   de 1px e a forma que funciona nos leitores de tela em uso.
+
+   Mora no CSS, e nao no script da barra de acessibilidade, porque um
+   `<h1 class="sr-only">` definido so por JS aparece na tela ate o script
+   rodar. Regra de <head> nao pisca.
+   ---------------------------------------------------------------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

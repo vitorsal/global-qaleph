@@ -68,12 +68,17 @@
   // ── Dimensao 2, e o corte de 2025 ───────────────────────────────────
   //
   // O Anexo III conta, para 6.2.2, 6.2.3 e 6.2.4, o que foi firmado "nos
-  // ultimos 8 anos (2017 a 2024)". Esse passivo — estendido ate' 2025 — e'
-  // NUMERO no Diagnostico, e nao registro aqui: sao centenas de acordos e
-  // projetos que a rede nao vai redigitar um a um.
+  // ultimos 8 anos (2017 a 2024)" — a Rede estendeu ate' 2025.
   //
-  // Estas telas sao o ACOMPANHAMENTO: o que a Rede firma de 2026 em diante,
-  // um registro por vez, com os campos de que as contagens do edital precisam.
+  // NAO ha' formulario separado para esse passivo, e e' o ponto do desenho: a
+  // DATA classifica. Cadastra-se a parceria com a data real dela, e um convenio
+  // assinado em 2019 entra pela mesma tela e conta no diagnostico; um de 2026
+  // conta no acompanhamento. `campoData`, em cada bloco, diz qual data decide;
+  // `ANO_CORTE`, em `tabela.js`, diz onde e' a virada.
+  //
+  // O ganho nao e' de formulario: e' que as contagens do edital passam a ser
+  // APURADAS em vez de declaradas — a diferenca entre um numero que se confere
+  // e um que se acredita.
   //
   // TRES secoes, e nao uma com filtro. As contagens do edital sao de unidades
   // diferentes — acordos (6.2.2), PROGRAMAS e beneficiados (6.2.3), projetos
@@ -187,6 +192,9 @@
         {
           colecao: 'convenios', titulo: 'Convênios internacionais',
           detalhe: 'convenios',
+          // A data da assinatura classifica: convenio de 2019 e' diagnostico,
+          // de 2026 e' acompanhamento. Ver `porPeriodo` em `tabela.js`.
+          campoData: 'inicio',
           // O parceiro abre a linha, e nao o titulo. `titulo` deixou de ser
           // cobrado, entao a coluna que identificava cada convenio nasceria
           // vazia em todo registro novo — e quem le' a tabela procura pelo nome
@@ -225,6 +233,7 @@
         },
         {
           colecao: 'cotutelas', titulo: 'Cotutela e dupla titulação',
+          campoData: 'inicio',
           // 6.2.3. O edital conta PROGRAMAS — "numero de programas de pos-
           // graduacao stricto sensu que possuem pelo menos UM acordo de
           // cotutela" — e, ao lado, o numero de beneficiados. Dois acordos do
@@ -279,6 +288,7 @@
         {
           colecao: 'projetos_cooperacao',
           titulo: 'Projetos de cooperação internacional',
+          campoData: 'inicio',
           // 6.2.4, e NAO a colecao `projetos`.
           //
           // `projetos` e' o projeto da Rede dentro de um tema, com coordenador,
@@ -443,6 +453,7 @@
         {
           colecao: 'curriculo_internacional', titulo: 'Eventos no campus',
           detalhe: 'curriculo-internacional',
+          campoData: 'data_inicio',
           filtro: { campo: 'registro', valor: 'evento' },
           // O Anexo II lista, para esta dimensao: "seminarios, congressos,
           // conferencias, REUNIOES DAS REDES, aulas magnas, coloquios,
@@ -486,6 +497,7 @@
         {
           colecao: 'curriculo_internacional',
           titulo: 'Acolhimento de estrangeiros',
+          campoData: 'data_inicio',
           filtro: { campo: 'registro', valor: 'acolhimento' },
           // A variante que faltava, e o proprio catalogo ja' dizia. A dica do
           // campo `registro` em `cadastro-campos.js` esta' escrita assim:
@@ -556,6 +568,7 @@
         {
           colecao: 'presencas_internacionais',
           titulo: 'Estrangeiros presentes na IES',
+          campoData: 'inicio',
           // Anexo III 6.2.9, e indicador 2.3.2.g: "presenca de docentes
           // internacionais, pesquisadores e tecnicos estrangeiros na IES/IP,
           // EXCETO mobilidade internacional".
@@ -645,6 +658,9 @@
       blocos: [
         {
           colecao: 'mobilidade', titulo: 'Movimentações',
+          // `ano` e nao `data_inicio`: a mobilidade e' contada por ano no
+          // indicador 2.3.2.c, e o ano e' o campo que todo registro tem.
+          campoData: 'ano',
           detalhe: 'mobilidade',
           colunas: [
             { campo: 'sentido', label: 'Sentido', tipo: 'badge' },
@@ -755,6 +771,7 @@
       blocos: [
         {
           colecao: 'setor_nao_academico', titulo: 'Parcerias e ações',
+          campoData: 'inicio',
           colunas: [
             { campo: 'nome_organizacao', label: 'Parceiro' },
             { campo: 'tipo_parceiro', label: 'Tipo', tipo: 'badge' },

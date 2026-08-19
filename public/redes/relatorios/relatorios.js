@@ -499,8 +499,9 @@
         return ''
         + '<tr class="rl-linha' + (aberta ? ' rl-aberta' : '') + '" data-chave="' + k + '">'
           + '<td class="rl-td-peca">'
-            + '<button class="rl-expandir" data-chave="' + k + '" aria-expanded="' + aberta + '">'
-              + '<i class="fi ' + (aberta ? 'fi-rr-angle-small-down' : 'fi-rr-angle-small-right') + '"></i>'
+            + '<button class="rl-expandir" data-chave="' + k + '" aria-expanded="' + aberta + '"'
+              + ' aria-label="' + (aberta ? 'Recolher' : 'Expandir') + ' ' + esc(l.peca.titulo) + '">'
+              + '<i class="fi ' + (aberta ? 'fi-rr-angle-small-down' : 'fi-rr-angle-small-right') + '" aria-hidden="true"></i>'
             + '</button>'
             + '<div>'
               + '<strong>' + esc(l.peca.titulo) + '</strong>'
@@ -548,7 +549,7 @@
         });
 
         const nota = l.motivo
-            ? '<p class="rl-nota"><i class="fi fi-rr-info"></i> ' + esc(l.motivo) + '</p>'
+            ? '<p class="rl-nota"><i class="fi fi-rr-info" aria-hidden="true"></i> ' + esc(l.motivo) + '</p>'
             : '';
         const heranca = l.peca.herda
             ? '<p class="rl-nota">Herda a estrutura de <code>' + esc(l.peca.herda) + '</code>.</p>'

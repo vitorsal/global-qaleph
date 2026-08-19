@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acessibilidade — Global.Qaleph</title>
+<meta name="description" content="Recursos de acessibilidade do sistema Global.Qaleph: tradução para Libras, alto contraste, tamanho de texto, leitura em voz alta e atalhos de teclado. Padrões seguidos, limitações conhecidas e como relatar uma barreira.">
+<link rel="stylesheet" href="/assets/css/documento.css">
+</head>
+<body>
+
+<header class="doc-topo">
+  <div class="doc-topo-interno">
+    <a class="doc-marca" href="/">Global.Qaleph</a>
+    <div class="doc-selo"></div>
+  </div>
+</header>
+
+<main id="conteudo" class="doc-folha">
+
+  <h1 class="doc-titulo">Acessibilidade</h1>
+  <p class="doc-data">Última atualização: 19 de agosto de 2026</p>
+
+  <nav class="doc-sumario" aria-label="Sumário">
+    <h2>Nesta página</h2>
+    <ol>
+      <li><a href="#recursos">Recursos disponíveis</a></li>
+      <li><a href="#libras">Tradução para Libras</a></li>
+      <li><a href="#atalhos">Atalhos de teclado</a></li>
+      <li><a href="#leitor">Se você usa leitor de tela</a></li>
+      <li><a href="#padroes">Padrões que seguimos</a></li>
+      <li><a href="#limites">O que ainda não está pronto</a></li>
+      <li><a href="#relatar">Encontrou uma barreira?</a></li>
+    </ol>
+  </nav>
+
+  <section class="doc-secao">
+    <h2 id="recursos">Recursos disponíveis</h2>
+    <p>Em todas as telas do sistema há um botão de acessibilidade no canto
+    inferior esquerdo. Ele abre um painel com:</p>
+    <ul>
+      <li><strong>Alto contraste</strong> — troca a página para preto e branco
+      com links em amarelo, para quem tem baixa visão ou sensibilidade a
+      contraste baixo.</li>
+      <li><strong>Tamanho do texto</strong> — aumenta ou diminui a página
+      inteira, até 60% acima do tamanho normal.</li>
+      <li><strong>Destacar links</strong> — sublinha e engrossa todos os links,
+      para que não dependam só da cor para serem reconhecidos.</li>
+      <li><strong>Leitura em voz alta</strong> — lê o conteúdo da tela usando a
+      voz do seu próprio navegador. Se você selecionar um trecho antes de
+      clicar em «Ouvir», ele lê apenas o trecho selecionado.</li>
+    </ul>
+    <p>A sua escolha fica guardada neste navegador e continua valendo nas
+    próximas visitas. Ela é independente do modo claro/escuro: ligar o alto
+    contraste não muda o tema, e mudar o tema não desliga o alto contraste.</p>
+  </section>
+
+  <section class="doc-secao">
+    <h2 id="libras">Tradução para Libras</h2>
+    <p>O sistema usa o <strong>VLibras</strong>, a suíte de tradução para Língua
+    Brasileira de Sinais desenvolvida pelo LAViD/UFPB e mantida pelo Governo
+    Federal. O ícone azul do VLibras aparece no lado direito da tela; ao
+    clicar, um avatar traduz para Libras o texto que você selecionar.</p>
+    <p>O VLibras é carregado a partir de <strong>vlibras.gov.br</strong>.
+    Se esse serviço estiver indisponível, o ícone não aparece e o restante da
+    página continua funcionando normalmente.</p>
+  </section>
+
+  <section class="doc-secao">
+    <h2 id="atalhos">Atalhos de teclado</h2>
+    <p>Seguimos as teclas de atalho previstas no e-MAG:</p>
+    <ul>
+      <li><strong>1</strong> — ir para o conteúdo principal</li>
+      <li><strong>2</strong> — ir para o menu de navegação</li>
+      <li><strong>3</strong> — ir para a busca</li>
+      <li><strong>4</strong> — ir para o rodapé</li>
+    </ul>
+    <p>A combinação depende do navegador e do sistema: no Chrome e no Edge em
+    Windows é <strong>Alt</strong> + número; no Firefox,
+    <strong>Alt&nbsp;+&nbsp;Shift</strong> + número; no Safari em macOS,
+    <strong>Control&nbsp;+&nbsp;Option</strong> + número.</p>
+    <p>Os atalhos 2, 3 e 4 só existem nas telas que têm, respectivamente, menu,
+    campo de busca e rodapé — o atalho não é anunciado onde não há destino.</p>
+    <p>Além disso, ao carregar qualquer tela, a primeira tecla
+    <strong>Tab</strong> revela o link <em>«Pular para o conteúdo»</em>, que
+    salta a navegação e leva direto ao assunto da página.</p>
+  </section>
+
+  <section class="doc-secao">
+    <h2 id="leitor">Se você usa leitor de tela</h2>
+    <p>Os recursos do painel acima — inclusive a leitura em voz alta — foram
+    pensados para baixa visão, dislexia e dificuldade de leitura. Eles
+    <strong>não substituem</strong> um leitor de tela, e não é isso que
+    pretendem.</p>
+    <p>Se você é cego ou tem baixa visão severa, continue usando o seu leitor de
+    tela habitual — NVDA, JAWS, VoiceOver ou TalkBack. O que fizemos para você
+    está na estrutura das páginas: marcação semântica, região principal
+    identificada, títulos, rótulos nos campos de formulário e texto alternativo
+    nas imagens. Esse trabalho está em andamento e não está completo; a seção
+    seguinte diz exatamente onde ele ainda falha.</p>
+  </section>
+
+  <section class="doc-secao">
+    <h2 id="padroes">Padrões que seguimos</h2>
+    <p>O Global.Qaleph busca conformidade com:</p>
+    <ul>
+      <li><strong>e-MAG 3.1</strong> — Modelo de Acessibilidade em Governo
+      Eletrônico</li>
+      <li><strong>WCAG 2.1, nível AA</strong> — recomendação do W3C, que é a
+      base técnica do e-MAG</li>
+    </ul>
+    <p>Isso atende ao que exigem a Lei Brasileira de Inclusão
+    (Lei&nbsp;13.146/2015, art.&nbsp;63), o Decreto&nbsp;5.296/2004
+    (art.&nbsp;47) e, no caso da Libras, a Lei&nbsp;10.436/2002 e o
+    Decreto&nbsp;5.626/2005.</p>
+  </section>
+
+  <section class="doc-secao">
+    <h2 id="limites">O que ainda não está pronto</h2>
+    <p>Preferimos declarar as pendências a afirmar uma conformidade que ainda
+    não temos por inteiro. Na data acima:</p>
+    <ul>
+      <li><strong>Contraste de cores (WCAG 1.4.3).</strong> Quatro cores do
+      sistema não alcançam a razão de contraste mínima de 4,5:1 sobre o fundo
+      claro: o azul de informação (4,4:1), o âmbar de alerta (3,1:1), o cinza
+      de texto secundário (2,6:1) e o cinza de texto de exemplo em campos de
+      formulário (2,2:1). A correção foi adiada por decisão de projeto, porque
+      muda a identidade visual do sistema inteiro. <strong>Enquanto isso, o
+      modo de alto contraste é a alternativa conforme</strong> — ele substitui
+      todas essas cores.</li>
+      <li><strong>Rótulos em formulários (WCAG 1.3.1, 3.3.2).</strong> Parte
+      dos campos ainda não tem rótulo associado corretamente, o que faz o
+      leitor de tela anunciá-los sem dizer o que preencher. A correção está em
+      andamento, tela a tela.</li>
+      <li><strong>Gráficos (WCAG 1.1.1).</strong> Parte dos gráficos ainda não
+      oferece os dados em forma de texto ou tabela. Se você precisar de um
+      número que só aparece num gráfico, peça pelo contato abaixo e nós
+      enviamos.</li>
+    </ul>
+  </section>
+
+  <section class="doc-secao">
+    <h2 id="relatar">Encontrou uma barreira?</h2>
+    <p>Se alguma parte do sistema impediu você de fazer o que precisava,
+    queremos saber — inclusive se não estiver na lista acima.</p>
+    <p>Escreva para <a href="mailto:global@qaleph.com">global@qaleph.com</a>.
+    Ajuda muito se você contar: em que tela estava, o que tentou fazer, e qual
+    tecnologia assistiva usa (leitor de tela, ampliador, navegação só por
+    teclado). Nas telas internas do sistema, o botão «Suporte» no canto
+    inferior direito envia essas informações automaticamente junto com o seu
+    relato.</p>
+  </section>
+
+  <footer class="doc-rodape">
+    <p><a href="/privacidade">Política de Privacidade</a> ·
+    <a href="/termos">Termos de Serviço</a> ·
+    <a href="/">Página inicial</a></p>
+    <p>Global.Qaleph — sistema de gestão para redes do programa
+    CAPES-Global.edu. Desenvolvido e operado por Qaleph Tecnologia Inova
+    Simples I.S. - ME, CNPJ 66.669.846/0001-27.
+    Dúvidas: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.</p>
+  </footer>
+
+</main>
+
+<script src="/assets/js/aviso-cookies.js" defer></script>
+<!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+<script src="/assets/js/acessibilidade.js"></script>
+</body>
+</html>

@@ -1752,3 +1752,25 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
     .fc-grade-6 > .fc-span-4,
     .fc-grade-6 > .fc-largo { grid-column: 1 / -1; }
 }
+
+/* ── A nota do diagnóstico, editável na própria dimensão ─────────────────
+   Campo estreito dentro da célula numérica: são dois por linha e sete linhas
+   de IES, e um campo de largura cheia transformaria a tabela numa parede de
+   caixas. O `type=number` traz as setas do navegador, que aqui ajudam — a
+   nota anda de 5 em 5 na cabeça de quem avalia. */
+.dm-nota {
+    width: 72px; height: 28px; padding: 0 8px;
+    border: 1px solid var(--color-border, #e0e0e0); border-radius: 7px;
+    background: var(--color-background, #fff); color: var(--color-text, #1a1a1a);
+    font-family: inherit; font-size: 13px; text-align: right;
+    font-variant-numeric: tabular-nums;
+    transition: border-color .12s, background .3s;
+}
+.dm-nota:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: -1px;
+}
+.dm-nota:disabled { opacity: .6; }
+/* Verde que desbota: a confirmação precisa ser vista sem exigir leitura, e
+   sumir sozinha — sete notas seguidas deixariam sete avisos na tela. */
+.dm-nota-ok { background: var(--cgt-ok-bg, #E8F5E9); border-color: var(--color-primary, #2E7D32); }
+.dm-nota-erro { border-color: var(--color-negative, #c0392b); background: var(--cgt-erro-bg, #FDECEA); }

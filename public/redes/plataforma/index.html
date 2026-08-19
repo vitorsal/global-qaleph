@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -37,17 +39,28 @@
         <span class="pl-conta" id="pl-conta" hidden>
             <span class="pl-conta-email" id="pl-conta-email"></span>
             <button type="button" class="pl-sair" id="pl-sair">
-                <i class="fi fi-rr-sign-out-alt"></i> Sair
+                <i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> Sair
             </button>
         </span>
         <button class="cgt-tema-btn" id="cgt-tema" type="button"
                 title="Alternar tema" aria-label="Alternar tema claro/escuro">
-            <i class="fi fi-rr-moon"></i>
+            <i class="fi fi-rr-moon" aria-hidden="true"></i>
         </button>
     </div>
 </header>
 
-<main class="tl-main pl-main">
+<main id="conteudo" class="tl-main pl-main">
+    <!--
+      Esta era a unica tela sem <h1> nenhum: ela nao carrega o nav.js, que e
+      quem injeta o titulo na topbar das outras, e o plataforma.js so escreve
+      dentro de #pl-conteudo. Sem cabecalho, o leitor de tela nao tem por onde
+      comecar a pagina.
+
+      O titulo e `sr-only` porque o desenho desta tela nao tem titulo visivel
+      -- a topbar mostra so a marca -- e inventar um mudaria o layout. Anunciar
+      sem redesenhar e exatamente o caso de uso da classe.
+    -->
+    <h1 class="sr-only">Plataforma</h1>
     <div id="pl-conteudo"></div>
 </main>
 

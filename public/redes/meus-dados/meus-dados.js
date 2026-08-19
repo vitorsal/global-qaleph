@@ -48,7 +48,7 @@
     function telaDeEntrada(erro) {
         pintar(''
             + '<div class="md-entrada">'
-              + '<i class="fi fi-rr-user cgt-gate-icone"></i>'
+              + '<i class="fi fi-rr-user cgt-gate-icone" aria-hidden="true"></i>'
               + '<h2>Seus dados nesta rede</h2>'
               + '<p>Informe o e-mail em que você foi cadastrado. Enviamos um link '
                 + 'de acesso — não há senha para lembrar.</p>'
@@ -75,7 +75,7 @@
                 try { localStorage.setItem(CHAVE_EMAIL, email); } catch (_) {}
                 pintar(''
                     + '<div class="md-entrada">'
-                      + '<i class="fi fi-rr-envelope cgt-gate-icone"></i>'
+                      + '<i class="fi fi-rr-envelope cgt-gate-icone" aria-hidden="true"></i>'
                       + '<h2>Link enviado</h2>'
                       + '<p>Enviamos um link de acesso para <strong>' + esc(email)
                         + '</strong>. Abra a mensagem <strong>neste mesmo '
@@ -150,7 +150,7 @@
 
     function pedidosHTML() {
         if (!estado.pedidos.length) {
-            return '<div class="cgt-vazio"><i class="fi fi-rr-receipt"></i>'
+            return '<div class="cgt-vazio"><i class="fi fi-rr-receipt" aria-hidden="true"></i>'
                  + '<strong>Nenhum pedido em seu nome ainda.</strong>'
                  + '<span>Quem faz o pedido é quem coordena o seu tema ou projeto.</span>'
                  + '</div>';
@@ -218,7 +218,7 @@
               + '</div></div>'
               + (f.cadastro_completo
                   ? ''
-                  : '<div class="cgt-aviso"><i class="fi fi-rr-info"></i> <span>'
+                  : '<div class="cgt-aviso"><i class="fi fi-rr-info" aria-hidden="true"></i> <span>'
                     + 'Sua ficha está incompleta. O que falta é usado nos '
                     + 'relatórios que a Rede presta à CAPES.</span></div>')
               + '<dl class="md-ficha">'
@@ -244,7 +244,7 @@
 
     async function iniciar() {
         if (!REDE) {
-            pintar('<div class="cgt-vazio"><i class="fi fi-rr-interrogation"></i>'
+            pintar('<div class="cgt-vazio"><i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
                  + '<strong>Endereço sem rede.</strong>'
                  + '<span>Use o link que você recebeu por e-mail.</span></div>');
             return;
@@ -254,7 +254,7 @@
 
         let ctx;
         try { ctx = await sdk(); } catch (_) {
-            pintar('<div class="cgt-vazio"><i class="fi fi-rr-cross-circle"></i>'
+            pintar('<div class="cgt-vazio"><i class="fi fi-rr-cross-circle" aria-hidden="true"></i>'
                  + '<strong>Não foi possível carregar o sistema.</strong></div>');
             return;
         }
@@ -276,7 +276,7 @@
             // Entrou, mas não há ficha com este e-mail. Não é erro do sistema
             // nem culpa dela: ninguém a cadastrou ainda, e quem cadastra é quem
             // faz o pedido. Dizer isso evita o chamado de "meus dados sumiram".
-            pintar('<div class="cgt-vazio"><i class="fi fi-rr-user"></i>'
+            pintar('<div class="cgt-vazio"><i class="fi fi-rr-user" aria-hidden="true"></i>'
                  + '<strong>Nenhum cadastro com ' + esc(estado.email) + '.</strong>'
                  + '<span>Sua ficha é criada quando quem coordena o seu tema ou '
                  + 'projeto faz um pedido em seu nome. Se já foi feito, confirme '

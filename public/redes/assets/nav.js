@@ -232,7 +232,7 @@
       '<div class="cgt-sino-wrap" id="cgt-sino-wrap" hidden>' +
         '<button type="button" class="cgt-sino" id="cgt-sino"' +
           ' aria-haspopup="true" aria-expanded="false" aria-label="Avisos">' +
-          '<i class="fi fi-rr-bell"></i>' +
+          '<i class="fi fi-rr-bell" aria-hidden="true"></i>' +
           '<span class="cgt-sino-contador" id="cgt-sino-contador" hidden></span>' +
         '</button>' +
         '<div class="cgt-sino-painel" id="cgt-sino-painel" hidden role="dialog"' +
@@ -263,7 +263,7 @@
             '<div class="email" id="cgt-avatar-email"></div>' +
           '</div>' +
           '<button type="button" class="navbar-avatar-menu-item" id="cgt-avatar-sair">' +
-            '<i class="fi fi-rr-sign-out-alt"></i> Sair' +
+            '<i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> Sair' +
           '</button>' +
         '</div>' +
       '</div>';
@@ -296,11 +296,11 @@
       '<div class="cg-nav-head">' +
         '<a href="' + BASE + 'painel/" class="cg-nav-brand' + (currentKey === 'painel' ? ' active' : '') + '"' +
           (currentKey === 'painel' ? ' aria-current="page"' : '') + ' aria-label="Ir para o painel">' +
-          '<i class="fi fi-rr-dashboard"></i>' +
+          '<i class="fi fi-rr-dashboard" aria-hidden="true"></i>' +
           '<span>Painel</span>' +
         '</a>' +
         '<button type="button" class="cg-nav-toggle" id="cg-nav-toggle" aria-label="Recolher ou expandir a barra lateral" title="Recolher / expandir">' +
-          '<i class="fi fi-rr-angle-double-small-left"></i>' +
+          '<i class="fi fi-rr-angle-double-small-left" aria-hidden="true"></i>' +
         '</button>' +
       '</div>' +
       '<nav class="cg-nav-list">' +
@@ -310,7 +310,7 @@
             ' data-nav-key="' + i.key + '"' +
             ' title="' + i.label + '"' +
             (i.key === currentKey ? ' aria-current="page"' : '') + '>' +
-              '<i class="fi ' + i.icon + '"></i>' +
+              '<i class="fi ' + i.icon + '" aria-hidden="true"></i>' +
               '<span>' + i.label + '</span>' +
             '</a>'
           ).join('');
@@ -329,9 +329,9 @@
               ' data-grupo="' + g.id + '">' +
               '<button type="button" class="cg-nav-grupo" aria-expanded="' + aberto + '"' +
                 ' aria-controls="' + idSub + '">' +
-                '<i class="fi ' + g.icone + '"></i>' +
+                '<i class="fi ' + g.icone + '" aria-hidden="true"></i>' +
                 '<span>' + g.titulo + '</span>' +
-                '<i class="fi fi-rr-angle-down cg-nav-chevron"></i>' +
+                '<i class="fi fi-rr-angle-down cg-nav-chevron" aria-hidden="true"></i>' +
               '</button>' +
               '<div class="cg-nav-sublista" id="' + idSub + '">' + links + '</div>' +
             '</div>';
@@ -343,7 +343,7 @@
       '<div class="cg-nav-rodape">' +
         '<hr class="cg-nav-sep">' +
         '<button type="button" class="cg-nav-link cg-nav-tema" id="cgt-tema">' +
-          '<i class="fi fi-rr-moon"></i>' +
+          '<i class="fi fi-rr-moon" aria-hidden="true"></i>' +
           '<span>Modo escuro</span>' +
         '</button>' +
         // Quem fez e administra o sistema, em toda tela. E' o mesmo par que

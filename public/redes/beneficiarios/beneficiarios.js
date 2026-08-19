@@ -260,8 +260,8 @@
                 <td><span class="bn-chip ${v.cls}">${v.label}</span></td>
                 <td>${esc(b.ies)}</td>
                 <td>${projeto}</td>
-                <td>${b.orcid  ? '<i class="fi fi-rr-check bn-check-icon ok"></i>' : '<i class="fi fi-rr-cross bn-check-icon miss"></i>'}</td>
-                <td>${b.lattes ? '<i class="fi fi-rr-check bn-check-icon ok"></i>' : '<i class="fi fi-rr-cross bn-check-icon miss"></i>'}</td>
+                <td>${b.orcid  ? '<i class="fi fi-rr-check bn-check-icon ok" aria-hidden="true"></i>' : '<i class="fi fi-rr-cross bn-check-icon miss" aria-hidden="true"></i>'}</td>
+                <td>${b.lattes ? '<i class="fi fi-rr-check bn-check-icon ok" aria-hidden="true"></i>' : '<i class="fi fi-rr-cross bn-check-icon miss" aria-hidden="true"></i>'}</td>
                 <td>${bolsa}</td>
                 <td><div class="bn-diversidade-cell">${renderDiversidade(b)}</div></td>
             </tr>

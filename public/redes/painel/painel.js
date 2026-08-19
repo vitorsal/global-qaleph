@@ -1185,7 +1185,7 @@
 
             const itensHtml = resultados.map(({ item, ok }) => `
                 <div class="pn-check-item ${ok ? 'pn-check-ok' : 'pn-check-pendente'}">
-                    <i class="fi ${ok ? 'fi-rr-check-circle' : 'fi-rr-circle'}"></i>
+                    <i class="fi ${ok ? 'fi-rr-check-circle' : 'fi-rr-circle'}" aria-hidden="true"></i>
                     <div class="pn-check-item-info">
                         <span class="pn-check-item-label">${esc(item.label)}</span>
                         <span class="pn-check-item-modulo">${esc(item.modulo)} · ${esc(item.descricao)}</span>
@@ -1260,7 +1260,7 @@
         if (!btn) return;
         btn.addEventListener('click', async () => {
             btn.disabled = true;
-            btn.innerHTML = '<i class="fi fi-rr-spinner" style="font-size:11px;animation:spin 1s linear infinite;"></i> Gerando...';
+            btn.innerHTML = '<i class="fi fi-rr-spinner" style="font-size:11px;animation:spin 1s linear infinite;" aria-hidden="true"></i> Gerando...';
 
             const body = document.body;
             let expandidos = [];
@@ -1298,7 +1298,7 @@
                 body.classList.remove('pn-pdf-mode');
                 expandidos.forEach(d => d.removeAttribute('open'));
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fi fi-rr-download" style="font-size:11px;"></i> Exportar PDF';
+                btn.innerHTML = '<i class="fi fi-rr-download" style="font-size:11px;" aria-hidden="true"></i> Exportar PDF';
             }
         });
     }

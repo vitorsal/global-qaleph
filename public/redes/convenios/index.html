@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -21,7 +23,7 @@
 </head>
 <body>
 
-<main class="cv-main">
+<main id="conteudo" class="cv-main">
     <!-- O titulo e injetado pelo nav.js na topbar -->
     <div class="cv-header-row">
         <div class="cv-header">
@@ -72,7 +74,7 @@
             <h2 id="cv-mapa-titulo">Mapa de cooperação</h2>
             <div class="cv-mapa-acoes">
                 <button type="button" class="cv-btn-secundario" id="cv-mapa-voltar" hidden>
-                    <i class="fi fi-rr-arrow-left" style="font-size:11px;"></i> Mapa-múndi
+                    <i class="fi fi-rr-arrow-left" style="font-size:11px;" aria-hidden="true"></i> Mapa-múndi
                 </button>
                 <span class="cv-mapa-pais-atual" id="cv-mapa-pais-atual" hidden></span>
             </div>
