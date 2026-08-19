@@ -187,8 +187,15 @@ service cloud.firestore {
     // FAPs, termos, reunioes, relatorios, documentos e curriculo passaram a
     // ser aparados pela sigla de quem os produziu.
     function faixaRede(c) {
+      // `cotutelas` e `projetos_cooperacao` (Anexo III 6.2.3 e 6.2.4) entram
+      // aqui e nao na faixa de escopo: sao perfil da INSTITUICAO, sem tema da
+      // rede a que amarrar, e sem dado pessoal. Espelha `FAIXA_REDE` em
+      // `public/redes/assets/db.js` — as duas listas tem de dizer o mesmo,
+      // senao o cliente pede o que a regra nega e a tela recebe
+      // permission-denied em vez de dado.
       return c in ['painel', 'governanca', 'plano_acao', 'riscos',
-                   'gestores', 'temas', 'projetos'];
+                   'gestores', 'temas', 'projetos',
+                   'cotutelas', 'projetos_cooperacao'];
     }
 
     function faixaRestrita(c) {

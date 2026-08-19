@@ -405,6 +405,75 @@ Evento internacional sediado pela rede (Dimensão 4).
 | `seminario_anual_rede` | boolean | Marca, no registro 'evento', que aquele evento cumpre a obrigacao do seminario anual da Rede (com o ano de referencia). *(recomendado)* |
 | `tema` | string | Tema estratégico do registro — casa com `plano_acao.nome`. Consolidou `tema_vinculado`: é o mesmo dado, com o nome canônico usado por todas as coleções de escopo. |
 
+### `cotutelas` — um acordo de cotutela ou dupla titulação por documento
+
+Anexo III, **6.2.3**. O edital conta **programas**: *"número de programas de
+pós-graduação stricto sensu que possuem pelo menos um acordo de cotutela e
+número de beneficiados"*. Dois acordos do mesmo PPG contam **um** programa.
+
+Coleção própria, e não um `tipo` de `convenios`. As três seções da dimensão 2
+contam unidades diferentes — acordos (6.2.2), programas e beneficiados (6.2.3),
+projetos (6.2.4) — e as relações entre elas são n:n: uma parceria rende várias
+cotutelas, um projeto se apoia em várias parcerias. Nenhuma contagem sai da
+outra, e por isso nenhuma é filtro da outra.
+
+Guarda o que a Rede firma **de 2026 em diante**. O passivo de 2017 a 2025 é
+número no Diagnóstico, não registro aqui.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `instituicao` | string | instituição parceira no exterior |
+| `pais` | string | país da parceira, na grafia do IBGE (`paises.json`) |
+| `modalidade` | string | `cotutela` \| `dupla_titulacao` |
+| `ppg` | string | **o programa que detém o acordo — é ele que o edital conta.** Obrigatório aqui, ao contrário de `convenios.ppg`, que é *recomendado*: sem ele a contagem de 6.2.3 não é apurável, só declarada |
+| `beneficiados` | number | quantas pessoas. Opcional: no ano da assinatura costuma não haver nenhuma, e exigir o número faria escrever zero como se fosse resposta |
+| `inicio` | string | `'AAAA-MM-DD'` |
+| `fim` | string | `'AAAA-MM-DD'` |
+| `numero_processo` | string | SEI ou equivalente, quando houver |
+| `arquivo` | string | caminho no Storage do PDF assinado |
+| `arquivo_nome_original` | string | o nome que o PDF tinha na máquina de quem enviou |
+
+*Faixa de leitura: REDE — é perfil da instituição, sem tema a que amarrar e sem
+dado pessoal. Espelhado em `faixaRede()` de `firestore.rules` e em `FAIXA_REDE`
+de `db.js`.*
+
+---
+
+### `projetos_cooperacao` — um projeto de cooperação internacional por documento
+
+Anexo III, **6.2.4**: *"número de projetos de cooperação internacional na
+pós-graduação (que inclua pelo menos um membro vinculado a uma IES estrangeira)
+com fomento nacional e/ou internacional (…), a descrição"*.
+
+**NÃO é `projetos`.** Aquele é o projeto da Rede dentro de um tema, com
+coordenador, beneficiários e orçamento do programa. Este é o projeto de pesquisa
+ou de extensão cadastrado no sistema **acadêmico** da instituição — são centenas,
+e a maioria não tem relação com tema nenhum da Rede.
+
+A distinção precisa estar escrita porque já se perdeu uma vez: `projetos` ganhou
+`contraparte`, `fomento[]` e `descricao` *(recomendado)* justamente para servir
+a 6.2.4, e o verbete do `fomento` ainda diz "o indicador qualifica os projetos
+por fomento nacional e/ou internacional". Aqueles campos continuam válidos para
+o projeto da Rede que tenha contraparte no exterior; **a contagem de 6.2.4 sai
+daqui.**
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `titulo` | string | título do projeto |
+| `ies` | string | sigla da IES executora |
+| `ppg` | string | programa de pós-graduação a que o projeto se vincula |
+| `instituicoes` | object[] | `[{ instituicao, pais }]` — as parceiras no exterior. **Ao menos uma**: é o que qualifica o projeto como de cooperação internacional ("pelo menos um membro vinculado a uma IES estrangeira"). Mesmo campo `pares` de `convenios.instituicoes`, e é do país de cada uma que sai a região |
+| `inicio` | string | `'AAAA-MM-DD'` |
+| `fim` | string | `'AAAA-MM-DD'` |
+| `fomento_origem` | string | `nacional` \| `internacional` \| `ambos` — o edital qualifica os projetos por isso |
+| `fomento_financiador` | string | CAPES, CNPq, Horizon Europe, DAAD… |
+| `descricao` | string | o que o projeto investiga. Pedida literalmente pelo edital |
+| `numero_academico` | string | número no SIGAA, SIPAC ou equivalente — para reencontrar o registro na origem |
+
+*Faixa de leitura: REDE, pelo mesmo motivo de `cotutelas`.*
+
+---
+
 ### `setor_nao_academico` — uma parceria ou ação com setor não acadêmico por documento
 
 É a única das 7 dimensões do Anexo III sem lastro documental no schema. Não cabia em `convenios`, que é modelada como convênio **internacional** (país, região e BRICS como eixos), enquanto o setor não acadêmico inclui organizações brasileiras e polos de desenvolvimento do país.
@@ -430,6 +499,83 @@ Evento internacional sediado pela rede (Dimensão 4).
 | `situacao` | string | `prospeccao` \| `ativa` \| `encerrada` |
 
 *Fonte: Edital 13/2025, Anexo III, Dimensão 7; Anexo II, itens 2.3.2.i e 2.4.2*
+
+---
+
+### `cotutelas` — um acordo de cotutela ou dupla titulação por documento
+
+Anexo III **6.2.3**. O edital conta **programas**, e não acordos: o número de
+PPGs *stricto sensu* que têm pelo menos um acordo de cotutela ou dupla
+titulação, e ao lado deles o número de beneficiados. Dois acordos do mesmo PPG
+contam um programa.
+
+É por isso que `ppg` é **obrigatório** aqui e apenas recomendado em `convenios`:
+sem ele a contagem que o edital pede não é apurável, só declarada — a lacuna que
+este arquivo já registrava.
+
+Coleção própria, e não filtro de `convenios`, porque as unidades de contagem são
+diferentes e as relações entre elas são n:n — uma parceria rende várias
+cotutelas, e uma cotutela pode existir sem que o acordo guarda-chuva tenha sido
+cadastrado. Sem vínculo entre as duas: o edital nunca pergunta quantas cotutelas
+por acordo, e exigir o vínculo impediria de registrar a cotutela real.
+
+Estas telas são o **acompanhamento**, do que a rede firma de 2026 em diante. O
+passivo de 2017–2025 é número no Diagnóstico, e não registro aqui: são centenas
+de acordos que ninguém vai redigitar.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `instituicao` | string | instituição parceira. **Obrigatório** |
+| `pais` | string | país da parceira, com a lista do IBGE sugerindo. **Obrigatório** |
+| `modalidade` | string | `cotutela` \| `dupla_titulacao`. **Obrigatório** |
+| `ppg` | string | o programa que detém o acordo — é ele que o edital conta. **Obrigatório** |
+| `beneficiados` | number | quantas pessoas o acordo beneficiou. **Opcional por definição**: no ano da assinatura costuma não haver nenhuma, e exigir o número faria alguém escrever zero como se fosse resposta |
+| `inicio` | string | `'AAAA-MM-DD'` — início da vigência. **Obrigatório** |
+| `fim` | string | `'AAAA-MM-DD'` — fim da vigência |
+| `numero_processo` | string | SEI ou equivalente, quando houver |
+| `arquivo` | string | caminho no Storage do PDF do acordo assinado — `redes/{rede}/cotutelas/arquivo-…​.pdf`, e não URL de download. Mesma regra dos demais anexos: sobrescrita e exclusão bloqueadas em `storage.rules` |
+| `arquivo_nome_original` | string | o nome que o PDF tinha na máquina de quem o enviou. O caminho no bucket é anonimizado de propósito; sem este campo ninguém sabe qual documento é qual. Gravado por `subirArquivos`, em `form-cadastro.js` |
+
+Está na **faixa da rede** (`db.js` `FAIXA_REDE` e `firestore.rules` `faixaRede`),
+e não na faixa de escopo: é perfil de internacionalização da **instituição**, não
+há tema da rede a que amarrá-la, e não carrega dado pessoal. Na faixa de escopo
+ela seria aparada por um `tema` que o documento não tem — a consulta seria
+válida, voltaria zero, e a tela diria a um Coord. de Tema que não há cotutela
+nenhuma numa rede que tem.
+
+*Fonte: Edital 13/2025, Anexo III, item 6.2.3*
+
+---
+
+### `projetos_cooperacao` — um projeto de cooperação internacional por documento
+
+Anexo III **6.2.4**. **Não confundir com `projetos`**, e o nome é comprido de
+propósito por causa disso: `projetos` é o projeto *da Rede* dentro de um tema,
+com coordenador, beneficiários e orçamento do programa; este é o projeto de
+pesquisa ou extensão cadastrado no **sistema acadêmico da instituição**, que
+inclua ao menos um membro vinculado a uma IES estrangeira. São centenas, e a
+maioria não tem relação com tema nenhum da rede.
+
+`projetos_internacionais` ficaria a um caractere de distância de `projetos` numa
+lista — e a confusão entre os dois é justamente o que se quer evitar: este
+arquivo chegou a documentar campos de 6.2.4 dentro de `projetos`.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `titulo` | string | título do projeto. **Obrigatório** |
+| `ies` | string | sigla da IES executora. **Obrigatório** |
+| `ppg` | string | o programa a que o projeto se vincula. **Obrigatório** |
+| `instituicoes` | object[] | pares `{ instituicao, pais }` — as parceiras no exterior. **Obrigatório, ao menos uma**: é o que qualifica o projeto como de cooperação internacional. Lista, e não campo único, porque a exigência é "pelo menos um membro vinculado a uma IES estrangeira" e o projeto costuma ter mais de uma; é do `pais` de cada uma que sai a região |
+| `inicio` | string | `'AAAA-MM-DD'`. **Obrigatório** |
+| `fim` | string | `'AAAA-MM-DD'` |
+| `fomento_origem` | string | `nacional` \| `internacional` \| `ambos`. **Obrigatório** |
+| `fomento_financiador` | string | quem financia — CAPES, CNPq, Horizon Europe, DAAD… |
+| `descricao` | string | o que o projeto investiga. **Obrigatório** — o edital pede a descrição |
+| `numero_academico` | string | número no SIGAA, SIPAC ou equivalente, para reencontrar o registro na origem |
+
+Mesma faixa de `cotutelas`, e pela mesma razão.
+
+*Fonte: Edital 13/2025, Anexo III, item 6.2.4*
 
 ---
 

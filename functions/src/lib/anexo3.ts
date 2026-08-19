@@ -56,6 +56,14 @@ export const DIMENSOES_ANEXO3: DimensaoAnexo3[] = [
     nome: "Cooperação e visibilidade internacional",
     blocos: [
       { colecao: "convenios" },
+      // Anexo III 6.2.3 e 6.2.4. Colecoes proprias, e nao filtros de
+      // `convenios`: as contagens do edital sao de unidades diferentes —
+      // acordos, PROGRAMAS, beneficiados e projetos — e as relacoes entre elas
+      // sao n:n. `projetos_cooperacao` nao e' `projetos`: aquele e' o projeto
+      // da Rede dentro de um tema, este e' o do sistema academico da
+      // instituicao.
+      { colecao: "cotutelas" },
+      { colecao: "projetos_cooperacao" },
       { colecao: "projetos" },
       { colecao: "comunicacao" },
       { colecao: "comunicacao_ppgs" },

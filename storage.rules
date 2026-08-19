@@ -39,7 +39,8 @@ service firebase.storage {
     // redes/{rede}/pedidos/{id}/ e o comprobatorio de papel em
     // redes/{rede}/membros/. Depois entraram o termo de outorga em
     // redes/{rede}/termos/ e o acordo da parceria em
-    // redes/{rede}/setor_nao_academico/ — a lista destes quatro caminhos e' o
+    // redes/{rede}/setor_nao_academico/, e o de cotutela em
+    // redes/{rede}/cotutelas/ — a lista destes cinco caminhos e' o
     // inventario do bucket, e um caminho sem regra aqui recusa o upload
     // DEPOIS de a pessoa escolher o arquivo. Ficaram para tras pedidos_capes/, tickets/ e
     // signatures/ (portal da UFG), e tambem atas_cg/ e convenios/ — os dois
@@ -93,6 +94,25 @@ service firebase.storage {
                   && request.resource.size < 10 * 1024 * 1024
                   && request.resource.contentType.matches('application/pdf');
       allow delete: if false;
+    }
+
+    // ── Acordo de cotutela / dupla titulacao ─────────────────────────────
+    //
+    // Path: redes/{rede}/cotutelas/{arquivo} — o PDF do acordo, quando existe.
+    // Mesmas travas do termo de outorga e do acordo de parceria: membro ativo
+    // le' e cria, PDF ate' 10 MB, sobrescrita e exclusao bloqueadas.
+    //
+    // O inventario do bucket agora sao CINCO caminhos. Cada colecao com campo
+    // `tipo: 'arquivo'` precisa do seu — sem regra, o upload sobe a tela e
+    // morre em `storage/unauthorized` DEPOIS de a pessoa escolher o arquivo.
+    match /redes/{rede}/cotutelas/{allPaths=**} {
+      allow read: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede));
+      allow create: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede))
+                  && request.resource.size < 10 * 1024 * 1024
+                  && request.resource.contentType.matches('application/pdf');
+      allow update, delete: if false;
     }
 
     // ── Acordo da parceria com setor nao academico ───────────────────────

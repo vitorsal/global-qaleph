@@ -166,6 +166,13 @@
   const FAIXA_REDE = new Set([
     'redes', 'painel', 'governanca', 'plano_acao', 'riscos',
     'projetos', 'gestores', 'temas',
+    // As duas colecoes do Anexo III 6.2.3 e 6.2.4. Entram na faixa REDE, e nao
+    // na de escopo, por duas razoes: sao o perfil de internacionalizacao da
+    // INSTITUICAO — nao ha tema da rede a que amarra-las —, e nao carregam
+    // dado pessoal. Na faixa de escopo elas seriam aparadas por um `tema` que
+    // nao existe nelas: a consulta seria valida, voltaria zero e a tela diria
+    // a um Coord. de Tema que nao ha cotutela nenhuma numa rede que tem.
+    'cotutelas', 'projetos_cooperacao',
   ]);
   const FAIXA_RESTRITA = new Set(['beneficiarios', 'membros', 'repasses']);
 

@@ -64,6 +64,36 @@
   // recebe texto — 'Universidade de Santiago de Compostela' nao cabe em 1/3 de
   // painel —, e o pais, com a lista sugerindo, cabe em menos.
   const CAMPO_PAIS = { label: 'País', lista: 'paises', dica: '', span: 2 };
+
+  // ── Dimensao 2, e o corte de 2025 ───────────────────────────────────
+  //
+  // O Anexo III conta, para 6.2.2, 6.2.3 e 6.2.4, o que foi firmado "nos
+  // ultimos 8 anos (2017 a 2024)". Esse passivo — estendido ate' 2025 — e'
+  // NUMERO no Diagnostico, e nao registro aqui: sao centenas de acordos e
+  // projetos que a rede nao vai redigitar um a um.
+  //
+  // Estas telas sao o ACOMPANHAMENTO: o que a Rede firma de 2026 em diante,
+  // um registro por vez, com os campos de que as contagens do edital precisam.
+  //
+  // TRES secoes, e nao uma com filtro. As contagens do edital sao de unidades
+  // diferentes — acordos (6.2.2), PROGRAMAS e beneficiados (6.2.3), projetos
+  // (6.2.4) —, e as relacoes entre elas sao n:n: uma parceria rende varias
+  // cotutelas, um projeto se apoia em varias parcerias, uma parceria abriga
+  // varios projetos. Nenhuma contagem sai da outra por conta, e por isso cada
+  // uma tem o seu cadastro. Sem vinculo entre elas: o edital nunca pergunta
+  // quantos projetos por acordo, e exigir o vinculo impediria de registrar a
+  // cotutela cujo acordo guarda-chuva ninguem cadastrou.
+  const OBJETO_COTUTELA = [
+    { valor: 'cotutela', label: 'Cotutela de tese' },
+    { valor: 'dupla_titulacao', label: 'Dupla titulação' },
+  ];
+
+  const FOMENTO_ORIGEM = [
+    { valor: 'nacional', label: 'Nacional' },
+    { valor: 'internacional', label: 'Internacional' },
+    { valor: 'ambos', label: 'Nacional e internacional' },
+  ];
+
   const CAMPO_INICIO = { tipo: 'data', label: 'Data de início', dica: '', span: 2 };
   const CAMPO_FIM = { tipo: 'data', label: 'Data de fim', dica: '', span: 2 };
 
@@ -190,6 +220,132 @@
               fim: CAMPO_FIM,
               tipo: { label: 'Objeto', opcoes: OBJETO_CONVENIO, dica: '', span: 2 },
               instituicoes: CAMPO_INSTITUICOES,
+            },
+          },
+        },
+        {
+          colecao: 'cotutelas', titulo: 'Cotutela e dupla titulação',
+          // 6.2.3. O edital conta PROGRAMAS — "numero de programas de pos-
+          // graduacao stricto sensu que possuem pelo menos UM acordo de
+          // cotutela" — e, ao lado, o numero de beneficiados. Dois acordos do
+          // mesmo PPG contam um programa.
+          //
+          // Por isso `ppg` e' obrigatorio, e nao "recomendado" como no
+          // convenio: sem ele a contagem que o edital pede nao e' apuravel, so'
+          // declarada. E' a lacuna que o proprio SCHEMA.md ja' registrava.
+          colunas: [
+            { campo: 'instituicao', label: 'Parceira' },
+            { campo: 'pais', label: 'País' },
+            { campo: 'modalidade', label: 'Modalidade', tipo: 'badge' },
+            { campo: 'ppg', label: 'PPG' },
+            { campo: 'beneficiados', label: 'Beneficiados', tipo: 'numero' },
+            { campo: 'inicio', label: 'Início', tipo: 'data' },
+          ],
+          cadastro: {
+            titulo: 'cotutela',
+            campos: ['instituicao', 'pais', 'modalidade',
+                     'ppg', 'beneficiados',
+                     'inicio', 'fim',
+                     'numero_processo', 'arquivo'],
+            obrigatorios: ['instituicao', 'pais', 'modalidade', 'ppg', 'inicio'],
+            ajustes: {
+              instituicao: { label: 'Instituição parceira', span: 2 },
+              pais: CAMPO_PAIS,
+              modalidade: {
+                tipo: 'select', label: 'Modalidade', opcoes: OBJETO_COTUTELA, span: 2,
+              },
+              ppg: {
+                label: 'PPG', span: 3,
+                dica: 'o programa que detém o acordo — é ele que o edital conta',
+              },
+              // Nao obrigatorio: no ano em que o acordo e' assinado costuma
+              // nao haver beneficiado ainda, e exigir o numero faria alguem
+              // escrever zero como se fosse resposta.
+              beneficiados: { tipo: 'numero', label: 'Nº de beneficiados', span: 3 },
+              inicio: { tipo: 'data', label: 'Data de início', dica: '', span: 3 },
+              fim: { tipo: 'data', label: 'Data de fim', dica: '', span: 3 },
+              numero_processo: {
+                label: 'Número do processo', span: 3,
+                dica: 'SEI ou equivalente, quando houver',
+              },
+              arquivo: {
+                tipo: 'arquivo', label: 'PDF do acordo assinado', span: 3,
+                accept: 'application/pdf',
+                dicaArquivo: 'PDF, até 10 MB. Não se substitui depois de enviado.',
+              },
+            },
+          },
+        },
+        {
+          colecao: 'projetos_cooperacao',
+          titulo: 'Projetos de cooperação internacional',
+          // 6.2.4, e NAO a colecao `projetos`.
+          //
+          // `projetos` e' o projeto da Rede dentro de um tema, com coordenador,
+          // beneficiarios e orcamento do programa. Este aqui e' outro bicho: e'
+          // o projeto de pesquisa ou de extensao cadastrado no sistema
+          // ACADEMICO da instituicao, "que inclua pelo menos um membro
+          // vinculado a uma IES estrangeira", com fomento nacional e/ou
+          // internacional. Sao centenas, e a maioria nao tem relacao com tema
+          // nenhum da Rede.
+          //
+          // O nome da colecao e' comprido de proposito. `projetos_internacionais`
+          // ficaria a um caractere de distancia de `projetos` numa lista, e a
+          // confusao entre os dois e' exatamente o que se quer evitar — o
+          // SCHEMA.md chegou a documentar campos de 6.2.4 dentro de `projetos`
+          // por causa dela.
+          colunas: [
+            { campo: 'titulo', label: 'Projeto' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'ppg', label: 'PPG' },
+            { campo: 'inicio', label: 'Início', tipo: 'data' },
+            { campo: 'fim', label: 'Fim', tipo: 'data' },
+          ],
+          cadastro: {
+            titulo: 'projeto de cooperação',
+            campos: ['titulo', 'ies', 'ppg',
+                     'instituicoes',
+                     'inicio', 'fim',
+                     'fomento_origem', 'fomento_financiador',
+                     'descricao',
+                     'numero_academico'],
+            obrigatorios: ['titulo', 'ies', 'ppg', 'instituicoes',
+                           'inicio', 'fomento_origem', 'descricao'],
+            ajustes: {
+              titulo: { label: 'Título do projeto', largo: true },
+              ies: { label: 'IES executora', span: 3 },
+              ppg: { label: 'PPG', span: 3 },
+              // A exigencia do edital e' "pelo menos UM membro vinculado a uma
+              // IES estrangeira", e o projeto costuma ter mais de uma. A mesma
+              // lista de pares do convenio multilateral — e' dela que sai o
+              // pais de cada parceira, e do pais sai a regiao.
+              instituicoes: {
+                tipo: 'pares', label: 'Instituições no exterior', largo: true,
+                rotuloA: 'Instituição', rotuloB: 'País',
+                rotuloMais: 'Acrescentar instituição',
+                campoA: 'instituicao', campoB: 'pais',
+                dica: 'ao menos uma — é o que qualifica o projeto como de '
+                    + 'cooperação internacional',
+              },
+              inicio: { tipo: 'data', label: 'Data de início', dica: '', span: 3 },
+              fim: { tipo: 'data', label: 'Data de fim', dica: '', span: 3 },
+              fomento_origem: {
+                tipo: 'select', label: 'Origem do fomento',
+                opcoes: FOMENTO_ORIGEM, span: 3,
+              },
+              fomento_financiador: {
+                label: 'Financiador', span: 3,
+                dica: 'CAPES, CNPq, Horizon Europe, DAAD…',
+              },
+              descricao: {
+                tipo: 'area', label: 'Descrição', largo: true,
+                dica: 'o que o projeto investiga — o edital pede a descrição',
+              },
+              numero_academico: {
+                label: 'Nº no sistema acadêmico', largo: true,
+                dica: 'SIGAA, SIPAC ou equivalente — para reencontrar o '
+                    + 'registro na origem',
+              },
             },
           },
         },

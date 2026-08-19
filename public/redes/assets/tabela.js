@@ -166,7 +166,21 @@
     // que diz qual delas esta sendo criada.
     const variante = cfg.filtro && cfg.filtro.campo === 'registro'
       ? cfg.filtro.valor : null;
-    const catalogo = window.CGT_CAMPOS_DE(cfg.colecao, variante);
+    // Sem catalogo, o bloco pode se declarar inteiro.
+    //
+    // `cadastro-campos.js` e' GERADO da planilha de schema, entao colecao nova
+    // nasce fora dele — e nascia sem formulario nenhum, porque este `return`
+    // desistia antes de olhar o que o bloco pediu. Era o que faltava para
+    // `cotutelas` e `projetos_cooperacao` existirem: as duas sao do Anexo III e
+    // nao da planilha, que descreve o que ja' havia.
+    //
+    // `titulo` cai para o do bloco quando nao ha catalogo: quem poe o verbo e'
+    // quem chama ("Cadastrar" + o substantivo), e sem catalogo o substantivo
+    // so' pode vir da taxonomia.
+    const catalogo = window.CGT_CAMPOS_DE(cfg.colecao, variante)
+      || (cfg.cadastro && cfg.cadastro.campos
+          ? { titulo: cfg.cadastro.titulo || cfg.titulo || cfg.colecao, campos: [] }
+          : null);
     if (!catalogo) return null;
 
     const escopo = window.CGT.escopoDeEscrita(cfg.colecao, sessao);
