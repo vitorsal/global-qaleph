@@ -16,10 +16,12 @@
  *   - esc()/fmtMoeda()/fmtData() agora vem de CGT (db.js), que centraliza o
  *     que cada mock redefinia por conta propria (fmtBRL, esc).
  *
- * As listas ODS e POLITICAS continuam aqui: sao as opcoes dos <select> e os
- * rotulos dos chips (Agenda 2030 da ONU e Anexo IV do edital), apresentacao
- * e nao dado do programa. O banco guarda so as referencias (numero da ODS,
- * sigla da politica).
+ * As listas ODS e POLITICAS SAIRAM daqui: viraram `/assets/dados/ods.json` e
+ * `/assets/dados/politicas.json`, lidos pelo `CGT_LISTAS` (listas.js). Elas
+ * continuam sendo apresentacao e nao dado do programa — o banco guarda so as
+ * referencias (numero da ODS, sigla da politica) —, mas deixaram de ser
+ * exclusivas desta tela: a Producao Cientifica e o Painel tambem as leem, e
+ * enquanto moravam aqui as duas mostravam "ODS 7" sem o nome.
  *
  * Schema de cgt_plano_acao/{id} — um documento por tema estrategico:
  *   numero (number), nome, coordenador (string|null),
@@ -38,79 +40,25 @@
 
     const { carregar, esc, cor, vazio, carregando, fmtMoeda, fmtData } = window.CGT;
 
-    /* ---------- ODS disponíveis (Agenda 2030 da ONU — 17 ODS) ---------- */
-    const ODS = [
-        { num: 1,  nome: 'Erradicação da pobreza' },
-        { num: 2,  nome: 'Fome zero e agricultura sustentável' },
-        { num: 3,  nome: 'Saúde e bem-estar' },
-        { num: 4,  nome: 'Educação de qualidade' },
-        { num: 5,  nome: 'Igualdade de gênero' },
-        { num: 6,  nome: 'Água potável e saneamento' },
-        { num: 7,  nome: 'Energia limpa e acessível' },
-        { num: 8,  nome: 'Trabalho decente e crescimento econômico' },
-        { num: 9,  nome: 'Indústria, inovação e infraestrutura' },
-        { num: 10, nome: 'Redução das desigualdades' },
-        { num: 11, nome: 'Cidades e comunidades sustentáveis' },
-        { num: 12, nome: 'Consumo e produção responsáveis' },
-        { num: 13, nome: 'Ação contra a mudança global do clima' },
-        { num: 14, nome: 'Vida na água' },
-        { num: 15, nome: 'Vida terrestre' },
-        { num: 16, nome: 'Paz, justiça e instituições eficazes' },
-        { num: 17, nome: 'Parcerias e meios de implementação' },
-    ];
-
-    /* ---------- Políticas públicas (Anexo IV do Edital — lista não exaustiva) ---------- */
-    const POLITICAS = [
-        { sigla: 'ANFPNS',      nome: 'Agenda Nacional de Formação de Pessoal de Nível Superior' },
-        { sigla: 'ATIR',        nome: 'Agenda Transversal de Igualdade Racial' },
-        { sigla: 'EPANB',       nome: 'Estratégia e Planos de Ação Nacionais para a Biodiversidade' },
-        { sigla: 'EJSPCA',      nome: 'Estratégia de Justiça e Segurança Pública para Proteção de Crianças e Adolescentes' },
-        { sigla: 'ENB',         nome: 'Estratégia Nacional de Bioeconomia' },
-        { sigla: 'ENCTI',       nome: 'Estratégia Nacional de Ciência, Tecnologia e Inovação' },
-        { sigla: 'BIM BR',      nome: 'Estratégia Nacional de Disseminação do Building Information Modelling no Brasil' },
-        { sigla: 'ENEV-LGBT+',  nome: 'Estratégia Nacional de Enfrentamento à Violência contra pessoas LGBTQIA+' },
-        { sigla: 'ENEC',        nome: 'Estratégia Nacional de Escolas Conectadas' },
-        { sigla: 'ENGD',        nome: 'Estratégia Nacional de Governo Digital' },
-        { sigla: 'ENI',         nome: 'Estratégia Nacional de Inovação' },
-        { sigla: 'Regula Melhor', nome: 'Estratégia Nacional de Melhoria Regulatória — Regula Melhor' },
-        { sigla: 'ENPI',        nome: 'Estratégia Nacional de Propriedade Intelectual' },
-        { sigla: 'ENTD-LGBT+',  nome: 'Estratégia Nacional de Trabalho Digno, Educação e Geração de Renda para pessoas LGBTQIA+ vulneráveis' },
-        { sigla: 'NIB',         nome: 'Nova Indústria Brasil' },
-        { sigla: 'AM+S',        nome: 'Plano Amazônia+Sustentável' },
-        { sigla: 'PBSF',        nome: 'Plano Brasil Sem Fome' },
-        { sigla: 'PBIA',        nome: 'Plano Brasileiro de Inteligência Artificial' },
-        { sigla: 'Plano Clima', nome: 'Plano Clima' },
-        { sigla: 'PNA',         nome: 'Plano Nacional de Adaptação à Mudança do Clima' },
-        { sigla: 'PCTIMA',      nome: 'Plano de Ciência, Tecnologia e Inovação em Materiais Avançados' },
-        { sigla: 'PTD-MEC',     nome: 'Plano de Transformação Digital do MEC' },
-        { sigla: 'PJNV',        nome: 'Plano Juventude Negra Viva' },
-        { sigla: 'PNCult',      nome: 'Plano Nacional da Cultura' },
-        { sigla: 'PNDA',        nome: 'Plano Nacional de Desenvolvimento da Aquicultura' },
-        { sigla: 'PNEC',        nome: 'Plano Nacional de Economia Circular' },
-        { sigla: 'PNE',         nome: 'Plano Nacional de Educação' },
-        { sigla: 'PNEDH',       nome: 'Plano Nacional de Educação em Direitos Humanos' },
-        { sigla: 'PNEVCA',      nome: 'Plano Nacional de Enfrentamento da Violência contra Crianças e Adolescentes' },
-        { sigla: 'PNETE',       nome: 'Plano Nacional de Erradicação do Trabalho Escravo' },
-        { sigla: 'PlanHab',     nome: 'Plano Nacional de Habitação PlanHab — 2040' },
-        { sigla: 'PNPA',        nome: 'Plano Nacional da Pesca Artesanal' },
-        { sigla: 'PNPM',        nome: 'Plano Nacional de Políticas para Mulheres' },
-        { sigla: 'PNPPC',       nome: 'Plano Nacional de Políticas para Povos Ciganos' },
-        { sigla: 'PNPG',        nome: 'Plano Nacional de Pós-graduação' },
-        { sigla: 'PNTA',        nome: 'Plano Nacional de Tecnologia Assistiva' },
-        { sigla: 'PNDPCD',      nome: 'Plano Nacional dos Direitos da Pessoa com Deficiência' },
-        { sigla: 'NE+S',        nome: 'Plano Nordeste+Sustentável' },
-        { sigla: 'ZPE',         nome: 'Política Nacional das Zonas de Processamento de Exportação' },
-        { sigla: 'PNAAB',       nome: 'Política Nacional de Abastecimento Alimentar' },
-        { sigla: 'PNAPO',       nome: 'Política Nacional de Agroecologia e Produção Orgânica' },
-        { sigla: 'PND',         nome: 'Política Nacional de Defesa e Estratégia Nacional de Defesa' },
-        { sigla: 'PNDR',        nome: 'Política Nacional de Desenvolvimento Regional' },
-        { sigla: 'PNDSPCT',     nome: 'Política Nacional de Desenvolvimento Sustentável dos Povos e Comunidades Tradicionais' },
-        { sigla: 'PNDTS',       nome: 'Política Nacional de Desenvolvimento Territorial Sustentável' },
-        { sigla: 'PNED',        nome: 'Política Nacional de Educação Digital' },
-        { sigla: 'PNGATI',      nome: 'Política Nacional de Gestão Territorial e Ambiental de Terras Indígenas' },
-        { sigla: 'PNPIR',       nome: 'Política Nacional de Promoção da Igualdade Racial' },
-        { sigla: 'PNPCTTMA',    nome: 'Política Nacional para Povos e Comunidades Tradicionais de Terreiros e de Matriz Africana' },
-    ];
+    /* ---------- ODS e politicas ----------
+     *
+     * Eram dois arrays literais aqui, e a razao continua valendo: sao rotulo
+     * de apresentacao, nao dado do programa — o banco guarda so o numero da
+     * ODS e a sigla da politica. O que mudou foi o numero de leitores.
+     *
+     * A Producao Cientifica monta dezessete caixas de selecao e o Painel
+     * desenha chips, e as duas so tinham o NUMERO: mostravam "ODS 7" sem
+     * dizer o que e ODS 7. O `17` estava escrito a mao em tres arquivos, e o
+     * comentario de `form-cadastro.js` ainda dizia "30 politicas" quando ja
+     * eram 49 — a lista crescera e a copia vizinha nao soube.
+     *
+     * Agora moram em `/assets/dados/ods.json` e `politicas.json`, ao lado dos
+     * outros seis JSON de referencia, e chegam pelo `CGT_LISTAS`. Vem vazias
+     * ate o `init()` busca-las; nenhuma funcao de render depende delas antes
+     * disso, porque `popularFiltros()` e o primeiro a rodar e ja e' depois.
+     */
+    let ODS = [];
+    let POLITICAS = [];
 
     /* ---------- Rotulos (presentacional, nao e dado) ---------- */
     const TIPO_LABEL = {
@@ -422,25 +370,45 @@
 
         return `
             <div class="pa-tema${pend ? ' pendencia' : ''}${expandido ? ' expandido' : ''}" data-tema="${esc(t.id)}">
-                <button type="button" class="pa-tema-head" data-role="toggle"
-                        aria-expanded="${expandido ? 'true' : 'false'}"
-                        aria-controls="${corpoId}">
-                    <div>
-                        <div class="pa-tema-rot">
+                <div class="pa-tema-head">
+                    <!--
+                      O CABECALHO DEIXOU DE SER UM BOTAO SO'.
+
+                      Era um botao unico envolvendo tudo, e por isso as acoes do
+                      tema moravam no fim do corpo: botao nao aninha dentro de
+                      botao — o HTML e invalido e o clique de dentro nunca chega.
+                      Para "Editar tema" e "Novo projeto" subirem para a linha do
+                      nome, o disclosure encolheu ao bloco de texto, e as acoes
+                      viraram irmas dele.
+
+                      Sao span com display:block, e nao div: o conteudo de um
+                      botao e conteudo de frase, e div ali nunca foi valido — so
+                      tolerado.
+                    -->
+                    <button type="button" class="pa-tema-toggle" data-role="toggle"
+                            aria-expanded="${expandido ? 'true' : 'false'}"
+                            aria-controls="${corpoId}">
+                        <span class="pa-tema-rot">
                             <span>Tema ${t.numero === null ? '—' : t.numero} · aprovado pela CAPES</span>
                             ${rotChips}
-                        </div>
-                        <div class="pa-tema-titulo">${esc(t.nome)}</div>
-                        <div class="pa-tema-meta">${metaTxt}</div>
-                    </div>
+                        </span>
+                        <span class="pa-tema-titulo">${esc(t.nome)}</span>
+                        <span class="pa-tema-meta">${metaTxt}</span>
+                    </button>
+                    ${acoesDoTemaHTML(t)}
                     <div class="pa-tema-prog">
                         <div class="pa-tema-prog-val">${progresso === null ? '—' : progresso + '%'}</div>
                         <div class="pa-tema-prog-bar">
                             <div class="pa-tema-prog-fill ${progClass}" style="width:${progresso || 0}%"></div>
                         </div>
                     </div>
-                    <div class="pa-tema-caret"><i class="fi fi-rr-angle-down" aria-hidden="true"></i></div>
-                </button>
+                    <button type="button" class="pa-tema-caret" data-role="toggle"
+                            aria-expanded="${expandido ? 'true' : 'false'}"
+                            aria-controls="${corpoId}"
+                            aria-label="${expandido ? 'Recolher' : 'Abrir'} o tema ${esc(t.nome)}">
+                        <i class="fi fi-rr-angle-down" aria-hidden="true"></i>
+                    </button>
+                </div>
                 <div class="pa-tema-corpo" id="${corpoId}">
                     ${chipsOdsPol}
                     ${indicadoresHtml}
@@ -449,10 +417,40 @@
                     </div>
                     <div class="pa-planos">${planosHtml}</div>
                     ${projetosDoTemaHTML(t)}
-                    ${podeEditarTema(t) ? '<div class="pa-tema-editar" data-tema-id="' + esc(t.id) + '"></div>' : ''}
+                    ${podeEditarTema(t) ? '<div class="pa-tema-editar" id="pa-ed-' + esc(t.id)
+                        + '" data-tema-id="' + esc(t.id) + '"></div>' : ''}
                 </div>
             </div>
         `;
+    }
+
+    /**
+     * As acoes do tema, na linha do nome.
+     *
+     * Elas nao carregam formulario: o formulario continua no corpo do cartao,
+     * onde sempre esteve, e estes botoes so' o abrem. Duplicar o `CGT_FORM`
+     * aqui daria dois formularios para a mesma coisa, cada um com o seu estado
+     * — e quem digitasse num deles perderia o texto ao abrir o outro.
+     *
+     * `aria-expanded` fica nos dois botoes porque cada um comanda um painel
+     * diferente, e `aria-controls` diz qual.
+     */
+    function acoesDoTemaHTML(t) {
+        const botoes = [];
+        if (podeEditarTema(t)) {
+            botoes.push('<button type="button" class="pa-tema-acao"'
+                + ' data-acao="editar" aria-expanded="false"'
+                + ' aria-controls="pa-ed-' + esc(t.id) + '">'
+                + '<i class="fi fi-rr-edit" aria-hidden="true"></i>Editar tema</button>');
+        }
+        if (podeCadastrarProjeto(t)) {
+            botoes.push('<button type="button" class="pa-tema-acao"'
+                + ' data-acao="projeto" aria-expanded="false"'
+                + ' aria-controls="pa-pj-' + esc(t.id) + '">'
+                + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>Novo projeto</button>');
+        }
+        if (!botoes.length) return '';
+        return '<div class="pa-tema-acoes">' + botoes.join('') + '</div>';
     }
 
     /**
@@ -463,12 +461,24 @@
      * cadastro solto acima da lista dizia o contrário — que projeto e tema
      * são duas coisas que se cadastram lado a lado.
      */
-    function projetosDoTemaHTML(t) {
-        const meus = (estado.projetos || []).filter(p => p.tema === t.nome);
-        const podeCadastrar = !estado.sessao
+    /**
+     * Quem pode abrir projeto neste tema.
+     *
+     * Saiu de dentro de `projetosDoTemaHTML` porque agora tem dois leitores: o
+     * bloco de cadastro, no corpo, e o botao que o aciona, na linha do nome. Se
+     * a conta ficasse so' num deles, um cartao poderia mostrar o botao e nao ter
+     * o formulario embaixo — ou o contrario.
+     */
+    function podeCadastrarProjeto(t) {
+        return !estado.sessao
             || estado.sessao.plataforma
             || ['comite_administrativo', 'comite_gestor'].indexOf(estado.sessao.papel) >= 0
             || (estado.sessao.papel === 'coord_tema' && estado.sessao.tema_id === t.nome);
+    }
+
+    function projetosDoTemaHTML(t) {
+        const meus = (estado.projetos || []).filter(p => p.tema === t.nome);
+        const podeCadastrar = podeCadastrarProjeto(t);
 
         const lista = meus.length
             ? meus.map(p => `
@@ -487,7 +497,7 @@
                 <h3>Projetos (${meus.length})</h3>
             </div>
             <div class="pa-projetos">${lista}</div>
-            ${podeCadastrar ? `<div class="pa-projeto-form" data-tema="${esc(t.nome)}"></div>` : ''}
+            ${podeCadastrar ? `<div class="pa-projeto-form" id="pa-pj-${esc(t.id)}" data-tema="${esc(t.nome)}"></div>` : ''}
         `;
     }
 
@@ -582,16 +592,79 @@
         montarFormsDeProjeto();
         montarFormsDeTema();
         host.querySelectorAll('[data-role="toggle"]').forEach(head => {
-            head.addEventListener('click', () => {
-                const card = head.closest('.pa-tema');
-                if (!card) return;
-                const id = card.dataset.tema;
-                if (estado.expandidos.has(id)) estado.expandidos.delete(id);
-                else estado.expandidos.add(id);
-                const aberto = card.classList.toggle('expandido');
-                head.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-            });
+            head.addEventListener('click', () => alternarTema(head.closest('.pa-tema')));
         });
+
+        // As acoes do cabecalho abrem o painel que ja' mora no corpo. Elas nao
+        // montam formulario nenhum: `montarFormsDeTema` e `montarFormsDeProjeto`
+        // continuam sendo os donos disso, e um segundo formulario para a mesma
+        // coisa teria estado proprio — quem digitasse num perderia ao abrir o
+        // outro.
+        host.querySelectorAll('[data-acao]').forEach(btn => {
+            btn.addEventListener('click', () => abrirPainelDoTema(btn));
+        });
+    }
+
+    /**
+     * Abre ou recolhe o cartao do tema.
+     *
+     * `aria-expanded` vai nos DOIS gatilhos — o bloco de texto e a seta —
+     * porque agora sao dois botoes comandando o mesmo painel. Marcar so' o que
+     * foi clicado deixaria o outro anunciando o estado anterior.
+     */
+    function alternarTema(card, forcarAberto) {
+        if (!card) return false;
+        const id = card.dataset.tema;
+        const aberto = forcarAberto === true
+            ? true
+            : !card.classList.contains('expandido');
+        if (aberto) estado.expandidos.add(id); else estado.expandidos.delete(id);
+        card.classList.toggle('expandido', aberto);
+        card.querySelectorAll('[data-role="toggle"]').forEach(b => {
+            b.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+        });
+        const caret = card.querySelector('.pa-tema-caret');
+        if (caret) {
+            const nome = (card.querySelector('.pa-tema-titulo') || {}).textContent || 'tema';
+            caret.setAttribute('aria-label',
+                (aberto ? 'Recolher' : 'Abrir') + ' o tema ' + nome);
+        }
+        return aberto;
+    }
+
+    /**
+     * O botao do cabecalho abre o painel correspondente, no corpo.
+     *
+     * Abre o cartao antes: o painel mora dentro dele, e alternar um painel
+     * escondido daria um botao que "nao faz nada" — o pior tipo de defeito,
+     * porque a pessoa clica de novo e fecha o que tinha acabado de abrir.
+     */
+    function abrirPainelDoTema(btn) {
+        const card = btn.closest('.pa-tema');
+        if (!card) return;
+        const painel = document.getElementById(btn.getAttribute('aria-controls'));
+        const bloco = painel && painel.querySelector('details');
+        if (!bloco) return;
+
+        const abrir = !bloco.open;
+        if (abrir) alternarTema(card, true);
+        bloco.open = abrir;
+        btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+
+        // O outro painel do mesmo cartao recolhe: dois formularios abertos lado
+        // a lado num cartao ja' comprido e' rolagem sem ganho.
+        card.querySelectorAll('[data-acao]').forEach(o => {
+            if (o === btn) return;
+            const p = document.getElementById(o.getAttribute('aria-controls'));
+            const d = p && p.querySelector('details');
+            if (d) d.open = false;
+            o.setAttribute('aria-expanded', 'false');
+        });
+
+        if (!abrir) return;
+        const primeiro = bloco.querySelector('input, select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+        if (bloco.scrollIntoView) bloco.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     /* ---------- Render: PEI por IES ---------- */
@@ -786,6 +859,20 @@
 
     /* ---------- Init ---------- */
     async function init() {
+        // As listas vem ANTES de tudo: `popularFiltros()` monta o <select> de
+        // ODS a partir delas, e filtro que nasce vazio nao se corrige sozinho
+        // no render seguinte. Falha de rede devolve lista vazia e nunca
+        // excecao (e o contrato do listas.js), entao a tela continua de pe com
+        // o filtro sem opcoes — que e melhor que uma tela que nao abre.
+        if (window.CGT_LISTAS) {
+            const [_ods, _pol] = await Promise.all([
+                window.CGT_LISTAS.ods(),
+                window.CGT_LISTAS.politicas(),
+            ]);
+            ODS = _ods;
+            POLITICAS = _pol;
+        }
+
         popularFiltros();
         renderAll();
 
