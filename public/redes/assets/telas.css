@@ -241,12 +241,37 @@
 .orc-rubrica-val span { font-weight: 400; color: var(--color-text-mid, #888); }
 
 /* ---------- Instrumentos ---------- */
+/* O aviso do inicio das atividades (Edital 13/2025, 25.3).
+   Era vermelho sempre, e dizia a mesma coisa para a Rede que ainda nem assinou
+   o Termo de Outorga — e portanto nao tem prazo correndo — e para a que passou
+   dos 60 dias e pode ter o recurso suspenso. Alarme que nao distingue os dois
+   nao serve a nenhum. Sao quatro estados, e o vermelho fica so' no que venceu.
+   A cor nunca vai sozinha: cada variante troca tambem o icone e as palavras. */
 .in-alerta {
     background: var(--cgt-erro-bg, #FDECEA); color: var(--cgt-erro-fg, #C62828);
     border: 1px solid var(--cgt-erro-borda, #F5C6C2);
     border-radius: 9px; padding: 11px 14px; font-size: 13px; margin-bottom: 14px;
     line-height: 1.55;
 }
+.in-alerta--nota {
+    background: var(--color-surface, #f5f5f5);
+    color: var(--color-text, #1a1a1a);
+    border-color: var(--color-border, #e3e3e3);
+}
+.in-alerta--ok {
+    background: var(--cgt-ok-bg, #E8F5E9);
+    color: var(--cgt-ok-fg, #2E7D32);
+    border-color: var(--cgt-ok-borda, #C8E6C9);
+}
+.in-alerta--aviso {
+    background: var(--cgt-alerta-bg, #FFF6E5);
+    /* Texto em tinta normal: o ambar sobre este fundo nao alcanca AA para
+       texto. Ele fica na borda e no icone, que sao objeto grafico. */
+    color: var(--color-text, #1a1a1a);
+    border-color: var(--cgt-alerta-borda, #FFE0A3);
+}
+.in-alerta--aviso > i { color: var(--cgt-alerta-fg, #B26A00); }
+.in-alerta--nota > i  { color: var(--color-text-mid, #6b6b6b); }
 
 /* ---------- Configurações ---------- */
 .cf-nota { font-size: 12.5px; color: var(--color-text-mid, #666); margin: 0 0 14px; line-height: 1.55; }

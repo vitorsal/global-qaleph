@@ -1850,7 +1850,7 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
   line-height: 1.35;
   cursor: pointer;
 }
-.fc-check-item:hover { background: var(--color-bg-soft, #f3f4f6); }
+.fc-check-item:hover { background: var(--color-surface, #f3f4f6); }
 .fc-check-item input[type="checkbox"] {
   width: 20px;
   height: 20px;
@@ -1865,7 +1865,7 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
 .fc-check-item:focus-within {
   outline: 2px solid var(--color-primary, #1f6b3b);
   outline-offset: 1px;
-  background: var(--color-bg-soft, #f3f4f6);
+  background: var(--color-surface, #f3f4f6);
 }
 .fc-check-item span { flex: 1 1 auto; }
 @media (max-width: 640px) {

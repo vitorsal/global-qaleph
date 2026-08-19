@@ -29,6 +29,130 @@
         return d ? Math.round((d.getTime() - Date.now()) / 86400000) : null;
     }
 
+    /* ---------- A regra 25.3: 60 dias para iniciar ---------- */
+
+    /**
+     * O prazo que da razao de existir a esta tela — e que ela nao calculava.
+     *
+     * Edital 13/2025, item 25.3, com todas as letras:
+     *
+     *   "O prazo de inicio das atividades da Rede e' de ate 60 (sessenta) dias,
+     *    a contar da data de assinatura e envio do Termo de Outorga pelo Comite
+     *    Gestor, cuja comprovacao se dara' pelo envio de copia da ata da
+     *    primeira reuniao do Comite Gestor. Caso nao ocorra o envio, a
+     *    liberacao dos recursos podera' ser suspensa."
+     *
+     * O cabecalho deste arquivo ja dizia que a data de assinatura e' o marco
+     * desse prazo. Nada no sistema o contava: a tela vigiava a vigencia dos
+     * termos e ignorava o unico relogio que pode suspender o dinheiro.
+     *
+     * Tres precisoes que o texto do edital exige e que a versao anterior nao
+     * fazia:
+     *
+     *   o marco e' o Termo de Outorga DA REDE (`outorga_rede`), e nao um termo
+     *   qualquer — adesao de IES e outorga de bolsista tem outro papel;
+     *
+     *   a comprovacao e' o ENVIO da copia, e nao a reuniao ter acontecido. Uma
+     *   ata guardada na gaveta nao comprova nada, e a tela dava por resolvido
+     *   quem so' tinha marcado `primeira_reuniao`;
+     *
+     *   a reuniao e' do COMITE GESTOR. Primeira reuniao de outra instancia nao
+     *   serve.
+     */
+    const DIAS_PARA_INICIAR = 60;
+
+    function prazoDoInicio() {
+        const termo = (estado.dados.termos || [])
+            .filter(t => t.tipo === 'outorga_rede' && paraData(t.data_assinatura))
+            .sort((a, b) => paraData(a.data_assinatura) - paraData(b.data_assinatura))[0];
+
+        // Sem o termo nao ha marco, e sem marco nao ha prazo. Chutar a data de
+        // hoje daria um relogio inventado numa tela que cobra dinheiro.
+        if (!termo) return { estado: 'sem_termo' };
+
+        const assinatura = paraData(termo.data_assinatura);
+        const limite = new Date(assinatura.getTime() + DIAS_PARA_INICIAR * 86400000);
+
+        const ata = (estado.dados.reunioes || []).find(r =>
+            r.primeira_reuniao && r.instancia === 'comite_gestor');
+        const envio = ata ? paraData(ata.data_envio_capes) : null;
+
+        if (envio) return { estado: 'comprovado', assinatura, limite, envio, dentro: envio <= limite };
+        if (ata)   return { estado: 'ata_sem_envio', assinatura, limite, dias: diasAte(limite) };
+        return { estado: 'sem_ata', assinatura, limite, dias: diasAte(limite) };
+    }
+
+    /** O nome da coleção como quem usa a chama. */
+    const ONDE = { termos: 'Termo assinado', documentos: 'Documento comprobatório' };
+
+    /** Data em pt-BR, ou vazio. */
+    function dataBR(d) {
+        return d ? d.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '';
+    }
+
+    /**
+     * O aviso do inicio das atividades.
+     *
+     * Cinco estados, e nenhum deles inventa alarme. O anterior tinha um so':
+     * "nao ha reuniao marcada como primeira_reuniao" — que soava igual para a
+     * Rede que ainda nem assinou o termo (e portanto nao tem prazo correndo) e
+     * para a que passou dos 60 dias (e pode ter o recurso suspenso). Alarme que
+     * nao distingue os dois nao ajuda em nenhum.
+     */
+    function avisoDoInicio() {
+        const p = prazoDoInicio();
+        const caixa = (classe, icone, txt) =>
+            '<div class="in-alerta ' + classe + '">'
+            + '<i class="fi ' + icone + '" aria-hidden="true"></i> ' + txt + '</div>';
+
+        if (p.estado === 'sem_termo') {
+            // Nao e' pendencia: e' o estado de quem ainda nao chegou la'. O
+            // relogio do 25.3 so' comeca a andar com o Termo de Outorga da Rede
+            // assinado, e cobrar antes disso seria cobrar o que nao venceu.
+            return caixa('in-alerta--nota', 'fi-rr-info',
+                'O prazo de 60 dias para iniciar as atividades começa a contar da '
+                + 'assinatura do <strong>Termo de Outorga da Rede</strong>. Ele ainda '
+                + 'não foi registrado aqui.');
+        }
+
+        const ate = dataBR(p.limite);
+
+        if (p.estado === 'comprovado') {
+            return p.dentro
+                ? caixa('in-alerta--ok', 'fi-rr-check',
+                    'Início das atividades comprovado: a ata da primeira reunião do '
+                    + 'Comitê Gestor foi enviada em ' + esc(dataBR(p.envio))
+                    + ', dentro do prazo de ' + esc(ate) + '.')
+                : caixa('in-alerta--aviso', 'fi-rr-triangle-warning',
+                    'A ata da primeira reunião do Comitê Gestor foi enviada em '
+                    + esc(dataBR(p.envio)) + ', <strong>depois</strong> do prazo de '
+                    + esc(ate) + '.');
+        }
+
+        // Falta o envio. O edital e' explicito: o que comprova e' o ENVIO da
+        // copia, e nao a reuniao ter ocorrido — por isso a ata guardada sem
+        // envio continua sendo pendencia, e a frase diz exatamente o que falta.
+        const oQueFalta = p.estado === 'ata_sem_envio'
+            ? 'A primeira reunião do Comitê Gestor está registrada, mas a cópia da '
+              + 'ata ainda <strong>não foi enviada</strong> à CAPES'
+            : 'A primeira reunião do Comitê Gestor ainda não foi registrada';
+
+        if (p.dias !== null && p.dias < 0) {
+            return caixa('in-alerta--vencido', 'fi-rr-triangle-warning',
+                oQueFalta + '. O prazo venceu em ' + esc(ate) + ', há '
+                + Math.abs(p.dias) + (Math.abs(p.dias) === 1 ? ' dia' : ' dias')
+                + '. <strong>A liberação dos recursos pode ser suspensa</strong> '
+                + '(Edital 13/2025, item 25.3).');
+        }
+
+        return caixa('in-alerta--aviso', 'fi-rr-triangle-warning',
+            oQueFalta + '. É a comprovação formal do início das atividades da Rede, '
+            + 'e o prazo vence em ' + esc(ate) + ' — '
+            + (p.dias === 0 ? 'hoje' : 'faltam ' + p.dias + (p.dias === 1 ? ' dia' : ' dias'))
+            + '. Sem o envio, a liberação dos recursos pode ser suspensa '
+            + '(Edital 13/2025, item 25.3).');
+    }
+
     /* ---------- Pendências com prazo ---------- */
 
     const ENTREGUE = ['enviado', 'aceito', 'assinado', 'vigente', 'aprovado'];
@@ -58,13 +182,7 @@
         if (!host) return;
         const itens = pendencias();
 
-        const primeira = (estado.dados.reunioes || []).find(r => r.primeira_reuniao);
-        const alerta = !primeira
-            ? '<div class="in-alerta"><i class="fi fi-rr-triangle-warning" aria-hidden="true"></i> '
-              + 'Nenhuma reunião marcada como <code>primeira_reuniao</code>. A cópia dessa ata '
-              + 'é a comprovação formal do início das atividades da Rede; sem ela a liberação '
-              + 'de recursos pode ser suspensa.</div>'
-            : '';
+        const alerta = avisoDoInicio();
 
         if (!itens.length) {
             const cab = alerta + '<div class="tb-cab"><div class="tb-cab-tit">'
@@ -108,7 +226,7 @@
                         : d < 0 ? `vencido há ${-d} d` : `em ${d} d`;
             return '<tr>'
                  + '<td><strong>' + esc(window.CGT_TABELA.rotulo(i.o_que)) + '</strong></td>'
-                 + '<td><code>' + esc(i.onde) + '</code></td>'
+                 + '<td>' + esc(ONDE[i.onde] || i.onde) + '</td>'
                  + '<td>' + esc(i.escopo) + '</td>'
                  + '<td>' + esc(window.CGT_TABELA.fmtData(i.prazo
                      ? i.prazo.toISOString().slice(0, 10) : '')) + '</td>'
@@ -123,7 +241,7 @@
               + '<span class="tb-contagem">' + itens.length + ' em aberto</span>'
             + '</div></div>'
             + '<div class="tb-wrap"><table class="tb-tabela">'
-              + '<thead><tr><th>O quê</th><th>Onde</th><th>Escopo</th>'
+              + '<thead><tr><th>O quê</th><th>Natureza</th><th>Escopo</th>'
               + '<th>Prazo</th><th>Situação</th><th>Status</th></tr></thead>'
               + '<tbody>' + linhas + '</tbody></table></div>';
     }

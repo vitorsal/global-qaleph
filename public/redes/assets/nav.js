@@ -57,7 +57,10 @@
     'orcamento':                  { titleId: 'or-titulo', title: 'Orçamento e execução' },
     'capes-pedidos':              { titleId: 'cp-titulo', title: 'Pedidos' },
     'relatorios':                 { titleId: 'rl-titulo', title: 'Relatórios' },
-    'instrumentos':               { titleId: 'in-titulo', title: 'Instrumentos' },
+    // "Instrumentos" e' a palavra do jurista para papel assinado, e nao
+    // dizia a ninguem que esta e' a tela que vigia o prazo do 25.3 — o
+    // unico que pode suspender a liberacao dos recursos.
+    'instrumentos':               { titleId: 'in-titulo', title: 'Termos e comprovação' },
     'configuracoes':              { titleId: 'cf-titulo', title: 'Configurações' },
 
     // Segundo nível: alcançados a partir da dimensão, não pela sidebar. As
@@ -171,7 +174,7 @@
       icone: 'fi-rr-clipboard-list', tom: 'positive', itens: [
       { key: 'relatorios',   icon: 'fi-rr-file-invoice', label: 'Relatórios',
         papeis: QUEM_PRESTA_CONTAS },
-      { key: 'instrumentos', icon: 'fi-rr-stamp',        label: 'Instrumentos',
+      { key: 'instrumentos', icon: 'fi-rr-stamp',        label: 'Termos e comprovação',
         papeis: QUEM_PRESTA_CONTAS },
     ] },
     // `papeis` limita quem ve o item. Configuracoes guarda dado pessoal e o
