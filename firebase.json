@@ -149,7 +149,11 @@
         "*.local",
         "test",
         "lib/test",
+        "lib/src",
         "ferramentas"
+      ],
+      "predeploy": [
+        "npm --prefix functions run build"
       ]
     }
   ],
