@@ -64,8 +64,9 @@ export const DIMENSOES_ANEXO3: DimensaoAnexo3[] = [
       // instituicao.
       { colecao: "cotutelas" },
       { colecao: "projetos_cooperacao" },
-      { colecao: "projetos" },
-      { colecao: "comunicacao" },
+      // `projetos` e `comunicacao` sairam: nenhuma das duas e' item do Anexo
+      // III para esta dimensao. Sem lugar em dimensao nenhuma, elas deixam de
+      // ser cobradas pelo aviso semanal — as telas proprias continuam.
     ],
   },
   {

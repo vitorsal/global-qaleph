@@ -140,6 +140,19 @@
       { key: 'orcamento',     icon: 'fi-rr-money-check-edit', label: 'Orçamento',
         papeis: SO_REDE },
       { key: 'capes-pedidos', icon: 'fi-rr-receipt',        label: 'Pedidos' },
+      // Comunicação ganhou porta.
+      //
+      // A tela existe desde sempre e nunca esteve na barra: a única entrada
+      // era o bloco "Divulgação" dentro da dimensão 2, e tirar o bloco de lá
+      // a deixaria alcançável só digitando a URL. É a mesma armadilha que
+      // Diagnóstico e Dimensões já tinham, e que os links "Abrir …" no
+      // cabeçalho daquelas seções resolveram.
+      //
+      // E o lugar é Execução, não Avaliação: divulgar o que a Rede faz é
+      // atividade dela, não medida do Anexo III — que não tem seção para
+      // comunicação (a 6.2.10, "outras iniciativas", é texto livre).
+      { key: 'comunicacao',   icon: 'fi-rr-share',          label: 'Comunicação',
+        papeis: SO_REDE },
     ] },
     // Prestação de contas é de quem presta. As oito peças que a Rede entrega à
     // CAPES, o termo de outorga, as atas do Comitê Gestor e os documentos

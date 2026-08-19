@@ -349,27 +349,20 @@
             },
           },
         },
-        {
-          colecao: 'projetos', titulo: 'Projetos em cooperação internacional',
-          colunas: [
-            { campo: 'nome', label: 'Projeto' },
-            { campo: 'tema', label: 'Tema' },
-            { campo: 'ies', label: 'IES' },
-            { campo: 'contraparte', label: 'Contraparte no exterior' },
-            { campo: 'status', label: 'Status', tipo: 'badge' },
-          ],
-        },
-        {
-          colecao: 'comunicacao', titulo: 'Divulgação',
-          detalhe: 'comunicacao',
-          colunas: [
-            { campo: 'titulo', label: 'Publicação' },
-            { campo: 'canal_nome', label: 'Canal' },
-            { campo: 'data', label: 'Data', tipo: 'data' },
-            { campo: 'idioma', label: 'Idioma' },
-            { campo: 'cita_capes', label: 'Cita CAPES', tipo: 'sim_nao' },
-          ],
-        },
+        // Saíram daqui `projetos` (o da Rede, dentro de um tema) e `comunicacao`
+        // (Divulgação). A dimensão 2 passa a ser exatamente o que o Anexo III
+        // conta nela — 6.2.2, 6.2.3 e 6.2.4 —, e nada mais.
+        //
+        // Nenhuma das duas era item do Anexo III para esta dimensão: `projetos`
+        // é peça de EXECUÇÃO da Rede, e o projeto que 6.2.4 conta é outro (está
+        // em `projetos_cooperacao`, logo acima); divulgação não aparece no texto
+        // do Anexo II para a 2, que fala de acordos, projetos, redes, bancas e
+        // eventos.
+        //
+        // Os dados continuam inteiros e alcançáveis nas telas próprias — Plano
+        // de Ação e Comunicação. O que elas perdem é o lugar na estrutura do
+        // Anexo III: o aviso semanal deixa de cobrá-las e a seção de pendências
+        // do painel deixa de contá-las, porque as duas varrem por dimensão.
       ],
     },
 
