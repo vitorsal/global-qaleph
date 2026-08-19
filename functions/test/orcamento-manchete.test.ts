@@ -7,17 +7,17 @@
  * que falta prestar é uma fatia de DENTRO do executado. `saldoDosPedidos` soma
  * o mesmo valor nos dois, de propósito.
  *
- * A faixa virou duas frases, e frase afirma. O que ela afirma tem de ser
- * verdade, e é o que estes casos seguram:
+ * A faixa virou uma razão indentada, e a proporção ao lado de cada linha
+ * afirma. O que ela afirma tem de ser verdade, e é o que estes casos seguram:
  *
  *   1. DUAS CASAS, e não uma. Uma casa transformaria 0,155% em "0,2%" — 29%
  *      acima do verdadeiro. Numa tela cujo assunto é a pequenez do que foi
  *      comprometido, esse é justamente o número que não pode subir.
  *   2. SEM TETO NÃO HÁ PERCENTUAL. `aprovado = 0` com pedido aprovado é caso
- *      real, e "Dos R$ 0,00 aprovados…" é uma divisão por zero vestida de
- *      oração.
- *   3. AS DUAS SOMAS FECHAM. Cada número aparece uma vez na faixa, e as duas
- *      relações têm de ser conferíveis a olho por quem lê.
+ *      real, e "0%" ou "Infinity%" afirmariam uma medida que não existe.
+ *   3. AS DUAS PROPORÇÕES SOMAM 100. Comprometido e disponível particionam o
+ *      teto; arredondados em separado davam 100,01%, e o erro apareceria
+ *      justamente na peça cujo argumento é que os números fecham.
  *
  *   npx tsx --test test/orcamento-manchete.test.ts
  */
@@ -39,6 +39,7 @@ function raiz(): string {
 
 let pctTexto: (parte: number, todo: number) => string;
 let diasEntre: (a: string, b: string) => number;
+let pctPar: (parte: number, todo: number) => [string, string];
 
 before(() => {
   // As duas são internas ao IIFE de `orcamento.js`. Fatiadas do fonte e
@@ -56,9 +57,14 @@ before(() => {
 
   const ctx: Record<string, unknown> = {};
   vm.createContext(ctx);
-  vm.runInContext(fatia('diasEntre') + '\n' + fatia('pctTexto'), ctx);
+  vm.runInContext(
+    [fatia('diasEntre'), fatia('pctTexto'), fatia('pctPar')].join('\n'), ctx);
   pctTexto = vm.runInContext('pctTexto', ctx) as typeof pctTexto;
   diasEntre = vm.runInContext('diasEntre', ctx) as typeof diasEntre;
+  // O array volta com o Array do contexto isolado, e o `deepEqual` estrito
+  // compara prototype: copiar para um array do host é o que se quer aferir.
+  const cru = vm.runInContext('pctPar', ctx) as typeof pctPar;
+  pctPar = (p, t) => [...cru(p, t)] as [string, string];
 });
 
 describe('o percentual do comprometido', () => {
@@ -119,27 +125,48 @@ describe('os dias até o fim do exercício', () => {
   });
 });
 
-describe('as duas relações que a faixa pede para o leitor conferir', () => {
-  // Não é teste de código: é a aritmética que o desenho afirma. Se um dia
-  // alguém mudar o que a partição decompõe, isto quebra e diz por quê.
-  const APROVADO = 20_000_000;
-  const RESERVADO = 2_400;
-  const EXECUTADO = 28_600;
-  const SEM_PRESTAR = 15_600;
+describe('as duas proporções que particionam o teto somam 100%', () => {
+  /** Soma os dois percentuais formatados, de volta a número. */
+  const soma = (par: [string, string]) =>
+    par.map(t => Number(t.replace('%', '').replace('.', '').replace(',', '.')))
+       .reduce((a, b) => a + b, 0);
 
-  it('a partição decompõe o comprometido', () => {
-    assert.equal(RESERVADO + EXECUTADO, 31_000);
+  it('0,155% não vira 0,16% + 99,85%', () => {
+    // O caso real da tela. Arredondados em separado eles davam 100,01%, e
+    // quem conferisse a soma encontraria o erro justamente na peça cujo
+    // argumento é que os números fecham.
+    const par = pctPar(31_000, 20_000_000);
+    assert.deepEqual(par, ['0,16%', '99,84%']);
+    assert.equal(soma(par), 100);
   });
 
-  it('o comprometido mais o disponível fecham o teto', () => {
-    assert.equal(31_000 + 19_969_000, APROVADO);
+  it('fecham em 100 numa varredura de proporções', () => {
+    const teto = 20_000_000;
+    for (const parte of [1, 7, 999, 31_000, 250_000, 3_333_333,
+                         10_000_000, 19_000_000, 19_999_000]) {
+      const par = pctPar(parte, teto);
+      if (par[0].startsWith('menos') || par[0].startsWith('mais')) continue;
+      assert.equal(soma(par), 100,
+        `${parte}/${teto} deu ${par[0]} + ${par[1]}`);
+    }
   });
 
-  it('o que falta prestar está DENTRO do executado, e não ao lado', () => {
-    // É o defeito que motivou a mudança: somar as duas caixas dava 44.200,
-    // que não é dinheiro nenhum.
-    assert.ok(SEM_PRESTAR < EXECUTADO,
-      'sem_prestar é subconjunto de executado');
-    assert.equal(Math.round((SEM_PRESTAR / EXECUTADO) * 100), 55);
+  it('o extremo pequeno tem complemento à altura', () => {
+    // "menos de 0,01%" com "100,00%" ao lado voltaria a furar a soma.
+    assert.deepEqual(pctPar(1, 20_000_000), ['menos de 0,01%', 'mais de 99,99%']);
+    assert.deepEqual(pctPar(19_999_999, 20_000_000), ['mais de 99,99%', 'menos de 0,01%']);
+  });
+
+  it('metade e metade', () => {
+    assert.deepEqual(pctPar(10_000_000, 20_000_000), ['50,00%', '50,00%']);
+  });
+
+  it('nada comprometido deixa o teto inteiro', () => {
+    assert.deepEqual(pctPar(0, 20_000_000), ['0,00%', '100,00%']);
+  });
+
+  it('sem teto não há par nenhum', () => {
+    assert.deepEqual(pctPar(31_000, 0), ['', '']);
+    assert.deepEqual(pctPar(31_000, NaN), ['', '']);
   });
 });

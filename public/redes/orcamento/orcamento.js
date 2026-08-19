@@ -90,6 +90,28 @@
             { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
     }
 
+    /**
+     * As duas proporções que particionam o teto, garantidas a somar 100%.
+     *
+     * Arredondadas em separado, 0,155% e 99,845% viram "0,16%" e "99,85%" — e
+     * quem conferir a soma acha 100,01%, justamente na peça cujo argumento é
+     * que os números fecham. A segunda sai do complemento da PRIMEIRA JÁ
+     * ARREDONDADA, e não de uma divisão própria.
+     */
+    function pctPar(parte, todo) {
+        if (!(todo > 0)) return ['', ''];
+        const p = (parte / todo) * 100;
+        // Abaixo de um centésimo o arredondamento diria "0,00%", que se lê como
+        // zero — e zero é falso: alguém comprometeu dinheiro. O complemento
+        // acompanha, senão a soma volta a furar.
+        if (p > 0 && p < 0.01) return ['menos de 0,01%', 'mais de 99,99%'];
+        if (p < 100 && p > 99.99) return ['mais de 99,99%', 'menos de 0,01%'];
+        const n = Math.round(p * 100) / 100;
+        const fmt = (v) => v.toLocaleString('pt-BR',
+            { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+        return [fmt(n), fmt(100 - n)];
+    }
+
     function anosDoOrcamento() {
         return [...new Set((estado.dados.orcamento || [])
             .map(l => l.exercicio).filter(Boolean).map(String))].sort();
@@ -118,41 +140,6 @@
     }
 
     /**
-     * O que resta, e até quando.
-     *
-     * Sem a segunda oração, "R$ 19.969.000,00 disponível" é boa notícia. Com
-     * ela é um relógio: o teto é anual, e o que não for comprometido até 31/12
-     * não migra para o exercício seguinte.
-     */
-    function fraseDoSaldo(disponivel, anos) {
-        const b = (t) => '<b>' + esc(t) + '</b>';
-        const ex = estado.exercicio;
-        const hoje = hojeISO();
-        if (disponivel === 0) {
-            return 'Nada resta: o teto' + (ex ? ' de ' + esc(ex) : '')
-                 + ' está inteiramente comprometido.';
-        }
-        if (!ex) {
-            return 'Restam ' + b(fmtMoeda(disponivel)) + (anos.length > 1
-                ? ', somados ' + anos.length + ' exercícios — e o teto é anual, '
-                  + 'não migra de um para o outro.'
-                : '. O teto é anual e não migra.');
-        }
-        if (hoje < ex + '-01-01') {
-            return 'Restam ' + b(fmtMoeda(disponivel)) + ', e o exercício '
-                 + esc(ex) + ' ainda não começou.';
-        }
-        if (hoje > ex + '-12-31') {
-            return 'Restam ' + b(fmtMoeda(disponivel)) + ', e o exercício '
-                 + esc(ex) + ' está encerrado — esse saldo não migrou.';
-        }
-        const d = diasEntre(hoje, ex + '-12-31');
-        return 'Restam ' + b(fmtMoeda(disponivel)) + ' e ' + d
-             + (d === 1 ? ' dia' : ' dias') + ' até 31/12/' + esc(ex)
-             + ' — o teto é anual e não passa para ' + (Number(ex) + 1) + '.';
-    }
-
-    /**
      * O aviso que sobra: o corte da CAPES sobre o solicitado.
      *
      * O ramo de ESTOURO saiu daqui. A manchete passou a dizê-lo, com os mesmos
@@ -177,27 +164,53 @@
     }
 
     /**
-     * A manchete do exercício.
+     * Uma linha da razão.
      *
-     * Eram cinco cartões iguais, e o que eles diziam sobre a relação entre os
-     * cinco números era falso: o aprovado é o TODO, reservado + executado +
-     * disponível é a PARTIÇÃO dele, e o que falta prestar é uma fatia de DENTRO
-     * do executado — `saldoDosPedidos` soma o mesmo valor nos dois, de
-     * propósito. Lado a lado, mesma cor, mesmo corpo, eles convidavam a somar
-     * 15.600 com 28.600 e chegar a um número que não existe.
+     * Três colunas fixas — rótulo, proporção, valor — porque é a coluna do
+     * valor, alinhada à direita e com algarismo de largura fixa, que faz o
+     * trabalho: ela põe R$ 20.000.000,00 e R$ 2.400,00 na mesma régua, e a
+     * ordem de grandeza vira comprimento de linha.
+     */
+    function linhaRazao(o) {
+        const cls = ['orc-rz-linha']
+            .concat(o.forte ? ['orc-rz-forte'] : [])
+            .concat(o.nivel === 1 ? ['orc-rz-filho'] : [])
+            .concat(o.nivel === 2 ? ['orc-rz-filho', 'orc-rz-neto'] : [])
+            .concat(o.neg ? ['orc-rz-neg'] : [])
+            .concat(o.href ? ['orc-rz-alerta'] : []);
+        const tag = o.href ? 'a' : 'div';
+        return '<' + tag + ' class="' + cls.join(' ') + '"'
+            + (o.href ? ' href="' + esc(o.href) + '"' : '') + '>'
+            + '<span class="orc-rz-rot">'
+            + (o.icone ? '<i class="fi ' + o.icone + ' orc-rz-ic" aria-hidden="true"></i>' : '')
+            + esc(o.rotulo)
+            + (o.href ? '<i class="fi fi-rr-angle-small-right orc-rz-ir" aria-hidden="true"></i>' : '')
+            + '</span>'
+            + '<span class="orc-rz-pct">' + esc(o.pct || '') + '</span>'
+            + '<span class="orc-rz-val">' + esc(o.valor) + '</span>'
+            + '</' + tag + '>';
+    }
+
+    /**
+     * A razão do exercício.
      *
-     * Agora cada número aparece UMA vez, e as duas relações fecham por leitura:
-     * 2.400 + 28.600 = 31.000 na linha da partição, e 31.000 + 19.969.000 =
-     * 20.000.000 nas duas frases.
+     * Eram cinco cartões iguais, e o desenho afirmava cinco medidas irmãs. Não
+     * são: o aprovado é o TODO, reservado + executado + disponível o particiona,
+     * e o que falta prestar é uma fatia de DENTRO do executado —
+     * `saldoDosPedidos` soma o mesmo valor nos dois, de propósito.
+     *
+     * A correção anterior disse isso por escrito, em 21px, e trocou um defeito
+     * por outro: virou texto para LER numa tela cujo resto se bate o olho. Aqui
+     * quem carrega a contenção é o RECUO — o que falta prestar nasce dois
+     * níveis abaixo, sob o executado, ligado pelo fio. Ninguém soma um filho
+     * com o pai, e era essa soma (15.600 + 28.600 = 44.200, que não é dinheiro
+     * nenhum) que as cinco caixas convidavam a fazer.
      */
     function renderKpis() {
         const el = (id) => document.getElementById(id);
-        const raiz = el('orc-manchete');
+        const raiz = el('orc-razao');
         if (!raiz) return;
 
-        // As contas são as mesmas de antes, com um derivado a mais: o
-        // comprometido, que é a soma das duas partes que saem do saldo dos
-        // pedidos, e que a tela nunca mostrou.
         const linhas = linhasDoExercicio();
         const aprovado = linhas.reduce((s2, l) => s2 + num(l.aprovado), 0);
         const doPedido = saldoDosPedidos();
@@ -210,24 +223,17 @@
         const estouro = aprovado > 0 && disponivel < 0;
         const ex = estado.exercicio;
 
-        const b = (t) => '<b>' + esc(t) + '</b>';
-        const bn = (t) => '<b class="orc-mc-neg">' + esc(t) + '</b>';
-        const fm = (v) => b(fmtMoeda(v));
+        const corpo = el('orc-rz-linhas'), prazo = el('orc-rz-prazo');
+        const sr = el('orc-rz-sr'), vazio = el('orc-rz-vazio');
 
-        const frase = el('orc-mc-frase'), saldo = el('orc-mc-saldo');
-        const part = el('orc-mc-particao'), res = el('orc-mc-ressalva');
-        const sr = el('orc-mc-sr'), vazio = el('orc-mc-vazio');
-
-        el('orc-mc-olho').textContent = ex ? 'Exercício ' + ex : 'Todos os exercícios';
-        raiz.classList.remove('orc-mc-sem-base', 'orc-mc-sem-teto');
-        [frase, saldo, part, res, vazio].forEach(n => { n.innerHTML = ''; });
-        sr.textContent = '';
+        el('orc-rz-recorte').textContent = ex ? 'exercício ' + ex : 'todos os exercícios';
+        corpo.innerHTML = ''; prazo.textContent = ''; vazio.innerHTML = ''; sr.textContent = '';
         renderAviso(linhas, aprovado);
 
         // (A) Nada lançado não é nada lido. Mesma bifurcação de
         //     `renderPorRubrica`: nenhuma tela afirma ausência sem ter lido.
         if (!linhas.length && !comprometido) {
-            raiz.classList.add('orc-mc-sem-base');
+            el('orc-rz-teto').textContent = '—';
             const cru = window.CGT.motivoDe('orcamento') ? 'orcamento'
                       : (window.CGT.motivoDe('pedidos') ? 'pedidos' : null);
             if (cru) {
@@ -244,66 +250,85 @@
             return;
         }
 
-        // A partição e a ressalva não dependem do teto: valem nos dois ramos.
-        part.innerHTML = 'Comprometido: ' + fm(reservado) + ' reservado e '
-                       + fm(executado) + ' executado.';
+        // Sem teto não há proporção: devolver "0%" afirmaria uma medida que não
+        // existe, e "Infinity%" nem isso.
+        const temTeto = aprovado > 0;
+        el('orc-rz-teto').textContent = temTeto ? fmtMoeda(aprovado) : '—';
 
-        // Uma aparição só, e a frase carrega a contenção: os R$ 15.600,00 estão
-        // DENTRO dos R$ 28.600,00, que é onde `saldoDosPedidos` sempre os pôs.
-        // Emparelhar pai e filho na mesma oração torna a soma agramatical antes
-        // de ser aritmética.
+        // As duas do par saem juntas: separadas, elas não somam 100.
+        const par = temTeto ? pctPar(comprometido, aprovado) : ['', ''];
+
+        const rows = [];
+        rows.push(linhaRazao({
+            rotulo: 'Comprometido', forte: true, neg: estouro,
+            pct: estouro ? pctTexto(comprometido, aprovado) : par[0],
+            valor: fmtMoeda(comprometido),
+        }));
+        rows.push(linhaRazao({ rotulo: 'reservado', nivel: 1, valor: fmtMoeda(reservado) }));
+        rows.push(linhaRazao({ rotulo: 'executado', nivel: 1, valor: fmtMoeda(executado) }));
+
+        // Dois níveis abaixo, sob o executado. Um nível só o poria ao lado do
+        // reservado, e a soma voltaria a parecer possível.
         if (semPrestar > 0) {
             const q = quemDeve();
-            const dentro = executado > 0
-                ? ' — ' + Math.round((semPrestar / executado) * 100) + '% — ' : ' ';
-            res.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-                + '<span class="orc-mc-txt">' + fm(semPrestar) + ' dos '
-                + esc(fmtMoeda(executado)) + ' executados' + dentro
-                + 'esperam prestação de contas. '
-                + q.casas + (q.casas > 1 ? ' instituições, ' : ' instituição, ')
-                + (q.vencidas ? 'prazo vencido' : 'prazo ainda não vencido') + '.</span>'
-                + '<i class="fi fi-rr-angle-small-right orc-mc-ir" aria-hidden="true"></i>';
+            rows.push(linhaRazao({
+                rotulo: 'sem prestar contas — ' + q.casas
+                      + (q.casas > 1 ? ' instituições, ' : ' instituição, ')
+                      + (q.vencidas ? 'prazo vencido' : 'prazo ainda não vencido'),
+                nivel: 2, icone: 'fi-rr-exclamation', href: '#orc-ifes',
+                pct: executado > 0
+                    ? Math.round((semPrestar / executado) * 100) + '% do executado' : '',
+                valor: fmtMoeda(semPrestar),
+            }));
         }
 
-        // (B) Há dinheiro andando e não há teto contra o que medi-lo. A frase
-        //     muda de forma em vez de degradar para "—": "Dos R$ 0,00
-        //     aprovados" é uma divisão por zero vestida de oração.
-        if (aprovado <= 0) {
-            raiz.classList.add('orc-mc-sem-teto');
-            frase.innerHTML = (linhas.length
-                    ? 'Nenhuma linha ' + (ex ? 'de ' + esc(ex) + ' ' : '')
-                      + 'tem valor aprovado. '
-                    : 'Sem linha orçamentária' + (ex ? ' em ' + esc(ex) : '') + '. ')
-                + 'A rede comprometeu ' + fm(comprometido) + ' em pedidos aprovados.';
-            sr.textContent = [frase.textContent, part.textContent, res.textContent]
-                .filter(Boolean).join(' ');
-            return;
+        if (temTeto) {
+            rows.push(linhaRazao({
+                rotulo: estouro ? 'Acima do teto' : 'Disponível',
+                forte: true, neg: estouro,
+                // No estouro não há partição a fechar: o comprometido passou do
+                // teto, e o excesso não é uma fatia dele.
+                pct: estouro ? pctTexto(-disponivel, aprovado) + ' do teto' : par[1],
+                valor: fmtMoeda(Math.abs(disponivel)),
+            }));
         }
+        corpo.innerHTML = rows.join('');
 
-        // (C) O estado normal. O todo e a parte na mesma oração, na relação
-        //     gramatical de posse — coisa que cinco caixas iguais nunca
-        //     disseram. Duas frases escritas por extenso, e não fragmentos
-        //     concatenados: na versão de estouro a ordem das palavras muda.
-        const pct = pctTexto(comprometido, aprovado);
-        frase.innerHTML = estouro
-            ? 'Dos ' + fm(aprovado) + ' aprovados, a rede comprometeu '
-              + bn(fmtMoeda(comprometido)) + ' — ' + bn(pct) + ' do teto.'
-            : 'Dos ' + fm(aprovado) + ' aprovados, a rede comprometeu '
-              + fm(comprometido) + ' — ' + b(pct) + '.';
-
-        saldo.innerHTML = estouro
-            ? '<i class="fi fi-rr-triangle-warning orc-mc-alerta" aria-hidden="true"></i> '
-              + 'O comprometido passa o teto em ' + bn(fmtMoeda(-disponivel))
+        // A linha de prazo só existe quando há hora a marcar. Em "todos os
+        // exercícios" não há data de corte, e meia verdade é pior que silêncio.
+        prazo.textContent = estouro
+            ? 'O comprometido passa o teto em ' + fmtMoeda(-disponivel)
               + '. O teto é anual e o remanejamento entre exercícios é vedado.'
-            : fraseDoSaldo(disponivel, anosDoOrcamento());
+            : textoDoPrazo(temTeto);
 
-        const marca = el('orc-mc-marca');
-        marca.style.width = Math.min(100, (comprometido / aprovado) * 100).toFixed(3) + '%';
-        marca.classList.toggle('orc-mc-neg', estouro);
+        sr.textContent = 'Teto aprovado '
+            + (temTeto ? fmtMoeda(aprovado) : 'não lançado') + ', '
+            + (ex ? 'exercício ' + ex : 'todos os exercícios') + '. '
+            + corpo.textContent.replace(/\s+/g, ' ').trim() + ' ' + prazo.textContent;
+    }
 
-        sr.textContent = (ex ? 'Exercício ' + ex + '. ' : '')
-            + [frase.textContent, saldo.textContent, part.textContent, res.textContent]
-              .filter(Boolean).join(' ');
+    /**
+     * Quantos dias faltam antes de o teto expirar sem migrar.
+     *
+     * Sozinho, "R$ 19.969.000,00 disponível" é boa notícia. Com o prazo ao lado
+     * é um relógio: o teto é anual, e o que não for comprometido até 31/12 não
+     * passa para o exercício seguinte.
+     */
+    function textoDoPrazo(temTeto) {
+        const ex = estado.exercicio;
+        if (!temTeto) {
+            return 'Sem valor aprovado neste recorte — o comprometido acima saiu '
+                 + 'de pedidos, e não de linha orçamentária.';
+        }
+        if (!ex) return '';
+        const hoje = hojeISO();
+        if (hoje < ex + '-01-01') return 'O exercício ' + ex + ' ainda não começou.';
+        if (hoje > ex + '-12-31') {
+            return 'O exercício ' + ex + ' está encerrado — o saldo acima não migrou.';
+        }
+        const d = diasEntre(hoje, ex + '-12-31');
+        return d + (d === 1 ? ' dia' : ' dias') + ' até 31/12/' + ex
+             + '. O teto é anual e não passa para ' + (Number(ex) + 1) + '.';
     }
 
     /* ---------- Execução por rubrica ---------- */

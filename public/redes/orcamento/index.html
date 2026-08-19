@@ -39,46 +39,38 @@
     </div>
 
     <!--
-      A MANCHETE DO EXERCÍCIO, no lugar de cinco cartões iguais.
+      A RAZÃO DO EXERCÍCIO — indentada, e não escrita.
 
-      Os cinco não eram cinco medidas irmãs, e o desenho dizia que eram: o
-      aprovado é o TODO, reservado + executado + disponível é a partição dele,
-      e o que falta prestar é uma fatia de DENTRO do executado — orcamento.js
-      soma o mesmo valor nos dois de propósito. Lado a lado, com a mesma cor e
-      o mesmo corpo, eles convidavam a somar 15.600 com 28.600 e chegar a um
-      número que não existe.
+      Primeiro eram cinco cartões iguais, e o desenho dizia que aprovado,
+      reservado, executado, disponível e sem prestar contas eram cinco medidas
+      irmãs. Não são: o aprovado é o TODO, reservado + executado + disponível é
+      a PARTIÇÃO dele, e o que falta prestar é uma fatia de DENTRO do executado.
 
-      Sem cartão, de propósito: isto não é um widget entre os outros, é o lide
-      da página. As seções de baixo é que são cartões.
+      A primeira correção resolveu isso com gramática — "R$ 15.600,00 DOS
+      R$ 28.600,00 executados" — e trocou um defeito por outro: virou texto para
+      LER, de 21px, numa página cujo resto é cartão, barra e tabela, tudo feito
+      para bater o olho. Fora do sistema visual da própria tela.
 
-      Esqueleto estático com ids, como os `#kpi-*` de antes: o JS preenche os
-      filhos e nunca reconstrói a seção — região viva recriada por innerHTML
-      não é anunciada por leitor de tela.
+      Agora quem carrega a contenção é a FORMA. A linha do que falta prestar
+      nasce recuada sob a do executado, ligada por um fio: ninguém soma um filho
+      com o pai. Os valores vão à direita, em coluna, com algarismo de largura
+      fixa — é assim que a diferença de 8.333x entre o teto e o reservado se lê
+      sem que nada precise gritar. Seis linhas, nenhuma para ler.
     -->
-    <section class="orc-manchete" id="orc-manchete" aria-labelledby="orc-mc-olho">
-        <p class="sr-only" id="orc-mc-sr" role="status" aria-live="polite"></p>
+    <section class="tl-secao tl-card orc-razao" id="orc-razao"
+             aria-labelledby="orc-rz-tit">
+        <p class="sr-only" id="orc-rz-sr" role="status" aria-live="polite"></p>
 
-        <p class="orc-mc-olho" id="orc-mc-olho">Todos os exercícios</p>
-
-        <p class="orc-mc-frase" id="orc-mc-frase"></p>
-        <p class="orc-mc-frase orc-mc-saldo" id="orc-mc-saldo"></p>
-
-        <!-- Tem piso de 3px, logo é aproximação: fica fora da árvore de
-             acessibilidade, e a medida exata está nas duas frases acima. -->
-        <div class="orc-mc-regua" aria-hidden="true">
-            <span class="orc-mc-marca" id="orc-mc-marca" style="width:0"></span>
+        <div class="orc-rz-topo">
+            <h2 class="orc-rz-tit" id="orc-rz-tit">Teto aprovado</h2>
+            <span class="orc-rz-recorte" id="orc-rz-recorte"></span>
+            <b class="orc-rz-teto" id="orc-rz-teto"></b>
         </div>
-        <p class="orc-mc-notas" aria-hidden="true">
-            <span>comprometido</span><span>teto</span>
-        </p>
 
-        <p class="orc-mc-particao" id="orc-mc-particao"></p>
+        <div class="orc-rz-linhas" id="orc-rz-linhas"></div>
 
-        <!-- Vazia ela some por :empty — que também a tira da ordem de
-             tabulação, por ser um <a>. -->
-        <a class="orc-mc-ressalva" id="orc-mc-ressalva" href="#orc-ifes"></a>
-
-        <div class="orc-mc-vazio" id="orc-mc-vazio"></div>
+        <p class="orc-rz-prazo" id="orc-rz-prazo"></p>
+        <div class="orc-rz-vazio" id="orc-rz-vazio"></div>
     </section>
 
     <div class="tl-aviso" id="orc-aviso" hidden></div>
