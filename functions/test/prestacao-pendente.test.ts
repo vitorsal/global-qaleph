@@ -123,3 +123,58 @@ describe('a bolsa fecha pelo fim calculado, e nao pela data de inicio', () => {
     assert.strictEqual(devePassarAPrestacaoPendente(bolsa, '2026-12-06'), true);
   });
 });
+
+describe('pedido aprovado antes do campo existir', () => {
+  // O CASO QUE APARECEU NA TELA. Missao de 27 de julho a 6 de agosto,
+  // aprovada em julho — antes de existir o gatilho que grava
+  // `prazo_prestacao`. O documento nunca foi reescrito, entao nunca ganhou o
+  // campo, e a varredura pulava por causa dele: a tela mostrava "aprovado"
+  // dez dias depois da viagem terminar.
+  //
+  // Ler so' o campo gravado significava, na pratica, cobrar apenas o que
+  // fosse aprovado depois da data em que o gatilho subiu. Os anteriores
+  // ficariam em `aprovado` para sempre, sem ninguem notar.
+  const MISSAO = {
+    status: 'aprovado',
+    data_ida: '2026-07-27',
+    data_volta: '2026-08-06',
+    // sem prazo gravado: aprovado antes de o gatilho existir
+  };
+
+  it('e cobrado mesmo sem o campo, pelo fim da missao + 5', () => {
+    assert.strictEqual(devePassarAPrestacaoPendente(MISSAO, '2026-08-10'), false,
+      'quatro dias depois da volta ainda esta dentro do prazo');
+    assert.strictEqual(devePassarAPrestacaoPendente(MISSAO, '2026-08-11'), true,
+      '6 de agosto + 5 dias = 11 de agosto');
+    assert.strictEqual(devePassarAPrestacaoPendente(MISSAO, '2026-08-19'), true,
+      'e continua vencido nos dias seguintes');
+  });
+
+  it('a bolsa antiga tambem, pelo inicio + meses + 5', () => {
+    const bolsa = { status: 'aprovado', data_inicio: '2026-01-01', meses: 6 };
+    assert.strictEqual(devePassarAPrestacaoPendente(bolsa, '2026-07-05'), false);
+    assert.strictEqual(devePassarAPrestacaoPendente(bolsa, '2026-07-06'), true);
+  });
+
+  it('e o prazo gravado continua mandando quando existe', () => {
+    // Prorrogacao lancada a mao, importacao, ajuste do comite: se alguem
+    // gravou uma data valida, ela vale. O calculo e' o que falta, nao o que
+    // sobrepoe.
+    const prorrogado = { ...MISSAO, prazo_prestacao: '2026-12-01' };
+    assert.strictEqual(devePassarAPrestacaoPendente(prorrogado, '2026-08-19'), false,
+      'o prazo gravado adiou a cobranca, e o calculo nao pode desfazer isso');
+    assert.strictEqual(devePassarAPrestacaoPendente(prorrogado, '2026-12-01'), true);
+  });
+
+  it('sem data de missao continua sem cobranca, com campo ou sem', () => {
+    // A regra que o arquivo defende desde o inicio: 64 dos 84 itens do
+    // catalogo nao coletam data, e inventar prazo para eles seria criar a
+    // obrigacao para depois cobra-la por e-mail.
+    assert.strictEqual(
+      devePassarAPrestacaoPendente({ status: 'aprovado', valor: 5000 },
+        '2030-01-01'), false);
+    assert.strictEqual(
+      devePassarAPrestacaoPendente({ status: 'aprovado', data_ida: '2026-03-01' },
+        '2030-01-01'), false, 'ida sem volta nao fecha periodo');
+  });
+});

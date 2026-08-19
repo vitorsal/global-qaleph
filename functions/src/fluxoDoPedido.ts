@@ -269,12 +269,38 @@ export function devePassarAPrestacaoPendente(
   // Só de `aprovado`. Quem já está em `prest_*` andou, e `devolvido`,
   // `rejeitado` e `rascunho` nunca liberaram dinheiro nenhum.
   if (String(p.status || "") !== "aprovado") return false;
-  const prazo = p.prazo_prestacao;
-  // Pedido sem data de uso tem `prazo_prestacao: null` — 64 dos 84 itens do
-  // catálogo não coletam data. Sem prazo não há o que vencer, e supor uma data
-  // seria inventar a obrigação para depois cobrá-la.
-  if (typeof prazo !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return false;
+  const prazo = prazoDaPrestacao(p);
+  // Pedido sem data de uso não tem prazo — 64 dos 84 itens do catálogo não
+  // coletam data. Sem prazo não há o que vencer, e supor uma data seria
+  // inventar a obrigação para depois cobrá-la.
+  if (!prazo) return false;
   return hoje >= prazo;
+}
+
+/**
+ * O prazo deste pedido: o gravado, quando existe; senão, o calculado agora.
+ *
+ * LER SÓ O CAMPO NÃO BASTAVA, e o buraco era grande. `prazo_prestacao` nasce
+ * no gatilho `fluxoDoPedido`, que só roda quando o pedido é ESCRITO. Todo
+ * pedido aprovado antes deste código subir não tem o campo, e ninguém volta
+ * para reescrevê-lo — a cobrança jamais chegaria a nenhum deles. Na prática, a
+ * rotina cobraria apenas o que fosse aprovado daqui para a frente, e uma
+ * missão que terminou em agosto ficaria em `aprovado` para sempre.
+ *
+ * Calcular aqui não afrouxa a regra que o resto do arquivo defende: `fimDoUso`
+ * continua devolvendo `null` para pedido sem data de missão, e sem data
+ * continua não havendo o que cobrar.
+ */
+export function prazoDaPrestacao(p: Record<string, unknown>): string | null {
+  const gravado = p.prazo_prestacao;
+  // Só 'AAAA-MM-DD' serve: a comparação é de texto, e '15/03/2026' >=
+  // '2026-03-15' é verdadeiro — cobraria o pedido errado. O que não estiver
+  // nesse formato é recalculado, não aproveitado.
+  if (typeof gravado === "string" && /^\d{4}-\d{2}-\d{2}$/.test(gravado)) {
+    return gravado;
+  }
+  const fim = fimDoUso(p);
+  return fim ? somarDias(fim, DIAS_PARA_PRESTAR) : null;
 }
 
 export const marcarPrestacaoPendente = onSchedule(
@@ -299,8 +325,21 @@ export const marcarPrestacaoPendente = onSchedule(
           .where("status", "==", "aprovado").get();
 
         let marcados = 0;
+        let datados = 0;
         for (const doc of snap.docs) {
           const p = doc.data() as Record<string, unknown>;
+
+          // Grava o prazo em quem ainda não o tem. A varredura já passa por
+          // todo pedido aprovado uma vez por dia; é o único lugar do sistema
+          // que alcança os aprovados antigos sem que alguém os reabra. Sem
+          // isto a tela continuaria sem data para eles — inclusive na lista
+          // de prestações a vencer, que lê `prazo_prestacao` direto.
+          const prazo = prazoDaPrestacao(p);
+          if (prazo && p.prazo_prestacao !== prazo) {
+            await doc.ref.update({ prazo_prestacao: prazo });
+            datados++;
+          }
+
           if (!devePassarAPrestacaoPendente(p, hoje)) continue;
 
           // A trilha ACRESCENTA, como em todo o resto do ciclo: substituir o
@@ -320,9 +359,10 @@ export const marcarPrestacaoPendente = onSchedule(
           });
           marcados++;
         }
-        if (marcados) {
+        if (marcados || datados) {
           functions.logger.info(
-            `[pedido] ${rede}: ${marcados} pedido(s) passaram a prest_pendente em ${hoje}`);
+            `[pedido] ${rede}: ${marcados} passaram a prest_pendente em ${hoje}` +
+            `, ${datados} receberam prazo_prestacao`);
         }
       } catch (e) {
         functions.logger.error(`[pedido] prestacao pendente falhou em ${rede}:`, e);
