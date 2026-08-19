@@ -22,6 +22,8 @@
     <script defer src="/redes/assets/nav.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
     <script defer src="/redes/assets/db.js"></script>
+    <!-- ODS e politicas vem de /assets/dados/, via CGT_LISTAS. -->
+    <script defer src="/redes/assets/listas.js"></script>
     <script defer src="/redes/assets/form-cadastro.js"></script>
     <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/redes/assets/suporte.js"></script>
@@ -35,13 +37,31 @@
         </div>
     </div>
 
-    <!-- KPIs -->
-    <div class="pa-kpis" id="pa-kpis">
-        <div class="pa-kpi"><div class="label">Temas</div><div class="val" id="kpi-temas">—</div><div class="sub">aprovados pela CAPES</div></div>
-        <div class="pa-kpi"><div class="label">Planos de ação</div><div class="val" id="kpi-planos">—</div><div class="sub" id="kpi-planos-sub">cadastrados</div></div>
-        <div class="pa-kpi"><div class="label">Progresso médio</div><div class="val" id="kpi-progresso">—</div><div class="sub">meta dos indicadores</div></div>
-        <div class="pa-kpi" id="kpi-pend-wrap"><div class="label">Pendências</div><div class="val" id="kpi-pendencias">—</div><div class="sub" id="kpi-pend-sub">itens críticos</div></div>
-    </div>
+    <!--
+      OS QUATRO KPIs SAIRAM.
+
+      Um KPI existe para resumir o que e' numeroso demais para ver. Uma rede tem
+      no maximo SEIS temas, e os seis estao logo abaixo, um cartao cada, com
+      nome, numero, progresso em % e barra. Os quatro cartoes contavam o que
+      estava a' vista:
+
+        Temas            a contagem dos cartoes de baixo;
+        Planos de acao   a soma do numero que cada cartao ja mostra;
+        Progresso medio  uma media sobre seis valores que cada cartao ja exibe —
+                         e que APAGA o que importa: quatro temas a 50% e dois a
+                         0% com dois a 100% dao o mesmo 47%, e sao situacoes
+                         opostas;
+        Pendencias       alarme falso por construcao: contava tema sem
+                         coordenador, e o cadastro de tema nao pede coordenador.
+                         O cartao ficava vermelho no estado normal.
+
+      No lugar, uma linha que SO' EXISTE quando ha o que dizer. Cartao que fala
+      sempre, inclusive sem ter o que falar, e' cartao que se para de ler; linha
+      que so' aparece na excecao se le toda vez, porque aparecer ja e' a
+      informacao. Mesma disciplina das telas de dimensao: nenhuma tela afirma
+      nada sem ter o que afirmar.
+    -->
+    <div class="pa-faltas" id="pa-faltas"></div>
 
     <!-- Filtros -->
     <div class="pa-filtros">

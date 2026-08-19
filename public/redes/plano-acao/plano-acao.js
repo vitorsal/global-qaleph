@@ -173,9 +173,22 @@
         return Object.prototype.hasOwnProperty.call(mapa, chave) ? mapa[chave] : null;
     }
 
-    /** Tema sem coordenador designado e a pendencia que o KPI conta. */
-    function temPendencia(t) {
-        return !t.coordenador;
+    /**
+     * Tema que ainda nao tem plano de acao nenhum.
+     *
+     * Substitui `temPendencia`, que contava tema SEM COORDENADOR — e coordenador
+     * nao e' exigido no cadastro do tema. O cartao de pendencia ficava vermelho
+     * no estado normal do sistema, e alarme que soa sempre para de ser ouvido.
+     * Quem nao tem coordenador continua dizendo isso na propria linha do cartao,
+     * em "Coord. tema: nao designado" — que e' fato do tema, e nao alarme da
+     * rede.
+     *
+     * Sem plano e' outra coisa: esta e' a tela de PLANEJAMENTO, e tema sem plano
+     * e' trabalho que ninguem escreveu ainda. O cartao dele mostra "—" no
+     * progresso, que se le como "sem medicao" e nao como "sem plano".
+     */
+    function semPlano(t) {
+        return t.planos.length === 0;
     }
 
     /**
@@ -205,11 +218,6 @@
         return v === null ? null : fmtMoeda(v);
     }
 
-    function setTexto(id, valor) {
-        const el = document.getElementById(id);
-        if (el) el.textContent = valor;
-    }
-
     /** Uma linha unica ocupando a tabela inteira (carregando / vazio). */
     function linhaUnica(tbody, colunas, preencher) {
         tbody.innerHTML = '';
@@ -221,24 +229,44 @@
         tbody.appendChild(tr);
     }
 
-    /* ---------- Render KPIs ---------- */
-    function renderKpis() {
+    /* ---------- O que falta ---------- */
+
+    /**
+     * Uma linha, e so' quando ha o que dizer.
+     *
+     * NOMEIA os temas, em vez de conta-los. "2 temas sem plano" manda procurar
+     * quais; com no maximo seis, os nomes cabem — e e' justamente o que o teto
+     * de seis libera. Contar seria repetir o vicio dos KPIs que sairam daqui.
+     *
+     * Vazia ela some por :empty, e o topo da tela fica com o filtro e os seis
+     * cartoes. Nada dizer quando nao ha nada a dizer e' o comportamento certo.
+     */
+    function renderFaltas() {
+        const host = document.getElementById('pa-faltas');
+        if (!host) return;
+        host.innerHTML = '';
+
+        // Sem tema nenhum nao ha falta a apontar: a tela inteira ja e' o aviso,
+        // e a lista abaixo diz o que fazer. Apontar "0 de 0" seria ruido.
         const temas = estado.temas;
-        const total = temas.length;
-        const totalPlanos = temas.reduce((s, t) => s + t.planos.length, 0);
-        const progs = temas.map(progressoTema).filter(p => p !== null);
-        const progMedio = progs.length ? Math.round(progs.reduce((s, v) => s + v, 0) / progs.length) : null;
-        const pendencias = temas.filter(temPendencia).length;
+        if (!temas.length) return;
 
-        setTexto('kpi-temas', total || '—');
-        setTexto('kpi-planos', total ? totalPlanos : '—');
-        setTexto('kpi-planos-sub', 'cadastrados');
-        setTexto('kpi-progresso', progMedio === null ? '—' : progMedio + '%');
-        setTexto('kpi-pendencias', total ? pendencias : '—');
-        setTexto('kpi-pend-sub', pendencias === 1 ? 'tema sem coordenador' : 'temas sem coordenador');
+        const sem = temas.filter(semPlano);
+        if (!sem.length) return;
 
-        const pendWrap = document.getElementById('kpi-pend-wrap');
-        if (pendWrap) pendWrap.classList.toggle('pa-kpi--alerta', pendencias > 0);
+        const nomes = sem.map(t => t.nome).filter(Boolean);
+        const lista = nomes.length > 1
+            ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1]
+            : (nomes[0] || '');
+
+        const frase = sem.length === 1
+            ? '1 dos ' + temas.length + ' temas ainda não tem plano de ação'
+            : sem.length + ' dos ' + temas.length + ' temas ainda não têm plano de ação';
+
+        host.innerHTML = '<p class="pa-falta">'
+            + '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
+            + '<span>' + esc(frase) + (lista ? ' — ' + esc(lista) : '') + '.</span>'
+            + '</p>';
     }
 
     /* ---------- Filtros ---------- */
@@ -340,7 +368,6 @@
     function renderTema(t) {
         const planos = t.planos.filter(aplicaFiltros);
         const progresso = progressoTema(t);
-        const pend = temPendencia(t);
         const expandido = estado.expandidos.has(t.id);
         // O `aria-controls` precisa de um id, e o id do tema vem do Firestore:
         // sanitizado para nao carregar espaco nem pontuacao que quebre a
@@ -348,7 +375,10 @@
         const corpoId = 'pa-corpo-' + String(t.id).replace(/[^A-Za-z0-9_-]/g, '-');
         const progClass = progresso === null ? '' : (progresso > 50 ? 'verde' : progresso >= 1 ? 'ambar' : '');
 
-        const rotChips = pend ? '<span class="pa-pendencia-chip">PENDÊNCIA</span>' : '';
+        // Sem chip de pendencia: coordenador nao e' exigido no cadastro, e o
+        // cartao inteiro ficava com tarja vermelha no estado normal. A linha
+        // abaixo ja diz "nao designado", que e' o fato sem o alarme.
+        const rotChips = '';
         const coordTxt = t.coordenador ? `Coord. tema: ${esc(t.coordenador)}` : 'Coord. tema: não designado';
         const metaTxt = `${coordTxt} · ${t.ods.length} ODS · ${t.politicas.length} políticas · ${t.planos.length} planos de ação`;
 
@@ -369,7 +399,7 @@
             : `<div class="pa-vazio" style="padding:14px">${t.planos.length ? 'Nenhum plano corresponde aos filtros.' : 'Nenhum plano cadastrado neste tema.'}</div>`;
 
         return `
-            <div class="pa-tema${pend ? ' pendencia' : ''}${expandido ? ' expandido' : ''}" data-tema="${esc(t.id)}">
+            <div class="pa-tema${expandido ? ' expandido' : ''}" data-tema="${esc(t.id)}">
                 <div class="pa-tema-head">
                     <!--
                       O CABECALHO DEIXOU DE SER UM BOTAO SO'.
@@ -725,7 +755,7 @@
 
     /* ---------- Render geral ---------- */
     function renderAll() {
-        renderKpis();
+        renderFaltas();
         renderTemas();
         renderPei();
     }

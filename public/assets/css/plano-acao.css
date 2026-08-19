@@ -34,26 +34,29 @@ body { background: var(--color-surface); }
 }
 
 /* ---------- KPIs ---------- */
-.pa-kpis {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px; margin-bottom: 22px;
+/* OS QUATRO KPIs SAIRAM. Uma rede tem no maximo seis temas, e os seis estao
+   logo abaixo — os cartoes contavam o que ja estava a' vista, e o de
+   "Pendencias" ficava vermelho no estado normal do sistema.
+
+   No lugar, uma linha que so' existe quando ha o que dizer: vazia ela some
+   por :empty, e o topo da tela fica com o filtro e os temas. */
+.pa-faltas:empty { display: none; }
+.pa-falta {
+    display: flex; align-items: baseline; gap: 9px;
+    margin: 0 0 18px; padding: 10px 14px;
+    border: 1px solid var(--color-border, #e3e3e3);
+    border-left: 3px solid var(--cgt-alerta-fg, #B26A00);
+    border-radius: 8px;
+    background: var(--color-bg-card, #fff);
+    font-size: 13px; line-height: 1.5;
+    color: var(--color-text, #1a1a1a);
 }
-.pa-kpi {
-    background: var(--color-background, #fff);
-    border: 1px solid var(--color-border, #e6e6e6);
-    border-radius: 10px; padding: 14px 16px;
-}
-.pa-kpi .label {
-    font-size: 11px; color: var(--color-text-secondary, #888);
-    text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px;
-}
-.pa-kpi .val { font-size: 22px; font-weight: 600; color: var(--color-text); line-height: 1.1; }
-.pa-kpi .sub { font-size: 11px; color: var(--color-text-secondary, #888); margin-top: 4px; }
-.pa-kpi--alerta .val { color: #c0392b; }
+/* O ambar fica no filete e no icone, que sao objeto grafico — sobre fundo
+   claro ele nao alcanca AA para texto. E nada aqui depende de cor: a frase
+   diz "ainda nao tem plano de acao" com todas as letras. */
+.pa-falta > i { flex: none; font-size: 12px; color: var(--cgt-alerta-fg, #B26A00); }
 
 @media (max-width: 820px) {
-    .pa-kpis { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* ---------- Filtros (chips horizontais) ---------- */
@@ -83,7 +86,6 @@ body { background: var(--color-surface); }
     border-radius: 12px; overflow: hidden;
     transition: border-color 0.15s;
 }
-.pa-tema.pendencia { border-color: #f4b5b0; }
 /* Era `div`. Virou `<button>` porque so' o mouse abria o tema: nao havia
    `tabindex`, nao havia `keydown`, e o corpo fechado e' `display: none` -- entao
    os chips de ODS, os indicadores, os planos, os projetos e o formulario de
@@ -160,10 +162,6 @@ body { background: var(--color-surface); }
     font-size: 10.5px; color: var(--color-text-secondary, #888);
     text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;
     display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
-}
-.pa-tema-rot .pa-pendencia-chip {
-    background: #c0392b; color: #fff; padding: 2px 8px;
-    border-radius: 999px; font-weight: 600; letter-spacing: 0.03em;
 }
 .pa-tema-titulo { font-size: 15px; font-weight: 600; color: var(--color-text); margin-bottom: 2px; }
 .pa-tema-meta { font-size: 12px; color: var(--color-text-secondary, #666); }
@@ -678,7 +676,6 @@ html.darkmode .pa-pei-badge-revisao  .pa-pei-dot { background: #FFD54F; }
 html.darkmode .pa-papel-ativo { background: var(--color-surface-alt); }
 
 /* KPIs */
-html.darkmode .pa-kpi { background: var(--color-surface); border-color: var(--color-border); }
 
 /* Filtros */
 html.darkmode .pa-filtros select { background: var(--color-surface-alt); border-color: var(--color-border); }
@@ -687,7 +684,6 @@ html.darkmode .pa-filtros select { background: var(--color-surface-alt); border-
 html.darkmode .pa-tema { background: var(--color-surface); border-color: var(--color-border); }
 html.darkmode .pa-tema-head:hover { background: var(--color-surface-alt); }
 html.darkmode .pa-tema-corpo { border-top-color: var(--color-border); }
-html.darkmode .pa-tema.pendencia { border-color: rgba(244,135,113,0.35); }
 html.darkmode .pa-tema-prog-bar { background: var(--color-border); }
 
 /* Chips ODS / Política */
