@@ -17,7 +17,25 @@
     margin: 0; color: var(--color-text-mid, #555);
     font-size: 13.5px; max-width: 68ch; line-height: 1.55;
 }
-.tl-filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+/* Cabecalho vazio nao ocupa lugar. `teste.css` ja' fazia isto, mas so' sob
+   `.cp-main`; as telas de `.tl-main` ficaram de fora, e na de orcamento o
+   <div> vazio espremia os tres filtros em duas fileiras. */
+.tl-header:empty { display: none; }
+
+/* UMA LINHA, e sem depender da largura intrinseca dos <select>.
+   `wrap` deixava a decisao para a soma das larguras naturais, que muda com o
+   texto da opcao mais longa: bastou "CAPES-Global e outras origens" crescer
+   para o terceiro filtro cair para baixo. Com `nowrap` mais `min-width: 0`,
+   eles encolhem juntos em vez de quebrar. */
+.tl-filtros {
+    display: flex; gap: 10px; flex-wrap: nowrap; align-items: center;
+    margin-left: auto;
+}
+/* No estreito a conta se inverte: tres controles espremidos num telefone nao
+   se leem. Ai' quebrar e' o certo. */
+@media (max-width: 760px) {
+    .tl-filtros { flex-wrap: wrap; margin-left: 0; }
+}
 .tl-filtros select {
     padding: 7px 10px; border: 1px solid var(--color-border, #ddd);
     border-radius: 8px; background: var(--color-bg-card, #fff);

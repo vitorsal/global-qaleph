@@ -32,9 +32,12 @@
 </head>
 <body>
 <main id="conteudo" class="tl-main">
+    <!-- Sem `<div class="tl-header">` vazio: ele nao tinha conteudo nenhum e
+         mesmo assim disputava a linha com os filtros, espremendo os tres em
+         duas fileiras. `teste.css` ja' escondia o cabecalho vazio, mas so' sob
+         `.cp-main` — e esta tela e' `.tl-main`. Div que existe para nao mostrar
+         nada e' div que so' pode atrapalhar. -->
     <div class="tl-header-row">
-        <div class="tl-header">
-        </div>
         <div class="tl-filtros">
             <!-- A origem primeiro, porque e' o corte que muda o SIGNIFICADO do
                  numero. Exercicio e rubrica recortam o mesmo dinheiro; a fonte

@@ -159,6 +159,21 @@ function dialogoSemFoco(src) {
   return !/\.focus\s*\(/.test(src);
 }
 
+/* (D) `role="button"` sem `tabindex`.
+ *
+ * Elemento que se declara botao e nao recebe foco e' pior que um <div> mudo:
+ * ele PROMETE a um leitor de tela um controle que o teclado nao alcanca. Foi a
+ * forma do defeito do acordeao do Plano de Acao, onde nem o papel havia -- so
+ * um <div> com `click`.
+ *
+ * A checagem nao pega o caso geral de "div clicavel", que exige DOM renderizado
+ * para saber quem tem listener. Pega a metade que da para ver daqui.
+ */
+function papelBotaoSemFoco(src) {
+  const re = /<[a-z][^>]*role\s*=\s*\?["']button\?["'][^>]*>/gi;
+  return (src.match(re) || []).filter((t) => !/tabindex/.test(t));
+}
+
 /* ---------- Coleta ---------- */
 
 function listarHtml(dir) {
@@ -253,6 +268,9 @@ for (const p of paginas) {
     if (!/\salt\s*=/.test(tag)) erro('<img> sem alt: ' + tag.slice(0, 70));
   }
 
+  // 9. Papel de botao sem foco de teclado (2.1.1).
+  papelBotaoSemFoco(html).forEach((t) => erro('role=button sem tabindex: ' + t.slice(0, 58)));
+
   // 8. Caixa de status vazia que ninguem vai ouvir (4.1.3).
   statusSemRegiaoViva(html).forEach((t) => erro('status sem aria-live: ' + t));
 
@@ -333,6 +351,8 @@ for (const p of listarJs(PUBLICO)) {
     + '<i> sem aria-hidden: ' + t.slice(0, 58)));
   statusSemRegiaoViva(js).forEach((t) => problemas.push(rel(p).padEnd(42)
     + 'status sem aria-live: ' + t));
+  papelBotaoSemFoco(js).forEach((t) => problemas.push(rel(p).padEnd(42)
+    + 'role=button sem tabindex: ' + t.slice(0, 58)));
   const campos = (js.match(/<(?:input|select|textarea)\b/gi) || []).length;
   if (!campos) continue;
   const rotulos = (js.match(/<label\b/gi) || []).length;

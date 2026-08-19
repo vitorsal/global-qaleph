@@ -394,6 +394,10 @@
         const progresso = progressoTema(t);
         const pend = temPendencia(t);
         const expandido = estado.expandidos.has(t.id);
+        // O `aria-controls` precisa de um id, e o id do tema vem do Firestore:
+        // sanitizado para nao carregar espaco nem pontuacao que quebre a
+        // referencia.
+        const corpoId = 'pa-corpo-' + String(t.id).replace(/[^A-Za-z0-9_-]/g, '-');
         const progClass = progresso === null ? '' : (progresso > 50 ? 'verde' : progresso >= 1 ? 'ambar' : '');
 
         const rotChips = pend ? '<span class="pa-pendencia-chip">PENDÊNCIA</span>' : '';
@@ -418,7 +422,9 @@
 
         return `
             <div class="pa-tema${pend ? ' pendencia' : ''}${expandido ? ' expandido' : ''}" data-tema="${esc(t.id)}">
-                <div class="pa-tema-head" data-role="toggle">
+                <button type="button" class="pa-tema-head" data-role="toggle"
+                        aria-expanded="${expandido ? 'true' : 'false'}"
+                        aria-controls="${corpoId}">
                     <div>
                         <div class="pa-tema-rot">
                             <span>Tema ${t.numero === null ? '—' : t.numero} · aprovado pela CAPES</span>
@@ -434,8 +440,8 @@
                         </div>
                     </div>
                     <div class="pa-tema-caret"><i class="fi fi-rr-angle-down" aria-hidden="true"></i></div>
-                </div>
-                <div class="pa-tema-corpo">
+                </button>
+                <div class="pa-tema-corpo" id="${corpoId}">
                     ${chipsOdsPol}
                     ${indicadoresHtml}
                     <div class="pa-planos-head">
@@ -582,7 +588,8 @@
                 const id = card.dataset.tema;
                 if (estado.expandidos.has(id)) estado.expandidos.delete(id);
                 else estado.expandidos.add(id);
-                card.classList.toggle('expandido');
+                const aberto = card.classList.toggle('expandido');
+                head.setAttribute('aria-expanded', aberto ? 'true' : 'false');
             });
         });
     }
