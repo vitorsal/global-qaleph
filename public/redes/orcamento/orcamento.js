@@ -306,6 +306,30 @@
         const temTeto = aprovado > 0;
         el('orc-rz-teto').textContent = temTeto ? fmtMoeda(aprovado) : '—';
 
+        // O teto ABERTO por origem, quando há mais de uma.
+        //
+        // Sem isto o número grande soma o repasse do edital com o de agência
+        // estadual, fundação e edital próprio — dinheiros que obedecem a regras
+        // diferentes e não se somam para efeito de teto. O filtro de origem
+        // permite separá-los, mas exige saber que a mistura existe: quem abre a
+        // tela e lê "R$ 20.100.000,00" não tem por que desconfiar dos cem mil
+        // que vieram de outro lugar.
+        //
+        // Só aparece quando há as duas coisas. Numa rede que só tem o repasse
+        // da CAPES — que são quase todas, hoje — a linha seria ruído dizendo
+        // que 100% do dinheiro é do único lugar de onde ele vem.
+        const recorte = el('orc-rz-recorte');
+        if (recorte) {
+            const daCapes = linhas.filter(ehDaCapes)
+                .reduce((s2, l) => s2 + num(l.aprovado), 0);
+            const deFora = aprovado - daCapes;
+            const base = ex ? 'exercício ' + ex : 'todos os exercícios';
+            recorte.textContent = (temTeto && daCapes > 0 && deFora > 0)
+                ? base + ' · ' + fmtMoeda(daCapes) + ' CAPES-Global e '
+                  + fmtMoeda(deFora) + ' de outras origens'
+                : base;
+        }
+
         // As duas do par saem juntas: separadas, elas não somam 100.
         const par = temTeto ? pctPar(comprometido, aprovado) : ['', ''];
 
@@ -424,6 +448,26 @@
                 + 'executado.</span></p>';
             return;
         }
+        // NENHUMA linha tem rubrica: o bloco não tem o que dizer.
+        //
+        // Ele desenhava uma barra única chamada "Sem rubrica", em R$ 0,00 de
+        // R$ 20.100.000,00 — que se lê como "a rede não executou nada", quando
+        // o que houve é que ninguém detalhou a rubrica ainda. A linha nasce em
+        // Configurações com valor e origem; rubrica é detalhamento de quem
+        // executa, e vem depois.
+        //
+        // Uma rubrica de verdade ao lado de uma "sem rubrica" continua
+        // aparecendo — ali o balde informa, porque há com o que comparar.
+        if (!linhas.some(l => l.rubrica || l.natureza_despesa)) {
+            host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
+                + '<h3>Execução por rubrica</h3></div></div>'
+                + '<p class="cgt-sem-registro"><i class="fi fi-rr-file" aria-hidden="true"></i>'
+                + '<span>As linhas lançadas ainda não têm rubrica. Ela é o '
+                + 'detalhamento de quem executa — o teto acima já conta o '
+                + 'dinheiro inteiro.</span></p>';
+            return;
+        }
+
         const porRubrica = new Map();
         linhas.forEach(l => {
             const r = l.rubrica || l.natureza_despesa || 'sem rubrica';
@@ -801,13 +845,18 @@
             return;
         }
 
-        const legenda = '<div class="oi-legenda">'
-            + FAIXAS.map(f => '<span class="oi-lg"><span class="oi-pt oi-pt-' + f.k + '"></span>'
-                + esc(f.rot) + '</span>').join('')
-            + '<span class="oi-lg"><span class="oi-pt oi-pt-livre"></span>Não comprometido</span>'
-            + '</div>';
-
-        host.innerHTML = cab + legenda
+        // A legenda de cores saiu: eram DUAS dizendo a mesma coisa.
+        //
+        // Debaixo de cada barra, `numerosHTML` ja' imprime o mesmo quadradinho
+        // colorido, com o nome da faixa E o valor dela — e so' das faixas que
+        // aquela IFES tem. A legenda de cima repetia os nomes sem valor, e ainda
+        // listava faixas que nao ocorrem ali: na captura que motivou isto, ela
+        // anunciava cinco cores para uma barra que usa tres.
+        //
+        // Legenda existe para nomear cor que o dado nao nomeia. Aqui o dado
+        // nomeia — inclusive o "Nao comprometido" da parte vazia, que entra na
+        // linha de baixo quando existe.
+        host.innerHTML = cab
             + '<div class="oi-lista">' + linhas.map(iesHTML).join('') + '</div>';
     }
 
@@ -848,41 +897,22 @@
 
     /* ---------- Tabelas ---------- */
 
-    const BLOCOS = [
-        {
-            colecao: 'orcamento', titulo: 'Linhas orçamentárias',
-            vazioDica: 'uma linha por rubrica e exercício',
-            colunas: [
-                { campo: 'exercicio', label: 'Exercício', tipo: 'numero' },
-                { campo: 'nivel', label: 'Nível', tipo: 'badge' },
-                { campo: 'rubrica', label: 'Rubrica', tipo: 'badge' },
-                { campo: 'escopo', label: 'Escopo', tipo: 'badge' },
-                { campo: 'nome', label: 'Tema / IES' },
-                { campo: 'solicitado', label: 'Solicitado', tipo: 'numero' },
-                { campo: 'aprovado', label: 'Aprovado', tipo: 'numero' },
-                { campo: 'valor_empenhado', label: 'Empenhado', tipo: 'numero' },
-                { campo: 'executado', label: 'Executado', tipo: 'numero' },
-                { campo: 'fonte', label: 'Fonte', tipo: 'badge' },
-            ],
-        },
-
-    ];
-
+    /**
+     * A tabela de linhas orcamentarias saiu da tela.
+     *
+     * Ela era o unico bloco que restava aqui, e mostrava sobretudo travessoes:
+     * a linha nasce em Configuracoes com valor e origem, e exercicio, nivel,
+     * rubrica e escopo so' aparecem se alguem os detalhar depois. Uma tabela de
+     * nove colunas em que sete sao "—" nao informa — ela faz parecer cadastro
+     * pela metade o que e' cadastro completo para a etapa em que a rede esta'.
+     *
+     * O que a tela passa a dizer sobre esse dinheiro sao os numeros de cima e as
+     * duas execucoes, que e' o que se veio ver. Cadastrar continua em
+     * Configuracoes, que e' onde a implantacao mora.
+     */
     function renderBlocos() {
         const host = document.getElementById('orc-blocos');
-        if (!host) return;
-        host.innerHTML = '';
-        BLOCOS.forEach((b, i) => {
-            const sec = document.createElement('section');
-            sec.className = 'dm-bloco';
-            sec.id = 'orc-bloco-' + i;
-            host.appendChild(sec);
-            window.CGT_TABELA.render(sec, Object.assign({}, b, {
-                docs: estado.dados[b.colecao] || [],
-                sessao: estado.sessao,
-                aoSalvar: recarregar,
-            }));
-        });
+        if (host) host.innerHTML = '';
     }
 
     /* ---------- Início ---------- */

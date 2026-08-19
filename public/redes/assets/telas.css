@@ -17,11 +17,21 @@
     margin: 0; color: var(--color-text-mid, #555);
     font-size: 13.5px; max-width: 68ch; line-height: 1.55;
 }
-.tl-filtros { display: flex; gap: 10px; flex-wrap: wrap; }
+.tl-filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .tl-filtros select {
     padding: 7px 10px; border: 1px solid var(--color-border, #ddd);
     border-radius: 8px; background: var(--color-bg-card, #fff);
     color: inherit; font-size: 13px;
+    /* A largura do <select> sem regra e' a da opcao mais longa, e ela cresce
+       com o texto: "CAPES-Global e outras origens" empurrava os tres filtros
+       para tres linhas, um debaixo do outro, ocupando meia tela de altura
+       antes de o primeiro numero aparecer.
+
+       `max-width` fecha isso sem cortar nada — a opcao escolhida aparece
+       inteira porque o proprio controle a elide, e a lista abre na largura
+       que precisar. Mesmo remedio de `.bn-filtros select`, em
+       beneficiarios.css, que teve o mesmo problema. */
+    flex: 0 1 auto; min-width: 0; max-width: 240px;
 }
 
 .tl-kpis {
@@ -420,12 +430,11 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
    As quatro faixas sao estados do MESMO dinheiro ao longo do tempo, entao elas
    somam o orcamento — o que sobra a' direita e' o nao comprometido. Abrir a
    linha mostra os temas, que vem do pedido (ou do projeto dele). */
-.oi-legenda {
-    display: flex; flex-wrap: wrap; gap: 7px 16px;
-    padding-bottom: 11px; margin-bottom: 2px;
-    border-bottom: 1px solid var(--color-border-light, #efefef);
-}
-.oi-lg, .oi-num {
+/* `.oi-legenda` e `.oi-lg` sairam com a legenda de cores da execucao por IFES:
+   os valores debaixo de cada barra ja' trazem o quadradinho, o nome e o numero,
+   e so' das faixas que aquela IFES tem. Regra sem quem a use e' folha que
+   envelhece sem ninguem notar. */
+.oi-num {
     display: flex; align-items: center; gap: 6px;
     font-size: 11.5px; color: var(--color-text-mid, #6b6b6b);
 }
