@@ -205,7 +205,6 @@
     // repetiria o que a tela ja sabe, ou escreveria outra coisa e a regra
     // negaria a gravacao sem ela entender por que.
     const campos = catalogo.campos.filter(c => !(c.nome in fixos));
-    if (!campos.length) return null;
 
     // ── O bloco pode dizer o que se pede, e o que so' fica disponivel ──
     //
@@ -247,6 +246,14 @@
         c => Object.assign({}, c, ajustes[c.nome] || {},
           { obrigatorio: false, frente: false }));
 
+      // O guarda de "nao sobrou o que perguntar" mora aqui embaixo, e nao
+      // antes do bloco: colecao NOVA nao tem catalogo, entao `campos` nasce
+      // vazio e o guarda antigo matava o cadastro justo no caso que este
+      // caminho existe para atender. Foi o que aconteceu com `cotutelas` e
+      // `projetos_cooperacao`: o bloco declarava nove campos e a tela nao
+      // mostrava botao nenhum.
+      if (!frente.length) return null;
+
       return {
         campos: frente.concat(resto),
         fixos: fixos,
@@ -254,6 +261,8 @@
         principais: pedidos,
       };
     }
+
+    if (!campos.length) return null;
 
     return {
       campos: campos,
