@@ -991,3 +991,133 @@ html.darkmode .pl-ch-url { background: var(--color-surface-alt, #2D2D2D); }
     color: var(--color-primary, #2E7D32);
     background: var(--color-primary-light);
 }
+
+/* ── Orçamento: a manchete do exercício ─────────────────────────────────
+   Cinco cartões iguais diziam que aprovado, reservado, executado, disponível
+   e sem prestar contas eram cinco medidas irmãs. Não são: o aprovado é o
+   TODO, reservado + executado + disponível é a partição dele, e o que falta
+   prestar é uma fatia de DENTRO do executado — orcamento.js:65 soma o mesmo
+   valor nos dois de propósito.
+
+   Sem cartão, de propósito: a faixa não é um widget entre os outros, é o lide
+   da página, e as seções de baixo é que são cartões. */
+.orc-manchete { margin: 2px 0 22px; max-width: 92ch; }
+
+/* Sem uppercase — ao contrário de `.tl-kpi .label` isto não é rótulo de
+   coluna, é a declaração de recorte, e sentence case é a regra da tela. */
+.orc-mc-olho {
+    margin: 0 0 9px; font-size: 12px;
+    font-weight: var(--font-w-semibold, 600);
+    color: var(--color-text-mid, #6b6b6b);
+}
+
+/* 56ch força duas linhas: é um lide, não um título. */
+.orc-mc-frase {
+    margin: 0; max-width: 56ch;
+    font-size: 21px; line-height: 1.4;
+    font-weight: var(--font-w-regular, 400);
+    color: var(--color-text-mid, #6b6b6b);
+}
+.orc-mc-frase:empty { display: none; }
+.orc-mc-saldo { margin-top: 7px; }
+/* <b> e não <strong>: destaque tipográfico, não urgência. */
+.orc-mc-frase b {
+    font-weight: var(--font-w-semibold, 600);
+    color: var(--color-text, #1a1a1a);
+    font-variant-numeric: tabular-nums;
+}
+.orc-mc-frase .orc-mc-neg { color: var(--color-negative, #c0392b); }
+.orc-mc-alerta { color: var(--color-negative, #c0392b); font-size: 15px; }
+
+/* A régua não tem trilho preenchido: um trilho sobre o fundo da página daria
+   1,1:1 e sumiria numa peça de 8px que está 99,84% vazia. O vazio aqui é o
+   assunto, então ele é um FIO de 1px, e a ponta direita ganha tique: ela é o
+   teto. */
+.orc-mc-regua {
+    position: relative; height: 8px; margin: 20px 0 0;
+    border-bottom: 1px solid var(--color-text-mid, #6b6b6b);
+}
+.orc-mc-regua::after {
+    content: ""; position: absolute; right: 0; bottom: 0;
+    width: 1px; height: 8px; background: var(--color-text-mid, #6b6b6b);
+}
+/* min-width porque 0,155% de 1300px é 2px, e abaixo de 3px a marca some — uma
+   régua sem marca nenhuma se lê como componente quebrado, e não como "quase
+   nada foi comprometido".
+   A borda é da mesma tinta do fundo, logo invisível em uso normal. Ela existe
+   para o modo de alto contraste, que força fundo preto e borda branca em tudo
+   que não é img/svg: sem ela a marca seria preto sobre preto. */
+.orc-mc-marca {
+    position: absolute; left: 0; bottom: 0; height: 8px; width: 0; min-width: 3px;
+    box-sizing: border-box;
+    background: var(--color-text, #1a1a1a);
+    border: 1px solid var(--color-text, #1a1a1a);
+}
+.orc-mc-marca.orc-mc-neg {
+    background: var(--color-negative, #c0392b);
+    border-color: var(--color-negative, #c0392b);
+}
+
+.orc-mc-notas {
+    display: flex; justify-content: space-between; gap: 8px 20px;
+    margin: 6px 0 0; font-size: 11.5px;
+    color: var(--color-text-mid, #6b6b6b);
+}
+
+/* A partição decompõe só o comprometido: o disponível subiu para sujeito da
+   segunda frase. Assim cada número aparece uma vez, e as duas somas
+   (2.400+28.600=31.000 e 31.000+19.969.000=20.000.000) ficam verificáveis
+   sem que nenhum valor se repita. */
+.orc-mc-particao {
+    margin: 16px 0 0; font-size: 12.5px; line-height: 1.55;
+    color: var(--color-text-mid, #6b6b6b);
+}
+.orc-mc-particao:empty { display: none; }
+.orc-mc-particao b {
+    color: var(--color-text, #1a1a1a);
+    font-weight: var(--font-w-semibold, 600);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A única cor da faixa, na única linha que pede alguém. Filete e ícone, e não
+   preenchimento: a sub-fatia não pode gritar mais alto que o pai. O texto sai
+   em tinta normal de propósito — o âmbar sobre o fundo claro fica abaixo de AA
+   para texto. Ele fica no filete e no ícone, que são objeto gráfico (3:1
+   basta) e nunca carregam sozinhos o sentido: a frase diz tudo sem cor. */
+.orc-mc-ressalva {
+    display: flex; align-items: baseline; gap: 9px;
+    margin: 16px 0 0; padding: 9px 0 9px 13px;
+    border-left: 3px solid var(--cgt-alerta-fg, #B26A00);
+    font-size: 13px; line-height: 1.5;
+    color: var(--color-text, #1a1a1a);
+    text-decoration: none;
+}
+.orc-mc-ressalva:empty { display: none; }
+.orc-mc-ressalva b {
+    font-weight: var(--font-w-semibold, 600);
+    font-variant-numeric: tabular-nums;
+}
+.orc-mc-ressalva > i { flex: none; font-size: 12px; color: var(--cgt-alerta-fg, #B26A00); }
+/* O chevron é a afordância do link, e não a cor: nada aqui depende de cor. */
+.orc-mc-ir { margin-left: auto; font-size: 14px; color: var(--color-text-mid, #6b6b6b); }
+.orc-mc-ressalva:hover .orc-mc-txt,
+.orc-mc-ressalva:focus-visible .orc-mc-txt {
+    text-decoration: underline; text-underline-offset: 3px;
+}
+.orc-mc-ressalva:focus-visible {
+    outline: 2px solid var(--color-text, #1a1a1a); outline-offset: 3px;
+}
+
+/* Sem teto não se desenha régua: uma régua zerada afirma proporção onde não há
+   denominador. Sem base não se desenha nada — leitura que falhou não é
+   orçamento zerado. */
+.orc-mc-sem-teto .orc-mc-regua,  .orc-mc-sem-teto .orc-mc-notas,
+.orc-mc-sem-base .orc-mc-regua,  .orc-mc-sem-base .orc-mc-notas { display: none; }
+.orc-mc-vazio:empty { display: none; }
+
+#orc-ifes { scroll-margin-top: 16px; }
+
+@media (max-width: 700px) {
+    .orc-mc-frase { font-size: 18px; max-width: none; }
+    .orc-mc-ir { display: none; }
+}

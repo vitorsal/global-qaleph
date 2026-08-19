@@ -20,7 +20,8 @@
     const COLECOES = ['orcamento', 'despesas', 'bolsas_cotas', 'repasses',
                       'contrapartidas', 'faps', 'pedidos', 'projetos'];
 
-    const estado = { dados: {}, exercicio: '', sessao: null };
+    const estado = { dados: {}, exercicio: '', sessao: null,
+                     iesCache: null, iesChave: null, filtroTocado: false };
 
     /* ---------- KPIs ---------- */
 
@@ -68,54 +69,241 @@
         return acc;
     }
 
-    function renderKpis() {
-        const linhas = linhasDoExercicio();
-        const aprovado = linhas.reduce((s, l) => s + num(l.aprovado), 0);
+    /** Dias inteiros entre duas datas 'AAAA-MM-DD'. UTC, como `somarMeses`. */
+    function diasEntre(a, b) {
+        const u = (t) => Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10));
+        return Math.round((u(b) - u(a)) / 86400000);
+    }
 
-        // O executado sai do PEDIDO, e nao da coluna `executado` da linha de
-        // orcamento. Sao duas fontes para o mesmo numero, e a que anda sozinha
-        // e' esta: a coluna e' lancada a mao, o pedido se move quando alguem
-        // aprova. Onde a linha tiver lancamento proprio maior, ele vence — e'
-        // gasto que nao passou por pedido (repasse, taxa) e existe mesmo.
-        const doPedido = saldoDosPedidos();
-        const executadoLancado = linhas.reduce((s, l) => s + num(l.executado), 0);
-        const executado = Math.max(doPedido.executado, executadoLancado);
-        const reservado = doPedido.reservado;
-        const disponivel = aprovado - reservado - executado;
+    /**
+     * Percentual em pt-BR, com duas casas.
+     *
+     * Uma casa transformaria 0,155% em "0,2%" — 29% acima do verdadeiro, e numa
+     * tela cujo assunto é a pequenez do que foi comprometido esse é justamente
+     * o número que não pode ser arredondado para cima.
+     */
+    function pctTexto(parte, todo) {
+        if (!(todo > 0)) return '';
+        const p = (parte / todo) * 100;
+        if (p > 0 && p < 0.01) return 'menos de 0,01%';
+        return p.toLocaleString('pt-BR',
+            { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    }
 
-        const put = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        const temBase = linhas.length || reservado || executado;
-        put('kpi-aprovado', linhas.length ? fmtMoeda(aprovado) : '—');
-        put('kpi-reservado', temBase ? fmtMoeda(reservado) : '—');
-        put('kpi-executado', temBase ? fmtMoeda(executado) : '—');
-        put('kpi-disponivel', linhas.length ? fmtMoeda(disponivel) : '—');
-        put('kpi-sem-prestar', temBase ? fmtMoeda(doPedido.sem_prestar) : '—');
+    function anosDoOrcamento() {
+        return [...new Set((estado.dados.orcamento || [])
+            .map(l => l.exercicio).filter(Boolean).map(String))].sort();
+    }
 
-        // Estourou o que foi aprovado: reservado e executado juntos passaram do
-        // que a CAPES liberou. E' o unico numero desta faixa que pede acao.
-        const kpiDisp = document.getElementById('kpi-disponivel');
-        if (kpiDisp) kpiDisp.classList.toggle('orc-negativo', linhas.length > 0 && disponivel < 0);
+    /**
+     * `agregarPorIes()` passou a ter dois clientes: a manchete, que conta quem
+     * deve prestação, e a seção de baixo. Duas varreduras por render seriam a
+     * mesma conta feita duas vezes — e o risco de as duas discordarem no dia em
+     * que alguém mexer numa delas.
+     */
+    function porIes() {
+        if (estado.iesCache && estado.iesChave === estado.exercicio) return estado.iesCache;
+        estado.iesChave = estado.exercicio;
+        estado.iesCache = agregarPorIes();
+        return estado.iesCache;
+    }
 
+    /**
+     * Quem deve prestação, e quantos já estouraram o prazo. `vencido` é um
+     * subconjunto de `sem_prestar` — hoje eles calham de coincidir.
+     */
+    function quemDeve() {
+        const devem = porIes().filter(a => a.sem_prestar > 0);
+        return { casas: devem.length, vencidas: devem.filter(a => a.vencido > 0).length };
+    }
+
+    /**
+     * O que resta, e até quando.
+     *
+     * Sem a segunda oração, "R$ 19.969.000,00 disponível" é boa notícia. Com
+     * ela é um relógio: o teto é anual, e o que não for comprometido até 31/12
+     * não migra para o exercício seguinte.
+     */
+    function fraseDoSaldo(disponivel, anos) {
+        const b = (t) => '<b>' + esc(t) + '</b>';
+        const ex = estado.exercicio;
+        const hoje = hojeISO();
+        if (disponivel === 0) {
+            return 'Nada resta: o teto' + (ex ? ' de ' + esc(ex) : '')
+                 + ' está inteiramente comprometido.';
+        }
+        if (!ex) {
+            return 'Restam ' + b(fmtMoeda(disponivel)) + (anos.length > 1
+                ? ', somados ' + anos.length + ' exercícios — e o teto é anual, '
+                  + 'não migra de um para o outro.'
+                : '. O teto é anual e não migra.');
+        }
+        if (hoje < ex + '-01-01') {
+            return 'Restam ' + b(fmtMoeda(disponivel)) + ', e o exercício '
+                 + esc(ex) + ' ainda não começou.';
+        }
+        if (hoje > ex + '-12-31') {
+            return 'Restam ' + b(fmtMoeda(disponivel)) + ', e o exercício '
+                 + esc(ex) + ' está encerrado — esse saldo não migrou.';
+        }
+        const d = diasEntre(hoje, ex + '-12-31');
+        return 'Restam ' + b(fmtMoeda(disponivel)) + ' e ' + d
+             + (d === 1 ? ' dia' : ' dias') + ' até 31/12/' + esc(ex)
+             + ' — o teto é anual e não passa para ' + (Number(ex) + 1) + '.';
+    }
+
+    /**
+     * O aviso que sobra: o corte da CAPES sobre o solicitado.
+     *
+     * O ramo de ESTOURO saiu daqui. A manchete passou a dizê-lo, com os mesmos
+     * dois números, e manter a tarja logo abaixo repetindo-os era o defeito de
+     * repetição reaparecendo noutro lugar. Este ramo fica: é fato diferente, a
+     * manchete não o cobre, e é a única linha da tela que manda o comitê
+     * executar um ato específico.
+     */
+    function renderAviso(linhas, aprovado) {
         const aviso = document.getElementById('orc-aviso');
         if (!aviso) return;
-        const solicitado = linhas.reduce((s, l) => s + num(l.solicitado), 0);
-        if (linhas.length && disponivel < 0) {
-            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning" aria-hidden="true"></i> Reservado e '
-                + 'executado somam ' + esc(fmtMoeda(reservado + executado)) + ', acima dos '
-                + esc(fmtMoeda(aprovado)) + ' aprovados neste recorte. '
-                + 'O teto é anual e o remanejamento entre exercícios é vedado.';
-            aviso.hidden = false;
-        } else if (solicitado > 0 && aprovado > 0 && aprovado < solicitado) {
-            // O corte que a CAPES pode aplicar (até 30% do solicitado) obriga
-            // readequação do plano — vale dizer quando ele existe.
+        const solicitado = linhas.reduce((s2, l) => s2 + num(l.solicitado), 0);
+        if (solicitado > 0 && aprovado > 0 && aprovado < solicitado) {
             const corte = Math.round(((solicitado - aprovado) / solicitado) * 100);
-            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning" aria-hidden="true"></i> Aprovado '
-                + corte + '% abaixo do solicitado neste recorte. '
+            aviso.innerHTML = '<i class="fi fi-rr-triangle-warning" aria-hidden="true"></i> '
+                + 'Aprovado ' + corte + '% abaixo do solicitado neste recorte. '
                 + 'Redução de orçamento obriga readequação do Plano de Ação.';
             aviso.hidden = false;
         } else {
             aviso.hidden = true;
         }
+    }
+
+    /**
+     * A manchete do exercício.
+     *
+     * Eram cinco cartões iguais, e o que eles diziam sobre a relação entre os
+     * cinco números era falso: o aprovado é o TODO, reservado + executado +
+     * disponível é a PARTIÇÃO dele, e o que falta prestar é uma fatia de DENTRO
+     * do executado — `saldoDosPedidos` soma o mesmo valor nos dois, de
+     * propósito. Lado a lado, mesma cor, mesmo corpo, eles convidavam a somar
+     * 15.600 com 28.600 e chegar a um número que não existe.
+     *
+     * Agora cada número aparece UMA vez, e as duas relações fecham por leitura:
+     * 2.400 + 28.600 = 31.000 na linha da partição, e 31.000 + 19.969.000 =
+     * 20.000.000 nas duas frases.
+     */
+    function renderKpis() {
+        const el = (id) => document.getElementById(id);
+        const raiz = el('orc-manchete');
+        if (!raiz) return;
+
+        // As contas são as mesmas de antes, com um derivado a mais: o
+        // comprometido, que é a soma das duas partes que saem do saldo dos
+        // pedidos, e que a tela nunca mostrou.
+        const linhas = linhasDoExercicio();
+        const aprovado = linhas.reduce((s2, l) => s2 + num(l.aprovado), 0);
+        const doPedido = saldoDosPedidos();
+        const executadoLancado = linhas.reduce((s2, l) => s2 + num(l.executado), 0);
+        const executado = Math.max(doPedido.executado, executadoLancado);
+        const reservado = doPedido.reservado;
+        const comprometido = reservado + executado;
+        const disponivel = aprovado - comprometido;
+        const semPrestar = doPedido.sem_prestar;
+        const estouro = aprovado > 0 && disponivel < 0;
+        const ex = estado.exercicio;
+
+        const b = (t) => '<b>' + esc(t) + '</b>';
+        const bn = (t) => '<b class="orc-mc-neg">' + esc(t) + '</b>';
+        const fm = (v) => b(fmtMoeda(v));
+
+        const frase = el('orc-mc-frase'), saldo = el('orc-mc-saldo');
+        const part = el('orc-mc-particao'), res = el('orc-mc-ressalva');
+        const sr = el('orc-mc-sr'), vazio = el('orc-mc-vazio');
+
+        el('orc-mc-olho').textContent = ex ? 'Exercício ' + ex : 'Todos os exercícios';
+        raiz.classList.remove('orc-mc-sem-base', 'orc-mc-sem-teto');
+        [frase, saldo, part, res, vazio].forEach(n => { n.innerHTML = ''; });
+        sr.textContent = '';
+        renderAviso(linhas, aprovado);
+
+        // (A) Nada lançado não é nada lido. Mesma bifurcação de
+        //     `renderPorRubrica`: nenhuma tela afirma ausência sem ter lido.
+        if (!linhas.length && !comprometido) {
+            raiz.classList.add('orc-mc-sem-base');
+            const cru = window.CGT.motivoDe('orcamento') ? 'orcamento'
+                      : (window.CGT.motivoDe('pedidos') ? 'pedidos' : null);
+            if (cru) {
+                window.CGT.vazio(vazio, cru,
+                    'quanto do teto aprovado a rede já comprometeu');
+            } else {
+                vazio.innerHTML = '<p class="cgt-sem-registro">'
+                    + '<i class="fi fi-rr-file" aria-hidden="true"></i><span>'
+                    + (ex ? 'Nenhuma linha orçamentária em ' + esc(ex) + '.'
+                          : 'Nenhuma linha orçamentária.')
+                    + ' Aqui entra quanto do teto aprovado a rede já comprometeu.'
+                    + '</span></p>';
+            }
+            return;
+        }
+
+        // A partição e a ressalva não dependem do teto: valem nos dois ramos.
+        part.innerHTML = 'Comprometido: ' + fm(reservado) + ' reservado e '
+                       + fm(executado) + ' executado.';
+
+        // Uma aparição só, e a frase carrega a contenção: os R$ 15.600,00 estão
+        // DENTRO dos R$ 28.600,00, que é onde `saldoDosPedidos` sempre os pôs.
+        // Emparelhar pai e filho na mesma oração torna a soma agramatical antes
+        // de ser aritmética.
+        if (semPrestar > 0) {
+            const q = quemDeve();
+            const dentro = executado > 0
+                ? ' — ' + Math.round((semPrestar / executado) * 100) + '% — ' : ' ';
+            res.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
+                + '<span class="orc-mc-txt">' + fm(semPrestar) + ' dos '
+                + esc(fmtMoeda(executado)) + ' executados' + dentro
+                + 'esperam prestação de contas. '
+                + q.casas + (q.casas > 1 ? ' instituições, ' : ' instituição, ')
+                + (q.vencidas ? 'prazo vencido' : 'prazo ainda não vencido') + '.</span>'
+                + '<i class="fi fi-rr-angle-small-right orc-mc-ir" aria-hidden="true"></i>';
+        }
+
+        // (B) Há dinheiro andando e não há teto contra o que medi-lo. A frase
+        //     muda de forma em vez de degradar para "—": "Dos R$ 0,00
+        //     aprovados" é uma divisão por zero vestida de oração.
+        if (aprovado <= 0) {
+            raiz.classList.add('orc-mc-sem-teto');
+            frase.innerHTML = (linhas.length
+                    ? 'Nenhuma linha ' + (ex ? 'de ' + esc(ex) + ' ' : '')
+                      + 'tem valor aprovado. '
+                    : 'Sem linha orçamentária' + (ex ? ' em ' + esc(ex) : '') + '. ')
+                + 'A rede comprometeu ' + fm(comprometido) + ' em pedidos aprovados.';
+            sr.textContent = [frase.textContent, part.textContent, res.textContent]
+                .filter(Boolean).join(' ');
+            return;
+        }
+
+        // (C) O estado normal. O todo e a parte na mesma oração, na relação
+        //     gramatical de posse — coisa que cinco caixas iguais nunca
+        //     disseram. Duas frases escritas por extenso, e não fragmentos
+        //     concatenados: na versão de estouro a ordem das palavras muda.
+        const pct = pctTexto(comprometido, aprovado);
+        frase.innerHTML = estouro
+            ? 'Dos ' + fm(aprovado) + ' aprovados, a rede comprometeu '
+              + bn(fmtMoeda(comprometido)) + ' — ' + bn(pct) + ' do teto.'
+            : 'Dos ' + fm(aprovado) + ' aprovados, a rede comprometeu '
+              + fm(comprometido) + ' — ' + b(pct) + '.';
+
+        saldo.innerHTML = estouro
+            ? '<i class="fi fi-rr-triangle-warning orc-mc-alerta" aria-hidden="true"></i> '
+              + 'O comprometido passa o teto em ' + bn(fmtMoeda(-disponivel))
+              + '. O teto é anual e o remanejamento entre exercícios é vedado.'
+            : fraseDoSaldo(disponivel, anosDoOrcamento());
+
+        const marca = el('orc-mc-marca');
+        marca.style.width = Math.min(100, (comprometido / aprovado) * 100).toFixed(3) + '%';
+        marca.classList.toggle('orc-mc-neg', estouro);
+
+        sr.textContent = (ex ? 'Exercício ' + ex + '. ' : '')
+            + [frase.textContent, saldo.textContent, part.textContent, res.textContent]
+              .filter(Boolean).join(' ');
     }
 
     /* ---------- Execução por rubrica ---------- */
@@ -501,9 +689,8 @@
         const host = document.getElementById('orc-ifes');
         if (!host) return;
 
-        const linhas = agregarPorIes();
+        const linhas = porIes();
         const ex = estado.exercicio;
-        const vencidas = linhas.filter(a => a.vencido > 0).length;
 
         // O titulo conta o que a lista TEM. Com o envelope da rede dentro, uma
         // secao chamada so' "por IFES" traria uma linha que nao e' IFES — e o
@@ -512,8 +699,6 @@
         const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
             + '<h3>Execução por IFES' + (temRede ? ' e pela rede' : '') + '</h3>'
             + (linhas.length ? '<span class="tb-contagem">' + linhas.length + '</span>' : '')
-            + (vencidas ? '<span class="tb-badge tb-danger">' + vencidas
-                + ' com prestação vencida</span>' : '')
             + '</div></div>';
 
         if (!linhas.length) {
@@ -554,8 +739,17 @@
     function renderFiltro() {
         const sel = document.getElementById('filtro-exercicio');
         if (!sel) return;
-        const anos = [...new Set((estado.dados.orcamento || [])
-            .map(l => l.exercicio).filter(Boolean).map(String))].sort();
+        const anos = anosDoOrcamento();
+        // A tela abria em "todos os exercícios", que é o estado em que ela tem
+        // MENOS a dizer: o teto é anual, o número consolidado mistura exercícios
+        // que não se comunicam, e a linha de prazo — a única que marca hora —
+        // não pode aparecer. Abrir no exercício corrente é abrir no recorte que
+        // a CAPES cobra. Escolher "todos" à mão continua valendo: `filtroTocado`
+        // impede que o próximo `recarregar()` desfaça a escolha.
+        if (!estado.exercicio && !estado.filtroTocado) {
+            const atual = hojeISO().slice(0, 4);
+            if (anos.indexOf(atual) >= 0) estado.exercicio = atual;
+        }
         sel.innerHTML = '<option value="">Todos os exercícios</option>'
             + anos.map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('');
         sel.value = estado.exercicio;
@@ -692,6 +886,7 @@
 
         const res = await Promise.all(COLECOES.map(c => carregar(c).catch(() => [])));
         COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
+        estado.iesCache = null;
 
         renderFiltro();
         renderKpis();
@@ -705,6 +900,8 @@
         if (sel) {
             sel.addEventListener('change', e => {
                 estado.exercicio = e.target.value;
+                estado.filtroTocado = true;
+                estado.iesCache = null;
                 renderKpis();
                 renderPorIes();
                 renderPorRubrica();

@@ -38,13 +38,48 @@
         </div>
     </div>
 
-    <div class="tl-kpis">
-        <div class="tl-kpi"><div class="label">Aprovado</div><div class="val" id="kpi-aprovado">—</div><div class="sub">o que a CAPES liberou</div></div>
-        <div class="tl-kpi"><div class="label">Reservado</div><div class="val" id="kpi-reservado">—</div><div class="sub">pedido aprovado, ainda não gasto</div></div>
-        <div class="tl-kpi"><div class="label">Executado</div><div class="val" id="kpi-executado">—</div><div class="sub">efetivamente gasto</div></div>
-        <div class="tl-kpi"><div class="label">Disponível</div><div class="val" id="kpi-disponivel">—</div><div class="sub">aprovado − reservado − executado</div></div>
-        <div class="tl-kpi"><div class="label">Sem prestar contas</div><div class="val" id="kpi-sem-prestar">—</div><div class="sub">uso terminou, prestação não veio</div></div>
-    </div>
+    <!--
+      A MANCHETE DO EXERCÍCIO, no lugar de cinco cartões iguais.
+
+      Os cinco não eram cinco medidas irmãs, e o desenho dizia que eram: o
+      aprovado é o TODO, reservado + executado + disponível é a partição dele,
+      e o que falta prestar é uma fatia de DENTRO do executado — orcamento.js
+      soma o mesmo valor nos dois de propósito. Lado a lado, com a mesma cor e
+      o mesmo corpo, eles convidavam a somar 15.600 com 28.600 e chegar a um
+      número que não existe.
+
+      Sem cartão, de propósito: isto não é um widget entre os outros, é o lide
+      da página. As seções de baixo é que são cartões.
+
+      Esqueleto estático com ids, como os `#kpi-*` de antes: o JS preenche os
+      filhos e nunca reconstrói a seção — região viva recriada por innerHTML
+      não é anunciada por leitor de tela.
+    -->
+    <section class="orc-manchete" id="orc-manchete" aria-labelledby="orc-mc-olho">
+        <p class="sr-only" id="orc-mc-sr" role="status" aria-live="polite"></p>
+
+        <p class="orc-mc-olho" id="orc-mc-olho">Todos os exercícios</p>
+
+        <p class="orc-mc-frase" id="orc-mc-frase"></p>
+        <p class="orc-mc-frase orc-mc-saldo" id="orc-mc-saldo"></p>
+
+        <!-- Tem piso de 3px, logo é aproximação: fica fora da árvore de
+             acessibilidade, e a medida exata está nas duas frases acima. -->
+        <div class="orc-mc-regua" aria-hidden="true">
+            <span class="orc-mc-marca" id="orc-mc-marca" style="width:0"></span>
+        </div>
+        <p class="orc-mc-notas" aria-hidden="true">
+            <span>comprometido</span><span>teto</span>
+        </p>
+
+        <p class="orc-mc-particao" id="orc-mc-particao"></p>
+
+        <!-- Vazia ela some por :empty — que também a tira da ordem de
+             tabulação, por ser um <a>. -->
+        <a class="orc-mc-ressalva" id="orc-mc-ressalva" href="#orc-ifes"></a>
+
+        <div class="orc-mc-vazio" id="orc-mc-vazio"></div>
+    </section>
 
     <div class="tl-aviso" id="orc-aviso" hidden></div>
 
@@ -53,7 +88,7 @@
       distribuição entre as IFES é a pergunta que a Rede responde à CAPES, e a
       rubrica é o detalhe de dentro dela.
     -->
-    <section class="tl-secao tl-card" id="orc-ifes"></section>
+    <section class="tl-secao tl-card" id="orc-ifes" tabindex="-1"></section>
 
     <section class="tl-secao tl-card" id="orc-rubricas"></section>
 
