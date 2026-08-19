@@ -127,8 +127,27 @@ describe('anexo3 — a cópia do servidor não pode divergir do frontend', () =>
         'bloco de curriculo_internacional sem filtro de registro',
       );
     }
-    const valores4 = d4.blocos.map((b) => b.filtro?.valor);
-    assert.deepEqual(valores4, ['evento'], 'a D4 é a dos eventos no campus');
+    // A D4 tem DUAS variantes: o evento no campus e o acolhimento de
+    // estrangeiros. O Anexo II lista as duas na mesma frase — "seminarios,
+    // congressos, conferencias, reunioes das redes, aulas magnas, coloquios,
+    // ACOLHIMENTO DE ESTRANGEIROS" —, e o acolhimento nao e' evento: um
+    // programa de moradia tem periodo e gente atendida, nao data de um dia e
+    // publico estimado.
+    //
+    // A lista e' fixada aqui de proposito. Nao e' burocracia: e' o que faz
+    // acrescentar variante ser uma decisao, e nao um efeito colateral — quem
+    // puser uma terceira tem de vir dizer aqui por que ela existe.
+    // So' os blocos da colecao polimorfica. A D4 tem tambem
+    // `presencas_internacionais`, que e' colecao propria e nao precisa de
+    // filtro — mapear TODOS os blocos poria um `undefined` na lista e o
+    // deepEqual quebraria por um motivo que nao e' o que este caso vigia.
+    const valores4 = d4.blocos
+      .filter((b) => b.colecao === 'curriculo_internacional')
+      .map((b) => b.filtro?.valor);
+    assert.deepEqual(valores4, ['evento', 'acolhimento'],
+      'a D4 e a dos eventos no campus e do acolhimento de estrangeiros');
+    assert.equal(new Set(valores4).size, valores4.length,
+      'duas vezes o mesmo registro na D4 contaria o dobro');
   });
 
   it('o caminho da dimensão leva à tela com o slug, e não à tela sem dimensão', () => {

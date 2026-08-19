@@ -86,6 +86,11 @@ export const DIMENSOES_ANEXO3: DimensaoAnexo3[] = [
     nome: "Internacionalização em casa",
     blocos: [
       { colecao: "curriculo_internacional", filtro: { campo: "registro", valor: "evento" } },
+      // O acolhimento de estrangeiros, que o Anexo II lista junto com os
+      // seminarios e que nunca teve variante propria.
+      { colecao: "curriculo_internacional", filtro: { campo: "registro", valor: "acolhimento" } },
+      // 6.2.9: um registro por pessoa presente, exceto mobilidade.
+      { colecao: "presencas_internacionais" },
     ],
   },
   {

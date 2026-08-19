@@ -174,7 +174,21 @@
     // a um Coord. de Tema que nao ha cotutela nenhuma numa rede que tem.
     'cotutelas', 'projetos_cooperacao',
   ]);
-  const FAIXA_RESTRITA = new Set(['beneficiarios', 'membros', 'repasses']);
+  // Presenca internacional entra na faixa RESTRITA.
+    //
+    // Nao guarda nome nem documento — so' o identificador institucional
+    // (matricula, SIAPE), a categoria, o pais de origem e o periodo. Ainda
+    // assim e' uma lista de PESSOAS identificaveis dentro da instituicao, e a
+    // origem nacional de cada uma. A LGPD trata origem racial ou etnica como
+    // dado sensivel; nacionalidade nao e' a mesma coisa, mas e' vizinha o
+    // bastante para nao ficar aberta a toda a rede.
+    //
+    // Quem nao pode ler nao ve' lista vazia: `db.js` guarda o motivo
+    // `faixa_restrita` e a tela diz "Esta lista e' do Comite Administrativo e
+    // do Comite Gestor — nao que ela esteja vazia".
+  const FAIXA_RESTRITA = new Set([
+    'beneficiarios', 'membros', 'repasses', 'presencas_internacionais',
+  ]);
 
   // Ler e escrever deixaram de andar juntos. A faixa REDE encolheu porque a
   // LEITURA passou a ser aparada por IES; quem pode CRIAR um termo de adesao,

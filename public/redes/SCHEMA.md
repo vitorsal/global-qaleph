@@ -394,6 +394,7 @@ Evento internacional sediado pela rede (Dimensão 4).
 | `idiomas` | string[] | idiomas do evento |
 | `publico_estimado` | number | público total |
 | `publico_internacional` | number | parcela estrangeira |
+| `atendidos` | number | quantas pessoas a ação de acolhimento alcançou (`registro: 'acolhimento'`). **Não é `publico_internacional`**, que é plateia de evento: somar as duas num relatório misturaria quem assistiu a uma conferência com quem foi alojado, e o edital pergunta coisas diferentes sobre cada uma. |
 | `paises_representados` | string[] | países presentes |
 | `parceiros` | string[] | instituições parceiras |
 | `tema_vinculado` | string | tema estratégico — casa com plano_acao.nome |
@@ -404,6 +405,47 @@ Evento internacional sediado pela rede (Dimensão 4).
 | `registro` | string | Falta o tipo de registro 'acolhimento' (acoes de acolhimento de estrangeiros no campus: recepcao, moradia, apoio linguistico, tutoria), listado nominalmente na Dimensao 4. Os tipos atuais (ies, disciplina, curso, evento) cobrem oferta academica e eventos, nao acolhimento. *(sugerido)* |
 | `seminario_anual_rede` | boolean | Marca, no registro 'evento', que aquele evento cumpre a obrigacao do seminario anual da Rede (com o ano de referencia). *(recomendado)* |
 | `tema` | string | Tema estratégico do registro — casa com `plano_acao.nome`. Consolidou `tema_vinculado`: é o mesmo dado, com o nome canônico usado por todas as coleções de escopo. |
+
+### `presencas_internacionais` — uma pessoa estrangeira presente por documento
+
+Anexo III **6.2.9** e indicador **2.3.2.g**: *"presença de docentes
+internacionais, pesquisadores e técnicos estrangeiros na IES/IP, **exceto
+mobilidade internacional**"*.
+
+**Um registro por PESSOA, e não contagem por ano.** A conta que o edital pede é
+de pessoa *distinta*: quem esteve de 2026 a 2028 conta **uma vez**, não três.
+Contagem anual somaria a mesma pessoa a cada ano, e não há como desfazer isso
+depois — por isso o registro é da presença, com período, e a contagem sai dele.
+
+**O que NÃO entra aqui:** quem veio por mobilidade. Isso já está em
+`mobilidade` com `sentido: 'in'` (dimensão 5), e o edital separa os dois
+justamente para não somar. As opções de `natureza_vinculo` são as que não são
+mobilidade.
+
+Guarda o que a Rede registra **de 2026 em diante**. O passivo de 2017 a 2025 é
+o objeto `diagnostico.presenca_internacional`, que continua sendo quantidade
+declarada.
+
+**Faixa de leitura: RESTRITA** — Comitê Administrativo e Comitê Gestor. Não há
+nome nem documento aqui, só o identificador institucional; ainda assim é uma
+lista de pessoas identificáveis dentro da instituição, e a origem nacional de
+cada uma. A LGPD trata origem racial ou étnica como dado sensível (art. 5º, II);
+nacionalidade não é a mesma coisa, mas é vizinha o bastante para não ficar
+aberta a toda a rede. Espelhado em `faixaRestrita()` de `firestore.rules` e em
+`FAIXA_RESTRITA` de `db.js`.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `identificador` | string | matrícula ou SIAPE na IES. **Não é documento.** É o que sustenta "pessoa distinta": a mesma pessoa que sai e volta gera dois registros, e só ele os une |
+| `categoria` | string | `docente` \| `pesquisador` \| `pos_graduando` \| `tecnico` — as quatro do edital |
+| `pais` | string | país de origem, na grafia do IBGE (`paises.json`) |
+| `ies` | string | sigla da IES onde a pessoa está |
+| `natureza_vinculo` | string | `contratado` \| `pos_doc` \| `matriculado` \| `cooperacao_sem_bolsa` \| `outro`. **É a trava contra a dupla contagem**: mobilidade não é uma das opções, e quem não achar a sua provavelmente está diante de um caso da dimensão 5 |
+| `inicio` | string | `'AAAA-MM-DD'` — presente desde |
+| `fim` | string | `'AAAA-MM-DD'` — em branco enquanto a pessoa está |
+| `observacao` | string | texto livre |
+
+---
 
 ### `cotutelas` — um acordo de cotutela ou dupla titulação por documento
 

@@ -47,8 +47,8 @@ quem manda é `firestore.rules`; `db.js` só monta a consulta que a regra aceita
 **Faixa da rede** — todo membro ativo lê (10):
 `redes`, `painel`, `governanca`, `plano_acao`, `riscos`, `projetos`, `gestores`, `temas`, `cotutelas`, `projetos_cooperacao`
 
-**Faixa restrita** — só Comitê Administrativo e Comitê Gestor (3):
-`beneficiarios`, `membros`, `repasses`
+**Faixa restrita** — só Comitê Administrativo e Comitê Gestor (4):
+`beneficiarios`, `membros`, `repasses`, `presencas_internacionais`
 
 **Recortadas por projeto** — o Coord. de Projeto lê só o que carrega o
 `projeto_id` dele (10):

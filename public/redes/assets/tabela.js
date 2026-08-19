@@ -223,6 +223,23 @@
     // que o catalogo nao tem: a planilha exclui `object[]` de proposito, e e'
     // essa a forma de que a lista de instituicoes precisa.
     const cad = cfg.cadastro;
+
+    // `ajustes` SEM `campos`: o bloco corrige um campo e nao redesenha o resto.
+    //
+    // Nasceu do tipo de evento no campus, a que faltava "reuniao das redes" —
+    // o Anexo II a nomeia junto com seminario e congresso. Acrescentar um valor
+    // ao enum nao e' motivo para declarar os dezessete campos daquele
+    // formulario, e o catalogo nao pode ser editado a mao: e' gerado da
+    // planilha de schema.
+    if (cad && cad.ajustes && !cad.campos) {
+      return {
+        campos: campos.map(c => Object.assign({}, c, cad.ajustes[c.nome] || {})),
+        fixos: fixos,
+        titulo: catalogo.titulo,
+        principais: (cfg.colunas || []).map(c => c.campo),
+      };
+    }
+
     if (cad && cad.campos) {
       const porNome = {};
       campos.forEach(c => { porNome[c.nome] = c; });

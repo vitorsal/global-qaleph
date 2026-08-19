@@ -198,8 +198,23 @@ service cloud.firestore {
                    'cotutelas', 'projetos_cooperacao'];
     }
 
+    // Presenca internacional entra na faixa RESTRITA.
+    //
+    // Nao guarda nome nem documento — so' o identificador institucional
+    // (matricula, SIAPE), a categoria, o pais de origem e o periodo. Ainda
+    // assim e' uma lista de PESSOAS identificaveis dentro da instituicao, e a
+    // origem nacional de cada uma. A LGPD trata origem racial ou etnica como
+    // dado sensivel; nacionalidade nao e' a mesma coisa, mas e' vizinha o
+    // bastante para nao ficar aberta a toda a rede.
+    //
+    // Quem nao pode ler nao ve' lista vazia: `db.js` guarda o motivo
+    // `faixa_restrita` e a tela diz "Esta lista e' do Comite Administrativo e
+    // do Comite Gestor — nao que ela esteja vazia".
+    //
+    // Espelha `FAIXA_RESTRITA` em `public/redes/assets/db.js`.
     function faixaRestrita(c) {
-      return c in ['beneficiarios', 'membros', 'repasses'];
+      return c in ['beneficiarios', 'membros', 'repasses',
+                   'presencas_internacionais'];
     }
 
     /**
@@ -631,6 +646,35 @@ service cloud.firestore {
                 || (resource.data.get('criadoPor', '') == request.auth.uid
                     && resource.data.get('status', '') in ['rascunho', 'devolvido']
                     && statusDeAutor(request.resource.data.get('status', '')))
+                // ── O AUTOR ENTREGA A PRESTACAO DE CONTAS ──────────────
+                //
+                // Faltava a outra ponta. `avaliarDocPrestacao` sabia AVALIAR
+                // documento de prestacao, e nenhum caminho no sistema criava
+                // esse documento: `statusDeAutor` e' ['rascunho','enviado'],
+                // entao quem gastou nao escrevia `prest_*` nem que a tela
+                // existisse. O sistema cobrava por e-mail — com ameaca de
+                // inadimplencia — uma obrigacao que ele mesmo nao deixava
+                // cumprir.
+                //
+                // De onde: `aprovado` (entregar antes do prazo e' virtude, nao
+                // erro), `prest_pendente` (o prazo venceu) e `prest_pendencia`
+                // (o Comite recusou documento e pediu outro).
+                // Para onde: SO' `prest_em_analise`. Aprovar a propria
+                // prestacao continua fora de alcance — e' o mesmo corte que
+                // separa pedir de decidir.
+                //
+                // `hasOnly` enumera o que pode mudar, e essa lista e' a trava
+                // de verdade. Sem ela, a entrega seria uma porta aberta para
+                // reescrever um pedido JA' APROVADO: o valor, a rubrica, o
+                // exercicio, o nivel do orcamento e ate' os anexos que o
+                // Comite carimbou. Quem entrega comprovante mexe no
+                // comprovante, e em mais nada.
+                || (resource.data.get('criadoPor', '') == request.auth.uid
+                    && resource.data.get('status', '') in ['aprovado', 'prest_pendente',
+                                                           'prest_pendencia']
+                    && request.resource.data.get('status', '') == 'prest_em_analise'
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['status', 'prestacao', 'historico', 'atualizadoEm']))
               ))
         );
 
