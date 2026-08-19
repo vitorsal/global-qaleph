@@ -1016,14 +1016,14 @@
           // enviar, ou cancelar e voltar depois.
           + (temCodigo(ctx && ctx.id) ? ''
              : '<button type="button" class="dash-btn-cancelar pn-btn-rascunho" id="pn-rascunho">'
-               + '<i class="fi fi-rr-disk"></i> Salvar rascunho</button>')
+               + '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar rascunho</button>')
           + '<button type="button" class="dash-btn-nova" id="pn-enviar">'
-            + '<i class="fi fi-rr-paper-plane"></i> '
+            + '<i class="fi fi-rr-paper-plane" aria-hidden="true"></i> '
             + (ctx && ctx.statusAnterior === 'devolvido'
                ? 'Reenviar para análise' : 'Enviar pedido') + '</button>'
         + '</div>'
         + '<button type="button" class="srv-modal-close" id="pn-fechar" title="Fechar" aria-label="Fechar">'
-          + '<i class="fi fi-rr-cross"></i></button>'
+          + '<i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
       + '</div>'
       + '<div class="srv-modal-body">'
         + '<div class="srv-panel-left">' + L + '</div>'
@@ -1882,6 +1882,193 @@
       + '</span></div>';
   }
 
+  /* ---------- Prestação de contas ---------- */
+
+  /**
+   * O mesmo modal, no modo de ENTREGAR os comprovantes.
+   *
+   * Até aqui o ciclo do pedido tinha só a metade de cima: `avaliarDocPrestacao`
+   * sabia carimbar documento de prestação como aprovado ou recusado, e nenhum
+   * caminho no sistema criava esse documento. O painel do Comitê nem chegava a
+   * aparecer — ele exige `documentos.length > 0` para ser desenhado. Era um
+   * ciclo fechado sem entrada, e o sistema cobrava por e-mail, com aviso de
+   * inadimplência, uma obrigação que ele mesmo não deixava cumprir.
+   *
+   * NA MESMA TELA, e não numa nova: quem presta contas é quem pediu, e ele já
+   * vive nesta lista. Uma tela própria seria mais um endereço para lembrar,
+   * mais um item de menu e mais uma cópia da lista de pedidos.
+   *
+   * O pedido inteiro é RECOLHIDO, não escondido: quem presta contas precisa
+   * reler o que pediu — o valor, as datas, o item —, e não precisa poder mexer
+   * nisso. Por isso o formulário vai para dentro de um `<details>` fechado e
+   * com os campos desabilitados. O que abre em cima é só o que se vem fazer.
+   */
+  function prestacaoHTML(p) {
+    const obrig = (p && p.obrigacoes) || [];
+    const jaVieram = ((p && p.prestacao && p.prestacao.documentos) || []);
+    const recusados = jaVieram.filter(d => d && d.status === 'rejeitado');
+    const aprovados = jaVieram.filter(d => d && d.status === 'aprovado');
+
+    // As obrigações do item viram campo de arquivo, uma a uma.
+    //
+    // Nenhuma é obrigatória individualmente, e isso não é frouxidão: a lista
+    // mistura documento com ATO — "Lançamento da despesa no SIPREC" não é PDF
+    // que se anexe aqui, e cobrar arquivo para ele travaria a entrega inteira.
+    // O que a tela cobra é pelo menos um documento; o que cada um vale é
+    // decisão do Comitê Administrativo, um a um, no painel que já existe.
+    const campos = obrig.map((o, i) => ''
+      + '<div class="srv-form-group">'
+        + '<label class="srv-form-label" for="pn-prest-' + i + '">' + esc(o)
+          + ' <span class="pn-selo">edital</span></label>'
+        + '<input type="file" class="srv-form-input pn-prest-arquivo" id="pn-prest-' + i + '"'
+          + ' data-nome="' + esc(o) + '" accept="application/pdf,image/*">'
+      + '</div>').join('');
+
+    const lista = (t, arr) => arr.length
+      ? '<div class="pn-prest-ja"><strong>' + t + '</strong><ul>'
+        + arr.map(d => '<li>' + esc((d && d.nome) || '')
+            + (d && d.justificativaRejeicao
+                ? ' — ' + esc(d.justificativaRejeicao) : '')
+            + '</li>').join('')
+        + '</ul></div>'
+      : '';
+
+    return ''
+      + '<div class="pn-prest">'
+        + '<h4 class="pn-secao">Prestação de contas</h4>'
+        + (recusados.length
+            ? '<p class="pn-prest-aviso">O Comitê Administrativo recusou o que está '
+              + 'abaixo. Envie de novo — o pedido não sai enquanto não for '
+              + 'substituído.</p>'
+            : '')
+        + lista('Recusado, e precisa vir de novo:', recusados)
+        + lista('Já aprovado — não precisa reenviar:', aprovados)
+        + (obrig.length
+            ? '<p class="pn-prest-nota">O edital pede o que está abaixo para este '
+              + 'item. Anexe o que for documento; o que for lançamento em outro '
+              + 'sistema, informe em "Outro documento".</p>'
+            : '<p class="pn-prest-nota">Anexe os comprovantes da despesa.</p>')
+        + campos
+        + '<div id="pn-prest-outros">'
+          + '<div class="srv-form-group">'
+            + '<label class="srv-form-label" for="pn-prest-outro-0">Outro documento</label>'
+            + '<input type="file" class="srv-form-input pn-prest-arquivo" id="pn-prest-outro-0"'
+              + ' data-nome="Outro documento" accept="application/pdf,image/*">'
+          + '</div>'
+        + '</div>'
+        + '<button type="button" class="dash-btn-cancelar pn-prest-mais" id="pn-prest-mais">'
+          + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Acrescentar documento</button>'
+      + '</div>';
+  }
+
+  /**
+   * Sobe os comprovantes e devolve a lista inteira da prestação.
+   *
+   * Vai para `pedidos/{id}/prestacao/`, e não para a raiz do pedido: o anexo
+   * DO PEDIDO e o comprovante DA PRESTAÇÃO são avaliados por listas diferentes
+   * na tela do Comitê, e misturá-los no bucket faria o nome do arquivo ser a
+   * única forma de saber qual é qual.
+   *
+   * O que já foi APROVADO permanece — substituir documento carimbado apagaria
+   * uma decisão. O que foi RECUSADO sai quando vem um substituto com o mesmo
+   * rótulo, senão a lista do Comitê ficaria com duas linhas de mesmo nome, uma
+   * vermelha que nunca sai: "aprovar todos" só toca no que está pendente.
+   */
+  async function subirPrestacao(modal, ctx, p) {
+    const { storage, st } = ctx.sdk;
+    const antes = ((p && p.prestacao && p.prestacao.documentos) || [])
+      .filter(d => d && d.status !== 'rejeitado');
+    const docs = antes.slice();
+
+    for (const inp of modal.querySelectorAll('.pn-prest-arquivo')) {
+      if (!inp.files || !inp.files.length) continue;
+      const f = inp.files[0];
+      if (f.size >= MAX_BYTES) throw new Error('"' + f.name + '" passa de 10 MB.');
+      if (!TIPOS_OK.test(f.type)) throw new Error('"' + f.name + '" não é PDF nem imagem.');
+      const rotulo = inp.dataset.nome || 'Documento';
+      const nome = nomeDoAnexo(rotulo, f);
+      const ref = st.ref(storage,
+        'redes/' + REDE + '/pedidos/' + p.id + '/prestacao/' + nome);
+      await st.uploadBytes(ref, f);
+      docs.push({
+        // `nome` é o que a tela do Comitê mostra e o que a trilha procura ao
+        // dizer qual documento foi carimbado. `name` é o objeto no bucket.
+        nome: rotulo,
+        name: nome,
+        nome_original: f.name,
+        type: f.type,
+        size: f.size,
+        url: await st.getDownloadURL(ref),
+        status: 'pendente',
+      });
+    }
+    return docs;
+  }
+
+  /**
+   * Grava a entrega.
+   *
+   * Escreve EXATAMENTE quatro chaves, e isso não é economia: a regra do
+   * Firestore aceita a entrega do autor com `hasOnly(['status', 'prestacao',
+   * 'historico', 'atualizadoEm'])`. Uma quinta chave — mesmo inofensiva —
+   * derruba a gravação inteira com permission-denied.
+   */
+  async function gravarPrestacao(modal, ctx, p) {
+    const status_el = modal.querySelector('#pn-status');
+    const { db, fs } = ctx.sdk;
+
+    const comArquivo = [...modal.querySelectorAll('.pn-prest-arquivo')]
+      .filter(i => i.files && i.files.length);
+    const antes = ((p.prestacao && p.prestacao.documentos) || []);
+    const recusados = antes.filter(d => d && d.status === 'rejeitado');
+
+    if (!comArquivo.length) {
+      status_el.textContent = 'Anexe ao menos um comprovante para enviar a prestação.';
+      status_el.className = 'pn-status pn-erro';
+      return false;
+    }
+    // Recusado tem de ser SUBSTITUÍDO, e pelo mesmo rótulo — senão a entrega
+    // "cumpre" mandando outra coisa e o Comitê recusa de novo.
+    const novos = new Set(comArquivo.map(i => i.dataset.nome));
+    const semTroca = [...new Set(recusados.map(d => (d && d.nome) || ''))]
+      .filter(r => !novos.has(r));
+    if (semTroca.length) {
+      status_el.textContent = 'Foi recusado e precisa vir de novo: ' + semTroca.join(', ') + '.';
+      status_el.className = 'pn-status pn-erro';
+      return false;
+    }
+
+    status_el.textContent = 'Enviando…';
+    status_el.className = 'pn-status';
+    try {
+      const documentos = await subirPrestacao(modal, ctx, p);
+      const agora = new Date().toISOString();
+      await fs.updateDoc(fs.doc(db, 'redes', REDE, 'pedidos', p.id), {
+        status: 'prest_em_analise',
+        prestacao: {
+          status: 'em_analise',
+          documentos: documentos,
+          enviado_em: agora,
+        },
+        historico: (p.historico || []).concat([{
+          acao: 'prestacao_enviada',
+          por: ctx.sessao.uid,
+          por_nome: ctx.sessao.nome || '',
+          em: agora,
+        }]),
+        atualizadoEm: fs.serverTimestamp(),
+      });
+      status_el.textContent = 'Prestação de contas enviada. O Comitê Administrativo vai conferir.';
+      status_el.className = 'pn-status pn-ok';
+      return true;
+    } catch (e) {
+      console.warn('[CGT] falha ao enviar prestacao:', e && e.code ? e.code : e);
+      status_el.textContent = 'Não foi possível enviar: ' + ((e && (e.code || e.message)) || e);
+      status_el.className = 'pn-status pn-erro';
+      return false;
+    }
+  }
+
   async function abrir(opcoes) {
     const o = opcoes || {};
     const sessao = o.sessao || (window.CGT_GATE && window.CGT_GATE.sessao);
@@ -1935,6 +2122,9 @@
                   // projeto.
                   historico: (rascunho && rascunho.historico) || [],
                   statusAnterior: (rascunho && rascunho.status) || null,
+                  // 'prestacao' entrega comprovante; qualquer outro valor abre
+                  // o formulario de pedir, como sempre.
+                  modo: o.modo || 'pedido',
                   projeto_nome: o.projeto_nome || '' };
     modal.innerHTML = esqueleto(ctx);
     document.body.appendChild(overlay);
@@ -1980,6 +2170,48 @@
       } catch (e) {
         console.warn('[CGT] rascunho voltou incompleto:', e && e.message ? e.message : e);
       }
+
+      // O pedido RECOLHIDO, e a prestacao aberta em cima dele.
+      //
+      // O formulario e' preenchido primeiro e desabilitado depois, de
+      // proposito: quem presta contas precisa reler o que pediu — valor,
+      // datas, item —, e nao precisa poder mexer. Esvaziar seria pior que
+      // recolher, porque o dado e' justamente o que ele veio conferir.
+      if (ctx.modo === 'prestacao') {
+        const corpo = modal.querySelector('.srv-panel-right-inner');
+        const form = modal.querySelector('#pn-form');
+        if (corpo && form) {
+          form.querySelectorAll('input, select, textarea, button')
+            .forEach(el => { el.disabled = true; });
+          const dobra = document.createElement('details');
+          dobra.className = 'pn-recolhido';
+          dobra.innerHTML = '<summary>O pedido — conferir o que foi aprovado</summary>';
+          form.parentNode.insertBefore(dobra, form);
+          dobra.appendChild(form);
+          const antes = modal.querySelector('.pn-anexos-antes');
+          if (antes) dobra.appendChild(antes);
+          dobra.insertAdjacentHTML('beforebegin', prestacaoHTML(rascunho));
+
+          // O "+" e' ligado AQUI, e nao junto do botao de enviar: ele e' DOM
+          // puro, nao toca no Firebase, e ligado depois do `await sdk()` ficaria
+          // inerte durante o download do SDK — quem tem quatro comprovantes
+          // clicaria e nada aconteceria, sem erro nenhum na tela.
+          modal.querySelector('#pn-prest-mais')?.addEventListener('click', () => {
+            const caixa = modal.querySelector('#pn-prest-outros');
+            if (!caixa) return;
+            const n = caixa.children.length;
+            caixa.insertAdjacentHTML('beforeend',
+              '<div class="srv-form-group">'
+              + '<label class="srv-form-label" for="pn-prest-outro-' + n + '">Outro documento</label>'
+              + '<input type="file" class="srv-form-input pn-prest-arquivo"'
+              + ' id="pn-prest-outro-' + n + '" data-nome="Outro documento"'
+              + ' accept="application/pdf,image/*">'
+              + '</div>');
+          });
+        }
+        const cabP = modal.querySelector('.srv-modal-header h3');
+        if (cabP) cabP.textContent = 'Prestação de contas — ' + (rascunho.id || '');
+      }
     }
 
     overlay.addEventListener('click', () => fechar(false));
@@ -1994,6 +2226,22 @@
     // O SDK entra sob demanda: quem só abre a lista não paga o download do
     // Storage, que é o pedaço mais pesado.
     ctx.sdk = await sdk();
+
+    if (ctx.modo === 'prestacao') {
+      const enviarP = modal.querySelector('#pn-enviar');
+      if (enviarP) {
+        enviarP.innerHTML = '<i class="fi fi-rr-paper-plane" aria-hidden="true"></i> Enviar prestação de contas';
+        enviarP.addEventListener('click', async (ev) => {
+          ev.target.disabled = true;
+          const ok = await gravarPrestacao(modal, ctx, o.pedido);
+          ev.target.disabled = false;
+          if (ok) setTimeout(() => fechar(true), 1200);
+        });
+      }
+      const primeiroP = modal.querySelector('.pn-prest-arquivo');
+      if (primeiroP) primeiroP.focus();
+      return;
+    }
 
     // `?.` porque o botão não existe quando o pedido já tem código — ver o
     // comentário em `esqueleto`.
@@ -2034,5 +2282,10 @@
                         // não tem como ser conferido por fora. Ou a prova
                         // enxerga a chamada, ou ninguém sabe se o número
                         // repetiu antes de repetir em produção.
-                        temCodigo, proximoCodigo, gravar };
+                        temCodigo, proximoCodigo, gravar,
+                        // A entrega da prestacao de contas: `gravarPrestacao` grava
+                        // EXATAMENTE as quatro chaves que a regra aceita, e uma
+                        // quinta derruba tudo com permission-denied. Sai daqui para
+                        // a prova poder contar as chaves.
+                        prestacaoHTML, subirPrestacao, gravarPrestacao };
 })();

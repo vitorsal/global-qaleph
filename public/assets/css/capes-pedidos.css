@@ -1308,12 +1308,18 @@ body.has-cg-sidebar .cp-main {
 /* O seletor de arquivo herda `.srv-form-input`, mas o botão nativo dentro
    dele não: sem isto o campo fica mais alto que os vizinhos e com o botão
    cinza do sistema operacional no meio de um formulário que não é dele. */
-.pn-arquivo {
+/* O campo de arquivo da prestacao compartilha as regras do anexo do pedido, e
+   nao ganha folha propria: sao o mesmo controle fazendo a mesma coisa em duas
+   etapas do ciclo, e duas definicoes divergiriam na primeira vez que alguem
+   mexesse numa delas. */
+.pn-arquivo,
+.pn-prest-arquivo {
     padding: 6px 10px;
     font-size: 13px;
     cursor: pointer;
 }
-.pn-arquivo::file-selector-button {
+.pn-arquivo::file-selector-button,
+.pn-prest-arquivo::file-selector-button {
     margin-right: 10px;
     padding: 5px 12px;
     border: 1px solid var(--color-border);
@@ -1324,7 +1330,8 @@ body.has-cg-sidebar .cp-main {
     font-size: 12px;
     cursor: pointer;
 }
-.pn-arquivo::file-selector-button:hover {
+.pn-arquivo::file-selector-button:hover,
+.pn-prest-arquivo::file-selector-button:hover {
     border-color: var(--color-primary);
     color: var(--color-primary);
 }
@@ -1576,3 +1583,51 @@ body.has-cg-sidebar .cp-main {
     border-color: var(--color-text-mid) !important;
     color: var(--color-text) !important;
 }
+
+/* ── Prestacao de contas, dentro do modal do pedido ──────────────────────
+   O pedido inteiro vai para dentro de um `<details>` fechado: quem presta
+   contas precisa reler o que pediu, e nao precisa poder mexer. O que abre em
+   cima e' so' o que ele veio fazer. */
+.pn-recolhido {
+    margin-top: 18px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 4px);
+    background: var(--color-surface);
+}
+.pn-recolhido > summary {
+    padding: 10px 14px; cursor: pointer;
+    font-size: 12.5px; font-weight: 500; color: var(--color-text-mid);
+    list-style: none;
+}
+.pn-recolhido > summary::-webkit-details-marker { display: none; }
+.pn-recolhido > summary::before {
+    content: '+'; display: inline-block; width: 14px;
+    font-family: var(--font-mono); color: var(--color-text-muted);
+}
+.pn-recolhido[open] > summary::before { content: '\2212'; }
+.pn-recolhido > *:not(summary) { padding: 0 14px 14px; }
+/* Recolhido e desabilitado dizem a mesma coisa por dois canais: nada aqui se
+   edita. Sem o esmaecido, um campo cinza-de-desabilitado no meio de campos
+   normais parece defeito. */
+.pn-recolhido input:disabled,
+.pn-recolhido select:disabled,
+.pn-recolhido textarea:disabled { opacity: .75; }
+
+.pn-prest { margin-top: 4px; }
+.pn-prest-aviso {
+    margin: 0 0 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5;
+    color: var(--color-danger, #b42318);
+    background: var(--color-danger-bg, #fef3f2);
+    border: 1px solid var(--color-danger-border, #fecdca);
+    border-radius: var(--radius-sm, 4px);
+}
+.pn-prest-nota {
+    margin: 0 0 14px; font-size: 12px; line-height: 1.55;
+    color: var(--color-text-muted);
+}
+.pn-prest-ja {
+    margin: 0 0 12px; font-size: 12.5px; color: var(--color-text);
+}
+.pn-prest-ja ul { margin: 5px 0 0; padding-left: 18px; }
+.pn-prest-ja li { font-size: 12px; line-height: 1.5; color: var(--color-text-mid); }
+.pn-prest-mais { margin-top: 4px; }

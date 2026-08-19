@@ -674,7 +674,24 @@ service cloud.firestore {
                                                            'prest_pendencia']
                     && request.resource.data.get('status', '') == 'prest_em_analise'
                     && request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['status', 'prestacao', 'historico', 'atualizadoEm']))
+                         .hasOnly(['status', 'prestacao', 'historico', 'atualizadoEm'])
+                    // A trilha SO' CRESCE, e de uma linha por vez.
+                    //
+                    // `affectedKeys()` e' de primeiro nivel: `historico` na
+                    // lista acima significa o array INTEIRO substituivel, e sem
+                    // esta conta o autor apagaria a devolucao que recebeu e
+                    // escreveria entradas assinadas com o nome do Comite. A
+                    // trilha e' a unica conferencia cruzada que sobra quando o
+                    // resto e' texto — ela nao pode estar na mao de quem
+                    // entrega.
+                    //
+                    // O conteudo da linha nova continua sendo escolha de quem
+                    // grava. Quem decide o que vale nao e' ela: e' o carimbo
+                    // `avaliado_por` em cada documento, que so' o Comite
+                    // escreve — pelo mesmo motivo de `affectedKeys()` nao
+                    // alcancar dentro de um array.
+                    && request.resource.data.get('historico', []).size()
+                       == resource.data.get('historico', []).size() + 1)
               ))
         );
 

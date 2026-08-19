@@ -422,9 +422,16 @@ depois — por isso o registro é da presença, com período, e a contagem sai d
 justamente para não somar. As opções de `natureza_vinculo` são as que não são
 mobilidade.
 
-Guarda o que a Rede registra **de 2026 em diante**. O passivo de 2017 a 2025 é
-o objeto `diagnostico.presenca_internacional`, que continua sendo quantidade
-declarada.
+Guarda o histórico **e** o acompanhamento: **a data classifica**. Não há
+formulário separado para o diagnóstico — cadastra-se o registro com a data real
+dele, e o que for de 2017 a 2025 conta no histórico, o que for de 2026 em diante
+conta no acompanhamento. Assim a contagem que o edital pede é **apurada**, e não
+declarada. O campo que decide está no bloco da taxonomia (`campoData`), e o
+corte, em `ANO_CORTE` de `tabela.js`.
+
+O objeto `diagnostico.presenca_internacional` continua existindo, e é a
+quantidade que a IES declarou na inscrição — mas quem tiver os registros aqui
+não precisa dele para chegar ao número.
 
 **Faixa de leitura: RESTRITA** — Comitê Administrativo e Comitê Gestor. Não há
 nome nem documento aqui, só o identificador institucional; ainda assim é uma
@@ -459,8 +466,12 @@ projetos (6.2.4) — e as relações entre elas são n:n: uma parceria rende vá
 cotutelas, um projeto se apoia em várias parcerias. Nenhuma contagem sai da
 outra, e por isso nenhuma é filtro da outra.
 
-Guarda o que a Rede firma **de 2026 em diante**. O passivo de 2017 a 2025 é
-número no Diagnóstico, não registro aqui.
+Guarda o histórico **e** o acompanhamento: **a data classifica**. Não há
+formulário separado para o diagnóstico — cadastra-se o registro com a data real
+dele, e o que for de 2017 a 2025 conta no histórico, o que for de 2026 em diante
+conta no acompanhamento. Assim a contagem que o edital pede é **apurada**, e não
+declarada. O campo que decide está no bloco da taxonomia (`campoData`), e o
+corte, em `ANO_CORTE` de `tabela.js`.
 
 | campo | tipo | conteúdo |
 |---|---|---|
@@ -561,9 +572,12 @@ cotutelas, e uma cotutela pode existir sem que o acordo guarda-chuva tenha sido
 cadastrado. Sem vínculo entre as duas: o edital nunca pergunta quantas cotutelas
 por acordo, e exigir o vínculo impediria de registrar a cotutela real.
 
-Estas telas são o **acompanhamento**, do que a rede firma de 2026 em diante. O
-passivo de 2017–2025 é número no Diagnóstico, e não registro aqui: são centenas
-de acordos que ninguém vai redigitar.
+Guarda o histórico **e** o acompanhamento: **a data classifica**. Não há
+formulário separado para o diagnóstico — cadastra-se o registro com a data real
+dele, e o que for de 2017 a 2025 conta no histórico, o que for de 2026 em diante
+conta no acompanhamento. Assim a contagem que o edital pede é **apurada**, e não
+declarada. O campo que decide está no bloco da taxonomia (`campoData`), e o
+corte, em `ANO_CORTE` de `tabela.js`.
 
 | campo | tipo | conteúdo |
 |---|---|---|
@@ -976,8 +990,34 @@ com `prazo_prestacao` em `'AAAA-MM-DD'`: pedido sem data de uso — 64 dos 84
 itens do catálogo — nunca é marcado, porque supor a data seria inventar a
 obrigação para depois cobrá-la por e-mail.
 
-> **Lacuna conhecida, e ela é grande.** Não existe, em tela nenhuma, caminho
-> para **entregar** a prestação de contas. `pedido.prestacao.documentos` é
+**A entrega existe, e é na própria tela de pedidos.** O autor abre "Prestar
+contas" na linha ou no painel; o modal do pedido reaparece com o formulário
+inteiro **recolhido e desabilitado** — para reler o que pediu, não para mexer —
+e, aberto em cima, um campo de arquivo por item de `obrigacoes`, mais um livre
+que se multiplica. Os comprovantes vão para `redes/{rede}/pedidos/{id}/prestacao/`.
+
+De `aprovado`, `prest_pendente` ou `prest_pendencia`, e só para
+`prest_em_analise`: aprovar a própria prestação continua fora de alcance. A
+regra fecha com `affectedKeys().hasOnly(['status','prestacao','historico',
+'atualizadoEm'])` mais `historico.size() == anterior + 1` — a trilha só cresce,
+e de uma linha por vez.
+
+> **`affectedKeys()` é de primeiro nível, e isso importa.** `prestacao` na lista
+> permitida significa o mapa inteiro livre, inclusive `documentos[].status` — a
+> regra não itera array. Por isso quem decide não é a string: é o carimbo
+> `avaliado_por` / `avaliado_nome` / `avaliado_em`, que só `avaliarDocPrestacao`
+> escreve. `todosAprovados` conta carimbos, o painel mostra "Aprovado por
+> Fulano", e o Comitê pode agir sobre **qualquer** documento enquanto revisa —
+> sem o filtro por `status === 'pendente'`, um documento que chegasse marcado
+> pelo próprio autor ficaria sem botão nenhum e, portanto, irrecusável.
+>
+> Pela mesma razão, `renderDocRow` só emite `href` para `https://`: `esc()`
+> escapa `& < > " '` e **não** protege de `javascript:`, que ignora
+> `target="_blank"` e roda na sessão de quem clica — e quem clica em
+> "Visualizar" é o Comitê Administrativo.
+
+*(Ficava aqui a lacuna que isto fechou: não existia, em tela nenhuma, caminho
+para entregar a prestação de contas. `pedido.prestacao.documentos` é
 > apenas lido e reescrito por `avaliarDocPrestacao`, que marca cada documento
 > como aprovado ou rejeitado; nada jamais cria o array, e o bloco da prestação
 > no painel exige `documentos.length > 0` para ser desenhado — é um ciclo
@@ -985,8 +1025,9 @@ obrigação para depois cobrá-la por e-mail.
 > `['rascunho','enviado']`, então o autor não escreve `prest_*` nem que a tela
 > existisse. O caminho no Storage existe e está ocioso
 > (`redes/{rede}/pedidos/{id}/**` aceita PDF de qualquer membro ativo). Até que
-> a entrega exista, o e-mail de `prest_pendente` manda entregar os comprovantes
-> ao Comitê Administrativo — e **não** "pelo sistema", como dizia antes.
+O e-mail de `prest_pendente` ainda manda entregar ao Comitê Administrativo; com
+a tela no ar, ele passa a poder dizer "pelo sistema" de novo — mudança de uma
+frase, em `notificarPedido.ts`.)*
 
 O autor transita entre `rascunho`, `enviado` e — a partir de um `devolvido` —
 `enviado` de novo. É por isso que **um pedido devolvido reabre no formulário**:

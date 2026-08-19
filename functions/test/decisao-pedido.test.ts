@@ -211,6 +211,114 @@ describe('a plataforma continua sendo a saida de emergencia', () => {
   });
 });
 
+describe('o autor entrega a prestacao de contas', () => {
+  // A outra ponta que faltava: `avaliarDocPrestacao` sabia AVALIAR documento de
+  // prestacao, e nenhum caminho criava esse documento.
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      const base = {
+        criadoPor: CP.uid, projeto_id: 'proj1', tema: TEMA, ies: IES_COORD,
+        valor: 1000, rubrica: 'manutencao_projetos', ano: '2026', nivel: 'projeto',
+        attachments: [{ label: 'Nota fiscal', name: 'nf.pdf', url: 'x' }],
+      };
+      await crua(db, `redes/${REDE}/pedidos/PREST_APROV`, { ...base, status: 'aprovado' });
+      await crua(db, `redes/${REDE}/pedidos/PREST_PEND`, { ...base, status: 'prest_pendente' });
+      await crua(db, `redes/${REDE}/pedidos/PREST_PENDENCIA`,
+        { ...base, status: 'prest_pendencia' });
+      await crua(db, `redes/${REDE}/pedidos/PREST_ANALISE`,
+        { ...base, status: 'prest_em_analise' });
+    });
+  });
+
+  const entrega = {
+    status: 'prest_em_analise',
+    prestacao: { documentos: [{ nome: 'Relatorio', url: 'https://x/y.pdf' }] },
+    historico: [{ acao: 'prestacao_enviada', por: CP.uid, em: '2026-04-01' }],
+  };
+
+  it('entrega a partir de aprovado — antes do prazo e virtude, nao erro', async () => {
+    await assertSucceeds(updateDoc(ped(como(CP), 'PREST_APROV'), entrega));
+  });
+
+  it('entrega a partir de prest_pendente', async () => {
+    await assertSucceeds(updateDoc(ped(como(CP), 'PREST_PEND'), entrega));
+  });
+
+  it('reentrega a partir de prest_pendencia — o Comite recusou e pediu outro', async () => {
+    await assertSucceeds(updateDoc(ped(como(CP), 'PREST_PENDENCIA'), entrega));
+  });
+
+  it('NAO aprova a propria prestacao', async () => {
+    await assertFails(updateDoc(ped(como(CP), 'PREST_ANALISE'),
+      { status: 'prest_aprovada' }));
+    await assertFails(updateDoc(ped(como(CP), 'PREST_PEND'),
+      { status: 'prest_aprovada',
+        prestacao: { documentos: [{ nome: 'x', url: 'y', status: 'aprovado' }] } }));
+  });
+
+  it('NAO reescreve o pedido aprovado por baixo da entrega', async () => {
+    // A trava de verdade e' o `hasOnly`. Sem ela, entregar comprovante seria
+    // porta aberta para mudar o valor de um pedido JA APROVADO.
+    await assertFails(updateDoc(ped(como(CP), 'PREST_PEND'),
+      { ...entrega, valor: 999999 }));
+    await assertFails(updateDoc(ped(como(CP), 'PREST_PEND'),
+      { ...entrega, rubrica: 'bolsas' }));
+    await assertFails(updateDoc(ped(como(CP), 'PREST_PEND'),
+      { ...entrega, ano: '2027' }));
+    await assertFails(updateDoc(ped(como(CP), 'PREST_PEND'),
+      { ...entrega, nivel: 'comite_gestor' }));
+    // Nem trocar os anexos que o Comite ja' carimbou.
+    await assertFails(updateDoc(ped(como(CP), 'PREST_PEND'),
+      { ...entrega, attachments: [] }));
+  });
+
+  it('NAO apaga a trilha ao entregar', async () => {
+    // `affectedKeys()` e' de primeiro nivel: `historico` na lista permitida
+    // significa o array INTEIRO substituivel. Sem a conta de tamanho, o autor
+    // apagaria a devolucao que recebeu e escreveria entradas assinadas com o
+    // nome do Comite — a unica conferencia cruzada que sobra.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await crua(ctx.firestore(), `redes/${REDE}/pedidos/COM_TRILHA`,
+        { criadoPor: CP.uid, projeto_id: 'proj1', tema: TEMA, ies: IES_COORD,
+          valor: 1000, status: 'prest_pendente',
+          historico: [
+            { acao: 'pedido_enviado', por: CP.uid },
+            { acao: 'pedido_aprovado', por: CA.uid },
+          ] });
+    });
+    const doc = (h: unknown[]) => ({
+      status: 'prest_em_analise',
+      prestacao: { documentos: [{ nome: 'x', url: 'https://b/x.pdf' }] },
+      historico: h,
+    });
+    // Apagar a trilha e comecar outra.
+    await assertFails(updateDoc(ped(como(CP), 'COM_TRILHA'),
+      doc([{ acao: 'prestacao_enviada', por: CP.uid }])));
+    // Trocar as duas por duas forjadas tambem nao — o tamanho tem de SUBIR.
+    await assertFails(updateDoc(ped(como(CP), 'COM_TRILHA'),
+      doc([{ acao: 'doc_aprovado', por: CA.uid }, { acao: 'doc_aprovado', por: CA.uid }])));
+    // Nem empilhar varias de uma vez.
+    await assertFails(updateDoc(ped(como(CP), 'COM_TRILHA'),
+      doc([{ acao: 'a' }, { acao: 'b' }, { acao: 'c' }, { acao: 'd' }])));
+    // Acrescentar UMA, preservando as anteriores: passa.
+    await assertSucceeds(updateDoc(ped(como(CP), 'COM_TRILHA'),
+      doc([{ acao: 'pedido_enviado', por: CP.uid },
+           { acao: 'pedido_aprovado', por: CA.uid },
+           { acao: 'prestacao_enviada', por: CP.uid }])));
+  });
+
+  it('e quem nao e o autor nao entrega por ele', async () => {
+    await assertFails(updateDoc(ped(como(CG), 'PREST_PEND'), entrega));
+    await assertFails(updateDoc(ped(como(CA_ASSOC), 'PREST_PEND'), entrega));
+  });
+
+  it('o Comite Administrativo continua avaliando', async () => {
+    await assertSucceeds(updateDoc(ped(como(CA), 'PREST_ANALISE'),
+      { status: 'prest_aprovada' }));
+  });
+});
+
 describe('o autor conserta o que foi devolvido', () => {
   it('reenvia o pedido devolvido', async () => {
     // A outra metade do conserto da tela: de nada adianta o formulario abrir
