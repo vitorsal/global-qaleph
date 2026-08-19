@@ -195,7 +195,12 @@ service cloud.firestore {
       // permission-denied em vez de dado.
       return c in ['painel', 'governanca', 'plano_acao', 'riscos',
                    'gestores', 'temas', 'projetos',
-                   'cotutelas', 'projetos_cooperacao'];
+                   'cotutelas', 'projetos_cooperacao',
+                   // 6.2.1: o que cada IES tem de plano e de estrutura,
+                   // ano a ano. E' a foto institucional da associada, e
+                   // quem toca a dimensao 1 em qualquer IES da Rede
+                   // precisa ver a das outras para comparar.
+                   'governanca_ies'];
     }
 
     // Presenca internacional entra na faixa RESTRITA.

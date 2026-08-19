@@ -159,6 +159,43 @@ O progresso do tema **não** é campo: é a média do `progresso` dos seus plano
 
 ---
 
+### `governanca_ies` — a governanca de cada IES, um documento por ano
+
+Responde a secao 6.2.1 do Manual do Sistema Global ("Plano estrategico e
+infraestrutura para internacionalizacao"), que e' o que a CAPES efetivamente
+coleta na dimensao 1 — o Anexo III do edital apenas DEFINE a dimensao, sem
+trazer indicador.
+
+Um documento por **IES e por ano**: a pergunta e' "a instituicao tem isto
+hoje?", e a resposta muda. E' a serie anual que mostra uma associada saindo
+de "em processo de inclusao" para "sim". `ano` ate 2025 conta no diagnostico;
+de 2026 em diante, no acompanhamento.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `ies` | string | sigla da IES participante |
+| `ano` | number | ano de referencia da resposta |
+| `pei_publicado` | string | `'sim'` \| `'nao'` — PEI publicado e integrado ao PDI |
+| `pei_arquivo` | string \| null | caminho no Storage do PDF do PEI |
+| `pei_arquivo_nome_original` | string \| null | nome do arquivo como veio da maquina de quem subiu |
+| `unidade_ri` | string | `'sim'` \| `'em_inclusao'` \| `'nao'` — unidade de relacoes internacionais no organograma |
+| `unidade_ri_arquivo` | string \| null | caminho no Storage do organograma ou ato de criacao |
+| `unidade_ri_arquivo_nome_original` | string \| null | nome original |
+| `centro_linguistico` | string | `'sim'` \| `'parceria_externa'` \| `'nao'` — centro de capacitacao linguistica |
+| `centro_linguistico_arquivo` | string \| null | caminho no Storage do ato de criacao ou do termo de parceria |
+| `centro_linguistico_arquivo_nome_original` | string \| null | nome original |
+| `recursos` | string[] | tipos de estrutura marcados, entre os oito do 6.2.1: `centro_apoio`, `coil`, `plataformas`, `repositorios`, `prog_mobilidade`, `delegacoes`, `imersao`, `boas_vindas` |
+| `recursos_descricao` | string \| null | descricao livre dos recursos marcados |
+| `recursos_arquivo` | string \| null | caminho no Storage do material comprobatorio |
+| `recursos_arquivo_nome_original` | string \| null | nome original |
+| `sem_recursos` | boolean | a IES declara que NAO possui recursos e infraestrutura. Diferente de `recursos: []`, que e' a ausencia de resposta |
+| `ppgs_nota_5` | number \| null | quantidade de PPGs nota 5 |
+| `ppgs_nota_6` | number \| null | quantidade de PPGs nota 6 |
+| `ppgs_nota_7` | number \| null | quantidade de PPGs nota 7 |
+| `observacoes` | string \| null | texto livre |
+
+---
+
 ## Avaliação
 
 ### `dimensoes` — um indicador por documento
@@ -1091,7 +1128,8 @@ gravação usa `{ merge: true }`.
 | `beneficiario_email` | string | e-mail de quem recebe. **Chave dupla**: é por ele que o gatilho `fluxoDoPedido` cria a ficha em `beneficiarios`, e é por ele que a regra deixa o próprio beneficiário ler este pedido — regra não faz join, então o e-mail mora aqui. |
 | `beneficiario_vinculo` | string | discente \| docente \| tecnico \| pesquisador \| externo. |
 | `beneficiario_id` | string | id da ficha em `beneficiarios`, escrito pelo gatilho. Sem ele a bolsa apontaria para um nome digitado, e duas grafias virariam duas pessoas. |
-| `item` | string | o que está sendo pedido DENTRO da rubrica, do catálogo gerado do edital (`pedido-itens.js`, 84 itens). É o item — não a rubrica — que decide os documentos exigidos e a conta: a mesma rubrica paga passagem e bolsa de doutorado, e elas não pedem o mesmo papel. |
+| `item` | string | o que está sendo pedido DENTRO da rubrica, do catálogo gerado do edital (`pedido-itens.js`, 84 itens). É o item — não a rubrica — que decide os documentos exigidos e a conta: a mesma rubrica paga passagem e bolsa de doutorado, e elas não pedem o mesmo papel. Continua sendo gravado por extenso, em português: é o que se lê no console, é o que a exportação para a CAPES imprime, e é a única chave que os pedidos anteriores a `item_id` têm. |
+| `item_id` | string | a chave ESTÁVEL do item no catálogo (`pedido-itens.js`, campo `id`). Até ela existir, a junção entre o pedido gravado e o catálogo era feita comparando o `item` — o título por extenso, tal como o edital escreveu. Título muda em duas situações previsíveis: numa retificação, e ao traduzir a tela. Nas duas, todo pedido já gravado deixava de achar o seu item, e com ele iam embora o painel da norma que quem aprova lê e as `obrigacoes` que o beneficiário recebe por e-mail. `window.CGT_PEDIDO_CATALOGO.achar()` tenta o id e cai no título — pedido antigo não foi migrado, e não se migra peça de prestação de contas já enviada. |
 | `ano` | string | ano de execução, dentro da vigência da rede. Pedido fora da vigência não tem contra o que ser medido. |
 | `destino_pais` | string | país de destino da missão — ou de ORIGEM, quando é estrangeiro vindo ao Brasil. Decide o grupo da diária (Portaria 132/2016, Anexo: A US$ 180, B US$ 260, C US$ 310, D US$ 370). |
 | `destino_cidade` | string | cidade de destino. Na bolsa é o *campus*, e é o endereço dele — não o da moradia — que decide o adicional localidade. |

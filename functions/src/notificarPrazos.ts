@@ -78,6 +78,62 @@ const PARCERIA_MARCOS = new Set([120, 90, 60, 30, 15, 7, 1, 0, -1, -7, -30, -60,
 // Comite Administrativo.
 const RESPONSAVEIS_PARCERIA: Papel[] = ["comite_administrativo", "comite_gestor"];
 
+// ── Formulario anual de governanca (Anexo III, dimensao 1) ───────────
+//
+// Quem responde: os dois comites da universidade. A pergunta e' sobre a
+// ESTRUTURA da instituicao — plano estrategico publicado, unidade de relacoes
+// internacionais no organograma, centro de capacitacao linguistica — e nenhum
+// coordenador de tema tem como responde-la.
+const RESPONSAVEIS_GOVERNANCA: Papel[] = ["comite_gestor", "comite_administrativo"];
+
+// O prazo e' 30 de novembro do proprio ano de referencia.
+//
+// Perto do fim do ano, e nao no comeco, porque a pergunta e' "a instituicao tem
+// isto?" e a resposta dada em janeiro envelhece dentro do mesmo ano que ela diz
+// retratar. Em novembro a foto e' do ano que esta acabando, que e' o que a
+// serie anual precisa para comparar 2026 com 2027.
+const GOV_PRAZO_MES_DIA = "-11-30";
+
+// Avisa 60 e 30 dias antes, no dia, e segue cobrando a cada 30 depois. O
+// primeiro aviso cai em 1 de outubro: tempo de reunir organograma e ato de
+// criacao, que nao se acham na vespera.
+const GOV_MARCOS = new Set([60, 30, 0, -30, -60, -90]);
+
+/** O ano cujo formulario esta em cobranca, e o prazo dele. */
+export function anoEmCobranca(hoje: string): { ano: number; prazo: string } | null {
+  const ano = Number(String(hoje).slice(0, 4));
+  if (!Number.isFinite(ano) || ano < 2026) return null;   // ate 2025 e' diagnostico
+  return { ano, prazo: ano + GOV_PRAZO_MES_DIA };
+}
+
+/**
+ * Esta IES deve o formulario de governanca deste ano?
+ *
+ * Funcao pura e exportada porque e' A REGRA, e ela decide um e-mail que sai
+ * para os dois comites de uma universidade. Enterrada no laco, so' daria para
+ * exercita-la subindo emulador e mexendo no relogio.
+ *
+ * O ano de referencia NAO se confunde com o diagnostico: 2017 a 2025 se
+ * cadastra quando se quiser, e cobrar retroativamente um formulario de 2019
+ * seria cobrar o que ja' passou. So' o ano corrente entra.
+ */
+export function deveGovernancaDaIes(
+  anos: unknown, hoje: string,
+): { ano: number; prazo: string; dias: number } | null {
+  const alvo = anoEmCobranca(hoje);
+  if (!alvo) return null;
+
+  const respondidos = new Set(
+    (Array.isArray(anos) ? anos : [])
+      .map((a) => Number(a))
+      .filter((a) => Number.isFinite(a)),
+  );
+  if (respondidos.has(alvo.ano)) return null;   // ja' respondeu o ano
+
+  return { ano: alvo.ano, prazo: alvo.prazo, dias: diasAte(alvo.prazo, hoje) };
+}
+
+
 // Parceria que nem comecou nao tem fim a preparar nem resultado a cobrar.
 const PARCERIA_PROSPECCAO = "prospeccao";
 
@@ -164,13 +220,15 @@ function situacao(dias: number): string {
 // Itens
 // ═══════════════════════════════════════════════════════════════
 
-type Categoria = "prestacao" | "relatorio" | "repasse" | "parceria";
+type Categoria = "prestacao" | "relatorio" | "repasse" | "parceria"
+  | "governanca";
 
 const TITULO_CATEGORIA: Record<Categoria, string> = {
   prestacao: "Prestação de contas",
   relatorio: "Relatórios e entregas periodicas",
   repasse: "Vigência de repasse",
   parceria: "Parcerias com setor não academico",
+  governanca: "Formulário anual de governança",
 };
 
 interface Item {
@@ -460,6 +518,61 @@ async function varrerParcerias(
   return itens;
 }
 
+/**
+ * Uma pendencia por IES participante que ainda nao respondeu o ano corrente.
+ *
+ * Por IES, e nao uma so' pela Rede: o formulario da CAPES tem coluna "IES
+ * Participante", e uma associada em dia nao paga pela que atrasou.
+ */
+async function varrerGovernanca(
+  rede: string, sigla: string, membros: MembroAtivo[], hoje: string,
+): Promise<Item[]> {
+  const itens: Item[] = [];
+  if (!anoEmCobranca(hoje)) return itens;
+
+  const responsaveis = porPapel(membros, RESPONSAVEIS_GOVERNANCA);
+  if (!responsaveis.length) return itens;
+
+  const base = db.collection("redes").doc(rede);
+  const [iesSnap, govSnap] = await Promise.all([
+    base.collection("ies").get(),
+    base.collection("governanca_ies").get(),
+  ]);
+
+  // Quais anos cada IES ja' respondeu.
+  const porIes = new Map<string, number[]>();
+  for (const d of govSnap.docs) {
+    const g = d.data() as Record<string, unknown>;
+    const nome = String(g.ies || "").trim();
+    if (!nome) continue;
+    const lista = porIes.get(nome) || [];
+    lista.push(Number(g.ano));
+    porIes.set(nome, lista);
+  }
+
+  for (const d of iesSnap.docs) {
+    const ies = d.data() as Record<string, unknown>;
+    const nome = String(ies.sigla || ies.nome || d.id).trim();
+    if (!nome) continue;
+    const achado = deveGovernancaDaIes(porIes.get(nome), hoje);
+    if (!achado) continue;
+
+    itens.push({
+      rede, sigla,
+      categoria: "governanca",
+      tipo: `formulario de governança ${achado.ano}`,
+      identificacao: nome,
+      prazo: achado.prazo,
+      dias: achado.dias,
+      gatilho: GOV_MARCOS.has(achado.dias),
+      link: urlModulo(rede, "dimensao/governanca"),
+      destinatarios: responsaveis,
+    });
+  }
+
+  return itens;
+}
+
 // ═══════════════════════════════════════════════════════════════
 // Resumo por destinatario
 // ═══════════════════════════════════════════════════════════════
@@ -634,6 +747,7 @@ export const notificarPrazos = onSchedule(
         guardar("relatorios", varrerRelatorios(rede, sigla, membros, hoje)),
         guardar("repasses", varrerRepasses(rede, sigla, membros, hoje)),
         guardar("parcerias", varrerParcerias(rede, sigla, membros, hoje)),
+        guardar("governanca", varrerGovernanca(rede, sigla, membros, hoje)),
       ];
 
       for (const promessa of varreduras) {

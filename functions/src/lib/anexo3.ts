@@ -45,6 +45,9 @@ export const DIMENSOES_ANEXO3: DimensaoAnexo3[] = [
     slug: "governanca",
     nome: "Governança e compromisso institucional",
     blocos: [
+      // 6.2.1 do Manual do Sistema Global: as tres perguntas de plano
+      // estrategico e a lista de recursos, por IES e por ano.
+      { colecao: "governanca_ies" },
       { colecao: "governanca" },
       { colecao: "plano_acao_pei" },
       { colecao: "riscos" },

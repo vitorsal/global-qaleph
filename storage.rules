@@ -145,6 +145,34 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
+    // ── Comprovantes de governanca (Anexo III, dimensao 1) ───────────────
+    //
+    // Path: redes/{rede}/governanca_ies/{arquivo} — o PEI publicado, o
+    // organograma que mostra a unidade de relacoes internacionais, o ato de
+    // criacao do centro de capacitacao linguistica e o material que comprova
+    // os recursos. Sao os "documentos referenciais" que o Anexo III nomeia ao
+    // definir a dimensao, e a secao 6.2.1 do Manual do Sistema Global cobra.
+    //
+    // Todos opcionais, e por isso o caminho tem de existir mesmo assim: um
+    // caminho sem regra recusa o upload DEPOIS de a pessoa escolher o arquivo,
+    // e quem responde o formulario anual descobriria isso no fim.
+    //
+    // LEITURA: membro ativo da rede. O organograma de uma associada e' contexto
+    //   de quem compara as instituicoes, e nao dado pessoal.
+    // ESCRITA: so' CRIAR, e so' membro ativo. Como o acordo da parceria.
+    // SOBRESCRITA E EXCLUSAO: bloqueadas. A resposta de 2026 prova o que valia
+    //   em 2026; trocar o PDF por outro apagaria a serie que a dimensao mede.
+    //   Correcao entra como resposta nova do mesmo ano, com caminho proprio.
+    match /redes/{rede}/governanca_ies/{allPaths=**} {
+      allow read: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede));
+      allow create: if request.auth != null
+                  && (ehPlataformaStorage() || membroAtivoStorage(rede))
+                  && request.resource.size < 10 * 1024 * 1024
+                  && request.resource.contentType.matches('application/pdf');
+      allow update, delete: if false;
+    }
+
     // ── Anexos de pedido (CAPES-Global) ──────────────────────────────────
     //
     // Path: redes/{rede}/pedidos/{pedidoId}/{arquivo} — cotacoes, documentos

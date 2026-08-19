@@ -344,6 +344,23 @@
         c => Object.assign({}, c, ajustes[c.nome] || {},
           { obrigatorio: false, frente: false }));
 
+      // GAVETA DECLARADA, para colecao que nao tem catalogo.
+      //
+      // A gaveta acima se monta do que sobra do catalogo gerado — e colecao
+      // nova nao tem catalogo, entao ela nascia vazia e TUDO ia para a frente.
+      // O formulario de governanca pede dezesseis campos; treze deles sao
+      // comprovante, contagem e ressalva, e por' os dezesseis a' vista repete
+      // exatamente a queixa que enxugou a tela de movimentacoes.
+      //
+      // `cadastro.gaveta` e' a mesma lista de `cadastro.campos`, do outro lado
+      // da dobra. Nunca obrigatorio: o que a tela esconde ela nao pode exigir.
+      const naGaveta = (cad.gaveta || []).filter(n => !(n in fixos) && !naFrente.has(n));
+      const guardados = naGaveta.map(nome => Object.assign(
+        { nome: nome, label: rotulo(nome) },
+        porNome[nome] || {},
+        ajustes[nome] || {},
+        { obrigatorio: false, frente: false }));
+
       // O guarda de "nao sobrou o que perguntar" mora aqui embaixo, e nao
       // antes do bloco: colecao NOVA nao tem catalogo, entao `campos` nasce
       // vazio e o guarda antigo matava o cadastro justo no caso que este
@@ -353,7 +370,7 @@
       if (!frente.length) return null;
 
       return {
-        campos: frente.concat(resto),
+        campos: frente.concat(resto).concat(guardados),
         fixos: fixos,
         titulo: catalogo.titulo,
         principais: pedidos,

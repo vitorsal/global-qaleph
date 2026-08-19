@@ -44,8 +44,8 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 Os dados moram em `redes/{rede}/<coleção>`. A faixa decide quem lê o quê —
 quem manda é `firestore.rules`; `db.js` só monta a consulta que a regra aceita.
 
-**Faixa da rede** — todo membro ativo lê (10):
-`redes`, `painel`, `governanca`, `plano_acao`, `riscos`, `projetos`, `gestores`, `temas`, `cotutelas`, `projetos_cooperacao`
+**Faixa da rede** — todo membro ativo lê (11):
+`redes`, `painel`, `governanca`, `plano_acao`, `riscos`, `projetos`, `gestores`, `temas`, `cotutelas`, `projetos_cooperacao`, `governanca_ies`
 
 **Faixa restrita** — só Comitê Administrativo e Comitê Gestor (4):
 `beneficiarios`, `membros`, `repasses`, `presencas_internacionais`
@@ -116,6 +116,7 @@ Fora destes caminhos, nada é lido nem escrito.
 - `/redes/{rede}/termos/{allPaths=**}`
 - `/redes/{rede}/cotutelas/{allPaths=**}`
 - `/redes/{rede}/setor_nao_academico/{allPaths=**}`
+- `/redes/{rede}/governanca_ies/{allPaths=**}`
 - `/redes/{rede}/pedidos/{pedidoId}/{allPaths=**}`
 
 ## Listas de referência

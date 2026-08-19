@@ -172,7 +172,7 @@
     // dado pessoal. Na faixa de escopo elas seriam aparadas por um `tema` que
     // nao existe nelas: a consulta seria valida, voltaria zero e a tela diria
     // a um Coord. de Tema que nao ha cotutela nenhuma numa rede que tem.
-    'cotutelas', 'projetos_cooperacao',
+    'cotutelas', 'projetos_cooperacao', 'governanca_ies',
   ]);
   // Presenca internacional entra na faixa RESTRITA.
     //

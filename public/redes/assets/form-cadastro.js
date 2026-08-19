@@ -198,6 +198,31 @@
             + esc(c.rotuloMais || 'Acrescentar instituição') + '</button>'
           + '</div>';
         break;
+      // Lista de itens fixos para ticar — o inventario, e nao a redacao.
+      //
+      // O que se pergunta aqui e' "a instituicao tem isto?", oito vezes, com a
+      // lista vinda pronta do formulario da CAPES. Escrever oito booleanos na
+      // grade daria oito linhas de rotulo e caixa, cada uma ocupando a largura
+      // de um campo de texto; e um `select multiple` de oito esconde metade
+      // atras de rolagem e nao deixa ver o que NAO foi marcado — que e'
+      // metade da informacao quando se compara um ano com o outro.
+      //
+      // Guarda o vetor das chaves marcadas. E' o formato que faz a comparacao
+      // anual ser uma diferenca de conjuntos, e nao leitura de texto corrido.
+      case 'checklist':
+        controle = '<div class="fc-check" data-campo="' + c.nome + '" role="group"'
+          + ' aria-label="' + esc(c.label || c.nome) + '">'
+          + (c.itens || []).map((o, i) => {
+              const v = typeof o === 'string' ? o : o.valor;
+              const t = typeof o === 'string' ? o : o.label;
+              const id = 'fc-ck-' + c.nome + '-' + i;
+              return '<label class="fc-check-item" for="' + id + '">'
+                + '<input type="checkbox" id="' + esc(id) + '"'
+                + ' data-check="' + c.nome + '" value="' + esc(v) + '">'
+                + '<span>' + esc(t) + '</span></label>';
+            }).join('')
+          + '</div>';
+        break;
       case 'lista':
         controle = '<input type="text" name="' + c.nome + '"'
           + ' placeholder="' + esc(c.placeholder || 'separe por vírgula') + '">';
@@ -316,6 +341,16 @@
         return par;
       }).filter(p => p[a] || p[b]);
     }
+    // Vetor das marcadas — vazio inclusive. `undefined` faria o campo sumir
+    // do documento, e "nenhum recurso" e' resposta, nao ausencia de resposta:
+    // e' exatamente o que o formulario da CAPES coleta na caixa "a Instituicao
+    // nao possui". Um ano sem o campo e um ano com lista vazia se pareceriam
+    // na comparacao, e sao coisas diferentes.
+    if (c.tipo === 'checklist') {
+      const marcadas = [...form.querySelectorAll(
+        '.fc-check[data-campo="' + c.nome + '"] input[type="checkbox"]:checked')];
+      return marcadas.map(i => i.value);
+    }
     if (c.tipo === 'chips') {
       const marcados = [...form.querySelectorAll(
         '.fc-chips[data-campo="' + c.nome + '"] .fc-chip[aria-pressed="true"]')];
@@ -427,7 +462,7 @@
               : '')
           + '<div class="mb-acoes">'
             + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
-            + '<span class="mb-status"></span>'
+            + '<span class="mb-status" role="status" aria-live="polite"></span>'
           + '</div>'
         + '</form>'
       + '</details>';

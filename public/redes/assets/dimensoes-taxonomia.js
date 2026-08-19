@@ -138,6 +138,144 @@
       ],
       blocos: [
         {
+          // O FORMULARIO DO 6.2.1, POR IES E POR ANO.
+          //
+          // O Anexo III so' DEFINE a dimensao 1 — nao traz indicador nenhum. O
+          // que a CAPES efetivamente coleta esta' na secao 6.2.1 do Manual do
+          // Sistema Global (paginas 21 a 23): tres perguntas de escolha unica,
+          // um quadro de PPGs por nota e uma lista de recursos e infraestrutura
+          // com oito tipos. Os sete campos de texto do bloco de baixo NAO sao
+          // isso: vem da proposta da Rede, no Anexo II, e respondem a outro
+          // documento.
+          //
+          // POR IES, porque o formulario da CAPES tem coluna "IES Participante"
+          // e a pergunta e' sobre a estrutura de cada instituicao. Uma resposta
+          // unica da Rede diria que todas as associadas tem a mesma unidade de
+          // relacoes internacionais.
+          //
+          // POR ANO, porque a pergunta e' "tem hoje?" e a resposta muda. Sem o
+          // ano, cadastrar de novo em 2027 sobrescreveria 2026 e a serie que
+          // mostra a IES saindo de "em processo de inclusao" para "sim" se
+          // perderia — que e' justamente o que a dimensao 1 quer medir.
+          //
+          // `campoData: 'ano'` liga na mesma regra de todo o resto: ate' 2025
+          // conta no diagnostico, de 2026 em diante no acompanhamento.
+          colecao: 'governanca_ies',
+          titulo: 'Plano estrategico e infraestrutura, por IES',
+          campoData: 'ano',
+          colunas: [
+            { campo: 'ies', label: 'IES' },
+            { campo: 'ano', label: 'Ano' },
+            { campo: 'pei_publicado', label: 'PEI no PDI', tipo: 'badge' },
+            { campo: 'unidade_ri', label: 'Unidade de RI', tipo: 'badge' },
+            { campo: 'centro_linguistico', label: 'Centro linguistico', tipo: 'badge' },
+            { campo: 'recursos', label: 'Recursos' },
+          ],
+          cadastro: {
+            titulo: 'governanca da IES no ano',
+            campos: ['ies', 'ano', 'pei_publicado', 'unidade_ri',
+                     'centro_linguistico', 'recursos'],
+            obrigatorios: ['ies', 'ano', 'pei_publicado', 'unidade_ri',
+                           'centro_linguistico'],
+            // Comprovante, contagem e ressalva atras da dobra: sao dez campos,
+            // e nenhum deles e' a resposta — sao a prova dela.
+            gaveta: ['pei_arquivo', 'unidade_ri_arquivo',
+                     'centro_linguistico_arquivo', 'recursos_descricao',
+                     'recursos_arquivo', 'sem_recursos',
+                     'ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7',
+                     'observacoes'],
+            ajustes: {
+              ies: {
+                label: 'IES', span: 3,
+                dica: 'a resposta e de cada instituicao, e nao da Rede',
+              },
+              ano: {
+                tipo: 'numero', label: 'Ano de referencia', span: 3,
+                dica: 'ate 2025 entra no diagnostico; de 2026 em diante, no acompanhamento',
+              },
+              // As tres perguntas, com as alternativas do formulario da CAPES.
+              // Duas delas NAO sao sim/nao: tem um estado do meio, e e' o
+              // estado do meio que separa quem esta' se estruturando de quem
+              // nao fez nada. Reduzi-las a uma caixa de ticar apagaria isso.
+              pei_publicado: {
+                tipo: 'select', label: 'Possui PEI publicado e integrado ao PDI?', span: 6,
+                opcoes: [
+                  { valor: 'sim', label: 'Sim' },
+                  { valor: 'nao', label: 'Nao' },
+                ],
+              },
+              unidade_ri: {
+                tipo: 'select', span: 6,
+                label: 'Possui unidade de relacoes internacionais no organograma da IES?',
+                opcoes: [
+                  { valor: 'sim', label: 'Sim' },
+                  { valor: 'em_inclusao', label: 'Em processo de inclusao no organograma' },
+                  { valor: 'nao', label: 'Nao possuo unidade de RI' },
+                ],
+              },
+              centro_linguistico: {
+                tipo: 'select', label: 'Possui centro de capacitacao linguistica?', span: 6,
+                opcoes: [
+                  { valor: 'sim', label: 'Sim' },
+                  { valor: 'parceria_externa',
+                    label: 'Possuo parcerias com instituicoes fora da IES' },
+                  { valor: 'nao', label: 'Nao' },
+                ],
+              },
+              // Os oito tipos de estrutura do 6.2.1, na ordem do manual.
+              recursos: {
+                tipo: 'checklist', label: 'Recursos e infraestrutura', span: 6,
+                dica: 'marque o que a instituicao tem neste ano',
+                itens: [
+                  { valor: 'centro_apoio', label: 'Centro de apoio a estrangeiros' },
+                  { valor: 'coil', label: 'Collaborative Online International Learning (COIL)' },
+                  { valor: 'plataformas', label: 'Plataformas e ferramentas para intercambio' },
+                  { valor: 'repositorios', label: 'Repositorios e acesso a base de dados internacionais' },
+                  { valor: 'prog_mobilidade', label: 'Programas de mobilidade internacional ofertados pela IES/IP' },
+                  { valor: 'delegacoes', label: 'Programas de apoio a delegacoes internacionais' },
+                  { valor: 'imersao', label: 'Atividades de imersao cultural' },
+                  { valor: 'boas_vindas', label: 'Materiais de boas-vindas e instrucionais para estrangeiros' },
+                ],
+              },
+              // PDF onde ha' documento de verdade. Nas oito linhas do checklist
+              // nao ha': "atividades de imersao cultural" nao tem um PDF
+              // canonico, e um campo de arquivo por linha seriam oito seletores
+              // de arquivo numa tela so'.
+              pei_arquivo: {
+                tipo: 'arquivo', label: 'PDF do PEI', span: 3,
+                dicaArquivo: 'o plano publicado. PDF, ate 10 MB.',
+              },
+              unidade_ri_arquivo: {
+                tipo: 'arquivo', label: 'PDF do organograma', span: 3,
+                dicaArquivo: 'organograma ou ato de criacao da unidade. PDF, ate 10 MB.',
+              },
+              centro_linguistico_arquivo: {
+                tipo: 'arquivo', label: 'PDF do centro linguistico', span: 3,
+                dicaArquivo: 'ato de criacao, ou o termo da parceria externa. PDF, ate 10 MB.',
+              },
+              recursos_arquivo: {
+                tipo: 'arquivo', label: 'PDF dos recursos', span: 3,
+                dicaArquivo: 'regulamento ou material que comprove. PDF, ate 10 MB.',
+              },
+              recursos_descricao: {
+                tipo: 'area', label: 'Descricao dos recursos', span: 6,
+                dica: 'o formulario da CAPES pede uma descricao por tipo marcado',
+              },
+              // Nao e' o mesmo que deixar tudo desmarcado. O formulario da
+              // CAPES tem essa caixa em separado, e a diferenca importa: uma
+              // e' "declaramos que nao ha'", a outra e' "ninguem respondeu".
+              sem_recursos: {
+                tipo: 'booleano', span: 6,
+                label: 'A instituicao nao possui recursos e infraestrutura para internacionalizacao',
+              },
+              ppgs_nota_5: { tipo: 'numero', label: 'PPGs nota 5', span: 2 },
+              ppgs_nota_6: { tipo: 'numero', label: 'PPGs nota 6', span: 2 },
+              ppgs_nota_7: { tipo: 'numero', label: 'PPGs nota 7', span: 2 },
+              observacoes: { tipo: 'area', label: 'Observacoes', span: 6 },
+            },
+          },
+        },
+        {
           colecao: 'governanca', titulo: 'Plano de governança',
           formato: 'texto',
           campos: [
