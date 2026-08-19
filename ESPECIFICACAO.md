@@ -98,6 +98,7 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `onLinkPpgCadastrado` | `onLinkPpgCadastrado` |
 | `notificarPedido` | `notificarPedido` |
 | `fluxoDoPedido` | `fluxoDoPedido` |
+| `fluxoDoPedido` | `marcarPrestacaoPendente` |
 | `onDespesaEscrita` | `onDespesaEscrita` |
 | `notificarPrazos` | `notificarPrazos` |
 | `notificarCadastros` | `lembrarCadastroIncompleto`, `// seg 09h — cadastro de membro pela metade

@@ -14,7 +14,7 @@
 #      única forma de ela não mentir.
 #   2. confere `SCHEMA.md` contra o que o código grava. Campo novo sem
 #      documentação PARA o commit.
-#   3. roda as 110 provas do servidor.
+#   3. roda as 127 provas do servidor.
 #
 # O que ele NÃO faz: commitar por você, empurrar, publicar. Ele recusa, e a
 # recusa é a proteção — publicar continua sendo decisão de quem responde pela

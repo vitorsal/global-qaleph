@@ -211,7 +211,7 @@ O que o `pre-commit` faz, e por que cada linha existe:
 |---|---|
 | regera `ESPECIFICACAO.md` e a inclui no commit | especificação gerada que fica para trás é pior que nenhuma: tem data, tem cara de atual, e descreve o sistema de ontem |
 | confere `SCHEMA.md` contra o que o código grava | a referência já ficou nove campos atrás sem ninguém notar |
-| roda as 110 provas do servidor | um deploy já saiu com prova falhando porque os comandos foram encadeados com `;` em vez de `&&` |
+| roda as 127 provas do servidor | um deploy já saiu com prova falhando porque os comandos foram encadeados com `;` em vez de `&&` |
 
 Ele **recusa** o commit quando algo falha. Não commita, não empurra, não
 publica — publicar continua sendo decisão de quem responde pela rede. Para

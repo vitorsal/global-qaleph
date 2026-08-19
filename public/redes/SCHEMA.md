@@ -919,6 +919,33 @@ Gestor e continua valendo para a escrita da faixa restrita e das coleções
 administrativas. As duas funções são quase iguais e ficam lado a lado: fundi-las
 devolve a aprovação ao CG ou tira dele a ata de reunião, o termo e o relatório.
 
+**`prest_pendente` passou a ter autor.** Cinco dias depois do fim da viagem ou
+da bolsa — `prazo_prestacao`, que é `fimDoUso + 5` —, a rotina agendada
+`marcarPrestacaoPendente` (em `functions/src/fluxoDoPedido.ts`, 06:30 de
+Brasília) move o pedido de `aprovado` para `prest_pendente`. Antes disso o
+estado tinha rótulo, cor, filtro e e-mail próprio e **nenhuma linha que o
+escrevesse**: o pedido parava em `aprovado` para sempre, e a lista não
+distinguia o recurso recém-liberado daquele cuja viagem acabou e cujos
+comprovantes estão em falta.
+
+A decisão sai de `devePassarAPrestacaoPendente(pedido, hoje)`, exportada e
+provada em `functions/test/prestacao-pendente.test.ts`. Só de `aprovado`, e só
+com `prazo_prestacao` em `'AAAA-MM-DD'`: pedido sem data de uso — 64 dos 84
+itens do catálogo — nunca é marcado, porque supor a data seria inventar a
+obrigação para depois cobrá-la por e-mail.
+
+> **Lacuna conhecida, e ela é grande.** Não existe, em tela nenhuma, caminho
+> para **entregar** a prestação de contas. `pedido.prestacao.documentos` é
+> apenas lido e reescrito por `avaliarDocPrestacao`, que marca cada documento
+> como aprovado ou rejeitado; nada jamais cria o array, e o bloco da prestação
+> no painel exige `documentos.length > 0` para ser desenhado — é um ciclo
+> fechado sem entrada. `firestore.rules` reforça: `statusDeAutor` é
+> `['rascunho','enviado']`, então o autor não escreve `prest_*` nem que a tela
+> existisse. O caminho no Storage existe e está ocioso
+> (`redes/{rede}/pedidos/{id}/**` aceita PDF de qualquer membro ativo). Até que
+> a entrega exista, o e-mail de `prest_pendente` manda entregar os comprovantes
+> ao Comitê Administrativo — e **não** "pelo sistema", como dizia antes.
+
 O autor transita entre `rascunho`, `enviado` e — a partir de um `devolvido` —
 `enviado` de novo. É por isso que **um pedido devolvido reabre no formulário**:
 o botão "Corrigir" aparece na linha e no cabeçalho do painel, e o reenvio *não*

@@ -26,6 +26,7 @@
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import { REGIAO_GATILHO } from "./lib/regiao";
 import { FieldValue } from "firebase-admin/firestore";
 import * as functions from "firebase-functions";
@@ -214,6 +215,117 @@ export const fluxoDoPedido = onDocumentWritten(
           `[pedido] ${rede}/${pedidoId} aprovado: despesa ${despesaId} criada`);
       } catch (e) {
         functions.logger.error(`[pedido] despesa nao criada em ${rede}:`, e);
+      }
+    }
+  },
+);
+
+// ══════════════════════════════════════════════════════════════════════════
+// O pedido aprovado passa a DIZER que deve prestação de contas
+// ══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Cinco dias depois do fim da viagem ou da bolsa, `aprovado` vira
+ * `prest_pendente`.
+ *
+ * Antes disto, `prest_pendente` era um estado sem autor: tinha rótulo na tela,
+ * cor no filtro, e-mail próprio e nenhuma linha de código que o escrevesse. O
+ * pedido parava em `aprovado` para sempre, e quem administra a rede não tinha
+ * como distinguir, na lista, o recurso que acabou de ser liberado do recurso
+ * cuja viagem terminou e cujos comprovantes estão em falta.
+ *
+ * POR QUE AGENDADA, e não no gatilho de escrita: o que dispara isto é uma DATA
+ * chegando, e data que chega não escreve documento. `fluxoDoPedido` só acorda
+ * quando alguém mexe no pedido — e ninguém mexe num pedido aprovado.
+ *
+ * NO MESMO ARQUIVO que `fimDoUso` e `DIAS_PARA_PRESTAR` de propósito. São eles
+ * que definem quando o prazo começa a correr, e a regra dos cinco dias
+ * duplicada em outro arquivo divergiria na primeira vez que alguém a mudasse.
+ *
+ * A consulta é por `status`, e não por `prazo_prestacao <= hoje`. Duas razões:
+ * igualdade num campo só dispensa índice composto, e o conjunto de pedidos
+ * `aprovado` se esvazia sozinho — cada um sai dele ao ser marcado. Filtrar por
+ * data traria todo pedido já vencido, todos os dias, para sempre.
+ *
+ * Pedido SEM data de uso não é marcado, e isso é deliberado: ele tem
+ * `prazo_prestacao: null` (ver `fimDoUso`), e 64 dos 84 itens do catálogo não
+ * coletam data. Marcar por suposição seria inventar a obrigação e depois
+ * cobrá-la por e-mail.
+ */
+/**
+ * Este pedido ja' devia estar dizendo que aguarda prestação?
+ *
+ * Sai como função pura, e exportada, porque e' A REGRA: cinco dias depois do
+ * fim do uso, e só para quem parou em `aprovado`. Enterrada no laço da rotina
+ * agendada, ela não teria como ser exercitada sem subir emulador e esperar o
+ * relógio — e regra de prazo sem prova volta sozinha na primeira refatoração.
+ *
+ * `hoje >= prazo`, e não `>`: `prazo_prestacao` é o último dia, então no dia
+ * dele o prazo se encerra.
+ */
+export function devePassarAPrestacaoPendente(
+  p: Record<string, unknown>, hoje: string,
+): boolean {
+  // Só de `aprovado`. Quem já está em `prest_*` andou, e `devolvido`,
+  // `rejeitado` e `rascunho` nunca liberaram dinheiro nenhum.
+  if (String(p.status || "") !== "aprovado") return false;
+  const prazo = p.prazo_prestacao;
+  // Pedido sem data de uso tem `prazo_prestacao: null` — 64 dos 84 itens do
+  // catálogo não coletam data. Sem prazo não há o que vencer, e supor uma data
+  // seria inventar a obrigação para depois cobrá-la.
+  if (typeof prazo !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return false;
+  return hoje >= prazo;
+}
+
+export const marcarPrestacaoPendente = onSchedule(
+  {
+    // Meia hora antes de `notificarPrazos`: quando a varredura de prazos rodar,
+    // os estados do dia já estão certos, e o aviso fala do que a tela mostra.
+    schedule: "30 6 * * *",
+    timeZone: "America/Sao_Paulo",
+    region: "us-central1",
+    timeoutSeconds: 540,
+  },
+  async () => {
+    const hoje = new Date()
+      .toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+
+    const redes = await db.collection("redes").get();
+    for (const redeDoc of redes.docs) {
+      if (redeDoc.data()?.ativa === false) continue;
+      const rede = redeDoc.id;
+      try {
+        const snap = await redeDoc.ref.collection("pedidos")
+          .where("status", "==", "aprovado").get();
+
+        let marcados = 0;
+        for (const doc of snap.docs) {
+          const p = doc.data() as Record<string, unknown>;
+          if (!devePassarAPrestacaoPendente(p, hoje)) continue;
+
+          // A trilha ACRESCENTA, como em todo o resto do ciclo: substituir o
+          // array apagaria o envio, a aprovação e quem a assinou.
+          const antes = Array.isArray(p.historico) ? p.historico : [];
+          await doc.ref.update({
+            status: "prest_pendente",
+            atualizadoEm: FieldValue.serverTimestamp(),
+            historico: antes.concat([{
+              acao: "prestacao_pendente",
+              // Sem `por`: não foi pessoa nenhuma, foi o prazo. Carimbar um uid
+              // aqui faria a trilha atribuir a alguém uma decisão que ninguém
+              // tomou.
+              por_nome: "prazo de prestação de contas",
+              em: new Date().toISOString(),
+            }]),
+          });
+          marcados++;
+        }
+        if (marcados) {
+          functions.logger.info(
+            `[pedido] ${rede}: ${marcados} pedido(s) passaram a prest_pendente em ${hoje}`);
+        }
+      } catch (e) {
+        functions.logger.error(`[pedido] prestacao pendente falhou em ${rede}:`, e);
       }
     }
   },

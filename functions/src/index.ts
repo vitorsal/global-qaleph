@@ -83,6 +83,9 @@ export { onUsuarioVinculosChange } from "./onUsuarioVinculosChange";
 export { onLinkPpgCadastrado } from "./onLinkPpgCadastrado";
 export { notificarPedido } from "./notificarPedido";
 export { fluxoDoPedido } from "./fluxoDoPedido";       // o pedido vira ficha e despesa
+// Agendada, e no mesmo arquivo: e' a data do prazo que a dispara, e a regra
+// dos cinco dias mora la'.
+export { marcarPrestacaoPendente } from "./fluxoDoPedido";
 export { onDespesaEscrita } from "./onDespesaEscrita"; // reconsolida o executado
 
 // ── Agendadas — us-central1 (7) ─────────────────────────────────────────

@@ -550,38 +550,65 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
 
     // ── 6. Prestacao de contas aberta ───────────────────────────
     case "prest_pendente": {
-      const exigidos = (c.p.prestacao?.documentos_exigidos || [])
-        .map((d) => ({
-          rotulo: d?.nome,
-          detalhe: d?.obrigatorio ? "obrigatorio" : "",
-        }));
+      // O que guardar sai de `obrigacoes` — copiado do item do catálogo no
+      // momento do pedido, e por isso a regra do dia em que se pediu.
+      //
+      // `prestacao.documentos_exigidos`, que este trecho lia, NÃO é escrito por
+      // lugar nenhum do sistema: a lista saía sempre vazia e caia na frase de
+      // reserva. `obrigacoes` é gravado em todo pedido, por `pedido-novo.js`.
+      const guardar = ((c.p.obrigacoes || []).length
+        ? (c.p.obrigacoes || []).map((o) => ({ rotulo: o }))
+        : (c.p.prestacao?.documentos_exigidos || []).map((d) => ({
+            rotulo: d?.nome,
+            detalhe: d?.obrigatorio ? "obrigatório" : "",
+          })));
       const prazo = fmtData(c.p.prazo_prestacao);
 
-      return [{
-        alvo: alvoSolicitante(c),
+      // O beneficiário junto do solicitante: quem viajou é quem tem os
+      // comprovantes na mão, e cobrar só o coordenador o obriga a repassar o
+      // recado — mais um passo para o aviso se perder.
+      const alvos = [alvoSolicitante(c), alvoBeneficiario(c)]
+        .filter((a): a is AlvoNotificacao => a !== null);
+
+      // "Entregue ao Comitê Administrativo", e não "envie pelo sistema".
+      //
+      // A frase antiga mandava fazer uma coisa que não existe: não há, em tela
+      // nenhuma, caminho para anexar comprovante de prestação — o painel só
+      // sabe AVALIAR documento que já esteja lá. Mandar procurar o botão
+      // inexistente gasta o tempo de quem recebe e ensina a ignorar o
+      // remetente. Quando o envio pelo sistema existir, esta frase muda.
+      const comoEntregar = paragrafo(
+        "Reúna os comprovantes e entregue-os ao Comitê Administrativo da Rede.",
+      );
+
+      return alvos.map((alvo) => ({
+        alvo,
         msg: {
           ...base,
           tipo: "prestacao_pendente",
           titulo: "Prestação de contas pendente",
-          assunto: `Prestação de contas do pedido #${id} — Rede ${sigla}`,
+          assunto: `Prestação de contas do pedido ${id} — Rede ${sigla}`,
           resumo: prazo
-            ? `Prestação de contas do pedido #${id} pendente até ${prazo}.`
-            : `Prestação de contas do pedido #${id} pendente.`,
+            ? `Prestação de contas do pedido ${id} pendente desde ${prazo}.`
+            : `Prestação de contas do pedido ${id} pendente.`,
           corpoHtml:
-            paragrafo("O recurso foi liberado e a prestação de contas deste pedido esta em aberto.") +
+            paragrafo(
+              "A viagem ou a bolsa deste pedido terminou, e o prazo de cinco " +
+              "dias para a prestação de contas se encerrou. O pedido consta " +
+              "agora como aguardando prestação.",
+            ) +
             cab +
             destaque(
-              prazo ? `Prazo: até ${prazo}` : "Documentos a enviar",
-              exigidos.length
-                ? lista(exigidos)
-                : paragrafo("Envie os comprovantes da despesa pelo sistema."),
+              prazo ? `Prazo: era até ${prazo}` : "O que guardar",
+              guardar.length ? lista(guardar) : comoEntregar,
               "aviso",
             ) +
+            (guardar.length ? comoEntregar : "") +
             paragrafo(
               "Perder o prazo de prestação de contas caracteriza inadimplência e impede novos pedidos.",
             ),
         },
-      }];
+      }));
     }
 
     // ── 6. Prestacao enviada — quem confere precisa saber ───────
