@@ -95,8 +95,8 @@
 
 
         <!-- Área 1 — Radar + Temas -->
-        <section class="pn-secao pn-area-1" aria-label="Maturidade e plano de ação">
-            <div class="pn-radar-wrap">
+        <section class="pn-secao pn-area-1" id="pn-area-1" aria-label="Maturidade e plano de ação">
+            <div class="pn-radar-wrap" id="pn-radar-wrap">
                 <h2>Maturidade da internacionalização</h2>
 
                 <div class="pn-radar-container" id="pn-radar-container">
@@ -129,7 +129,7 @@
                 </div>
             </div>
 
-            <div class="pn-temas-wrap">
+            <div class="pn-temas-wrap" id="pn-temas-wrap">
                 <div class="pn-secao-head">
                     <h2>Plano de ação por tema</h2>
                     <a class="pn-secao-link" href="/redes/plano-acao/">Ver detalhes →</a>
@@ -139,8 +139,8 @@
         </section>
 
         <!-- Área 2 — Convênios + Produção -->
-        <section class="pn-secao pn-area-2" aria-label="Convênios e produção científica">
-            <div>
+        <section class="pn-secao pn-area-2" id="pn-area-2" aria-label="Convênios e produção científica">
+            <div id="pn-conv-wrap">
                 <div class="pn-secao-head">
                     <h2>Convênios por região</h2>
                     <a class="pn-secao-link" href="/redes/convenios/">Gerenciar →</a>
@@ -148,7 +148,7 @@
                 <div id="pn-convenios"></div>
             </div>
 
-            <div>
+            <div id="pn-prod-wrap">
                 <div class="pn-secao-head">
                     <h2>Produção científica</h2>
                     <a class="pn-secao-link" href="/redes/producao-cientifica/">Ver todas →</a>
@@ -158,7 +158,7 @@
         </section>
 
         <!-- Área 2.5 — Orçamento detalhado -->
-        <section class="pn-secao" aria-label="Orçamento detalhado">
+        <section class="pn-secao" id="pn-orcamento-secao" aria-label="Orçamento detalhado">
             <div class="pn-secao-head">
                 <h2>Orçamento por tema e IES</h2>
                 <span class="pn-secao-link" style="font-size:11px;color:var(--color-text-mid);">Critério 3.2 · Distribuição equitativa</span>
@@ -221,7 +221,7 @@
           As telas de dimensão deixaram de repetir "sem dados" bloco a bloco; é
           esta seção que junta as sete numa lista só, com o caminho para cadastrar.
         -->
-        <section class="pn-secao" aria-label="Pendências de cadastro">
+        <section class="pn-secao" id="pn-pendencias-secao" aria-label="Pendências de cadastro">
             <div class="pn-secao-head">
                 <h2>Pendências de cadastro</h2>
                 <!-- Cor neutralizada como na Área 2.5: `.pn-secao-link` pinta
@@ -235,7 +235,7 @@
         </section>
 
         <!-- Checklist de conformidade com o Edital -->
-        <details class="pn-secao pn-collapse" aria-label="Checklist de conformidade">
+        <details class="pn-secao pn-collapse" id="pn-checklist-secao" aria-label="Checklist de conformidade">
             <summary class="pn-secao-head pn-collapse-summary">
                 <h2>Checklist de conformidade</h2>
                 <span class="pn-check-resumo" id="pn-check-resumo">— de — itens preenchidos</span>
@@ -249,7 +249,7 @@
         </details>
 
         <!-- Área 3 — Beneficiários -->
-        <section class="pn-secao" aria-label="Beneficiários ativos">
+        <section class="pn-secao" id="pn-benef-secao" aria-label="Beneficiários ativos">
             <div class="pn-secao-head">
                 <h2 id="pn-benef-titulo">Beneficiários ativos</h2>
                 <a class="pn-secao-link" href="/redes/beneficiarios/">Gerenciar →</a>

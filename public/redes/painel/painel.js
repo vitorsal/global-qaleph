@@ -203,10 +203,18 @@
      * Agregacoes — tudo derivado, nada gravado
      * ============================================================ */
 
-    /** Progresso do tema = media do progresso dos seus planos. */
+    /**
+     * Progresso do tema = media do progresso dos seus planos.
+     *
+     * `null` quando nao ha plano, e nao zero. Zero e' uma MEDICAO — diz "foi
+     * medido, e nao andou nada" — e a faixa de cor o pintava de vermelho. Um
+     * tema recem-cadastrado, que ainda nao tem plano nenhum, aparecia com 0%
+     * em vermelho ao lado de "0 PLANOS": a tela acusava de atraso quem estava
+     * no primeiro dia. Ausencia de medicao se escreve com travessao.
+     */
     function temaProgresso(t) {
         const planos = Array.isArray(t && t.planos) ? t.planos : [];
-        if (!planos.length) return 0;
+        if (!planos.length) return null;
         return clampPct(soma(planos, 'progresso') / planos.length);
     }
 
@@ -568,11 +576,14 @@
 
         const progresso = temaProgresso(t);
         const pendencia = temaPendente(t);
-        const c = cor(faixaCor(progresso));
         const nPlanos = Array.isArray(t.planos) ? t.planos.length : 0;
+        // Sem plano nao ha percentual, e o travessao sai em tinta neutra: cor
+        // de faixa sobre uma medicao que nao existe e' alarme inventado.
         const badge = pendencia
             ? '<span class="pn-tema-pend">PEND.</span>'
-            : `<span class="pn-tema-pct" style="color:${c}">${progresso}%</span>`;
+            : (progresso === null
+                ? '<span class="pn-tema-pct pn-tema-pct--sem">—</span>'
+                : `<span class="pn-tema-pct" style="color:${cor(faixaCor(progresso))}">${progresso}%</span>`);
         const numero = Number.isFinite(Number(t.numero)) ? String(Number(t.numero)).padStart(2, '0') : '—';
 
         return `
@@ -1303,17 +1314,6 @@
         ];
     }
 
-    /** A rede não tem nada em lugar nenhum? */
-    function redeVazia() {
-        return !(estado.temas || []).length
-            && !(estado.orcamento || []).length
-            && !(estado.convenios || []).length
-            && !(estado.pubs || []).length
-            && !(estado.benef || []).length
-            && !Object.keys(estado.dimDocs || {}).some(
-                c => (estado.dimDocs[c] || []).length);
-    }
-
     /** Preferência de leitura, e não estado da rede: mora só neste navegador. */
     function chaveRoteiro() {
         return 'cgt-roteiro-fora:' + (window.CGT.REDE || '');
@@ -1378,19 +1378,53 @@
         }).join('');
     }
 
+    /**
+     * Mostra a secao so' quando ela tem o que dizer.
+     *
+     * A primeira versao escondia o corpo INTEIRO enquanto a rede estivesse
+     * completamente vazia — e bastava um tema cadastrado para tudo voltar,
+     * inclusive as sete secoes que continuavam sem nada. O corte tem de ser por
+     * secao: cada uma aparece quando tiver conteudo proprio, e a tela cresce na
+     * medida em que a Rede e' preenchida.
+     */
+    function secao(id, tem) {
+        const n = el(id);
+        if (n) n.hidden = !tem;
+        return !!tem;
+    }
+
+    /** As secoes que so' teriam a dizer que nao ha nada. */
+    function calarVazias() {
+        const temDim = dimensoesComPct().length > 0;
+        const temTema = (estado.temas || []).length > 0;
+        const temConv = (estado.convenios || []).length > 0;
+        const temPub = (estado.pubs || []).length > 0;
+        const temOrc = (estado.orcamento || []).length > 0;
+        const temBenef = (estado.benef || []).length > 0;
+
+        // Dentro da area 1 sao dois blocos: o radar e os temas. Esconder a
+        // area inteira por causa de um deles levaria o outro junto.
+        secao('pn-radar-wrap', temDim);
+        secao('pn-temas-wrap', temTema);
+        secao('pn-area-1', temDim || temTema);
+
+        secao('pn-conv-wrap', temConv);
+        secao('pn-prod-wrap', temPub);
+        secao('pn-area-2', temConv || temPub);
+
+        secao('pn-orcamento-secao', temOrc);
+        secao('pn-benef-secao', temBenef);
+
+        // Pendencias e checklist enumeram o que falta — que e' o assunto do
+        // roteiro enquanto ele estiver na tela. Os dois so' voltam quando a
+        // implantacao estiver concluida e o roteiro tiver sumido sozinho.
+        const implantada = passosDoRoteiro().every(p => p.feito);
+        secao('pn-pendencias-secao', implantada);
+        secao('pn-checklist-secao', implantada);
+    }
+
     function renderAll() {
         renderRoteiro();
-
-        // Rede sem nada: o corpo inteiro cala. Cada secao dele so' teria a
-        // dizer que nao ha nada — e a tela repetia isso onze vezes, entre
-        // "nada cadastrado ainda", sete cartoes de dimensao pendente, duas
-        // tabelas de orcamento vazias e "2 de 26 itens preenchidos". Quem
-        // acabou de comecar nao tem falha nenhuma a corrigir: tem um roteiro
-        // a seguir, e ele esta' logo acima.
-        const corpo = el('pn-body');
-        const vazia = estado.carregado && redeVazia();
-        if (corpo) corpo.classList.toggle('pn-body--vazio', vazia);
-        if (vazia) return;
 
         renderHeader();
         renderRadar();
@@ -1401,6 +1435,10 @@
         renderPendencias();
         renderChecklist();
         renderBeneficiarios();
+
+        // Depois de todos: as secoes que nao tiverem o que dizer somem. Vem no
+        // fim porque a decisao depende do que cada uma acabou de descobrir.
+        if (estado.carregado) calarVazias();
     }
 
     /* ============================================================

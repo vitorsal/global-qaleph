@@ -1361,12 +1361,14 @@ body.pn-pdf-mode .pn-check-grid {
     .pn-rot-ir { grid-column: 2; justify-self: start; }
 }
 
-/* Rede sem nada em lugar nenhum: o corpo inteiro cala, e ficam so o roteiro e
-   a linha que o traz de volta.
+/* Tema sem plano nenhum nao tem progresso a mostrar. O travessao sai em tinta
+   neutra: faixa de cor sobre uma medicao que nao existe e' alarme inventado, e
+   era o que punha 0% em vermelho ao lado de "0 PLANOS" num tema do primeiro
+   dia. */
+.pn-tema-pct--sem { color: var(--color-text-mid, #6b6b6b); }
 
-   Cada secao dele so teria a dizer que nao ha nada — e a tela repetia isso
-   onze vezes, entre quatro "nada cadastrado ainda", sete cartoes de dimensao
-   pendente, duas tabelas de orcamento vazias e "2 de 26 itens preenchidos".
-   Quem acabou de comecar nao tem falha nenhuma a corrigir: tem um roteiro a
-   seguir, e ele esta logo acima. */
-.pn-body--vazio > *:not(.pn-roteiro):not(.pn-rot-voltar) { display: none; }
+/* Cada secao cala sozinha quando nao tem o que dizer — `hidden` posto por
+   `calarVazias`. O corte antigo era do corpo INTEIRO e so' valia com a rede
+   completamente vazia: bastava um tema cadastrado para as sete secoes vazias
+   voltarem todas juntas. */
+[hidden] { display: none !important; }
