@@ -570,15 +570,20 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
       const alvos = [alvoSolicitante(c), alvoBeneficiario(c)]
         .filter((a): a is AlvoNotificacao => a !== null);
 
-      // "Entregue ao Comitê Administrativo", e não "envie pelo sistema".
+      // A frase muda de novo, e desta vez para melhor.
       //
-      // A frase antiga mandava fazer uma coisa que não existe: não há, em tela
-      // nenhuma, caminho para anexar comprovante de prestação — o painel só
-      // sabe AVALIAR documento que já esteja lá. Mandar procurar o botão
-      // inexistente gasta o tempo de quem recebe e ensina a ignorar o
-      // remetente. Quando o envio pelo sistema existir, esta frase muda.
-      const comoEntregar = paragrafo(
-        "Reúna os comprovantes e entregue-os ao Comitê Administrativo da Rede.",
+      // Ela dizia "entregue ao Comitê Administrativo" porque, quando foi
+      // escrita, não havia em tela nenhuma caminho para anexar comprovante de
+      // prestação — o painel só sabia AVALIAR documento que já estivesse lá.
+      // Mandar procurar um botão inexistente gasta o tempo de quem recebe e
+      // ensina a ignorar o remetente.
+      //
+      // O botão existe: "Prestar contas", na própria tela de pedidos. E o link
+      // deste e-mail abre o pedido, e não a lista.
+      const comoEntregar = paragrafoHtml(
+        "Abra o pedido no sistema e clique em <strong>Prestar contas</strong>. " +
+        "O formulário do pedido aparece recolhido, para você reler o que pediu, " +
+        "e os campos para anexar os comprovantes abrem em cima dele.",
       );
 
       return alvos.map((alvo) => ({
@@ -650,7 +655,17 @@ function montarEnvios(momento: Momento, c: Contexto): Envio[] {
                 "Documentos a corrigir",
                 paragrafo("Consulte o detalhamento no sistema."),
                 "alerta",
-              )),
+              )) +
+            // Este e-mail cobrava o reenvio sem dizer por onde — e, até a
+            // entrega existir, não havia por onde. Agora há, e o caminho é o
+            // mesmo da primeira entrega: o documento recusado aparece em
+            // vermelho, com o motivo, e o envio fica barrado enquanto ele não
+            // for substituído.
+            paragrafoHtml(
+              "Abra o pedido e clique em <strong>Prestar contas</strong>. " +
+              "O que foi recusado aparece marcado, com o motivo, e só o mesmo " +
+              "documento substitui o que foi recusado.",
+            ),
         },
       }];
     }

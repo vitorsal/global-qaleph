@@ -2216,6 +2216,44 @@
         estado.pedidos = soVisiveis(itens);
         estado.carregado = true;
         render();
+        abrirPedidoDoEndereco();
+    }
+
+    /**
+     * `?pedido=P00000007` abre AQUELE pedido.
+     *
+     * Todo aviso de pedido — o da fila, o da decisao, o do prazo de prestacao —
+     * manda link com este parametro (`urlModulo(rede, 'capes-pedidos',
+     * { pedido: id })`, em `notificarPedido.ts` e `notificarPrazos.ts`). A tela
+     * nunca o leu: a pessoa era cobrada por e-mail, clicava, e caia numa lista
+     * sem indicacao de qual dos pedidos era o do aviso.
+     *
+     * Passou a doer agora porque o e-mail deixou de ser so' informativo — ele
+     * manda ABRIR o pedido e clicar em "Prestar contas". Um link que nao chega
+     * la' transforma a instrucao em caca ao tesouro.
+     *
+     * DEPOIS de `render()`, e nao antes: `abrirPainel` procura o pedido em
+     * `estado.pedidos`, que so' existe depois da carga.
+     *
+     * Nao achar nao e' erro de tela: o id pode ser de pedido que esta' fora do
+     * escopo de quem abriu o link — encaminhado por outra pessoa, ou de um
+     * vinculo que mudou. A lista fica como esta', e a linha de status explica.
+     */
+    function abrirPedidoDoEndereco() {
+        let alvo = '';
+        try {
+            alvo = new URLSearchParams(window.location.search).get('pedido') || '';
+        } catch (_) { return; }
+        if (!alvo) return;
+        if (estado.pedidos.some(p => p && p.id === alvo)) {
+            abrirPainel(alvo);
+            return;
+        }
+        const st = document.getElementById('cp-status');
+        if (st) {
+            st.textContent = 'O pedido ' + alvo + ' não está entre os que você acompanha.';
+            st.className = 'cgt-aviso';
+        }
     }
 
     /**
