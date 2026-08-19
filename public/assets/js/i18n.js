@@ -45,6 +45,48 @@
   var NOME = { 'pt-BR': 'Português', en: 'English', es: 'Español' };
   var SIGLA = { 'pt-BR': 'PT', en: 'EN', es: 'ES' };
 
+  /**
+   * As bandeiras, desenhadas aqui.
+   *
+   * SVG embutido, e não emoji: o Windows não tem bandeira. O Segoe UI Emoji
+   * omite de propósito os pares de indicador regional, então `🇧🇷` sai como as
+   * letras "BR" — e a maior parte de quem usa este sistema está no Windows.
+   * Também não é imagem: seriam três requisições e um caminho a manter, para
+   * três desenhos que cabem em uma linha cada.
+   *
+   * O `viewBox` recorta sozinho o que passa da borda — é por isso que as
+   * diagonais da bandeira do Reino Unido podem ser traçadas de canto a canto
+   * sem `clipPath`, que precisaria de `id` e colidiria entre o botão e o menu,
+   * onde a mesma bandeira aparece duas vezes.
+   *
+   * INGLÊS = REINO UNIDO. É escolha, e discutível: boa parte das parcerias do
+   * CAPES-Global é com universidade dos Estados Unidos. Trocar é substituir uma
+   * linha por `<rect>` listrado e o cantão azul.
+   *
+   * E a bandeira NÃO carrega o significado sozinha — vai sempre com a sigla ao
+   * lado e com `aria-hidden`, porque bandeira é país e o que se escolhe aqui é
+   * idioma: o espanhol é de vinte países, e um argentino não se reconhece na
+   * bandeira da Espanha.
+   */
+  var BANDEIRA = {
+    'pt-BR':
+      '<svg class="qg-idioma-flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">'
+      + '<rect width="28" height="20" fill="#009B3A"/>'
+      + '<path d="M14 2.4 25.6 10 14 17.6 2.4 10Z" fill="#FEDF00"/>'
+      + '<circle cx="14" cy="10" r="4.3" fill="#002776"/></svg>',
+    en:
+      '<svg class="qg-idioma-flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">'
+      + '<rect width="28" height="20" fill="#012169"/>'
+      + '<path d="M0 0 28 20M28 0 0 20" stroke="#fff" stroke-width="4.2"/>'
+      + '<path d="M0 0 28 20M28 0 0 20" stroke="#C8102E" stroke-width="2.2"/>'
+      + '<path d="M14 0v20M0 10h28" stroke="#fff" stroke-width="6.6"/>'
+      + '<path d="M14 0v20M0 10h28" stroke="#C8102E" stroke-width="3.8"/></svg>',
+    es:
+      '<svg class="qg-idioma-flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">'
+      + '<rect width="28" height="20" fill="#AA151B"/>'
+      + '<rect y="5" width="28" height="10" fill="#F1BF00"/></svg>',
+  };
+
   // Chave própria, e não um campo dentro de `qg-acessibilidade` ou de
   // `daf-theme`: idioma, contraste e tema são três estados diferentes, e o
   // `acessibilidade.js` já documenta por que não os junta.
@@ -315,24 +357,38 @@
     var base = dic && dic._base && dic._base[qual];
     var atual = doc.getAttribute('data-doc-data');
 
-    if (base && base !== atual) {
-      if (aviso) {
-        aviso.hidden = false;
-        aviso.setAttribute('lang', LANG);
-        aviso.textContent = t('Esta tradução está desatualizada em relação ao texto '
-          + 'em português, que foi revisado depois dela. Por segurança, a página é '
-          + 'mostrada no original.');
-      }
+    function dizer(frase) {
+      if (!aviso) return;
+      aviso.hidden = false;
+      aviso.setAttribute('lang', LANG);
+      aviso.textContent = frase;
+    }
+
+    // ESTADO 1 — não há tradução declarada para este documento.
+    //
+    // O `_base` é a declaração de que alguém traduziu esta peça e contra qual
+    // data. Sem entrada, ninguém traduziu: a página está marcada com `data-t`,
+    // mas o dicionário não tem as chaves e tudo cai no português.
+    //
+    // Aqui não se diz NADA, e essa é a correção. Antes, a ausência caía no
+    // ramo de sucesso e a página aparecia inteira em português com um aviso em
+    // inglês dizendo "esta tradução é oferecida por conveniência" — afirmando
+    // uma tradução que não existe, no topo de uma peça com efeito legal. Quem
+    // lesse concluiria que aquele português ERA a tradução.
+    if (!base) return true;
+
+    // ESTADO 2 — há tradução, mas o português mudou depois dela.
+    if (base !== atual) {
+      dizer(t('Esta tradução está desatualizada em relação ao texto '
+        + 'em português, que foi revisado depois dela. Por segurança, a página é '
+        + 'mostrada no original.'));
       return false;                       // não traduz
     }
 
-    if (aviso) {
-      aviso.hidden = false;
-      aviso.setAttribute('lang', LANG);
-      aviso.textContent = t('Esta tradução é oferecida por conveniência. A versão em '
-        + 'português é a única juridicamente vinculante; havendo divergência, '
-        + 'prevalece o texto em português.');
-    }
+    // ESTADO 3 — tradução em dia. Traduz, e diz qual versão vale.
+    dizer(t('Esta tradução é oferecida por conveniência. A versão em '
+      + 'português é a única juridicamente vinculante; havendo divergência, '
+      + 'prevalece o texto em português.'));
     return true;
   }
 
@@ -409,6 +465,9 @@
     st.textContent = [
       '.qg-idioma-wrap{position:relative;display:inline-block}',
       '.qg-idioma-btn{display:inline-flex;align-items:center;justify-content:center;',
+      // O espaço entre a bandeira e a sigla vale nos quatro contextos, então é
+      // da regra base — cada contexto só ajusta o que lhe é próprio.
+      'gap:7px;',
       'min-width:34px;height:34px;padding:0 8px;cursor:pointer;',
       'font:600 12px/1 var(--font-main,system-ui,-apple-system,sans-serif);',
       'letter-spacing:.04em;color:var(--color-primary-text,#fff);',
@@ -426,16 +485,23 @@
       'background:var(--color-surface,#fff);border:1px solid var(--color-border,#dcdcdc);',
       'border-radius:var(--radius-md,8px);box-shadow:var(--shadow-card,0 6px 20px rgba(0,0,0,.14))}',
       '.qg-idioma-menu.show{display:block}',
-      '.qg-idioma-item{display:block;width:100%;padding:8px 10px;cursor:pointer;',
-      'font:400 14px/1.3 inherit;text-align:left;color:var(--color-text,#1a1a1a);',
+      // A bandeira: 18x13 com um fio de borda, porque a faixa branca da do
+      // Reino Unido e a amarela da Espanha encostariam no fundo claro do menu e
+      // a bandeira pareceria recortada pela metade.
+      '.qg-idioma-flag{width:18px;height:13px;flex:0 0 auto;border-radius:2px;',
+      'box-shadow:0 0 0 1px rgba(0,0,0,.18);display:inline-block;vertical-align:middle}',
+      '.qg-idioma-item{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;',
+      'cursor:pointer;font:400 14px/1.3 inherit;text-align:left;',
+      'color:var(--color-text,#1a1a1a);',
       'background:none;border:0;border-radius:var(--radius-xs,4px)}',
       '.qg-idioma-item:hover{background:var(--color-surface-alt,#f2f2f2)}',
       '.qg-idioma-item:focus-visible{outline:2px solid var(--color-accent,#CCB87A);outline-offset:-2px}',
       '.qg-idioma-item[aria-checked="true"]{font-weight:600;color:var(--color-primary,#2E7D32)}',
       // A marca de escolhido não pode ser SÓ a cor: quem não distingue as duas
-      // não veria diferença nenhuma entre os três itens.
-      '.qg-idioma-item[aria-checked="true"]::before{content:"\\2713\\00a0"}',
-      '.qg-idioma-item[aria-checked="false"]::before{content:"\\00a0\\00a0\\00a0"}',
+      // não veria diferença nenhuma entre os três itens. Fica no fim da linha
+      // para não empurrar as três bandeiras para colunas diferentes.
+      '.qg-idioma-nome{flex:1 1 auto}',
+      '.qg-idioma-item[aria-checked="true"]::after{content:"\\2713";font-weight:700}',
       // Botão encostado à esquerda: o menu tem de crescer para a direita, ou
       // sairia pela borda da tela. O padrão é o contrário porque o lugar usual
       // do seletor é o canto direito da barra.
@@ -493,10 +559,12 @@
     // voz alta, não é nem uma coisa nem outra.
     btn.setAttribute('aria-label',
       t('Idioma: %{idioma}. Escolher outro idioma', { idioma: NOME[LANG] }));
-    var sigla = document.createElement('span');
-    sigla.setAttribute('aria-hidden', 'true');
-    sigla.textContent = SIGLA[LANG];
-    btn.appendChild(sigla);
+    // Bandeira e sigla são os DOIS decorativos: o nome do idioma já está no
+    // `aria-label` acima, e repeti-lo aqui faria o leitor de tela dizer tudo
+    // duas vezes. Por isso `innerHTML` com SVG e um `<span>` escondido, e não
+    // texto que o leitor alcance.
+    btn.innerHTML = BANDEIRA[LANG]
+      + '<span class="qg-idioma-sigla" aria-hidden="true">' + SIGLA[LANG] + '</span>';
 
     var menu = document.createElement('div');
     menu.className = 'qg-idioma-menu';
@@ -514,7 +582,10 @@
       // portuguesa, e o nome do idioma é justamente o que precisa ser
       // reconhecível por quem ainda não entende a página.
       it.setAttribute('lang', lang);
-      it.textContent = NOME[lang];
+      // A bandeira entra como enfeite ao lado do nome, nunca no lugar dele: é
+      // o NOME que diz qual idioma é, e é ele que o leitor de tela anuncia.
+      it.innerHTML = BANDEIRA[lang]
+        + '<span class="qg-idioma-nome">' + esc(NOME[lang]) + '</span>';
       it.addEventListener('click', function () { trocar(lang); });
       menu.appendChild(it);
       return it;
@@ -554,7 +625,14 @@
     return wrap;
   }
 
-  /** Onde a página pediu o seletor, por marcador no HTML. */
+  /**
+   * Onde a página pediu o seletor, por marcador no HTML.
+   *
+   * Pública, porque nem todo slot existe no `DOMContentLoaded`: a barra lateral
+   * das telas internas é injetada pelo `nav.js` depois, e ele chama isto ao
+   * terminar. `montarSeletor` já recusa host que tenha um seletor, então
+   * chamar duas vezes não duplica nada.
+   */
   function montarNosSlots() {
     document.querySelectorAll('[data-qg-idioma]').forEach(function (slot) {
       montarSeletor(slot, slot.getAttribute('data-qg-idioma') || '');
@@ -574,6 +652,7 @@
     trocar: trocar,
     aplicar: aplicar,
     montarSeletor: montarSeletor,
+    montarNosSlots: montarNosSlots,
   };
 
   // Atalhos globais, no estilo do resto do projeto: as telas chamam `t(...)` e

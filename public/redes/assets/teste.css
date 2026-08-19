@@ -298,6 +298,34 @@ html.darkmode .cgt-tema-btn:hover { background: #2D2D2D; }
 }
 .cg-nav-rodape .cg-nav-sep { margin-bottom: 4px; }
 
+/* ── Seletor de idioma, na topbar ────────────────────────────────────────────
+   À esquerda do sino de avisos. A tinta é a da própria barra, não o verde do
+   sistema: no topo o verde é a cor de "você está aqui" da navegação, e um botão
+   verde ao lado do sino leria como estado, não como controle. */
+.cgt-idioma .qg-idioma-btn {
+    height: 34px;
+    gap: 7px;
+    padding: 0 11px;
+    color: var(--color-text, #1a1a1a);
+    background: transparent;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: var(--radius-pill, 999px);
+    font-size: 12px;
+}
+.cgt-idioma .qg-idioma-btn:hover {
+    background: var(--color-surface-alt, rgba(127, 127, 127, 0.1));
+    border-color: var(--color-primary, #2E7D32);
+}
+html.darkmode .cgt-idioma .qg-idioma-btn { color: var(--color-text, #e8e8e8); }
+
+/* Em tela estreita a topbar aperta: fica a bandeira, some a sigla. A bandeira
+   sozinha não diz qual espanhol, mas o nome acessível continua dizendo — e o
+   menu, aberto, mostra os três por extenso. */
+@media (max-width: 620px) {
+    .cgt-idioma .qg-idioma-btn { padding: 0 8px; gap: 0; }
+    .cgt-idioma .qg-idioma-sigla { display: none; }
+}
+
 /* Assinatura de quem fez e administra, no pe' de toda tela — o mesmo par que
    fecha todo e-mail do sistema. Discreta de proposito: nao disputa atencao com
    a navegacao, mas o endereco de suporte nunca precisa ser cacado. */

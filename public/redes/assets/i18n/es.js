@@ -21,6 +21,53 @@ window.CGT_DIC.es = {
   },
 
   texto: {
+    /* ---- Marco del panel: barra lateral y títulos de pantalla (nav.js) ----
+       "Comitê Gestor" y "Comitê Administrativo" NO se traducen cuando son el
+       nombre del órgano: son instancias nombradas en la Convocatoria 13/2025.
+       Aquí no aparecen; cuando aparezcan, esa es la regla. */
+    'Painel de Acompanhamento': 'Panel de Seguimiento',
+    'Governança e compromisso institucional': 'Gobernanza y compromiso institucional',
+    'Cooperação e visibilidade internacional': 'Cooperación y visibilidad internacional',
+    'Internacionalização do currículo': 'Internacionalización del currículo',
+    'Internacionalização em casa': 'Internacionalización en casa',
+    'Mobilidade acadêmica internacional': 'Movilidad académica internacional',
+    'Produção intelectual internacionalizada': 'Producción intelectual internacionalizada',
+    'Ações com setor não acadêmico': 'Acciones con el sector no académico',
+    'Plano de Ação': 'Plan de Acción',
+    'Orçamento e execução': 'Presupuesto y ejecución',
+    'Pedidos': 'Solicitudes',
+    'Relatórios': 'Informes',
+    'Instrumentos': 'Instrumentos',
+    'Configurações': 'Configuración',
+    'Dimensões de avaliação': 'Dimensiones de evaluación',
+    'Diagnóstico': 'Diagnóstico',
+    'Convênios internacionais': 'Convenios internacionales',
+    'Mobilidade acadêmica': 'Movilidad académica',
+    'Currículo Internacional': 'Currículo Internacional',
+    'Produção científica': 'Producción científica',
+    'Comunicação': 'Comunicación',
+    'Gestão de riscos': 'Gestión de riesgos',
+    'Beneficiários': 'Beneficiarios',
+
+    /* Grupos y rótulos cortos de la barra lateral. "Prestação de contas" ya es
+       clave en el bloque de la landing — la misma frase es una sola clave. */
+    'Painel': 'Panel',
+    'Avaliação · Anexo III': 'Evaluación · Anexo III',
+    'Governança': 'Gobernanza',
+    'Execução': 'Ejecución',
+    'Cooperação': 'Cooperación',
+
+    /* Nombres accesibles de la barra — se leen en voz alta, no se ven. */
+    'Navegação CAPES Global': 'Navegación CAPES Global',
+    'Ir para o painel': 'Ir al panel',
+    'Recolher ou expandir a barra lateral': 'Contraer o expandir la barra lateral',
+    'Recolher / expandir': 'Contraer / expandir',
+    'Currículo internacional': 'Currículo internacional',
+    'Mobilidade': 'Movilidad',
+    'Produção intelectual': 'Producción intelectual',
+    'Setor não acadêmico': 'Sector no académico',
+    'Orçamento': 'Presupuesto',
+
     /* ---- Selector de idioma ---- */
     'Idioma: %{idioma}. Escolher outro idioma': 'Idioma: %{idioma}. Elegir otro idioma',
     'Idioma da interface': 'Idioma de la interfaz',

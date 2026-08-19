@@ -42,6 +42,56 @@ window.CGT_DIC.en = {
 
   /* Frases da interface. */
   texto: {
+    /* ---- Moldura do painel: barra lateral e títulos de tela (nav.js) ----
+       "Comitê Gestor" e "Comitê Administrativo" NÃO se traduzem quando são o
+       nome do órgão: são instâncias nomeadas no Edital 13/2025, e traduzi-las
+       torna o sistema impesquisável contra a norma e cria dois vocabulários
+       para a mesma coisa em reunião bilíngue. Aqui não aparecem; quando
+       aparecerem, é essa a regra. */
+    'Painel de Acompanhamento': 'Monitoring Dashboard',
+    'Governança e compromisso institucional': 'Governance and institutional commitment',
+    'Cooperação e visibilidade internacional': 'International cooperation and visibility',
+    'Internacionalização do currículo': 'Curriculum internationalisation',
+    'Internacionalização em casa': 'Internationalisation at home',
+    'Mobilidade acadêmica internacional': 'International academic mobility',
+    'Produção intelectual internacionalizada': 'Internationalised intellectual output',
+    'Ações com setor não acadêmico': 'Engagement with the non-academic sector',
+    'Plano de Ação': 'Action Plan',
+    'Orçamento e execução': 'Budget and execution',
+    'Pedidos': 'Requests',
+    'Relatórios': 'Reports',
+    'Instrumentos': 'Instruments',
+    'Configurações': 'Settings',
+    'Dimensões de avaliação': 'Assessment dimensions',
+    'Diagnóstico': 'Diagnosis',
+    'Convênios internacionais': 'International agreements',
+    'Mobilidade acadêmica': 'Academic mobility',
+    'Currículo Internacional': 'International Curriculum',
+    'Produção científica': 'Scientific output',
+    'Comunicação': 'Communication',
+    'Gestão de riscos': 'Risk management',
+    'Beneficiários': 'Beneficiaries',
+
+    /* Grupos e rótulos curtos da barra lateral.
+       "Prestação de contas" não está aqui: já é chave no bloco da landing, e a
+       mesma frase é uma chave só. Repetida, a segunda vence em silêncio. */
+    'Painel': 'Dashboard',
+    'Avaliação · Anexo III': 'Assessment · Annex III',
+    'Governança': 'Governance',
+    'Execução': 'Execution',
+    'Cooperação': 'Cooperation',
+
+    /* Nomes acessíveis da barra — lidos em voz alta, nunca vistos. */
+    'Navegação CAPES Global': 'CAPES Global navigation',
+    'Ir para o painel': 'Go to the dashboard',
+    'Recolher ou expandir a barra lateral': 'Collapse or expand the sidebar',
+    'Recolher / expandir': 'Collapse / expand',
+    'Currículo internacional': 'International curriculum',
+    'Mobilidade': 'Mobility',
+    'Produção intelectual': 'Intellectual output',
+    'Setor não acadêmico': 'Non-academic sector',
+    'Orçamento': 'Budget',
+
     /* ---- Seletor de idioma ---- */
     'Idioma: %{idioma}. Escolher outro idioma': 'Language: %{idioma}. Choose another language',
     'Idioma da interface': 'Interface language',

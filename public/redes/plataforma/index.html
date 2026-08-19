@@ -6,6 +6,10 @@
     <title>Plataforma · CAPES Global</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
+    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
+         primeira pintura. E ele que acerta o atributo lang na raiz do
+         documento, por onde o leitor de tela escolhe a voz. -->
+    <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
@@ -42,6 +46,11 @@
                 <i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> Sair
             </button>
         </span>
+        <!-- Ao lado do tema, e pelo mesmo critério: preferência de quem usa,
+             não ação da tela. Esta página não tem barra lateral — é console de
+             plataforma, não pertence a rede nenhuma —, então o seletor mora no
+             topo, e não no rodapé da `cg-nav` como nas telas de rede. -->
+        <span data-qg-idioma="menu"></span>
         <button class="cgt-tema-btn" id="cgt-tema" type="button"
                 title="Alternar tema" aria-label="Alternar tema claro/escuro">
             <i class="fi fi-rr-moon" aria-hidden="true"></i>

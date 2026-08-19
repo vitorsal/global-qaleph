@@ -36,6 +36,11 @@
   // Slug da rede corrente, ou '' fora de uma.
   const REDE = window.CGT_ROTAS.rede() || '';
 
+  // Tradução da moldura. O recuo devolve o argumento — o português — para o
+  // caso de o i18n.js não ter carregado: uma barra lateral sem rótulo nenhum
+  // seria pior do que uma barra em português numa tela em inglês.
+  const t = window.CGT_T || function (s) { return s; };
+
   // key -> titulo exibido no topbar. O `titleId` do original existia para que
   // os controladores achassem o <h1> por getElementById; mantido pelo mesmo
   // motivo, com os mesmos ids, para nao divergir dos scripts portados.
@@ -204,10 +209,14 @@
             : '') +
           (cfg
             ? (REDE ? '<span class="nav-sep"></span>' : '') +
-              '<h1 class="cg-topbar-title" id="' + cfg.titleId + '">' + cfg.title + '</h1>'
+              '<h1 class="cg-topbar-title" id="' + cfg.titleId + '">' + t(cfg.title) + '</h1>'
             : '') +
         '</div>' +
         '<div class="cgt-topbar-acoes">' +
+          // Antes do sino: a ordem da direita para a esquerda e' conta, avisos,
+          // idioma — do mais pessoal ao mais geral. E o idioma fica encostado no
+          // titulo da pagina, que e' justamente o texto que ele muda.
+          '<div class="cgt-idioma" data-qg-idioma="menu"></div>' +
           sinoHTML() +
           avatarHTML() +
         '</div>' +
@@ -292,14 +301,14 @@
   }
 
   const sidebarHTML =
-    '<aside class="cg-nav" aria-label="Navegação CAPES Global">' +
+    '<aside class="cg-nav" aria-label="' + t('Navegação CAPES Global') + '">' +
       '<div class="cg-nav-head">' +
         '<a href="' + BASE + 'painel/" class="cg-nav-brand' + (currentKey === 'painel' ? ' active' : '') + '"' +
-          (currentKey === 'painel' ? ' aria-current="page"' : '') + ' aria-label="Ir para o painel">' +
+          (currentKey === 'painel' ? ' aria-current="page"' : '') + ' aria-label="' + t('Ir para o painel') + '">' +
           '<i class="fi fi-rr-dashboard" aria-hidden="true"></i>' +
-          '<span>Painel</span>' +
+          '<span>' + t('Painel') + '</span>' +
         '</a>' +
-        '<button type="button" class="cg-nav-toggle" id="cg-nav-toggle" aria-label="Recolher ou expandir a barra lateral" title="Recolher / expandir">' +
+        '<button type="button" class="cg-nav-toggle" id="cg-nav-toggle" aria-label="' + t('Recolher ou expandir a barra lateral') + '" title="' + t('Recolher / expandir') + '">' +
           '<i class="fi fi-rr-angle-double-small-left" aria-hidden="true"></i>' +
         '</button>' +
       '</div>' +
@@ -308,10 +317,10 @@
           const links = g.itens.map(i =>
             '<a href="' + BASE + i.key + '/" class="cg-nav-link' + (i.key === currentKey ? ' active' : '') + '"' +
             ' data-nav-key="' + i.key + '"' +
-            ' title="' + i.label + '"' +
+            ' title="' + t(i.label) + '"' +
             (i.key === currentKey ? ' aria-current="page"' : '') + '>' +
               '<i class="fi ' + i.icon + '" aria-hidden="true"></i>' +
-              '<span>' + i.label + '</span>' +
+              '<span>' + t(i.label) + '</span>' +
             '</a>'
           ).join('');
 
@@ -330,7 +339,7 @@
               '<button type="button" class="cg-nav-grupo" aria-expanded="' + aberto + '"' +
                 ' aria-controls="' + idSub + '">' +
                 '<i class="fi ' + g.icone + '" aria-hidden="true"></i>' +
-                '<span>' + g.titulo + '</span>' +
+                '<span>' + t(g.titulo) + '</span>' +
                 '<i class="fi fi-rr-angle-down cg-nav-chevron" aria-hidden="true"></i>' +
               '</button>' +
               '<div class="cg-nav-sublista" id="' + idSub + '">' + links + '</div>' +
@@ -767,6 +776,12 @@
     wireAvatar();
     filtrarPorPapel();
     identificarRede();
+
+    // O seletor de idioma nasce aqui, e nao na varredura do i18n.js: aquela
+    // roda no DOMContentLoaded, e nesse instante a barra lateral ainda nao
+    // existe — ela e' injetada por este `insert()`. Mesma razao pela qual o
+    // sino e' ligado depois, e nao na carga.
+    if (window.CGT_I18N) window.CGT_I18N.montarNosSlots();
 
     // O sino precisa do uid, que so' existe depois do gate. Mesmo par de
     // caminhos do avatar: a promessa cobre quem ja' tinha sessao, o evento
