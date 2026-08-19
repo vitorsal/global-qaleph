@@ -269,6 +269,154 @@
             + '</p>';
     }
 
+    /* ---------- Distância até a meta ----------
+     *
+     * O cartão de tema mostra `progressoTema`: a média do progresso que os
+     * coordenadores digitaram nos planos. É autorrelato. A CAPES mede outra
+     * coisa — os indicadores do tema, com valor, meta e unidade — e esses só
+     * existem dentro de `.pa-tema-corpo`, que é display:none no recolhido.
+     * Hoje custa abrir os seis cartões e ler dezessete linhas para saber
+     * quanto falta.
+     *
+     * O que os dados NÃO sustentam, e por isso nenhuma palavra daqui sugere:
+     * ritmo, atraso, risco. Não há prazo, histórico nem série temporal.
+     * Distância, sim; velocidade, não.
+     */
+    const METAS_VISIVEIS = 5;
+    let metasTodas = false;
+
+    /**
+     * As metas da rede, e quantos indicadores ficaram de fora.
+     *
+     * Indicador sem meta não tem distância a medir — mas some do denominador,
+     * e por isso a contagem tem de declarar quantos são. Meta 0 é o que a
+     * normalização já produz para meta ausente ou não numérica; tratá-la como
+     * meta válida daria divisão por zero e uma fração infinita.
+     */
+    function metasDaRede() {
+        const linhas = [];
+        let semMeta = 0;
+        estado.temas.forEach(t => t.indicadores.forEach(i => {
+            if (i.meta > 0) {
+                linhas.push({
+                    temaId: t.id, temaNum: t.numero, temaNome: t.nome,
+                    nome: i.nome, valor: i.valor, meta: i.meta, unidade: i.unidade,
+                    razao: i.valor / i.meta,
+                    falta: Math.max(0, i.meta - i.valor),
+                });
+            } else {
+                semMeta++;
+            }
+        }));
+        return { linhas: linhas, semMeta: semMeta };
+    }
+
+    function linhaMeta(m) {
+        const pct = Math.max(0, Math.min(100, Math.round(m.razao * 100)));
+        const un = m.unidade ? ' ' + esc(m.unidade) : '';
+        const tema = m.temaNum === null ? '—' : m.temaNum;
+        const falta = m.falta === 1 ? 'falta 1' : 'faltam ' + m.falta;
+        return '<button type="button" class="pa-meta-linha" data-ir="' + esc(m.temaId) + '"'
+            + ' title="' + esc(m.nome) + '"'
+            + ' aria-label="' + esc(m.nome) + ': ' + falta + un
+            + ' para a meta de ' + m.meta + un
+            + '. Abrir o tema ' + tema + ', ' + esc(m.temaNome) + '">'
+            + '<span class="pa-meta-tema">Tema ' + esc(tema) + '</span>'
+            + '<span class="pa-meta-nome">' + esc(m.nome) + '</span>'
+            + '<span class="pa-meta-num">' + m.valor + ' / ' + m.meta + un + '</span>'
+            + '<span class="pa-meta-bar" aria-hidden="true">'
+            +   '<span class="pa-meta-fill" style="width:' + pct + '%"></span></span>'
+            + '<span class="pa-meta-falta">' + esc(falta) + '</span>'
+            + '</button>';
+    }
+
+    /** A linha é índice, não cópia: abre o cartão do tema e leva o foco até ele. */
+    function irParaTema(id) {
+        let card = null;
+        document.querySelectorAll('.pa-tema').forEach(c => {
+            if (c.dataset.tema === id) card = c;
+        });
+        if (!card) return;
+        alternarTema(card, true);
+        const alvo = card.querySelector('.pa-tema-toggle');
+        if (alvo) alvo.focus({ preventScroll: true });
+        if (card.scrollIntoView) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+
+    function renderMetas() {
+        const sec = document.getElementById('pa-metas');
+        const host = document.getElementById('pa-metas-lista');
+        const conta = document.getElementById('pa-metas-conta');
+        const pe = document.getElementById('pa-metas-pe');
+        if (!sec || !host || !conta || !pe) return;
+
+        host.innerHTML = '';
+        pe.innerHTML = '';
+
+        // Antes de ler, e sem tema, a faixa não existe. Nada de "0 de 0", nada
+        // de esqueleto: nenhuma tela afirma ausência sem ter lido.
+        if (!estado.carregado || !estado.temas.length) { sec.hidden = true; return; }
+
+        const r = metasDaRede();
+        // Nenhuma meta e nenhum indicador sem meta: não há o que declarar, e a
+        // linha de faltas já nomeou os temas que não têm plano.
+        if (!r.linhas.length && !r.semMeta) { sec.hidden = true; return; }
+        sec.hidden = false;
+
+        const atingidas = r.linhas.filter(m => m.falta === 0).length;
+        const partes = [r.linhas.length
+            ? atingidas + ' de ' + r.linhas.length + ' metas atingidas'
+            : 'nenhuma meta cadastrada'];
+        if (r.semMeta) {
+            partes.push(r.semMeta === 1
+                ? '1 indicador ainda sem meta'
+                : r.semMeta + ' indicadores ainda sem meta');
+        }
+        conta.textContent = partes.join(' · ');
+
+        // Mais distante = menor fração do caminho andado. É a única comparação
+        // possível entre unidades diferentes: 0/4 patentes está mais longe que
+        // 9/45 artigos, ainda que 36 seja maior que 4. Empate em fração
+        // desempata pelo buraco absoluto, depois pelo número do tema — ordem
+        // estável, senão a lista dança a cada leitura.
+        const abertas = r.linhas.filter(m => m.falta > 0).sort((a, b) => {
+            if (a.razao !== b.razao) return a.razao - b.razao;
+            if (a.falta !== b.falta) return b.falta - a.falta;
+            const na = a.temaNum === null ? Infinity : a.temaNum;
+            const nb = b.temaNum === null ? Infinity : b.temaNum;
+            if (na !== nb) return na - nb;
+            return String(a.nome).localeCompare(String(b.nome), 'pt-BR');
+        });
+        // Todas atingidas: a contagem no cabeçalho já disse, e a lista some.
+        if (!abertas.length) return;
+
+        const cortar = !metasTodas && abertas.length > METAS_VISIVEIS;
+        const vistas = cortar ? abertas.slice(0, METAS_VISIVEIS) : abertas;
+        host.innerHTML = vistas.map(linhaMeta).join('');
+
+        // O corte é caminho, e não aviso: quem quiser a lista inteira clica.
+        // Um rótulo dizendo "mais 6" sem levar a lugar nenhum seria texto morto.
+        const resto = abertas.length - vistas.length;
+        if (cortar || metasTodas) {
+            pe.innerHTML = '<button type="button" class="pa-metas-mais">'
+                + (cortar
+                    ? (resto === 1 ? 'mostrar a outra meta em aberto'
+                                   : 'mostrar as outras ' + resto + ' metas em aberto')
+                    : 'mostrar só as ' + METAS_VISIVEIS + ' mais distantes')
+                + '</button>';
+            pe.querySelector('.pa-metas-mais').addEventListener('click', () => {
+                metasTodas = !metasTodas;
+                renderMetas();
+                const b = document.querySelector('#pa-metas-pe .pa-metas-mais');
+                if (b) b.focus();
+            });
+        }
+
+        host.querySelectorAll('[data-ir]').forEach(b => {
+            b.addEventListener('click', () => irParaTema(b.dataset.ir));
+        });
+    }
+
     /* ---------- Filtros ---------- */
     function popularFiltros() {
         const selOds = document.getElementById('filtro-ods');
@@ -756,6 +904,7 @@
     /* ---------- Render geral ---------- */
     function renderAll() {
         renderFaltas();
+        renderMetas();
         renderTemas();
         renderPei();
     }

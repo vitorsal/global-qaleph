@@ -63,6 +63,32 @@
     -->
     <div class="pa-faltas" id="pa-faltas"></div>
 
+    <!-- DISTÂNCIA ATÉ A META.
+
+         O cartão de tema mostra `progressoTema` — a média do progresso que os
+         coordenadores digitaram nos planos. É autorrelato. A CAPES mede outra
+         coisa: os indicadores do tema, com valor, meta e unidade. E esses só
+         existem dentro de `.pa-tema-corpo`, que é display:none enquanto o
+         cartão está recolhido: hoje custa abrir os seis e ler dezessete linhas
+         para saber quanto falta.
+
+         Zero campos em comum com o cartão recolhido. Nem o nome do tema se
+         repete — só o número, que aqui é endereço de clique, não conteúdo.
+
+         Não existe prazo, histórico nem série temporal nestes dados. Então a
+         peça mede DISTÂNCIA, nunca velocidade: nenhuma palavra dela diz
+         "atrasado", "em risco" ou "no ritmo".
+
+         Nasce hidden: nenhuma tela afirma ausência antes de ter lido. -->
+    <section class="pa-metas" id="pa-metas" aria-labelledby="pa-metas-rot" hidden>
+        <div class="pa-metas-head">
+            <h2 class="pa-metas-rot" id="pa-metas-rot">Distância até a meta</h2>
+            <p class="pa-metas-conta" id="pa-metas-conta"></p>
+        </div>
+        <div class="pa-metas-lista" id="pa-metas-lista"></div>
+        <div class="pa-metas-pe" id="pa-metas-pe"></div>
+    </section>
+
     <!-- Filtros -->
     <div class="pa-filtros">
         <select id="filtro-ods" aria-label="Filtrar por ODS">
