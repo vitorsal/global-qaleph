@@ -787,105 +787,23 @@
             || (s && s.papel === 'coord_tema' && s.tema_id === t.nome);
     }
 
-    function renderCadastro() {
-        const host = document.getElementById('pa-cadastro');
-        if (!host || !window.CGT_FORM) return;
+    /*
+     * O CADASTRO DE TEMA E O DE LINHA ORCAMENTARIA SAIRAM DAQUI.
 
-        // Criar tema e lancar orcamento e' de quem administra a rede. Quem
-        // coordena um tema edita o dele, no cartao; quem coordena um projeto
-        // nao tem o que fazer aqui, e mostrar o formulario seria oferecer o
-        // que a regra vai negar.
-        if (!administraARede()) { host.innerHTML = ''; return; }
+     * Os dois ja existem, cada um na tela que e' dona do assunto: tema
+     * estrategico em Configuracoes (`plano_acao`, "Temas estrategicos"), e
+     * linha orcamentaria no proprio Orcamento, no "+ Cadastrar" do bloco
+     * "Linhas orcamentarias".
+     *
+     * Dois caminhos para a mesma escrita e' pior que um: eles divergem calados.
+     * Um ganha campo novo, valida diferente, muda um rotulo — e a pessoa que
+     * usa o outro nunca fica sabendo. Aqui os dois formularios eram copias
+     * declaradas a mao, campo por campo, e nao saiam do catalogo gerado.
+     *
+     * O que fica nesta tela e' o que so' ela sabe fazer: editar o tema pelo
+     * cartao dele e abrir projeto dentro do tema — ambos na linha do nome.
+     */
 
-        const temas = estado.temas.map(t => t.nome).filter(Boolean);
-
-        host.innerHTML = '<div id="pa-form-tema"></div><div id="pa-form-orcamento"></div>';
-
-        window.CGT_FORM.render(document.getElementById('pa-form-tema'), {
-            colecao: 'plano_acao',
-            titulo: 'Cadastrar tema estratégico',
-            aberto: !temas.length,
-            campos: [
-                { nome: 'numero', label: 'Número', tipo: 'numero', obrigatorio: true,
-                  dica: 'ordena os temas' },
-                { nome: 'nome', label: 'Nome do tema', obrigatorio: true, largo: true,
-                  placeholder: 'como consta na proposta aprovada' },
-                { nome: 'objetivos', label: 'Objetivo do tema', tipo: 'area', largo: true,
-                  dica: 'o resultado proposto — primeiro item avaliado do Plano de Ação' },
-                { nome: 'justificativa', label: 'Justificativa da escolha', tipo: 'area',
-                  largo: true, dica: 'considerando a composição da Rede' },
-                { nome: 'coordenador', label: 'Coordenador',
-                  placeholder: 'deixe vazio se ainda não indicado' },
-                { nome: 'ies_participantes', label: 'IES participantes', tipo: 'lista',
-                  placeholder: 'UFG, UNIFESP, ...',
-                  dica: 'coordenadora + ao menos uma associada' },
-                { nome: 'ods', label: 'ODS', tipo: 'chips', numerico: true, largo: true,
-                  chipClasse: 'pa-chip--ods', dica: 'clique para marcar',
-                  opcoes: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num,
-                                          titulo: o.num + ' — ' + o.nome })) },
-                { nome: 'politicas', label: 'Políticas públicas (Anexo IV)', tipo: 'chips',
-                  largo: true, chipClasse: 'pa-chip--politica',
-                  opcoes: POLITICAS.map(p => ({ valor: p.sigla, label: p.sigla,
-                                                titulo: p.nome })) },
-            ],
-            aoSalvar: init,
-        });
-
-        window.CGT_FORM.render(document.getElementById('pa-form-orcamento'), {
-            colecao: 'orcamento',
-            titulo: 'Cadastrar linha de orçamento',
-            // Só o estado bloqueado fala: sem tema cadastrado nao ha o que vincular,
-            // e sem isso quem chega aqui nao entende por que o formulario nao anda.
-            ajuda: temas.length
-                ? ''
-                : 'Cadastre um tema antes: a linha de orçamento se vincula a ele.',
-            campos: [
-                { nome: 'exercicio', label: 'Exercício', tipo: 'numero', obrigatorio: true,
-                  placeholder: '2026' },
-                { nome: 'escopo', label: 'Escopo', tipo: 'select', obrigatorio: true,
-                  opcoes: [{ valor: 'tema', label: 'Tema' }, { valor: 'ies', label: 'IES' }] },
-                { nome: 'nome', label: 'Tema ou sigla da IES', obrigatorio: true,
-                  dica: 'com escopo "tema", precisa bater com o nome do tema' },
-                { nome: 'tema', label: 'Tema (para o escopo do coordenador)',
-                  tipo: 'select', opcoes: temas,
-                  dica: 'é por este campo que o coordenador de tema enxerga a linha' },
-                { nome: 'nivel', label: 'Nível', tipo: 'select',
-                  opcoes: [
-                    { valor: 'comite_gestor', label: 'Comitê Gestor' },
-                    { valor: 'tema', label: 'Tema' },
-                    { valor: 'projeto', label: 'Projeto' },
-                  ] },
-                { nome: 'rubrica', label: 'Rubrica', tipo: 'select',
-                  opcoes: [
-                    { valor: 'missoes_trabalho', label: 'Missões de trabalho' },
-                    { valor: 'acoes_institucionais', label: 'Ações institucionais' },
-                    { valor: 'manutencao_projetos', label: 'Manutenção de projetos' },
-                    { valor: 'bolsas', label: 'Bolsas' },
-                  ] },
-                { nome: 'natureza_despesa', label: 'Natureza', tipo: 'select',
-                  opcoes: [
-                    { valor: 'custeio', label: 'Custeio' },
-                    { valor: 'capital', label: 'Capital' },
-                    { valor: 'missoes', label: 'Missões' },
-                    { valor: 'bolsas', label: 'Bolsas' },
-                  ] },
-                { nome: 'fonte', label: 'Fonte', tipo: 'select',
-                  opcoes: [
-                    { valor: 'capes', label: 'CAPES' },
-                    { valor: 'fap', label: 'FAP' },
-                    { valor: 'contrapartida_ies', label: 'Contrapartida da IES' },
-                    { valor: 'internacional', label: 'Internacional' },
-                    { valor: 'outra', label: 'Outra' },
-                  ] },
-                { nome: 'solicitado', label: 'Solicitado', tipo: 'moeda',
-                  dica: 'a CAPES pode aprovar até 30% menos' },
-                { nome: 'aprovado', label: 'Aprovado', tipo: 'moeda' },
-                { nome: 'valor_empenhado', label: 'Empenhado', tipo: 'moeda' },
-                { nome: 'executado', label: 'Executado', tipo: 'moeda' },
-            ],
-            aoSalvar: init,
-        });
-    }
 
     /* ---------- Init ---------- */
     async function init() {
@@ -921,7 +839,6 @@
         estado.pei = pei.map(normalizarPei).sort(ordemPei);
         estado.carregado = true;
         renderAll();
-        renderCadastro();
     }
 
     if (document.readyState === 'loading') {
