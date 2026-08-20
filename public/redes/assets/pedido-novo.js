@@ -267,21 +267,85 @@
    * Sem `item`, só os anexos gerais — é o estado antes de a pessoa escolher.
    * Com item, os documentos do edital entram ANTES dos gerais, marcados como
    * obrigatórios: o edital os exige, e um pedido sem eles volta.
+   *
+   * O PEDIDO DEVOLVIDO NÃO VOLTA COM TUDO EM BRANCO.
+   *
+   * Até aqui esta função desenhava um campo de arquivo novo para CADA
+   * documento exigido, sem olhar o que já tinha sido enviado. Quem recebia um
+   * pedido de volta por causa de um documento ilegível via a lista inteira
+   * aberta, como se nada tivesse sido entregue — e reanexava os cinco para
+   * corrigir um. Pior: reenviar um documento já APROVADO substitui o arquivo
+   * sobre o qual o comitê já decidiu, apagando a decisão sem ninguém tomá-la.
+   *
+   * Agora cada documento sabe em que pé está:
+   *
+   *   entregue e aprovado    linha travada, com o nome do arquivo e o selo.
+   *                          Trocar é possível, mas por decisão explícita —
+   *                          o botão "Substituir" abre o campo;
+   *   entregue, em análise   igual, com o selo do que ainda não foi avaliado;
+   *   RECUSADO               o campo abre, e só ele. O motivo da recusa fica
+   *                          ao lado, na linha em que se corrige;
+   *   não entregue           campo aberto, como sempre foi.
+   *
+   * O casamento é por `label`, que é o rótulo com que o arquivo subiu — o
+   * mesmo `d.nome` deste desenho. É o que `subirAnexos` já usa para aposentar
+   * o recusado quando o substituto chega.
    */
-  function documentosHTML(item) {
+  function documentosHTML(item, anexos) {
     const doEdital = (item && item.docs ? item.docs : []).map(nome => ({
       nome: nome, obrigatorio: true, doEdital: true,
     }));
-    return doEdital.concat(DOCUMENTOS).map((d, i) => ''
-      + '<div class="srv-form-group">'
-        + '<label class="srv-form-label">' + esc(d.nome)
-          + (d.obrigatorio ? ' <span class="pdc-req">*</span>' : '')
-          + (d.doEdital ? ' <span class="pn-selo">edital</span>' : '') + '</label>'
-        + '<input type="file" class="srv-form-input pn-arquivo" id="pn-doc-' + i + '"'
-          + ' data-nome="' + esc(d.nome) + '"'
-          + (d.obrigatorio ? ' data-obrigatorio="1"' : '')
-          + ' accept="application/pdf,image/*">'
-      + '</div>').join('');
+    const enviados = Array.isArray(anexos) ? anexos : [];
+    const doRotulo = (nome, recusado) => enviados.find(a => a
+      && (a.label || '') === nome
+      && (recusado ? a.status === 'rejeitado' : a.status !== 'rejeitado'));
+
+    return doEdital.concat(DOCUMENTOS).map((d, i) => {
+      const ja = doRotulo(d.nome, false);
+      const rej = doRotulo(d.nome, true);
+      const arq = (a) => esc((a && (a.nome_original || a.name)) || 'arquivo enviado');
+
+      const rotulo = '<label class="srv-form-label">' + esc(d.nome)
+        + (d.obrigatorio ? ' <span class="pdc-req">*</span>' : '')
+        + (d.doEdital ? ' <span class="pn-selo">edital</span>' : '') + '</label>';
+
+      // O campo. Nasce escondido quando o documento já está entregue: quem
+      // quiser trocar clica em "Substituir", e a troca passa a ser um ato.
+      const campo = '<input type="file" class="srv-form-input pn-arquivo"'
+        + ' id="pn-doc-' + i + '"'
+        + ' data-nome="' + esc(d.nome) + '"'
+        + (d.obrigatorio && !ja ? ' data-obrigatorio="1"' : '')
+        + (ja ? ' hidden' : '')
+        + ' accept="application/pdf,image/*">';
+
+      if (ja) {
+        const aprovado = ja.status === 'aprovado';
+        return '<div class="srv-form-group pn-doc-feito">' + rotulo
+          + '<p class="pn-doc-ja">'
+            + '<i class="fi ' + (aprovado ? 'fi-rr-check' : 'fi-rr-hourglass-end')
+            + ' pn-doc-ic" aria-hidden="true"></i>'
+            + '<span class="pn-doc-arq">' + arq(ja) + '</span>'
+            + '<span class="pn-doc-sit">'
+            + (aprovado ? 'aprovado pelo comitê' : 'entregue, em análise')
+            + '</span>'
+            + '<button type="button" class="pn-doc-trocar" data-trocar="pn-doc-' + i + '">'
+            + 'Substituir</button>'
+          + '</p>' + campo + '</div>';
+      }
+
+      if (rej) {
+        return '<div class="srv-form-group pn-doc-recusado">' + rotulo
+          + '<p class="pn-doc-ja pn-doc-ja--recusa">'
+            + '<i class="fi fi-rr-cross-circle pn-doc-ic" aria-hidden="true"></i>'
+            + '<span class="pn-doc-arq">' + arq(rej) + '</span>'
+            + '<span class="pn-doc-sit">recusado'
+            + (rej.justificativaRejeicao ? ': ' + esc(rej.justificativaRejeicao) : '')
+            + ' — envie outro arquivo</span>'
+          + '</p>' + campo + '</div>';
+      }
+
+      return '<div class="srv-form-group">' + rotulo + campo + '</div>';
+    }).join('');
   }
 
   /* ---------- A conta ---------- */
@@ -1049,7 +1113,7 @@
                     ? '<div id="pn-calculo">' + calculoHTML(null) + '</div>'
                     : '')).join('')
             + '<h4 class="pn-secao">Documentos</h4>'
-            + '<div id="pn-anexos">' + documentosHTML(null) + '</div>'
+            + '<div id="pn-anexos">' + documentosHTML(null, ctx.anexos) + '</div>'
           + '</form>'
           + '<p class="pn-status" id="pn-status" role="status"></p>'
         + '</div></div>'
@@ -1675,7 +1739,7 @@
       if (guia) guia.innerHTML = guiaHTML(rub.value, i, escondidosEm(rub.value),
                                           procedimentosDe(rub.value), donoDosEscondidos());
       const anexos = modal.querySelector('#pn-anexos');
-      if (anexos) anexos.innerHTML = documentosHTML(i);
+      if (anexos) anexos.innerHTML = documentosHTML(i, ctx.anexos);
       const calc = modal.querySelector('#pn-calculo');
       if (calc) {
         calc.innerHTML = calculoHTML(i);
@@ -2165,6 +2229,25 @@
     document.body.appendChild(overlay);
     document.body.appendChild(modal);
     document.body.style.overflow = 'hidden';
+
+    // "Substituir", no documento ja entregue.
+    //
+    // Delegado no modal, e nao ligado botao a botao: `pintarGuia` reescreve o
+    // bloco inteiro de anexos toda vez que a pessoa troca de item, e ouvinte
+    // presos aos botoes morreriam com o innerHTML anterior — o botao ficaria
+    // na tela sem fazer nada, que e' pior do que nao existir.
+    modal.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-trocar]');
+      if (!b) return;
+      const campo = modal.querySelector('#' + b.dataset.trocar);
+      if (!campo) return;
+      campo.hidden = false;
+      campo.focus();
+      // O botao sai: com o campo aberto ele nao tem mais o que fazer, e a
+      // linha continua dizendo qual arquivo esta la' — que e' o que a pessoa
+      // precisa saber para decidir se vale trocar.
+      b.remove();
+    });
 
     function fechar(salvou) {
       modal.remove();

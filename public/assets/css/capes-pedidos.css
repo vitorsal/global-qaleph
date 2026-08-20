@@ -1631,3 +1631,48 @@ body.has-cg-sidebar .cp-main {
 .pn-prest-ja ul { margin: 5px 0 0; padding-left: 18px; }
 .pn-prest-ja li { font-size: 12px; line-height: 1.5; color: var(--color-text-mid); }
 .pn-prest-mais { margin-top: 4px; }
+
+/* ---------- Documento ja entregue, no pedido devolvido ----------
+   O formulario voltava com um campo de arquivo aberto para CADA documento
+   exigido, como se nada tivesse sido entregue — e quem recebia o pedido de
+   volta por um documento ilegivel reanexava os cinco para corrigir um.
+
+   Agora a linha diz em que pe' o documento esta'. O campo de arquivo continua
+   ali, escondido: substituir e' possivel, mas por decisao explicita. Reenviar
+   um documento ja aprovado troca o arquivo sobre o qual o comite decidiu. */
+.pn-doc-ja {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px;
+    margin: 4px 0 0; padding: 8px 11px;
+    border: 1px solid var(--color-border-light);
+    border-left: 3px solid var(--color-success, #2E7D32);
+    border-radius: var(--radius-sm, 4px);
+    background: var(--color-surface);
+    font-size: 12.5px; line-height: 1.5;
+}
+.pn-doc-ic { flex: none; font-size: 11px; color: var(--color-success, #2E7D32); }
+.pn-doc-arq {
+    font-weight: 600; color: var(--color-text);
+    overflow-wrap: anywhere; min-width: 0;
+}
+.pn-doc-sit { color: var(--color-text-mid); }
+
+/* O recusado e' o unico com o campo aberto — e o unico com cor. A cor nao vai
+   sozinha: o icone muda, e a frase diz "recusado" com todas as letras. */
+.pn-doc-ja--recusa {
+    border-left-color: var(--color-danger, #C62828);
+    background: var(--color-danger-bg, #fef3f2);
+    border-color: var(--color-danger-border, #fecdca);
+}
+.pn-doc-ja--recusa .pn-doc-ic { color: var(--color-danger, #C62828); }
+.pn-doc-recusado .pn-arquivo { margin-top: 7px; }
+
+/* Substituir e' um ato, e nao um campo sempre aberto. */
+.pn-doc-trocar {
+    margin-left: auto; border: 0; background: none; padding: 2px 4px;
+    font: inherit; font-size: 12px; color: var(--cgt-link, #1565C0);
+    cursor: pointer; text-decoration: underline;
+}
+.pn-doc-trocar:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+.pn-doc-feito .pn-arquivo { margin-top: 7px; }
