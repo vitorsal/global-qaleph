@@ -534,8 +534,23 @@ async function varrerGovernanca(
   if (!responsaveis.length) return itens;
 
   const base = db.collection("redes").doc(rede);
+  // `diagnostico`, e NAO `ies`.
+  //
+  // Erro meu, e silencioso: `redes/{rede}/ies` nao e' a lista de participantes
+  // da Rede. O catalogo `ies` e' GLOBAL e publico — o SCHEMA avisa com todas as
+  // letras, "nao confundir com o campo `ies` das colecoes de rede" —, e a
+  // subcolecao de mesmo nome sob a rede nao existe. A varredura lia o vazio, e
+  // por isso nunca cobraria o formulario de ninguem, em rede nenhuma.
+  //
+  // Quem guarda uma IES participante por documento e' `diagnostico`, com
+  // `sigla` e `papel` ('coordenadora' | 'associada'). E' de la' que o painel
+  // ja' tira a lista.
+  //
+  // A prova de `deveGovernancaDaIes` passava: ela afere a REGRA, que estava
+  // certa, e nao de onde vem a lista. Prova de funcao pura nao alcanca a
+  // consulta — e foi exatamente por essa fresta que o defeito entrou.
   const [iesSnap, govSnap] = await Promise.all([
-    base.collection("ies").get(),
+    base.collection("diagnostico").get(),
     base.collection("governanca_ies").get(),
   ]);
 
