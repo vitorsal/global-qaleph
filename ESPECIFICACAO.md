@@ -100,6 +100,7 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `fluxoDoPedido` | `fluxoDoPedido` |
 | `fluxoDoPedido` | `marcarPrestacaoPendente` |
 | `onDespesaEscrita` | `onDespesaEscrita` |
+| `onChamadoResolvido` | `onChamadoResolvido` |
 | `notificarPrazos` | `notificarPrazos` |
 | `notificarCadastros` | `lembrarCadastroIncompleto`, `// seg 09h — cadastro de membro pela metade
   resumoDeCadastros`, `// seg-sex 18h — resumo do dia

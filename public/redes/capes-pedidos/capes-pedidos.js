@@ -1678,8 +1678,14 @@
                 }
                 return raw;
             };
+            // A trilha e' gravada com push: a linha mais nova cai no FIM do
+            // array. Quem abre o pedido quer saber o que acabou de acontecer,
+            // e lia primeiro o cadastro de meses atras. Inverte-se so' aqui, na
+            // exibicao: `p.historico` continua em ordem cronologica, que e' o
+            // que toda gravacao com `concat` mais adiante pressupoe.
+            const linhas = historico.slice().reverse();
             html += '<h4>Histórico</h4><div class="cp-timeline-v2">';
-            historico.forEach((h, i) => {
+            linhas.forEach((h, i) => {
                 const item = h || {};
                 // Mostrava o SOLICITANTE em toda linha: testava `item.por` e
                 // imprimia `p.clientName`. Aprovacao, devolucao e recusa
@@ -1692,7 +1698,7 @@
                 html += `<div class="cp-tl-item">
                     <div class="cp-tl-dot-col">
                         <div class="cp-tl-dot ${timelineDotClass(item.acao)}"></div>
-                        ${i === historico.length - 1 ? '' : '<div class="cp-tl-line"></div>'}
+                        ${i === linhas.length - 1 ? '' : '<div class="cp-tl-line"></div>'}
                     </div>
                     <div class="cp-tl-content">
                         <div class="cp-tl-action">${esc(acao)}${doc ? ` · <span class="cp-tl-doc">${esc(doc)}</span>` : ''}</div>
