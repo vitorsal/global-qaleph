@@ -249,10 +249,21 @@
           //
           // A regra de Storage para `redes/{rede}/membros/` ja' existia e
           // descrevia exatamente este upload — faltava a tela.
-          + '<label>Arquivo<span class="mb-req">*</span>'
+          // OPCIONAL, COM PRAZO.
+          //
+          // Exigir o documento no ato travava a implantacao no pior momento:
+          // quem administra a rede sabe quem sao os membros muito antes de ter
+          // a ata digitalizada, e o vinculo esperava o PDF para existir.
+          //
+          // A troca nao e' deixar de cobrar, e' cobrar DEPOIS — e a tela diz
+          // isso AQUI, na hora de decidir, e nao no e-mail do terceiro dia.
+          + '<label>Arquivo'
             + '<input type="file" name="documento_arquivo" class="mb-arquivo"'
               + ' accept="application/pdf,image/*">'
-            + '<small class="mb-dica">PDF ou imagem, até 10 MB.</small>'
+            + '<small class="mb-dica">PDF ou imagem, até 10 MB. '
+              + 'Pode vir depois: sem ele a pessoa entra e recebe aviso por '
+              + '<strong>três dias</strong>; passado o prazo, o acesso fica '
+              + 'suspenso até o documento chegar.</small>'
           + '</label>'
         + '</div>'
       + '</fieldset>'
@@ -328,12 +339,28 @@
       if (p && p.doc) {
         const campo = form.elements.documento_arquivo;
         const arquivo = campo.files && campo.files[0];
-        if (!arquivo) {
-          status.textContent = 'O papel "' + p.label + '" exige o documento que o comprova.';
-          status.className = 'mb-status mb-erro';
-          return;
-        }
         const tipo = form.elements.documento_tipo.value;
+        // SEM ARQUIVO O CADASTRO SEGUE.
+        //
+        // O servidor grava `documento_prazo`, e `cobrarDocumentoMembro` avisa
+        // nos tres dias e suspende depois — sem apagar o vinculo, e reativando
+        // sozinho quando o documento chegar.
+        //
+        // O bloqueio que morava aqui nao protegia nada que o prazo nao proteja
+        // melhor: ele apenas adiava o cadastro, e vinculo que nao existe nao
+        // pode ser cobrado de coisa nenhuma.
+        //
+        // O que ainda e' erro: escolher o TIPO e nao mandar o arquivo. Ali a
+        // pessoa comecou a anexar e parou no meio, e seguir em silencio
+        // gravaria a metade de uma intencao.
+        if (!arquivo) {
+          if (tipo) {
+            status.textContent = 'Escolha o arquivo, ou deixe o tipo em branco '
+              + 'para enviar o documento depois.';
+            status.className = 'mb-status mb-erro';
+            return;
+          }
+        } else {
         // O upload vem ANTES da callable, e nao dentro dela: o arquivo sobe do
         // navegador direto para o Storage, sob a regra de `redes/{rede}/
         // membros/`. Passar o PDF pela funcao seria trafegar megabytes por uma
@@ -360,6 +387,7 @@
           // em vez do nome gerado do bucket.
           nome_original: arquivo.name,
         };
+        }
       }
 
       status.textContent = 'Cadastrando…';

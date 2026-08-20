@@ -1515,6 +1515,9 @@ o campo repetido.
 | `data_fim` | string \| null | preenchido na desativação |
 | `desativado_por` | string \| null | uid |
 | `motivo_saida` | string \| null | obrigatório ao desativar |
+| `documento_prazo` | string \| null | `'AAAA-MM-DD'`. O dia em que a comprovacao do papel vence. So' existe quando o papel exige documento e ele NAO veio no cadastro — quem entrou com a ata na mao nao tem prazo a cumprir. Escrito por `cadastrarMembro`, apagado por `cobrarDocumentoMembro` quando o documento chega |
+| `suspenso_por` | string \| null | `'documento'` quando o acesso caiu por falta da comprovacao no prazo. Distingue a tranca automatica da desativacao feita por alguem, que tem `motivo_saida` e `desativado_por` |
+| `suspenso_em` | timestamp \| null | quando a suspensao automatica ocorreu |
 | `historico` | object[] | append-only: `{ acao, por, por_nome, em, detalhe, documento }` |
 
 **Campos de domínio** — o que se sabe da pessoa, além do vínculo em si. É o

@@ -42,6 +42,21 @@ interface PayloadCadastro {
   data_inicio?: string;
 }
 
+/** Dias que o membro tem para comprovar o papel antes de ser suspenso. */
+export const DIAS_PARA_DOCUMENTO = 3;
+
+/** Hoje em Sao Paulo, 'AAAA-MM-DD' — o mesmo fuso das varreduras. */
+export function hojeSP(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+
+/** 'AAAA-MM-DD' mais n dias, em UTC para o fuso nao empurrar um dia. */
+export function somarDias(iso: string, n: number): string {
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 export const cadastrarMembro = onCall<PayloadCadastro>(
   { region: "us-central1", maxInstances: 10 },
   async (request) => {
@@ -66,19 +81,27 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
     // convite se dirige a pessoa sem nome em vez de inventar um.
     let nome = String(p.nome || "").trim();
 
-    // O documento e' o que prova a DELEGACAO dentro da rede: uma ata, uma
-    // portaria. Faz sentido cobra-lo do Comite Administrativo ao indicar os
-    // demais — mas nao da plataforma ao criar o PRIMEIRO administrador, que e'
-    // o ato que funda a cadeia e nao tem ata anterior a que se referir. Esse
-    // ato ja fica auditado em `cadastrado_por`.
-    if (ator.via !== "plataforma"
-        && ["comite_administrativo", "comite_gestor", "coord_tema"].includes(p.papel)
-        && !p.documento?.arquivo) {
-      throw new HttpsError(
-        "invalid-argument",
-        `O papel "${p.papel}" exige o documento que o comprova (ata, portaria ou oficio).`,
-      );
-    }
+    // O DOCUMENTO DEIXOU DE BARRAR A ENTRADA — e passou a ter prazo.
+    //
+    // Ele continua sendo o que prova a DELEGACAO dentro da rede: uma ata, uma
+    // portaria. Mas exigi-lo no ato do cadastro travava a implantacao no pior
+    // momento: quem administra a rede sabe quem sao os membros muito antes de
+    // ter a ata digitalizada na mao, e o vinculo esperava o PDF para existir.
+    //
+    // Agora a pessoa entra e trabalha, com o relogio correndo: `documento_prazo`
+    // marca o dia em que a comprovacao vence. `cobrarDocumentoMembro` avisa nos
+    // tres dias e SUSPENDE quem nao entregar — `ativo: false`, que e' o que a
+    // regra do Firestore le para negar tudo.
+    //
+    // Suspende, e nao apaga: o vinculo fica, o historico fica, e anexar o
+    // documento devolve o acesso sem recadastrar ninguem.
+    //
+    // A plataforma segue de fora ao criar o PRIMEIRO administrador: e' o ato
+    // que funda a cadeia e nao tem ata anterior a que se referir, e ja fica
+    // auditado em `cadastrado_por`.
+    const exigeDocumento = ator.via !== "plataforma"
+      && ["comite_administrativo", "comite_gestor", "coord_tema"].includes(p.papel);
+    const semDocumento = exigeDocumento && !p.documento?.arquivo;
 
     // Papel com escopo SEM escopo nao da erro em lugar nenhum: a pessoa entra,
     // ve o contexto da rede e nada do que deveria ser dela — porque a regra
@@ -192,14 +215,22 @@ export const cadastrarMembro = onCall<PayloadCadastro>(
         }),
       });
     } else {
-      lote.set(ref, montarVinculo({
-        uid, nome, email, papel: p.papel,
-        ies_origem: iesOrigem,
-        tema_id: temaId,
-        projeto_id: p.projeto_id ?? null,
-        ator, documento: p.documento ?? null,
-        data_inicio: p.data_inicio,
-      }));
+      lote.set(ref, {
+        ...montarVinculo({
+          uid, nome, email, papel: p.papel,
+          ies_origem: iesOrigem,
+          tema_id: temaId,
+          projeto_id: p.projeto_id ?? null,
+          ator, documento: p.documento ?? null,
+          data_inicio: p.data_inicio,
+        }),
+        // O relogio da comprovacao. So' existe quando o papel exige documento e
+        // ele nao veio: quem entrou com a ata na mao nao tem prazo a cumprir, e
+        // um campo aqui faria a varredura cobrar quem ja entregou.
+        ...(semDocumento
+          ? { documento_prazo: somarDias(hojeSP(), DIAS_PARA_DOCUMENTO) }
+          : {}),
+      });
     }
 
     lote.set(db.collection("usuarios").doc(uid), {

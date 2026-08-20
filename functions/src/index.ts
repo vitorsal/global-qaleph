@@ -92,6 +92,7 @@ export { onDespesaEscrita } from "./onDespesaEscrita"; // reconsolida o executad
 // 'resolvido', com a resposta que quem atendeu tiver escrito.
 export { onChamadoResolvido } from "./onChamadoResolvido";
 export { semearGovernanca } from "./semearGovernanca";
+export { cobrarDocumentoMembro } from "./cobrarDocumentoMembro";
 
 // ── Agendadas — us-central1 (7) ─────────────────────────────────────────
 //

@@ -101,6 +101,7 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `onDespesaEscrita` | `onDespesaEscrita` |
 | `onChamadoResolvido` | `onChamadoResolvido` |
 | `semearGovernanca` | `semearGovernanca` |
+| `cobrarDocumentoMembro` | `cobrarDocumentoMembro` |
 | `notificarPrazos` | `notificarPrazos` |
 
 ## Storage
