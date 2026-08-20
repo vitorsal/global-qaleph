@@ -124,9 +124,30 @@
    * O nome da caixa não se perdeu com o <h2>: quem lê a tela em voz ouve o
    * `aria-label` do diálogo, que é onde ele deve estar.
    */
+  /**
+   * A caixa de login explica a sessão que ACABOU, quando foi o relógio que a
+   * fechou.
+   *
+   * Sem esta linha, quem volta de uma hora de reunião encontra a caixa de
+   * login sem explicação nenhuma — e o que se conclui de uma tela dessas não é
+   * "fiquei parada tempo demais", é "o sistema me derrubou" ou "perdi meu
+   * acesso". Vira chamado.
+   *
+   * Vai em `cgt-gate-recado`, e não em `cgt-gate-erro`: expirar por
+   * inatividade é o sistema funcionando como combinado, e uma tarja vermelha
+   * diria que houve falha. O vermelho continua sendo do que deu errado —
+   * Google recusado, link vencido —, e os dois podem aparecer juntos, na
+   * ordem em que aconteceram.
+   */
+  function recadoDeInatividade() {
+    const texto = window.CGT_INATIVIDADE ? window.CGT_INATIVIDADE.recado() : '';
+    return texto ? '<div class="cgt-gate-recado">' + esc(texto) + '</div>' : '';
+  }
+
   function telaLogin(erro) {
     pintar(
       '<i class="fi fi-rr-sign-in-alt cgt-gate-icone" aria-hidden="true"></i>' +
+      recadoDeInatividade() +
       (erro ? '<div class="cgt-gate-erro">' + esc(erro) + '</div>' : '') +
       '<button type="button" class="cgt-gate-btn cgt-gate-btn-primario" id="cgt-gate-google">' +
         '<i class="fi fi-rr-user" aria-hidden="true"></i> Entrar com Google' +

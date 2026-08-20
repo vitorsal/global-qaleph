@@ -199,6 +199,50 @@ coordena nada. A única identidade que carrega é o e-mail em que foi cadastrado
 e é a regra do Firestore que autoriza, comparando o e-mail do token com o do
 documento. Nenhuma lista de permissão no cliente — se ele lê, é dele.
 
+### Quando a sessão se fecha sozinha
+
+[`assets/inatividade.js`](assets/inatividade.js) encerra a sessão depois de
+**1 hora sem uso**, com aviso 2 minutos antes. O Firebase Auth, sozinho, não
+faz isso: a credencial mora no IndexedDB e o token se renova de hora em hora,
+então quem entrou uma vez continua entrado até clicar em "Sair" — inclusive no
+computador do laboratório e na máquina da secretaria.
+
+Roda nas **20 páginas com sessão**: as 18 telas da rede, a área do beneficiário
+e o console da plataforma. Não depende do `gate.js` — fala direto com o SDK —
+porque as duas últimas têm portão próprio, e a mais privilegiada de todas é
+justamente o console.
+
+Três decisões que não são detalhe:
+
+- **Relógio de parede, não temporizador acumulado.** Existe um carimbo de
+  "visto por último" e uma subtração contra `Date.now()`. Um `setInterval` que
+  somasse os próprios tiques erraria no caso que mais importa: a máquina
+  suspensa devolveria a sessão viva depois de três horas de tampa fechada.
+- **O carimbo mora no `localStorage`.** O sistema é multipágina, e uma variável
+  de módulo morre a cada clique da barra lateral. Pelo mesmo caminho ele vale
+  entre **abas**: quem tem Pedidos numa e Orçamento noutra está usando as duas,
+  e a de trás não pode expirar sozinha.
+- **O carimbo é apagado quando não há sessão.** É o que separa "navegador
+  fechado por três horas com a sessão viva" (o carimbo antigo continua lá, e a
+  pessoa é desconectada ao voltar) de "acabou de entrar" (não havia sessão,
+  logo não havia carimbo, e ela começa do zero em vez de herdar a hora parada
+  de quem usou a máquina antes).
+
+Ao expirar, o sistema sai da sessão **e** sai da tela — nas telas da rede, para
+a porta da rede; nas de portão próprio, recarregando. Só encerrar a sessão
+deixaria no ar o que já estava pintado: a lista de beneficiários, o pedido
+aberto, o nome e o valor. A tela de login seguinte **diz o que houve**
+(`CGT_INATIVIDADE.recado()`), em tarja neutra e não vermelha: expirar é o
+sistema cumprindo o combinado, e quem volta de uma reunião e encontra a caixa
+de login sem explicação não conclui "fiquei parada tempo demais", conclui "o
+sistema me derrubou" — e abre chamado.
+
+> Isto é controle de **estação de trabalho desacompanhada**, não fronteira de
+> segurança. Roda no navegador, e `firestore.rules` não sabe o que é
+> ociosidade: quem tiver o aparelho na mão e o console aberto mantém o token
+> vivo. A regra decide o que se lê; isto decide por quanto tempo a tela fica de
+> pé. O prazo é um número só, no topo do arquivo.
+
 ### Papéis
 
 Quatro, definidos em

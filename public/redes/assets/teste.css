@@ -945,6 +945,74 @@ body.cgt-gate-aberto { overflow: hidden; }
     text-align: left;
 }
 .cgt-gate-carregando { font-size: 13.5px; color: var(--color-text-mid, #6b6b6b); padding: var(--space-md, 16px); }
+/* O recado da sessão que expirou por inatividade. NÃO usa a tarja vermelha do
+   `.cgt-gate-erro`: expirar depois de uma hora parada é o sistema cumprindo o
+   combinado, e vermelho diria que houve falha — a pessoa concluiria que perdeu
+   o acesso em vez de entender que precisa só entrar de novo. O vermelho fica
+   para o que deu errado, e os dois podem aparecer na mesma caixa. */
+.cgt-gate-recado {
+    background: var(--cgt-neutro-bg, #eef1f4);
+    color: var(--color-text-mid, #6b6b6b);
+    border-left: 3px solid var(--color-primary, #2E7D32);
+    border-radius: var(--radius-sm, 4px);
+    padding: 9px 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin-bottom: var(--space-md, 16px);
+    text-align: left;
+}
+
+/* ── Aviso de sessão ociosa (inatividade.js) ────────────────────────────
+   A caixa que aparece dois minutos antes de a sessão de uma hora se fechar
+   sozinha. Reusa `.cgt-gate-caixa`, `.cgt-gate-btn` e `.cgt-gate-icone` acima
+   — é a mesma conversa sobre a mesma sessão, e uma segunda linguagem visual
+   só para ela seria uma terceira coisa a manter.
+
+   O que ela NÃO reusa é o `#cgt-gate`: os dois podem existir ao mesmo tempo
+   (aba de trás com o login aberto, aba da frente contando para trás), e um
+   `id` só faria um apagar o outro. Vem por cima, com o fundo escurecido em
+   vez de opaco: quem é interrompido precisa ver que a tela dele continua
+   ali, inteira, esperando. */
+#cgt-ocioso {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-md, 16px);
+    background: rgba(0, 0, 0, .45);
+}
+.cgt-ocioso-caixa {
+    width: 100%;
+    max-width: 380px;
+    background: var(--color-bg-card, #fff);
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: var(--radius-lg, 14px);
+    box-shadow: var(--shadow-md, 0 4px 18px rgba(0,0,0,.07));
+    padding: var(--space-lg, 28px);
+    text-align: center;
+}
+.cgt-ocioso-caixa h2 { margin: 0 0 var(--space-sm, 8px); font-size: 18px; }
+.cgt-ocioso-caixa p {
+    margin: 0 0 var(--space-md, 16px);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--color-text-mid, #6b6b6b);
+}
+/* Tabular, para o número não dançar de largura a cada segundo que passa. */
+.cgt-ocioso-conta {
+    font-size: 34px;
+    font-weight: var(--font-w-bold, 700);
+    line-height: 1.2;
+    color: var(--color-primary, #2E7D32);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: var(--space-sm, 8px);
+}
+@media (prefers-reduced-motion: no-preference) {
+    #cgt-ocioso { animation: cgt-ocioso-entra .16s ease-out; }
+}
+@keyframes cgt-ocioso-entra { from { opacity: 0; } to { opacity: 1; } }
 
 /* ── Cadastro manual (form-cadastro.js) ─────────────────────────────────
    Mora AQUI, e nao em telas.css, porque `form-cadastro.js` serve qualquer

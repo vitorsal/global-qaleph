@@ -45,13 +45,24 @@
 
     /* ---------- Entrada ---------- */
 
+    /**
+     * A entrada explica a sessão que ACABOU, quando foi o relógio que a
+     * fechou — mesma decisão do `gate.js`, e pelo mesmo motivo: sem a linha,
+     * quem volta de uma hora parada encontra o pedido de e-mail de novo e
+     * conclui que o link de acesso não valeu.
+     *
+     * Neutro, não vermelho: `md-erro` é do que deu errado (link vencido, link
+     * já usado), e expirar por inatividade é o sistema cumprindo o combinado.
+     */
     function telaDeEntrada(erro) {
+        const ocioso = window.CGT_INATIVIDADE ? window.CGT_INATIVIDADE.recado() : '';
         pintar(''
             + '<div class="md-entrada">'
               + '<i class="fi fi-rr-user cgt-gate-icone" aria-hidden="true"></i>'
               + '<h2>Seus dados nesta rede</h2>'
               + '<p>Informe o e-mail em que você foi cadastrado. Enviamos um link '
                 + 'de acesso — não há senha para lembrar.</p>'
+              + (ocioso ? '<div class="cgt-gate-recado">' + esc(ocioso) + '</div>' : '')
               + (erro ? '<p class="md-erro" role="alert">' + esc(erro) + '</p>' : '')
               + '<form class="cgt-gate-form" id="md-form">'
                 + '<input type="email" id="md-email" required autocomplete="email"'
