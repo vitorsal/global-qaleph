@@ -11,6 +11,14 @@
  * regenerá-lo. Uma correção foi feita nele à mão e precisa subir para o
  * repositório de origem junto com a próxima retificação do edital:
  *
+ *   As cinco bolsas NO BRASIL do Anexo VII tinham `calculo: ""`. Escolhidas
+ *   no formulário, não abriam campo nenhum: nem o tempo da bolsa, nem valor.
+ *   Ganharam `calculo: "bolsa_brasil"` e `tabela_meses`, com a tabela do
+ *   próprio campo `valor` transcrita em número. Ela NÃO é linear — o
+ *   Professor Visitante salta R$ 19.450,00 de 10 para 11 meses, contra
+ *   R$ 14.400,00 nos degraus anteriores —, e por isso o valor sai da tabela
+ *   e nunca de mensalidade × meses, que erraria justamente nas pontas.
+ *
  *   "Missão de trabalho internacional — CUSTEIO, não é bolsa (fronteira de
  *   rubrica)" tinha `calculo: ""`. Escolhido no formulário, ele não abria
  *   campo nenhum — nem data de ida e volta, nem país, nem câmbio —, quando o
@@ -1485,7 +1493,14 @@
         "id": "bo_doutorado_sanduiche_no_brasil",
         "item": "Doutorado Sanduíche no Brasil",
         "quem_pede": "todos",
-        "calculo": "",
+        "calculo": "bolsa_brasil",
+        "tabela_meses": {
+          "6": 28250,
+          "7": 31750,
+          "8": 35250,
+          "9": 38750,
+          "10": 42250
+        },
         "mensalidade_usd": 0,
         "paga": "Pacote fechado por beneficiário: mensalidade + auxílio deslocamento + auxílio instalação + seguro-saúde. Pago diretamente pela CAPES.",
         "quem": "Pós-graduando de doutorado ESTRANGEIRO, regularmente matriculado em curso de doutorado no exterior e vinculado a IES estrangeira, residente no exterior, para realizar estágio de doutorado em PPG brasileiro.",
@@ -1623,7 +1638,10 @@
         "id": "bo_professor_visitante_no_brasil_pvb_vigencia_0_5_ate_15_dias",
         "item": "Professor Visitante no Brasil (PVB) — vigência 0,5 (até 15 dias)",
         "quem_pede": "todos",
-        "calculo": "",
+        "calculo": "bolsa_brasil",
+        "tabela_meses": {
+          "0.5": 14650
+        },
         "mensalidade_usd": 0,
         "paga": "Pacote fechado por beneficiário, para cálculo do orçamento: ½ mensalidade + auxílio deslocamento + auxílio instalação + seguro-saúde. Pagamento feito DIRETAMENTE pela CAPES ao bolsista, não pela Rede.",
         "quem": "Docente ou pesquisador doutor RESIDENTE NO EXTERIOR e vinculado a instituição no exterior, com reconhecida trajetória acadêmica, indicado pela Rede. Pode ser brasileiro ou estrangeiro — o Anexo VII não exige nacionalida…",
@@ -1649,7 +1667,21 @@
         "id": "bo_professor_visitante_no_brasil_pvb_vigencia_de_1_a_12_meses",
         "item": "Professor Visitante no Brasil (PVB) — vigência de 1 a 12 meses",
         "quem_pede": "coordenacao",
-        "calculo": "",
+        "calculo": "bolsa_brasil",
+        "tabela_meses": {
+          "1": 21650,
+          "2": 36050,
+          "3": 50450,
+          "4": 64850,
+          "5": 79250,
+          "6": 93650,
+          "7": 108050,
+          "8": 122450,
+          "9": 136850,
+          "10": 151250,
+          "11": 170700,
+          "12": 185100
+        },
         "mensalidade_usd": 0,
         "paga": "Pacote fechado por beneficiário: mensalidade + auxílio deslocamento + auxílio instalação + seguro-saúde, conforme meses de vigência. Pago diretamente pela CAPES.",
         "quem": "Docente ou pesquisador doutor residente no exterior e vinculado a instituição no exterior, com reconhecida trajetória acadêmica. Vedado a pró-reitor(a) em exercício, a coordenador(a) de projeto e a seu cônjuge/dependent…",
@@ -1700,7 +1732,16 @@
         "id": "bo_jovem_talento_com_experiencia_no_exterior",
         "item": "Jovem Talento com experiência no exterior",
         "quem_pede": "todos",
-        "calculo": "",
+        "calculo": "bolsa_brasil",
+        "tabela_meses": {
+          "6": 57650,
+          "7": 66050,
+          "8": 74450,
+          "9": 82850,
+          "10": 91250,
+          "11": 104700,
+          "12": 113100
+        },
         "mensalidade_usd": 0,
         "paga": "Pacote fechado por beneficiário: mensalidade + auxílio deslocamento + auxílio instalação + seguro-saúde. Pago diretamente pela CAPES.",
         "quem": "Jovem pesquisador doutor RESIDENTE NO EXTERIOR, brasileiro ou estrangeiro, com produção científica internacional relevante, para atividades no Brasil. […] Jovem pesquisador brasileiro ou estrangeiro RESIDENTE NO EXTERIOR, com mestrado ou doutorado plenos, ou mestrado/doutorado sanduíche superior a doze meses, e destacada produção científica ou tecnológica.",
@@ -1730,7 +1771,16 @@
         "id": "bo_pos_doutorado_com_experiencia_no_exterior",
         "item": "Pós-doutorado com experiência no exterior",
         "quem_pede": "todos",
-        "calculo": "",
+        "calculo": "bolsa_brasil",
+        "tabela_meses": {
+          "6": 40850,
+          "7": 46450,
+          "8": 52050,
+          "9": 57650,
+          "10": 63250,
+          "11": 73900,
+          "12": 79500
+        },
         "mensalidade_usd": 0,
         "paga": "Pacote fechado por beneficiário: mensalidade + auxílio deslocamento + auxílio instalação + seguro-saúde. Pago diretamente pela CAPES.",
         "quem": "Pesquisador ou docente, brasileiro ou estrangeiro, RESIDENTE NO EXTERIOR, com relevante experiência acadêmico-científica no exterior (doutorado pleno ou pós-doutorado por no mínimo doze meses), para realizar atividades…",

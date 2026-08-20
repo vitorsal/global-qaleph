@@ -436,10 +436,12 @@ body { background: var(--color-surface); padding-top: 60px; }
 .cp-valor-detalhar:focus-visible {
     outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
 }
-/* A seta gira quando a memoria ja' esta aberta: o botao continua servindo para
-   rolar ate ela, e a seta diz que nao ha mais nada a revelar. */
-.cp-valor-seta { font-size: 13px; color: var(--color-text-muted); transition: transform .15s; }
-.cp-valor-detalhar[aria-expanded="true"] .cp-valor-seta { transform: rotate(180deg); }
+/* O MESMO "+" do Total do corpo, e nao um simbolo proprio: os dois botoes
+   abrem a MESMA tabela, e dar a cada um a sua marca faria parecer que ha duas
+   coisas para abrir. Aberto, ele vira "-" — a barra vertical some, como la'. */
+.cp-valor-detalhar .cp-total-mais { margin-right: 0; }
+.cp-valor-detalhar[aria-expanded="true"] .cp-total-mais::after { opacity: 0; }
+.cp-valor-detalhar:hover .cp-total-mais { border-color: var(--color-primary); }
 
 
 .cp-painel-close {

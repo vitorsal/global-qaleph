@@ -1820,8 +1820,8 @@
                             id="cp-detalhar" aria-expanded="false"
                             aria-controls="cp-total-det"
                             title="Ver diárias, passagem, seguro e demais parcelas">
+                        <span class="cp-total-mais" aria-hidden="true"></span>
                         <span class="cp-valor-total-label">Total </span>${esc(fmtMoeda(valorTotal))}
-                        <i class="fi fi-rr-angle-small-down cp-valor-seta" aria-hidden="true"></i>
                     </button>` : `
                     <span class="cp-valor-total">
                         <span class="cp-valor-total-label">Total </span>${esc(fmtMoeda(valorTotal))}

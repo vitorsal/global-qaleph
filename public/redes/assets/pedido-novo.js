@@ -381,6 +381,19 @@
     diarias_brasil: { pais: 'origem', brasil: 1, datas: 1, pessoas: 1, diarias: 1,
                       grupoFixo: 'B' },
     bolsa_exterior: { pais: 'destino', meses: 1, bolsa: 1 },
+    // A BOLSA NO BRASIL NÃO SE MULTIPLICA.
+    //
+    // As cinco linhas do Anexo VII são pacote fechado por beneficiário, com
+    // valor tabelado por tempo de vigência — e a tabela NÃO é linear: o
+    // Professor Visitante salta R$ 19.450,00 de 10 para 11 meses, contra
+    // R$ 14.400,00 nos degraus anteriores. Uma conta de mensalidade × meses
+    // erraria justamente nas pontas, que é onde o pedido é maior.
+    //
+    // Por isso não há campo de mensalidade aqui, nem câmbio, nem região: o
+    // tempo é escolhido numa lista com os tempos que a tabela prevê, e o valor
+    // vem dela. Escolher "11 meses" onde a tabela não tem a linha 11 — é o
+    // caso do Doutorado Sanduíche — nem chega a ser possível.
+    bolsa_brasil:   { meses_tabela: 1 },
   };
 
   /* ---------- Listas de referência ---------- */
@@ -565,6 +578,25 @@
             + '<input type="date" class="srv-form-input" id="pn-c-ida">')
         + cx(rot('volta', 'Data de volta')
             + '<input type="date" class="srv-form-input" id="pn-c-volta">')
+        + '</div>';
+    }
+
+    if (m.meses_tabela) {
+      const tab = (item && item.tabela_meses) || {};
+      // Ordem numérica, e não a de inserção: '10' viria antes de '2' numa
+      // ordenação de texto, e a lista de tempos ficaria fora de ordem.
+      const chaves = Object.keys(tab).sort((a, b) => Number(a) - Number(b));
+      h += '<div class="pn-par">'
+        + cx(rot('inicio', 'Início previsto')
+            + '<input type="date" class="srv-form-input" id="pn-c-inicio">')
+        + cx(rot('meses', 'Tempo de bolsa')
+            + '<select class="srv-form-input" id="pn-c-meses">'
+            + '<option value="">Escolha…</option>'
+            + chaves.map(k => '<option value="' + esc(k) + '">'
+                + esc(numBR(Number(k)).replace(',00', ''))
+                + (Number(k) === 1 ? ' mês' : ' meses')
+                + ' — ' + esc(fmtMoeda(tab[k])) + '</option>').join('')
+            + '</select>')
         + '</div>';
     }
 
@@ -826,6 +858,28 @@
       reais += p;
       linhas.push({ rotulo: 'Passagem',
         detalhe: 'valor de mercado, ida e volta', brl: p });
+    }
+
+    if (m.meses_tabela) {
+      const tab = (item && item.tabela_meses) || {};
+      const chave = String(val('meses') || '');
+      const valor = Number(tab[chave]) || 0;
+      if (!valor) {
+        avisos.push('Escolha o tempo de bolsa — o valor sai da tabela do Anexo VII.');
+      } else {
+        // Em BRL direto: pacote do Anexo VII não passa por câmbio. Entra em
+        // `reais`, e não em `usd`: o total é `usd * cambio + reais`, e uma
+        // linha que só aparecesse na tabela sem entrar no acumulador daria um
+        // pedido com parcela à vista e total zerado.
+        reais += valor;
+        linhas.push({
+          rotulo: 'Pacote da bolsa',
+          detalhe: numBR(Number(chave)).replace(',00', '')
+                 + (Number(chave) === 1 ? ' mês' : ' meses')
+                 + ' — mensalidade, instalação, deslocamento e seguro (Anexo VII)',
+          brl: valor,
+        });
+      }
     }
 
     if (m.bolsa) {

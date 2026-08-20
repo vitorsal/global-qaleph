@@ -4,7 +4,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
-    "test": "tsc && node --test lib/test/vinculo.test.js lib/test/passos.test.js lib/test/remetente.test.js lib/test/prazos-bolsa.test.js lib/test/privilegio.test.js lib/test/anexo3.test.js lib/test/url-modulo.test.js lib/test/parcerias.test.js lib/test/cadastro-blocos.test.js lib/test/periodo-registro.test.js lib/test/regiao-pais.test.js lib/test/prestacao-pendente.test.js lib/test/governanca-anual.test.js lib/test/orcamento-manchete.test.js lib/test/inicio-atividades.test.js lib/test/distancia-meta.test.js",
+    "test": "tsc && node --test lib/test/vinculo.test.js lib/test/passos.test.js lib/test/remetente.test.js lib/test/prazos-bolsa.test.js lib/test/privilegio.test.js lib/test/anexo3.test.js lib/test/url-modulo.test.js lib/test/parcerias.test.js lib/test/cadastro-blocos.test.js lib/test/periodo-registro.test.js lib/test/regiao-pais.test.js lib/test/prestacao-pendente.test.js lib/test/governanca-anual.test.js lib/test/orcamento-manchete.test.js lib/test/inicio-atividades.test.js lib/test/distancia-meta.test.js lib/test/bolsa-brasil.test.js",
     "test:prestacao": "tsc && node --test lib/test/prestacao-pendente.test.js",
     "test:regras": "tsc && node --test lib/test/escopo.test.js lib/test/isolamento.test.js lib/test/chamados.test.js lib/test/contador.test.js lib/test/decisao-pedido.test.js",
     "test:decisao": "tsc && node --test lib/test/decisao-pedido.test.js",
