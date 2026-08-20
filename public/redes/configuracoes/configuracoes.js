@@ -261,39 +261,15 @@
         },
         {
             colecao: 'orcamento', titulo: 'Orçamento',
-            singular: 'linha', rotulo: 'aprovado',
-            // O valor global, e só. Exercício, escopo, rubrica e nome detalham
-            // a execução — e quem detalha é quem executa: o Coordenador de
-            // Tema e o de Projeto, na tela de Orçamento. Na implantação o que
-            // se sabe é quanto a rede tem.
-            campos: ['aprovado', 'fonte', 'fonte_nome'],
-            obrigatorios: ['aprovado', 'fonte'],
-            // A ORIGEM do dinheiro, ao lado do valor.
-            //
-            // A rede não vive só do repasse da CAPES: agência estadual, edital
-            // próprio da IES e fundação entram no mesmo orçamento e obedecem a
-            // regras diferentes. Somados num número só, o teto da rubrica que o
-            // Comitê consulta ao aprovar pedido passa a incluir dinheiro que
-            // aquele pedido não pode gastar.
-            //
-            // `fonte` já existia no schema, e é chave de `registrarDespesa` —
-            // (exercicio, fonte, nivel, rubrica, escopo, nome). O que faltava
-            // era pedi-la aqui, onde a linha nasce.
-            fonteRotulos: [
-                { valor: 'capes', label: 'CAPES-Global (o repasse do edital)' },
-                { valor: 'fap', label: 'Fundação de Amparo à Pesquisa (FAP)' },
-                { valor: 'outra', label: 'Outra agência ou edital' },
-                { valor: 'contrapartida_ies', label: 'Contrapartida da IES' },
-                { valor: 'internacional', label: 'Parceiro internacional' },
-            ],
-            dicas: {
-                fonte: 'de onde vem o recurso desta linha',
-                fonte_nome: 'qual — FAPEG, FAPESP, edital interno da IES… '
-                          + 'deixe em branco se for o repasse da CAPES',
-            },
+            singular: 'linha', rotulo: 'aprovado', acao: 'orçamento',
+            // Painel próprio, e não uma lista de campos. O motivo está inteiro
+            // em `montarPainelOrcamento`: o que se cadastra aqui é uma conta —
+            // um total e o rateio dele —, e formulário de campos soltos não
+            // sabe somar nem dizer quanto falta distribuir.
+            painel: 'orcamento',
             completa: { onde: 'Orçamento', href: '../orcamento/' },
-            porque: 'Quanto a rede tem, e de onde vem. O detalhamento por '
-                  + 'rubrica vem depois.',
+            porque: 'Quanto a rede tem, e onde está cada parte. Só o total já '
+                  + 'basta — o rateio pode vir depois.',
         },
         {
             colecao: 'projetos', titulo: 'Projetos',
@@ -786,6 +762,490 @@
         });
     }
 
+    /* ---------- Orçamento: o envelope e a distribuição ---------- */
+
+    // As cinco origens do schema, com o nome que quem implanta a rede conhece.
+    // O catálogo traz `capes | fap | contrapartida_ies | internacional | outra`
+    // — vocabulário de banco, que numa tela de implantação faz escolher no
+    // chute.
+    const FONTES_ORC = [
+        { valor: 'capes', label: 'CAPES-Global (o repasse do edital)' },
+        { valor: 'fap', label: 'Fundação de Amparo à Pesquisa (FAP)' },
+        { valor: 'outra', label: 'Outra agência ou edital' },
+        { valor: 'contrapartida_ies', label: 'Contrapartida da IES' },
+        { valor: 'internacional', label: 'Parceiro internacional' },
+    ];
+
+    // As QUATRO do edital, e não três. `acoes_institucionais` é o pote que o
+    // Comitê Gestor executa fora dos temas; deixá-la de fora daqui tornaria
+    // esse dinheiro inalcançável pela única tela que cadastra orçamento.
+    const RUBRICAS_ORC = [
+        { valor: 'missoes_trabalho', label: 'Missões de trabalho' },
+        { valor: 'acoes_institucionais', label: 'Ações institucionais' },
+        { valor: 'manutencao_projetos', label: 'Manutenção de projetos' },
+        { valor: 'bolsas', label: 'Bolsas' },
+    ];
+
+    /**
+     * Os exercícios que esta rede tem.
+     *
+     * Saem da vigência do edital, informada no topo desta mesma tela. O teto é
+     * ANUAL e remanejar entre exercícios é vedado, então o ano não é detalhe de
+     * classificação: é parte da identidade da linha.
+     */
+    function exerciciosDaRede() {
+        const v = (estado.rede && estado.rede.vigencia) || {};
+        const ini = parseInt(String(v.inicio || '').slice(0, 4), 10);
+        const fim = parseInt(String(v.fim || '').slice(0, 4), 10);
+        if (ini && fim && fim >= ini && fim - ini < 12) {
+            const anos = [];
+            for (let a = ini; a <= fim; a++) anos.push(a);
+            return anos;
+        }
+        // Sem vigência ainda informada: o ano corrente e os três seguintes — o
+        // edital aloca em quatro exercícios.
+        const hoje = new Date().getFullYear();
+        return [hoje, hoje + 1, hoje + 2, hoje + 3];
+    }
+
+    /** `<option>`s com um primeiro item que significa "não informado". */
+    function opcoesOrcHTML(lista, vazio) {
+        return '<option value="">' + esc(vazio) + '</option>'
+            + lista.map(function (o) {
+                const v = typeof o === 'string' ? o : o.valor;
+                const t = typeof o === 'string' ? o : o.label;
+                return '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+            }).join('');
+    }
+
+    /** O valor digitado num campo de moeda, ou 0. */
+    function moeda(el) {
+        return (el && window.CGT.moedaParaNumero(el.value)) || 0;
+    }
+
+    /**
+     * De um pedaço de dinheiro para uma linha orçamentária.
+     *
+     * Três campos opcionais na tela viram seis obrigatórios no banco, e a
+     * tradução é toda aqui — pedir `escopo` e `nivel` a quem implanta a rede
+     * seria pedir vocabulário de banco a quem tem uma planilha na mão.
+     *
+     *   nivel     diz QUEM gasta. Sem IES e sem tema quem gasta é o Comitê
+     *             Gestor: é o envelope da própria rede, e é por `nivel` que a
+     *             tela de Orçamento o separa do dinheiro das instituições
+     *             (`ehDaRede`). Marcar uma linha de IES como `comite_gestor`
+     *             — que é o que o importador faz — some com ela da tabela
+     *             "Execução por IFES", e por isso aqui não se faz;
+     *   escopo    decide em qual das duas tabelas do painel a linha entra;
+     *   nome      é o rótulo dela: o tema, ou a sigla, ou a própria rede.
+     */
+    function linhaParaDotacao(d, env) {
+        const tema = String(d.tema || '').trim();
+        const ies = String(d.ies || '').trim();
+        return {
+            rede: window.CGT.REDE,
+            exercicio: env.exercicio,
+            fonte: env.fonte,
+            fonte_nome: env.fonte_nome,
+            nivel: (!tema && !ies) ? 'comite_gestor' : 'tema',
+            escopo: tema ? 'tema' : (ies ? 'ies' : 'tema'),
+            nome: tema || ies || (estado.rede && estado.rede.sigla) || window.CGT.REDE,
+            rubrica: String(d.rubrica || '').trim(),
+            ies: ies,
+            tema: tema,
+            aprovado: d.valor,
+        };
+    }
+
+    /** Uma parte do dinheiro: quanto, de quem, de que tema, em que rubrica. */
+    function linhaOrcHTML() {
+        const siglas = iesDaRede().map(function (i) { return i.sigla; });
+        const temas = (estado.dados.plano_acao || [])
+            .map(function (t) { return t.nome; }).filter(Boolean);
+        return '<tr class="cf-orc-linha">'
+            + '<td><span class="fc-moeda">'
+              + '<span class="fc-moeda-simbolo">R$</span>'
+              + '<input type="text" inputmode="decimal"'
+                + ' class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
+                + ' aria-label="Valor desta parte"></span></td>'
+            + '<td><select class="cf-orc-ies" aria-label="IES">'
+              + opcoesOrcHTML(siglas, '— sem IES —') + '</select></td>'
+            + '<td><select class="cf-orc-tema" aria-label="Tema">'
+              + opcoesOrcHTML(temas, '— sem tema —') + '</select></td>'
+            + '<td><select class="cf-orc-rubrica" aria-label="Rubrica">'
+              + opcoesOrcHTML(RUBRICAS_ORC, '— sem rubrica —') + '</select></td>'
+            + '<td><button type="button" class="cf-orc-x" data-orc-tirar'
+              + ' aria-label="Tirar esta linha">'
+              + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i>'
+              + '</button></td>'
+            + '</tr>';
+    }
+
+    /**
+     * Um envelope: uma origem, um total, e o rateio desse total.
+     *
+     * O primeiro é o repasse do edital e não se tira — é o caso comum, e abrir
+     * a tela sem ele obrigaria a clicar em "acrescentar fonte" para cadastrar o
+     * dinheiro que toda rede tem.
+     */
+    function envelopeOrcHTML(primeiro) {
+        const anos = exerciciosDaRede();
+        return '<fieldset class="cf-orc-env">'
+            + '<legend class="cf-orc-legenda">'
+              + (primeiro ? 'Repasse do edital' : 'Outra fonte') + '</legend>'
+            + (primeiro ? ''
+               : '<button type="button" class="cf-orc-x cf-orc-x-env"'
+                 + ' data-orc-tirar-fonte aria-label="Tirar esta fonte">'
+                 + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>')
+            + '<div class="cf-orc-cab">'
+              + '<label>Exercício'
+                + '<select class="cf-orc-exercicio">'
+                + anos.map(function (a) {
+                    return '<option value="' + a + '">' + a + '</option>';
+                  }).join('')
+                + '</select></label>'
+              + '<label>Origem'
+                // Sem origem escolhida, no envelope novo. Um `<select>` sem
+                // `selected` mostra a PRIMEIRA opção — aqui, a CAPES —, e
+                // quem clicou em "acrescentar recurso de outra instituição"
+                // lançaria dinheiro da FAPEG como repasse do edital sem ter
+                // dito nada. O envelope do edital é o único que já vem
+                // respondido, porque nele a resposta é sabida.
+                + '<select class="cf-orc-fonte">'
+                + (primeiro ? '' : '<option value="">selecione a origem…</option>')
+                + FONTES_ORC.map(function (f) {
+                    return '<option value="' + esc(f.valor) + '"'
+                      + (primeiro && f.valor === 'capes' ? ' selected' : '')
+                      + '>' + esc(f.label) + '</option>';
+                  }).join('')
+                + '</select></label>'
+              + '<label>Qual <span class="cf-orc-opt">opcional</span>'
+                + '<input type="text" class="cf-orc-fonte-nome"'
+                + ' placeholder="FAPEG, edital interno da IES…"></label>'
+              + '<label>Valor total'
+                + '<span class="fc-moeda">'
+                + '<span class="fc-moeda-simbolo">R$</span>'
+                + '<input type="text" inputmode="decimal"'
+                  + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00">'
+                + '</span></label>'
+            + '</div>'
+            + '<div class="cf-orc-rolagem">'
+              + '<table class="cf-orc-tabela"><thead><tr>'
+                + '<th class="cf-orc-th-valor">Valor</th><th>IES</th>'
+                + '<th>Tema</th><th>Rubrica</th><th></th>'
+              + '</tr></thead><tbody>' + linhaOrcHTML() + '</tbody></table>'
+            + '</div>'
+            + '<button type="button" class="cf-orc-mais" data-orc-linha>'
+              + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
+              + 'Acrescentar linha</button>'
+            + '<p class="cf-orc-confere" role="status" aria-live="polite"></p>'
+            + '</fieldset>';
+    }
+
+    /**
+     * A faixa que diz se a conta fecha — e que NÃO impede de salvar.
+     *
+     * Travar o salvamento numa soma transformaria "nada é obrigatório" em
+     * obrigatório por outro nome: quem cadastra costuma saber de algo que o
+     * sistema não sabe, e o número da planilha manda mais que o da tela.
+     */
+    function conferirEnvelope(env) {
+        const total = moeda(env.querySelector('.cf-orc-total'));
+        let soma = 0;
+        env.querySelectorAll('.cf-orc-valor').forEach(function (i) {
+            soma += moeda(i);
+        });
+        const resto = total - soma;
+        const faixa = env.querySelector('.cf-orc-confere');
+        const fmt = window.CGT.fmtMoeda;
+
+        if (!total && !soma) {
+            faixa.textContent = '';
+            faixa.className = 'cf-orc-confere';
+            return;
+        }
+        if (resto < -0.004) {
+            faixa.className = 'cf-orc-confere cf-orc-passou';
+            faixa.textContent = 'A distribuição passa do total em ' + fmt(-resto)
+                + '. Dá para salvar assim — confira o total.';
+            return;
+        }
+        faixa.className = 'cf-orc-confere';
+        faixa.textContent = resto > 0.004
+            ? 'Distribuído ' + fmt(soma) + ' · sem destino ' + fmt(resto)
+              + ', que fica como envelope da rede.'
+            : 'Distribuído ' + fmt(soma) + ' · tudo com destino.';
+    }
+
+    /**
+     * O que este envelope manda gravar.
+     *
+     * Cada linha com valor vira uma dotação; o que sobrar do total vira MAIS
+     * uma, sem IES e sem tema. É essa última que faz a soma do banco bater com
+     * o total digitado — sem ela, quem preenche só o total não gravaria nada, e
+     * quem distribui metade perderia a outra metade em silêncio.
+     */
+    function dotacoesDoEnvelope(env) {
+        const dados = {
+            exercicio: Number(env.querySelector('.cf-orc-exercicio').value) || 0,
+            fonte: env.querySelector('.cf-orc-fonte').value,
+            fonte_nome: env.querySelector('.cf-orc-fonte-nome').value.trim(),
+        };
+        const fora = [];
+        let soma = 0;
+        env.querySelectorAll('.cf-orc-linha').forEach(function (tr) {
+            const valor = moeda(tr.querySelector('.cf-orc-valor'));
+            if (!valor) return;
+            soma += valor;
+            fora.push(linhaParaDotacao({
+                valor: valor,
+                ies: tr.querySelector('.cf-orc-ies').value,
+                tema: tr.querySelector('.cf-orc-tema').value,
+                rubrica: tr.querySelector('.cf-orc-rubrica').value,
+            }, dados));
+        });
+
+        const resto = moeda(env.querySelector('.cf-orc-total')) - soma;
+        if (resto > 0.004) {
+            fora.push(linhaParaDotacao({ valor: resto }, dados));
+        }
+        return fora;
+    }
+
+    /** Sem acento, sem pontuação, com hífen — um pedaço de id. */
+    function pedacoDeId(v) {
+        return String(v == null ? '' : v)
+            .normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .toLowerCase().replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '').slice(0, 40);
+    }
+
+    /**
+     * O id de uma dotação que ainda não tem rubrica.
+     *
+     * Precisa ser ESTÁVEL, e por um motivo concreto: com id sorteado, cadastrar
+     * o mesmo orçamento duas vezes — para corrigir uma linha, que é o motivo
+     * comum de voltar à tela — deixava dois "não distribuído" de R$ 300 mil
+     * somando R$ 600 mil no painel, sem nada na tela dizendo que um deles é
+     * sobra da tentativa anterior.
+     *
+     * NÃO é `chaveOrcamento`, e não tenta ser. Aquela é um contrato entre o
+     * servidor e o importador, e vale para linha CLASSIFICADA — nela a rubrica
+     * é um dos segmentos, e aqui é justamente ela que falta. `sem-rubrica` no
+     * lugar do segmento nunca colide com uma chave de verdade, porque nenhuma
+     * das quatro rubricas do edital se escreve assim.
+     */
+    function idSemRubrica(d) {
+        return [d.exercicio, pedacoDeId(d.fonte), 'sem-rubrica',
+                pedacoDeId(d.escopo), pedacoDeId(d.nome)]
+            .concat(d.ies && d.ies !== d.nome ? [pedacoDeId(d.ies)] : [])
+            .join('__');
+    }
+
+    /**
+     * Grava uma dotação — e a rubrica decide por qual porta.
+     *
+     * COM rubrica a linha está classificada, e vai pela rotina de servidor: o
+     * id sai da chave (exercício, fonte, nível, rubrica, escopo, nome, IES),
+     * que é o mesmo id que `registrarDespesa` procura na hora de lançar o
+     * gasto. Linha nascida com id sorteado é linha em que ninguém consegue
+     * gastar — o lançamento morre em "não existe linha orçamentária" com ela à
+     * vista na tela ao lado.
+     *
+     * SEM rubrica não há chave possível: duas dotações não classificadas do
+     * mesmo exercício e da mesma origem são indistinguíveis, e cairiam uma em
+     * cima da outra. Ela é gravada como está, sem id derivado — um valor que a
+     * rede tem e ainda não repartiu. Ganha rubrica em Orçamento, quando alguém
+     * souber qual é.
+     */
+    async function gravarDotacao(d) {
+        if (!d.rubrica) {
+            const dados = {};
+            Object.keys(d).forEach(function (k) {
+                if (k !== 'rede' && k !== 'rubrica' && d[k] !== '') dados[k] = d[k];
+            });
+            await window.CGT_FORM.gravar('orcamento', dados, idSemRubrica(d));
+            return null;
+        }
+        const r = await window.CGT_CALL.registrarOrcamento(d);
+        return r.ok ? null : r.erro;
+    }
+
+    /**
+     * Monta o painel de orçamento — que não é um formulário de campos.
+     *
+     * Antes se pedia uma linha por vez: valor, origem, e nada mais. Quem
+     * implanta a rede tem na mão a planilha do termo, com o total e o rateio, e
+     * precisava quebrá-la mentalmente em N cadastros — sem ver, em lugar nenhum
+     * da tela, se o que digitou fecha com o total.
+     *
+     * Aqui a ordem é a da planilha: primeiro quanto a rede tem, depois onde
+     * cada parte está. Nada além do valor é exigido.
+     *
+     * Uma origem, um envelope. Somadas num número só, o teto da rubrica que o
+     * Comitê consulta ao aprovar um pedido passaria a incluir dinheiro que
+     * aquele pedido não pode gastar — agência estadual, contrapartida e repasse
+     * obedecem a regras diferentes.
+     */
+    function montarPainelOrcamento(painel) {
+        painel.innerHTML = ''
+            + '<form class="mb-form cf-orc">'
+              + '<div class="cf-orc-envelopes">' + envelopeOrcHTML(true) + '</div>'
+              + '<button type="button" class="cf-orc-mais cf-orc-mais-fonte"'
+                + ' data-orc-fonte>'
+                + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
+                + 'Acrescentar recurso de outra instituição</button>'
+              + '<div class="mb-acoes">'
+                + '<button type="submit" class="mb-btn mb-btn-primario">'
+                  + 'Cadastrar orçamento</button>'
+                + '<span class="mb-status" role="status" aria-live="polite"></span>'
+              + '</div>'
+            + '</form>';
+
+        const form = painel.querySelector('form');
+        const status = form.querySelector('.mb-status');
+        const envelopes = form.querySelector('.cf-orc-envelopes');
+
+        form.addEventListener('input', function (ev) {
+            const env = ev.target.closest('.cf-orc-env');
+            if (env) conferirEnvelope(env);
+        });
+
+        // Ao sair do campo, o valor se reescreve em `1.200.000,00`. E a mesma
+        // mascara do formulario comum, que mora em `form-cadastro.js` e nao
+        // alcanca este painel: sem ela, so' aqui na tela inteira o dinheiro
+        // ficaria sem separador de milhar, e conferir um lancamento de sete
+        // digitos viraria contar zeros.
+        //
+        // Na fase de captura: `blur` nao borbulha.
+        form.addEventListener('blur', function (ev) {
+            const el = ev.target;
+            if (!el.classList || !el.classList.contains('fc-moeda-campo')) return;
+            if (!String(el.value || '').trim()) return;
+            const n = window.CGT.moedaParaNumero(el.value);
+            if (n !== null) el.value = window.CGT.numeroParaMoeda(n);
+        }, true);
+
+        form.addEventListener('click', function (ev) {
+            const tirar = ev.target.closest('[data-orc-tirar]');
+            if (tirar) {
+                const env = tirar.closest('.cf-orc-env');
+                const corpo = tirar.closest('tbody');
+                // A última linha se esvazia em vez de sumir: sem nenhuma, o
+                // envelope perde a única maneira de voltar a ter uma.
+                if (corpo.querySelectorAll('tr').length > 1) tirar.closest('tr').remove();
+                else corpo.querySelectorAll('input, select').forEach(function (c) {
+                    c.value = '';
+                });
+                conferirEnvelope(env);
+                return;
+            }
+            const maisLinha = ev.target.closest('[data-orc-linha]');
+            if (maisLinha) {
+                const corpo = maisLinha.closest('.cf-orc-env').querySelector('tbody');
+                corpo.insertAdjacentHTML('beforeend', linhaOrcHTML());
+                const campo = corpo.lastElementChild.querySelector('input');
+                if (campo) campo.focus();
+                return;
+            }
+            const tirarFonte = ev.target.closest('[data-orc-tirar-fonte]');
+            if (tirarFonte) {
+                tirarFonte.closest('.cf-orc-env').remove();
+                return;
+            }
+            if (ev.target.closest('[data-orc-fonte]')) {
+                envelopes.insertAdjacentHTML('beforeend', envelopeOrcHTML(false));
+                const nova = envelopes.lastElementChild.querySelector('select');
+                if (nova) nova.focus();
+            }
+        });
+
+        // Trava de reentrada, como no formulário comum: dois cliques em
+        // "Cadastrar" dobrariam o orçamento da rede sem deixar rastro do
+        // engano — e aqui cada clique são várias gravações.
+        let salvando = false;
+
+        form.addEventListener('submit', async function (ev) {
+            ev.preventDefault();
+            if (salvando) return;
+
+            // Envelope com dinheiro e sem origem: ele seria ignorado em
+            // silêncio, e a tela responderia "Orçamento cadastrado" tendo
+            // deixado uma fonte inteira para trás. `fonte` é segmento do id da
+            // linha — sem ela não há onde gravar.
+            const semFonte = [].slice.call(form.querySelectorAll('.cf-orc-env'))
+                .find(function (env) {
+                    return !env.querySelector('.cf-orc-fonte').value
+                        && dotacoesDoEnvelope(env).length;
+                });
+            if (semFonte) {
+                status.textContent = 'Escolha a origem do recurso que você '
+                    + 'acrescentou — sem ela não dá para saber a que regra o '
+                    + 'dinheiro obedece.';
+                status.className = 'mb-status mb-erro';
+                semFonte.querySelector('.cf-orc-fonte').focus();
+                return;
+            }
+
+            const dotacoes = [];
+            form.querySelectorAll('.cf-orc-env').forEach(function (env) {
+                if (env.querySelector('.cf-orc-fonte').value) {
+                    dotacoes.push.apply(dotacoes, dotacoesDoEnvelope(env));
+                }
+            });
+            if (!dotacoes.length) {
+                status.textContent = 'Informe ao menos um valor.';
+                status.className = 'mb-status mb-erro';
+                const campo = form.querySelector('.cf-orc-total');
+                if (campo) campo.focus();
+                return;
+            }
+
+            salvando = true;
+            const botao = form.querySelector('button[type="submit"]');
+            botao.disabled = true;
+            status.className = 'mb-status';
+            status.textContent = 'Salvando…';
+
+            // Uma a uma, e parando na primeira que falhar. Em paralelo, uma
+            // recusa de permissão no meio deixaria metade do orçamento gravado
+            // e a outra metade não — e a tela não teria como dizer qual metade.
+            let erro = null;
+            let feitas = 0;
+            try {
+                for (const d of dotacoes) {
+                    erro = await gravarDotacao(d);
+                    if (erro) break;
+                    feitas++;
+                }
+            } catch (e) {
+                console.warn('[configuracoes] orçamento:', (e && e.code) || e);
+                erro = 'Não foi possível salvar. Tente de novo — se continuar, '
+                     + 'fale com quem administra a rede.';
+            }
+
+            if (erro) {
+                // O que ENTROU também é notícia: sem isso, quem tenta de novo
+                // relança as linhas que já passaram.
+                status.textContent = feitas
+                    ? feitas + ' de ' + dotacoes.length + ' linhas gravadas. ' + erro
+                    : erro;
+                status.className = 'mb-status mb-erro';
+                salvando = false;
+                botao.disabled = false;
+                return;
+            }
+
+            status.textContent = 'Orçamento cadastrado.';
+            status.className = 'mb-status mb-ok';
+            estado.salvou = 'orcamento';
+            // `recarregar()` refaz a implantação inteira, e o painel volta em
+            // branco — que aqui é o certo: o que foi gravado já aparece na
+            // lista de linhas do cabeçalho do bloco.
+            await recarregar();
+        });
+    }
+
     /** Rolagem suave, menos para quem pediu ao sistema para reduzir movimento. */
     function suavidade() {
         return (window.matchMedia
@@ -804,6 +1264,14 @@
         const painel = sec.querySelector('.cf-implant-form');
         if (!painel || painel.firstChild) return painel;
 
+        // Bloco com painel proprio monta o seu e sai. O orcamento e o unico
+        // ate' agora: o que ele cadastra e' uma conta — um total e o rateio
+        // dele —, e a grade de campos derivada do catalogo nao sabe somar.
+        if (b.painel === 'orcamento') {
+            montarPainelOrcamento(painel);
+            return painel;
+        }
+
         let campos = camposBasicos(b.colecao, b.campos, escopo);
         // Com um punhado de campos, "opcional" nao existe: cada um que
         // sobrou e' o minimo para o registro significar alguma coisa.
@@ -815,10 +1283,6 @@
         campos = campos.map(c => ((b.dicas && c.nome in b.dicas)
             ? Object.assign({}, c, { dica: b.dicas[c.nome] })
             : c));
-        // Os rótulos humanos da fonte. O catálogo traz `capes | fap |
-        // contrapartida_ies | internacional | outra` — vocabulário de banco,
-        // que numa tela de implantação faz a pessoa escolher no chute.
-        if (b.fonteRotulos) campos = comOpcoes(campos, 'fonte', b.fonteRotulos);
         const opcoes = opcoesDoBloco(b);
         if (opcoes && opcoes.length) {
             // O campo que a lista substitui é o primeiro do bloco no caso

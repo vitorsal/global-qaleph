@@ -82,6 +82,8 @@ export interface ChaveOrcamento {
   rubrica: string;
   escopo: string;
   nome: string;
+  /** Sigla da IES dona da linha. Ver o setimo segmento em `chaveOrcamento`. */
+  ies?: string;
 }
 
 /**
@@ -92,15 +94,34 @@ export interface ChaveOrcamento {
  * de valida-la — mudar o ano vira, estruturalmente, outra linha. O separador
  * e `__` porque os slugs ja usam hifen e `a-b__c` nunca colide com `a__b-c`.
  *
+ * A IES e o SETIMO segmento, e entra so quando acrescenta informacao.
+ *
+ * Ate aqui a chave sabia dizer "tema X, rubrica bolsas, 2025" e nada mais.
+ * Duas linhas do mesmo tema e da mesma rubrica, uma da UFG e outra da UFRRJ,
+ * caiam no MESMO id: a segunda sobrescrevia a primeira em silencio, e o teto
+ * de uma das duas instituicoes desaparecia. E exatamente o cruzamento que
+ * `tema` + `ies` existem para responder (ver SCHEMA.md), e que a tela de
+ * Configuracoes passou a permitir cadastrar.
+ *
+ * As duas guardas mantem TODO id ja gravado identico ao que era:
+ *
+ *   sem `ies`          o segmento nao entra — linha de tema sem IES, ou linha
+ *                      vinda do importador, continuam no id de sempre;
+ *   `ies` == `nome`    escopo='ies' ja tem a sigla em `nome`, e repeti-la faria
+ *                      `2025__capes__tema__bolsas__ies__ufg__ufg`.
+ *
  * O importador Python reproduz esta funcao caractere a caractere
- * (automacao/capes-global/importar_execucao.py:chave_orcamento). Mudar aqui
- * sem mudar la faz a carga criar linhas duplicadas.
+ * (automacao/importar_execucao.py:chave_orcamento). Mudar aqui sem mudar la
+ * faz a carga criar linhas paralelas as do sistema.
  */
 export function chaveOrcamento(k: ChaveOrcamento): string {
-  return [
+  const partes = [
     String(k.exercicio),
     slug(k.fonte), slug(k.nivel), slug(k.rubrica), slug(k.escopo), slug(k.nome),
-  ].join("__");
+  ];
+  const ies = slug(k.ies);
+  if (ies && ies !== slug(k.nome)) partes.push(ies);
+  return partes.join("__");
 }
 
 /**
@@ -314,6 +335,9 @@ interface PayloadOrcamento {
   rubrica: string;
   escopo: string;
   nome: string;
+  ies?: string;
+  tema?: string;
+  fonte_nome?: string;
   natureza_despesa?: string;
   aprovado: number;
   solicitado?: number;
@@ -343,6 +367,7 @@ export const registrarOrcamento = onCall<PayloadOrcamento>(
       rubrica: exigirUmDe(p.rubrica, RUBRICAS, "rubrica"),
       escopo: exigirUmDe(p.escopo, ESCOPOS, "escopo"),
       nome: exigirTexto(p.nome, "nome (tema ou sigla da IES)"),
+      ies: String(p.ies || "").trim() || undefined,
     };
 
     if (chave.nivel === "projeto" && !String(p.projeto_id || "").trim()) {
@@ -364,6 +389,14 @@ export const registrarOrcamento = onCall<PayloadOrcamento>(
 
     const dotacao: Record<string, unknown> = {
       ...chave,
+      // `chave.ies` e `undefined` quando a linha nao e de IES nenhuma, e
+      // `undefined` nao e valor de Firestore — o `set` abaixo recusaria o
+      // documento inteiro. No banco a ausencia e `null`.
+      ies: chave.ies || null,
+      // `tema` proprio, ao lado de `nome`. Com escopo='tema' os dois dizem a
+      // mesma coisa; com escopo='ies', `nome` e a sigla e sem este campo a
+      // linha nao tem por onde ser filtrada por tema (SCHEMA.md).
+      tema: String(p.tema || "").trim() || (chave.escopo === "tema" ? chave.nome : null),
       natureza_despesa: p.natureza_despesa
         ? exigirUmDe(p.natureza_despesa, NATUREZAS, "natureza_despesa")
         : null,
@@ -372,6 +405,10 @@ export const registrarOrcamento = onCall<PayloadOrcamento>(
       valor_empenhado: empenhado,
       data_empenho: p.data_empenho ? exigirData(p.data_empenho, "data_empenho") : null,
       ies_tema: String(p.ies_tema || "").trim() || null,
+      // Qual agencia, qual edital. `fonte` diz a especie do dinheiro
+      // ('fap'), e sozinha nao distingue FAPEG de FAPESP — que e o que a
+      // planilha de recursos aplicados do relatorio anual pede nominalmente.
+      fonte_nome: String(p.fonte_nome || "").trim() || null,
       projeto_id: String(p.projeto_id || "").trim() || null,
       coordenador: String(p.coordenador || "").trim() || null,
       papel: String(p.papel || "").trim() || null,
@@ -688,6 +725,7 @@ interface PayloadDespesa {
   rubrica?: string;
   escopo?: string;
   nome?: string;
+  ies?: string;
 
   valor: number;
   data_despesa: string;
@@ -829,6 +867,11 @@ export const registrarDespesa = onCall<PayloadDespesa>(
       rubrica: exigirUmDe(p.rubrica, RUBRICAS, "rubrica"),
       escopo: exigirUmDe(p.escopo, ESCOPOS, "escopo"),
       nome: exigirTexto(p.nome, "nome (tema ou sigla da IES)"),
+      // Sem ela o gasto de um tema dividido entre duas IES procura a linha no
+      // id sem sufixo, que nao existe mais desde que a tela passou a cadastrar
+      // o cruzamento — e o lancamento morria em "Nao existe linha
+      // orcamentaria" com a linha ali, a um segmento de distancia.
+      ies: String(p.ies || "").trim() || undefined,
     });
 
     const pendencias = apurarPendencias({

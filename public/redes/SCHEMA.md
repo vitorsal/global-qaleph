@@ -105,6 +105,7 @@ orçamento do painel.
 | `ordem` | number | opcional |
 | `exercicio` | number | Ano do exercicio financeiro da linha orcamentaria. O teto e ANUAL, a alocacao ocorre dentro de quatro anos e o remanejamento entre exercicios e proibido - portanto aprovado/executado tem de ser por ano Consolidou `ano`. O teto é anual e o remanejamento entre exercícios é vedado, então a chave da linha é (nível, rubrica, exercício). |
 | `fonte` | string | Origem do recurso da linha: 'capes' \| 'fap' \| 'contrapartida_ies' \| 'internacional' \| 'outra'. O edital admite outras fontes de financiamento e obriga que elas constem da planilha de recursos aplicados do relatorio anual. |
+| `fonte_nome` | string | qual, por extenso — FAPEG, FAPESP, edital interno da IES. `fonte` diz a ESPECIE do dinheiro e sozinha nao distingue uma FAP da outra, que e o que a planilha de recursos aplicados pede nominalmente. Vazio quando a fonte e o repasse da CAPES. |
 | `ies_tema` | string | ~~Segunda chave de classificacao da linha orcamentaria: hoje 'escopo' obriga a escolher tema OU ies, nunca os dois, entao nao existe 'quanto do tema X ficou com a IES Y'.~~ **Superado por `tema` + `ies`**, que passaram a existir como campos proprios e ja' respondem 'quanto do tema X ficou com a IES Y' — e' esse par que a secao "Execucao por IFES" usa. Nao criar um terceiro campo para a mesma pergunta. |
 | `instrumento_repasse` | string | 'descentralizacao_orcamentaria' \| 'transferencia_voluntaria' \| 'auxpe' \| 'outro', mais numero_instrumento e vinculo (projeto_id, quando AUXPE). |
 | `missao_parametros` | object | { quantidade, continente_destino, diarias } — memoria de calculo da rubrica de missoes exigida pelo Anexo V. O valor sozinho nao permite reconstruir nem defender a estimativa em diligencia. *(recomendado)* |
@@ -119,6 +120,8 @@ orçamento do painel.
 | — | — | **Consolidado:** `distribuicao_equitativa` está em `governanca` — é texto de justificativa da Rede inteira, e repetido por linha orçamentária teria uma versão por linha. |
 
 `nome` com `escopo='tema'` deve bater com `plano_acao.nome`.
+
+O **id** do documento sai de `chaveOrcamento()` (`functions/src/execucaoFinanceira.ts`): `exercicio__fonte__nivel__rubrica__escopo__nome`, mais `__ies` quando a linha tem IES e ela nao esta ja em `nome`. O setimo segmento existe porque o cruzamento tema x IES — duas instituicoes no mesmo tema e na mesma rubrica — caia num documento so, e a segunda gravacao apagava o teto da primeira. `automacao/importar_execucao.py` reproduz a funcao caractere a caractere.
 
 ### `plano_acao` — um tema estratégico por documento
 

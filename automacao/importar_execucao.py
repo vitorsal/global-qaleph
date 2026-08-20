@@ -35,8 +35,7 @@ O QUE ELE CRIA
 
 ID ESTAVEL
 `chave_orcamento` e `id_despesa` reproduzem, caractere a caractere, as funcoes
-de mesmo nome em
-DAF/functions/capes-global/src/execucaoFinanceira.ts. Reimportar atualiza; nao
+de mesmo nome em functions/src/execucaoFinanceira.ts. Reimportar atualiza; nao
 duplica. Mudar uma sem a outra faz a carga criar linhas paralelas as do sistema.
 
 USO
@@ -81,13 +80,27 @@ def slug(s):
     return t[:40]
 
 
-def chave_orcamento(exercicio, fonte, nivel, rubrica, escopo, nome):
+def chave_orcamento(exercicio, fonte, nivel, rubrica, escopo, nome, ies=None):
     """Id da linha orcamentaria. O exercicio vem primeiro e cru: o prefixo do
     id e o ano, e e por ele que a proibicao de remanejar entre exercicios e
-    conferida no `corrigirLancamento`."""
-    return '__'.join([
+    conferida no `corrigirLancamento`.
+
+    `ies` e o setimo segmento, e entra so quando acrescenta informacao — o
+    mesmo criterio, na mesma ordem, que a funcao de mesmo nome no TypeScript.
+
+    ESTE IMPORTADOR NAO A PASSA, e e de proposito. A carga sempre gravou o
+    cruzamento tema x IES em `ies_tema`, fora da chave; passar a sigla agora
+    mudaria o id de toda linha ja importada, e a proxima carga criaria a
+    duplicata ao lado da original em vez de atualiza-la. O parametro existe
+    para que as duas funcoes continuem sendo A MESMA funcao — quem grava com
+    IES na chave e a tela de Configuracoes, que cadastra linhas novas."""
+    partes = [
         str(exercicio), slug(fonte), slug(nivel), slug(rubrica), slug(escopo), slug(nome),
-    ])
+    ]
+    s_ies = slug(ies) if ies else ''
+    if s_ies and s_ies != slug(nome):
+        partes.append(s_ies)
+    return '__'.join(partes)
 
 
 def id_despesa(numero_comprovante, documento_favorecido, sequencia=None):

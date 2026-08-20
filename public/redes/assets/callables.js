@@ -95,6 +95,17 @@
     //
     // Ver functions/src/diagnostico.ts.
     salvarDiagnostico: p => chamar('salvarDiagnostico', p),
+    // Linha de orcamento. A tela de Configuracoes escrevia direto na colecao,
+    // com `addDoc` — id sorteado. `registrarDespesa` procura a linha pelo id
+    // DERIVADO da chave (exercicio, fonte, nivel, rubrica, escopo, nome, ies),
+    // entao gasto contra linha nascida ali morria em "Nao existe linha
+    // orcamentaria" com a linha visivel na tela ao lado.
+    //
+    // Pela rotina o id sai da chave, a validacao e a mesma do resto da
+    // execucao financeira, e `executado` continua sendo do trigger — o valor
+    // que a prestacao de contas usa nunca vira numero digitado.
+    // Ver functions/src/execucaoFinanceira.ts.
+    registrarOrcamento: p => chamar('registrarOrcamento', p),
     chamar,
   };
 })();
