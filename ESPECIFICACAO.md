@@ -100,6 +100,7 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `fluxoDoPedido` | `fluxoDoPedido`, `marcarPrestacaoPendente` |
 | `onDespesaEscrita` | `onDespesaEscrita` |
 | `onChamadoResolvido` | `onChamadoResolvido` |
+| `semearGovernanca` | `semearGovernanca` |
 | `notificarPrazos` | `notificarPrazos` |
 
 ## Storage

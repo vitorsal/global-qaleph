@@ -205,6 +205,7 @@ de 2026 em diante, no acompanhamento.
 | `ppgs_nota_6` | number \| null | quantidade de PPGs nota 6 |
 | `ppgs_nota_7` | number \| null | quantidade de PPGs nota 7 |
 | `observacoes` | string \| null | texto livre |
+| `semeado_de` | string \| null | `'diagnostico'` quando o registro nasceu da rotina `semearGovernanca`, e nao foi digitado. Serve para quem abre o registro saber que as respostas em branco nao foram esquecidas: elas nao puderam ser deduzidas de um booleano do diagnostico inicial |
 
 ---
 

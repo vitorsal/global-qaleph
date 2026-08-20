@@ -91,6 +91,7 @@ export { onDespesaEscrita } from "./onDespesaEscrita"; // reconsolida o executad
 // quem o abriu ficasse sabendo. Este avisa o autor quando a situacao vira
 // 'resolvido', com a resposta que quem atendeu tiver escrito.
 export { onChamadoResolvido } from "./onChamadoResolvido";
+export { semearGovernanca } from "./semearGovernanca";
 
 // ── Agendadas — us-central1 (7) ─────────────────────────────────────────
 //
