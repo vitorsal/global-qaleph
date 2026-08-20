@@ -78,7 +78,7 @@ porque o caminho curto está pronto e ninguém precisa reescrevê-lo.
 ## As Cloud Functions
 
 Uma codebase só — `firebase.json` traz `source: "functions"`, `codebase:
-"default"`. São **39 funções** exportadas em
+"default"`. São **40 funções** exportadas em
 [`functions/src/index.ts`](functions/src/index.ts), e elas não moram todas na
 mesma região:
 
@@ -86,7 +86,14 @@ mesma região:
 |---|---|---|---|
 | gatilho de Firestore | 9 | `southamerica-east1` | o banco |
 | callable | 23 | `us-central1` | o navegador |
-| agendada | 7 | `us-central1` | ninguém — tanto faz |
+| agendada | 8 | `us-central1` | ninguém — tanto faz |
+
+A oitava agendada não está no bloco das agendadas: `marcarPrestacaoPendente`
+é exportada junto do gatilho `fluxoDoPedido`, porque mora no mesmo arquivo —
+é a regra dos cinco dias da prestação, e ela pertence ao fluxo do pedido, não
+a uma varredura à parte. Quem contar por bloco acha 7 e erra por um; quem
+contar `onSchedule` acha 8. O cabeçalho de
+[`index.ts`](functions/src/index.ts) diz "(7)" pelo mesmo motivo.
 
 Gatilho de documento não é chamado por ninguém: quem dispara é o Firestore, via
 Eventarc, a partir da região do **banco**, que aqui é `southamerica-east1`.

@@ -3,8 +3,8 @@
   "private": true,
   "description": "Qaleph Global (CAPES-Global.edu) — scripts de documentacao e publicacao.",
   "scripts": {
-    "docs": "node automacao/ferramentas/gerar-especificacao.js && node automacao/ferramentas/conferir-schema.js",
-    "conferir": "node automacao/ferramentas/conferir-schema.js",
+    "docs": "node automacao/ferramentas/gerar-especificacao.js && node automacao/ferramentas/conferir-schema.js && python automacao/ferramentas/gerar-docs-schema.py",
+    "conferir": "node automacao/ferramentas/conferir-schema.js && python automacao/ferramentas/gerar-docs-schema.py --conferir",
     "acessibilidade": "node automacao/ferramentas/conferir-acessibilidade.js",
     "provas": "cd functions && npm test",
     "publicar": "npm run docs && npm run provas && npm run acessibilidade && echo \"\nDocumentacao, provas e acessibilidade OK. O commit, o push e o deploy sao seus:\n  git add -A && git commit && git push\n  firebase deploy --only hosting\n  firebase deploy --only firestore:rules,storage,functions   (quando mexer neles)\""

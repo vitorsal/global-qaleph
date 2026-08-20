@@ -67,16 +67,34 @@ function statusDoPedido() {
   return linhas;
 }
 
-/** Callables e gatilhos, pelo que `index.ts` exporta. */
+/**
+ * Callables e gatilhos, pelo que `index.ts` exporta.
+ *
+ * O comentario de linha sai ANTES da virgula. `index.ts` documenta o horario
+ * de cada agendada ao lado do nome — `resumoDeCadastros,  // seg-sex 18h` — e
+ * separar por virgula sem podar isso colava o comentario de um nome no
+ * seguinte: a tabela saia com `// seg 09h — cadastro de membro pela metade
+ * resumoDeCadastros` no lugar de um nome de funcao, e a ultima agendada
+ * perdia o nome de vez. Documento gerado que sai ilegivel e' pior que a
+ * ausencia dele: quem le' conclui que a funcao se chama assim.
+ *
+ * Modulo repetido vira UMA linha. `fluxoDoPedido` exporta em dois blocos (o
+ * gatilho e a agendada que mora no mesmo arquivo), e a tabela mostrava o
+ * modulo duas vezes, cada uma com metade do que ele expoe.
+ */
 function servidor() {
   if (!existe('functions/src/index.ts')) return [];
   const src = ler('functions/src/index.ts');
-  return (src.match(/export\s*\{[^}]*\}\s*from\s*"[^"]+"/g) || []).map((b) => {
+  const porModulo = new Map();
+  (src.match(/export\s*\{[^}]*\}\s*from\s*"[^"]+"/g) || []).forEach((b) => {
     const nomes = (b.match(/\{([^}]*)\}/) || [, ''])[1]
+      .replace(/\/\/.*/g, '')
       .split(',').map((s) => s.trim()).filter(Boolean);
-    const de = (b.match(/from\s*"([^"]+)"/) || [, ''])[1];
-    return { modulo: de.replace(/^\.\//, ''), exporta: nomes };
+    const de = (b.match(/from\s*"([^"]+)"/) || [, ''])[1].replace(/^\.\//, '');
+    const ja = porModulo.get(de) || [];
+    porModulo.set(de, ja.concat(nomes.filter((n) => ja.indexOf(n) < 0)));
   });
+  return [...porModulo].map(([modulo, exporta]) => ({ modulo, exporta }));
 }
 
 /** O que cada caminho do Storage protege. */

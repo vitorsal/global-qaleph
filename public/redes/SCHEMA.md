@@ -27,15 +27,27 @@ próprios `convenios` e `setor_nao_academico` da rede; e `receitas_scraping` e
 `_lib/receitas.py` e `ppgs_urls.py` — nem passam por `col()`. Quem lesse aquilo
 iria procurar, ou criar, coleções `cgt_*` na raiz.)*
 
-**Contagem.** 43 verbetes: 37 coleções de rede (`redes/{rede}/…`) e 6 de raiz
-(`redes`, `ies`, `ods`, `politicas_publicas`, `receitas_scraping`,
-`plataforma_fila_receitas`). Destes, 38 — 35 de rede e 3 de raiz — foram
-conferidos campo a campo e têm aba correspondente na planilha de conferência
-(`docs/capes-global-teste-schema.xlsx`; `docs/` fica fora do versionamento).
-Os cinco acrescentados depois (`gestores`, `temas`, `ies`, `ods`,
-`politicas_publicas`) não estão na planilha: entraram porque têm regra em
-`firestore.rules` e nenhum verbete aqui, e o verbete de cada um diz o que
-existe de código vivo por trás. Em quatro dos cinco, nada: só a regra.
+**Contagem.** 48 verbetes, 816 campos: 42 coleções de rede (`redes/{rede}/…`)
+e 6 de raiz (`redes`, `ies`, `ods`, `politicas_publicas`, `receitas_scraping`,
+`plataforma_fila_receitas`). Todos têm aba na planilha de conferência
+(`docs/capes-global-teste-schema.xlsx`; `docs/` fica fora do versionamento),
+porque a planilha **sai daqui**: quem a desenha é
+`automacao/ferramentas/gerar-docs-schema.py`, e `npm run conferir` reprova
+quando as duas divergem.
+
+Não foi sempre assim, e o modo como falhou vale o registro. A planilha era
+escrita à mão, e à mão parou em 38 verbetes e 732 campos enquanto este arquivo
+seguia crescendo: dez coleções ficaram sem aba nenhuma — entre elas
+`cotutelas` e `projetos_cooperacao`, que existem justamente para atender o
+6.2.3 e o 6.2.4 do Anexo III —, a aba de `pedidos` ignorava quinze campos que o
+formulário grava, e a de `config_coleta` listava quatro campos que não existem
+em lugar nenhum do código. Planilha defasada não avisa que está defasada: quem
+a abre para saber o que cadastrar recebe uma resposta completa e errada.
+
+Quatro verbetes descrevem coleção que existe só como regra em
+`firestore.rules`, sem campo nenhum documentado — `gestores`, `ies`, `ods` e
+`politicas_publicas`. Estão aqui de propósito: verbete vazio diz que a coleção
+foi vista e não esquecida, e a aba correspondente na planilha diz o mesmo.
 
 A conta é de verbetes, não de caminhos: subcoleção descrita dentro de um
 verbete não soma. É o caso de `membros/{uid}/notificacoes`, documentada no
@@ -493,107 +505,6 @@ aberta a toda a rede. Espelhado em `faixaRestrita()` de `firestore.rules` e em
 
 ### `cotutelas` — um acordo de cotutela ou dupla titulação por documento
 
-Anexo III, **6.2.3**. O edital conta **programas**: *"número de programas de
-pós-graduação stricto sensu que possuem pelo menos um acordo de cotutela e
-número de beneficiados"*. Dois acordos do mesmo PPG contam **um** programa.
-
-Coleção própria, e não um `tipo` de `convenios`. As três seções da dimensão 2
-contam unidades diferentes — acordos (6.2.2), programas e beneficiados (6.2.3),
-projetos (6.2.4) — e as relações entre elas são n:n: uma parceria rende várias
-cotutelas, um projeto se apoia em várias parcerias. Nenhuma contagem sai da
-outra, e por isso nenhuma é filtro da outra.
-
-Guarda o histórico **e** o acompanhamento: **a data classifica**. Não há
-formulário separado para o diagnóstico — cadastra-se o registro com a data real
-dele, e o que for de 2017 a 2025 conta no histórico, o que for de 2026 em diante
-conta no acompanhamento. Assim a contagem que o edital pede é **apurada**, e não
-declarada. O campo que decide está no bloco da taxonomia (`campoData`), e o
-corte, em `ANO_CORTE` de `tabela.js`.
-
-| campo | tipo | conteúdo |
-|---|---|---|
-| `instituicao` | string | instituição parceira no exterior |
-| `pais` | string | país da parceira, na grafia do IBGE (`paises.json`) |
-| `modalidade` | string | `cotutela` \| `dupla_titulacao` |
-| `ppg` | string | **o programa que detém o acordo — é ele que o edital conta.** Obrigatório aqui, ao contrário de `convenios.ppg`, que é *recomendado*: sem ele a contagem de 6.2.3 não é apurável, só declarada |
-| `beneficiados` | number | quantas pessoas. Opcional: no ano da assinatura costuma não haver nenhuma, e exigir o número faria escrever zero como se fosse resposta |
-| `inicio` | string | `'AAAA-MM-DD'` |
-| `fim` | string | `'AAAA-MM-DD'` |
-| `numero_processo` | string | SEI ou equivalente, quando houver |
-| `arquivo` | string | caminho no Storage do PDF assinado |
-| `arquivo_nome_original` | string | o nome que o PDF tinha na máquina de quem enviou |
-
-*Faixa de leitura: REDE — é perfil da instituição, sem tema a que amarrar e sem
-dado pessoal. Espelhado em `faixaRede()` de `firestore.rules` e em `FAIXA_REDE`
-de `db.js`.*
-
----
-
-### `projetos_cooperacao` — um projeto de cooperação internacional por documento
-
-Anexo III, **6.2.4**: *"número de projetos de cooperação internacional na
-pós-graduação (que inclua pelo menos um membro vinculado a uma IES estrangeira)
-com fomento nacional e/ou internacional (…), a descrição"*.
-
-**NÃO é `projetos`.** Aquele é o projeto da Rede dentro de um tema, com
-coordenador, beneficiários e orçamento do programa. Este é o projeto de pesquisa
-ou de extensão cadastrado no sistema **acadêmico** da instituição — são centenas,
-e a maioria não tem relação com tema nenhum da Rede.
-
-A distinção precisa estar escrita porque já se perdeu uma vez: `projetos` ganhou
-`contraparte`, `fomento[]` e `descricao` *(recomendado)* justamente para servir
-a 6.2.4, e o verbete do `fomento` ainda diz "o indicador qualifica os projetos
-por fomento nacional e/ou internacional". Aqueles campos continuam válidos para
-o projeto da Rede que tenha contraparte no exterior; **a contagem de 6.2.4 sai
-daqui.**
-
-| campo | tipo | conteúdo |
-|---|---|---|
-| `titulo` | string | título do projeto |
-| `ies` | string | sigla da IES executora |
-| `ppg` | string | programa de pós-graduação a que o projeto se vincula |
-| `instituicoes` | object[] | `[{ instituicao, pais }]` — as parceiras no exterior. **Ao menos uma**: é o que qualifica o projeto como de cooperação internacional ("pelo menos um membro vinculado a uma IES estrangeira"). Mesmo campo `pares` de `convenios.instituicoes`, e é do país de cada uma que sai a região |
-| `inicio` | string | `'AAAA-MM-DD'` |
-| `fim` | string | `'AAAA-MM-DD'` |
-| `fomento_origem` | string | `nacional` \| `internacional` \| `ambos` — o edital qualifica os projetos por isso |
-| `fomento_financiador` | string | CAPES, CNPq, Horizon Europe, DAAD… |
-| `descricao` | string | o que o projeto investiga. Pedida literalmente pelo edital |
-| `numero_academico` | string | número no SIGAA, SIPAC ou equivalente — para reencontrar o registro na origem |
-
-*Faixa de leitura: REDE, pelo mesmo motivo de `cotutelas`.*
-
----
-
-### `setor_nao_academico` — uma parceria ou ação com setor não acadêmico por documento
-
-É a única das 7 dimensões do Anexo III sem lastro documental no schema. Não cabia em `convenios`, que é modelada como convênio **internacional** (país, região e BRICS como eixos), enquanto o setor não acadêmico inclui organizações brasileiras e polos de desenvolvimento do país.
-
-| campo | tipo | conteúdo |
-|---|---|---|
-| `nome_organizacao` | string | nome do parceiro |
-| `tipo_parceiro` | string | `empresa` \| `governo` \| `orgao_publico` \| `sociedade_civil` \| `polo_desenvolvimento` \| `instituicao_cultural` \| `organismo_internacional` |
-| `pais` | string | país — pode ser Brasil |
-| `ies` | string | sigla da IES envolvida |
-| `tema` | string | casa com `plano_acao.nome` |
-| `justificativa` | string | por que a parceria existe |
-| `foco` | string | `ensino` \| `pesquisa` \| `extensao` \| `inovacao` \| `empreendedorismo` \| `economia_criativa` \| `sustentabilidade` |
-| `numero_processo` | string | número do processo (SEI ou equivalente) que instrui a parceria, quando houver. **Opcional por definição**: o Anexo III 6.2.6 pede "iniciativa estratégica", e iniciativa não exige processo aberto. |
-| `arquivo` | string | caminho no Storage do PDF do acordo assinado — `redes/{rede}/setor_nao_academico/arquivo-…​.pdf`, e não URL de download: a leitura passa pela regra do bucket, que só libera membro ativo da rede. Sobrescrita e exclusão bloqueadas em `storage.rules`; acordo substituído entra como registro novo. Também opcional — parceria sem instrumento assinado é caso normal. |
-| `arquivo_nome_original` | string | o nome que o PDF tinha na máquina de quem o enviou. O caminho no bucket é anonimizado de propósito (nome de objeto aparece em URL e em log), então sem este campo ninguém sabe qual documento é qual. Gravado por `subirArquivos`, em `form-cadastro.js`, para todo campo `tipo: 'arquivo'`. |
-| `objeto` | string | texto livre — o que a parceria faz, na prática. Distinto de `foco` (lista fechada, sete gavetas) e de `justificativa` (por que ela existe): o objeto é a frase que o avaliador lê, e o Anexo III 6.2.6 pede "iniciativas estratégicas", não uma categoria. |
-| `inicio` | string | `'AAAA-MM-DD'` — início da parceria |
-| `fim` | string | `'AAAA-MM-DD'` — fim da parceria. **Substitui o `periodo: { inicio, fim }`** que este verbete declarava e que nenhum código jamais escreveu: `convenios` já modela a vigência em dois campos rasos, e duas formas para a mesma coisa fariam a varredura de prazos perguntar duas vezes. É dele que saem os dois avisos de `notificarPrazos` — renovação a 120 dias do fim, e resultado por registrar depois dele. |
-| `resultado` | string | o que a colaboração produziu. **É o que a dimensão 7 é avaliada por ter** — "serão considerados os resultados dessas colaborações" (Anexo III, 6.2.6). Opcional enquanto a parceria corre, obrigatório depois de `fim` (ver `obrigatorioApos` em `form-cadastro.js`); a cobrança de fora é o aviso diário de `notificarPrazos`, e não a regra do Firestore — travar ali impediria de editar qualquer outro campo do registro que se quer que alguém abra e complete. |
-| `destaque_impacto` | boolean | marca os casos de impacto a relatar |
-| `evidencia` | string | comprovação |
-| `situacao` | string | `prospeccao` \| `ativa` \| `encerrada` |
-
-*Fonte: Edital 13/2025, Anexo III, Dimensão 7; Anexo II, itens 2.3.2.i e 2.4.2*
-
----
-
-### `cotutelas` — um acordo de cotutela ou dupla titulação por documento
-
 Anexo III **6.2.3**. O edital conta **programas**, e não acordos: o número de
 PPGs *stricto sensu* que têm pelo menos um acordo de cotutela ou dupla
 titulação, e ao lado deles o número de beneficiados. Dois acordos do mesmo PPG
@@ -604,10 +515,13 @@ sem ele a contagem que o edital pede não é apurável, só declarada — a lacu
 este arquivo já registrava.
 
 Coleção própria, e não filtro de `convenios`, porque as unidades de contagem são
-diferentes e as relações entre elas são n:n — uma parceria rende várias
-cotutelas, e uma cotutela pode existir sem que o acordo guarda-chuva tenha sido
-cadastrado. Sem vínculo entre as duas: o edital nunca pergunta quantas cotutelas
-por acordo, e exigir o vínculo impediria de registrar a cotutela real.
+diferentes: as três seções da dimensão 2 contam coisas distintas — acordos
+(6.2.2), programas e beneficiados (6.2.3), projetos (6.2.4) —, e as relações
+entre elas são n:n. Uma parceria rende várias cotutelas, e uma cotutela pode
+existir sem que o acordo guarda-chuva tenha sido cadastrado. Nenhuma contagem
+sai da outra, e por isso nenhuma é filtro da outra: o edital nunca pergunta
+quantas cotutelas por acordo, e exigir o vínculo impediria de registrar a
+cotutela real.
 
 Guarda o histórico **e** o acompanhamento: **a data classifica**. Não há
 formulário separado para o diagnóstico — cadastra-se o registro com a data real
@@ -642,6 +556,10 @@ nenhuma numa rede que tem.
 
 ### `projetos_cooperacao` — um projeto de cooperação internacional por documento
 
+Anexo III, **6.2.4**: *"número de projetos de cooperação internacional na
+pós-graduação (que inclua pelo menos um membro vinculado a uma IES estrangeira)
+com fomento nacional e/ou internacional (…), a descrição"*.
+
 Anexo III **6.2.4**. **Não confundir com `projetos`**, e o nome é comprido de
 propósito por causa disso: `projetos` é o projeto *da Rede* dentro de um tema,
 com coordenador, beneficiários e orçamento do programa; este é o projeto de
@@ -651,7 +569,12 @@ maioria não tem relação com tema nenhum da rede.
 
 `projetos_internacionais` ficaria a um caractere de distância de `projetos` numa
 lista — e a confusão entre os dois é justamente o que se quer evitar: este
-arquivo chegou a documentar campos de 6.2.4 dentro de `projetos`.
+arquivo chegou a documentar campos de 6.2.4 dentro de `projetos`. Aquele verbete
+ganhou `contraparte`, `fomento[]` e `descricao` *(recomendado)* para servir a
+6.2.4, e o texto do `fomento` ainda diz que "o indicador qualifica os projetos
+por fomento nacional e/ou internacional". Os campos continuam válidos para o
+projeto da Rede que tenha contraparte no exterior; **a contagem de 6.2.4 sai
+daqui.**
 
 | campo | tipo | conteúdo |
 |---|---|---|
@@ -669,6 +592,34 @@ arquivo chegou a documentar campos de 6.2.4 dentro de `projetos`.
 Mesma faixa de `cotutelas`, e pela mesma razão.
 
 *Fonte: Edital 13/2025, Anexo III, item 6.2.4*
+
+---
+
+### `setor_nao_academico` — uma parceria ou ação com setor não acadêmico por documento
+
+É a única das 7 dimensões do Anexo III sem lastro documental no schema. Não cabia em `convenios`, que é modelada como convênio **internacional** (país, região e BRICS como eixos), enquanto o setor não acadêmico inclui organizações brasileiras e polos de desenvolvimento do país.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `nome_organizacao` | string | nome do parceiro |
+| `tipo_parceiro` | string | `empresa` \| `governo` \| `orgao_publico` \| `sociedade_civil` \| `polo_desenvolvimento` \| `instituicao_cultural` \| `organismo_internacional` |
+| `pais` | string | país — pode ser Brasil |
+| `ies` | string | sigla da IES envolvida |
+| `tema` | string | casa com `plano_acao.nome` |
+| `justificativa` | string | por que a parceria existe |
+| `foco` | string | `ensino` \| `pesquisa` \| `extensao` \| `inovacao` \| `empreendedorismo` \| `economia_criativa` \| `sustentabilidade` |
+| `numero_processo` | string | número do processo (SEI ou equivalente) que instrui a parceria, quando houver. **Opcional por definição**: o Anexo III 6.2.6 pede "iniciativa estratégica", e iniciativa não exige processo aberto. |
+| `arquivo` | string | caminho no Storage do PDF do acordo assinado — `redes/{rede}/setor_nao_academico/arquivo-…​.pdf`, e não URL de download: a leitura passa pela regra do bucket, que só libera membro ativo da rede. Sobrescrita e exclusão bloqueadas em `storage.rules`; acordo substituído entra como registro novo. Também opcional — parceria sem instrumento assinado é caso normal. |
+| `arquivo_nome_original` | string | o nome que o PDF tinha na máquina de quem o enviou. O caminho no bucket é anonimizado de propósito (nome de objeto aparece em URL e em log), então sem este campo ninguém sabe qual documento é qual. Gravado por `subirArquivos`, em `form-cadastro.js`, para todo campo `tipo: 'arquivo'`. |
+| `objeto` | string | texto livre — o que a parceria faz, na prática. Distinto de `foco` (lista fechada, sete gavetas) e de `justificativa` (por que ela existe): o objeto é a frase que o avaliador lê, e o Anexo III 6.2.6 pede "iniciativas estratégicas", não uma categoria. |
+| `inicio` | string | `'AAAA-MM-DD'` — início da parceria |
+| `fim` | string | `'AAAA-MM-DD'` — fim da parceria. **Substitui o `periodo: { inicio, fim }`** que este verbete declarava e que nenhum código jamais escreveu: `convenios` já modela a vigência em dois campos rasos, e duas formas para a mesma coisa fariam a varredura de prazos perguntar duas vezes. É dele que saem os dois avisos de `notificarPrazos` — renovação a 120 dias do fim, e resultado por registrar depois dele. |
+| `resultado` | string | o que a colaboração produziu. **É o que a dimensão 7 é avaliada por ter** — "serão considerados os resultados dessas colaborações" (Anexo III, 6.2.6). Opcional enquanto a parceria corre, obrigatório depois de `fim` (ver `obrigatorioApos` em `form-cadastro.js`); a cobrança de fora é o aviso diário de `notificarPrazos`, e não a regra do Firestore — travar ali impediria de editar qualquer outro campo do registro que se quer que alguém abra e complete. |
+| `destaque_impacto` | boolean | marca os casos de impacto a relatar |
+| `evidencia` | string | comprovação |
+| `situacao` | string | `prospeccao` \| `ativa` \| `encerrada` |
+
+*Fonte: Edital 13/2025, Anexo III, Dimensão 7; Anexo II, itens 2.3.2.i e 2.4.2*
 
 ---
 

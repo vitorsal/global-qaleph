@@ -17,7 +17,9 @@
  *   servidor    `functions/src/**` — que coleções as callables e os gatilhos
  *               tocam, para a planilha poder dizer quem mais escreve ali
  *
- * Devolve JSON no stdout. Quem desenha documento é `gerar-docs-schema.js`.
+ * Devolve JSON no stdout. Quem desenha documento e' 
+ * `gerar-docs-schema.py` — Python porque escrever .xlsx pede openpyxl, que a
+ * automacao ja' usa, e nao ha' escritor de planilha no node_modules daqui.
  *
  * Uso:
  *   DATA_GERACAO=2026-08-18 node automacao/ferramentas/inventario-schema.js
