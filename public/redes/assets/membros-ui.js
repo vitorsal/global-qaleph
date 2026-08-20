@@ -20,9 +20,18 @@
   // mostram papel, e so' esta tinha a tabela. O que fica aqui e' o que so'
   // interessa ao cadastro de membro — se o papel exige documento de posse,
   // se exige tema, se exige projeto.
+  // A ORDEM E' A DA HIERARQUIA DA REDE, e nao a alfabetica.
+  //
+  // Esta lista e' desenhada na tela, e numa lista de papeis a ordem se le como
+  // precedencia. Comecando pelo Administrativo ela afirmava, de graca, uma
+  // coisa que o edital nao diz — e afirmava justamente a quem esta cadastrando
+  // um membro, que e' quem decide o papel de alguem.
+  //
+  // Comite Gestor, Comite Administrativo, Coordenacao de Tema, Coordenacao de
+  // Projeto. A mesma ordem da Politica de Privacidade.
   const PAPEIS = [
-    { id: 'comite_administrativo', doc: true },
     { id: 'comite_gestor', doc: true },
+    { id: 'comite_administrativo', doc: true },
     { id: 'coord_tema', doc: true, exigeTema: true },
     { id: 'coord_projeto', doc: false, exigeProjeto: true },
   ].map(p => Object.assign({ label: window.CGT.papelLabel(p.id) }, p));
@@ -171,7 +180,19 @@
       + '</div>'
       + '<div class="mb-linha">'
         + '<label>Papel<span class="mb-req">*</span>'
+          // NENHUM PAPEL VEM PRE-ESCOLHIDO.
+          //
+          // Sem esta primeira opcao vazia o `<select>` nasce com o primeiro
+          // item ja' selecionado, e quem nao tocasse no campo cadastraria um
+          // membro no papel que calhasse de estar no topo da lista. Os dois
+          // primeiros sao Comite Gestor e Comite Administrativo, que decidem
+          // pela Rede e exigem documento de posse: nenhum deles pode entrar por
+          // descuido. O `required` recusa o envio enquanto estiver vazio.
+          //
+          // Antes da reordenacao o padrao silencioso era o Administrativo; a
+          // troca de ordem so' tornou visivel um defeito que ja' estava la'.
           + '<select name="papel" id="mb-papel" required>'
+            + '<option value="">Escolha o papel…</option>'
             + PAPEIS.map(p => '<option value="' + p.id + '">' + esc(p.label) + '</option>').join('')
           + '</select>'
         + '</label>'
