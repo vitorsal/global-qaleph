@@ -2148,8 +2148,40 @@
       && (a.label === DOC_NOTA || a.label === DOC_TRANSFERENCIA));
   }
 
+  /**
+   * O que este pedido tem de comprovar.
+   *
+   * `obrigacoes` e' COPIADO do catalogo no instante do pedido, de proposito: o
+   * edital pode ser retificado entre o pedido e a viagem, e o que se cobra de
+   * quem viajou e' a regra do dia em que ele pediu. Essa copia esta certa e
+   * fica.
+   *
+   * So' que ela nasceu em 18/08/2026. Todo pedido feito antes disso nao tem o
+   * campo — e a tela de prestacao caia na frase generica "Anexe os
+   * comprovantes da despesa", com um unico campo "Outro documento". Quem
+   * prestava contas de uma missao nao ficava sabendo que o edital pede
+   * relatorio de viagem, cartoes de embarque e lancamento no SIPREC, cada um
+   * na sua linha.
+   *
+   * Sem a copia, o catalogo de hoje e' a melhor informacao que existe — e
+   * calar seria pior. A tela diz de onde veio: e' a diferenca entre "isto e' o
+   * que voce assumiu" e "isto e' o que o edital pede hoje".
+   */
+  function obrigacoesDoPedido(p) {
+    const salvas = (p && p.obrigacoes) || [];
+    if (salvas.length) return { lista: salvas, doCatalogo: false };
+
+    const cat = window.CGT_PEDIDO_CATALOGO;
+    if (!cat || !p) return { lista: [], doCatalogo: false };
+    const item = (p.item_id && cat.acharPorId(p.item_id))
+      || (p.rubrica && p.item && cat.achar(p.rubrica, p.item))
+      || null;
+    return { lista: (item && item.contas) || [], doCatalogo: true };
+  }
+
   function prestacaoHTML(p) {
-    const obrig = (p && p.obrigacoes) || [];
+    const doItem = obrigacoesDoPedido(p);
+    const obrig = doItem.lista;
     const jaVieram = ((p && p.prestacao && p.prestacao.documentos) || []);
     const recusados = jaVieram.filter(d => d && d.status === 'rejeitado');
     const aprovados = jaVieram.filter(d => d && d.status === 'aprovado');
@@ -2203,7 +2235,14 @@
         + (obrig.length
             ? '<p class="pn-prest-nota">O edital pede o que está abaixo para este '
               + 'item. Anexe o que for documento; o que for lançamento em outro '
-              + 'sistema, informe em "Outro documento".</p>'
+              + 'sistema, informe em "Outro documento".'
+              // A procedência, quando a lista não veio congelada com o pedido.
+              + (doItem.doCatalogo
+                  ? ' <strong>Esta lista é a do catálogo de hoje</strong> — o '
+                    + 'pedido é anterior ao registro das obrigações, e por isso '
+                    + 'não guardou a sua.'
+                  : '')
+              + '</p>'
             : '<p class="pn-prest-nota">Anexe os comprovantes da despesa.</p>')
         + campos
         + '<div id="pn-prest-outros">'
