@@ -1048,6 +1048,61 @@
             </details>`;
     }
 
+    /**
+     * O que ainda está em aberto na documentação do pedido.
+     *
+     * Aprovar o pedido é o carimbo final, e ele vinha saindo por cima de anexo
+     * que ninguém conferiu — ou, pior, de anexo RECUSADO. Os dois pares de
+     * botões eram decisões independentes na tela: dava para rejeitar a nota
+     * fiscal e aprovar o pedido no mesmo minuto, e é o pedido aprovado que
+     * autoriza o gasto. Documentação em aberto embaixo de um "aprovado" é
+     * glosa esperando data.
+     *
+     * Pendente e recusado vêm contados em separado porque a saída de cada um é
+     * outra: o pendente se decide aqui mesmo, no par de botões da lista; o
+     * recusado não tem como virar aprovado sem arquivo novo, e arquivo novo só
+     * entra pela devolução do pedido — é `subirAnexos` (pedido-novo.js) quem
+     * aposenta o anexo recusado quando o autor reenvia.
+     *
+     * Pedido SEM anexo nenhum não trava: há item do edital que não exige
+     * documento, e inventar exigência onde ela não existe pararia a fila.
+     *
+     * @returns `null` quando não há o que esperar.
+     */
+    function pendenciaDeDocumentos(p) {
+        const anexos = arr(p && p.attachments);
+        if (!anexos.length) return null;
+        let pendentes = 0, recusados = 0;
+        anexos.forEach(a => {
+            // Ausente é pendente: o autor grava o anexo sem `status`, e é a
+            // revisão que carimba. Qualquer valor que não seja `aprovado`
+            // segura o pedido — inclusive um que este código não conheça.
+            const st = norm((a && a.status) || 'pendente');
+            if (st === 'aprovado') return;
+            if (st === 'rejeitado' || st === 'recusado' || st === 'devolvido') recusados++;
+            else pendentes++;
+        });
+        if (!pendentes && !recusados) return null;
+        const plural = (n, s1, s2) => n + ' ' + (n === 1 ? s1 : s2);
+        const partes = [];
+        if (pendentes) partes.push(plural(pendentes, 'documento por conferir', 'documentos por conferir'));
+        if (recusados) partes.push(plural(recusados, 'documento recusado', 'documentos recusados'));
+        const resumo = partes.join(' e ');
+        return {
+            pendentes, recusados, resumo,
+            motivo: 'Este pedido tem ' + resumo + '. Ele não pode ser aprovado enquanto '
+                + 'houver pendência na documentação'
+                + (recusados ? ' — e o documento recusado só sai com arquivo novo, '
+                             + 'que só entra devolvendo o pedido.' : '.'),
+        };
+    }
+
+    /** A trava de aprovação deste pedido, ou `null` — só para quem decide. */
+    function travaDeAprovacao(p) {
+        if (!p || p.status !== 'enviado' || !PODE_APROVAR) return null;
+        return pendenciaDeDocumentos(p);
+    }
+
     function timelineDotClass(acao) {
         const a = txt(acao);
         if (!a) return '';
@@ -1525,7 +1580,7 @@
                     // cumpre.
                     const parcelas = parcelasDaConta(p);
                     if (parcelas.length > 1) {
-                        html += `<details class="cp-total-det">
+                        html += `<details class="cp-total-det" id="cp-total-det">
                             <summary class="cp-dl-total">
                                 <span class="cp-dl-total-label">
                                     <span class="cp-total-mais" aria-hidden="true"></span>Total
@@ -1585,6 +1640,19 @@
     /* ---------- Painel: coluna direita (documentos, motivo, historico) ---------- */
     function colunaDireita(p) {
         let html = '';
+
+        // A trava vem ANTES das listas, e não depois: é a resposta para "por
+        // que o botão Aprovar está apagado", e quem a procura olha para os
+        // documentos. Embaixo de uma lista de dez anexos ela ficaria fora da
+        // tela — que é o mesmo que não existir.
+        const trava = travaDeAprovacao(p);
+        if (trava) {
+            html += '<div class="cp-regra-alerta" id="cp-trava-aprovar">'
+                + '<i class="fi fi-rr-triangle-warning" aria-hidden="true"></i>'
+                + '<span><strong>Documentação em aberto:</strong> ' + esc(trava.resumo)
+                + '. O pedido não pode ser aprovado enquanto houver pendência — decida '
+                + 'cada documento abaixo, ou devolva o pedido para o autor corrigir.</span></div>';
+        }
 
         const anexos = arr(p.attachments);
         const prestDocs = arr(p.prestacao && p.prestacao.documentos);
@@ -1734,6 +1802,9 @@
         const valorTotal = somarValores(p);
         // O original usava o nome da rede como titulo; sem rede, entra a IES.
         const titulo = getCv(p, 'universidade', 'ies') || p.ies || 'Pedido';
+        // O cabeçalho e a coluna da direita leem a MESMA trava: o botão fica
+        // apagado exatamente quando o aviso está escrito lá embaixo.
+        const trava = travaDeAprovacao(p);
 
         header.innerHTML = `
             <div class="cp-painel-header-top">
@@ -1744,13 +1815,23 @@
                 </div>
                 <div class="cp-painel-header-right">
                     <span class="tb-badge ${sc.tb}">${esc(sc.t)}</span>
+                    ${parcelasDaConta(p).length > 1 ? `
+                    <button type="button" class="cp-valor-total cp-valor-detalhar"
+                            id="cp-detalhar" aria-expanded="false"
+                            aria-controls="cp-total-det"
+                            title="Ver diárias, passagem, seguro e demais parcelas">
+                        <span class="cp-valor-total-label">Total </span>${esc(fmtMoeda(valorTotal))}
+                        <i class="fi fi-rr-angle-small-down cp-valor-seta" aria-hidden="true"></i>
+                    </button>` : `
                     <span class="cp-valor-total">
                         <span class="cp-valor-total-label">Total </span>${esc(fmtMoeda(valorTotal))}
-                    </span>
+                    </span>`}
                     ${p.status === 'enviado' && PODE_APROVAR ? `
                         <button type="button" class="mb-btn cp-btn-devolver" id="btn-rejeitar">
                             <i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Devolver</button>
-                        <button type="button" class="mb-btn mb-btn-primario" id="btn-aprovar">
+                        <button type="button" class="mb-btn mb-btn-primario" id="btn-aprovar"
+                            ${trava ? 'disabled aria-describedby="cp-trava-aprovar" title="'
+                                + esc(trava.motivo) + '"' : ''}>
                             <i class="fi fi-rr-check" aria-hidden="true"></i> Aprovar</button>
                     ` : ''}
                     ${meuEEditavel(p) ? `
@@ -1785,6 +1866,25 @@
         // botao na linha da lista — com o motivo ja' fora da vista.
         const corrigir = document.getElementById('btn-corrigir');
         if (corrigir) corrigir.addEventListener('click', () => reabrirParaAutor(p.id));
+
+        // O total do cabecalho abre a memoria que ja' existe no corpo.
+        //
+        // A tabela NAO e' repetida aqui. Ela mora recolhida dentro do bloco de
+        // Valores, e o comentario daquele trecho ja' avisa que duas copias da
+        // mesma tabela na mesma tela seria a terceira vez que este arquivo faz
+        // isso. O que faltava era a porta: o total do cabecalho e' o numero que
+        // quem aprova olha primeiro, e ele nao dizia que havia detalhe atras —
+        // a memoria ficava a uma rolagem de distancia, sem nada anuncia-la.
+        const detalhar = document.getElementById('cp-detalhar');
+        if (detalhar) detalhar.addEventListener('click', () => {
+            const det = document.getElementById('cp-total-det');
+            if (!det) return;
+            det.open = true;
+            detalhar.setAttribute('aria-expanded', 'true');
+            if (det.scrollIntoView) det.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            const foco = det.querySelector('summary');
+            if (foco) foco.focus({ preventScroll: true });
+        });
 
         const prestar = document.getElementById('btn-prestar');
         if (prestar) prestar.addEventListener('click', () => prestarContas(p.id));
@@ -2019,6 +2119,19 @@
     async function aprovar(id) {
         const p = estado.pedidos.find(x => x.id === id);
         if (!p) return;
+        // A trava aqui, e não só no `disabled` do botão: avaliar um documento
+        // redesenha o painel, e entre o clique e o redesenho o botão antigo
+        // ainda está na tela com o ouvinte ligado. É também o único ponto por
+        // onde a aprovação passa — o `disabled` é o aviso, isto é a regra.
+        const trava = pendenciaDeDocumentos(p);
+        if (trava) {
+            mostrarStatus(trava.motivo, true);
+            // Redesenha para a trava aparecer POR ESCRITO ao lado dos
+            // documentos: a faixa de status mora no <main>, atrás do véu do
+            // painel, e ninguém com o painel aberto a lê.
+            abrirPainel(id);
+            return;
+        }
         const btn = document.getElementById('btn-aprovar');
         if (btn) { btn.disabled = true; btn.textContent = 'Aprovando...'; }
         const historico = arr(p.historico).slice();

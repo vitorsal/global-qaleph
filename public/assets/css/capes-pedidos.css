@@ -416,6 +416,32 @@ body { background: var(--color-surface); padding-top: 60px; }
     font-weight: 400;
 }
 
+/* O total do cabecalho, quando ha parcelas atras dele.
+   Vira botao e ganha a seta: e' o numero que quem aprova olha primeiro, e ele
+   nao dizia que havia diaria, passagem e seguro por tras. A tabela nao e'
+   repetida aqui — o clique abre a que ja' mora recolhida no bloco de Valores,
+   e leva a rolagem ate ela. */
+.cp-valor-detalhar {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    border: 1px solid transparent; border-radius: 7px;
+    padding: 2px 8px; margin-left: auto;
+    background: none; font: inherit; font-size: 18px; font-weight: 500;
+    color: var(--color-text); cursor: pointer;
+    transition: border-color .12s, background .12s;
+}
+.cp-valor-detalhar:hover {
+    border-color: var(--color-border);
+    background: var(--color-surface);
+}
+.cp-valor-detalhar:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+/* A seta gira quando a memoria ja' esta aberta: o botao continua servindo para
+   rolar ate ela, e a seta diz que nao ha mais nada a revelar. */
+.cp-valor-seta { font-size: 13px; color: var(--color-text-muted); transition: transform .15s; }
+.cp-valor-detalhar[aria-expanded="true"] .cp-valor-seta { transform: rotate(180deg); }
+
+
 .cp-painel-close {
     background: none;
     border: none;
