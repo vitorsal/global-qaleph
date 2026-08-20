@@ -21,6 +21,8 @@
     <script src="/redes/assets/rotas.js"></script>
     <script defer src="/redes/assets/nav.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
+    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
+    <script defer src="/redes/assets/inatividade.js"></script>
     <script defer src="/redes/assets/db.js"></script>
     <script defer src="/redes/assets/xlsx.js"></script>
     <script defer src="/redes/assets/relatorios-catalogo.js"></script>
@@ -64,14 +66,32 @@
         </div>
     </div>
 
-    <!-- KPIs -->
-    <div class="rl-kpis">
-        <div class="rl-kpi"><div class="label">Peças previstas</div><div class="val" id="kpi-pecas">—</div><div class="sub">peça × período</div></div>
-        <div class="rl-kpi"><div class="label">Vencidas</div><div class="val rl-danger" id="kpi-vencidas">—</div><div class="sub">prazo já passou</div></div>
-        <div class="rl-kpi"><div class="label">Próximas</div><div class="val rl-alerta" id="kpi-proximas">—</div><div class="sub">vencem em 60 dias</div></div>
-        <div class="rl-kpi"><div class="label">Completude</div><div class="val" id="kpi-completude">—</div><div class="sub">do dado exigido</div></div>
-        <div class="rl-kpi"><div class="label">Campos faltando</div><div class="val" id="kpi-faltando">—</div><div class="sub">distintos, em todas as peças</div></div>
-    </div>
+    <!--
+      OS CINCO KPIs SAÍRAM.
+
+      Cinco cartões do mesmo tamanho, mesma fonte, lado a lado — e três deles
+      não diziam nada que a tela já não dissesse:
+
+        Peças previstas   é a contagem que o rodapé já imprime, em "N de M
+                          peça(s)", a uma tela de distância;
+        Completude 87%    e "Campos faltando 12" são DUAS VISTAS DO MESMO
+                          NÚMERO. 87% preenchido É 12 em branco;
+        Vencidas / Próximas  eram os únicos com assunto — e estavam afogados
+                          entre os outros três, com o mesmo peso visual.
+
+      No lugar, três linhas, e cada uma só existe quando tem o que dizer. O
+      número fica à direita, em coluna, e a do meio carrega o QUALIFICADOR:
+      não é "2 vencidas", é "2 vencidas, a mais antiga há 12 dias" — que é a
+      diferença entre uma contagem e uma informação.
+
+      A tabela abaixo lista peça por peça com a situação de cada uma. Estas
+      linhas não a repetem: dizem o que fazer HOJE, e a completude, que é o
+      único destes fatos que a tabela não tem como mostrar.
+    -->
+    <section class="rl-razao" id="rl-razao" hidden aria-labelledby="rl-razao-tit">
+        <h2 class="rl-razao-tit" id="rl-razao-tit">Entregas à CAPES</h2>
+        <div class="rl-razao-linhas" id="rl-razao-linhas"></div>
+    </section>
 
     <!-- Filtros -->
     <div class="rl-filtros-row">

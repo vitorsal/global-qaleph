@@ -499,25 +499,92 @@
         return true;
     }
 
+    /** Uma linha da razão: rótulo, qualificador e número. */
+    function linhaRazao(o) {
+        return '<div class="rl-rz-linha' + (o.alerta ? ' rl-rz-alerta' : '') + '">'
+            + '<span class="rl-rz-rot">'
+            + (o.alerta ? '<i class="fi fi-rr-exclamation rl-rz-ic" aria-hidden="true"></i>' : '')
+            + esc(o.rotulo) + '</span>'
+            + '<span class="rl-rz-qual">' + esc(o.qualificador || '') + '</span>'
+            + '<span class="rl-rz-val">' + esc(o.valor) + '</span>'
+            + '</div>';
+    }
+
+    const dias = (n) => n + (Math.abs(n) === 1 ? ' dia' : ' dias');
+
+    /**
+     * Três linhas, e cada uma só existe quando tem o que dizer.
+     *
+     * Eram cinco cartões iguais. Três não diziam nada que a tela já não
+     * dissesse: "Peças previstas" é a contagem do rodapé, e "Completude" com
+     * "Campos faltando" são duas vistas do mesmo número — 87% preenchido É 12
+     * em branco. Os dois que tinham assunto, vencidas e próximas, ficavam
+     * afogados entre eles com o mesmo peso.
+     *
+     * O que muda a leitura é a coluna do meio. "2 vencidas" é contagem; "2
+     * vencidas, a mais antiga há 12 dias" diz o tamanho do problema — e é o
+     * dado que decide se a reunião é hoje ou na semana que vem.
+     */
     function renderKpis() {
-        const ls = estado.linhas;
-        const vencidas = ls.filter(l => l.situacao.chave === 'vencida').length;
-        const proximas = ls.filter(l => l.situacao.chave === 'proxima').length;
+        const sec = document.getElementById('rl-razao');
+        const host = document.getElementById('rl-razao-linhas');
+        if (!sec || !host) return;
+
+        const ls = estado.linhas || [];
+        const venc = ls.filter(l => l.situacao.chave === 'vencida');
+        const prox = ls.filter(l => l.situacao.chave === 'proxima');
+
         const exigidos = new Set();
         const faltando = new Set();
-        CATALOGO.forEach(p => p.secoes.forEach(s => s.campos.forEach(c => {
-            exigidos.add(s.colecao + '.' + c);
-            if (!campoAtendido(s.colecao, c)) faltando.add(s.colecao + '.' + c);
+        CATALOGO.forEach(p => p.secoes.forEach(sc => sc.campos.forEach(c => {
+            exigidos.add(sc.colecao + '.' + c);
+            if (!campoAtendido(sc.colecao, c)) faltando.add(sc.colecao + '.' + c);
         })));
         const pct = exigidos.size
-            ? Math.round(((exigidos.size - faltando.size) / exigidos.size) * 100) : 0;
+            ? Math.round(((exigidos.size - faltando.size) / exigidos.size) * 100) : null;
 
-        const put = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        put('kpi-pecas', ls.length || '—');
-        put('kpi-vencidas', vencidas);
-        put('kpi-proximas', proximas);
-        put('kpi-completude', pct + '%');
-        put('kpi-faltando', faltando.size);
+        // Sem peça e sem catálogo não há o que dizer. A tabela abaixo já
+        // explica a ausência, e repeti-la aqui seria a terceira vez.
+        if (!ls.length && pct === null) { sec.hidden = true; return; }
+
+        const rows = [];
+
+        if (venc.length) {
+            // A MAIS ANTIGA, e não a soma: é ela que mede o atraso.
+            const pior = Math.min(...venc.map(l => diasAte(l.prazo)).filter(n => n !== null));
+            rows.push(linhaRazao({
+                rotulo: venc.length === 1 ? 'Peça vencida' : 'Peças vencidas',
+                qualificador: 'a mais antiga há ' + dias(Math.abs(pior)),
+                valor: String(venc.length), alerta: true,
+            }));
+        }
+
+        if (prox.length) {
+            const proxima = Math.min(...prox.map(l => diasAte(l.prazo)).filter(n => n !== null));
+            rows.push(linhaRazao({
+                rotulo: 'Vencem em 60 dias',
+                qualificador: proxima === 0 ? 'a próxima vence hoje'
+                                            : 'a próxima em ' + dias(proxima),
+                valor: String(prox.length),
+            }));
+        }
+
+        // A completude fica SEMPRE que houver catálogo: é o único destes fatos
+        // que a tabela abaixo não tem como mostrar — ela lista peças, e isto
+        // mede o dado que as peças exigem.
+        if (pct !== null) {
+            rows.push(linhaRazao({
+                rotulo: 'Dado exigido preenchido',
+                qualificador: faltando.size
+                    ? faltando.size + (faltando.size === 1 ? ' campo em branco'
+                                                           : ' campos em branco')
+                    : 'nada em branco',
+                valor: pct + '%',
+            }));
+        }
+
+        host.innerHTML = rows.join('');
+        sec.hidden = !rows.length;
     }
 
     function barra(pct) {

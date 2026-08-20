@@ -422,3 +422,59 @@
     .rl-td-barra { min-width: 110px; }
     .rl-gerais { width: 100%; }
 }
+
+/* ---------- Entregas à CAPES: a razão ----------
+   Eram cinco cartões do mesmo tamanho e mesma fonte. Três não diziam nada que
+   a tela já não dissesse — "Peças previstas" é a contagem do rodapé, e
+   "Completude" com "Campos faltando" são duas vistas do mesmo número. Os dois
+   que tinham assunto ficavam afogados no meio deles.
+
+   Três linhas, e a do meio carrega o qualificador: "2 vencidas, a mais antiga
+   há 12 dias" é outra coisa que "2". Mesma gramática da razão do Orçamento. */
+.rl-razao {
+    margin: 0 0 18px; padding: 12px 16px 8px;
+    border: 1px solid var(--color-border, #e3e3e3);
+    border-radius: 9px;
+    background: var(--color-bg-card, #fff);
+}
+.rl-razao[hidden] { display: none; }
+.rl-razao-tit {
+    margin: 0 0 4px; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--color-text-mid, #6b6b6b);
+}
+
+/* A coluna do valor é a que faz o trabalho: alinhada à direita e com algarismo
+   de largura fixa, ela põe "2" e "87%" na mesma régua de leitura. */
+.rl-rz-linha {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) 5.5em;
+    align-items: baseline; gap: 6px 16px;
+    padding: 8px 0; font-size: 13.5px;
+    color: var(--color-text-mid, #6b6b6b);
+}
+.rl-rz-linha + .rl-rz-linha { border-top: 1px solid var(--color-border-light, #f0f0f0); }
+.rl-rz-rot {
+    font-weight: 600; color: var(--color-text, #1a1a1a); white-space: nowrap;
+}
+.rl-rz-qual { font-size: 12.5px; min-width: 0; }
+.rl-rz-val {
+    text-align: right; font-weight: 600; font-size: 15px;
+    color: var(--color-text, #1a1a1a);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* A única cor, e só na linha que pede alguém. O texto fica em tinta normal —
+   o vermelho vai no ícone, que é objeto gráfico, e a palavra "vencida" carrega
+   o sentido sem depender dele. */
+.rl-rz-alerta .rl-rz-val { color: var(--color-danger, #C62828); }
+.rl-rz-ic {
+    font-size: 11px; margin-right: 6px;
+    color: var(--color-danger, #C62828);
+}
+
+@media (max-width: 640px) {
+    .rl-rz-linha { grid-template-columns: minmax(0, 1fr) 5.5em; }
+    .rl-rz-qual  { grid-column: 1; grid-row: 2; }
+    .rl-rz-val   { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
