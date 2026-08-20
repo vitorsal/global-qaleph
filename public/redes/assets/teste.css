@@ -151,6 +151,57 @@ html.darkmode {
     .cgt-rede-nome { display: none; }
 }
 
+/* ── Escopo dos dados, ao lado da identidade da rede ─────────────────────────
+   Só quem coordena tem esta escolha, e a tela abre estreitada na própria IES.
+   Fica na ESQUERDA, encostado na sigla da rede, porque diz de que recorte são
+   os números — não é preferência de quem olha, como idioma e tema, que moram
+   do outro lado. Contorno neutro e não o verde do sistema, pelo mesmo motivo
+   que o seletor de idioma: verde no topo é a cor de "você está aqui", e um
+   controle verde ao lado da sigla leria como estado da navegação. */
+.cgt-escopo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    height: 30px;
+    margin-left: 10px;
+    padding: 0 6px 0 10px;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: var(--radius-pill, 999px);
+    color: var(--color-text-muted, #6b6b6b);
+}
+/* O `hidden` do HTML precisa vencer o `display` da classe: o seletor nasce
+   escondido e só aparece quando o vínculo diz que há escolha a oferecer. */
+.cgt-escopo[hidden] { display: none; }
+.cgt-escopo:hover { border-color: var(--color-primary, #2E7D32); }
+.cgt-escopo > i { font-size: 13px; line-height: 1; }
+.cgt-escopo-sel {
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    color: var(--color-text, #1a1a1a);
+    cursor: pointer;
+    max-width: 20ch;
+}
+.cgt-escopo-sel:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+html.darkmode .cgt-escopo-sel { color: var(--color-text, #e8e8e8); }
+/* O menu aberto é pintado pelo sistema operacional, que não lê o nosso tema:
+   sem isto, no escuro ele sai branco sobre branco em parte dos navegadores. */
+html.darkmode .cgt-escopo-sel option { background: #252526; color: #e8e8e8; }
+
+/* Em tela estreita a topbar aperta e o título da página é que tem de sobrar.
+   Some o ícone, fica o seletor — que é o que informa e o que se opera. */
+@media (max-width: 620px) {
+    .cgt-escopo { margin-left: 6px; padding: 0 4px 0 6px; }
+    .cgt-escopo > i { display: none; }
+}
+
+
 .cgt-tema-btn {
     background: none;
     border: none;

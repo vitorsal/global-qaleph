@@ -238,6 +238,7 @@
                 '<span class="cgt-rede-sigla">' + REDE + '</span>' +
               '</span>'
             : '') +
+          escopoHTML() +
           (cfg
             ? (REDE ? '<span class="nav-sep"></span>' : '') +
               '<h1 class="cg-topbar-title" id="' + cfg.titleId + '">' + t(cfg.title) + '</h1>'
@@ -252,6 +253,29 @@
           avatarHTML() +
         '</div>' +
       '</header>';
+  }
+
+  /**
+   * O escopo dos dados, ao lado da sigla da rede.
+   *
+   * So' quem coordena tem esta escolha, e ela abre em "somente a minha IES" —
+   * quem decide e' `CGT.podeEscolherEscopo`, aqui so' se desenha. Fica na
+   * ESQUERDA, colado na identidade da rede, porque diz de que recorte sao os
+   * numeros da tela; a direita e' conta, avisos e idioma, que sao de quem
+   * olha, nao do que se olha.
+   *
+   * Nasce escondido, como o sino e o avatar: antes de o gate resolver o
+   * vinculo nao se sabe se ha' escolha a oferecer, e um seletor que aparece e
+   * some depois pior que um que chega um instante atrasado.
+   */
+  function escopoHTML() {
+    if (!REDE) return '';
+    return '' +
+      '<div class="cgt-escopo" id="cgt-escopo" hidden>' +
+        '<i class="fi fi-rr-eye" aria-hidden="true"></i>' +
+        '<select class="cgt-escopo-sel" id="cgt-escopo-sel"' +
+          ' aria-label="' + t('Escopo dos dados') + '"></select>' +
+      '</div>';
   }
 
   /**
@@ -472,12 +496,62 @@
         .forEach(el => el.remove());
     }));
     if (!sessao.plataforma && meu === 'coord_projeto') casaDoCoordProjeto();
+    montarEscopo(sessao);
     // Grupo que ficou sem nenhum item: o cabecalho da secao e a faixa de cor
     // continuavam ali, anunciando uma categoria vazia. Roda por ultimo,
     // depois de todas as remocoes.
     document.querySelectorAll('.cg-nav-grupo-bloco').forEach(bloco => {
       if (!bloco.querySelector('.cg-nav-link')) bloco.remove();
     });
+  }
+
+  /**
+   * Liga o seletor de escopo, para quem tem a escolha.
+   *
+   * Trocar o escopo RECARREGA a página. Cada módulo lê o que precisa uma vez,
+   * na montagem, e guarda o resultado em `estado`; não há um caminho comum de
+   * "recarregue tudo" que valha para os vinte, e inventá-lo aqui seria pedir a
+   * cada tela que soubesse desfazer o que já pintou — inclusive painel lateral
+   * aberto e formulário pela metade. Recarregar é honesto: o endereço não
+   * muda, a tela volta inteira no escopo novo, e nenhuma tela precisa saber
+   * que este seletor existe.
+   */
+  function montarEscopo(sessao) {
+    const host = document.getElementById('cgt-escopo');
+    const sel = document.getElementById('cgt-escopo-sel');
+    if (!host || !sel) return;
+    // `db.js` é `defer` e carrega DEPOIS deste arquivo, mas isto só roda
+    // quando o vínculo chega — uma ida ao servidor mais tarde, com ele já de
+    // pé. Se um dia a ordem mudar, o seletor sumiria calado para quem
+    // coordena, que é o mesmo modo de falhar que a filtragem por papel já
+    // teve. Some, mas avisa por quê.
+    if (!window.CGT || !window.CGT.podeEscolherEscopo) {
+      console.warn('[CGT] escopo: db.js ainda não carregou — seletor não montado.');
+      return;
+    }
+    if (!window.CGT.podeEscolherEscopo(sessao)) return;
+
+    const sigla = String(sessao.ies_origem || '').toUpperCase();
+    // "Somente UFG" e "Toda a rede" — o rótulo diz o recorte, não a permissão.
+    // A sigla por extenso na primeira opção existe porque "Minha IES" obriga a
+    // lembrar de qual é: quem coordena também opera as outras no dia a dia.
+    //
+    // `t()` devolve texto cru e a sigla vem do banco: as duas passam por
+    // `esc()` antes de entrar no `innerHTML`, como no resto do arquivo.
+    sel.innerHTML =
+      '<option value="ies">' + esc(t('Somente %{sigla}', { sigla: sigla })) + '</option>' +
+      '<option value="rede">' + esc(t('Toda a rede')) + '</option>';
+    sel.value = window.CGT.escopoLeitura();
+    // O que o seletor NÃO muda, dito onde a pergunta nasce. Sem isto, quem
+    // estreita e vê o painel igual conclui que o seletor não funcionou.
+    host.title = t('Recorte dos dados nesta tela. O contexto comum da rede — '
+      + 'painel, plano de ação, temas e projetos — aparece inteiro nos dois.');
+
+    sel.addEventListener('change', () => {
+      window.CGT.definirEscopoLeitura(sel.value);
+      window.location.reload();
+    });
+    host.hidden = false;
   }
 
   /**

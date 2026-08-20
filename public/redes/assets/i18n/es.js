@@ -68,6 +68,15 @@ window.CGT_DIC.es = {
     'Setor não acadêmico': 'Sector no académico',
     'Orçamento': 'Presupuesto',
 
+    /* ---- Alcance de los datos (solo para quien coordina) ---- */
+    'Escopo dos dados': 'Alcance de los datos',
+    // `%{sigla}` es la sigla de la IES y no se traduce — es nombre propio.
+    'Somente %{sigla}': 'Solo %{sigla}',
+    'Toda a rede': 'Toda la red',
+    // Chave numa linha só — ver `en.js`.
+    'Recorte dos dados nesta tela. O contexto comum da rede — painel, plano de ação, temas e projetos — aparece inteiro nos dois.':
+      'Recorte de los datos en esta pantalla. El contexto común de la red — panel, plan de acción, temas y proyectos — aparece entero en las dos opciones.',
+
     /* ---- Selector de idioma ---- */
     'Idioma: %{idioma}. Escolher outro idioma': 'Idioma: %{idioma}. Elegir otro idioma',
     'Idioma da interface': 'Idioma de la interfaz',

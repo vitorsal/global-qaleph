@@ -92,6 +92,15 @@ window.CGT_DIC.en = {
     'Setor não acadêmico': 'Non-academic sector',
     'Orçamento': 'Budget',
 
+    /* ---- Escopo dos dados (só para quem coordena) ---- */
+    'Escopo dos dados': 'Data scope',
+    // `%{sigla}` é a sigla da IES e não se traduz — é nome próprio.
+    'Somente %{sigla}': '%{sigla} only',
+    'Toda a rede': 'The whole network',
+    // A chave é a frase INTEIRA, numa linha só — ver a nota do seletor de idioma.
+    'Recorte dos dados nesta tela. O contexto comum da rede — painel, plano de ação, temas e projetos — aparece inteiro nos dois.':
+      'How the data on this screen is narrowed. Shared network context — dashboard, action plan, themes and projects — appears in full under either option.',
+
     /* ---- Seletor de idioma ---- */
     'Idioma: %{idioma}. Escolher outro idioma': 'Language: %{idioma}. Choose another language',
     'Idioma da interface': 'Interface language',

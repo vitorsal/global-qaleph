@@ -253,7 +253,7 @@ token:
 | papel | cadastra | alcance |
 |---|---|---|
 | `plataforma` (custom claim) | cria redes e cadastra em qualquer uma | tudo |
-| `comite_administrativo` | cadastra e desativa na sua rede | a rede inteira se for da IES coordenadora; só a própria IES se for de associada |
+| `comite_administrativo` | cadastra e desativa na sua rede | a rede inteira se for da IES coordenadora — mas a tela **abre na própria IES**, e a rede toda é um seletor na topbar; só a própria IES se for de associada, sem seletor |
 | `comite_gestor` | não | a rede inteira |
 | `coord_tema` | não | o tema dele, mais o contexto da rede |
 | `coord_projeto` | não | o projeto dele, mais o tema, mais o contexto |
@@ -313,6 +313,39 @@ tema dele, o tema precisa estar no documento da bolsa — não adianta o sistema
 saber chegar lá pelo projeto. Por isso toda coleção de escopo carrega os dois
 campos canônicos `tema` e `projeto_id`, e o filtro escolhe a ligação mais
 específica que a coleção oferece: convênio é do tema, bolsa é do projeto.
+
+#### Quem coordena abre na própria IES
+
+Quem responde pela rede inteira — o CA da IES coordenadora — **abre estreitado
+na própria instituição**, e a rede toda é um passo deliberado: um seletor na
+topbar, ao lado da sigla da rede, com "Somente UFG" e "Toda a rede". Só esse
+papel tem o seletor; o Comitê Gestor é governança da rede e não de uma IES, e a
+plataforma não tem instituição a que estreitar.
+
+O padrão é o recorte estreito porque é o caso comum: quem coordena passa o dia
+no próprio orçamento e na própria folha, e abrir com todas as IES somadas obriga
+a filtrar toda vez para chegar ao trabalho de sempre — além de pôr o número da
+rede na primeira dobra quando quase sempre a pergunta era da casa.
+
+Estreitado, a consulta desce pelo **mesmo** caminho do CA de uma associada,
+`where('ies', '==', …)`. Não há segundo caminho de escopo a manter, e
+`firestore.rules` não muda: consulta mais estreita que a permissão sempre passa.
+A faixa **rede** continua inteira nos dois modos — a maioria desses documentos
+nem carrega `ies`, e filtrá-los pela sigla não mostraria "a minha parte",
+devolveria zero.
+
+A escolha vive em `sessionStorage`, não em `localStorage`: *abrir* na própria
+IES é sobre abrir. Ela vale enquanto se trabalha — ir de Orçamento a
+Beneficiários não a desfaz —, e a aba seguinte começa de novo no padrão; em
+`localStorage`, um dia em que se olhou a rede toda viraria o padrão permanente
+sem ninguém ter pedido. Trocar recarrega a página: cada módulo lê o que precisa
+uma vez, na montagem, e não há caminho comum de "recarregue tudo" que valha para
+os vinte.
+
+E o seletor não toca em `escopoDeEscrita`. Se o escopo de tela carimbasse `ies`
+na criação, a mesma ação gravaria dado diferente conforme a posição de um
+seletor, e um lançamento da rede feito com ele esquecido em "somente UFG"
+viraria, no banco, um lançamento da UFG.
 
 Ler e escrever deixaram de andar juntos. A faixa de leitura encolheu quando ela
 passou a ser aparada por IES; quem pode **criar** um termo de adesão, uma

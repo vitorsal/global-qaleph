@@ -218,6 +218,61 @@
       || (s.papel === 'comite_administrativo' && s.coordenadora === true));
   }
 
+  // ── Escopo de leitura de quem coordena ────────────────────────────────
+  //
+  // `veTudo` responde o que a pessoa PODE ler. Isto responde outra coisa: o
+  // que ela ESCOLHEU ler agora. So' o Comite Administrativo da IES
+  // coordenadora tem a escolha — o Comite Gestor e' governanca da rede e nao
+  // de uma instituicao, e a plataforma nao tem IES nenhuma para estreitar.
+  //
+  // A tela abre estreita, na propria instituicao, e a rede inteira e' um
+  // passo deliberado. Quem coordena passa o dia no proprio orcamento e na
+  // propria folha; abrir com todas as IES somadas obriga a filtrar toda vez
+  // para chegar ao caso comum, e o numero grande da primeira dobra passa a
+  // ser o da rede quando quase sempre a pergunta era da casa.
+  //
+  // `sessionStorage`, e nao `localStorage`: "abrir na propria IES" e' sobre
+  // ABRIR. A escolha vale enquanto se trabalha — ir de Orcamento a
+  // Beneficiarios nao a desfaz —, e a aba seguinte comeca de novo no padrao.
+  // Em localStorage, um dia em que se olhou a rede toda viraria o padrao
+  // permanente sem ninguem ter pedido isso.
+  const ESCOPO_KEY = 'cgt-escopo-leitura:' + (REDE || '');
+
+  /** Quem tem a escolha. Os demais papeis nao veem controle nenhum. */
+  function podeEscolherEscopo(s) {
+    return !!(s && s.papel === 'comite_administrativo'
+      && s.coordenadora === true && s.ies_origem);
+  }
+
+  /** 'ies' (padrao) | 'rede'. Modo privado, sem storage, cai no padrao. */
+  function escopoLeitura() {
+    try {
+      return sessionStorage.getItem(ESCOPO_KEY) === 'rede' ? 'rede' : 'ies';
+    } catch (_) {
+      return 'ies';
+    }
+  }
+
+  /** Grava a escolha e devolve o valor normalizado que ficou valendo. */
+  function definirEscopoLeitura(valor) {
+    const alvo = valor === 'rede' ? 'rede' : 'ies';
+    try { sessionStorage.setItem(ESCOPO_KEY, alvo); } catch (_) { /* modo privado */ }
+    return alvo;
+  }
+
+  /**
+   * Quem coordena, olhando so' a propria casa agora.
+   *
+   * Quando isto e' verdade a consulta desce pelo MESMO caminho do CA de uma
+   * associada — `where('ies', '==', ...)`. Nao ha' segundo caminho de escopo
+   * a manter: estreitar e' escolher o filtro que ja' existe, e a regra do
+   * Firestore aceita sem mudanca nenhuma, porque consulta mais estreita que a
+   * permissao sempre passa.
+   */
+  function soAPropriaIes(s) {
+    return podeEscolherEscopo(s) && escopoLeitura() === 'ies';
+  }
+
   // Depois da normalizacao do schema a ligacao tem UM nome so' em toda a
   // Faixa 2: `tema` (casa com plano_acao.nome) e `projeto_id` (id de
   // projetos). Some o mapa por colecao — a regra do Firestore e o cliente
@@ -262,13 +317,22 @@
     // Sem sessao nao se concede nada: a regra ja negaria, e deixar o codigo
     // dizer "sem sessao = ve tudo" seria mentira esperando virar bug.
     if (!s) return FAIXA_RESTRITA.has(c) ? null : [];
-    if (veTudo(s)) return [];
+    // Quem coordena e escolheu ver so' a propria casa nao sai por aqui: cai
+    // no filtro por IES logo abaixo, o mesmo do CA de uma associada.
+    if (veTudo(s) && !soAPropriaIes(s)) return [];
+    // A faixa da rede segue inteira mesmo estreitado, e nao por descuido: o
+    // painel, o plano de acao, os temas e os projetos sao o contexto que todo
+    // membro da rede recebe, e a maioria desses documentos nao carrega `ies`
+    // nenhuma. Filtra-los pela sigla nao mostraria "so' a minha parte" —
+    // devolveria zero, e a tela diria que o sistema esta' vazio.
     if (FAIXA_REDE.has(c)) return [];
 
     const { where } = fs;
 
-    // Comite Administrativo de associada: a propria instituicao, inclusive na
-    // faixa restrita — a folha e o repasse DELA, nao os das outras.
+    // Comite Administrativo: a propria instituicao, inclusive na faixa
+    // restrita — a folha e o repasse DELA, nao os das outras. Vale para o CA
+    // de uma associada, que so' tem isto, e para o da coordenadora enquanto
+    // ela estiver com o escopo estreitado.
     if (s.papel === 'comite_administrativo' && s.ies_origem) {
       return [where(CAMPO_IES[c] || 'ies', '==', s.ies_origem)];
     }
@@ -311,6 +375,15 @@
    * campos saem do formulario: sao decididos pelo vinculo, nao digitados. Sem
    * eles a regra recusaria a criacao de um Coord. de Tema — `noEscopoDaRede`
    * exige que o documento ja nasca com o tema dele.
+   *
+   * `veTudo` cru aqui, sem `soAPropriaIes`: estreitar a VISTA nao pode
+   * estreitar quem grava. Quem coordena olhando so' a propria casa continua
+   * podendo lancar em nome da rede — e, o que importa mais, o documento novo
+   * continua nascendo com os mesmos campos de sempre. Se o escopo de tela
+   * carimbasse `ies` na criacao, a mesma acao gravaria dado diferente
+   * conforme a posicao de um seletor, e um lancamento da rede feito com o
+   * seletor esquecido em "somente UFG" viraria, no banco, um lancamento da
+   * UFG. Ver `escopoLeitura`.
    */
   function escopoDeEscrita(colecao, s) {
     const c = curto(colecao);
@@ -660,6 +733,9 @@
     FAIXA_REDE,
     FAIXA_RESTRITA,
     veTudo,
+    podeEscolherEscopo,
+    escopoLeitura,
+    definirEscopoLeitura,
     escopoDeEscrita,
     carregar,
     carregarDoc,
