@@ -397,12 +397,55 @@
    * campo significa "não mexa nele", e não "apague" — a diferença tem de ser
    * dita explicitamente, com deleteField().
    */
-  async function gravar(colecao, dados, id, apagar) {
+  /**
+   * O id que sai de um campo — a CHAVE NATURAL da coleção.
+   *
+   * Tem de casar, caractere a caractere, com `idDaSigla` do servidor
+   * (`diagnostico.ts` e `semearGovernanca.ts`): é a mesma coleção, e um
+   * documento gravado por aqui com `UFG` e outro pelo callable com `ufg`
+   * seriam duas instituições para o sistema.
+   */
+  function idDaChave(v) {
+    return String(v == null ? '' : v)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase().trim()
+      .replace(/[^A-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  /**
+   * Grava — e, havendo chave natural, o id sai dela.
+   *
+   * `addDoc` sorteia um id, e por isso a mesma IES cadastrada duas vezes
+   * virava dois documentos. Não era um descuido de quem clicou: a tela aceita,
+   * responde "Salvo." e a segunda linha aparece igual à primeira.
+   *
+   * Pior que a duplicata, havia DIVERGÊNCIA DE ESCRITORES. `diagnostico` tem
+   * dois: este formulário, com id sorteado, e o callable `salvarDiagnostico`,
+   * com id derivado da sigla. Uma IES cadastrada aqui e depois atualizada por
+   * lá nascia como dois documentos da mesma instituição — e é por sigla que o
+   * vínculo de cada membro, o escopo de leitura e o casamento das coleções se
+   * fazem.
+   *
+   * Com a chave, o segundo cadastro ATUALIZA o primeiro. `merge: true` porque
+   * o formulário manual pede dois campos e o documento tem dezenas: sobrescrever
+   * apagaria o diagnóstico inteiro da IES para corrigir a sigla dela.
+   */
+  async function gravar(colecao, dados, id, apagar, chave) {
     const { db } = await import('/assets/js/firebase-config.js');
     const { collection, addDoc, doc, setDoc, serverTimestamp, deleteField } =
       await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
     const rede = window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
+    // A chave natural vale como id, e transforma o cadastro em `setDoc`: um
+    // segundo cadastro da mesma IES cai no mesmo documento.
+    if (!id && chave) {
+      const nat = idDaChave(dados[chave]);
+      if (nat) {
+        return setDoc(doc(db, 'redes', rede, colecao, nat),
+          Object.assign({}, dados, { criado_em: serverTimestamp() }), { merge: true });
+      }
+    }
     if (id) {
       const patch = Object.assign({}, dados, { atualizado_em: serverTimestamp() });
       (apagar || []).forEach(nome => { patch[nome] = deleteField(); });
@@ -762,7 +805,7 @@
         // Sem essa costura, exercitar o formulario ate' o fim exigiria subir o
         // Firestore — e o que mais importa aqui e' justamente o objeto final,
         // depois dos fixos e das conversoes de tipo.
-        await (cfg.gravar || gravar)(cfg.colecao, dados, cfg.id, apagar);
+        await (cfg.gravar || gravar)(cfg.colecao, dados, cfg.id, apagar, cfg.chave);
         status.textContent = 'Salvo.';
         status.className = 'mb-status mb-ok';
         // Na edicao o formulario continua mostrando o que foi salvo; limpar

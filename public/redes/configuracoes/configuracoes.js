@@ -232,6 +232,13 @@
             // quem sabe. Aqui eles eram dois campos vazios travando a
             // implantação.
             campos: ['sigla', 'papel'],
+            // A SIGLA E' O ID. Sem isto o cadastro usava `addDoc`, e a mesma
+            // IES entrava quantas vezes se clicasse — "IF Goiano" cinco vezes,
+            // cada uma um documento. E o callable `salvarDiagnostico` ja
+            // gravava com id derivado da sigla: as duas portas escreviam na
+            // mesma colecao com regras de id diferentes, e a mesma instituicao
+            // virava dois registros conforme por onde entrasse.
+            chave: 'sigla',
             // Sem papel a IES entra sem se saber se coordena — e e' o papel que
             // decide quem enxerga a rede inteira.
             obrigatorios: ['sigla', 'papel'],
@@ -832,6 +839,9 @@
             colecao: b.colecao,
             titulo: 'Cadastrar ' + (b.acao || b.singular),
             campos: campos,
+              // Colecao com chave natural grava por `setDoc` no id da chave —
+              // e a duplicata deixa de caber.
+              chave: b.chave,
             fixos: escopo,
             derivar: derivarDoBloco(b),
             // Já aberto: quem abre e fecha é o botão do cabeçalho, e o
