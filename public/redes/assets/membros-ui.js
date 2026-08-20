@@ -233,7 +233,17 @@
         + '<legend>Documento que comprova o papel<span class="mb-req">*</span></legend>'
         + '<div class="mb-linha">'
           + '<label>Tipo'
+            // A PRIMEIRA OPCAO E' NAO ANEXAR AGORA.
+            //
+            // Sem ela o seletor nascia com "Ata do Comite Gestor" ja escolhido,
+            // e a validacao que pedia "deixe o tipo em branco para enviar
+            // depois" mandava fazer uma coisa que a tela nao permitia. Defeito
+            // meu, e do tipo pior: a mensagem descrevia uma saida inexistente.
+            //
+            // Como o documento passou a ser opcional, o estado natural do campo
+            // e' vazio — e quem for anexar escolhe o tipo.
             + '<select name="documento_tipo">'
+              + '<option value="">Enviar depois</option>'
               + TIPOS_DOC.map(t => '<option value="' + t.id + '">' + esc(t.label) + '</option>').join('')
             + '</select>'
           + '</label>'
@@ -355,11 +365,18 @@
         // gravaria a metade de uma intencao.
         if (!arquivo) {
           if (tipo) {
-            status.textContent = 'Escolha o arquivo, ou deixe o tipo em branco '
-              + 'para enviar o documento depois.';
+            status.textContent = 'Escolha o arquivo do documento, ou marque o tipo '
+              + 'como "Enviar depois".';
             status.className = 'mb-status mb-erro';
             return;
           }
+        } else if (!tipo) {
+          // A outra metade da mesma intencao: anexou o arquivo e nao disse o
+          // que e'. Sem tipo o documento entra no bucket sem nome de peca, e
+          // quem for auditar nao sabe se e' ata, portaria ou oficio.
+          status.textContent = 'Diga qual é o tipo do documento que você anexou.';
+          status.className = 'mb-status mb-erro';
+          return;
         } else {
         // O upload vem ANTES da callable, e nao dentro dela: o arquivo sobe do
         // navegador direto para o Storage, sob a regra de `redes/{rede}/
