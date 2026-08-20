@@ -220,6 +220,74 @@ describe('Triagem — mover a situacao é de quem atende', () => {
   });
 });
 
+// ── Resposta ──────────────────────────────────────────────────────
+//
+// Fechar o chamado agora manda um e-mail a quem o abriu — o gatilho
+// `onChamadoResolvido`. O que a triagem escreve aqui SAI do sistema, e por
+// isso a regra confere a forma antes: o campo tem teto como o relato tem, e a
+// lista de campos que a plataforma pode tocar é fechada nos quatro da triagem.
+describe('Resposta — o que a triagem escreve, e o que ela não toca', () => {
+  it('a plataforma resolve com resposta', async () => {
+    await assertSucceeds(updateDoc(doc(comoPlataforma(), 'chamados', CH_DO_AUTOR), {
+      situacao: 'resolvido',
+      resposta: 'O botao ja abre o formulario preenchido. Obrigado por avisar.',
+      resolvido_por: PLAT.uid,
+    }));
+  });
+
+  it('a plataforma resolve sem resposta — o campo é opcional', async () => {
+    await assertSucceeds(updateDoc(
+      doc(comoPlataforma(), 'chamados', CH_DO_AUTOR),
+      { situacao: 'resolvido', resolvido_por: PLAT.uid }));
+  });
+
+  it('NAO aceita resposta acima de 2000 caracteres', async () => {
+    await assertFails(updateDoc(doc(comoPlataforma(), 'chamados', CH_DO_AUTOR), {
+      situacao: 'resolvido', resposta: 'x'.repeat(2001),
+    }));
+  });
+
+  it('NAO aceita resposta que nao seja texto', async () => {
+    await assertFails(updateDoc(doc(comoPlataforma(), 'chamados', CH_DO_AUTOR), {
+      situacao: 'resolvido', resposta: 42,
+    }));
+  });
+
+  // O chamado é o registro do que a pessoa viu naquele instante. Quem atende
+  // responde ao lado; corrigir o relato por dentro faria a triagem substituir a
+  // queixa pelo entendimento que ela teve da queixa.
+  it('a plataforma NAO reescreve o relato ao fechar', async () => {
+    await assertFails(updateDoc(doc(comoPlataforma(), 'chamados', CH_DO_AUTOR), {
+      situacao: 'resolvido', texto: 'na verdade era outra coisa',
+    }));
+  });
+
+  it('a plataforma NAO troca o autor do chamado', async () => {
+    await assertFails(updateDoc(doc(comoPlataforma(), 'chamados', CH_DO_AUTOR), {
+      situacao: 'resolvido', uid: PLAT.uid,
+    }));
+  });
+
+  it('NAO aceita situacao fora de aberto/resolvido', async () => {
+    await assertFails(updateDoc(
+      doc(comoPlataforma(), 'chamados', CH_DO_AUTOR), { situacao: 'arquivado' }));
+  });
+
+  // `avisado_em` é a marca que impede o segundo e-mail idêntico. Quem a põe é o
+  // gatilho, pelo Admin SDK, que passa ao largo destas regras — e apagá-la da
+  // tela reabriria o envio para o mesmo chamado.
+  it('a plataforma NAO mexe na marca de aviso enviado', async () => {
+    await assertFails(updateDoc(doc(comoPlataforma(), 'chamados', CH_DO_AUTOR), {
+      situacao: 'resolvido', avisado_em: null,
+    }));
+  });
+
+  it('o autor NAO escreve resposta no proprio chamado', async () => {
+    await assertFails(updateDoc(
+      doc(comoUsuario(AUTOR), 'chamados', CH_DO_AUTOR), { resposta: 'eu mesmo' }));
+  });
+});
+
 // ── Apagar ──────────────────────────────────────────────────────────────
 describe('Apagar — ninguem, nem a plataforma', () => {
   it('o autor NAO apaga', async () => {

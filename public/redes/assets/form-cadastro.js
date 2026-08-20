@@ -159,7 +159,7 @@
       case 'chips':
         // Escolher tem a mesma forma de ler: o chip aqui e' o mesmo chip que
         // aparece no cartao do tema depois de salvo. `select multiple` seria
-        // mais curto de escrever e pior de usar — com 17 ODS e 30 politicas,
+        // mais curto de escrever e pior de usar — com 17 ODS e 49 politicas,
         // ninguem acha nada numa caixa de quatro linhas.
         controle = '<div class="fc-chips" data-campo="' + c.nome + '" role="group">'
           + (c.opcoes || []).map(o => {

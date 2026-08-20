@@ -101,6 +101,49 @@
     return (j && j.paises) || [];
   }
 
+  /* ---------- ODS e politicas ----------
+   *
+   * Moravam como array literal dentro de `plano-acao.js`, com a justificativa
+   * de que sao rotulo de apresentacao e nao dado do programa — o que continua
+   * verdade, e e por isso que estao aqui e nao no Firestore.
+   *
+   * O que mudou foi o numero de leitores. Alem do Plano de Acao, a Producao
+   * Cientifica monta dezessete caixas de selecao e o Painel desenha chips; as
+   * duas so tinham o NUMERO, e mostravam "ODS 7" sem dizer o que e ODS 7. O
+   * `17` estava escrito a mao em tres lugares, e o comentario de
+   * `form-cadastro.js` ainda dizia "30 politicas" quando ja eram 49 — a lista
+   * tinha crescido e a copia vizinha nao soube.
+   */
+
+  /** Os 17 ODS da Agenda 2030, em ordem de numero. */
+  async function ods() {
+    const j = await buscar('ods.json');
+    const lista = (j && j.ods) || [];
+    return lista.slice().sort((a, b) => a.num - b.num);
+  }
+
+  /** Indice numero -> nome, para quem tem so a referencia guardada no banco. */
+  async function odsPorNumero() {
+    const mapa = {};
+    (await ods()).forEach((o) => { mapa[o.num] = o.nome; });
+    return mapa;
+  }
+
+  /** As politicas do Anexo IV do edital, em ordem de sigla. */
+  async function politicas() {
+    const j = await buscar('politicas.json');
+    const lista = (j && j.politicas) || [];
+    return lista.slice().sort((a, b) =>
+      String(a.sigla).localeCompare(String(b.sigla), 'pt-BR'));
+  }
+
+  /** Indice sigla -> nome por extenso. */
+  async function politicaPorSigla() {
+    const mapa = {};
+    (await politicas()).forEach((p) => { mapa[String(p.sigla).trim().toUpperCase()] = p.nome; });
+    return mapa;
+  }
+
   /* ---------- Regiao e BRICS, derivados do pais ---------- */
 
   /**
@@ -180,6 +223,7 @@
 
   window.CGT_LISTAS = {
     instituicoes, porSigla, redes, estados, municipios, moedas, paises,
+    ods, odsPorNumero, politicas, politicaPorSigla,
     regioes, regiaoDoPais, carregarRegioes, NOTA_BRICS,
   };
 })();

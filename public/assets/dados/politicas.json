@@ -1,0 +1,202 @@
+{
+  "_fonte": "Anexo IV do Edital CAPES-Global.edu — politicas publicas e estrategias nacionais.",
+  "_nota": "Rotulo de apresentacao. O banco guarda so a sigla em `politicas (string[])`.",
+  "politicas": [
+    {
+      "sigla": "ANFPNS",
+      "nome": "Agenda Nacional de Formação de Pessoal de Nível Superior"
+    },
+    {
+      "sigla": "ATIR",
+      "nome": "Agenda Transversal de Igualdade Racial"
+    },
+    {
+      "sigla": "EPANB",
+      "nome": "Estratégia e Planos de Ação Nacionais para a Biodiversidade"
+    },
+    {
+      "sigla": "EJSPCA",
+      "nome": "Estratégia de Justiça e Segurança Pública para Proteção de Crianças e Adolescentes"
+    },
+    {
+      "sigla": "ENB",
+      "nome": "Estratégia Nacional de Bioeconomia"
+    },
+    {
+      "sigla": "ENCTI",
+      "nome": "Estratégia Nacional de Ciência, Tecnologia e Inovação"
+    },
+    {
+      "sigla": "BIM BR",
+      "nome": "Estratégia Nacional de Disseminação do Building Information Modelling no Brasil"
+    },
+    {
+      "sigla": "ENEV-LGBT+",
+      "nome": "Estratégia Nacional de Enfrentamento à Violência contra pessoas LGBTQIA+"
+    },
+    {
+      "sigla": "ENEC",
+      "nome": "Estratégia Nacional de Escolas Conectadas"
+    },
+    {
+      "sigla": "ENGD",
+      "nome": "Estratégia Nacional de Governo Digital"
+    },
+    {
+      "sigla": "ENI",
+      "nome": "Estratégia Nacional de Inovação"
+    },
+    {
+      "sigla": "Regula Melhor",
+      "nome": "Estratégia Nacional de Melhoria Regulatória — Regula Melhor"
+    },
+    {
+      "sigla": "ENPI",
+      "nome": "Estratégia Nacional de Propriedade Intelectual"
+    },
+    {
+      "sigla": "ENTD-LGBT+",
+      "nome": "Estratégia Nacional de Trabalho Digno, Educação e Geração de Renda para pessoas LGBTQIA+ vulneráveis"
+    },
+    {
+      "sigla": "NIB",
+      "nome": "Nova Indústria Brasil"
+    },
+    {
+      "sigla": "AM+S",
+      "nome": "Plano Amazônia+Sustentável"
+    },
+    {
+      "sigla": "PBSF",
+      "nome": "Plano Brasil Sem Fome"
+    },
+    {
+      "sigla": "PBIA",
+      "nome": "Plano Brasileiro de Inteligência Artificial"
+    },
+    {
+      "sigla": "Plano Clima",
+      "nome": "Plano Clima"
+    },
+    {
+      "sigla": "PNA",
+      "nome": "Plano Nacional de Adaptação à Mudança do Clima"
+    },
+    {
+      "sigla": "PCTIMA",
+      "nome": "Plano de Ciência, Tecnologia e Inovação em Materiais Avançados"
+    },
+    {
+      "sigla": "PTD-MEC",
+      "nome": "Plano de Transformação Digital do MEC"
+    },
+    {
+      "sigla": "PJNV",
+      "nome": "Plano Juventude Negra Viva"
+    },
+    {
+      "sigla": "PNCult",
+      "nome": "Plano Nacional da Cultura"
+    },
+    {
+      "sigla": "PNDA",
+      "nome": "Plano Nacional de Desenvolvimento da Aquicultura"
+    },
+    {
+      "sigla": "PNEC",
+      "nome": "Plano Nacional de Economia Circular"
+    },
+    {
+      "sigla": "PNE",
+      "nome": "Plano Nacional de Educação"
+    },
+    {
+      "sigla": "PNEDH",
+      "nome": "Plano Nacional de Educação em Direitos Humanos"
+    },
+    {
+      "sigla": "PNEVCA",
+      "nome": "Plano Nacional de Enfrentamento da Violência contra Crianças e Adolescentes"
+    },
+    {
+      "sigla": "PNETE",
+      "nome": "Plano Nacional de Erradicação do Trabalho Escravo"
+    },
+    {
+      "sigla": "PlanHab",
+      "nome": "Plano Nacional de Habitação PlanHab — 2040"
+    },
+    {
+      "sigla": "PNPA",
+      "nome": "Plano Nacional da Pesca Artesanal"
+    },
+    {
+      "sigla": "PNPM",
+      "nome": "Plano Nacional de Políticas para Mulheres"
+    },
+    {
+      "sigla": "PNPPC",
+      "nome": "Plano Nacional de Políticas para Povos Ciganos"
+    },
+    {
+      "sigla": "PNPG",
+      "nome": "Plano Nacional de Pós-graduação"
+    },
+    {
+      "sigla": "PNTA",
+      "nome": "Plano Nacional de Tecnologia Assistiva"
+    },
+    {
+      "sigla": "PNDPCD",
+      "nome": "Plano Nacional dos Direitos da Pessoa com Deficiência"
+    },
+    {
+      "sigla": "NE+S",
+      "nome": "Plano Nordeste+Sustentável"
+    },
+    {
+      "sigla": "ZPE",
+      "nome": "Política Nacional das Zonas de Processamento de Exportação"
+    },
+    {
+      "sigla": "PNAAB",
+      "nome": "Política Nacional de Abastecimento Alimentar"
+    },
+    {
+      "sigla": "PNAPO",
+      "nome": "Política Nacional de Agroecologia e Produção Orgânica"
+    },
+    {
+      "sigla": "PND",
+      "nome": "Política Nacional de Defesa e Estratégia Nacional de Defesa"
+    },
+    {
+      "sigla": "PNDR",
+      "nome": "Política Nacional de Desenvolvimento Regional"
+    },
+    {
+      "sigla": "PNDSPCT",
+      "nome": "Política Nacional de Desenvolvimento Sustentável dos Povos e Comunidades Tradicionais"
+    },
+    {
+      "sigla": "PNDTS",
+      "nome": "Política Nacional de Desenvolvimento Territorial Sustentável"
+    },
+    {
+      "sigla": "PNED",
+      "nome": "Política Nacional de Educação Digital"
+    },
+    {
+      "sigla": "PNGATI",
+      "nome": "Política Nacional de Gestão Territorial e Ambiental de Terras Indígenas"
+    },
+    {
+      "sigla": "PNPIR",
+      "nome": "Política Nacional de Promoção da Igualdade Racial"
+    },
+    {
+      "sigla": "PNPCTTMA",
+      "nome": "Política Nacional para Povos e Comunidades Tradicionais de Terreiros e de Matriz Africana"
+    }
+  ]
+}

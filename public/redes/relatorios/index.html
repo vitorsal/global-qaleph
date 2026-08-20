@@ -24,12 +24,30 @@
     <script defer src="/redes/assets/db.js"></script>
     <script defer src="/redes/assets/xlsx.js"></script>
     <script defer src="/redes/assets/relatorios-catalogo.js"></script>
+    <!-- O catálogo do edital, para o dossiê do pedido sair com a norma do item
+         e com a lista de documentos que o edital exige. `pedido-dossie.js`
+         funciona sem os dois — a seção da norma some —, mas é justamente ela
+         que quem confere o pedido depois vai procurar. -->
+    <script defer src="/redes/assets/pedido-itens.js"></script>
+    <script defer src="/redes/assets/pedido-catalogo.js"></script>
+    <script defer src="/redes/assets/pedido-dossie.js"></script>
     <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/redes/assets/suporte.js"></script>
 </head>
 <body>
 <main id="conteudo" class="rl-main">
     <!-- O titulo e injetado pelo nav.js na topbar -->
+
+    <!--
+      Duas metades, e cada papel vê a sua — quem decide é `MODO`, em
+      relatorios.js. Nascem as DUAS escondidas: até o gate resolver o vínculo a
+      tela não sabe quem entrou, e abrir na metade errada faria a página piscar
+      de um conteúdo para o outro. O Comitê Gestor vê as duas: presta contas da
+      Rede e executa as rubricas institucionais.
+    -->
+
+    <!-- ── Metade 1: as peças que a Rede entrega à CAPES ────────────────── -->
+    <div id="rl-pecas" hidden>
     <div class="rl-header-row">
         <div class="rl-header">
         </div>
@@ -94,6 +112,58 @@
         </table>
     </div>
     <div class="rl-rodape" id="rl-rodape"></div>
+    </div><!-- /#rl-pecas -->
+
+    <!-- ── Metade 2: os pedidos que quem entrou fez ─────────────────────── -->
+    <section id="rp-secao" class="rp-secao" hidden aria-labelledby="rp-titulo">
+        <div class="rl-header-row">
+            <div class="rl-header">
+                <h2 class="rp-titulo" id="rp-titulo">Meus pedidos</h2>
+                <p class="subt">A documentação completa de cada pedido que você abriu:
+                    o formulário como foi preenchido, a memória de cálculo, os documentos
+                    anexados e a trilha inteira do que aconteceu com ele. Do mais antigo
+                    para o mais recente.</p>
+            </div>
+            <div class="rl-gerais">
+                <button class="rl-btn rl-btn-geral" id="rp-btn-pdf-todos" type="button">
+                    <i class="fi fi-rr-print" aria-hidden="true"></i> Um PDF com todos
+                </button>
+                <button class="rl-btn rl-btn-geral" id="rp-btn-xlsx" type="button">
+                    <i class="fi fi-rr-download" aria-hidden="true"></i> Detalhado (XLSX)
+                </button>
+                <button class="rl-btn rl-btn-geral" id="rp-btn-csv" type="button">
+                    <i class="fi fi-rr-list-check" aria-hidden="true"></i> Resumo (CSV)
+                </button>
+            </div>
+        </div>
+
+        <div class="rl-kpis">
+            <div class="rl-kpi"><div class="label">Pedidos</div><div class="val" id="rp-kpi-n">—</div><div class="sub">enviados por você</div></div>
+            <div class="rl-kpi"><div class="label">Valor pedido</div><div class="val" id="rp-kpi-valor">—</div><div class="sub">somado, inclusive o recusado</div></div>
+            <div class="rl-kpi"><div class="label">Aprovados</div><div class="val" id="rp-kpi-aprovados">—</div><div class="sub">e o que veio depois deles</div></div>
+            <div class="rl-kpi"><div class="label">Esperando decisão</div><div class="val rl-alerta" id="rp-kpi-fila">—</div><div class="sub">na fila do Comitê</div></div>
+            <div class="rl-kpi"><div class="label">Período</div><div class="val rp-kpi-periodo" id="rp-kpi-periodo">—</div><div class="sub">da abertura do primeiro à do último</div></div>
+        </div>
+
+        <div class="rl-tabela-wrap">
+            <table class="rl-tabela" id="rp-tabela">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Pedido</th>
+                        <th>Aberto em</th>
+                        <th>Valor</th>
+                        <th>Situação</th>
+                        <th>Baixar</th>
+                    </tr>
+                </thead>
+                <tbody id="rp-tabela-body">
+                    <tr><td colspan="6" class="rl-vazio">Carregando…</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="rl-rodape" id="rp-rodape"></div>
+    </section>
 </main>
 
 <!-- Container da peça para impressão/PDF. O CSS de impressão esconde o resto. -->

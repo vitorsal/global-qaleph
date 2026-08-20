@@ -300,10 +300,15 @@
         } else if (p.status === 'contestado') {
             acoes = `<div class="pc-meta-acao contestado">${esc(textoContestacao(p))}</div>`;
         } else {
-            const checks = Array.from({ length: 17 }, (_, i) => {
-                const n = i + 1;
+            // O `17` era literal aqui. Agora vem do tamanho da lista: se a ONU
+            // acrescentar um objetivo, muda o JSON e esta tela acompanha. O
+            // fallback preserva o comportamento antigo se a lista nao chegou.
+            const quantos = LISTA_ODS.length || 17;
+            const checks = Array.from({ length: quantos }, (_, i) => {
+                const n = LISTA_ODS.length ? LISTA_ODS[i].num : i + 1;
                 const checked = p.ods.indexOf(n) !== -1 ? 'checked' : '';
-                return `<label><input type="checkbox" data-ods="${n}" ${checked}> ODS ${n}</label>`;
+                const nome = NOME_ODS[n] ? ' · ' + esc(NOME_ODS[n]) : '';
+                return `<label><input type="checkbox" data-ods="${n}" ${checked}> ODS ${n}${nome}</label>`;
             }).join('');
             acoes = `
                 <div class="pc-pub-acoes">
@@ -322,7 +327,12 @@
 
     function renderTags(p) {
         return [
-            ...p.ods.map(n => `<span class="pc-tag pc-tag--ods">ODS ${n}</span>`),
+            // O nome completo vai no `title` e nao no texto: o chip mora num
+            // cartao estreito, e dezessete nomes por extenso o quebrariam. O
+            // `title` da a quem passa o mouse e a quem usa leitor de tela.
+            ...p.ods.map(n => NOME_ODS[n]
+                ? `<span class="pc-tag pc-tag--ods" title="${esc(NOME_ODS[n])}">ODS ${n}</span>`
+                : `<span class="pc-tag pc-tag--ods">ODS ${n}</span>`),
             p.tema ? `<span class="pc-tag pc-tag--tema">${esc(p.tema)}</span>` : '',
         ].join('');
     }
@@ -792,9 +802,25 @@
 
     /* ---------- Init ---------- */
 
+    /* Numero -> nome da ODS. Vem de `/assets/dados/ods.json` pelo CGT_LISTAS.
+     * Esta tela mostrava so "ODS 7", inclusive na lista de dezessete caixas de
+     * selecao: um numero sem nome nao diz nada a quem nao decorou a Agenda
+     * 2030, e para leitor de tela e uma sequencia de dezessete rotulos sem
+     * significado. O Plano de Acao ja mostrava o nome; era a mesma lista. */
+    let NOME_ODS = {};
+    let LISTA_ODS = [];
+
     async function init() {
         bind();
         renderAll();   // estado de carregando
+
+        // Antes do primeiro render com dados: os rotulos das caixas dependem
+        // dela. Falha de rede devolve {} e a tela cai no numero puro, que e
+        // como ela ja era — degrada, nao quebra.
+        if (window.CGT_LISTAS) {
+            LISTA_ODS = await window.CGT_LISTAS.ods();
+            NOME_ODS = await window.CGT_LISTAS.odsPorNumero();
+        }
 
         const docs = await carregar(COLECAO);
         estado.pubs = docs

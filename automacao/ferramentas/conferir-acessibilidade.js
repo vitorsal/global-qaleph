@@ -170,7 +170,9 @@ function dialogoSemFoco(src) {
  * para saber quem tem listener. Pega a metade que da para ver daqui.
  */
 function papelBotaoSemFoco(src) {
-  const re = /<[a-z][^>]*role\s*=\s*\?["']button\?["'][^>]*>/gi;
+  // `\\?` = contrabarra OPCIONAL: em .js o atributo aparece escapado dentro de
+  // string (role=\"button\"), e em .html aparece cru (role="button").
+  const re = /<[a-z][^>]*role\s*=\s*\\?["']button\\?["'][^>]*>/gi;
   return (src.match(re) || []).filter((t) => !/tabindex/.test(t));
 }
 

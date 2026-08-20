@@ -876,6 +876,20 @@ service cloud.firestore {
     // edita o que ja' mandou — o relato e' o registro do que ele viu naquele
     // instante, e reescreve-lo depois apagaria o que a triagem leu.
     //
+    // E a plataforma tambem nao o reescreve. A lista de campos e' fechada nos
+    // quatro da triagem: quem atende move a situacao e responde, e nao mexe no
+    // que foi relatado. Sem `hasOnly`, um `update` corrigia o texto alheio — e
+    // o chamado deixava de ser o registro do que a pessoa viu para virar o que
+    // a triagem entendeu.
+    //
+    // `avisado_em` fica de fora de proposito: quem a poe e' o gatilho
+    // `onChamadoResolvido`, pelo Admin SDK, que passa ao largo destas regras.
+    // E' a marca que impede o segundo e-mail identico, e nao pode estar ao
+    // alcance de quem clica — apaga-la da tela reabriria o envio.
+    //
+    // A RESPOSTA tem teto pela mesma razao do relato, e por uma a mais: ela
+    // viaja num e-mail para fora do sistema.
+    //
     // APAGAR: ninguem. Chamado sumido e' reclamacao que virou silencio.
     match /chamados/{id} {
       allow create: if isAuth()
@@ -888,7 +902,13 @@ service cloud.firestore {
       allow get: if ehPlataforma()
         || (isAuth() && resource.data.uid == request.auth.uid);
       allow list: if ehPlataforma();
-      allow update: if ehPlataforma();
+      allow update: if ehPlataforma()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['situacao', 'resposta', 'resolvido_em', 'resolvido_por'])
+        && request.resource.data.situacao in ['aberto', 'resolvido']
+        && (!('resposta' in request.resource.data)
+            || (request.resource.data.resposta is string
+                && request.resource.data.resposta.size() <= 2000));
       allow delete: if false;
     }
   }

@@ -89,6 +89,72 @@
   ];
 
   /**
+   * Os dois comprovantes da prestacao de contas, abertos ja' no pedido.
+   *
+   * O ciclo do dinheiro tem dois documentos que sempre voltam: a NOTA FISCAL,
+   * que diz o que se comprou de quem, e o COMPROVANTE DE TRANSFERENCIA, que
+   * diz que o dinheiro saiu da conta do AUXPE — fatura do Cartao BB Pesquisa
+   * quando a compra foi no credito, comprovante de TED, boleto ou GRU nos
+   * outros casos. E' o par que o SIPREC cobra em cada lancamento: um entra
+   * como "Comprovante de Despesa", o outro no lugar do "Extrato Bancario".
+   *
+   * Os dois ja' existiam no modal — mas so' no modo prestacao, que abre DEPOIS
+   * da aprovacao. Quem compra antes de pedir, ou pede reembolso do que ja'
+   * pagou, chegava aqui com a nota na mao e sem onde anexa-la: guardava o PDF
+   * por meses e reencontrava-o na hora de prestar contas, se reencontrasse.
+   *
+   * Agora os dois campos abrem junto com o pedido, e NAO sao obrigatorios. A
+   * ausencia de `data-obrigatorio` e' o que garante isso — quem valida o
+   * envio so' olha `.pn-arquivo[data-obrigatorio]`. Pedido de despesa futura,
+   * que e' a maioria, segue saindo com os dois em branco.
+   *
+   * QUANDO ABREM. Nao ha' lista a' mao dos itens que pedem nota: ela teria de
+   * ser reescrita a cada retificacao do edital, e o que envelhece calado e' o
+   * que engana. A pergunta e' feita ao proprio catalogo, em `docs` e
+   * `contas` — se o item cita documento fiscal, abre o par; se cita so' GRU
+   * (as duas devolucoes de saldo, em Manutencao), abre so' o comprovante.
+   *
+   * `MODOS_DESPESA` cobre o que o texto nao diz. Os seis itens de missao em
+   * pacote descrevem a prestacao como "diarias, passagem e seguro no SIPREC",
+   * sem repetir "comprovante de despesa" — mas passagem e seguro sao compra de
+   * fornecedor, com nota. Quem calcula despesa, comprova despesa.
+   *
+   * BOLSA NAO ENTRA, e nao por omissao do levantamento: os valores do Anexo
+   * VII sao pagos pela CAPES direto ao beneficiario e nunca transitam pela
+   * conta do projeto — a mesma razao que o aviso do `pn-guia` ja' da'.
+   * Prestacao de contas de bolsa e' apolice, passaporte e relatorio, nao e'
+   * nota. Nenhum dos 21 itens da rubrica cita documento fiscal, entao a
+   * derivacao os deixa de fora sozinha.
+   *
+   * Hoje isto abre em 55 dos 84 itens do catalogo: 14 de 14 em Missoes de
+   * trabalho, 29 de 30 em Acoes institucionais (fora a rubrica-mae, que e'
+   * guarda-chuva e nao tem despesa propria), 12 de 19 em Manutencao de
+   * projetos e nenhum em Bolsas.
+   */
+  const FISCAL = /nota fiscal|cupom fiscal|comprovante de despesa|\brecibos?\b|\bRPA\b/i;
+  const PAGAMENTO = /faturas? do cart|\bGRU\b|\bboletos?\b|comprovante de pagamento|comprovante de transfer|extrato banc/i;
+  const MODOS_DESPESA = ['diarias', 'diarias_brasil', 'passagem', 'seguro', 'missao'];
+
+  // Os rotulos sao chave, e nao enfeite: e' por `label` que `subirAnexos`
+  // casa o arquivo com o campo, que o comite le o que esta' conferindo, e que
+  // a tela de prestacao reconhece o que ja' veio no pedido. Mudar o texto aqui
+  // desliga o que foi anexado antes da mudanca.
+  const DOC_NOTA = 'Nota fiscal ou cupom fiscal (recibo/RPA, quando pessoa física)';
+  const DOC_TRANSFERENCIA = 'Comprovante de transferência (fatura do Cartão BB Pesquisa, TED, boleto ou GRU)';
+
+  function docsDaPrestacao(item) {
+    if (!item) return [];
+    const texto = (item.docs || []).concat(item.contas || []).join('\n');
+    const nota = FISCAL.test(texto) || MODOS_DESPESA.indexOf(item.calculo) >= 0;
+    // Onde ha' nota ha' pagamento: o dinheiro saiu da conta do AUXPE, e o
+    // SIPREC quer a fatura ou o comprovante no lugar do extrato bancario. O
+    // contrario nao vale — devolucao por GRU nao tem fornecedor nem nota.
+    if (!nota && !PAGAMENTO.test(texto)) return [];
+    return (nota ? [{ nome: DOC_NOTA, obrigatorio: false, daPrestacao: true }] : [])
+      .concat([{ nome: DOC_TRANSFERENCIA, obrigatorio: false, daPrestacao: true }]);
+  }
+
+  /**
    * O item escolhido no formulário, ou null.
    *
    * O `<option>` vale pelo `id` do catálogo, não mais pelo título por extenso:
@@ -295,19 +361,23 @@
     const doEdital = (item && item.docs ? item.docs : []).map(nome => ({
       nome: nome, obrigatorio: true, doEdital: true,
     }));
+    const daPrestacao = docsDaPrestacao(item);
     const enviados = Array.isArray(anexos) ? anexos : [];
     const doRotulo = (nome, recusado) => enviados.find(a => a
       && (a.label || '') === nome
       && (recusado ? a.status === 'rejeitado' : a.status !== 'rejeitado'));
 
-    return doEdital.concat(DOCUMENTOS).map((d, i) => {
+    const desenhar = (d, i) => {
       const ja = doRotulo(d.nome, false);
       const rej = doRotulo(d.nome, true);
       const arq = (a) => esc((a && (a.nome_original || a.name)) || 'arquivo enviado');
 
       const rotulo = '<label class="srv-form-label">' + esc(d.nome)
         + (d.obrigatorio ? ' <span class="pdc-req">*</span>' : '')
-        + (d.doEdital ? ' <span class="pn-selo">edital</span>' : '') + '</label>';
+        + (d.doEdital ? ' <span class="pn-selo">edital</span>' : '')
+        + (d.daPrestacao
+            ? ' <span class="pn-selo pn-selo--prest">prestação de contas</span>' : '')
+        + '</label>';
 
       // O campo. Nasce escondido quando o documento já está entregue: quem
       // quiser trocar clica em "Substituir", e a troca passa a ser um ato.
@@ -345,7 +415,23 @@
       }
 
       return '<div class="srv-form-group">' + rotulo + campo + '</div>';
-    }).join('');
+    };
+
+    // Os três grupos saem em sequência, e não de um `concat` só, porque entre
+    // o segundo e o primeiro entra uma frase: sem ela, dois campos sem asterisco
+    // nenhum aparecem no meio dos que o edital exige e parecem esquecimento —
+    // ou, pior, parecem obrigatórios que alguém deixou de marcar. O índice
+    // segue corrido nos três para o `id` do campo não repetir: é por ele que
+    // o botão "Substituir" acha o input que vai revelar.
+    return doEdital.map(desenhar).join('')
+      + (daPrestacao.length
+          ? '<p class="pn-doc-antecipa">A prestação de contas vai pedir os '
+            + 'documentos abaixo. Se a despesa já foi feita, anexe agora — '
+            + '<strong>não é obrigatório</strong> e não segura o envio do pedido.</p>'
+          : '')
+      + daPrestacao.map((d, i) => desenhar(d, doEdital.length + i)).join('')
+      + DOCUMENTOS.map((d, i) =>
+          desenhar(d, doEdital.length + daPrestacao.length + i)).join('');
   }
 
   /* ---------- A conta ---------- */
@@ -2056,11 +2142,22 @@
    * nisso. Por isso o formulário vai para dentro de um `<details>` fechado e
    * com os campos desabilitados. O que abre em cima é só o que se vem fazer.
    */
+  /** Os comprovantes de prestação que subiram no PEDIDO, e não na entrega. */
+  function antecipadosDe(p) {
+    return ((p && p.attachments) || []).filter(a => a
+      && (a.label === DOC_NOTA || a.label === DOC_TRANSFERENCIA));
+  }
+
   function prestacaoHTML(p) {
     const obrig = (p && p.obrigacoes) || [];
     const jaVieram = ((p && p.prestacao && p.prestacao.documentos) || []);
     const recusados = jaVieram.filter(d => d && d.status === 'rejeitado');
     const aprovados = jaVieram.filter(d => d && d.status === 'aprovado');
+    // A nota e o comprovante que subiram JUNTO COM O PEDIDO. Sem dizê-lo aqui,
+    // quem se adiantou reencontra os dois campos vazios meses depois e anexa
+    // tudo de novo — e o Comitê passa a conferir o mesmo PDF duas vezes, uma
+    // em cada lista.
+    const antecipados = antecipadosDe(p);
 
     // As obrigações do item viram campo de arquivo, uma a uma.
     //
@@ -2096,6 +2193,13 @@
             : '')
         + lista('Recusado, e precisa vir de novo:', recusados)
         + lista('Já aprovado — não precisa reenviar:', aprovados)
+        + (antecipados.length
+            ? '<div class="pn-prest-ja"><strong>Já veio junto com o pedido — '
+              + 'não precisa reenviar:</strong><ul>'
+              + antecipados.map(a => '<li>' + esc(a.label || '')
+                  + ' — ' + esc(a.nome_original || a.name || '') + '</li>').join('')
+              + '</ul></div>'
+            : '')
         + (obrig.length
             ? '<p class="pn-prest-nota">O edital pede o que está abaixo para este '
               + 'item. Anexe o que for documento; o que for lançamento em outro '
@@ -2175,7 +2279,11 @@
     const antes = ((p.prestacao && p.prestacao.documentos) || []);
     const recusados = antes.filter(d => d && d.status === 'rejeitado');
 
-    if (!comArquivo.length) {
+    // Quem anexou a nota e o comprovante já no pedido pode não ter nada novo
+    // para subir aqui. Travar a entrega por isso prenderia a pessoa numa
+    // obrigação que ela cumpriu antes da hora — com o aviso de inadimplência
+    // correndo por e-mail enquanto o botão não deixa entregar.
+    if (!comArquivo.length && !antecipadosDe(p).length) {
       status_el.textContent = 'Anexe ao menos um comprovante para enviar a prestação.';
       status_el.className = 'pn-status pn-erro';
       return false;

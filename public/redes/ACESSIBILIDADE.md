@@ -129,7 +129,6 @@ positivo, e por isso nada abaixo entrou sem prova em arquivo:linha.
 |---|---|---|
 | **1.4.3** contraste de texto | 4 tokens reprovam. Exceção aceita | `style-global.css:31-61` |
 | **1.4.11** contraste de borda | campos quase invisíveis. Exceção aceita | `style-global.css:490` |
-| **2.1.1** teclado | acordeão do Plano de Ação só abre com mouse | `plano-acao.js:421` |
 | **2.4.3** ordem do foco | painel de pedidos e modal de pedido não movem o foco | `capes-pedidos.js:1767`, `pedido-novo.js:2134` |
 | **1.1.1** gráficos | radar do painel sem os percentuais; 12 `<svg>` + 2 `<canvas>` | `painel/index.html:62` |
 | **3.3.1** erro | validação só visual em 3 formulários | `comunicacao.js:376`, `dimensao.js:363` |
@@ -188,10 +187,24 @@ mas é opt-in — e conformidade se julga no estado padrão. Registrado em
   `outline: 2px solid rgb(46,125,50)`, offset `-2px`, em `:focus-visible`.
 - `painel/index.html:58` — `<h3>` virou `<h2>`, e `painel.css:261` acompanhou. Era o
   único salto de nível com efeito real.
+- `plano-acao.js:421` — o cabeçalho do tema era um `<div>` com `click` e **nenhum**
+  `keydown`. Como o corpo fechado é `display: none`, os chips de ODS, os indicadores,
+  os planos, os projetos e o formulário de edição do tema ficavam fora da ordem de
+  tabulação **e** da árvore de acessibilidade: quem navegava por teclado via uma lista
+  de cabeçalhos inertes. Virou `<button type="button">`, que traz foco, Enter e Espaço
+  sem handler próprio, com `aria-expanded` sincronizado no toggle e `aria-controls`
+  apontando para um `id` novo no corpo. `plano-acao.css:87` ganhou o reset que desfaz
+  o que o navegador põe de fábrica em `button` — borda, fundo, fonte e centralização.
+
+  Medido no navegador depois: `display: grid` preservado (`508px 110px 28px`), largura
+  cheia, `text-align: left`, foco com `outline: 2px solid rgb(46,125,50)` em
+  `:focus-visible`, corpo `display:none` → `block` na ativação, `aria-expanded` virando
+  `true`, e o botão de dentro do corpo passando a receber foco.
+
 - `capes-pedidos/index.html`, `diagnostico/index.html`, `meus-dados.js:55` — mais três
   regiões de status mudas, achadas pelo verificador novo (não pela auditoria).
 
-### Três checagens novas no verificador
+### Quatro checagens novas no verificador
 
 Sem elas, esses defeitos voltam no próximo componente copiado — foi exatamente assim
 que `membros-ui.js` e `form-cadastro.js` divergiram de `configuracoes.js` e
@@ -202,6 +215,7 @@ que `membros-ui.js` e `form-cadastro.js` divergiram de `configuracoes.js` e
 | caixa de status vazia sem região viva | dura |
 | `outline: none` em `:focus`/`:focus-visible` sem repor indicador | dura |
 | `role="dialog"` sem ninguém chamar `focus()` | sinal |
+| `role="button"` sem `tabindex` | dura |
 
 As três nasceram dando **falso positivo** e precisaram de refino, o que vale registrar:
 a de status acusava `cp-pedido-dot--${DOT[p.status]}` porque a palavra estava na

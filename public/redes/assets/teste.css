@@ -1337,6 +1337,19 @@ button.cf-sug-add:focus-visible {
     border: 1px solid var(--cgt-ok-borda, #C8E6C9);
     vertical-align: 1px;
 }
+/* O segundo selo e' NEUTRO, e nao verde, porque o que ele marca nao e' exigencia
+   do envio: a nota fiscal e o comprovante de transferencia so' voltam a ser
+   cobrados na prestacao de contas, meses depois. Verde ao lado de verde faria os
+   dois pesarem igual, e o campo que nao trava nada passaria a parecer o que
+   trava o pedido. Sem caixa alta tambem: o rotulo tem tres palavras, e em 9,5px
+   maiusculo ele grita mais alto que o proprio nome do documento. */
+.pn-selo--prest {
+    background: var(--cgt-neutro-bg, #EEF1F4);
+    color: var(--cgt-neutro-fg, #555555);
+    border-color: var(--color-border, #e0e0e0);
+    text-transform: none;
+    letter-spacing: 0;
+}
 .pn-guia h4 {
     margin: 10px 0 4px;
     font-size: 11px;
@@ -1656,6 +1669,11 @@ html.darkmode .sp-fechar:hover { background: var(--color-surface-alt, #2D2D2D); 
     color: var(--color-primary, #2E7D32);
 }
 .sp-recibo p { margin: 10px 0 0; font-size: 13px; line-height: 1.55; }
+/* A promessa de volta. Vem logo depois de "está na fila", e antes do
+   protocolo: o que a pessoa quer saber ao mandar um chamado é se alguém vai
+   responder — o número serve para depois. */
+.sp-volta { color: var(--color-text-mid, #666); font-size: 12px !important; }
+.sp-volta strong { overflow-wrap: anywhere; }
 .sp-protocolo { color: var(--color-text-mid, #666); font-size: 11.5px !important; }
 .sp-protocolo code {
     font-size: 11.5px;

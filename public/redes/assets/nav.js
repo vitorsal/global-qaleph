@@ -121,10 +121,34 @@
   // `riscos` sao da Rede — nenhuma das tres carrega `tema`, e revisar risco e'
   // passo do Comite Gestor. As outras seis medem alguma coisa que o tema faz.
   //
-  // Relatorios e Instrumentos sao prestacao de contas: as oito pecas que a
-  // Rede entrega a CAPES, o termo de outorga, as atas do Comite Gestor. Todos
-  // de escrita administrativa — a regra ja' o impede de produzir qualquer um.
+  // Instrumentos e' prestacao de contas da REDE: o termo de outorga, as atas
+  // do Comite Gestor, os documentos comprobatorios. Todos de escrita
+  // administrativa — a regra ja' o impede de produzir qualquer um.
   const QUEM_PRESTA_CONTAS = ['comite_administrativo', 'comite_gestor'];
+
+  /**
+   * Quem PEDE — e que por isso tambem tem o que baixar em Relatorios.
+   *
+   * Mesma lista de `podeFazerPedido()` em `capes-pedidos.js`, e tem de
+   * continuar sendo: um papel que ganha o botao de pedir la' e nao entra aqui
+   * fica com pedidos feitos e nenhuma tela de onde tirar o comprovante deles.
+   *
+   * E' o que estava acontecendo com o Coord. de Tema e o de Projeto. Relatorios
+   * so' tinha as pecas que a Rede entrega a CAPES — que eles nao produzem e nao
+   * leem —, entao a tela ficava fora da barra deles, e junto com ela ficava de
+   * fora a UNICA saida do pedido para fora do sistema. O pedido existia so'
+   * dentro do painel lateral de Pedidos, que fecha com a aba: nao havia como
+   * anexar um pedido a uma prestacao de contas na instituicao, nem arquivar,
+   * nem responder a uma auditoria depois de o vinculo com a rede acabar.
+   *
+   * A tela agora tem duas metades e cada papel ve' a sua — ver `MODO` em
+   * `relatorios.js`. O Comite Gestor esta' nas duas listas porque faz as duas
+   * coisas: presta contas da Rede e executa as rubricas institucionais.
+   */
+  const QUEM_PEDE = ['comite_gestor', 'coord_tema', 'coord_projeto'];
+
+  const QUEM_BAIXA_RELATORIO =
+    QUEM_PRESTA_CONTAS.concat(QUEM_PEDE.filter(p => QUEM_PRESTA_CONTAS.indexOf(p) < 0));
 
   const GRUPOS = [
     { id: 'avaliacao', titulo: 'Avaliação · Anexo III',
@@ -162,18 +186,22 @@
       { key: 'comunicacao',   icon: 'fi-rr-share',          label: 'Comunicação',
         papeis: SO_REDE },
     ] },
-    // Prestação de contas é de quem presta. As oito peças que a Rede entrega à
-    // CAPES, o termo de outorga, as atas do Comitê Gestor e os documentos
-    // comprobatórios são todos de escrita administrativa: coordenador de tema
-    // ou de projeto não produz nenhum deles, e a regra já o impede.
+    // Prestação de contas é de quem presta — e presta contas quem entrega peça
+    // à CAPES e também quem gasta.
     //
-    // Deixar os dois na barra dava a ele duas telas onde ele nada faz e quase
-    // nada vê — e um item de menu que não leva a trabalho nenhum ensina a
-    // ignorar o menu.
+    // Instrumentos continua só do administrativo: o termo de outorga, as atas
+    // do Comitê Gestor e os documentos comprobatórios são de escrita
+    // administrativa, coordenador de tema ou de projeto não produz nenhum
+    // deles, e a regra já o impede. Um item de menu que não leva a trabalho
+    // nenhum ensina a ignorar o menu.
+    //
+    // Relatórios saiu dessa conta porque deixou de ser só as oito peças da
+    // Rede: quem pede baixa ali o dossiê dos próprios pedidos, em PDF, XLSX e
+    // CSV. É trabalho dele, e antes não tinha tela nenhuma — ver `QUEM_PEDE`.
     { id: 'contas', titulo: 'Prestação de contas',
       icone: 'fi-rr-clipboard-list', tom: 'positive', itens: [
       { key: 'relatorios',   icon: 'fi-rr-file-invoice', label: 'Relatórios',
-        papeis: QUEM_PRESTA_CONTAS },
+        papeis: QUEM_BAIXA_RELATORIO },
       { key: 'instrumentos', icon: 'fi-rr-stamp',        label: 'Termos e comprovação',
         papeis: QUEM_PRESTA_CONTAS },
     ] },

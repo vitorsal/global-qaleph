@@ -180,6 +180,7 @@
     }
 
     function reciboHTML(id) {
+        const email = String((estado.sessao || {}).email || '').trim();
         return ''
             + '<div class="sp-cab">'
               + '<h2 id="sp-titulo">Recebido</h2>'
@@ -192,6 +193,19 @@
               // O número é o que a pessoa tem para se referir ao chamado depois.
               // Sem ele, "abri um chamado semana passada" não localiza nada.
               + '<p>O chamado está na fila da plataforma.</p>'
+              // E dizer que a resposta VOLTA. Este era um caminho de mão única:
+              // o chamado saía daqui e quem o escreveu nunca mais ouvia falar
+              // dele, nem quando era atendido. Quem relata duas vezes no vazio
+              // para de relatar — e aí o botão de suporte vira enfeite. O
+              // aviso sai do gatilho `onChamadoResolvido`.
+              + '<p class="sp-volta">' + (email
+                  ? 'Quando ele for atendido, o aviso chega em <strong>'
+                    + esc(email) + '</strong>.'
+                  // Sem endereço não há volta possível, e prometer o aviso do
+                  // mesmo jeito seria deixar a pessoa esperando um e-mail que
+                  // ninguém tem para onde mandar.
+                  : 'Guarde o protocolo: é por ele que se pergunta em que pé '
+                    + 'está o chamado.') + '</p>'
               + '<p class="sp-protocolo">Protocolo <code>' + esc(id) + '</code></p>'
               + '<button type="button" class="sp-outro" data-outro>Abrir outro</button>'
             + '</div>';

@@ -30,6 +30,19 @@
         // A fila de suporte, e o mesmo cuidado: lista vazia por falha de
         // leitura, numa tela de reclamação, se lê como "ninguém reclamou".
         chamados: [], chamadosIlegivel: false, chamadoFiltro: 'aberto',
+        // Qual chamado está com o campo de resposta aberto. Um por vez, e no
+        // estado — o `render` reescreve a lista inteira a cada ação, e um
+        // campo que vivesse só no DOM perderia o que estivesse escrito nele.
+        chamadoResposta: null,
+        // E o que já foi digitado nele. Trocar o filtro, ou uma escrita que
+        // falha, redesenham a tela — e sem isto o redesenho levaria embora a
+        // resposta que a pessoa acabou de escrever.
+        chamadoRespostaTexto: '',
+        // O chamado que acabou de ser fechado nesta sessão. Serve a uma frase
+        // só, no rodapé do cartão: o aviso ao autor sai do gatilho, um
+        // instante depois da escrita, e é aqui — e não no alto da página, a
+        // duas rolagens de distância — que quem clicou está olhando.
+        chamadoAvisado: null,
     };
 
     const RE_ENDERECO = /^[a-z0-9][a-z0-9-]{1,38}$/;
@@ -564,10 +577,63 @@
         return so ? nome + ' · ' + so : nome;
     }
 
+    /**
+     * O campo de resposta, aberto no instante de fechar o chamado.
+     *
+     * Aqui, e não numa tela à parte: quem atende acabou de ler o relato, e é
+     * nesse instante — e só nele — que ele sabe o que dizer a quem escreveu.
+     * Uma caixa de resposta noutro lugar seria uma segunda visita que ninguém
+     * faz, e o chamado fecharia mudo do mesmo jeito.
+     *
+     * Opcional de propósito. O aviso de que o chamado foi atendido sai
+     * sozinho, com ou sem texto — obrigar a escrever transformaria "resolver"
+     * numa tarefa de redação, e a fila voltaria a ser fechada em silêncio para
+     * não encarar o campo.
+     *
+     * O texto não é o rascunho de um e-mail: ele JÁ é o e-mail. Por isso o
+     * rodapé diz para quem ele vai, com nome e endereço — e diz quando não vai
+     * para ninguém, que é o caso do chamado sem endereço de quem o abriu.
+     */
+    function respostaHTML(c) {
+        const email = String(c.email || '').trim();
+        const quem = esc(c.nome || email || 'quem abriu');
+        return ''
+            + '<div class="pl-ch-resolver">'
+              + '<label class="pl-ch-rot" for="pl-resp-' + esc(c.id) + '">'
+                + 'Mensagem para quem abriu <span>(opcional)</span></label>'
+              + '<textarea id="pl-resp-' + esc(c.id) + '" class="pl-ch-campo"'
+                + ' rows="3" maxlength="2000" data-resposta="' + esc(c.id) + '"'
+                + ' placeholder="Ex.: o botão já abre o formulário preenchido. '
+                + 'Obrigado por avisar.">' + esc(estado.chamadoRespostaTexto)
+                + '</textarea>'
+              + '<p class="pl-ch-dica">'
+                + (email
+                    ? 'Ao resolver, <strong>' + quem + '</strong> (' + esc(email)
+                      + ') recebe um e-mail dizendo que o chamado foi atendido. '
+                      + 'O que estiver escrito aqui vai junto.'
+                    // Chamado sem endereço existe: a conta pode ter entrado por
+                    // um caminho que não traz e-mail. Dizer isso antes de fechar
+                    // é melhor do que deixar alguém escrever uma resposta que
+                    // não sairia do lugar.
+                    : 'Este chamado não traz o e-mail de quem o abriu, '
+                      + 'então <strong>o aviso não vai sair</strong>. A resposta '
+                      + 'fica guardada no chamado.')
+              + '</p>'
+              + '<div class="pl-ch-acoes">'
+                + '<button type="button" class="tb-btn pl-btn-primario"'
+                  + ' data-chamado="' + esc(c.id) + '" data-para="resolvido">'
+                  + (email ? 'Resolver e avisar' : 'Resolver') + '</button>'
+                + '<button type="button" class="tb-btn" data-cancelar-resposta>'
+                  + 'Cancelar</button>'
+              + '</div>'
+            + '</div>';
+    }
+
     function chamadoHTML(c) {
         const t = TIPO_CHAMADO[c.tipo] || { label: c.tipo || '—', classe: 'tb-neutro' };
         const resolvido = c.situacao === 'resolvido';
         const nav = navegador(c.user_agent);
+        const respondendo = !resolvido && estado.chamadoResposta === c.id;
         return ''
             + '<article class="pl-ch' + (resolvido ? ' pl-ch-feito' : '') + '">'
               + '<div class="pl-ch-topo">'
@@ -581,6 +647,15 @@
               // as quebras de linha de quem escreveu, e `esc()` garante que um
               // relato colado de outra tela não vire marcação aqui dentro.
               + '<p class="pl-ch-texto">' + esc(c.texto || '') + '</p>'
+              // O que foi respondido fica à vista no cartão, e não só na caixa
+              // de quem recebeu: sem isso, reabrir um chamado meses depois não
+              // diz o que já se disse a essa pessoa — e a segunda resposta
+              // contradiz a primeira sem ninguém perceber.
+              + (c.resposta
+                  ? '<p class="pl-ch-resposta"><span class="pl-ch-rot">Resposta '
+                    + 'enviada</span>' + esc(c.resposta) + '</p>'
+                  : '')
+              + (respondendo ? respostaHTML(c) : '')
               + '<div class="pl-ch-pe">'
                 + '<span class="pl-ch-quem" title="' + esc(c.email || '') + '">'
                   + esc(c.nome || c.email || 'sem nome') + '</span>'
@@ -588,9 +663,31 @@
                 + (nav ? '<span class="pl-ch-nav" title="' + esc(c.user_agent || '')
                        + '">' + esc(nav) + '</span>' : '')
                 + (c.viewport ? '<span class="pl-ch-nav">' + esc(c.viewport) + '</span>' : '')
-                + '<button type="button" class="tb-btn pl-ch-btn" data-chamado="'
-                  + esc(c.id) + '" data-para="' + (resolvido ? 'aberto' : 'resolvido') + '">'
-                  + (resolvido ? 'Reabrir' : 'Marcar resolvido') + '</button>'
+                // Duas frases diferentes, e a diferença é o tempo verbal. A
+                // primeira é o que esta tela acabou de mandar fazer; a segunda
+                // é o que o servidor registrou ter feito, e só aparece na
+                // leitura seguinte. Dizer "avisado" logo após o clique seria
+                // afirmar o que daqui não se viu acontecer.
+                + (estado.chamadoAvisado === c.id
+                    ? '<span class="pl-ch-avisado">aviso a caminho</span>'
+                    : c.avisado_em
+                      ? '<span class="pl-ch-avisado">avisado em '
+                        + esc(quando(c.avisado_em)) + '</span>'
+                      : '')
+                // Reabrir fecha num clique: não há mensagem a escrever, porque
+                // "o seu chamado voltou para a fila" não é notícia para quem
+                // está esperando conserto — e o gatilho não avisa nada nesse
+                // sentido. Resolver, esse abre o campo antes: é a última vez
+                // que alguém vai olhar este chamado com ele em mãos.
+                + (resolvido
+                    ? '<button type="button" class="tb-btn pl-ch-btn"'
+                      + ' data-chamado="' + esc(c.id) + '" data-para="aberto">'
+                      + 'Reabrir</button>'
+                    : respondendo
+                      ? ''
+                      : '<button type="button" class="tb-btn pl-ch-btn"'
+                        + ' data-resolver="' + esc(c.id) + '">'
+                        + 'Marcar resolvido</button>')
               + '</div>'
             + '</article>';
     }
@@ -663,20 +760,66 @@
                 render(ctx);
                 return;
             }
+            // Abrir o campo de resposta é só tela: nada vai ao banco até o
+            // clique em Resolver. O foco vai para o campo depois do redesenho,
+            // senão o `render` o devolveria ao começo da página.
+            const abrir = ev.target.closest('[data-resolver]');
+            if (abrir) {
+                estado.chamadoResposta = abrir.dataset.resolver;
+                estado.chamadoRespostaTexto = '';
+                render(ctx);
+                const campo = document.getElementById(
+                    'pl-resp-' + estado.chamadoResposta);
+                if (campo) campo.focus();
+                return;
+            }
+
+            if (ev.target.closest('[data-cancelar-resposta]')) {
+                estado.chamadoResposta = null;
+                estado.chamadoRespostaTexto = '';
+                render(ctx);
+                return;
+            }
+
             const bt = ev.target.closest('[data-chamado]');
             if (!bt) return;
 
             const id = bt.dataset.chamado;
             const para = bt.dataset.para;
+            // Do estado, e não do DOM: é o mesmo valor, e ler daqui vale
+            // também quando o campo foi redesenhado no meio do caminho.
+            const resposta = para === 'resolvido' && estado.chamadoResposta === id
+                ? estado.chamadoRespostaTexto.trim().slice(0, 2000)
+                : '';
             bt.disabled = true;
             try {
-                const { doc, updateDoc } = ctx.fbStore;
-                await updateDoc(doc(ctx.db, 'chamados', id), { situacao: para });
+                const { doc, updateDoc, serverTimestamp } = ctx.fbStore;
+                const mudanca = { situacao: para };
+                if (para === 'resolvido') {
+                    // Quem fechou e quando. Não vai no e-mail — quem responde
+                    // pelo sistema é a plataforma, e não o endereço pessoal de
+                    // quem estava de plantão na fila. Aqui é registro.
+                    mudanca.resolvido_em = serverTimestamp();
+                    mudanca.resolvido_por = (estado.sessao && estado.sessao.uid) || null;
+                    if (resposta) mudanca.resposta = resposta;
+                }
+                await updateDoc(doc(ctx.db, 'chamados', id), mudanca);
                 // Muda na memória e redesenha, em vez de reler a coleção: a
                 // resposta já é conhecida, e uma segunda leitura custa a lista
                 // inteira para confirmar um campo.
                 const c = estado.chamados.find(x => x.id === id);
-                if (c) c.situacao = para;
+                if (c) {
+                    c.situacao = para;
+                    if (resposta) c.resposta = resposta;
+                }
+                estado.chamadoResposta = null;
+                estado.chamadoRespostaTexto = '';
+                // Só quando há para onde mandar, e só ao fechar. Reabrir não
+                // avisa ninguém, e chamado sem endereço não tem aviso a
+                // caminho — dizer que tem seria a tela inventando um e-mail.
+                estado.chamadoAvisado =
+                    para === 'resolvido' && c && String(c.email || '').trim()
+                        ? id : null;
                 render(ctx);
             } catch (e) {
                 console.warn('[plataforma] falha ao mudar chamado:',
@@ -686,8 +829,18 @@
                     tipo: 'erro',
                     html: 'Não foi possível mudar a situação do chamado.',
                 };
+                // O campo continua aberto, com o que foi escrito: a falha aqui
+                // é de rede ou de permissão, e as duas se tentam de novo.
                 render(ctx);
             }
+        });
+
+        // O que se digita no campo de resposta vive no estado, e não só no
+        // DOM. Ver `chamadoRespostaTexto`.
+        host.addEventListener('input', (ev) => {
+            const campo = ev.target.closest('[data-resposta]');
+            if (!campo) return;
+            estado.chamadoRespostaTexto = campo.value;
         });
     }
 

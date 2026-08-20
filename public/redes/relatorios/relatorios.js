@@ -79,6 +79,44 @@
         'instrumento de repasse': 'Repasse',
     };
 
+    /* ---------- Quem vê o quê ----------
+     *
+     * A tela tem duas metades, e quase ninguém vê as duas.
+     *
+     *   peças    as oito peças que a Rede entrega à CAPES. Leitura de 38
+     *            coleções, quase todas de escrita administrativa: para um
+     *            coordenador a tela inteira voltaria vazia, e não por estar
+     *            vazia — `firestore.rules` apara por tema e por projeto, e
+     *            nenhuma dessas coleções carrega um ou outro.
+     *
+     *   pedidos  o dossiê dos pedidos que a pessoa fez. Existe porque era a
+     *            peça que faltava: o pedido só vivia dentro do painel lateral
+     *            de `capes-pedidos`, que fecha junto com a aba.
+     *
+     * As listas espelham `QUEM_PRESTA_CONTAS` e `QUEM_PEDE` em `nav.js`, e
+     * precisam continuar espelhando: a barra decide se o item aparece, e esta
+     * tela decide o que ele abre. Divergirem produz o pior par possível — item
+     * no menu que leva a uma tela em branco, ou tela útil sem porta.
+     */
+    const QUEM_PRESTA_CONTAS = ['comite_administrativo', 'comite_gestor'];
+    const QUEM_PEDE = ['comite_gestor', 'coord_tema', 'coord_projeto'];
+
+    /**
+     * Sem sessão devolve `true`, como todo o resto do módulo faz.
+     *
+     * Não é concessão de acesso: a regra do Firestore nega de qualquer jeito, e
+     * quem chegou aqui sem vínculo já foi parado pelo gate. É só para o
+     * servidor local, onde não há login, continuar mostrando a tela que sempre
+     * mostrou em vez de abrir num aviso.
+     */
+    function prestaContas(s) {
+        return !s || s.plataforma || QUEM_PRESTA_CONTAS.indexOf(s.papel) >= 0;
+    }
+
+    function ehSolicitante(s) {
+        return !!s && !s.plataforma && QUEM_PEDE.indexOf(s.papel) >= 0;
+    }
+
     /* ---------- Estado ---------- */
     const estado = {
         dados: {},          // colecao -> array de documentos
@@ -88,6 +126,10 @@
         expandida: null,
         filtros: { nivel: '', situacao: '' },
         carregado: false,
+        sessao: null,       // vinculo resolvido pelo gate
+        pedidos: [],        // os MEUS, do mais antigo para o mais recente
+        projetos: [],       // para traduzir `projeto_id` no nome do projeto
+        pedidosCarregados: false,
     };
 
     /* ---------- Datas ---------- */
@@ -881,6 +923,291 @@
         window.CGT_XLSX.baixar('capes-global-base.xlsx', abas);
     }
 
+    /* ============================================================
+     * Meus pedidos
+     *
+     * A outra metade da tela. Não tem nada a ver com as peças acima — não
+     * compartilha catálogo, prazo, completude nem coleção — e por isso vive
+     * num bloco próprio, com prefixo `rp-` na marcação e no CSS.
+     *
+     * O que ela é: a saída do pedido para fora do sistema. Três formatos, e a
+     * escolha entre eles não é enfeite —
+     *
+     *   PDF de um       o que se anexa a um processo, a um pedido de
+     *                   reembolso, a uma resposta de auditoria. Um pedido, um
+     *                   arquivo, com a documentação inteira dele.
+     *   PDF de todos    o que se arquiva de uma vez, no fim do exercício ou
+     *                   quando o vínculo com a rede acaba. Vem com folha de
+     *                   rosto, porque quem recebe precisa saber se está
+     *                   completo sem contar à mão.
+     *   XLSX e CSV      o que se soma, filtra e cruza. O CSV é uma linha por
+     *                   pedido; o XLSX abre em seis abas, porque a conta, o
+     *                   formulário, os anexos e a trilha não cabem numa linha.
+     *
+     * A montagem do documento em si NÃO mora aqui: mora em
+     * `assets/pedido-dossie.js`, em funções puras, para que a mesma peça possa
+     * sair de dentro de Pedidos amanhã sem as duas telas discordarem sobre o
+     * que é "o pedido".
+     * ============================================================ */
+
+    /** Estados a partir dos quais o pedido virou dinheiro comprometido. */
+    const PEDIDO_VALE = new Set([
+        'aprovado', 'prest_pendente', 'prest_em_analise', 'prest_pendencia', 'prest_aprovada',
+    ]);
+
+    /** Estados em que o pedido está parado na mesa do Comitê Administrativo. */
+    const PEDIDO_NA_FILA = new Set(['enviado', 'em_analise']);
+
+    /** Tinta da etiqueta de situação. Presentacional, não é dado. */
+    const TOM_SITUACAO = {
+        enviado: 'rl-neutro', em_analise: 'rl-neutro',
+        aprovado: 'rl-ok', prest_aprovada: 'rl-ok',
+        devolvido: 'rl-danger', rejeitado: 'rl-danger',
+        prest_pendente: 'rl-alerta', prest_em_analise: 'rl-alerta',
+        prest_pendencia: 'rl-alerta',
+    };
+
+    /** O dossiê. Ausente só se a tag do arquivo cair do HTML. */
+    function dossie() {
+        return window.CGT_PEDIDO_DOSSIE || null;
+    }
+
+    /** O que o dossiê precisa saber que não está dentro do pedido. */
+    function contexto() {
+        const s = estado.sessao || {};
+        return {
+            rede: estado.rede,
+            projetos: estado.projetos,
+            pessoa: { nome: s.nome || '', email: s.email || '' },
+        };
+    }
+
+    /**
+     * Os meus pedidos — e "meus" aqui é `criadoPor`, não o escopo da consulta.
+     *
+     * A regra já entrega ao Coord. de Projeto os pedidos do projeto dele, que
+     * inclui os dos colegas: um projeto tem mais de um coordenador ao longo da
+     * vigência, e o Comitê Gestor lê a rede inteira. Um relatório chamado
+     * "Meus pedidos" que trouxesse os dos outros seria uma declaração falsa
+     * com aparência de extrato.
+     *
+     * Rascunho fica de fora. Não é pedido: é um formulário guardado no meio,
+     * sem número, sem data de envio e sem nada a documentar — imprimir um
+     * daria um dossiê que parece pedido e não é. O rodapé da tabela diz isso
+     * em voz alta, senão quem tem três rascunhos abertos conta quatro pedidos
+     * na tela de Pedidos e três aqui, e conclui que o relatório perdeu um.
+     */
+    function meusPedidos(lista) {
+        const uid = (estado.sessao && estado.sessao.uid) || '';
+        if (!uid) return [];
+        return (Array.isArray(lista) ? lista : [])
+            .filter(p => p && p.criadoPor === uid && p.status !== 'rascunho');
+    }
+
+    function renderPedidos() {
+        const corpo = document.getElementById('rp-tabela-body');
+        if (!corpo) return;
+        const D = dossie();
+
+        // Botão que não tem o que baixar nasce desligado e só liga quando há
+        // lista: clicar e não acontecer nada é indistinguível de defeito.
+        habilitarBotoesPedidos(!!D && estado.pedidosCarregados && estado.pedidos.length > 0);
+        renderKpisPedidos();
+
+        if (!D) {
+            corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">'
+                + 'O gerador de documentos não carregou. Recarregue a página.</td></tr>';
+            return;
+        }
+        if (!estado.pedidosCarregados) {
+            corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">Carregando seus pedidos…</td></tr>';
+            return;
+        }
+        if (!estado.pedidos.length) {
+            corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">'
+                + 'Você ainda não enviou nenhum pedido. Quando enviar, ele aparece aqui '
+                + 'com a documentação completa, pronta para baixar.</td></tr>';
+            return;
+        }
+
+        corpo.innerHTML = estado.pedidos.map((p, i) => {
+            const tom = TOM_SITUACAO[String(p.status)] || 'rl-neutro';
+            return '<tr class="rl-linha">'
+                + '<td class="rp-ordem">' + (i + 1) + '</td>'
+                + '<td><div class="rl-td-peca"><div>'
+                    + '<strong>' + esc(String(p.item || D.rotuloRubrica(p.rubrica) || 'Pedido')) + '</strong>'
+                    + '<span class="rl-periodo">' + esc(D.codigo(p))
+                    + (p.beneficiario ? ' · ' + esc(String(p.beneficiario)) : '')
+                    + '</span>'
+                + '</div></div></td>'
+                + '<td>' + esc(D.dataCurta(p.criadoEm)) + '</td>'
+                + '<td class="rp-valor">' + esc(window.CGT.fmtMoeda(D.totalDoPedido(p))) + '</td>'
+                + '<td><span class="rl-badge ' + tom + '">' + esc(D.situacao(p)) + '</span></td>'
+                + '<td class="rl-td-acoes">'
+                    + '<button class="rl-btn" type="button" data-pedido="' + i + '" '
+                    + 'title="Baixar a documentação completa deste pedido">'
+                    + '<i class="fi fi-rr-print" aria-hidden="true"></i> PDF</button>'
+                + '</td>'
+                + '</tr>';
+        }).join('');
+
+        const rodape = document.getElementById('rp-rodape');
+        if (rodape) {
+            rodape.innerHTML = estado.pedidos.length + ' pedido(s), do mais antigo para o mais '
+                + 'recente. Rascunho não entra: pedido só existe depois de enviado.';
+        }
+    }
+
+    function renderKpisPedidos() {
+        const D = dossie();
+        const lista = estado.pedidos;
+        const por = (id, v) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = v;
+        };
+        if (!D || !lista.length) {
+            // Antes de a carga responder, travessão: um "0" ali afirmaria que
+            // a pessoa não tem pedido nenhum, o que ainda não se sabe.
+            const nada = estado.pedidosCarregados ? '0' : '—';
+            por('rp-kpi-n', nada);
+            por('rp-kpi-valor', estado.pedidosCarregados ? window.CGT.fmtMoeda(0) : '—');
+            por('rp-kpi-aprovados', nada);
+            por('rp-kpi-fila', nada);
+            por('rp-kpi-periodo', '—');
+            return;
+        }
+        por('rp-kpi-n', String(lista.length));
+        por('rp-kpi-valor', window.CGT.fmtMoeda(
+            lista.reduce((s, p) => s + D.totalDoPedido(p), 0)));
+        por('rp-kpi-aprovados', String(lista.filter(p => PEDIDO_VALE.has(String(p.status))).length));
+        por('rp-kpi-fila', String(lista.filter(p => PEDIDO_NA_FILA.has(String(p.status))).length));
+        // A lista já vem ordenada por `criadoEm`: as pontas são o período.
+        por('rp-kpi-periodo', D.dataCurta(lista[0].criadoEm) + ' – '
+            + D.dataCurta(lista[lista.length - 1].criadoEm));
+    }
+
+    /** Botão que não tem o que baixar fica desligado, e não some. */
+    function habilitarBotoesPedidos(ligado) {
+        ['rp-btn-pdf-todos', 'rp-btn-xlsx', 'rp-btn-csv'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.disabled = !ligado;
+        });
+    }
+
+    /** O título da aba enquanto ele está emprestado à caixa de impressão. */
+    let tituloDaAba = null;
+    function devolverTitulo() {
+        if (tituloDaAba === null) return;
+        document.title = tituloDaAba;
+        tituloDaAba = null;
+    }
+
+    /**
+     * PDF sem biblioteca de PDF: monta o documento no container de impressão e
+     * chama a caixa do navegador, onde "Salvar como PDF" resolve. Mesmo
+     * mecanismo da peça da CAPES, logo acima — e mesmo motivo: o layout já
+     * existe em CSS, e uma biblioteca de PDF seria a terceira folha de estilo
+     * para o mesmo documento.
+     */
+    function imprimirPedidos(lista) {
+        const host = document.getElementById('rl-impressao');
+        const D = dossie();
+        if (!host || !D || !lista.length) return;
+
+        const ctx = contexto();
+        // Folha de rosto só no lote: num pedido só ela repetiria, em página
+        // própria, o que o cabeçalho da página seguinte já diz.
+        host.innerHTML = lista.length > 1
+            ? D.capa(lista, ctx) + lista.map(p => D.html(p, ctx)).join('')
+            : D.html(lista[0], ctx);
+
+        // O nome que "Salvar como PDF" sugere sai do `<title>` da página — e
+        // ele diz "Relatórios · CAPES Global · teste". Salvos assim, dez
+        // pedidos viram dez arquivos com o mesmo nome e um número entre
+        // parênteses atrás, o que derrota o objetivo de baixar um por pedido.
+        // Trocado durante a impressão e devolvido depois: uma aba que continua
+        // chamada como um arquivo é o defeito que isto não pode criar.
+        //
+        // `tituloDaAba` guarda o título ORIGINAL, e só a primeira troca o
+        // grava: uma segunda impressão antes de a primeira devolver — dois
+        // cliques rápidos, ou um navegador que não dispara `afterprint` —
+        // salvaria como "original" o nome de arquivo da anterior, e a aba
+        // ficaria chamada assim para sempre.
+        if (tituloDaAba === null) tituloDaAba = document.title;
+        const nome = lista.length > 1 ? nomePedidos('pdf') : D.nomeArquivo(lista[0], 'pdf');
+        document.title = nome.replace(/\.pdf$/, '');
+        if (window.addEventListener) {
+            window.addEventListener('afterprint', devolverTitulo, { once: true });
+        }
+        // Rede de segurança para o navegador que não dispara `afterprint`.
+        setTimeout(devolverTitulo, 3000);
+
+        document.body.classList.add('rl-imprimindo');
+        window.print();
+        // Não limpa o conteúdo no `afterprint`: o usuário pode cancelar e
+        // reimprimir, e remontar o lote inteiro a cada tentativa seria caro.
+        setTimeout(() => document.body.classList.remove('rl-imprimindo'), 500);
+    }
+
+    /**
+     * Nome do arquivo de planilha.
+     *
+     * Leva a rede e o dia. Quem baixa isto todo mês acaba com doze arquivos na
+     * mesma pasta, e `pedidos.xlsx (3)` não diz qual é de quando.
+     */
+    function nomePedidos(ext) {
+        const rede = (window.CGT.REDE || 'rede').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        return 'meus-pedidos-' + rede + '-' + iso(new Date()) + '.' + ext;
+    }
+
+    function baixarPedidosXlsx() {
+        const D = dossie();
+        if (!D || !estado.pedidos.length) return;
+        window.CGT_XLSX.baixar(nomePedidos('xlsx'), D.abasXlsx(estado.pedidos, contexto()));
+    }
+
+    function baixarPedidosCsv() {
+        const D = dossie();
+        if (!D || !estado.pedidos.length) return;
+        window.CGT_XLSX.baixarCsv(nomePedidos('csv'), D.linhasCsv(estado.pedidos, contexto()));
+    }
+
+    function ligarEventosPedidos() {
+        const corpo = document.getElementById('rp-tabela-body');
+        if (corpo) {
+            corpo.addEventListener('click', ev => {
+                const btn = ev.target.closest('[data-pedido]');
+                if (!btn) return;
+                const p = estado.pedidos[Number(btn.dataset.pedido)];
+                if (p) imprimirPedidos([p]);
+            });
+        }
+        const liga = (id, fn) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('click', fn);
+        };
+        liga('rp-btn-pdf-todos', () => imprimirPedidos(estado.pedidos));
+        liga('rp-btn-xlsx', baixarPedidosXlsx);
+        liga('rp-btn-csv', baixarPedidosCsv);
+    }
+
+    async function carregarPedidos() {
+        const D = dossie();
+        // `projetos` está na faixa da rede — todo membro lê. `pedidos` vem
+        // aparado pela regra (o projeto do coordenador, o tema, ou a rede
+        // inteira para o Comitê Gestor); `meusPedidos` aperta até o autor.
+        const [rede, projetos, pedidos] = await Promise.all([
+            redeUmaVez(),
+            carregar('projetos').catch(() => []),
+            carregar('pedidos').catch(() => []),
+        ]);
+        estado.rede = estado.rede || rede;
+        estado.projetos = projetos || [];
+        const meus = meusPedidos(pedidos);
+        estado.pedidos = D ? D.ordenar(meus) : meus;
+        estado.pedidosCarregados = true;
+    }
+
     /* ---------- Eventos ---------- */
 
     function ligarEventos() {
@@ -921,6 +1248,20 @@
 
     /* ---------- Carga ---------- */
 
+    /**
+     * O documento da rede, lido uma vez só.
+     *
+     * As duas metades da tela precisam dele — as peças para a vigência, o
+     * dossiê para o nome da rede no cabeçalho impresso — e para o Comitê
+     * Gestor, que vê as duas, elas carregam em paralelo. Sem esta memória
+     * seriam duas leituras do mesmo documento na mesma carga.
+     */
+    let redePronta = null;
+    function redeUmaVez() {
+        if (!redePronta) redePronta = configRede().catch(() => null);
+        return redePronta;
+    }
+
     /** Todas as coleções que alguma peça consome, sem repetir. */
     function colecoesNecessarias() {
         const s = new Set(['relatorios', 'termos', 'projetos', 'repasses', 'painel']);
@@ -935,7 +1276,7 @@
         if (el) carregando(el, `Lendo ${nomes.length} coleções…`);
 
         const [rede, ...resultados] = await Promise.all([
-            configRede().catch(() => null),
+            redeUmaVez(),
             ...nomes.map(n => (
                 DOC_UNICO[n]
                     ? carregarDoc(n, DOC_UNICO[n]).then(d => (d ? [d] : []))
@@ -953,11 +1294,13 @@
         estado.carregado = true;
     }
 
-    let iniciado = false;
-    async function iniciar() {
-        if (iniciado) return;
-        iniciado = true;
-        ligarEventos();
+    /** Mostra ou esconde uma das metades. As duas nascem escondidas no HTML. */
+    function mostrar(id, sim) {
+        const el = document.getElementById(id);
+        if (el) el.hidden = !sim;
+    }
+
+    async function iniciarPecas() {
         render();
         try {
             await carregarTudo();
@@ -967,6 +1310,69 @@
             estado.carregado = true;
         }
         render();
+    }
+
+    async function iniciarPedidos() {
+        renderPedidos();
+        try {
+            await carregarPedidos();
+        } catch (e) {
+            console.warn('[relatorios] falha ao carregar os pedidos:', e);
+            estado.pedidosCarregados = true;
+        }
+        renderPedidos();
+    }
+
+    /**
+     * Uma tela para quem não tem nenhuma das duas metades.
+     *
+     * Nenhum papel do menu cai aqui — `nav.js` só põe Relatórios na barra de
+     * quem presta contas ou de quem pede. Cai quem digitou o endereço, ou quem
+     * chegou por um link antigo com um vínculo que mudou desde então. Uma tela
+     * em branco faria essa pessoa concluir que o sistema perdeu os dados dela.
+     */
+    function semMetade() {
+        const main = document.querySelector('.rl-main');
+        if (!main) return;
+        const el = document.createElement('div');
+        el.className = 'cgt-aviso';
+        el.innerHTML = '<i class="fi fi-rr-info" aria-hidden="true"></i> <span>Esta tela reúne '
+            + 'as peças que a Rede entrega à CAPES e os pedidos de quem os faz. O seu vínculo '
+            + 'não alcança nenhum dos dois — se isso não deveria ser assim, procure o Comitê '
+            + 'Administrativo da rede.</span>';
+        main.insertBefore(el, main.firstChild);
+    }
+
+    let iniciado = false;
+    async function iniciar() {
+        if (iniciado) return;
+        iniciado = true;
+        ligarEventos();
+        ligarEventosPedidos();
+
+        // O vínculo ANTES de qualquer leitura, e não depois: é ele que decide
+        // quais das 38 coleções vale a pena pedir. Sem isso, um coordenador
+        // dispararia 38 consultas para receber 38 negativas da regra.
+        estado.sessao = window.CGT_GATE
+            ? await window.CGT_GATE.pronta.catch(() => null)
+            : null;
+        const s = estado.sessao;
+        const pecas = prestaContas(s);
+        const pedidos = ehSolicitante(s);
+
+        mostrar('rl-pecas', pecas);
+        mostrar('rp-secao', pedidos);
+        if (!pecas && !pedidos) {
+            semMetade();
+            return;
+        }
+
+        // Em paralelo, para o Comitê Gestor: as 38 coleções das peças levam
+        // segundos, e a lista de pedidos dele não tem por que esperar por elas.
+        await Promise.all([
+            pecas ? iniciarPecas() : null,
+            pedidos ? iniciarPedidos() : null,
+        ].filter(Boolean));
     }
 
     if (document.readyState === 'loading') {

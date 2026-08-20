@@ -49,6 +49,65 @@ Mesma peça, três formatos, e o motivo de cada um:
 - **CSV** — extração crua de uma coleção, sem formatação. É o formato de quem
   vai cruzar com outra base.
 
+## Meus pedidos — a outra metade da tela
+
+A tela `/{rede}/relatorios` tem duas metades, e quem decide qual aparece é o
+papel de quem entrou (`MODO`, em `relatorios.js`; a lista espelha `nav.js`):
+
+| papel | peças da CAPES | dossiê dos pedidos |
+|---|---|---|
+| `comite_administrativo` | sim | não — ele decide pedido, não pede |
+| `comite_gestor` | sim | sim — presta contas da rede **e** executa as rubricas institucionais |
+| `coord_tema`, `coord_projeto` | não — nenhuma das coleções das peças cai no escopo deles | sim |
+
+A segunda metade existe porque faltava a saída do pedido para fora do sistema.
+O pedido só vivia dentro do painel lateral de `capes-pedidos`, que fecha junto
+com a aba: não havia como anexá-lo a um processo na instituição, arquivá-lo no
+fim do exercício, nem respondê-lo a uma auditoria depois que o vínculo com a
+rede acabou. Relatórios nem estava na barra de quem pede — a tela só tinha as
+peças que a Rede entrega à CAPES, que um coordenador não produz e não lê.
+
+**O que sai.** Não um resumo do pedido: o pedido. Identificação, o que foi
+pedido, destino e período, a memória de cálculo aberta parcela por parcela com
+o câmbio e a procedência dele, o formulário como foi preenchido, a norma do
+item, as obrigações copiadas no envio, a situação de cada anexo, a decisão e a
+trilha inteira do histórico. Um pedido de gasto público é peça de prestação de
+contas, e o que se corta na impressão é o que a glosa vem cobrar depois.
+
+**Em que formatos**, e o motivo de cada um:
+
+- **PDF de um pedido** — o que se anexa a um processo, a um pedido de reembolso
+  ou a uma resposta de auditoria. Um pedido, um arquivo.
+- **PDF de todos** — o arquivo de fim de exercício. Vem com folha de rosto
+  (quantos, que período, quanto somam, quantos em cada situação), porque quem
+  recebe precisa saber se está completo sem contar à mão. Um pedido por
+  página.
+- **XLSX** — seis abas, costuradas pela coluna `Código`: um resumo com uma
+  linha por pedido, mais memória de cálculo, formulário, documentos, prestação
+  de contas e histórico. A conta tem N parcelas e a trilha tem N eventos:
+  achatar isso numa célula com separadores devolveria dado que ninguém filtra
+  nem soma.
+- **CSV** — o mesmo resumo do XLSX, uma linha por pedido, para cruzar com
+  outra base.
+
+Os pedidos saem **do mais antigo para o mais recente** — o contrário da tela de
+Pedidos, que abre no que acabou de chegar. Aqui o documento é histórico.
+
+**Duas exclusões declaradas.** "Meus" é `criadoPor`, e não o escopo da
+consulta: a regra entrega ao Coord. de Projeto os pedidos do projeto inteiro, e
+ao Comitê Gestor os da rede — um extrato chamado "Meus pedidos" com os dos
+outros dentro seria declaração falsa. E rascunho não entra: não é pedido, é
+formulário guardado no meio, sem número e sem data de envio. O rodapé da tabela
+diz isso, senão quem tem rascunhos abertos conta um número na tela de Pedidos e
+outro aqui.
+
+A montagem do documento mora em [`assets/pedido-dossie.js`](assets/pedido-dossie.js),
+em funções puras — sem DOM, sem sessão, sem Firestore —, para que a mesma peça
+possa sair de dentro de Pedidos amanhã sem que as duas telas discordem sobre o
+que é "o pedido". O total impresso é a mesma conta de `somarValores`
+(`capes-pedidos.js`): um dossiê que dissesse outro valor para o mesmo pedido
+seria pior do que dossiê nenhum.
+
 ## A regra dos 80%
 
 `avaliacao_intermediaria` e `avaliacao_final` têm o mesmo teste: ou se

@@ -250,6 +250,39 @@
 .rl-link:hover { text-decoration: underline; }
 .rl-sem-tela { color: var(--color-text-mid, #999); font-size: 11.5px; }
 
+/* ---------- Meus pedidos ---------- */
+/* A segunda metade da tela. Reusa `.rl-kpi`, `.rl-tabela` e `.rl-btn` — é a
+   mesma tela, não um módulo novo pregado ao lado; só o que é próprio dela
+   ganha regra aqui. */
+
+/* A régua só existe quando as DUAS metades estão na tela, e quem vê as duas é
+   o Comitê Gestor. Para quem vê uma só, uma linha no topo separaria a seção
+   de nada. */
+#rl-pecas:not([hidden]) ~ .rp-secao {
+    margin-top: 34px;
+    padding-top: 26px;
+    border-top: 1px solid var(--color-border, #e6e6e6);
+}
+.rp-titulo {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 700;
+}
+.rp-ordem { color: var(--color-text-mid, #999); font-size: 12px; width: 34px; }
+.rp-valor { font-weight: 600; white-space: nowrap; }
+/* O período são duas datas, e 26px estoura a caixa do KPI em telefone. */
+.rp-kpi-periodo { font-size: 15px !important; line-height: 1.5; }
+
+.rl-btn[disabled] {
+    opacity: .45;
+    cursor: default;
+}
+.rl-btn[disabled]:hover {
+    border-color: var(--color-border, #ddd);
+    color: inherit;
+    background: var(--color-bg-card, #fff);
+}
+
 /* ---------- Peça para impressão ---------- */
 /* Fora da impressão o container não existe visualmente. Ele fica no DOM para
    que o navegador imprima sem abrir janela nova (popup costuma ser bloqueado). */
@@ -301,6 +334,83 @@
         padding-top: 6px;
         border-top: 1px solid #ccc;
         font-size: 8pt;
+        color: #666;
+    }
+
+    /* ---------- Dossiê do pedido ----------
+       Um pedido por página. O lote não é texto corrido: é um documento por
+       pedido, e quem arquiva separa, quem anexa a um processo manda uma parte.
+       Emendar dois pedidos na mesma folha inutilizaria as duas coisas. */
+    #rl-impressao .pd-doc + .pd-doc { break-before: page; }
+
+    .pd-cab { border-bottom: 2px solid #2E7D32; padding-bottom: 8px; margin-bottom: 14px; }
+    .pd-cab-linha {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 9pt;
+    }
+    .pd-codigo { font-family: Consolas, monospace; font-weight: 700; letter-spacing: .04em; }
+    .pd-situacao { text-transform: uppercase; letter-spacing: .05em; color: #555; }
+    .pd-cab h1 { font-size: 15pt; margin: 6px 0 4px; color: #2E7D32; }
+    .pd-cab-sub { font-size: 10.5pt; margin: 0 0 3px; font-weight: 600; }
+    .pd-cab-meta { font-size: 8.5pt; color: #555; margin: 0; }
+    .pd-capa .pd-cab h1 { font-size: 18pt; }
+
+    .pd-secao { margin-bottom: 12px; }
+    .pd-secao h2 {
+        font-size: 11pt;
+        margin: 12px 0 6px;
+        padding-bottom: 3px;
+        border-bottom: 1px solid #ccc;
+        break-after: avoid;
+    }
+
+    .pd-prosa { margin: 0 0 6px; break-inside: avoid; }
+    .pd-prosa h3, .pd-h3 { font-size: 9pt; margin: 0 0 1px; color: #444; }
+    .pd-prosa p { margin: 0; font-size: 9pt; white-space: pre-wrap; }
+
+    /* Rótulo à esquerda, valor à direita: é a forma de uma ficha, e o que a
+       conferência percorre é a coluna dos rótulos. */
+    .pd-pares { width: 100%; border-collapse: collapse; font-size: 9pt; }
+    .pd-pares th {
+        text-align: left;
+        width: 34%;
+        font-weight: 600;
+        color: #444;
+        padding: 2px 8px 2px 0;
+        vertical-align: top;
+    }
+    .pd-pares td { padding: 2px 0; vertical-align: top; overflow-wrap: anywhere; }
+    .pd-pares tr { break-inside: avoid; }
+
+    .pd-tabela { width: 100%; border-collapse: collapse; font-size: 8pt; }
+    .pd-tabela th, .pd-tabela td {
+        border: 1px solid #ccc;
+        padding: 3px 5px;
+        text-align: left;
+        vertical-align: top;
+        overflow-wrap: anywhere;
+    }
+    .pd-tabela th { background: #f0f0f0; font-weight: 600; }
+    .pd-tabela tr { break-inside: avoid; }
+    /* Link preto e sublinhado: no papel a cor não se lê, e no PDF o sublinhado
+       é o que diz que ali há um clique. */
+    .pd-tabela a { color: #000; text-decoration: underline; }
+    .pd-tabela-campos th:first-child, .pd-tabela-campos td:first-child { width: 40%; }
+    .pd-tabela-num th:last-child, .pd-tabela-num td:last-child {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .pd-lista { margin: 2px 0 6px; padding-left: 16px; font-size: 9pt; }
+    .pd-lista li { margin-bottom: 2px; break-inside: avoid; }
+    .pd-nota { font-size: 8pt; color: #666; margin: 4px 0 0; }
+    .pd-rodape {
+        margin-top: 14px;
+        padding-top: 5px;
+        border-top: 1px solid #ccc;
+        font-size: 7.5pt;
         color: #666;
     }
 }

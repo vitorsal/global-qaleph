@@ -1,0 +1,74 @@
+{
+  "_fonte": "Agenda 2030 da ONU — os 17 Objetivos de Desenvolvimento Sustentavel.",
+  "_nota": "Rotulo de apresentacao. O banco guarda so o numero da ODS em `ods (number[])`.",
+  "ods": [
+    {
+      "num": 1,
+      "nome": "Erradicação da pobreza"
+    },
+    {
+      "num": 2,
+      "nome": "Fome zero e agricultura sustentável"
+    },
+    {
+      "num": 3,
+      "nome": "Saúde e bem-estar"
+    },
+    {
+      "num": 4,
+      "nome": "Educação de qualidade"
+    },
+    {
+      "num": 5,
+      "nome": "Igualdade de gênero"
+    },
+    {
+      "num": 6,
+      "nome": "Água potável e saneamento"
+    },
+    {
+      "num": 7,
+      "nome": "Energia limpa e acessível"
+    },
+    {
+      "num": 8,
+      "nome": "Trabalho decente e crescimento econômico"
+    },
+    {
+      "num": 9,
+      "nome": "Indústria, inovação e infraestrutura"
+    },
+    {
+      "num": 10,
+      "nome": "Redução das desigualdades"
+    },
+    {
+      "num": 11,
+      "nome": "Cidades e comunidades sustentáveis"
+    },
+    {
+      "num": 12,
+      "nome": "Consumo e produção responsáveis"
+    },
+    {
+      "num": 13,
+      "nome": "Ação contra a mudança global do clima"
+    },
+    {
+      "num": 14,
+      "nome": "Vida na água"
+    },
+    {
+      "num": 15,
+      "nome": "Vida terrestre"
+    },
+    {
+      "num": 16,
+      "nome": "Paz, justiça e instituições eficazes"
+    },
+    {
+      "num": 17,
+      "nome": "Parcerias e meios de implementação"
+    }
+  ]
+}

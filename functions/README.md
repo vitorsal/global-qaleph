@@ -66,7 +66,7 @@ criada por `criarRede` opera. (Até a separação do produto, quatro dessas fun�
 carregavam a whitelist `['riuds','gaia','uniclima']` no código — o que fazia toda
 rede nova nascer inerte.)
 
-### Gatilhos de Firestore — 8, em `southamerica-east1`
+### Gatilhos de Firestore — 9, em `southamerica-east1`
 
 | Função | Documento observado | O que faz |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ rede nova nascer inerte.)
 | `notificarPedido` | `redes/{rede}/pedidos/{pedidoId}` | Avisa a fila de aprovação nos pontos em que ela precisa agir, não só o solicitante. |
 | `fluxoDoPedido` | `redes/{rede}/pedidos/{pedidoId}` | Cria a ficha do beneficiário e, na aprovação, a despesa. O id da despesa é derivado do id do pedido, para reentrega não duplicar dinheiro. |
 | `onDespesaEscrita` | `redes/{rede}/despesas/{despesaId}` | Recalcula o `executado` da linha orçamentária somando os lançamentos, dentro de transação. |
+| `onChamadoResolvido` | `chamados/{id}` | Avisa por e-mail quem abriu o chamado de suporte quando ele passa a `resolvido`, com a resposta que a triagem tiver escrito. Idempotente por `avisado_em`, que o próprio gatilho limpa quando o chamado reabre. |
 
 O motivo da região está escrito em `src/lib/regiao.ts`: gatilho de documento não
 é chamado por ninguém — quem o dispara é o próprio Firestore, via Eventarc, a

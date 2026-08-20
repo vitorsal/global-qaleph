@@ -1704,3 +1704,16 @@ body.has-cg-sidebar .cp-main {
     outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
 }
 .pn-doc-feito .pn-arquivo { margin-top: 7px; }
+
+/* A frase que separa o que o edital EXIGE do que a prestacao vai pedir depois.
+   Sem ela, dois campos sem asterisco nascem no meio dos obrigatorios e parecem
+   obrigatorios que alguem esqueceu de marcar — e quem preenche sai atras de uma
+   nota fiscal que ainda nao existe, porque a despesa ainda nao foi feita. */
+.pn-doc-antecipa {
+    margin: 16px 0 10px; padding: 9px 11px;
+    border-left: 3px solid var(--color-border, #e0e0e0);
+    background: var(--color-bg-alt, #f6f7f8);
+    border-radius: var(--radius-sm, 4px);
+    font-size: 12.5px; line-height: 1.5;
+    color: var(--color-text-mid, #666);
+}

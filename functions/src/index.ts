@@ -70,7 +70,7 @@ export { definirVigencia } from "./definirVigencia";
 export { salvarDiagnostico, salvarDiagnosticoSwot } from "./diagnostico";
 export { definirMetaDimensao } from "./dimensoes";
 
-// ── Gatilhos de Firestore — southamerica-east1 (8) ──────────────────────
+// ── Gatilhos de Firestore — southamerica-east1 (9) ──────────────────────
 //
 // `notificarPedido` e `notificarPrazos` estavam ESCRITAS e nao exportadas:
 // existiam no repositorio e nada disparava em producao. Contar com um aviso
@@ -87,6 +87,10 @@ export { fluxoDoPedido } from "./fluxoDoPedido";       // o pedido vira ficha e 
 // dos cinco dias mora la'.
 export { marcarPrestacaoPendente } from "./fluxoDoPedido";
 export { onDespesaEscrita } from "./onDespesaEscrita"; // reconsolida o executado
+// O suporte tinha ida e nao tinha volta: o chamado era lido e fechado sem que
+// quem o abriu ficasse sabendo. Este avisa o autor quando a situacao vira
+// 'resolvido', com a resposta que quem atendeu tiver escrito.
+export { onChamadoResolvido } from "./onChamadoResolvido";
 
 // ── Agendadas — us-central1 (7) ─────────────────────────────────────────
 //
