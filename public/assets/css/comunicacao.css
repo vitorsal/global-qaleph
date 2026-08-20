@@ -50,42 +50,6 @@ body { background: var(--color-surface); }
 }
 .cg-topbar-redes .cm-rede-pill { height: 28px; padding: 0 12px; }
 
-/* ---------- KPIs ---------- */
-.cm-kpis {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 12px;
-    margin-bottom: 22px;
-}
-.cm-kpi {
-    background: var(--color-bg);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-lg);
-    padding: 14px 16px;
-}
-.cm-kpi .label {
-    font-size: 11px;
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 4px;
-}
-.cm-kpi .val {
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--color-text);
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-}
-.cm-kpi .sub { font-size: 11px; color: var(--color-text-muted); margin-top: 2px; }
-
-@media (max-width: 1100px) {
-    .cm-kpis { grid-template-columns: repeat(3, 1fr); }
-}
-@media (max-width: 720px) {
-    .cm-kpis { grid-template-columns: repeat(2, 1fr); }
-}
-
 /* ---------- Seção ---------- */
 .cm-secao { margin-bottom: 24px; }
 .cm-secao-head {
@@ -691,4 +655,50 @@ html.darkmode .cm-btn-acao.primario:hover {
     background: rgba(78,201,176,0.20);
     color: #5ED5BC;
     opacity: 1;
+}
+
+/* ---------- Divulgação: a razão ----------
+   Eram cinco cartões iguais, e quatro não diziam nada que a tela já não
+   dissesse. "PPGs traduzidos" era o mais teimoso: aparecia aqui, na contagem
+   do bloco de PPGs e na barra de progresso dele — três vezes na mesma página.
+
+   Duas linhas, e a do meio carrega o qualificador. "2 IES sem publicação" é
+   contagem; "UFMT e UFMS" é tarefa. */
+.cm-razao {
+    margin: 0 0 18px; padding: 12px 16px 8px;
+    border: 1px solid var(--color-border, #e3e3e3);
+    border-radius: 9px;
+    background: var(--color-bg-card, #fff);
+}
+.cm-razao[hidden] { display: none; }
+.cm-razao-tit {
+    margin: 0 0 4px; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--color-text-mid, #6b6b6b);
+}
+.cm-rz-linha {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) 6em;
+    align-items: baseline; gap: 6px 16px;
+    padding: 8px 0; font-size: 13.5px;
+    color: var(--color-text-mid, #6b6b6b);
+}
+.cm-rz-linha + .cm-rz-linha { border-top: 1px solid var(--color-border-light, #f0f0f0); }
+.cm-rz-rot { font-weight: 600; color: var(--color-text, #1a1a1a); white-space: nowrap; }
+/* O qualificador é onde os nomes das IES cabem: quebra, e não corta. */
+.cm-rz-qual { font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.cm-rz-val {
+    text-align: right; font-weight: 600; font-size: 15px;
+    color: var(--color-text, #1a1a1a);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* A única cor, e só na linha que pede alguém. Nunca sozinha: o ícone e as
+   palavras "sem publicação" dizem o mesmo sem depender dela. */
+.cm-rz-alerta .cm-rz-val { color: var(--cgt-alerta-fg, #B26A00); }
+.cm-rz-ic { font-size: 11px; margin-right: 6px; color: var(--cgt-alerta-fg, #B26A00); }
+
+@media (max-width: 640px) {
+    .cm-rz-linha { grid-template-columns: minmax(0, 1fr) 6em; }
+    .cm-rz-qual  { grid-column: 1; grid-row: 2; }
+    .cm-rz-val   { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 }

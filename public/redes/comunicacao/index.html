@@ -21,6 +21,8 @@
     <script src="/redes/assets/rotas.js"></script>
     <script defer src="/redes/assets/nav.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
+    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
+    <script defer src="/redes/assets/inatividade.js"></script>
     <script defer src="/redes/assets/db.js"></script>
     <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/redes/assets/suporte.js"></script>
@@ -34,14 +36,28 @@
         </div>
     </div>
 
-    <!-- KPIs -->
-    <div class="cm-kpis" id="cm-kpis">
-        <div class="cm-kpi"><div class="label">Publicações</div><div class="val" id="kpi-total">—</div><div class="sub">registradas no programa</div></div>
-        <div class="cm-kpi"><div class="label">Em L.E.</div><div class="val" id="kpi-le">—</div><div class="sub" id="kpi-le-sub">publicações em língua estrangeira</div></div>
-        <div class="cm-kpi"><div class="label">Mídias utilizadas</div><div class="val" id="kpi-midias">—</div><div class="sub">canais distintos</div></div>
-        <div class="cm-kpi"><div class="label">IES ativas</div><div class="val" id="kpi-ies">—</div><div class="sub">com ao menos 1 publicação</div></div>
-        <div class="cm-kpi"><div class="label">PPGs traduzidos</div><div class="val" id="kpi-ppg-trad">—</div><div class="sub" id="kpi-ppg-trad-sub">de — PPGs cadastrados</div></div>
-    </div>
+    <!--
+      OS CINCO KPIs SAÍRAM. Quatro não diziam nada que a tela já não dissesse:
+
+        Publicações        conta o feed que está logo abaixo;
+        Mídias utilizadas  contagem de canais distintos — ninguém age sobre "4";
+        PPGs traduzidos    é dito TRÊS VEZES nesta mesma tela: aqui, na
+                           contagem do bloco de PPGs e na barra de progresso
+                           dele, que já escreve "X de Y — NN%";
+        IES ativas         a pergunta certa, INVERTIDA.
+
+      O último é o que importa. O programa tem como objetivo declarado reduzir
+      a assimetria entre instituições — e "3 IES ativas" é boa notícia sem
+      endereço. A notícia é QUAIS não publicaram nada. Com poucas IES por rede,
+      os nomes cabem, e nomear é o que transforma o número em tarefa.
+
+      Sobrou o que o feed não agrega: quanto da divulgação saiu em língua
+      estrangeira, que é a medida de multilinguismo que o edital cobra.
+    -->
+    <section class="cm-razao" id="cm-razao" hidden aria-labelledby="cm-razao-tit">
+        <h2 class="cm-razao-tit" id="cm-razao-tit">Divulgação</h2>
+        <div class="cm-razao-linhas" id="cm-razao-linhas"></div>
+    </section>
 
     <!-- ═══════════════════════════════════════════ -->
     <!-- SEÇÃO 1: Publicações e divulgação           -->

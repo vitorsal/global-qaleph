@@ -62,6 +62,9 @@
     const estado = {
         publicacoes: [],
         ppgs: [],
+        // As IES participantes da Rede, de `diagnostico` — uma por documento.
+        // Servem a uma coisa so: saber QUAIS ainda nao publicaram nada.
+        ies: [],
         carregado: false,
         filtros: { tipo: '', idioma: '', ies: '', canal: '' },
     };
@@ -126,27 +129,83 @@
 
     /* ---------- Render: KPIs ---------- */
 
+    /** Uma linha da razão: rótulo, qualificador e número. */
+    function linhaRazao(o) {
+        return '<div class="cm-rz-linha' + (o.alerta ? ' cm-rz-alerta' : '') + '">'
+            + '<span class="cm-rz-rot">'
+            + (o.alerta ? '<i class="fi fi-rr-exclamation cm-rz-ic" aria-hidden="true"></i>' : '')
+            + esc(o.rotulo) + '</span>'
+            + '<span class="cm-rz-qual">' + esc(o.qualificador || '') + '</span>'
+            + '<span class="cm-rz-val">' + esc(o.valor) + '</span>'
+            + '</div>';
+    }
+
+    /**
+     * As IES da Rede que ainda não publicaram nada.
+     *
+     * NOMEADAS, e não contadas. O programa tem como objetivo declarado reduzir
+     * a assimetria entre instituições, e "3 IES ativas" é boa notícia sem
+     * endereço — quem lê não fica sabendo de quem cobrar. Com poucas IES por
+     * rede os nomes cabem, e é o que transforma o número em tarefa.
+     *
+     * A lista das participantes vem de `diagnostico`, uma IES por documento —
+     * e não do catálogo `ies`, que é global e público. O SCHEMA avisa: "não
+     * confundir com o campo `ies` das coleções de rede".
+     */
+    function iesSemPublicacao() {
+        const daRede = (estado.ies || [])
+            .map(d => String((d && d.sigla) || '').trim())
+            .filter(Boolean);
+        if (!daRede.length) return [];
+        const publicaram = new Set(siglasIes(estado.publicacoes));
+        return daRede.filter(sigla => !publicaram.has(sigla))
+            .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
+
+    /** "A, B e C" — a vírgula até o penúltimo, e "e" antes do último. */
+    function emLista(nomes) {
+        if (nomes.length < 2) return nomes[0] || '';
+        return nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1];
+    }
+
+    /**
+     * Duas linhas, e cada uma só existe quando tem o que dizer.
+     *
+     * Eram cinco cartões iguais, e quatro não diziam nada que a tela já não
+     * dissesse. O mais teimoso era "PPGs traduzidos", repetido TRÊS VEZES na
+     * mesma página — aqui, na contagem do bloco de PPGs e na barra de progresso
+     * dele, que já escreve "X de Y — NN%".
+     */
     function renderKpis() {
-        const pubs  = estado.publicacoes;
+        const sec = document.getElementById('cm-razao');
+        const host = document.getElementById('cm-razao-linhas');
+        if (!sec || !host) return;
+
+        const pubs = estado.publicacoes || [];
         const total = pubs.length;
-        const emLe  = pubs.filter(p => p.idioma && p.idioma !== 'portugues').length;
-        const midias = new Set(pubs.map(p => p.canal).filter(Boolean)).size;
-        const iesAtivas = siglasIes(pubs).length;
+        const emLe = pubs.filter(p => p.idioma && p.idioma !== 'portugues').length;
+        const semPub = iesSemPublicacao();
 
-        const ppgsTotal = estado.ppgs.length;
-        const ppgsTrad  = estado.ppgs.filter(p => p.traduzido).length;
+        const rows = [];
 
-        txt('kpi-total',  total ? total : '—');
-        txt('kpi-le',     total ? emLe  : '—');
-        txt('kpi-le-sub', total
-            ? `${Math.round((emLe * 100) / total)}% do total`
-            : 'publicações em língua estrangeira');
-        txt('kpi-midias', total ? midias    : '—');
-        txt('kpi-ies',    total ? iesAtivas : '—');
-        txt('kpi-ppg-trad', ppgsTotal ? `${ppgsTrad} / ${ppgsTotal}` : '—');
-        txt('kpi-ppg-trad-sub', ppgsTotal
-            ? `${Math.round((ppgsTrad * 100) / ppgsTotal)}% dos PPGs`
-            : 'sem PPGs cadastrados');
+        if (total) {
+            rows.push(linhaRazao({
+                rotulo: 'Em língua estrangeira',
+                qualificador: 'de ' + total + (total === 1 ? ' publicação' : ' publicações'),
+                valor: emLe + ' · ' + Math.round((emLe * 100) / total) + '%',
+            }));
+        }
+
+        if (semPub.length) {
+            rows.push(linhaRazao({
+                rotulo: semPub.length === 1 ? 'IES sem publicação' : 'IES sem publicação',
+                qualificador: emLista(semPub),
+                valor: String(semPub.length), alerta: true,
+            }));
+        }
+
+        host.innerHTML = rows.join('');
+        sec.hidden = !rows.length;
     }
 
     /* ---------- Render: filtro de IES ---------- */
@@ -450,12 +509,17 @@
         bind();
         renderAll();
 
-        const [pubs, ppgs] = await Promise.all([
+        const [pubs, ppgs, ies] = await Promise.all([
             carregar('comunicacao'),
             carregar('comunicacao_ppgs'),
+            // As IES participantes, para saber QUAIS ainda não publicaram. Uma
+            // leitura a mais, a mesma que o painel já faz — e sem ela a linha
+            // de assimetria não teria como existir.
+            carregar('diagnostico').catch(() => []),
         ]);
 
         estado.publicacoes = pubs;
+        estado.ies = ies || [];
         // Sem campo de ordem: a tabela agrupa por IES e ordena o PPG dentro dela.
         estado.ppgs = ppgs.slice().sort((a, b) =>
             String(a.ies || '').localeCompare(String(b.ies || ''), 'pt-BR') ||

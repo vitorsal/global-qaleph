@@ -92,22 +92,15 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `diagnostico` | `salvarDiagnostico`, `salvarDiagnosticoSwot` |
 | `dimensoes` | `definirMetaDimensao` |
 | `notificarCG` | `notificarCGNovoCoordTema` |
-| `notificarCadastros` | `avisarCGdeCoordTema` |
+| `notificarCadastros` | `avisarCGdeCoordTema`, `lembrarCadastroIncompleto`, `resumoDeCadastros`, `prazosDaBolsa`, `avisarContratoAVencer`, `lembrarDadosDaRede`, `lembrarBeneficiarioDaFicha` |
 | `beneficiarios/onBeneficiarioWrite` | `onBeneficiarioWrite` |
 | `onUsuarioVinculosChange` | `onUsuarioVinculosChange` |
 | `onLinkPpgCadastrado` | `onLinkPpgCadastrado` |
 | `notificarPedido` | `notificarPedido` |
-| `fluxoDoPedido` | `fluxoDoPedido` |
-| `fluxoDoPedido` | `marcarPrestacaoPendente` |
+| `fluxoDoPedido` | `fluxoDoPedido`, `marcarPrestacaoPendente` |
 | `onDespesaEscrita` | `onDespesaEscrita` |
 | `onChamadoResolvido` | `onChamadoResolvido` |
 | `notificarPrazos` | `notificarPrazos` |
-| `notificarCadastros` | `lembrarCadastroIncompleto`, `// seg 09h — cadastro de membro pela metade
-  resumoDeCadastros`, `// seg-sex 18h — resumo do dia
-  prazosDaBolsa`, `// diario 08h — apolice e retorno
-  avisarContratoAVencer`, `// diario 07h — contrato da rede
-  lembrarDadosDaRede`, `// qua 09h — dados da rede incompletos
-  lembrarBeneficiarioDaFicha`, `// ter 10h — ficha do beneficiario` |
 
 ## Storage
 
