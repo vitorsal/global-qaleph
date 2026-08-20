@@ -18,8 +18,8 @@
  *       aoSalvar: recarregar,
  *     });
  *
- * Tipos: texto (padrão), numero, moeda, data, area, select, multi, lista,
- * chips, booleano.
+ * Tipos: texto (padrão), numero, moeda, data, url, area, select, multi,
+ * lista, chips, booleano.
  *
  * `campos` costuma vir de CGT_CAMPOS (assets/cadastro-campos.js), derivado da
  * planilha de schema. `principais` diz quais abrem à vista; os demais ficam
@@ -226,6 +226,20 @@
       case 'lista':
         controle = '<input type="text" name="' + c.nome + '"'
           + ' placeholder="' + esc(c.placeholder || 'separe por vírgula') + '">';
+        break;
+      // Endereço de página, e não um texto que se parece com um.
+      //
+      // `type="url"` cobra o esquema (`https://`) no próprio navegador, e o
+      // recado sai no campo, antes do envio. Quem lê este dado depois não
+      // perdoa a falta: `onLinkPpgCadastrado` tira o domínio com `new URL()`,
+      // e "www.ufg.br/ppgedu" devolve vazio — o link fica gravado, a página
+      // nunca entra na fila de receitas da plataforma, e o erro aparece como
+      // SILÊNCIO meses depois, quando alguém pergunta por que aquele PPG
+      // nunca foi verificado.
+      case 'url':
+        controle = '<input type="url" name="' + c.nome + '"'
+          + (c.obrigatorio ? ' required' : '')
+          + ' placeholder="' + esc(c.placeholder || 'https://…') + '">';
         break;
       // Arquivo de verdade, e não um campo de texto pedindo link. O que se
       // grava no documento é o CAMINHO no bucket, não a URL de download: a

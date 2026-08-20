@@ -46,7 +46,19 @@
                      // O formulário da vigência, quando ela JÁ existe: aí ele é
                      // alteração eventual, e abre por botão. Faltando, ele abre
                      // sozinho e este campo não decide nada.
-                     vigenciaAberta: false };
+                     vigenciaAberta: false,
+                     // O formulário dos PPGs, pelo mesmo motivo dos blocos da
+                     // implantação: eles se cadastram às dezenas — uma IES tem
+                     // trinta programas —, e o bloco se redesenha a cada um.
+                     ppgAberto: false };
+
+    // As coleções que esta tela lê.
+    //
+    // Uma lista só, e não duas: `iniciar()` e `recarregar()` liam a mesma
+    // coisa em dois lugares, e uma coleção acrescentada num deles apareceria
+    // na primeira pintura e sumiria na primeira gravação — ou o contrário.
+    const COLECOES = ['membros', 'beneficiarios', 'plano_acao', 'projetos',
+                      'diagnostico', 'orcamento', 'termos', 'comunicacao_ppgs'];
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -178,7 +190,7 @@
      * cadastrar para quem não cadastra.
      */
     function renderRestrito() {
-        ['cf-rede', 'cf-implantacao', 'cf-membros'].forEach(id => {
+        ['cf-rede', 'cf-implantacao', 'cf-membros', 'cf-ppgs'].forEach(id => {
             const el = document.getElementById(id);
             if (el) { el.innerHTML = ''; el.hidden = true; }
         });
@@ -809,12 +821,14 @@
     }
 
     /** `<option>`s com um primeiro item que significa "não informado". */
-    function opcoesOrcHTML(lista, vazio) {
+    function opcoesOrcHTML(lista, vazio, escolhido) {
         return '<option value="">' + esc(vazio) + '</option>'
             + lista.map(function (o) {
                 const v = typeof o === 'string' ? o : o.valor;
                 const t = typeof o === 'string' ? o : o.label;
-                return '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+                return '<option value="' + esc(v) + '"'
+                    + (escolhido && String(escolhido) === String(v) ? ' selected' : '')
+                    + '>' + esc(t) + '</option>';
             }).join('');
     }
 
@@ -844,7 +858,11 @@
         const ies = String(d.ies || '').trim();
         return {
             rede: window.CGT.REDE,
-            exercicio: env.exercicio,
+            // O ano é da LINHA, e o do envelope é só o padrão dela. O teto é
+            // anual e remanejar entre exercícios é vedado, então dividir 62
+            // milhões em quatro anos é a primeira divisão que se faz — antes
+            // mesmo de saber de que IES ou de que tema cada parte é.
+            exercicio: Number(d.ano) || env.exercicio,
             fonte: env.fonte,
             fonte_nome: env.fonte_nome,
             nivel: (!tema && !ies) ? 'comite_gestor' : 'tema',
@@ -857,39 +875,79 @@
         };
     }
 
-    /** Uma parte do dinheiro: quanto, de quem, de que tema, em que rubrica. */
-    function linhaOrcHTML() {
-        const siglas = iesDaRede().map(function (i) { return i.sigla; });
-        const temas = (estado.dados.plano_acao || [])
-            .map(function (t) { return t.nome; }).filter(Boolean);
-        return '<tr class="cf-orc-linha">'
+    /** A lista, mais o valor que já está gravado quando ele não está nela. */
+    function comEscolhido(lista, v) {
+        const valores = lista.map(function (o) {
+            return typeof o === 'string' ? o : o.valor;
+        });
+        return (v && valores.indexOf(v) < 0) ? lista.concat([v]) : lista;
+    }
+
+    /** Uma parte do dinheiro: quanto, de que ano, de quem, de que tema, em que rubrica. */
+    function linhaOrcHTML(d) {
+        d = d || {};
+        const siglas = comEscolhido(iesDaRede().map(function (i) { return i.sigla; }), d.ies);
+        const temas = comEscolhido((estado.dados.plano_acao || [])
+            .map(function (t) { return t.nome; }).filter(Boolean), d.tema);
+        const anos = comEscolhido(exerciciosDaRede().map(String), d.ano);
+        const valor = (d.valor != null && d.valor !== '')
+            ? window.CGT.numeroParaMoeda(d.valor) : '';
+
+        // Linha COM gasto lançado não se apaga por aqui. O botão sai e o
+        // documento fica: apagar a dotação deixaria as despesas dela apontando
+        // para uma linha que não existe mais, e o executado da rede mudaria
+        // sem nenhum lançamento ter sido estornado. Quem corrige isso é
+        // `corrigirLancamento`, na tela de Orçamento.
+        const travada = Number(d.executado) > 0;
+
+        return '<tr class="cf-orc-linha"'
+            + (d.id ? ' data-id="' + esc(d.id) + '"' : '')
+            + (travada ? ' data-travada="1"' : '') + '>'
             + '<td><span class="fc-moeda">'
               + '<span class="fc-moeda-simbolo">R$</span>'
               + '<input type="text" inputmode="decimal"'
                 + ' class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
+                + ' value="' + esc(valor) + '"'
                 + ' aria-label="Valor desta parte"></span></td>'
+            + '<td><select class="cf-orc-ano" aria-label="Ano">'
+              + opcoesOrcHTML(anos, '— do envelope —', d.ano) + '</select></td>'
             + '<td><select class="cf-orc-ies" aria-label="IES">'
-              + opcoesOrcHTML(siglas, '— sem IES —') + '</select></td>'
+              + opcoesOrcHTML(siglas, '— sem IES —', d.ies) + '</select></td>'
             + '<td><select class="cf-orc-tema" aria-label="Tema">'
-              + opcoesOrcHTML(temas, '— sem tema —') + '</select></td>'
+              + opcoesOrcHTML(temas, '— sem tema —', d.tema) + '</select></td>'
             + '<td><select class="cf-orc-rubrica" aria-label="Rubrica">'
-              + opcoesOrcHTML(RUBRICAS_ORC, '— sem rubrica —') + '</select></td>'
-            + '<td><button type="button" class="cf-orc-x" data-orc-tirar'
-              + ' aria-label="Tirar esta linha">'
-              + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i>'
-              + '</button></td>'
+              + opcoesOrcHTML(RUBRICAS_ORC, '— sem rubrica —', d.rubrica) + '</select></td>'
+            + '<td>' + (travada
+                ? '<span class="cf-orc-travada" title="Já tem gasto lançado —'
+                  + ' altere na tela de Orçamento">'
+                  + '<i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
+                : '<button type="button" class="cf-orc-x" data-orc-tirar'
+                  + ' aria-label="Tirar esta linha">'
+                  + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i>'
+                  + '</button>') + '</td>'
             + '</tr>';
     }
 
     /**
      * Um envelope: uma origem, um total, e o rateio desse total.
      *
-     * O primeiro é o repasse do edital e não se tira — é o caso comum, e abrir
-     * a tela sem ele obrigaria a clicar em "acrescentar fonte" para cadastrar o
-     * dinheiro que toda rede tem.
+     * `dados` traz o que JÁ está cadastrado nesta origem. Sem ele o painel só
+     * sabia criar: quem lançou o total do edital e voltou para repartir achava
+     * a tela em branco, sem lugar nenhum para separar o dinheiro por IES, tema
+     * e ano — que é o passo seguinte inteiro.
+     *
+     * O primeiro envelope não se tira quando é o do edital.
      */
-    function envelopeOrcHTML(primeiro) {
-        const anos = exerciciosDaRede();
+    function envelopeOrcHTML(primeiro, dados) {
+        dados = dados || {};
+        const anos = comEscolhido(exerciciosDaRede().map(String),
+                                  dados.exercicio && String(dados.exercicio));
+        const linhas = dados.linhas || [];
+        const total = (dados.total != null && dados.total !== '')
+            ? window.CGT.numeroParaMoeda(dados.total) : '';
+        const fonte = dados.fonte || (primeiro ? 'capes' : '');
+        const ex = dados.exercicio ? String(dados.exercicio) : '';
+
         return '<fieldset class="cf-orc-env">'
             + '<legend class="cf-orc-legenda">'
               + (primeiro ? 'Repasse do edital' : 'Outra fonte') + '</legend>'
@@ -898,16 +956,17 @@
                  + ' data-orc-tirar-fonte aria-label="Tirar esta fonte">'
                  + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>')
             + '<div class="cf-orc-cab">'
-              + '<label>Exercício'
+              + '<label>Exercício padrão'
                 + '<select class="cf-orc-exercicio">'
                 + anos.map(function (a) {
-                    return '<option value="' + a + '">' + a + '</option>';
+                    return '<option value="' + esc(a) + '"'
+                      + (ex === a ? ' selected' : '') + '>' + esc(a) + '</option>';
                   }).join('')
                 + '</select></label>'
               + '<label>Origem'
                 // Sem origem escolhida, no envelope novo. Um `<select>` sem
-                // `selected` mostra a PRIMEIRA opção — aqui, a CAPES —, e
-                // quem clicou em "acrescentar recurso de outra instituição"
+                // `selected` mostra a PRIMEIRA opção — aqui, a CAPES —, e quem
+                // clicou em "acrescentar recurso de outra instituição"
                 // lançaria dinheiro da FAPEG como repasse do edital sem ter
                 // dito nada. O envelope do edital é o único que já vem
                 // respondido, porque nele a resposta é sabida.
@@ -915,31 +974,79 @@
                 + (primeiro ? '' : '<option value="">selecione a origem…</option>')
                 + FONTES_ORC.map(function (f) {
                     return '<option value="' + esc(f.valor) + '"'
-                      + (primeiro && f.valor === 'capes' ? ' selected' : '')
+                      + (fonte === f.valor ? ' selected' : '')
                       + '>' + esc(f.label) + '</option>';
                   }).join('')
                 + '</select></label>'
               + '<label>Qual <span class="cf-orc-opt">opcional</span>'
                 + '<input type="text" class="cf-orc-fonte-nome"'
+                + ' value="' + esc(dados.fonte_nome || '') + '"'
                 + ' placeholder="FAPEG, edital interno da IES…"></label>'
               + '<label>Valor total'
                 + '<span class="fc-moeda">'
                 + '<span class="fc-moeda-simbolo">R$</span>'
                 + '<input type="text" inputmode="decimal"'
-                  + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00">'
+                  + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00"'
+                  + ' value="' + esc(total) + '">'
                 + '</span></label>'
             + '</div>'
             + '<div class="cf-orc-rolagem">'
               + '<table class="cf-orc-tabela"><thead><tr>'
-                + '<th class="cf-orc-th-valor">Valor</th><th>IES</th>'
+                + '<th class="cf-orc-th-valor">Valor</th><th>Ano</th><th>IES</th>'
                 + '<th>Tema</th><th>Rubrica</th><th></th>'
-              + '</tr></thead><tbody>' + linhaOrcHTML() + '</tbody></table>'
+              + '</tr></thead><tbody>'
+              + (linhas.length ? linhas.map(linhaOrcHTML).join('') : linhaOrcHTML())
+              + '</tbody></table>'
             + '</div>'
             + '<button type="button" class="cf-orc-mais" data-orc-linha>'
               + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
               + 'Acrescentar linha</button>'
             + '<p class="cf-orc-confere" role="status" aria-live="polite"></p>'
             + '</fieldset>';
+    }
+
+    /**
+     * O que JÁ está cadastrado, agrupado por origem.
+     *
+     * O total de um envelope não é um campo do banco: é a SOMA das linhas dele.
+     * Por isso reabrir a tela e salvar de novo não infla nada — as linhas caem
+     * nos mesmos documentos, e o que não tem destino continua sendo a
+     * diferença.
+     *
+     * Uma linha é do rateio quando diz alguma coisa sobre onde o dinheiro está
+     * (IES, tema ou rubrica). A que não diz nenhuma das três é o "sem destino"
+     * daquela origem — e não vira uma linha da tabela, vira a diferença que a
+     * faixa de conferência mostra.
+     */
+    function envelopesDoBanco() {
+        const grupos = new Map();
+        (estado.dados.orcamento || []).forEach(function (l) {
+            const fonte = String(l.fonte || 'capes');
+            const nome = String(l.fonte_nome || '');
+            const ch = fonte + ' ' + nome;
+            if (!grupos.has(ch)) {
+                grupos.set(ch, { fonte: fonte, fonte_nome: nome, total: 0,
+                                 exercicio: null, linhas: [], ids: [] });
+            }
+            const g = grupos.get(ch);
+            g.total += Number(l.aprovado) || 0;
+            g.ids.push(l.id);
+            if (l.ies || l.tema || l.rubrica) {
+                g.linhas.push({
+                    id: l.id, valor: l.aprovado, ano: l.exercicio && String(l.exercicio),
+                    ies: l.ies || (l.escopo === 'ies' ? l.nome : ''),
+                    tema: l.tema || (l.escopo === 'tema' ? l.nome : ''),
+                    rubrica: l.rubrica || '', executado: l.executado,
+                });
+            } else if (!g.exercicio) {
+                // O ano do que ainda não tem destino vira o padrão do envelope.
+                g.exercicio = l.exercicio;
+            }
+        });
+        // O repasse do edital primeiro: é o envelope que não se tira.
+        return Array.from(grupos.values()).sort(function (a, b) {
+            return (a.fonte === 'capes' ? 0 : 1) - (b.fonte === 'capes' ? 0 : 1);
+        });
     }
 
     /**
@@ -978,12 +1085,17 @@
     }
 
     /**
-     * O que este envelope manda gravar.
+     * O que este envelope manda gravar, cada uma com o documento de onde veio.
      *
      * Cada linha com valor vira uma dotação; o que sobrar do total vira MAIS
      * uma, sem IES e sem tema. É essa última que faz a soma do banco bater com
      * o total digitado — sem ela, quem preenche só o total não gravaria nada, e
      * quem distribui metade perderia a outra metade em silêncio.
+     *
+     * `de` é o id do documento que a linha ocupava quando a tela abriu. Mudar a
+     * IES de uma linha muda a CHAVE dela, e portanto o documento: sem guardar
+     * de onde ela veio, a linha corrigida nasceria ao lado da errada e as duas
+     * somariam no painel.
      */
     function dotacoesDoEnvelope(env) {
         const dados = {
@@ -991,23 +1103,28 @@
             fonte: env.querySelector('.cf-orc-fonte').value,
             fonte_nome: env.querySelector('.cf-orc-fonte-nome').value.trim(),
         };
+
         const fora = [];
         let soma = 0;
         env.querySelectorAll('.cf-orc-linha').forEach(function (tr) {
             const valor = moeda(tr.querySelector('.cf-orc-valor'));
             if (!valor) return;
             soma += valor;
-            fora.push(linhaParaDotacao({
-                valor: valor,
-                ies: tr.querySelector('.cf-orc-ies').value,
-                tema: tr.querySelector('.cf-orc-tema').value,
-                rubrica: tr.querySelector('.cf-orc-rubrica').value,
-            }, dados));
+            fora.push({
+                de: tr.dataset.id || null,
+                d: linhaParaDotacao({
+                    valor: valor,
+                    ano: tr.querySelector('.cf-orc-ano').value,
+                    ies: tr.querySelector('.cf-orc-ies').value,
+                    tema: tr.querySelector('.cf-orc-tema').value,
+                    rubrica: tr.querySelector('.cf-orc-rubrica').value,
+                }, dados),
+            });
         });
 
         const resto = moeda(env.querySelector('.cf-orc-total')) - soma;
         if (resto > 0.004) {
-            fora.push(linhaParaDotacao({ valor: resto }, dados));
+            fora.push({ de: null, d: linhaParaDotacao({ valor: resto }, dados) });
         }
         return fora;
     }
@@ -1024,10 +1141,10 @@
      * O id de uma dotação que ainda não tem rubrica.
      *
      * Precisa ser ESTÁVEL, e por um motivo concreto: com id sorteado, cadastrar
-     * o mesmo orçamento duas vezes — para corrigir uma linha, que é o motivo
-     * comum de voltar à tela — deixava dois "não distribuído" de R$ 300 mil
-     * somando R$ 600 mil no painel, sem nada na tela dizendo que um deles é
-     * sobra da tentativa anterior.
+     * o mesmo orçamento duas vezes — para repartir o que ficou sem destino, que
+     * é justamente o motivo de voltar a esta tela — deixava dois "não
+     * distribuído" somando o dobro no painel, sem nada dizendo que um deles é
+     * sobra da vez anterior.
      *
      * NÃO é `chaveOrcamento`, e não tenta ser. Aquela é um contrato entre o
      * servidor e o importador, e vale para linha CLASSIFICADA — nela a rubrica
@@ -1055,8 +1172,13 @@
      * SEM rubrica não há chave possível: duas dotações não classificadas do
      * mesmo exercício e da mesma origem são indistinguíveis, e cairiam uma em
      * cima da outra. Ela é gravada como está, sem id derivado — um valor que a
-     * rede tem e ainda não repartiu. Ganha rubrica em Orçamento, quando alguém
-     * souber qual é.
+     * rede tem e ainda não repartiu. Ganha rubrica aqui mesmo, depois, quando
+     * alguém souber qual é.
+     *
+     * Devolve o id GRAVADO, que é como a tela descobre que uma linha mudou de
+     * documento. A rotina o informa de volta; espelhar `chaveOrcamento` no
+     * navegador para adivinhá-lo criaria uma segunda versão da função para
+     * discordar da primeira.
      */
     async function gravarDotacao(d) {
         if (!d.rubrica) {
@@ -1064,11 +1186,46 @@
             Object.keys(d).forEach(function (k) {
                 if (k !== 'rede' && k !== 'rubrica' && d[k] !== '') dados[k] = d[k];
             });
-            await window.CGT_FORM.gravar('orcamento', dados, idSemRubrica(d));
-            return null;
+            const id = idSemRubrica(d);
+            await window.CGT_FORM.gravar('orcamento', dados, id);
+            return { id: id };
         }
         const r = await window.CGT_CALL.registrarOrcamento(d);
-        return r.ok ? null : r.erro;
+        return r.ok ? { id: r.dados && r.dados.orcamento_id } : { erro: r.erro };
+    }
+
+    /**
+     * Apaga as linhas que a tela deixou de ter — menos as que já têm gasto.
+     *
+     * Apagar uma dotação executada deixaria as despesas dela apontando para um
+     * documento que não existe, e o executado da rede mudaria sem nenhum
+     * lançamento ter sido estornado. Ela fica, e a tela diz que ficou: quem
+     * precisa mexer nela usa `corrigirLancamento`, na tela de Orçamento.
+     *
+     * Devolve as que foram poupadas.
+     */
+    async function apagarDotacoes(ids) {
+        const porId = {};
+        (estado.dados.orcamento || []).forEach(function (l) { porId[l.id] = l; });
+
+        const poupadas = [];
+        const alvo = [];
+        ids.forEach(function (id) {
+            const l = porId[id];
+            if (l && Number(l.executado) > 0) poupadas.push(l);
+            else alvo.push(id);
+        });
+        if (!alvo.length) return poupadas;
+
+        const [{ db }, fs] = await Promise.all([
+            import('/assets/js/firebase-config.js'),
+            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
+        ]);
+        const rede = window.CGT.REDE;
+        for (const id of alvo) {
+            await fs.deleteDoc(fs.doc(db, 'redes', rede, 'orcamento', id));
+        }
+        return poupadas;
     }
 
     /**
@@ -1082,22 +1239,41 @@
      * Aqui a ordem é a da planilha: primeiro quanto a rede tem, depois onde
      * cada parte está. Nada além do valor é exigido.
      *
+     * E o painel ABRE COM O QUE JÁ EXISTE. Ele só sabia criar: quem lançou o
+     * total do edital e voltou para repartir encontrava a tela em branco, sem
+     * lugar nenhum para separar o dinheiro por IES, tema e ano. Repartir não é
+     * um cadastro a mais — é o mesmo cadastro, continuado.
+     *
      * Uma origem, um envelope. Somadas num número só, o teto da rubrica que o
      * Comitê consulta ao aprovar um pedido passaria a incluir dinheiro que
      * aquele pedido não pode gastar — agência estadual, contrapartida e repasse
      * obedecem a regras diferentes.
      */
     function montarPainelOrcamento(painel) {
+        const doBanco = envelopesDoBanco();
+        // Os documentos que estavam na tela quando ela abriu. O que não
+        // sobreviver ao salvamento é apagado — senão corrigir a IES de uma
+        // linha deixaria a versão errada no banco, somando ao lado da certa.
+        const idsAbertos = new Set();
+        doBanco.forEach(function (g) {
+            g.ids.forEach(function (id) { idsAbertos.add(id); });
+        });
+
+        const corpo = doBanco.length
+            ? doBanco.map(function (g, i) { return envelopeOrcHTML(i === 0, g); }).join('')
+            : envelopeOrcHTML(true);
+
         painel.innerHTML = ''
             + '<form class="mb-form cf-orc">'
-              + '<div class="cf-orc-envelopes">' + envelopeOrcHTML(true) + '</div>'
+              + '<div class="cf-orc-envelopes">' + corpo + '</div>'
               + '<button type="button" class="cf-orc-mais cf-orc-mais-fonte"'
                 + ' data-orc-fonte>'
                 + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
                 + 'Acrescentar recurso de outra instituição</button>'
               + '<div class="mb-acoes">'
                 + '<button type="submit" class="mb-btn mb-btn-primario">'
-                  + 'Cadastrar orçamento</button>'
+                  + (doBanco.length ? 'Salvar orçamento' : 'Cadastrar orçamento')
+                  + '</button>'
                 + '<span class="mb-status" role="status" aria-live="polite"></span>'
               + '</div>'
             + '</form>';
@@ -1106,18 +1282,22 @@
         const status = form.querySelector('.mb-status');
         const envelopes = form.querySelector('.cf-orc-envelopes');
 
+        // A conferência já na abertura: quem volta para repartir precisa ver
+        // quanto ainda não tem destino ANTES de digitar qualquer coisa.
+        form.querySelectorAll('.cf-orc-env').forEach(conferirEnvelope);
+
         form.addEventListener('input', function (ev) {
             const env = ev.target.closest('.cf-orc-env');
             if (env) conferirEnvelope(env);
         });
 
-        // Ao sair do campo, o valor se reescreve em `1.200.000,00`. E a mesma
-        // mascara do formulario comum, que mora em `form-cadastro.js` e nao
-        // alcanca este painel: sem ela, so' aqui na tela inteira o dinheiro
-        // ficaria sem separador de milhar, e conferir um lancamento de sete
-        // digitos viraria contar zeros.
+        // Ao sair do campo, o valor se reescreve em `1.200.000,00`. É a mesma
+        // máscara do formulário comum, que mora em `form-cadastro.js` e não
+        // alcança este painel: sem ela, só aqui na tela inteira o dinheiro
+        // ficaria sem separador de milhar, e conferir um lançamento de sete
+        // dígitos viraria contar zeros.
         //
-        // Na fase de captura: `blur` nao borbulha.
+        // Na fase de captura: `blur` não borbulha.
         form.addEventListener('blur', function (ev) {
             const el = ev.target;
             if (!el.classList || !el.classList.contains('fc-moeda-campo')) return;
@@ -1130,21 +1310,26 @@
             const tirar = ev.target.closest('[data-orc-tirar]');
             if (tirar) {
                 const env = tirar.closest('.cf-orc-env');
-                const corpo = tirar.closest('tbody');
+                const corpoTabela = tirar.closest('tbody');
                 // A última linha se esvazia em vez de sumir: sem nenhuma, o
                 // envelope perde a única maneira de voltar a ter uma.
-                if (corpo.querySelectorAll('tr').length > 1) tirar.closest('tr').remove();
-                else corpo.querySelectorAll('input, select').forEach(function (c) {
-                    c.value = '';
-                });
+                if (corpoTabela.querySelectorAll('tr').length > 1) {
+                    tirar.closest('tr').remove();
+                } else {
+                    const tr = tirar.closest('tr');
+                    delete tr.dataset.id;
+                    tr.querySelectorAll('input, select').forEach(function (c) {
+                        c.value = '';
+                    });
+                }
                 conferirEnvelope(env);
                 return;
             }
             const maisLinha = ev.target.closest('[data-orc-linha]');
             if (maisLinha) {
-                const corpo = maisLinha.closest('.cf-orc-env').querySelector('tbody');
-                corpo.insertAdjacentHTML('beforeend', linhaOrcHTML());
-                const campo = corpo.lastElementChild.querySelector('input');
+                const alvo = maisLinha.closest('.cf-orc-env').querySelector('tbody');
+                alvo.insertAdjacentHTML('beforeend', linhaOrcHTML());
+                const campo = alvo.lastElementChild.querySelector('input');
                 if (campo) campo.focus();
                 return;
             }
@@ -1161,8 +1346,8 @@
         });
 
         // Trava de reentrada, como no formulário comum: dois cliques em
-        // "Cadastrar" dobrariam o orçamento da rede sem deixar rastro do
-        // engano — e aqui cada clique são várias gravações.
+        // "Salvar" dobrariam o orçamento da rede sem deixar rastro do engano —
+        // e aqui cada clique são várias gravações.
         let salvando = false;
 
         form.addEventListener('submit', async function (ev) {
@@ -1170,9 +1355,9 @@
             if (salvando) return;
 
             // Envelope com dinheiro e sem origem: ele seria ignorado em
-            // silêncio, e a tela responderia "Orçamento cadastrado" tendo
-            // deixado uma fonte inteira para trás. `fonte` é segmento do id da
-            // linha — sem ela não há onde gravar.
+            // silêncio, e a tela responderia "Orçamento salvo" tendo deixado
+            // uma fonte inteira para trás. `fonte` é segmento do id da linha —
+            // sem ela não há onde gravar.
             const semFonte = [].slice.call(form.querySelectorAll('.cf-orc-env'))
                 .find(function (env) {
                     return !env.querySelector('.cf-orc-fonte').value
@@ -1187,13 +1372,13 @@
                 return;
             }
 
-            const dotacoes = [];
+            const alvo = [];
             form.querySelectorAll('.cf-orc-env').forEach(function (env) {
                 if (env.querySelector('.cf-orc-fonte').value) {
-                    dotacoes.push.apply(dotacoes, dotacoesDoEnvelope(env));
+                    alvo.push.apply(alvo, dotacoesDoEnvelope(env));
                 }
             });
-            if (!dotacoes.length) {
+            if (!alvo.length) {
                 status.textContent = 'Informe ao menos um valor.';
                 status.className = 'mb-status mb-erro';
                 const campo = form.querySelector('.cf-orc-total');
@@ -1212,10 +1397,12 @@
             // e a outra metade não — e a tela não teria como dizer qual metade.
             let erro = null;
             let feitas = 0;
+            const sobreviventes = new Set();
             try {
-                for (const d of dotacoes) {
-                    erro = await gravarDotacao(d);
-                    if (erro) break;
+                for (const item of alvo) {
+                    const r = await gravarDotacao(item.d);
+                    if (r.erro) { erro = r.erro; break; }
+                    if (r.id) sobreviventes.add(r.id);
                     feitas++;
                 }
             } catch (e) {
@@ -1226,9 +1413,11 @@
 
             if (erro) {
                 // O que ENTROU também é notícia: sem isso, quem tenta de novo
-                // relança as linhas que já passaram.
+                // relança as linhas que já passaram. E NADA é apagado quando o
+                // salvamento parou no meio: as sobreviventes ainda não são a
+                // lista final.
                 status.textContent = feitas
-                    ? feitas + ' de ' + dotacoes.length + ' linhas gravadas. ' + erro
+                    ? feitas + ' de ' + alvo.length + ' linhas gravadas. ' + erro
                     : erro;
                 status.className = 'mb-status mb-erro';
                 salvando = false;
@@ -1236,12 +1425,24 @@
                 return;
             }
 
-            status.textContent = 'Orçamento cadastrado.';
+            let poupadas = [];
+            try {
+                const orfas = Array.from(idsAbertos)
+                    .filter(function (id) { return !sobreviventes.has(id); });
+                poupadas = await apagarDotacoes(orfas);
+            } catch (e) {
+                console.warn('[configuracoes] orçamento, limpeza:', (e && e.code) || e);
+            }
+
+            status.textContent = poupadas.length
+                ? 'Orçamento salvo. ' + poupadas.length + ' linha(s) com gasto '
+                  + 'lançado continuam como estavam — altere-as em Orçamento.'
+                : 'Orçamento salvo.';
             status.className = 'mb-status mb-ok';
             estado.salvou = 'orcamento';
-            // `recarregar()` refaz a implantação inteira, e o painel volta em
-            // branco — que aqui é o certo: o que foi gravado já aparece na
-            // lista de linhas do cabeçalho do bloco.
+            // `recarregar()` refaz a implantação inteira, e o painel se remonta
+            // a partir do banco — mostrando o rateio que acabou de entrar e o
+            // que ainda ficou sem destino.
             await recarregar();
         });
     }
@@ -1554,11 +1755,159 @@
         });
     }
 
+    /* ---------- PPGs das IES ---------- */
+
+    /**
+     * Os programas de pós-graduação de cada IES, com o endereço da página.
+     *
+     * Vem depois de Membros porque é o mesmo movimento: cada IES cadastra o
+     * que é dela, e quem faz isso é o Comitê Administrativo da casa — a regra
+     * aparia `doc.ies` com o `ies_origem` do vínculo, e `escopoDeEscrita`
+     * carimba a sigla no registro novo. Só o CA da coordenadora vê e cadastra
+     * o conjunto.
+     *
+     * Três campos, e o terceiro é o que importa:
+     *
+     *   ppg             o nome do programa;
+     *   ies             a sigla — escolhida entre as IES DESTA rede, e não
+     *                   digitada: é por ela que o registro fica visível a quem
+     *                   responde pela instituição;
+     *   link_original   o endereço da página do programa.
+     *
+     * `link_original`, e NÃO `link`. Os dois existem na coleção e guardam
+     * coisas diferentes: `link` é a versão TRADUZIDA da página, que é o que o
+     * Item 12.1.12.b do edital conta — e quem a descobre é `ppgs_traducao.py`,
+     * varrendo o `hreflang` da página original. Pedir aqui a traduzida seria
+     * pedir o resultado no lugar do insumo; e o gatilho `onLinkPpgCadastrado`,
+     * que põe o domínio na fila de receitas da plataforma, só reage a
+     * `link_original` — um cadastro que preenchesse só `link` não chamaria
+     * ninguém.
+     *
+     * Era exatamente esta a ponta que faltava: o servidor já espera que o CA
+     * cadastre as URLs (é o que o cabeçalho do gatilho diz), e o único caminho
+     * para isso era o CSV de `automacao/ppgs_urls.py`.
+     */
+    function renderPpgs() {
+        const host = document.getElementById('cf-ppgs');
+        if (!host || !window.CGT_TABELA) return;
+
+        // Consumida aqui, e não deixada ligada: a marca é de quem ACABOU de
+        // gravar um PPG. Pendurada, o próximo redesenho da tela — cadastrar um
+        // membro chama `recarregar()`, que redesenha tudo — abriria este
+        // formulário sozinho, roubando o foco e a rolagem de quem estava noutro
+        // bloco. É a mesma disciplina de `estado.salvou` na implantação.
+        const reabrir = estado.ppgAberto;
+        estado.ppgAberto = false;
+
+        // A sigla sai das IES que ESTA rede cadastrou, pelo mesmo motivo do
+        // cadastro de membros: PPG de instituição que não é da rede nasce
+        // invisível para todo mundo, inclusive para quem acabou de gravá-lo.
+        //
+        // Sem nenhuma IES cadastrada ainda, o campo continua sendo texto —
+        // mesma decisão dos blocos da implantação: lista fechada vazia não
+        // seria cautela, seria um formulário que não deixa cadastrar nada.
+        const daRede = iesDaRede();
+        const campoIes = daRede.length
+            ? { tipo: 'select', opcoes: daRede.map(i => ({
+                  valor: i.sigla,
+                  label: i.nome ? i.sigla + ' — ' + i.nome : i.sigla })) }
+            : { placeholder: 'sigla da IES' };
+
+        window.CGT_TABELA.render(host, {
+            colecao: 'comunicacao_ppgs',
+            titulo: 'PPGs das IES',
+            docs: estado.dados.comunicacao_ppgs || [],
+            colunas: [
+                { campo: 'ppg', label: 'PPG' },
+                { campo: 'ies', label: 'IES' },
+                { campo: 'link_original', label: 'Página', tipo: 'link' },
+            ],
+            vazioDica: 'um programa de pós-graduação por linha, com a IES a que '
+                     + 'ele pertence e o endereço da página dele',
+            detalhe: '../comunicacao/',
+            sessao: estado.sessao,
+            // O bloco declara os três que se pedem. Sem isto o formulário sai
+            // do catálogo, que para esta coleção só tem o que a raspagem
+            // preenche — `traduzido`, `idiomas`, `traducao_confianca` — e não
+            // tem `ppg` nem `ies`, que vêm dos dados abertos da CAPES: dava um
+            // cadastro em que não havia onde escrever o nome do programa.
+            //
+            // O resto do catálogo não some: desce para "Outros campos" e perde
+            // a obrigatoriedade. Quem sabe que a página já está em inglês pode
+            // dizer ali; quem não sabe deixa para o coletor.
+            cadastro: {
+                titulo: 'PPG',
+                campos: ['ppg', 'ies', 'link_original'],
+                obrigatorios: ['ppg', 'ies', 'link_original'],
+                ajustes: {
+                    ppg: { label: 'Nome do PPG',
+                           dica: 'Como está na Sucupira, por extenso.' },
+                    ies: Object.assign({ label: 'IES' }, campoIes),
+                    link_original: { label: 'Link da página', tipo: 'url',
+                                     dica: 'A página do programa, em português.' },
+                },
+            },
+            gravar: gravarPpg,
+            cadastroAberto: reabrir,
+            // Só esta coleção é relida, e só este bloco redesenha. Cadastrar um
+            // PPG não muda a vigência do edital nem a lista de membros, e
+            // `recarregar()` custaria oito consultas por programa numa tarefa
+            // que se faz trinta vezes seguidas.
+            aoSalvar: async () => {
+                estado.ppgAberto = true;
+                estado.dados.comunicacao_ppgs =
+                    await carregar('comunicacao_ppgs').catch(() => []);
+                renderPpgs();
+            },
+        });
+    }
+
+    /**
+     * Grava o PPG — e, se aquele programa já estiver na coleção, COMPLETA o
+     * que está lá em vez de criar um segundo.
+     *
+     * `comunicacao_ppgs` tem outro escritor: `automacao/ppgs_sucupira.py`
+     * carrega os programas das IES da rede pelos dados abertos da CAPES, com o
+     * código Sucupira como id do documento. Um cadastro manual com id sorteado
+     * (`addDoc`) nasceria como um SEGUNDO documento do mesmo programa — a
+     * lista mostraria "Educação" duas vezes, uma com nota e área e sem link,
+     * outra com link e sem mais nada, e a contagem de PPGs da rede dobraria
+     * sem ninguém ter cadastrado duas vezes.
+     *
+     * Então o cadastro procura antes: mesma IES e mesmo nome de programa é o
+     * mesmo PPG, e o que se está fazendo ali é informar o link dele. Não
+     * achando, o id sai da sigla com o nome — e o segundo cadastro do mesmo
+     * programa cai no mesmo documento, em vez de duplicá-lo.
+     */
+    function gravarPpg(colecao, dados, id, apagar) {
+        return window.CGT_FORM.gravar(colecao, dados, id || idDoPpg(dados), apagar);
+    }
+
+    /**
+     * O documento a que este PPG pertence: o que já existe, ou um id novo.
+     *
+     * A comparação e o id saem da MESMA normalização (`chave`): se ela dissesse
+     * que "Pós-Graduação" e "Pos-Graduacao" são programas diferentes na busca e
+     * o mesmo no id, o cadastro acharia que está criando e estaria
+     * sobrescrevendo.
+     *
+     * Sem sigla ou sem nome não há id derivável, e `undefined` devolve o
+     * cadastro ao `addDoc` de sempre — mas os dois campos são obrigatórios no
+     * formulário, então esse caminho é o do impossível, não o do comum.
+     */
+    function idDoPpg(dados) {
+        const ies = chave(dados.ies);
+        const nome = chave(dados.ppg);
+        if (!ies || !nome) return undefined;
+        const ja = (estado.dados.comunicacao_ppgs || []).find(
+            p => chave(p.ies) === ies && chave(p.ppg) === nome);
+        if (ja && ja.id) return ja.id;
+        return (ies + ' ' + nome).replace(/ /g, '-');
+    }
+
     async function recarregar() {
-        const nomes = ['membros', 'beneficiarios', 'plano_acao', 'projetos',
-                       'diagnostico', 'orcamento', 'termos'];
-        const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
-        nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
+        const res = await Promise.all(COLECOES.map(n => carregar(n).catch(() => [])));
+        COLECOES.forEach((n, i) => { estado.dados[n] = res[i] || []; });
         // O doc da rede não é coleção — vem à parte, e é dele que sai a
         // vigência do edital.
         // Estrito: distingue "rede sem doc" de "nao deu para ler". O bloco da
@@ -1589,6 +1938,7 @@
         renderImplantacao();
         renderNominal();
         renderMembros();
+        renderPpgs();
     }
 
     async function iniciar() {
@@ -1599,10 +1949,8 @@
         await resolverSessao();
         if (!estado.liberado) { renderRestrito(); return; }
 
-        const nomes = ['membros', 'beneficiarios', 'plano_acao', 'projetos',
-                       'diagnostico', 'orcamento', 'termos'];
-        const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
-        nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
+        const res = await Promise.all(COLECOES.map(n => carregar(n).catch(() => [])));
+        COLECOES.forEach((n, i) => { estado.dados[n] = res[i] || []; });
         // Estrito: distingue "rede sem doc" de "nao deu para ler". O bloco da
         // vigencia oferece um formulario, e formulario que nasce vazio por
         // falha de leitura pede para redigitar o que ja' esta' gravado.
@@ -1632,6 +1980,7 @@
         renderImplantacao();
         renderNominal();
         renderMembros();
+        renderPpgs();
     }
 
     if (document.readyState === 'loading') {

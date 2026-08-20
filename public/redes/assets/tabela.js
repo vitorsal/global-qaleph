@@ -23,7 +23,9 @@
  * é um conjunto diferente de quem lê.
  *
  * Cadastro: passando `sessao`, cada bloco ganha um botão discreto "Cadastrar",
- * ao lado de CSV/XLSX e com a mesma classe. Os campos saem de CGT_CAMPOS —
+ * ao lado de CSV/XLSX e com a mesma classe. `cadastroAberto: true` faz o
+ * painel já nascer aberto — é o que a tela pede quando ela acabou de gravar e
+ * está redesenhando o bloco (ver adiante). Os campos saem de CGT_CAMPOS —
  * derivado da planilha de schema, só com o que é digitado à mão. O botão só
  * aparece quando a coleção tem campos digitáveis E quem está olhando pode
  * gravar nela; `aoSalvar` recarrega a tela.
@@ -165,6 +167,21 @@
     return campo.split('.').reduce((a, k) => (a === null || a === undefined ? a : a[k]), doc);
   }
 
+  /**
+   * O endereço que pode virar `href`, ou vazio.
+   *
+   * Só http(s). Quem escreve nestas coleções é membro da rede, e não a
+   * plataforma: um `javascript:` gravado num campo de link viraria código
+   * rodando na origem da tela para quem clicasse em "abrir". A mesma trava já
+   * existia em `urlSegura()` na tela de Comunicação, que desenha os links dela
+   * à mão; aqui ela desce para a tabela, que é por onde TODAS as outras telas
+   * mostram link vindo do banco.
+   */
+  function urlSegura(v) {
+    const s = String(v == null ? '' : v).trim();
+    return /^https?:\/\//i.test(s) ? s : '';
+  }
+
   function celulaHTML(doc, col) {
     const v = valorBruto(doc, col.campo);
     switch (col.tipo) {
@@ -187,9 +204,15 @@
             if (v === null || v === undefined || v === '') return '<td>—</td>';
             return '<td><span class="tb-badge tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
                  + esc(rotulo(v)) + '</span></td>';
-        case 'link':
+        case 'link': {
             if (!v) return '<td>—</td>';
-            return '<td><a class="tb-link" href="' + esc(v) + '" target="_blank" rel="noopener">abrir</a></td>';
+            // O que não passa por `urlSegura` não some: aparece como texto,
+            // escapado. Sumir esconderia de quem cadastrou que o endereço está
+            // errado, e o campo continuaria vazio na auditoria seguinte.
+            const url = urlSegura(v);
+            if (!url) return '<td>' + esc(String(v).trim()) + '</td>';
+            return '<td><a class="tb-link" href="' + esc(url) + '" target="_blank" rel="noopener">abrir</a></td>';
+        }
         default: {
             const s = achatar(v);
             return '<td>' + (s ? esc(s) : '—') + '</td>';
@@ -372,7 +395,13 @@
       return {
         campos: frente.concat(resto).concat(guardados),
         fixos: fixos,
-        titulo: catalogo.titulo,
+        // O bloco pode dizer COMO SE CHAMA o que ele cadastra, e o catálogo
+        // fica de reserva. O catálogo nomeia a coleção pelo que ela guarda no
+        // conjunto do sistema — `comunicacao_ppgs` é "página de PPG", porque é
+        // o inventário de páginas traduzidas do Item 12.1.12.b —, e um bloco
+        // que pede nome, IES e endereço está cadastrando o PROGRAMA. "Cadastrar
+        // página de PPG" manda procurar uma página onde se digita um programa.
+        titulo: cad.titulo || catalogo.titulo,
         principais: pedidos,
       };
     }
@@ -612,6 +641,19 @@
     });
 
     desenhar();
+
+    // O bloco pode nascer com o formulário ABERTO, e quem pede isso é a tela
+    // que acabou de gravar: `aoSalvar` relê a coleção e manda desenhar de
+    // novo, e o painel — que vive dentro do que se redesenha — fechava a cada
+    // registro. Quem cadastra os trinta e um PPGs de uma IES pagava um clique
+    // por programa só para voltar ao mesmo lugar.
+    //
+    // Pelo mesmo caminho do botão, e não por um atalho: assim o `aria-expanded`
+    // do cabeçalho, o foco no primeiro campo e a rolagem são os de sempre.
+    if (cfg.cadastroAberto && cadastro) {
+      const botao = host.querySelector('[data-cadastro]');
+      if (botao) alternarCadastro(botao);
+    }
   }
 
   /** Bloco de texto longo — para `governanca`, que é narrativa, não tabela. */
@@ -683,5 +725,6 @@
     });
   }
 
-  window.CGT_TABELA = { render, renderTexto, achatar, fmtData, fmtNumero, rotulo, valorBruto };
+  window.CGT_TABELA = { render, renderTexto, achatar, fmtData, fmtNumero, rotulo,
+                        valorBruto, urlSegura };
 })();

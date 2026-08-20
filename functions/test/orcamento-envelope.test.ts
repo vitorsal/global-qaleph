@@ -18,9 +18,16 @@
  *             `nome` é o rótulo — trocados, a linha de um tema aparece como
  *             se fosse de uma instituição.
  *
- * O último bloco fecha o circuito com `chaveOrcamento`: é a prova de que o
+ * O terceiro bloco fecha o circuito com `chaveOrcamento`: é a prova de que o
  * cruzamento tema × IES que esta tela passou a permitir cadastrar realmente
  * cai em dois documentos, e não num só.
+ *
+ * O último cobre `envelopesDoBanco`, que é a volta do caminho: o painel abre
+ * com o que JÁ está cadastrado. Ele só sabia criar, e quem lançou o total do
+ * edital e voltou para reparti-lo encontrava a tela em branco — sem lugar
+ * nenhum para separar o dinheiro por IES, tema e ano, que é o passo seguinte
+ * inteiro. O total de um envelope não é campo do banco: é a soma das linhas
+ * dele, e é por isso que reabrir e salvar de novo não infla nada.
  *
  *   npm run test:orcamento-envelope
  */
@@ -56,11 +63,27 @@ interface Dotacao {
 }
 
 let linhaParaDotacao: (
-  d: { valor?: number; ies?: string; tema?: string; rubrica?: string },
+  d: { valor?: number; ano?: string; ies?: string; tema?: string; rubrica?: string },
   env: { exercicio: number; fonte: string; fonte_nome: string },
 ) => Dotacao;
 
 let idSemRubrica: (d: Dotacao) => string;
+
+interface LinhaBanco {
+  id: string; fonte?: string; fonte_nome?: string; aprovado?: number;
+  exercicio?: number; ies?: string; tema?: string; rubrica?: string;
+  escopo?: string; nome?: string; executado?: number;
+}
+interface Envelope {
+  fonte: string; fonte_nome: string; total: number;
+  exercicio: number | null;
+  linhas: Array<{ id: string; valor?: number; ano?: string; ies: string;
+                  tema: string; rubrica: string; executado?: number }>;
+  ids: string[];
+}
+
+/** Roda `envelopesDoBanco` contra uma colecao `orcamento` de mentira. */
+let comBanco: (linhas: LinhaBanco[]) => Envelope[];
 
 /** Fatia uma funcao do fonte do navegador, do cabecalho ate a chave que fecha. */
 function fatiar(fonte: string, cabecalho: string, ctx: vm.Context): void {
@@ -95,6 +118,13 @@ before(() => {
   fatiar(fonte, '    function pedacoDeId(v) {', ctx);
   fatiar(fonte, '    function idSemRubrica(d) {', ctx);
   idSemRubrica = vm.runInContext('idSemRubrica', ctx) as typeof idSemRubrica;
+
+  fatiar(fonte, '    function envelopesDoBanco() {', ctx);
+  const fn = vm.runInContext('envelopesDoBanco', ctx) as () => Envelope[];
+  comBanco = (linhas) => {
+    (ctx.estado as { dados?: unknown }).dados = { orcamento: linhas };
+    return fn();
+  };
 });
 
 describe('a linha da tela vira uma dotação', () => {
@@ -153,6 +183,25 @@ describe('a linha da tela vira uma dotação', () => {
     const d = linhaParaDotacao({ valor: 1, ies: '   ', tema: '  ' }, ENV);
     assert.equal(d.nivel, 'comite_gestor');
     assert.equal(d.nome, 'GAIA');
+  });
+
+  it('o ano da LINHA vence o do envelope', () => {
+    // O teto e anual e remanejar entre exercicios e vedado: dividir o total em
+    // quatro anos e a primeira divisao que se faz, e ela e por linha.
+    const d = linhaParaDotacao(
+      { valor: 1, ano: '2027', ies: 'UFG', rubrica: 'bolsas' }, ENV);
+    assert.equal(d.exercicio, 2027);
+  });
+
+  it('linha sem ano herda o do envelope', () => {
+    const d = linhaParaDotacao({ valor: 1, ies: 'UFG', rubrica: 'bolsas' }, ENV);
+    assert.equal(d.exercicio, 2025);
+  });
+
+  it('o mesmo destino em dois anos sao dois documentos', () => {
+    const a = linhaParaDotacao({ valor: 1, ano: '2025', ies: 'UFG', rubrica: 'bolsas' }, ENV);
+    const b = linhaParaDotacao({ valor: 1, ano: '2026', ies: 'UFG', rubrica: 'bolsas' }, ENV);
+    assert.notEqual(chaveOrcamento(a), chaveOrcamento(b));
   });
 
   it('a origem do envelope desce para cada linha dele', () => {
@@ -233,5 +282,99 @@ describe('a dotacao sem rubrica tem id proprio, e estavel', () => {
     const a = linhaParaDotacao({ valor: 1, ies: 'UFG', tema: 'Equidade' }, ENV);
     const b = linhaParaDotacao({ valor: 1, ies: 'UFRRJ', tema: 'Equidade' }, ENV);
     assert.notEqual(idSemRubrica(a), idSemRubrica(b));
+  });
+});
+
+describe('o painel abre com o que ja esta cadastrado', () => {
+  it('so o total lancado: um envelope cheio e nenhuma linha de rateio', () => {
+    // O caso que motivou esta parte. Quem lancou 62 milhoes e voltou para
+    // repartir encontrava a tela em branco: o painel so sabia criar, e nao
+    // havia lugar nenhum para separar o dinheiro por IES, tema e ano.
+    const envs = comBanco([
+      { id: '2025__capes__sem-rubrica__tema__gaia', fonte: 'capes',
+        aprovado: 62000000, exercicio: 2025 },
+    ]);
+    assert.equal(envs.length, 1);
+    assert.equal(envs[0].total, 62000000);
+    assert.equal(envs[0].exercicio, 2025);
+    assert.equal(envs[0].linhas.length, 0, 'o que nao tem destino nao e linha do rateio');
+  });
+
+  it('o total do envelope e a SOMA das linhas, e nao um campo do banco', () => {
+    // E por isso que reabrir e salvar de novo nao infla nada: as linhas caem
+    // nos mesmos documentos, e o sem-destino continua sendo a diferenca.
+    const envs = comBanco([
+      { id: 'a', fonte: 'capes', aprovado: 40000000, exercicio: 2025 },
+      { id: 'b', fonte: 'capes', aprovado: 15000000, exercicio: 2025,
+        ies: 'UFG', tema: 'Equidade', rubrica: 'bolsas' },
+      { id: 'c', fonte: 'capes', aprovado: 7000000, exercicio: 2026,
+        ies: 'UFRRJ', rubrica: 'missoes_trabalho' },
+    ]);
+    assert.equal(envs[0].total, 62000000);
+    assert.equal(envs[0].linhas.length, 2);
+    // Copiado para o realm do teste: array nascido dentro do `vm` tem outro
+    // `Array.prototype`, e `deepStrictEqual` recusa por tipo.
+    assert.deepEqual([...envs[0].ids].sort(), ['a', 'b', 'c']);
+  });
+
+  it('o ano de cada linha volta para a coluna dela', () => {
+    const envs = comBanco([
+      { id: 'b', fonte: 'capes', aprovado: 1, exercicio: 2027,
+        ies: 'UFG', rubrica: 'bolsas' },
+    ]);
+    assert.equal(envs[0].linhas[0].ano, '2027');
+  });
+
+  it('linha antiga, com o destino em `nome`, volta na coluna certa', () => {
+    // Antes de `tema` e `ies` existirem como campos proprios, o destino morava
+    // em `nome` com `escopo` dizendo qual dos dois era.
+    const envs = comBanco([
+      { id: 'x', fonte: 'capes', aprovado: 1, exercicio: 2025,
+        escopo: 'ies', nome: 'UNIFESP', rubrica: 'bolsas' },
+      { id: 'y', fonte: 'capes', aprovado: 1, exercicio: 2025,
+        escopo: 'tema', nome: 'Bioeconomia', rubrica: 'bolsas' },
+    ]);
+    const porId = Object.fromEntries(envs[0].linhas.map(l => [l.id, l]));
+    assert.equal(porId.x.ies, 'UNIFESP');
+    assert.equal(porId.y.tema, 'Bioeconomia');
+  });
+
+  it('cada origem e um envelope, e o repasse do edital vem primeiro', () => {
+    const envs = comBanco([
+      { id: 'f', fonte: 'fap', fonte_nome: 'FAPEG', aprovado: 250000, exercicio: 2025 },
+      { id: 'c', fonte: 'capes', aprovado: 62000000, exercicio: 2025 },
+    ]);
+    assert.equal(envs.length, 2);
+    assert.equal(envs[0].fonte, 'capes', 'o envelope que nao se tira vem primeiro');
+    assert.equal(envs[1].fonte_nome, 'FAPEG');
+    assert.equal(envs[1].total, 250000);
+  });
+
+  it('duas FAPs diferentes nao viram um envelope so', () => {
+    // `fonte` diz a especie do dinheiro; sozinha, juntaria FAPEG e FAPESP num
+    // total unico, e cada uma tem regra propria.
+    const envs = comBanco([
+      { id: 'a', fonte: 'fap', fonte_nome: 'FAPEG', aprovado: 1, exercicio: 2025 },
+      { id: 'b', fonte: 'fap', fonte_nome: 'FAPESP', aprovado: 2, exercicio: 2025 },
+    ]);
+    assert.equal(envs.length, 2);
+  });
+
+  it('linhas soltas do cadastro antigo somam no total, sem virar rateio', () => {
+    // O formulario anterior gravava com id sorteado: tres cliques em "salvar"
+    // deixavam tres documentos sem destino. Todos entram no total, e o painel
+    // passa a mostra-los como uma diferenca so.
+    const envs = comBanco([
+      { id: 'r1', fonte: 'capes', aprovado: 10, exercicio: 2025 },
+      { id: 'r2', fonte: 'capes', aprovado: 20, exercicio: 2025 },
+      { id: 'r3', fonte: 'capes', aprovado: 30, exercicio: 2025 },
+    ]);
+    assert.equal(envs[0].total, 60);
+    assert.equal(envs[0].linhas.length, 0);
+    assert.equal(envs[0].ids.length, 3, 'os tres continuam conhecidos, para a limpeza');
+  });
+
+  it('banco vazio nao inventa envelope', () => {
+    assert.equal(comBanco([]).length, 0);
   });
 });

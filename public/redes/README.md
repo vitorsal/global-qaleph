@@ -57,7 +57,7 @@ Cada linha abaixo tem um rewrite em `firebase.json` e uma pasta aqui.
 | `/{rede}/capes-pedidos` | `capes-pedidos/` | pedidos, com fluxo e numeração próprios |
 | `/{rede}/relatorios` | `relatorios/` | duas metades, e quase ninguém vê as duas: as peças devidas à CAPES, para quem presta contas, e o dossiê dos próprios pedidos, para quem pede — ver [`RELATORIOS.md`](RELATORIOS.md) |
 | `/{rede}/instrumentos` | `instrumentos/` | termos, atas e documentos comprobatórios |
-| `/{rede}/configuracoes` | `configuracoes/` | membros da rede e dado nominal de beneficiários |
+| `/{rede}/configuracoes` | `configuracoes/` | membros da rede, PPGs das IES e dado nominal de beneficiários |
 | `/{rede}/dimensoes` | `dimensoes/` | metas e indicadores por dimensão |
 | `/{rede}/diagnostico` | `diagnostico/` | diagnóstico e SWOT |
 | `/{rede}/convenios` | `convenios/` | convênios internacionais |

@@ -1303,7 +1303,7 @@ html.darkmode .pl-ch-resolver { background: var(--color-surface-alt, #2D2D2D); }
 /* Quatro colunas e um botão não cabem no celular sem rolar. Rola a TABELA,
    e não a página: o corpo do documento nunca anda de lado. */
 .cf-orc-rolagem { overflow-x: auto; }
-.cf-orc-tabela { width: 100%; min-width: 560px; border-collapse: collapse; }
+.cf-orc-tabela { width: 100%; min-width: 660px; border-collapse: collapse; }
 .cf-orc-tabela th {
     text-align: left; padding: 0 6px 5px;
     font-size: 10.5px; font-weight: var(--font-w-bold, 700);
@@ -1314,7 +1314,18 @@ html.darkmode .pl-ch-resolver { background: var(--color-surface-alt, #2D2D2D); }
 .cf-orc-tabela th.cf-orc-th-valor { text-align: right; }
 .cf-orc-tabela td { padding: 3px 6px; vertical-align: middle; }
 .cf-orc-tabela td:first-child { width: 150px; }
+/* O ano e' quatro digitos, e uma coluna de select nao precisa de mais. */
+.cf-orc-tabela td:nth-child(2) { width: 92px; }
 .cf-orc-tabela td:last-child { width: 34px; padding-right: 0; }
+
+/* Linha com gasto lancado nao tem botao de tirar — tem cadeado. Apagar a
+   dotacao deixaria as despesas dela apontando para um documento que nao
+   existe. O `title` do <span> diz onde se altera. */
+.cf-orc-travada {
+    display: grid; place-items: center;
+    width: 30px; height: 30px;
+    color: var(--color-text-muted, #9e9e9e); cursor: help;
+}
 .cf-orc-tabela select { width: 100%; }
 
 .cf-orc-x {
