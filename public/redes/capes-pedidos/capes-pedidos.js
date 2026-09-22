@@ -375,7 +375,7 @@
      * como saber que aquilo era o projeto dele: parecia sujeira ou erro.
      *
      * O `tema_id` do mesmo vínculo nunca teve esse problema porque tema é
-     * escolhido pelo NOME (`plano_acao.nome`) — só o projeto guarda id.
+     * escolhido pelo NOME (`temas.nome`) — só o projeto guarda id.
      *
      * `projetos` está na faixa da rede: qualquer membro lê a coleção inteira,
      * então esta tradução não depende de permissão nova.

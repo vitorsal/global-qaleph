@@ -57,7 +57,7 @@
     // Uma lista só, e não duas: `iniciar()` e `recarregar()` liam a mesma
     // coisa em dois lugares, e uma coleção acrescentada num deles apareceria
     // na primeira pintura e sumiria na primeira gravação — ou o contrário.
-    const COLECOES = ['membros', 'beneficiarios', 'plano_acao', 'projetos',
+    const COLECOES = ['membros', 'beneficiarios', 'temas', 'projetos',
                       'diagnostico', 'orcamento', 'termos', 'comunicacao_ppgs'];
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
@@ -259,15 +259,40 @@
             porque: 'Escolha a instituição e diga se ela coordena.',
         },
         {
-            colecao: 'plano_acao', titulo: 'Temas estratégicos',
+            colecao: 'temas', titulo: 'Temas estratégicos',
             singular: 'tema', rotulo: 'nome',
             // Só o nome. Número, coordenador e objetivos são do Coordenador de
             // Tema, que ainda não existe quando o tema é cadastrado — o tema
             // precisa existir ANTES de alguém coordená-lo, e pedir o
             // coordenador aqui é pedir uma resposta que a ordem dos fatos não
             // permite dar.
+            //
+            // E é AQUI, e em nenhum outro lugar, que o tema nasce: quais são
+            // os temas estratégicos é o desenho da rede, está na proposta que
+            // a coordenadora assinou. Esta tela inteira já é fechada ao
+            // Comitê Administrativo dela (`montaARede`), e o
+            // `match /temas/{temaId}` das regras diz o mesmo do outro lado.
+            // O resto — objetivo, ODS, IES participantes — se completa no
+            // Plano de Ação, com quem coordena o tema.
             campos: ['nome'],
             obrigatorios: ['nome'],
+            // O NOME É O ID, pelo mesmo motivo da sigla da IES logo acima — e
+            // aqui o motivo é mais forte. Sem `chave` o cadastro usa `addDoc`,
+            // e o mesmo tema entra quantas vezes se clicar: a tela aceita,
+            // responde "Salvo." e a segunda linha aparece igual à primeira.
+            //
+            // Numa IES isso duplica uma linha. Num TEMA, parte as ligações: o
+            // nome do tema é a chave por onde `planos`, `projetos`,
+            // `orcamento`, `bolsas`, `producao_cientifica` e o `tema_id` de
+            // cada Coordenação de Tema se ligam a ele. Dois documentos com o
+            // mesmo nome fazem o cartão aparecer em duplicata, as mesmas ações
+            // contarem duas vezes no painel e o progresso da rede sair
+            // inflado — sem nada reclamar em lugar nenhum.
+            //
+            // Com a chave, cadastrar o mesmo tema de novo cai no mesmo
+            // documento e faz `merge`: não duplica, e não apaga o que o
+            // Coordenador de Tema já completou lá.
+            chave: 'nome',
             completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
             porque: 'O tema precisa existir antes de alguém coordená-lo.',
         },
@@ -285,10 +310,16 @@
         },
         {
             colecao: 'projetos', titulo: 'Projetos',
-            singular: 'projeto', rotulo: 'nome', depende: 'plano_acao',
+            singular: 'projeto', rotulo: 'nome', depende: 'temas',
             // Nome e tema. O tema não é digitado: sai dos temas já cadastrados
             // logo acima — projeto pertence a um tema, e o nome do tema é a
-            // chave que os liga (`projetos.tema` casa com `plano_acao.nome`).
+            // chave que os liga (`projetos.tema` casa com `temas.nome`).
+            //
+            // A AÇÃO do plano de ação não entra aqui, e a ausência é a mesma
+            // razão do resto do bloco: implantação cadastra a estrutura, e
+            // quando a rede é montada nenhuma ação existe ainda. O projeto
+            // ganha `plano_id` na tela do Plano de Ação, onde as ações do tema
+            // estão à mão — e o campo só aparece lá quando há ação a escolher.
             // Digitado, um acento a mais desliga o projeto do tema e ele some
             // da tela de quem o coordena.
             //
@@ -507,7 +538,7 @@
             }));
         }
         if (b.lista === 'temas') {
-            return (estado.dados.plano_acao || [])
+            return (estado.dados.temas || [])
                 .map(t => t.nome).filter(Boolean);
         }
         return null;
@@ -887,7 +918,7 @@
     function linhaOrcHTML(d) {
         d = d || {};
         const siglas = comEscolhido(iesDaRede().map(function (i) { return i.sigla; }), d.ies);
-        const temas = comEscolhido((estado.dados.plano_acao || [])
+        const temas = comEscolhido((estado.dados.temas || [])
             .map(function (t) { return t.nome; }).filter(Boolean), d.tema);
         const anos = comEscolhido(exerciciosDaRede().map(String), d.ano);
         const valor = (d.valor != null && d.valor !== '')
@@ -1744,7 +1775,7 @@
         if (!host || !window.CGT_MEMBROS_UI) return;
         window.CGT_MEMBROS_UI.render(host, {
             membros: estado.dados.membros || [],
-            temas: (estado.dados.plano_acao || []).map(t => t.nome).filter(Boolean),
+            temas: (estado.dados.temas || []).map(t => t.nome).filter(Boolean),
             projetos: estado.dados.projetos || [],
             ies: iesDaRede(),
             podeCadastrar: podeCadastrar(),

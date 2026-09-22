@@ -143,7 +143,8 @@ export const lembrarCadastroIncompleto = onSchedule(
 
 /** Coleções cujo cadastro vale um aviso, com o campo que identifica a linha. */
 const ACOMPANHADAS: Array<{ colecao: string; rotulo: string; campo: string }> = [
-  { colecao: "plano_acao", rotulo: "Temas estratégicos", campo: "nome" },
+  { colecao: "temas", rotulo: "Temas estratégicos", campo: "nome" },
+  { colecao: "planos", rotulo: "Ações do plano de ação", campo: "titulo" },
   { colecao: "projetos", rotulo: "Projetos", campo: "nome" },
   { colecao: "beneficiarios", rotulo: "Beneficiários", campo: "nome" },
   { colecao: "convenios", rotulo: "Convênios", campo: "titulo" },
@@ -500,11 +501,14 @@ const ETAPAS: Array<{
     porque: "cada instituição precisa existir antes de ter gente, orçamento ou bolsa" },
   { colecao: "orcamento", rotulo: "O orçamento aprovado", onde: "orcamento",
     porque: "é o que a execução compara contra o aprovado, por exercício e rubrica" },
-  { colecao: "plano_acao", rotulo: "Os temas estratégicos", onde: "plano-acao",
+  { colecao: "temas", rotulo: "Os temas estratégicos", onde: "plano-acao",
     porque: "sem tema não há o que coordenar, e o Plano de Ação é o que a CAPES avalia" },
+  { colecao: "planos", rotulo: "As ações do plano de ação", onde: "plano-acao",
+    porque: "é contra os indicadores das ações que a regra dos 80% se mede",
+    depende: "temas" },
   { colecao: "projetos", rotulo: "Os projetos", onde: "plano-acao",
     porque: "o projeto vive dentro do tema, e é ele que recebe bolsa e missão",
-    depende: "plano_acao" },
+    depende: "temas" },
   { colecao: "termos", rotulo: "O termo de outorga", onde: "instrumentos",
     porque: "a data de assinatura é o que faz o sistema calcular TODOS os prazos" },
   { colecao: "reunioes", rotulo: "A ata da primeira reunião do Comitê Gestor",
@@ -525,7 +529,7 @@ const ETAPAS: Array<{
  * são cadastro corrente, e `comunicacao_ppgs` é bloco da própria Dimensão 2.
  * Ver a guarda em `lembrarDadosDaRede`.
  */
-const FUNDACAO = ["diagnostico", "orcamento", "plano_acao", "projetos", "termos"];
+const FUNDACAO = ["diagnostico", "orcamento", "temas", "planos", "projetos", "termos"];
 
 /**
  * Existe algum registro neste bloco de dimensão?

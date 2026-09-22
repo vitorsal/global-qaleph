@@ -2,10 +2,10 @@
  * Distância até a meta: quais metas entram, e em que ordem.
  *
  * O cartão de tema mostra a média do progresso que os coordenadores digitaram
- * nos planos — autorrelato. A CAPES mede outra coisa: os indicadores, com
- * valor, meta e unidade. A faixa resume a distância entre os dois.
+ * nas ações — autorrelato. A CAPES mede outra coisa: os indicadores de cada
+ * ação, com valor, meta e unidade. A faixa resume a distância entre os dois.
  *
- * Duas decisões carregam a peça, e são o que estes casos seguram:
+ * Três decisões carregam a peça, e são o que estes casos seguram:
  *
  *   1. META 0 NÃO É META. É o que a normalização produz para meta ausente ou
  *      não numérica. Tratá-la como válida daria divisão por zero e fração
@@ -18,6 +18,10 @@
  *      que 9 de 45 artigos, ainda que 36 seja maior que 4. O empate desempata
  *      pelo buraco, depois pelo número do tema — ordem estável, senão a lista
  *      dança a cada leitura sem que nada tenha mudado.
+ *
+ *   3. O QUALITATIVO NÃO ENTRA. A meta dele é uma frase, não um número: não
+ *      há fração a calcular. E ele também não conta como "ainda sem meta" —
+ *      tem meta, ela é que não é numérica.
  *
  *   npx tsx --test test/distancia-meta.test.ts
  */
@@ -37,27 +41,53 @@ function raiz(): string {
   throw new Error('raiz do repositório não encontrada');
 }
 
-type Ind = { nome: string; valor: number; meta: number; unidade?: string };
+type Ind = {
+  nome: string; valor: number; meta: number;
+  unidade?: string; natureza?: string;
+};
 type Tema = { id: string; numero: number | null; nome: string; indicadores: Ind[] };
+type Plano = { id: string; tema: string; titulo: string; indicadores: Ind[] };
 type Linha = { nome: string; razao: number; falta: number; temaNum: number | null };
 
 let metasDaRede: (temas: Tema[]) => { linhas: Linha[]; semMeta: number };
 
+/**
+ * Duas funções entram no contexto, e não uma.
+ *
+ * O indicador saiu do tema e passou a morar na AÇÃO — é lá que o Sistema
+ * Global o cadastra, e enquanto ficava solto no tema não se sabia qual
+ * indicador media qual ação. `metasDaRede` chega aos indicadores por
+ * `planosDoTema`, então extrair só ela daria ReferenceError.
+ *
+ * Os casos abaixo continuam escritos em termos de TEMA com indicadores: é a
+ * regra de distância que eles seguram, e não o formato de armazenamento. O
+ * construtor abaixo faz a ponte, pondo os indicadores de cada tema numa ação
+ * dele.
+ */
 before(() => {
   const fonte = fs.readFileSync(
     path.join(raiz(), 'public', 'redes', 'plano-acao', 'plano-acao.js'), 'utf8');
 
-  const i = fonte.indexOf('    function metasDaRede()');
-  assert.ok(i > 0, 'metasDaRede não encontrada em plano-acao.js');
-  const j = fonte.indexOf('\n    }', i);
+  const trecho = (assinatura: string) => {
+    const i = fonte.indexOf(assinatura);
+    assert.ok(i > 0, assinatura.trim() + ' não encontrada em plano-acao.js');
+    const j = fonte.indexOf('\n    }', i);
+    return fonte.slice(i, j + 6);
+  };
 
-  const ctx: Record<string, unknown> = { estado: { temas: [] } };
+  const ctx: Record<string, unknown> = { estado: { temas: [], planos: [] } };
   vm.createContext(ctx);
-  vm.runInContext(fonte.slice(i, j + 6), ctx);
+  vm.runInContext(trecho('    function planosDoTema('), ctx);
+  vm.runInContext(trecho('    function metasDaRede()'), ctx);
   const bruta = vm.runInContext('metasDaRede', ctx) as () => { linhas: Linha[]; semMeta: number };
 
   metasDaRede = (temas) => {
-    (ctx.estado as { temas: Tema[] }).temas = temas;
+    const est = ctx.estado as { temas: unknown[]; planos: Plano[] };
+    est.temas = temas.map(t => ({ id: t.id, numero: t.numero, nome: t.nome }));
+    est.planos = temas.map((t, k) => ({
+      id: 'acao' + k, tema: t.nome, titulo: 'Ação do tema ' + t.nome,
+      indicadores: t.indicadores,
+    }));
     const r = bruta();
     // O objeto nasce no contexto isolado: copiado para o do host, senão
     // `deepEqual` estrito compara prototypes em vez de conteúdo.
@@ -106,6 +136,28 @@ describe('meta 0 sai do denominador e é contada à parte', () => {
 
   it('tema sem indicador nenhum não contribui com nada', () => {
     const r = metasDaRede([tema(1, 'A', []), tema(2, 'B', [])]);
+    assert.deepEqual(r, { linhas: [], semMeta: 0 });
+  });
+});
+
+describe('o indicador qualitativo fica fora dos dois lados da conta', () => {
+  it('não vira linha: não há distância entre dois textos', () => {
+    // A meta dele é uma frase ("política publicada e vigente"). Medir a
+    // fração entre a situação atual e ela não é uma conta que exista.
+    const r = metasDaRede([tema(1, 'A', [
+      { nome: 'Política de internacionalização', valor: 0, meta: 0,
+        natureza: 'qualitativo' },
+      { nome: 'Artigos', valor: 2, meta: 10 },
+    ])]);
+    assert.deepEqual(r.linhas.map(m => m.nome), ['Artigos']);
+  });
+
+  it('e NÃO conta como "ainda sem meta"', () => {
+    // Ele TEM meta — ela é que não é numérica. Somá-lo ao aviso mandaria
+    // procurar um campo vazio que está preenchido.
+    const r = metasDaRede([tema(1, 'A', [
+      { nome: 'Política publicada', valor: 0, meta: 0, natureza: 'qualitativo' },
+    ])]);
     assert.deepEqual(r, { linhas: [], semMeta: 0 });
   });
 });

@@ -115,21 +115,32 @@ demonstra o cumprimento de **80% das metas** do Plano de Ação no período, ou
 se apresenta **justificativa fundamentada** para a não execução. Não é texto
 de abertura — é o critério que decide a continuidade.
 
-O cálculo sai de `plano_acao.indicadores[]`:
+O cálculo sai de `planos.indicadores[]` — e o `planos` aqui é a **coleção**
+das ações, não o antigo array dentro do tema. É a diferença que faz a conta
+existir: enquanto os indicadores ficavam soltos no documento do tema, ao lado
+de um `planos[]` irmão e sem ligação com ele, não se sabia qual indicador
+media qual ação. Agora o indicador mora **dentro** da ação.
 
 ```
-metas do período  = indicadores[].metas_por_ano[] com ano dentro da janela
+metas do período  = indicadores[] das ações, na janela da peça:
+                    meta_intermediaria nos dois primeiros anos,
+                    meta_final na avaliação final
 cumpridas         = as que têm valor >= meta
 percentual        = cumpridas / metas do período
 ```
 
-e vai para `relatorios.percentual_metas_cumpridas`. Abaixo de 80%, a peça só
-fecha com `plano_acao.planos[].justificativa_nao_execucao` preenchida em cada
-ação não executada.
+São duas metas, e não uma série anual, porque são dois os momentos que o
+edital avalia: a intermediária ao fim do 2º ano e a final ao fim dos cinco. Um
+`metas_por_ano[]` daria a série completa e ninguém a preencheria — a rede
+declara o que promete nos dois checkpoints que a CAPES lê.
+
+O resultado vai para `relatorios.percentual_metas_cumpridas`. Abaixo de 80%, a
+peça só fecha com `planos.justificativa_nao_execucao` preenchida em cada ação
+não executada.
 
 Isso deixa explícito por que três campos aparentemente burocráticos são
-bloqueantes: sem `metas_por_ano`, sem `natureza` (o indicador qualitativo não
-cabe em valor/meta numéricos) e sem `justificativa_nao_execucao`, a peça
+bloqueantes: sem `meta_intermediaria`, sem `natureza` (o indicador qualitativo
+não cabe em valor/meta numéricos) e sem `justificativa_nao_execucao`, a peça
 central do edital não pode ser gerada.
 
 ---
@@ -152,9 +163,9 @@ seções são as mesmas, muda a janela de tempo e o que se cobra demonstrar.
 | 2. Governança | `governanca` | `justificativa_composicao_rede`, `responsabilidades_comite_gestor`, `responsabilidades_comite_administrativo`, `estrategias`, `controle_monitoramento` | como a rede se organiza |
 | 2. Governança | `membros` | `nome`, `cargo`, `ies`, `papeis`, `titularidade`, `mandato`, `data_indicacao` | composição das instâncias |
 | 2. Governança | `reunioes` | `instancia`, `data`, `primeira_reuniao`, `pauta`, `deliberacoes`, `arquivo_ata` | prova de funcionamento do Comitê |
-| 3. Plano de Ação | `plano_acao` | `numero`, `nome`, `objetivos`, `justificativa`, `coordenador`, `ods`, `politicas`, `ies_participantes`, `grandes_areas` | os temas estratégicos |
-| 3. Plano de Ação | `plano_acao` | `planos[].titulo`, `planos[].descricao`, `planos[].ies`, `planos[].periodo`, `planos[].prazo`, `planos[].status`, `planos[].progresso`, `planos[].reduz_assimetrias`, `planos[].justificativa_nao_execucao` | execução ação a ação |
-| 3. Plano de Ação | `plano_acao` | `indicadores[].nome`, `indicadores[].tipo`, `indicadores[].natureza`, `indicadores[].acao`, `indicadores[].metas_por_ano`, `indicadores[].meta_intermediaria`, `indicadores[].valor`, `indicadores[].meta` | **a regra dos 80%** |
+| 3. Plano de Ação | `temas` | `numero`, `nome`, `objetivos`, `justificativa`, `coordenador`, `ods`, `politicas`, `ies_participantes`, `grandes_areas` | os temas estratégicos |
+| 3. Plano de Ação | `planos` | `tema`, `numero`, `titulo`, `descricao`, `ies`, `data_inicio`, `data_fim`, `prazo`, `status`, `progresso`, `reduz_assimetrias`, `justificativa_nao_execucao` | execução ação a ação |
+| 3. Plano de Ação | `planos` | `indicadores[].nome`, `indicadores[].natureza`, `indicadores[].unidade`, `indicadores[].situacao_atual`, `indicadores[].meta_intermediaria`, `indicadores[].meta_final`, `indicadores[].valor` | **a regra dos 80%** |
 | 3. Plano de Ação | `plano_acao_pei` | `ies`, `status`, `data_envio`, `alinhamento_pdi` | PEI de cada IES |
 | 4. Indicadores (Anexo III) | `dimensoes` | `dim`, `nome`, `valor`, `meta`, `periodo_referencia`, `ies`, `ppg`, `fonte_auto`, `atualizado_em` | as 7 dimensões, medidas no período |
 | 4. Indicadores (Anexo III) | `dimensoes_baseline` | `ies`, `vals` | linha de base para medir evolução |
@@ -191,8 +202,8 @@ específico desta peça:
 
 | seção | coleção | campos | para quê |
 |---|---|---|---|
-| 0. Veredito | `plano_acao` | `indicadores[].metas_por_ano`, `indicadores[].meta_intermediaria`, `indicadores[].natureza` | metas dos dois primeiros anos |
-| 0. Veredito | `plano_acao` | `planos[].justificativa_nao_execucao` | a alternativa formal aos 80% |
+| 0. Veredito | `planos` | `indicadores[].meta_intermediaria`, `indicadores[].valor`, `indicadores[].natureza` | metas dos dois primeiros anos |
+| 0. Veredito | `planos` | `justificativa_nao_execucao` | a alternativa formal aos 80% |
 | 0. Veredito | `relatorios` | `percentual_metas_cumpridas`, `justificativa_nao_execucao` | o número que a CAPES vai ler primeiro |
 | 0. Veredito | `dimensoes` | `valor`, `meta`, `periodo_referencia` | evolução medida contra a linha de base |
 

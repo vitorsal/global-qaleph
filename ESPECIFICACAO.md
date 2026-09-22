@@ -1,6 +1,6 @@
 # Especificação do Qaleph Global
 
-**GERADO** por `automacao/ferramentas/gerar-especificacao.js`, em 2026-08-20.
+**GERADO** por `automacao/ferramentas/gerar-especificacao.js`, em 2026-09-22.
 Não editar à mão — a próxima geração apaga.
 
 Este arquivo responde **o quê**: que telas existem, que coleções existem, quem
@@ -45,7 +45,7 @@ Os dados moram em `redes/{rede}/<coleção>`. A faixa decide quem lê o quê —
 quem manda é `firestore.rules`; `db.js` só monta a consulta que a regra aceita.
 
 **Faixa da rede** — todo membro ativo lê (11):
-`redes`, `painel`, `governanca`, `plano_acao`, `riscos`, `projetos`, `gestores`, `temas`, `cotutelas`, `projetos_cooperacao`, `governanca_ies`
+`redes`, `painel`, `governanca`, `temas`, `planos`, `riscos`, `projetos`, `gestores`, `cotutelas`, `projetos_cooperacao`, `governanca_ies`
 
 **Faixa restrita** — só Comitê Administrativo e Comitê Gestor (4):
 `beneficiarios`, `membros`, `repasses`, `presencas_internacionais`
@@ -80,10 +80,6 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `minhasRedes` | `minhasRedes` |
 | `gerirMembros` | `cadastrarMembro`, `alterarMembro`, `desativarMembro` |
 | `reenviarConvite` | `reenviarConvite` |
-| `criarCoordTema` | `criarCoordTema` |
-| `criarProjeto` | `criarProjeto` |
-| `proporProjeto` | `proporProjeto` |
-| `aprovarProposta` | `aprovarProposta` |
 | `beneficiarios/hashCpf` | `hashCpf` |
 | `execucaoFinanceira` | `registrarOrcamento`, `registrarRepasse`, `registrarDespesa`, `corrigirLancamento` |
 | `relatorios` | `registrarEnvioRelatorio`, `registrarParecerRelatorio`, `registrarDevolucaoRelatorio` |
@@ -91,6 +87,7 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `definirVigencia` | `definirVigencia` |
 | `diagnostico` | `salvarDiagnostico`, `salvarDiagnosticoSwot` |
 | `dimensoes` | `definirMetaDimensao` |
+| `semearGovernanca` | `semearGovernanca` |
 | `notificarCG` | `notificarCGNovoCoordTema` |
 | `notificarCadastros` | `avisarCGdeCoordTema`, `lembrarCadastroIncompleto`, `resumoDeCadastros`, `prazosDaBolsa`, `avisarContratoAVencer`, `lembrarDadosDaRede`, `lembrarBeneficiarioDaFicha` |
 | `beneficiarios/onBeneficiarioWrite` | `onBeneficiarioWrite` |
@@ -100,9 +97,8 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `fluxoDoPedido` | `fluxoDoPedido`, `marcarPrestacaoPendente` |
 | `onDespesaEscrita` | `onDespesaEscrita` |
 | `onChamadoResolvido` | `onChamadoResolvido` |
-| `semearGovernanca` | `semearGovernanca` |
-| `cobrarDocumentoMembro` | `cobrarDocumentoMembro` |
 | `notificarPrazos` | `notificarPrazos` |
+| `cobrarDocumentoMembro` | `cobrarDocumentoMembro` |
 
 ## Storage
 

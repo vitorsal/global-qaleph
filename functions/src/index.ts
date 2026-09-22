@@ -28,19 +28,27 @@
 
 import "./lib/firebase"; // garante init do admin SDK
 
-// ── Callables — us-central1 (23) ────────────────────────────────────────
+// ── Callables — us-central1 (20) ────────────────────────────────────────
 //
 // Governanca da plataforma e das redes
 export { criarRede } from "./criarRede";
 export { minhasRedes } from "./minhasRedes";           // de que redes o chamador e' membro
 export { cadastrarMembro, alterarMembro, desativarMembro } from "./gerirMembros";
 export { reenviarConvite } from "./reenviarConvite";
-export { criarCoordTema } from "./criarCoordTema";
 
-// Plano de acao
-export { criarProjeto } from "./criarProjeto";
-export { proporProjeto } from "./proporProjeto";       // coord_projeto submete proposta
-export { aprovarProposta } from "./aprovarProposta";   // CT/CA aprova ou rejeita
+// O plano de acao NAO tem callable, e a ausencia e' deliberada.
+//
+// Havia quatro aqui — `criarCoordTema`, `criarProjeto`, `proporProjeto` e
+// `aprovarProposta` —, todas deployadas e nenhuma com chamador. Elas
+// dependiam de uma subcolecao `temas` que nada criava, e escreviam em
+// `redes/{rede}/projetos` com uma forma (`tema_id`, `titulo`) incompativel
+// com a que a tela de Plano de Acao grava (`tema`, `nome`): duas metades do
+// mesmo cadastro brigando pela mesma colecao.
+//
+// O tema e o plano de acao passaram a ser dado comum da rede — `temas` e
+// `planos` —, escritos direto pelo cliente e aparados por `firestore.rules`,
+// como as outras ~35 colecoes. Quem quiser reintroduzir callable aqui precisa
+// de um motivo que a regra nao alcance; "cria um documento" nao e' um.
 
 // Dado pessoal
 export { hashCpf } from "./beneficiarios/hashCpf";     // HMAC-SHA-256 do CPF
@@ -69,6 +77,11 @@ export { definirVigencia } from "./definirVigencia";
 // Diagnostico e dimensoes
 export { salvarDiagnostico, salvarDiagnosticoSwot } from "./diagnostico";
 export { definirMetaDimensao } from "./dimensoes";
+// Semeia a governanca de 2025 da Dimensao 1 a partir do diagnostico inicial,
+// uma linha por IES. Estava no bloco dos GATILHOS abaixo, e nao e' um: e'
+// `onCall`. O cabecalho diz que esta lista e' completa, e uma funcao no bloco
+// errado quebra a contagem de dois blocos de uma vez.
+export { semearGovernanca } from "./semearGovernanca";
 
 // ── Gatilhos de Firestore — southamerica-east1 (9) ──────────────────────
 //
@@ -83,23 +96,27 @@ export { onUsuarioVinculosChange } from "./onUsuarioVinculosChange";
 export { onLinkPpgCadastrado } from "./onLinkPpgCadastrado";
 export { notificarPedido } from "./notificarPedido";
 export { fluxoDoPedido } from "./fluxoDoPedido";       // o pedido vira ficha e despesa
-// Agendada, e no mesmo arquivo: e' a data do prazo que a dispara, e a regra
-// dos cinco dias mora la'.
-export { marcarPrestacaoPendente } from "./fluxoDoPedido";
 export { onDespesaEscrita } from "./onDespesaEscrita"; // reconsolida o executado
 // O suporte tinha ida e nao tinha volta: o chamado era lido e fechado sem que
 // quem o abriu ficasse sabendo. Este avisa o autor quando a situacao vira
 // 'resolvido', com a resposta que quem atendeu tiver escrito.
 export { onChamadoResolvido } from "./onChamadoResolvido";
-export { semearGovernanca } from "./semearGovernanca";
-export { cobrarDocumentoMembro } from "./cobrarDocumentoMembro";
 
-// ── Agendadas — us-central1 (7) ─────────────────────────────────────────
+// ── Agendadas — us-central1 (9) ─────────────────────────────────────────
 //
 // Todas enviam e-mail. Nenhuma tem tela: se pararem, ninguem percebe olhando o
 // sistema — so' pelo aviso que deixou de chegar. Os horarios estao em cada
 // arquivo, no fuso de Brasilia.
 export { notificarPrazos } from "./notificarPrazos";
+// As duas abaixo moravam no bloco dos gatilhos. Sao `onSchedule`, e a segunda
+// SUSPENDE acesso: funcao que tira permissao de gente e' a ultima que se quer
+// procurando no bloco errado quando algo der errado.
+//
+// `marcarPrestacaoPendente` vive no arquivo do fluxo do pedido, e nao aqui ao
+// lado das outras agendadas, porque e' a data do prazo que a dispara e a regra
+// dos cinco dias mora la'.
+export { marcarPrestacaoPendente } from "./fluxoDoPedido";
+export { cobrarDocumentoMembro } from "./cobrarDocumentoMembro";
 export {
   lembrarCadastroIncompleto,   // seg 09h — cadastro de membro pela metade
   resumoDeCadastros,           // seg-sex 18h — resumo do dia

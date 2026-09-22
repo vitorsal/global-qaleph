@@ -113,7 +113,7 @@ window.CGT_RELATORIOS = [
       },
       {
         "secao": "3. Plano de Ação",
-        "colecao": "plano_acao",
+        "colecao": "temas",
         "campos": [
           "numero",
           "nome",
@@ -123,26 +123,36 @@ window.CGT_RELATORIOS = [
           "ods",
           "politicas",
           "ies_participantes",
-          "grandes_areas",
-          "planos[].titulo",
-          "planos[].descricao",
-          "planos[].ies",
-          "planos[].periodo",
-          "planos[].prazo",
-          "planos[].status",
-          "planos[].progresso",
-          "planos[].reduz_assimetrias",
-          "planos[].justificativa_nao_execucao",
-          "indicadores[].nome",
-          "indicadores[].tipo",
-          "indicadores[].natureza",
-          "indicadores[].acao",
-          "indicadores[].metas_por_ano",
-          "indicadores[].meta_intermediaria",
-          "indicadores[].valor",
-          "indicadores[].meta"
+          "grandes_areas"
         ],
         "porque": "os temas estratégicos",
+        "herdada_de": null
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "planos",
+        "campos": [
+          "tema",
+          "numero",
+          "titulo",
+          "descricao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "prazo",
+          "status",
+          "progresso",
+          "reduz_assimetrias",
+          "justificativa_nao_execucao",
+          "indicadores[].nome",
+          "indicadores[].natureza",
+          "indicadores[].unidade",
+          "indicadores[].situacao_atual",
+          "indicadores[].meta_intermediaria",
+          "indicadores[].meta_final",
+          "indicadores[].valor"
+        ],
+        "porque": "execução ação a ação, e a regra dos 80%",
         "herdada_de": null
       },
       {
@@ -611,7 +621,7 @@ window.CGT_RELATORIOS = [
       },
       {
         "secao": "3. Plano de Ação",
-        "colecao": "plano_acao",
+        "colecao": "temas",
         "campos": [
           "numero",
           "nome",
@@ -621,26 +631,36 @@ window.CGT_RELATORIOS = [
           "ods",
           "politicas",
           "ies_participantes",
-          "grandes_areas",
-          "planos[].titulo",
-          "planos[].descricao",
-          "planos[].ies",
-          "planos[].periodo",
-          "planos[].prazo",
-          "planos[].status",
-          "planos[].progresso",
-          "planos[].reduz_assimetrias",
-          "planos[].justificativa_nao_execucao",
-          "indicadores[].nome",
-          "indicadores[].tipo",
-          "indicadores[].natureza",
-          "indicadores[].acao",
-          "indicadores[].metas_por_ano",
-          "indicadores[].meta_intermediaria",
-          "indicadores[].valor",
-          "indicadores[].meta"
+          "grandes_areas"
         ],
         "porque": "os temas estratégicos",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "planos",
+        "campos": [
+          "tema",
+          "numero",
+          "titulo",
+          "descricao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "prazo",
+          "status",
+          "progresso",
+          "reduz_assimetrias",
+          "justificativa_nao_execucao",
+          "indicadores[].nome",
+          "indicadores[].natureza",
+          "indicadores[].unidade",
+          "indicadores[].situacao_atual",
+          "indicadores[].meta_intermediaria",
+          "indicadores[].meta_final",
+          "indicadores[].valor"
+        ],
+        "porque": "execução ação a ação, e a regra dos 80%",
         "herdada_de": "relatorio_anual"
       },
       {
@@ -1004,12 +1024,12 @@ window.CGT_RELATORIOS = [
       },
       {
         "secao": "0. Veredito",
-        "colecao": "plano_acao",
+        "colecao": "planos",
         "campos": [
-          "indicadores[].metas_por_ano",
           "indicadores[].meta_intermediaria",
+          "indicadores[].valor",
           "indicadores[].natureza",
-          "planos[].justificativa_nao_execucao"
+          "justificativa_nao_execucao"
         ],
         "porque": "metas dos dois primeiros anos",
         "herdada_de": null
@@ -1142,7 +1162,7 @@ window.CGT_RELATORIOS = [
       },
       {
         "secao": "3. Plano de Ação",
-        "colecao": "plano_acao",
+        "colecao": "temas",
         "campos": [
           "numero",
           "nome",
@@ -1152,26 +1172,36 @@ window.CGT_RELATORIOS = [
           "ods",
           "politicas",
           "ies_participantes",
-          "grandes_areas",
-          "planos[].titulo",
-          "planos[].descricao",
-          "planos[].ies",
-          "planos[].periodo",
-          "planos[].prazo",
-          "planos[].status",
-          "planos[].progresso",
-          "planos[].reduz_assimetrias",
-          "planos[].justificativa_nao_execucao",
-          "indicadores[].nome",
-          "indicadores[].tipo",
-          "indicadores[].natureza",
-          "indicadores[].acao",
-          "indicadores[].metas_por_ano",
-          "indicadores[].meta_intermediaria",
-          "indicadores[].valor",
-          "indicadores[].meta"
+          "grandes_areas"
         ],
         "porque": "os temas estratégicos",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "planos",
+        "campos": [
+          "tema",
+          "numero",
+          "titulo",
+          "descricao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "prazo",
+          "status",
+          "progresso",
+          "reduz_assimetrias",
+          "justificativa_nao_execucao",
+          "indicadores[].nome",
+          "indicadores[].natureza",
+          "indicadores[].unidade",
+          "indicadores[].situacao_atual",
+          "indicadores[].meta_intermediaria",
+          "indicadores[].meta_final",
+          "indicadores[].valor"
+        ],
+        "porque": "execução ação a ação, e a regra dos 80%",
         "herdada_de": "relatorio_anual"
       },
       {
@@ -1535,12 +1565,12 @@ window.CGT_RELATORIOS = [
       },
       {
         "secao": "0. Veredito",
-        "colecao": "plano_acao",
+        "colecao": "planos",
         "campos": [
-          "indicadores[].metas_por_ano",
           "indicadores[].meta_intermediaria",
+          "indicadores[].valor",
           "indicadores[].natureza",
-          "planos[].justificativa_nao_execucao"
+          "justificativa_nao_execucao"
         ],
         "porque": "metas dos dois primeiros anos",
         "herdada_de": "avaliacao_intermediaria"

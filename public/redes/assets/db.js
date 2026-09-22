@@ -157,15 +157,15 @@
   //             administrativa, e a associada so' o que e' dela.
   //   escopo    o resto: aparada por IES, tema ou projeto.
   //
-  // Contexto da rede: sem ver o plano de acao, os temas e a governanca
+  // Contexto da rede: sem ver os temas, os planos de acao e a governanca
   // ninguem trabalha, e o Coord. de Tema nem acharia o proprio tema. Tudo o
   // mais e' de alguma IES e saiu daqui — PEI, diagnostico, dimensoes,
   // comunicacao, contrapartidas, FAPs, termos, reunioes, relatorios,
   // documentos e curriculo passaram a ser aparados pela sigla de quem
   // produziu o registro.
   const FAIXA_REDE = new Set([
-    'redes', 'painel', 'governanca', 'plano_acao', 'riscos',
-    'projetos', 'gestores', 'temas',
+    'redes', 'painel', 'governanca', 'temas', 'planos', 'riscos',
+    'projetos', 'gestores',
     // As duas colecoes do Anexo III 6.2.3 e 6.2.4. Entram na faixa REDE, e nao
     // na de escopo, por duas razoes: sao o perfil de internacionalizacao da
     // INSTITUICAO — nao ha tema da rede a que amarra-las —, e nao carregam
@@ -197,11 +197,11 @@
   // em firestore.rules, e existe para que estreitar a visibilidade nao
   // alargue, de carona, quem produz as pecas administrativas da rede.
   const ESCRITA_ADMINISTRATIVA = new Set([
-    'painel', 'governanca', 'plano_acao', 'plano_acao_pei',
+    'painel', 'governanca', 'temas', 'planos', 'plano_acao_pei',
     'dimensoes', 'dimensoes_baseline', 'diagnostico', 'diagnostico_swot',
     'termos', 'reunioes', 'relatorios', 'documentos', 'riscos',
     'comunicacao', 'comunicacao_ppgs', 'contrapartidas', 'faps',
-    'gestores', 'temas', 'curriculo_internacional',
+    'gestores', 'curriculo_internacional',
   ]);
 
   /**
@@ -274,9 +274,9 @@
   }
 
   // Depois da normalizacao do schema a ligacao tem UM nome so' em toda a
-  // Faixa 2: `tema` (casa com plano_acao.nome) e `projeto_id` (id de
-  // projetos). Some o mapa por colecao — a regra do Firestore e o cliente
-  // passam a olhar sempre os mesmos dois campos.
+  // Faixa 2: `tema` (casa com temas.nome) e `projeto_id` (id de projetos).
+  // Some o mapa por colecao — a regra do Firestore e o cliente passam a olhar
+  // sempre os mesmos dois campos.
   //
   // Nem toda colecao de escopo tem as duas pontas: convenio e parceria sao
   // do TEMA, nao de um projeto. Por isso o filtro escolhe a ligacao mais
@@ -321,8 +321,8 @@
     // no filtro por IES logo abaixo, o mesmo do CA de uma associada.
     if (veTudo(s) && !soAPropriaIes(s)) return [];
     // A faixa da rede segue inteira mesmo estreitado, e nao por descuido: o
-    // painel, o plano de acao, os temas e os projetos sao o contexto que todo
-    // membro da rede recebe, e a maioria desses documentos nao carrega `ies`
+    // painel, os temas, os planos de acao e os projetos sao o contexto que
+    // todo membro da rede recebe, e a maioria desses documentos nao carrega `ies`
     // nenhuma. Filtra-los pela sigla nao mostraria "so' a minha parte" —
     // devolveria zero, e a tela diria que o sistema esta' vazio.
     if (FAIXA_REDE.has(c)) return [];
@@ -388,6 +388,43 @@
   function escopoDeEscrita(colecao, s) {
     const c = curto(colecao);
     if (!s) return null;
+
+    // ── As duas colecoes com MATCH PROPRIO nas regras ──────────────────
+    //
+    // `temas` e `projetos` nao passam pelo match generico do `firestore.rules`
+    // — sao excluidas dele pelo nome — e a regra de cada uma e' MAIS ESTREITA
+    // que a geral: escrevem quem responde pela rede inteira (o CA da IES
+    // COORDENADORA e o Comite Gestor) e quem coordena AQUELE tema. O CA de
+    // uma associada NAO entra.
+    //
+    // Elas saem na frente porque a regra geral logo abaixo devolve
+    // `{ ies: ... }` para todo comite_administrativo, sem olhar se ele e' da
+    // coordenadora. Para estas duas isso errava nas duas pontas: oferecia ao
+    // CA de uma associada um formulario que a regra recusa — botao que so'
+    // produz permission-denied e' pior que botao ausente, porque o ausente ao
+    // menos nao promete — e carimbava uma sigla de IES num documento que nao
+    // e' de IES nenhuma. O tema e' da rede.
+    //
+    // A chave do Coord. de Tema difere entre as duas, e por isso o mapa: em
+    // `temas` o proprio documento E' o tema, e o campo comparado e' `nome`;
+    // em `projetos` o tema e' uma referencia, e o campo e' `tema`.
+    //
+    // Criar, editar e apagar nao se separam aqui, e nao precisam: isto decide
+    // se o FORMULARIO aparece. O corte fino entre os tres esta' no
+    // `match /temas/{temaId}` das regras, que e' quem decide — e a tela que
+    // CRIA tema (Configuracoes) ja' e' fechada ao CA da coordenadora por
+    // `montaARede()`.
+    const CHAVE_DO_TEMA = { temas: 'nome', projetos: 'tema' };
+    if (c in CHAVE_DO_TEMA) {
+      if (veTudo(s)) return {};
+      if (s.papel === 'coord_tema' && s.tema_id) {
+        const fixo = {};
+        fixo[CHAVE_DO_TEMA[c]] = s.tema_id;
+        return fixo;
+      }
+      return null;
+    }
+
     if (veTudo(s)) return {};
 
     // CA de associada grava na propria IES — e o documento novo ja nasce com a
@@ -401,10 +438,17 @@
     if (FAIXA_RESTRITA.has(c)) return null;
 
     if (ESCRITA_ADMINISTRATIVA.has(c)) {
-      // Peca administrativa da rede: quem a produz e' quem a administra. A
-      // excecao e' o proprio tema, no plano de acao — e la a chave e' `nome`.
-      if (c === 'plano_acao' && s.papel === 'coord_tema' && s.tema_id) {
-        return { nome: s.tema_id };
+      // Peca administrativa da rede: quem a produz e' quem a administra. Duas
+      // excecoes, e as duas sao de quem coordena um tema:
+      //
+      //   `temas`   o proprio tema, para completar o que so' ele sabe. A
+      //             chave e' `nome` — e' o campo que a regra compara, e por
+      //             isso ele nao muda: o formulario nem o oferece.
+      //   `planos`  as acoes DO tema dele. A chave e' `tema`, como em todo o
+      //             resto da Faixa 2.
+      if (s.papel === 'coord_tema' && s.tema_id) {
+        if (c === 'temas')  return { nome: s.tema_id };
+        if (c === 'planos') return { tema: s.tema_id };
       }
       return null;
     }

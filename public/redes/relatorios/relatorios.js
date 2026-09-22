@@ -54,7 +54,8 @@
         dimensoes: '../dimensao/governanca/',
         dimensoes_baseline: '../dimensao/governanca/',
 
-        plano_acao: '../plano-acao/',
+        temas: '../plano-acao/',
+        planos: '../plano-acao/',
         painel: '../painel/',
         orcamento: '../orcamento/',
         despesas: '../orcamento/',
@@ -374,8 +375,9 @@
     }
 
     /**
-     * Resolve `planos[].prazo` dentro de um documento: desce por `planos`,
-     * e se o segmento termina em `[]` basta um elemento do array atender.
+     * Resolve `indicadores[].meta_final` dentro de um documento: desce por
+     * `indicadores`, e se o segmento termina em `[]` basta um elemento do
+     * array atender.
      * Objeto vazio e array vazio contam como não preenchido — o campo existir
      * não é o que o relatório precisa.
      */
@@ -804,7 +806,8 @@
         orcamento: 'Orçamento',
         painel: 'Configuração do painel',
         pedidos: 'Pedidos de gasto',
-        plano_acao: 'Plano de ação',
+        temas: 'Temas estratégicos',
+        planos: 'Plano de ação',
         plano_acao_pei: 'PEI por IES',
         producao_cientifica: 'Produção científica',
         projetos: 'Projetos',

@@ -1895,6 +1895,37 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
     .fc-par-x { width: 26px; }
 }
 
+/* ── Repetidor de N colunas ──────────────────────────────────────────────
+   O `pares` acima com o número de colunas aberto. A grade vem do próprio
+   campo, por `--fc-cols`, porque o número muda por uso: sete colunas nos
+   indicadores do plano de ação, duas ou três noutros. Uma classe por
+   combinação encheria esta folha de nomes que só dizem um número.
+
+   Rola na horizontal, e o cartão em volta não: sete colunas não cabem num
+   celular, e deixar o formulário empurrar a página inteira para o lado é
+   pior do que rolar a tabela. O `min-width` é o que dá o que rolar. */
+.fc-linhas {
+    display: grid; gap: 6px;
+    overflow-x: auto;
+}
+.fc-linha-cab, .fc-linha {
+    display: grid;
+    grid-template-columns: var(--fc-cols, minmax(0, 1fr) 30px);
+    gap: 6px;
+    align-items: center;
+    min-width: 480px;
+}
+.fc-linha-cab {
+    font-size: 10.5px; font-weight: var(--font-w-semibold, 600);
+    text-transform: uppercase; letter-spacing: .04em;
+    color: var(--color-text-muted, #9e9e9e);
+    padding: 0 2px;
+}
+/* Mesma forma dos outros campos da grade — pílula, altura e anel de foco
+   iguais. Duas gramáticas de campo no mesmo formulário se leem como dois
+   formulários. */
+.fc-linhas .fc-linha-c { min-width: 0; }
+
 /* ── Grade de seis colunas, quando o formulário quer agrupar ─────────────
    `auto-fit` acomoda de três a um campo por linha e trata todos por igual —
    que é o certo para um formulário genérico e errado quando os campos se leem

@@ -4,9 +4,9 @@
  * Porte de /assets/js/plano-acao-mock.js. A logica de render e a mesma;
  * o que mudou:
  *   - os blocos TEMAS e PEI_POR_REDE (dados ficticios) sairam. Os temas
- *     estrategicos vem da colecao `cgt_plano_acao`, um documento por tema,
- *     com `planos` e `indicadores` embutidos no proprio documento; os PEI
- *     vem de `cgt_plano_acao_pei`, um documento por IES;
+ *     estrategicos vem da colecao `cgt_temas`, um documento por tema; as
+ *     acoes do plano de acao vem de `cgt_planos`, um documento por acao; os
+ *     PEI vem de `cgt_plano_acao_pei`, um documento por IES;
  *   - a dimensao "rede" saiu (sistema de rede unica), junto com o
  *     pa-rede-host, o estado.rede e o indice PEI por rede;
  *   - o gate por perfil saiu (aplicarPerfil / __PLANOACAO_APLICAR_PERFIL /
@@ -23,13 +23,26 @@
  * exclusivas desta tela: a Producao Cientifica e o Painel tambem as leem, e
  * enquanto moravam aqui as duas mostravam "ODS 7" sem o nome.
  *
- * Schema de cgt_plano_acao/{id} — um documento por tema estrategico:
- *   numero (number), nome, coordenador (string|null),
- *   ods (number[]), politicas (string[] de siglas),
- *   indicadores: [{ nome, valor (number), meta (number), unidade }],
- *   planos: [{ tipo, titulo, responsavel, status, parceiro,
- *              ods (number[]), politicas (string[]), orcamento (number|null),
- *              progresso (number 0-100) }]
+ * TRES COLECOES, e nao uma. `plano_acao` guardava o tema E as acoes dele,
+ * num array `planos[]` dentro do proprio documento do tema. Foi renomeada
+ * para `temas`, e as acoes ganharam colecao propria:
+ *
+ *   temas/{id}      o tema estrategico — numero, nome, coordenador, ODS,
+ *                   politicas, objetivos, justificativa, IES participantes
+ *   planos/{id}     UMA acao do plano de acao, com `tema` casando com
+ *                   `temas.nome` e `indicadores[]` dentro dela
+ *   projetos/{id}   o projeto executado, com `tema` e `plano_id`
+ *
+ * Por que a acao saiu do array. Permissao no Firestore e' por DOCUMENTO, e
+ * nao por elemento de array: com as acoes dentro do tema — que e' da rede, e
+ * que todas as IES enxergam — nao havia como deixar uma IES editar a acao
+ * dela sem deixa-la editar as das outras. E gravar array reescreve o array
+ * inteiro: duas IES cadastrando acao no mesmo tema ao mesmo tempo, e a
+ * segunda apaga a primeira sem que nada reclame.
+ *
+ * Os indicadores continuam em array — mas DENTRO da acao, que e' onde o
+ * Sistema Global os cadastra. O problema nunca foi o array; foi o documento
+ * em que ele estava.
  *
  * Schema de cgt_plano_acao_pei/{id} — um documento por IES:
  *   ies, papel, status ('aprovado'|'enviado'|'revisao'|'pendente'),
@@ -88,7 +101,10 @@
     /* ---------- Estado ---------- */
     const estado = {
         temas: [],
+        planos: [],
+        projetos: [],
         pei: [],
+        sessao: null,
         carregado: false,
         filtros: { ods: '', politica: '', tipo: '', status: '' },
         expandidos: new Set(),
@@ -130,25 +146,107 @@
             coordenador: texto(d.coordenador),
             ods: listaOds(d.ods),
             politicas: listaPoliticas(d.politicas),
-            indicadores: lista(d.indicadores).map(i => ({
-                nome: texto(i && i.nome),
-                valor: numero(i && i.valor) || 0,
-                meta: numero(i && i.meta) || 0,
-                unidade: texto(i && i.unidade),
-            })),
-            planos: lista(d.planos).map(p => ({
-                tipo: texto(p && p.tipo),
-                titulo: texto(p && p.titulo),
-                responsavel: texto(p && p.responsavel),
-                status: texto(p && p.status),
-                parceiro: texto(p && p.parceiro),
-                ods: listaOds(p && p.ods),
-                politicas: listaPoliticas(p && p.politicas),
-                orcamento: numero(p && p.orcamento),
-                // progresso fora de 0-100 quebraria a largura da barra
-                progresso: Math.max(0, Math.min(100, numero(p && p.progresso) || 0)),
-            })),
+            // Os quatro abaixo faltavam, e o formulario de edicao ja os pedia:
+            // `montarFormsDeTema` abria com `valores: { objetivos: t.objetivos }`
+            // sobre um objeto que nao tinha o campo. Quem editasse o tema para
+            // mudar uma coisa reabria a caixa de objetivo VAZIA, e o `merge`
+            // guardava o vazio por cima do texto que estava la'.
+            objetivos: texto(d.objetivos),
+            justificativa: texto(d.justificativa),
+            ies_participantes: lista(d.ies_participantes).map(texto).filter(Boolean),
+            grandes_areas: lista(d.grandes_areas).map(texto).filter(Boolean),
         };
+    }
+
+    /**
+     * Numero escrito por gente, em portugues.
+     *
+     * `Number('1.200')` devolve 1,2: o ponto e' decimal em JS e milhar aqui. A
+     * meta do indicador e' TEXTO no banco — o qualitativo a escreve por extenso
+     * —, entao ela chega por este caminho, e o erro nao aparece como erro: a
+     * meta de 1200 artigos vira 1,2, qualquer valor apurado a supera, e a faixa
+     * de distancia ate' a meta declara ATINGIDA uma meta que mal comecou.
+     *
+     * `moedaParaNumero` (db.js) ja' desfaz a ambiguidade — e' a mesma que o
+     * campo de dinheiro usa, e a gramatica do numero e' a mesma numa contagem.
+     * So' entra quando ha separador, que e' quando `Number` erra; o resto segue
+     * pelo caminho antigo, inclusive o negativo, que ela nao trata.
+     */
+    function numeroBR(v) {
+        if (v === null || v === undefined || v === '') return null;
+        if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+        const bruto = String(v).trim();
+        if (/[.,]/.test(bruto) && bruto.charAt(0) !== '-'
+            && window.CGT && window.CGT.moedaParaNumero) {
+            const m = window.CGT.moedaParaNumero(bruto);
+            if (m !== null) return m;
+        }
+        return numero(bruto);
+    }
+
+    /**
+     * Uma acao do plano de acao, agora documento proprio.
+     *
+     * `meta` deriva de `meta_final`: a meta e' texto no schema porque o
+     * indicador qualitativo a escreve por extenso ("politica publicada"), e
+     * so' a quantitativa vira numero. O painel de distancia ate' a meta usa a
+     * derivada; a tela mostra o texto como foi escrito.
+     *
+     * `natureza` em branco cai em `quantitativo`, e nao e' descuido: e' o valor
+     * que o formulario oferece primeiro e o unico com meta comparavel. O
+     * indicador que quiser ser qualitativo tem de DIZER — e a coluna e'
+     * obrigatoria justamente por isso.
+     */
+    function normalizarIndicador(i) {
+        const metaFinal = texto(i && i.meta_final);
+        return {
+            nome: texto(i && i.nome),
+            natureza: texto(i && i.natureza) === 'qualitativo' ? 'qualitativo' : 'quantitativo',
+            unidade: texto(i && i.unidade),
+            situacao_atual: texto(i && i.situacao_atual),
+            meta_intermediaria: texto(i && i.meta_intermediaria),
+            meta_final: metaFinal,
+            valor: numeroBR(i && i.valor) || 0,
+            meta: numeroBR(metaFinal) || 0,
+        };
+    }
+
+    function normalizarPlano(d) {
+        return {
+            id: texto(d.id),
+            tema: texto(d.tema),
+            ies: texto(d.ies),
+            numero: numero(d.numero),
+            titulo: texto(d.titulo),
+            descricao: texto(d.descricao),
+            tipo: texto(d.tipo),
+            responsavel: texto(d.responsavel),
+            parceiro: texto(d.parceiro),
+            status: texto(d.status),
+            data_inicio: texto(d.data_inicio),
+            data_fim: texto(d.data_fim),
+            prazo: texto(d.prazo),
+            orcamento: numero(d.orcamento),
+            ods: listaOds(d.ods),
+            politicas: listaPoliticas(d.politicas),
+            reduz_assimetrias: d.reduz_assimetrias === true,
+            justificativa_nao_execucao: texto(d.justificativa_nao_execucao),
+            indicadores: lista(d.indicadores).map(normalizarIndicador),
+            // progresso fora de 0-100 quebraria a largura da barra
+            progresso: Math.max(0, Math.min(100, numero(d.progresso) || 0)),
+        };
+    }
+
+    /** As acoes de um tema. A ligacao e' o NOME do tema, em toda a Faixa 2. */
+    function planosDoTema(t) {
+        return estado.planos.filter(p => p.tema === t.nome);
+    }
+
+    function ordemPlano(a, b) {
+        const na = a.numero === null ? Infinity : a.numero;
+        const nb = b.numero === null ? Infinity : b.numero;
+        if (na !== nb) return na - nb;
+        return a.titulo.localeCompare(b.titulo, 'pt-BR');
     }
 
     function normalizarPei(d) {
@@ -188,7 +286,7 @@
      * progresso, que se le como "sem medicao" e nao como "sem plano".
      */
     function semPlano(t) {
-        return t.planos.length === 0;
+        return planosDoTema(t).length === 0;
     }
 
     /**
@@ -208,9 +306,10 @@
     }
 
     function progressoTema(t) {
-        if (!t.planos.length) return null;
-        const soma = t.planos.reduce((s, p) => s + p.progresso, 0);
-        return Math.round(soma / t.planos.length);
+        const planos = planosDoTema(t);
+        if (!planos.length) return null;
+        const soma = planos.reduce((s, p) => s + p.progresso, 0);
+        return Math.round(soma / planos.length);
     }
 
     /** Orcamento: null/ausente vira "em planejamento", como no original. */
@@ -272,9 +371,9 @@
     /* ---------- Distância até a meta ----------
      *
      * O cartão de tema mostra `progressoTema`: a média do progresso que os
-     * coordenadores digitaram nos planos. É autorrelato. A CAPES mede outra
-     * coisa — os indicadores do tema, com valor, meta e unidade — e esses só
-     * existem dentro de `.pa-tema-corpo`, que é display:none no recolhido.
+     * coordenadores digitaram nas ações. É autorrelato. A CAPES mede outra
+     * coisa — os indicadores de cada ação, com valor, meta e unidade — e esses
+     * só existem dentro de `.pa-tema-corpo`, que é display:none no recolhido.
      * Hoje custa abrir os seis cartões e ler dezessete linhas para saber
      * quanto falta.
      *
@@ -296,18 +395,30 @@
     function metasDaRede() {
         const linhas = [];
         let semMeta = 0;
-        estado.temas.forEach(t => t.indicadores.forEach(i => {
-            if (i.meta > 0) {
-                linhas.push({
-                    temaId: t.id, temaNum: t.numero, temaNome: t.nome,
-                    nome: i.nome, valor: i.valor, meta: i.meta, unidade: i.unidade,
-                    razao: i.valor / i.meta,
-                    falta: Math.max(0, i.meta - i.valor),
-                });
-            } else {
-                semMeta++;
-            }
-        }));
+        // O indicador mora na ACAO, e a ação mora no tema. A linha continua
+        // levando ao tema — é o cartão que abre, e a ação está dentro dele.
+        //
+        // Indicador QUALITATIVO não entra: a meta dele é texto ("política
+        // publicada"), e não há distância a medir entre dois textos. Ele não
+        // conta como "sem meta" tampouco — tem meta, e ela não é numérica.
+        // Somá-lo ao aviso de "ainda sem meta" mandaria procurar um campo
+        // vazio que está preenchido.
+        estado.temas.forEach((t) => {
+            planosDoTema(t).forEach((pl) => pl.indicadores.forEach((i) => {
+                if (i.natureza === 'qualitativo') return;
+                if (i.meta > 0) {
+                    linhas.push({
+                        temaId: t.id, temaNum: t.numero, temaNome: t.nome,
+                        acao: pl.titulo,
+                        nome: i.nome, valor: i.valor, meta: i.meta, unidade: i.unidade,
+                        razao: i.valor / i.meta,
+                        falta: Math.max(0, i.meta - i.valor),
+                    });
+                } else {
+                    semMeta++;
+                }
+            }));
+        });
         return { linhas: linhas, semMeta: semMeta };
     }
 
@@ -320,9 +431,12 @@
             + ' title="' + esc(m.nome) + '"'
             + ' aria-label="' + esc(m.nome) + ': ' + falta + un
             + ' para a meta de ' + m.meta + un
+            + (m.acao ? '. Ação: ' + esc(m.acao) : '')
             + '. Abrir o tema ' + tema + ', ' + esc(m.temaNome) + '">'
             + '<span class="pa-meta-tema">Tema ' + esc(tema) + '</span>'
-            + '<span class="pa-meta-nome">' + esc(m.nome) + '</span>'
+            + '<span class="pa-meta-nome">' + esc(m.nome)
+            + (m.acao ? ' <span class="pa-meta-acao">' + esc(m.acao) + '</span>' : '')
+            + '</span>'
             + '<span class="pa-meta-num">' + m.valor + ' / ' + m.meta + un + '</span>'
             + '<span class="pa-meta-bar" aria-hidden="true">'
             +   '<span class="pa-meta-fill" style="width:' + pct + '%"></span></span>'
@@ -418,7 +532,20 @@
     }
 
     /* ---------- Filtros ---------- */
+    /**
+     * As opcoes dos filtros, UMA vez.
+     *
+     * `init` e' o `aoSalvar` de todos os formularios desta tela — salvar
+     * recarrega —, e sem esta trava cada gravacao acrescentava outros
+     * dezessete ODS e outras 49 politicas ao mesmo <select>. Com tres
+     * formularios (tema, acao, projeto) e uma tarde de cadastro, o filtro
+     * chegava a centenas de linhas repetidas.
+     */
+    let filtrosProntos = false;
+
     function popularFiltros() {
+        if (filtrosProntos) return;
+        filtrosProntos = true;
         const selOds = document.getElementById('filtro-ods');
         if (selOds) {
             ODS.forEach(o => {
@@ -470,28 +597,72 @@
         return `<span class="pa-chip pa-chip--ods">ODS ${n}</span>`;
     }
 
+    /**
+     * Um indicador da ação.
+     *
+     * Duas formas, porque são duas coisas. O QUANTITATIVO tem barra: valor
+     * sobre meta é uma fração, e a fração se desenha. O QUALITATIVO não tem
+     * meta numérica — a dele é uma frase ("política publicada e vigente") —, e
+     * uma barra ali mostraria 0% para um indicador que pode estar cumprido.
+     * Ele mostra a situação atual e para onde vai, que é o que existe.
+     *
+     * A meta intermediária aparece nos dois: a avaliação de meio de vigência
+     * cobra 80% das metas dos dois primeiros anos, e sem ela na tela não há
+     * como saber contra o quê.
+     */
     function renderIndicador(i) {
-        const pct = i.meta > 0 ? Math.max(0, Math.min(100, Math.round((i.valor / i.meta) * 100))) : 0;
         const unid = i.unidade ? ' ' + esc(i.unidade) : '';
+        const meio = i.meta_intermediaria
+            ? `<div class="pa-indicador-meio">intermediária: ${esc(i.meta_intermediaria)}</div>`
+            : '';
+
+        if (i.natureza === 'qualitativo') {
+            return `
+                <div class="pa-indicador pa-indicador--qual">
+                    <div class="pa-indicador-nome">${esc(i.nome)}
+                        <span class="pa-indicador-tag">qualitativo</span></div>
+                    <div class="pa-indicador-valores">${esc(i.situacao_atual || '—')}
+                        <span class="pa-indicador-seta" aria-hidden="true">→</span>
+                        ${esc(i.meta_final || '—')}</div>
+                    ${meio}
+                </div>
+            `;
+        }
+
+        const pct = i.meta > 0 ? Math.max(0, Math.min(100, Math.round((i.valor / i.meta) * 100))) : 0;
         return `
             <div class="pa-indicador">
                 <div class="pa-indicador-nome">${esc(i.nome)}</div>
                 <div class="pa-indicador-valores">${i.valor}${unid} / ${i.meta}${unid}</div>
                 <div class="pa-indicador-bar"><div class="pa-indicador-fill" style="width:${pct}%"></div></div>
                 <div class="pa-indicador-pct">${pct}%</div>
+                ${meio}
             </div>
         `;
     }
 
+    /**
+     * Uma ação do plano de ação, com os indicadores dela dentro.
+     *
+     * Era uma linha de três colunas — tipo, título, orçamento — porque a ação
+     * era um item de array com nove campos. Agora é um documento, e o que
+     * mudou de verdade é que ela carrega os indicadores: é neles que a regra
+     * dos 80% se mede, e enquanto viviam soltos no tema não se sabia qual
+     * indicador media qual ação.
+     */
     function renderPlano(p) {
         const metaPartes = [`Resp.: ${esc(p.responsavel || '—')}`];
+        if (p.ies)      metaPartes.push(esc(p.ies));
         if (p.parceiro) metaPartes.push(`Parceiro: ${esc(p.parceiro)}`);
         if (p.status)   metaPartes.push(esc(rotulo(STATUS_LABEL, p.status) || p.status));
+        if (p.prazo)    metaPartes.push(`Prazo: ${esc(fmtData(p.prazo))}`);
 
-        const chipsHtml = (p.ods.length || p.politicas.length)
+        const chipsHtml = (p.ods.length || p.politicas.length || p.reduz_assimetrias)
             ? `<div class="pa-plano-chips">
                 ${p.ods.map(chipOdsMini).join('')}
                 ${p.politicas.map(chipPolitica).join('')}
+                ${p.reduz_assimetrias
+                    ? '<span class="pa-chip pa-chip--assimetria">reduz assimetrias</span>' : ''}
                </div>`
             : '';
 
@@ -500,21 +671,67 @@
             ? `<div class="pa-plano-orc">${esc(orc)}</div>`
             : `<div class="pa-plano-orc pa-plano-orc--vazio">em planejamento</div>`;
 
+        // Descrição e justificativa aparecem quando existem — e a segunda existe
+        // justamente quando a meta não foi cumprida: o edital dá duas saídas e
+        // só duas, cumprir ou justificar. Escondê-la numa gaveta faria a
+        // segunda parecer não ter sido dada.
+        const descHtml = p.descricao
+            ? `<div class="pa-plano-desc">${esc(p.descricao)}</div>`
+            : '';
+
+        const justHtml = p.justificativa_nao_execucao
+            ? `<div class="pa-plano-just"><strong>Não executada:</strong>
+                 ${esc(p.justificativa_nao_execucao)}</div>`
+            : '';
+
+        const indicHtml = p.indicadores.length
+            ? `<div class="pa-plano-indic">
+                 <div class="pa-secao-titulo">Indicadores desta ação</div>
+                 <div class="pa-indicadores">${p.indicadores.map(renderIndicador).join('')}</div>
+               </div>`
+            : '';
+
+        // A ação se EDITA, e não só se cadastra: `progresso`, `status` e o
+        // valor de cada indicador mudam ao longo dos cinco anos — é disso que
+        // a avaliação intermediária e a final são feitas. Um cadastro sem
+        // edição obrigaria a apagar e refazer a ação a cada apuração, e o
+        // `plano_id` dos projetos que apontam para ela ficaria órfão.
+        const edId = 'pa-ple-' + String(p.id).replace(/[^A-Za-z0-9_-]/g, '-');
+        const edBtn = podeEditarPlano(p)
+            ? `<button type="button" class="pa-plano-editar" data-acao-plano="${esc(p.id)}"
+                       aria-expanded="false" aria-controls="${edId}"
+                       aria-label="Editar a ação ${esc(p.titulo)}">
+                 <i class="fi fi-rr-edit" aria-hidden="true"></i>Editar
+               </button>`
+            : '';
+        const edHost = podeEditarPlano(p)
+            ? `<div class="pa-plano-form pa-plano-form--edicao" id="${edId}"
+                    data-tema="${esc(p.tema)}" data-plano-id="${esc(p.id)}"></div>`
+            : '';
+
         return `
-            <div class="pa-plano">
-                <span class="pa-plano-tipo">${esc(rotulo(TIPO_LABEL, p.tipo) || p.tipo || '—')}</span>
-                <div class="pa-plano-info">
-                    <div class="pa-plano-titulo">${esc(p.titulo)}</div>
-                    <div class="pa-plano-meta">${metaPartes.join(' · ')}</div>
-                    ${chipsHtml}
+            <div class="pa-plano" data-plano="${esc(p.id)}">
+                <div class="pa-plano-linha">
+                    <span class="pa-plano-tipo">${esc(rotulo(TIPO_LABEL, p.tipo) || p.tipo || '—')}</span>
+                    <div class="pa-plano-info">
+                        <div class="pa-plano-titulo">${p.numero === null ? '' : esc(p.numero) + '. '}${esc(p.titulo)}</div>
+                        <div class="pa-plano-meta">${metaPartes.join(' · ')}</div>
+                        ${chipsHtml}
+                    </div>
+                    ${orcHtml}
+                    ${edBtn}
                 </div>
-                ${orcHtml}
+                ${descHtml}
+                ${justHtml}
+                ${indicHtml}
+                ${edHost}
             </div>
         `;
     }
 
     function renderTema(t) {
-        const planos = t.planos.filter(aplicaFiltros);
+        const todas = planosDoTema(t).sort(ordemPlano);
+        const planos = todas.filter(aplicaFiltros);
         const progresso = progressoTema(t);
         const expandido = estado.expandidos.has(t.id);
         // O `aria-controls` precisa de um id, e o id do tema vem do Firestore:
@@ -528,7 +745,8 @@
         // abaixo ja diz "nao designado", que e' o fato sem o alarme.
         const rotChips = '';
         const coordTxt = t.coordenador ? `Coord. tema: ${esc(t.coordenador)}` : 'Coord. tema: não designado';
-        const metaTxt = `${coordTxt} · ${t.ods.length} ODS · ${t.politicas.length} políticas · ${t.planos.length} planos de ação`;
+        const acoesTxt = todas.length === 1 ? '1 ação' : `${todas.length} ações`;
+        const metaTxt = `${coordTxt} · ${t.ods.length} ODS · ${t.politicas.length} políticas · ${acoesTxt}`;
 
         const chipsOdsPol = (t.ods.length || t.politicas.length)
             ? `<div class="pa-chips">
@@ -537,14 +755,20 @@
                </div>`
             : '';
 
-        const indicadoresHtml = t.indicadores.length
-            ? `<div class="pa-secao-titulo">Indicadores mensuráveis do tema</div>
-               <div class="pa-indicadores">${t.indicadores.map(renderIndicador).join('')}</div>`
+        // O objetivo do tema, quando escrito, abre o corpo do cartão. É o
+        // primeiro item avaliado do Plano de Ação (2.1.1), e até aqui só
+        // existia no formulário de edição — cadastrado e nunca mostrado.
+        const objetivoHtml = t.objetivos
+            ? `<div class="pa-tema-objetivo"><strong>Objetivo</strong> ${esc(t.objetivos)}</div>`
+            : '';
+
+        const iesHtml = t.ies_participantes.length
+            ? `<div class="pa-tema-ies">IES participantes: ${esc(t.ies_participantes.join(', '))}</div>`
             : '';
 
         const planosHtml = planos.length
             ? planos.map(renderPlano).join('')
-            : `<div class="pa-vazio" style="padding:14px">${t.planos.length ? 'Nenhum plano corresponde aos filtros.' : 'Nenhum plano cadastrado neste tema.'}</div>`;
+            : `<div class="pa-vazio" style="padding:14px">${todas.length ? 'Nenhuma ação corresponde aos filtros.' : 'Nenhuma ação cadastrada neste tema.'}</div>`;
 
         return `
             <div class="pa-tema${expandido ? ' expandido' : ''}" data-tema="${esc(t.id)}">
@@ -589,11 +813,16 @@
                 </div>
                 <div class="pa-tema-corpo" id="${corpoId}">
                     ${chipsOdsPol}
-                    ${indicadoresHtml}
+                    ${objetivoHtml}
+                    ${iesHtml}
                     <div class="pa-planos-head">
-                        <h3>Planos de ação (${planos.length})</h3>
+                        <h3>Plano de ação (${planos.length})</h3>
                     </div>
                     <div class="pa-planos">${planosHtml}</div>
+                    ${podeCadastrarPlano(t)
+                        ? '<div class="pa-plano-form" id="pa-pl-' + esc(t.id)
+                          + '" data-tema="' + esc(t.nome) + '"></div>'
+                        : ''}
                     ${projetosDoTemaHTML(t)}
                     ${podeEditarTema(t) ? '<div class="pa-tema-editar" id="pa-ed-' + esc(t.id)
                         + '" data-tema-id="' + esc(t.id) + '"></div>' : ''}
@@ -621,6 +850,12 @@
                 + ' aria-controls="pa-ed-' + esc(t.id) + '">'
                 + '<i class="fi fi-rr-edit" aria-hidden="true"></i>Editar tema</button>');
         }
+        if (podeCadastrarPlano(t)) {
+            botoes.push('<button type="button" class="pa-tema-acao"'
+                + ' data-acao="plano" aria-expanded="false"'
+                + ' aria-controls="pa-pl-' + esc(t.id) + '">'
+                + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>Nova ação</button>');
+        }
         if (podeCadastrarProjeto(t)) {
             botoes.push('<button type="button" class="pa-tema-acao"'
                 + ' data-acao="projeto" aria-expanded="false"'
@@ -647,11 +882,73 @@
      * a conta ficasse so' num deles, um cartao poderia mostrar o botao e nao ter
      * o formulario embaixo — ou o contrario.
      */
+    /**
+     * UM PORTÃO SÓ, e ele não tem conta própria.
+     *
+     * As três perguntas desta tela — posso editar este tema? cadastrar ação
+     * nele? abrir projeto nele? — são a mesma pergunta com outra coleção, e a
+     * resposta já existe escrita uma vez em `escopoDeEscrita` (`db.js`), que
+     * por sua vez espelha `firestore.rules`.
+     *
+     * Refazer a conta aqui era o defeito. A tela dizia
+     * `papel in [comite_administrativo, comite_gestor]` para as três, e as
+     * três regras do servidor são DIFERENTES:
+     *
+     *   temas     quem responde pela rede — CA da IES COORDENADORA e Comitê
+     *             Gestor — mais o Coord. DAQUELE tema. Match próprio.
+     *   planos    qualquer CA, da coordenadora ou de associada, mais o CG e o
+     *             Coord. daquele tema. Match genérico + exceção.
+     *   projetos  como `temas`. Match próprio.
+     *
+     * O CA de uma ASSOCIADA via os três botões e levava permission-denied em
+     * dois. Botão que só produz erro é pior que botão ausente: o ausente ao
+     * menos não promete.
+     *
+     * `escopoDeEscrita` devolve `null` (não pode), `{}` (pode em qualquer
+     * tema) ou os campos FIXOS que o documento tem de carregar — e é neles que
+     * mora o recorte do Coord. de Tema. `chave` é o nome do campo que carrega
+     * o tema naquela coleção: `nome` no próprio tema, `tema` nas outras duas.
+     *
+     * Sem sessão a tela libera: a página é pública e sem login não há papel a
+     * consultar. Quem grava continua sendo aparado pela regra.
+     */
+    function podeGravarNoTema(colecao, chave, nomeDoTema) {
+        if (!estado.sessao) return true;
+        if (!window.CGT || !window.CGT.escopoDeEscrita) return false;
+        const escopo = window.CGT.escopoDeEscrita(colecao, estado.sessao);
+        if (!escopo) return false;
+        // Escopo COM o campo do tema é o do Coord. de Tema: só o dele serve.
+        return escopo[chave] === undefined || escopo[chave] === nomeDoTema;
+    }
+
     function podeCadastrarProjeto(t) {
-        return !estado.sessao
-            || estado.sessao.plataforma
-            || ['comite_administrativo', 'comite_gestor'].indexOf(estado.sessao.papel) >= 0
-            || (estado.sessao.papel === 'coord_tema' && estado.sessao.tema_id === t.nome);
+        return podeGravarNoTema('projetos', 'tema', t.nome);
+    }
+
+    /**
+     * Quem cadastra AÇÃO neste tema.
+     *
+     * Aqui o Comitê Administrativo de qualquer IES entra — é a diferença que
+     * justifica `planos` passar pelo match genérico e não ter regra própria:
+     * coordenadora e associadas cadastram ações no MESMO tema, e é para isso
+     * que a ação carrega `ies`. O Coord. de Tema entra pelo tema dele: é ele
+     * quem conhece a ação, e fazer isso passar pelo Comitê Administrativo
+     * criaria uma fila para uma decisão que não é dele.
+     */
+    function podeCadastrarPlano(t) {
+        return podeGravarNoTema('planos', 'tema', t.nome);
+    }
+
+    /**
+     * Quem edita ESTA ação.
+     *
+     * Olha o TEMA da ação, e não a IES dela — a regra também não olha.
+     * `planos` é faixa REDE, e a associada que cadastrou a ação não é dona
+     * exclusiva dela: o plano de ação é o que a rede combinou junto, e quem
+     * coordena o tema responde pelo conjunto.
+     */
+    function podeEditarPlano(pl) {
+        return podeGravarNoTema('planos', 'tema', pl.tema);
     }
 
     function projetosDoTemaHTML(t) {
@@ -693,7 +990,7 @@
             const t = estado.temas.find(x => x.id === host.dataset.temaId);
             if (!t) return;
             window.CGT_FORM.render(host, {
-                colecao: 'plano_acao',
+                colecao: 'temas',
                 id: t.id,
                 titulo: 'Editar este tema',
                 valores: {
@@ -722,10 +1019,125 @@
         });
     }
 
+    /**
+     * Cadastro de AÇÃO dentro do tema.
+     *
+     * O tema não é campo — é o cartão em que o formulário está —, e é ele que
+     * a regra do Firestore compara com o vínculo de quem grava. Digitá-lo
+     * abriria a porta para o Coord. de Tema cadastrar no tema do vizinho, que
+     * a regra recusaria com um "permission-denied" sem explicação.
+     *
+     * Os indicadores entram por `linhas`, o repetidor de N colunas do
+     * `form-cadastro.js`. São sete colunas porque o indicador tem duas
+     * naturezas: no quantitativo a situação e as metas são números com
+     * unidade; no qualitativo são frases. Um par valor/meta numérico não
+     * comporta o segundo — e sem `natureza` o indicador qualitativo
+     * simplesmente não podia ser guardado.
+     */
+    function camposDePlano() {
+        return [
+            { nome: 'numero', label: 'Nº', tipo: 'numero',
+              dica: 'ordena as ações dentro do tema' },
+            { nome: 'titulo', label: 'Título da ação', obrigatorio: true, largo: true },
+            { nome: 'tipo', label: 'Tipo', tipo: 'select',
+              opcoes: Object.keys(TIPO_LABEL).map(k => ({ valor: k, label: TIPO_LABEL[k] })) },
+            { nome: 'status', label: 'Situação', tipo: 'select',
+              opcoes: Object.keys(STATUS_LABEL).map(k => ({ valor: k, label: STATUS_LABEL[k] })) },
+            { nome: 'ies', label: 'IES responsável', placeholder: 'sigla',
+              dica: 'quem executa a ação — coordenadora e associadas cadastram no mesmo tema' },
+            { nome: 'responsavel', label: 'Responsável' },
+            { nome: 'parceiro', label: 'Parceiro estrangeiro' },
+            { nome: 'data_inicio', label: 'Início', tipo: 'data' },
+            { nome: 'data_fim', label: 'Término previsto', tipo: 'data' },
+            { nome: 'prazo', label: 'Prazo', tipo: 'data',
+              dica: 'data-limite — é dela que sai o atraso' },
+            { nome: 'orcamento', label: 'Orçamento previsto', tipo: 'moeda' },
+            { nome: 'progresso', label: 'Progresso (%)', tipo: 'numero' },
+            { nome: 'reduz_assimetrias', label: 'Reduz assimetrias regionais',
+              tipo: 'booleano' },
+            { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
+            { nome: 'justificativa_nao_execucao', tipo: 'area', largo: true,
+              label: 'Justificativa de não execução',
+              dica: 'só quando a meta não for cumprida — o edital dá duas saídas, cumprir ou justificar' },
+            { nome: 'ods', label: 'ODS', tipo: 'chips', numerico: true, largo: true,
+              chipClasse: 'pa-chip--ods', dica: 'clique para incluir ou retirar',
+              opcoes: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num,
+                                      titulo: o.num + ' \u2014 ' + o.nome })) },
+            { nome: 'politicas', label: 'Politicas publicas (Anexo IV)', tipo: 'chips',
+              largo: true, chipClasse: 'pa-chip--politica',
+              dica: 'clique para incluir ou retirar',
+              opcoes: POLITICAS.map(pp => ({ valor: pp.sigla, label: pp.sigla,
+                                             titulo: pp.nome })) },
+            { nome: 'indicadores', label: 'Indicadores', tipo: 'linhas', largo: true,
+              rotuloMais: 'Acrescentar indicador',
+              dica: 'é aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta',
+              colunas: [
+                // `identifica`: é o nome que diz o que a linha é, e sem ele a
+                // linha não vira indicador. A coluna ao lado já nasce
+                // escolhida, e sem esta marca a linha que alguém abriu e não
+                // usou sobreviveria só por causa dela — virando um indicador
+                // sem nome na ação, que a tela desenha como barra anônima e o
+                // relatório manda à CAPES.
+                { nome: 'nome', label: 'Indicador', peso: 2, identifica: true },
+                // `padrao`: a coluna abria em "—" e quem não mexia gravava
+                // vazio. Vazio aqui não é resposta: a natureza decide se a
+                // meta é número ou frase, e o leitor tem de adivinhar.
+                // Quantitativo é o caso comum e o único com meta comparável;
+                // quem quiser qualitativo diz.
+                { nome: 'natureza', label: 'Natureza', tipo: 'select', peso: 1.1,
+                  padrao: 'quantitativo',
+                  opcoes: [
+                    { valor: 'quantitativo', label: 'Quantitativo' },
+                    { valor: 'qualitativo', label: 'Qualitativo' },
+                  ] },
+                { nome: 'unidade', label: 'Unidade', peso: 0.8 },
+                { nome: 'situacao_atual', label: 'Situação atual', peso: 1.2 },
+                { nome: 'meta_intermediaria', label: 'Meta intermediária', peso: 1.2 },
+                { nome: 'meta_final', label: 'Meta final', peso: 1.2 },
+                { nome: 'valor', label: 'Valor apurado', tipo: 'numero', peso: 0.9 },
+              ] },
+        ];
+    }
+
+    /**
+     * Os dois formulários da ação: o de cadastrar, um por tema, e o de editar,
+     * um por ação. Mesma lista de campos — se divergissem, o campo novo
+     * entraria num e não no outro, e quem usasse o outro nunca ficaria sabendo.
+     */
+    function montarFormsDePlano() {
+        if (!window.CGT_FORM) return;
+        document.querySelectorAll('.pa-plano-form').forEach(host => {
+            const tema = host.dataset.tema;
+            const id = host.dataset.planoId || null;
+            const pl = id ? estado.planos.find(x => x.id === id) : null;
+            if (id && !pl) return;
+            window.CGT_FORM.render(host, Object.assign({
+                colecao: 'planos',
+                titulo: pl ? 'Editar esta ação' : 'Nova ação neste tema',
+                // O tema é fixo nos dois: é o cartão em que o formulário está,
+                // e é ele que a regra compara com o vínculo de quem grava.
+                // Na edição isso também trava a mudança de tema — mover a ação
+                // para outro tema é o que a regra recusa nas duas pontas.
+                fixos: { tema },
+                campos: camposDePlano(),
+                aoSalvar: init,
+            }, pl ? { id: pl.id, valores: pl } : {}));
+        });
+    }
+
     function montarFormsDeProjeto() {
         if (!window.CGT_FORM) return;
         document.querySelectorAll('.pa-projeto-form').forEach(host => {
             const tema = host.dataset.tema;
+            // As ações do tema, para o projeto dizer qual delas executa. Sem
+            // ação cadastrada o campo sai do formulário em vez de aparecer
+            // vazio: um <select> com uma opção só, "—", pergunta o que não tem
+            // resposta possível — e é justamente o que acontecia com o campo
+            // de projeto no cadastro de Coord. de Projeto.
+            const acoes = estado.planos
+                .filter(pl => pl.tema === tema).sort(ordemPlano)
+                .map(pl => ({ valor: pl.id,
+                              label: (pl.numero === null ? '' : pl.numero + '. ') + pl.titulo }));
             window.CGT_FORM.render(host, {
                 colecao: 'projetos',
                 titulo: 'Novo projeto neste tema',
@@ -733,6 +1145,11 @@
                 fixos: { tema },
                 campos: [
                     { nome: 'nome', label: 'Nome do projeto', obrigatorio: true, largo: true },
+                ].concat(acoes.length ? [
+                    { nome: 'plano_id', label: 'Ação do plano de ação', tipo: 'select',
+                      opcoes: acoes, largo: true,
+                      dica: 'qual ação deste tema o projeto executa' },
+                ] : []).concat([
                     { nome: 'ies', label: 'IES executora', placeholder: 'sigla' },
                     { nome: 'status', label: 'Situação', tipo: 'select',
                       opcoes: [
@@ -745,7 +1162,7 @@
                     { nome: 'ppgs', label: 'PPGs vinculados', tipo: 'lista',
                       dica: 'separe por vírgula' },
                     { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
-                ],
+                ]),
                 aoSalvar: init,
             });
         });
@@ -761,12 +1178,13 @@
         }
 
         if (!estado.temas.length) {
-            vazio(host, 'plano_acao',
-                'um tema estratégico, com quem o coordena e os planos dele');
+            vazio(host, 'temas',
+                'um tema estratégico, com quem o coordena e as ações dele');
             return;
         }
 
         host.innerHTML = estado.temas.map(renderTema).join('');
+        montarFormsDePlano();
         montarFormsDeProjeto();
         montarFormsDeTema();
         host.querySelectorAll('[data-role="toggle"]').forEach(head => {
@@ -774,13 +1192,34 @@
         });
 
         // As acoes do cabecalho abrem o painel que ja' mora no corpo. Elas nao
-        // montam formulario nenhum: `montarFormsDeTema` e `montarFormsDeProjeto`
-        // continuam sendo os donos disso, e um segundo formulario para a mesma
-        // coisa teria estado proprio — quem digitasse num perderia ao abrir o
-        // outro.
+        // montam formulario nenhum: `montarFormsDeTema`, `montarFormsDePlano` e
+        // `montarFormsDeProjeto` continuam sendo os donos disso, e um segundo
+        // formulario para a mesma coisa teria estado proprio — quem digitasse
+        // num perderia ao abrir o outro.
         host.querySelectorAll('[data-acao]').forEach(btn => {
             btn.addEventListener('click', () => abrirPainelDoTema(btn));
         });
+
+        // O "Editar" de cada ação abre o painel DELA, e não o do tema: são
+        // dois níveis de cartão, e recolher os irmãos aqui fecharia o do tema
+        // junto — quem clica em editar a terceira ação não pediu que a lista
+        // toda se recolhesse.
+        host.querySelectorAll('[data-acao-plano]').forEach(btn => {
+            btn.addEventListener('click', () => abrirPainelDaAcao(btn));
+        });
+    }
+
+    function abrirPainelDaAcao(btn) {
+        const painel = document.getElementById(btn.getAttribute('aria-controls'));
+        const bloco = painel && painel.querySelector('details');
+        if (!bloco) return;
+        const abrir = !bloco.open;
+        bloco.open = abrir;
+        btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        if (!abrir) return;
+        const primeiro = bloco.querySelector('input, select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+        if (bloco.scrollIntoView) bloco.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     /**
@@ -918,31 +1357,33 @@
      * dele. Esta tela era só leitura, o que deixava o passo 1 da implantação
      * sem lugar para acontecer.
      *
-     * Escreve direto no Firestore: `plano_acao` e `orcamento` são dado da
-     * rede, e a regra já decide quem grava. Callable só onde há validação
-     * transacional ou identidade em jogo — membro, rede, projeto.
+     * Escreve direto no Firestore: `temas`, `planos` e `orcamento` são dado
+     * da rede, e a regra já decide quem grava. Callable só onde há validação
+     * transacional ou identidade em jogo — e por muito tempo houve quatro
+     * aqui (`criarProjeto`, `proporProjeto`, `criarCoordTema`,
+     * `aprovarProposta`) que nada chamava: foram removidas.
      */
-    /** Quem administra a rede: cria tema e lanca orcamento. */
-    function administraARede() {
-        const s = estado.sessao;
-        return !s || s.plataforma
-            || ['comite_administrativo', 'comite_gestor'].indexOf(s.papel) >= 0;
-    }
-
-    /** Quem edita este tema: quem administra a rede, ou quem o coordena. */
+    /**
+     * Quem edita este tema: quem responde pela REDE, ou quem coordena o tema.
+     *
+     * `administraARede()` saiu daqui. Ela dizia
+     * `papel in [comite_administrativo, comite_gestor]`, o que passou a estar
+     * errado quando `temas` ganhou match próprio: editar tema é do CA da IES
+     * COORDENADORA e do Comitê Gestor, e o CA de uma associada não entra.
+     * A conta certa já existe uma vez, em `escopoDeEscrita`.
+     */
     function podeEditarTema(t) {
-        const s = estado.sessao;
-        return administraARede()
-            || (s && s.papel === 'coord_tema' && s.tema_id === t.nome);
+        return podeGravarNoTema('temas', 'nome', t.nome);
     }
 
     /*
      * O CADASTRO DE TEMA E O DE LINHA ORCAMENTARIA SAIRAM DAQUI.
 
      * Os dois ja existem, cada um na tela que e' dona do assunto: tema
-     * estrategico em Configuracoes (`plano_acao`, "Temas estrategicos"), e
-     * linha orcamentaria no proprio Orcamento, no "+ Cadastrar" do bloco
-     * "Linhas orcamentarias".
+     * estrategico em Configuracoes (`temas`, "Temas estrategicos") — e la' so'
+     * o Comite Administrativo da IES COORDENADORA alcanca, que e' quem desenha
+     * a rede —, e linha orcamentaria no proprio Orcamento, no "+ Cadastrar" do
+     * bloco "Linhas orcamentarias".
      *
      * Dois caminhos para a mesma escrita e' pior que um: eles divergem calados.
      * Um ganha campo novo, valida diferente, muda um rotulo — e a pessoa que
@@ -950,7 +1391,8 @@
      * declaradas a mao, campo por campo, e nao saiam do catalogo gerado.
      *
      * O que fica nesta tela e' o que so' ela sabe fazer: editar o tema pelo
-     * cartao dele e abrir projeto dentro do tema — ambos na linha do nome.
+     * cartao dele, cadastrar acao do plano de acao dentro do tema e abrir
+     * projeto dentro da acao — os tres na linha do nome.
      */
 
 
@@ -977,14 +1419,20 @@
             ? await window.CGT_GATE.pronta.catch(() => null)
             : null;
 
-        const [temas, pei, projetos] = await Promise.all([
-            carregar('plano_acao'),
+        const [temas, planos, pei, projetos] = await Promise.all([
+            carregar('temas'),
+            carregar('planos'),
             carregar('plano_acao_pei'),
             carregar('projetos'),
         ]);
         estado.projetos = projetos;
 
         estado.temas = temas.map(normalizarTema).sort(ordemTema);
+        // Normalizado ANTES dos temas serem renderizados: `renderTema` conta
+        // as acoes do tema, e `planosDoTema` le' daqui. Carregar os dois em
+        // paralelo e atribuir os dois antes do render e' o que impede o cartao
+        // de abrir dizendo "nenhuma acao" para um tema que tem.
+        estado.planos = planos.map(normalizarPlano);
         estado.pei = pei.map(normalizarPei).sort(ordemPei);
         estado.carregado = true;
         renderAll();

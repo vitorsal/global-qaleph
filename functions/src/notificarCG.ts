@@ -72,16 +72,17 @@ async function processarVinculo(
 ): Promise<void> {
   const { rede, tema_id, ata_cg_path } = vinculo;
 
-  // Carrega rede + tema
-  const [redeSnap, temaSnap] = await Promise.all([
-    db.collection("redes").doc(rede).get(),
-    tema_id ? db.collection("redes").doc(rede).collection("temas").doc(tema_id).get() : null,
-  ]);
+  // Carrega a rede. O tema NAO se le mais: `tema_id` no vinculo E' o nome do
+  // tema — e' por ele que `firestore.rules` compara o campo `tema` dos
+  // documentos de escopo. A leitura que havia aqui buscava
+  // `redes/{rede}/temas/{tema_id}` como se `tema_id` fosse id de documento;
+  // nunca resolvia, e o aviso saia pelo fallback. Agora sai pelo caminho
+  // curto, que e' o certo.
+  const redeSnap = await db.collection("redes").doc(rede).get();
 
   const redeData = redeSnap.data() as { nome?: string; sigla?: string; ies_coordenadora?: string } | undefined;
-  const temaData = temaSnap?.data() as { nome?: string } | undefined;
   const nomeRede = redeData?.sigla || rede.toUpperCase();
-  const nomeTema = temaData?.nome || tema_id || "(tema sem nome)";
+  const nomeTema = tema_id || "(tema sem nome)";
 
   // Lista membros do CG e CA na rede
   const todosUsuariosSnap = await db.collection("usuarios").get();

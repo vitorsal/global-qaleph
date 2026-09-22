@@ -180,9 +180,9 @@ service cloud.firestore {
     // colecao. Regra do Firestore nao faz join: por isso a sigla mora no
     // documento, e nao e' consultada aqui.
     //
-    // A faixa REDE guarda so' o que e' CONSTITUTIVO da rede: sem ver o plano
-    // de acao, os temas e a governanca ninguem trabalha, e o Coord. de Tema
-    // nem acharia o proprio tema. Tudo o mais e' de alguma IES, e por isso
+    // A faixa REDE guarda so' o que e' CONSTITUTIVO da rede: sem ver os
+    // temas, os planos de acao e a governanca ninguem trabalha, e o Coord. de
+    // Tema nem acharia o proprio tema. Tudo o mais e' de alguma IES, e por isso
     // saiu daqui: PEI, diagnostico, dimensoes, comunicacao, contrapartidas,
     // FAPs, termos, reunioes, relatorios, documentos e curriculo passaram a
     // ser aparados pela sigla de quem os produziu.
@@ -193,8 +193,8 @@ service cloud.firestore {
       // `public/redes/assets/db.js` — as duas listas tem de dizer o mesmo,
       // senao o cliente pede o que a regra nega e a tela recebe
       // permission-denied em vez de dado.
-      return c in ['painel', 'governanca', 'plano_acao', 'riscos',
-                   'gestores', 'temas', 'projetos',
+      return c in ['painel', 'governanca', 'temas', 'planos', 'riscos',
+                   'gestores', 'projetos',
                    'cotutelas', 'projetos_cooperacao',
                    // 6.2.1: o que cada IES tem de plano e de estrutura,
                    // ano a ano. E' a foto institucional da associada, e
@@ -345,6 +345,21 @@ service cloud.firestore {
     }
 
     /**
+     * Quem CONSTITUI a rede. Mais estreito que `veTudoNaRede`, de proposito.
+     *
+     * `veTudoNaRede` responde "quem enxerga o conjunto", e inclui o Comite
+     * Gestor. Esta responde outra coisa: quem decide quais sao os temas
+     * estrategicos. E' ato da IES coordenadora, que assina a proposta e
+     * responde por ela; o Comite Gestor delibera sobre o que existe, e o CA de
+     * uma associada responde pela propria instituicao, nao pelo desenho da
+     * rede. Fundir as duas devolveria a criacao de tema a quem nao a tem.
+     */
+    function caDaCoordenadora(rede) {
+      return papelNaRede(rede) == 'comite_administrativo'
+        && daIesCoordenadora(rede, membroDoc(rede));
+    }
+
+    /**
      * Quem le o vinculo de OUTRA pessoa.
      *
      * Quem responde pela rede inteira le todos. O CA de uma associada passou a
@@ -413,7 +428,7 @@ service cloud.firestore {
      * O que so' a instancia administrativa ESCREVE.
      *
      * Ler e escrever deixaram de andar juntos. A faixa REDE encolheu para o
-     * que e' constitutivo (plano, temas, governanca, painel, riscos) porque a
+     * que e' constitutivo (temas, planos, governanca, painel, riscos) porque a
      * LEITURA passou a ser aparada por IES — mas quem pode CRIAR um termo de
      * adesao, uma prestacao de contas ou uma ata de reuniao nao mudou por
      * causa disso. Esta lista guarda a permissao de escrita como ela era,
@@ -421,11 +436,11 @@ service cloud.firestore {
      * as pecas administrativas da rede.
      */
     function escritaAdministrativa(c) {
-      return c in ['painel', 'governanca', 'plano_acao', 'plano_acao_pei',
+      return c in ['painel', 'governanca', 'temas', 'planos', 'plano_acao_pei',
                    'dimensoes', 'dimensoes_baseline', 'diagnostico',
                    'diagnostico_swot', 'termos', 'reunioes', 'relatorios',
                    'documentos', 'riscos', 'comunicacao', 'comunicacao_ppgs',
-                   'contrapartidas', 'faps', 'gestores', 'temas',
+                   'contrapartidas', 'faps', 'gestores',
                    'curriculo_internacional'];
     }
 
@@ -433,10 +448,18 @@ service cloud.firestore {
      * Painel, governanca, termos e relatorios sao pecas da rede, e quem
      * responde por elas e' quem a administra.
      *
-     * A excecao e' o plano de acao: quem coordena um tema edita o proprio
-     * tema — a classificacao dele, os objetivos, quem participa. Comparar
-     * pelo `nome` e' o que existe: e' por ele que orcamento, projeto e
-     * producao se ligam ao tema, e por isso ele tambem nao pode mudar aqui.
+     * A excecao e' o PLANO DE ACAO (`planos`): quem coordena um tema cadastra
+     * e edita as acoes DO TEMA dele. E' ele quem conhece a acao, e fazer isso
+     * passar pelo Comite Administrativo criaria uma fila para uma decisao que
+     * nao e' dele.
+     *
+     * O TEMA (`temas`) nao decide nada aqui. Tem match proprio mais abaixo,
+     * onde criar e editar se separam — criar e' so' da coordenadora, editar
+     * tambem e' de quem coordena o tema —, e o match generico o exclui pelo
+     * nome. `escritaAdministrativa` continua a lista-lo, e a entrada e' inerte
+     * nos dois lados: `assets/db.js` tambem resolve `temas` antes de chegar ao
+     * espelho dela. Fica so' para as duas listas seguirem identicas, que e' a
+     * invariante que este arquivo declara logo acima.
      */
     function podeEscreverNaFaixaRede(rede, colecao) {
       return ehPlataforma()
@@ -444,12 +467,12 @@ service cloud.firestore {
         || membroLegado(rede)
         || !escritaAdministrativa(colecao)
         || ehAdministrativo(rede)
-        || (colecao == 'plano_acao'
+        || (colecao == 'planos'
             && papelNaRede(rede) == 'coord_tema'
             && (resource == null
-                || casa(resource.data.get('nome', ''), membroDoc(rede).get('tema_id', '')))
+                || casa(resource.data.get('tema', ''), membroDoc(rede).get('tema_id', '')))
             && (request.resource == null
-                || casa(request.resource.data.get('nome', ''), membroDoc(rede).get('tema_id', ''))));
+                || casa(request.resource.data.get('tema', ''), membroDoc(rede).get('tema_id', ''))));
     }
 
     /**
@@ -759,20 +782,98 @@ service cloud.firestore {
         allow create, update, delete: if isAuth() && isBossOrAdmin();
       }
 
+      // ── O tema estrategico ───────────────────────────────────────────
+      //
+      // Esta colecao era outra coisa: guardava so' um id de documento, para o
+      // backend ter contra o que autorizar, enquanto o tema de verdade —
+      // numero, nome, ODS, objetivos — vivia em `plano_acao`. Nada criava o
+      // documento, as tres callables que dependiam dele lancavam `not-found`
+      // sempre, e o `tema_id` que a interface produz e' o NOME do tema, nao um
+      // id. As duas metades viraram uma: `plano_acao` foi renomeada para ca',
+      // e a ligacao continua sendo o `nome` — que e' o que `orcamento`,
+      // `projetos`, `bolsas` e `membros` ja' guardam.
+      //
+      // Fica FORA do match generico, e nao por heranca: e' aqui que criar,
+      // editar e apagar se separam. O generico decide os tres de uma vez, e
+      // "criar tema" e "editar tema" nao tem o mesmo dono.
       match /temas/{temaId} {
         allow read: if ehPlataforma() || membroDaRede(rede);
-        // Escrita pelo client so para admin; CA escreve via Cloud Function.
-        allow write: if isAuth() && isBossOrAdmin();
+
+        // CRIAR e' da IES coordenadora, e so' dela. Quais sao os temas
+        // estrategicos e' o desenho da rede: esta' na proposta que a
+        // coordenadora assinou. O CA de uma associada acrescentar um tema
+        // seria acrescentar um compromisso a rede inteira — e antes disto a
+        // regra deixava, porque `ehAdministrativo` nao distingue as duas.
+        allow create: if podeEscreverNaRede(rede, 'temas')
+          && (ehPlataforma()
+              || isBossOrAdmin()
+              || membroLegado(rede)
+              || caDaCoordenadora(rede));
+
+        // EDITAR e' de quem responde pela rede ou de quem coordena O TEMA.
+        // O tema nasce com o nome e nada mais — quem o completa (objetivos,
+        // ODS, IES participantes) e' quem o coordena, e ele so' e' designado
+        // depois de o tema existir.
+        //
+        // O `nome` NAO MUDA, e para ninguem que entre por aqui. Ele e' a chave:
+        // `planos.tema`, `projetos.tema`, `orcamento.nome`, `bolsas.tema`,
+        // `producao_cientifica.tema` e o `tema_id` de cada Coordenacao de Tema
+        // apontam para ele por TEXTO, e regra do Firestore nao faz join nem
+        // cascata. Renomear o tema nao renomeia nada disso: desliga os cinco de
+        // uma vez, em silencio, e o tema reaparece vazio com o dado dele orfao
+        // atras do nome antigo.
+        //
+        // Antes so' o Coord. de Tema era barrado — por efeito colateral das
+        // duas comparacoes com o `tema_id` dele —, e o CA da coordenadora e o
+        // Comite Gestor renomeavam a vontade. E o cadastro em Configuracoes usa
+        // o nome como id do documento: recadastrar "Saude Unica" como "saude
+        // unica" cai no MESMO documento e, sem esta trava, reescreveria o nome
+        // por merge, sem um clique de confirmacao no meio.
+        //
+        // A saida existe e e' deliberada: so' a plataforma renomeia, porque so'
+        // ela alcanca as outras colecoes para migrar as pontas junto.
+        allow update: if podeEscreverNaRede(rede, 'temas')
+          && (ehPlataforma()
+              || isBossOrAdmin()
+              // A guarda de nulo: numa CRIACAO o Firestore avalia esta regra
+              // tambem, `resource` e' nulo e `resource.data` lancaria. A
+              // criacao ja' esta' negada pelo caminho certo — a regra de cima
+              // —, entao o que isto muda e' a expressao deixar de depender de
+              // um valor que pode nao existir. Mesma guarda do match generico.
+              || (resource != null && request.resource != null
+                  && request.resource.data.get('nome', '') == resource.data.get('nome', '')
+                  && (membroLegado(rede)
+                      || veTudoNaRede(rede)
+                      // Uma comparacao so', e nao duas: com o nome ja' travado
+                      // acima, conferir as duas pontas seria conferir o mesmo
+                      // valor duas vezes — e orcamento de expressao de regra e'
+                      // curto (o teto e' 1000 por requisicao).
+                      || (papelNaRede(rede) == 'coord_tema'
+                          && casa(resource.data.get('nome', ''), membroDoc(rede).get('tema_id', ''))))));
+
+        // APAGAR volta a ser de quem criou. Tema apagado leva junto o vinculo
+        // de quem o coordena e a ligacao de tudo o que aponta para o nome
+        // dele — e nenhum desses documentos some, so' ficam orfaos.
+        allow delete: if podeEscreverNaRede(rede, 'temas')
+          && (ehPlataforma()
+              || isBossOrAdmin()
+              || membroLegado(rede)
+              || caDaCoordenadora(rede));
       }
 
-      // Subcolecao `projetos` — planos de acao cadastrados dentro de cada tema.
+      // Subcolecao `projetos` — o projeto executado dentro de um tema, e nao
+      // o plano de acao: este mora em `planos`, que passa pelo match generico.
+      //
+      // As duas coisas dividiam esta colecao. A callable `criarProjeto`
+      // gravava aqui com `tema_id` e `titulo`, a tela de Plano de Acao com
+      // `tema` e `nome`, e a clausula abaixo confere `tema` — o campo que a
+      // callable nunca escrevia. Um Coord. de Tema nao conseguia editar o que
+      // o servidor criava. A callable foi removida; ficou uma dona so'.
+      //
       // Leitura para membro da rede (o filtro fino por vinculo continua no
-      // client). Escrita pelo client so para admin. CA da rede e Coord. de Tema
-      // escrevem via Cloud Function (em functions/capes-global/), espelhando o
-      // padrao de `temas`.
-      // O Coord. de Tema cria e edita os projetos DO TEMA dele — é ele quem
-      // conhece o projeto, e fazer isso passar pelo Comitê Administrativo
-      // criaria uma fila para uma decisão que não é dele.
+      // client). O Coord. de Tema cria e edita os projetos DO TEMA dele — é
+      // ele quem conhece o projeto, e fazer isso passar pelo Comitê
+      // Administrativo criaria uma fila para uma decisão que não é dele.
       //
       // As duas pontas são checadas: o documento como está e como ficará. Sem
       // a segunda, ele moveria um projeto alheio para o próprio tema e

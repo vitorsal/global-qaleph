@@ -12,14 +12,20 @@
  * validação transacional ou de identidade: membro, rede, projeto.
  *
  *     CGT_FORM.render(host, {
- *       colecao: 'plano_acao',
+ *       colecao: 'temas',
  *       titulo: 'Novo tema estratégico',
  *       campos: [{ nome:'nome', label:'Nome do tema', obrigatorio:true }],
  *       aoSalvar: recarregar,
  *     });
  *
  * Tipos: texto (padrão), numero, moeda, data, url, area, select, multi,
- * lista, chips, booleano.
+ * lista, chips, checklist, booleano, pares, linhas.
+ *
+ * `linhas` é o repetidor de N colunas: grava `object[]`, uma chave por
+ * coluna, e é o que sustenta os `indicadores[]` do plano de ação — sete
+ * colunas por indicador, quantos indicadores a ação tiver. `pares` é o mesmo
+ * campo com duas colunas fixas e canonização de país; ficou porque é o único
+ * que canoniza, e generalizá-lo pediria um gancho por coluna.
  *
  * `campos` costuma vir de CGT_CAMPOS (assets/cadastro-campos.js), derivado da
  * planilha de schema. `principais` diz quais abrem à vista; os demais ficam
@@ -81,6 +87,103 @@
         + ' value="' + esc(b || '') + '" autocomplete="off"'
         + ' aria-label="' + esc(c.rotuloB || 'País') + '">'
       + '<button type="button" class="fc-par-x" data-par-tirar'
+        + ' aria-label="Tirar esta linha">'
+        + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
+      + '</div>';
+  }
+
+  /**
+   * Uma linha de um campo `linhas` — o repetidor de N colunas.
+   *
+   * `pares` e' este mesmo campo com duas colunas fixas (instituicao e pais) e
+   * um `datalist` de paises embutido. Ele fica: e' o unico com canonizacao de
+   * pais, e generaliza-lo pediria um gancho por coluna para ganhar uma
+   * duplicacao a menos. Este atende o resto — `indicadores[]` do plano de
+   * acao sao sete colunas, e escrever a oitava variante de par a mao seria a
+   * mesma dupla de <input> pela oitava vez.
+   *
+   * Duas opcoes por COLUNA, e as duas nasceram do mesmo defeito:
+   *
+   *   padrao      valor pre-selecionado num `select`. Sem ele a coluna abre em
+   *               "—" e a pessoa que nao mexe grava vazio; quem le do outro
+   *               lado tem de adivinhar o que vazio quer dizer.
+   *   identifica  a coluna que DIZ o que a linha e'. Ver `valorDe`.
+   */
+  /**
+   * Uma linha do repetidor, do texto dos campos para o objeto que se grava.
+   *
+   * `lerBruto` recebe a coluna e devolve o que o campo dela tem escrito. Sai
+   * daqui, e nao de dentro de `valorDe`, porque e' o que da' para provar sem
+   * navegador: a conversao de tipo e o corte da linha vazia sao a parte que
+   * erra, e o `querySelector` e' a parte que nao erra.
+   */
+  function linhaLida(cols, lerBruto) {
+    const o = {};
+    cols.forEach((col) => {
+      const bruto = String(lerBruto(col) || '').trim();
+      if (col.tipo === 'numero') {
+        const num = Number(bruto.replace(',', '.'));
+        o[col.nome] = bruto === '' || !Number.isFinite(num) ? null : num;
+      } else {
+        o[col.nome] = bruto;
+      }
+    });
+    return o;
+  }
+
+  /**
+   * A linha entra no documento, ou nao.
+   *
+   * A coluna que IDENTIFICA a linha manda sozinha, quando declarada.
+   * "Alguma coluna preenchida" nao bastava: coluna de `select` com `padrao`
+   * ja' nasce preenchida, e um `0` digitado por engano tambem conta. A linha
+   * que a pessoa abriu e nao usou sobrevivia so' por causa da natureza
+   * escolhida e virava um indicador SEM NOME dentro da acao — que a tela
+   * desenha como barra anonima e o relatorio manda a CAPES.
+   *
+   * Sem `identifica`, vale a regra do `pares`: qualquer coluna preenchida
+   * segura a linha. E' o certo para um repetidor cujas colunas pesam igual.
+   */
+  function linhaVale(cols, o) {
+    const cheia = (col) => {
+      const val = o[col.nome];
+      return val !== '' && val !== null && val !== undefined;
+    };
+    const chave = (cols || []).filter(col => col.identifica);
+    return chave.length ? chave.every(cheia) : (cols || []).some(cheia);
+  }
+
+  function linhaHTML(c, v) {
+    const cols = c.colunas || [];
+    return '<div class="fc-linha">'
+      + cols.map((col) => {
+          const temValor = v && v[col.nome] !== undefined && v[col.nome] !== null;
+          // O padrao vale so' na linha NOVA. Numa linha que veio do banco, o
+          // que esta' gravado manda — inclusive o vazio, que pode ter sido
+          // escolhido de proposito.
+          const bruto = temValor ? String(v[col.nome])
+            : (v ? '' : String(col.padrao === undefined ? '' : col.padrao));
+          const rot = ' data-col="' + esc(col.nome) + '"'
+            + ' aria-label="' + esc(col.label || col.nome) + '"';
+          if (col.tipo === 'select') {
+            return '<select class="fc-linha-c"' + rot + '>'
+              + '<option value="">—</option>'
+              + (col.opcoes || []).map((o) => {
+                  const ov = typeof o === 'string' ? o : o.valor;
+                  const ol = typeof o === 'string' ? o : o.label;
+                  return '<option value="' + esc(ov) + '"'
+                    + (bruto === String(ov) ? ' selected' : '')
+                    + '>' + esc(ol) + '</option>';
+                }).join('')
+              + '</select>';
+          }
+          return '<input type="' + (col.tipo === 'numero' ? 'number' : 'text') + '"'
+            + ' class="fc-linha-c"' + rot
+            + ' value="' + esc(bruto) + '"'
+            + (col.placeholder ? ' placeholder="' + esc(col.placeholder) + '"' : '')
+            + '>';
+        }).join('')
+      + '<button type="button" class="fc-par-x" data-linha-tirar'
         + ' aria-label="Tirar esta linha">'
         + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
       + '</div>';
@@ -198,6 +301,29 @@
             + esc(c.rotuloMais || 'Acrescentar instituição') + '</button>'
           + '</div>';
         break;
+      // Tabela de objetos: N colunas declaradas, quantas linhas a pessoa
+      // quiser. Grava `object[]`, uma chave por coluna.
+      //
+      // A largura de cada coluna sai de `peso` e entra por variavel CSS, e nao
+      // por classe: sao sete colunas nos indicadores e duas noutro campo, e
+      // uma classe por combinacao encheria a folha de estilo de nomes que so
+      // dizem um numero.
+      case 'linhas': {
+        const cols = c.colunas || [];
+        const grade = cols.map((col) => 'minmax(0, ' + (col.peso || 1) + 'fr)')
+          .join(' ') + ' 30px';
+        controle = '<div class="fc-linhas" data-campo="' + c.nome + '"'
+          + ' style="--fc-cols: ' + grade + '">'
+          + '<div class="fc-linha-cab">'
+            + cols.map((col) => '<span>' + esc(col.label || col.nome) + '</span>').join('')
+          + '</div>'
+          + linhaHTML(c, null)
+          + '<button type="button" class="fc-par-mais" data-linha-mais>'
+            + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
+            + esc(c.rotuloMais || 'Acrescentar linha') + '</button>'
+          + '</div>';
+        break;
+      }
       // Lista de itens fixos para ticar — o inventario, e nao a redacao.
       //
       // O que se pergunta aqui e' "a instituicao tem isto?", oito vezes, com a
@@ -355,6 +481,17 @@
         return par;
       }).filter(p => p[a] || p[b]);
     }
+    if (c.tipo === 'linhas') {
+      const cols = c.colunas || [];
+      const linhas = [...form.querySelectorAll(
+        '.fc-linhas[data-campo="' + c.nome + '"] .fc-linha')];
+      return linhas
+        .map(l => linhaLida(cols, col => {
+          const el = l.querySelector('[data-col="' + col.nome + '"]');
+          return String((el || {}).value || '');
+        }))
+        .filter(o => linhaVale(cols, o));
+    }
     // Vetor das marcadas — vazio inclusive. `undefined` faria o campo sumir
     // do documento, e "nenhum recurso" e' resposta, nao ausencia de resposta:
     // e' exatamente o que o formulario da CAPES coleta na caixa "a Instituicao
@@ -447,17 +584,55 @@
    */
   async function gravar(colecao, dados, id, apagar, chave) {
     const { db } = await import('/assets/js/firebase-config.js');
-    const { collection, addDoc, doc, setDoc, serverTimestamp, deleteField } =
+    const { collection, addDoc, doc, getDoc, setDoc, serverTimestamp, deleteField } =
       await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
     const rede = window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
     // A chave natural vale como id, e transforma o cadastro em `setDoc`: um
     // segundo cadastro da mesma IES cai no mesmo documento.
+    //
+    // E o SEGUNDO cadastro não é um nascimento. `criado_em` é a data em que o
+    // registro nasceu, e é por ela que o resumo diário pergunta o que entrou
+    // hoje (`notificarCadastros.ts`, `where('criado_em', '>=', ontem)`).
+    // Recarimbá-la no merge faz um tema de meses atrás reaparecer como novo
+    // toda vez que alguém salva o mesmo nome — e apaga, sem deixar rastro, a
+    // data real de criação. É o mesmo cuidado que `salvarDiagnostico` toma do
+    // lado do servidor, onde `criado_em` só entra quando o documento é criado.
+    //
+    // O `getDoc` é uma leitura a mais num caminho que só roda quando alguém
+    // clica em Salvar. Custa menos que gravar a data errada, e a regra já a
+    // permite: quem escreve na coleção também a lê.
     if (!id && chave) {
       const nat = idDaChave(dados[chave]);
       if (nat) {
-        return setDoc(doc(db, 'redes', rede, colecao, nat),
-          Object.assign({}, dados, { criado_em: serverTimestamp() }), { merge: true });
+        const ref = doc(db, 'redes', rede, colecao, nat);
+        const snap = await getDoc(ref).catch(() => null);
+        const jaExiste = !!(snap && snap.exists());
+
+        // A MESMA CHAVE COM OUTRA GRAFIA não é um cadastro, é um acidente.
+        //
+        // `idDaChave` normaliza — maiúsculas, sem acento —, então "Saúde
+        // Única" e "saude unica" caem no mesmo documento. O `merge` gravaria
+        // o segundo nome por cima do primeiro, e nas coleções cuja chave é o
+        // NOME (tema) isso desliga em silêncio tudo que aponta para ele.
+        //
+        // A regra do Firestore já recusa a troca. O que ela não faz é
+        // explicar: a tela diria "você não tem permissão", que é falso — a
+        // pessoa tem, o que ela não pode é renomear por baixo. Aqui a recusa
+        // sai com o nome que já está lá, que é o que resolve a dúvida.
+        const atual = jaExiste ? snap.data() : null;
+        const nomeAtual = atual && atual[chave];
+        if (nomeAtual && String(nomeAtual) !== String(dados[chave])) {
+          const erro = new Error('chave-em-uso');
+          erro.usuario = 'Já existe um registro com essa chave, cadastrado como '
+            + '"' + nomeAtual + '". Use exatamente essa grafia para completá-lo, '
+            + 'ou escolha outro nome.';
+          throw erro;
+        }
+
+        return setDoc(ref, Object.assign({}, dados, jaExiste
+          ? { atualizado_em: serverTimestamp() }
+          : { criado_em: serverTimestamp() }), { merge: true });
       }
     }
     if (id) {
@@ -565,6 +740,16 @@
           }
           continue;
         }
+        if (c.tipo === 'linhas') {
+          const caixa = form.querySelector('.fc-linhas[data-campo="' + c.nome + '"]');
+          const itens = Array.isArray(v) ? v : [];
+          if (caixa && itens.length) {
+            caixa.querySelectorAll('.fc-linha').forEach(l => l.remove());
+            const mais = caixa.querySelector('[data-linha-mais]');
+            itens.forEach(o => mais.insertAdjacentHTML('beforebegin', linhaHTML(c, o)));
+          }
+          continue;
+        }
         if (c.tipo === 'chips') {
           const marcar = new Set((Array.isArray(v) ? v : [v]).map(String));
           form.querySelectorAll('.fc-chips[data-campo="' + c.nome + '"] .fc-chip')
@@ -654,6 +839,45 @@
         return;
       }
 
+      const linhaMais = ev.target.closest('[data-linha-mais]');
+      if (linhaMais) {
+        const caixa = linhaMais.closest('.fc-linhas');
+        const campo = caixa
+          && (cfg.campos || []).find(c => c.nome === caixa.dataset.campo);
+        if (!campo) return;
+        linhaMais.insertAdjacentHTML('beforebegin', linhaHTML(campo, null));
+        const nova = linhaMais.previousElementSibling;
+        const alvo = nova && nova.querySelector('.fc-linha-c');
+        if (alvo) alvo.focus();
+        return;
+      }
+
+      const linhaTirar = ev.target.closest('[data-linha-tirar]');
+      if (linhaTirar) {
+        const linha = linhaTirar.closest('.fc-linha');
+        const caixa = linhaTirar.closest('.fc-linhas');
+        if (!linha || !caixa) return;
+        const todas = [...caixa.querySelectorAll('.fc-linha')];
+        // A ultima esvazia em vez de sumir, pelo mesmo motivo do `pares`: um
+        // campo sem linha nenhuma vira um rotulo com um botao embaixo.
+        if (todas.length === 1) {
+          linha.querySelectorAll('input, select').forEach(i => { i.value = ''; });
+          const primeiro = linha.querySelector('.fc-linha-c');
+          if (primeiro) primeiro.focus();
+          return;
+        }
+        const vizinha = linha.previousElementSibling
+          && linha.previousElementSibling.classList.contains('fc-linha')
+            ? linha.previousElementSibling
+            : linha.nextElementSibling;
+        linha.remove();
+        const seguir = vizinha && vizinha.classList.contains('fc-linha')
+          ? vizinha.querySelector('.fc-linha-c')
+          : caixa.querySelector('[data-linha-mais]');
+        if (seguir) seguir.focus();
+        return;
+      }
+
       const chip = ev.target.closest('.fc-chip');
       if (!chip) return;
       const marcado = chip.getAttribute('aria-pressed') === 'true';
@@ -735,6 +959,12 @@
         const mais = caixa.querySelector('[data-par-mais]');
         if (mais) mais.insertAdjacentHTML('beforebegin', parLinhaHTML(campo, '', ''));
       });
+      form.querySelectorAll('.fc-linhas').forEach(caixa => {
+        const campo = (cfg.campos || []).find(c => c.nome === caixa.dataset.campo) || {};
+        caixa.querySelectorAll('.fc-linha').forEach(l => l.remove());
+        const mais = caixa.querySelector('[data-linha-mais]');
+        if (mais) mais.insertAdjacentHTML('beforebegin', linhaHTML(campo, null));
+      });
     });
 
     // Trava de reentrada. Sem ela, dois cliques rapidos em "Salvar" — ou um
@@ -757,13 +987,15 @@
       // punhado de <input> soltos numa <div>, e o envio passaria com a lista
       // vazia. A conferência é aqui, e diz QUAL campo falta — erro de formulário
       // que não aponta o campo obriga a pessoa a caçar o que ela errou.
-      const faltando = (cfg.campos || []).find(c => c.tipo === 'pares'
+      const faltando = (cfg.campos || []).find(c =>
+        (c.tipo === 'pares' || c.tipo === 'linhas')
         && c.obrigatorio && !(dados[c.nome] || []).length);
       if (faltando) {
         status.textContent = 'Preencha ' + faltando.label + '.';
         status.className = 'mb-status mb-erro';
-        const alvo = form.querySelector(
-          '.fc-pares[data-campo="' + faltando.nome + '"] .fc-par-a');
+        const alvo = faltando.tipo === 'pares'
+          ? form.querySelector('.fc-pares[data-campo="' + faltando.nome + '"] .fc-par-a')
+          : form.querySelector('.fc-linhas[data-campo="' + faltando.nome + '"] .fc-linha-c');
         if (alvo) alvo.focus();
         return;
       }
@@ -832,9 +1064,14 @@
         // de banco. O que ele precisa saber e' o que fazer: falar com quem
         // administra a rede. O codigo cru vai para o console, nao para a tela.
         if (codigo) console.warn('[form-cadastro] falha ao gravar:', codigo, cfg.colecao);
-        status.textContent = /permission-denied/.test(codigo)
-          ? 'Você não tem permissão para cadastrar isto. Fale com quem administra a rede.'
-          : 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
+        // Recusa que o proprio formulario sabe explicar tem preferencia. Sao as
+        // que a pessoa PODE resolver sozinha — e mandar "fale com quem
+        // administra a rede" nelas e' mandar abrir um chamado para trocar uma
+        // palavra no campo que ela tem na frente.
+        status.textContent = (e && e.usuario) ? e.usuario
+          : (/permission-denied/.test(codigo)
+            ? 'Você não tem permissão para cadastrar isto. Fale com quem administra a rede.'
+            : 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
         status.className = 'mb-status mb-erro';
       } finally {
         salvando = false;

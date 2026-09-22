@@ -100,7 +100,9 @@ beforeEach(async () => {
 
       // Faixa REDE — contexto
       setDocRaw(db, `redes/${REDE}/painel/config`, { periodo_inicio: '2026-04' }),
-      setDocRaw(db, `redes/${REDE}/plano_acao/pa1`, { nome: TEMA_A, numero: 1 }),
+      setDocRaw(db, `redes/${REDE}/temas/pa1`, { nome: TEMA_A, numero: 1 }),
+      setDocRaw(db, `redes/${REDE}/planos/acaoA`,
+        { tema: TEMA_A, ies: IES_COORD, titulo: 'Acao do tema A', numero: 1 }),
 
       // Faixa RESTRITA
       setDocRaw(db, `redes/${REDE}/beneficiarios/b1`, { nome: 'Fulana', cpf: '000' }),
@@ -159,8 +161,12 @@ describe('Faixa REDE — contexto que todo membro precisa', () => {
     await assertSucceeds(ler(comoUsuario(CT_A), `redes/${REDE}/painel/config`));
   });
 
-  it('Coord. de Projeto le o plano de acao', async () => {
-    await assertSucceeds(ler(comoUsuario(CP_1), `redes/${REDE}/plano_acao/pa1`));
+  it('Coord. de Projeto le o tema e o plano de acao', async () => {
+    await assertSucceeds(ler(comoUsuario(CP_1), `redes/${REDE}/temas/pa1`));
+    // A acao e' de OUTRO tema que nao o dele? Nao importa: o plano de acao e'
+    // o que a rede combinou junto, e recorta-lo por IES faria o cartao do tema
+    // abrir pela metade para quem nao cadastrou a acao.
+    await assertSucceeds(ler(comoUsuario(CP_1), `redes/${REDE}/planos/acaoA`));
   });
 
   it('quem nao tem vinculo NAO le nem o painel', async () => {
@@ -735,45 +741,177 @@ describe('Projetos — o Coord. de Tema cria e edita os do próprio tema', () =>
   });
 });
 
-// ── Plano de acao: escrever nao e' o mesmo que ler ──────────────────────
-describe('Faixa REDE — todo membro lê, nem todo membro escreve', () => {
-  it('Coord. de Tema edita o PROPRIO tema', async () => {
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDocRaw(ctx.firestore(), `redes/${REDE}/plano_acao/paA`,
-        { nome: TEMA_A, numero: 1 });
-    });
+// ── O tema: criar e editar nao tem o mesmo dono ─────────────────────────
+//
+// `temas` tem `match` proprio em `firestore.rules`, e e' por isso: o generico
+// decide os tres atos de uma vez, e aqui criar e' da IES coordenadora enquanto
+// editar tambem e' de quem coordena o tema.
+describe('Tema estrategico — quem cria nao e quem completa', () => {
+  it('CA da coordenadora CRIA tema', async () => {
+    const db = comoUsuario(CA);
+    const { setDoc } = await import('firebase/firestore');
+    await assertSucceeds(setDoc(doc(db, 'redes', REDE, 'temas', 'novoCA'),
+      { nome: 'Tema novo', numero: 3 }));
+  });
+
+  it('CA de ASSOCIADA nao cria tema', async () => {
+    // Quais sao os temas e' o desenho da rede, e esta' na proposta que a
+    // coordenadora assinou. Acrescentar um seria acrescentar um compromisso a
+    // rede inteira. Antes desta regra `ehAdministrativo` deixava passar.
+    const db = comoUsuario(CA_ASSOC);
+    const { setDoc } = await import('firebase/firestore');
+    await assertFails(setDoc(doc(db, 'redes', REDE, 'temas', 'novoAssoc'),
+      { nome: 'Tema da associada', numero: 4 }));
+  });
+
+  it('Comite Gestor nao cria tema, mas EDITA', async () => {
+    const db = comoUsuario(CG);
+    const { setDoc, updateDoc } = await import('firebase/firestore');
+    await assertFails(setDoc(doc(db, 'redes', REDE, 'temas', 'novoCG'),
+      { nome: 'Tema do CG', numero: 5 }));
+    await assertSucceeds(updateDoc(doc(db, 'redes', REDE, 'temas', 'pa1'),
+      { objetivos: 'Objetivo escrito pelo CG' }));
+  });
+
+  it('Coord. de Tema completa o PROPRIO tema', async () => {
     const db = comoUsuario(CT_A);
     const { updateDoc } = await import('firebase/firestore');
-    await assertSucceeds(updateDoc(doc(db, 'redes', REDE, 'plano_acao', 'paA'),
+    await assertSucceeds(updateDoc(doc(db, 'redes', REDE, 'temas', 'pa1'),
       { ods: [3, 4], politicas: ['PNEDH'] }));
   });
 
   it('Coord. de Tema NAO edita o tema de outro', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDocRaw(ctx.firestore(), `redes/${REDE}/plano_acao/paB`,
+      await setDocRaw(ctx.firestore(), `redes/${REDE}/temas/paB`,
         { nome: TEMA_B, numero: 2 });
     });
     const db = comoUsuario(CT_A);
     const { updateDoc } = await import('firebase/firestore');
-    await assertFails(updateDoc(doc(db, 'redes', REDE, 'plano_acao', 'paB'), { ods: [1] }));
+    await assertFails(updateDoc(doc(db, 'redes', REDE, 'temas', 'paB'), { ods: [1] }));
   });
 
   it('Coord. de Tema NAO renomeia o proprio tema', async () => {
-    // O nome e a chave: orcamento, projeto e producao se ligam por ele.
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDocRaw(ctx.firestore(), `redes/${REDE}/plano_acao/paA2`,
-        { nome: TEMA_A, numero: 1 });
-    });
+    // O nome e a chave: orcamento, plano, projeto e producao se ligam por ele,
+    // e o vinculo de quem coordena guarda o NOME, nao o id do documento.
     const db = comoUsuario(CT_A);
     const { updateDoc } = await import('firebase/firestore');
-    await assertFails(updateDoc(doc(db, 'redes', REDE, 'plano_acao', 'paA2'), { nome: 'Outro' }));
+    await assertFails(updateDoc(doc(db, 'redes', REDE, 'temas', 'pa1'), { nome: 'Outro' }));
+  });
+
+  it('Coord. de Tema NAO cria tema', async () => {
+    const db = comoUsuario(CT_A);
+    const { setDoc } = await import('firebase/firestore');
+    await assertFails(setDoc(doc(db, 'redes', REDE, 'temas', 'porCT'),
+      { nome: 'Tema do CT', numero: 6 }));
+  });
+
+  // ── O nome nao muda, e para ninguem ──────────────────────────────────
+  //
+  // Ele e' a chave: `planos.tema`, `projetos.tema`, `orcamento.nome`,
+  // `bolsas.tema`, `producao_cientifica.tema` e o `tema_id` de cada
+  // Coordenacao de Tema apontam para ele por TEXTO. Regra do Firestore nao faz
+  // join nem cascata: renomear o tema desliga os cinco de uma vez, em
+  // silencio, e o tema reaparece vazio com o dado dele orfao atras do nome
+  // antigo.
+  //
+  // Antes so' o Coord. de Tema era barrado, e por efeito colateral das duas
+  // comparacoes com o `tema_id` dele. Quem responde pela rede renomeava a
+  // vontade.
+  it('CA da coordenadora NAO renomeia o tema', async () => {
+    const db = comoUsuario(CA);
+    const { updateDoc } = await import('firebase/firestore');
+    await assertFails(updateDoc(doc(db, 'redes', REDE, 'temas', 'pa1'),
+      { nome: 'Outro nome' }));
+  });
+
+  it('Comite Gestor NAO renomeia o tema', async () => {
+    const db = comoUsuario(CG);
+    const { updateDoc } = await import('firebase/firestore');
+    await assertFails(updateDoc(doc(db, 'redes', REDE, 'temas', 'pa1'),
+      { nome: 'Outro nome' }));
+  });
+
+  it('mas edita o resto do tema sem tocar no nome', async () => {
+    // A trava e' do CAMPO, e nao do documento: reescrever o mesmo nome junto
+    // com o resto passa, que e' o que o `merge` do formulario faz.
+    const db = comoUsuario(CA);
+    const { setDoc } = await import('firebase/firestore');
+    await assertSucceeds(setDoc(doc(db, 'redes', REDE, 'temas', 'pa1'),
+      { nome: TEMA_A, objetivos: 'Objetivo novo' }, { merge: true }));
+  });
+
+  // ── Apagar ───────────────────────────────────────────────────────────
+  it('CA da coordenadora apaga o tema', async () => {
+    const db = comoUsuario(CA);
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertSucceeds(deleteDoc(doc(db, 'redes', REDE, 'temas', 'pa1')));
+  });
+
+  it('CA de associada NAO apaga o tema', async () => {
+    const db = comoUsuario(CA_ASSOC);
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertFails(deleteDoc(doc(db, 'redes', REDE, 'temas', 'pa1')));
+  });
+
+  it('Comite Gestor NAO apaga o tema', async () => {
+    const db = comoUsuario(CG);
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertFails(deleteDoc(doc(db, 'redes', REDE, 'temas', 'pa1')));
+  });
+
+  it('Coord. de Tema NAO apaga o proprio tema', async () => {
+    // Ele COMPLETA o tema; quem o desfaz e' quem o criou. Tema apagado leva
+    // junto o vinculo de quem o coordena — inclusive o dele.
+    const db = comoUsuario(CT_A);
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertFails(deleteDoc(doc(db, 'redes', REDE, 'temas', 'pa1')));
+  });
+});
+
+// ── A acao do plano de acao ─────────────────────────────────────────────
+//
+// Passa pelo `match` generico, com a excecao de `podeEscreverNaFaixaRede`: e'
+// so' aqui que o Coord. de Tema escreve, e a comparacao e' `planos.tema`
+// contra o `tema_id` do vinculo — nas duas pontas.
+describe('Plano de acao — a acao tem dono, e o tema nao tinha como dar', () => {
+  it('Coord. de Tema cria acao NO PROPRIO tema', async () => {
+    const db = comoUsuario(CT_A);
+    const { setDoc } = await import('firebase/firestore');
+    await assertSucceeds(setDoc(doc(db, 'redes', REDE, 'planos', 'nova'),
+      { tema: TEMA_A, titulo: 'Missao tecnica', ies: IES_COORD }));
+  });
+
+  it('Coord. de Tema NAO cria acao no tema de outro', async () => {
+    const db = comoUsuario(CT_A);
+    const { setDoc } = await import('firebase/firestore');
+    await assertFails(setDoc(doc(db, 'redes', REDE, 'planos', 'novaB'),
+      { tema: TEMA_B, titulo: 'Acao alheia', ies: IES_COORD }));
+  });
+
+  it('Coord. de Tema NAO move a acao dele para outro tema', async () => {
+    // As duas pontas, o documento como esta' e como ficara'. Sem a segunda ele
+    // reetiquetaria a propria acao para o tema do vizinho.
+    const db = comoUsuario(CT_A);
+    const { updateDoc } = await import('firebase/firestore');
+    await assertFails(updateDoc(doc(db, 'redes', REDE, 'planos', 'acaoA'),
+      { tema: TEMA_B }));
+  });
+
+  it('CA de ASSOCIADA cadastra acao — e e para isso que a acao tem `ies`', async () => {
+    // Coordenadora e associadas cadastram acoes no MESMO tema. Era isto que o
+    // array `planos[]` dentro do tema nao sabia fazer: permissao no Firestore
+    // e' por documento, e nao por elemento de array.
+    const db = comoUsuario(CA_ASSOC);
+    const { setDoc } = await import('firebase/firestore');
+    await assertSucceeds(setDoc(doc(db, 'redes', REDE, 'planos', 'daAssoc'),
+      { tema: TEMA_A, titulo: 'Acao da associada', ies: IES_ASSOC }));
   });
 
   it('Coord. de Projeto NAO escreve no plano de acao', async () => {
     const db = comoUsuario(CP_1);
     const { setDoc } = await import('firebase/firestore');
-    await assertFails(setDoc(doc(db, 'redes', REDE, 'plano_acao', 'novoCP'),
-      { nome: 'Tema do CP', numero: 9 }));
+    await assertFails(setDoc(doc(db, 'redes', REDE, 'planos', 'novoCP'),
+      { tema: TEMA_A, titulo: 'Acao do CP' }));
   });
 
   it('Coord. de Tema NAO escreve no painel nem em termos', async () => {
@@ -787,7 +925,35 @@ describe('Faixa REDE — todo membro lê, nem todo membro escreve', () => {
   it('Comite Gestor escreve na faixa REDE', async () => {
     const db = comoUsuario(CG);
     const { setDoc } = await import('firebase/firestore');
-    await assertSucceeds(setDoc(doc(db, 'redes', REDE, 'plano_acao', 'porCG'),
-      { nome: 'Tema novo', numero: 3 }));
+    await assertSucceeds(setDoc(doc(db, 'redes', REDE, 'planos', 'porCG'),
+      { tema: TEMA_B, titulo: 'Acao do CG' }));
+  });
+
+  // ── Apagar a acao ────────────────────────────────────────────────────
+  //
+  // Aqui, diferente do tema, quem coordena APAGA a propria: a acao e' plano de
+  // trabalho, muda enquanto o programa corre, e o Coord. de Tema que cadastrou
+  // uma errada nao precisa de fila para desfaze-la. O que ele nao alcanca e' a
+  // do vizinho.
+  it('Coord. de Tema apaga a acao do PROPRIO tema', async () => {
+    const db = comoUsuario(CT_A);
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertSucceeds(deleteDoc(doc(db, 'redes', REDE, 'planos', 'acaoA')));
+  });
+
+  it('Coord. de Tema NAO apaga acao de outro tema', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDocRaw(ctx.firestore(), `redes/${REDE}/planos/acaoB`,
+        { tema: TEMA_B, ies: IES_ASSOC, titulo: 'Acao do tema B' });
+    });
+    const db = comoUsuario(CT_A);
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertFails(deleteDoc(doc(db, 'redes', REDE, 'planos', 'acaoB')));
+  });
+
+  it('Coord. de Projeto NAO apaga acao nenhuma', async () => {
+    const db = comoUsuario(CP_1);
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertFails(deleteDoc(doc(db, 'redes', REDE, 'planos', 'acaoA')));
   });
 });

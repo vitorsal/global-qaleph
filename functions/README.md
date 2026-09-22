@@ -1,7 +1,7 @@
 # Cloud Functions — Qaleph Global
 
 Esta é a única codebase de funções do produto: `firebase.json` declara um só
-bloco em `functions` com `codebase: "default"`, e é dele que saem as 37 funções
+bloco em `functions` com `codebase: "default"`, e é dele que saem as 38 funções
 do sistema. Elas existem para fazer o que regra de Firestore não faz — validar
 invariante que depende de somar uma coleção inteira, gravar trilha de auditoria,
 mandar e-mail e derivar campo a partir de outro documento.
@@ -23,9 +23,9 @@ que `onBeneficiarioWrite` ainda mantém coerente — a ficha nova nasce em
 `match` em `firestore.rules`, e o padrão do Firestore é negar: quem lê e escreve
 ali é só o servidor.
 
-## As 37 funções
+## As 38 funções
 
-### Callables — 22, em `us-central1`
+### Callables — 20, em `us-central1`
 
 A região das callables é fixada no `httpsCallable` do front. Mudá-la aqui
 quebraria a chamada do outro lado sem que teste nenhum reclamasse.
@@ -38,10 +38,6 @@ quebraria a chamada do outro lado sem que teste nenhum reclamasse.
 | `alterarMembro` | Troca papel, tema ou projeto do vínculo, registrando o que mudou. |
 | `desativarMembro` | Tira o acesso sem apagar o registro. |
 | `reenviarConvite` | Reenvia o aviso de cadastro a quem já tem vínculo ativo. Não cria nem altera nada. |
-| `criarCoordTema` | Registra o Coordenador de Tema em `redes/{rede}/membros` e encerra o vínculo do anterior no mesmo tema. |
-| `criarProjeto` | Cria plano de ação em `redes/{rede}/projetos` (CA da IES coordenadora ou CT do tema). |
-| `proporProjeto` | Coordenação de projeto submete proposta com status `pendente_aprovacao`. |
-| `aprovarProposta` | CT ou CA aprova ou rejeita a proposta pendente. |
 | `hashCpf` | HMAC-SHA-256 do CPF. Devolve o hash e os dois últimos dígitos; o CPF em claro nunca é gravado nem logado. |
 | `salvarDiagnostico` | Upsert do diagnóstico de internacionalização de uma IES, com escopo por sigla e trilha de alteração. |
 | `salvarDiagnosticoSwot` | SWOT consolidado da rede. |
@@ -54,6 +50,8 @@ quebraria a chamada do outro lado sem que teste nenhum reclamasse.
 | `registrarRepasse` | AUXPE/TED recebido: vigência, parcelas, prazo de prestação de contas. |
 | `registrarDespesa` | Gasto realizado, com favorecido, comprovante e rubrica. Confere vigência e saldo dentro da transação. |
 | `corrigirLancamento` | Corrige um lançamento com motivo, sem apagar o que havia antes. |
+| `definirVigencia` | O Comitê Administrativo informa a vigência do edital da própria rede. É callable porque `redes/{rede}` é fechado para todos menos a plataforma, e abrir o documento por duas datas entregaria junto `plano`, `contrato_fim` e `ativa`. |
+| `semearGovernanca` | Semeia o registro de governança de 2025 da Dimensão 1 a partir do diagnóstico inicial, um por IES. Idempotente (id `{sigla}-2025`); copia só o que o diagnóstico responde sem ambiguidade, e se recusa a adivinhar o resto. |
 
 Duas coisas que essas callables deliberadamente **não** fazem: `registrarOrcamento`
 não escreve `executado` (é derivado, ver `onDespesaEscrita`), e `definirMetaDimensao`
@@ -87,7 +85,7 @@ atravessava o continente para acordar a função e voltava para ler e gravar. Po
 isso a constante se chama `REGIAO_GATILHO`, e não `REGIAO`: ela responde por um
 tipo de função só. Se o banco mudar de lugar, é esse valor que acompanha.
 
-### Agendadas — 7, em `us-central1`
+### Agendadas — 9, em `us-central1`
 
 O Cloud Scheduler acorda a função onde ela estiver; não há salto a economizar,
 então elas ficam fora do `REGIAO_GATILHO`. Todas usam o fuso `America/Sao_Paulo`,
@@ -102,11 +100,18 @@ porque prazo de edital se conta no horário de Brasília.
 | `lembrarDadosDaRede` | `0 9 * * 3` | Percorre a ordem de implantação e diz onde a rede parou. Só cobra o passo cujo pré-requisito existe. Depois das IES cadastradas, cobra também as dimensões do Anexo III sem nenhum registro. |
 | `lembrarBeneficiarioDaFicha` | `0 10 * * 2` | Único aviso que não vai a membro da rede: vai ao próprio beneficiário, até `cadastro_completo` virar true. |
 | `resumoDeCadastros` | `0 18 * * 1-5` | Um resumo por dia do que entrou, em vez de um e-mail por registro criado. |
+| `marcarPrestacaoPendente` | `30 6 * * *` | Vira para pendente a prestação de contas do pedido cujo prazo venceu. Meia hora antes de `notificarPrazos`, para a varredura de prazos já encontrar o estado do dia. Mora em `fluxoDoPedido.ts`, e não junto das outras: é a data do prazo que a dispara, e a regra dos cinco dias está lá. |
+| `cobrarDocumentoMembro` | `0 6 * * *` | Cobra o documento do papel dentro do prazo, SUSPENDE (`ativo: false`) quem passou dele, e devolve o acesso sozinha quando o arquivo chega. Avisa a pessoa e quem a cadastrou. |
 
-Seis das sete agendadas moram em `notificarCadastros.ts` (a sétima é
-`notificarPrazos`), e são agendadas e não gatilhos porque olham ESTADO ("o que
-continua incompleto"), não evento — gatilho avisaria no instante da escrita, que
-é justamente quando ainda não há nada a cobrar. O cabeçalho daquele arquivo
+Seis das nove agendadas moram em `notificarCadastros.ts`; as outras três são
+`notificarPrazos`, `marcarPrestacaoPendente` e `cobrarDocumentoMembro`. São
+agendadas e não gatilhos porque olham ESTADO ("o que continua incompleto"), não
+evento — gatilho avisaria no instante da escrita, que é justamente quando ainda
+não há nada a cobrar.
+
+As duas últimas estavam listadas como GATILHOS no `index.ts` e não apareciam em
+tabela nenhuma aqui. A segunda tira acesso de gente: é a última que se quer
+procurando no bloco errado quando algo der errado. O cabeçalho daquele arquivo
 ainda descreve três: nasceu com `lembrarCadastroIncompleto`, `resumoDeCadastros`
 e `prazosDaBolsa`, e as outras três entraram depois sem que a contagem no topo
 acompanhasse.

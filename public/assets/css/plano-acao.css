@@ -157,6 +157,7 @@ body { background: var(--color-surface); }
 /* O gatilho subiu para o cabecalho: o <summary> do bloco no corpo viraria um
    segundo botao para a mesma coisa. Mesmo recurso de `.cf-implant-form`. */
 .pa-tema-editar .fc-bloco > summary,
+.pa-plano-form .fc-bloco > summary,
 .pa-projeto-form .fc-bloco > summary { display: none; }
 .pa-tema-rot {
     font-size: 10.5px; color: var(--color-text-secondary, #888);
@@ -233,6 +234,7 @@ html.darkmode .pa-chip-x:hover { background: rgba(255,255,255,0.22); }
 @media (max-width: 720px) {
     .pa-indicador { grid-template-columns: 1fr 44px; gap: 4px; }
     .pa-indicador-valores, .pa-indicador-bar { grid-column: 1 / -1; }
+    .pa-indicador--qual { grid-template-columns: 1fr; }
 }
 
 /* Planos de ação sub-cards */
@@ -254,14 +256,51 @@ html.darkmode .pa-chip-x:hover { background: rgba(255,255,255,0.22); }
 .pa-btn-novo:hover { background: var(--color-background-secondary, #fafafa); }
 
 .pa-planos { display: flex; flex-direction: column; gap: 8px; }
+/* A AÇÃO DEIXOU DE SER UMA LINHA.
+
+   Era um item de array com nove campos, e cabia em três colunas: tipo, título
+   e orçamento. Virou documento, e carrega os indicadores dela — é neles que a
+   regra dos 80% se mede. A grade de três colunas desceu para `.pa-plano-linha`
+   e o cartão passou a empilhar: linha, justificativa, indicadores. */
 .pa-plano {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 12px; align-items: flex-start;
+    display: flex; flex-direction: column; gap: 10px;
     padding: 12px 14px;
     background: var(--color-background-secondary, #fafafa);
     border-radius: 8px;
 }
+/* Quatro colunas: tipo, texto, orçamento e o botão de editar. A quarta fica
+   declarada mesmo quando não há botão — sem ela, a ação de quem PODE editar
+   jogaria o botão para uma segunda linha implícita da grade, e a lista
+   apareceria com alturas diferentes conforme quem estivesse olhando. */
+.pa-plano-linha {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 12px; align-items: flex-start;
+}
+.pa-plano-editar {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 8px;
+    border: 1px solid var(--color-border, #e0e0e0);
+    background: var(--color-background, #fff);
+    color: var(--color-text-secondary, #666);
+    font-family: inherit; font-size: 11px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+    transition: border-color .12s, color .12s;
+}
+.pa-plano-editar > i { font-size: 11px; }
+.pa-plano-editar:hover {
+    border-color: var(--color-primary, #2E7D32); color: var(--color-primary, #2E7D32);
+}
+.pa-plano-editar:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
+}
+html.darkmode .pa-plano-editar { background: var(--color-surface); }
+
+/* O formulário de editar mora DENTRO do cartão da ação, e por isso se separa
+   dela por um filete: sem ele, os campos encostam nos indicadores e o cartão
+   vira uma parede única. */
+.pa-plano-form--edicao { border-top: 1px solid var(--color-border, #eee); padding-top: 10px; }
+html.darkmode .pa-plano-form--edicao { border-top-color: var(--color-border); }
 .pa-plano-tipo {
     font-size: 10.5px; font-weight: 600;
     padding: 3px 9px; border-radius: 999px;
@@ -280,16 +319,79 @@ html.darkmode .pa-chip-x:hover { background: rgba(255,255,255,0.22); }
 }
 .pa-plano-orc--vazio { color: var(--color-text-secondary, #999); font-weight: 500; }
 
+.pa-plano-desc {
+    font-size: 12px; line-height: 1.55;
+    color: var(--color-text-secondary, #666);
+}
+
+/* Não executada: a segunda saída que o edital dá, e por isso à vista. Barra
+   âmbar à esquerda, e não vermelha — justificar não é falhar, é a alternativa
+   formalmente prevista ao cumprimento da meta. */
+.pa-plano-just {
+    font-size: 11.5px; line-height: 1.5;
+    color: var(--color-text-secondary, #666);
+    border-left: 3px solid #EF9F27;
+    padding: 6px 0 6px 10px;
+}
+.pa-plano-just strong { color: var(--color-text); }
+
+/* Os indicadores da ação, separados dela por um filete: são o que a CAPES
+   mede, e o resto do cartão é o que a rede planejou. */
+.pa-plano-indic { border-top: 1px solid var(--color-border, #eee); }
+.pa-plano-indic .pa-secao-titulo { margin: 10px 0 6px; }
+
+/* O indicador QUALITATIVO não tem barra: a meta dele é uma frase, e uma barra
+   mostraria 0% para um indicador que pode estar cumprido. Duas colunas — o que
+   se mede, e de onde para onde. */
+.pa-indicador--qual { grid-template-columns: 1fr 1.4fr; }
+.pa-indicador-tag {
+    margin-left: 6px; font-size: 9.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+    color: var(--color-text-secondary, #888);
+}
+.pa-indicador-seta { padding: 0 4px; color: var(--color-text-secondary, #999); }
+/* A meta intermediária ocupa a linha inteira, embaixo: é contexto da meta, e
+   não uma quarta coluna de número. */
+.pa-indicador-meio {
+    grid-column: 1 / -1;
+    font-size: 11px; color: var(--color-text-secondary, #888);
+}
+
+.pa-chip--assimetria {
+    background: var(--color-background-success, #E8F5E9);
+    color: var(--color-text-success, #2E7D32);
+}
+html.darkmode .pa-chip--assimetria { background: rgba(46,125,50,0.14); color: #6FCF97; }
+
+/* O objetivo do tema e as IES que o tocam, no alto do corpo do cartão. O
+   objetivo é o primeiro item avaliado do Plano de Ação (2.1.1) e até aqui só
+   existia no formulário de edição: cadastrado e nunca mostrado. */
+.pa-tema-objetivo {
+    margin-top: 12px; font-size: 12.5px; line-height: 1.55;
+    color: var(--color-text-secondary, #666);
+}
+.pa-tema-objetivo strong {
+    display: block; margin-bottom: 2px;
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--color-text-secondary, #888);
+}
+.pa-tema-ies {
+    margin-top: 8px; font-size: 11.5px;
+    color: var(--color-text-secondary, #888);
+}
+
 .pa-vazio {
     padding: 30px; text-align: center;
     font-size: 13px; color: var(--color-text-secondary, #888);
 }
 
 /* ---------- Plano pendente de aprovacao ---------- */
-.pa-plano--pendente {
-    border-left: 3px solid #EF9F27;
-    grid-template-columns: auto 1fr auto auto;
-}
+/* A grade desceu junto com a do cartao: `.pa-plano` virou flex quando a acao
+   passou a carregar justificativa e indicadores, e um `grid-template-columns`
+   pendurado num container flex nao faz nada — fica so' esperando confundir
+   quem ler. */
+.pa-plano--pendente { border-left: 3px solid #EF9F27; }
+.pa-plano--pendente .pa-plano-linha { grid-template-columns: auto 1fr auto auto; }
 .pa-plano-acoes {
     display: flex; align-items: center; gap: 8px;
     flex-shrink: 0;
@@ -692,6 +794,7 @@ html.darkmode .pa-chip--politica { background: rgba(204,167,0,0.10); color: #CCA
 
 /* Sub-cards de plano */
 html.darkmode .pa-plano { background: var(--color-surface-alt); }
+html.darkmode .pa-plano-indic { border-top-color: var(--color-border); }
 html.darkmode .pa-plano--pendente { border-left-color: #d97706; }
 html.darkmode .pa-plano-tipo { background: var(--color-surface); border-color: var(--color-border); }
 html.darkmode .pa-btn-novo { border-color: var(--color-border); }
@@ -822,12 +925,28 @@ html.darkmode .pa-pei-row-pendente:hover { background: rgba(244,135,113,0.10) !i
     color: var(--color-text-mid, #6b6b6b); white-space: nowrap;
 }
 /* Nome comprido para em duas linhas; o `title` traz o inteiro. */
+/* A ação a que o indicador pertence, na mesma célula do nome dele. Antes o
+   indicador ficava solto no tema e não se sabia qual ação ele media; agora
+   sabe-se, e a linha diz. */
+.pa-meta-acao {
+    color: var(--color-text-secondary, #999); font-weight: 400;
+}
+.pa-meta-acao::before { content: '· '; }
+
 .pa-meta-nome {
     font-size: 13px; line-height: 1.3; color: var(--color-text, #1a1a1a);
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
     overflow: hidden; overflow-wrap: anywhere;
 }
-.pa-meta-linha:hover .pa-meta-nome { text-decoration: underline; }
+.pa-meta-linha:hover /* A ação a que o indicador pertence, na mesma célula do nome dele. Antes o
+   indicador ficava solto no tema e não se sabia qual ação ele media; agora
+   sabe-se, e a linha diz. */
+.pa-meta-acao {
+    color: var(--color-text-secondary, #999); font-weight: 400;
+}
+.pa-meta-acao::before { content: '· '; }
+
+.pa-meta-nome { text-decoration: underline; }
 .pa-meta-num {
     font-size: 12px; color: var(--color-text-mid, #6b6b6b);
     white-space: nowrap; font-variant-numeric: tabular-nums;

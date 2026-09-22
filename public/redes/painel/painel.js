@@ -22,7 +22,7 @@
  *     cgt_orcamento  — uma linha orcamentaria por documento (escopo tema|ies)
  *     cgt_painel     — doc unico 'config': periodo do programa + data de corte
  *   De outros modulos (o painel so LE; o schema pertence ao modulo dono):
- *     cgt_plano_acao, cgt_dimensoes, cgt_convenios, cgt_producao_cientifica,
+ *     cgt_temas, cgt_planos, cgt_dimensoes, cgt_convenios, cgt_producao_cientifica,
  *     cgt_beneficiarios, cgt_diagnostico, cgt_riscos
  *   So para o checklist de conformidade (apenas "ha registros?"):
  *     cgt_mobilidade, cgt_curriculo_internacional, cgt_comunicacao,
@@ -108,7 +108,8 @@
         carregado: false,
         config: null,     // cgt_painel/config
         orcamento: [],    // cgt_orcamento
-        temas: [],        // cgt_plano_acao
+        temas: [],        // cgt_temas
+        planos: [],       // cgt_planos — as acoes, reatadas a cada tema por nome
         dims: [],         // cgt_dimensoes
         convenios: [],    // cgt_convenios
         pubs: [],         // cgt_producao_cientifica
@@ -586,6 +587,23 @@
                 : `<span class="pn-tema-pct" style="color:${cor(faixaCor(progresso))}">${progresso}%</span>`);
         const numero = Number.isFinite(Number(t.numero)) ? String(Number(t.numero)).padStart(2, '0') : '—';
 
+        // A COR DA BARRA, QUE FALTAVA — e a falta LANCAVA.
+        //
+        // A linha da barra interpolava `${c}`, e nao ha `c` nenhum neste
+        // escopo: os dois `const c` do arquivo sao locais de outras funcoes
+        // (`estado.config` e a cor de `barraExec`). Template literal avalia a
+        // expressao sempre, entao `cardTema` lancava ReferenceError no
+        // PRIMEIRO tema e derrubava `renderTemas` junto — a secao de temas do
+        // painel so' aparecia em rede que nao tivesse tema nenhum.
+        //
+        // Mesma tinta do percentual ao lado, pela mesma conta. Sem medicao a
+        // barra fica na cor da borda, pelo motivo que o comentario do badge
+        // ja' da' para o travessao: faixa colorida sobre o que nao foi medido
+        // e' alarme inventado.
+        const barraCor = progresso === null
+            ? 'var(--color-border, #e0e0e0)'
+            : cor(faixaCor(progresso));
+
         return `
             <article class="pn-tema${pendencia ? ' pn-tema--pend' : ''}">
                 <div class="pn-tema-head">
@@ -593,7 +611,7 @@
                     ${badge}
                 </div>
                 <div class="pn-tema-nome">${esc(t.nome)}</div>
-                <div class="pn-tema-bar"><span style="width:${progresso}%;background:${c}"></span></div>
+                <div class="pn-tema-bar"><span style="width:${progresso || 0}%;background:${barraCor}"></span></div>
                 <div class="pn-tema-rodape">
                     <div class="pn-tema-ods">${odsChips}${odsExtra}</div>
                     <span class="pn-tema-planos">${nPlanos} ${nPlanos === 1 ? 'plano' : 'planos'}</span>
@@ -607,7 +625,7 @@
         if (!wrap) return;
         if (!estado.carregado) { carregando(wrap, 'Carregando temas…'); return; }
         if (!estado.temas.length) {
-            vazio(wrap, 'plano_acao');
+            vazio(wrap, 'temas');
             return;
         }
         wrap.innerHTML = estado.temas.map(cardTema).join('');
@@ -1549,13 +1567,23 @@
             c => carregar(c).catch(() => [])));
 
         const [
-            config, orcamento, temas, dims, convenios, pubs, benef, ies, riscos,
+            config, orcamento, temas, planos, dims, convenios, pubs, benef, ies, riscos,
             termos, reunioes,
             mobilidade, curriculo, comunicacao, membros,
         ] = await Promise.all([
             carregarDoc('painel', 'config'),
             carregar('orcamento'),
-            carregar('plano_acao'),
+            carregar('temas'),
+            // As acoes do plano de acao. Eram um ARRAY dentro do documento do
+            // tema (`plano_acao.planos[]`) e viraram colecao propria quando a
+            // acao ganhou dono: permissao no Firestore e' por documento, e com
+            // as acoes dentro do tema — que e' da rede — nao havia como deixar
+            // uma IES editar a dela sem deixa-la editar as das outras.
+            //
+            // O painel continua agregando POR TEMA, entao ele reata a ligacao
+            // na memoria logo abaixo. Sem esta leitura o cartao de todo tema
+            // dizia "0 planos" e o passo do roteiro nunca fechava.
+            carregar('planos'),
             carregar('dimensoes'),
             carregar('convenios'),
             carregar('producao_cientifica'),
@@ -1584,6 +1612,25 @@
 
         estado.config    = config;
         estado.orcamento = orcamento;
+        estado.planos    = planos;
+        // O tema recebe as acoes DELE, por `planos.tema` casando com
+        // `temas.nome` — a mesma ligacao que orcamento, projeto, bolsa e
+        // producao usam. Fica em `planos` para as agregacoes daqui em baixo
+        // (`temaProgresso`, `cardTema`, o checklist e o roteiro) continuarem
+        // lendo `t.planos` sem saber que a coisa mudou de lugar.
+        //
+        // Copia rasa: o objeto do tema e' o do banco, e acrescentar campo nele
+        // e' seguro porque nada aqui grava de volta — o cabecalho do estado
+        // ja' diz que nada nesta tela e' persistido.
+        const acoesPorTema = {};
+        (planos || []).forEach(function (a) {
+            const chave = a && a.tema;
+            if (!chave) return;
+            (acoesPorTema[chave] = acoesPorTema[chave] || []).push(a);
+        });
+        (temas || []).forEach(function (t) {
+            if (t) t.planos = acoesPorTema[t.nome] || [];
+        });
         estado.temas     = ordenarPor(temas, 'numero', 'nome');
         estado.dims      = dims;
         estado.convenios = convenios;

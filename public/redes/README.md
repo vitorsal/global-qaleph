@@ -300,7 +300,7 @@ São três faixas, espelhando o que `firestore.rules` decide:
 
 | faixa | coleções | quem lê |
 |---|---|---|
-| **rede** | `redes` `painel` `governanca` `plano_acao` `riscos` `projetos` `gestores` `temas` | todo membro |
+| **rede** | `redes` `painel` `governanca` `temas` `planos` `riscos` `projetos` `gestores` | todo membro |
 | **restrita** | `beneficiarios` `membros` `repasses` | a instância administrativa; a associada só o que é dela |
 | **escopo** | o resto | aparada por IES, `tema` ou `projeto_id` |
 

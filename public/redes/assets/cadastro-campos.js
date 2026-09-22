@@ -14,7 +14,9 @@
  *                         <input>: precisam de editor próprio, e um campo de
  *                         texto solto ali gravaria lixo;
  *   membros, redes        escrita por callable, que valida identidade;
- *   projetos              vive dentro do tema, na tela de Plano de Ação;
+ *   projetos, planos      vivem dentro do tema, na tela de Plano de Ação, e
+ *                         declaram os próprios campos lá — `planos` tem um
+ *                         array de indicadores que nenhum <input> comporta;
  *   pedidos               tem fluxo próprio, com numeração.
  *
  * `variantes` existe por causa de `curriculo_internacional`, que guarda ies,
@@ -173,7 +175,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "Tema estratégico da linha — casa com plano_acao.nome."
+          "dica": "Tema estratégico da linha — casa com temas.nome."
         },
         {
           "nome": "ies",
@@ -184,7 +186,7 @@
       ]
     }
   },
-  "plano_acao": {
+  "temas": {
     "titulo": "tema estratégico",
     "variantes": {
       "": [
@@ -193,19 +195,19 @@
           "label": "Numero",
           "tipo": "numero",
           "frente": true,
-          "dica": "número do tema;"
+          "dica": "número do tema; ordena os cards"
         },
         {
           "nome": "nome",
           "label": "Nome",
           "frente": true,
-          "dica": "nome do tema"
+          "dica": "nome do tema — é a chave por onde orçamento, plano de ação, projeto e produção se ligam a ele, e não muda depois de criado"
         },
         {
           "nome": "coordenador",
           "label": "Coordenador",
           "frente": true,
-          "dica": "null marca o tema como pendente"
+          "dica": "vazio marca o tema como pendente"
         },
         {
           "nome": "ods",
@@ -223,47 +225,16 @@
           "dica": "siglas do Anexo IV (PNEDH, PNDR, …)"
         },
         {
+          "nome": "ies_participantes",
+          "label": "IES participantes",
+          "tipo": "lista",
+          "dica": "siglas das IES que atuam neste tema — é o que demonstra a composição obrigatória (coordenadora e ao menos uma associada)"
+        },
+        {
           "nome": "grandes_areas",
           "label": "Grandes areas",
           "tipo": "lista",
           "dica": "Grandes Areas do Conhecimento da CAPES a que o tema estrategico adere."
-        },
-        {
-          "nome": "indicadores[].acao",
-          "label": "Indicadores[].acao",
-          "tipo": "area",
-          "largo": true,
-          "dica": "Titulo/id da acao a que o indicador pertence."
-        },
-        {
-          "nome": "indicadores[].ano",
-          "label": "Indicadores[].ano",
-          "tipo": "numero",
-          "dica": "Cada meta precisa de horizonte temporal (ano ou data-limite) e de valor de meta por ano."
-        },
-        {
-          "nome": "indicadores[].meta_intermediaria",
-          "label": "Indicadores[].meta intermediaria",
-          "tipo": "area",
-          "largo": true,
-          "dica": "Meta intermediaria do indicador (numerica quando quantitativo, texto quando qualitativo)."
-        },
-        {
-          "nome": "indicadores[].natureza",
-          "label": "Indicadores[].natureza",
-          "tipo": "select",
-          "opcoes": [
-            "qualitativo",
-            "quantitativo"
-          ],
-          "dica": "'qualitativo' | 'quantitativo'."
-        },
-        {
-          "nome": "indicadores[].tipo",
-          "label": "Indicadores[].tipo",
-          "tipo": "area",
-          "largo": true,
-          "dica": "Tipo do indicador escolhido da lista pre-definida pela CAPES (distinto do titulo livre)."
         },
         {
           "nome": "justificativa",
@@ -278,33 +249,6 @@
           "tipo": "area",
           "largo": true,
           "dica": "Objetivo do Tema Estrategico — o resultado proposto para o tema."
-        },
-        {
-          "nome": "planos[].descricao",
-          "label": "Planos[].descricao",
-          "tipo": "area",
-          "largo": true,
-          "dica": "Descricao da acao."
-        },
-        {
-          "nome": "planos[].ies",
-          "label": "Planos[].ies",
-          "tipo": "area",
-          "largo": true,
-          "dica": "Sigla da IES que cadastrou/executa a acao."
-        },
-        {
-          "nome": "planos[].justificativa_nao_execucao",
-          "label": "Planos[].justificativa nao execucao",
-          "tipo": "area",
-          "largo": true,
-          "dica": "Justificativa fundamentada para a nao execucao da acao/meta."
-        },
-        {
-          "nome": "planos[].reduz_assimetrias",
-          "label": "Planos[].reduz assimetrias",
-          "tipo": "booleano",
-          "dica": "Marcacao de que a acao tem finalidade de reduzir assimetrias regionais."
         }
       ]
     }
@@ -712,7 +656,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "Tema estrategico ao qual o parceiro esta vinculado (casa com plano_acao.nome)."
+          "dica": "Tema estrategico ao qual o parceiro esta vinculado (casa com temas.nome)."
         }
       ]
     }
@@ -906,7 +850,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "Tema estratégico da missão — casa com plano_acao.nome."
+          "dica": "Tema estratégico da missão — casa com temas.nome."
         }
       ]
     }
@@ -1189,7 +1133,7 @@
         {
           "nome": "tema_vinculado",
           "label": "Tema vinculado",
-          "dica": "tema estratégico — casa com plano_acao.nome"
+          "dica": "tema estratégico — casa com temas.nome"
         },
         {
           "nome": "local",
@@ -1228,7 +1172,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "Tema estratégico do registro — casa com plano_acao.nome."
+          "dica": "Tema estratégico do registro — casa com temas.nome."
         }
       ]
     }
@@ -1275,7 +1219,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "casa com plano_acao.nome"
+          "dica": "casa com temas.nome"
         },
         {
           "nome": "justificativa",
@@ -1361,7 +1305,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "nome do tema — casa com plano_acao.nome;"
+          "dica": "nome do tema — casa com temas.nome;"
         },
         {
           "nome": "projeto_id",
@@ -1874,7 +1818,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "Tema estratégico da concessão — casa com plano_acao.nome."
+          "dica": "Tema estratégico da concessão — casa com temas.nome."
         },
         {
           "nome": "ies",
@@ -2267,7 +2211,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "Tema estratégico — casa com plano_acao.nome."
+          "dica": "Tema estratégico — casa com temas.nome."
         },
         {
           "nome": "ies",
@@ -2353,7 +2297,7 @@
         {
           "nome": "alocacao_tema",
           "label": "Alocacao tema",
-          "dica": "casa com plano_acao.nome"
+          "dica": "casa com temas.nome"
         },
         {
           "nome": "alocacao_projeto_id",
@@ -2370,7 +2314,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "Tema estratégico da cota — casa com plano_acao.nome."
+          "dica": "Tema estratégico da cota — casa com temas.nome."
         },
         {
           "nome": "projeto_id",
@@ -2417,7 +2361,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "casa com plano_acao.nome"
+          "dica": "casa com temas.nome"
         },
         {
           "nome": "projeto_id",
@@ -2882,7 +2826,7 @@
           "nome": "tema",
           "label": "Tema",
           "frente": true,
-          "dica": "Tema estratégico do lançamento — casa com plano_acao.nome."
+          "dica": "Tema estratégico do lançamento — casa com temas.nome."
         },
         {
           "nome": "ies",

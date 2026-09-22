@@ -21,7 +21,7 @@
  * Schema de cgt_producao_cientifica/{id}:
  *   titulo, tipo ('artigo'|'capitulo'|'anais'|'livro'|'tecnica'),
  *   status ('validado'|'pendente'|'contestado'),
- *   tema (nome do tema estrategico, texto livre — casa com cgt_plano_acao.nome),
+ *   tema (nome do tema estrategico, texto livre — casa com cgt_temas.nome),
  *   projeto_id, projeto_nome,
  *   autores [{ nome, ies, beneficiario }],
  *   periodico, volume, doi, data ('AAAA-MM'), fonte,

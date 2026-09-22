@@ -115,48 +115,149 @@ orçamento do painel.
 | `rubrica` | string | Rubrica de custeio/bolsa da linha orcamentaria: 'missoes_trabalho' \| 'acoes_institucionais' \| 'manutencao_projetos' \| 'bolsas'. Os itens financiaveis do Anexo V e dos Anexos VI/VII sao cadastrados e prestados por rubrica, e as vedacoes do item 13.5 se aplicam por rubrica. |
 | `solicitado` | number | Valor solicitado a CAPES, distinto de 'aprovado'. A CAPES pode aprovar ate 30% menos que o solicitado, e a reducao obriga a readequacao do plano de acao. Sem guardar o solicitado nao se mede o corte nem se rastreia a readequacao exigida. *(recomendado)* |
 | `valor_empenhado` | number | Valor efetivamente empenhado no exercicio (com data_empenho). Existe um estado intermediario entre 'aprovado' e 'executado' com consequencia propria: o que nao for empenhado ate o prazo pode ser recolhido pela CAPES e some do exercicio. |
-| `tema` | string | Tema estratégico da linha — casa com `plano_acao.nome`. Hoje o tema mora em `nome` quando `escopo='tema'`, o que é ambíguo (o mesmo campo guarda sigla de IES no outro escopo) e por isso não serve de filtro. Campo próprio, sempre preenchido quando a linha pertence a um tema. Não confundir com `ies_tema`, que cruza tema × IES. |
+| `tema` | string | Tema estratégico da linha — casa com `temas.nome`. Hoje o tema mora em `nome` quando `escopo='tema'`, o que é ambíguo (o mesmo campo guarda sigla de IES no outro escopo) e por isso não serve de filtro. Campo próprio, sempre preenchido quando a linha pertence a um tema. Não confundir com `ies_tema`, que cruza tema × IES. |
 | `ies` | string | sigla da IES dona da linha. **Escopo**: é por ele que o Comitê Administrativo de uma associada enxerga o próprio orçamento. Distinto de `ies_tema`, que classifica a linha entre tema e IES. |
 | — | — | **Consolidado:** `distribuicao_equitativa` está em `governanca` — é texto de justificativa da Rede inteira, e repetido por linha orçamentária teria uma versão por linha. |
 
-`nome` com `escopo='tema'` deve bater com `plano_acao.nome`.
+`nome` com `escopo='tema'` deve bater com `temas.nome`.
 
 O **id** do documento sai de `chaveOrcamento()` (`functions/src/execucaoFinanceira.ts`): `exercicio__fonte__nivel__rubrica__escopo__nome`, mais `__ies` quando a linha tem IES e ela nao esta ja em `nome`. O setimo segmento existe porque o cruzamento tema x IES — duas instituicoes no mesmo tema e na mesma rubrica — caia num documento so, e a segunda gravacao apagava o teto da primeira. `automacao/importar_execucao.py` reproduz a funcao caractere a caractere.
 
-### `plano_acao` — um tema estratégico por documento
+### `temas` — um tema estratégico por documento
+
+Era `plano_acao`. O nome mudou porque a coisa mudou de tamanho: o documento
+guardava o tema E as ações dele, num array `planos[]`, e as ações passaram a
+ter coleção própria (`planos`). O que fica aqui é o tema — o que a rede
+escolheu perseguir, e contra o que os indicadores das ações são medidos.
+
+Havia uma segunda coleção com este nome, que guardava só um id de documento
+para o backend autorizar contra ele. Ela não existe mais: nada a criava, as
+três callables que dependiam dela lançavam `not-found` sempre, e o `tema_id`
+que a interface produz é o **nome** do tema, não um id. As duas metades viraram
+uma, e a ligação continua sendo o `nome`.
+
+**A chave é o `nome`.** É por ele que `orcamento`, `planos`, `projetos`,
+`bolsas`, `despesas`, `producao_cientifica` e o `tema_id` de `membros` se
+ligam ao tema — por TEXTO, porque regra do Firestore não faz join.
+
+Duas consequências, e as duas são travas de verdade e não convenção:
+
+**O `nome` não muda.** `allow update` recusa qualquer escrita que altere o
+campo, para todo mundo — o Coord. de Tema, o Comitê Gestor e o CA da
+coordenadora. Renomear o tema não renomeia nada do que aponta para ele: desliga
+as seis pontas de uma vez, em silêncio, e o tema reaparece vazio com o dado
+dele órfão atrás do nome antigo. A saída é só da plataforma, que é quem alcança
+as outras coleções para migrar as pontas junto.
+
+**O id do documento sai do nome.** `idDaChave()` (`assets/form-cadastro.js`) —
+maiúsculas, sem acento, não-alfanumérico virando hífen: `Saúde Única` →
+`SAUDE-UNICA`. Sem isso o cadastro usava `addDoc` e o mesmo tema entrava
+quantas vezes se clicasse, com dois documentos disputando a mesma chave. Com
+ele, recadastrar cai no mesmo documento e faz `merge` — e se a grafia tiver
+mudado, a trava do parágrafo acima recusa a escrita em vez de sobrescrever o
+nome por baixo.
 
 | campo | tipo | conteúdo |
 |---|---|---|
 | `numero` | number | número do tema; ordena os cards |
-| `nome` | string | nome do tema |
+| `nome` | string | nome do tema — **a chave**, imutável depois de criada |
 | `coordenador` | string \| null | `null` marca o tema como **pendente** |
 | `ods` | number[] | ODS vinculados, 1..17 |
 | `politicas` | string[] | siglas do Anexo IV (`PNEDH`, `PNDR`, …) |
-| `indicadores` | object[] | `{ nome, valor, meta, unidade }` |
-| `planos` | object[] | `{ tipo, titulo, responsavel, status, parceiro, ods, politicas, orcamento, progresso }` — `progresso` 0-100 |
 | `coordenadores` | object[] | Historico de coordenadores do tema: [{ nome, cpf, ies, ppg, situacao ('ativo'\|'substituido'), data_indicacao, data_substituicao }]. |
 | `grandes_areas` | string[] | Grandes Areas do Conhecimento da CAPES a que o tema estrategico adere. O schema ja guarda ods[] e politicas[] (Anexo IV), mas a aderencia e avaliada tambem contra as Grandes Areas, que nao tem onde ser registradas. *(recomendado)* |
 | `ies_participantes` | string[] | Siglas das IES/IP que atuam em cada tema estrategico. Sem isso nao ha como demonstrar a regra de composicao obrigatoria de cada tema (coordenadora + pelo menos uma associada), nem quais associadas cumprem o requisito de atuar em ao menos um tema |
-| `indicadores[].acao` | string | Titulo/id da acao a que o indicador pertence. No Sistema Global o indicador e cadastrado dentro da acao, nao no tema; no schema indicadores[] e planos[] sao arrays irmaos sem ligacao, entao nao se sabe qual indicador mede qual acao. |
-| `indicadores[].ano` | number | Cada meta precisa de horizonte temporal (ano ou data-limite) e de valor de meta por ano. Hoje indicadores[] tem apenas {nome, valor, meta, unidade} — um numero unico sem prazo. |
-| `indicadores[].meta_intermediaria` | string | Meta intermediaria do indicador (numerica quando quantitativo, texto quando qualitativo). O schema so tem 'meta', que corresponde a meta final; sem a intermediaria nao ha como aferir o progresso no meio da vigencia, que e o que os relatorios periodicos cobram. |
-| `indicadores[].metas_por_ano` | object[] | Meta e valor por exercicio: [{ ano, meta, valor }]. A avaliacao intermediaria cobra 80% das metas 'para os dois primeiros anos' e a final 80% 'para os cinco anos'. |
-| `indicadores[].natureza` | string | 'qualitativo' \| 'quantitativo'. No indicador qualitativo a situacao atual vem de lista pre-definida e as metas sao texto livre — nao cabem em valor/meta numericos. Sem esse campo o indicador qualitativo simplesmente nao pode ser guardado. |
-| `indicadores[].tipo` | string | Tipo do indicador escolhido da lista pre-definida pela CAPES (distinto do titulo livre). E o que permite agregar indicadores comparaveis entre temas e IES. *(recomendado)* |
-| `indicadores_prazo` | string | Data-alvo da meta dentro de cada objeto do array indicadores[] ({ nome, valor, meta, unidade }). A CAPES avalia metas E prazos dos indicadores; sem data-alvo nao se distingue meta vencida de meta futura, e a serie historica do indicador tambem se perde (so existe um valor corrente). *(recomendado)* |
-| `justificativa` | string | Justificativa da escolha do tema considerando a composicao da Rede. Campo declarado obrigatorio no formulario; o schema so guarda numero, nome e coordenador. |
-| `objetivos` | string | Objetivo do Tema Estrategico — o resultado proposto para o tema. E um objeto formalmente definido no Anexo I e o primeiro item avaliado do Plano de Acao (2.1.1). O schema guarda indicadores e planos, mas nao guarda o objetivo do tema ao qual eles respondem. |
-| `planos[].descricao` | string | Descricao da acao. Campo do formulario; planos[] so tem titulo. |
-| `planos[].ies` | string | Sigla da IES que cadastrou/executa a acao. Coordenadora e associadas cadastram acoes no mesmo tema; planos[] so tem 'responsavel' (nome de pessoa), o que impede apurar quantas acoes cada IES tem e cruzar com o orcamento por IES. |
-| `planos[].justificativa_nao_execucao` | string | Justificativa fundamentada para a nao execucao da acao/meta. E a alternativa formalmente prevista ao cumprimento dos 80%: ou se cumpre a meta, ou se apresenta justificativa fundamentada. O objeto planos[] atual so tem progresso 0-100, sem campo para a justificativa que a CAPES vai avaliar. |
-| `planos[].periodo` | object | { inicio, fim } em 'AAAA-MM-DD' — periodo de execucao de cada acao. O objeto planos[] hoje tem status e progresso mas nenhuma data; sem inicio/fim nao ha como apurar atraso nem posicionar a acao no cronograma 2026-2029. |
-| `planos[].prazo` | string | Data-limite de cada plano de acao ('AAAA-MM-DD'). O objeto planos[] tem status e progresso mas nenhum prazo; o edital exige que o plano de acao contenha prazos e que o pro-reitor monitore prazos. Sem o campo nao existe atraso detectavel — so progresso. |
-| `planos[].reduz_assimetrias` | boolean | Marcacao de que a acao tem finalidade de reduzir assimetrias regionais. E uma pergunta objetiva do formulario e um criterio que a CAPES cobra; nao ha campo equivalente. |
-| `planos_prazo` | string | Prazo (data-alvo, ou data_inicio/data_fim) dentro de cada objeto do array planos[]. Hoje planos[] tem { tipo, titulo, responsavel, status, parceiro, ods, politicas, orcamento, progresso } — nao ha nenhuma data. |
+| `justificativa` | string | Justificativa da escolha do tema considerando a composicao da Rede. |
+| `objetivos` | string | Objetivo do Tema Estrategico — o resultado proposto para o tema. E um objeto formalmente definido no Anexo I e o primeiro item avaliado do Plano de Acao (2.1.1). |
 | `ppgs` | object[] | [{ ppg, ies, nota, em_rede }] — PPGs vinculados a cada tema |
 | — | — | **Consolidado:** `distribuicao_equitativa` está em `governanca`, junto com `distribuicao_equitativa_comite_gestor`. |
 
-O progresso do tema **não** é campo: é a média do `progresso` dos seus planos.
+O progresso do tema **não** é campo: é a média do `progresso` das suas ações
+em `planos`.
+
+**Quem escreve.** Tem `match /temas/{temaId}` próprio em `firestore.rules`, e
+não passa pelo match genérico, porque criar e editar não têm o mesmo dono:
+
+| ato | quem |
+|---|---|
+| criar | Comitê Administrativo da **IES coordenadora** — é o desenho da rede, está na proposta que ela assinou |
+| editar | quem responde pela rede (CA da coordenadora, Comitê Gestor) **ou** o Coord. de Tema **daquele** tema — nenhum deles muda o `nome` |
+| apagar | Comitê Administrativo da IES coordenadora |
+
+O tema nasce com o nome e nada mais, em Configurações → Implantação. Quem o
+completa é quem o coordena — e ele só é designado depois de o tema existir.
+
+A tela concorda com a regra, e isso é provado: `escopoDeEscrita` (`assets/db.js`)
+resolve `temas` e `projetos` **antes** da regra geral, porque a geral devolve
+`{ ies }` para todo Comitê Administrativo sem olhar se ele é da coordenadora.
+`functions/test/escopo-tela.test.ts` trava as duas matrizes lado a lado — sem
+ele, o CA de uma associada via "Editar tema" e levava permission-denied.
+
+---
+
+### `planos` — uma ação do plano de ação por documento
+
+O plano de ação de cada tema. Era o array `planos[]` dentro do documento do
+tema, e saiu de lá por duas razões que são a mesma:
+
+**Permissão não se recorta por elemento de array.** O Firestore autoriza por
+DOCUMENTO. Com as ações dentro do tema — que é da rede, e que seis IES
+enxergam —, não havia como deixar a UFG editar a ação da UFG sem deixá-la
+editar as das outras cinco. Como documento, a ação tem dono.
+
+**Nem escrita concorrente.** Gravar um array reescreve o array inteiro: duas
+IES cadastrando ação no mesmo tema ao mesmo tempo, e a segunda apaga a
+primeira sem que nada reclame.
+
+Os indicadores continuam em array — mas **dentro da ação**, que é onde o
+Sistema Global os cadastra, e não no tema. Um array de uma dúzia de itens
+dentro de um documento de um dono só é a forma certa; o problema nunca foi o
+array, foi o documento em que ele estava.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `tema` | string | **a ligação** — casa com `temas.nome`. É por ele que a regra decide o que o Coord. de Tema escreve |
+| `ies` | string | sigla da IES que executa a ação. Coordenadora e associadas cadastram ações no mesmo tema; sem isto não há como apurar quantas ações cada IES tem, nem cruzar com o orçamento por IES |
+| `numero` | number | número da ação dentro do tema; ordena a lista |
+| `titulo` | string | título da ação |
+| `descricao` | string | descrição da ação |
+| `tipo` | string | `'projeto_pesquisa'` \| `'missao_tecnica'` \| `'workshop'` \| `'processo_seletivo'` \| `'publicacao'` \| `'edital_interno'` \| `'outro'` — os mesmos sete do filtro da tela |
+| `responsavel` | string | quem responde pela ação |
+| `parceiro` | string \| null | parceiro estrangeiro, quando há |
+| `status` | string | `'em_planejamento'` \| `'em_execucao'` \| `'concluido'` \| `'cancelado'`. Não confundir com o de `projetos`, que é outro conjunto (`planejado`/`em_andamento`/`concluido`) — a ação e o projeto são coisas diferentes, e os dois vocabulários já existiam separados |
+| `progresso` | number | 0-100, autorrelato de quem executa |
+| `data_inicio` | string | `'AAAA-MM-DD'` — início da execução |
+| `data_fim` | string | `'AAAA-MM-DD'` — término previsto |
+| `prazo` | string | `'AAAA-MM-DD'` — data-limite. O edital exige que o plano de ação contenha prazos e que o pró-reitor os monitore; sem o campo não existe atraso detectável, só progresso |
+| `orcamento` | number \| null | valor previsto para a ação |
+| `ods` | number[] | ODS que a ação persegue, 1..17 |
+| `politicas` | string[] | siglas do Anexo IV |
+| `reduz_assimetrias` | boolean | a ação tem finalidade de reduzir assimetrias regionais. É pergunta objetiva do formulário oficial e critério que a CAPES cobra |
+| `justificativa_nao_execucao` | string | justificativa fundamentada para a não execução da ação ou da meta. É a alternativa formalmente prevista ao cumprimento dos 80%: ou se cumpre a meta, ou se justifica. Ver `relatorios.justificativa_nao_execucao`, que é a da REDE |
+| `indicadores` | object[] | `{ nome, natureza, unidade, situacao_atual, meta_intermediaria, meta_final, valor }` — ver abaixo |
+
+**O objeto de `indicadores[]`:**
+
+| chave | tipo | conteúdo |
+|---|---|---|
+| `nome` | string | o que se mede |
+| `natureza` | string | `'quantitativo'` \| `'qualitativo'`. No qualitativo a situação atual vem de lista pré-definida e as metas são texto livre — não cabem em valor/meta numéricos. Sem este campo o indicador qualitativo simplesmente não pode ser guardado |
+| `unidade` | string | unidade de medida, quando quantitativo |
+| `situacao_atual` | string | ponto de partida (número quando quantitativo, texto quando qualitativo) |
+| `meta_intermediaria` | string | meta do meio da vigência. A avaliação intermediária cobra 80% das metas dos dois primeiros anos; sem ela não há o que aferir no meio do caminho |
+| `meta_final` | string | meta ao fim da vigência |
+| `valor` | number \| null | valor corrente apurado, quando quantitativo. Alimenta a barra de progresso do indicador |
+
+**Quem escreve.** Passa pelo match genérico de `firestore.rules` e está em
+`escritaAdministrativa`, então o Comitê Administrativo (de qualquer IES) e o
+Comitê Gestor escrevem. A exceção em `podeEscreverNaFaixaRede` acrescenta o
+Coord. de Tema, comparando `planos.tema` com o `tema_id` do vínculo dele — nas
+duas pontas, o documento como está e como ficará.
+
+Leitura é da faixa REDE: todo membro vê o plano de ação inteiro. Recortá-lo por
+IES faria o cartão do tema aparecer pela metade para quem não é da IES que
+cadastrou a ação, e o plano de ação é justamente o que a rede combina em
+conjunto.
 
 ### `plano_acao_pei` — um PEI por IES
 
@@ -342,7 +443,7 @@ nunca entra na fila: quem o alimenta é o sistema, não uma pessoa.
 | `ppgs` | string[] | PPGs vinculados ao acordo. O indicador 2.3.2.d conta PROGRAMAS que possuem acordo de dupla titulacao e/ou cotutela — o schema so guarda o numero de beneficiados (beneficiados_cotutela), de modo que a contagem de PPGs exigida nao e derivavel. *(recomendado)* |
 | `resultados` | object[] | Resultados decorrentes do acordo ({ tipo: projeto\|tecnologia\|inovacao\|extensao\|publicacao, referencia }). *(recomendado)* |
 | `setor_parceiro` | string | 'academico' \| 'empresarial' \| 'governo' \| 'sociedade_civil' \| 'organismo_internacional'. A proposta deve detalhar parcerias estrategicas com setores NAO academicos e polos de desenvolvimento, e um objetivo do Programa e estimular a colaboracao com organizacoes da sociedade civil. *(recomendado)* |
-| `tema` | string | Tema estrategico ao qual o parceiro esta vinculado (casa com plano_acao.nome). |
+| `tema` | string | Tema estrategico ao qual o parceiro esta vinculado (casa com temas.nome). |
 
 ### `mobilidade` — uma movimentação por documento
 
@@ -380,7 +481,7 @@ modalidade, vínculo, balanço IN/OUT) é calculada no render.
 | `seguro_saude` | object | { contratado: boolean, vigencia_inicio, vigencia_fim, apolice, valor }. O seguro-saude e item financiavel da missao com exigencia de cobertura: precisa abranger TODO o periodo de permanencia no exterior. |
 | `tipo_beneficio` | string | Tipo de beneficio concedido nas 'outras modalidades' de mobilidade, que sao cadastradas fora das listas fechadas de Bolsas no Exterior/no Brasil. O enum de 'modalidade' do schema e fechado e nao acomoda essas linhas. *(sugerido)* |
 | `tipo_missao` | string | trabalho_internacional \| apresentacao_resultados \| comite_gestor. Sao rubricas distintas de custeio (missoes do Comite Gestor/Administrativo para viabilizacao de acordos; missoes de execucao dos projetos; missoes para apresentar resultados em congressos). |
-| `tema` | string | Tema estratégico da missão — casa com `plano_acao.nome`. **Derivado** de `projetos.tema` quando há `projeto_id`; à mão quando a missão é do Comitê Gestor. Mesma razão de `bolsas.tema`: é o que permite filtrar a consulta por tema. |
+| `tema` | string | Tema estratégico da missão — casa com `temas.nome`. **Derivado** de `projetos.tema` quando há `projeto_id`; à mão quando a missão é do Comitê Gestor. Mesma razão de `bolsas.tema`: é o que permite filtrar a consulta por tema. |
 | — | — | **Consolidado:** `alocacao` virou `nivel_alocacao`, acima — é a mesma decisão de qual envelope banca a missão. |
 
 ### `curriculo_internacional` — coleção polimórfica
@@ -450,14 +551,14 @@ Evento internacional sediado pela rede (Dimensão 4).
 | `atendidos` | number | quantas pessoas a ação de acolhimento alcançou (`registro: 'acolhimento'`). **Não é `publico_internacional`**, que é plateia de evento: somar as duas num relatório misturaria quem assistiu a uma conferência com quem foi alojado, e o edital pergunta coisas diferentes sobre cada uma. |
 | `paises_representados` | string[] | países presentes |
 | `parceiros` | string[] | instituições parceiras |
-| `tema_vinculado` | string | tema estratégico — casa com plano_acao.nome |
+| `tema_vinculado` | string | tema estratégico — casa com temas.nome |
 | `local` | string | local de realização |
 | `transmissao_online` | boolean | houve transmissão |
 | `descricao` | string | descrição livre |
 | `equipe_envolvida` | object | { docentes, pos_graduandos, tecnicos } — pessoal envolvido em cada iniciativa de diversificacao do curriculo academico (registro='curso'). O schema guarda vagas e inscritos (quem recebe) mas nao quem executa, que e exatamente o que o formulario pede. |
 | `registro` | string | Falta o tipo de registro 'acolhimento' (acoes de acolhimento de estrangeiros no campus: recepcao, moradia, apoio linguistico, tutoria), listado nominalmente na Dimensao 4. Os tipos atuais (ies, disciplina, curso, evento) cobrem oferta academica e eventos, nao acolhimento. *(sugerido)* |
 | `seminario_anual_rede` | boolean | Marca, no registro 'evento', que aquele evento cumpre a obrigacao do seminario anual da Rede (com o ano de referencia). *(recomendado)* |
-| `tema` | string | Tema estratégico do registro — casa com `plano_acao.nome`. Consolidou `tema_vinculado`: é o mesmo dado, com o nome canônico usado por todas as coleções de escopo. |
+| `tema` | string | Tema estratégico do registro — casa com `temas.nome`. Consolidou `tema_vinculado`: é o mesmo dado, com o nome canônico usado por todas as coleções de escopo. |
 
 ### `presencas_internacionais` — uma pessoa estrangeira presente por documento
 
@@ -609,7 +710,7 @@ Mesma faixa de `cotutelas`, e pela mesma razão.
 | `tipo_parceiro` | string | `empresa` \| `governo` \| `orgao_publico` \| `sociedade_civil` \| `polo_desenvolvimento` \| `instituicao_cultural` \| `organismo_internacional` |
 | `pais` | string | país — pode ser Brasil |
 | `ies` | string | sigla da IES envolvida |
-| `tema` | string | casa com `plano_acao.nome` |
+| `tema` | string | casa com `temas.nome` |
 | `justificativa` | string | por que a parceria existe |
 | `foco` | string | `ensino` \| `pesquisa` \| `extensao` \| `inovacao` \| `empreendedorismo` \| `economia_criativa` \| `sustentabilidade` |
 | `numero_processo` | string | número do processo (SEI ou equivalente) que instrui a parceria, quando houver. **Opcional por definição**: o Anexo III 6.2.6 pede "iniciativa estratégica", e iniciativa não exige processo aberto. |
@@ -636,7 +737,7 @@ Mesma faixa de `cotutelas`, e pela mesma razão.
 | `titulo` | string | título |
 | `tipo` | string | `'artigo'` \| `'capitulo'` \| `'anais'` \| `'livro'` \| `'tecnica'` |
 | `status` | string | `'validado'` \| `'pendente'` \| `'contestado'` |
-| `tema` | string | nome do tema — casa com `plano_acao.nome`; popula o filtro |
+| `tema` | string | nome do tema — casa com `temas.nome`; popula o filtro |
 | `projeto_id` / `projeto_nome` | string | projeto vinculado |
 | `autores` | object[] | `{ nome, ies, beneficiario }` |
 | `periodico` `volume` `doi` `fonte` | string | metadados |
@@ -761,7 +862,8 @@ pode estar em mais de um.
 |---|---|---|
 | `nome` | string | nome do projeto |
 | `beneficiarios` | string[] | **ids de `beneficiarios`** — quem participa |
-| `tema` | string | tema estratégico — casa com `plano_acao.nome` |
+| `tema` | string | tema estratégico — casa com `temas.nome` |
+| `plano_id` | string \| null | **id de `planos`** — a ação do plano de ação que este projeto executa. Opcional: nem todo projeto nasce de uma ação já cadastrada, e exigi-lo travaria a implantação, que cadastra o projeto antes de o tema estar completo. Não é chave de escopo — quem apara a permissão continua sendo `tema` e `projeto_id` |
 | `ies` | string | sigla da IES executora |
 | `status` | string | `'planejado'` \| `'em_andamento'` \| `'concluido'` |
 | `data_inicio` | string | `'AAAA-MM-DD'` |
@@ -828,7 +930,7 @@ tempo, e é por isso que isto não é campo de `beneficiarios`.
 | `unidade_alocacao` | object | Unidade da Rede que banca a bolsa: { tipo: 'comite_gestor'\|'tema'\|'projeto', ies, referencia (nome do tema ou id do projeto), cota_id } Consolidou `alocacao` e `nivel_alocacao`: eram três campos para a mesma decisão, e este é o único que guarda a unidade e a cota. |
 | `valor_usd` | number | Valor em dolares e a taxa de conversao aplicada (campo 'cambio'), para as bolsas do Anexo VI, que sao definidas em USD. *(recomendado)* |
 | `visto` | object | { categoria, numero, emissao, validade, consulado, arquivo }. Exigido para todo bolsista estrangeiro que vem ao Brasil, com validade compativel com a permanencia e prevendo prorrogacao. |
-| `tema` | string | Tema estratégico da concessão — casa com `plano_acao.nome`. **Derivado**: quando há `projeto_id`, é copiado de `projetos.tema` (todo projeto pertence a um tema); preenchido à mão só quando a bolsa é alocada direto no tema ou no Comitê Gestor. Existe como campo próprio, e não por consulta ao projeto, porque regra do Firestore não faz join: para o Coord. de Tema ler só as suas bolsas, o tema tem de estar neste documento. |
+| `tema` | string | Tema estratégico da concessão — casa com `temas.nome`. **Derivado**: quando há `projeto_id`, é copiado de `projetos.tema` (todo projeto pertence a um tema); preenchido à mão só quando a bolsa é alocada direto no tema ou no Comitê Gestor. Existe como campo próprio, e não por consulta ao projeto, porque regra do Firestore não faz join: para o Coord. de Tema ler só as suas bolsas, o tema tem de estar neste documento. |
 | `ies` | string | sigla da IES da Rede a que a concessão pertence. **Escopo**. Distinto de `ies_anfitria` (quem recebe o bolsista) e de `instituicao_destino` (o campus no exterior). |
 | — | — | **Consolidados noutro lugar:** `afastamento` e `ausencias_autorizadas` viraram a coleção `afastamentos` — um afastamento por documento, com autorização e publicação, que numa lista dentro da bolsa não teria como ter prazo próprio. `bolsas_anteriores` está em `beneficiarios`: o histórico é da PESSOA, e é o que impede conceder duas bolsas de mesmo nível. `numero_processo` é chave de `processo_termo_outorga`. |
 
@@ -1189,7 +1291,7 @@ Há tetos que só se conferem com o histórico guardado: 10 dias corridos por ev
 | `autorizacao_capes` | string | `nao_requerida` \| `solicitada` \| `autorizada` \| `negada` |
 | `desconto_aplicado` | number | devolução proporcional de benefícios, quando houver |
 | `projeto_id` | string | Id de `projetos` a que o afastamento se vincula. **Derivado** do registro em `vinculo_id`: bolsa → `bolsas.projeto_id`; beneficiário → o projeto em que participa; projeto → ele mesmo. |
-| `tema` | string | Tema estratégico — casa com `plano_acao.nome`. **Derivado** de `projetos.tema` via `projeto_id`. |
+| `tema` | string | Tema estratégico — casa com `temas.nome`. **Derivado** de `projetos.tema` via `projeto_id`. |
 | `ies` | string | sigla da IES de vínculo de quem se afastou. **Escopo**. |
 
 *Fonte: Portaria 289/2018, arts. 166 e 167; Anexo XI, Cláusula Sexta, XII e XXI*
@@ -1209,11 +1311,11 @@ Coisa diferente da concessão individual. `bolsas` exige `beneficiario_id`, e a 
 | `valor_total` | number | valor da cota |
 | `valor_original_aprovado` | number | valor congelado na aprovação — base do teto de 30% de remanejamento |
 | `alocacao_instancia` | string | `comite_gestor` \| `tema` \| `projeto` |
-| `alocacao_tema` | string | casa com `plano_acao.nome` |
+| `alocacao_tema` | string | casa com `temas.nome` |
 | `alocacao_projeto_id` | string | id de `projetos` |
 | `ies` | string | sigla |
 | `anuencia` | object[] | trilha de aprovação do remanejamento: `{ instancia, aprovado_em, aprovado_por }` |
-| `tema` | string | Tema estratégico da cota — casa com `plano_acao.nome`. Consolidou `alocacao_tema`. |
+| `tema` | string | Tema estratégico da cota — casa com `temas.nome`. Consolidou `alocacao_tema`. |
 | `projeto_id` | string | Id de `projetos` da cota. Consolidou `alocacao_projeto_id`. |
 
 *Fonte: Edital 13/2025, Anexos VI e VII; Manual do Sistema Global v2, itens 9.1.3 e 9.2.3*
@@ -1228,7 +1330,7 @@ Coisa diferente da concessão individual. `bolsas` exige `beneficiario_id`, e a 
 | `titulo` | string | título |
 | `ies_emissora` | string | sigla |
 | `nivel_alocacao` | string | `comite_gestor` \| `tema` \| `projeto` |
-| `tema` | string | casa com `plano_acao.nome` |
+| `tema` | string | casa com `temas.nome` |
 | `projeto_id` | string | id de `projetos` |
 | `modalidades` | string[] | modalidades de bolsa ofertadas |
 | `vagas` | number | total de vagas |
@@ -1286,7 +1388,7 @@ Custódia documental única, com prazo. Hoje só o PEI tem onde ficar (`plano_ac
 | `arquivo` | string | URL |
 | `status` | string | `pendente` \| `enviado` \| `em_analise` \| `aprovado` \| `com_pendencia` |
 | `percentual_metas_cumpridas` | number | 0-100 — a regra dos 80% depende disto |
-| `justificativa_nao_execucao` | string | Texto fundamentado, exigido quando a rede não atinge 80% das metas do Plano de Ação no período avaliado. O edital dá duas saídas e só duas: cumprir a meta ou justificar. `plano_acao.planos[].justificativa_nao_execucao` cobre a ação isolada; esta é a justificativa da REDE, que o consultor lê junto com `percentual_metas_cumpridas` para decidir a continuidade do financiamento. |
+| `justificativa_nao_execucao` | string | Texto fundamentado, exigido quando a rede não atinge 80% das metas do Plano de Ação no período avaliado. O edital dá duas saídas e só duas: cumprir a meta ou justificar. `planos.justificativa_nao_execucao` cobre a ação isolada; esta é a justificativa da REDE, que o consultor lê junto com `percentual_metas_cumpridas` para decidir a continuidade do financiamento. |
 | `parecer_capes` | string | retorno da CAPES |
 | `pendencias` | string | o que ficou pendente |
 | `devolucoes` | object[] | `{ valor, motivo, data, comprovante }` |
@@ -1335,7 +1437,7 @@ A data de assinatura é o marco dos prazos de 60 dias para início das atividade
 | `subtipo_despesa` | string | Subtipo dentro do tipo (ex.: 'Diarias', 'Passagem', 'Servicos de Terceiros PJ', 'Material de Consumo'). Nao e cosmetico: o subtipo 'Diarias' e excecao a exigencia de pesquisa de preco e o subtipo 'Passagem' obriga anexo extra de comprovante de viagem. |
 | `tipo_despesa` | string | 'custeio' \| 'capital' \| 'devolucao'. O saldo do processo no SIPREC e apurado separadamente por esses tres tipos, e a devolucao de recurso tambem entra como lancamento. pedidos.rubrica e a rubrica interna do pedido, nao essa classificacao. |
 | `projeto_id` | string | Id de `projetos` a que o lançamento pertence. **Derivado** do pedido que originou a despesa (`pedidos.projeto_id`). Sem ele não há como o Coord. de Projeto ver os próprios gastos: regra do Firestore não alcança o documento de origem. |
-| `tema` | string | Tema estratégico do lançamento — casa com `plano_acao.nome`. **Derivado** de `projetos.tema` via `projeto_id`, ou do pedido quando a despesa não tem projeto. |
+| `tema` | string | Tema estratégico do lançamento — casa com `temas.nome`. **Derivado** de `projetos.tema` via `projeto_id`, ou do pedido quando a despesa não tem projeto. |
 | `ies` | string | sigla da IES que lançou a despesa. **Escopo**. |
 | `pedido_id` | string | pedido que autorizou o gasto. **Todo gasto sai de um pedido**: a despesa nasce quando o Comitê Administrativo aprova, pelo gatilho `fluxoDoPedido`, e a tela de Orçamento não aceita lançamento avulso. O id da despesa é `PED-{pedido_id}`, para reentrega do gatilho não contar o dinheiro duas vezes. |
 
@@ -1437,7 +1539,7 @@ A cópia da ata da **primeira** reunião é a comprovação formal do início da
 | `justificativa_composicao_rede` | string | Texto da Justificativa da Composicao da Rede, exigido na aba Dados da Rede. Nao ha colecao de governanca/proposta no schema; diagnostico_swot (doc unico 'rede') so tem os quatro blocos do SWOT. |
 | `responsabilidades_comite_administrativo` | string | Definicao das responsabilidades do Comite Administrativo (operacionalizacao de editais, gerenciamento das bolsas etc.). Texto exigido no formulario, sem lugar no schema. |
 | `responsabilidades_comite_gestor` | object | { responsabilidades, decisoes_exclusivas, periodicidade_reuniao, papeis_atores } — como o Comite Gestor atuara. A periodicidade de reuniao em especial e um compromisso verificavel; nada disso tem onde ser guardado hoje (`membros` so guarda o vinculo de cada pessoa). |
-| `distribuicao_equitativa` | string | Texto sobre a distribuição equitativa de recursos entre IES e temas. Consolidado aqui vindo de `orcamento` e `plano_acao`: é narrativa única da rede, exigida no formulário oficial, não um atributo de cada linha orçamentária. |
+| `distribuicao_equitativa` | string | Texto sobre a distribuição equitativa de recursos entre IES e temas. Consolidado aqui vindo de `orcamento` e `temas`: é narrativa única da rede, exigida no formulário oficial, não um atributo de cada linha orçamentária. |
 
 *Fonte: Manual do Sistema Global v2, item 7.1.3 (I)*
 ---
@@ -1544,7 +1646,7 @@ para cá em vez de sumir junto com a tela.
 | `elegibilidade` | object | { vinculo_permanente: boolean, aposentado: boolean, ppg: string } — condicoes de elegibilidade que a CAPES impoe ao coordenador de tema e que a rede precisa poder comprovar/auditar. Sem esses campos nao ha como verificar quem pode ou nao ser indicado. *(recomendado)* Consolidou o booleano solto `vinculo_permanente`, que já era uma chave deste objeto. |
 | `mandato` | object | {inicio, fim, comunicado_capes_em} — periodo de exercicio no cargo e data da comunicacao formal a CAPES da substituicao. A transferencia da gestao da Rede so se opera a partir do momento em que a CAPES e formalmente comunicada, o que torna essa data juridicamente relevante. |
 | `prestacao_contas_substituicao` | object | {devida: boolean, prazo, data_envio, status} — o gestor substituido deve prestar contas a CAPES dos recursos que recebeu durante o periodo em que exerceu a funcao. *(recomendado)* |
-| `tema` | string | Tema estrategico ao qual o coordenador de tema esta vinculado. papeis[] tem 'coord_tema' mas nada diz de qual tema; o cadastro no Sistema Global exige selecionar Tema + Instituicao para cada coordenador. Casa com plano_acao.nome. |
+| `tema` | string | Tema estrategico ao qual o coordenador de tema esta vinculado. papeis[] tem 'coord_tema' mas nada diz de qual tema; o cadastro no Sistema Global exige selecionar Tema + Instituicao para cada coordenador. Casa com temas.nome. |
 | `titularidade` | string | 'titular' \| 'suplente', acompanhado de 'cargo' (ex.: pro-reitor de pesquisa e pos-graduacao, responsavel pelo setor de relacoes internacionais, area tecnica). O cadastro do TED no SIMEC exige nomear gestor responsavel titular E suplente e a area tecnica responsavel. |
 | `lattes_id` | string | ID Lattes, quando o membro também for pesquisador da rede. |
 | `orcid_id` | string | ORCID iD, quando aplicável. |
@@ -1578,43 +1680,12 @@ não há `match /usuarios` em `firestore.rules`, e o padrão do Firestore é neg
 Aqui, além de ter leitor — só o dono; nem o CA que enxerga o vínculo pela
 hierarquia entra —, o aviso some junto com a rede quando um cliente é removido.
 
-### `temas` — o id do tema para o backend, e ninguém que o crie
-
-Não confundir com `plano_acao`, que é onde o tema estratégico vive de verdade
-(número, nome, coordenador, ODS, indicadores, planos). Esta subcoleção existe
-para dar ao tema um **id de documento** contra o qual o backend possa autorizar.
-
-| campo | tipo | conteúdo |
-|---|---|---|
-| *(id do doc)* | string | o `tema_id` que as callables recebem no payload |
-| `nome` | string | nome do tema; `notificarCG.ts` o lê para escrever o aviso, e sem ele cai no próprio `tema_id` — só quando os dois faltam é que sai `"(tema sem nome)"` |
-| `coord_tema_ativo_uid` | string | uid do Coord. de Tema vigente — `criarCoordTema` o sobrescreve a cada indicação ou substituição |
-| `atualizado_em` | timestamp | carimbo da última troca de coordenação, escrito no mesmo `update` |
-
-**Nada cria o documento.** `criarCoordTema`, `criarProjeto` e `proporProjeto`
-fazem `redes/{rede}/temas/{tema_id}.get()` e lançam `not-found` quando ele não
-existe; `criarCoordTema` ainda dá `update` nele, que também falha em documento
-inexistente. Não há tela, callable, ferramenta nem coletor que o crie, e a
-regra do Firestore (`match /temas/{temaId}`) só libera escrita direta para o
-admin do portal. As três callables, por sua vez, não têm chamador no frontend:
-`assets/callables.js` só embrulha `criarRede`, `minhasRedes`,
-`reenviarConvite` e as três de membros — há um `chamar` genérico ao lado delas,
-mas nenhuma tela o usa com esses nomes.
-
-Há ainda um descasamento de vocabulário para resolver antes de ligar isso: o
-`tema_id` que a interface produz é o **nome** do tema, tirado de
-`plano_acao[].nome` no seletor de Configurações → Membros, e é esse nome que
-`firestore.rules` compara com o campo `tema` dos documentos de escopo. Já o
-`tema_id` que `criarCoordTema` espera é o id de um documento **desta**
-coleção. Os dois só coincidem se os documentos de `temas` forem criados com o
-nome do tema como id.
-
 ### `gestores` — regra, faixa, e nada mais
 
 Tem regra própria em `firestore.rules` (leitura para a plataforma ou membro da
 rede; criação, alteração e exclusão só para o admin do portal) e está nas duas
-listas de faixa de `assets/db.js` — `FAIXA_REDE`, ao lado de `plano_acao` e
-`temas`, e `ESCRITA_ADMINISTRATIVA`.
+listas de faixa de `assets/db.js` — `FAIXA_REDE`, ao lado de `temas` e
+`planos`, e `ESCRITA_ADMINISTRATIVA`.
 
 Fora isso, **nada**: nenhuma tela lê, nenhuma callable escreve, nenhum coletor
 grava, e ela não tem aba na planilha de conferência. A única outra aparição no
@@ -1735,17 +1806,16 @@ sobre `UFG` × `ufg` está pedindo, e é o que um catálogo resolveria.
 ### `ods` — os 17 Objetivos da Agenda 2030
 
 Lista fixa. Os módulos guardam `ods` como `number[]` de 1 a 17
-(`plano_acao.ods`, `producao_cientifica.ods`), não como ids deste catálogo. A
-única coisa no código que fala em id é o payload `ods_ids` de `criarProjeto`,
-que exige um array não vazio e **não confere nenhum id** contra a coleção:
-grava o que vier.
+(`temas.ods`, `planos.ods`, `producao_cientifica.ods`), não como ids deste
+catálogo. Nada no código lê este catálogo: a lista de 17 que os formulários
+mostram é fixa no JS.
 
 ### `politicas_publicas` — as políticas do Anexo IV
 
 Lista mutável: muda conforme o edital, e é por isso que não é taxonomia fixa no
-JS como as 7 dimensões do Anexo III. `plano_acao.politicas` guarda as siglas
-(`PNEDH`, `PNDR`, …), não ids. Vale aqui a mesma observação de `ods`:
-`criarProjeto.politica_ids` exige array não vazio e não valida id algum.
+JS como as 7 dimensões do Anexo III. `temas.politicas` e `planos.politicas`
+guardam as siglas (`PNEDH`, `PNDR`, …), não ids. Vale aqui a mesma observação
+de `ods`: nada no código consulta este catálogo.
 
 ---
 
@@ -1779,9 +1849,13 @@ Consequências:
 O resto do sistema cruza por texto, que precisa bater exatamente:
 
 ```
-plano_acao.nome  ←→  producao_cientifica.tema
+temas.nome  ←→  planos.tema
+                     ←→  producao_cientifica.tema
                      ←→  orcamento.nome  (escopo='tema')
                      ←→  projetos.tema
+                     ←→  membros.tema_id   (do Coord. de Tema)
+
+planos/{id}  ←  projetos.plano_id   (id de documento, e não texto)
 
 sigla de IES  →  usada igual em: orcamento, plano_acao_pei, dimensoes_baseline,
                  diagnostico.sigla, convenios, beneficiarios, projetos, membros,
@@ -1797,12 +1871,14 @@ no verbete de `membros` e não existe em código.
 
 ## Ordem sugerida para popular
 
-1. `plano_acao` — os temas são referenciados por orçamento, produção e projetos
+1. `temas` — os temas são referenciados por orçamento, produção, planos e
+   projetos, e o vínculo do Coord. de Tema aponta para o `nome` de um deles
 2. `diagnostico` — define as IES e suas siglas
-3. `orcamento`, `dimensoes`, `dimensoes_baseline`
-4. **`beneficiarios`** — precisa existir antes das duas seguintes, que
+3. `planos` — as ações de cada tema; só existem depois do tema
+4. `orcamento`, `dimensoes`, `dimensoes_baseline`
+5. **`beneficiarios`** — precisa existir antes das duas seguintes, que
    guardam os ids dele
-5. `projetos` e `bolsas`
-6. o resto, em qualquer ordem
+6. `projetos` e `bolsas`
+7. o resto, em qualquer ordem
 
-O painel só fica completo quando 1-3 existirem: ele agrega os outros módulos.
+O painel só fica completo quando 1-4 existirem: ele agrega os outros módulos.

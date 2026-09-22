@@ -78,22 +78,30 @@ porque o caminho curto está pronto e ninguém precisa reescrevê-lo.
 ## As Cloud Functions
 
 Uma codebase só — `firebase.json` traz `source: "functions"`, `codebase:
-"default"`. São **40 funções** exportadas em
+"default"`. São **38 funções** exportadas em
 [`functions/src/index.ts`](functions/src/index.ts), e elas não moram todas na
 mesma região:
 
 | Tipo | Quantas | Região | Quem decide |
 |---|---|---|---|
 | gatilho de Firestore | 9 | `southamerica-east1` | o banco |
-| callable | 23 | `us-central1` | o navegador |
-| agendada | 8 | `us-central1` | ninguém — tanto faz |
+| callable | 20 | `us-central1` | o navegador |
+| agendada | 9 | `us-central1` | ninguém — tanto faz |
 
-A oitava agendada não está no bloco das agendadas: `marcarPrestacaoPendente`
-é exportada junto do gatilho `fluxoDoPedido`, porque mora no mesmo arquivo —
-é a regra dos cinco dias da prestação, e ela pertence ao fluxo do pedido, não
-a uma varredura à parte. Quem contar por bloco acha 7 e erra por um; quem
-contar `onSchedule` acha 8. O cabeçalho de
-[`index.ts`](functions/src/index.ts) diz "(7)" pelo mesmo motivo.
+Eram 42 até o plano de ação deixar de ter callable. `criarProjeto`,
+`proporProjeto`, `criarCoordTema` e `aprovarProposta` estavam deployadas e
+nenhuma tinha chamador: dependiam de uma subcoleção `temas` que nada criava, e
+escreviam em `redes/{rede}/projetos` com uma forma incompatível com a que a
+tela grava. Saíram, e o tema e a ação viraram dado comum da rede, aparado por
+`firestore.rules` como as outras.
+
+Contar por bloco de `index.ts` já errou aqui, e por isso a tabela acima sai do
+decorador de cada função e não do arquivo: `semearGovernanca` é `onCall` e
+`cobrarDocumentoMembro` é `onSchedule`, e as duas moravam no bloco dos
+gatilhos. `marcarPrestacaoPendente` é `onSchedule` e é exportada junto do
+gatilho `fluxoDoPedido`, porque mora no mesmo arquivo — é a regra dos cinco
+dias da prestação, e ela pertence ao fluxo do pedido, não a uma varredura à
+parte.
 
 Gatilho de documento não é chamado por ninguém: quem dispara é o Firestore, via
 Eventarc, a partir da região do **banco**, que aqui é `southamerica-east1`.
@@ -108,13 +116,12 @@ para `getFunctions()`. Mudar a região no servidor quebraria a chamada no
 navegador sem que teste nenhum reclamasse. As agendadas ficam junto por não
 haver salto a economizar — o Cloud Scheduler acorda a função onde ela estiver.
 
-Nenhuma whitelist de rede. `criarCoordTema`, `criarProjeto`, `proporProjeto` e
-`aprovarProposta` conferem se o documento `redes/{rede}` existe — e é só isso.
-A lista `['riuds','gaia','uniclima']` que vivia nas quatro datava de quando o
-produto era um edital com três consórcios; num produto vendido, ela recusaria em
-silêncio o primeiro cliente novo. Pelo mesmo motivo o tipo `Rede` deixou de ser
-união fechada: um tipo que enumera clientes precisa de recompilação a cada
-venda.
+Nenhuma whitelist de rede. As callables conferem se o documento `redes/{rede}`
+existe — e é só isso. A lista `['riuds','gaia','uniclima']` que vivia em
+algumas delas datava de quando o produto era um edital com três consórcios;
+num produto vendido, ela recusaria em silêncio o primeiro cliente novo. Pelo
+mesmo motivo o tipo `Rede` deixou de ser união fechada: um tipo que enumera
+clientes precisa de recompilação a cada venda.
 
 ## Quem envia, quem responde
 

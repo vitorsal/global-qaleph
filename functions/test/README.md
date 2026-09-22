@@ -46,5 +46,3 @@ npm run test:emulator
 - **Cenario 6**: `coord_projeto` e Entrega 2.
 - **Cenario 8**: subiria muito o custo de setup (depende de signed URL e
   hooks de upload) — coberto no plano de QA manual.
-- **Callable `criarCoordTema`**: validado em `functions.test.ts` (suite
-  separada com `firebase-functions-test`).
