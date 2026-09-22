@@ -28,13 +28,19 @@
 
 import "./lib/firebase"; // garante init do admin SDK
 
-// ── Callables — us-central1 (20) ────────────────────────────────────────
+// ── Callables — us-central1 (22) ────────────────────────────────────────
 //
 // Governanca da plataforma e das redes
 export { criarRede } from "./criarRede";
 export { minhasRedes } from "./minhasRedes";           // de que redes o chamador e' membro
 export { cadastrarMembro, alterarMembro, desativarMembro } from "./gerirMembros";
 export { reenviarConvite } from "./reenviarConvite";
+// Formulario publico de indicacao do Comite Gestor — sem login. Nao cria
+// vinculo: grava solicitacao pendente, que o Comite Administrativo revisa e
+// cadastra pelo cadastrarMembro de sempre.
+export {
+  solicitarComiteGestor, descartarSolicitacaoComiteGestor,
+} from "./solicitarComiteGestor";
 
 // O plano de acao NAO tem callable, e a ausencia e' deliberada.
 //

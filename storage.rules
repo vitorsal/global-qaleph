@@ -40,9 +40,11 @@ service firebase.storage {
     // redes/{rede}/membros/. Depois entraram o termo de outorga em
     // redes/{rede}/termos/ e o acordo da parceria em
     // redes/{rede}/setor_nao_academico/, e o de cotutela em
-    // redes/{rede}/cotutelas/ — a lista destes cinco caminhos e' o
-    // inventario do bucket, e um caminho sem regra aqui recusa o upload
-    // DEPOIS de a pessoa escolher o arquivo. Ficaram para tras pedidos_capes/, tickets/ e
+    // redes/{rede}/cotutelas/. Depois entrou a indicacao publica do Comite
+    // Gestor em redes/{rede}/solicitacoes_comite_gestor/ — a lista destes
+    // SEIS caminhos e' o inventario do bucket, e um caminho sem regra aqui
+    // recusa o upload DEPOIS de a pessoa escolher o arquivo. Ficaram para
+    // tras pedidos_capes/, tickets/ e
     // signatures/ (portal da UFG), e tambem atas_cg/ e convenios/ — os dois
     // liam usuarios/{uid}.capes_global_vinculos[], do modelo plano antigo, que
     // nao existe aqui.
@@ -69,6 +71,33 @@ service firebase.storage {
                   && request.resource.size < 10 * 1024 * 1024
                   && request.resource.contentType.matches('application/pdf|image/.*');
       allow delete: if false;
+    }
+
+    // ── Indicacao publica do Comite Gestor (sem login) ───────────────────
+    //
+    // Path: redes/{rede}/solicitacoes_comite_gestor/{arquivo} — a declaracao
+    // da chefia imediata ou a portaria de designacao que a associada anexa no
+    // formulario publico de /{rede}/comite-gestor.
+    //
+    // ESCRITA: sem `request.auth` de proposito — e' o unico caminho deste
+    //   arquivo pensado para visitante anonimo. So' confere que a REDE existe
+    //   (contra virar deposito aberto de qualquer slug) e o mesmo limite de
+    //   tamanho/tipo do comprovante de papel.
+    // LEITURA: so' quem vai revisar a solicitacao — plataforma ou o Comite
+    //   Administrativo da rede. Isolado de redes/{rede}/membros/ de proposito:
+    //   um upload publico e nao conferido nunca fica ao lado do comprovante
+    //   ja' validado de um membro ativo.
+    // SOBRESCRITA E EXCLUSAO: bloqueadas. Quem processa a solicitacao apaga o
+    //   DOCUMENTO do Firestore (`descartarSolicitacaoComiteGestor`), e o
+    //   objeto no bucket fica — o mesmo criterio de nunca apagar comprovante.
+    match /redes/{rede}/solicitacoes_comite_gestor/{allPaths=**} {
+      allow read: if request.auth != null
+                  && (ehPlataformaStorage() || ehCaDaRede(rede));
+      allow create: if firestore.exists(
+                        /databases/(default)/documents/redes/$(rede))
+                  && request.resource.size < 10 * 1024 * 1024
+                  && request.resource.contentType.matches('application/pdf|image/.*');
+      allow update, delete: if false;
     }
 
     // ── Termo de outorga e adesao ────────────────────────────────────────
@@ -102,7 +131,7 @@ service firebase.storage {
     // Mesmas travas do termo de outorga e do acordo de parceria: membro ativo
     // le' e cria, PDF ate' 10 MB, sobrescrita e exclusao bloqueadas.
     //
-    // O inventario do bucket agora sao CINCO caminhos. Cada colecao com campo
+    // O inventario do bucket agora sao SEIS caminhos. Cada colecao com campo
     // `tipo: 'arquivo'` precisa do seu — sem regra, o upload sobe a tela e
     // morre em `storage/unauthorized` DEPOIS de a pessoa escolher o arquivo.
     match /redes/{rede}/cotutelas/{allPaths=**} {

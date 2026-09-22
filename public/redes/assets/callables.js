@@ -86,6 +86,11 @@
     cadastrarMembro: p => chamar('cadastrarMembro', p),
     alterarMembro: p => chamar('alterarMembro', p),
     desativarMembro: p => chamar('desativarMembro', p),
+    // Formulario publico de indicacao do Comite Gestor (sem login) e a fila
+    // que o Comite Administrativo usa para descartar o que ja' processou.
+    // Ver functions/src/solicitarComiteGestor.ts.
+    solicitarComiteGestor: p => chamar('solicitarComiteGestor', p),
+    descartarSolicitacaoComiteGestor: p => chamar('descartarSolicitacaoComiteGestor', p),
     // Diagnostico: a rotina existe e valida no servidor desde sempre — 33
     // campos com dominio, minimo e maximo, historico de mudanca campo a campo,
     // e o CA de associada preso a' propria IES. O que nunca existiu foi ESTA

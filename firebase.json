@@ -90,6 +90,10 @@
         "source": "/*/configuracoes{,/**}",
         "destination": "/redes/configuracoes/index.html"
       },
+      {
+        "source": "/*/comite-gestor{,/**}",
+        "destination": "/redes/comite-gestor/index.html"
+      },
 
       {
         "source": "/*",

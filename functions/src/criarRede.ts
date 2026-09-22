@@ -73,7 +73,7 @@ const SLUGS_RESERVADOS = new Set([
   // Os modulos, incluindo os que nao estao em MODULOS_PADRAO mas tem rota.
   ...MODULOS_PADRAO,
   "meus-dados", "dimensao", "relatorios", "orcamento", "instrumentos",
-  "configuracoes",
+  "configuracoes", "comite-gestor",
   // As paginas juridicas publicas. Arquivo estatico na raiz vence o rewrite:
   // uma rede chamada "termos" teria o endereco sequestrado pela pagina.
   "privacidade", "termos",

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indicação para o Comitê · Qaleph Global</title>
+    <meta name="robots" content="noindex, nofollow">
+    <!-- Pagina PUBLICA: sem gate.js, sem nav.js, sem db.js — ninguem precisa
+         de sessao para preencher este formulario. rotas.js so' resolve o
+         slug da rede a partir do endereco; callables.js chama a funcao no
+         servidor, que e' quem de fato grava e valida. -->
+    <link rel="stylesheet" href="/assets/css/style-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="/redes/assets/telas.css">
+    <link rel="stylesheet" href="/assets/css/comite-gestor.css">
+    <script src="/redes/assets/rotas.js"></script>
+    <script defer src="/redes/assets/callables.js"></script>
+</head>
+<body class="cgp-body">
+
+<a class="cgp-pular" href="#cgp-conteudo">Ir para o formulário</a>
+
+<header class="cgp-topo">
+  <!-- Rotas de colaboração entre instituições — o mesmo princípio do globo
+       interativo da porta de entrada (hero-widget.js), em duas dimensões.
+       Puramente decorativo: aria-hidden, fora da ordem de leitura. -->
+  <svg class="cgp-rotas" viewBox="0 0 420 140" aria-hidden="true" focusable="false">
+    <path d="M20,112 Q150,20 260,72 T404,44" fill="none" stroke="#7DCFFF" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+    <path d="M55,128 Q205,64 344,100" fill="none" stroke="#7DCFFF" stroke-width="1" stroke-linecap="round" opacity=".35"/>
+    <path d="M8,58 Q125,118 244,52 T412,88" fill="none" stroke="#42A5F5" stroke-width="1.2" stroke-linecap="round" opacity=".45"/>
+    <circle cx="20" cy="112" r="2.5" fill="#7DCFFF"/>
+    <circle cx="260" cy="72" r="2.5" fill="#7DCFFF"/>
+    <circle cx="404" cy="44" r="2" fill="#7DCFFF" opacity=".8"/>
+    <circle cx="244" cy="52" r="2.5" fill="#42A5F5"/>
+    <circle cx="8" cy="58" r="2" fill="#42A5F5" opacity=".8"/>
+  </svg>
+  <div class="cgp-topo-interno">
+    <!-- Preenchido por JS só quando a rede é coordenada pela UFG (ver
+         `logosInstitucionaisHTML` em comite-gestor.js) — os cinco arquivos
+         são de UMA universidade, e mostrá-los numa rede de outra coordenadora
+         seria a mesma armadilha que hero-widget.js já documentou e evitou
+         trocando o padrão de `logos:true` para `logos:false`. -->
+    <div class="cgp-logos" id="cgp-logos" hidden></div>
+    <span class="cgp-marca">CAPES Global <span class="cgp-marca-sep">·</span> Qaleph Tecnologia</span>
+  </div>
+</header>
+
+<main class="cgp-layout">
+  <!-- Globo interativo da porta de entrada (hero-widget.js), reaproveitado
+       aqui só como companhia visual — sem áudio, vídeo, CTA nem a barra de
+       logos dele (a nossa já mora no cabeçalho). Montado por JS, e só em
+       telas largas: WebGL + Three.js não valem o custo de banda pra quem
+       está preenchendo o formulário no celular. -->
+  <div class="cgp-globo-col" id="cgp-globo-col" hidden>
+    <div class="cgp-globo-embed" id="cgp-globo"></div>
+  </div>
+
+  <section class="tl-card cgp-card" id="cgp-conteudo" tabindex="-1" aria-live="polite"></section>
+</main>
+
+<script defer src="/redes/comite-gestor/comite-gestor.js"></script>
+</body>
+</html>

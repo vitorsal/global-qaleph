@@ -188,6 +188,9 @@
     // do Comite Gestor — nao que ela esteja vazia".
   const FAIXA_RESTRITA = new Set([
     'beneficiarios', 'membros', 'repasses', 'presencas_internacionais',
+    // Indicacoes do formulario publico de Comite Gestor, ainda sem vinculo
+    // nenhum — mesma visibilidade de `membros`, so' a instancia administrativa.
+    'solicitacoes_comite_gestor',
   ]);
 
   // Ler e escrever deixaram de andar juntos. A faixa REDE encolheu porque a

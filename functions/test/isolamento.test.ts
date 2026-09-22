@@ -50,6 +50,7 @@ let testEnv: RulesTestEnvironment;
 // ── Elenco ──────────────────────────────────────────────────────────────
 const MARA = { uid: 'uid_mara', email: 'mara@exemplo.br' };   // membro ativo da rede
 const BRUNO = { uid: 'uid_bruno', email: 'bruno@exemplo.br' }; // logado, sem vinculo
+const ANA = { uid: 'uid_ana', email: 'ana@exemplo.br' };       // Comite Administrativo
 
 before(async () => {
   testEnv = await initializeTestEnvironment({
@@ -81,7 +82,16 @@ beforeEach(async () => {
     await setDoc(doc(db, 'redes', 'gaia', 'membros', MARA.uid), {
       papel: 'comite_gestor', ativo: true,
     });
+    await setDoc(doc(db, 'redes', 'gaia', 'membros', ANA.uid), {
+      papel: 'comite_administrativo', ativo: true,
+    });
     await setDoc(doc(db, 'redes', 'gaia', 'gestores', 'g1'), { nome: 'Coordenacao GAIA' });
+    // Indicacao publica pendente, do jeito que `solicitarComiteGestor` grava
+    // (a callable usa Admin SDK, que nao passa pela regra — aqui e' so' o
+    // fixture, com `withSecurityRulesDisabled`).
+    await setDoc(doc(db, 'redes', 'gaia', 'solicitacoes_comite_gestor', 's1'), {
+      nome: 'Fulana', email: 'fulana@ies.br', status: 'pendente',
+    });
     await setDoc(doc(db, 'redes', 'gaia', 'temas', 't1'), { nome: 'Saude Unica' });
     await setDoc(doc(db, 'redes', 'gaia', 'projetos', 'p1'), { titulo: 'Plano de acao 2026' });
   });
@@ -89,6 +99,10 @@ beforeEach(async () => {
 
 function como(quem: { uid: string; email: string }) {
   return testEnv.authenticatedContext(quem.uid, { email: quem.email }).firestore();
+}
+
+function anonimo() {
+  return testEnv.unauthenticatedContext().firestore();
 }
 
 describe('redes — subcolecoes exigem vinculo, nao so login', () => {
@@ -114,5 +128,33 @@ describe('redes — subcolecoes exigem vinculo, nao so login', () => {
 
   it('membro ativo da rede continua lendo os projetos', async () => {
     await assertSucceeds(getDoc(doc(como(MARA), 'redes', 'gaia', 'projetos', 'p1')));
+  });
+});
+
+describe('solicitacoes_comite_gestor — so quem cadastra membro, e nunca pelo cliente', () => {
+  const CAMINHO = ['redes', 'gaia', 'solicitacoes_comite_gestor', 's1'] as const;
+
+  it('visitante anonimo (quem preenche o formulario) NAO le a fila', async () => {
+    await assertFails(getDoc(doc(anonimo(), ...CAMINHO)));
+  });
+
+  it('autenticado sem vinculo NAO le', async () => {
+    await assertFails(getDoc(doc(como(BRUNO), ...CAMINHO)));
+  });
+
+  // Mais estreita que `gestores`: Comite Gestor ve' `gestores` (teste acima),
+  // mas NAO ve' a fila de indicacao — so' quem cadastra (Comite
+  // Administrativo) decide o que fazer com ela.
+  it('Comite Gestor (membro ativo, mas nao administrativo) NAO le', async () => {
+    await assertFails(getDoc(doc(como(MARA), ...CAMINHO)));
+  });
+
+  it('Comite Administrativo da rede le', async () => {
+    await assertSucceeds(getDoc(doc(como(ANA), ...CAMINHO)));
+  });
+
+  it('ninguem escreve direto pelo cliente — nem quem cadastra membro', async () => {
+    await assertFails(setDoc(doc(como(ANA), ...CAMINHO), { status: 'pendente' }));
+    await assertFails(setDoc(doc(anonimo(), ...CAMINHO), { status: 'pendente' }));
   });
 });

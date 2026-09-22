@@ -1,0 +1,329 @@
+/**
+ * comite-gestor.css — identidade visual do formulário público de indicação
+ * do Comitê Gestor / Administrativo (/{rede}/comite-gestor).
+ *
+ * A página não carrega nav.js — não há sessão, não há barra lateral. Em vez
+ * de herdar só as cores neutras do resto do sistema (`--color-primary` etc.,
+ * de style-global.css), este arquivo REDEFINE essas mesmas variáveis dentro
+ * de `.cgp-body`. Como `.mb-form`/`.mb-btn-primario` (telas.css) já são
+ * escritos contra essas variáveis, o formulário inteiro se re-pinta sozinho,
+ * sem duplicar regra nenhuma — só a paleta muda.
+ *
+ * A paleta É a identidade visual já em uso no produto — não uma nova: os
+ * tons de azul-marinho e o dourado são os MESMOS de `documento.css`
+ * (`--doc-marca`, `--doc-destaque`, `--doc-selo` — a "voz de documento" que
+ * a Política de Privacidade e os Termos já usam) e do azul vivo do globo
+ * interativo da porta de entrada (`hero-widget.js`: `--bg-mid: #0a1f45`,
+ * `--primary-blue: #42A5F5`). Um verde específico da Rede GAIA (a cor do
+ * MARCADOR dela dentro do globo) tinha entrado aqui antes, mas o marcador de
+ * uma rede não é o azul que o resto do produto usa para se identificar — só
+ * o globo e os documentos jurídicos tinham firmado essa voz até agora, e
+ * este formulário passa a ser a terceira peça a falar nela.
+ *
+ * `--gaia-leaf` (#42A5F5) é vivo o bastante para não passar 4.5:1 de
+ * contraste com texto branco (WCAG AA) — por isso o botão usa
+ * `--gaia-leaf-deep` (#1a3a6e, o mesmo `--doc-destaque`), que passa de 8:1.
+ * O azul claro fica para onde o par é texto escuro sobre fundo claro: selo,
+ * contorno, destaque do Cargo.
+ */
+
+.cgp-body {
+    /* Reabre as variáveis do sistema com o azul institucional do produto. */
+    --color-primary: var(--gaia-leaf-deep);
+    --color-primary-hover: var(--gaia-leaf-deep-hover);
+    --color-primary-light: var(--gaia-mist-soft);
+
+    --gaia-canopy: #0A1F45;
+    --gaia-leaf: #42A5F5;
+    --gaia-leaf-deep: #1A3A6E;
+    --gaia-leaf-deep-hover: #0A1F45;
+    --gaia-mist: #7DCFFF;
+    --gaia-mist-soft: #F5F8FC;
+    --gaia-bg: #EEF1F6;
+    --gaia-paper: #FFFFFF;
+    --gaia-ink: #25303F;
+    --gaia-ink-soft: #5D6B82;
+    --gaia-linha: #DDE5F0;
+    --gaia-selo: #A16207;
+
+    /* A mesma pilha de fonte do globo interativo (`hero-widget.js`,
+       `.hgo-root`) — fonte padrão do sistema operacional de quem está
+       vendo, sem depender de baixar nada. Troca a serifa que este arquivo
+       usava antes, para o formulário falar a mesma língua tipográfica do
+       painel ao lado. */
+    --gaia-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+    background: var(--gaia-bg);
+    color: var(--gaia-ink);
+    font-family: var(--gaia-sans);
+}
+
+/* Ir direto ao formulário, sem passar pelos logos e pelo texto do
+   cabeçalho — fora da tela até receber foco (Tab, primeira parada da
+   página), então visível só para quem navega por teclado ou leitor de
+   tela. */
+.cgp-pular {
+    position: absolute; left: 12px; top: -60px;
+    z-index: 100;
+    padding: 10px 16px; border-radius: 8px;
+    background: var(--gaia-leaf-deep); color: #fff;
+    font-family: var(--font-main, sans-serif); font-size: 13px; font-weight: var(--font-w-semibold, 600);
+    text-decoration: none;
+    transition: top .15s ease;
+}
+.cgp-pular:focus-visible { top: 12px; }
+@media (prefers-reduced-motion: reduce) { .cgp-pular { transition: none; } }
+
+/* ── Faixa da marca ────────────────────────────────────────────────────── */
+
+.cgp-topo {
+    position: relative;
+    overflow: hidden;
+    background: var(--gaia-canopy);
+    padding: 20px 24px 26px;
+}
+/* O fio de ouro é o mesmo motivo de `documento.css` (`.doc-selo`) — o único
+   elemento "quente" da página, sinal de documento institucional. */
+.cgp-topo::after {
+    content: '';
+    position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: var(--gaia-selo);
+}
+.cgp-topo-interno {
+    position: relative; z-index: 1;
+    max-width: 1080px; margin: 0 auto;
+}
+.cgp-marca {
+    font-family: var(--font-main, sans-serif);
+    font-size: 13px;
+    font-weight: var(--font-w-semibold, 600);
+    letter-spacing: .04em;
+    color: #fff;
+}
+.cgp-marca-sep { color: var(--gaia-mist); }
+
+/* Barra institucional — gov.br + CAPES + UFG + PRPG + SRI. Só aparece quando
+   `comite-gestor.js` decide que a rede é coordenada pela UFG (o mesmo
+   `filter: brightness(0) invert(1)` de hero-widget.js: os arquivos são a
+   versão preta, e o filtro é o que os deixa brancos sobre o azul-marinho —
+   não existe uma segunda versão dos arquivos só pra fundo escuro). */
+.cgp-logos {
+    display: flex; align-items: center; flex-wrap: wrap;
+    gap: 20px;
+    padding-bottom: 14px; margin-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, .14);
+}
+.cgp-logos[hidden] { display: none; }
+.cgp-logo-img {
+    height: 22px; width: auto; object-fit: contain;
+    filter: brightness(0) invert(1);
+    opacity: .95;
+}
+.cgp-logo-img.cgp-l-gov   { height: 17.6px; }
+.cgp-logo-img.cgp-l-capes { height: 27.8px; }
+.cgp-logo-img.cgp-l-ufg   { height: 24.2px; }
+.cgp-logo-img.cgp-l-prpg  { height: 19.8px; }
+.cgp-logo-img.cgp-l-sri   { height: 19.8px; }
+@media (max-width: 560px) {
+    .cgp-logos { gap: 14px; }
+    .cgp-logo-img { height: 18px; }
+    .cgp-logo-img.cgp-l-gov   { height: 14.4px; }
+    .cgp-logo-img.cgp-l-capes { height: 22.7px; }
+    .cgp-logo-img.cgp-l-ufg   { height: 19.8px; }
+    .cgp-logo-img.cgp-l-prpg  { height: 16.2px; }
+    .cgp-logo-img.cgp-l-sri   { height: 16.2px; }
+}
+
+/* Rotas de colaboração — o mesmo princípio do globo da porta de entrada
+   (arcos entre instituições), traduzido em duas linhas finas na faixa do
+   cabeçalho. Decorativo e fora do fluxo de leitura: `aria-hidden` no HTML. */
+.cgp-rotas {
+    position: absolute; top: 0; right: 0; height: 100%; width: 60%;
+    max-width: 420px;
+    opacity: .55;
+    pointer-events: none;
+}
+
+/* ── Corpo ─────────────────────────────────────────────────────────────── */
+
+/* Duas colunas só a partir de onde as duas cabem confortavelmente lado a
+   lado (globo + cartão de 640px). Abaixo disso é uma coluna só, e o globo
+   nem é montado — ver `montarGlobo()` em comite-gestor.js. */
+.cgp-layout {
+    max-width: 1080px; margin: 0 auto; padding: 36px 20px 48px;
+    display: grid; grid-template-columns: minmax(280px, 1fr) minmax(360px, 640px);
+    gap: 28px; align-items: start;
+}
+@media (max-width: 960px) {
+    .cgp-layout { grid-template-columns: 1fr; max-width: 640px; }
+}
+
+.cgp-globo-col { position: sticky; top: 24px; }
+.cgp-globo-col[hidden] { display: none; }
+
+/* O widget vira `.hgo-root` nele mesmo (`mount()` adiciona a classe ao
+   container em vez de criar um wrapper). A folha dele é injetada por JS
+   DEPOIS desta — então um seletor descendente `.cgp-globo-embed .x` empata
+   em especificidade com o `.hgo-root .x` original, e quem chega por último
+   no documento vence o empate: o deles. Por isso todo override aqui é
+   composto com as DUAS classes no ancestro (`.cgp-globo-embed.hgo-root`),
+   que soma uma especificidade a mais e ganha independente da ordem. */
+.cgp-globo-embed.hgo-root {
+    height: 480px; min-height: 0; width: 100%;
+    border-radius: 14px; overflow: hidden;
+}
+.cgp-globo-embed.hgo-root .hgo-content {
+    grid-template-columns: 1fr; padding: 0; gap: 0;
+}
+/* O título/tagline do hero cheio some — o formulário ao lado já diz o que
+   precisa — e a assinatura genérica da Qaleph também: o rodapé do próprio
+   formulário (`rodapeHTML`) já assina por esta rede, e duas assinaturas
+   diferentes lado a lado confundiriam mais do que ajudariam. */
+/* A setinha de "role para baixo" (`.hgo-scroll-hint`) é do hero cheio, onde
+   ela convida a continuar descendo a página — aqui o cartão não rola, então
+   a seta ficaria apontando para nada. */
+.cgp-globo-embed.hgo-root .hgo-text,
+.cgp-globo-embed.hgo-root .hgo-signature,
+.cgp-globo-embed.hgo-root .hgo-scroll-hint { display: none; }
+
+.cgp-card {
+    background: var(--gaia-paper);
+    border: 1px solid var(--gaia-linha);
+    border-radius: 14px;
+    padding: 32px 34px 34px;
+    box-shadow: 0 1px 2px rgba(10, 31, 69, .05), 0 12px 32px -16px rgba(10, 31, 69, .2);
+}
+@media (max-width: 560px) { .cgp-card { padding: 24px 18px 26px; } }
+
+.cgp-titulo {
+    margin: 0 0 6px;
+    font-family: var(--gaia-sans);
+    font-weight: var(--font-w-light, 300);
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -.2px;
+    color: var(--gaia-ink);
+}
+.cgp-subtitulo {
+    margin: 0 0 18px;
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--gaia-ink-soft);
+}
+.cgp-intro {
+    color: var(--gaia-ink-soft); font-size: 13.5px;
+    line-height: 1.65; margin: 0 0 26px;
+    text-align: justify; text-justify: inter-word;
+}
+
+/* ── Grupo de escolha (cartões de rádio) ──────────────────────────────────
+ *
+ * Substitui o <select> nu para "Comitê" e "Cargo" — os dois campos que
+ * decidem quem senta em qual cadeira. Cartão, e não select, porque as
+ * opções são poucas (2 e 3) e CADA UMA merece ser lida antes de escolhida —
+ * um <select> fechado esconde justamente o que este formulário existe para
+ * mostrar: PRPG e SRI são as duas funções que compõem o Comitê Gestor.
+ */
+.cgp-escolha {
+    /* Reset do <fieldset> nativo — sem a borda e o padding que o navegador
+       aplica sozinho, e sem o `min-width: min-content` que faria o grupo
+       transbordar do cartão em vez de encolher com ele. */
+    display: grid; gap: 8px; margin: 0 0 var(--space-md, 16px);
+    padding: 0; border: 0; min-width: 0;
+}
+.cgp-escolha-legenda {
+    /* <legend> tem largura própria por padrão (encolhe ao conteúdo); sem
+       `width: 100%` ela não empurra o parágrafo seguinte para a linha de
+       baixo do jeito que um <p> empurrava. */
+    display: block; width: 100%; padding: 0;
+    font-size: 12px; color: var(--gaia-ink-soft);
+    font-weight: var(--font-w-semibold, 600); margin: 0;
+}
+.cgp-cartoes {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+}
+/* O grupo "cargo" tem sempre três opções — três colunas fixas em vez de
+   `auto-fit` evita que a terceira (Outro) fique sozinha numa fileira larga
+   quando as duas primeiras já cabem par a par. */
+.cgp-cartoes[data-grupo="cargo"] { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 560px) {
+    .cgp-cartoes[data-grupo="cargo"] { grid-template-columns: 1fr; }
+}
+.cgp-cartao {
+    position: relative;
+    display: block;
+    border: 1.5px solid var(--gaia-linha);
+    border-radius: 10px;
+    background: #fff;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+.cgp-cartao:hover { border-color: var(--gaia-leaf); }
+.cgp-cartao input {
+    position: absolute; opacity: 0; width: 1px; height: 1px;
+}
+.cgp-cartao input:focus-visible ~ .cgp-cartao-corpo {
+    outline: 2px solid var(--gaia-leaf-deep); outline-offset: 2px; border-radius: 8px;
+}
+/* `:has()` é o caminho principal; a classe `.cgp-marcado` é o reforço via
+   JS (`comite-gestor.js` ouve `change` nos rádios) para navegador sem
+   suporte a `:has()` não deixar a escolha sem NENHUM sinal visual — a marca
+   nativa do rádio está escondida (`opacity:0`) de propósito, então precisa
+   haver outro jeito de ver o que foi escolhido. */
+.cgp-cartao:has(input:checked), .cgp-cartao.cgp-marcado {
+    border-color: var(--gaia-leaf-deep);
+    background: var(--gaia-mist-soft);
+}
+.cgp-cartao-sigla {
+    display: block;
+    font-family: var(--gaia-sans);
+    font-weight: var(--font-w-semibold, 600);
+    font-size: 15px;
+    color: var(--gaia-ink);
+    margin-bottom: 2px;
+}
+.cgp-cartao:has(input:checked) .cgp-cartao-sigla,
+.cgp-cartao.cgp-marcado .cgp-cartao-sigla { color: var(--gaia-leaf-deep); }
+.cgp-cartao-desc {
+    display: block; font-size: 11.5px; color: var(--gaia-ink-soft); line-height: 1.4;
+}
+
+/* ── Formulário ────────────────────────────────────────────────────────── */
+
+.cgp-card .mb-form label { color: var(--gaia-ink-soft); }
+.cgp-card .mb-form input,
+.cgp-card .mb-form select {
+    border-color: var(--gaia-linha);
+    background: #fff;
+}
+.cgp-card .mb-form input:focus-visible,
+.cgp-card .mb-form select:focus-visible {
+    border-color: var(--gaia-leaf-deep);
+    outline-color: var(--gaia-leaf-deep);
+}
+.cgp-card .mb-doc {
+    border: 1px dashed #B9D3EC;
+    border-radius: 10px;
+    background: var(--gaia-mist-soft);
+}
+
+/* ── Telas de estado ───────────────────────────────────────────────────── */
+
+.cgp-sucesso, .cgp-vazio { text-align: center; padding: 24px 8px; }
+.cgp-sucesso i, .cgp-vazio i { font-size: 30px; margin-bottom: 10px; display: block; }
+.cgp-sucesso i { color: var(--gaia-leaf-deep); }
+.cgp-vazio i { color: var(--color-text-muted, #9e9e9e); }
+.cgp-sucesso h2 { font-family: var(--gaia-sans); font-weight: var(--font-w-light, 300); color: var(--gaia-ink); }
+.cgp-sucesso p, .cgp-vazio p { color: var(--gaia-ink-soft); font-size: 13.5px; }
+
+.cgp-rodape {
+    margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--gaia-linha);
+    font-size: 11.5px; color: var(--gaia-ink-soft); text-align: center;
+}
+.cgp-rodape a { color: var(--gaia-leaf-deep); }
+
+@media (prefers-reduced-motion: reduce) {
+    .cgp-cartao { transition: none; }
+}

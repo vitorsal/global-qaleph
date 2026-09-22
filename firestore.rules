@@ -587,14 +587,14 @@ service cloud.firestore {
       // toda a faixa de visibilidade se apoia.
       match /{colecao}/{docId} {
         allow read: if isAuth()
-          && !(colecao in ['membros', 'gestores', 'temas', 'projetos'])
+          && !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'solicitacoes_comite_gestor'])
           && podeLerNaRede(rede, colecao, resource.data);
 
         // A escrita passa pela MESMA decisao da leitura, nas duas pontas.
         // Sem o lado `request.resource`, um coord_tema reetiquetaria o
         // documento alheio (`tema` e' campo comum) e o leria em seguida:
         // escrita sem escopo vira leitura.
-        allow write: if !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'pedidos', 'contadores'])
+        allow write: if !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'pedidos', 'contadores', 'solicitacoes_comite_gestor'])
           && podeEscreverNaRede(rede, colecao)
           && podeEscreverNaFaixaRede(rede, colecao)
           && (resource == null || podeLerNaRede(rede, colecao, resource.data))
@@ -780,6 +780,20 @@ service cloud.firestore {
       match /gestores/{docId} {
         allow read: if ehPlataforma() || membroDaRede(rede);
         allow create, update, delete: if isAuth() && isBossOrAdmin();
+      }
+
+      // ── Solicitacoes publicas de indicacao do Comite Gestor ──────────
+      //
+      // Formulario sem login (`/{rede}/comite-gestor`) grava aqui por uma
+      // callable com Admin SDK — que nao passa por regra nenhuma. `allow
+      // write: if false` e' o mesmo padrao de `membros`: o cliente nunca
+      // escreve direto, so' le', porque quem decide vira vinculo de verdade
+      // e' sempre `cadastrarMembro`, depois do Comite Administrativo
+      // conferir o que chegou aqui.
+      match /solicitacoes_comite_gestor/{docId} {
+        allow read: if ehPlataforma()
+          || (membroDaRede(rede) && papelNaRede(rede) == 'comite_administrativo');
+        allow write: if false;
       }
 
       // ── O tema estrategico ───────────────────────────────────────────

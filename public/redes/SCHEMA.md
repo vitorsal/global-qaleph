@@ -1556,6 +1556,8 @@ Um por cliente. É o registro do contrato, não dado do programa.
 | `sigla` | string | sigla |
 | `ies_coordenadora` | string | sigla da IES que coordena |
 | `descricao` | string | descrição livre |
+| `contato_nome` | string | quem assina o rodapé de telas públicas desta rede (ex.: formulário de indicação de comitê) — sem o campo, o rodapé assina "CAPES Global · Qaleph Tecnologia", quem opera a plataforma. *(opcional)* |
+| `contato_email` | string | e-mail que acompanha `contato_nome` no mesmo rodapé — sem o campo, cai em `global@qaleph.com`. *(opcional)* |
 | `vigencia` | object | `{ inicio: 'AAAA-MM', fim: 'AAAA-MM' }` |
 | `ativa` | boolean | rede inativa não aceita escrita |
 | `plano` | string | faixa contratada |
@@ -1701,6 +1703,44 @@ dentro da exclusão do match genérico
 (`!(colecao in ['membros', 'gestores', 'temas', 'projetos'])`) — é essa
 exclusão que impede a regra ampla de anular a estreita, já que match no
 Firestore é OR.
+
+### `solicitacoes_comite_gestor` — indicação pública, sem login
+
+O formulário `/{rede}/comite-gestor` não exige sessão. Serve os DOIS papéis
+"de rede inteira" — Comitê Gestor e Comitê Administrativo (ver
+`PAPEIS_DA_REDE_INTEIRA` em `gerirMembros.ts`) —, e por isso o formulário não
+cadastra ninguém sozinho, em nenhum dos dois: grava aqui, e é o Comitê
+Administrativo quem confere e cadastra de verdade, pelo `cadastrarMembro` de
+sempre. O nome da coleção é histórico, de quando só existia o Comitê Gestor;
+não foi renomeado para não repetir a migração de rota/regra/Storage que criar
+`solicitacoes_comite_gestor` já custou.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `papel` | string | `comite_gestor` \| `comite_administrativo` — para qual dos dois é a indicação |
+| `cargo` | string | `pro_reitor_ppg` \| `responsavel_ri` \| `outro` — a mesma dupla de funções que o Anexo III do edital exige por IES (Pró-Reitoria de Pesquisa e Pós-Graduação + responsável pelas Relações Internacionais), documentada como campo *(recomendado)* de `membros` desde antes de qualquer tela o preencher; este formulário é a primeira |
+| `nome` | string | nome de quem está sendo indicado |
+| `vinculo_institucional` | string | texto livre — a instituição de origem, como a pessoa que preenche descreve (o cargo/função já tem campo próprio, acima) |
+| `email` | string | |
+| `telefone` | string | |
+| `documento` | object | `{ tipo, arquivo, nome_original }` — `tipo` é `declaracao_chefia` \| `portaria_designacao` \| `outro`; `arquivo` é o caminho no Storage, sob `redes/{rede}/solicitacoes_comite_gestor/` |
+| `status` | string | sempre `'pendente'` — a solicitação some (é apagada) quando processada, não muda de status |
+| `criado_em` | timestamp | |
+
+Escrita **só** pela callable `solicitarComiteGestor`
+(`functions/src/solicitarComiteGestor.ts`), sem `request.auth` — é a única
+função do sistema pensada para visitante anônimo. `firestore.rules` tem
+`allow write: if false`, como `membros`; leitura é só plataforma ou Comitê
+Administrativo da rede. O documento anexado mora num caminho de Storage
+**separado** de `redes/{rede}/membros/` — upload público não convive com o
+comprovante já validado de um membro ativo — e só quem pode ler a solicitação
+consegue abrir o anexo.
+
+`descartarSolicitacaoComiteGestor` apaga o documento depois de processado
+(cadastro feito, ou solicitação inválida). Não há campo que marque "já virou
+membro": quem cadastra confere manualmente e descarta — a mesma fila não
+distingue os dois motivos porque, para quem revisa, o próximo passo é o
+mesmo.
 
 ---
 

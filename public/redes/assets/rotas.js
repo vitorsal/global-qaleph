@@ -32,7 +32,7 @@
     'painel', 'meus-dados', 'dimensoes', 'dimensao', 'diagnostico', 'plano-acao',
     'convenios', 'mobilidade', 'curriculo-internacional', 'producao-cientifica',
     'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
-    'relatorios', 'orcamento', 'instrumentos', 'configuracoes',
+    'relatorios', 'orcamento', 'instrumentos', 'configuracoes', 'comite-gestor',
 
     // As paginas juridicas publicas (`/privacidade`, `/termos`). Sao arquivos
     // estaticos na raiz, e o Hosting serve arquivo ANTES de aplicar rewrite —
