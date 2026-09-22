@@ -354,6 +354,11 @@
     margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--gaia-linha);
     font-size: 13px; color: var(--gaia-ink-soft); text-align: center;
 }
+.cgp-rodape p { margin: 0 0 10px; }
+.cgp-rodape p:last-child { margin-bottom: 0; }
+/* Os dois links legais são o que se vem buscar num rodapé — o mesmo
+   destaque que `.lp-legal` já dá a eles na porta de entrada. */
+.cgp-rodape .cgp-legal { font-weight: var(--font-w-semibold, 600); color: var(--gaia-ink); }
 @media (max-width: 560px) { .cgp-rodape { font-size: 12px; margin-top: 24px; padding-top: 16px; } }
 .cgp-rodape a { color: var(--gaia-leaf-deep); }
 

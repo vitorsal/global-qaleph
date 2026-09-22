@@ -182,12 +182,27 @@
    * Assina o formulário por quem responde por ele. `redes/{rede}` pode
    * declarar `contato_nome`/`contato_email` próprios (ex.: "Rede GAIA" ·
    * capesglobal.prpg@ufg.br) — sem eles, cai na Qaleph, que opera o sistema.
+   *
+   * Abaixo dessa linha, o mesmo rodapé institucional do `<footer class="lp-
+   * rodape">` da porta de entrada (`redes/index.html`) — links legais e a
+   * razão social de quem opera a plataforma, iguais em toda página pública
+   * do produto, com ou sem rede identificada.
    */
   function rodapeHTML(rede) {
     const nomeContato = (rede && rede.contato_nome) || 'Qaleph Tecnologia';
     const emailContato = (rede && rede.contato_email) || 'global@qaleph.com';
-    return '<p class="cgp-rodape">Este formulário é da ' + esc(nomeContato) + '. Dúvidas: '
-      + '<a href="mailto:' + esc(emailContato) + '">' + esc(emailContato) + '</a></p>';
+    return '<footer class="cgp-rodape">'
+      + '<p>Este formulário é da ' + esc(nomeContato) + '. Dúvidas: '
+        + '<a href="mailto:' + esc(emailContato) + '">' + esc(emailContato) + '</a></p>'
+      + '<p class="cgp-legal">'
+        + '<a href="/privacidade">Política de Privacidade</a> · '
+        + '<a href="/termos">Termos de Serviço</a> · '
+        + '<a href="/acessibilidade">Acessibilidade</a>'
+      + '</p>'
+      + '<p>Global.Qaleph é desenvolvido e operado por Qaleph Tecnologia Inova '
+        + 'Simples I.S. - ME, CNPJ 66.669.846/0001-27.<br>'
+        + 'Dúvidas e suporte: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.</p>'
+    + '</footer>';
   }
 
   function telaFormulario(rede) {
