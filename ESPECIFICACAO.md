@@ -38,6 +38,7 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 | `/{rede}/orcamento` | `/redes/orcamento/index.html` |
 | `/{rede}/instrumentos` | `/redes/instrumentos/index.html` |
 | `/{rede}/configuracoes` | `/redes/configuracoes/index.html` |
+| `/{rede}/comite-gestor` | `/redes/comite-gestor/index.html` |
 
 ## Coleções, por faixa de acesso
 
@@ -47,8 +48,8 @@ quem manda é `firestore.rules`; `db.js` só monta a consulta que a regra aceita
 **Faixa da rede** — todo membro ativo lê (11):
 `redes`, `painel`, `governanca`, `temas`, `planos`, `riscos`, `projetos`, `gestores`, `cotutelas`, `projetos_cooperacao`, `governanca_ies`
 
-**Faixa restrita** — só Comitê Administrativo e Comitê Gestor (4):
-`beneficiarios`, `membros`, `repasses`, `presencas_internacionais`
+**Faixa restrita** — só Comitê Administrativo e Comitê Gestor (5):
+`beneficiarios`, `membros`, `repasses`, `presencas_internacionais`, `solicitacoes_comite_gestor`
 
 **Recortadas por projeto** — o Coord. de Projeto lê só o que carrega o
 `projeto_id` dele (10):
@@ -80,6 +81,7 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `minhasRedes` | `minhasRedes` |
 | `gerirMembros` | `cadastrarMembro`, `alterarMembro`, `desativarMembro` |
 | `reenviarConvite` | `reenviarConvite` |
+| `solicitarComiteGestor` | `solicitarComiteGestor`, `descartarSolicitacaoComiteGestor` |
 | `beneficiarios/hashCpf` | `hashCpf` |
 | `execucaoFinanceira` | `registrarOrcamento`, `registrarRepasse`, `registrarDespesa`, `corrigirLancamento` |
 | `relatorios` | `registrarEnvioRelatorio`, `registrarParecerRelatorio`, `registrarDevolucaoRelatorio` |
@@ -105,6 +107,7 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 Fora destes caminhos, nada é lido nem escrito.
 
 - `/redes/{rede}/membros/{allPaths=**}`
+- `/redes/{rede}/solicitacoes_comite_gestor/{allPaths=**}`
 - `/redes/{rede}/termos/{allPaths=**}`
 - `/redes/{rede}/cotutelas/{allPaths=**}`
 - `/redes/{rede}/setor_nao_academico/{allPaths=**}`
