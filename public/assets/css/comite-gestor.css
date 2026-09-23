@@ -150,8 +150,7 @@
    (arcos entre instituições), traduzido em duas linhas finas na faixa do
    cabeçalho. Decorativo e fora do fluxo de leitura: `aria-hidden` no HTML. */
 .cgp-rotas {
-    position: absolute; top: 0; right: 0; height: 100%; width: 60%;
-    max-width: 420px;
+    position: absolute; top: 0; left: 0; right: 0; height: 100%; width: 100%;
     opacity: .55;
     pointer-events: none;
 }
