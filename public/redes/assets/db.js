@@ -193,6 +193,15 @@
     'solicitacoes_comite_gestor',
   ]);
 
+  // Dentro da faixa restrita, as que nao carregam `ies`/`ies_origem` nenhuma.
+  // Quem submete o formulario publico de Comite Gestor nao escolhe uma
+  // instituicao "dona" do pedido — a regra do Firestore ja' concede leitura a
+  // QUALQUER comite_administrativo da rede, sem olhar `ies`. Sem esta
+  // excecao, o filtro por IES logo abaixo pedia um campo que o documento
+  // nunca tem, e a consulta voltava vazia sempre — inclusive com pedidos
+  // pendentes de verdade no banco.
+  const RESTRITA_SEM_IES = new Set(['solicitacoes_comite_gestor']);
+
   // Ler e escrever deixaram de andar juntos. A faixa REDE encolheu porque a
   // LEITURA passou a ser aparada por IES; quem pode CRIAR um termo de adesao,
   // uma prestacao de contas ou uma ata nao mudou por causa disso. Esta lista
@@ -337,6 +346,7 @@
     // de uma associada, que so' tem isto, e para o da coordenadora enquanto
     // ela estiver com o escopo estreitado.
     if (s.papel === 'comite_administrativo' && s.ies_origem) {
+      if (RESTRITA_SEM_IES.has(c)) return [];
       return [where(CAMPO_IES[c] || 'ies', '==', s.ies_origem)];
     }
     // Coordenador nao entra na faixa restrita: dado pessoal e repasse nao sao
