@@ -398,6 +398,40 @@
     }
   }
 
+  /* ---------- Instituições da rede ----------
+   *
+   * Lista fechada: só existe arquivo local para as siglas abaixo. Uma rede
+   * que declare uma associada sem entrada aqui simplesmente não a mostra —
+   * a mesma queda silenciosa de `logosInstitucionaisHTML`, em vez de um
+   * <img> quebrado.
+   */
+  const INSTITUICOES_LOGO = {
+    UFG: '/assets/img/UFG_preto_1.svg',
+    UFRRJ: '/assets/img/UFRRJ.png',
+    UNIFESP: '/assets/img/UNIFESP.png',
+    'IF Goiano': '/assets/img/IF_Goiano.png',
+    UNISC: '/assets/img/UNISC.webp',
+    URCA: '/assets/img/URCA.png',
+  };
+
+  function montarInstituicoes(rede) {
+    const siglas = (rede && Array.isArray(rede.instituicoes_associadas))
+      ? rede.instituicoes_associadas : [];
+    const host = document.getElementById('cgp-instituicoes');
+    const coluna = document.getElementById('cgp-instituicoes-col');
+    if (!host || !coluna) return;
+
+    const html = siglas
+      .filter(sigla => INSTITUICOES_LOGO[sigla])
+      .map(sigla => '<div class="cgp-inst-logo">'
+        + '<img src="' + INSTITUICOES_LOGO[sigla] + '" alt="' + esc(sigla) + '">'
+        + '</div>')
+      .join('');
+    if (!html) return;
+    host.innerHTML = html;
+    coluna.hidden = false;
+  }
+
   /* ---------- Globo ----------
    *
    * O mesmo widget da porta de entrada (`hero-globo/hero-widget.js`), como
@@ -462,6 +496,7 @@
 
     montarMarca(rede);
     montarLogos(rede);
+    montarInstituicoes(rede);
     telaFormulario(rede);
     montarGlobo(); // decorativo, não bloqueia o formulário
   }

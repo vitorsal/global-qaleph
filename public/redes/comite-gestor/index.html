@@ -64,6 +64,17 @@
 </header>
 
 <main class="cgp-layout" id="conteudo">
+  <!-- Logos das instituições da rede (coordenadora + associadas), à esquerda
+       do globo. Preenchida por JS a partir de `redes/{rede}.instituicoes_
+       associadas` (`montarInstituicoes` em comite-gestor.js) — só existe
+       arquivo local para as siglas que o próprio JS conhece; sigla sem logo
+       correspondente simplesmente não aparece, mesma queda silenciosa que o
+       resto do arquivo já usa. Acompanha a visibilidade do globo: mesma
+       faixa de telas largas, escondida por CSS abaixo de 960px. -->
+  <div class="cgp-instituicoes-col" id="cgp-instituicoes-col" hidden>
+    <div class="cgp-instituicoes" id="cgp-instituicoes"></div>
+  </div>
+
   <!-- Globo interativo da porta de entrada (hero-widget.js), reaproveitado
        aqui só como companhia visual — sem áudio, vídeo, CTA nem a barra de
        logos dele (a nossa já mora no cabeçalho). Montado por JS, e só em
