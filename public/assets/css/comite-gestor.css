@@ -428,12 +428,17 @@
 .lp-rodape {
     background: #030913;
     border-top: 1px solid #16244071;
-    padding: 34px 24px 44px;
-    font-size: 13px; line-height: 1.75; color: #8fa2c2;
+    padding: 44px 32px 54px;
+    font-size: 17px; line-height: 1.7; color: #8fa2c2;
 }
-.lp-rodape .lp-env { max-width: 860px; margin: 0 auto; }
-.lp-rodape p { margin: 0 0 14px; max-width: 74ch; }
+.lp-rodape .lp-env { max-width: 1000px; margin: 0 auto; }
+.lp-rodape p { margin: 0 0 16px; max-width: 74ch; }
 .lp-rodape p:last-child { margin-bottom: 0; }
 .lp-rodape a { color: #9dc4ff; }
-.lp-rodape .lp-legal { font-size: 13.5px; font-weight: 600; margin-bottom: 18px; }
-.lp-rodape .lp-isencao { font-size: 12px; color: #6f82a1; }
+.lp-rodape .lp-legal { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+.lp-rodape .lp-isencao { font-size: 15px; color: #6f82a1; }
+@media (max-width: 560px) {
+    .lp-rodape { font-size: 14.5px; padding: 34px 22px 42px; }
+    .lp-rodape .lp-legal { font-size: 15.5px; }
+    .lp-rodape .lp-isencao { font-size: 13px; }
+}
