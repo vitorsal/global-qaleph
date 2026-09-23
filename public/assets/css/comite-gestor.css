@@ -95,7 +95,7 @@
     position: relative;
     overflow: hidden;
     background: var(--gaia-canopy);
-    padding: 28px 36px 34px;
+    padding: 40px 48px 44px;
 }
 /* O fio de ouro é o mesmo motivo de `documento.css` (`.doc-selo`) — o único
    elemento "quente" da página, sinal de documento institucional. */
@@ -111,7 +111,7 @@
 .cgp-marca {
     margin: 0;
     font-family: var(--font-main, sans-serif);
-    font-size: 16px;
+    font-size: 24px;
     font-weight: var(--font-w-semibold, 600);
     letter-spacing: .04em;
     color: #fff;
@@ -121,13 +121,17 @@
    `redes/{rede}` declara `nome_completo` (ver `montarMarca` em
    comite-gestor.js). Tom mais claro/discreto: é contexto, não título. */
 .cgp-marca-completo {
-    margin: 4px 0 0;
-    max-width: 640px;
-    font-size: 12.5px;
+    margin: 6px 0 0;
+    max-width: 960px;
+    font-size: 17px;
     line-height: 1.4;
     color: var(--gaia-mist);
 }
 .cgp-marca-completo[hidden] { display: none; }
+@media (max-width: 560px) {
+    .cgp-marca { font-size: 19px; }
+    .cgp-marca-completo { font-size: 14px; margin-top: 5px; }
+}
 
 /* Barra institucional — gov.br + CAPES + UFG + PRPG + SRI. Só aparece quando
    `comite-gestor.js` decide que a rede é coordenada pela UFG (o mesmo
@@ -136,29 +140,29 @@
    não existe uma segunda versão dos arquivos só pra fundo escuro). */
 .cgp-logos {
     display: flex; align-items: center; flex-wrap: wrap;
-    gap: 26px;
-    padding-bottom: 18px; margin-bottom: 16px;
+    gap: 40px;
+    padding-bottom: 26px; margin-bottom: 22px;
     border-bottom: 1px solid rgba(255, 255, 255, .14);
 }
 .cgp-logos[hidden] { display: none; }
 .cgp-logo-img {
-    height: 28px; width: auto; object-fit: contain;
+    height: 42px; width: auto; object-fit: contain;
     filter: brightness(0) invert(1);
     opacity: .95;
 }
-.cgp-logo-img.cgp-l-gov   { height: 22.4px; }
-.cgp-logo-img.cgp-l-capes { height: 35.4px; }
-.cgp-logo-img.cgp-l-ufg   { height: 30.8px; }
-.cgp-logo-img.cgp-l-prpg  { height: 25.2px; }
-.cgp-logo-img.cgp-l-sri   { height: 25.2px; }
+.cgp-logo-img.cgp-l-gov   { height: 33.6px; }
+.cgp-logo-img.cgp-l-capes { height: 53.1px; }
+.cgp-logo-img.cgp-l-ufg   { height: 46.2px; }
+.cgp-logo-img.cgp-l-prpg  { height: 37.8px; }
+.cgp-logo-img.cgp-l-sri   { height: 37.8px; }
 @media (max-width: 560px) {
-    .cgp-logos { gap: 16px; }
-    .cgp-logo-img { height: 20px; }
-    .cgp-logo-img.cgp-l-gov   { height: 16px; }
-    .cgp-logo-img.cgp-l-capes { height: 25.2px; }
-    .cgp-logo-img.cgp-l-ufg   { height: 22px; }
-    .cgp-logo-img.cgp-l-prpg  { height: 18px; }
-    .cgp-logo-img.cgp-l-sri   { height: 18px; }
+    .cgp-logos { gap: 20px; padding-bottom: 20px; margin-bottom: 18px; }
+    .cgp-logo-img { height: 24px; }
+    .cgp-logo-img.cgp-l-gov   { height: 19.2px; }
+    .cgp-logo-img.cgp-l-capes { height: 30.3px; }
+    .cgp-logo-img.cgp-l-ufg   { height: 26.4px; }
+    .cgp-logo-img.cgp-l-prpg  { height: 21.6px; }
+    .cgp-logo-img.cgp-l-sri   { height: 21.6px; }
 }
 
 /* Rotas de colaboração — o mesmo princípio do globo da porta de entrada
