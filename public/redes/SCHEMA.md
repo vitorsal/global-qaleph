@@ -1558,6 +1558,7 @@ Um por cliente. É o registro do contrato, não dado do programa.
 | `descricao` | string | descrição livre |
 | `contato_nome` | string | quem assina o rodapé de telas públicas desta rede (ex.: formulário de indicação de comitê) — sem o campo, o rodapé assina "CAPES Global · Qaleph Tecnologia", quem opera a plataforma. *(opcional)* |
 | `contato_email` | string | e-mail que acompanha `contato_nome` no mesmo rodapé — sem o campo, cai em `global@qaleph.com`. *(opcional)* |
+| `nome_completo` | string | nome da rede por extenso (ex.: "Rede Global para Ações Integradas em Sustentabilidade e Equidade Social" para a GAIA), mostrado numa linha abaixo da marca no cabeçalho do formulário de indicação de comitê — sem o campo, a linha não aparece. *(opcional)* |
 | `vigencia` | object | `{ inicio: 'AAAA-MM', fim: 'AAAA-MM' }` |
 | `ativa` | boolean | rede inativa não aceita escrita |
 | `plano` | string | faixa contratada |

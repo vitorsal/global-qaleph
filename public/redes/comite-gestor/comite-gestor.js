@@ -367,6 +367,25 @@
     host.hidden = false;
   }
 
+  /**
+   * Troca "Qaleph Tecnologia" pelo nome da rede na marca do cabeçalho, e
+   * mostra o nome por extenso (`nome_completo`) numa linha abaixo, quando a
+   * rede declara um — mesma queda para o operador da plataforma que
+   * `rodapeHTML` já faz para `contato_nome`.
+   */
+  function montarMarca(rede) {
+    const nomeRede = (rede && rede.nome) || 'Qaleph Tecnologia';
+    const spanRede = document.getElementById('cgp-marca-rede');
+    if (spanRede) spanRede.textContent = nomeRede;
+
+    const completo = rede && rede.nome_completo;
+    const linha = document.getElementById('cgp-marca-completo');
+    if (linha && completo) {
+      linha.textContent = completo;
+      linha.hidden = false;
+    }
+  }
+
   /* ---------- Globo ----------
    *
    * O mesmo widget da porta de entrada (`hero-globo/hero-widget.js`), como
@@ -429,6 +448,7 @@
       // endereço legítimo.
     }
 
+    montarMarca(rede);
     montarLogos(rede);
     telaFormulario(rede);
     montarGlobo(); // decorativo, não bloqueia o formulário

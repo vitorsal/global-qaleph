@@ -42,7 +42,12 @@
          seria a mesma armadilha que hero-widget.js já documentou e evitou
          trocando o padrão de `logos:true` para `logos:false`. -->
     <div class="cgp-logos" id="cgp-logos" hidden></div>
-    <span class="cgp-marca">CAPES Global <span class="cgp-marca-sep">·</span> Qaleph Tecnologia</span>
+    <!-- "Qaleph Tecnologia" é o padrão de quem opera a plataforma; JS troca
+         pelo nome da rede assim que `redes/{rede}` carrega (`montarMarca`
+         em comite-gestor.js) — mesma queda para o operador que o rodapé já
+         faz quando a rede não declara `contato_nome`. -->
+    <p class="cgp-marca">CAPES Global <span class="cgp-marca-sep">·</span> <span id="cgp-marca-rede">Qaleph Tecnologia</span></p>
+    <p class="cgp-marca-completo" id="cgp-marca-completo" hidden></p>
   </div>
 </header>
 

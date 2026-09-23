@@ -94,6 +94,7 @@
     max-width: 1500px; margin: 0 auto;
 }
 .cgp-marca {
+    margin: 0;
     font-family: var(--font-main, sans-serif);
     font-size: 16px;
     font-weight: var(--font-w-semibold, 600);
@@ -101,6 +102,17 @@
     color: #fff;
 }
 .cgp-marca-sep { color: var(--gaia-mist); }
+/* Nome por extenso da rede, uma linha abaixo da marca — só aparece quando
+   `redes/{rede}` declara `nome_completo` (ver `montarMarca` em
+   comite-gestor.js). Tom mais claro/discreto: é contexto, não título. */
+.cgp-marca-completo {
+    margin: 4px 0 0;
+    max-width: 640px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--gaia-mist);
+}
+.cgp-marca-completo[hidden] { display: none; }
 
 /* Barra institucional — gov.br + CAPES + UFG + PRPG + SRI. Só aparece quando
    `comite-gestor.js` decide que a rede é coordenada pela UFG (o mesmo
