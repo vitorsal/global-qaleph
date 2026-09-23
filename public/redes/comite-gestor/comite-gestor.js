@@ -179,6 +179,18 @@
   }
 
   /**
+   * Mesma regra de `comRede()`, com "Rede" maiúsculo — para rótulo solto
+   * (marca do cabeçalho), não para o meio de uma frase. `redes/gaia.nome`
+   * é só "GAIA"; sem isso o cabeçalho leria "CAPES Global · GAIA" em vez
+   * de "CAPES Global · Rede GAIA".
+   */
+  function nomeDeExibicao(nome) {
+    const limpo = String(nome || '').trim();
+    if (!limpo) return '';
+    return /^redes?\b/i.test(limpo) ? limpo : ('Rede ' + limpo);
+  }
+
+  /**
    * Assina o formulário por quem responde por ele. `redes/{rede}` pode
    * declarar `contato_nome`/`contato_email` próprios (ex.: "Rede GAIA" ·
    * capesglobal.prpg@ufg.br) — sem eles, cai na Qaleph, que opera o sistema.
@@ -374,7 +386,7 @@
    * `rodapeHTML` já faz para `contato_nome`.
    */
   function montarMarca(rede) {
-    const nomeRede = (rede && rede.nome) || 'Qaleph Tecnologia';
+    const nomeRede = nomeDeExibicao(rede && rede.nome) || 'Qaleph Tecnologia';
     const spanRede = document.getElementById('cgp-marca-rede');
     if (spanRede) spanRede.textContent = nomeRede;
 
