@@ -354,14 +354,32 @@
     margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--gaia-linha);
     font-size: 13px; color: var(--gaia-ink-soft); text-align: center;
 }
-.cgp-rodape p { margin: 0 0 10px; }
-.cgp-rodape p:last-child { margin-bottom: 0; }
-/* Os dois links legais são o que se vem buscar num rodapé — o mesmo
-   destaque que `.lp-legal` já dá a eles na porta de entrada. */
-.cgp-rodape .cgp-legal { font-weight: var(--font-w-semibold, 600); color: var(--gaia-ink); }
 @media (max-width: 560px) { .cgp-rodape { font-size: 12px; margin-top: 24px; padding-top: 16px; } }
 .cgp-rodape a { color: var(--gaia-leaf-deep); }
 
 @media (prefers-reduced-motion: reduce) {
     .cgp-cartao { transition: none; }
 }
+
+/* ── Rodapé institucional ──────────────────────────────────────────────────
+ *
+ * O MESMO <footer class="lp-rodape"> da porta de entrada (redes/index.html)
+ * — replicado aqui, com as mesmas classes e o mesmo texto, porque aquela
+ * folha é um <style> embutido só naquela página, sem arquivo compartilhado
+ * para importar. Faixa própria, full-bleed, fora do cartão claro: o tom
+ * escuro é o do PRODUTO (razão social, links legais), não o da rede que
+ * responde por este formulário — essa distinção já fica com `.cgp-rodape`,
+ * dentro do cartão.
+ */
+.lp-rodape {
+    background: #030913;
+    border-top: 1px solid #16244071;
+    padding: 34px 24px 44px;
+    font-size: 13px; line-height: 1.75; color: #8fa2c2;
+}
+.lp-rodape .lp-env { max-width: 860px; margin: 0 auto; }
+.lp-rodape p { margin: 0 0 14px; max-width: 74ch; }
+.lp-rodape p:last-child { margin-bottom: 0; }
+.lp-rodape a { color: #9dc4ff; }
+.lp-rodape .lp-legal { font-size: 13.5px; font-weight: 600; margin-bottom: 18px; }
+.lp-rodape .lp-isencao { font-size: 12px; color: #6f82a1; }
