@@ -58,21 +58,36 @@
     font-family: var(--gaia-sans);
 }
 
-/* Ir direto ao formulário, sem passar pelos logos e pelo texto do
-   cabeçalho — fora da tela até receber foco (Tab, primeira parada da
-   página), então visível só para quem navega por teclado ou leitor de
-   tela. */
-.cgp-pular {
-    position: absolute; left: 12px; top: -60px;
-    z-index: 100;
-    padding: 10px 16px; border-radius: 8px;
-    background: var(--gaia-leaf-deep); color: #fff;
-    font-family: var(--font-main, sans-serif); font-size: 13px; font-weight: var(--font-w-semibold, 600);
-    text-decoration: none;
-    transition: top .15s ease;
+/* ── Seletor de idioma ────────────────────────────────────────────────────
+ *
+ * Slot para `i18n.js` (`montarSeletor`/`montarNosSlots`, via `[data-qg-
+ * idioma]`) — o mesmo botão+menu do resto do produto, só reposicionado e
+ * repintado para o azul-marinho desta página em vez do verde do sistema
+ * (`--color-primary` não existe aqui; ver o comentário de `.cgp-body`).
+ * `position: fixed` porque o `<div>` mora fora do `<header>`: aquele tem
+ * `overflow: hidden`, que cortaria um filho fixo pela metade.
+ */
+.cgp-idioma {
+    position: fixed; top: 20px; right: 20px; z-index: 60;
 }
-.cgp-pular:focus-visible { top: 12px; }
-@media (prefers-reduced-motion: reduce) { .cgp-pular { transition: none; } }
+.cgp-idioma .qg-idioma-btn {
+    height: 36px; padding: 0 14px;
+    border: 1.5px solid rgba(125, 207, 255, .45);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .1);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    color: #fff;
+}
+.cgp-idioma .qg-idioma-btn:hover {
+    background: rgba(66, 165, 245, .3); border-color: var(--gaia-mist);
+}
+.cgp-idioma .qg-idioma-btn:focus-visible {
+    outline: 2px solid var(--gaia-mist); outline-offset: 3px;
+}
+@media (max-width: 560px) {
+    .cgp-idioma { top: 14px; right: 14px; }
+    .cgp-idioma .qg-idioma-btn { height: 32px; padding: 0 11px; }
+}
 
 /* ── Faixa da marca ────────────────────────────────────────────────────── */
 

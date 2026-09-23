@@ -9,6 +9,14 @@
          de sessao para preencher este formulario. rotas.js so' resolve o
          slug da rede a partir do endereco; callables.js chama a funcao no
          servidor, que e' quem de fato grava e valida. -->
+    <!-- Antes do acessibilidade.js, e sem defer: o idioma tem de valer antes
+         da primeira pintura, mesmo padrao de redes/index.html. -->
+    <script src="/assets/js/i18n.js"></script>
+    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de
+         pular — o mesmo em toda pagina publica, esta incluida (ver o cabecalho
+         do proprio arquivo). Substitui o link de pular que esta pagina tinha
+         por conta propria, no mesmo padrao de privacidade.html/termos.html. -->
+    <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -19,7 +27,11 @@
 </head>
 <body class="cgp-body">
 
-<a class="cgp-pular" href="#cgp-conteudo">Ir para o formulário</a>
+<!-- Seletor de idioma, canto superior direito — fora do <header>, que tem
+     overflow:hidden e cortaria um filho position:fixed. O acessibilidade.js
+     cuida do link de pular e do botão de recursos (canto inferior esquerdo,
+     ver acessibilidade.js), então não há um aqui feito à mão. -->
+<div class="cgp-idioma" data-qg-idioma></div>
 
 <header class="cgp-topo">
   <!-- Rotas de colaboração entre instituições — o mesmo princípio do globo
@@ -51,7 +63,7 @@
   </div>
 </header>
 
-<main class="cgp-layout">
+<main class="cgp-layout" id="conteudo">
   <!-- Globo interativo da porta de entrada (hero-widget.js), reaproveitado
        aqui só como companhia visual — sem áudio, vídeo, CTA nem a barra de
        logos dele (a nossa já mora no cabeçalho). Montado por JS, e só em
