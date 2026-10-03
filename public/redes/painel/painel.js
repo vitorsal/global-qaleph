@@ -1454,6 +1454,11 @@
         renderChecklist();
         renderBeneficiarios();
 
+        // Os blocos visuais (KPIs, mapa, Comitê Gestor em barra, tema ano a
+        // ano, globo) moram em `painel-visuais.js`. Uma linha de acoplamento,
+        // e opcional: se o arquivo nao carregar, o painel continua inteiro.
+        if (window.CGT_PAINEL_VISUAIS) window.CGT_PAINEL_VISUAIS.render(estado);
+
         // Depois de todos: as secoes que nao tiverem o que dizer somem. Vem no
         // fim porque a decisao depende do que cada uma acabou de descobrir.
         if (estado.carregado) calarVazias();

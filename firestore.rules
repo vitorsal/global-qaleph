@@ -585,16 +585,35 @@ service cloud.firestore {
       // qualquer um dos quatro papeis reescreve o proprio vinculo e se
       // promove a comite_administrativo, que e' justamente o campo em que
       // toda a faixa de visibilidade se apoia.
+      // ── A vitrine: o que a rede mostra a quem ainda nao entrou ──────────
+      //
+      // A abertura em /{rede} e' PUBLICA, por decisao do cliente: o globo, o
+      // mapa das instituicoes, os valores por tema e o Comite Gestor — os
+      // mesmos numeros que a pagina de divulgacao da rede ja publica. As
+      // subcolecoes da rede exigem vinculo para serem lidas, e por isso o que a
+      // abertura precisa vai pre-agregado AQUI, numa colecao a parte com
+      // leitura aberta. Nada de pessoal entra: sao totais da proposta aprovada,
+      // instituicoes e PPGs com nota.
+      //
+      // Quem escreve e' a instancia administrativa, como em toda peca da rede.
+      // E' uma colecao fechada: `publico/resumo` e' o unico documento previsto,
+      // e `list` esta aberto so' para a pagina nao precisar saber o id.
+      match /publico/{docId} {
+        allow get, list: if true;
+        allow write: if ehPlataforma()
+          || (contratoVigente(rede) && membroNovo(rede) && ehAdministrativo(rede));
+      }
+
       match /{colecao}/{docId} {
         allow read: if isAuth()
-          && !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'solicitacoes_comite_gestor'])
+          && !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'solicitacoes_comite_gestor', 'publico'])
           && podeLerNaRede(rede, colecao, resource.data);
 
         // A escrita passa pela MESMA decisao da leitura, nas duas pontas.
         // Sem o lado `request.resource`, um coord_tema reetiquetaria o
         // documento alheio (`tema` e' campo comum) e o leria em seguida:
         // escrita sem escopo vira leitura.
-        allow write: if !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'pedidos', 'contadores', 'solicitacoes_comite_gestor'])
+        allow write: if !(colecao in ['membros', 'gestores', 'temas', 'projetos', 'pedidos', 'contadores', 'solicitacoes_comite_gestor', 'publico'])
           && podeEscreverNaRede(rede, colecao)
           && podeEscreverNaFaixaRede(rede, colecao)
           && (resource == null || podeLerNaRede(rede, colecao, resource.data))

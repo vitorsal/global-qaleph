@@ -1,6 +1,6 @@
 # Especificação do Qaleph Global
 
-**GERADO** por `automacao/ferramentas/gerar-especificacao.js`, em 2026-09-25.
+**GERADO** por `automacao/ferramentas/gerar-especificacao.js`, em 2026-10-03.
 Não editar à mão — a próxima geração apaga.
 
 Este arquivo responde **o quê**: que telas existem, que coleções existem, quem

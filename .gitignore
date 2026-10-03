@@ -68,3 +68,6 @@ desktop.ini
 # se um dia forem versionados, converta-os antes para um formato que gere
 # diff legível — .docx e .xlsx são zip, e cada salvamento vira um blob novo.
 docs/
+
+# Previa local gerada por automacao/previa-painel/gerar.py (recortes do painel)
+automacao/previa-painel/previa*.html

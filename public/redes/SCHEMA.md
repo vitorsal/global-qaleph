@@ -1572,6 +1572,40 @@ Um por cliente. É o registro do contrato, não dado do programa.
 
 Criado **apenas** pela callable `criarRede`, restrita à claim `plataforma`.
 
+### `publico` — a vitrine: o que a rede mostra a quem ainda não entrou
+
+Documento único, id `resumo`. É o que a **abertura pública** em `/{rede}`
+lê: o globo com as logos da rede, o mapa das instituições, os valores por
+tema, o Comitê Gestor. As demais subcoleções exigem vínculo para serem
+lidas, e a abertura é pública por decisão do cliente — os mesmos números que
+a página de divulgação da rede já publica. Então o que ela precisa vai
+**pré-agregado aqui**, numa coleção à parte com leitura aberta
+(`firestore.rules`, `match /publico`). Nada de pessoal entra.
+
+Um documento só, de propósito: a página é anônima e cada leitura é cobrada;
+uma abertura que lesse 150 documentos por visita custaria mais que o resto
+do sistema. Quem o gera hoje é `automacao/carga-proposta/montar.py`
+(`resumo_publico()`), a partir das demais coleções; quando o painel ganhar
+um "Publicar vitrine", é ele que o reescreve.
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `versao` | number | versão do formato (2: a 1 não tinha `analises`) |
+| `fonte` | string | de onde os números vieram |
+| `hero_logos` | string[] | as logos da barra institucional do hero, entre `gov`, `capes`, `ufg`, `prpg`, `sri`. **São da rede, não do sistema**: rede que não declarar abre sem logo nenhuma |
+| `cor_primaria` | string | a cor da rede, `#rrggbb` |
+| `anos` | number[] | os exercícios com orçamento |
+| `ies` | object[] | `{ sigla, nome, papel, uf, municipio, ordem, ppgs, notas: { '7': n, … }, cor, logo }` — uma por instituição, na ordem de `diagnostico.ordem`, com a cor que o painel também usa; `logo` é o caminho da marca (`/assets/img/ies/<slug>.png`) quando o repositório a tem, e a legenda do mapa vira a fileira de logos (coordenadora à parte, associadas em grupo); `site` é o portal oficial, do campo `site` de `/assets/dados/instituicoes.json`, e com ele a logo vira link (nova aba) |
+| `ppgs` | object[] | `{ ppg, ies, nota, temas[] }` — os PPGs do Anexo I |
+| `comite` | object | `{ instituicoes: [{ ies, papel, rubricas: [{ rubrica, valores[por ano], total }] }], total }` — as linhas de orçamento de escopo `ies`, com uma linha `Total` por instituição |
+| `temas` | object[] | `{ tema, numero, coordenador, ies_participantes[], ods[], politicas[], acoes, indicadores, rubricas: [{ rubrica, valores[por ano], total }] }` — as linhas de escopo `tema` |
+| `resumo` | object | `{ rubricas: [{ rubrica, total }], total_temas, total }` |
+| `analises` | object | os três painéis explicativos da abertura, já contados: `ods { temas, itens: [{ num, nome, temas }], ausentes: [{ num, nome }] }` e `politicas { temas, total, itens: [{ sigla, nome, temas }] }` (em quantos temas cada um aparece, nomes dos catálogos `/assets/dados`, do mais citado ao menos), e `bolsas { grupos: [{ chave, nome, cotas, valor, modalidades: [{ chave, nome, cotas, valor }], destinos: [{ chave, nome, cotas }] }] }`, com um grupo `rede` (tudo), um `comite_gestor` e um `tema-<n>` por tema, que é o filtro do painel. Rótulos de apresentação já resolvidos: a abertura não carrega catálogo nenhum |
+
+Só o Comitê Administrativo (e a plataforma) escreve. Está **fora** das faixas
+de `db.js`: nenhuma tela interna lê daqui, e a abertura lê sem passar por
+`carregar()`.
+
 ### `membros` — quem tem acesso, desde quando, e com que comprovante
 
 A pessoa vive em `usuarios/{uid}` (raiz, global, uma por sistema). O **vínculo**

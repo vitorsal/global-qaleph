@@ -1,0 +1,584 @@
+/* ============================================================
+   abertura.css: a abertura pública de uma rede, em /{rede}.
+
+   Companheiro de /redes/abertura.js. Quase tudo o que a abertura usa já está
+   em capes-global.css (cg-kpi-card, comite-row, tema-card, cg-notas-mini,
+   map-label-name…), que veio junto com o sistema e estilizava a página de
+   divulgação de onde esta abertura saiu. Aqui fica só o que faltava: a cor
+   da rede, três contêineres sem regra, e a transição entre o hero azul-noite
+   e as seções em papel claro.
+   ============================================================ */
+
+/* A cor da rede. É o que a página de divulgação chamava de `--uc-primary`,
+   lida de `html[data-rede]`; aqui vem de `publico/resumo.cor_primaria`, posta
+   em linha pelo abertura.js. O valor abaixo é o padrão para rede que não
+   declarou nenhuma. */
+#abertura {
+    --uc-primary: #2E7D32;
+    --uc-primary-light: rgba(46, 125, 50, 0.07);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+#abertura .tema-card-total { color: var(--uc-primary); }
+#abertura .tema-card-bar-fill { background: var(--uc-primary); }
+#abertura .cg-kpi-card .kpi-progress-fill { background: var(--uc-primary); }
+
+/* Os três contêineres que a marcação usa e o CSS herdado não nomeia. */
+#abertura .cg-notas-mini-bars { display: flex; flex-direction: column; gap: 4px; }
+#abertura .comite-row-wrap { position: relative; }
+#abertura .tema-body-col { min-width: 0; }
+
+/* O subtítulo com os totais, ao lado do título do Comitê Gestor. */
+#abertura .abertura-sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text-mid);
+    margin-left: 8px;
+}
+#abertura .abertura-dica {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    margin-top: 8px;
+}
+
+/* A linha do Comitê Gestor é clicável, e o teclado tem de ver isso. */
+#abertura .comite-row-click { cursor: pointer; }
+#abertura .comite-row-click:focus-visible,
+#abertura .tema-card-header:focus-visible {
+    outline: 2px solid var(--uc-primary);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* O mapa, nas medidas da página de divulgação: no máximo 900px, centrado. */
+#abertura .cg-mapa-container svg { display: block; }
+
+/* O mapa nasce colado ao hero, como na página de divulgação: o azul-noite
+   termina e o papel claro começa no mapa, sem faixa vazia entre os dois. */
+#abertura .cg-hero { padding-top: 0; }
+
+/* Em /{rede}, com a abertura da rede no ar, a seção "sobre o produto" sai:
+   ela é a abertura de `/`, a raiz do domínio, e aqui, entre os valores da
+   rede e o rodapé, seria propaganda no meio do relatório. Quem precisa saber
+   que o acesso é por convite descobre no botão Entrar. */
+body.tem-abertura .lp-sobre { display: none; }
+
+@media (max-width: 760px) {
+    #abertura .cg-kpi-grid { grid-template-columns: 1fr 1fr; }
+    #abertura .abertura-sub { display: block; margin: 4px 0 0; }
+}
+@media (max-width: 480px) {
+    #abertura .cg-kpi-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   O mapa: estilo `padrao` (abertura.js, ESTILOS.padrao).
+   Cor de tema por token: o JS só escreve em linha a cor de cada
+   instituição. Medidas de stroke em unidades do viewBox (700 x 580).
+   ============================================================ */
+#abertura {
+    --mapa-pais: #5A5650;              /* contorno externo do país, sobre o relevo */
+    --mapa-raio: var(--uc-primary);    /* os raios da coordenadora */
+    --mapa-elo: rgba(26, 26, 26, 0.55);/* pontilhado entre parceiras */
+    --mapa-halo: 0.16;
+    --mapa-disco-borda: #FFFFFF;
+    --mapa-cartao: #FFFFFF;
+    --mapa-cartao-borda: rgba(26, 26, 26, 0.10);
+    --mapa-nome: #1a1a1a;
+    --mapa-detalhe: #5f5f5f;
+    --mapa-trilho: rgba(26, 26, 26, 0.08);
+    --mapa-cartao-sombra: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+html.darkmode #abertura {
+    --mapa-pais: #D9D4CA;
+    /* O verde da rede clareado para o fundo escuro: #2E7D32 puro dá 2,2:1
+       sobre #1E1E1E. Valor fixo para navegador sem color-mix. */
+    --mapa-raio: #96BE98;
+    --mapa-raio: color-mix(in srgb, var(--uc-primary) 50%, #ffffff);
+    --mapa-elo: rgba(212, 212, 212, 0.55);
+    --mapa-halo: 0.22;
+    --mapa-disco-borda: #1E1E1E;
+    --mapa-cartao: #2D2D2D;
+    --mapa-cartao-borda: #45454A;
+    --mapa-nome: #E6E6E6;
+    --mapa-detalhe: #B4B4B4;
+    --mapa-trilho: rgba(255, 255, 255, 0.10);
+    --mapa-cartao-sombra: none;
+}
+
+#abertura .cg-mapa-svg { font-family: var(--font-main); }
+
+/* A base: o relevo por baixo de tudo, um véu de foco fora do Brasil (a
+   máscara é o contorno do país) e as coordenadas finas. Os estados ficam
+   transparentes com divisa branca, para o relevo aparecer; os da rede levam
+   a tinta da instituição. */
+#abertura .cg-mapa-svg .ab-base { clip-path: inset(0 round 14px); }
+#abertura .cg-mapa-svg .ab-veu { fill: transparent; }
+#abertura .cg-mapa-svg .ab-foco { fill: rgba(255, 255, 255, 0.5); }
+#abertura .cg-mapa-svg .ab-grat { stroke: rgba(0, 0, 0, 0.10); stroke-width: 0.5; }
+#abertura .cg-mapa-svg .ab-pais {
+    fill: none;
+    stroke: var(--mapa-pais);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+#abertura .cg-mapa-svg .estado {
+    fill: rgba(255, 255, 255, 0.02);
+    stroke: rgba(255, 255, 255, 0.8);
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+}
+#abertura .cg-mapa-svg .estado-rede {
+    /* fill e stroke vêm em linha (a cor da instituição); aqui as opacidades */
+    fill-opacity: 0.45;
+    stroke-opacity: 1;
+    stroke-width: 1.4;
+}
+/* No escuro o relevo é só fundo: véu geral e véu de foco mais fechados
+   (os Andes, fora do Brasil, acendiam mais que o país). */
+html.darkmode #abertura .cg-mapa-svg .ab-veu { fill: rgba(0, 0, 0, 0.45); }
+html.darkmode #abertura .cg-mapa-svg .ab-foco { fill: rgba(0, 0, 0, 0.6); }
+html.darkmode #abertura .cg-mapa-svg .ab-grat { stroke: rgba(255, 255, 255, 0.08); }
+
+/* Malha: pontos redondos entre parceiras, raios da coordenadora com casco */
+#abertura .cg-mapa-svg .ab-elo {
+    fill: none;
+    stroke: var(--mapa-elo);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 0.1 4.8;
+}
+#abertura .cg-mapa-svg .ab-raio-base {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.7);
+    stroke-opacity: 0.9;
+    stroke-width: 5;
+    stroke-linecap: butt;
+    stroke-dasharray: 7 6;
+}
+#abertura .cg-mapa-svg .ab-raio {
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: butt;
+    stroke-dasharray: 7 6;
+}
+#abertura .cg-mapa-svg .ab-grad-rede { stop-color: var(--mapa-raio); }
+/* Os raios ficam parados e correm (saindo da coordenadora) enquanto a
+   pessoa está com o mouse sobre o mapa: movimento sob controle de quem
+   olha, sem botão de pausa (WCAG 2.2.2). `paused`/`running` em vez de ligar
+   e desligar a animação: ao sair, o tracejado para onde está, sem pular. */
+@keyframes ab-fluxo {
+    from { stroke-dashoffset: 0; }
+    to   { stroke-dashoffset: -26; }
+}
+#abertura .cg-mapa-svg .ab-raio,
+#abertura .cg-mapa-svg .ab-raio-base { animation: ab-fluxo 4s linear infinite; animation-play-state: paused; }
+#abertura .cg-mapa-container:hover .cg-mapa-svg .ab-raio,
+#abertura .cg-mapa-container:hover .cg-mapa-svg .ab-raio-base { animation-play-state: running; }
+
+/* Marcas */
+#abertura .cg-mapa-svg .ab-halo { fill-opacity: var(--mapa-halo); transition: fill-opacity 0.2s ease; }
+#abertura .cg-mapa-svg .ab-inst:hover .ab-halo { fill-opacity: 0.32; }
+#abertura .cg-mapa-svg .ab-anel {
+    fill: none;
+    stroke: var(--mapa-raio);
+    stroke-width: 1.5;
+    stroke-opacity: 0.9;
+}
+#abertura .cg-mapa-svg .ab-disco { stroke: var(--mapa-disco-borda); stroke-width: 2.5; }
+#abertura .cg-mapa-svg .ab-numero {
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+}
+
+/* Cartões de rótulo (o rect é medido e posto por fundosDosRotulos) */
+#abertura .cg-mapa-svg .map-label { pointer-events: none; }
+#abertura .cg-mapa-svg .ab-cartao-bg {
+    fill: var(--mapa-cartao);
+    stroke: var(--mapa-cartao-borda);
+    stroke-width: 0.75;
+}
+html.darkmode #abertura .cg-mapa-svg .ab-cartao-bg { filter: none; }
+#abertura .cg-mapa-svg .map-label-name {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+    fill: var(--mapa-nome);
+    paint-order: normal;
+    stroke: none;
+}
+#abertura .cg-mapa-svg .map-label-detail {
+    font-size: 11px;
+    font-weight: 400;
+    fill: var(--mapa-detalhe);
+    paint-order: normal;
+    stroke: none;
+}
+#abertura .cg-mapa-svg .ab-cartao-compacto .map-label-name { font-size: 17px; }
+
+/* Bloco "Notas CAPES": cartão da mesma família dos rótulos */
+#abertura .cg-notas-mini {
+    bottom: 88px;
+    left: 12px;
+    min-width: 150px;
+    max-width: 176px;
+    background: var(--mapa-cartao);
+    border: 1px solid var(--mapa-cartao-borda);
+    border-radius: 8px;
+    padding: 10px 12px;
+    opacity: 1;
+    box-shadow: var(--mapa-cartao-sombra);
+}
+#abertura .cg-notas-mini-label { color: var(--mapa-detalhe); letter-spacing: 0.6px; margin-bottom: 8px; }
+#abertura .notas-mini-track { height: 5px; background: var(--mapa-trilho); }
+#abertura .notas-mini-count { color: var(--mapa-nome); font-weight: 600; }
+
+/* Legenda em chips curtos */
+#abertura .cg-mapa-legenda { margin-top: -6px; gap: 8px 10px; }
+
+/* A legenda em logos: coordenadora à parte, associadas em grupo. Caixas
+   iguais (120 x 60), imagem contida, cartão branco nos dois temas (as logos
+   são desenhadas para fundo branco), e um fio na cor da instituição. */
+/* Os dois grupos cabem numa linha na coluna do mapa (uns 840px em tela
+   larga): 6 caixas de 128px, vãos de 6px, 22px entre os grupos. */
+#abertura .cg-mapa-legenda { align-items: flex-start; gap: 12px 22px; margin-top: 4px; }
+#abertura .leg-grupo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#abertura .leg-grupo-rotulo {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mapa-detalhe);
+}
+#abertura .leg-grupo-coord .leg-grupo-rotulo { color: var(--uc-primary); }
+html.darkmode #abertura .leg-grupo-coord .leg-grupo-rotulo { color: var(--mapa-raio); }
+#abertura .leg-logos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#abertura .leg-logo {
+    margin: 0;
+    width: 128px;
+    height: 64px;
+    box-sizing: border-box;
+    padding: 5px 8px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFFFFF;
+    border: 1px solid var(--mapa-cartao-borda);
+    border-bottom: 3px solid var(--uc-primary);
+    border-radius: 8px;
+    box-shadow: var(--mapa-cartao-sombra);
+}
+#abertura .leg-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+/* A logo como link para o portal da instituição: sobe um fio ao passar. */
+#abertura .leg-logo-link { display: block; border-radius: 8px; text-decoration: none; }
+#abertura .leg-logo-link .leg-logo { transition: transform 0.15s ease, box-shadow 0.15s ease; cursor: pointer; }
+#abertura .leg-logo-link:hover .leg-logo { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14); }
+#abertura .leg-logo-link:focus-visible { outline: 2px solid var(--uc-primary); outline-offset: 3px; }
+html.darkmode #abertura .leg-logo { border-color: #45454A; box-shadow: none; }
+@media (max-width: 640px) {
+    #abertura .cg-mapa-legenda { gap: 10px 16px; }
+    #abertura .leg-logo { width: 96px; height: 48px; padding: 4px 8px 3px; }
+}
+#abertura .cg-mapa-legenda .leg-item {
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--mapa-nome);
+    padding: 4px 10px 4px 8px;
+    border: 1px solid var(--mapa-cartao-borda);
+    border-radius: 100px;
+    background: var(--mapa-cartao);
+}
+#abertura .cg-mapa-legenda .leg-dot { width: 10px; height: 10px; }
+#abertura .cg-mapa-legenda .leg-n { color: var(--mapa-detalhe); font-weight: 400; font-variant-numeric: tabular-nums; }
+#abertura .cg-mapa-legenda .leg-item-coord { font-weight: 600; }
+#abertura .cg-mapa-legenda .leg-tag {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--mapa-raio);
+    margin-left: 2px;
+}
+
+/* Celular: o bloco de notas desce para baixo do mapa (absoluto, cobria a
+   Amazônia), em duas colunas; a legenda vem depois. */
+@media (max-width: 640px) {
+    #abertura .cg-notas-mini { position: static; max-width: none; min-width: 0; margin: 8px 0 0; padding: 8px 12px; }
+    #abertura .cg-notas-mini-bars { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 2px; }
+    #abertura .notas-mini-row { margin-bottom: 0; }
+    #abertura .cg-mapa-legenda { margin-top: 10px; justify-content: center; gap: 6px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #abertura .cg-mapa-svg .ab-raio,
+    #abertura .cg-mapa-svg .ab-raio-base { animation: none; }
+    #abertura .cg-mapa-svg .ab-halo { transition: none; }
+}
+
+/* ============================================================
+   A Rede em números: três painéis explicativos ao redor do mapa.
+   Cada um: pergunta, medida numa linha, gráfico, número de destaque com a
+   leitura, fonte. Cartões da mesma família dos rótulos do mapa.
+   ============================================================ */
+#abertura .ab-container-largo { max-width: 1700px; }
+#abertura .ab-mapa-grade {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+#abertura .ab-mapa-centro { min-width: 0; order: 1; }
+#abertura .ab-analises { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; text-align: left; }
+#abertura .ab-analises-esq { order: 2; }
+#abertura .ab-analises-dir { order: 3; }
+@media (min-width: 900px) and (max-width: 1499px) {
+    /* Abaixo do mapa, os dois painéis lado a lado. */
+    #abertura .ab-mapa-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #abertura .ab-mapa-centro { grid-column: 1 / -1; }
+}
+@media (min-width: 1500px) {
+    /* Com espaço, os painéis ladeiam o mapa: três colunas, o mapa com até 900px. */
+    #abertura .ab-mapa-grade {
+        grid-template-columns: minmax(300px, 380px) minmax(0, 900px) minmax(300px, 380px);
+        justify-content: center;
+        gap: 28px;
+    }
+    #abertura .ab-analises-esq { order: 0; }
+    #abertura .ab-analises-dir { order: 2; }
+}
+#abertura .ab-analises-base-wrap { max-width: 1640px; margin: 24px auto 0; text-align: left; }
+
+#abertura .ab-painel {
+    background: var(--mapa-cartao);
+    border: 1px solid var(--mapa-cartao-borda);
+    border-radius: 12px;
+    padding: 16px 18px 12px;
+    box-shadow: var(--mapa-cartao-sombra);
+    text-align: left;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+#abertura .ab-painel-cab { display: flex; flex-direction: column; gap: 4px; }
+#abertura .ab-painel-tag i,
+#abertura .ab-painel-tag .ab-tag-roda { width: 13px; height: 13px; display: inline-flex; line-height: 1; font-size: 12px; margin-right: 6px; flex: 0 0 auto; }
+#abertura .ab-painel-tag { display: inline-flex; align-items: center; }
+#abertura .ab-painel-tag {
+    align-self: flex-start;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--uc-primary);
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+#abertura .ab-painel-titulo { margin: 4px 0 0; font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--mapa-nome); letter-spacing: -0.01em; }
+#abertura .ab-painel-medida { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--mapa-detalhe); }
+#abertura .ab-painel-corpo { display: flex; flex-direction: column; gap: 12px; }
+#abertura .ab-painel-grafico { min-width: 0; }
+#abertura .ab-grafico-titulo { margin: 0 0 2px; font-size: 12px; font-weight: 600; color: var(--mapa-detalhe); }
+#abertura .ab-barras { list-style: none; margin: 0; padding: 0; }
+#abertura .ab-linha { margin-top: 8px; }
+#abertura .ab-linha:first-child { margin-top: 2px; }
+#abertura .ab-linha-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; line-height: 1.3; }
+#abertura .ab-rotulo { color: var(--mapa-nome); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#abertura .ab-valor { color: var(--mapa-detalhe); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; flex: 0 0 auto; }
+#abertura .ab-trilho { height: 7px; border-radius: 100px; background: var(--mapa-trilho); margin-top: 4px; overflow: hidden; }
+#abertura .ab-fill { height: 100%; border-radius: 100px; }
+#abertura .ab-ods {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 21px;
+    height: 18px;
+    margin-right: 6px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    font-style: normal;
+    vertical-align: -3px;
+}
+#abertura .ab-sigla { font-weight: 700; margin-right: 6px; color: var(--uc-primary); }
+#abertura .ab-nota { margin: 8px 0 0; font-size: 11.5px; color: var(--mapa-detalhe); }
+
+/* O número de destaque com a leitura dele */
+#abertura .ab-destaque {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--uc-primary-light);
+}
+#abertura .ab-destaque-icone {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--mapa-cartao);
+    color: var(--uc-primary);
+    font-size: 18px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+#abertura .ab-destaque-icone i { line-height: 1; display: inline-flex; }
+#abertura .ab-destaque-txt { min-width: 0; }
+#abertura .ab-destaque-num {
+    display: block;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--uc-primary);
+    font-variant-numeric: tabular-nums;
+}
+#abertura .ab-destaque-num small { font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--mapa-detalhe); margin-left: 2px; }
+#abertura .ab-destaque-leitura { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--mapa-nome); }
+
+#abertura .ab-painel-fonte {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--mapa-cartao-borda);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--mapa-detalhe);
+}
+#abertura .ab-painel-fonte i { flex: 0 0 auto; margin-top: 1px; color: var(--uc-primary); display: inline-flex; }
+
+/* O filtro das bolsas: botões de alternância */
+#abertura .ab-filtro { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#abertura .ab-filtro-btn {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--mapa-cartao-borda);
+    background: var(--mapa-cartao);
+    color: var(--mapa-nome);
+    cursor: pointer;
+}
+#abertura .ab-filtro-btn:hover { border-color: var(--uc-primary); }
+#abertura .ab-filtro-btn:focus-visible { outline: 2px solid var(--uc-primary); outline-offset: 2px; }
+#abertura .ab-filtro-btn[aria-pressed="true"] { background: var(--uc-primary); border-color: var(--uc-primary); color: #fff; }
+
+/* O painel largo (bolsas): gráfico à esquerda, destaque à direita */
+@media (min-width: 760px) {
+    #abertura .ab-painel-largo .ab-painel-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 24px; align-items: start; }
+    #abertura .ab-painel-largo .ab-painel-lado { position: sticky; top: 16px; }
+}
+
+html.darkmode #abertura .ab-sigla,
+html.darkmode #abertura .ab-destaque-num,
+html.darkmode #abertura .ab-destaque-icone,
+html.darkmode #abertura .ab-painel-fonte i { color: var(--mapa-raio); }
+html.darkmode #abertura .ab-destaque { background: rgba(255, 255, 255, 0.05); }
+html.darkmode #abertura .ab-filtro-btn[aria-pressed="true"] { background: var(--mapa-raio); border-color: var(--mapa-raio); color: #1E1E1E; }
+html.darkmode #abertura .ab-filtro-btn:hover { border-color: var(--mapa-raio); }
+
+/* ---------- O painel de ODS: a roda, com a caixa de informação ---------- */
+#abertura .ab-roda-caixa { position: relative; display: flex; justify-content: center; }
+#abertura .ab-roda { width: 100%; max-width: 280px; height: auto; display: block; font-family: var(--font-main); }
+#abertura .ab-fatia { cursor: pointer; transition: opacity 0.15s ease; outline: none; }
+#abertura .ab-fatia-ausente { fill: var(--mapa-trilho); }
+#abertura .ab-fatia:hover,
+#abertura .ab-fatia:focus-visible,
+#abertura .ab-fatia.ab-ativa { stroke: var(--mapa-nome); stroke-width: 1.5; }
+#abertura .ab-roda:has(.ab-ativa) .ab-fatia:not(.ab-ativa) { opacity: 0.55; }
+#abertura .ab-roda-num { font-size: 8.5px; font-weight: 700; fill: var(--mapa-detalhe); pointer-events: none; }
+#abertura .ab-roda-centro { font-size: 30px; font-weight: 800; fill: var(--uc-primary); letter-spacing: -0.02em; pointer-events: none; }
+#abertura .ab-roda-centro-sub { font-size: 10px; font-weight: 600; fill: var(--mapa-detalhe); pointer-events: none; }
+html.darkmode #abertura .ab-roda-centro { fill: var(--mapa-raio); }
+/* ---------- A caixa de informação (roda dos ODS e blocos das políticas) ----------
+   O espaço abaixo do gráfico: a dica, ou a caixa do item. Altura mínima
+   reservada para a troca entre as duas não empurrar o resto. */
+#abertura .ab-info-slot { min-height: 72px; margin-top: 6px; }
+#abertura .ab-info {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--uc-primary-light);
+    border-left: 4px solid var(--uc-primary);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--mapa-nome);
+    text-align: left;
+    animation: ab-surgir 0.18s ease;
+}
+@keyframes ab-surgir { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+html.darkmode #abertura .ab-info { background: rgba(255, 255, 255, 0.05); }
+@media (prefers-reduced-motion: reduce) { #abertura .ab-info { animation: none; } }
+#abertura .ab-info-cab { display: flex; align-items: center; gap: 8px; }
+#abertura .ab-info-cab b { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.25; }
+#abertura .ab-info-selo {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+#abertura .ab-info-fechar {
+    flex: 0 0 auto;
+    display: none;
+    width: 22px; height: 22px;
+    border: 0; border-radius: 50%;
+    background: var(--mapa-trilho);
+    color: var(--mapa-nome);
+    font-size: 16px; line-height: 1;
+    cursor: pointer;
+}
+#abertura .ab-info.ab-fixa .ab-info-fechar { display: inline-flex; align-items: center; justify-content: center; }
+#abertura .ab-info-linha { margin: 8px 0 0; color: var(--mapa-detalhe); }
+#abertura .ab-info-linha b { color: var(--mapa-nome); }
+#abertura .ab-info-lista { margin: 4px 0 0; padding-left: 16px; color: var(--mapa-nome); }
+#abertura .ab-info-lista li { margin-top: 2px; }
+
+/* ---------- O painel de políticas: blocos por nível de transversalidade ---------- */
+#abertura { --ab-verde-2: #5A9E5E; --ab-verde-4: #D6E8D7; }
+html.darkmode #abertura { --ab-verde-2: #7FB282; --ab-verde-4: #3C5A3E; }
+#abertura .ab-blocos { display: flex; flex-direction: column; gap: 8px; }
+#abertura .ab-blocos-cab { font-size: 11px; color: var(--mapa-detalhe); margin-bottom: 4px; }
+#abertura .ab-blocos-cab b { color: var(--mapa-nome); }
+#abertura .ab-blocos-fila { display: flex; flex-wrap: wrap; gap: 4px; }
+#abertura .ab-bloco {
+    font: inherit;
+    text-align: left;
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 8px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+    transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+#abertura .ab-bloco b { font-weight: 700; }
+#abertura .ab-bloco span { font-size: 9.5px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#abertura .ab-bloco:hover,
+#abertura .ab-bloco:focus-visible,
+#abertura .ab-bloco.ab-ativa { outline: none; box-shadow: 0 0 0 2px var(--mapa-cartao), 0 0 0 3.5px var(--mapa-nome); }
+#abertura .ab-blocos:has(.ab-ativa) .ab-bloco:not(.ab-ativa) { opacity: 0.6; }
+#abertura .ab-blocos-n3 .ab-bloco { flex: 1 1 45%; background: var(--uc-primary); color: #fff; min-height: 56px; }
+#abertura .ab-blocos-n3 .ab-bloco b { font-size: 15px; }
+#abertura .ab-blocos-n2 .ab-bloco { flex: 1 1 30%; background: var(--ab-verde-2); color: #fff; min-height: 46px; }
+#abertura .ab-blocos-n2 .ab-bloco b { font-size: 12.5px; }
+#abertura .ab-blocos-n1 .ab-bloco { flex: 0 1 auto; background: var(--ab-verde-4); color: var(--mapa-nome); padding: 4px 7px; }
+#abertura .ab-blocos-n1 .ab-bloco b { font-size: 10.5px; }

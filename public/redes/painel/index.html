@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/painel.css">
+    <!-- Os blocos visuais (KPIs, mapa, Comitê Gestor, tema ano a ano, globo). -->
+    <link rel="stylesheet" href="/assets/css/painel-visuais.css">
     <link rel="stylesheet" href="/redes/assets/teste.css">
     <script src="/redes/assets/rotas.js"></script>
     <script defer src="/redes/assets/nav.js"></script>
@@ -95,6 +97,36 @@
         <!-- Volta o roteiro. Vazio, some por :empty. -->
         <p class="pn-rot-voltar" id="pn-rot-voltar"></p>
 
+
+        <!-- OS QUATRO NÚMEROS DO DINHEIRO.
+
+             Em cima de tudo porque é o que se abre o painel para ver. O total
+             são as linhas de escopo `tema`; o Comitê Gestor tem cartão próprio
+             em vez de entrar na soma, que é a mesma separação que a proposta
+             faz entre 6.3.2 e 6.3.3 e que as duas tabelas de orçamento já
+             adotam mais abaixo. -->
+        <section class="pn-secao" id="pn-vis-kpis-secao" hidden aria-label="Resumo financeiro da Rede">
+            <div class="pn-kpis" id="pn-vis-kpis"></div>
+        </section>
+
+        <!-- ONDE ESTÃO AS INSTITUIÇÕES.
+
+             O tamanho de cada marca é o número de PPGs; as linhas tracejadas
+             são a Rede. O mapa vem de `data/bra.topo.json`, no próprio
+             repositório, e a projeção é calculada aqui — sem d3. -->
+        <section class="pn-secao" id="pn-vis-mapa-secao" hidden aria-label="Instituições da Rede no mapa">
+            <div class="pn-secao-head">
+                <h2>Instituições da Rede</h2>
+                <a class="pn-secao-link" href="/redes/diagnostico/">Ver diagnóstico →</a>
+            </div>
+            <div class="pn-mapa-grid">
+                <div id="pn-vis-mapa"></div>
+                <div class="pn-mapa-lado">
+                    <div class="pn-notas" id="pn-vis-notas"></div>
+                    <div class="pn-legenda" id="pn-vis-legenda"></div>
+                </div>
+            </div>
+        </section>
 
         <!-- Área 1 — Radar + Temas -->
         <section class="pn-secao pn-area-1" id="pn-area-1" aria-label="Maturidade e plano de ação">
@@ -211,6 +243,35 @@
             </div>
         </section>
 
+        <!-- O ENVELOPE DO COMITÊ GESTOR, EM BARRA.
+
+             A tabela acima diz quanto cada IES tem; a barra diz de que ela é
+             feita. São três rubricas — missões, ações institucionais e bolsas
+             — e é a proporção entre elas que a tabela não consegue mostrar. -->
+        <section class="pn-secao" id="pn-vis-comite-secao" hidden
+                 aria-label="Comitê Gestor por rubrica">
+            <div class="pn-secao-head">
+                <h2>Comitê Gestor · missões, ações e bolsas</h2>
+                <a class="pn-secao-link" href="/redes/orcamento/">Gerenciar →</a>
+            </div>
+            <div id="pn-vis-comite"></div>
+        </section>
+
+        <!-- CADA TEMA, ANO A ANO.
+
+             O teto é ANUAL e o remanejamento entre exercícios é vedado, então
+             o total do tema não basta: o que decide o que dá para gastar é o
+             ano. A tabela de orçamento acima soma os quatro; aqui eles se
+             separam, e o corpo que abre traz a divisão por rubrica. -->
+        <section class="pn-secao" id="pn-vis-tema-ano-secao" hidden
+                 aria-label="Orçamento de cada tema por exercício">
+            <div class="pn-secao-head">
+                <h2>Valores por tema, exercício a exercício</h2>
+                <a class="pn-secao-link" href="/redes/plano-acao/">Ver os temas →</a>
+            </div>
+            <div id="pn-vis-tema-ano"></div>
+        </section>
+
         <!--
           Área 2.6 — Pendências de cadastro
 
@@ -279,6 +340,11 @@
     </footer>
 </main>
 
+<!-- Antes de painel.js, que o chama no fim de `renderAll()`. Todos `defer`,
+     então a ordem das tags é a ordem de execução: o mapa primeiro, porque os
+     blocos visuais o usam. -->
+<script defer src="/redes/assets/mapa-brasil.js"></script>
+<script defer src="/redes/painel/painel-visuais.js"></script>
 <script defer src="/redes/painel/painel.js"></script>
 </body>
 </html>

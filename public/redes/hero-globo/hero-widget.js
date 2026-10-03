@@ -713,6 +713,48 @@
   // =====================================================================
   // Template HTML
   // =====================================================================
+  /**
+   * A barra institucional.
+   *
+   * `opts.logos` aceita tres formas, e a do meio e' a que importa:
+   *
+   *   false            sem barra (o padrao, e o certo para quem nao declarou)
+   *   true             as cinco, na ordem canonica
+   *   ['gov','ufg']    so' as nomeadas, nessa ordem
+   *
+   * O array existe porque estas logos sao de UMA universidade. Enquanto o
+   * unico chamador era a pagina dela, um booleano bastava; num sistema
+   * multi-inquilino, cada rede declara as suas — e `true` passou a significar
+   * "as cinco da composicao original", nao "as logos do sistema".
+   *
+   * Nome desconhecido e' ignorado em silencio: a barra e' enfeite
+   * institucional, e derrubar a abertura inteira por causa de uma chave
+   * errada seria desproporcional.
+   */
+  const LOGOS_ORDEM = ['gov', 'capes', 'ufg', 'prpg', 'sri'];
+  const LOGO_ALT = {
+    gov:   'gov.br',
+    capes: 'CAPES',
+    ufg:   'UFG',
+    prpg:  'PRPG — Pró-Reitoria de Pós-Graduação',
+    sri:   'SRI — Secretaria de Relações Internacionais'
+  };
+
+  function logosBarHTML(opts) {
+    if (!opts.logos) return '';
+    const quais = Array.isArray(opts.logos)
+      ? opts.logos.filter(function (k) { return LOGO_FILES[k] && LOGO_ALT[k]; })
+      : LOGOS_ORDEM;
+    if (!quais.length) return '';
+    return '<div class="hgo-logos-bar">' +
+      quais.map(function (k) {
+        return '<div class="hgo-logo-slot">' +
+          '<img src="' + opts.logosBase + LOGO_FILES[k] + '" alt="' + LOGO_ALT[k] +
+          '" class="hgo-logo-img hgo-l-' + k + '"></div>';
+      }).join('') +
+    '</div>';
+  }
+
   function buildHTML(opts) {
     const lb = opts.logosBase;
     return (
@@ -773,15 +815,7 @@
           opts.acao.rotulo +
         '</button>'
       ) : '') +
-      (opts.logos ? (
-      '<div class="hgo-logos-bar">' +
-        '<div class="hgo-logo-slot"><img src="' + lb + LOGO_FILES.gov   + '" alt="gov.br"                                       class="hgo-logo-img hgo-l-gov"></div>' +
-        '<div class="hgo-logo-slot"><img src="' + lb + LOGO_FILES.capes + '" alt="CAPES"                                        class="hgo-logo-img hgo-l-capes"></div>' +
-        '<div class="hgo-logo-slot"><img src="' + lb + LOGO_FILES.ufg   + '" alt="UFG"                                          class="hgo-logo-img hgo-l-ufg"></div>' +
-        '<div class="hgo-logo-slot"><img src="' + lb + LOGO_FILES.prpg  + '" alt="PRPG — Pró-Reitoria de Pós-Graduação"         class="hgo-logo-img hgo-l-prpg"></div>' +
-        '<div class="hgo-logo-slot"><img src="' + lb + LOGO_FILES.sri   + '" alt="SRI — Secretaria de Relações Internacionais"  class="hgo-logo-img hgo-l-sri"></div>' +
-      '</div>'
-      ) : '') +
+      logosBarHTML(opts) +
       '<div class="hgo-content">' +
         '<div class="hgo-globe-wrap">' +
           '<canvas class="hgo-canvas"></canvas>' +
@@ -1619,6 +1653,35 @@
       }
     };
   }
+  /**
+   * As logos entram DEPOIS do mount, pela porta aberta aqui.
+   *
+   * A abertura pública de uma rede monta o hero na hora, para quem chega ver o
+   * globo e não uma tela preta esperando o Firebase, e só depois sabe quais
+   * logos a rede declarou (`publico/resumo.hero_logos`). Remontar o hero por
+   * causa de cinco imagens seria carregar o Three.js duas vezes. Então a barra
+   * é posta (ou trocada) no hero já montado, com a mesma marcação do mount.
+   *
+   * Devolve a barra, para quem chamou decidir quando escondê-la: nesta página
+   * não há barra superior para o observador do mount vigiar.
+   */
+  function logos(containerEl, lista) {
+    // O mount faz do próprio container o .hgo-root (sem wrapper).
+    const root = containerEl && containerEl.classList && containerEl.classList.contains('hgo-root')
+      ? containerEl : null;
+    if (!root) return null;
+    root.classList.remove('hgo-sem-logos');
+    const antiga = root.querySelector('.hgo-logos-bar');
+    if (antiga) antiga.remove();
+    const html = logosBarHTML({ logos: lista, logosBase: DEFAULTS.logosBase });
+    if (!html) return null;
+    // No mesmo lugar em que o mount a põe: logo antes do conteúdo.
+    const conteudo = root.querySelector('.hgo-content');
+    if (conteudo) conteudo.insertAdjacentHTML('beforebegin', html);
+    else root.insertAdjacentHTML('afterbegin', html);
+    return root.querySelector('.hgo-logos-bar');
+  }
 
-  window.CapesHeroGlobo = { mount: mount };
+
+  window.CapesHeroGlobo = {mount: mount, logos };
 })();

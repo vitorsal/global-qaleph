@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carga da proposta na rede gaia</title>
+<style>
+  :root { --ink: #1b1f24; --muted: #5b6470; --line: #d9dee5; --ok: #1a7f4b; --erro: #b42318; --aviso: #9a6700; --fundo: #f6f8fa; --acento: #2457c5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--fundo); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .caixa { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button.primario { background: var(--acento); color: #fff; border-color: var(--acento); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); } .erro { color: var(--erro); } .aviso { color: var(--aviso); }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; max-height: 360px; overflow: auto; font-size: 12.5px; white-space: pre-wrap; }
+  code { background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  .linha { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #eef1f5; }
+  details summary { cursor: pointer; color: var(--acento); }
+  ul.compacta { margin: 4px 0 0 18px; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Carga da proposta aprovada na rede <code>gaia</code></h1>
+  <p class="muted">Grava, com a sua sessão do site e sob as regras do Firestore, os dados da proposta aprovada (março/2026) nas coleções da rede em produção. Nada é gravado antes de você clicar em Carregar.</p>
+
+  <section class="caixa" id="sessao">
+    <h2 style="margin-top:0">1. Sessão</h2>
+    <div class="linha">
+      <button id="btn-entrar" class="primario">Entrar com Google</button>
+      <button id="btn-sair" hidden>Sair</button>
+      <span id="quem" class="muted">Use a mesma conta com que você entra em global.qaleph.com.</span>
+    </div>
+    <p id="vinculo" class="muted"></p>
+  </section>
+
+  <section class="caixa" id="arquivo">
+    <h2 style="margin-top:0">2. Arquivo da carga</h2>
+    <p id="arquivo-info" class="muted">Carregando <code>gaia-proposta.json</code>...</p>
+    <details id="duvidas-box" hidden><summary>Decisões interpretativas registradas na montagem</summary><ul class="compacta" id="duvidas"></ul></details>
+  </section>
+
+  <section class="caixa" id="preflight">
+    <h2 style="margin-top:0">3. Pré-voo</h2>
+    <p class="muted">Lê o que já existe em cada coleção da rede e casa os documentos por chave natural: o que já existe é atualizado (merge), o que não existe é criado. Rodar duas vezes não duplica.</p>
+    <div class="linha">
+      <button id="btn-preflight" disabled>Conferir o que já existe na rede</button>
+      <span id="preflight-status" class="muted"></span>
+    </div>
+    <div id="tabela"></div>
+  </section>
+
+  <section class="caixa" id="carga">
+    <h2 style="margin-top:0">4. Carga</h2>
+    <div class="linha">
+      <button id="btn-carregar" class="primario" disabled>Carregar as coleções marcadas</button>
+      <button id="btn-baixar" disabled>Baixar relatório</button>
+      <span id="carga-status" class="muted"></span>
+    </div>
+    <pre id="log">Aguardando.</pre>
+  </section>
+</main>
+
+<script type="module">
+import { db, auth } from '/public/assets/js/firebase-config.js';
+import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+         onAuthStateChanged, signOut }
+  from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import { collection, doc, getDoc, getDocs, setDoc, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+const REDE = 'gaia';
+const $ = (id) => document.getElementById(id);
+const log = (m, cls) => {
+  const pre = $('log');
+  const hora = new Date().toLocaleTimeString('pt-BR');
+  pre.textContent = (pre.textContent === 'Aguardando.' ? '' : pre.textContent + '\n') + `[${hora}] ${m}`;
+  pre.scrollTop = pre.scrollHeight;
+  if (cls) console[cls === 'erro' ? 'error' : 'log'](m);
+};
+
+let usuario = null;
+let carga = null;          // o JSON montado a partir da proposta
+let existentes = {};       // colecao -> { id -> dados }
+let plano = {};            // colecao -> [{ doc, alvoId, acao }]
+let relatorio = null;
+
+// ── Normalização para casar por chave natural ─────────────────────────
+function norm(v) {
+  return String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function chaveDe(dados, campos) {
+  if (!campos || !campos.length) return null;
+  const partes = campos.map((c) => norm(dados[c]));
+  if (partes.every((p) => p === '')) return null;
+  return partes.join('|');
+}
+
+// ── Sessão ────────────────────────────────────────────────────────────
+$('btn-entrar').addEventListener('click', async () => {
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (e) {
+    const code = (e && e.code) || '';
+    if (code === 'auth/unauthorized-domain') {
+      // Mesmo computador, outro domínio para o Firebase: a lista de domínios
+      // autorizados do projeto traz `localhost`, e não `127.0.0.1`.
+      const certo = window.location.href.replace(/\/\/127\.0\.0\.1\b/, '//localhost');
+      $('quem').innerHTML = 'O Firebase não autoriza o domínio <code>' + escapar(window.location.hostname)
+        + '</code>. Abra esta mesma página por <b>localhost</b>: '
+        + '<a href="' + escapar(certo) + '">' + escapar(certo) + '</a>';
+      log('Falha ao entrar: o domínio ' + window.location.hostname + ' não está na lista de domínios '
+        + 'autorizados do projeto global-qaleph. Abra a página por localhost (mesmo endereço, '
+        + 'trocando 127.0.0.1 por localhost).', 'erro');
+      return;
+    }
+    if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+      log('A janela do Google foi bloqueada; redirecionando nesta mesma aba.');
+      await signInWithRedirect(auth, new GoogleAuthProvider());
+      return;
+    }
+    log('Falha ao entrar: ' + (e && e.message ? e.message : e), 'erro');
+  }
+});
+
+// Volta do login por redirecionamento, quando a janela foi bloqueada.
+getRedirectResult(auth).catch((e) => {
+  if (e && e.code) log('Falha no retorno do login: ' + e.code, 'erro');
+});
+$('btn-sair').addEventListener('click', () => signOut(auth));
+
+onAuthStateChanged(auth, async (user) => {
+  usuario = user;
+  $('btn-entrar').hidden = !!user;
+  $('btn-sair').hidden = !user;
+  $('quem').textContent = user ? `${user.displayName || ''} <${user.email}>` : 'Use a mesma conta com que você entra em global.qaleph.com.';
+  $('vinculo').textContent = '';
+  if (!user) { $('btn-preflight').disabled = true; $('btn-carregar').disabled = true; return; }
+  try {
+    const m = await getDoc(doc(db, 'redes', REDE, 'membros', user.uid));
+    if (m.exists()) {
+      const d = m.data();
+      $('vinculo').textContent = `Vínculo na rede: ${d.papel || '?'} · IES ${d.ies_origem || '?'} · ${d.ativo ? 'ativo' : 'INATIVO'}. ` +
+        (d.papel === 'comite_administrativo' && (d.ies_origem || '') === 'UFG'
+          ? 'Comitê Administrativo da coordenadora: pode gravar as peças administrativas da rede.'
+          : 'Atenção: a regra do Firestore pode recusar parte das gravações para este papel; o relatório dirá quais.');
+    } else {
+      $('vinculo').textContent = 'Esta conta não tem vínculo em redes/gaia/membros (ou é a credencial de plataforma, que não precisa de vínculo).';
+    }
+  } catch (e) {
+    $('vinculo').textContent = 'Não consegui ler o seu vínculo: ' + (e && e.code ? e.code : e);
+  }
+  $('btn-preflight').disabled = !carga;
+});
+
+// ── Arquivo ───────────────────────────────────────────────────────────
+(async () => {
+  try {
+    const r = await fetch('./gaia-proposta.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    carga = await r.json();
+    const total = carga.colecoes.reduce((s, c) => s + c.docs.length, 0);
+    $('arquivo-info').innerHTML = `<code>gaia-proposta.json</code> · versão <b>${carga.versao}</b> · gerado em ${carga.gerado_em} · ` +
+      `${carga.colecoes.length} coleções, ${total} documentos.`;
+    if (carga.duvidas && carga.duvidas.length) {
+      $('duvidas-box').hidden = false;
+      $('duvidas').innerHTML = carga.duvidas.map((d) => `<li>${escapar(d)}</li>`).join('');
+    }
+    $('btn-preflight').disabled = !usuario;
+  } catch (e) {
+    $('arquivo-info').innerHTML = `<span class="erro">Não consegui ler gaia-proposta.json: ${escapar(e.message || e)}</span>`;
+  }
+})();
+
+function escapar(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ── Pré-voo ───────────────────────────────────────────────────────────
+$('btn-preflight').addEventListener('click', async () => {
+  $('btn-preflight').disabled = true;
+  $('preflight-status').textContent = 'Lendo a rede...';
+  existentes = {}; plano = {};
+  const linhas = [];
+  for (const c of carga.colecoes) {
+    let mapa = {};
+    let leitura = 'ok';
+    try {
+      if (c.documento_unico && !c.id_flexivel) {
+        // Coleção de documento único com id fixo (painel/config, diagnostico_swot/rede): lê só o id.
+        for (const d of c.docs) {
+          const snap = await getDoc(doc(db, 'redes', REDE, c.colecao, d.id));
+          if (snap.exists()) mapa[snap.id] = snap.data();
+        }
+      } else {
+        const snap = await getDocs(collection(db, 'redes', REDE, c.colecao));
+        snap.forEach((s) => { mapa[s.id] = s.data(); });
+      }
+    } catch (e) {
+      leitura = (e && e.code) || String(e);
+    }
+    existentes[c.colecao] = mapa;
+
+    // Índice dos existentes por chave natural.
+    const porChave = {};
+    for (const [id, dados] of Object.entries(mapa)) {
+      const k = chaveDe(dados, c.chave);
+      if (k && !porChave[k]) porChave[k] = id;
+    }
+    const itens = [];
+    let atualizar = 0, criar = 0;
+    for (const d of c.docs) {
+      let alvoId = d.id;
+      let acao = 'criar';
+      if (d.id && mapa[d.id]) { acao = 'atualizar'; }
+      else if (c.id_flexivel && Object.keys(mapa).length) {
+        // Documento único que a tela lê como "o primeiro da coleção" (governanca):
+        // se já existe um, é nele que se grava, qualquer que seja o id.
+        alvoId = Object.keys(mapa)[0]; acao = 'atualizar';
+      }
+      else {
+        const k = chaveDe(d.dados, c.chave);
+        if (k && porChave[k]) { alvoId = porChave[k]; acao = 'atualizar'; }
+      }
+      if (acao === 'atualizar') atualizar++; else criar++;
+      itens.push({ doc: d, alvoId, acao });
+    }
+    plano[c.colecao] = itens;
+    linhas.push({ c, existentes: Object.keys(mapa).length, atualizar, criar, leitura });
+  }
+  $('tabela').innerHTML = `<table><thead><tr>
+      <th></th><th>Coleção</th><th class="num">No arquivo</th><th class="num">Já na rede</th><th class="num">Vão atualizar</th><th class="num">Vão nascer</th><th>Leitura</th><th>Observação</th>
+    </tr></thead><tbody>` +
+    linhas.map((l) => `<tr>
+      <td><input type="checkbox" data-col="${escapar(l.c.colecao)}" ${l.leitura === 'ok' && !l.c.somente_admin ? 'checked' : ''}></td>
+      <td><code>${escapar(l.c.colecao)}</code>${l.c.somente_admin ? ' <span class="tag">só admin</span>' : ''}</td>
+      <td class="num">${l.c.docs.length}</td>
+      <td class="num">${l.existentes}</td>
+      <td class="num">${l.atualizar}</td>
+      <td class="num">${l.criar}</td>
+      <td class="${l.leitura === 'ok' ? 'ok' : 'erro'}">${escapar(l.leitura)}</td>
+      <td class="muted">${escapar(l.c.observacao || '')}</td>
+    </tr>`).join('') + '</tbody></table>';
+  $('preflight-status').textContent = 'Pré-voo concluído. Revise a tabela e marque o que carregar.';
+  $('btn-preflight').disabled = false;
+  $('btn-carregar').disabled = false;
+});
+
+// ── Carga ─────────────────────────────────────────────────────────────
+$('btn-carregar').addEventListener('click', async () => {
+  const marcadas = [...document.querySelectorAll('input[type=checkbox][data-col]:checked')].map((i) => i.dataset.col);
+  if (!marcadas.length) { log('Nenhuma coleção marcada.'); return; }
+  if (!confirm(`Gravar em produção (redes/${REDE}) as coleções: ${marcadas.join(', ')}?`)) return;
+  $('btn-carregar').disabled = true; $('btn-preflight').disabled = true;
+  relatorio = { rede: REDE, versao: carga.versao, por: usuario.email, inicio: new Date().toISOString(), colecoes: {} };
+  for (const col of marcadas) {
+    const itens = plano[col] || [];
+    const res = { ok: 0, erro: 0, criados: 0, atualizados: 0, erros: [] };
+    log(`${col}: ${itens.length} documentos.`);
+    const cfgCol = carga.colecoes.find((c) => c.colecao === col) || {};
+    const soAoCriar = cfgCol.campos_so_ao_criar || [];
+    for (const it of itens) {
+      const carimbo = { carga_proposta: { versao: carga.versao, em: serverTimestamp(), por: usuario.email } };
+      const base = Object.assign({}, it.doc.dados);
+      // Campos que o sistema calcula (executado, saldo, contadores) entram
+      // quando o documento nasce. Numa segunda carga eles ficam de fora: senão
+      // a execução real já lançada voltaria a zero.
+      if (it.acao === 'atualizar') soAoCriar.forEach((c) => { delete base[c]; });
+      const dados = Object.assign(base, carimbo,
+        it.acao === 'atualizar' ? { atualizado_em: serverTimestamp() } : { criado_em: serverTimestamp() });
+      try {
+        if (it.alvoId) {
+          // Existente: sempre merge, para não apagar o que o sistema já gravou.
+          // Novo com id definido: merge só se o arquivo pedir.
+          const merge = it.acao === 'atualizar' ? true : !!it.doc.merge;
+          await setDoc(doc(db, 'redes', REDE, col, it.alvoId), dados, { merge });
+        } else {
+          const ref = doc(collection(db, 'redes', REDE, col));
+          await setDoc(ref, dados);
+          it.alvoId = ref.id;
+        }
+        res.ok++;
+        if (it.acao === 'atualizar') res.atualizados++; else res.criados++;
+      } catch (e) {
+        res.erro++;
+        const msg = (e && e.code) || String(e);
+        res.erros.push({ id: it.alvoId || '(auto)', erro: msg });
+        log(`  ERRO em ${col}/${it.alvoId || '(auto)'}: ${msg}`, 'erro');
+      }
+    }
+    relatorio.colecoes[col] = res;
+    log(`${col}: ${res.ok} gravados (${res.criados} novos, ${res.atualizados} atualizados), ${res.erro} erros.`);
+  }
+  relatorio.fim = new Date().toISOString();
+  $('carga-status').textContent = 'Carga concluída. Confira as telas da rede e baixe o relatório.';
+  $('btn-baixar').disabled = false;
+  $('btn-preflight').disabled = false;
+  log('Concluído.');
+});
+
+$('btn-baixar').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(relatorio, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `relatorio-carga-${REDE}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
+  a.click();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+{
+  "comite_gestor": [
+    {
+      "ies": "IF Goiano",
+      "nome": "ALAN CARLOS DA COSTA",
+      "cargo": "Pró-reitor",
+      "email": null
+    },
+    {
+      "ies": "IF Goiano",
+      "nome": "LIDIA MARIA DOS SANTOS MORAIS",
+      "cargo": "Responsável relações internacionais",
+      "email": null
+    },
+    {
+      "ies": "UNISC",
+      "nome": "ADILSON BEN DA COSTA",
+      "cargo": "Pró-reitor",
+      "email": null
+    },
+    {
+      "ies": "UNISC",
+      "nome": "ANDRE LUIZ MAURER",
+      "cargo": "Responsável relações internacionais",
+      "email": null
+    },
+    {
+      "ies": "UFG",
+      "nome": "WILSON JOSE FLORES JUNIOR",
+      "cargo": "Pró-reitor",
+      "email": null
+    },
+    {
+      "ies": "UFG",
+      "nome": "REJANE FARIA RIBEIRO ROTTA",
+      "cargo": "Responsável relações internacionais",
+      "email": null
+    },
+    {
+      "ies": "UNIFESP",
+      "nome": "FERNANDO ATIQUE",
+      "cargo": "Pró-reitor",
+      "email": null
+    },
+    {
+      "ies": "UNIFESP",
+      "nome": "KAREN SPADARI FERREIRA",
+      "cargo": "Responsável relações internacionais",
+      "email": null
+    },
+    {
+      "ies": "UFRRJ",
+      "nome": "JOSE LUIS FERNANDO LUQUE ALEJOS",
+      "cargo": "Pró-reitor",
+      "email": null
+    },
+    {
+      "ies": "UFRRJ",
+      "nome": "SHANA DE MATTOS DE OLIVEIRA COELHO",
+      "cargo": "Responsável relações internacionais",
+      "email": null
+    },
+    {
+      "ies": "URCA",
+      "nome": "JULIANA MARIA OLIVEIRA SILVA",
+      "cargo": "Pró-reitor",
+      "email": null
+    },
+    {
+      "ies": "URCA",
+      "nome": "MARIA DANIELY FREIRE GUERRA",
+      "cargo": "Responsável relações internacionais",
+      "email": null
+    }
+  ],
+  "comite_administrativo": [
+    {
+      "ies": "UFG",
+      "nome": "EDIMAR VIEIRA DANTAS",
+      "funcao": "Coordenador de Administração e Finanças",
+      "email": null
+    },
+    {
+      "ies": "UFG",
+      "nome": "THEMERSON BLENNER CAVALCANTE SOUZA",
+      "funcao": "Coordenador de Articulação entre PPGs integrantes da Rede",
+      "email": null
+    },
+    {
+      "ies": "UFG",
+      "nome": "MARCOS LINHARES GOES",
+      "funcao": "Coordenador de Relações Interinstitucionais e Internacionais",
+      "email": null
+    },
+    {
+      "ies": "IF Goiano",
+      "nome": "SUZANA MARIA LOURES DE OLIVEIRA MARCIONILIO",
+      "funcao": "Diretora de Pesquisa, Pós-Graduação e Inovação do IF Goiano - Campus Rio Verde",
+      "email": null
+    },
+    {
+      "ies": "IF Goiano",
+      "nome": "TIAGO DO PRADO PAIM",
+      "funcao": "Coordenador de Internacionalização",
+      "email": null
+    },
+    {
+      "ies": "IF Goiano",
+      "nome": "ALESSANDRO RIBEIRO DE MORAIS",
+      "funcao": "Coordenador Programa de Pós-Graduação Biodiversidade e Conservação",
+      "email": null
+    },
+    {
+      "ies": "URCA",
+      "nome": "HENRIQUE DOUGLAS MELO COUTINHO",
+      "funcao": "Representante da Química Bológica (URCA)",
+      "email": null
+    },
+    {
+      "ies": "URCA",
+      "nome": "LUIZ CARLOS CARVALHO SIQUEIRA",
+      "funcao": "Coordenador do Mestrado em Educação (URCA)",
+      "email": null
+    },
+    {
+      "ies": "UFRRJ",
+      "nome": "ANA CRISTINA DE FREITAS OLIVEIRA",
+      "funcao": "Administradora da CORIN",
+      "email": null
+    },
+    {
+      "ies": "UFRRJ",
+      "nome": "ISIS DO NASCIMENTO SARDINHA",
+      "funcao": "Assistente em Administração da CORIN",
+      "email": null
+    },
+    {
+      "ies": "UNIFESP",
+      "nome": "DANIEL ARAKI RIBEIRO",
+      "funcao": "Professor Titular, Coordenador Institucional de Pós-Graduação",
+      "email": null
+    },
+    {
+      "ies": "UNIFESP",
+      "nome": "CHARISTON ANDRE DAL BELO",
+      "funcao": "Professor Titular, Coordenador de Programas e Projetos Internacionais",
+      "email": null
+    },
+    {
+      "ies": "UNISC",
+      "nome": "JANAINA RAMIRES HAAS",
+      "funcao": "Assessora de Direção de Pesquisa e Pós-Graduação Stricto Sensu",
+      "email": null
+    },
+    {
+      "ies": "UNISC",
+      "nome": "VITORIA CARVALHO ROCHO DA SILVA",
+      "funcao": "Assistente Internacional",
+      "email": null
+    },
+    {
+      "ies": "UNISC",
+      "nome": "MARLETI SILVEIRA DA SILVA",
+      "funcao": "Assistente de Direção de Pesquisa e Pós-Graduação Stricto Sensu",
+      "email": null
+    }
+  ]
+}

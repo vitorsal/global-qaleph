@@ -36,6 +36,10 @@
     <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
+    <!-- A identidade das seções da abertura (cg-kpi-card, comite-row, tema-card,
+         cg-notas-mini): é o CSS que estilizava a página de divulgação da rede. -->
+    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="/assets/css/abertura.css">
     <!-- Ícones e estilo da caixa de login: são os do gate, e o gate é o mesmo
          das telas do sistema. -->
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -164,10 +168,19 @@
             opacity: 0; visibility: hidden; transform: translateY(-8px);
         }
 
+        /* Em /{rede}, com a abertura no ar, o canto superior esquerdo é das
+           logos da rede (gov.br em primeiro). O seletor vai para a direita,
+           ao lado do Entrar: 124px é o `right` do Entrar com som e vídeo
+           ligados (o widget calcula), 83px a largura dele, 12px o vão. */
+        body.tem-abertura .lp-idioma-hero { left: auto; right: 219px; }
+
         @media (max-width: 620px) {
             /* Acompanha o `top: 16px` que os controles do hero assumem quando
-               não há barra de logos — e esta página não tem. */
+               não há barra de logos. */
             .lp-idioma-hero { top: 16px; left: 16px; }
+            /* Com logos, o widget desce os controles para 100px, abaixo da
+               barra; o seletor desce junto, do lado oposto ao Entrar. */
+            body.tem-abertura .lp-idioma-hero { top: 100px; left: 16px; right: auto; }
             .lp-idioma-hero .qg-idioma-btn {
                 height: 32px; padding: 0 13px; border-width: 1px; font-size: 12.5px;
             }
@@ -329,6 +342,9 @@
     <!-- Antes do gate.js: é este sinal que o impede de tomar a tela. -->
     <script>window.CGT_GATE_MANUAL = true;</script>
     <script src="/redes/assets/rotas.js"></script>
+    <!-- A abertura da rede: o mapa e, depois dele, quem desenha as seções. -->
+    <script defer src="/redes/assets/mapa-brasil.js"></script>
+    <script defer src="/redes/abertura.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
     <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/redes/assets/inatividade.js"></script>
@@ -365,6 +381,70 @@
 <div class="lp-idioma-hero" id="lp-idioma-hero" data-qg-idioma="esquerda"></div>
 
 <div id="hero"></div>
+
+<!--
+  A ABERTURA DA REDE: o que a rede mostra a quem ainda não entrou.
+
+  Só aparece em /{rede}, e só quando `publico/resumo` existe: em `/`, a raiz
+  do domínio, a abertura é a do produto (a seção "sobre" logo abaixo). As
+  seções são as da página de divulgação da rede, com a mesma marcação e o
+  mesmo CSS (capes-global.css): o mapa das instituições com as notas CAPES,
+  os quatro números do orçamento, o Comitê Gestor por instituição e rubrica,
+  e os valores por tema, ano a ano. Quem desenha é /redes/abertura.js, de um
+  documento público só.
+
+  O menu lateral e a barra superior NÃO existem aqui: são do sistema, atrás
+  do login. É o botão Entrar do hero que leva até lá.
+-->
+<div id="abertura" class="cg-main" hidden aria-label="Abertura da rede">
+
+    <section id="secao-mapa" class="cg-hero" aria-label="Instituições da Rede no mapa e a Rede em números">
+        <div class="container ab-container-largo">
+            <!-- O mapa no centro; de cada lado, um painel explicativo (ODS à
+                 esquerda, políticas públicas à direita) em tela larga. Em tela
+                 estreita os painéis descem para baixo do mapa. Quem desenha é
+                 renderAnalises, de publico/resumo.analises. -->
+            <div class="ab-mapa-grade">
+                <aside class="ab-analises ab-analises-esq" id="analises-esq" aria-label="A Rede em números, parte 1"></aside>
+                <div class="ab-mapa-centro">
+                    <div id="mapa-container" class="cg-mapa-container">
+                        <div id="secao-notas" class="cg-notas-mini">
+                            <span class="cg-notas-mini-label">Notas CAPES</span>
+                            <div class="cg-notas-mini-bars" id="notas-mini-bars"></div>
+                        </div>
+                    </div>
+                    <div id="mapa-legenda" class="cg-mapa-legenda"></div>
+                </div>
+                <aside class="ab-analises ab-analises-dir" id="analises-dir" aria-label="A Rede em números, parte 2"></aside>
+            </div>
+            <!-- O painel das bolsas, largo, abaixo do mapa: tem filtro. -->
+            <div class="ab-analises-base-wrap" id="analises-base-wrap" hidden>
+                <div class="ab-analises-base" id="analises-base"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="secao-kpis" class="cg-section" aria-label="Resumo financeiro da Rede">
+        <div class="container">
+            <div id="kpi-grid" class="cg-kpi-grid"></div>
+        </div>
+    </section>
+
+    <section id="secao-comite" class="cg-section" aria-labelledby="abertura-comite-tit">
+        <div class="container">
+            <h2 class="section-title" id="abertura-comite-tit">Comitê Gestor: Missões, Ações e Bolsas</h2>
+            <div id="comite-barras"></div>
+        </div>
+    </section>
+
+    <section id="secao-financeiro" class="cg-section" aria-labelledby="abertura-temas-tit">
+        <div class="container">
+            <h2 class="section-title" id="abertura-temas-tit">Valores por Tema</h2>
+            <div id="temas-cards"></div>
+        </div>
+    </section>
+
+</div>
 
 <!--
   O nome escrito por extenso, e a finalidade em uma frase.
@@ -494,10 +574,11 @@
     s.src = '/redes/hero-globo/hero-widget.js';
     s.onload = function () {
         window.CapesHeroGlobo.mount(hero, {
-            // Sem as logos institucionais. São gov.br, CAPES, UFG, PRPG e SRI
-            // — as três últimas de UMA universidade, e cada rede que usa o
-            // sistema é de outra. Marca de terceiro na porta de entrada do
-            // cliente é erro de fato, não enfeite.
+            // Sem logos institucionais AQUI: gov.br, CAPES, UFG, PRPG e SRI
+            // são de UMA universidade, e cada rede que usa o sistema é de
+            // outra. Em /{rede}, as logos que a rede declarou
+            // (`publico/resumo.hero_logos`) entram depois, pelo abertura.js,
+            // quando o documento público chega.
             logos: false,
             assinatura: 'Qaleph Tecnologia &middot; '
                 + '<a href="mailto:global@qaleph.com" style="color:inherit;">global@qaleph.com</a>',
