@@ -207,8 +207,12 @@
   function telaFormulario(rede) {
     const nome = (rede && rede.nome) || REDE.toUpperCase();
     const descricao = rede && rede.descricao;
+    // O <h1> já está no fonte (index.html), para existir antes do JS; aqui
+    // ele só ganha o nome da rede. textContent, não innerHTML: `nome` vem do
+    // banco e não precisa de esc().
+    const titulo = document.getElementById('cgp-titulo');
+    if (titulo) titulo.textContent = 'Indicação para o Comitê da ' + comRede(nome);
     pintar(''
-      + '<h1 class="cgp-titulo">Indicação para o Comitê da ' + esc(comRede(nome)) + '</h1>'
       + (descricao ? '<p class="cgp-subtitulo">' + esc(descricao) + '</p>' : '')
       + '<p class="cgp-intro">Preencha os dados de quem representa a sua '
         + 'instituição no Comitê Gestor ou no Comitê Administrativo desta rede. '

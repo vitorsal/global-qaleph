@@ -202,6 +202,14 @@ class Previa(http.server.SimpleHTTPRequestHandler):
             nome = nome[len('gaia/'):]
         if nome in ('previa.html', 'previa-escuro.html'):
             return os.path.join(AQUI, nome)
+        # As telas da rede, como o Hosting as entrega: `/gaia/comite-gestor`
+        # e' o rewrite `/*/comite-gestor{,/**}` -> `redes/comite-gestor/
+        # index.html` do firebase.json. So' o endereco do modulo (com ou sem
+        # barra); os arquivos dele sao referenciados por caminho absoluto.
+        modulo = nome.rstrip('/')
+        tela = os.path.join(PUBLICO, 'redes', modulo, 'index.html')
+        if modulo and '/' not in modulo and os.path.isfile(tela):
+            return tela
         # Os estilos propostos para o mapa (so' a previa os carrega).
         if nome in ('propostas/estilos.js', 'propostas/estilos.css', 'propostas/paineis.js', 'propostas/paineis.css'):
             return os.path.join(PROPOSTAS, nome.split('/', 1)[1])

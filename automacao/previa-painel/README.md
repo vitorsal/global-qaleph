@@ -62,6 +62,13 @@ Abre `http://localhost:8788/gaia/` (a abertura). O painel fica em
 abertura o tema é o de `theme.js`: gravar `localStorage['daf-theme'] = 'dark'`
 e recarregar.
 
+As telas públicas da rede abrem pelo mesmo endereço que o Hosting usa:
+`/gaia/comite-gestor` entrega `public/redes/comite-gestor/index.html`, como o
+rewrite `/*/comite-gestor{,/**}` do `firebase.json` (vale para qualquer
+`public/redes/<modulo>/index.html`). Essa tela lê `redes/gaia` do Firestore
+de produção (leitura pública), então mostra o nome e as logos reais da rede;
+as telas atrás do login continuam parando no gate.
+
 **A referência é `pos-ufg.com/gaia`.** A abertura usa a mesma marcação e o
 mesmo CSS (`capes-global.css`) daquela página, e foi medida contra ela a 1440px
 nos dois temas: mesmo `viewBox` do mapa (700 x 580), mesma caixa (900 x 746),

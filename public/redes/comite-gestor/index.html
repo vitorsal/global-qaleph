@@ -84,7 +84,17 @@
     <div class="cgp-globo-embed" id="cgp-globo"></div>
   </div>
 
-  <section class="tl-card cgp-card" id="cgp-conteudo" tabindex="-1" aria-live="polite"></section>
+  <!-- O <h1> mora no fonte, não no JS: é o cabeçalho que o leitor de tela e
+       o conferidor (conferir-acessibilidade.js, regra 4) procuram antes de
+       qualquer script rodar, e esta página não carrega o nav.js que o
+       injetaria nas outras telas. O JS só completa o texto com o nome da
+       rede (`telaFormulario` em comite-gestor.js) e pinta o resto dentro de
+       #cgp-conteudo; assim o título também fica de pé nas telas de estado
+       (carregando, rede não encontrada, recebido). -->
+  <section class="tl-card cgp-card">
+    <h1 class="cgp-titulo" id="cgp-titulo">Indicação para o Comitê</h1>
+    <div id="cgp-conteudo" tabindex="-1" aria-live="polite"></div>
+  </section>
 </main>
 
 <!-- Rodapé institucional -- fora do <main>, o mesmo <footer class="lp-rodape">

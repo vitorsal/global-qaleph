@@ -84,10 +84,6 @@ logos (Coordenadora e Associadas).
 
 ## O que fica de aviso
 
-- A verificação local de acessibilidade (`npm run acessibilidade`) reprova
-  por `public/redes/comite-gestor/index.html` estar sem `<h1>`. Veio com os
-  commits da tela do Comitê Gestor; não impede a publicação, mas vale
-  corrigir naquela tela.
 - A abertura é pública e cada visita lê UM documento (`publico/resumo`, uns
   20 KB). Não há leitura de outras coleções sem login.
 
