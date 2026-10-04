@@ -62,6 +62,12 @@ Abre `http://localhost:8788/gaia/` (a abertura). O painel fica em
 abertura o tema é o de `theme.js`: gravar `localStorage['daf-theme'] = 'dark'`
 e recarregar.
 
+Desde 03/10/2026 o mapa vem solto na página: o mesmo desenho, com o relevo
+se dissolvendo no papel em vez da caixa retangular (`ESTILOS.integrado` em
+abertura.js, uma máscara de borda suave sobre o fundo, unida ao contorno do
+país; testado a pedido e aprovado no mesmo dia). `/gaia/?estilo=padrao`
+mostra a versão com a caixa, para comparar.
+
 As telas públicas da rede abrem pelo mesmo endereço que o Hosting usa:
 `/gaia/comite-gestor` entrega `public/redes/comite-gestor/index.html`, como o
 rewrite `/*/comite-gestor{,/**}` do `firebase.json` (vale para qualquer

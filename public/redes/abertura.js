@@ -132,7 +132,9 @@
    *
    * Outros estilos entram por `window.CGT_ABERTURA_ESTILOS_EXTRA` (é como a
    * prévia local compara propostas lado a lado) e o escolhido vem de
-   * `?estilo=` ou de `window.CGT_ABERTURA_ESTILO`. Em produção vale `padrao`.
+   * `?estilo=` ou de `window.CGT_ABERTURA_ESTILO`. Em produção vale
+   * ESTILO_PRODUCAO: `integrado`, o `padrao` com o fundo solto na página
+   * (aprovado em 03/10/2026); `?estilo=padrao` devolve a caixa retangular.
    *
    * COR DE TEMA NUNCA EM LINHA. O que depende do tema claro/escuro (fundo dos
    * estados, casco dos raios, borda dos discos, cartões, verde dos raios) é
@@ -299,14 +301,44 @@
           + (coord ? '<span class="leg-tag">coord.</span>' : '') + '</span>';
       },
     },
+    /**
+     * O estilo de produção desde 03/10/2026 (testado a pedido e aprovado no
+     * mesmo dia): o mapa solto na página, sem a caixa do relevo. É o
+     * `padrao` inteiro; só o FUNDO (relevo, véus, coordenadas)
+     * passa por uma máscara de borda suave: um retângulo branco desfocado,
+     * que vai a transparente nos últimos ~36 unidades do viewBox, unido ao
+     * contorno do Brasil, que fica inteiro. Assim o oceano e os vizinhos se
+     * dissolvem no papel da página e o país continua nítido até a costa,
+     * mesmo onde encosta na borda (o Rio Grande do Sul fica a uns 12 px do
+     * fim). Estados, raios, marcas e rótulos ficam fora da máscara.
+     * `?estilo=padrao` mostra a versão com a caixa, para comparar.
+     */
+    integrado: {
+      classe: 'estilo-integrado',
+      defs: function (ctx) {
+        const M = 36;
+        return ESTILOS.padrao.defs(ctx)
+          + '<filter id="ab-borda-suave-blur" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="' + f1(M / 2) + '"></feGaussianBlur></filter>'
+          + '<mask id="ab-borda-suave" maskUnits="userSpaceOnUse" x="0" y="0" width="' + ctx.L + '" height="' + ctx.A + '">'
+          + '<rect x="' + M + '" y="' + M + '" width="' + (ctx.L - 2 * M) + '" height="' + (ctx.A - 2 * M) + '" rx="' + M + '" fill="white" filter="url(#ab-borda-suave-blur)"></rect>'
+          + (ctx.pais ? '<path d="' + ctx.pais + '" fill="white"></path>' : '')
+          + '</mask>';
+      },
+      fundo: function (ctx) {
+        return '<g class="ab-fundo-solto" mask="url(#ab-borda-suave)">' + ESTILOS.padrao.fundo(ctx) + '</g>';
+      },
+    },
   };
   Object.assign(ESTILOS, window.CGT_ABERTURA_ESTILOS_EXTRA || {});
   window.CGT_ABERTURA_ESTILOS = ESTILOS;
 
+  /** O estilo que vale sem `?estilo=`: o `padrao` solto na página. */
+  const ESTILO_PRODUCAO = 'integrado';
+
   function estiloEscolhido() {
     let nome = null;
     try { nome = new URLSearchParams(window.location.search).get('estilo'); } catch (_) { /* sem URL */ }
-    nome = nome || window.CGT_ABERTURA_ESTILO || 'padrao';
+    nome = nome || window.CGT_ABERTURA_ESTILO || ESTILO_PRODUCAO;
     return Object.assign({ nome: nome }, ESTILOS.padrao, ESTILOS[nome] || {});
   }
 
@@ -563,6 +595,16 @@
         ? legendaLogos(insts)
         : insts.map(function (i) { return estilo.legendaItem(i, ctx); }).join('');
       legenda.classList.add(estilo.classe || 'estilo-padrao');
+      // Em tela estreita a legenda é uma linha que rola de lado
+      // (abertura.css). Ao receber foco, o navegador só rola até uma logo
+      // que esteja TODA fora da área visível; uma cortada pela borda (a
+      // 640px a última passa 42px) fica cortada, com o anel de foco pela
+      // metade. Rola o mínimo para ela inteira; `nearest` nos dois eixos
+      // para a página não pular na vertical.
+      legenda.addEventListener('focusin', function (e) {
+        const alvo = e.target && e.target.closest ? e.target.closest('.leg-logo-link') : null;
+        if (alvo && legenda.scrollWidth > legenda.clientWidth) alvo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
     }
 
     renderNotas(r);
