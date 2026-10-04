@@ -1,7 +1,7 @@
 {
  "rede": "gaia",
- "versao": "proposta_aprovada_2026-03",
- "gerado_em": "2026-10-02T23:56:03-03:00",
+ "versao": "proposta_aprovada_2026-03+atualizacao_2026-10",
+ "gerado_em": "2026-10-04T00:33:01-03:00",
  "fontes": [
   "diagnostico_IF_Goiano.json",
   "diagnostico_UFG.json",
@@ -16,7 +16,10 @@
   "plano_acao_t1.json",
   "plano_acao_t2.json",
   "plano_acao_t3.json",
-  "plano_acao_t4.json"
+  "plano_acao_t4.json",
+  "dados/bolsas-2027-ajuste.json",
+  "https://docs.google.com/spreadsheets/d/1EfoCEaqGZvwbsR5cEzlwuqcD0bX4d5Tq/ (REDE GAIA - Orcamento, aba \"Bolsas 2027 - Ajuste dos Temas\")",
+  "https://docs.google.com/spreadsheets/d/1g_80rIo6R4bBrYgT9jFhS_epa67jwIpR/ (Adequacoes 2027, abas \"Consolidacao\" e \"Tema N\")"
  ],
  "colecoes": [
   {
@@ -8591,37 +8594,8 @@
     "estourada",
     "lancamentos_seq"
    ],
-   "observacao": "",
+   "observacao": "Exercicios 2027-2030 como na plataforma da CAPES (atualizacao de 10/2026). 25 linhas de 2026 saem de cena: a carga as marca ativa=false, nao apaga.",
    "docs": [
-    {
-     "id": "2026__capes__tema__missoes-trabalho__ies__ufg",
-     "merge": false,
-     "dados": {
-      "exercicio": 2026,
-      "fonte": "capes",
-      "nivel": "tema",
-      "rubrica": "missoes_trabalho",
-      "escopo": "ies",
-      "nome": "UFG",
-      "ies": "UFG",
-      "tema": null,
-      "aprovado": 400000.0,
-      "solicitado": 400000.0,
-      "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 10
-      },
-      "papel": "Coordenadora",
-      "ordem": 1,
-      "executado_origem": "calculado",
-      "despesas_contadas": 0,
-      "saldo": 400000.0,
-      "estourada": false,
-      "lancamentos_seq": 0,
-      "ativa": true
-     }
-    },
     {
      "id": "2027__capes__tema__missoes-trabalho__ies__ufg",
      "merge": false,
@@ -8692,6 +8666,35 @@
       "nome": "UFG",
       "ies": "UFG",
       "tema": null,
+      "aprovado": 400000.0,
+      "solicitado": 400000.0,
+      "executado": 0,
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 10
+      },
+      "papel": "Coordenadora",
+      "ordem": 1,
+      "executado_origem": "calculado",
+      "despesas_contadas": 0,
+      "saldo": 400000.0,
+      "estourada": false,
+      "lancamentos_seq": 0,
+      "ativa": true
+     }
+    },
+    {
+     "id": "2030__capes__tema__missoes-trabalho__ies__ufg",
+     "merge": false,
+     "dados": {
+      "exercicio": 2030,
+      "fonte": "capes",
+      "nivel": "tema",
+      "rubrica": "missoes_trabalho",
+      "escopo": "ies",
+      "nome": "UFG",
+      "ies": "UFG",
+      "tema": null,
       "aprovado": 399999.72,
       "solicitado": 399999.72,
       "executado": 0,
@@ -8704,32 +8707,6 @@
       "executado_origem": "calculado",
       "despesas_contadas": 0,
       "saldo": 399999.72,
-      "estourada": false,
-      "lancamentos_seq": 0,
-      "ativa": true
-     }
-    },
-    {
-     "id": "2026__capes__tema__acoes-institucionais__ies__ufg",
-     "merge": false,
-     "dados": {
-      "exercicio": 2026,
-      "fonte": "capes",
-      "nivel": "tema",
-      "rubrica": "acoes_institucionais",
-      "escopo": "ies",
-      "nome": "UFG",
-      "ies": "UFG",
-      "tema": null,
-      "aprovado": 357026.03,
-      "solicitado": 357026.03,
-      "executado": 0,
-      "natureza_despesa": "custeio",
-      "papel": "Coordenadora",
-      "ordem": 1,
-      "executado_origem": "calculado",
-      "despesas_contadas": 0,
-      "saldo": 357026.03,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -8814,10 +8791,36 @@
      }
     },
     {
-     "id": "2026__capes__tema__bolsas__ies__ufg",
+     "id": "2030__capes__tema__acoes-institucionais__ies__ufg",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
+      "fonte": "capes",
+      "nivel": "tema",
+      "rubrica": "acoes_institucionais",
+      "escopo": "ies",
+      "nome": "UFG",
+      "ies": "UFG",
+      "tema": null,
+      "aprovado": 357026.03,
+      "solicitado": 357026.03,
+      "executado": 0,
+      "natureza_despesa": "custeio",
+      "papel": "Coordenadora",
+      "ordem": 1,
+      "executado_origem": "calculado",
+      "despesas_contadas": 0,
+      "saldo": 357026.03,
+      "estourada": false,
+      "lancamentos_seq": 0,
+      "ativa": true
+     }
+    },
+    {
+     "id": "2027__capes__tema__bolsas__ies__ufg",
+     "merge": false,
+     "dados": {
+      "exercicio": 2027,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "bolsas",
@@ -8840,10 +8843,10 @@
      }
     },
     {
-     "id": "2027__capes__tema__bolsas__ies__ufg",
+     "id": "2028__capes__tema__bolsas__ies__ufg",
      "merge": false,
      "dados": {
-      "exercicio": 2027,
+      "exercicio": 2028,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "bolsas",
@@ -8866,10 +8869,10 @@
      }
     },
     {
-     "id": "2028__capes__tema__bolsas__ies__ufg",
+     "id": "2029__capes__tema__bolsas__ies__ufg",
      "merge": false,
      "dados": {
-      "exercicio": 2028,
+      "exercicio": 2029,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "bolsas",
@@ -8892,10 +8895,10 @@
      }
     },
     {
-     "id": "2029__capes__tema__bolsas__ies__ufg",
+     "id": "2030__capes__tema__bolsas__ies__ufg",
      "merge": false,
      "dados": {
-      "exercicio": 2029,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "bolsas",
@@ -8912,35 +8915,6 @@
       "executado_origem": "calculado",
       "despesas_contadas": 0,
       "saldo": 200952.0,
-      "estourada": false,
-      "lancamentos_seq": 0,
-      "ativa": true
-     }
-    },
-    {
-     "id": "2026__capes__tema__missoes-trabalho__ies__if-goiano",
-     "merge": false,
-     "dados": {
-      "exercicio": 2026,
-      "fonte": "capes",
-      "nivel": "tema",
-      "rubrica": "missoes_trabalho",
-      "escopo": "ies",
-      "nome": "IF Goiano",
-      "ies": "IF Goiano",
-      "tema": null,
-      "aprovado": 100000.0,
-      "solicitado": 100000.0,
-      "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 3
-      },
-      "papel": "Associada",
-      "ordem": 2,
-      "executado_origem": "calculado",
-      "despesas_contadas": 0,
-      "saldo": 100000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9034,26 +9008,29 @@
      }
     },
     {
-     "id": "2026__capes__tema__acoes-institucionais__ies__if-goiano",
+     "id": "2030__capes__tema__missoes-trabalho__ies__if-goiano",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
       "nome": "IF Goiano",
       "ies": "IF Goiano",
       "tema": null,
-      "aprovado": 42298.13,
-      "solicitado": 42298.13,
+      "aprovado": 100000.0,
+      "solicitado": 100000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 3
+      },
       "papel": "Associada",
       "ordem": 2,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 42298.13,
+      "saldo": 100000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9138,29 +9115,26 @@
      }
     },
     {
-     "id": "2026__capes__tema__missoes-trabalho__ies__urca",
+     "id": "2030__capes__tema__acoes-institucionais__ies__if-goiano",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
-      "nome": "URCA",
-      "ies": "URCA",
+      "nome": "IF Goiano",
+      "ies": "IF Goiano",
       "tema": null,
-      "aprovado": 100000.0,
-      "solicitado": 100000.0,
+      "aprovado": 42298.13,
+      "solicitado": 42298.13,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 1
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
-      "ordem": 3,
+      "ordem": 2,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 100000.0,
+      "saldo": 42298.13,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9183,7 +9157,7 @@
       "executado": 0,
       "natureza_despesa": "missoes",
       "missao_parametros": {
-       "quantidade": 3
+       "quantidade": 1
       },
       "papel": "Associada",
       "ordem": 3,
@@ -9212,7 +9186,7 @@
       "executado": 0,
       "natureza_despesa": "missoes",
       "missao_parametros": {
-       "quantidade": 2
+       "quantidade": 3
       },
       "papel": "Associada",
       "ordem": 3,
@@ -9254,26 +9228,29 @@
      }
     },
     {
-     "id": "2026__capes__tema__acoes-institucionais__ies__urca",
+     "id": "2030__capes__tema__missoes-trabalho__ies__urca",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
       "nome": "URCA",
       "ies": "URCA",
       "tema": null,
-      "aprovado": 42298.13,
-      "solicitado": 42298.13,
+      "aprovado": 100000.0,
+      "solicitado": 100000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 2
+      },
       "papel": "Associada",
       "ordem": 3,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 42298.13,
+      "saldo": 100000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9358,29 +9335,26 @@
      }
     },
     {
-     "id": "2026__capes__tema__missoes-trabalho__ies__ufrrj",
+     "id": "2030__capes__tema__acoes-institucionais__ies__urca",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
-      "nome": "UFRRJ",
-      "ies": "UFRRJ",
+      "nome": "URCA",
+      "ies": "URCA",
       "tema": null,
-      "aprovado": 120000.0,
-      "solicitado": 120000.0,
+      "aprovado": 42298.13,
+      "solicitado": 42298.13,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 4
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
-      "ordem": 4,
+      "ordem": 3,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 120000.0,
+      "saldo": 42298.13,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9474,26 +9448,29 @@
      }
     },
     {
-     "id": "2026__capes__tema__acoes-institucionais__ies__ufrrj",
+     "id": "2030__capes__tema__missoes-trabalho__ies__ufrrj",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
       "nome": "UFRRJ",
       "ies": "UFRRJ",
       "tema": null,
-      "aprovado": 45065.83,
-      "solicitado": 45065.83,
+      "aprovado": 120000.0,
+      "solicitado": 120000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 4
+      },
       "papel": "Associada",
       "ordem": 4,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 45065.83,
+      "saldo": 120000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9578,29 +9555,26 @@
      }
     },
     {
-     "id": "2026__capes__tema__missoes-trabalho__ies__unifesp",
+     "id": "2030__capes__tema__acoes-institucionais__ies__ufrrj",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
-      "nome": "UNIFESP",
-      "ies": "UNIFESP",
+      "nome": "UFRRJ",
+      "ies": "UFRRJ",
       "tema": null,
-      "aprovado": 100000.0,
-      "solicitado": 100000.0,
+      "aprovado": 45065.83,
+      "solicitado": 45065.83,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 4
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
-      "ordem": 5,
+      "ordem": 4,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 100000.0,
+      "saldo": 45065.83,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9694,26 +9668,29 @@
      }
     },
     {
-     "id": "2026__capes__tema__acoes-institucionais__ies__unifesp",
+     "id": "2030__capes__tema__missoes-trabalho__ies__unifesp",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
       "nome": "UNIFESP",
       "ies": "UNIFESP",
       "tema": null,
-      "aprovado": 65065.83,
-      "solicitado": 65065.83,
+      "aprovado": 100000.0,
+      "solicitado": 100000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 4
+      },
       "papel": "Associada",
       "ordem": 5,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 65065.83,
+      "saldo": 100000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9798,29 +9775,26 @@
      }
     },
     {
-     "id": "2026__capes__tema__missoes-trabalho__ies__unisc",
+     "id": "2030__capes__tema__acoes-institucionais__ies__unifesp",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
-      "nome": "UNISC",
-      "ies": "UNISC",
+      "nome": "UNIFESP",
+      "ies": "UNIFESP",
       "tema": null,
-      "aprovado": 100000.0,
-      "solicitado": 100000.0,
+      "aprovado": 65065.83,
+      "solicitado": 65065.83,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 3
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
-      "ordem": 6,
+      "ordem": 5,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 100000.0,
+      "saldo": 65065.83,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9914,26 +9888,29 @@
      }
     },
     {
-     "id": "2026__capes__tema__acoes-institucionais__ies__unisc",
+     "id": "2030__capes__tema__missoes-trabalho__ies__unisc",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
       "nome": "UNISC",
       "ies": "UNISC",
       "tema": null,
-      "aprovado": 65065.83,
-      "solicitado": 65065.83,
+      "aprovado": 100000.0,
+      "solicitado": 100000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 3
+      },
       "papel": "Associada",
       "ordem": 6,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 65065.83,
+      "saldo": 100000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -10018,10 +9995,36 @@
      }
     },
     {
-     "id": "2026__capes__tema__missoes-trabalho__tema__biodiversidade-e-sustentabilidade",
+     "id": "2030__capes__tema__acoes-institucionais__ies__unisc",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
+      "fonte": "capes",
+      "nivel": "tema",
+      "rubrica": "acoes_institucionais",
+      "escopo": "ies",
+      "nome": "UNISC",
+      "ies": "UNISC",
+      "tema": null,
+      "aprovado": 65065.83,
+      "solicitado": 65065.83,
+      "executado": 0,
+      "natureza_despesa": "custeio",
+      "papel": "Associada",
+      "ordem": 6,
+      "executado_origem": "calculado",
+      "despesas_contadas": 0,
+      "saldo": 65065.83,
+      "estourada": false,
+      "lancamentos_seq": 0,
+      "ativa": true
+     }
+    },
+    {
+     "id": "2030__capes__tema__missoes-trabalho__tema__biodiversidade-e-sustentabilidade",
+     "merge": false,
+     "dados": {
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "missoes_trabalho",
@@ -10134,10 +10137,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__manutencao-projetos__tema__biodiversidade-e-sustentabilidade",
+     "id": "2030__capes__tema__manutencao-projetos__tema__biodiversidade-e-sustentabilidade",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "manutencao_projetos",
@@ -10238,10 +10241,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__bolsas__tema__biodiversidade-e-sustentabilidade",
+     "id": "2030__capes__tema__bolsas__tema__biodiversidade-e-sustentabilidade",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "bolsas",
@@ -10342,10 +10345,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__missoes-trabalho__tema__saude-unica",
+     "id": "2030__capes__tema__missoes-trabalho__tema__saude-unica",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "missoes_trabalho",
@@ -10458,10 +10461,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__manutencao-projetos__tema__saude-unica",
+     "id": "2030__capes__tema__manutencao-projetos__tema__saude-unica",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "manutencao_projetos",
@@ -10562,10 +10565,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__bolsas__tema__saude-unica",
+     "id": "2030__capes__tema__bolsas__tema__saude-unica",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "bolsas",
@@ -10666,10 +10669,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__missoes-trabalho__tema__equidade-diversidade-e-reducao-das-desig",
+     "id": "2030__capes__tema__missoes-trabalho__tema__equidade-diversidade-e-reducao-das-desig",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "missoes_trabalho",
@@ -10782,10 +10785,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__manutencao-projetos__tema__equidade-diversidade-e-reducao-das-desig",
+     "id": "2030__capes__tema__manutencao-projetos__tema__equidade-diversidade-e-reducao-das-desig",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "manutencao_projetos",
@@ -10886,10 +10889,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__bolsas__tema__equidade-diversidade-e-reducao-das-desig",
+     "id": "2030__capes__tema__bolsas__tema__equidade-diversidade-e-reducao-das-desig",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "bolsas",
@@ -10990,10 +10993,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__missoes-trabalho__tema__ciencia-e-inovacao-para-o-desenvolviment",
+     "id": "2030__capes__tema__missoes-trabalho__tema__ciencia-e-inovacao-para-o-desenvolviment",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "missoes_trabalho",
@@ -11106,10 +11109,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__manutencao-projetos__tema__ciencia-e-inovacao-para-o-desenvolviment",
+     "id": "2030__capes__tema__manutencao-projetos__tema__ciencia-e-inovacao-para-o-desenvolviment",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "manutencao_projetos",
@@ -11210,10 +11213,10 @@
      }
     },
     {
-     "id": "2026__capes__tema__bolsas__tema__ciencia-e-inovacao-para-o-desenvolviment",
+     "id": "2030__capes__tema__bolsas__tema__ciencia-e-inovacao-para-o-desenvolviment",
      "merge": false,
      "dados": {
-      "exercicio": 2026,
+      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "bolsas",
@@ -11313,6 +11316,33 @@
       "ativa": true
      }
     }
+   ],
+   "desativar": [
+    "2026__capes__tema__acoes-institucionais__ies__if-goiano",
+    "2026__capes__tema__acoes-institucionais__ies__ufg",
+    "2026__capes__tema__acoes-institucionais__ies__ufrrj",
+    "2026__capes__tema__acoes-institucionais__ies__unifesp",
+    "2026__capes__tema__acoes-institucionais__ies__unisc",
+    "2026__capes__tema__acoes-institucionais__ies__urca",
+    "2026__capes__tema__bolsas__ies__ufg",
+    "2026__capes__tema__bolsas__tema__biodiversidade-e-sustentabilidade",
+    "2026__capes__tema__bolsas__tema__ciencia-e-inovacao-para-o-desenvolviment",
+    "2026__capes__tema__bolsas__tema__equidade-diversidade-e-reducao-das-desig",
+    "2026__capes__tema__bolsas__tema__saude-unica",
+    "2026__capes__tema__manutencao-projetos__tema__biodiversidade-e-sustentabilidade",
+    "2026__capes__tema__manutencao-projetos__tema__ciencia-e-inovacao-para-o-desenvolviment",
+    "2026__capes__tema__manutencao-projetos__tema__equidade-diversidade-e-reducao-das-desig",
+    "2026__capes__tema__manutencao-projetos__tema__saude-unica",
+    "2026__capes__tema__missoes-trabalho__ies__if-goiano",
+    "2026__capes__tema__missoes-trabalho__ies__ufg",
+    "2026__capes__tema__missoes-trabalho__ies__ufrrj",
+    "2026__capes__tema__missoes-trabalho__ies__unifesp",
+    "2026__capes__tema__missoes-trabalho__ies__unisc",
+    "2026__capes__tema__missoes-trabalho__ies__urca",
+    "2026__capes__tema__missoes-trabalho__tema__biodiversidade-e-sustentabilidade",
+    "2026__capes__tema__missoes-trabalho__tema__ciencia-e-inovacao-para-o-desenvolviment",
+    "2026__capes__tema__missoes-trabalho__tema__equidade-diversidade-e-reducao-das-desig",
+    "2026__capes__tema__missoes-trabalho__tema__saude-unica"
    ]
   },
   {
@@ -11321,6 +11351,7 @@
     "ano",
     "modalidade",
     "destino",
+    "duracao_meses",
     "alocacao_instancia",
     "tema",
     "ies"
@@ -11331,25 +11362,10 @@
    "campos_so_ao_criar": [
     "valor_original_aprovado"
    ],
-   "observacao": "",
+   "observacao": "Substitui: a carga apaga da rede as cotas que nao estao no arquivo (os ids mudaram, agora levam a duracao). 2027 dos temas e o ajuste aprovado em ago/2026; o resto e o PDF com os anos da plataforma (2027-2030).",
    "docs": [
     {
-     "id": "2027__comite-gestor__ufg__doutorado-sanduiche__brasil",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "brasil",
-      "quantidade": 2,
-      "valor_unitario": 28250.0,
-      "valor_total": 56500.0,
-      "valor_original_aprovado": 56500.0,
-      "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
-     }
-    },
-    {
-     "id": "2028__comite-gestor__ufg__doutorado-sanduiche__brasil",
+     "id": "2028__comite-gestor__ufg__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11360,11 +11376,12 @@
       "valor_total": 56500.0,
       "valor_original_aprovado": 56500.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__comite-gestor__ufg__doutorado-sanduiche__brasil",
+     "id": "2029__comite-gestor__ufg__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11375,14 +11392,31 @@
       "valor_total": 56500.0,
       "valor_original_aprovado": 56500.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2026__comite-gestor__ufg__doutorado-sanduiche__exterior",
+     "id": "2030__comite-gestor__ufg__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "brasil",
+      "quantidade": 2,
+      "valor_unitario": 28250.0,
+      "valor_total": 56500.0,
+      "valor_original_aprovado": 56500.0,
+      "alocacao_instancia": "comite_gestor",
+      "ies": "UFG",
+      "duracao_meses": 6
+     }
+    },
+    {
+     "id": "2027__comite-gestor__ufg__doutorado-sanduiche__exterior__4m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
       "modalidade": "doutorado_sanduiche",
       "destino": "exterior",
       "quantidade": 3,
@@ -11390,26 +11424,12 @@
       "valor_total": 182674.0,
       "valor_original_aprovado": 182674.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 4
      }
     },
     {
-     "id": "2027__comite-gestor__ufg__doutorado-sanduiche__exterior",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "exterior",
-      "quantidade": 2,
-      "valor_unitario": 60891.5,
-      "valor_total": 121783.0,
-      "valor_original_aprovado": 121783.0,
-      "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
-     }
-    },
-    {
-     "id": "2028__comite-gestor__ufg__doutorado-sanduiche__exterior",
+     "id": "2028__comite-gestor__ufg__doutorado-sanduiche__exterior__4m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11420,11 +11440,12 @@
       "valor_total": 121783.0,
       "valor_original_aprovado": 121783.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 4
      }
     },
     {
-     "id": "2029__comite-gestor__ufg__doutorado-sanduiche__exterior",
+     "id": "2029__comite-gestor__ufg__doutorado-sanduiche__exterior__4m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11435,14 +11456,31 @@
       "valor_total": 121783.0,
       "valor_original_aprovado": 121783.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 4
      }
     },
     {
-     "id": "2026__comite-gestor__ufg__prof-visitante-senior__exterior",
+     "id": "2030__comite-gestor__ufg__doutorado-sanduiche__exterior__4m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "quantidade": 2,
+      "valor_unitario": 60891.5,
+      "valor_total": 121783.0,
+      "valor_original_aprovado": 121783.0,
+      "alocacao_instancia": "comite_gestor",
+      "ies": "UFG",
+      "duracao_meses": 4
+     }
+    },
+    {
+     "id": "2027__comite-gestor__ufg__prof-visitante-senior__exterior__3m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
       "modalidade": "prof_visitante_senior",
       "destino": "exterior",
       "quantidade": 2,
@@ -11450,26 +11488,12 @@
       "valor_total": 152492.0,
       "valor_original_aprovado": 152492.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 3
      }
     },
     {
-     "id": "2027__comite-gestor__ufg__prof-visitante-senior__exterior",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "prof_visitante_senior",
-      "destino": "exterior",
-      "quantidade": 1,
-      "valor_unitario": 76246.0,
-      "valor_total": 76246.0,
-      "valor_original_aprovado": 76246.0,
-      "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
-     }
-    },
-    {
-     "id": "2028__comite-gestor__ufg__prof-visitante-senior__exterior",
+     "id": "2028__comite-gestor__ufg__prof-visitante-senior__exterior__3m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11480,26 +11504,28 @@
       "valor_total": 76246.0,
       "valor_original_aprovado": 76246.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 3
      }
     },
     {
-     "id": "2026__comite-gestor__ufg__capacitacao__exterior",
+     "id": "2029__comite-gestor__ufg__prof-visitante-senior__exterior__3m",
      "merge": false,
      "dados": {
-      "ano": 2026,
-      "modalidade": "capacitacao",
+      "ano": 2029,
+      "modalidade": "prof_visitante_senior",
       "destino": "exterior",
       "quantidade": 1,
-      "valor_unitario": 22669.0,
-      "valor_total": 22669.0,
-      "valor_original_aprovado": 22669.0,
+      "valor_unitario": 76246.0,
+      "valor_total": 76246.0,
+      "valor_original_aprovado": 76246.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 3
      }
     },
     {
-     "id": "2027__comite-gestor__ufg__capacitacao__exterior",
+     "id": "2027__comite-gestor__ufg__capacitacao__exterior__15d",
      "merge": false,
      "dados": {
       "ano": 2027,
@@ -11510,14 +11536,31 @@
       "valor_total": 22669.0,
       "valor_original_aprovado": 22669.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 0.5
      }
     },
     {
-     "id": "2028__comite-gestor__ufg__capacitacao__exterior",
+     "id": "2028__comite-gestor__ufg__capacitacao__exterior__15d",
      "merge": false,
      "dados": {
       "ano": 2028,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "quantidade": 1,
+      "valor_unitario": 22669.0,
+      "valor_total": 22669.0,
+      "valor_original_aprovado": 22669.0,
+      "alocacao_instancia": "comite_gestor",
+      "ies": "UFG",
+      "duracao_meses": 0.5
+     }
+    },
+    {
+     "id": "2029__comite-gestor__ufg__capacitacao__exterior__15d",
+     "merge": false,
+     "dados": {
+      "ano": 2029,
       "modalidade": "capacitacao",
       "destino": "exterior",
       "quantidade": 2,
@@ -11525,14 +11568,15 @@
       "valor_total": 45339.0,
       "valor_original_aprovado": 45339.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 0.5
      }
     },
     {
-     "id": "2029__comite-gestor__ufg__capacitacao__exterior",
+     "id": "2030__comite-gestor__ufg__capacitacao__exterior__15d",
      "merge": false,
      "dados": {
-      "ano": 2029,
+      "ano": 2030,
       "modalidade": "capacitacao",
       "destino": "exterior",
       "quantidade": 1,
@@ -11540,26 +11584,12 @@
       "valor_total": 22669.0,
       "valor_original_aprovado": 22669.0,
       "alocacao_instancia": "comite_gestor",
-      "ies": "UFG"
+      "ies": "UFG",
+      "duracao_meses": 0.5
      }
     },
     {
-     "id": "2027__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__brasil",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "brasil",
-      "quantidade": 12,
-      "valor_unitario": 28250.0,
-      "valor_total": 339000.0,
-      "valor_original_aprovado": 339000.0,
-      "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
-     }
-    },
-    {
-     "id": "2028__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__brasil",
+     "id": "2028__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11570,11 +11600,12 @@
       "valor_total": 339000.0,
       "valor_original_aprovado": 339000.0,
       "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
+      "tema": "Biodiversidade e Sustentabilidade",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__brasil",
+     "id": "2029__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11585,14 +11616,15 @@
       "valor_total": 339000.0,
       "valor_original_aprovado": 339000.0,
       "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
+      "tema": "Biodiversidade e Sustentabilidade",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2026__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior",
+     "id": "2030__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
       "modalidade": "doutorado_sanduiche",
       "destino": "exterior",
       "quantidade": 6,
@@ -11600,26 +11632,12 @@
       "valor_total": 497413.0,
       "valor_original_aprovado": 497413.0,
       "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
+      "tema": "Biodiversidade e Sustentabilidade",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "exterior",
-      "quantidade": 16,
-      "valor_unitario": 82902.19,
-      "valor_total": 1326435.0,
-      "valor_original_aprovado": 1326435.0,
-      "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
-     }
-    },
-    {
-     "id": "2028__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior",
+     "id": "2028__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11630,11 +11648,12 @@
       "valor_total": 1326435.0,
       "valor_original_aprovado": 1326435.0,
       "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
+      "tema": "Biodiversidade e Sustentabilidade",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior",
+     "id": "2029__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11645,41 +11664,12 @@
       "valor_total": 1326435.0,
       "valor_original_aprovado": 1326435.0,
       "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
+      "tema": "Biodiversidade e Sustentabilidade",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__biodiversidade-e-sustentabilidade__capacitacao__exterior",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "capacitacao",
-      "destino": "exterior",
-      "quantidade": 4,
-      "valor_unitario": 38881.0,
-      "valor_total": 155524.0,
-      "valor_original_aprovado": 155524.0,
-      "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
-     }
-    },
-    {
-     "id": "2027__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "prof_visitante_brasil",
-      "destino": "brasil",
-      "quantidade": 5,
-      "valor_unitario": 185100.0,
-      "valor_total": 925500.0,
-      "valor_original_aprovado": 925500.0,
-      "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
-     }
-    },
-    {
-     "id": "2028__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil",
+     "id": "2028__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil__12m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11690,11 +11680,12 @@
       "valor_total": 1110600.0,
       "valor_original_aprovado": 1110600.0,
       "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
+      "tema": "Biodiversidade e Sustentabilidade",
+      "duracao_meses": 12
      }
     },
     {
-     "id": "2029__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil",
+     "id": "2029__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil__12m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11705,14 +11696,15 @@
       "valor_total": 925500.0,
       "valor_original_aprovado": 925500.0,
       "alocacao_instancia": "tema",
-      "tema": "Biodiversidade e Sustentabilidade"
+      "tema": "Biodiversidade e Sustentabilidade",
+      "duracao_meses": 12
      }
     },
     {
-     "id": "2026__tema__saude-unica__doutorado-sanduiche__brasil",
+     "id": "2030__tema__saude-unica__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
       "modalidade": "doutorado_sanduiche",
       "destino": "brasil",
       "quantidade": 12,
@@ -11720,26 +11712,12 @@
       "valor_total": 339000.0,
       "valor_original_aprovado": 339000.0,
       "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
+      "tema": "Saúde Única",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__saude-unica__doutorado-sanduiche__brasil",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "brasil",
-      "quantidade": 16,
-      "valor_unitario": 28250.0,
-      "valor_total": 452000.0,
-      "valor_original_aprovado": 452000.0,
-      "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
-     }
-    },
-    {
-     "id": "2028__tema__saude-unica__doutorado-sanduiche__brasil",
+     "id": "2028__tema__saude-unica__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11750,11 +11728,12 @@
       "valor_total": 423750.0,
       "valor_original_aprovado": 423750.0,
       "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
+      "tema": "Saúde Única",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__saude-unica__doutorado-sanduiche__brasil",
+     "id": "2029__tema__saude-unica__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11765,14 +11744,15 @@
       "valor_total": 367250.0,
       "valor_original_aprovado": 367250.0,
       "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
+      "tema": "Saúde Única",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2026__tema__saude-unica__doutorado-sanduiche__exterior",
+     "id": "2030__tema__saude-unica__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
       "modalidade": "doutorado_sanduiche",
       "destino": "exterior",
       "quantidade": 13,
@@ -11780,26 +11760,12 @@
       "valor_total": 1077728.0,
       "valor_original_aprovado": 1077728.0,
       "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
+      "tema": "Saúde Única",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__saude-unica__doutorado-sanduiche__exterior",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "exterior",
-      "quantidade": 15,
-      "valor_unitario": 82902.2,
-      "valor_total": 1243533.0,
-      "valor_original_aprovado": 1243533.0,
-      "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
-     }
-    },
-    {
-     "id": "2028__tema__saude-unica__doutorado-sanduiche__exterior",
+     "id": "2028__tema__saude-unica__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11810,11 +11776,12 @@
       "valor_total": 1326435.0,
       "valor_original_aprovado": 1326435.0,
       "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
+      "tema": "Saúde Única",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__saude-unica__doutorado-sanduiche__exterior",
+     "id": "2029__tema__saude-unica__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11825,26 +11792,12 @@
       "valor_total": 1160630.0,
       "valor_original_aprovado": 1160630.0,
       "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
+      "tema": "Saúde Única",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__saude-unica__prof-visitante-brasil__brasil",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "prof_visitante_brasil",
-      "destino": "brasil",
-      "quantidade": 3,
-      "valor_unitario": 93650.0,
-      "valor_total": 280950.0,
-      "valor_original_aprovado": 280950.0,
-      "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
-     }
-    },
-    {
-     "id": "2028__tema__saude-unica__prof-visitante-brasil__brasil",
+     "id": "2028__tema__saude-unica__prof-visitante-brasil__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11855,14 +11808,15 @@
       "valor_total": 374600.0,
       "valor_original_aprovado": 374600.0,
       "alocacao_instancia": "tema",
-      "tema": "Saúde Única"
+      "tema": "Saúde Única",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2026__tema__equidade-diversidade-e-reducao-das-desig__doutorado-sanduiche__brasil",
+     "id": "2030__tema__equidade-diversidade-e-reducao-das-desigualdades__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
       "modalidade": "doutorado_sanduiche",
       "destino": "brasil",
       "quantidade": 9,
@@ -11870,26 +11824,12 @@
       "valor_total": 254250.0,
       "valor_original_aprovado": 254250.0,
       "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+      "tema": "Equidade, Diversidade e Redução das Desigualdades",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__equidade-diversidade-e-reducao-das-desig__doutorado-sanduiche__brasil",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "brasil",
-      "quantidade": 9,
-      "valor_unitario": 28250.0,
-      "valor_total": 254250.0,
-      "valor_original_aprovado": 254250.0,
-      "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
-     }
-    },
-    {
-     "id": "2028__tema__equidade-diversidade-e-reducao-das-desig__doutorado-sanduiche__brasil",
+     "id": "2028__tema__equidade-diversidade-e-reducao-das-desigualdades__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11900,11 +11840,12 @@
       "valor_total": 282500.0,
       "valor_original_aprovado": 282500.0,
       "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+      "tema": "Equidade, Diversidade e Redução das Desigualdades",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__equidade-diversidade-e-reducao-das-desig__doutorado-sanduiche__brasil",
+     "id": "2029__tema__equidade-diversidade-e-reducao-das-desigualdades__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11915,14 +11856,15 @@
       "valor_total": 254250.0,
       "valor_original_aprovado": 254250.0,
       "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+      "tema": "Equidade, Diversidade e Redução das Desigualdades",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2026__tema__equidade-diversidade-e-reducao-das-desig__doutorado-sanduiche__exterior",
+     "id": "2030__tema__equidade-diversidade-e-reducao-das-desigualdades__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
       "modalidade": "doutorado_sanduiche",
       "destino": "exterior",
       "quantidade": 13,
@@ -11930,26 +11872,12 @@
       "valor_total": 1077728.0,
       "valor_original_aprovado": 1077728.0,
       "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+      "tema": "Equidade, Diversidade e Redução das Desigualdades",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__equidade-diversidade-e-reducao-das-desig__doutorado-sanduiche__exterior",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "exterior",
-      "quantidade": 15,
-      "valor_unitario": 82902.2,
-      "valor_total": 1243533.0,
-      "valor_original_aprovado": 1243533.0,
-      "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
-     }
-    },
-    {
-     "id": "2028__tema__equidade-diversidade-e-reducao-das-desig__doutorado-sanduiche__exterior",
+     "id": "2028__tema__equidade-diversidade-e-reducao-das-desigualdades__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -11960,11 +11888,12 @@
       "valor_total": 1077728.0,
       "valor_original_aprovado": 1077728.0,
       "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+      "tema": "Equidade, Diversidade e Redução das Desigualdades",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__equidade-diversidade-e-reducao-das-desig__doutorado-sanduiche__exterior",
+     "id": "2029__tema__equidade-diversidade-e-reducao-das-desigualdades__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -11975,26 +11904,12 @@
       "valor_total": 1160630.0,
       "valor_original_aprovado": 1160630.0,
       "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+      "tema": "Equidade, Diversidade e Redução das Desigualdades",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__equidade-diversidade-e-reducao-das-desig__prof-visitante-brasil__brasil",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "prof_visitante_brasil",
-      "destino": "brasil",
-      "quantidade": 1,
-      "valor_unitario": 93650.0,
-      "valor_total": 93650.0,
-      "valor_original_aprovado": 93650.0,
-      "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
-     }
-    },
-    {
-     "id": "2028__tema__equidade-diversidade-e-reducao-das-desig__prof-visitante-brasil__brasil",
+     "id": "2028__tema__equidade-diversidade-e-reducao-das-desigualdades__prof-visitante-brasil__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -12005,11 +11920,12 @@
       "valor_total": 93650.0,
       "valor_original_aprovado": 93650.0,
       "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+      "tema": "Equidade, Diversidade e Redução das Desigualdades",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__equidade-diversidade-e-reducao-das-desig__prof-visitante-brasil__brasil",
+     "id": "2029__tema__equidade-diversidade-e-reducao-das-desigualdades__prof-visitante-brasil__brasil__5m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -12020,14 +11936,15 @@
       "valor_total": 79250.0,
       "valor_original_aprovado": 79250.0,
       "alocacao_instancia": "tema",
-      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+      "tema": "Equidade, Diversidade e Redução das Desigualdades",
+      "duracao_meses": 5
      }
     },
     {
-     "id": "2026__tema__ciencia-e-inovacao-para-o-desenvolviment__doutorado-sanduiche__brasil",
+     "id": "2030__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
       "modalidade": "doutorado_sanduiche",
       "destino": "brasil",
       "quantidade": 8,
@@ -12035,26 +11952,12 @@
       "valor_total": 226000.0,
       "valor_original_aprovado": 226000.0,
       "alocacao_instancia": "tema",
-      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__ciencia-e-inovacao-para-o-desenvolviment__doutorado-sanduiche__brasil",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "brasil",
-      "quantidade": 7,
-      "valor_unitario": 28250.0,
-      "valor_total": 197750.0,
-      "valor_original_aprovado": 197750.0,
-      "alocacao_instancia": "tema",
-      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
-     }
-    },
-    {
-     "id": "2028__tema__ciencia-e-inovacao-para-o-desenvolviment__doutorado-sanduiche__brasil",
+     "id": "2028__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -12065,11 +11968,12 @@
       "valor_total": 226000.0,
       "valor_original_aprovado": 226000.0,
       "alocacao_instancia": "tema",
-      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__ciencia-e-inovacao-para-o-desenvolviment__doutorado-sanduiche__brasil",
+     "id": "2029__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__doutorado-sanduiche__brasil__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -12080,14 +11984,15 @@
       "valor_total": 197750.0,
       "valor_original_aprovado": 197750.0,
       "alocacao_instancia": "tema",
-      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2026__tema__ciencia-e-inovacao-para-o-desenvolviment__doutorado-sanduiche__exterior",
+     "id": "2030__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
-      "ano": 2026,
+      "ano": 2030,
       "modalidade": "doutorado_sanduiche",
       "destino": "exterior",
       "quantidade": 10,
@@ -12095,26 +12000,12 @@
       "valor_total": 829022.0,
       "valor_original_aprovado": 829022.0,
       "alocacao_instancia": "tema",
-      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__ciencia-e-inovacao-para-o-desenvolviment__doutorado-sanduiche__exterior",
-     "merge": false,
-     "dados": {
-      "ano": 2027,
-      "modalidade": "doutorado_sanduiche",
-      "destino": "exterior",
-      "quantidade": 10,
-      "valor_unitario": 82902.2,
-      "valor_total": 829022.0,
-      "valor_original_aprovado": 829022.0,
-      "alocacao_instancia": "tema",
-      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
-     }
-    },
-    {
-     "id": "2028__tema__ciencia-e-inovacao-para-o-desenvolviment__doutorado-sanduiche__exterior",
+     "id": "2028__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
       "ano": 2028,
@@ -12125,11 +12016,12 @@
       "valor_total": 829022.0,
       "valor_original_aprovado": 829022.0,
       "alocacao_instancia": "tema",
-      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2029__tema__ciencia-e-inovacao-para-o-desenvolviment__doutorado-sanduiche__exterior",
+     "id": "2029__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__doutorado-sanduiche__exterior__6m",
      "merge": false,
      "dados": {
       "ano": 2029,
@@ -12140,25 +12032,540 @@
       "valor_total": 994826.0,
       "valor_original_aprovado": 994826.0,
       "alocacao_instancia": "tema",
-      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+      "duracao_meses": 6
      }
     },
     {
-     "id": "2027__tema__ciencia-e-inovacao-para-o-desenvolviment__prof-visitante-brasil__brasil",
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior__9m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 9,
+      "quantidade": 2,
+      "valor_unitario": 115918.1,
+      "valor_total": 231836.2,
+      "valor_original_aprovado": 231836.2,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior__7m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 7,
+      "quantidade": 2,
+      "valor_unitario": 93907.5,
+      "valor_total": 187815.0,
+      "valor_original_aprovado": 187815.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior__6m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 6,
+      "quantidade": 11,
+      "valor_unitario": 82902.2,
+      "valor_total": 911924.2,
+      "valor_original_aprovado": 911924.2,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__exterior__4m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 4,
+      "quantidade": 2,
+      "valor_unitario": 60891.6,
+      "valor_total": 121783.2,
+      "valor_original_aprovado": 121783.2,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__doutorado-sanduiche__brasil__6m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "brasil",
+      "duracao_meses": 6,
+      "quantidade": 1,
+      "valor_unitario": 28250.0,
+      "valor_total": 28250.0,
+      "valor_original_aprovado": 28250.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__capacitacao__exterior__2m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 2,
+      "quantidade": 1,
+      "valor_unitario": 38881.0,
+      "valor_total": 38881.0,
+      "valor_original_aprovado": 38881.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__capacitacao__exterior__1m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 1,
+      "quantidade": 10,
+      "valor_unitario": 27875.7,
+      "valor_total": 278757.0,
+      "valor_original_aprovado": 278757.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__capacitacao__exterior__15d",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 0.5,
+      "quantidade": 18,
+      "valor_unitario": 22669.6,
+      "valor_total": 408052.8,
+      "valor_original_aprovado": 408052.8,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil__3m",
      "merge": false,
      "dados": {
       "ano": 2027,
       "modalidade": "prof_visitante_brasil",
       "destino": "brasil",
+      "duracao_meses": 3,
+      "quantidade": 2,
+      "valor_unitario": 50450.0,
+      "valor_total": 100900.0,
+      "valor_original_aprovado": 100900.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil__2m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 2,
+      "quantidade": 3,
+      "valor_unitario": 36050.0,
+      "valor_total": 108150.0,
+      "valor_original_aprovado": 108150.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil__1m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 1,
+      "quantidade": 3,
+      "valor_unitario": 21650.0,
+      "valor_total": 64950.0,
+      "valor_original_aprovado": 64950.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__prof-visitante-brasil__brasil__15d",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 0.5,
+      "quantidade": 14,
+      "valor_unitario": 14650.0,
+      "valor_total": 205100.0,
+      "valor_original_aprovado": 205100.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__biodiversidade-e-sustentabilidade__prof-visitante-senior__exterior__2m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_senior",
+      "destino": "exterior",
+      "duracao_meses": 2,
       "quantidade": 1,
-      "valor_unitario": 93650.0,
-      "valor_total": 93650.0,
-      "valor_original_aprovado": 93650.0,
+      "valor_unitario": 58651.0,
+      "valor_total": 58651.0,
+      "valor_original_aprovado": 58651.0,
+      "alocacao_instancia": "tema",
+      "tema": "Biodiversidade e Sustentabilidade"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__doutorado-sanduiche__exterior__6m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 6,
+      "quantidade": 8,
+      "valor_unitario": 82902.2,
+      "valor_total": 663217.6,
+      "valor_original_aprovado": 663217.6,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__doutorado-sanduiche__exterior__5m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 5,
+      "quantidade": 3,
+      "valor_unitario": 71896.9,
+      "valor_total": 215690.7,
+      "valor_original_aprovado": 215690.7,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__doutorado-sanduiche__exterior__4m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 4,
+      "quantidade": 5,
+      "valor_unitario": 60891.6,
+      "valor_total": 304458.0,
+      "valor_original_aprovado": 304458.0,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__doutorado-sanduiche__brasil__6m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "brasil",
+      "duracao_meses": 6,
+      "quantidade": 1,
+      "valor_unitario": 28250.0,
+      "valor_total": 28250.0,
+      "valor_original_aprovado": 28250.0,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__capacitacao__exterior__2m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 2,
+      "quantidade": 4,
+      "valor_unitario": 38881.0,
+      "valor_total": 155524.0,
+      "valor_original_aprovado": 155524.0,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__capacitacao__exterior__1m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 1,
+      "quantidade": 5,
+      "valor_unitario": 27875.7,
+      "valor_total": 139378.5,
+      "valor_original_aprovado": 139378.5,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__capacitacao__exterior__15d",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 0.5,
+      "quantidade": 8,
+      "valor_unitario": 22669.6,
+      "valor_total": 181356.8,
+      "valor_original_aprovado": 181356.8,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__prof-visitante-brasil__brasil__1m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 1,
+      "quantidade": 3,
+      "valor_unitario": 21650.0,
+      "valor_total": 64950.0,
+      "valor_original_aprovado": 64950.0,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__prof-visitante-brasil__brasil__15d",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 0.5,
+      "quantidade": 12,
+      "valor_unitario": 14650.0,
+      "valor_total": 175800.0,
+      "valor_original_aprovado": 175800.0,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__saude-unica__pos-doutorado__brasil__6m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "pos_doutorado",
+      "destino": "brasil",
+      "duracao_meses": 6,
+      "quantidade": 1,
+      "valor_unitario": 40850.0,
+      "valor_total": 40850.0,
+      "valor_original_aprovado": 40850.0,
+      "alocacao_instancia": "tema",
+      "tema": "Saúde Única"
+     }
+    },
+    {
+     "id": "2027__tema__equidade-diversidade-e-reducao-das-desigualdades__doutorado-sanduiche__exterior__4m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 4,
+      "quantidade": 18,
+      "valor_unitario": 60891.6,
+      "valor_total": 1096048.8,
+      "valor_original_aprovado": 1096048.8,
+      "alocacao_instancia": "tema",
+      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+     }
+    },
+    {
+     "id": "2027__tema__equidade-diversidade-e-reducao-das-desigualdades__doutorado-sanduiche__brasil__6m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "brasil",
+      "duracao_meses": 6,
+      "quantidade": 3,
+      "valor_unitario": 28250.0,
+      "valor_total": 84750.0,
+      "valor_original_aprovado": 84750.0,
+      "alocacao_instancia": "tema",
+      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+     }
+    },
+    {
+     "id": "2027__tema__equidade-diversidade-e-reducao-das-desigualdades__capacitacao__exterior__1m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 1,
+      "quantidade": 2,
+      "valor_unitario": 27875.7,
+      "valor_total": 55751.4,
+      "valor_original_aprovado": 55751.4,
+      "alocacao_instancia": "tema",
+      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+     }
+    },
+    {
+     "id": "2027__tema__equidade-diversidade-e-reducao-das-desigualdades__capacitacao__exterior__15d",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 0.5,
+      "quantidade": 11,
+      "valor_unitario": 22669.6,
+      "valor_total": 249365.6,
+      "valor_original_aprovado": 249365.6,
+      "alocacao_instancia": "tema",
+      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+     }
+    },
+    {
+     "id": "2027__tema__equidade-diversidade-e-reducao-das-desigualdades__prof-visitante-brasil__brasil__1m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 1,
+      "quantidade": 4,
+      "valor_unitario": 21650.0,
+      "valor_total": 86600.0,
+      "valor_original_aprovado": 86600.0,
+      "alocacao_instancia": "tema",
+      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+     }
+    },
+    {
+     "id": "2027__tema__equidade-diversidade-e-reducao-das-desigualdades__prof-visitante-brasil__brasil__15d",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 0.5,
+      "quantidade": 1,
+      "valor_unitario": 14650.0,
+      "valor_total": 14650.0,
+      "valor_original_aprovado": 14650.0,
+      "alocacao_instancia": "tema",
+      "tema": "Equidade, Diversidade e Redução das Desigualdades"
+     }
+    },
+    {
+     "id": "2027__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__doutorado-sanduiche__exterior__6m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "doutorado_sanduiche",
+      "destino": "exterior",
+      "duracao_meses": 6,
+      "quantidade": 8,
+      "valor_unitario": 82902.2,
+      "valor_total": 663217.6,
+      "valor_original_aprovado": 663217.6,
+      "alocacao_instancia": "tema",
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+     }
+    },
+    {
+     "id": "2027__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__capacitacao__exterior__2m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "capacitacao",
+      "destino": "exterior",
+      "duracao_meses": 2,
+      "quantidade": 5,
+      "valor_unitario": 38881.0,
+      "valor_total": 194405.0,
+      "valor_original_aprovado": 194405.0,
+      "alocacao_instancia": "tema",
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+     }
+    },
+    {
+     "id": "2027__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__prof-visitante-brasil__brasil__1m",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 1,
+      "quantidade": 4,
+      "valor_unitario": 21650.0,
+      "valor_total": 86600.0,
+      "valor_original_aprovado": 86600.0,
+      "alocacao_instancia": "tema",
+      "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
+     }
+    },
+    {
+     "id": "2027__tema__ciencia-e-inovacao-para-o-desenvolvimento-sustentavel__prof-visitante-brasil__brasil__15d",
+     "merge": false,
+     "dados": {
+      "ano": 2027,
+      "modalidade": "prof_visitante_brasil",
+      "destino": "brasil",
+      "duracao_meses": 0.5,
+      "quantidade": 12,
+      "valor_unitario": 14650.0,
+      "valor_total": 175800.0,
+      "valor_original_aprovado": 175800.0,
       "alocacao_instancia": "tema",
       "tema": "Ciência e Inovação para o Desenvolvimento Sustentável"
      }
     }
-   ]
+   ],
+   "substituir": true
   },
   {
    "colecao": "painel",
@@ -18005,7 +18412,7 @@
      "merge": true,
      "dados": {
       "versao": 2,
-      "fonte": "proposta aprovada, marco/2026 (carga-proposta)",
+      "fonte": "proposta aprovada, marco/2026; exercicios 2027-2030 como na plataforma da CAPES e cotas de bolsa de 2027 do ajuste aprovado pelos Coordenadores de Tema (ago/2026), atualizacao de outubro/2026",
       "hero_logos": [
        "gov",
        "capes",
@@ -18015,10 +18422,10 @@
       ],
       "cor_primaria": "#2E7D32",
       "anos": [
-       2026,
        2027,
        2028,
-       2029
+       2029,
+       2030
       ],
       "ies": [
        {
@@ -18845,20 +19252,20 @@
          {
           "rubrica": "bolsas",
           "valores": [
-           497413.0,
            2746459.0,
            2776035.0,
-           2590935.0
+           2590935.0,
+           497413.0
           ],
           "total": 8610842.0
          },
          {
           "rubrica": "Total",
           "valores": [
-           1871978.04,
            4121024.04,
            4150600.04,
-           3965500.04
+           3965500.04,
+           1871978.04
           ],
           "total": 14109102.16
          }
@@ -18918,20 +19325,20 @@
          {
           "rubrica": "bolsas",
           "valores": [
-           1416728.0,
            1976483.0,
            2124785.0,
-           1527880.0
+           1527880.0,
+           1416728.0
           ],
           "total": 7045876.0
          },
          {
           "rubrica": "Total",
           "valores": [
-           3445031.72,
            4004786.72,
            4153088.72,
-           3556183.72
+           3556183.72,
+           3445031.72
           ],
           "total": 15159090.88
          }
@@ -18993,20 +19400,20 @@
          {
           "rubrica": "bolsas",
           "valores": [
-           1331978.0,
            1591433.0,
            1453878.0,
-           1494130.0
+           1494130.0,
+           1331978.0
           ],
           "total": 5871419.0
          },
          {
           "rubrica": "Total",
           "valores": [
-           3314454.94,
            3573909.94,
            3436354.94,
-           3476606.94
+           3476606.94,
+           3314454.94
           ],
           "total": 13801326.76
          }
@@ -19065,20 +19472,20 @@
          {
           "rubrica": "bolsas",
           "valores": [
-           1055022.0,
            1120422.0,
            1055022.0,
-           1192576.0
+           1192576.0,
+           1055022.0
           ],
           "total": 4423042.0
          },
          {
           "rubrica": "Total",
           "valores": [
-           2959702.66,
            3025102.66,
            2959702.66,
-           3097256.66
+           3097256.66,
+           2959702.66
           ],
           "total": 12041764.64
          }
@@ -19315,44 +19722,50 @@
          {
           "chave": "rede",
           "nome": "Toda a Rede",
-          "cotas": 423,
-          "valor": 27087032.0,
+          "cotas": 497,
+          "valor": 27073949.4,
           "modalidades": [
            {
             "chave": "doutorado_sanduiche",
             "nome": "Doutorado sanduíche",
-            "cotas": 383,
-            "valor": 22535828.0
+            "cotas": 347,
+            "valor": 21187546.3
            },
            {
             "chave": "prof_visitante_brasil",
             "nome": "Professor visitante no Brasil",
-            "cotas": 27,
-            "valor": 3977350.0
+            "cotas": 75,
+            "valor": 3667100.0
            },
            {
             "chave": "capacitacao",
             "nome": "Capacitação",
-            "cotas": 9,
-            "valor": 268870.0
+            "cotas": 69,
+            "valor": 1814818.1
            },
            {
             "chave": "prof_visitante_senior",
             "nome": "Professor visitante sênior",
-            "cotas": 4,
-            "valor": 304984.0
+            "cotas": 5,
+            "valor": 363635.0
+           },
+           {
+            "chave": "pos_doutorado",
+            "nome": "Pós-doutorado",
+            "cotas": 1,
+            "valor": 40850.0
            }
           ],
           "destinos": [
            {
             "chave": "exterior",
             "nome": "No exterior",
-            "cotas": 231
+            "cotas": 295
            },
            {
             "chave": "brasil",
             "nome": "No Brasil",
-            "cotas": 192
+            "cotas": 202
            }
           ]
          },
@@ -19397,134 +19810,164 @@
          {
           "chave": "tema-1",
           "nome": "Biodiversidade e Sustentabilidade",
-          "cotas": 110,
-          "valor": 8610842.0,
+          "cotas": 143,
+          "valor": 8609433.4,
           "modalidades": [
            {
             "chave": "doutorado_sanduiche",
             "nome": "Doutorado sanduíche",
-            "cotas": 90,
-            "valor": 5493718.0
+            "cotas": 80,
+            "valor": 5309891.6
            },
            {
             "chave": "prof_visitante_brasil",
             "nome": "Professor visitante no Brasil",
-            "cotas": 16,
-            "valor": 2961600.0
+            "cotas": 33,
+            "valor": 2515200.0
            },
            {
             "chave": "capacitacao",
             "nome": "Capacitação",
-            "cotas": 4,
-            "valor": 155524.0
+            "cotas": 29,
+            "valor": 725690.8
+           },
+           {
+            "chave": "prof_visitante_senior",
+            "nome": "Professor visitante sênior",
+            "cotas": 1,
+            "valor": 58651.0
            }
           ],
           "destinos": [
            {
             "chave": "exterior",
             "nome": "No exterior",
-            "cotas": 58
+            "cotas": 85
            },
            {
             "chave": "brasil",
             "nome": "No Brasil",
-            "cotas": 52
+            "cotas": 58
            }
           ]
          },
          {
           "chave": "tema-2",
           "nome": "Saúde Única",
-          "cotas": 121,
-          "valor": 7045876.0,
+          "cotas": 137,
+          "valor": 7038868.6,
           "modalidades": [
            {
             "chave": "doutorado_sanduiche",
             "nome": "Doutorado sanduíche",
-            "cotas": 114,
-            "valor": 6390326.0
+            "cotas": 100,
+            "valor": 5906409.3
            },
            {
             "chave": "prof_visitante_brasil",
             "nome": "Professor visitante no Brasil",
-            "cotas": 7,
-            "valor": 655550.0
+            "cotas": 19,
+            "valor": 615350.0
+           },
+           {
+            "chave": "capacitacao",
+            "nome": "Capacitação",
+            "cotas": 17,
+            "valor": 476259.3
+           },
+           {
+            "chave": "pos_doutorado",
+            "nome": "Pós-doutorado",
+            "cotas": 1,
+            "valor": 40850.0
            }
           ],
           "destinos": [
            {
-            "chave": "brasil",
-            "nome": "No Brasil",
-            "cotas": 63
-           },
-           {
             "chave": "exterior",
             "nome": "No exterior",
-            "cotas": 58
+            "cotas": 76
+           },
+           {
+            "chave": "brasil",
+            "nome": "No Brasil",
+            "cotas": 61
            }
           ]
          },
          {
           "chave": "tema-3",
           "nome": "Equidade, Diversidade e Redução das Desigualdades",
-          "cotas": 95,
-          "valor": 5871419.0,
+          "cotas": 109,
+          "valor": 5867151.8,
           "modalidades": [
            {
             "chave": "doutorado_sanduiche",
             "nome": "Doutorado sanduíche",
-            "cotas": 92,
-            "valor": 5604869.0
+            "cotas": 89,
+            "valor": 5287884.8
+           },
+           {
+            "chave": "capacitacao",
+            "nome": "Capacitação",
+            "cotas": 13,
+            "valor": 305117.0
            },
            {
             "chave": "prof_visitante_brasil",
             "nome": "Professor visitante no Brasil",
-            "cotas": 3,
-            "valor": 266550.0
+            "cotas": 7,
+            "valor": 274150.0
            }
           ],
           "destinos": [
            {
             "chave": "exterior",
             "nome": "No exterior",
-            "cotas": 55
+            "cotas": 71
            },
            {
             "chave": "brasil",
             "nome": "No Brasil",
-            "cotas": 40
+            "cotas": 38
            }
           ]
          },
          {
           "chave": "tema-4",
           "nome": "Ciência e Inovação para o Desenvolvimento Sustentável",
-          "cotas": 73,
-          "valor": 4423042.0,
+          "cotas": 84,
+          "valor": 4422642.6,
           "modalidades": [
            {
             "chave": "doutorado_sanduiche",
             "nome": "Doutorado sanduíche",
-            "cotas": 72,
-            "valor": 4329392.0
+            "cotas": 63,
+            "valor": 3965837.6
            },
            {
             "chave": "prof_visitante_brasil",
             "nome": "Professor visitante no Brasil",
-            "cotas": 1,
-            "valor": 93650.0
+            "cotas": 16,
+            "valor": 262400.0
+           },
+           {
+            "chave": "capacitacao",
+            "nome": "Capacitação",
+            "cotas": 5,
+            "valor": 194405.0
            }
           ],
           "destinos": [
            {
             "chave": "exterior",
             "nome": "No exterior",
-            "cotas": 42
+            "cotas": 45
            },
            {
             "chave": "brasil",
             "nome": "No Brasil",
-            "cotas": 31
+            "cotas": 39
            }
           ]
          }
@@ -19901,6 +20344,11 @@
   "[plano_acao_t4.json] temas: id = nome canônico byte a byte (spec 3.1 e 3.4), campo nome igual; só Admin SDK grava (firestore.rules:762-766), por isso somente_admin true no doc. merge true para não apagar coord_tema_ativo_uid caso criarCoordTema já tenha gravado.",
   "[plano_acao_t4.json] Conferência de contagens: ações do tema = 8 (raw 05b declara quantidade_acoes_declarada = 8; sumário da p. 225 lista 8); indicadores = 42 (35 quantitativos, 7 qualitativos), por ação: Inovação Tecnológica e Sustentabilidade = 7; Internacionalização e Formação Científica para Inovações Tecnológicas = 7; Transformação Digital e Modelagem Computacional Avançada = 5; Tecnologias Avançadas para o Desenvolvimento, Conservação e Reparação do Meio Ambiente = 5; Integração Transversal entre os Temas = 3; Integração em processos químicos e modelagem termodinâmica para ecossistemas sustentáveis = 5; Tecnologias e recursos digitais para agricultura familiar para inovação e sustentabilidade = 5; Diagnóstico de necessidades, processos e tecnologias da agricultura para inovação e sustentabilidade = 5; PPGs = 13 (raw 09 declara 13 para o tema).",
   "[plano_acao_t4.json] gerado_de inclui raw/04_governanca.json só pelo coordenador do tema; os demais campos vêm de 02b, 05b e 09.",
-  "[plano_acao_t4.json] Correcao pos-mapeamento (corrigir.py): metas_por_ano refeito por uma regra unica nos quatro temas, com o ano da situacao atual = ano de inicio da acao, o ano da meta do 2o ano = inicio mais dois (sem passar do fim) e o ano da meta final = ano de fim da acao. Acao de dois anos sai so com a meta final, porque as duas cairiam no mesmo ano; a do 2o ano continua em meta_intermediaria. Situacao atual, meta do 2o ano e meta final vieram do extrato bruto, indicador a indicador."
+  "[plano_acao_t4.json] Correcao pos-mapeamento (corrigir.py): metas_por_ano refeito por uma regra unica nos quatro temas, com o ano da situacao atual = ano de inicio da acao, o ano da meta do 2o ano = inicio mais dois (sem passar do fim) e o ano da meta final = ano de fim da acao. Acao de dois anos sai so com a meta final, porque as duas cairiam no mesmo ano; a do 2o ano continua em meta_intermediaria. Situacao atual, meta do 2o ano e meta final vieram do extrato bruto, indicador a indicador.",
+  "[atualizar.py] Atualizacao de 10/2026: exercicios 2027-2030 (como na plataforma da CAPES) e ids de bolsas_cotas com a duracao no fim. As decisoes acima que falam em 2026-2029 ou no id sem duracao descrevem o estado anterior, da extracao do PDF."
+ ],
+ "atualizacoes": [
+  "exercicios_2027_2030",
+  "bolsas_2027_ajuste_ago2026"
  ]
 }

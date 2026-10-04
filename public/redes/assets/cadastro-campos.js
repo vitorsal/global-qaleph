@@ -2231,7 +2231,7 @@
           "label": "Ano",
           "tipo": "numero",
           "frente": true,
-          "dica": "exercício (2026-2029)"
+          "dica": "exercício financeiro (ano), o mesmo de orcamento.exercicio"
         },
         {
           "nome": "modalidade",

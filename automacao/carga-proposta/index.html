@@ -77,7 +77,7 @@ import { db, auth } from '/public/assets/js/firebase-config.js';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
          onAuthStateChanged, signOut }
   from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-import { collection, doc, getDoc, getDocs, setDoc, serverTimestamp }
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, serverTimestamp, arrayUnion, Timestamp }
   from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
 const REDE = 'gaia';
@@ -94,6 +94,12 @@ let usuario = null;
 let carga = null;          // o JSON montado a partir da proposta
 let existentes = {};       // colecao -> { id -> dados }
 let plano = {};            // colecao -> [{ doc, alvoId, acao }]
+// Baixas, por colecao: `sair` sao ids que existem na rede e nao estao no
+// arquivo, so' em colecao marcada `substituir: true` (apagados); `desativar`
+// sao ids listados pelo arquivo em `desativar` e que existem na rede
+// (marcados ativa=false, nunca apagados: linha orcamentaria com execucao
+// lancada fica, inativa). Ver atualizar.py.
+let baixas = {};           // colecao -> { sair: [id], desativar: [id] }
 let relatorio = null;
 
 // ── Normalização para casar por chave natural ─────────────────────────
@@ -238,10 +244,24 @@ $('btn-preflight').addEventListener('click', async () => {
       itens.push({ doc: d, alvoId, acao });
     }
     plano[c.colecao] = itens;
-    linhas.push({ c, existentes: Object.keys(mapa).length, atualizar, criar, leitura });
+    const alvos = new Set(itens.map((it) => it.alvoId).filter(Boolean));
+    // So' sai o que a propria carga gravou (carimbo `carga_proposta`) e nao
+    // esta mais no arquivo; documento sem carimbo e' de outra origem: fica, e
+    // aparece listado. Linha orcamentaria obsoleta SEM execucao lancada
+    // tambem sai, porque apagar e' o unico jeito de tira-la da tela de
+    // Orcamento (ela nao olha `ativa`); COM execucao, fica inativa.
+    const foraDoArquivo = Object.keys(mapa).filter((id) => !alvos.has(id));
+    const semExecucao = (d) => !Number(d.executado) && !Number(d.lancamentos_seq) && !Number(d.despesas_contadas);
+    const sair = c.substituir ? foraDoArquivo.filter((id) => mapa[id].carga_proposta) : [];
+    const estranhos = c.substituir ? foraDoArquivo.filter((id) => !mapa[id].carga_proposta) : [];
+    const candidatas = (c.desativar || []).filter((id) => mapa[id] && !alvos.has(id) && mapa[id].ativa !== false);
+    candidatas.filter((id) => semExecucao(mapa[id])).forEach((id) => sair.push(id));
+    const desativar = candidatas.filter((id) => !semExecucao(mapa[id]));
+    baixas[c.colecao] = { sair, desativar };
+    linhas.push({ c, existentes: Object.keys(mapa).length, atualizar, criar, sair, estranhos, desativar, leitura });
   }
   $('tabela').innerHTML = `<table><thead><tr>
-      <th></th><th>Coleção</th><th class="num">No arquivo</th><th class="num">Já na rede</th><th class="num">Vão atualizar</th><th class="num">Vão nascer</th><th>Leitura</th><th>Observação</th>
+      <th></th><th>Coleção</th><th class="num">No arquivo</th><th class="num">Já na rede</th><th class="num">Vão atualizar</th><th class="num">Vão nascer</th><th class="num">Vão sair</th><th class="num">Vão desativar</th><th>Leitura</th><th>Observação</th>
     </tr></thead><tbody>` +
     linhas.map((l) => `<tr>
       <td><input type="checkbox" data-col="${escapar(l.c.colecao)}" ${l.leitura === 'ok' && !l.c.somente_admin ? 'checked' : ''}></td>
@@ -250,9 +270,19 @@ $('btn-preflight').addEventListener('click', async () => {
       <td class="num">${l.existentes}</td>
       <td class="num">${l.atualizar}</td>
       <td class="num">${l.criar}</td>
+      <td class="num ${l.sair.length ? 'aviso' : ''}">${l.sair.length}</td>
+      <td class="num ${l.desativar.length ? 'aviso' : ''}">${l.desativar.length}</td>
       <td class="${l.leitura === 'ok' ? 'ok' : 'erro'}">${escapar(l.leitura)}</td>
       <td class="muted">${escapar(l.c.observacao || '')}</td>
-    </tr>`).join('') + '</tbody></table>';
+    </tr>`).join('') + '</tbody></table>'
+    // As baixas, id a id: quem confirma a carga precisa ver O QUE sai, nao so' quantos.
+    + linhas.filter((l) => l.sair.length || l.desativar.length || l.estranhos.length).map((l) => `<details><summary><code>${escapar(l.c.colecao)}</code>: `
+      + `${l.sair.length} vão sair, ${l.desativar.length} vão ficar inativos`
+      + (l.estranhos.length ? `, ${l.estranhos.length} sem carimbo da carga ficam como estão` : '') + `</summary><ul class="compacta">`
+      + l.sair.map((id) => `<li><code>${escapar(id)}</code> sai</li>`).join('')
+      + l.desativar.map((id) => `<li><code>${escapar(id)}</code> fica inativo (tem execução lançada)</li>`).join('')
+      + l.estranhos.map((id) => `<li class="aviso"><code>${escapar(id)}</code> não é da carga: fica</li>`).join('')
+      + `</ul></details>`).join('');
   $('preflight-status').textContent = 'Pré-voo concluído. Revise a tabela e marque o que carregar.';
   $('btn-preflight').disabled = false;
   $('btn-carregar').disabled = false;
@@ -262,7 +292,11 @@ $('btn-preflight').addEventListener('click', async () => {
 $('btn-carregar').addEventListener('click', async () => {
   const marcadas = [...document.querySelectorAll('input[type=checkbox][data-col]:checked')].map((i) => i.dataset.col);
   if (!marcadas.length) { log('Nenhuma coleção marcada.'); return; }
-  if (!confirm(`Gravar em produção (redes/${REDE}) as coleções: ${marcadas.join(', ')}?`)) return;
+  const totalSair = marcadas.reduce((s, col) => s + ((baixas[col] || {}).sair || []).length, 0);
+  const totalDesativar = marcadas.reduce((s, col) => s + ((baixas[col] || {}).desativar || []).length, 0);
+  const aviso = (totalSair ? ` Serão APAGADOS ${totalSair} documentos que não estão no arquivo.` : '')
+    + (totalDesativar ? ` Serão DESATIVADOS ${totalDesativar} documentos (ativa=false).` : '');
+  if (!confirm(`Gravar em produção (redes/${REDE}) as coleções: ${marcadas.join(', ')}?${aviso}`)) return;
   $('btn-carregar').disabled = true; $('btn-preflight').disabled = true;
   relatorio = { rede: REDE, versao: carga.versao, por: usuario.email, inicio: new Date().toISOString(), colecoes: {} };
   for (const col of marcadas) {
@@ -277,7 +311,28 @@ $('btn-carregar').addEventListener('click', async () => {
       // Campos que o sistema calcula (executado, saldo, contadores) entram
       // quando o documento nasce. Numa segunda carga eles ficam de fora: senão
       // a execução real já lançada voltaria a zero.
-      if (it.acao === 'atualizar') soAoCriar.forEach((c) => { delete base[c]; });
+      if (it.acao === 'atualizar') {
+        soAoCriar.forEach((c) => { delete base[c]; });
+        // Linha orcamentaria existente cujo teto mudou: `saldo` e `estourada`
+        // derivam do aprovado e ninguem os recalcula numa escrita em
+        // `orcamento` (so' ao gravar despesa). Refaz a conta com o executado
+        // real que esta na rede, como corrigirLancamento faz
+        // (execucaoFinanceira.ts), e deixa o evento no historico, como
+        // registrarDotacao. Timestamp.now(), nao serverTimestamp: dentro de
+        // arrayUnion so' o primeiro e' aceito.
+        const atual = (existentes[col] || {})[it.alvoId] || {};
+        if (col === 'orcamento' && 'aprovado' in base && Number(base.aprovado) !== Number(atual.aprovado)) {
+          const executado = Number(atual.executado) || 0;
+          base.saldo = Math.round((Number(base.aprovado) - executado) * 100) / 100;
+          base.estourada = base.saldo < 0;
+          base.historico = arrayUnion({
+            acao: Number(base.aprovado) < Number(atual.aprovado) ? 'dotacao_reduzida' : 'dotacao_atualizada',
+            por: usuario.uid, por_nome: usuario.displayName || usuario.email, em: Timestamp.now(),
+            detalhe: `aprovado: ${atual.aprovado} -> ${base.aprovado} (carga ${carga.versao})`,
+            valores_anteriores: { aprovado: atual.aprovado ?? null, saldo: atual.saldo ?? null },
+          });
+        }
+      }
       const dados = Object.assign(base, carimbo,
         it.acao === 'atualizar' ? { atualizado_em: serverTimestamp() } : { criado_em: serverTimestamp() });
       try {
@@ -300,8 +355,44 @@ $('btn-carregar').addEventListener('click', async () => {
         log(`  ERRO em ${col}/${it.alvoId || '(auto)'}: ${msg}`, 'erro');
       }
     }
+    // As baixas so' rodam quando TODAS as gravacoes da colecao passaram:
+    // uma cota nova que nao gravou nao pode levar a antiga junto. Com erro,
+    // ficam adiadas; corrigir e repetir a carga (ela e' idempotente).
+    const b = baixas[col] || { sair: [], desativar: [] };
+    res.removidos = 0; res.desativados = 0; res.baixas_adiadas = 0;
+    if (res.erro > 0 || res.ok !== itens.length) {
+      res.baixas_adiadas = b.sair.length + b.desativar.length;
+      if (res.baixas_adiadas) log(`${col}: ${res.erro} erro(s) na gravação; ${res.baixas_adiadas} baixas adiadas. Corrija e repita a carga.`, 'erro');
+    } else {
+      for (const id of b.sair) {
+        try {
+          await deleteDoc(doc(db, 'redes', REDE, col, id));
+          res.removidos++;
+        } catch (e) {
+          res.erro++;
+          const msg = (e && e.code) || String(e);
+          res.erros.push({ id, erro: 'apagar: ' + msg });
+          log(`  ERRO ao apagar ${col}/${id}: ${msg}`, 'erro');
+        }
+      }
+      for (const id of b.desativar) {
+        try {
+          await setDoc(doc(db, 'redes', REDE, col, id), {
+            ativa: false, desativado_em: serverTimestamp(), desativado_por: usuario.email,
+            desativado_motivo: `carga ${carga.versao}: exercicio fora de cena`,
+          }, { merge: true });
+          res.desativados++;
+        } catch (e) {
+          res.erro++;
+          const msg = (e && e.code) || String(e);
+          res.erros.push({ id, erro: 'desativar: ' + msg });
+          log(`  ERRO ao desativar ${col}/${id}: ${msg}`, 'erro');
+        }
+      }
+    }
     relatorio.colecoes[col] = res;
-    log(`${col}: ${res.ok} gravados (${res.criados} novos, ${res.atualizados} atualizados), ${res.erro} erros.`);
+    log(`${col}: ${res.ok} gravados (${res.criados} novos, ${res.atualizados} atualizados), `
+      + `${res.removidos} apagados, ${res.desativados} desativados, ${res.baixas_adiadas} baixas adiadas, ${res.erro} erros.`);
   }
   relatorio.fim = new Date().toISOString();
   $('carga-status').textContent = 'Carga concluída. Confira as telas da rede e baixe o relatório.';

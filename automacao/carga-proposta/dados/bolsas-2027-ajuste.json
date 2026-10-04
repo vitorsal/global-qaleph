@@ -1,0 +1,345 @@
+{
+ "descricao": "Cotas de bolsa de 2027 dos temas da Rede GAIA, quadro final do ajuste aprovado pelos Coordenadores de Tema (ago/2026) para registro na plataforma CAPES Global.edu ate 31/08/2026. Valores por beneficiario dos Anexos VI e VII do Edital 13/2025.",
+ "fontes": [
+  "https://docs.google.com/spreadsheets/d/1EfoCEaqGZvwbsR5cEzlwuqcD0bX4d5Tq/ (REDE GAIA - Orcamento, aba \"Bolsas 2027 - Ajuste dos Temas\")",
+  "https://docs.google.com/spreadsheets/d/1g_80rIo6R4bBrYgT9jFhS_epa67jwIpR/ (Adequacoes 2027, abas \"Consolidacao\" e \"Tema N\")"
+ ],
+ "aba": "Bolsas 2027 · Ajuste dos Temas",
+ "lido_em": "2026-10-04",
+ "ano": 2027,
+ "alocacao_instancia": "tema",
+ "total_cotas": 188,
+ "total_valor": 7421714.4,
+ "teto_total": 7434797.0,
+ "temas": [
+  {
+   "tema": "Biodiversidade e Sustentabilidade",
+   "teto": 2746459.0,
+   "total": 2745050.4,
+   "saldo": 1408.6,
+   "linhas": [
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 9,
+     "valor_unitario": 115918.1,
+     "quantidade": 2,
+     "valor_total": 231836.2,
+     "origem": "Doutorado Sanduíche | Exterior | 9 meses"
+    },
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 7,
+     "valor_unitario": 93907.5,
+     "quantidade": 2,
+     "valor_total": 187815.0,
+     "origem": "Doutorado Sanduíche | Exterior | 7 meses"
+    },
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 6,
+     "valor_unitario": 82902.2,
+     "quantidade": 11,
+     "valor_total": 911924.2,
+     "origem": "Doutorado Sanduíche | Exterior | 6 meses"
+    },
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 4,
+     "valor_unitario": 60891.6,
+     "quantidade": 2,
+     "valor_total": 121783.2,
+     "origem": "Doutorado Sanduíche | Exterior | 4 meses"
+    },
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "brasil",
+     "duracao_meses": 6,
+     "valor_unitario": 28250.0,
+     "quantidade": 1,
+     "valor_total": 28250.0,
+     "origem": "Doutorado Sanduíche | Brasil | 6 meses"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 2,
+     "valor_unitario": 38881.0,
+     "quantidade": 1,
+     "valor_total": 38881.0,
+     "origem": "Capacitação de curta duração | Exterior | 2 meses"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 1,
+     "valor_unitario": 27875.7,
+     "quantidade": 10,
+     "valor_total": 278757.0,
+     "origem": "Capacitação de curta duração | Exterior | 1 mês"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 0.5,
+     "valor_unitario": 22669.6,
+     "quantidade": 18,
+     "valor_total": 408052.8,
+     "origem": "Capacitação de curta duração | Exterior | 15 dias"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 3,
+     "valor_unitario": 50450.0,
+     "quantidade": 2,
+     "valor_total": 100900.0,
+     "origem": "Professor Visitante | Brasil | 3 meses"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 2,
+     "valor_unitario": 36050.0,
+     "quantidade": 3,
+     "valor_total": 108150.0,
+     "origem": "Professor Visitante | Brasil | 2 meses"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 1,
+     "valor_unitario": 21650.0,
+     "quantidade": 3,
+     "valor_total": 64950.0,
+     "origem": "Professor Visitante | Brasil | 1 mês"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 0.5,
+     "valor_unitario": 14650.0,
+     "quantidade": 14,
+     "valor_total": 205100.0,
+     "origem": "Professor Visitante | Brasil | 15 dias"
+    },
+    {
+     "modalidade": "prof_visitante_senior",
+     "destino": "exterior",
+     "duracao_meses": 2,
+     "valor_unitario": 58651.0,
+     "quantidade": 1,
+     "valor_total": 58651.0,
+     "origem": "Professor Visitante Sênior | Exterior | 2 meses"
+    }
+   ]
+  },
+  {
+   "tema": "Saúde Única",
+   "teto": 1976483.0,
+   "total": 1969475.6,
+   "saldo": 7007.4,
+   "linhas": [
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 6,
+     "valor_unitario": 82902.2,
+     "quantidade": 8,
+     "valor_total": 663217.6,
+     "origem": "Doutorado Sanduíche | Exterior | 6 meses"
+    },
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 5,
+     "valor_unitario": 71896.9,
+     "quantidade": 3,
+     "valor_total": 215690.7,
+     "origem": "Doutorado Sanduíche | Exterior | 5 meses"
+    },
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 4,
+     "valor_unitario": 60891.6,
+     "quantidade": 5,
+     "valor_total": 304458.0,
+     "origem": "Doutorado Sanduíche | Exterior | 4 meses"
+    },
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "brasil",
+     "duracao_meses": 6,
+     "valor_unitario": 28250.0,
+     "quantidade": 1,
+     "valor_total": 28250.0,
+     "origem": "Doutorado Sanduíche | Brasil | 6 meses"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 2,
+     "valor_unitario": 38881.0,
+     "quantidade": 4,
+     "valor_total": 155524.0,
+     "origem": "Capacitação de curta duração | Exterior | 2 meses"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 1,
+     "valor_unitario": 27875.7,
+     "quantidade": 5,
+     "valor_total": 139378.5,
+     "origem": "Capacitação de curta duração | Exterior | 1 mês"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 0.5,
+     "valor_unitario": 22669.6,
+     "quantidade": 8,
+     "valor_total": 181356.8,
+     "origem": "Capacitação de curta duração | Exterior | 15 dias"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 1,
+     "valor_unitario": 21650.0,
+     "quantidade": 3,
+     "valor_total": 64950.0,
+     "origem": "Professor Visitante | Brasil | 1 mês"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 0.5,
+     "valor_unitario": 14650.0,
+     "quantidade": 12,
+     "valor_total": 175800.0,
+     "origem": "Professor Visitante | Brasil | 15 dias"
+    },
+    {
+     "modalidade": "pos_doutorado",
+     "destino": "brasil",
+     "duracao_meses": 6,
+     "valor_unitario": 40850.0,
+     "quantidade": 1,
+     "valor_total": 40850.0,
+     "origem": "Pós-Doutorado | Brasil | 6 meses"
+    }
+   ]
+  },
+  {
+   "tema": "Equidade, Diversidade e Redução das Desigualdades",
+   "teto": 1591433.0,
+   "total": 1587165.8,
+   "saldo": 4267.2,
+   "linhas": [
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 4,
+     "valor_unitario": 60891.6,
+     "quantidade": 18,
+     "valor_total": 1096048.8,
+     "origem": "Doutorado Sanduíche | Exterior | 4 meses"
+    },
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "brasil",
+     "duracao_meses": 6,
+     "valor_unitario": 28250.0,
+     "quantidade": 3,
+     "valor_total": 84750.0,
+     "origem": "Doutorado Sanduíche | Brasil | 6 meses"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 1,
+     "valor_unitario": 27875.7,
+     "quantidade": 2,
+     "valor_total": 55751.4,
+     "origem": "Capacitação de curta duração | Exterior | 1 mês"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 0.5,
+     "valor_unitario": 22669.6,
+     "quantidade": 11,
+     "valor_total": 249365.6,
+     "origem": "Capacitação de curta duração | Exterior | 15 dias"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 1,
+     "valor_unitario": 21650.0,
+     "quantidade": 4,
+     "valor_total": 86600.0,
+     "origem": "Professor Visitante | Brasil | 1 mês"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 0.5,
+     "valor_unitario": 14650.0,
+     "quantidade": 1,
+     "valor_total": 14650.0,
+     "origem": "Professor Visitante | Brasil | 15 dias"
+    }
+   ]
+  },
+  {
+   "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+   "teto": 1120422.0,
+   "total": 1120022.6,
+   "saldo": 399.4,
+   "linhas": [
+    {
+     "modalidade": "doutorado_sanduiche",
+     "destino": "exterior",
+     "duracao_meses": 6,
+     "valor_unitario": 82902.2,
+     "quantidade": 8,
+     "valor_total": 663217.6,
+     "origem": "Doutorado Sanduíche | Exterior | 6 meses"
+    },
+    {
+     "modalidade": "capacitacao",
+     "destino": "exterior",
+     "duracao_meses": 2,
+     "valor_unitario": 38881.0,
+     "quantidade": 5,
+     "valor_total": 194405.0,
+     "origem": "Capacitação de curta duração | Exterior | 2 meses"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 1,
+     "valor_unitario": 21650.0,
+     "quantidade": 4,
+     "valor_total": 86600.0,
+     "origem": "Professor Visitante | Brasil | 1 mês"
+    },
+    {
+     "modalidade": "prof_visitante_brasil",
+     "destino": "brasil",
+     "duracao_meses": 0.5,
+     "valor_unitario": 14650.0,
+     "quantidade": 12,
+     "valor_total": 175800.0,
+     "origem": "Professor Visitante | Brasil | 15 dias"
+    }
+   ]
+  }
+ ]
+}

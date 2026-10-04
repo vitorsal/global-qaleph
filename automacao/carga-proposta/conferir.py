@@ -40,6 +40,21 @@ TEMAS = ['Biodiversidade e Sustentabilidade',
 SIGLAS = ['UFG', 'IF Goiano', 'URCA', 'UFRRJ', 'UNIFESP', 'UNISC']
 
 # Totais impressos na secao 6.3 da proposta (p. 292-293).
+# Os exercicios da plataforma da CAPES (2027-2030). O PDF dizia 2026-2029;
+# atualizar.py faz a troca e esta conferencia nao aceita outra coisa.
+ANOS = list(range(2027, 2031))
+# Bolsas por exercicio, a unica rubrica que varia de ano para ano: e' o que
+# prova que os anos foram remapeados do jeito certo (tema: 2026 do PDF vira
+# 2030; Comite Gestor: todos andam um). Os totais de 4 anos nao pegam um
+# deslocamento errado; esta tabela pega. Fonte: abas 'Sistema' da planilha de
+# adequacoes e 'Bolsas UFG Comite Gestor' da planilha de orcamento (10/2026).
+BOLSAS_ANO = {  # 2027, 2028, 2029, 2030
+    ('tema', 'Biodiversidade e Sustentabilidade'): [2746459.00, 2776035.00, 2590935.00, 497413.00],
+    ('tema', 'Saúde Única'): [1976483.00, 2124785.00, 1527880.00, 1416728.00],
+    ('tema', 'Equidade, Diversidade e Redução das Desigualdades'): [1591433.00, 1453878.00, 1494130.00, 1331978.00],
+    ('tema', 'Ciência e Inovação para o Desenvolvimento Sustentável'): [1120422.00, 1055022.00, 1192576.00, 1055022.00],
+    ('ies', 'UFG'): [357835.00, 277198.00, 299868.00, 200952.00],
+}
 TOTAIS = {
     'rede': 62394416.28,
     'comite_gestor': 7283131.84,
@@ -202,11 +217,60 @@ def main():
             e(f'orcamento do Comite Gestor em {s}: {reais(got)} contra {reais(esp)}')
     else:
         k('orcamento: as seis IES do Comite Gestor batem com 6.1')
-    bc = round(sum(x['dados'].get('valor_total', 0) for x in docs.get('bolsas_cotas', [])), 2)
-    if abs(bc - TOTAIS['bolsas']) > 0.01:
-        e(f'bolsas_cotas: {reais(bc)} contra {reais(TOTAIS["bolsas"])} da rubrica de bolsas')
+    erros_ano = 0
+    for (escopo, alvo), esperados in BOLSAS_ANO.items():
+        for ano, esp in zip(ANOS, esperados):
+            got = soma(lambda x, es=escopo, al=alvo, an=ano: x.get('rubrica') == 'bolsas' and x.get('escopo') == es
+                       and int(x.get('exercicio') or 0) == an and (x.get('nome') if es == 'tema' else x.get('ies')) == al)
+            if abs(got - esp) > 0.01:
+                erros_ano += 1
+                e(f'bolsas de {alvo} em {ano}: {reais(got)} contra {reais(esp)} nas planilhas da CAPES')
+    if not erros_ano:
+        k('orcamento: bolsas por tema e ano, e do Comite Gestor UFG por ano, batem com as planilhas da CAPES')
+    # As cotas de bolsa cabem na rubrica de bolsas, tema a tema e ano a ano
+    # (o teto de cada tema no exercicio). Desde o ajuste de 2027 (ago/2026)
+    # a soma e' MENOR que a rubrica: o que o tema nao distribuiu fica como
+    # saldo do exercicio e nao passa para o seguinte. Antes a conta exigia
+    # igualdade, e um saldo legitimo reprovaria a carga.
+    cotas = [x['dados'] for x in docs.get('bolsas_cotas', [])]
+    bc = round(sum(c.get('valor_total', 0) for c in cotas), 2)
+    if bc > TOTAIS['bolsas'] + 0.01:
+        e(f'bolsas_cotas: {reais(bc)} passa dos {reais(TOTAIS["bolsas"])} da rubrica de bolsas')
     else:
-        k(f'bolsas_cotas: {reais(bc)} fecha com a rubrica de bolsas do orcamento')
+        k(f'bolsas_cotas: {reais(bc)} dentro da rubrica de bolsas ({reais(TOTAIS["bolsas"])}; '
+          f'saldo nao distribuido {reais(TOTAIS["bolsas"] - bc)})')
+    teto = {}
+    for x in orc:
+        if x.get('rubrica') == 'bolsas':
+            alvo = x.get('nome') if x.get('escopo') == 'tema' else x.get('ies')
+            teto[(x.get('escopo'), alvo, int(x.get('exercicio') or 0))] = float(x.get('aprovado') or 0)
+    usado = {}
+    for c in cotas:
+        inst = c.get('alocacao_instancia')
+        chave = ('tema', c.get('tema'), int(c.get('ano') or 0)) if inst == 'tema' \
+            else ('ies', c.get('ies'), int(c.get('ano') or 0))
+        usado[chave] = round(usado.get(chave, 0.0) + float(c.get('valor_total') or 0), 2)
+    estouros = [f'{ch[1]} {ch[2]}: {reais(v)} contra teto {reais(teto.get(ch, 0))}'
+                for ch, v in usado.items() if v > teto.get(ch, 0) + 0.01]
+    if estouros:
+        e(f'bolsas_cotas: {len(estouros)} tema/ano acima do teto da rubrica: {estouros[:4]}')
+    else:
+        k(f'bolsas_cotas: {len(usado)} recortes tema/ano e IES/ano, nenhum acima do teto da rubrica')
+    sem_dur = [c for c in cotas if not c.get('duracao_meses')]
+    desbat = [c for c in cotas if abs(float(c.get('quantidade') or 0) * float(c.get('valor_unitario') or 0)
+                                      - float(c.get('valor_total') or 0)) > 1.0]
+    if sem_dur:
+        e(f'bolsas_cotas: {len(sem_dur)} cotas sem duracao_meses')
+    if desbat:
+        e(f'bolsas_cotas: {len(desbat)} cotas em que quantidade x valor unitario nao da o total')
+    if not sem_dur and not desbat:
+        k(f'bolsas_cotas: todas as {len(cotas)} cotas tem duracao e fecham quantidade x valor unitario')
+    anos_orc = sorted({int(x.get('exercicio') or 0) for x in orc})
+    anos_bc = sorted({int(c.get('ano') or 0) for c in cotas})
+    if anos_orc != list(ANOS) or (anos_bc and (anos_bc[0] < ANOS[0] or anos_bc[-1] > ANOS[-1])):
+        e(f'exercicios fora de {ANOS[0]}-{ANOS[-1]}: orcamento {anos_orc}, bolsas_cotas {anos_bc}')
+    else:
+        k(f'exercicios {ANOS[0]}-{ANOS[-1]} como na plataforma da CAPES (orcamento {anos_orc}, bolsas {anos_bc})')
 
     # linha de IES nao pode ser nivel comite_gestor (orcamento.js:637)
     somem = [x['id'] for x in docs.get('orcamento', [])

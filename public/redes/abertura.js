@@ -946,9 +946,12 @@
   }
 
   /** O painel das bolsas tem filtro: toda a Rede, o Comitê Gestor ou um tema. */
-  function painelBolsas(a) {
+  function painelBolsas(a, anos) {
     const grupos = (a.bolsas && a.bolsas.grupos) || [];
     if (!grupos.length) return '';
+    // O periodo vem do resumo (os exercicios do orcamento), nao fica escrito
+    // aqui: a plataforma da CAPES registra 2027-2030, o PDF dizia 2026-2029.
+    const periodo = anos && anos.length ? ', ' + anos[0] + ' a ' + anos[anos.length - 1] : '';
     const filtro = '<div class="ab-filtro" role="group" aria-label="Recorte das bolsas">'
       + grupos.map(function (g, i) {
         const rot = g.chave.indexOf('tema-') === 0 ? 'Tema ' + g.chave.slice(5) : g.nome;
@@ -962,7 +965,7 @@
       corpo: '<div id="bolsas-grafico"></div>',
       destaque: null,
       extraHtml: '<div id="bolsas-destaque"></div>',
-      fonte: 'Cotas de bolsa da proposta aprovada, por instância de alocação (tema ou Comitê Gestor), 2026 a 2029.',
+      fonte: 'Cotas de bolsa da proposta aprovada, por instância de alocação (tema ou Comitê Gestor)' + periodo + '.',
     });
   }
 
@@ -993,7 +996,7 @@
     if (!a || !esq || !dir || !base) return;
     esq.innerHTML = variante('ods', painelOds)(a, r);
     dir.innerHTML = variante('politicas', painelPoliticas)(a, r);
-    base.innerHTML = painelBolsas(a);
+    base.innerHTML = painelBolsas(a, r.anos);
     // Só depois de o HTML estar no DOM: a caixa de informação de cada painel.
     ligarCaixaInfo(esq);
     ligarCaixaInfo(dir);

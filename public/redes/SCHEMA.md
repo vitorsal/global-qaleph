@@ -1300,9 +1300,11 @@ Há tetos que só se conferem com o histórico guardado: 10 dias corridos por ev
 
 Coisa diferente da concessão individual. `bolsas` exige `beneficiario_id`, e a cota é cadastrada **antes de existir bolsista**. Sem ela não há como comparar bolsas concedidas contra bolsas aprovadas, que é o controle central da prestação de contas de bolsas, nem calcular as regras de remanejamento (teto de 30%, vedação entre exercícios).
 
+Uma cota por (ano, modalidade, destino, **duração**, instância, tema ou IES): desde o ajuste de 2027 da Rede GAIA (ago/2026) o mesmo tema tem, na mesma modalidade e destino, cotas de 4, 6, 7 e 9 meses, e a duração é o que as distingue. A carga da proposta usa o id `<ano>__<instancia>__<tema-ou-ies>__<modalidade>__<destino>__<duracao>` (`6m`, `15d`), e quem agrega por modalidade (relatórios, abertura pública) soma os documentos.
+
 | campo | tipo | conteúdo |
 |---|---|---|
-| `ano` | number | exercício (2026-2029) |
+| `ano` | number | exercício financeiro, o mesmo de `orcamento.exercicio`; os anos vêm da proposta carregada (`publico/resumo.anos`). Na Rede GAIA, 2027 a 2030, como na plataforma da CAPES |
 | `modalidade` | string | modalidade da bolsa |
 | `destino` | string | `exterior` (Anexo VI) \| `brasil` (Anexo VII) |
 | `duracao_meses` | number | vigência prevista |

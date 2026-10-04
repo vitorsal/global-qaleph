@@ -55,7 +55,10 @@ CHAVES = {
     'convenios': ['ies', 'tema', 'instituicao'],
     'setor_nao_academico': ['ies', 'tema', 'nome_organizacao'],
     'orcamento': [],
-    'bolsas_cotas': ['ano', 'modalidade', 'destino', 'alocacao_instancia', 'tema', 'ies'],
+    # `duracao_meses` entrou na chave em 10/2026: o ajuste de 2027 tem, no
+    # mesmo tema, modalidade e destino, cotas de 4, 6, 7 e 9 meses. Sem a
+    # duracao elas colidiriam num documento so' (atualizar.py).
+    'bolsas_cotas': ['ano', 'modalidade', 'destino', 'duracao_meses', 'alocacao_instancia', 'tema', 'ies'],
     'riscos': ['titulo', 'descricao'],
     'governanca': [],
     'diagnostico_swot': [],

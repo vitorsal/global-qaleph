@@ -934,6 +934,13 @@
 
         const res = await Promise.all(COLECOES.map(c => carregar(c).catch(() => [])));
         COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
+        // Linha orcamentaria desativada (`ativa: false`, o que o sistema faz
+        // com linha que tem execucao lancada mas saiu de cena; ver
+        // execucaoFinanceira.ts) nao entra na tela: sem este filtro ela
+        // continuava contando como teto vigente e ate escolhia o exercicio
+        // inicial (os 25 de 2026 da Rede GAIA depois da atualizacao de
+        // 10/2026, que levou os exercicios para 2027-2030).
+        estado.dados.orcamento = (estado.dados.orcamento || []).filter(l => l.ativa !== false);
         estado.iesCache = null;
 
         renderFiltro();

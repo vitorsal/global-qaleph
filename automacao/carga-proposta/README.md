@@ -16,6 +16,8 @@ Três peças:
 | `servir.py` | servidor local que serve a página e a configuração pública do Firebase (`/public/assets/js/firebase-config.js`) |
 | `conferir.py` | confere o arquivo contra os contratos do sistema antes de qualquer gravação: recalcula os ids de `orcamento` por `chaveOrcamento`, soma o orçamento e compara com os totais impressos na proposta, valida 31 campos de lista fechada, as siglas do Anexo IV, a grafia dos temas, a `ordem` de `convenios` e as contagens (6 IES, 4 temas, 38 ações, 250 indicadores) |
 | `comites.json` | os 12 nomes do Comitê Gestor e os 15 do Comitê Administrativo, por IES. **Não é carregado** (ver abaixo): serve para o cadastro em Configurações |
+| `planilha-bolsas-2027.py` | lê a planilha de orçamento da PRPG (aba "Bolsas 2027 · Ajuste dos Temas") e escreve `dados/bolsas-2027-ajuste.json`, conferindo linha a linha, tema a tema e contra o resumo da própria aba. A planilha não fica no repositório (outras abas trazem nomes e e-mails); fica o JSON com a origem anotada |
+| `atualizar.py` | aplica a `gaia-proposta.json` a atualização de outubro/2026: exercícios 2027 a 2030, cotas de 2027 dos temas pelo ajuste, duração em toda cota, `publico/resumo` regenerado. Idempotente (marca em `atualizacoes` o que já aplicou) |
 
 ## O que a carga traz
 
@@ -23,8 +25,8 @@ Três peças:
 |---|---|---|
 | `diagnostico` | 6 | uma IES por documento, com PPGs, infraestrutura, cotutelas, currículo em língua estrangeira, presença internacional, sociedade civil e anuência |
 | `plano_acao` | 4 | os quatro temas, com objetivo, justificativa, ODS, políticas do Anexo IV, as 38 ações (10 + 12 + 8 + 8) e os 250 indicadores |
-| `orcamento` | 100 | uma linha por exercício e rubrica: R$ 62.394.416,28, sendo R$ 7.283.131,84 do Comitê Gestor e R$ 55.111.284,44 dos temas |
-| `bolsas_cotas` | 55 | as cotas de bolsa por ano, modalidade e destino: R$ 27.087.032,00 |
+| `orcamento` | 100 | uma linha por exercício (2027 a 2030, como na plataforma da CAPES) e rubrica: R$ 62.394.416,28, sendo R$ 7.283.131,84 do Comitê Gestor e R$ 55.111.284,44 dos temas. Traz a lista `desativar` com as 25 linhas de 2026 do PDF que saíram de cena |
+| `bolsas_cotas` | 75 | as cotas de bolsa por ano, modalidade, destino e duração: R$ 27.073.949,40 (497 cotas). 2027 dos temas é o ajuste aprovado em ago/2026; o resto é o PDF nos anos da plataforma. Marcada `substituir`: a carga apaga da rede o que não está no arquivo |
 | `convenios` | 131 | as parcerias internacionais estratégicas de cada tema |
 | `setor_nao_academico` | 43 | as parcerias com empresas, governo, sociedade civil e organismos internacionais |
 | `contrapartidas` | 28 | as contrapartidas que cada IES ofereceu |
@@ -77,6 +79,58 @@ Na página:
 
 Rodar duas vezes não duplica: o pré-voo casa pela chave e os ids dos
 documentos novos são determinísticos (`prop-<chave>-<hash>`).
+
+Duas baixas, que a tabela do pré-voo mostra em "Vão sair" e "Vão
+desativar" e a confirmação da carga repete em maiúsculas:
+
+- **sair**: numa coleção marcada `substituir` (hoje só `bolsas_cotas`), o que
+  a própria carga gravou (carimbo `carga_proposta`), existe na rede e não
+  está mais no arquivo é **apagado** depois das gravações. Documento sem
+  carimbo é de outra origem: fica, e o pré-voo o lista. Cota planejada não
+  tem execução pendurada nela, então apagar é seguro.
+- **desativar**: os ids que o arquivo lista em `desativar` (hoje as 25
+  linhas de `orcamento` de 2026) **saem** se não têm execução lançada
+  (`executado`, `lancamentos_seq` e `despesas_contadas` zerados), porque a
+  tela de Orçamento não olha `ativa` e continuaria abrindo em 2026 com
+  elas; com execução lançada recebem `ativa: false` com merge e ficam,
+  inativas, que é o que `execucaoFinanceira.ts` espera.
+- As baixas só rodam quando todas as gravações da coleção passaram; com
+  erro ficam adiadas, e repetir a carga depois de corrigir resolve.
+- Linha de `orcamento` existente cujo `aprovado` mudou tem `saldo` e
+  `estourada` refeitos a partir do executado que já está na rede, e ganha o
+  evento no `historico`, como `registrarDotacao`.
+
+## A atualização de outubro/2026
+
+A PRPG mandou em 04/10/2026 duas planilhas com os dados atualizados (as
+origens estão em `dados/bolsas-2027-ajuste.json`). Os totais não mudaram em
+um centavo; mudou a estrutura:
+
+1. **Exercícios 2027 a 2030**, como a plataforma da CAPES registra, e não
+   2026 a 2029 como no PDF. Nas linhas de tema o primeiro ano do PDF (2026)
+   virou o último (2030) e 2027 a 2029 ficaram; nas linhas do Comitê Gestor
+   todos os anos andaram um. Consequência que o usuário aceitou: 2026 fica
+   sem orçamento ativo, e os pedidos de teste lançados em 2026 batem contra
+   linhas inativas.
+2. **Cotas de bolsa de 2027 dos temas** trocadas pelo quadro final do ajuste
+   aprovado pelos Coordenadores de Tema em agosto de 2026: 188 cotas (eram
+   114), por modalidade, destino e duração, R$ 7.421.714,40 dentro do teto
+   de R$ 7.434.797,00 (saldo não distribuído de R$ 13.082,60, que não passa
+   para 2028). Entra a primeira bolsa de pós-doutorado da Rede.
+3. **Duração em toda cota** (`duracao_meses`, deduzida do valor por
+   beneficiário dos Anexos VI e VII), que passou a fazer parte da chave
+   natural e do id, porque o ajuste tem, no mesmo tema, modalidade e
+   destino, cotas de 4, 6, 7 e 9 meses.
+
+O que ficou de fora, de propósito: a proposta de 13 capacitações para o
+Comitê Gestor UFG em 2027 (a planilha a chama de "sugestão"; mantido o PDF) e
+a distribuição por PPG (o sistema não tem onde guardá-la).
+
+Para gravar: `conferir.py`, depois a carga marcando `orcamento`,
+`bolsas_cotas` e `publico`. O pré-voo deve mostrar, em `orcamento`, 25 a
+nascer (as de 2030) e as 25 de 2026 entre "vão sair" (sem execução) e "vão
+desativar" (com execução); em `bolsas_cotas`, 75 a nascer e as 55 existentes
+a sair. A lista de ids abre logo abaixo da tabela.
 
 ## O que a carga NÃO faz, de propósito
 
@@ -147,8 +201,13 @@ remontar a partir dos arquivos mapeados:
 
 ```
 python automacao/carga-proposta/montar.py <pasta_dos_mapeados>
+python automacao/carga-proposta/atualizar.py
+python automacao/carga-proposta/conferir.py
 ```
 
 `montar.py` valida travessões, siglas e nomes de tema canônicos, ids
 repetidos, e renumera `ordem` em `convenios` (obrigatória: sem ela o
-documento some da lista).
+documento some da lista). Ele remonta o PDF puro; `atualizar.py` reaplica a
+atualização de outubro/2026 (acima) por cima, e é idempotente: rodar sobre
+um arquivo já atualizado não anda os anos de novo. `conferir.py` só aceita
+exercícios 2027 a 2030 e cotas com duração.
