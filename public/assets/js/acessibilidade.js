@@ -235,6 +235,14 @@
      */
     function montarVLibras() {
         if (document.querySelector('[vw]')) return;
+        // Dentro de um quadro de outro site (a porta de entrada embutida no
+        // site Weby da rede, que já tem o VLibras do gov.br), um segundo
+        // avatar no mesmo canto seria dois botões iguais empilhados. O site
+        // de fora responde por ele; o resto da barra (contraste, texto, voz)
+        // continua, porque age só sobre esta página.
+        var embutida = false;
+        try { embutida = window.self !== window.top; } catch (e) { embutida = true; }
+        if (embutida) return;
 
         var caixa = document.createElement('div');
         caixa.setAttribute('vw', '');
