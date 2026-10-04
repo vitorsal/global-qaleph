@@ -31,17 +31,26 @@ firebase deploy --only firestore:rules,hosting --project global-qaleph
 Dois alvos num comando só. As regras vêm primeiro de propósito: a carga do
 passo 3 é recusada enquanto `match /publico` não estiver publicado.
 
-Conferir: abrir `https://global.qaleph.com/gaia`. Deve aparecer o globo com as
-logos no alto e, abaixo, o mapa do Brasil. Se o mapa aparecer, o hosting está
-publicado. Se a página continuar a antiga, forçar recarga sem cache
-(Ctrl+F5); o `index.html` da porta de entrada não é cacheado, mas o CSS e o
-JS podem estar.
+Conferir sem abrir a página (ela ainda não vai mostrar nada de novo, ver o
+passo 2): o CSS novo tem de estar no ar e a regra nova tem de responder
+"não encontrado", e não "sem permissão":
+
+```
+curl -s https://global.qaleph.com/assets/css/abertura.css | findstr ab-sangria
+curl -s -o NUL -w "%{http_code}" "https://firestore.googleapis.com/v1/projects/global-qaleph/databases/(default)/documents/redes/gaia/publico/resumo?key=<apiKey de public/assets/js/firebase-config.js>"
+```
+
+A primeira linha tem de imprimir algo; a segunda, `404` (documento ainda não
+existe, regra publicada). `403` significa que a regra não subiu.
 
 ## 2. O que a abertura ainda não tem
 
-Neste ponto `/gaia` mostra o globo e o mapa, mas NÃO os painéis nem as logos
-das instituições: eles vêm de um documento público, `redes/gaia/publico/resumo`,
-que ainda não existe no banco. É a carga do passo 3 que o cria.
+Neste ponto `/gaia` continua mostrando SÓ o globo, igual a antes: a abertura
+inteira (mapa, painéis, logos, orçamento, Comitê Gestor, temas) fica
+escondida enquanto o documento público `redes/gaia/publico/resumo` não
+existe no banco (`init()` em abertura.js desiste sem ele, com um aviso no
+console). É a carga do passo 3 que o cria. Medido em 03/10/2026: o deploy do
+passo 1 saiu às 23h e a página ficou idêntica à antiga até a carga.
 
 ## 3. A carga de `publico` e `painel`
 
@@ -71,6 +80,36 @@ Conferir: recarregar `https://global.qaleph.com/gaia`. Agora aparecem, ao redor
 do mapa, "Quais ODS a Rede mais aborda?", "A quais políticas públicas a
 proposta responde?", "Para onde vão as bolsas?" e, abaixo do mapa, as seis
 logos (Coordenadora e Associadas).
+
+## 4. O domínio da rede na UFG (redegaiacapesglobal.ufg.br)
+
+O domínio é um site Weby da UFG (DNS no balanceador do Weby,
+200.137.218.130; só o CERCOMP mexe nisso). A porta de entrada entra nele
+como um quadro na página inicial, com o cabeçalho e o rodapé da UFG em
+volta: o HTML para colar está em `automacao/weby-embed-rede-gaia.html`.
+
+Antes de colar, o hosting do Qaleph precisa permitir ser emoldurado por
+sites da UFG. Em `firebase.json`, na regra de cabeçalhos de `/**`, trocar
+
+```
+{ "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+```
+
+por
+
+```
+{ "key": "Content-Security-Policy", "value": "frame-ancestors 'self' https://*.ufg.br" }
+```
+
+e publicar só o hosting: `firebase deploy --only hosting --project global-qaleph`.
+Conferir: `curl -sI https://global.qaleph.com/gaia | findstr -i frame` tem de
+mostrar `content-security-policy: frame-ancestors 'self' https://*.ufg.br`.
+Isso continua proibindo qualquer outro site de emoldurar o sistema.
+
+O botão Entrar dentro do quadro leva a janela inteira ao sistema
+(`sairDoQuadro` em `public/redes/index.html`): o login do Firebase não
+funciona dentro de um iframe de outro domínio nos navegadores que bloqueiam
+armazenamento de terceiros.
 
 ## Se algo der errado
 

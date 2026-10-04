@@ -612,6 +612,16 @@
 
         const btn = document.getElementById('lp-entrar');
         if (btn) btn.addEventListener('click', function () {
+            // Dentro de um quadro (a porta de entrada embutida no site Weby
+            // da rede, redegaiacapesglobal.ufg.br), o login NÃO acontece aqui:
+            // o Firebase Auth num iframe de outro domínio cai no bloqueio de
+            // armazenamento de terceiros (Safari, Firefox, Chrome com
+            // cookies de terceiros desligados), e o sistema inteiro dentro
+            // do quadro seria um sistema sem endereço na barra. O clique,
+            // que é o gesto do usuário que os navegadores exigem para um
+            // quadro navegar a janela de cima, leva a janela inteira ao
+            // sistema; se o navegador recusar, abre em nova aba.
+            if (EMBUTIDA) { sairDoQuadro(); return; }
             if (window.CGT_GATE) { window.CGT_GATE.entrar(); return; }
             // Aqui havia só `if (window.CGT_GATE)`. Quando o gate.js não
             // carregava, o clique não fazia NADA — e botão morto é
@@ -650,7 +660,26 @@
      */
     function entrou() {
         if (!BASE) return;
+        // Embutida e já com sessão: tenta sair do quadro (sem gesto do
+        // usuário o navegador pode recusar); recusou, fica no quadro.
+        if (EMBUTIDA) { try { window.top.location.replace(DESTINO); return; } catch (_) { /* segue dentro */ } }
         window.location.replace(BASE + 'painel/');
+    }
+
+    /** A página está dentro de um iframe de outro site (o Weby da rede). */
+    const EMBUTIDA = (function () {
+        try { return window.self !== window.top; } catch (_) { return true; }
+    })();
+    /** Onde o sistema começa para quem sai do quadro: o painel da rede,
+     *  que pede login se não houver sessão; sem rede no endereço, a raiz. */
+    const DESTINO = window.location.origin + (BASE ? BASE + 'painel/' : '/');
+
+    function sairDoQuadro() {
+        try {
+            window.top.location.href = DESTINO;
+        } catch (_) {
+            window.open(DESTINO, '_blank', 'noopener');
+        }
     }
 
     // Dois caminhos porque a ordem não é garantida: o evento cobre a sessão
