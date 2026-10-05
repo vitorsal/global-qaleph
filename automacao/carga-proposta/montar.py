@@ -355,7 +355,10 @@ def analises_publicas(por_colecao, temas_saida, ppgs, por_rubrica, total_geral):
         'ods': {'temas': len(planos), 'itens': ods_itens,
                 'ausentes': [{'num': k, 'nome': nomes_ods.get(k) or f'ODS {k}'} for k in ausentes]},
         'politicas': {'temas': len(planos), 'total': len(pol_itens), 'itens': pol_itens},
-        'bolsas': {'grupos': grupos},
+        # `anos` das cotas a parte dos exercicios do orcamento: as bolsas
+        # comecam em 2027 na plataforma da CAPES, e o custeio do Comite
+        # Gestor em 2026; a abertura escreve o periodo certo em cada painel.
+        'bolsas': {'grupos': grupos, 'anos': sorted({int(b['ano']) for b in bolsas if b.get('ano')})},
     }
 
 

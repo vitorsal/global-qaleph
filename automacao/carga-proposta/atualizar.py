@@ -4,18 +4,22 @@ atualizar.py: aplica a gaia-proposta.json os dados atualizados que a PRPG
 mandou em outubro de 2026 (as duas planilhas de orcamento e de adequacao de
 bolsas), SEM voltar ao PDF. Tres mudancas:
 
-  1. EXERCICIOS como na plataforma da CAPES: 2027 a 2030, e nao 2026 a 2029
-     como no PDF. Nas linhas de TEMA o primeiro ano do PDF (2026) vira o
-     ultimo (2030) e 2027-2029 ficam onde estao; nas linhas do COMITE GESTOR
-     (escopo ies) todos os anos andam um (2026->2027 ... 2029->2030). E'
-     exatamente o que as abas 'Sistema' e 'Bolsas UFG Comite Gestor' das
-     planilhas mostram: os totais nao mudam, so' o rotulo do ano. O id de
-     `orcamento` leva o exercicio (chaveOrcamento), entao os documentos de
-     2026 deixam de existir no arquivo e vao na lista `desativar` da
-     colecao: a carga os marca `ativa: false` em vez de apagar, porque
-     linha orcamentaria com execucao lancada nao se apaga (ver
-     execucaoFinanceira.ts). Os de 2027-2029 sao atualizados por merge e os
-     de 2030 nascem.
+  1. EXERCICIOS como a plataforma da CAPES registra. Nas linhas de TEMA,
+     2027 a 2030: o primeiro ano do PDF (2026) vira o ultimo (2030) e
+     2027-2029 ficam onde estao (abas 'Sistema' e 'Orcamento por PPG e
+     Ano'). No COMITE GESTOR (escopo ies) o custeio (missoes, acoes
+     institucionais) FICA em 2026-2029 como no PDF, porque o Comite executa
+     desde 2026 (lembrete do usuario em 04/10/2026); so' as bolsas dele (UFG)
+     andam um ano, 2027-2030, como a aba 'Bolsas UFG Comite Gestor'. Os
+     totais nao mudam, so' o rotulo do ano. O id de `orcamento` leva o
+     exercicio (chaveOrcamento), entao os documentos que mudam de ano
+     deixam de existir com o id antigo e vao na lista `desativar` da
+     colecao: a carga apaga os sem execucao e marca `ativa: false` os com
+     execucao lancada (ver execucaoFinanceira.ts). Os que ficam com o mesmo
+     id sao atualizados por merge e os de 2030 nascem.
+     A PRIMEIRA carga de 04/10 (15h29) tinha andado tambem o custeio do
+     Comite Gestor; RETIRAR_TAMBEM lista as 12 linhas de 2030 que ela criou,
+     para a carga seguinte as tirar da rede.
 
   2. COTAS DE BOLSA DOS TEMAS EM 2027 trocadas pelo quadro de
      dados/bolsas-2027-ajuste.json (planilha-bolsas-2027.py): 188 cotas por
@@ -46,9 +50,21 @@ sys.path.insert(0, AQUI)
 import montar     # noqa: E402  (CHAVES, slug, resumo_publico)
 import conferir   # noqa: E402  (chave_orcamento)
 
-MARCA_ANOS = 'exercicios_2027_2030'
+MARCA_ANOS = 'exercicios_plataforma_v2'
+# A marca da primeira versao, que andava tambem o custeio do Comite Gestor:
+# arquivo com ela nao se corrige por cima, refaz-se do PDF (montar.py).
+MARCA_ANOS_ERRADA = 'exercicios_2027_2030'
 MARCA_BOLSAS = 'bolsas_2027_ajuste_ago2026'
-ANOS = list(range(2027, 2031))
+ANOS = list(range(2027, 2031))             # temas, cotas de bolsa, bolsas do CG
+ANOS_CG_CUSTEIO = list(range(2026, 2030))  # missoes e acoes institucionais do CG
+# Linhas de custeio do Comite Gestor em 2030 que a primeira carga de
+# 04/10/2026 criou com o mapeamento errado: nao estao no arquivo e a carga
+# seguinte precisa tira-las da rede (sem execucao, saem).
+RETIRAR_TAMBEM = [
+    f'2030__capes__tema__{rubrica}__ies__{ies}'
+    for ies in ('ufg', 'if-goiano', 'urca', 'ufrrj', 'unifesp', 'unisc')
+    for rubrica in ('missoes-trabalho', 'acoes-institucionais')
+]
 
 # Valor por beneficiario dos Anexos VI (exterior) e VII (Brasil) do Edital
 # 13/2025, por modalidade, destino e meses: e' por ele que se deduz a duracao
@@ -89,11 +105,14 @@ def id_cota(d):
                       rotulo_duracao(d['duracao_meses'])])
 
 
-def novo_ano(ano, de_tema):
+def novo_ano(ano, de_tema, bolsas=True):
+    """Tema: o 2026 do PDF vira 2030, o resto fica. Comite Gestor: as bolsas
+    andam um ano (comecam em 2027, aba 'Bolsas UFG Comite Gestor'); o
+    custeio fica em 2026-2029, porque o Comite executa desde 2026."""
     ano = int(ano)
     if de_tema:
         return 2030 if ano == 2026 else ano
-    return ano + 1
+    return ano + 1 if bolsas else ano
 
 
 def main():
@@ -102,6 +121,9 @@ def main():
     pac = json.load(open(caminho, encoding='utf-8'))
     ajuste = json.load(open(dados, encoding='utf-8'))
     feitas = list(pac.get('atualizacoes') or [])
+    if MARCA_ANOS_ERRADA in feitas:
+        sys.exit('este arquivo tem o mapeamento de anos da primeira versao (custeio do Comite Gestor andado); '
+                 'refaca-o do PDF com montar.py e rode atualizar.py de novo')
     cols = {c['colecao']: c for c in pac['colecoes']}
     problemas = []
 
@@ -113,24 +135,30 @@ def main():
     else:
         for d in orc['docs']:
             x = d['dados']
-            x['exercicio'] = novo_ano(x['exercicio'], x.get('escopo') == 'tema')
+            x['exercicio'] = novo_ano(x['exercicio'], x.get('escopo') == 'tema', x.get('rubrica') == 'bolsas')
             d['id'] = conferir.chave_orcamento(x)
         for d in cols['bolsas_cotas']['docs']:
             x = d['dados']
             x['ano'] = novo_ano(x['ano'], x.get('alocacao_instancia') == 'tema')
         feitas.append(MARCA_ANOS)
     ids_depois = {d['id'] for d in orc['docs']}
-    desativar = sorted(set(orc.get('desativar') or []) | {i for i in ids_antes if i not in ids_depois})
+    desativar = sorted(set(orc.get('desativar') or [])
+                       | {i for i in ids_antes if i not in ids_depois}
+                       | {i for i in RETIRAR_TAMBEM if i not in ids_depois})
     orc['desativar'] = desativar
-    orc['observacao'] = ('Exercicios 2027-2030 como na plataforma da CAPES (atualizacao de 10/2026). '
-                         f'{len(desativar)} linhas de 2026 saem de cena: a carga as marca ativa=false, nao apaga.')
+    orc['observacao'] = ('Exercicios como na plataforma da CAPES (atualizacao de 10/2026): temas 2027-2030, custeio do '
+                         'Comite Gestor 2026-2029, bolsas do Comite Gestor 2027-2030. '
+                         f'{len(desativar)} linhas saem de cena (as de tema em 2026, as bolsas da UFG em 2026 e as 12 de '
+                         'custeio do Comite em 2030 da primeira carga): a carga apaga as sem execucao e desativa as com.')
     vistos = set()
     for d in orc['docs']:
+        x = d['dados']
         if d['id'] in vistos:
             problemas.append(f'orcamento: id repetido {d["id"]}')
         vistos.add(d['id'])
-        if int(d['dados']['exercicio']) not in ANOS:
-            problemas.append(f'orcamento: exercicio fora de 2027-2030 em {d["id"]}')
+        permitidos = ANOS_CG_CUSTEIO if (x.get('escopo') == 'ies' and x.get('rubrica') != 'bolsas') else ANOS
+        if int(x['exercicio']) not in permitidos:
+            problemas.append(f'orcamento: exercicio fora de {permitidos[0]}-{permitidos[-1]} em {d["id"]}')
 
     # ── 2. cotas de bolsa ────────────────────────────────────────────────
     bc = cols['bolsas_cotas']

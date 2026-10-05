@@ -25,7 +25,7 @@ Três peças:
 |---|---|---|
 | `diagnostico` | 6 | uma IES por documento, com PPGs, infraestrutura, cotutelas, currículo em língua estrangeira, presença internacional, sociedade civil e anuência |
 | `plano_acao` | 4 | os quatro temas, com objetivo, justificativa, ODS, políticas do Anexo IV, as 38 ações (10 + 12 + 8 + 8) e os 250 indicadores |
-| `orcamento` | 100 | uma linha por exercício (2027 a 2030, como na plataforma da CAPES) e rubrica: R$ 62.394.416,28, sendo R$ 7.283.131,84 do Comitê Gestor e R$ 55.111.284,44 dos temas. Traz a lista `desativar` com as 25 linhas de 2026 do PDF que saíram de cena |
+| `orcamento` | 100 | uma linha por exercício e rubrica, nos anos da plataforma da CAPES (temas 2027 a 2030; Comitê Gestor 2026 a 2029 no custeio e 2027 a 2030 nas bolsas): R$ 62.394.416,28, sendo R$ 7.283.131,84 do Comitê Gestor e R$ 55.111.284,44 dos temas. Traz a lista `desativar` com as linhas que saíram de cena |
 | `bolsas_cotas` | 75 | as cotas de bolsa por ano, modalidade, destino e duração: R$ 27.073.949,40 (497 cotas). 2027 dos temas é o ajuste aprovado em ago/2026; o resto é o PDF nos anos da plataforma. Marcada `substituir`: a carga apaga da rede o que não está no arquivo |
 | `convenios` | 131 | as parcerias internacionais estratégicas de cada tema |
 | `setor_nao_academico` | 43 | as parcerias com empresas, governo, sociedade civil e organismos internacionais |
@@ -106,12 +106,15 @@ A PRPG mandou em 04/10/2026 duas planilhas com os dados atualizados (as
 origens estão em `dados/bolsas-2027-ajuste.json`). Os totais não mudaram em
 um centavo; mudou a estrutura:
 
-1. **Exercícios 2027 a 2030**, como a plataforma da CAPES registra, e não
-   2026 a 2029 como no PDF. Nas linhas de tema o primeiro ano do PDF (2026)
-   virou o último (2030) e 2027 a 2029 ficaram; nas linhas do Comitê Gestor
-   todos os anos andaram um. Consequência que o usuário aceitou: 2026 fica
-   sem orçamento ativo, e os pedidos de teste lançados em 2026 batem contra
-   linhas inativas.
+1. **Exercícios como a plataforma da CAPES registra.** Os temas em 2027 a
+   2030: o primeiro ano do PDF (2026) virou o último (2030) e 2027 a 2029
+   ficaram. O Comitê Gestor executa desde 2026: o custeio dele (missões,
+   ações institucionais) fica em 2026 a 2029 como no PDF, e só as bolsas da
+   UFG no Comitê andam um ano, 2027 a 2030 (aba "Bolsas UFG Comitê Gestor").
+   Em 2026, portanto, há só o orçamento do Comitê Gestor. A primeira carga
+   de 04/10 tinha andado também o custeio do Comitê; o usuário corrigiu no
+   mesmo dia, e `atualizar.py` lista para sair as 12 linhas de 2030 que
+   aquela carga criou (`RETIRAR_TAMBEM`).
 2. **Cotas de bolsa de 2027 dos temas** trocadas pelo quadro final do ajuste
    aprovado pelos Coordenadores de Tema em agosto de 2026: 188 cotas (eram
    114), por modalidade, destino e duração, R$ 7.421.714,40 dentro do teto
@@ -127,10 +130,13 @@ Comitê Gestor UFG em 2027 (a planilha a chama de "sugestão"; mantido o PDF) e
 a distribuição por PPG (o sistema não tem onde guardá-la).
 
 Para gravar: `conferir.py`, depois a carga marcando `orcamento`,
-`bolsas_cotas` e `publico`. O pré-voo deve mostrar, em `orcamento`, 25 a
-nascer (as de 2030) e as 25 de 2026 entre "vão sair" (sem execução) e "vão
-desativar" (com execução); em `bolsas_cotas`, 75 a nascer e as 55 existentes
-a sair. A lista de ids abre logo abaixo da tabela.
+`bolsas_cotas` e `publico`. No pré-voo, `orcamento` tem 100 linhas no
+arquivo (temas 2027 a 2030, custeio do Comitê 2026 a 2029, bolsas da UFG
+2027 a 2030) e, nas baixas, as 12 linhas de tema de 2026, a de bolsas da UFG
+de 2026 e as 12 de custeio do Comitê em 2030 da primeira carga, divididas
+entre "vão sair" (sem execução) e "vão desativar" (com execução);
+`bolsas_cotas` tem 75 cotas, e as de id antigo (sem duração) saem. A lista
+de ids abre logo abaixo da tabela.
 
 ## O que a carga NÃO faz, de propósito
 

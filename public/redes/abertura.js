@@ -949,9 +949,12 @@
   function painelBolsas(a, anos) {
     const grupos = (a.bolsas && a.bolsas.grupos) || [];
     if (!grupos.length) return '';
-    // O periodo vem do resumo (os exercicios do orcamento), nao fica escrito
-    // aqui: a plataforma da CAPES registra 2027-2030, o PDF dizia 2026-2029.
-    const periodo = anos && anos.length ? ', ' + anos[0] + ' a ' + anos[anos.length - 1] : '';
+    // O periodo vem do resumo, nao fica escrito aqui: os anos das proprias
+    // cotas (`analises.bolsas.anos`, 2027-2030 na plataforma da CAPES) e, na
+    // falta deles, os exercicios do orcamento, que incluem o 2026 do custeio
+    // do Comite Gestor.
+    const anosB = (a.bolsas && a.bolsas.anos && a.bolsas.anos.length) ? a.bolsas.anos : (anos || []);
+    const periodo = anosB.length ? ', ' + anosB[0] + ' a ' + anosB[anosB.length - 1] : '';
     const filtro = '<div class="ab-filtro" role="group" aria-label="Recorte das bolsas">'
       + grupos.map(function (g, i) {
         const rot = g.chave.indexOf('tema-') === 0 ? 'Tema ' + g.chave.slice(5) : g.nome;
@@ -1196,7 +1199,10 @@
       const total = tot ? num(tot.total) : 0;
       const pct = ((total / maxTotal) * 100).toFixed(0);
       const pills = anos.map(function (a, i) {
-        return '<span class="tema-ano-pill">' + esc(a) + ': ' + esc(fmtMoeda(tot && tot.valores ? tot.valores[i] : 0)) + '</span>';
+        const v = tot && tot.valores ? num(tot.valores[i]) : 0;
+        // Ano em que o tema nao tem valor (2026, que na plataforma da CAPES
+        // e' so' do Comite Gestor) nao vira pílula de R$ 0,00.
+        return v ? '<span class="tema-ano-pill">' + esc(a) + ': ' + esc(fmtMoeda(v)) + '</span>' : '';
       }).join('');
       const doTema = (r.ppgs || []).filter(function (p) { return Array.isArray(p.temas) && p.temas.indexOf(t.tema) !== -1; });
       const esq = doTema.filter(function (p) { return p.ies === coordenadora; });

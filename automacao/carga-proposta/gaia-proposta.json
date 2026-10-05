@@ -1,7 +1,7 @@
 {
  "rede": "gaia",
  "versao": "proposta_aprovada_2026-03+atualizacao_2026-10",
- "gerado_em": "2026-10-04T00:33:01-03:00",
+ "gerado_em": "2026-10-04T21:58:16-03:00",
  "fontes": [
   "diagnostico_IF_Goiano.json",
   "diagnostico_UFG.json",
@@ -8594,8 +8594,37 @@
     "estourada",
     "lancamentos_seq"
    ],
-   "observacao": "Exercicios 2027-2030 como na plataforma da CAPES (atualizacao de 10/2026). 25 linhas de 2026 saem de cena: a carga as marca ativa=false, nao apaga.",
+   "observacao": "Exercicios como na plataforma da CAPES (atualizacao de 10/2026): temas 2027-2030, custeio do Comite Gestor 2026-2029, bolsas do Comite Gestor 2027-2030. 25 linhas saem de cena (as de tema em 2026, as bolsas da UFG em 2026 e as 12 de custeio do Comite em 2030 da primeira carga): a carga apaga as sem execucao e desativa as com.",
    "docs": [
+    {
+     "id": "2026__capes__tema__missoes-trabalho__ies__ufg",
+     "merge": false,
+     "dados": {
+      "exercicio": 2026,
+      "fonte": "capes",
+      "nivel": "tema",
+      "rubrica": "missoes_trabalho",
+      "escopo": "ies",
+      "nome": "UFG",
+      "ies": "UFG",
+      "tema": null,
+      "aprovado": 400000.0,
+      "solicitado": 400000.0,
+      "executado": 0,
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 10
+      },
+      "papel": "Coordenadora",
+      "ordem": 1,
+      "executado_origem": "calculado",
+      "despesas_contadas": 0,
+      "saldo": 400000.0,
+      "estourada": false,
+      "lancamentos_seq": 0,
+      "ativa": true
+     }
+    },
     {
      "id": "2027__capes__tema__missoes-trabalho__ies__ufg",
      "merge": false,
@@ -8666,35 +8695,6 @@
       "nome": "UFG",
       "ies": "UFG",
       "tema": null,
-      "aprovado": 400000.0,
-      "solicitado": 400000.0,
-      "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 10
-      },
-      "papel": "Coordenadora",
-      "ordem": 1,
-      "executado_origem": "calculado",
-      "despesas_contadas": 0,
-      "saldo": 400000.0,
-      "estourada": false,
-      "lancamentos_seq": 0,
-      "ativa": true
-     }
-    },
-    {
-     "id": "2030__capes__tema__missoes-trabalho__ies__ufg",
-     "merge": false,
-     "dados": {
-      "exercicio": 2030,
-      "fonte": "capes",
-      "nivel": "tema",
-      "rubrica": "missoes_trabalho",
-      "escopo": "ies",
-      "nome": "UFG",
-      "ies": "UFG",
-      "tema": null,
       "aprovado": 399999.72,
       "solicitado": 399999.72,
       "executado": 0,
@@ -8707,6 +8707,32 @@
       "executado_origem": "calculado",
       "despesas_contadas": 0,
       "saldo": 399999.72,
+      "estourada": false,
+      "lancamentos_seq": 0,
+      "ativa": true
+     }
+    },
+    {
+     "id": "2026__capes__tema__acoes-institucionais__ies__ufg",
+     "merge": false,
+     "dados": {
+      "exercicio": 2026,
+      "fonte": "capes",
+      "nivel": "tema",
+      "rubrica": "acoes_institucionais",
+      "escopo": "ies",
+      "nome": "UFG",
+      "ies": "UFG",
+      "tema": null,
+      "aprovado": 357026.03,
+      "solicitado": 357026.03,
+      "executado": 0,
+      "natureza_despesa": "custeio",
+      "papel": "Coordenadora",
+      "ordem": 1,
+      "executado_origem": "calculado",
+      "despesas_contadas": 0,
+      "saldo": 357026.03,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -8769,32 +8795,6 @@
      "merge": false,
      "dados": {
       "exercicio": 2029,
-      "fonte": "capes",
-      "nivel": "tema",
-      "rubrica": "acoes_institucionais",
-      "escopo": "ies",
-      "nome": "UFG",
-      "ies": "UFG",
-      "tema": null,
-      "aprovado": 357026.03,
-      "solicitado": 357026.03,
-      "executado": 0,
-      "natureza_despesa": "custeio",
-      "papel": "Coordenadora",
-      "ordem": 1,
-      "executado_origem": "calculado",
-      "despesas_contadas": 0,
-      "saldo": 357026.03,
-      "estourada": false,
-      "lancamentos_seq": 0,
-      "ativa": true
-     }
-    },
-    {
-     "id": "2030__capes__tema__acoes-institucionais__ies__ufg",
-     "merge": false,
-     "dados": {
-      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "acoes_institucionais",
@@ -8921,6 +8921,35 @@
      }
     },
     {
+     "id": "2026__capes__tema__missoes-trabalho__ies__if-goiano",
+     "merge": false,
+     "dados": {
+      "exercicio": 2026,
+      "fonte": "capes",
+      "nivel": "tema",
+      "rubrica": "missoes_trabalho",
+      "escopo": "ies",
+      "nome": "IF Goiano",
+      "ies": "IF Goiano",
+      "tema": null,
+      "aprovado": 100000.0,
+      "solicitado": 100000.0,
+      "executado": 0,
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 3
+      },
+      "papel": "Associada",
+      "ordem": 2,
+      "executado_origem": "calculado",
+      "despesas_contadas": 0,
+      "saldo": 100000.0,
+      "estourada": false,
+      "lancamentos_seq": 0,
+      "ativa": true
+     }
+    },
+    {
      "id": "2027__capes__tema__missoes-trabalho__ies__if-goiano",
      "merge": false,
      "dados": {
@@ -9008,29 +9037,26 @@
      }
     },
     {
-     "id": "2030__capes__tema__missoes-trabalho__ies__if-goiano",
+     "id": "2026__capes__tema__acoes-institucionais__ies__if-goiano",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
       "nome": "IF Goiano",
       "ies": "IF Goiano",
       "tema": null,
-      "aprovado": 100000.0,
-      "solicitado": 100000.0,
+      "aprovado": 42298.13,
+      "solicitado": 42298.13,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 3
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
       "ordem": 2,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 100000.0,
+      "saldo": 42298.13,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9115,26 +9141,29 @@
      }
     },
     {
-     "id": "2030__capes__tema__acoes-institucionais__ies__if-goiano",
+     "id": "2026__capes__tema__missoes-trabalho__ies__urca",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
-      "nome": "IF Goiano",
-      "ies": "IF Goiano",
+      "nome": "URCA",
+      "ies": "URCA",
       "tema": null,
-      "aprovado": 42298.13,
-      "solicitado": 42298.13,
+      "aprovado": 100000.0,
+      "solicitado": 100000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 1
+      },
       "papel": "Associada",
-      "ordem": 2,
+      "ordem": 3,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 42298.13,
+      "saldo": 100000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9157,7 +9186,7 @@
       "executado": 0,
       "natureza_despesa": "missoes",
       "missao_parametros": {
-       "quantidade": 1
+       "quantidade": 3
       },
       "papel": "Associada",
       "ordem": 3,
@@ -9186,7 +9215,7 @@
       "executado": 0,
       "natureza_despesa": "missoes",
       "missao_parametros": {
-       "quantidade": 3
+       "quantidade": 2
       },
       "papel": "Associada",
       "ordem": 3,
@@ -9228,29 +9257,26 @@
      }
     },
     {
-     "id": "2030__capes__tema__missoes-trabalho__ies__urca",
+     "id": "2026__capes__tema__acoes-institucionais__ies__urca",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
       "nome": "URCA",
       "ies": "URCA",
       "tema": null,
-      "aprovado": 100000.0,
-      "solicitado": 100000.0,
+      "aprovado": 42298.13,
+      "solicitado": 42298.13,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 2
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
       "ordem": 3,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 100000.0,
+      "saldo": 42298.13,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9335,26 +9361,29 @@
      }
     },
     {
-     "id": "2030__capes__tema__acoes-institucionais__ies__urca",
+     "id": "2026__capes__tema__missoes-trabalho__ies__ufrrj",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
-      "nome": "URCA",
-      "ies": "URCA",
+      "nome": "UFRRJ",
+      "ies": "UFRRJ",
       "tema": null,
-      "aprovado": 42298.13,
-      "solicitado": 42298.13,
+      "aprovado": 120000.0,
+      "solicitado": 120000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 4
+      },
       "papel": "Associada",
-      "ordem": 3,
+      "ordem": 4,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 42298.13,
+      "saldo": 120000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9448,29 +9477,26 @@
      }
     },
     {
-     "id": "2030__capes__tema__missoes-trabalho__ies__ufrrj",
+     "id": "2026__capes__tema__acoes-institucionais__ies__ufrrj",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
       "nome": "UFRRJ",
       "ies": "UFRRJ",
       "tema": null,
-      "aprovado": 120000.0,
-      "solicitado": 120000.0,
+      "aprovado": 45065.83,
+      "solicitado": 45065.83,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 4
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
       "ordem": 4,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 120000.0,
+      "saldo": 45065.83,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9555,26 +9581,29 @@
      }
     },
     {
-     "id": "2030__capes__tema__acoes-institucionais__ies__ufrrj",
+     "id": "2026__capes__tema__missoes-trabalho__ies__unifesp",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
-      "nome": "UFRRJ",
-      "ies": "UFRRJ",
+      "nome": "UNIFESP",
+      "ies": "UNIFESP",
       "tema": null,
-      "aprovado": 45065.83,
-      "solicitado": 45065.83,
+      "aprovado": 100000.0,
+      "solicitado": 100000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 4
+      },
       "papel": "Associada",
-      "ordem": 4,
+      "ordem": 5,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 45065.83,
+      "saldo": 100000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9668,29 +9697,26 @@
      }
     },
     {
-     "id": "2030__capes__tema__missoes-trabalho__ies__unifesp",
+     "id": "2026__capes__tema__acoes-institucionais__ies__unifesp",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
       "nome": "UNIFESP",
       "ies": "UNIFESP",
       "tema": null,
-      "aprovado": 100000.0,
-      "solicitado": 100000.0,
+      "aprovado": 65065.83,
+      "solicitado": 65065.83,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 4
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
       "ordem": 5,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 100000.0,
+      "saldo": 65065.83,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9775,26 +9801,29 @@
      }
     },
     {
-     "id": "2030__capes__tema__acoes-institucionais__ies__unifesp",
+     "id": "2026__capes__tema__missoes-trabalho__ies__unisc",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "acoes_institucionais",
+      "rubrica": "missoes_trabalho",
       "escopo": "ies",
-      "nome": "UNIFESP",
-      "ies": "UNIFESP",
+      "nome": "UNISC",
+      "ies": "UNISC",
       "tema": null,
-      "aprovado": 65065.83,
-      "solicitado": 65065.83,
+      "aprovado": 100000.0,
+      "solicitado": 100000.0,
       "executado": 0,
-      "natureza_despesa": "custeio",
+      "natureza_despesa": "missoes",
+      "missao_parametros": {
+       "quantidade": 3
+      },
       "papel": "Associada",
-      "ordem": 5,
+      "ordem": 6,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 65065.83,
+      "saldo": 100000.0,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9888,29 +9917,26 @@
      }
     },
     {
-     "id": "2030__capes__tema__missoes-trabalho__ies__unisc",
+     "id": "2026__capes__tema__acoes-institucionais__ies__unisc",
      "merge": false,
      "dados": {
-      "exercicio": 2030,
+      "exercicio": 2026,
       "fonte": "capes",
       "nivel": "tema",
-      "rubrica": "missoes_trabalho",
+      "rubrica": "acoes_institucionais",
       "escopo": "ies",
       "nome": "UNISC",
       "ies": "UNISC",
       "tema": null,
-      "aprovado": 100000.0,
-      "solicitado": 100000.0,
+      "aprovado": 65065.83,
+      "solicitado": 65065.83,
       "executado": 0,
-      "natureza_despesa": "missoes",
-      "missao_parametros": {
-       "quantidade": 3
-      },
+      "natureza_despesa": "custeio",
       "papel": "Associada",
       "ordem": 6,
       "executado_origem": "calculado",
       "despesas_contadas": 0,
-      "saldo": 100000.0,
+      "saldo": 65065.83,
       "estourada": false,
       "lancamentos_seq": 0,
       "ativa": true
@@ -9973,32 +9999,6 @@
      "merge": false,
      "dados": {
       "exercicio": 2029,
-      "fonte": "capes",
-      "nivel": "tema",
-      "rubrica": "acoes_institucionais",
-      "escopo": "ies",
-      "nome": "UNISC",
-      "ies": "UNISC",
-      "tema": null,
-      "aprovado": 65065.83,
-      "solicitado": 65065.83,
-      "executado": 0,
-      "natureza_despesa": "custeio",
-      "papel": "Associada",
-      "ordem": 6,
-      "executado_origem": "calculado",
-      "despesas_contadas": 0,
-      "saldo": 65065.83,
-      "estourada": false,
-      "lancamentos_seq": 0,
-      "ativa": true
-     }
-    },
-    {
-     "id": "2030__capes__tema__acoes-institucionais__ies__unisc",
-     "merge": false,
-     "dados": {
-      "exercicio": 2030,
       "fonte": "capes",
       "nivel": "tema",
       "rubrica": "acoes_institucionais",
@@ -11318,12 +11318,6 @@
     }
    ],
    "desativar": [
-    "2026__capes__tema__acoes-institucionais__ies__if-goiano",
-    "2026__capes__tema__acoes-institucionais__ies__ufg",
-    "2026__capes__tema__acoes-institucionais__ies__ufrrj",
-    "2026__capes__tema__acoes-institucionais__ies__unifesp",
-    "2026__capes__tema__acoes-institucionais__ies__unisc",
-    "2026__capes__tema__acoes-institucionais__ies__urca",
     "2026__capes__tema__bolsas__ies__ufg",
     "2026__capes__tema__bolsas__tema__biodiversidade-e-sustentabilidade",
     "2026__capes__tema__bolsas__tema__ciencia-e-inovacao-para-o-desenvolviment",
@@ -11333,16 +11327,22 @@
     "2026__capes__tema__manutencao-projetos__tema__ciencia-e-inovacao-para-o-desenvolviment",
     "2026__capes__tema__manutencao-projetos__tema__equidade-diversidade-e-reducao-das-desig",
     "2026__capes__tema__manutencao-projetos__tema__saude-unica",
-    "2026__capes__tema__missoes-trabalho__ies__if-goiano",
-    "2026__capes__tema__missoes-trabalho__ies__ufg",
-    "2026__capes__tema__missoes-trabalho__ies__ufrrj",
-    "2026__capes__tema__missoes-trabalho__ies__unifesp",
-    "2026__capes__tema__missoes-trabalho__ies__unisc",
-    "2026__capes__tema__missoes-trabalho__ies__urca",
     "2026__capes__tema__missoes-trabalho__tema__biodiversidade-e-sustentabilidade",
     "2026__capes__tema__missoes-trabalho__tema__ciencia-e-inovacao-para-o-desenvolviment",
     "2026__capes__tema__missoes-trabalho__tema__equidade-diversidade-e-reducao-das-desig",
-    "2026__capes__tema__missoes-trabalho__tema__saude-unica"
+    "2026__capes__tema__missoes-trabalho__tema__saude-unica",
+    "2030__capes__tema__acoes-institucionais__ies__if-goiano",
+    "2030__capes__tema__acoes-institucionais__ies__ufg",
+    "2030__capes__tema__acoes-institucionais__ies__ufrrj",
+    "2030__capes__tema__acoes-institucionais__ies__unifesp",
+    "2030__capes__tema__acoes-institucionais__ies__unisc",
+    "2030__capes__tema__acoes-institucionais__ies__urca",
+    "2030__capes__tema__missoes-trabalho__ies__if-goiano",
+    "2030__capes__tema__missoes-trabalho__ies__ufg",
+    "2030__capes__tema__missoes-trabalho__ies__ufrrj",
+    "2030__capes__tema__missoes-trabalho__ies__unifesp",
+    "2030__capes__tema__missoes-trabalho__ies__unisc",
+    "2030__capes__tema__missoes-trabalho__ies__urca"
    ]
   },
   {
@@ -18422,6 +18422,7 @@
       ],
       "cor_primaria": "#2E7D32",
       "anos": [
+       2026,
        2027,
        2028,
        2029,
@@ -18976,7 +18977,8 @@
             400000.0,
             400000.0,
             400000.0,
-            399999.72
+            399999.72,
+            0
            ],
            "total": 1599999.72
           },
@@ -18986,13 +18988,15 @@
             357026.03,
             357026.03,
             357026.03,
-            357026.03
+            357026.03,
+            0
            ],
            "total": 1428104.12
           },
           {
            "rubrica": "bolsas",
            "valores": [
+            0,
             357835.0,
             277198.0,
             299868.0,
@@ -19003,10 +19007,11 @@
           {
            "rubrica": "Total",
            "valores": [
+            757026.03,
             1114861.03,
             1034224.03,
-            1056894.03,
-            957977.75
+            1056893.75,
+            200952.0
            ],
            "total": 4163956.84
           }
@@ -19022,7 +19027,8 @@
             100000.0,
             100000.0,
             100000.0,
-            100000.0
+            100000.0,
+            0
            ],
            "total": 400000.0
           },
@@ -19032,7 +19038,8 @@
             42298.13,
             42298.13,
             42298.13,
-            42298.13
+            42298.13,
+            0
            ],
            "total": 169192.52
           },
@@ -19042,7 +19049,8 @@
             142298.13,
             142298.13,
             142298.13,
-            142298.13
+            142298.13,
+            0
            ],
            "total": 569192.52
           }
@@ -19058,7 +19066,8 @@
             100000.0,
             100000.0,
             100000.0,
-            100000.0
+            100000.0,
+            0
            ],
            "total": 400000.0
           },
@@ -19068,7 +19077,8 @@
             42298.13,
             42298.13,
             42298.13,
-            42298.13
+            42298.13,
+            0
            ],
            "total": 169192.52
           },
@@ -19078,7 +19088,8 @@
             142298.13,
             142298.13,
             142298.13,
-            142298.13
+            142298.13,
+            0
            ],
            "total": 569192.52
           }
@@ -19094,7 +19105,8 @@
             120000.0,
             120000.0,
             120000.0,
-            120000.0
+            120000.0,
+            0
            ],
            "total": 480000.0
           },
@@ -19104,7 +19116,8 @@
             45065.83,
             45065.83,
             45065.83,
-            45065.83
+            45065.83,
+            0
            ],
            "total": 180263.32
           },
@@ -19114,7 +19127,8 @@
             165065.83,
             165065.83,
             165065.83,
-            165065.83
+            165065.83,
+            0
            ],
            "total": 660263.32
           }
@@ -19130,7 +19144,8 @@
             100000.0,
             100000.0,
             100000.0,
-            100000.0
+            100000.0,
+            0
            ],
            "total": 400000.0
           },
@@ -19140,7 +19155,8 @@
             65065.83,
             65065.83,
             65065.83,
-            65065.83
+            65065.83,
+            0
            ],
            "total": 260263.32
           },
@@ -19150,7 +19166,8 @@
             165065.83,
             165065.83,
             165065.83,
-            165065.83
+            165065.83,
+            0
            ],
            "total": 660263.32
           }
@@ -19166,7 +19183,8 @@
             100000.0,
             100000.0,
             100000.0,
-            100000.0
+            100000.0,
+            0
            ],
            "total": 400000.0
           },
@@ -19176,7 +19194,8 @@
             65065.83,
             65065.83,
             65065.83,
-            65065.83
+            65065.83,
+            0
            ],
            "total": 260263.32
           },
@@ -19186,7 +19205,8 @@
             165065.83,
             165065.83,
             165065.83,
-            165065.83
+            165065.83,
+            0
            ],
            "total": 660263.32
           }
@@ -19232,6 +19252,7 @@
          {
           "rubrica": "missoes_trabalho",
           "valores": [
+           0,
            687282.52,
            687282.52,
            687282.52,
@@ -19242,6 +19263,7 @@
          {
           "rubrica": "manutencao_projetos",
           "valores": [
+           0,
            687282.52,
            687282.52,
            687282.52,
@@ -19252,6 +19274,7 @@
          {
           "rubrica": "bolsas",
           "valores": [
+           0,
            2746459.0,
            2776035.0,
            2590935.0,
@@ -19262,6 +19285,7 @@
          {
           "rubrica": "Total",
           "valores": [
+           0,
            4121024.04,
            4150600.04,
            3965500.04,
@@ -19305,6 +19329,7 @@
          {
           "rubrica": "missoes_trabalho",
           "valores": [
+           0,
            1014151.86,
            1014151.86,
            1014151.86,
@@ -19315,6 +19340,7 @@
          {
           "rubrica": "manutencao_projetos",
           "valores": [
+           0,
            1014151.86,
            1014151.86,
            1014151.86,
@@ -19325,6 +19351,7 @@
          {
           "rubrica": "bolsas",
           "valores": [
+           0,
            1976483.0,
            2124785.0,
            1527880.0,
@@ -19335,6 +19362,7 @@
          {
           "rubrica": "Total",
           "valores": [
+           0,
            4004786.72,
            4153088.72,
            3556183.72,
@@ -19380,6 +19408,7 @@
          {
           "rubrica": "missoes_trabalho",
           "valores": [
+           0,
            991238.47,
            991238.47,
            991238.47,
@@ -19390,6 +19419,7 @@
          {
           "rubrica": "manutencao_projetos",
           "valores": [
+           0,
            991238.47,
            991238.47,
            991238.47,
@@ -19400,6 +19430,7 @@
          {
           "rubrica": "bolsas",
           "valores": [
+           0,
            1591433.0,
            1453878.0,
            1494130.0,
@@ -19410,6 +19441,7 @@
          {
           "rubrica": "Total",
           "valores": [
+           0,
            3573909.94,
            3436354.94,
            3476606.94,
@@ -19452,6 +19484,7 @@
          {
           "rubrica": "missoes_trabalho",
           "valores": [
+           0,
            952340.33,
            952340.33,
            952340.33,
@@ -19462,6 +19495,7 @@
          {
           "rubrica": "manutencao_projetos",
           "valores": [
+           0,
            952340.33,
            952340.33,
            952340.33,
@@ -19472,6 +19506,7 @@
          {
           "rubrica": "bolsas",
           "valores": [
+           0,
            1120422.0,
            1055022.0,
            1192576.0,
@@ -19482,6 +19517,7 @@
          {
           "rubrica": "Total",
           "valores": [
+           0,
            3025102.66,
            2959702.66,
            3097256.66,
@@ -19971,6 +20007,12 @@
            }
           ]
          }
+        ],
+        "anos": [
+         2027,
+         2028,
+         2029,
+         2030
         ]
        }
       }
@@ -20348,7 +20390,7 @@
   "[atualizar.py] Atualizacao de 10/2026: exercicios 2027-2030 (como na plataforma da CAPES) e ids de bolsas_cotas com a duracao no fim. As decisoes acima que falam em 2026-2029 ou no id sem duracao descrevem o estado anterior, da extracao do PDF."
  ],
  "atualizacoes": [
-  "exercicios_2027_2030",
+  "exercicios_plataforma_v2",
   "bolsas_2027_ajuste_ago2026"
  ]
 }
