@@ -1598,7 +1598,8 @@ um "Publicar vitrine", é ele que o reescreve.
 | `cor_primaria` | string | a cor da rede, `#rrggbb` |
 | `anos` | number[] | os exercícios com orçamento |
 | `ies` | object[] | `{ sigla, nome, papel, uf, municipio, ordem, ppgs, notas: { '7': n, … }, cor, logo }` — uma por instituição, na ordem de `diagnostico.ordem`, com a cor que o painel também usa; `logo` é o caminho da marca (`/assets/img/ies/<slug>.png`) quando o repositório a tem, e a legenda do mapa vira a fileira de logos (coordenadora à parte, associadas em grupo); `site` é o portal oficial, do campo `site` de `/assets/dados/instituicoes.json`, e com ele a logo vira link (nova aba) |
-| `ppgs` | object[] | `{ ppg, ies, nota, temas[] }` — os PPGs do Anexo I |
+| `ppgs` | object[] | `{ ppg, ies, nota, temas[], orcamento? }` — os PPGs do Anexo I. `orcamento` (desde 10/2026, `atualizar.py` a partir de `dados/ppgs-orcamento.json`): `{ anos[], bolsas[], missoes_trabalho[], manutencao_projetos[], total[] }` por exercício, `totais { bolsas, missoes_trabalho, manutencao_projetos, total }` e `cotas { doutorado_sanduiche_brasil, doutorado_sanduiche_exterior, capacitacao, prof_visitante_brasil, total }`: o rateio estimado por programa que a abertura abre ao clicar no nome do PPG |
+| `ppgs_orcamento` | object | `{ anos[], total, nota, fonte }` — a ressalva que a abertura mostra na caixa do PPG: o rateio por programa é estimativa (anterior à conversão final das bolsas de 2027) e o teto que vale é o do tema |
 | `comite` | object | `{ instituicoes: [{ ies, papel, rubricas: [{ rubrica, valores[por ano], total }] }], total }` — as linhas de orçamento de escopo `ies`, com uma linha `Total` por instituição |
 | `temas` | object[] | `{ tema, numero, coordenador, ies_participantes[], ods[], politicas[], acoes, indicadores, rubricas: [{ rubrica, valores[por ano], total }] }` — as linhas de escopo `tema` |
 | `resumo` | object | `{ rubricas: [{ rubrica, total }], total_temas, total }` |

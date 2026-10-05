@@ -1,7 +1,7 @@
 {
  "rede": "gaia",
  "versao": "proposta_aprovada_2026-03+atualizacao_2026-10",
- "gerado_em": "2026-10-04T21:58:16-03:00",
+ "gerado_em": "2026-10-04T22:37:56-03:00",
  "fontes": [
   "diagnostico_IF_Goiano.json",
   "diagnostico_UFG.json",
@@ -18538,7 +18538,52 @@
         "nota": "6",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          316899.11,
+          320311.73,
+          298954.04,
+          57393.81
+         ],
+         "missoes_trabalho": [
+          94449.73,
+          94449.73,
+          94449.73,
+          94449.73
+         ],
+         "manutencao_projetos": [
+          94449.73,
+          94449.73,
+          94449.73,
+          94449.73
+         ],
+         "total": [
+          505798.58,
+          509211.2,
+          487853.5,
+          246293.27
+         ],
+         "totais": {
+          "bolsas": 993558.69,
+          "missoes_trabalho": 377798.93,
+          "manutencao_projetos": 377798.93,
+          "total": 1749156.55
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 7,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 2,
+          "total": 14
+         }
+        }
        },
        {
         "ppg": "AGRONEGÓCIO",
@@ -18546,7 +18591,52 @@
         "nota": "4",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "manutencao_projetos": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "total": [
+          264264.71,
+          266539.78,
+          252301.32,
+          91261.17
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 105997.26,
+          "manutencao_projetos": 105997.26,
+          "total": 874366.98
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "Biodiversidade Animal",
@@ -18554,7 +18644,52 @@
         "nota": "4",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "manutencao_projetos": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "total": [
+          264264.71,
+          266539.78,
+          252301.32,
+          91261.17
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 105997.26,
+          "manutencao_projetos": 105997.26,
+          "total": 874366.98
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "ECOLOGIA E EVOLUÇÃO",
@@ -18562,7 +18697,52 @@
         "nota": "7",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          316899.12,
+          320311.74,
+          298954.04,
+          57393.81
+         ],
+         "missoes_trabalho": [
+          94449.74,
+          94449.74,
+          94449.74,
+          94449.74
+         ],
+         "manutencao_projetos": [
+          94449.74,
+          94449.74,
+          94449.74,
+          94449.74
+         ],
+         "total": [
+          505798.59,
+          509211.21,
+          487853.51,
+          246293.28
+         ],
+         "totais": {
+          "bolsas": 993558.71,
+          "missoes_trabalho": 377798.94,
+          "manutencao_projetos": 377798.94,
+          "total": 1749156.59
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 7,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 2,
+          "total": 14
+         }
+        }
        },
        {
         "ppg": "CIÊNCIA E TECNOLOGIA DE ALIMENTOS",
@@ -18570,7 +18750,52 @@
         "nota": "4",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "manutencao_projetos": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "total": [
+          264264.71,
+          266539.78,
+          252301.32,
+          91261.17
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 105997.26,
+          "manutencao_projetos": 105997.26,
+          "total": 874366.98
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "AGRONOMIA",
@@ -18578,7 +18803,52 @@
         "nota": "5",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          62966.49,
+          62966.49,
+          62966.49,
+          62966.49
+         ],
+         "manutencao_projetos": [
+          62966.49,
+          62966.49,
+          62966.49,
+          62966.49
+         ],
+         "total": [
+          337199.05,
+          339474.13,
+          325235.67,
+          164195.51
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 251865.95,
+          "manutencao_projetos": 251865.95,
+          "total": 1166104.36
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 2,
+          "total": 10
+         }
+        }
        },
        {
         "ppg": "Genética e Melhoramento de Plantas",
@@ -18586,7 +18856,52 @@
         "nota": "5",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          62966.49,
+          62966.49,
+          62966.49,
+          62966.49
+         ],
+         "manutencao_projetos": [
+          62966.49,
+          62966.49,
+          62966.49,
+          62966.49
+         ],
+         "total": [
+          337199.05,
+          339474.13,
+          325235.67,
+          164195.51
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 251865.95,
+          "manutencao_projetos": 251865.95,
+          "total": 1166104.36
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 2,
+          "total": 10
+         }
+        }
        },
        {
         "ppg": "Genética e Biologia Molecular",
@@ -18594,7 +18909,52 @@
         "nota": "4",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "manutencao_projetos": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "total": [
+          215570.66,
+          226556.0,
+          182340.81,
+          174107.33
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 138329.03,
+          "manutencao_projetos": 138329.03,
+          "total": 798574.8
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 9
+         }
+        }
        },
        {
         "ppg": "Assistência e Avaliação em Saúde",
@@ -18602,7 +18962,52 @@
         "nota": "3",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          10906.75,
+          11725.12,
+          8431.24,
+          7817.88
+         ],
+         "missoes_trabalho": [
+          95181.11,
+          95181.11,
+          95181.11,
+          95181.11
+         ],
+         "manutencao_projetos": [
+          95181.11,
+          95181.11,
+          95181.11,
+          95181.11
+         ],
+         "total": [
+          201268.98,
+          202087.35,
+          198793.47,
+          198180.1
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 380724.45,
+          "manutencao_projetos": 380724.45,
+          "total": 800329.9
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "CIÊNCIAS BIOLÓGICAS",
@@ -18610,7 +19015,52 @@
         "nota": "5",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "manutencao_projetos": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "total": [
+          310751.77,
+          321737.11,
+          277521.92,
+          269288.44
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 328691.25,
+          "manutencao_projetos": 328691.25,
+          "total": 1179299.24
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 9
+         }
+        }
        },
        {
         "ppg": "CIÊNCIA ANIMAL",
@@ -18618,7 +19068,52 @@
         "nota": "5",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "manutencao_projetos": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "total": [
+          310751.77,
+          321737.11,
+          277521.92,
+          269288.44
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 328691.25,
+          "manutencao_projetos": 328691.25,
+          "total": 1179299.24
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 5,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 11
+         }
+        }
        },
        {
         "ppg": "ODONTOLOGIA",
@@ -18626,7 +19121,52 @@
         "nota": "5",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "manutencao_projetos": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "total": [
+          310751.77,
+          321737.11,
+          277521.92,
+          269288.44
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 328691.25,
+          "manutencao_projetos": 328691.25,
+          "total": 1179299.24
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 10
+         }
+        }
        },
        {
         "ppg": "CIÊNCIAS FARMACÊUTICAS",
@@ -18634,7 +19174,52 @@
         "nota": "4",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "manutencao_projetos": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "total": [
+          215570.66,
+          226556.0,
+          182340.81,
+          174107.33
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 138329.03,
+          "manutencao_projetos": 138329.03,
+          "total": 798574.8
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "Enfermagem e Saúde (PPGENFS)",
@@ -18642,7 +19227,52 @@
         "nota": "5",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "manutencao_projetos": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "total": [
+          310751.77,
+          321737.11,
+          277521.92,
+          269288.44
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 328691.25,
+          "manutencao_projetos": 328691.25,
+          "total": 1179299.24
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 10
+         }
+        }
        },
        {
         "ppg": "Saude Coletiva",
@@ -18650,7 +19280,52 @@
         "nota": "4",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "manutencao_projetos": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "total": [
+          215570.66,
+          226556.0,
+          182340.81,
+          174107.33
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 138329.03,
+          "manutencao_projetos": 138329.03,
+          "total": 798574.8
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "MEDICINA TROPICAL E SAÚDE PÚBLICA",
@@ -18658,7 +19333,52 @@
         "nota": "6",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          219609.22,
+          236087.22,
+          169764.45,
+          157414.22
+         ],
+         "missoes_trabalho": [
+          123259.21,
+          123259.21,
+          123259.21,
+          123259.21
+         ],
+         "manutencao_projetos": [
+          123259.21,
+          123259.21,
+          123259.21,
+          123259.21
+         ],
+         "total": [
+          466127.65,
+          482605.65,
+          416282.88,
+          403932.65
+         ],
+         "totais": {
+          "bolsas": 782875.12,
+          "missoes_trabalho": 493036.86,
+          "manutencao_projetos": 493036.86,
+          "total": 1768948.84
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 7,
+          "doutorado_sanduiche_exterior": 7,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 15
+         }
+        }
        },
        {
         "ppg": "BIOLOGIA DA RELAÇÃO PARASITO-HOSPEDEIRO",
@@ -18666,7 +19386,52 @@
         "nota": "5",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "manutencao_projetos": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "total": [
+          310751.77,
+          321737.11,
+          277521.92,
+          269288.44
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 328691.25,
+          "manutencao_projetos": 328691.25,
+          "total": 1179299.24
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 9
+         }
+        }
        },
        {
         "ppg": "GEOGRAFIA",
@@ -18674,7 +19439,52 @@
         "nota": "6",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          188442.7,
+          172154.71,
+          176920.98,
+          157720.45
+         ],
+         "missoes_trabalho": [
+          131096.6,
+          131096.6,
+          131096.6,
+          131096.6
+         ],
+         "manutencao_projetos": [
+          131096.6,
+          131096.6,
+          131096.6,
+          131096.6
+         ],
+         "total": [
+          450635.89,
+          434347.91,
+          439114.18,
+          419913.64
+         ],
+         "totais": {
+          "bolsas": 695238.84,
+          "missoes_trabalho": 524386.39,
+          "manutencao_projetos": 524386.39,
+          "total": 1744011.62
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 7,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 12
+         }
+        }
        },
        {
         "ppg": "DIREITO AGRÁRIO",
@@ -18682,7 +19492,52 @@
         "nota": "4",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          125628.46,
+          114769.81,
+          117947.32,
+          105146.97
+         ],
+         "missoes_trabalho": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "manutencao_projetos": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "total": [
+          199190.77,
+          188332.11,
+          191509.63,
+          178709.27
+         ],
+         "totais": {
+          "bolsas": 463492.56,
+          "missoes_trabalho": 147124.61,
+          "manutencao_projetos": 147124.61,
+          "total": 757741.78
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "EDUCAÇÃO",
@@ -18690,7 +19545,52 @@
         "nota": "5",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          125628.46,
+          114769.81,
+          117947.32,
+          105146.97
+         ],
+         "missoes_trabalho": [
+          87397.73,
+          87397.73,
+          87397.73,
+          87397.73
+         ],
+         "manutencao_projetos": [
+          87397.73,
+          87397.73,
+          87397.73,
+          87397.73
+         ],
+         "total": [
+          300423.92,
+          289565.27,
+          292742.78,
+          279942.43
+         ],
+         "totais": {
+          "bolsas": 463492.56,
+          "missoes_trabalho": 349590.92,
+          "manutencao_projetos": 349590.92,
+          "total": 1162674.4
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "LETRAS E LINGUÍSTICA",
@@ -18698,7 +19598,52 @@
         "nota": "6",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          188442.7,
+          172154.71,
+          176920.98,
+          157720.45
+         ],
+         "missoes_trabalho": [
+          131096.6,
+          131096.6,
+          131096.6,
+          131096.6
+         ],
+         "manutencao_projetos": [
+          131096.6,
+          131096.6,
+          131096.6,
+          131096.6
+         ],
+         "total": [
+          450635.89,
+          434347.91,
+          439114.18,
+          419913.64
+         ],
+         "totais": {
+          "bolsas": 695238.84,
+          "missoes_trabalho": 524386.39,
+          "manutencao_projetos": 524386.39,
+          "total": 1744011.62
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 7,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 12
+         }
+        }
        },
        {
         "ppg": "SOCIOLOGIA",
@@ -18706,7 +19651,52 @@
         "nota": "4",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          125628.46,
+          114769.81,
+          117947.32,
+          105146.97
+         ],
+         "missoes_trabalho": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "manutencao_projetos": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "total": [
+          199190.77,
+          188332.11,
+          191509.63,
+          178709.27
+         ],
+         "totais": {
+          "bolsas": 463492.56,
+          "missoes_trabalho": 147124.61,
+          "manutencao_projetos": 147124.61,
+          "total": 757741.78
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "HISTÓRIA",
@@ -18714,7 +19704,52 @@
         "nota": "6",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          188442.7,
+          172154.71,
+          176920.98,
+          157720.45
+         ],
+         "missoes_trabalho": [
+          131096.59,
+          131096.59,
+          131096.59,
+          131096.59
+         ],
+         "manutencao_projetos": [
+          131096.59,
+          131096.59,
+          131096.59,
+          131096.59
+         ],
+         "total": [
+          450635.88,
+          434347.89,
+          439114.16,
+          419913.63
+         ],
+         "totais": {
+          "bolsas": 695238.84,
+          "missoes_trabalho": 524386.36,
+          "manutencao_projetos": 524386.36,
+          "total": 1744011.56
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 5,
+          "doutorado_sanduiche_exterior": 7,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 13
+         }
+        }
        },
        {
         "ppg": "QUÍMICA",
@@ -18722,7 +19757,52 @@
         "nota": "6",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          186737.0,
+          175837.0,
+          198762.67,
+          175837.0
+         ],
+         "missoes_trabalho": [
+          117791.78,
+          117791.78,
+          117791.78,
+          117791.78
+         ],
+         "manutencao_projetos": [
+          117791.78,
+          117791.78,
+          117791.78,
+          117791.78
+         ],
+         "total": [
+          422320.56,
+          411420.56,
+          434346.22,
+          411420.56
+         ],
+         "totais": {
+          "bolsas": 737173.67,
+          "missoes_trabalho": 471167.11,
+          "manutencao_projetos": 471167.11,
+          "total": 1679507.89
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 5,
+          "doutorado_sanduiche_exterior": 7,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 13
+         }
+        }
        },
        {
         "ppg": "ENGENHARIA MECÂNICA",
@@ -18730,7 +19810,52 @@
         "nota": "A",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          9849.13,
+          9274.23,
+          10483.41,
+          9274.23
+         ],
+         "missoes_trabalho": [
+          90959.14,
+          90959.14,
+          90959.14,
+          90959.14
+         ],
+         "manutencao_projetos": [
+          90959.14,
+          90959.14,
+          90959.14,
+          90959.14
+         ],
+         "total": [
+          191767.41,
+          191192.51,
+          192401.68,
+          191192.51
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 363836.55,
+          "manutencao_projetos": 363836.55,
+          "total": 766554.1
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "CIÊNCIA DA COMPUTAÇÃO",
@@ -18738,7 +19863,52 @@
         "nota": "4",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          124491.33,
+          117224.67,
+          132508.44,
+          117224.67
+         ],
+         "missoes_trabalho": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "manutencao_projetos": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "total": [
+          190587.9,
+          183321.23,
+          198605.01,
+          183321.23
+         ],
+         "totais": {
+          "bolsas": 491449.11,
+          "missoes_trabalho": 132193.13,
+          "manutencao_projetos": 132193.13,
+          "total": 755835.37
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 9
+         }
+        }
        },
        {
         "ppg": "GEOTECNIA, ESTRUTURAS E CONSTRUÇÃO CIVIL",
@@ -18746,7 +19916,52 @@
         "nota": "4",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          124491.33,
+          117224.67,
+          132508.44,
+          117224.67
+         ],
+         "missoes_trabalho": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "manutencao_projetos": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "total": [
+          190587.9,
+          183321.23,
+          198605.01,
+          183321.23
+         ],
+         "totais": {
+          "bolsas": 491449.11,
+          "missoes_trabalho": 132193.13,
+          "manutencao_projetos": 132193.13,
+          "total": 755835.37
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "MATEMÁTICA",
@@ -18754,7 +19969,52 @@
         "nota": "5",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          124491.33,
+          117224.67,
+          132508.44,
+          117224.67
+         ],
+         "missoes_trabalho": [
+          78527.85,
+          78527.85,
+          78527.85,
+          78527.85
+         ],
+         "manutencao_projetos": [
+          78527.85,
+          78527.85,
+          78527.85,
+          78527.85
+         ],
+         "total": [
+          281547.03,
+          274280.37,
+          289564.14,
+          274280.37
+         ],
+         "totais": {
+          "bolsas": 491449.11,
+          "missoes_trabalho": 314111.4,
+          "manutencao_projetos": 314111.4,
+          "total": 1119671.91
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 9
+         }
+        }
        },
        {
         "ppg": "ENGENHARIA DE PRODUÇÃO",
@@ -18762,7 +20022,52 @@
         "nota": "3",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          9849.13,
+          9274.23,
+          10483.41,
+          9274.23
+         ],
+         "missoes_trabalho": [
+          90959.14,
+          90959.14,
+          90959.14,
+          90959.14
+         ],
+         "manutencao_projetos": [
+          90959.14,
+          90959.14,
+          90959.14,
+          90959.14
+         ],
+         "total": [
+          191767.41,
+          191192.51,
+          192401.68,
+          191192.51
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 363836.55,
+          "manutencao_projetos": 363836.55,
+          "total": 766554.1
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "Engenharia Química",
@@ -18770,7 +20075,52 @@
         "nota": "3",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          9849.13,
+          9274.23,
+          10483.41,
+          9274.23
+         ],
+         "missoes_trabalho": [
+          90959.14,
+          90959.14,
+          90959.14,
+          90959.14
+         ],
+         "manutencao_projetos": [
+          90959.14,
+          90959.14,
+          90959.14,
+          90959.14
+         ],
+         "total": [
+          191767.41,
+          191192.51,
+          192401.68,
+          191192.51
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 363836.55,
+          "manutencao_projetos": 363836.55,
+          "total": 766554.1
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "FÍSICA",
@@ -18778,7 +20128,52 @@
         "nota": "6",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          186737.0,
+          175837.0,
+          198762.67,
+          175837.0
+         ],
+         "missoes_trabalho": [
+          117791.78,
+          117791.78,
+          117791.78,
+          117791.78
+         ],
+         "manutencao_projetos": [
+          117791.78,
+          117791.78,
+          117791.78,
+          117791.78
+         ],
+         "total": [
+          422320.56,
+          411420.56,
+          434346.22,
+          411420.56
+         ],
+         "totais": {
+          "bolsas": 737173.67,
+          "missoes_trabalho": 471167.11,
+          "manutencao_projetos": 471167.11,
+          "total": 1679507.89
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 5,
+          "doutorado_sanduiche_exterior": 7,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 12
+         }
+        }
        },
        {
         "ppg": "Agroquímica",
@@ -18786,7 +20181,52 @@
         "nota": "5",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          62966.49,
+          62966.49,
+          62966.49,
+          62966.49
+         ],
+         "manutencao_projetos": [
+          62966.49,
+          62966.49,
+          62966.49,
+          62966.49
+         ],
+         "total": [
+          337199.05,
+          339474.13,
+          325235.67,
+          164195.51
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 251865.95,
+          "manutencao_projetos": 251865.95,
+          "total": 1166104.36
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "CONSERVAÇÃO DE RECURSOS NATURAIS DO CERRADO",
@@ -18794,7 +20234,52 @@
         "nota": "4",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          12401.23,
+          12534.78,
+          11698.99,
+          2246.0
+         ],
+         "missoes_trabalho": [
+          87521.21,
+          87521.21,
+          87521.21,
+          87521.21
+         ],
+         "manutencao_projetos": [
+          87521.21,
+          87521.21,
+          87521.21,
+          87521.21
+         ],
+         "total": [
+          187443.66,
+          187577.21,
+          186741.41,
+          177288.42
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 350084.85,
+          "manutencao_projetos": 350084.85,
+          "total": 739050.7
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "BIODIVERSIDADE E CONSERVAÇÃO",
@@ -18802,7 +20287,52 @@
         "nota": "4",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "manutencao_projetos": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "total": [
+          264264.71,
+          266539.78,
+          252301.32,
+          91261.17
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 105997.26,
+          "manutencao_projetos": 105997.26,
+          "total": 874366.98
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "ENGENHARIA APLICADA E SUSTENTABILIDADE",
@@ -18810,7 +20340,52 @@
         "nota": "4",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          9849.13,
+          9274.23,
+          10483.41,
+          9274.23
+         ],
+         "missoes_trabalho": [
+          109150.96,
+          109150.96,
+          109150.96,
+          109150.96
+         ],
+         "manutencao_projetos": [
+          109150.96,
+          109150.96,
+          109150.96,
+          109150.96
+         ],
+         "total": [
+          228151.06,
+          227576.16,
+          228785.33,
+          227576.16
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 436603.85,
+          "manutencao_projetos": 436603.85,
+          "total": 912088.7
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "Diversidade Biológica e Recursos Naturais",
@@ -18818,7 +20393,52 @@
         "nota": "4",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "manutencao_projetos": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "total": [
+          264264.71,
+          266539.78,
+          252301.32,
+          91261.17
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 105997.26,
+          "manutencao_projetos": 105997.26,
+          "total": 874366.98
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 2,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "QUÍMICA BIOLÓGICA",
@@ -18826,7 +20446,52 @@
         "nota": "5",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "manutencao_projetos": [
+          82172.81,
+          82172.81,
+          82172.81,
+          82172.81
+         ],
+         "total": [
+          310751.77,
+          321737.11,
+          277521.92,
+          269288.44
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 328691.25,
+          "manutencao_projetos": 328691.25,
+          "total": 1179299.24
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "LETRAS",
@@ -18834,7 +20499,52 @@
         "nota": "3",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          10538.59,
+          9627.69,
+          9894.25,
+          8820.46
+         ],
+         "missoes_trabalho": [
+          101233.15,
+          101233.15,
+          101233.15,
+          101233.15
+         ],
+         "manutencao_projetos": [
+          101233.15,
+          101233.15,
+          101233.15,
+          101233.15
+         ],
+         "total": [
+          213004.9,
+          212094.0,
+          212360.56,
+          211286.77
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 404932.62,
+          "manutencao_projetos": 404932.62,
+          "total": 848746.24
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "EDUCAÇÃO",
@@ -18842,7 +20552,52 @@
         "nota": "4",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          125628.46,
+          114769.81,
+          117947.32,
+          105146.97
+         ],
+         "missoes_trabalho": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "manutencao_projetos": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "total": [
+          199190.77,
+          188332.11,
+          191509.63,
+          178709.27
+         ],
+         "totais": {
+          "bolsas": 463492.56,
+          "missoes_trabalho": 147124.61,
+          "manutencao_projetos": 147124.61,
+          "total": 757741.78
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "Psicologia",
@@ -18850,7 +20605,52 @@
         "nota": "4",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "manutencao_projetos": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "total": [
+          215570.66,
+          226556.0,
+          182340.81,
+          174107.33
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 138329.03,
+          "manutencao_projetos": 138329.03,
+          "total": 798574.8
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "PATRIMÔNIO, CULTURA E SOCIEDADE",
@@ -18858,7 +20658,52 @@
         "nota": "3",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          10538.59,
+          9627.69,
+          9894.25,
+          8820.46
+         ],
+         "missoes_trabalho": [
+          101233.15,
+          101233.15,
+          101233.15,
+          101233.15
+         ],
+         "manutencao_projetos": [
+          101233.15,
+          101233.15,
+          101233.15,
+          101233.15
+         ],
+         "total": [
+          213004.9,
+          212094.0,
+          212360.56,
+          211286.77
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 404932.62,
+          "manutencao_projetos": 404932.62,
+          "total": 848746.24
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "QUÍMICA",
@@ -18866,7 +20711,52 @@
         "nota": "4",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          124491.33,
+          117224.67,
+          132508.44,
+          117224.67
+         ],
+         "missoes_trabalho": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "manutencao_projetos": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "total": [
+          190587.9,
+          183321.23,
+          198605.01,
+          183321.23
+         ],
+         "totais": {
+          "bolsas": 491449.11,
+          "missoes_trabalho": 132193.13,
+          "manutencao_projetos": 132193.13,
+          "total": 755835.37
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 5,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "ENGENHARIA QUÍMICA",
@@ -18874,7 +20764,52 @@
         "nota": "4",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          124491.33,
+          117224.67,
+          132508.44,
+          117224.67
+         ],
+         "missoes_trabalho": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "manutencao_projetos": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "total": [
+          190587.9,
+          183321.23,
+          198605.01,
+          183321.23
+         ],
+         "totais": {
+          "bolsas": 491449.11,
+          "missoes_trabalho": 132193.13,
+          "manutencao_projetos": 132193.13,
+          "total": 755835.37
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "Modelagem Matemática e Computacional",
@@ -18882,7 +20817,52 @@
         "nota": "3",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          9849.13,
+          9274.23,
+          10483.41,
+          9274.23
+         ],
+         "missoes_trabalho": [
+          90959.14,
+          90959.14,
+          90959.14,
+          90959.14
+         ],
+         "manutencao_projetos": [
+          90959.14,
+          90959.14,
+          90959.14,
+          90959.14
+         ],
+         "total": [
+          191767.41,
+          191192.51,
+          192401.68,
+          191192.51
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 363836.55,
+          "manutencao_projetos": 363836.55,
+          "total": 766554.1
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "Biotecnologia",
@@ -18890,7 +20870,52 @@
         "nota": "4",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "manutencao_projetos": [
+          26499.31,
+          26499.31,
+          26499.31,
+          26499.31
+         ],
+         "total": [
+          264264.71,
+          266539.78,
+          252301.32,
+          91261.17
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 105997.26,
+          "manutencao_projetos": 105997.26,
+          "total": 874366.98
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "GASTROENTEROLOGIA",
@@ -18898,7 +20923,52 @@
         "nota": "3",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          10906.75,
+          11725.12,
+          8431.24,
+          7817.88
+         ],
+         "missoes_trabalho": [
+          95181.11,
+          95181.11,
+          95181.11,
+          95181.11
+         ],
+         "manutencao_projetos": [
+          95181.11,
+          95181.11,
+          95181.11,
+          95181.11
+         ],
+         "total": [
+          201268.98,
+          202087.35,
+          198793.47,
+          198180.1
+         ],
+         "totais": {
+          "bolsas": 38881.0,
+          "missoes_trabalho": 380724.45,
+          "manutencao_projetos": 380724.45,
+          "total": 800329.9
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 0,
+          "doutorado_sanduiche_exterior": 0,
+          "capacitacao": 1,
+          "prof_visitante_brasil": 0,
+          "total": 1
+         }
+        }
        },
        {
         "ppg": "PATOLOGIA",
@@ -18906,7 +20976,52 @@
         "nota": "4",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "manutencao_projetos": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "total": [
+          215570.66,
+          226556.0,
+          182340.81,
+          174107.33
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 138329.03,
+          "manutencao_projetos": 138329.03,
+          "total": 798574.8
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "História da Arte",
@@ -18914,7 +21029,52 @@
         "nota": "4",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          125628.46,
+          114769.81,
+          117947.32,
+          105146.97
+         ],
+         "missoes_trabalho": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "manutencao_projetos": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "total": [
+          199190.77,
+          188332.11,
+          191509.63,
+          178709.27
+         ],
+         "totais": {
+          "bolsas": 463492.56,
+          "missoes_trabalho": 147124.61,
+          "manutencao_projetos": 147124.61,
+          "total": 757741.78
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "História",
@@ -18922,7 +21082,52 @@
         "nota": "4",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          125628.46,
+          114769.81,
+          117947.32,
+          105146.97
+         ],
+         "missoes_trabalho": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "manutencao_projetos": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "total": [
+          199190.77,
+          188332.11,
+          191509.63,
+          178709.27
+         ],
+         "totais": {
+          "bolsas": 463492.56,
+          "missoes_trabalho": 147124.61,
+          "manutencao_projetos": 147124.61,
+          "total": 757741.78
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "TECNOLOGIA AMBIENTAL",
@@ -18930,7 +21135,52 @@
         "nota": "5",
         "temas": [
          "Biodiversidade e Sustentabilidade"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          211266.08,
+          213541.15,
+          199302.69,
+          38262.54
+         ],
+         "missoes_trabalho": [
+          62966.49,
+          62966.49,
+          62966.49,
+          62966.49
+         ],
+         "manutencao_projetos": [
+          62966.49,
+          62966.49,
+          62966.49,
+          62966.49
+         ],
+         "total": [
+          337199.05,
+          339474.13,
+          325235.67,
+          164195.51
+         ],
+         "totais": {
+          "bolsas": 662372.46,
+          "missoes_trabalho": 251865.95,
+          "manutencao_projetos": 251865.95,
+          "total": 1166104.36
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 2,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 1,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "PROMOÇÃO DA SAÚDE",
@@ -18938,7 +21188,52 @@
         "nota": "4",
         "temas": [
          "Saúde Única"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          146406.15,
+          157391.48,
+          113176.3,
+          104942.81
+         ],
+         "missoes_trabalho": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "manutencao_projetos": [
+          34582.26,
+          34582.26,
+          34582.26,
+          34582.26
+         ],
+         "total": [
+          215570.66,
+          226556.0,
+          182340.81,
+          174107.33
+         ],
+         "totais": {
+          "bolsas": 521916.74,
+          "missoes_trabalho": 138329.03,
+          "manutencao_projetos": 138329.03,
+          "total": 798574.8
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 4,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 8
+         }
+        }
        },
        {
         "ppg": "EDUCAÇÃO",
@@ -18946,7 +21241,52 @@
         "nota": "5",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          125628.46,
+          114769.81,
+          117947.32,
+          105146.97
+         ],
+         "missoes_trabalho": [
+          87397.73,
+          87397.73,
+          87397.73,
+          87397.73
+         ],
+         "manutencao_projetos": [
+          87397.73,
+          87397.73,
+          87397.73,
+          87397.73
+         ],
+         "total": [
+          300423.92,
+          289565.27,
+          292742.78,
+          279942.43
+         ],
+         "totais": {
+          "bolsas": 463492.56,
+          "missoes_trabalho": 349590.92,
+          "manutencao_projetos": 349590.92,
+          "total": 1162674.4
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "LETRAS",
@@ -18954,7 +21294,52 @@
         "nota": "4",
         "temas": [
          "Equidade, Diversidade e Redução das Desigualdades"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          125628.46,
+          114769.81,
+          117947.32,
+          105146.97
+         ],
+         "missoes_trabalho": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "manutencao_projetos": [
+          36781.15,
+          36781.15,
+          36781.15,
+          36781.15
+         ],
+         "total": [
+          199190.77,
+          188332.11,
+          191509.63,
+          178709.27
+         ],
+         "totais": {
+          "bolsas": 463492.56,
+          "missoes_trabalho": 147124.61,
+          "manutencao_projetos": 147124.61,
+          "total": 757741.78
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 7
+         }
+        }
        },
        {
         "ppg": "SISTEMAS E PROCESSOS INDUSTRIAIS",
@@ -18962,7 +21347,52 @@
         "nota": "4",
         "temas": [
          "Ciência e Inovação para o Desenvolvimento Sustentável"
-        ]
+        ],
+        "orcamento": {
+         "anos": [
+          2027,
+          2028,
+          2029,
+          2030
+         ],
+         "bolsas": [
+          124491.33,
+          117224.67,
+          132508.44,
+          117224.67
+         ],
+         "missoes_trabalho": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "manutencao_projetos": [
+          33048.28,
+          33048.28,
+          33048.28,
+          33048.28
+         ],
+         "total": [
+          190587.9,
+          183321.23,
+          198605.01,
+          183321.23
+         ],
+         "totais": {
+          "bolsas": 491449.11,
+          "missoes_trabalho": 132193.13,
+          "manutencao_projetos": 132193.13,
+          "total": 755835.37
+         },
+         "cotas": {
+          "doutorado_sanduiche_brasil": 3,
+          "doutorado_sanduiche_exterior": 4,
+          "capacitacao": 0,
+          "prof_visitante_brasil": 0,
+          "total": 7
+         }
+        }
        }
       ],
       "comite": {
@@ -20015,6 +22445,17 @@
          2030
         ]
        }
+      },
+      "ppgs_orcamento": {
+       "anos": [
+        2027,
+        2028,
+        2029,
+        2030
+       ],
+       "total": 55422332.44,
+       "nota": "Distribuição estimada por programa: rateio proporcional da proposta (ago/2026), anterior à conversão final das bolsas de 2027. O teto que vale é o do tema. Valores arredondados ao centavo: linhas e colunas podem diferir em 1 ou 2 centavos.",
+       "fonte": "planilha de adequações da Rede GAIA (PRPG/UFG, 10/2026)"
       }
      }
     }

@@ -17,7 +17,8 @@ Três peças:
 | `conferir.py` | confere o arquivo contra os contratos do sistema antes de qualquer gravação: recalcula os ids de `orcamento` por `chaveOrcamento`, soma o orçamento e compara com os totais impressos na proposta, valida 31 campos de lista fechada, as siglas do Anexo IV, a grafia dos temas, a `ordem` de `convenios` e as contagens (6 IES, 4 temas, 38 ações, 250 indicadores) |
 | `comites.json` | os 12 nomes do Comitê Gestor e os 15 do Comitê Administrativo, por IES. **Não é carregado** (ver abaixo): serve para o cadastro em Configurações |
 | `planilha-bolsas-2027.py` | lê a planilha de orçamento da PRPG (aba "Bolsas 2027 · Ajuste dos Temas") e escreve `dados/bolsas-2027-ajuste.json`, conferindo linha a linha, tema a tema e contra o resumo da própria aba. A planilha não fica no repositório (outras abas trazem nomes e e-mails); fica o JSON com a origem anotada |
-| `atualizar.py` | aplica a `gaia-proposta.json` a atualização de outubro/2026: exercícios 2027 a 2030, cotas de 2027 dos temas pelo ajuste, duração em toda cota, `publico/resumo` regenerado. Idempotente (marca em `atualizacoes` o que já aplicou) |
+| `atualizar.py` | aplica a `gaia-proposta.json` a atualização de outubro/2026: exercícios como na plataforma da CAPES, cotas de 2027 dos temas pelo ajuste, duração em toda cota, orçamento por PPG, `publico/resumo` regenerado. Idempotente (marca em `atualizacoes` o que já aplicou) |
+| `planilha-ppgs.py` | lê a planilha de adequações (abas "Orçamento por PPG e Ano" e "Distribuição por PPG Atualizada") e escreve `dados/ppgs-orcamento.json`: o rateio de cada um dos 54 PPGs por exercício e rubrica, mais as cotas estimadas por modalidade. É o que abre ao clicar no nome do PPG na abertura. Confere somas por linha, por ano, entre as abas e por tema |
 
 ## O que a carga traz
 
@@ -125,9 +126,18 @@ um centavo; mudou a estrutura:
    natural e do id, porque o ajuste tem, no mesmo tema, modalidade e
    destino, cotas de 4, 6, 7 e 9 meses.
 
+4. **Orçamento por PPG** em `publico/resumo.ppgs[].orcamento` (rateio por
+   exercício e rubrica, cotas estimadas por modalidade), para o clique no
+   nome do PPG na abertura, como a página de divulgação fazia. É estimativa
+   de rateio, feita antes da conversão final das bolsas de 2027: soma
+   R$ 55.422.332,44, R$ 311.048,00 a mais que o aprovado dos temas, porque
+   8 das 10 capacitações dos PPGs nota 3 e sem nota (8 × R$ 38.881; as 2
+   de Equidade já estavam descontadas) entraram sem descontar as bolsas que
+   as custeiam. A caixa avisa que é estimativa, arredondada ao centavo, e
+   que o teto que vale é o do tema.
+
 O que ficou de fora, de propósito: a proposta de 13 capacitações para o
-Comitê Gestor UFG em 2027 (a planilha a chama de "sugestão"; mantido o PDF) e
-a distribuição por PPG (o sistema não tem onde guardá-la).
+Comitê Gestor UFG em 2027 (a planilha a chama de "sugestão"; mantido o PDF).
 
 Para gravar: `conferir.py`, depois a carga marcando `orcamento`,
 `bolsas_cotas` e `publico`. No pré-voo, `orcamento` tem 100 linhas no

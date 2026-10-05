@@ -42,7 +42,9 @@ aplicar duas vezes nao anda os anos de novo.
 """
 import json
 import os
+import re
 import sys
+import unicodedata
 from datetime import datetime, timezone
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -103,6 +105,68 @@ def id_cota(d):
     return '__'.join([str(d['ano']), 'comite-gestor' if cg else montar.slug(d['alocacao_instancia']),
                       montar.slug(alvo), montar.slug(d['modalidade']), montar.slug(d['destino']),
                       rotulo_duracao(d['duracao_meses'])])
+
+
+def chave_ppg(ies, nome):
+    """(IES, nome sem acento, sem parenteses, so' letras e numeros): e' por ela
+    que o PPG da planilha casa com o do diagnostico, que vem ora em
+    maiusculas, ora com sigla entre parenteses ("Enfermagem e Saude (PPGENFS)")."""
+    s = re.sub(r'\([^)]*\)', ' ', str(nome or ''))
+    s = unicodedata.normalize('NFD', s)
+    s = ''.join(c for c in s if unicodedata.category(c) != 'Mn')
+    s = re.sub(r'[^a-z0-9]+', ' ', s.lower()).strip()
+    return (str(ies or '').strip(), s)
+
+
+# Nome na planilha -> nome no diagnostico, quando a normalizacao nao basta.
+APELIDOS_PPG = {
+    ('UFG', 'ciencias da computacao'): 'ciencia da computacao',
+    ('URCA', 'diversidade biologica'): 'diversidade biologica e recursos naturais',
+    ('URCA', 'mestrado profissional em educacao'): 'educacao',
+}
+
+
+def anexar_orcamento_ppgs(pub, dados):
+    """Poe em cada `publico.ppgs[i].orcamento` o rateio por exercicio e rubrica
+    da planilha (dados/ppgs-orcamento.json), casando por IES e nome. Todos os
+    54 tem de casar, um a um; sobrar ou faltar e' erro, nao silencio."""
+    problemas = []
+    por_chave = {}
+    for p in pub.get('ppgs') or []:
+        por_chave[chave_ppg(p.get('ies'), p.get('ppg'))] = p
+    usados = set()
+    for q in dados.get('ppgs') or []:
+        k = chave_ppg(q['ies'], q['ppg'])
+        k = (k[0], APELIDOS_PPG.get(k, k[1]))
+        alvo = por_chave.get(k)
+        if not alvo:
+            problemas.append(f'ppgs: {q["ies"]} / {q["ppg"]!r} da planilha nao existe no diagnostico')
+            continue
+        if k in usados:
+            problemas.append(f'ppgs: {q["ies"]} / {q["ppg"]!r} casou duas vezes')
+        usados.add(k)
+        alvo['orcamento'] = {
+            'anos': list(q['anos']),
+            'bolsas': q['rubricas']['bolsas'],
+            'missoes_trabalho': q['rubricas']['missoes_trabalho'],
+            'manutencao_projetos': q['rubricas']['manutencao_projetos'],
+            'total': q['por_ano'],
+            'totais': q['totais'],
+            'cotas': q.get('cotas') or {},
+        }
+    sem = [f'{p.get("ies")} / {p.get("ppg")}' for p in pub.get('ppgs') or [] if not p.get('orcamento')]
+    if sem:
+        problemas.append(f'ppgs: {len(sem)} sem orcamento na planilha: {sem[:6]}')
+    pub['ppgs_orcamento'] = {
+        'anos': dados.get('anos'),
+        'total': dados.get('total'),
+        'nota': ('Distribuição estimada por programa: rateio proporcional da proposta (ago/2026), anterior à '
+                 'conversão final das bolsas de 2027. O teto que vale é o do tema. Valores arredondados ao '
+                 'centavo: linhas e colunas podem diferir em 1 ou 2 centavos.'),
+        'fonte': 'planilha de adequações da Rede GAIA (PRPG/UFG, 10/2026)',
+    }
+    print(f'ppgs: {len(usados)} de {len(pub.get("ppgs") or [])} com orcamento proprio')
+    return problemas
 
 
 def novo_ano(ano, de_tema, bolsas=True):
@@ -220,6 +284,13 @@ def main():
     pub['fonte'] = ('proposta aprovada, marco/2026; exercicios 2027-2030 como na plataforma da CAPES e '
                     'cotas de bolsa de 2027 do ajuste aprovado pelos Coordenadores de Tema (ago/2026), '
                     'atualizacao de outubro/2026')
+
+    # ── 4. orcamento por PPG, para o clique no nome do PPG na abertura ───
+    caminho_ppgs = sys.argv[3] if len(sys.argv) > 3 else os.path.join(AQUI, 'dados', 'ppgs-orcamento.json')
+    if os.path.isfile(caminho_ppgs):
+        problemas += anexar_orcamento_ppgs(pub, json.load(open(caminho_ppgs, encoding='utf-8')))
+    else:
+        print(f'sem {os.path.basename(caminho_ppgs)}: os PPGs ficam sem orcamento proprio')
     cols['publico']['docs'] = [{'id': 'resumo', 'merge': True, 'dados': pub}]
 
     if problemas:

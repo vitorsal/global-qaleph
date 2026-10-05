@@ -1185,9 +1185,16 @@
           + '</div>'
           + lista.map(function (p, i) {
             const nc = corNota(p.nota);
+            // Com orçamento próprio no resumo, o nome é um botão que abre o
+            // detalhamento do PPG (como na página de divulgação); sem ele,
+            // texto, como sempre foi.
+            const idx = (r.ppgs || []).indexOf(p);
+            const nome = p.orcamento && idx >= 0
+              ? '<button type="button" class="tema-ppg-nome tema-ppg-btn" data-ppg="' + idx + '" aria-haspopup="dialog">' + esc(p.ppg) + '</button>'
+              : '<span class="tema-ppg-nome">' + esc(p.ppg) + '</span>';
             return '<div class="tema-ppg-line' + (i === lista.length - 1 ? ' tema-ppg-last' : '') + '">'
               + '<span class="tema-ppg-nota" style="background:' + nc.bg + ';color:' + nc.text + '">' + esc(p.nota || '–') + '</span>'
-              + '<span class="tema-ppg-nome">' + esc(p.ppg) + '</span>'
+              + nome
               + '</div>';
           }).join('')
           + '</div>';
@@ -1237,6 +1244,99 @@
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); }
       });
     });
+    container.querySelectorAll('.tema-ppg-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const p = (r.ppgs || [])[Number(b.getAttribute('data-ppg'))];
+        if (p) abrirPopupPpg(r, p, b);
+      });
+    });
+  }
+
+  /**
+   * O orçamento de um PPG, na caixa da família `.ppg-popup` de
+   * capes-global.css (a mesma da página de divulgação): tabela por exercício
+   * e rubrica, total, as cotas de bolsa estimadas por modalidade e a
+   * ressalva de que é rateio por programa, não teto. Fecha com ×, Esc ou
+   * clique fora; o foco volta ao botão que abriu.
+   */
+  function fecharPopupPpg() {
+    const o = document.getElementById('ppg-popup-overlay');
+    if (!o) return;
+    const volta = o._volta;
+    o.remove();
+    const antes = o._overflow || ['', ''];
+    document.documentElement.style.overflow = antes[0] || '';
+    document.body.style.overflow = antes[1] || '';
+    document.body.classList.remove('ppg-popup-aberta');
+    document.removeEventListener('keydown', escPopupPpg);
+    if (volta && volta.focus) volta.focus();
+  }
+  function escPopupPpg(e) {
+    if (e.key === 'Escape') { fecharPopupPpg(); return; }
+    if (e.key === 'Tab') {
+      // A caixa tem um só focável (o ×): Tab e Shift+Tab ficam nele, em vez
+      // de saírem para a página atrás do véu.
+      const o = document.getElementById('ppg-popup-overlay');
+      if (!o) return;
+      e.preventDefault();
+      const x = o.querySelector('.ppg-popup-close');
+      if (x) x.focus();
+    }
+  }
+
+  function abrirPopupPpg(r, p, origem) {
+    fecharPopupPpg();
+    const o = p.orcamento || {};
+    const anos = o.anos || [];
+    const nc = corNota(p.nota);
+    const tema = Array.isArray(p.temas) ? p.temas[0] : '';
+    const linha = function (rotulo, valores, total, classe) {
+      return '<tr' + (classe ? ' class="' + classe + '"' : '') + '><th scope="row">' + esc(rotulo) + '</th>'
+        + anos.map(function (_, i) { return '<td>' + esc(fmtMoeda(num((valores || [])[i]))) + '</td>'; }).join('')
+        + '<td>' + esc(fmtMoeda(num(total))) + '</td></tr>';
+    };
+    const tot = o.totais || {};
+    const c = o.cotas || {};
+    const chips = [['DS Brasil', c.doutorado_sanduiche_brasil], ['DS Exterior', c.doutorado_sanduiche_exterior],
+                   ['Capacitação', c.capacitacao], ['Prof. Vis. BR', c.prof_visitante_brasil], ['Total', c.total]];
+    const nota = (r.ppgs_orcamento && r.ppgs_orcamento.nota) || '';
+    const overlay = document.createElement('div');
+    overlay.id = 'ppg-popup-overlay';
+    overlay.className = 'ppg-popup-overlay';
+    overlay.innerHTML = '<div class="ppg-popup" role="dialog" aria-modal="true" aria-labelledby="ppg-popup-titulo">'
+      + '<div class="ppg-popup-header"><div>'
+      + (p.nota ? '<span class="tema-ppg-nota ppg-popup-nota-badge" style="background:' + nc.bg + ';color:' + nc.text + '">' + esc(p.nota) + '</span>' : '')
+      + '<span class="ppg-popup-title" id="ppg-popup-titulo">' + esc(p.ppg) + '</span>'
+      + '<span class="ppg-popup-subtitle">' + esc([p.ies, tema].filter(Boolean).join(' · ')) + '</span>'
+      + '</div><button type="button" class="ppg-popup-close" aria-label="Fechar">✕</button></div>'
+      + '<table class="ppg-popup-table"><caption class="sr-only">Orçamento do PPG por exercício, em reais</caption>'
+      + '<thead><tr><th scope="col"><span class="sr-only">Rubrica</span></th>'
+      + anos.map(function (a) { return '<th scope="col">' + esc(a) + '</th>'; }).join('') + '<th scope="col">Total</th></tr></thead><tbody>'
+      + linha('Missões', o.missoes_trabalho, tot.missoes_trabalho)
+      + linha('Manutenção', o.manutencao_projetos, tot.manutencao_projetos)
+      + linha('Bolsas', o.bolsas, tot.bolsas)
+      + linha('Total', o.total, tot.total, 'ppg-popup-total')
+      + '</tbody></table>'
+      + (c.total ? '<h4 class="ppg-popup-section-title" style="margin-top:16px">Bolsas estimadas (4 anos)</h4>'
+        + '<div class="ppg-popup-bolsas">' + chips.map(function (x) {
+          return '<span class="ppg-bolsa-item">' + esc(x[0]) + ': <strong>' + esc(num(x[1])) + '</strong></span>';
+        }).join('<span class="ppg-bolsa-sep">|</span>') + '</div>' : '')
+      + (nota ? '<p class="ppg-popup-nota">' + esc(nota) + '</p>' : '')
+      + '</div>';
+    overlay._volta = origem;
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) fecharPopupPpg(); });
+    overlay.querySelector('.ppg-popup-close').addEventListener('click', fecharPopupPpg);
+    document.addEventListener('keydown', escPopupPpg);
+    // A página atrás do véu não rola enquanto a caixa está aberta, e os
+    // flutuantes (VLibras) saem da frente (abertura.css, body.ppg-popup-aberta).
+    // Nos dois, html e body: quando o html já tem overflow-x próprio (o site
+    // o usa contra rolagem lateral), o do body não sobe para a janela.
+    overlay._overflow = [document.documentElement.style.overflow, document.body.style.overflow];
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('ppg-popup-aberta');
+    document.body.appendChild(overlay);
+    overlay.querySelector('.ppg-popup-close').focus();
   }
 
   /* ============================================================

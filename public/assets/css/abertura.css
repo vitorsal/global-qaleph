@@ -74,6 +74,62 @@ body.tem-abertura .lp-sobre { display: none; }
     #abertura .cg-kpi-grid { grid-template-columns: 1fr; }
 }
 
+/* O nome do PPG, quando o resumo traz o orçamento dele, é um botão que abre
+   o detalhamento na caixa .ppg-popup de capes-global.css (a mesma da página
+   de divulgação). Botão sem cara de botão: herda a tipografia da linha. */
+#abertura .tema-ppg-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 4px;
+}
+#abertura .tema-ppg-btn:hover { color: var(--uc-primary); text-decoration: underline; }
+#abertura .tema-ppg-btn:focus-visible { outline: 2px solid var(--uc-primary); outline-offset: 2px; }
+html.darkmode #abertura .tema-ppg-btn:hover { color: var(--mapa-raio); }
+html.darkmode #abertura .tema-ppg-btn:focus-visible { outline-color: var(--mapa-raio); }
+/* A caixa mora no body, fora de #abertura: seletores sem o prefixo. O que
+   segue corrige a família .ppg-popup de capes-global.css (que veio da página
+   de divulgação) para esta tela, por vir depois na ordem de carga:
+   - acima do botão de acessibilidade (9998) e do aviso de armazenamento
+     (9999), que cobriam o total e a ressalva no celular;
+   - largura pela janela, não 90vw (de 769 a 940px a tabela vazava), com a
+     tabela rolando dentro da caixa;
+   - texto de apoio em --color-text-mid (o muted dava 2,6:1 no claro);
+   - o selo da nota do tamanho do da página de divulgação (28px);
+   - os rótulos das linhas são <th scope="row">, com a cara do <td> antigo. */
+.ppg-popup-overlay { z-index: 10000; }
+.ppg-popup { max-width: 100%; overflow-x: auto; }
+.ppg-popup-subtitle, .ppg-popup-table th, .ppg-popup-close { color: var(--color-text-mid); }
+.ppg-popup-nota-badge { width: 28px; height: 28px; font-size: 13px; margin-right: 8px; vertical-align: middle; }
+.ppg-popup-nota { margin: 14px 0 0; max-width: 560px; font-size: 12px; line-height: 1.4; color: var(--color-text-mid); }
+.ppg-popup-table th[scope="row"] {
+    text-align: left;
+    font-size: 15px;
+    font-weight: var(--font-w-medium);
+    color: var(--color-text-mid);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+}
+.ppg-popup-total th[scope="row"] {
+    font-weight: var(--font-w-semibold);
+    color: var(--color-primary);
+    border-bottom: none;
+    border-top: 2px solid var(--color-border);
+    padding-top: 12px;
+}
+@media (max-width: 768px) {
+    .ppg-popup { overscroll-behavior: contain; }
+    .ppg-popup-table th[scope="row"] { font-size: 13px; padding: 6px 8px; }
+}
+/* Com a caixa aberta, o avatar do VLibras (z-index próprio, dentro de um
+   shadow root) sai da frente: esconder o hospedeiro apaga a árvore inteira. */
+body.ppg-popup-aberta #vlibras-access-wrapper { display: none; }
+
 /* ============================================================
    O mapa: estilo `padrao` (abertura.js, ESTILOS.padrao).
    Cor de tema por token: o JS só escreve em linha a cor de cada
