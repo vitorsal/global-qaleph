@@ -56,7 +56,8 @@ PROPOSTAS_HEAD = ('<link rel="stylesheet" href="/gaia/propostas/estilos.css">\n'
                   # um arquivo por proposta; `?orcamento=chave` escolhe.
                   + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/orcamento-{k}.css">\n'
                             f'<script src="/gaia/propostas/orcamento-{k}.js"></script>\n'
-                            for k in ('executivo', 'fluxo', 'mosaico', 'relatorio')))
+                            for k in ('executivo', 'fluxo', 'mosaico', 'relatorio',
+                                      'linha', 'radial', 'matriz', 'instituicoes')))
 
 
 def pagina_do_orcamento(tema):

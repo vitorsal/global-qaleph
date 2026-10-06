@@ -25,8 +25,8 @@
 </head>
 <body>
 <header>
-  <h1>Quatro propostas para a apresentação do orçamento na abertura</h1>
-  <p>A mesma seção da porta de entrada (o lugar dos KPIs, do Comitê Gestor e dos valores por tema), desenhada de quatro jeitos com os dados reais do resumo público. Cada quadro é a página de verdade com <code>?orcamento=chave</code>; clicar no nome de um PPG abre a caixa dele.</p>
+  <h1>Oito propostas para a apresentação do orçamento na abertura</h1>
+  <p>A mesma seção da porta de entrada (o lugar dos KPIs, do Comitê Gestor e dos valores por tema), desenhada de oito jeitos com os dados reais do resumo público. Cada quadro é a página de verdade com <code>?orcamento=chave</code>; clicar no nome de um PPG abre a caixa dele.</p>
 </header>
 <div class="barra" role="group" aria-label="Largura dos quadros">
   <button type="button" data-largura="desktop" aria-pressed="true">Desktop</button>
@@ -40,6 +40,10 @@
     ['fluxo', 'B. Fluxo do dinheiro', 'diagrama de fluxo (Rede, temas e Comitê Gestor, rubricas) com seletor de exercício'],
     ['mosaico', 'C. Mosaico de programas', 'treemap dos 54 PPGs por tema, com o Comitê Gestor ao lado; clique abre o orçamento do PPG'],
     ['relatorio', 'D. Relatório', 'quatro cartões no idioma dos painéis da Rede em números: quanto, para quem, quando, e o Comitê Gestor'],
+    ['linha', 'E. Linha do tempo', 'áreas empilhadas por tema e Comitê Gestor de 2026 a 2030, com o acumulado e marcos; cada exercício abre o detalhamento daquele ano'],
+    ['radial', 'F. Anéis', 'gráfico radial em anéis concêntricos: temas e Comitê no centro, rubricas no meio, instituições e programas por fora; clique aproxima'],
+    ['matriz', 'G. Matriz', 'tabela viva com cores de intensidade: temas e instituições nas linhas, exercícios nas colunas, barras dentro das células e miniaturas por linha'],
+    ['instituicoes', 'H. Por instituição', 'comparativo das seis instituições: faixa de valor com os 54 programas como pontos, por tema, mais a parcela de cada uma no Comitê Gestor'],
   ];
   function montar(largura) {
     document.getElementById('lista').innerHTML = PROPOSTAS.map(function (p) {

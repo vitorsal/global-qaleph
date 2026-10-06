@@ -1,0 +1,485 @@
+/* orcamento-radial.css: proposta F, "Anéis", da visualização do orçamento na
+   abertura (prévia local, 05/10/2026). Companheiro de orcamento-radial.js.
+   Tudo escopado em #orcamento-proposta.orc-radial; fundo e texto por token
+   de tema (--mapa-*, --color-*, --uc-primary); só as cores de dados
+   (rubricas, temas, instituições) são fixas e vêm do JS, em linha. */
+
+#orcamento-proposta.orc-radial {
+    --orc-acento: var(--uc-primary, #2E7D32);
+    --orc-fundo: var(--color-bg, #fafafa);
+    --orc-cartao: var(--mapa-cartao, #ffffff);
+    --orc-grade: var(--mapa-cartao-borda, rgba(26, 26, 26, 0.10));
+    --orc-grade-fina: var(--color-border-light, #efefef);
+    --orc-nome: var(--mapa-nome, #1a1a1a);
+    --orc-detalhe: var(--mapa-detalhe, #5f5f5f);
+    --orc-trilho: var(--mapa-trilho, rgba(26, 26, 26, 0.08));
+    --orc-cg: var(--mapa-detalhe, #5f5f5f);
+    --orc-realce: var(--uc-primary-light, rgba(46, 125, 50, 0.07));
+    display: grid;
+    gap: 36px;
+    min-width: 0;
+    text-align: left;
+    color: var(--orc-nome);
+    font-family: var(--font-main, 'Inter', 'Roboto', sans-serif);
+    font-size: 13px;
+    line-height: 1.45;
+}
+/* No escuro o verde puro dá 2,2:1 sobre o fundo; abertura.css já tem a
+   versão clareada (--mapa-raio). */
+html.darkmode #orcamento-proposta.orc-radial { --orc-acento: var(--mapa-raio, #96BE98); --orc-realce: rgba(255, 255, 255, 0.06); }
+#orcamento-proposta.orc-radial [hidden] { display: none !important; }
+#orcamento-proposta.orc-radial .orc-sr {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+#orcamento-proposta.orc-radial .orc-rotulo {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--orc-detalhe);
+    line-height: 1.4;
+}
+#orcamento-proposta.orc-radial .orc-sub { margin: -6px 0 0; max-width: 760px; font-size: 12.5px; line-height: 1.45; color: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-sw {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-right: 6px;
+    border-radius: 3px;
+    vertical-align: -1px;
+    flex: 0 0 auto;
+}
+#orcamento-proposta.orc-radial .orc-sw-ponto { border-radius: 50%; }
+#orcamento-proposta.orc-radial .orc-sw-cg { background: var(--orc-cg); }
+#orcamento-proposta.orc-radial .orc-sw-grande { width: 14px; height: 14px; margin-right: 10px; border-radius: 4px; }
+#orcamento-proposta.orc-radial .orc-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Cabeçalho ---------- */
+#orcamento-proposta.orc-radial .orc-cab { margin: 0; }
+#orcamento-proposta.orc-radial .orc-cab-titulo {
+    margin: 6px 0 0;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--orc-nome);
+}
+#orcamento-proposta.orc-radial .orc-cab-sub { margin: 8px 0 0; max-width: 760px; font-size: 13px; line-height: 1.5; color: var(--orc-detalhe); }
+
+/* ---------- O palco: os anéis à esquerda, a leitura à direita ---------- */
+#orcamento-proposta.orc-radial .orc-palco {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+@media (min-width: 900px) {
+    #orcamento-proposta.orc-radial .orc-palco { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 44px; }
+}
+#orcamento-proposta.orc-radial .orc-radial-caixa { min-width: 0; display: grid; gap: 14px; }
+#orcamento-proposta.orc-radial .orc-svg-caixa { width: 100%; max-width: 560px; margin: 0 auto; }
+@media (max-width: 599px) {
+    #orcamento-proposta.orc-radial .orc-svg-caixa { width: 320px; max-width: 100%; }
+}
+#orcamento-proposta.orc-radial .orc-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: inherit;
+}
+/* Só na troca de modo (Rede, tema, Comitê): um surgimento curto, uma vez. */
+#orcamento-proposta.orc-radial .orc-svg.orc-surgir { animation: orc-radial-surgir 0.25s ease; }
+@keyframes orc-radial-surgir { from { opacity: 0; } to { opacity: 1; } }
+
+/* O centro: leitura fixa, ou o botão de voltar quando aproximado. */
+#orcamento-proposta.orc-radial .orc-centro { fill: var(--orc-cartao); stroke: var(--orc-grade); stroke-width: 1; }
+#orcamento-proposta.orc-radial .orc-centro-volta { cursor: pointer; transition: fill 0.15s ease; }
+#orcamento-proposta.orc-radial .orc-centro-volta:hover { fill: var(--orc-realce); }
+#orcamento-proposta.orc-radial .orc-centro-volta:focus-visible { outline: none; stroke: var(--orc-acento); stroke-width: 3; }
+#orcamento-proposta.orc-radial .orc-centro-txt { pointer-events: none; }
+#orcamento-proposta.orc-radial .orc-centro-rot { fill: var(--orc-detalhe); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+#orcamento-proposta.orc-radial .orc-centro-valor { fill: var(--orc-nome); font-weight: 700; letter-spacing: -0.02em; }
+#orcamento-proposta.orc-radial .orc-centro-sub { fill: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-centro-volta-txt { fill: var(--orc-acento); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* Os arcos: um fio de 2px na cor do papel separa vizinhos (sem borda
+   desenhada); passar ou focar apaga os outros e acende o caminho. */
+#orcamento-proposta.orc-radial .orc-arco {
+    stroke: var(--orc-fundo);
+    stroke-width: 2;
+    cursor: pointer;
+    transition: opacity 0.18s ease;
+}
+#orcamento-proposta.orc-radial .orc-arco-cg { fill: var(--orc-cg); }
+#orcamento-proposta.orc-radial .orc-com-foco .orc-arco:not(.orc-aceso) { opacity: 0.3; }
+#orcamento-proposta.orc-radial .orc-arco:focus-visible { outline: none; stroke: var(--orc-nome); stroke-width: 3; }
+/* O anel dos programas (modo aproximado) é mais claro que o das instituições,
+   para os dois não se lerem como um só. */
+#orcamento-proposta.orc-radial .orc-arco-ppg { fill-opacity: 0.72; }
+#orcamento-proposta.orc-radial .orc-arco-txt { pointer-events: none; font-size: 12px; font-weight: 600; }
+#orcamento-proposta.orc-radial .orc-txt-anel-3 { font-size: 11px; }
+#orcamento-proposta.orc-radial .orc-arco-pct { font-size: 10.5px; font-weight: 500; }
+#orcamento-proposta.orc-radial .orc-txt-cg { fill: #ffffff; }
+html.darkmode #orcamento-proposta.orc-radial .orc-txt-cg { fill: #1a1a1a; }
+
+/* A trilha acima dos anéis: onde se está, e o botão de voltar. */
+#orcamento-proposta.orc-radial .orc-trilha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    font-size: 12.5px;
+    color: var(--orc-detalhe);
+}
+#orcamento-proposta.orc-radial .orc-trilha-atual { font-weight: 600; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-trilha-dica { font-size: 11.5px; }
+#orcamento-proposta.orc-radial .orc-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px 6px 8px;
+    border: 1px solid var(--orc-grade);
+    border-radius: 999px;
+    background: var(--orc-cartao);
+    color: var(--orc-nome);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+#orcamento-proposta.orc-radial .orc-voltar:hover { border-color: var(--orc-acento); color: var(--orc-acento); }
+#orcamento-proposta.orc-radial .orc-voltar:focus-visible { outline: 2px solid var(--orc-acento); outline-offset: 2px; }
+
+/* A legenda fixa, sob os anéis: o que cada anel reparte. */
+#orcamento-proposta.orc-radial .orc-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    padding-top: 12px;
+    border-top: 1px solid var(--orc-grade);
+}
+#orcamento-proposta.orc-radial .orc-leg-grupo { min-width: 0; max-width: 100%; }
+#orcamento-proposta.orc-radial .orc-leg-titulo {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--orc-detalhe);
+}
+#orcamento-proposta.orc-radial .orc-leg-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 14px;
+    font-size: 11.5px;
+    color: var(--orc-detalhe);
+}
+#orcamento-proposta.orc-radial .orc-leg-lista li { display: inline-flex; align-items: center; }
+
+/* ---------- A legenda viva: o arco sob o mouse ou o foco ---------- */
+#orcamento-proposta.orc-radial .orc-lateral { min-width: 0; display: grid; gap: 24px; align-content: start; }
+#orcamento-proposta.orc-radial .orc-viva {
+    min-height: 168px;
+    padding: 16px 18px 14px;
+    border: 1px solid var(--orc-grade);
+    border-radius: 12px;
+    background: var(--orc-cartao);
+    box-shadow: var(--mapa-cartao-sombra, none);
+}
+#orcamento-proposta.orc-radial .orc-viva-cab {
+    display: flex;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--orc-detalhe);
+}
+#orcamento-proposta.orc-radial .orc-viva-nome { margin: 6px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-viva-valor { margin: 6px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-viva-pct { margin: 6px 0 0; font-size: 13px; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-viva-extra { margin: 4px 0 0; font-size: 12px; color: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-viva-dica { margin: 10px 0 0; font-size: 11.5px; font-style: italic; color: var(--orc-detalhe); }
+
+/* ---------- A leitura: tabela por destino e rubricas, ou a ficha do destino ---------- */
+#orcamento-proposta.orc-radial .orc-leitura { display: grid; gap: 10px; min-width: 0; }
+#orcamento-proposta.orc-radial .orc-leitura .orc-rotulo + .orc-rotulo,
+#orcamento-proposta.orc-radial .orc-leitura .orc-rubricas,
+#orcamento-proposta.orc-radial .orc-rolagem + .orc-rotulo { margin-top: 10px; }
+#orcamento-proposta.orc-radial .orc-rolagem { max-width: 100%; overflow-x: auto; }
+#orcamento-proposta.orc-radial .orc-tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+#orcamento-proposta.orc-radial .orc-tabela th,
+#orcamento-proposta.orc-radial .orc-tabela td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--orc-grade-fina);
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+    color: var(--orc-nome);
+}
+#orcamento-proposta.orc-radial .orc-tabela th:first-child,
+#orcamento-proposta.orc-radial .orc-tabela td:first-child { padding-left: 0; }
+#orcamento-proposta.orc-radial .orc-tabela th:last-child,
+#orcamento-proposta.orc-radial .orc-tabela td:last-child { padding-right: 0; }
+#orcamento-proposta.orc-radial .orc-tabela thead th {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--orc-detalhe);
+    border-bottom-color: var(--orc-grade);
+}
+/* O nome do destino quebra linha, mas nunca uma palavra por linha: abaixo de
+   uns 190px a tabela rola dentro do bloco. */
+#orcamento-proposta.orc-radial .orc-tabela tbody th { font-weight: 500; white-space: normal; min-width: 190px; }
+@media (max-width: 599px) {
+    #orcamento-proposta.orc-radial .orc-aprox { grid-template-columns: auto minmax(0, 1fr); }
+    #orcamento-proposta.orc-radial .orc-aprox-dica { grid-column: 2; margin-left: 0; margin-top: 2px; }
+}
+#orcamento-proposta.orc-radial .orc-tabela .orc-total th,
+#orcamento-proposta.orc-radial .orc-tabela .orc-total td { font-weight: 700; border-top: 1px solid var(--orc-grade); border-bottom: 0; }
+#orcamento-proposta.orc-radial .orc-tabela-anos { width: auto; min-width: 100%; }
+#orcamento-proposta.orc-radial .orc-aprox {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    width: calc(100% + 6px);
+    margin: -4px 0 -4px -6px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    color: var(--orc-nome);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+#orcamento-proposta.orc-radial .orc-aprox:hover { background: var(--orc-realce); }
+#orcamento-proposta.orc-radial .orc-aprox:focus-visible { outline: 2px solid var(--orc-acento); outline-offset: 1px; }
+#orcamento-proposta.orc-radial .orc-aprox-nome { font-weight: 500; }
+#orcamento-proposta.orc-radial .orc-aprox-dica {
+    margin-left: 8px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--orc-acento);
+}
+#orcamento-proposta.orc-radial .orc-rubricas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#orcamento-proposta.orc-radial .orc-rubricas li {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(60px, 2fr) auto auto;
+    gap: 10px;
+    align-items: center;
+    font-size: 12.5px;
+}
+#orcamento-proposta.orc-radial .orc-rub-nome { display: inline-flex; align-items: center; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-trilho { display: block; height: 8px; border-radius: 4px; background: var(--orc-trilho); overflow: hidden; }
+#orcamento-proposta.orc-radial .orc-fill { display: block; height: 100%; border-radius: 4px; }
+#orcamento-proposta.orc-radial .orc-rub-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--orc-nome); white-space: nowrap; }
+#orcamento-proposta.orc-radial .orc-rub-pct { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--orc-detalhe); }
+@media (max-width: 480px) {
+    #orcamento-proposta.orc-radial .orc-rubricas li { grid-template-columns: 1fr auto auto; }
+    #orcamento-proposta.orc-radial .orc-rubricas .orc-trilho { grid-column: 1 / -1; }
+}
+
+/* A ficha do destino aproximado, com os programas por instituição. */
+#orcamento-proposta.orc-radial .orc-painel { display: grid; gap: 12px; }
+#orcamento-proposta.orc-radial .orc-painel-titulo {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--orc-nome);
+}
+#orcamento-proposta.orc-radial .orc-ficha { margin: 0; display: grid; gap: 8px; }
+#orcamento-proposta.orc-radial .orc-ficha > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+#orcamento-proposta.orc-radial .orc-ficha dt { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-ficha dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; line-height: 1.45; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--orc-trilho);
+    font-size: 11.5px;
+    color: var(--orc-nome);
+    white-space: nowrap;
+}
+@media (max-width: 480px) {
+    #orcamento-proposta.orc-radial .orc-ficha > div { grid-template-columns: 1fr; gap: 2px; }
+}
+#orcamento-proposta.orc-radial .orc-ies-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 24px; }
+#orcamento-proposta.orc-radial .orc-ies { min-width: 0; }
+#orcamento-proposta.orc-radial .orc-ies-cab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--orc-grade-fina);
+    font-size: 12.5px;
+    color: var(--orc-detalhe);
+}
+#orcamento-proposta.orc-radial .orc-ies-cab .orc-sw { margin-right: 0; }
+#orcamento-proposta.orc-radial .orc-ies-cab b { color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-ies-cab i { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--orc-acento); }
+#orcamento-proposta.orc-radial .orc-ies-cab span { margin-left: auto; font-size: 11.5px; white-space: nowrap; }
+#orcamento-proposta.orc-radial .orc-ppgs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+#orcamento-proposta.orc-radial .orc-ppg-btn {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--orc-nome);
+    text-align: left;
+    cursor: pointer;
+}
+#orcamento-proposta.orc-radial .orc-ppg-btn:hover { background: var(--orc-realce); }
+#orcamento-proposta.orc-radial .orc-ppg-btn:hover .orc-ppg-nome { color: var(--orc-acento); text-decoration: underline; }
+#orcamento-proposta.orc-radial .orc-ppg-btn:focus-visible { outline: 2px solid var(--orc-acento); outline-offset: 1px; }
+#orcamento-proposta.orc-radial .orc-ppg-texto { cursor: default; }
+#orcamento-proposta.orc-radial .orc-ppg-nome { min-width: 0; }
+#orcamento-proposta.orc-radial .orc-nota {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+}
+#orcamento-proposta.orc-radial .orc-leitura-nota { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-cg-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+#orcamento-proposta.orc-radial .orc-cg-lista li {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--orc-grade-fina);
+    font-size: 12.5px;
+}
+#orcamento-proposta.orc-radial .orc-cg-lista .orc-sw { margin-right: 0; }
+#orcamento-proposta.orc-radial .orc-cg-lista i { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-cg-pct { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--orc-detalhe); }
+
+/* ---------- Abaixo: exercícios e Comitê Gestor ---------- */
+#orcamento-proposta.orc-radial .orc-bloco { display: grid; gap: 14px; padding-top: 24px; border-top: 1px solid var(--orc-grade); min-width: 0; }
+#orcamento-proposta.orc-radial .orc-bloco-titulo { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-anos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+@media (max-width: 760px) {
+    #orcamento-proposta.orc-radial .orc-anos { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+#orcamento-proposta.orc-radial .orc-ano {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--orc-grade);
+    border-radius: 10px;
+    background: var(--orc-cartao);
+}
+#orcamento-proposta.orc-radial .orc-ano-max { border-color: var(--orc-acento); }
+#orcamento-proposta.orc-radial .orc-ano-num { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 700; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-ano-num small { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--orc-acento); }
+#orcamento-proposta.orc-radial .orc-ano-val { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; color: var(--orc-nome); white-space: nowrap; }
+#orcamento-proposta.orc-radial .orc-ano-pct { font-size: 11.5px; color: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-faixa,
+#orcamento-proposta.orc-radial .orc-pilha {
+    display: flex;
+    height: 10px;
+    min-width: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+#orcamento-proposta.orc-radial .orc-faixa { margin-top: 5px; }
+#orcamento-proposta.orc-radial .orc-pilha { height: 12px; }
+#orcamento-proposta.orc-radial .orc-faixa-seg { display: block; flex: 0 0 auto; height: 100%; box-sizing: border-box; min-width: 0; }
+#orcamento-proposta.orc-radial .orc-faixa-seg + .orc-faixa-seg { border-left: 2px solid var(--orc-fundo); }
+#orcamento-proposta.orc-radial .orc-seg-cg { background: var(--orc-cg); }
+#orcamento-proposta.orc-radial .orc-ano-leg { margin-top: 2px; font-size: 11px; color: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-legenda-linha {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 11.5px;
+    color: var(--orc-detalhe);
+}
+#orcamento-proposta.orc-radial .orc-legenda-linha li { display: inline-flex; align-items: center; }
+#orcamento-proposta.orc-radial .orc-insts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+#orcamento-proposta.orc-radial .orc-inst { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--orc-grade-fina); min-width: 0; }
+#orcamento-proposta.orc-radial .orc-inst-linha {
+    display: grid;
+    grid-template-columns: auto 140px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+}
+#orcamento-proposta.orc-radial .orc-inst-linha .orc-sw { margin-right: 0; }
+#orcamento-proposta.orc-radial .orc-inst-nome { display: flex; flex-direction: column; min-width: 0; }
+#orcamento-proposta.orc-radial .orc-inst-nome b { font-size: 13px; color: var(--orc-nome); }
+#orcamento-proposta.orc-radial .orc-inst-nome i { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--orc-acento); }
+#orcamento-proposta.orc-radial .orc-inst-val { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; font-weight: 600; color: var(--orc-nome); white-space: nowrap; }
+#orcamento-proposta.orc-radial .orc-inst-val small { font-size: 11px; font-weight: 400; color: var(--orc-detalhe); }
+#orcamento-proposta.orc-radial .orc-inst-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 27px; }
+#orcamento-proposta.orc-radial .orc-inst .orc-detalhes { padding-left: 27px; }
+@media (max-width: 600px) {
+    #orcamento-proposta.orc-radial .orc-inst-linha { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 10px; }
+    #orcamento-proposta.orc-radial .orc-inst-linha .orc-sw { grid-row: 1; grid-column: 1; }
+    #orcamento-proposta.orc-radial .orc-inst-nome { grid-row: 1; grid-column: 2; }
+    #orcamento-proposta.orc-radial .orc-inst-val { grid-row: 1; grid-column: 3; }
+    #orcamento-proposta.orc-radial .orc-inst-linha .orc-pilha { grid-row: 2; grid-column: 1 / -1; }
+    #orcamento-proposta.orc-radial .orc-inst-chips,
+    #orcamento-proposta.orc-radial .orc-inst .orc-detalhes { padding-left: 0; }
+}
+#orcamento-proposta.orc-radial .orc-detalhes summary {
+    display: inline-block;
+    padding: 4px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--orc-acento);
+    cursor: pointer;
+}
+#orcamento-proposta.orc-radial .orc-detalhes summary:focus-visible { outline: 2px solid var(--orc-acento); outline-offset: 2px; border-radius: 4px; }
+#orcamento-proposta.orc-radial .orc-detalhes[open] summary { margin-bottom: 6px; }
+#orcamento-proposta.orc-radial .orc-fonte { margin: 0; max-width: 900px; font-size: 11.5px; line-height: 1.45; color: var(--orc-detalhe); }
+
+@media (prefers-reduced-motion: reduce) {
+    #orcamento-proposta.orc-radial .orc-svg,
+    #orcamento-proposta.orc-radial .orc-arco,
+    #orcamento-proposta.orc-radial .orc-centro-volta,
+    #orcamento-proposta.orc-radial .orc-voltar,
+    #orcamento-proposta.orc-radial .orc-aprox { animation: none; transition: none; }
+}
