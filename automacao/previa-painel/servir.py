@@ -51,7 +51,48 @@ PROPOSTAS = os.path.join(AQUI, 'propostas')
 PROPOSTAS_HEAD = ('<link rel="stylesheet" href="/gaia/propostas/estilos.css">\n'
                   '<script src="/gaia/propostas/estilos.js"></script>\n'
                   '<link rel="stylesheet" href="/gaia/propostas/paineis.css">\n'
-                  '<script src="/gaia/propostas/paineis.js"></script>\n')
+                  '<script src="/gaia/propostas/paineis.js"></script>\n'
+                  # As quatro propostas de visualizacao do orcamento (05/10/2026),
+                  # um arquivo por proposta; `?orcamento=chave` escolhe.
+                  + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/orcamento-{k}.css">\n'
+                            f'<script src="/gaia/propostas/orcamento-{k}.js"></script>\n'
+                            for k in ('executivo', 'fluxo', 'mosaico', 'relatorio')))
+
+
+def pagina_do_orcamento(tema):
+    """So' as tres secoes do orcamento da porta de entrada (KPIs, Comite
+    Gestor, valores por tema), recortadas do index.html, para comparar as
+    propostas de visualizacao: `?orcamento=chave` (abertura.js le) troca as
+    tres pela proposta; sem o parametro, e' o desenho de producao."""
+    import json
+    html = open(PORTA_DE_ENTRADA, encoding='utf-8').read()
+    secoes = ''.join(recortar(html, s) for s in ('secao-kpis', 'secao-comite', 'secao-financeiro'))
+    resumo = json.dumps(resumo_publico(), ensure_ascii=False)
+    return f"""<!doctype html>
+<html lang="pt-BR" class="{tema}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orcamento da abertura</title>
+<link rel="stylesheet" href="/assets/css/style-global.css">
+<link rel="stylesheet" href="/assets/css/capes-global.css">
+<link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+<link rel="stylesheet" href="/assets/css/abertura.css">
+{PROPOSTAS_HEAD}<script>window.CGT_ABERTURA_PREVIA = {resumo};</script>
+<script src="/redes/assets/rotas.js"></script>
+<script defer src="/redes/abertura.js"></script>
+<style>
+  html, body {{ margin: 0; background: var(--color-bg); }}
+  #abertura {{ padding: 8px 0 24px; min-height: 0; }}
+</style>
+</head>
+<body>
+<div id="abertura" class="cg-main" hidden>
+{secoes}
+</div>
+</body>
+</html>
+"""
 
 
 def pagina_do_painel(tema, mostrar):
@@ -191,6 +232,11 @@ class Previa(http.server.SimpleHTTPRequestHandler):
         if caminho == '/gaia/painel.html':
             tema = 'darkmode' if query.get('tema', [''])[0] == 'escuro' else ''
             return self.responder_html(pagina_do_painel(tema, query.get('mostrar', ['ods'])[0]))
+        if caminho == '/gaia/orcamento.html':
+            tema = 'darkmode' if query.get('tema', [''])[0] == 'escuro' else ''
+            return self.responder_html(pagina_do_orcamento(tema))
+        if caminho == '/gaia/propostas-orcamento.html':
+            return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-orcamento.html'), encoding='utf-8').read())
         return super().do_GET()
 
     def translate_path(self, path):
@@ -210,8 +256,9 @@ class Previa(http.server.SimpleHTTPRequestHandler):
         tela = os.path.join(PUBLICO, 'redes', modulo, 'index.html')
         if modulo and '/' not in modulo and os.path.isfile(tela):
             return tela
-        # Os estilos propostos para o mapa (so' a previa os carrega).
-        if nome in ('propostas/estilos.js', 'propostas/estilos.css', 'propostas/paineis.js', 'propostas/paineis.css'):
+        # As propostas (mapa, paineis, orcamento): so' a previa as carrega, e
+        # qualquer arquivo da pasta `propostas/` sai dela, nao de `public/`.
+        if nome.startswith('propostas/') and os.path.isfile(os.path.join(PROPOSTAS, nome.split('/', 1)[1])):
             return os.path.join(PROPOSTAS, nome.split('/', 1)[1])
         return super().translate_path(path)
 

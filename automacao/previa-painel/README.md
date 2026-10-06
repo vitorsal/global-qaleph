@@ -62,6 +62,20 @@ Abre `http://localhost:8788/gaia/` (a abertura). O painel fica em
 abertura o tema é o de `theme.js`: gravar `localStorage['daf-theme'] = 'dark'`
 e recarregar.
 
+`/gaia/propostas-orcamento.html` compara as **quatro propostas de
+visualização do orçamento** (05/10/2026): a mesma seção da abertura (o lugar
+dos KPIs, do Comitê Gestor e dos valores por tema) desenhada de quatro jeitos,
+nos dois temas e em largura de desktop ou de celular. Cada proposta é um par
+`propostas/orcamento-<chave>.js` + `.css` que registra
+`window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento[chave]`, uma função
+`(r, api, raiz)` que desenha tudo num contêiner só; `?orcamento=chave` escolhe
+(em `/gaia/`, na página inteira, ou em `/gaia/orcamento.html`, só a seção).
+Chaves: `executivo` (painel executivo), `fluxo` (diagrama de fluxo com seletor
+de exercício), `mosaico` (treemap dos 54 PPGs por tema) e `relatorio` (quatro
+cartões no idioma dos painéis). A `api` é a `window.CGT_ABERTURA_API`, que
+ganhou `linhaRubrica`, `corNota`, `COR_RUBRICA`, `el` e `abrirPopupPpg`. Em
+produção nenhuma proposta é carregada; a escolhida migra para `abertura.js`.
+
 Desde 03/10/2026 o mapa vem solto na página: o mesmo desenho, com o relevo
 se dissolvendo no papel em vez da caixa retangular (`ESTILOS.integrado` em
 abertura.js, uma máscara de borda suave sobre o fundo, unida ao contorno do

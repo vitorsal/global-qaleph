@@ -739,7 +739,29 @@
     painel: painel, destaque: destaque, barra: barra, lideres: lideres, maxDe: maxDe,
     esc: esc, num: num, fmtInt: fmtInt, plural: plural, fmtCompacto: fmtCompacto, fmtMoeda: fmtMoeda,
     ODS_COR: ODS_COR, SERIE_COR: SERIE_COR,
+    // Para as propostas de visualização do orçamento (prévia): as mesmas
+    // peças que as três seções de produção usam, e a caixa do PPG.
+    linhaRubrica: linhaRubrica, corNota: corNota, COR_RUBRICA: COR_RUBRICA, el: el,
+    abrirPopupPpg: function (r, p, origem) { return abrirPopupPpg(r, p, origem); },
   };
+
+  /**
+   * Uma proposta de visualização do ORÇAMENTO (só a prévia registra alguma,
+   * em `window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento[nome]`, escolhida por
+   * `?orcamento=nome`): ela desenha, num contêiner só no lugar dos KPIs, o
+   * que as três seções de produção (KPIs, Comitê Gestor, valores por tema)
+   * mostram. As duas seções de baixo ficam escondidas enquanto a proposta
+   * está no ar. Em produção não há proposta registrada e nada disto roda.
+   */
+  function montarPropostaOrcamento(r, fn) {
+    const grid = el('kpi-grid');
+    if (!grid) return;
+    const raiz = document.createElement('div');
+    raiz.id = 'orcamento-proposta';
+    grid.replaceWith(raiz);
+    ['secao-comite', 'secao-financeiro'].forEach(function (id) { const s = el(id); if (s) s.hidden = true; });
+    fn(r, window.CGT_ABERTURA_API, raiz);
+  }
   function variante(tipo, padrao) {
     let nome = null;
     try { nome = new URLSearchParams(window.location.search).get(tipo); } catch (_) { /* sem URL */ }
@@ -1391,10 +1413,15 @@
     raiz.hidden = false;
     document.body.classList.add('tem-abertura');
     raiz.style.setProperty('--uc-primary', String(r.cor_primaria || '#2E7D32'));
-    try { renderKpis(r); } catch (e) { console.warn('[CGT] abertura KPIs:', e); }
+    const propostaOrc = variante('orcamento', null);
+    if (propostaOrc) {
+      try { montarPropostaOrcamento(r, propostaOrc); } catch (e) { console.warn('[CGT] abertura orçamento (proposta):', e); }
+    } else {
+      try { renderKpis(r); } catch (e) { console.warn('[CGT] abertura KPIs:', e); }
+      try { renderComite(r); } catch (e) { console.warn('[CGT] abertura comitê:', e); }
+      try { renderTemas(r); } catch (e) { console.warn('[CGT] abertura temas:', e); }
+    }
     try { renderAnalises(r); } catch (e) { console.warn('[CGT] abertura análises:', e); }
-    try { renderComite(r); } catch (e) { console.warn('[CGT] abertura comitê:', e); }
-    try { renderTemas(r); } catch (e) { console.warn('[CGT] abertura temas:', e); }
     renderMapa(r).catch(function (e) { console.warn('[CGT] abertura mapa:', e); });
     logosNoHero(r);
   }
