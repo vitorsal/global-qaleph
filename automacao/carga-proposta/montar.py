@@ -132,6 +132,41 @@ def logo_da_ies(sigla):
     return f'/assets/img/ies/{s}.png' if os.path.isfile(caminho) else None
 
 
+# Palavras que ficam em minuscula no meio de um nome proprio em portugues.
+MINUSCULAS_NOME = {'a', 'ao', 'aos', 'as', 'com', 'da', 'das', 'de', 'do', 'dos', 'e', 'em',
+                   'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo',
+                   'pelos', 'por', 'sem', 'sob', 'sobre'}
+# Grafias que a extracao do PDF trouxe sem acento.
+ACENTOS_NOME = {'Saude': 'Saúde'}
+
+
+def nome_de_programa(nome):
+    """O nome do PPG como a abertura publica mostra: o Anexo I traz metade dos
+    54 em MAIUSCULAS (como a Sucupira) e metade em caixa de titulo, e a lista
+    de um tema alternava as duas. Nome todo em maiusculas vira caixa de
+    titulo (particulas em minuscula; sigla entre parenteses fica como esta);
+    nome que ja vem em caixa mista fica como esta. Corrige tambem os acentos
+    que a extracao perdeu ("Saude Coletiva"). So' a vitrine publica usa esta
+    grafia: o diagnostico e o plano de acao guardam o nome como veio."""
+    s = re.sub(r'\s+', ' ', str(nome or '')).strip()
+    letras = [c for c in s if c.isalpha()]
+    if letras and all(c.isupper() for c in letras):
+        saida = []
+        for i, palavra in enumerate(s.split(' ')):
+            if palavra.startswith('('):
+                saida.append(palavra)
+                continue
+            minuscula = palavra.lower()
+            if i > 0 and minuscula in MINUSCULAS_NOME:
+                saida.append(minuscula)
+            else:
+                saida.append('-'.join(p[:1].upper() + p[1:] for p in minuscula.split('-')))
+        s = ' '.join(saida)
+    for errado, certo in ACENTOS_NOME.items():
+        s = re.sub(r'\b' + errado + r'\b', certo, s)
+    return s
+
+
 def resumo_publico(por_colecao):
     """
     O documento `publico/resumo`: o que a rede mostra a quem ainda nao entrou.
@@ -175,7 +210,7 @@ def resumo_publico(por_colecao):
             if n in (None, ''):
                 continue
             notas[str(n)] = notas.get(str(n), 0) + 1
-            ppgs.append({'ppg': p.get('ppg') or p.get('nome'), 'ies': d.get('sigla'),
+            ppgs.append({'ppg': nome_de_programa(p.get('ppg') or p.get('nome')), 'ies': d.get('sigla'),
                          'nota': str(n), 'temas': p.get('temas') or []})
         ies.append({
             'sigla': d.get('sigla'), 'nome': d.get('nome_completo'), 'papel': d.get('papel'),

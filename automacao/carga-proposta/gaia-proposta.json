@@ -1,7 +1,7 @@
 {
  "rede": "gaia",
  "versao": "proposta_aprovada_2026-03+atualizacao_2026-10",
- "gerado_em": "2026-10-04T22:37:56-03:00",
+ "gerado_em": "2026-10-06T20:49:09-03:00",
  "fontes": [
   "diagnostico_IF_Goiano.json",
   "diagnostico_UFG.json",
@@ -18533,7 +18533,7 @@
       ],
       "ppgs": [
        {
-        "ppg": "CIÊNCIAS AMBIENTAIS",
+        "ppg": "Ciências Ambientais",
         "ies": "UFG",
         "nota": "6",
         "temas": [
@@ -18586,7 +18586,7 @@
         }
        },
        {
-        "ppg": "AGRONEGÓCIO",
+        "ppg": "Agronegócio",
         "ies": "UFG",
         "nota": "4",
         "temas": [
@@ -18692,7 +18692,7 @@
         }
        },
        {
-        "ppg": "ECOLOGIA E EVOLUÇÃO",
+        "ppg": "Ecologia e Evolução",
         "ies": "UFG",
         "nota": "7",
         "temas": [
@@ -18745,7 +18745,7 @@
         }
        },
        {
-        "ppg": "CIÊNCIA E TECNOLOGIA DE ALIMENTOS",
+        "ppg": "Ciência e Tecnologia de Alimentos",
         "ies": "UFG",
         "nota": "4",
         "temas": [
@@ -18798,7 +18798,7 @@
         }
        },
        {
-        "ppg": "AGRONOMIA",
+        "ppg": "Agronomia",
         "ies": "UFG",
         "nota": "5",
         "temas": [
@@ -19010,7 +19010,7 @@
         }
        },
        {
-        "ppg": "CIÊNCIAS BIOLÓGICAS",
+        "ppg": "Ciências Biológicas",
         "ies": "UFG",
         "nota": "5",
         "temas": [
@@ -19063,7 +19063,7 @@
         }
        },
        {
-        "ppg": "CIÊNCIA ANIMAL",
+        "ppg": "Ciência Animal",
         "ies": "UFG",
         "nota": "5",
         "temas": [
@@ -19116,7 +19116,7 @@
         }
        },
        {
-        "ppg": "ODONTOLOGIA",
+        "ppg": "Odontologia",
         "ies": "UFG",
         "nota": "5",
         "temas": [
@@ -19169,7 +19169,7 @@
         }
        },
        {
-        "ppg": "CIÊNCIAS FARMACÊUTICAS",
+        "ppg": "Ciências Farmacêuticas",
         "ies": "UFG",
         "nota": "4",
         "temas": [
@@ -19275,7 +19275,7 @@
         }
        },
        {
-        "ppg": "Saude Coletiva",
+        "ppg": "Saúde Coletiva",
         "ies": "UFG",
         "nota": "4",
         "temas": [
@@ -19328,7 +19328,7 @@
         }
        },
        {
-        "ppg": "MEDICINA TROPICAL E SAÚDE PÚBLICA",
+        "ppg": "Medicina Tropical e Saúde Pública",
         "ies": "UFG",
         "nota": "6",
         "temas": [
@@ -19381,7 +19381,7 @@
         }
        },
        {
-        "ppg": "BIOLOGIA DA RELAÇÃO PARASITO-HOSPEDEIRO",
+        "ppg": "Biologia da Relação Parasito-Hospedeiro",
         "ies": "UFG",
         "nota": "5",
         "temas": [
@@ -19434,7 +19434,7 @@
         }
        },
        {
-        "ppg": "GEOGRAFIA",
+        "ppg": "Geografia",
         "ies": "UFG",
         "nota": "6",
         "temas": [
@@ -19487,7 +19487,7 @@
         }
        },
        {
-        "ppg": "DIREITO AGRÁRIO",
+        "ppg": "Direito Agrário",
         "ies": "UFG",
         "nota": "4",
         "temas": [
@@ -19540,7 +19540,7 @@
         }
        },
        {
-        "ppg": "EDUCAÇÃO",
+        "ppg": "Educação",
         "ies": "UFG",
         "nota": "5",
         "temas": [
@@ -19593,7 +19593,7 @@
         }
        },
        {
-        "ppg": "LETRAS E LINGUÍSTICA",
+        "ppg": "Letras e Linguística",
         "ies": "UFG",
         "nota": "6",
         "temas": [
@@ -19646,7 +19646,7 @@
         }
        },
        {
-        "ppg": "SOCIOLOGIA",
+        "ppg": "Sociologia",
         "ies": "UFG",
         "nota": "4",
         "temas": [
@@ -19699,7 +19699,7 @@
         }
        },
        {
-        "ppg": "HISTÓRIA",
+        "ppg": "História",
         "ies": "UFG",
         "nota": "6",
         "temas": [
@@ -19752,7 +19752,7 @@
         }
        },
        {
-        "ppg": "QUÍMICA",
+        "ppg": "Química",
         "ies": "UFG",
         "nota": "6",
         "temas": [
@@ -19805,7 +19805,7 @@
         }
        },
        {
-        "ppg": "ENGENHARIA MECÂNICA",
+        "ppg": "Engenharia Mecânica",
         "ies": "UFG",
         "nota": "A",
         "temas": [
@@ -19858,7 +19858,7 @@
         }
        },
        {
-        "ppg": "CIÊNCIA DA COMPUTAÇÃO",
+        "ppg": "Ciência da Computação",
         "ies": "UFG",
         "nota": "4",
         "temas": [
@@ -19911,7 +19911,7 @@
         }
        },
        {
-        "ppg": "GEOTECNIA, ESTRUTURAS E CONSTRUÇÃO CIVIL",
+        "ppg": "Geotecnia, Estruturas e Construção Civil",
         "ies": "UFG",
         "nota": "4",
         "temas": [
@@ -19964,7 +19964,7 @@
         }
        },
        {
-        "ppg": "MATEMÁTICA",
+        "ppg": "Matemática",
         "ies": "UFG",
         "nota": "5",
         "temas": [
@@ -20017,7 +20017,7 @@
         }
        },
        {
-        "ppg": "ENGENHARIA DE PRODUÇÃO",
+        "ppg": "Engenharia de Produção",
         "ies": "UFG",
         "nota": "3",
         "temas": [
@@ -20123,7 +20123,7 @@
         }
        },
        {
-        "ppg": "FÍSICA",
+        "ppg": "Física",
         "ies": "UFG",
         "nota": "6",
         "temas": [
@@ -20229,7 +20229,7 @@
         }
        },
        {
-        "ppg": "CONSERVAÇÃO DE RECURSOS NATURAIS DO CERRADO",
+        "ppg": "Conservação de Recursos Naturais do Cerrado",
         "ies": "IF Goiano",
         "nota": "4",
         "temas": [
@@ -20282,7 +20282,7 @@
         }
        },
        {
-        "ppg": "BIODIVERSIDADE E CONSERVAÇÃO",
+        "ppg": "Biodiversidade e Conservação",
         "ies": "IF Goiano",
         "nota": "4",
         "temas": [
@@ -20335,7 +20335,7 @@
         }
        },
        {
-        "ppg": "ENGENHARIA APLICADA E SUSTENTABILIDADE",
+        "ppg": "Engenharia Aplicada e Sustentabilidade",
         "ies": "IF Goiano",
         "nota": "4",
         "temas": [
@@ -20441,7 +20441,7 @@
         }
        },
        {
-        "ppg": "QUÍMICA BIOLÓGICA",
+        "ppg": "Química Biológica",
         "ies": "URCA",
         "nota": "5",
         "temas": [
@@ -20494,7 +20494,7 @@
         }
        },
        {
-        "ppg": "LETRAS",
+        "ppg": "Letras",
         "ies": "URCA",
         "nota": "3",
         "temas": [
@@ -20547,7 +20547,7 @@
         }
        },
        {
-        "ppg": "EDUCAÇÃO",
+        "ppg": "Educação",
         "ies": "URCA",
         "nota": "4",
         "temas": [
@@ -20653,7 +20653,7 @@
         }
        },
        {
-        "ppg": "PATRIMÔNIO, CULTURA E SOCIEDADE",
+        "ppg": "Patrimônio, Cultura e Sociedade",
         "ies": "UFRRJ",
         "nota": "3",
         "temas": [
@@ -20706,7 +20706,7 @@
         }
        },
        {
-        "ppg": "QUÍMICA",
+        "ppg": "Química",
         "ies": "UFRRJ",
         "nota": "4",
         "temas": [
@@ -20759,7 +20759,7 @@
         }
        },
        {
-        "ppg": "ENGENHARIA QUÍMICA",
+        "ppg": "Engenharia Química",
         "ies": "UFRRJ",
         "nota": "4",
         "temas": [
@@ -20918,7 +20918,7 @@
         }
        },
        {
-        "ppg": "GASTROENTEROLOGIA",
+        "ppg": "Gastroenterologia",
         "ies": "UNIFESP",
         "nota": "3",
         "temas": [
@@ -20971,7 +20971,7 @@
         }
        },
        {
-        "ppg": "PATOLOGIA",
+        "ppg": "Patologia",
         "ies": "UNIFESP",
         "nota": "4",
         "temas": [
@@ -21130,7 +21130,7 @@
         }
        },
        {
-        "ppg": "TECNOLOGIA AMBIENTAL",
+        "ppg": "Tecnologia Ambiental",
         "ies": "UNISC",
         "nota": "5",
         "temas": [
@@ -21183,7 +21183,7 @@
         }
        },
        {
-        "ppg": "PROMOÇÃO DA SAÚDE",
+        "ppg": "Promoção da Saúde",
         "ies": "UNISC",
         "nota": "4",
         "temas": [
@@ -21236,7 +21236,7 @@
         }
        },
        {
-        "ppg": "EDUCAÇÃO",
+        "ppg": "Educação",
         "ies": "UNISC",
         "nota": "5",
         "temas": [
@@ -21289,7 +21289,7 @@
         }
        },
        {
-        "ppg": "LETRAS",
+        "ppg": "Letras",
         "ies": "UNISC",
         "nota": "4",
         "temas": [
@@ -21342,7 +21342,7 @@
         }
        },
        {
-        "ppg": "SISTEMAS E PROCESSOS INDUSTRIAIS",
+        "ppg": "Sistemas e Processos Industriais",
         "ies": "UNISC",
         "nota": "4",
         "temas": [
