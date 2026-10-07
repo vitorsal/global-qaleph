@@ -1286,7 +1286,10 @@
    * em colunas e os valores por extenso (659px), e, até 480px, a estreita,
    * transposta (exercícios em linhas, rubricas em colunas) e com valores
    * compactos, que cabe na caixa de 356px a 390 sem rolar de lado. Girar o
-   * celular com a caixa aberta troca uma pela outra sem refazer nada.
+   * celular com a caixa aberta troca uma pela outra sem refazer nada. Na
+   * estreita, linhas e colunas diferem do total em milhares de reais: a
+   * legenda dela diz isso, e a frase dos centavos da ressalva do dado, que
+   * só vale para a larga, fica num trecho que a estreita esconde.
    */
   function fecharPopupPpg() {
     const o = document.getElementById('ppg-popup-overlay');
@@ -1328,15 +1331,21 @@
     const c = o.cotas || {};
     const chips = [['DS Brasil', c.doutorado_sanduiche_brasil], ['DS Exterior', c.doutorado_sanduiche_exterior],
                    ['Capacitação', c.capacitacao], ['Prof. Vis. BR', c.prof_visitante_brasil], ['Total', c.total]];
-    const nota = (r.ppgs_orcamento && r.ppgs_orcamento.nota) || '';
+    // A ressalva do dado, em frases: a que fala dos centavos só vale para a
+    // tabela larga (abertura.css a esconde junto com ela).
+    const frases = String((r.ppgs_orcamento && r.ppgs_orcamento.nota) || '').trim().split(/\.\s+/)
+      .filter(Boolean).map(function (f, i, todas) { return i < todas.length - 1 ? f + '.' : f; });
+    const nota = frases.filter(function (f) { return !/centavo/i.test(f); }).join(' ');
+    const centavos = frases.filter(function (f) { return /centavo/i.test(f); }).join(' ');
     // A forma estreita. O valor é o fmtCompacto sem o "R$" (a legenda
-    // abaixo da tabela diz a moeda) e sem o "1000 mil" que ele daria de
-    // 999.500 a 999.999,99: arredondado, o milhar já é 1,00 mi.
+    // abaixo da tabela diz a moeda), em reais inteiros abaixo de mil e sem
+    // o "1000 mil" que ele daria logo abaixo de um milhão: arredondado,
+    // esse milhar já é "1,00 mi".
     const compacto = function (v) {
-      const n = num(v);
+      const n = Math.round(num(v));
       if (Math.round(n / 1e3) >= 1000) return (n / 1e6).toFixed(2).replace('.', ',') + ' mi';
       if (n >= 1e3) return Math.round(n / 1e3) + ' mil';
-      return String(Math.round(n));
+      return String(n);
     };
     const rubricas = [['Missões', o.missoes_trabalho, tot.missoes_trabalho],
                       ['Manutenção', o.manutencao_projetos, tot.manutencao_projetos],
@@ -1353,10 +1362,13 @@
       + anos.map(function (a, i) { return linhaEstreita(a, function (rb) { return (rb[1] || [])[i]; }); }).join('')
       + linhaEstreita('Total', function (rb) { return rb[2]; }, 'ppg-popup-total')
       + '</tbody></table>'
-      + '<p class="ppg-popup-legenda">Valores em reais, arredondados.</p></div>';
+      + '<p class="ppg-popup-legenda">Valores em reais, arredondados: as somas podem diferir em alguns milhares de reais.</p></div>';
     const overlay = document.createElement('div');
     overlay.id = 'ppg-popup-overlay';
     overlay.className = 'ppg-popup-overlay';
+    // A cor da rede, como em #abertura (a caixa mora fora dele): o total da
+    // tabela no escuro sai dela (abertura.css).
+    overlay.style.setProperty('--uc-primary', String(r.cor_primaria || '#2E7D32'));
     overlay.innerHTML = '<div class="ppg-popup" role="dialog" aria-modal="true" aria-labelledby="ppg-popup-titulo">'
       + '<div class="ppg-popup-header"><div>'
       + (p.nota ? '<span class="tema-ppg-nota ppg-popup-nota-badge" style="background:' + nc.bg + ';color:' + nc.text + '">' + esc(p.nota) + '</span>' : '')
@@ -1375,8 +1387,10 @@
       + (c.total ? '<h4 class="ppg-popup-section-title" style="margin-top:16px">Bolsas estimadas (4 anos)</h4>'
         + '<div class="ppg-popup-bolsas">' + chips.map(function (x) {
           return '<span class="ppg-bolsa-item">' + esc(x[0]) + ': <strong>' + esc(num(x[1])) + '</strong></span>';
-        }).join('<span class="ppg-bolsa-sep">|</span>') + '</div>' : '')
-      + (nota ? '<p class="ppg-popup-nota">' + esc(nota) + '</p>' : '')
+        }).join('<span class="ppg-bolsa-sep" aria-hidden="true">|</span>') + '</div>' : '')
+      + (nota
+        ? '<p class="ppg-popup-nota">' + esc(nota) + (centavos ? ' <span class="ppg-popup-nota-centavos">' + esc(centavos) + '</span>' : '') + '</p>'
+        : centavos ? '<p class="ppg-popup-nota ppg-popup-nota-centavos">' + esc(centavos) + '</p>' : '')
       + '</div>';
     overlay._volta = origem;
     overlay.addEventListener('click', function (e) { if (e.target === overlay) fecharPopupPpg(); });

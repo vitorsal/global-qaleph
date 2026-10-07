@@ -1,28 +1,37 @@
 /* orcamento-final.css: a versão final da visualização do orçamento na
-   abertura (prévia local, 05/10/2026). Companheiro de orcamento-final.js.
-   Tudo escopado em #orcamento-proposta.orc-final, com uma exceção: a
-   seção é montada em .container de 1280px enquanto os painéis acima têm
-   900px (de 900 a 1499px) e 1640px (a partir de 1500px); para alinhar, o
-   container da seção alarga e a raiz toma a largura dos painéis.
+   abertura (prévia local, 05/10/2026; revisão de 06/10/2026). Companheiro de
+   orcamento-final.js. Tudo escopado em #orcamento-proposta.orc-final, com
+   uma exceção: a seção é montada em .container de 1280px enquanto os painéis
+   acima têm 900px (de 900 a 1499px) e 1640px (a partir de 1500px); para
+   alinhar, o container da seção alarga e a raiz toma a largura dos painéis.
    Cores de fundo e texto por token (--mapa-*, --color-*, --uc-primary); a
    rampa dos temas vem do JS (quatro tons da cor da rede, em variáveis
-   --orc-tN-claro / --orc-tN-escuro); as cores de rubrica e de instituição
-   em linha, vindas do JS. */
+   --orc-tN-claro / --orc-tN-escuro; os valores abaixo são os da GAIA, para
+   o caso de o JS ainda não ter rodado); as cores de rubrica e de instituição
+   em linha, vindas do JS. Nenhum texto abaixo de 12px, exceto a etiqueta do
+   painel (.ab-painel-tag, 10,5px), que vem da produção. */
 
 #abertura #secao-kpis .container { max-width: 1700px; }
 
-/* ---------- A raiz: alinhada aos painéis, duas colunas independentes ---------- */
+/* ---------- A raiz, alinhada aos painéis ---------- */
 #orcamento-proposta.orc-final {
-    --orc-t1: var(--orc-t1-claro, #225E26);
-    --orc-t2: var(--orc-t2-claro, #2E7D32);
-    --orc-t3: var(--orc-t3-claro, #7DAE80);
-    --orc-t4: var(--orc-t4-claro, #BCD5BD);
+    --orc-t1: var(--orc-t1-claro, #003614);
+    --orc-t2: var(--orc-t2-claro, #27633c);
+    --orc-t3: var(--orc-t3-claro, #3f9464);
+    --orc-t4: var(--orc-t4-claro, #4fc76a);
     --orc-t1-ink: var(--orc-t1-claro-ink, #ffffff);
     --orc-t2-ink: var(--orc-t2-claro-ink, #ffffff);
     --orc-t3-ink: var(--orc-t3-claro-ink, #1a1a1a);
     --orc-t4-ink: var(--orc-t4-claro-ink, #1a1a1a);
+    /* O Comitê Gestor: cinza a 2,46:1 do tom 4 claro e 5,1:1 do papel. */
     --orc-cg: #6b6b6b;
     --orc-cg-ink: #ffffff;
+    /* O fio de 1px das marcas pequenas: com ele a borda do tom mais claro lê
+       3:1 contra o papel. As barras assentam no trilho, mais escuro que o
+       papel, e pedem fio mais forte para a borda do tom 4 ler 3:1 contra ele. */
+    --orc-fio: rgba(0, 0, 0, 0.18);
+    --orc-fio-barra: rgba(0, 0, 0, 0.25);
+    --orc-papel: var(--color-bg, #fafafa);
     --orc-acento: var(--uc-primary, #2E7D32);
     --orc-hover: var(--uc-primary-light, rgba(46, 125, 50, 0.07));
     --orc-aberto: var(--uc-primary-light, rgba(46, 125, 50, 0.07));
@@ -37,19 +46,31 @@
     color: var(--mapa-nome);
 }
 html.darkmode #orcamento-proposta.orc-final {
-    --orc-t1: var(--orc-t1-escuro, #96BE98);
-    --orc-t2: var(--orc-t2-escuro, #6FA172);
-    --orc-t3: var(--orc-t3-escuro, #4F9A54);
-    --orc-t4: var(--orc-t4-escuro, #2E7D32);
+    --orc-t1: var(--orc-t1-escuro, #cbf2be);
+    --orc-t2: var(--orc-t2-escuro, #7ad471);
+    --orc-t3: var(--orc-t3-escuro, #579f5f);
+    --orc-t4: var(--orc-t4-escuro, #1c5f31);
     --orc-t1-ink: var(--orc-t1-escuro-ink, #1a1a1a);
     --orc-t2-ink: var(--orc-t2-escuro-ink, #1a1a1a);
-    --orc-t3-ink: var(--orc-t3-escuro-ink, #ffffff);
+    --orc-t3-ink: var(--orc-t3-escuro-ink, #1a1a1a);
     --orc-t4-ink: var(--orc-t4-escuro-ink, #ffffff);
-    --orc-cg: #8c8c8c;
+    /* Mais claro que antes (#8c8c8c): 2,73:1 do tom 4 escuro, 5,9:1 do papel. */
+    --orc-cg: #9a9a9a;
     --orc-cg-ink: #1a1a1a;
+    --orc-fio: rgba(255, 255, 255, 0.22);
+    --orc-fio-barra: rgba(255, 255, 255, 0.28);
     --orc-acento: var(--mapa-raio, #96BE98);
     --orc-hover: rgba(255, 255, 255, 0.05);
     --orc-aberto: rgba(255, 255, 255, 0.05);
+}
+/* O realce sob o ponteiro e o fundo do que abre, no claro, saem da cor da
+   rede: o --uc-primary-light de abertura.css é verde em qualquer rede. Sem
+   color-mix, ficam os valores acima. */
+@supports (background: color-mix(in srgb, red 7%, transparent)) {
+    #orcamento-proposta.orc-final {
+        --orc-hover: color-mix(in srgb, var(--uc-primary, #2E7D32) 7%, transparent);
+        --orc-aberto: color-mix(in srgb, var(--uc-primary, #2E7D32) 7%, transparent);
+    }
 }
 @media (min-width: 900px) and (max-width: 1499px) {
     #orcamento-proposta.orc-final { max-width: 900px; }
@@ -71,48 +92,38 @@ html.darkmode #orcamento-proposta.orc-final {
     border: 0;
 }
 
-/* Os tons da rampa: a mesma classe pinta selo, barra, amostra e área. */
+/* Os tons da rampa: a mesma classe pinta selo, barra, amostra e área, nos
+   cartões 2 e 3. */
 #orcamento-proposta.orc-final .orc-tom-1 { --tom: var(--orc-t1); --tom-ink: var(--orc-t1-ink); }
 #orcamento-proposta.orc-final .orc-tom-2 { --tom: var(--orc-t2); --tom-ink: var(--orc-t2-ink); }
 #orcamento-proposta.orc-final .orc-tom-3 { --tom: var(--orc-t3); --tom-ink: var(--orc-t3-ink); }
 #orcamento-proposta.orc-final .orc-tom-4 { --tom: var(--orc-t4); --tom-ink: var(--orc-t4-ink); }
 #orcamento-proposta.orc-final .orc-tom-cg { --tom: var(--orc-cg); --tom-ink: var(--orc-cg-ink); }
 
-/* ---------- O cabeçalho da seção ---------- */
+/* ---------- O olho da seção ---------- */
 #orcamento-proposta.orc-final .orc-cab { margin: 0; }
 #orcamento-proposta.orc-final .orc-cab-titulo {
     margin: 0;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--mapa-detalhe);
 }
-#orcamento-proposta.orc-final .orc-cab-sub {
-    margin: 6px 0 0;
-    max-width: 720px;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--mapa-detalhe);
-}
 
-/* As duas colunas: cada uma cresce por conta própria (abrir um tema à
-   direita não abre vazio sob o cartão da esquerda). No celular, as colunas
-   se dissolvem e os cartões empilham na ordem 1, 2, 3, 4. */
-#orcamento-proposta.orc-final .orc-colunas {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
-    align-items: start;
-}
-#orcamento-proposta.orc-final .orc-col { display: contents; }
-#orcamento-proposta.orc-final .orc-c1 { order: 1; }
-#orcamento-proposta.orc-final .orc-c2 { order: 2; }
-#orcamento-proposta.orc-final .orc-c3 { order: 3; }
-#orcamento-proposta.orc-final .orc-c4 { order: 4; }
-@media (min-width: 900px) {
-    #orcamento-proposta.orc-final .orc-colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
-    #orcamento-proposta.orc-final .orc-col { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+/* Os cartões na ordem das perguntas. Abaixo de 1500px, uma coluna só (a de
+   900px dos painéis, de 900 a 1499px). A partir de 1500px, duas colunas
+   independentes, 1 e 2 à esquerda, 3 e 4 à direita: abrir um tema à
+   esquerda não abre vazio sob o gráfico da direita. */
+#orcamento-proposta.orc-final .orc-colunas { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+#orcamento-proposta.orc-final .orc-col { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+@media (min-width: 1500px) {
+    #orcamento-proposta.orc-final .orc-colunas {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 56px;
+        align-items: start;
+    }
 }
 
 /* Os cartões sem moldura nem sombra, como os painéis laterais de produção:
@@ -126,12 +137,13 @@ html.darkmode #orcamento-proposta.orc-final {
     min-width: 0;
 }
 #orcamento-proposta.orc-final .ab-painel-corpo { gap: 14px; }
+#orcamento-proposta.orc-final .ab-painel-fonte { font-size: 12px; }
 html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgba(255, 255, 255, 0.08); }
 
 /* ---------- Peças comuns ---------- */
 #orcamento-proposta.orc-final .orc-rotulo {
     margin: 0 0 6px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -139,8 +151,8 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
 }
 #orcamento-proposta.orc-final .orc-sw {
     display: inline-block;
-    width: 11px;
-    height: 11px;
+    width: 12px;
+    height: 12px;
     border-radius: 3px;
     margin-right: 6px;
     vertical-align: -1px;
@@ -148,6 +160,20 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     background: var(--tom, #999999);
 }
 #orcamento-proposta.orc-final .orc-ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+/* As marcas pequenas (amostras, selos, pontos) com o fio interno de 1px: a
+   cor fica, e a borda dela lê contra o papel, a 3:1 nos tons dos temas; nas
+   cores que vêm da página (rubricas e instituições) fica entre 2,8 e 3:1 no
+   claro, com o nome sempre escrito ao lado. As barras, sobre o trilho, com
+   o fio mais forte: a dos temas lê 3:1 contra ele nos dois temas; a das
+   rubricas do Comitê fica abaixo disso, e o valor de cada uma está escrito
+   na legenda e na tabela. */
+#orcamento-proposta.orc-final .orc-sw,
+#orcamento-proposta.orc-final .orc-selo,
+#orcamento-proposta.orc-final .orc-nota,
+#orcamento-proposta.orc-final .orc-ponto,
+#orcamento-proposta.orc-final .orc-inst-cor { box-shadow: inset 0 0 0 1px var(--orc-fio); }
+#orcamento-proposta.orc-final .orc-fill,
+#orcamento-proposta.orc-final .orc-pilha-seg { box-shadow: inset 0 0 0 1px var(--orc-fio-barra); }
 #orcamento-proposta.orc-final .orc-legenda {
     list-style: none;
     margin: 0;
@@ -155,11 +181,14 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     display: flex;
     flex-wrap: wrap;
     gap: 4px 16px;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--mapa-detalhe);
 }
 #orcamento-proposta.orc-final .orc-legenda li { display: inline-flex; align-items: center; }
-#orcamento-proposta.orc-final .orc-leitura { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-legenda-totais { gap: 6px 20px; font-size: 12.5px; }
+#orcamento-proposta.orc-final .orc-legenda-totais span { color: var(--mapa-nome); }
+#orcamento-proposta.orc-final .orc-leg-total { margin-left: 6px; font-weight: 600; color: var(--mapa-nome); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#orcamento-proposta.orc-final .orc-leitura { margin: 0; font-size: 12px; line-height: 1.45; color: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-chev { flex: 0 0 auto; color: var(--mapa-detalhe); transition: transform 0.2s ease; }
 #orcamento-proposta.orc-final [aria-expanded="true"] .orc-chev { transform: rotate(180deg); }
 
@@ -186,14 +215,15 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
 #orcamento-proposta.orc-final .orc-destino-cab:hover,
 #orcamento-proposta.orc-final .orc-inst-cab:hover { background: var(--orc-hover); }
 #orcamento-proposta.orc-final button:focus-visible,
-#orcamento-proposta.orc-final summary:focus-visible {
+#orcamento-proposta.orc-final summary:focus-visible,
+#orcamento-proposta.orc-final .orc-rolagem:focus-visible {
     outline: 2px solid var(--orc-acento);
     outline-offset: 2px;
 }
 #orcamento-proposta.orc-final .orc-destino-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 #orcamento-proposta.orc-final .orc-destino-nome { font-size: 13.5px; font-weight: 600; line-height: 1.25; color: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-destino-nome i { font-style: normal; font-weight: 500; font-size: 11px; color: var(--mapa-detalhe); margin-left: 4px; }
-#orcamento-proposta.orc-final .orc-destino-meta { font-size: 11.5px; line-height: 1.3; color: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-destino-nome i { font-style: normal; font-weight: 500; font-size: 12px; color: var(--mapa-detalhe); margin-left: 4px; }
+#orcamento-proposta.orc-final .orc-destino-meta { font-size: 12px; line-height: 1.3; color: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-destino-val {
     display: flex;
     flex-direction: column;
@@ -205,7 +235,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-#orcamento-proposta.orc-final .orc-destino-val small { font-size: 11px; font-weight: 500; color: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-destino-val small { font-size: 12px; font-weight: 500; color: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-trilho,
 #orcamento-proposta.orc-final .orc-pilha {
     grid-column: 1 / -1;
@@ -241,7 +271,6 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     letter-spacing: -0.03em;
     color: var(--mapa-nome);
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
 }
 #orcamento-proposta.orc-final .orc-hero-moeda,
 #orcamento-proposta.orc-final .orc-hero-unid {
@@ -259,7 +288,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px 14px;
-    margin: 4px 0 2px;
+    margin: 12px 0 18px;
 }
 #orcamento-proposta.orc-final .orc-fatos div {
     display: flex;
@@ -270,7 +299,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     min-width: 0;
 }
 #orcamento-proposta.orc-final .orc-fatos dt {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -284,20 +313,22 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--mapa-nome);
-    font-variant-numeric: tabular-nums;
 }
 #orcamento-proposta.orc-final .orc-fatos.orc-fatos-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 #orcamento-proposta.orc-final .orc-fatos dd small {
     display: block;
     margin-top: 4px;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 400;
     letter-spacing: 0;
     line-height: 1.3;
     color: var(--mapa-detalhe);
+    font-variant-numeric: tabular-nums;
 }
 
-/* A faixa por rubrica com o percentual dentro do segmento que couber. */
+/* A faixa por rubrica com o percentual dentro do segmento que couber. Cada
+   segmento traz flex: 1 1 <parte>% do JS: as bases somam 100% mais os vãos
+   e o encolhimento proporcional fecha a faixa sem cortar o último. */
 #orcamento-proposta.orc-final .orc-faixa {
     display: flex;
     gap: 2px;
@@ -310,14 +341,15 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     align-items: center;
     justify-content: center;
     min-width: 3px;
-    flex: 0 0 auto;
     overflow: hidden;
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
-#orcamento-proposta.orc-final .orc-legenda-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; }
+/* A legenda das rubricas com largura de legenda, não a do cartão: na coluna
+   de 900px, o nome ficava a mais de 600px do valor. */
+#orcamento-proposta.orc-final .orc-legenda-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; max-width: 440px; }
 #orcamento-proposta.orc-final .orc-legenda-lista li {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto 44px;
@@ -335,6 +367,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
 #orcamento-proposta.orc-final .orc-destinos,
 #orcamento-proposta.orc-final .orc-insts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 #orcamento-proposta.orc-final .orc-selo {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -357,7 +390,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     padding: 2px 8px;
     border-radius: 999px;
     background: var(--mapa-trilho);
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--mapa-nome);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -380,7 +413,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     color: var(--mapa-detalhe);
 }
 #orcamento-proposta.orc-final .orc-ies-cab b { color: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-ies-cab i { font-style: normal; font-size: 11px; }
+#orcamento-proposta.orc-final .orc-ies-cab i { font-style: normal; font-size: 12px; }
 #orcamento-proposta.orc-final .orc-ies-cab span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
 #orcamento-proposta.orc-final .orc-ppgs { list-style: none; margin: 0; padding: 0; }
 #orcamento-proposta.orc-final .orc-ppg-btn {
@@ -407,55 +440,54 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     flex: 0 0 auto;
 }
-#orcamento-proposta.orc-final .orc-ppg-nome { min-width: 0; overflow-wrap: anywhere; padding-top: 2px; }
+#orcamento-proposta.orc-final .orc-ppg-nome { min-width: 0; overflow-wrap: anywhere; padding-top: 3px; }
 
 /* ---------- 3. Quando: as áreas empilhadas e o acumulado ---------- */
 #orcamento-proposta.orc-final .orc-grafico-caixa { min-width: 0; }
+#orcamento-proposta.orc-final .orc-acum-tit { margin: 6px 0 0; }
 #orcamento-proposta.orc-final .orc-svg { display: block; width: 100%; height: auto; font-family: inherit; }
+/* A régua do JS: mede os rótulos com o CSS deles, fora do fluxo e da vista. */
+#orcamento-proposta.orc-final .orc-regua { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 #orcamento-proposta.orc-final .orc-grade { stroke: var(--mapa-cartao-borda); stroke-width: 1; }
 #orcamento-proposta.orc-final .orc-eixo { stroke: var(--mapa-cartao-borda); stroke-width: 1; }
 html.darkmode #orcamento-proposta.orc-final .orc-eixo { stroke: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-tick { font-size: 11px; fill: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
-#orcamento-proposta.orc-final .orc-area { fill: var(--tom, var(--orc-acento)); stroke: var(--color-bg, #ffffff); stroke-width: 2; stroke-linejoin: round; }
-#orcamento-proposta.orc-final .orc-rot-chave { fill: var(--tom, var(--orc-acento)); }
+#orcamento-proposta.orc-final .orc-tick { font-size: 12px; fill: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
+/* O vão de 2px na cor do papel entre as faixas. */
+#orcamento-proposta.orc-final .orc-area { fill: var(--tom, var(--orc-acento)); stroke: var(--orc-papel); stroke-width: 2; stroke-linejoin: round; }
+#orcamento-proposta.orc-final .orc-rot-chave { fill: var(--tom, var(--orc-acento)); stroke: var(--orc-fio); stroke-width: 1; }
 #orcamento-proposta.orc-final .orc-topo { stroke: var(--mapa-nome); stroke-width: 1.25; stroke-linejoin: round; opacity: 0.7; }
-#orcamento-proposta.orc-final .orc-ponto-ano { fill: var(--mapa-nome); stroke: var(--color-bg, #ffffff); stroke-width: 2; }
+#orcamento-proposta.orc-final .orc-ponto-ano { fill: var(--mapa-nome); stroke: var(--orc-papel); stroke-width: 2; }
 #orcamento-proposta.orc-final .orc-ponto-max { fill: var(--orc-acento); }
-#orcamento-proposta.orc-final .orc-col-val { font-size: 11.5px; font-weight: 600; fill: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
+#orcamento-proposta.orc-final .orc-col-val { font-size: 12px; font-weight: 600; fill: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-col-max { fill: var(--mapa-nome); font-weight: 700; }
 #orcamento-proposta.orc-final .orc-ano-rotulo { font-size: 12.5px; fill: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-ano-max { fill: var(--mapa-nome); font-weight: 700; }
 #orcamento-proposta.orc-final .orc-marca-max { stroke: var(--orc-acento); stroke-width: 3; stroke-linecap: round; }
-#orcamento-proposta.orc-final .orc-marco { font-size: 11px; fill: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-marco { font-size: 12px; fill: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-marco-max { fill: var(--mapa-nome); font-weight: 600; }
-#orcamento-proposta.orc-final .orc-rot-dir { font-size: 11.5px; fill: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-rotulo-svg {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    fill: var(--mapa-detalhe);
-}
+#orcamento-proposta.orc-final .orc-rot-dir { font-size: 12px; fill: var(--mapa-nome); }
 #orcamento-proposta.orc-final .orc-acum-area { fill: var(--mapa-nome); opacity: 0.05; }
 #orcamento-proposta.orc-final .orc-acum-linha { stroke: var(--mapa-nome); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-#orcamento-proposta.orc-final .orc-acum-ponto { fill: var(--mapa-nome); stroke: var(--color-bg, #ffffff); stroke-width: 2; }
-#orcamento-proposta.orc-final .orc-acum-val { font-size: 11px; font-weight: 600; fill: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
-#orcamento-proposta.orc-final .orc-acum-fim { font-size: 11.5px; font-weight: 700; fill: var(--mapa-nome); }
+#orcamento-proposta.orc-final .orc-acum-ponto { fill: var(--mapa-nome); stroke: var(--orc-papel); stroke-width: 2; }
+#orcamento-proposta.orc-final .orc-acum-val { font-size: 12px; font-weight: 600; fill: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-acum-fim { font-weight: 700; fill: var(--mapa-nome); }
 
-/* As tabelas (por exercício; por instituição): rolam dentro do bloco, com
-   a dica quando rolam de fato. */
+/* As tabelas (por exercício; por instituição). O resumo diz o estado: o
+   chevron gira e o texto troca. Quando a tabela rola de lado (o JS marca
+   .orc-rola), aparecem a dica e a coluna Exercício fixa, com fundo e filete. */
 #orcamento-proposta.orc-final .orc-detalhes { margin-top: 2px; font-size: 12px; }
 #orcamento-proposta.orc-final .orc-detalhes summary {
     display: inline-flex;
     align-items: center;
-    min-height: 32px;
+    gap: 6px;
+    min-height: 36px;
     padding: 0 4px;
     cursor: pointer;
     font-weight: 600;
@@ -463,9 +495,23 @@ html.darkmode #orcamento-proposta.orc-final .orc-eixo { stroke: var(--mapa-detal
     border-radius: 4px;
     width: max-content;
     max-width: 100%;
+    list-style: none;
 }
-#orcamento-proposta.orc-final .orc-rolagem { overflow-x: auto; margin-top: 8px; max-width: 100%; }
-#orcamento-proposta.orc-final .orc-rolagem-dica { margin: 6px 0 0; font-size: 11.5px; color: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-detalhes summary::-webkit-details-marker { display: none; }
+#orcamento-proposta.orc-final .orc-detalhes summary .orc-chev { color: currentColor; }
+#orcamento-proposta.orc-final .orc-detalhes[open] > summary .orc-chev { transform: rotate(180deg); }
+#orcamento-proposta.orc-final .orc-detalhes:not([open]) .orc-sum-fechar,
+#orcamento-proposta.orc-final .orc-detalhes[open] .orc-sum-abrir { display: none; }
+#orcamento-proposta.orc-final .orc-rolagem {
+    --orc-fundo-fixo: var(--orc-papel);
+    overflow-x: auto;
+    margin-top: 8px;
+    max-width: 100%;
+    border-radius: 2px;
+}
+/* Dentro da caixa que abre, o fundo da coluna fixa repete a caixa sobre o papel. */
+#orcamento-proposta.orc-final .orc-destino-corpo .orc-rolagem { --orc-fundo-fixo: linear-gradient(var(--orc-aberto), var(--orc-aberto)), var(--orc-papel); }
+#orcamento-proposta.orc-final .orc-rolagem-dica { margin: 6px 0 0; font-size: 12px; color: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-rolagem + .orc-rolagem-dica + .orc-leitura,
 #orcamento-proposta.orc-final .orc-rolagem + .orc-leitura { margin-top: 6px; }
 #orcamento-proposta.orc-final .orc-tabela {
@@ -473,7 +519,6 @@ html.darkmode #orcamento-proposta.orc-final .orc-eixo { stroke: var(--mapa-detal
     width: 100%;
     font-size: 12px;
     line-height: 1.3;
-    white-space: nowrap;
 }
 #orcamento-proposta.orc-final .orc-tabela th,
 #orcamento-proposta.orc-final .orc-tabela td {
@@ -481,15 +526,38 @@ html.darkmode #orcamento-proposta.orc-final .orc-eixo { stroke: var(--mapa-detal
     text-align: right;
     border-bottom: 1px solid var(--mapa-cartao-borda);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
+/* Os cabeçalhos das colunas quebram linha ("4. Ciência e Inovação"), para a
+   tabela caber sem rolar a partir de 760px. */
+#orcamento-proposta.orc-final .orc-tabela thead th { white-space: normal; vertical-align: bottom; font-weight: 600; color: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-tabela th:first-child { text-align: left; padding-left: 2px; }
 #orcamento-proposta.orc-final .orc-tabela td:last-child,
 #orcamento-proposta.orc-final .orc-tabela th:last-child { padding-right: 2px; }
-#orcamento-proposta.orc-final .orc-tabela thead th { font-weight: 600; color: var(--mapa-detalhe); }
 #orcamento-proposta.orc-final .orc-tabela tbody th { font-weight: 500; color: var(--mapa-nome); }
 #orcamento-proposta.orc-final .orc-tabela td { color: var(--mapa-nome); }
 #orcamento-proposta.orc-final .orc-tabela .orc-total th,
 #orcamento-proposta.orc-final .orc-tabela .orc-total td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--mapa-cartao-borda); }
+#orcamento-proposta.orc-final .orc-rola .orc-tabela th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-right: 10px;
+    background: var(--orc-fundo-fixo);
+    box-shadow: inset -1px 0 0 var(--mapa-cartao-borda);
+}
+/* A rolagem para na borda de uma coluna, logo depois da fixa (o JS mede a
+   largura dela em --orc-fixa), e a folga antes do Total (--orc-folga) faz o
+   fim da rolagem cair numa borda também: nenhum número para meio escondido
+   sob a coluna fixa, com cara de inteiro. */
+#orcamento-proposta.orc-final .orc-rolagem.orc-rola { scroll-snap-type: x mandatory; scroll-padding-left: var(--orc-fixa, 0px); }
+#orcamento-proposta.orc-final .orc-rola .orc-tabela thead th:not(:first-child) { scroll-snap-align: start; }
+#orcamento-proposta.orc-final .orc-rola .orc-tabela tr > :last-child { padding-left: calc(7px + var(--orc-folga, 0px)); }
+/* No escuro, as regras genéricas de tabela de style-global.css dariam ao
+   cabeçalho uma faixa e à linha sob o ponteiro um fundo, os dois cortados
+   pela coluna fixa; aqui, como no claro, sem faixa nem fundo. */
+html.darkmode #orcamento-proposta.orc-final .orc-tabela thead th { background: transparent; }
+html.darkmode #orcamento-proposta.orc-final .orc-tabela tbody tr:hover { background: none; }
 
 /* ---------- 4. Quem executa: a cor da instituição à esquerda ---------- */
 #orcamento-proposta.orc-final .orc-inst-cor { display: block; width: 5px; height: 30px; border-radius: 3px; }
@@ -499,10 +567,11 @@ html.darkmode #orcamento-proposta.orc-final .orc-eixo { stroke: var(--mapa-detal
     #orcamento-proposta.orc-final .orc-chev { transition: none; }
 }
 
-/* ---------- Telas médias e celular ---------- */
+/* ---------- Celular ---------- */
 @media (max-width: 480px) {
     #orcamento-proposta.orc-final { gap: 24px; }
-    #orcamento-proposta.orc-final .orc-colunas { gap: 32px; }
+    #orcamento-proposta.orc-final .orc-colunas,
+    #orcamento-proposta.orc-final .orc-col { gap: 32px; }
     #orcamento-proposta.orc-final .orc-hero-num { font-size: 46px; }
     #orcamento-proposta.orc-final .orc-fatos dd { font-size: 20px; }
     #orcamento-proposta.orc-final .orc-destino-cab,

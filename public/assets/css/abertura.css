@@ -99,6 +99,9 @@ html.darkmode #abertura .tema-ppg-btn:focus-visible { outline-color: var(--mapa-
      (9999), que cobriam o total e a ressalva no celular;
    - largura pela janela, não 90vw (de 769 a 940px a tabela vazava), com a
      tabela rolando dentro da caixa;
+   - altura pela janela também, não 85vh só até 768px: com o celular
+     deitado (844x390) a caixa passava da tela, sem rolar, e escondia o
+     título e o ×; agora ela para 16px antes das bordas e rola por dentro;
    - texto de apoio em --color-text-mid (o muted dava 2,6:1 no claro);
    - o selo da nota do tamanho do da página de divulgação (28px);
    - os rótulos das linhas são <th scope="row">, com a cara do <td> antigo;
@@ -106,7 +109,7 @@ html.darkmode #abertura .tema-ppg-btn:focus-visible { outline-color: var(--mapa-
      toque avança sobre o respiro da caixa e o símbolo fica no canto;
    - até 480px, a tabela estreita de abrirPopupPpg no lugar da larga. */
 .ppg-popup-overlay { z-index: 10000; }
-.ppg-popup { max-width: 100%; overflow-x: auto; }
+.ppg-popup { max-width: 100%; max-height: 100%; overflow-x: auto; overflow-y: auto; }
 .ppg-popup-subtitle, .ppg-popup-table th, .ppg-popup-close { color: var(--color-text-mid); }
 .ppg-popup-nota-badge { width: 28px; height: 28px; font-size: 13px; margin-right: 8px; vertical-align: middle; }
 .ppg-popup-nota { margin: 14px 0 0; max-width: 560px; font-size: 12px; line-height: 1.4; color: var(--color-text-mid); }
@@ -145,13 +148,20 @@ html.darkmode #abertura .tema-ppg-btn:focus-visible { outline-color: var(--mapa-
    larga (659px) rolava de lado na caixa (356px a 390) e escondia 2029, 2030
    e o Total; acima disso a estreita nem aparece. Sem respiro antes da
    primeira coluna nem depois da última, a tabela alinha com o título e cabe
-   a 360 (294px de conteúdo); com 5px de respiro vertical, a caixa inteira
-   cabe também em 360x640 sem rolar por dentro.
+   a 360 (294px de conteúdo); com 5px de respiro vertical e a altura pela
+   janela, a caixa inteira cabe em 360x640 sem rolar por dentro, mesmo com
+   o nome do programa em duas linhas. Com os valores compactos, linhas e
+   colunas diferem do total em milhares de reais: a legenda diz isso, e a
+   frase dos centavos da ressalva (que vale para a larga) some.
    No escuro, as regras genéricas de tabela de style-global.css pintariam o
-   cabeçalho de --color-text-muted sobre uma faixa --color-surface-alt
-   (3,5:1, abaixo do AA) e o total de --color-text: aqui o cabeçalho fica em
-   --color-text-mid sem a faixa (5,7:1), como no claro, e o total na cor
-   primária, que é o que .ppg-popup-total pede. */
+   cabeçalho das duas tabelas de --color-text-muted sobre uma faixa
+   --color-surface-alt (3,5:1, abaixo do AA) e os valores do total de
+   --color-text, ao lado do rótulo na cor primária do sistema: aqui o
+   cabeçalho fica em --color-text-mid sem a faixa (5,7:1), como no claro, e
+   a linha Total inteira na cor da rede clareada a 50% com branco, o mesmo
+   tom do acento escuro de #abertura (--mapa-raio; 7,4:1 sobre a caixa na
+   GAIA). abrirPopupPpg põe a cor da rede no véu, porque a caixa mora fora
+   de #abertura. */
 .ppg-popup-estreita { display: none; }
 .ppg-popup-legenda { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--color-text-mid); }
 @media (max-width: 480px) {
@@ -162,9 +172,15 @@ html.darkmode #abertura .tema-ppg-btn:focus-visible { outline-color: var(--mapa-
     .ppg-popup-estreita .ppg-popup-table tr > :first-child { padding-left: 0; }
     .ppg-popup-estreita .ppg-popup-table tr > :last-child { padding-right: 0; }
     .ppg-popup-estreita .ppg-popup-table .ppg-popup-total > * { padding-top: 8px; }
+    .ppg-popup-nota-centavos { display: none; }
 }
-html.darkmode .ppg-popup-estreita thead th { background: none; color: var(--color-text-mid); }
-html.darkmode .ppg-popup-estreita .ppg-popup-total td { color: var(--color-primary); }
+html.darkmode .ppg-popup-table thead th { background: none; color: var(--color-text-mid); }
+html.darkmode .ppg-popup-total th,
+html.darkmode .ppg-popup-total td { color: #96BE98; }
+@supports (color: color-mix(in srgb, red 50%, white)) {
+    html.darkmode .ppg-popup-total th,
+    html.darkmode .ppg-popup-total td { color: color-mix(in srgb, var(--uc-primary, #2E7D32) 50%, #ffffff); }
+}
 /* Com a caixa aberta, o avatar do VLibras (z-index próprio, dentro de um
    shadow root) sai da frente: esconder o hospedeiro apaga a árvore inteira. */
 body.ppg-popup-aberta #vlibras-access-wrapper { display: none; }
