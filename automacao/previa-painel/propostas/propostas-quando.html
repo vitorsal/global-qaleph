@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opções do gráfico Quando?</title>
+<style>
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e9e9e6; color: #1b1f24; }
+  header { padding: 18px 24px 8px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 4px 0; color: #5b6470; max-width: 1100px; }
+  .barra { display: flex; gap: 10px; align-items: center; padding: 8px 24px 16px; flex-wrap: wrap; }
+  .barra button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #c9ced6; background: #fff; cursor: pointer; }
+  .barra button[aria-pressed="true"] { background: #2E7D32; color: #fff; border-color: #2E7D32; }
+  .proposta { margin: 0 24px 32px; }
+  .proposta h2 { font-size: 16px; margin: 0 0 6px; }
+  .proposta h2 small { font-weight: 400; color: #5b6470; margin-left: 8px; }
+  .quadros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .celular .quadros { grid-template-columns: repeat(2, 392px); justify-content: start; }
+  figure { margin: 0; background: #fff; border: 1px solid #d9dee5; border-radius: 10px; overflow: hidden; }
+  figcaption { font-size: 12px; color: #5b6470; padding: 6px 10px; border-bottom: 1px solid #eef0f3; }
+  iframe { display: block; border: 0; width: 100%; height: 900px; background: #fff; }
+  .celular iframe { width: 390px; }
+  @media (max-width: 1000px) { .quadros, .celular .quadros { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Opções para o gráfico do cartão "Quando?"</h1>
+  <p>O mesmo cartão da versão final do orçamento, com o gráfico trocado por <code>?quando=chave</code>. Os outros cartões ficam ocultos aqui para a comparação; cada quadro é a página de verdade, com os dados reais do resumo público.</p>
+</header>
+<div class="barra" role="group" aria-label="Largura dos quadros">
+  <button type="button" data-largura="desktop" aria-pressed="true">Desktop</button>
+  <button type="button" data-largura="celular" aria-pressed="false">Celular (390px)</button>
+  <span style="color:#5b6470">Cada opção aparece nos dois temas, claro e escuro. Os quadros levam alguns segundos para carregar, mais ao trocar de largura.</span>
+</div>
+<main id="lista"></main>
+<script>
+  const OPCOES = [
+    ['', 'Atual: áreas empilhadas', 'o gráfico que está na versão final, com o acumulado num segundo gráfico'],
+    ['linhas', 'Linhas por exercício (recomendada)', 'uma barra horizontal por ano, todas na mesma régua, com o valor, a parte do total e o acumulado ao lado; no celular, cada ano vira um bloco'],
+    ['colunas', 'Colunas empilhadas', 'uma coluna por ano, empilhada por tema e Comitê Gestor, com o total no topo e o acumulado numa fileira de percentuais'],
+    ['ponte', 'Ponte do acumulado', 'cada ano é um degrau que soma até o total aprovado, com a linha da metade do dinheiro'],
+    ['cartoes', 'Cartões por exercício', 'uma faixa do total dividida pelos anos, com o patamar de 2027 a 2029 nomeado, e um cartão de números por ano'],
+  ];
+  // Dentro do quadro, só o cartão Quando? fica à vista, e o quadro toma a altura dele.
+  const SO_QUANDO = '#orcamento-proposta .orc-cab, #orcamento-proposta .orc-c1, #orcamento-proposta .orc-c2, #orcamento-proposta .orc-c4 { display: none !important; }'
+    + ' #orcamento-proposta .orc-colunas { display: block !important; } #abertura { padding: 12px 0 !important; }';
+  function ajustar(iframe) {
+    let doc;
+    try { doc = iframe.contentDocument; } catch (e) { return; }
+    if (!doc || !doc.head) return;
+    if (!doc.getElementById('so-quando')) {
+      const st = doc.createElement('style');
+      st.id = 'so-quando';
+      st.textContent = SO_QUANDO;
+      doc.head.appendChild(st);
+    }
+    // O fim da seção (não o scrollHeight, que nunca fica menor que o quadro).
+    const ab = doc.getElementById('abertura');
+    if (!ab || ab.hidden) return;
+    const alto = Math.ceil(ab.getBoundingClientRect().bottom + (doc.defaultView ? doc.defaultView.scrollY : 0));
+    if (alto > 100 && Math.abs(iframe.offsetHeight - alto) > 2) iframe.style.height = alto + 'px';
+  }
+  function montar(largura) {
+    document.getElementById('lista').innerHTML = OPCOES.map(function (p) {
+      const q = function (escuro) { return '/gaia/orcamento.html?orcamento=final' + (p[0] ? '&quando=' + p[0] : '') + (escuro ? '&tema=escuro' : ''); };
+      return '<section class="proposta ' + (largura === 'celular' ? 'celular' : '') + '">'
+        + '<h2>' + p[1] + '<small>' + p[2] + '</small></h2>'
+        + '<div class="quadros">'
+        + '<figure><figcaption>Tema claro · <a href="' + q(false) + '" target="_blank" rel="noopener">abrir a seção inteira</a></figcaption><iframe loading="lazy" src="' + q(false) + '" title="' + p[1] + ', tema claro"></iframe></figure>'
+        + '<figure><figcaption>Tema escuro · <a href="' + q(true) + '" target="_blank" rel="noopener">abrir a seção inteira</a></figcaption><iframe loading="lazy" src="' + q(true) + '" title="' + p[1] + ', tema escuro"></iframe></figure>'
+        + '</div></section>';
+    }).join('');
+    document.querySelectorAll('#lista iframe').forEach(function (f) {
+      f.addEventListener('load', function () { ajustar(f); });
+    });
+  }
+  // A altura acompanha o cartão (fontes que chegam, tabela que abre).
+  setInterval(function () { document.querySelectorAll('#lista iframe').forEach(ajustar); }, 700);
+  document.querySelectorAll('.barra button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.barra button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      montar(b.dataset.largura);
+    });
+  });
+  montar('desktop');
+</script>
+</body>
+</html>

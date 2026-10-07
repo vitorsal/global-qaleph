@@ -985,7 +985,7 @@
       + '<tr class="orc-total"><th scope="row">Total</th>' + legendaSeries.map(function (sr) { return '<td>' + esc(semRs(somaDe(sr.valores))) + '</td>'; }).join('')
       + '<td>' + esc(semRs(acumFinal)) + '</td></tr>'
       + '</tbody></table></div>' + DICA_ROLAGEM + '<p class="orc-leitura">Valores em reais.</p></details>' : '';
-    const corpoQuando = n && maxAno > 0
+    let corpoQuando = n && maxAno > 0
       ? '<div class="orc-grafico-caixa" id="orc-grafico-caixa"></div>'
         + legendaGrafico
         + '<p class="orc-rotulo orc-acum-tit">Acumulado ao fim do exercício</p>'
@@ -1008,14 +1008,142 @@
           + (iMetade >= 0 && iMetade < n - 1 ? '; ao fim de ' + anos[iMetade] + ', o acumulado chega a ' + fmtPct(pct(porAno[iMetade].acumulado, acumFinal)) + ' do total.' : '.'),
       };
     }
+    let medidaQuando = 'O orçamento exercício a exercício, empilhado por ' + (modTemas.length ? 'tema' : 'destino') + (cgSerie ? ' e Comitê Gestor' : '') + ', e o acumulado ao fim de cada ano.'
+      + (soComite.length && iPrimeiroTemas >= 0 ? ' Em ' + listar(soComite.map(String)) + ' só o Comitê Gestor tem valor; os temas entram em ' + anos[iPrimeiroTemas] + '.' : '');
+    let fonteQuando = 'Soma, por exercício, das rubricas dos temas' + (cgSerie ? ' e das instituições do Comitê Gestor' : '') + ' na proposta aprovada.';
+
+    /** O que uma opção do cartão Quando? recebe (prévia, ?quando=chave): os
+        dados por exercício e por série, os formatadores e as réguas de texto
+        do cartão. Cópias dos vetores, para a opção não mexer no cartão. */
+    function contextoQuando() {
+      const rubricasPorAno = ORDEM.map(function (k) {
+        const valores = anos.map(function (_, i) {
+          return modTemas.reduce(function (s, m) { return s + valoresDe(m.t.rubricas, k)[i]; }, 0)
+            + (cgSerie ? insts.reduce(function (s, inst) { return s + valoresDe(inst.rubricas, k)[i]; }, 0) : 0);
+        });
+        return { chave: k, nome: nomeRubrica(k), curto: curtoRubrica(k), cor: COR[k] || '#999999', valores: valores, total: somaDe(valores) };
+      }).filter(function (x) { return x.total > 0; });
+      return {
+        // Os dados
+        anos: anos.slice(), n: n, periodoTxt: periodoTxt,
+        porAno: porAno.map(function (o) { return Object.assign({}, o); }),
+        series: series, cgSerie: cgSerie, legendaSeries: legendaSeries, pilha: pilha,
+        rubricasPorAno: rubricasPorAno,
+        total: total, totalTemas: totalTemas, totalComite: cgSerie ? totalComite : 0, temComite: !!cgSerie, nTemas: modTemas.length,
+        maxAno: maxAno, iMax: iMax, iPrimeiroTemas: iPrimeiroTemas, iUltimo: iUltimo, acumFinal: acumFinal,
+        pctAnos: pctAnos.slice(), soComite: soComite.slice(),
+        // A formatação
+        esc: esc, num: num, fmtMoeda: fmtMoeda, fmtCompacto: fmtCompacto, fmtInt: fmtInt, fmtPct: fmtPct, pct: pct, pc: pc,
+        semRs: semRs, compacto: compacto, partesCompacto: partesCompacto, fmtEixo: fmtEixo, passoRedondo: passoRedondo,
+        plural: plural, listar: listar, extenso: extenso, minuscula: minuscula, nomeCurto: nomeCurto,
+        // O desenho
+        FS: FS, f1: f1, medir: medir, caber: caber, caixaTexto: caixaTexto, colidem: colidem, semColisao: semColisao,
+        swatch: swatch, swatchTom: swatchTom, marcos: marcos, CHEVRON: CHEVRON, ligarDicas: ligarDicas,
+        // O que o cartão já tem
+        legendaGrafico: legendaGrafico, tabelaGrafico: tabelaGrafico,
+        raiz: raiz, sinal: controle.signal,
+      };
+    }
+    /** A dica sob o ponteiro das opções do Quando? (prévia): toda marca com
+        data-dica="Primeira linha|segunda linha" mostra a dica ao passar o
+        ponteiro, ao tocar ou ao receber o foco; a primeira linha vai em
+        negrito. A dica mora na caixa da opção (posição relativa) e volta a
+        ela se um redesenho a tirar; a marca sob o ponteiro ganha a classe
+        orc-dica-ativa e a caixa, orc-dica-on (para a opção esmaecer as
+        outras, se quiser). Chamar de novo na mesma caixa não liga nada em
+        dobro. */
+    function ligarDicas(caixa) {
+      if (!caixa || caixa._orcDicas) return;
+      caixa._orcDicas = true;
+      if (getComputedStyle(caixa).position === 'static') caixa.style.position = 'relative';
+      const dica = document.createElement('div');
+      dica.className = 'orc-quando-dica';
+      dica.setAttribute('role', 'tooltip');
+      dica.hidden = true;
+      let atual = null;
+      function limpar() {
+        caixa.querySelectorAll('.orc-dica-ativa').forEach(function (e) { e.classList.remove('orc-dica-ativa'); });
+      }
+      function mostrar(alvo, x, y) {
+        if (!dica.isConnected) caixa.appendChild(dica);
+        if (alvo !== atual) {
+          atual = alvo;
+          dica.innerHTML = String(alvo.getAttribute('data-dica') || '').split('|').map(function (l, i) {
+            return i ? '<span>' + esc(l) + '</span>' : '<b>' + esc(l) + '</b>';
+          }).join('');
+          limpar();
+          alvo.classList.add('orc-dica-ativa');
+          caixa.classList.add('orc-dica-on');
+        }
+        dica.hidden = false;
+        const cr = caixa.getBoundingClientRect();
+        const dw = dica.offsetWidth, dh = dica.offsetHeight;
+        let esq = x - cr.left + 14;
+        if (esq + dw > cr.width) esq = x - cr.left - dw - 14;
+        esq = Math.max(0, Math.min(cr.width - dw, esq));
+        let topo = y - cr.top - dh - 12;
+        if (topo < 0) topo = y - cr.top + 18;
+        dica.style.left = Math.round(esq) + 'px';
+        dica.style.top = Math.round(topo) + 'px';
+      }
+      function esconder() {
+        if (!atual && dica.hidden) return;
+        atual = null;
+        dica.hidden = true;
+        limpar();
+        caixa.classList.remove('orc-dica-on');
+      }
+      function sobPonteiro(ev) {
+        const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-dica]') : null;
+        if (alvo && caixa.contains(alvo)) mostrar(alvo, ev.clientX, ev.clientY); else esconder();
+      }
+      caixa.addEventListener('pointermove', sobPonteiro, comSinal);
+      caixa.addEventListener('pointerdown', sobPonteiro, comSinal);
+      caixa.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') esconder(); }, comSinal);
+      document.addEventListener('pointerdown', function (ev) { if (!caixa.contains(ev.target)) esconder(); }, comSinal);
+      caixa.addEventListener('focusin', function (ev) {
+        const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-dica]') : null;
+        if (alvo && caixa.contains(alvo)) { const r = alvo.getBoundingClientRect(); mostrar(alvo, r.left + r.width / 2, r.top); }
+      }, comSinal);
+      caixa.addEventListener('focusout', esconder, comSinal);
+      window.addEventListener('scroll', esconder, { passive: true, signal: controle.signal });
+    }
+    /* Prévia: ?quando=chave troca o gráfico deste cartão por uma opção
+       registrada em window.CGT_ORC_QUANDO_EXTRA[chave] (arquivos
+       propostas/quando-<chave>.js e .css). A opção recebe contextoQuando()
+       e devolve { corpo, desenhar(largura, caixa), medida, destaque, fonte,
+       tabela }. Sem o parâmetro, com chave desconhecida ou se a opção
+       falhar, fica o gráfico de áreas. */
+    let opcaoQuando = null;
+    if (n && maxAno > 0) {
+      let chaveQ = '';
+      try { chaveQ = new URLSearchParams(window.location.search).get('quando') || ''; } catch (e) { chaveQ = ''; }
+      const registro = window.CGT_ORC_QUANDO_EXTRA || {};
+      if (chaveQ && /^[a-z0-9-]+$/.test(chaveQ) && typeof registro[chaveQ] === 'function') {
+        try {
+          const oq = registro[chaveQ](contextoQuando());
+          if (oq && typeof oq.corpo === 'string') opcaoQuando = Object.assign({ chave: chaveQ }, oq);
+        } catch (e) {
+          console.error('[orçamento] a opção ?quando=' + chaveQ + ' falhou; fica o gráfico de áreas.', e);
+        }
+      } else if (chaveQ) {
+        console.warn('[orçamento] ?quando=' + chaveQ + ' não está registrada; fica o gráfico de áreas.');
+      }
+    }
+    if (opcaoQuando) {
+      corpoQuando = '<div class="orc-quando-opcao orc-quando-' + opcaoQuando.chave + '" id="orc-quando-opcao" data-quando="' + opcaoQuando.chave + '">' + opcaoQuando.corpo + '</div>'
+        + (opcaoQuando.tabela === false ? '' : tabelaGrafico);
+      if (typeof opcaoQuando.medida === 'string') medidaQuando = opcaoQuando.medida;
+      if (opcaoQuando.destaque !== undefined) destaqueQuando = opcaoQuando.destaque;
+      if (typeof opcaoQuando.fonte === 'string') fonteQuando = opcaoQuando.fonte;
+    }
     const cartaoQuando = api.painel({
       id: 'orc-quando', classe: 'orc-cartao orc-c3', tag: 'Exercícios', icone: icone('fi-rr-calendar'),
       titulo: 'Quando?',
-      medida: 'O orçamento exercício a exercício, empilhado por ' + (modTemas.length ? 'tema' : 'destino') + (cgSerie ? ' e Comitê Gestor' : '') + ', e o acumulado ao fim de cada ano.'
-        + (soComite.length && iPrimeiroTemas >= 0 ? ' Em ' + listar(soComite.map(String)) + ' só o Comitê Gestor tem valor; os temas entram em ' + anos[iPrimeiroTemas] + '.' : ''),
+      medida: medidaQuando,
       corpo: corpoQuando,
       destaque: destaqueQuando,
-      fonte: 'Soma, por exercício, das rubricas dos temas' + (cgSerie ? ' e das instituições do Comitê Gestor' : '') + ' na proposta aprovada.',
+      fonte: fonteQuando,
     });
 
     /* ============================================================
@@ -1199,6 +1327,9 @@
     const caixaAcum = raiz.querySelector('#orc-acum-caixa');
     const legendaEl = raiz.querySelector('#orc-legenda-grafico');
     let larguraAtual = 0;
+    // A opção da prévia (?quando=) desenha na largura da caixa dela.
+    const caixaOpcao = opcaoQuando ? raiz.querySelector('#orc-quando-opcao') : null;
+    let larguraOpcao = 0;
     function redesenhar() {
       if (controle.signal.aborted) return;
       if (caixaGrafico) {
@@ -1211,13 +1342,20 @@
           if (legendaEl) legendaEl.hidden = g.comRotulos;
         }
       }
+      if (caixaOpcao && typeof opcaoQuando.desenhar === 'function') {
+        const w = Math.max(280, Math.floor(caixaOpcao.clientWidth || 0));
+        if (w !== larguraOpcao) {
+          larguraOpcao = w;
+          try { opcaoQuando.desenhar(w, caixaOpcao); } catch (e) { console.error('[orçamento] a opção ?quando=' + opcaoQuando.chave + ' falhou ao desenhar.', e); }
+        }
+      }
       medirFaixa();
       medirRolagem();
     }
     redesenhar();
     // Quando a fonte da página termina de carregar, as larguras medidas mudam.
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { medidas = {}; larguraAtual = 0; redesenhar(); });
+      document.fonts.ready.then(function () { medidas = {}; larguraAtual = 0; larguraOpcao = 0; redesenhar(); });
     }
     let agendado = false;
     function agendar() {

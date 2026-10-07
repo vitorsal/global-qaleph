@@ -584,3 +584,23 @@ html.darkmode #orcamento-proposta.orc-final .orc-tabela tbody tr:hover { backgro
     #orcamento-proposta.orc-final .orc-ppg-nome { padding-top: 0; }
     #orcamento-proposta.orc-final .orc-detalhes summary { min-height: 44px; }
 }
+
+/* A dica das opções do Quando? (prévia, ?quando=chave). */
+#orcamento-proposta.orc-final .orc-quando-opcao { position: relative; min-width: 0; }
+#orcamento-proposta.orc-final .orc-quando-dica {
+    position: absolute;
+    z-index: 6;
+    pointer-events: none;
+    display: grid;
+    gap: 2px;
+    max-width: 260px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--mapa-nome);
+    color: var(--orc-papel);
+    font-size: 12.5px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+#orcamento-proposta.orc-final .orc-quando-dica b { font-weight: 700; }

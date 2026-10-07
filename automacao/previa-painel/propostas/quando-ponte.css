@@ -1,0 +1,117 @@
+/* quando-ponte.css: a opção "ponte" do gráfico do cartão Quando? (prévia
+   local, 07/10/2026; ?orcamento=final&quando=ponte). Companheiro de
+   quando-ponte.js. Tudo escopado em #orcamento-proposta.orc-final e no
+   prefixo oqp-. As classes de texto medidas pelo JS (ctx.medir) ficam fora
+   de .orc-quando-ponte, porque a régua mede num SVG oculto que mora na raiz
+   da seção, fora da caixa da opção: com o mesmo seletor, a régua e o
+   desenho usam a mesma fonte, o mesmo tamanho e o mesmo peso.
+
+   As cores são as da página. Os temas, juntos, usam um verde derivado dos
+   tokens, porque o acento da rede fica perto demais do cinza do Comitê
+   Gestor (validate_palette.js do skill dataviz, superfície #fafafa e
+   #1e1e1e, trio Comitê Gestor, temas e total):
+     - claro: o acento misturado em oklch com o tom 4 da rampa (#3fa14d na
+       GAIA): ΔE 18,4 em visão normal e 13,0 na simulação de daltonismo
+       contra #6b6b6b, 3,14:1 sobre o papel; o acento puro dava 13,5,
+       abaixo do piso de 15;
+     - escuro: o tom 2 da rampa escura (#7ad471): ΔE 19,1 e 14,0 contra
+       #9a9a9a, 9,1:1 sobre o papel; o acento escuro (#96be98) dava 10,2.
+       Ele fica acima da faixa de luminosidade do escuro (L 0,79), como os
+       tons claros da própria rampa: o cinza do Comitê já está em L 0,69, e
+       um verde dentro da faixa seria mais escuro que ele, invertendo o
+       peso das duas partes da coluna.
+   O total é a tinta do texto (--mapa-nome), o neutro forte da página. O
+   aviso do validador sobre faixa e croma nos dois neutros (cinza e tinta)
+   é esperado: eles são neutros de propósito. */
+
+/* ---------- A caixa da opção e as cores ---------- */
+#orcamento-proposta.orc-final .orc-quando-ponte {
+    /* Sem color-mix, o tom 4: passa no piso contra o cinza; o valor de
+       cada coluna está escrito e na tabela. */
+    --oqp-temas: var(--orc-t4);
+    --oqp-total: var(--mapa-nome);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+@supports (color: color-mix(in oklch, red, blue)) {
+    #orcamento-proposta.orc-final .orc-quando-ponte {
+        --oqp-temas: color-mix(in oklch, var(--orc-acento), var(--orc-t4));
+    }
+}
+html.darkmode #orcamento-proposta.orc-final .orc-quando-ponte { --oqp-temas: var(--orc-t2); }
+
+/* A legenda acima do gráfico, com as amostras da página (.orc-sw). */
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-legenda { gap: 4px 18px; }
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-sw-temas { --tom: var(--oqp-temas); }
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-sw-total { --tom: var(--oqp-total); }
+
+/* ---------- O SVG ---------- */
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-grafico { min-width: 0; }
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: inherit;
+}
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-fundo,
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-textos { pointer-events: none; }
+
+/* As colunas: o vão de 2px vem do desenho (as partes não se tocam). */
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-seg-temas { fill: var(--oqp-temas); }
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-seg-cg { fill: var(--tom); }
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-seg-total { fill: var(--oqp-total); }
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-alvo { fill: transparent; }
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-zero { stroke: var(--mapa-detalhe); stroke-width: 1; }
+
+/* Os fios: o do acumulado tracejado, o da metade pontilhado, a base sólida. */
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-fio {
+    stroke: var(--mapa-detalhe);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    opacity: 0.6;
+}
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-metade-linha {
+    stroke: var(--mapa-detalhe);
+    stroke-width: 1.5;
+    stroke-dasharray: 0 4;
+    stroke-linecap: round;
+    opacity: 0.55;
+}
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-base { stroke: var(--mapa-cartao-borda); stroke-width: 1; }
+html.darkmode #orcamento-proposta.orc-final .orc-quando-ponte .oqp-base { stroke: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-marca { stroke: var(--orc-acento); stroke-width: 2.5; stroke-linecap: round; }
+
+/* Os textos (também na régua do JS: seletor sem a caixa da opção). */
+#orcamento-proposta.orc-final .oqp-val {
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--mapa-detalhe);
+    font-variant-numeric: tabular-nums;
+}
+#orcamento-proposta.orc-final .oqp-val-max { font-weight: 700; fill: var(--mapa-nome); }
+#orcamento-proposta.orc-final .oqp-total-val {
+    font-size: 14px;
+    font-weight: 700;
+    fill: var(--mapa-nome);
+    font-variant-numeric: tabular-nums;
+}
+#orcamento-proposta.orc-final .oqp-ano { font-size: 12.5px; fill: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
+#orcamento-proposta.orc-final .oqp-ano-forte { font-weight: 700; fill: var(--mapa-nome); }
+#orcamento-proposta.orc-final .oqp-acum { font-size: 12px; fill: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
+#orcamento-proposta.orc-final .oqp-metade { font-size: 12px; fill: var(--mapa-detalhe); }
+/* O halo na cor do papel: o rótulo segue legível se um fio passar por ele. */
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-halo {
+    paint-order: stroke;
+    stroke: var(--orc-papel);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+
+/* Sob o ponteiro: a coluna da dica fica, as outras esmaecem. */
+#orcamento-proposta.orc-final .orc-quando-ponte .oqp-seg { transition: opacity 0.15s ease; }
+#orcamento-proposta.orc-final .orc-quando-ponte.orc-dica-on .oqp-col:not(.orc-dica-ativa) .oqp-seg { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) {
+    #orcamento-proposta.orc-final .orc-quando-ponte .oqp-seg { transition: none; }
+}

@@ -46,6 +46,8 @@ def resumo_publico():
 
 
 PROPOSTAS = os.path.join(AQUI, 'propostas')
+# As opcoes do grafico do cartao "Quando?" (arquivos propostas/quando-*.js/css).
+QUANDO_OPCOES = ('colunas', 'ponte', 'linhas', 'cartoes')
 # O que a previa injeta na porta de entrada para os estilos propostos
 # existirem la' tambem (em producao nada disto e' carregado).
 PROPOSTAS_HEAD = ('<link rel="stylesheet" href="/gaia/propostas/estilos.css">\n'
@@ -57,7 +59,12 @@ PROPOSTAS_HEAD = ('<link rel="stylesheet" href="/gaia/propostas/estilos.css">\n'
                   + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/orcamento-{k}.css">\n'
                             f'<script src="/gaia/propostas/orcamento-{k}.js"></script>\n'
                             for k in ('executivo', 'fluxo', 'mosaico', 'relatorio',
-                                      'linha', 'radial', 'matriz', 'instituicoes', 'final')))
+                                      'linha', 'radial', 'matriz', 'instituicoes', 'final'))
+                  # As opcoes do grafico do cartao "Quando?" da versao final
+                  # (07/10/2026); `?orcamento=final&quando=chave` escolhe.
+                  + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/quando-{k}.css">\n'
+                            f'<script src="/gaia/propostas/quando-{k}.js"></script>\n'
+                            for k in QUANDO_OPCOES))
 
 
 def pagina_do_orcamento(tema):
@@ -238,6 +245,8 @@ class Previa(http.server.SimpleHTTPRequestHandler):
             return self.responder_html(pagina_do_orcamento(tema))
         if caminho == '/gaia/propostas-orcamento.html':
             return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-orcamento.html'), encoding='utf-8').read())
+        if caminho == '/gaia/propostas-quando.html':
+            return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-quando.html'), encoding='utf-8').read())
         return super().do_GET()
 
     def translate_path(self, path):
