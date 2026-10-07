@@ -1280,6 +1280,13 @@
    * e rubrica, total, as cotas de bolsa estimadas por modalidade e a
    * ressalva de que é rateio por programa, não teto. Fecha com ×, Esc ou
    * clique fora; o foco volta ao botão que abriu.
+   *
+   * A tabela vem em duas formas, as duas no DOM, e quem escolhe a que
+   * aparece é a largura da janela (abertura.css): a larga, com os exercícios
+   * em colunas e os valores por extenso (659px), e, até 480px, a estreita,
+   * transposta (exercícios em linhas, rubricas em colunas) e com valores
+   * compactos, que cabe na caixa de 356px a 390 sem rolar de lado. Girar o
+   * celular com a caixa aberta troca uma pela outra sem refazer nada.
    */
   function fecharPopupPpg() {
     const o = document.getElementById('ppg-popup-overlay');
@@ -1322,6 +1329,31 @@
     const chips = [['DS Brasil', c.doutorado_sanduiche_brasil], ['DS Exterior', c.doutorado_sanduiche_exterior],
                    ['Capacitação', c.capacitacao], ['Prof. Vis. BR', c.prof_visitante_brasil], ['Total', c.total]];
     const nota = (r.ppgs_orcamento && r.ppgs_orcamento.nota) || '';
+    // A forma estreita. O valor é o fmtCompacto sem o "R$" (a legenda
+    // abaixo da tabela diz a moeda) e sem o "1000 mil" que ele daria de
+    // 999.500 a 999.999,99: arredondado, o milhar já é 1,00 mi.
+    const compacto = function (v) {
+      const n = num(v);
+      if (Math.round(n / 1e3) >= 1000) return (n / 1e6).toFixed(2).replace('.', ',') + ' mi';
+      if (n >= 1e3) return Math.round(n / 1e3) + ' mil';
+      return String(Math.round(n));
+    };
+    const rubricas = [['Missões', o.missoes_trabalho, tot.missoes_trabalho],
+                      ['Manutenção', o.manutencao_projetos, tot.manutencao_projetos],
+                      ['Bolsas', o.bolsas, tot.bolsas],
+                      ['Total', o.total, tot.total]];
+    const linhaEstreita = function (rotulo, valor, classe) {
+      return '<tr' + (classe ? ' class="' + classe + '"' : '') + '><th scope="row">' + esc(rotulo) + '</th>'
+        + rubricas.map(function (rb) { return '<td>' + esc(compacto(valor(rb))) + '</td>'; }).join('') + '</tr>';
+    };
+    const estreita = '<div class="ppg-popup-estreita">'
+      + '<table class="ppg-popup-table"><caption class="sr-only">Orçamento do PPG por exercício, em reais</caption>'
+      + '<thead><tr><th scope="col"><span class="sr-only">Exercício</span></th>'
+      + rubricas.map(function (rb) { return '<th scope="col">' + esc(rb[0]) + '</th>'; }).join('') + '</tr></thead><tbody>'
+      + anos.map(function (a, i) { return linhaEstreita(a, function (rb) { return (rb[1] || [])[i]; }); }).join('')
+      + linhaEstreita('Total', function (rb) { return rb[2]; }, 'ppg-popup-total')
+      + '</tbody></table>'
+      + '<p class="ppg-popup-legenda">Valores em reais, arredondados.</p></div>';
     const overlay = document.createElement('div');
     overlay.id = 'ppg-popup-overlay';
     overlay.className = 'ppg-popup-overlay';
@@ -1339,6 +1371,7 @@
       + linha('Bolsas', o.bolsas, tot.bolsas)
       + linha('Total', o.total, tot.total, 'ppg-popup-total')
       + '</tbody></table>'
+      + estreita
       + (c.total ? '<h4 class="ppg-popup-section-title" style="margin-top:16px">Bolsas estimadas (4 anos)</h4>'
         + '<div class="ppg-popup-bolsas">' + chips.map(function (x) {
           return '<span class="ppg-bolsa-item">' + esc(x[0]) + ': <strong>' + esc(num(x[1])) + '</strong></span>';

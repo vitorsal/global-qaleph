@@ -101,12 +101,26 @@ html.darkmode #abertura .tema-ppg-btn:focus-visible { outline-color: var(--mapa-
      tabela rolando dentro da caixa;
    - texto de apoio em --color-text-mid (o muted dava 2,6:1 no claro);
    - o selo da nota do tamanho do da página de divulgação (28px);
-   - os rótulos das linhas são <th scope="row">, com a cara do <td> antigo. */
+   - os rótulos das linhas são <th scope="row">, com a cara do <td> antigo;
+   - o × com 44x44 em qualquer largura (tinha 32 de largura): a área de
+     toque avança sobre o respiro da caixa e o símbolo fica no canto;
+   - até 480px, a tabela estreita de abrirPopupPpg no lugar da larga. */
 .ppg-popup-overlay { z-index: 10000; }
 .ppg-popup { max-width: 100%; overflow-x: auto; }
 .ppg-popup-subtitle, .ppg-popup-table th, .ppg-popup-close { color: var(--color-text-mid); }
 .ppg-popup-nota-badge { width: 28px; height: 28px; font-size: 13px; margin-right: 8px; vertical-align: middle; }
 .ppg-popup-nota { margin: 14px 0 0; max-width: 560px; font-size: 12px; line-height: 1.4; color: var(--color-text-mid); }
+.ppg-popup-close {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    margin: -8px -8px 0 8px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
 .ppg-popup-table th[scope="row"] {
     text-align: left;
     font-size: 15px;
@@ -126,6 +140,31 @@ html.darkmode #abertura .tema-ppg-btn:focus-visible { outline-color: var(--mapa-
     .ppg-popup { overscroll-behavior: contain; }
     .ppg-popup-table th[scope="row"] { font-size: 13px; padding: 6px 8px; }
 }
+/* A tabela estreita (abrirPopupPpg): exercícios em linhas, rubricas em
+   colunas, valores compactos e a moeda na legenda. Só até 480px, onde a
+   larga (659px) rolava de lado na caixa (356px a 390) e escondia 2029, 2030
+   e o Total; acima disso a estreita nem aparece. Sem respiro antes da
+   primeira coluna nem depois da última, a tabela alinha com o título e cabe
+   a 360 (294px de conteúdo); com 5px de respiro vertical, a caixa inteira
+   cabe também em 360x640 sem rolar por dentro.
+   No escuro, as regras genéricas de tabela de style-global.css pintariam o
+   cabeçalho de --color-text-muted sobre uma faixa --color-surface-alt
+   (3,5:1, abaixo do AA) e o total de --color-text: aqui o cabeçalho fica em
+   --color-text-mid sem a faixa (5,7:1), como no claro, e o total na cor
+   primária, que é o que .ppg-popup-total pede. */
+.ppg-popup-estreita { display: none; }
+.ppg-popup-legenda { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--color-text-mid); }
+@media (max-width: 480px) {
+    .ppg-popup > .ppg-popup-table { display: none; }
+    .ppg-popup-estreita { display: block; }
+    .ppg-popup-estreita .ppg-popup-table th,
+    .ppg-popup-estreita .ppg-popup-table td { font-size: 13px; padding: 5px 4px; }
+    .ppg-popup-estreita .ppg-popup-table tr > :first-child { padding-left: 0; }
+    .ppg-popup-estreita .ppg-popup-table tr > :last-child { padding-right: 0; }
+    .ppg-popup-estreita .ppg-popup-table .ppg-popup-total > * { padding-top: 8px; }
+}
+html.darkmode .ppg-popup-estreita thead th { background: none; color: var(--color-text-mid); }
+html.darkmode .ppg-popup-estreita .ppg-popup-total td { color: var(--color-primary); }
 /* Com a caixa aberta, o avatar do VLibras (z-index próprio, dentro de um
    shadow root) sai da frente: esconder o hospedeiro apaga a árvore inteira. */
 body.ppg-popup-aberta #vlibras-access-wrapper { display: none; }
