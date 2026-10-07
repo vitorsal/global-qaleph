@@ -1,18 +1,34 @@
 /* orcamento-final.js: a versão FINAL da visualização do orçamento na abertura
-   pública da rede (prévia local, 05/10/2026; revisão de 06/10/2026), montada
-   sobre a recomendação dos juízes: o esqueleto da proposta D (quatro cartões
-   no idioma dos painéis, api.painel) com duas peças enxertadas, o gráfico de
-   áreas empilhadas da E no cartão "Quando?" e a fileira de fatos da G sob o
-   número grande do cartão "Quanto a Rede tem?". O número grande segue a
-   tipografia do herói da A.
+   pública da rede (prévia local, 05/10/2026; revisão de 06/10/2026; cartão
+   "Quando?" refeito em 07/10/2026), montada sobre a recomendação dos juízes:
+   o esqueleto da proposta D (quatro cartões no idioma dos painéis,
+   api.painel) com a fileira de fatos da G sob o número grande do cartão
+   "Quanto a Rede tem?". O número grande segue a tipografia do herói da A.
      1. Quanto a Rede tem?            herói, quatro fatos, faixa por rubrica
      2. Para quem vai?                temas e Comitê Gestor, com os PPGs
-     3. Quando?                       áreas empilhadas por exercício e o acumulado
+     3. Quando?                       faixa de 100% por exercício e um bloco por ano
      4. Quem executa no Comitê?       barras por instituição, tabela por exercício
    O DOM segue a ordem das perguntas (1, 2, 3, 4) em toda largura. Abaixo de
    1500px os quatro cartões empilham numa coluna só (a de 900px dos painéis
    acima, de 900 a 1499px); a partir de 1500px, duas colunas independentes:
    1 e 2 à esquerda, 3 e 4 à direita.
+
+   O cartão 3 é a opção "cartões por exercício", que o gestor da rede
+   escolheu em 07/10/2026 entre quatro (as outras e o gráfico de áreas
+   empilhadas da E, que ele recusou, ficam no histórico, commit 706caba):
+   uma faixa de 100% com o total aprovado dividido por exercício, a chave
+   que nomeia o patamar (os exercícios a até 10% do maior) e a marca da
+   metade do total (um traço de tinta com um triângulo em cima); abaixo,
+   um bloco de números por exercício (valor, parte do total, temas e
+   Comitê Gestor em texto, acumulado). Os blocos ficam numa fila só sempre
+   que cabem (os cinco da GAIA cabem de 702px de caixa para cima, o que
+   cobre toda a faixa de duas colunas); senão, na caixa larga, em filas
+   de blocos com o mesmo número de colunas, e na estreita em linhas
+   compactas, uma por exercício, todas com a mesma estrutura. No cartão,
+   uma cor tem um sentido só: o acento da página no patamar, o cinza
+   neutro nos outros anos (a tabela por exercício vai sem as amostras dos
+   temas, que são do cartão 2). A faixa e os blocos são desenhados na
+   largura real da caixa e redesenhados quando ela muda.
 
    Os temas usam uma RAMPA da cor da rede (r.cor_primaria): um tom por tema
    em OKLCH, na matiz da rede; o Comitê Gestor é cinza. A rampa sai das
@@ -47,10 +63,50 @@
   const CHEVRON = '<svg class="orc-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
     + '<path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
   const DICA_ROLAGEM = '<p class="orc-rolagem-dica" hidden>Deslize a tabela para os lados para ver todas as colunas.</p>';
-  /** O tamanho de todo texto do SVG (nenhum texto da seção fica abaixo de 12px). */
+  /** O tamanho dos rótulos da faixa (12px, o piso da seção): a estimativa
+      de largura de medir() quando não há layout (aba oculta) parte dele, e
+      as linhas de base da faixa (4,3, 8,7 e 15,5px) são as medidas da Inter
+      nesse tamanho. */
   const FS = 12;
+  /* A faixa de 100% do cartão 3 ("Quando?"). PATAMAR: os exercícios a até
+     10% do maior. A altura é a da faixa por rubrica do cartão 1 (28px), para
+     as duas faixas da seção terem o mesmo peso; a de duas linhas (o ano
+     sobre o percentual) guarda 6px de cada lado do bloco de texto. Depois:
+     o vão de papel entre segmentos, a largura mínima de um segmento (o ano
+     de 0,1% ainda aparece), a folga do rótulo de cada lado dentro dele, o
+     espaço entre o ano e "· 27%" (um tspan com dx, para a régua medir as
+     duas partes), o alvo mínimo do ponteiro, o raio do fim do dado (só à
+     direita), quanto a marca da metade passa da faixa (embaixo fica à
+     vista; em cima, sob o triângulo), o espaço livre de cada lado dela, que
+     nenhum rótulo invade, e o triângulo de tinta sobre a faixa (largura e
+     altura), que acha a marca em qualquer tema: no escuro, o traço claro
+     sobre o acento claro mal se vê (1,7:1), e o triângulo fica no papel. */
+  const PATAMAR = 0.9;
+  const FX_ALTURA = 28, FX_ALTURA2 = 38, FX_VAO = 2, FX_MIN = 3, FX_FOLGA = 3, FX_SEP = 4;
+  const FX_ALVO = 24, FX_RAIO = 4, FX_MARCA = 4, FX_LIVRE = 3, FX_TRI_L = 9, FX_TRI_A = 6;
+  /** Os números de cada exercício: os tamanhos do número, do maior ao
+      menor, nos blocos (22px no máximo, o tamanho dos fatos do cartão 1,
+      que têm o mesmo papel) e nas linhas; a largura máxima de um bloco (com
+      poucos anos, o rótulo e o valor da composição não vão de um lado ao
+      outro do cartão); o vão entre blocos que se aceita para todos caberem
+      numa fila; o vão mínimo entre o rótulo e o valor da composição (o
+      mesmo do CSS); e o prefixo do ponto entre a parte e o acumulado nas
+      linhas (o mesmo do CSS). */
+  const TAMANHOS = [22, 20, 18], TAMANHOS_LINHA = [20, 18], BLOCO_MAX = 220;
+  const VAO_JUSTO = 8, COMP_VAO = 6, INFO_SEP = 14;
 
   function icone(nome) { return '<i class="fi ' + nome + '" aria-hidden="true"></i>'; }
+  /** Um retângulo com só os cantos da direita arredondados (o fim do dado). */
+  function caminho(x, y, w, h, r) {
+    const f = function (v) { return (Math.round(v * 10) / 10).toString(); };
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    if (!r) return 'M' + f(x) + ' ' + f(y) + 'H' + f(x + w) + 'V' + f(y + h) + 'H' + f(x) + 'Z';
+    return 'M' + f(x) + ' ' + f(y) + 'H' + f(x + w - r)
+      + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x + w) + ' ' + f(y + r)
+      + 'V' + f(y + h - r)
+      + 'A' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(x + w - r) + ' ' + f(y + h)
+      + 'H' + f(x) + 'Z';
+  }
 
   /** "quatro temas", "seis instituições": a quantidade por extenso até dez. */
   const EXTENSO_M = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
@@ -73,6 +129,16 @@
   }
   function hexDe(rgb) {
     return '#' + rgb.map(function (c) { return Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0'); }).join('');
+  }
+  /** Uma cor lida do estilo computado ("#2E7D32", "#abc" ou "rgb(46, 125,
+      50)") em hex de seis dígitos; '' quando não lê. */
+  function hexDeCss(s) {
+    s = String(s || '').trim();
+    let m = /^#([0-9a-f]{3})$/i.exec(s);
+    if (m) return '#' + m[1].split('').map(function (h) { return h + h; }).join('');
+    if (hexValido(s)) return s.charAt(0) === '#' ? s : '#' + s;
+    m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(s);
+    return m ? hexDe([Number(m[1]), Number(m[2]), Number(m[3])]) : '';
   }
   /** Luminância relativa (sRGB). */
   function luminancia(hex) {
@@ -189,19 +255,11 @@
     return t;
   }
 
-  /** O nome do tema encurtado para rótulo: "Equidade", "Ciência e Inovação"; mais curto ainda quando se pede. */
-  function nomeCurto(nome, maisCurto) {
+  /** O nome do tema encurtado para rótulo: "Equidade", "Ciência e Inovação". */
+  function nomeCurto(nome) {
     let s = String(nome || '').split(',')[0].split(' para ')[0].trim();
     if (s.length > 22) s = s.split(' e ')[0].trim();
-    if (maisCurto && s.length > 16) s = s.split(' e ')[0].split(' ')[0].trim();
     return s;
-  }
-  /** Passo "redondo" das linhas de grade: 1, 2, 2,5 ou 5 vezes uma potência de dez. */
-  function passoRedondo(max, alvo) {
-    const bruto = Math.max(1, max / Math.max(1, alvo));
-    const pot = Math.pow(10, Math.floor(Math.log(bruto) / Math.LN10));
-    const f = bruto / pot;
-    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pot;
   }
 
   window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento['final'] = function (r, api, raiz) {
@@ -232,25 +290,13 @@
     function fmtPct(p) { return fmtInt(p) + '%'; }
     /** "1.114.861,03": o valor sem o R$, para as tabelas (a legenda diz que é em reais). */
     function semRs(v) { return fmtMoeda(v).replace('R$ ', ''); }
-    /** "R$ 16,62 mi", ou "16,62 mi" quando a tela é estreita; "0" para o exercício sem valor. */
-    function compacto(v, curto) { if (!num(v)) return '0'; const s = fmtCompacto(v); return curto ? s.replace('R$ ', '') : s; }
     /** O compacto em duas partes, para o número grande do destaque: "R$ 15,16" e " mi". */
     function partesCompacto(v) {
       const s = fmtCompacto(v);
       const m = /^(.*?)\s(mi|mil)$/.exec(s);
       return m ? { numero: m[1], unidade: ' ' + m[2] } : { numero: s, unidade: '' };
     }
-    /** Rótulo de linha de grade: "R$ 5 mi", "R$ 2,5 mi", "R$ 500 mil". */
-    function fmtEixo(v, curto) {
-      const n = num(v);
-      let s;
-      if (n >= 1e6) s = (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
-      else if (n >= 1e3) s = (n / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mil';
-      else s = fmtInt(n);
-      return (curto ? '' : 'R$ ') + s;
-    }
     function swatch(cor) { return '<span class="orc-sw" style="background:' + esc(cor) + '" aria-hidden="true"></span>'; }
-    function swatchTom(classe) { return '<span class="orc-sw ' + classe + '" aria-hidden="true"></span>'; }
     function nomeRubrica(k) { return NOME[k] || String(k).replace(/_/g, ' '); }
     function curtoRubrica(k) { return CURTO[k] || nomeRubrica(k); }
     /** Primeiro e último ano com valor numa série; null quando ela é toda zero. */
@@ -297,20 +343,6 @@
       if (!(w > 0)) w = s.length * FS * 0.62; // sem layout (aba oculta): uma estimativa folgada
       medidas[chave] = w;
       return w;
-    }
-    /** O texto inteiro quando cabe em `max` px; senão cortado com reticências,
-        por palavra quando dá (o nome inteiro fica no title e na tabela). */
-    function caber(s, classe, max) {
-      s = String(s);
-      if (medir(s, classe) <= max) return s;
-      const palavras = s.split(' ');
-      for (let k = palavras.length - 1; k >= 2; k--) {
-        const t = palavras.slice(0, k).join(' ').replace(/[,;:]$/, '') + '…';
-        if (medir(t, classe) <= max) return t;
-      }
-      let t = s;
-      while (t.length > 1 && medir(t + '…', classe) > max) t = t.slice(0, -1);
-      return t.replace(/\s+$/, '') + '…';
     }
 
     /* ---------- Os dados ---------- */
@@ -412,20 +444,18 @@
       doTema.forEach(function (p) { if (!p.semIes) nIes[p.ies] = true; });
       return {
         t: t, idx: i, numero: numero, nome: nome, tom: tomDe(i),
-        curto: numero + '. ' + nomeCurto(nome), curtissimo: numero + '. ' + nomeCurto(nome, true),
+        curto: numero + '. ' + nomeCurto(nome),
         total: st.total, valores: st.valores,
         ppgs: doTema, nIes: Object.keys(nIes).length, bolsas: grupo('tema-' + numero),
       };
     });
     const cgPorAno = anos.map(function (_, i) { return instSeries.reduce(function (s, x) { return s + x.valores[i]; }, 0); });
 
-    // As séries do gráfico e das linhas: os temas e, se houver, o Comitê Gestor.
-    const series = modTemas.map(function (m) {
-      return { chave: 'tema-' + m.idx, tom: m.tom, nome: m.nome, curto: m.curto, curtissimo: m.curtissimo, valores: m.valores, total: m.total, tema: m };
-    });
-    const cgSerie = temComite ? { chave: 'cg', tom: 'orc-tom-cg', nome: 'Comitê Gestor', curto: 'Comitê Gestor', curtissimo: 'Comitê Gestor', valores: cgPorAno, total: totalComite } : null;
+    // As séries das colunas da tabela por exercício: os temas e, se houver,
+    // o Comitê Gestor (o nome da coluna e os valores por exercício).
+    const series = modTemas.map(function (m) { return { curto: m.curto, valores: m.valores }; });
+    const cgSerie = temComite ? { curto: 'Comitê Gestor', valores: cgPorAno } : null;
     const legendaSeries = cgSerie ? series.concat([cgSerie]) : series;
-    const pilha = (cgSerie ? [cgSerie] : []).concat(series.slice().reverse());
 
     // O total da seção e a base de todo percentual: o total do resumo, ou a
     // soma das linhas (temas e Comitê Gestor) quando ele discorda dela em mais
@@ -473,7 +503,7 @@
       return;
     }
 
-    // Por exercício: temas, Comitê, total (o topo da pilha) e acumulado.
+    // Por exercício: temas, Comitê, total e acumulado.
     const porAno = anos.map(function (a, i) {
       const doTemas = modTemas.reduce(function (s, m) { return s + m.valores[i]; }, 0);
       const cg = cgSerie ? cgPorAno[i] : 0;
@@ -482,11 +512,8 @@
     porAno.forEach(function (o, i) { o.acumulado = (i ? porAno[i - 1].acumulado : 0) + o.total; });
     const maxAno = Math.max.apply(null, porAno.map(function (o) { return o.total; }).concat([0]));
     const iMax = maxAno > 0 ? porAno.findIndex(function (o) { return o.total === maxAno; }) : -1;
-    const iPrimeiroTemas = porAno.findIndex(function (o) { return o.temas > 0; });
-    const iUltimo = n - 1;
     const acumFinal = n ? porAno[n - 1].acumulado : 0;
     const pctAnos = porAno.map(function (o) { return pct(o.total, total); });
-    const soComite = porAno.filter(function (o) { return o.total > 0 && o.temas === 0; }).map(function (o) { return o.ano; });
 
     // Os percentuais, um por fato: rubricas sobre a soma das rubricas (a faixa
     // é a composição delas); temas e Comitê sobre o total da seção.
@@ -709,274 +736,593 @@
     });
 
     /* ============================================================
-     * 3. Quando?  Áreas empilhadas por exercício (E) e o acumulado.
+     * 3. Quando?  A faixa de 100% por exercício, com o patamar e a
+     *    metade do total, e os números de cada exercício.
      * ============================================================ */
-    /** A geometria comum aos dois gráficos (o mesmo eixo do tempo): margens
-        pela largura real dos textos, a posição de cada exercício. */
-    function geometria(W) {
-      const estreito = W < 480;
-      const comRotulos = W >= 400;
-      const rotulosDir = legendaSeries.map(function (sr) { return estreito ? sr.curtissimo : sr.curto; });
-      const largRot = rotulosDir.reduce(function (m, s) { return Math.max(m, medir(s, 'orc-rot-dir')); }, 0);
-      const passo = passoRedondo(maxAno || 1, 4);
-      const ticks = [];
-      for (let v = passo; v <= (maxAno || 1) * 1.001; v += passo) ticks.push(v);
-      const largTick = ticks.reduce(function (m, v) { return Math.max(m, medir(fmtEixo(v, estreito), 'orc-tick')); }, medir('0', 'orc-tick'));
-      const esq = Math.ceil(largTick) + 12;
-      const dir = comRotulos ? Math.min(200, Math.ceil(largRot) + 30) : 14;
-      const larg = Math.max(60, W - esq - dir);
-      const banda = n > 1 ? larg / (n - 1) : larg;
-      const xs = anos.map(function (_, i) { return esq + (n > 1 ? banda * i : larg / 2); });
-      return { W: W, estreito: estreito, comRotulos: comRotulos, esq: esq, dir: dir, larg: larg, banda: banda, xs: xs, ticks: ticks };
+    // Duas peças sem eixo nem linha entre anos (a opção "cartões por
+    // exercício", escolhida pelo gestor da rede em 07/10/2026 no lugar das
+    // áreas empilhadas, que ligavam exercícios discretos com rampas):
+    //   1. a faixa de 100%: o total aprovado dividido por exercício, cada
+    //      segmento na largura da parte do ano, com "2027 · 27%" dentro
+    //      quando cabe; a chave nomeia o patamar e uma marca fina diz onde o
+    //      acumulado chega à metade do total;
+    //   2. um bloco por exercício (lista ul/li, não botões): o ano, o valor,
+    //      a parte do total, a composição em texto, o acumulado e, no ano só
+    //      do Comitê Gestor, um selo.
+    // Uma cor, um sentido: o acento da página só no patamar e o cinza neutro
+    // nos outros anos, na faixa e no filete de cada bloco. A composição vai
+    // em texto: uma barra no tom do tema 1 faria a cor dizer outra coisa no
+    // mesmo cartão. O ponteiro num ano (segmento ou bloco) acende o outro e
+    // apaga os demais segmentos.
+    const somaAnos = porAno.reduce(function (s, o) { return s + Math.max(0, o.total); }, 0);
+    const comValor = porAno.filter(function (o) { return o.total > 0; }).length;
+    // O patamar: os exercícios a até 10% do maior (na GAIA, 2027 a 2029, 79%
+    // do total), vizinhos dele ou não: com um ano zerado entre dois quase
+    // iguais, o acento só no maior faria um parecer bem maior que o outro. A
+    // chave sobre a faixa, que o nomeia, só aparece quando ele é contínuo.
+    // Nada é destacado quando ele cobre todos os exercícios com valor: aí o
+    // orçamento é plano e não há o que separar.
+    const patamar = (function () {
+      if (n < 2 || !(maxAno > 0)) return null;
+      const altos = porAno.filter(function (o) { return o.total >= maxAno * PATAMAR; }).map(function (o) { return o.i; });
+      if (!altos.length || altos.length >= comValor) return null;
+      const a = altos[0], b = altos[altos.length - 1];
+      const soma = altos.reduce(function (s, i) { return s + porAno[i].total; }, 0);
+      return { altos: altos, a: a, b: b, n: altos.length, contiguo: b - a + 1 === altos.length, soma: soma, pct: pct(soma, total) };
+    })();
+    function noPatamar(i) { return !!patamar && patamar.altos.indexOf(i) >= 0; }
+    const anosPatamar = !patamar ? ''
+      : patamar.contiguo ? (patamar.n > 1 ? anos[patamar.a] + ' a ' + anos[patamar.b] : String(anos[patamar.a]))
+        : listar(patamar.altos.map(function (i) { return String(anos[i]); }));
+    const margemPatamar = Math.round((1 - PATAMAR) * 100) + '%';
+
+    // Uma unidade só para os números do cartão, a do maior exercício: "mi" a
+    // partir de um milhão, "mil" a partir de mil, reais abaixo disso, sempre
+    // com duas casas ("0,20 mi", nunca "201 mil" ao lado de "1,54 mi"); o
+    // zero é "0". As partes de um ano nunca passam do total dele, então o
+    // maior exercício decide a unidade de todos os valores escritos. A
+    // escolha olha o valor já arredondado: R$ 999.999,96 daria "1.000,00
+    // mil" e sobe para "1,00 mi" (o mesmo entre reais e mil).
+    const UNIDADE = Math.round(maxAno / 10) >= 100000 ? { div: 1e6, rot: 'mi' }
+      : Math.round(maxAno * 100) >= 100000 ? { div: 1e3, rot: 'mil' } : { div: 1, rot: '' };
+    /** "16,62", "0,20", "<0,01" (o valor que as duas casas zerariam) ou "0". */
+    function numeroEx(v) {
+      v = num(v);
+      if (!v) return '0';
+      const q = v / UNIDADE.div;
+      if (q > 0 && q < 0.005) return '<0,01';
+      return q.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    /** O número com a unidade, "16,62 mi"; o zero fica "0". */
+    function textoEx(v) { const s = numeroEx(v); return s === '0' || !UNIDADE.rot ? s : s + ' ' + UNIDADE.rot; }
+
+    // A composição de cada ano, em duas linhas de texto (rótulo na tinta
+    // secundária, valor na principal): os temas e o Comitê Gestor, só quando
+    // a rede tem os dois. Com um destino só, a linha repetiria o valor do ano.
+    const partesAno = [];
+    if (modTemas.length) partesAno.push({ nome: modTemas.length > 1 ? 'Temas' : 'Tema', de: function (o) { return o.temas; } });
+    if (cgSerie) partesAno.push({ nome: 'Comitê Gestor', de: function (o) { return o.cg; } });
+    const comPartes = partesAno.length >= 2;
+    /** O único selo dos blocos: o exercício com valor em que só o Comitê
+        Gestor tem valor, numa rede que tem temas. */
+    function soComiteNoAno(o) { return modTemas.length > 0 && !!cgSerie && o.total > 0 && !(o.temas > 0); }
+    /** Um percentual escrito sem enganar nas pontas: o que o arredondamento
+        levaria a 0% sem ser zero fica "<1%" (o ano não parece vazio); o que
+        levaria a 100% sem ser o todo, ">99%" (o acumulado não parece fechado
+        antes do último ano). */
+    function pctPonta(p, parte, todo) {
+      if (p === 0 && parte > 0) return '<1%';
+      if (p === 100 && parte < todo - 0.005) return '>99%';
+      return fmtPct(p);
+    }
+    /** O mesmo percentual numa frase (o destaque e a descrição da faixa
+        para o leitor de tela): "menos de 1%", "mais de 99%". */
+    function pctFrase(t) { return t.charAt(0) === '<' ? 'menos de ' + t.slice(1) : t.charAt(0) === '>' ? 'mais de ' + t.slice(1) : t; }
+    /** A parte do patamar no total, escrita como a dos blocos: quando os
+        anos de fora somam menos de 0,5%, a chave diz ">99%", não "100%". */
+    const pctPatamarTxt = patamar ? pctPonta(patamar.pct, patamar.soma, total) : '';
+    /** A parte do exercício no total ("27%") e o acumulado ao fim dele, sobre
+        o total da seção, como na tabela e no destaque. */
+    function pctTxt(o) { return pctPonta(pctAnos[o.i], o.total, total); }
+    function pctAcumTxt(o) { return pctPonta(pct(o.acumulado, acumFinal), o.acumulado, acumFinal); }
+    /** A dica de um exercício (segmento da faixa e bloco): os valores exatos. */
+    function dicaAno(o) {
+      const linhas = [String(o.ano), fmtMoeda(o.total) + ', ' + pctTxt(o) + ' do total'];
+      if (comPartes) partesAno.forEach(function (p) { linhas.push(p.nome + ': ' + fmtMoeda(p.de(o))); });
+      if (n > 1) linhas.push('Acumulado: ' + fmtMoeda(o.acumulado) + ' (' + pctAcumTxt(o) + ')');
+      return linhas.join('|');
     }
     function f1(v) { return v.toFixed(1); }
-    /** A caixa de um texto de FS px, como o navegador a mede (Inter: uma
-        altura de fonte acima da linha de base e um quarto abaixo). */
-    function caixaTexto(x, y, w, ancora) {
-      const x1 = ancora === 'end' ? x - w : ancora === 'start' ? x : x - w / 2;
-      return { x1: x1, x2: x1 + w, y1: y - FS, y2: y + FS * 0.25 };
-    }
-    function colidem(a, b) { return a.x1 < b.x2 + 4 && a.x2 > b.x1 - 4 && a.y1 < b.y2 + 2 && a.y2 > b.y1 - 2; }
-    /** Sobe o rótulo até ele não tocar nenhuma das caixas já postas. */
-    function semColisao(rot, postas) {
-      for (let volta = 0; volta < 20; volta++) {
-        const outra = postas.find(function (p) { return colidem(rot.c, p); });
-        if (!outra) return;
-        rot.y = outra.y1 - 2 - FS * 0.25 - 0.5;
-        rot.c = caixaTexto(rot.x, rot.y, rot.w, rot.ancora);
-      }
-    }
 
-    function svgArea(g) {
-      const W = g.W, esq = g.esq, dir = g.dir, xs = g.xs, banda = g.banda, estreito = g.estreito;
-      const hArea = estreito ? 190 : (W >= 700 ? 240 : 210);
-      const topo = 30;   // provisório: o ajuste final vem das caixas dos rótulos
-      const y0 = topo + hArea;
-      const kY = hArea / (maxAno || 1);
-      // Os marcos sob o eixo: todos quando há espaço; só "maior exercício"
-      // (sob o ano em negrito) quando a banda é estreita.
-      const comMarcos = W >= 700 && banda >= 120;
-      const marcosCurtos = banda < 150;
-      const soMarcoMax = !comMarcos && n > 1 && iMax >= 0 && banda >= 48;
-      const linhasMarcos = comMarcos ? Math.max.apply(null, anos.map(function (_, i) { return marcos(i, marcosCurtos).length; }).concat([0])) : (soMarcoMax ? 1 : 0);
-      function xDentro(x, w) { return Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, x)); }
-      const yTopos = anos.map(function (_, i) { return y0 - porAno[i].total * kY; });
-      function yTopoEm(x) {
-        if (n < 2 || x <= xs[0]) return yTopos[0];
-        if (x >= xs[n - 1]) return yTopos[n - 1];
-        for (let j = 1; j < n; j++) {
-          if (x <= xs[j]) {
-            const t = (x - xs[j - 1]) / (xs[j] - xs[j - 1]);
-            return yTopos[j - 1] + (yTopos[j] - yTopos[j - 1]) * t;
-          }
-        }
-        return yTopos[n - 1];
-      }
-      function yMaisAlto(x1, x2) {
-        let m = Math.min(yTopoEm(x1), yTopoEm(x2));
-        xs.forEach(function (x, j) { if (x > x1 && x < x2) m = Math.min(m, yTopos[j]); });
-        return m;
-      }
-      // As linhas sob o eixo: 0 é o ano (abaixo do "0" dos valores); 1, 2...
-      // o rótulo baixo e os marcos, já abaixo da marca do maior exercício.
-      function linha(k) { return k ? y0 + 25 + 16 * k : y0 + 21; }
+    /* ---------- 3.1 A faixa de 100% ---------- */
+    function faixaExercicios(W) {
+      const com = porAno.filter(function (o) { return o.total > 0; });
+      const k = com.length;
+      if (k < 2 || !(somaAnos > 0)) return '';
+      // As larguras: a parte de cada ano no que sobra dos vãos de papel; o
+      // ano minúsculo fica com a largura mínima e os outros repartem o resto.
+      const disp = W - FX_VAO * (k - 1);
+      const minimo = com.map(function (o) { return disp * o.total / somaAnos < FX_MIN; });
+      const fixo = minimo.filter(Boolean).length * FX_MIN;
+      const somaLivre = com.reduce(function (s, o, j) { return s + (minimo[j] ? 0 : o.total); }, 0);
+      let x = 0, ac = 0;
+      const segs = com.map(function (o, j) {
+        const w = minimo[j] ? FX_MIN : (disp - fixo) * o.total / (somaLivre || 1);
+        const s = { o: o, i: o.i, x: x, w: w, de: ac, ate: ac + o.total, acento: noPatamar(o.i) };
+        x += w + FX_VAO;
+        ac += o.total;
+        return s;
+      });
+      // A metade do total. O eixo da faixa é a parte acumulada do total, e
+      // cada segmento é linear dentro da sua parte: a marca fica no x exato
+      // em que o acumulado chega a 50%, com os vãos e a largura mínima já na
+      // conta. Caindo no fim exato de um ano, fica no meio do vão seguinte.
+      const metade = somaAnos / 2;
+      const sM = segs.find(function (s) { return s.ate >= metade - 0.005; }) || segs[k - 1];
+      const tx = Math.abs(sM.ate - metade) <= 0.005 && sM !== segs[k - 1]
+        ? sM.x + sM.w + FX_VAO / 2
+        : sM.x + sM.w * Math.max(0, Math.min(1, (metade - sM.de) / ((sM.ate - sM.de) || 1)));
 
-      const postas = [];
-      // Os rótulos diretos à direita, um por faixa, afastados quando se tocam
-      // e erguidos se o conjunto passar do eixo.
-      const direitos = [];
-      if (g.comRotulos && pilha.length) {
-        let baseV = anos.map(function () { return 0; });
-        pilha.forEach(function (sr) {
-          const sup = anos.map(function (_, i) { return baseV[i] + sr.valores[i]; });
-          direitos.push({ sr: sr, y: y0 - ((baseV[n - 1] + sup[n - 1]) / 2) * kY });
-          baseV = sup;
+      /** O centro do rótulo de largura w no segmento: o meio dele quando
+          cabe com folga dos dois lados; no segmento que a marca corta, o
+          ponto mais perto do meio num dos lados dela (o texto nunca cruza a
+          marca); null quando não cabe. */
+      function centroRotulo(s, w) {
+        const meio = s.x + s.w / 2;
+        let melhor = null;
+        s.lados.forEach(function (l) {
+          const a = l[0] + FX_FOLGA + w / 2, b = l[1] - FX_FOLGA - w / 2;
+          if (a > b) return;
+          const c = Math.max(a, Math.min(b, meio));
+          if (melhor === null || Math.abs(c - meio) < Math.abs(melhor - meio)) melhor = c;
         });
-        direitos.sort(function (a, b) { return a.y - b.y; });
-        for (let j = 1; j < direitos.length; j++) {
-          if (direitos[j].y < direitos[j - 1].y + 16) direitos[j].y = direitos[j - 1].y + 16;
+        return melhor;
+      }
+      // O rótulo "2027 · 27%" numa linha, dentro do segmento quando cabe. Se
+      // um segmento não o comporta numa linha mas comporta o ano sobre o
+      // percentual, a faixa inteira passa a duas linhas (mais alta); o que
+      // nem assim cabe (o ano de 2%) vai para baixo da faixa, numa linha.
+      segs.forEach(function (s) {
+        s.ano = String(s.o.ano);
+        s.pctSo = pctTxt(s.o);
+        s.pct = '· ' + s.pctSo;
+        s.wAno = medir(s.ano, 'orc-ex-seg-ano');
+        s.wRot = s.wAno + FX_SEP + medir(s.pct, 'orc-ex-seg-pct');
+        s.wRot2 = Math.max(s.wAno, medir(s.pctSo, 'orc-ex-seg-pct'));
+        s.lados = tx > s.x + 0.5 && tx < s.x + s.w - 0.5
+          ? [[s.x, tx - FX_LIVRE], [tx + FX_LIVRE, s.x + s.w]]
+          : [[s.x, s.x + s.w]];
+        s.c1 = centroRotulo(s, s.wRot);
+        s.c2 = centroRotulo(s, s.wRot2);
+      });
+      const duas = segs.some(function (s) { return s.c1 === null && s.c2 !== null; });
+      segs.forEach(function (s) { s.cx = duas ? s.c2 : s.c1; s.dentro = s.cx !== null; });
+      const alt = duas ? FX_ALTURA2 : FX_ALTURA;
+      // Os de fora: sob o segmento, numa linha só. Um rótulo que tocaria
+      // outro não desce em escada (longe do segmento, ele vira ruído): fica
+      // sem rótulo na faixa, e o valor dele segue no bloco do ano, na dica e
+      // na tabela.
+      const fora = [];
+      segs.filter(function (s) { return !s.dentro; }).forEach(function (s) {
+        const x1 = Math.max(1, Math.min(W - 1 - s.wRot, s.x + s.w / 2 - s.wRot / 2));
+        if (fora.some(function (q) { return x1 < q.x2 + 12 && x1 + s.wRot > q.x1 - 12; })) { s.semRotulo = true; return; }
+        fora.push({ x1: x1, x2: x1 + s.wRot });
+        s.foraX = x1;
+      });
+      // A chave do patamar sobre a faixa, quando ele junta dois anos ou mais
+      // em seguida (uma chave sobre anos salteados abraçaria o ano de fora):
+      // o rótulo mais completo que cabe no vão dela, com as pernas dos dois
+      // lados; senão o mais curto, centrado e preso à faixa. A geometria sai
+      // antes do desenho: o rótulo da marca da metade foge dela.
+      let chave = null;
+      if (patamar && patamar.n >= 2 && patamar.contiguo) {
+        const sa = segs.find(function (s) { return s.i === patamar.a; });
+        const sb = segs.find(function (s) { return s.i === patamar.b; });
+        const x1 = sa.x, x2 = sb.x + sb.w;
+        const resto = [
+          '· R$ ' + textoEx(patamar.soma) + ' · ' + pctPatamarTxt + ' do total',
+          '· ' + pctPatamarTxt + ' do total',
+          '· ' + pctPatamarTxt,
+        ];
+        const wFaixa = medir(anosPatamar, 'orc-ex-seg-ano');
+        let escolha = null;
+        for (let j = 0; j < resto.length; j++) {
+          const w = wFaixa + FX_SEP + medir(resto[j], 'orc-ex-seg-pct');
+          if (w + 2 * 22 <= x2 - x1) { escolha = { t: resto[j], w: w }; break; }
         }
-        const sobra = direitos[direitos.length - 1].y - (y0 - 4);
-        if (sobra > 0) direitos.forEach(function (c) { c.y -= sobra; });
-        direitos.forEach(function (c) {
-          // O rótulo começa 25px depois da área e termina antes da borda do
-          // SVG: o nome que passar disso ganha reticências.
-          c.rot = caber(estreito ? c.sr.curtissimo : c.sr.curto, 'orc-rot-dir', dir - 27);
-          c.w = medir(c.rot, 'orc-rot-dir');
-          c.xt = W - dir + 25;
-          c.c = caixaTexto(c.xt, c.y + 4, c.w, 'start');
-          postas.push(c.c);
+        if (!escolha) {
+          const t = resto[resto.length - 1];
+          escolha = { t: t, w: wFaixa + FX_SEP + medir(t, 'orc-ex-seg-pct') };
+        }
+        const tx1 = Math.max(1, Math.min(W - 1 - escolha.w, (x1 + x2) / 2 - escolha.w / 2));
+        const tx2 = tx1 + escolha.w;
+        // Cada perna desce da ponta do patamar até a faixa, quando sobra vão
+        // entre ela e o rótulo.
+        const pernas = [];
+        if (tx1 - 8 - x1 > 6) pernas.push({ x: x1 + 0.5, ate: tx1 - 8 });
+        if (x2 - tx2 - 8 > 6) pernas.push({ x: x2 - 0.5, ate: tx2 + 8 });
+        chave = { x1: x1, x2: x2, tx1: tx1, tx2: tx2, t: escolha.t, pernas: pernas };
+      }
+      // O rótulo da marca, "metade do total": na linha de baixo, sob a marca
+      // (centrado), logo à direita ou à esquerda dela; se um rótulo de ano
+      // de fora ocupa esse lugar, em cima da faixa, ao lado do triângulo,
+      // longe do texto e das pernas da chave. Sem lugar livre, só a marca
+      // fica (a dica dela segue dizendo o valor e o ano).
+      const wMet = medir('metade do total', 'orc-ex-metade-txt');
+      const meiaTri = FX_TRI_L / 2;
+      let metX = null, metAcima = false;
+      function cabeNaFaixa(x1) { return x1 >= 1 && x1 + wMet <= W - 1; }
+      [tx - wMet / 2, tx + 6, tx - 6 - wMet].some(function (c, j) {
+        const x1 = j ? c : Math.max(1, Math.min(W - 1 - wMet, c));
+        if (!cabeNaFaixa(x1)) return false;
+        if (fora.some(function (q) { return x1 < q.x2 + 10 && x1 + wMet > q.x1 - 10; })) return false;
+        metX = x1;
+        return true;
+      });
+      if (metX === null) {
+        [tx + meiaTri + 4, tx - meiaTri - 4 - wMet].some(function (x1) {
+          if (!cabeNaFaixa(x1)) return false;
+          if (chave && x1 < chave.tx2 + 10 && x1 + wMet > chave.tx1 - 10) return false;
+          if (chave && chave.pernas.some(function (p) { return p.x > x1 - 6 && p.x < x1 + wMet + 6; })) return false;
+          metX = x1;
+          metAcima = true;
+          return true;
         });
       }
-      // O total de cada exercício: centrado no ponto, dentro da área; erguido
-      // se a pilha vizinha invadir o texto; sob o ano quando erguer o
-      // afastaria demais do ponto; e, por fim, sem tocar outro rótulo.
-      const rotulos = [];
-      let temAbaixo = false;
-      anos.forEach(function (_, i) {
-        const v = porAno[i].total;
-        if (!(v > 0)) return; // o exercício sem valor fica sem rótulo: o "0" do eixo já o diz
-        const rot = compacto(v, estreito);
-        const w = medir(rot, 'orc-col-val' + (i === iMax ? ' orc-col-max' : ''));
-        const x = Math.max(esq + w / 2, Math.min(W - w / 2 - 2, xs[i]));
-        const alto = yMaisAlto(x - w / 2 - 2, x + w / 2 + 2);
-        const y = Math.min(yTopos[i] - 9, alto - 7);
-        const abaixo = y < yTopos[i] - 34;
-        if (abaixo) temAbaixo = true;
-        rotulos.push({ i: i, rot: rot, w: w, x: abaixo ? xDentro(xs[i], w) : x, y: y, abaixo: abaixo, ancora: 'middle' });
-      });
-      rotulos.forEach(function (p) {
-        if (p.abaixo) p.y = linha(1);
-        p.c = caixaTexto(p.x, p.y, p.w, 'middle');
-      });
-      rotulos.filter(function (p) { return !p.abaixo; }).sort(function (a, b) { return a.x - b.x; }).forEach(function (p) {
-        semColisao(p, postas);
-        postas.push(p.c);
-      });
-      const primeiraMarco = 1 + (temAbaixo ? 1 : 0);
-      const eixo = linha(primeiraMarco - 1 + linhasMarcos) - y0 + 8;
+      // A faixa desce o bastante para o que fica em cima dela: a chave (o
+      // rótulo a 13px e, abaixo dele, o triângulo da marca), o rótulo da
+      // marca, ou só o triângulo.
+      const yS = chave ? 26 : metAcima ? 17 : FX_TRI_A + 2;
+      const yB = yS + alt;
+      const yFora = yB + 16;
+      const H = fora.length || (metX !== null && !metAcima) ? yFora + 4 : yB + FX_MARCA + 1;
+      // As linhas de base que centram o texto de 12px (altura de maiúscula
+      // de 8,7px): uma linha; ou duas, a 15,5px uma da outra (a caixa de uma
+      // linha do Inter tem 14,5px: as duas não se tocam).
+      const yMeio = yS + alt / 2 + 4.3;
+      const y1 = yS + (alt - 24.2) / 2 + 8.7, y2 = y1 + 15.5;
 
-      let s = '';
-      // Linhas de grade e os rótulos do eixo dos valores, com o zero.
-      s += '<text class="orc-tick" x="' + (esq - 8) + '" y="' + f1(y0 + 4) + '" text-anchor="end">0</text>';
-      let topoTicks = y0;
-      g.ticks.forEach(function (v) {
-        const y = y0 - v * kY;
-        topoTicks = Math.min(topoTicks, y + 4 - FS);
-        s += '<line class="orc-grade" x1="' + esq + '" x2="' + (W - dir) + '" y1="' + f1(y) + '" y2="' + f1(y) + '"></line>'
-          + '<text class="orc-tick" x="' + (esq - 8) + '" y="' + f1(y + 4) + '" text-anchor="end">' + esc(fmtEixo(v, estreito)) + '</text>';
-      });
-      s += '<line class="orc-eixo" x1="' + esq + '" x2="' + (W - dir) + '" y1="' + y0 + '" y2="' + y0 + '"></line>';
-
-      // As áreas, de baixo para cima (Comitê Gestor, último tema, ..., tema 1).
-      let baseV = anos.map(function () { return 0; });
-      pilha.forEach(function (sr) {
-        const sup = anos.map(function (_, i) { return baseV[i] + sr.valores[i]; });
-        const d = 'M' + xs.map(function (x, i) { return f1(x) + ',' + f1(y0 - sup[i] * kY); }).join(' L')
-          + ' L' + xs.map(function (x, i) { return f1(x) + ',' + f1(y0 - baseV[i] * kY); }).reverse().join(' L') + ' Z';
-        s += '<path class="orc-area ' + sr.tom + '" d="' + d + '"><title>' + esc(sr.nome + ': ' + fmtCompacto(sr.total) + (periodoTxt ? ' em ' + periodoTxt : '')) + '</title></path>';
-        baseV = sup;
-      });
-      // O contorno do topo da pilha e os pontos: os valores são anuais.
-      if (n > 1) s += '<path class="orc-topo" fill="none" d="M' + xs.map(function (x, i) { return f1(x) + ',' + f1(yTopos[i]); }).join(' L') + '"></path>';
-      anos.forEach(function (_, i) {
-        s += '<circle class="orc-ponto-ano' + (i === iMax ? ' orc-ponto-max' : '') + '" cx="' + f1(xs[i]) + '" cy="' + f1(yTopos[i]) + '" r="' + (i === iMax ? 4.5 : 4) + '"></circle>';
-      });
-      // O total de cada exercício.
-      rotulos.forEach(function (p) {
-        s += '<text class="orc-col-val' + (p.i === iMax ? ' orc-col-max' : '') + '" x="' + f1(p.x) + '" y="' + f1(p.y) + '" text-anchor="middle">' + esc(p.rot) + '</text>';
-      });
-      // O ano no eixo, a marca do maior e os marcos.
-      anos.forEach(function (a, i) {
-        s += '<line class="orc-eixo" x1="' + f1(xs[i]) + '" x2="' + f1(xs[i]) + '" y1="' + y0 + '" y2="' + (y0 + 4) + '"></line>';
-        const wAno = medir(String(a), 'orc-ano-rotulo' + (i === iMax ? ' orc-ano-max' : ''));
-        s += '<text class="orc-ano-rotulo' + (i === iMax ? ' orc-ano-max' : '') + '" x="' + f1(xDentro(xs[i], wAno)) + '" y="' + linha(0) + '" text-anchor="middle">' + esc(a) + '</text>';
-        if (i === iMax) s += '<line class="orc-marca-max" x1="' + f1(xs[i] - 14) + '" x2="' + f1(xs[i] + 14) + '" y1="' + (y0 + 26) + '" y2="' + (y0 + 26) + '"></line>';
-        const lista = comMarcos ? marcos(i, marcosCurtos) : (soMarcoMax && i === iMax ? ['maior exercício'] : []);
-        lista.forEach(function (m, j) {
-          const wm = medir(m, 'orc-marco' + (i === iMax ? ' orc-marco-max' : ''));
-          s += '<text class="orc-marco' + (i === iMax ? ' orc-marco-max' : '') + '" x="' + f1(xDentro(xs[i], wm)) + '" y="' + linha(primeiraMarco + j) + '" text-anchor="middle">' + esc(m) + '</text>';
-        });
-      });
-      direitos.forEach(function (c) {
-        s += '<rect class="orc-rot-chave ' + c.sr.tom + '" x="' + (W - dir + 9.5) + '" y="' + f1(c.y - 2.5) + '" width="11" height="5" rx="2"></rect>'
-          + '<text class="orc-rot-dir" x="' + c.xt + '" y="' + f1(c.y + 4) + '">' + esc(c.rot) + '</text>';
-      });
-
-      // O que sobe acima do topo provisório empurra o desenho para baixo.
-      const minTopo = postas.reduce(function (m, c) { return Math.min(m, c.y1); }, topoTicks);
-      const dy = Math.max(0, Math.ceil(4 - minTopo));
-      const H = Math.ceil(dy + y0 + eixo);
-      const descricao = 'Orçamento por exercício, empilhado por ' + (modTemas.length ? 'tema' : 'destino') + (cgSerie ? ' e Comitê Gestor' : '') + ': '
-        + anos.map(function (a, i) { return a + ' ' + fmtCompacto(porAno[i].total); }).join(', ') + '. Os valores exatos estão na tabela abaixo.';
-      return '<svg class="orc-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(descricao) + '">'
-        + '<title>' + esc(descricao) + '</title><g transform="translate(0,' + dy + ')">' + s + '</g></svg>';
-    }
-
-    /** O acumulado: painel próprio, mesmo eixo do tempo, escala própria, linha
-        fina. O título fica em HTML acima dele; os rótulos não se tocam (caixa
-        contra caixa, quem colide sobe) e o último, ancorado à direita, termina
-        junto ao ponto. */
-    function svgAcum(g) {
-      const W = g.W, xs = g.xs, estreito = g.estreito;
-      const hAcum = estreito ? 64 : 84;
-      const topo = 24;   // provisório, como no gráfico de cima
-      const yBase = topo + hAcum;
-      const kA = hAcum / (acumFinal || 1);
-      const pts = anos.map(function (_, i) { return { x: xs[i], y: yBase - porAno[i].acumulado * kA }; });
-      function yLinhaEm(x) {
-        if (n < 2 || x <= pts[0].x) return pts[0].y;
-        if (x >= pts[n - 1].x) return pts[n - 1].y;
-        for (let j = 1; j < n; j++) {
-          if (x <= pts[j].x) return pts[j - 1].y + (pts[j].y - pts[j - 1].y) * (x - pts[j - 1].x) / (pts[j].x - pts[j - 1].x);
+      function rotulo(s, x, y, classe, ancora) {
+        return '<text class="orc-ex-rot ' + classe + '" x="' + f1(x) + '" y="' + f1(y) + '"' + (ancora ? ' text-anchor="' + ancora + '"' : '') + '>'
+          + '<tspan class="orc-ex-seg-ano">' + esc(s.ano) + '</tspan>'
+          + '<tspan class="orc-ex-seg-pct" dx="' + FX_SEP + '">' + esc(s.pct) + '</tspan></text>';
+      }
+      function rotulo2(s, classe) {
+        const cx = f1(s.cx);
+        return '<text class="orc-ex-rot ' + classe + '" text-anchor="middle">'
+          + '<tspan class="orc-ex-seg-ano" x="' + cx + '" y="' + f1(y1) + '">' + esc(s.ano) + '</tspan>'
+          + '<tspan class="orc-ex-seg-pct" x="' + cx + '" y="' + f1(y2) + '">' + esc(s.pctSo) + '</tspan></text>';
+      }
+      function segmentoSvg(s) {
+        const raio = s === segs[k - 1] ? FX_RAIO : 0;
+        let g = '<g class="orc-ex-seg-g' + (s.acento ? ' orc-ex-seg-g-acento' : '') + '" data-ano="' + s.i + '" data-dica="' + esc(dicaAno(s.o)) + '">'
+          + '<path class="orc-ex-seg ' + (s.acento ? 'orc-ex-seg-acento' : 'orc-ex-seg-neutro') + '" d="' + caminho(s.x, yS, s.w, alt, raio) + '"></path>';
+        // O fio de 1px por dentro do cinza: a borda dele lê contra o papel.
+        if (!s.acento && s.w > 2) g += '<path class="orc-ex-fio" d="' + caminho(s.x + 0.5, yS + 0.5, s.w - 1, alt - 1, Math.max(0, raio - 0.5)) + '"></path>';
+        const classeTinta = s.acento ? 'orc-ex-rot-acento' : 'orc-ex-rot-neutro';
+        if (s.dentro) {
+          g += duas ? rotulo2(s, classeTinta) : rotulo(s, s.cx, yMeio, classeTinta, 'middle');
+        } else if (!s.semRotulo) {
+          g += rotulo(s, s.foraX, yFora, 'orc-ex-rot-fora', '');
         }
-        return pts[n - 1].y;
+        // O alvo do ponteiro: o segmento ou, no ano estreito, uma janela de
+        // 24px centrada nele e empurrada para dentro da faixa na ponta (o
+        // ano de 2% colado na borda ganha os 24px inteiros); e o rótulo de
+        // fora, quando há.
+        const lAlvo = Math.max(FX_ALVO, s.w);
+        const ax1 = Math.min(Math.max(0, s.x + s.w / 2 - lAlvo / 2), W - lAlvo);
+        g += '<rect class="orc-ex-alvo" x="' + f1(ax1) + '" y="' + f1(yS) + '" width="' + f1(lAlvo) + '" height="' + alt + '"></rect>';
+        if (!s.dentro && !s.semRotulo) {
+          g += '<rect class="orc-ex-alvo" x="' + f1(s.foraX - 2) + '" y="' + f1(yFora - 14) + '" width="' + f1(s.wRot + 4) + '" height="18"></rect>';
+        }
+        return g + '</g>';
       }
-      function yMaisAlto(x1, x2) {
-        let m = Math.min(yLinhaEm(x1), yLinhaEm(x2));
-        pts.forEach(function (p) { if (p.x > x1 && p.x < x2) m = Math.min(m, p.y); });
-        return m;
+      // Os largos primeiro: o estreito vem por cima e o alvo alargado dele vale.
+      let corpo = segs.slice().sort(function (a, b) { return b.w - a.w; }).map(segmentoSvg).join('');
+
+      // O triângulo da marca: a ponta a 1px da faixa, a base 6px acima.
+      const yPonta = yS - 1, yBase = yPonta - FX_TRI_A;
+      if (chave) {
+        const yL = 13, yLinha = 8.5, yPe = yS - 3;
+        // A perna que cairia junto da marca (a metade no começo ou no fim
+        // exato do patamar) para acima do triângulo, com um respiro: as duas
+        // não se fundem numa linha só, que leria como limite de ano.
+        const yPeJunto = yBase - 3;
+        let g = '<g class="orc-ex-patamar" data-dica="' + esc(anosPatamar + '|' + fmtMoeda(patamar.soma) + ', ' + pctPatamarTxt + ' do total|Os exercícios a até ' + margemPatamar + ' do maior') + '">';
+        chave.pernas.forEach(function (p) {
+          const fim = Math.abs(p.x - tx) < meiaTri + 3 ? yPeJunto : yPe;
+          g += '<path class="orc-ex-patamar-linha" d="M' + f1(p.x) + ' ' + fim + 'V' + yLinha + 'H' + f1(p.ate) + '"></path>';
+        });
+        g += '<text class="orc-ex-patamar-txt" x="' + f1(chave.tx1) + '" y="' + yL + '">'
+          + '<tspan class="orc-ex-seg-ano">' + esc(anosPatamar) + '</tspan>'
+          + '<tspan class="orc-ex-seg-pct" dx="' + FX_SEP + '">' + esc(chave.t) + '</tspan></text>';
+        const hx1 = Math.min(chave.x1, chave.tx1), hx2 = Math.max(chave.x2, chave.tx2);
+        g += '<rect class="orc-ex-alvo" x="' + f1(hx1) + '" y="0" width="' + f1(hx2 - hx1) + '" height="' + (yS - 2) + '"></rect></g>';
+        corpo += g;
       }
-      const postas = [];
-      const rotulos = [];
-      anos.forEach(function (_, i) {
-        const v = porAno[i].acumulado;
-        if (!(v > 0)) return;
-        const fim = i === n - 1;
-        const rot = fim ? fmtCompacto(v) : compacto(v, estreito);
-        const w = medir(rot, 'orc-acum-val' + (fim ? ' orc-acum-fim' : ''));
-        const ancora = fim && n > 1 ? 'end' : 'middle';
-        const x = ancora === 'end' ? Math.min(W - 2, pts[i].x + 6) : Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, pts[i].x));
-        const x1 = ancora === 'end' ? x - w : x - w / 2;
-        const y = Math.min(pts[i].y - 9, yMaisAlto(x1 - 2, x1 + w + 2) - 3 - FS * 0.25);
-        const p = { i: i, rot: rot, w: w, x: x, y: y, ancora: ancora, fim: fim };
-        p.c = caixaTexto(p.x, p.y, p.w, p.ancora);
-        semColisao(p, postas);
-        postas.push(p.c);
-        rotulos.push(p);
-      });
-      const minTopo = postas.reduce(function (m, c) { return Math.min(m, c.y1); }, topo);
-      const dy = Math.max(0, Math.ceil(4 - minTopo));
-      const H = Math.ceil(dy + yBase + 8);
-      let s = '<line class="orc-eixo" x1="' + g.esq + '" x2="' + (W - g.dir) + '" y1="' + yBase + '" y2="' + yBase + '"></line>';
-      const linhaPts = pts.map(function (p) { return f1(p.x) + ',' + f1(p.y); });
-      if (n > 1) {
-        s += '<path class="orc-acum-area" d="M' + f1(pts[0].x) + ',' + yBase + ' L' + linhaPts.join(' L') + ' L' + f1(pts[n - 1].x) + ',' + yBase + ' Z"></path>';
-        s += '<path class="orc-acum-linha" fill="none" d="M' + linhaPts.join(' L') + '"></path>';
-      }
-      pts.forEach(function (p) { s += '<circle class="orc-acum-ponto" cx="' + f1(p.x) + '" cy="' + f1(p.y) + '" r="4"></circle>'; });
-      rotulos.forEach(function (p) {
-        s += '<text class="orc-acum-val' + (p.fim ? ' orc-acum-fim' : '') + '" x="' + f1(p.x) + '" y="' + f1(p.y) + '" text-anchor="' + p.ancora + '">' + esc(p.rot) + '</text>';
-      });
-      const descricao = 'Orçamento acumulado ao fim de cada exercício: '
-        + anos.map(function (a, i) { return a + ' ' + fmtCompacto(porAno[i].acumulado); }).join(', ') + '.';
-      return '<svg class="orc-svg orc-svg-acum" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(descricao) + '">'
-        + '<title>' + esc(descricao) + '</title><g transform="translate(0,' + dy + ')">' + s + '</g></svg>';
+
+      // A marca da metade, por cima de tudo: um traço de tinta que passa da
+      // faixa embaixo e, em cima, o triângulo de tinta. Um limite de
+      // segmento é só o vão de papel, sem tinta e dentro da faixa; um halo
+      // de papel em volta do traço partiria o segmento em dois e o faria ler
+      // como limite. O triângulo fica no papel, onde a tinta lê a mais de
+      // 13:1 nos dois temas. O alvo do ponteiro tem 24px de largura e vai do
+      // triângulo à ponta de baixo.
+      const yMet = metAcima ? yS - 3 : yFora;
+      let gm = '<g class="orc-ex-metade" data-dica="' + esc('Metade do total|R$ ' + textoEx(metade) + '|alcançada em ' + sM.o.ano) + '">'
+        + '<line class="orc-ex-metade-linha" x1="' + f1(tx) + '" x2="' + f1(tx) + '" y1="' + (yS - FX_MARCA) + '" y2="' + (yB + FX_MARCA) + '"></line>'
+        + '<path class="orc-ex-metade-ponta" d="M' + f1(tx - meiaTri) + ' ' + yBase + 'H' + f1(tx + meiaTri) + 'L' + f1(tx) + ' ' + yPonta + 'Z"></path>';
+      if (metX !== null) gm += '<text class="orc-ex-metade-txt" x="' + f1(metX) + '" y="' + yMet + '">metade do total</text>';
+      const mx1 = Math.max(0, tx - FX_ALVO / 2), mx2 = Math.min(W, tx + FX_ALVO / 2);
+      gm += '<rect class="orc-ex-alvo" x="' + f1(mx1) + '" y="' + yBase + '" width="' + f1(mx2 - mx1) + '" height="' + (yB + FX_MARCA - yBase) + '"></rect>';
+      if (metX !== null) gm += '<rect class="orc-ex-alvo" x="' + f1(metX - 2) + '" y="' + (yMet - 14) + '" width="' + f1(wMet + 4) + '" height="18"></rect>';
+      corpo += gm + '</g>';
+
+      const descricao = 'Parte de cada exercício no total de R$ ' + textoEx(somaAnos) + ': '
+        + com.map(function (o) { return o.ano + ', R$ ' + textoEx(o.total) + ' (' + pctFrase(pctTxt(o)) + ')'; }).join('; ')
+        + (patamar ? '. Em destaque, ' + anosPatamar + ', com ' + pctFrase(pctPatamarTxt) + ' do total' : '')
+        + '. O acumulado chega à metade do total em ' + sM.o.ano + '.';
+      return '<svg class="orc-ex-svg" viewBox="0 0 ' + W + ' ' + f1(H) + '" width="' + W + '" height="' + f1(H) + '" role="img" aria-label="' + esc(descricao) + '">'
+        + corpo + '</svg>';
     }
-    /** Os marcos de um exercício, curtos, para baixo do eixo. */
-    function marcos(i, curtos) {
-      const m = [];
-      // A entrada dos temas só é marco quando há temas e eles não começam
-      // no primeiro exercício.
-      if (modTemas.length && porAno[i].total > 0 && porAno[i].temas === 0 && cgSerie) m.push('só o Comitê Gestor');
-      if (i === iPrimeiroTemas && i > 0 && modTemas.length) m.push(curtos ? 'entram os temas' : 'entram os ' + extenso(modTemas.length, 'tema', 'temas'));
-      if (i === iMax && n > 1) m.push('maior exercício');
-      if (i === iUltimo && n > 1 && i !== iMax) m.push('último exercício');
-      return m;
+
+    /* ---------- 3.2 Os números de cada exercício ---------- */
+    /** Um exercício: as mesmas peças em toda largura (o CSS as arranja em
+        bloco ou em linha). O valor em três partes de tamanhos diferentes,
+        em linha e separadas por espaços de verdade (o parágrafo não é flex):
+        o leitor de tela recebe um texto só, "R$ 16,62 mi", e não três. */
+    function itemAno(o, classeValor) {
+      const unid = o.total ? UNIDADE.rot : '';
+      return '<li class="orc-ex-item' + (noPatamar(o.i) ? ' orc-ex-acento' : '') + '" data-ano="' + o.i + '" data-dica="' + esc(dicaAno(o)) + '">'
+        + '<div class="orc-ex-cab">'
+        + '<p class="orc-ex-ano">' + esc(o.ano) + '</p>'
+        + '<p class="orc-ex-valor"><span class="orc-ex-vsub">R$</span> '
+        + '<span class="orc-ex-vnum ' + classeValor + '">' + esc(numeroEx(o.total)) + '</span>'
+        + (unid ? ' <span class="orc-ex-vsub">' + esc(unid) + '</span>' : '') + '</p>'
+        + '</div>'
+        + '<div class="orc-ex-info">'
+        + '<p class="orc-ex-parte"><b class="orc-ex-parte-num">' + esc(pctTxt(o)) + '</b> do total</p>'
+        + (n > 1 ? '<p class="orc-ex-acum">acumulado ' + esc(pctAcumTxt(o)) + '</p>' : '')
+        + '</div>'
+        + (comPartes ? '<dl class="orc-ex-comp">' + partesAno.map(function (p) {
+          return '<div><dt class="orc-ex-k-rot">' + esc(p.nome) + '</dt><dd class="orc-ex-k-val">' + esc(textoEx(p.de(o))) + '</dd></div>';
+        }).join('') + '</dl>' : '')
+        + (soComiteNoAno(o) ? '<p class="orc-ex-selos"><span class="orc-ex-selo">só o Comitê Gestor</span></p>' : '')
+        + '</li>';
     }
-    // A legenda em HTML (só quando o gráfico não tem os rótulos à direita).
-    const legendaGrafico = '<ul class="orc-legenda" id="orc-legenda-grafico" aria-label="Legenda do gráfico">' + legendaSeries.map(function (sr) {
-      return '<li>' + swatchTom(sr.tom) + esc(sr.curto) + '</li>';
-    }).join('') + '</ul>';
-    // A tabela exata, sem a coluna do acumulado (o gráfico dele está acima):
-    // cabe sem rolar a partir de 760px; abaixo disso a coluna Exercício fica
-    // fixa. A linha Total soma o que a tabela mostra (com o dado coerente, é
-    // o total de cada linha; com o desalinhado, o console já avisou).
+    /* As larguras que um exercício pede, medidas na régua com o CSS de cada
+       texto. O espaço entre "R$", o número e a unidade é o do parágrafo do
+       valor (12,5px), medido como diferença. */
+    function largEspaco() { return Math.max(0, medir('R$ R$', 'orc-ex-valor') - 2 * medir('R$', 'orc-ex-valor')); }
+    function largValor(t) {
+      const esp = largEspaco();
+      const rs = medir('R$', 'orc-ex-vsub') + esp;
+      return porAno.reduce(function (m, o) {
+        return Math.max(m, rs + medir(numeroEx(o.total), 'orc-ex-vnum orc-ex-v' + t)
+          + (o.total && UNIDADE.rot ? esp + medir(UNIDADE.rot, 'orc-ex-vsub') : 0));
+      }, 0);
+    }
+    function largComp() {
+      if (!comPartes) return 0;
+      return porAno.reduce(function (m, o) {
+        return partesAno.reduce(function (mm, p) {
+          return Math.max(mm, medir(p.nome, 'orc-ex-k-rot') + COMP_VAO + medir(textoEx(p.de(o)), 'orc-ex-k-val'));
+        }, m);
+      }, 0);
+    }
+    function largParteDe(o) { return medir(pctTxt(o), 'orc-ex-parte-num') + 4 + medir('do total', 'orc-ex-parte'); }
+    function largAcumDe(o) { return medir('acumulado ' + pctAcumTxt(o), 'orc-ex-acum'); }
+    function largParte() { return porAno.reduce(function (m, o) { return Math.max(m, largParteDe(o)); }, 0); }
+    function largAcum() { return n > 1 ? porAno.reduce(function (m, o) { return Math.max(m, largAcumDe(o)); }, 0) : 0; }
+    /** A linha "27% do total · acumulado 29%" mais larga, com o ponto. */
+    function largInfo() {
+      return n > 1 ? porAno.reduce(function (m, o) { return Math.max(m, largParteDe(o) + INFO_SEP + largAcumDe(o)); }, 0) : largParte();
+    }
+    function largSelo() { return porAno.some(soComiteNoAno) ? medir('só o Comitê Gestor', 'orc-ex-selo') + 18 : 0; }
+    function largAno() { return porAno.reduce(function (m, o) { return Math.max(m, medir(String(o.ano), 'orc-ex-ano')); }, 0); }
+
+    /** O arranjo numa largura. Em blocos, um por exercício lado a lado (o
+        desenho escolhido): todos numa fila quando cabem, com o vão de
+        sempre ou, faltando pouco, com 8px (os cinco da GAIA ficam numa fila
+        de 702px de caixa para cima, o que cobre toda a faixa de duas
+        colunas, inclusive o notebook de 1536px). Quando não cabem numa
+        fila: na caixa larga (760px ou mais), filas de blocos com o mesmo
+        número de colunas, a última incompleta se for o caso (linhas de
+        760px ou mais deixariam a composição longe do ano e do valor); na
+        estreita, duas filas só quando cada uma tem três blocos ou mais
+        (cinco anos nunca dão 3+2); senão, linhas compactas, uma por
+        exercício, com o número ao lado do ano, a parte e o acumulado
+        embaixo e a composição à direita (no celular, cinco blocos em três
+        filas davam um cartão de 1.161px). Nenhum bloco especial. O número
+        tem 22px no máximo (20px nas linhas) e desce a 20 e 18px conforme a
+        medida. */
+    function arranjo(W) {
+      const vao = W >= 760 ? 16 : 12;
+      const larg = function (c, v) { return (W - (c - 1) * v) / c; };
+      const wComp = largComp(), wParte = largParte(), wAcum = largAcum(), wAno = largAno();
+      const piso = Math.ceil(Math.max(largValor(18), wComp, wParte, wAcum, largSelo(), wAno)) + 2;
+      function emBlocos(c, v) {
+        const w = Math.min(larg(c, v), BLOCO_MAX);
+        let t = TAMANHOS[TAMANHOS.length - 1];
+        for (let j = 0; j < TAMANHOS.length; j++) { if (largValor(TAMANHOS[j]) + 2 <= w) { t = TAMANHOS[j]; break; } }
+        return { modo: 'blocos', cols: c, coluna: larg(c, v) > BLOCO_MAX ? BLOCO_MAX + 'px' : '1fr', vao: v, wComp: wComp, classeValor: 'orc-ex-v' + t };
+      }
+      if (n <= 1 || larg(n, vao) >= piso) return emBlocos(Math.max(1, n), vao);
+      if (larg(n, VAO_JUSTO) >= piso) return emBlocos(n, VAO_JUSTO);
+      let c = 1;
+      for (let k = n - 1; k > 1; k--) { if (larg(k, vao) >= piso) { c = k; break; } }
+      const filas = Math.ceil(n / c), cIgual = Math.ceil(n / filas);
+      if (c > 1 && (W >= 760 || (filas === 2 && Math.floor(n / filas) >= 3))) return emBlocos(cIgual, vao);
+      // As linhas: o ano e o valor em cima; embaixo, a parte do total e o
+      // acumulado; a composição à direita, com 12px de vão, ou embaixo
+      // quando nem o número nem a parte cabem ao lado dela. A coluna da
+      // esquerda tem a mesma largura em toda linha, e a quebra entre a
+      // parte e o acumulado se decide aqui, pela linha mais larga, para
+      // todas de uma vez: um ano só com três linhas quebraria o ritmo.
+      const wInfo = largInfo();
+      const esq = W - 12 - (wComp ? Math.ceil(wComp + 2) : 0);
+      for (let k = 0; k < TAMANHOS_LINHA.length; k++) {
+        const t = TAMANHOS_LINHA[k];
+        if (Math.max(wAno + 10 + largValor(t), wParte, wAcum) + 2 <= esq) {
+          return { modo: 'linhas', lado: true, quebra: wInfo + 2 > esq, vao: vao, wComp: wComp, classeValor: 'orc-ex-v' + t };
+        }
+      }
+      const t = wAno + 10 + largValor(TAMANHOS_LINHA[0]) + 2 <= W ? TAMANHOS_LINHA[0] : TAMANHOS_LINHA[TAMANHOS_LINHA.length - 1];
+      return { modo: 'linhas', lado: false, quebra: wInfo + 2 > W, vao: vao, wComp: wComp, classeValor: 'orc-ex-v' + t };
+    }
+    function montarAnos(lista, W) {
+      const a = arranjo(W);
+      const linhas = a.modo === 'linhas';
+      lista.className = 'orc-ex-anos' + (linhas ? ' orc-ex-linhas' + (a.lado ? '' : ' orc-ex-empilha') + (a.quebra ? ' orc-ex-quebra' : '') : '');
+      lista.style.gridTemplateColumns = linhas ? '' : 'repeat(' + a.cols + ', minmax(0, ' + a.coluna + '))';
+      lista.style.setProperty('--orc-ex-vao', a.vao + 'px');
+      // A composição com a mesma largura em toda linha: rótulos e valores
+      // alinhados de um ano ao outro (e 2px de folga sobre a medida).
+      lista.style.setProperty('--orc-ex-comp', Math.ceil(a.wComp + 2) + 'px');
+      lista.innerHTML = porAno.map(function (o) { return itemAno(o, a.classeValor); }).join('');
+    }
+
+    /* ---------- O realce ligado e a dica ---------- */
+    /** O ponteiro num ano (segmento da faixa ou bloco) acende o outro e
+        apaga os demais segmentos; fora deles, tudo volta. O bloco de um ano
+        zerado, sem segmento na faixa, acende só a si: a faixa não apaga.
+        Com mouse e caneta, o realce segue o ponteiro; no toque, vem com o
+        toque de fato (pointerup), porque um gesto de rolar que começa num
+        bloco dá pointerdown e depois pointercancel, e deixaria um ano aceso.
+        Esc, a rolagem e um toque fora do cartão limpam. */
+    function ligarRealce(caixa) {
+      if (caixa._orcRealce) return;
+      caixa._orcRealce = true;
+      function marcar(ano) {
+        if (ano === caixa._orcAnoAtivo) return;
+        caixa._orcAnoAtivo = ano;
+        caixa.querySelectorAll('.orc-ex-ligado').forEach(function (e) { e.classList.remove('orc-ex-ligado'); });
+        const faixa = caixa.querySelector('.orc-ex-faixa');
+        if (faixa) faixa.classList.toggle('orc-ex-ligado-on', ano != null && !!faixa.querySelector('[data-ano="' + ano + '"]'));
+        if (ano != null) caixa.querySelectorAll('[data-ano="' + ano + '"]').forEach(function (e) { e.classList.add('orc-ex-ligado'); });
+      }
+      function sob(ev) {
+        const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-ano]') : null;
+        marcar(alvo && caixa.contains(alvo) ? alvo.getAttribute('data-ano') : null);
+      }
+      function semToque(ev) { if (ev.pointerType !== 'touch') sob(ev); }
+      caixa.addEventListener('pointermove', semToque, comSinal);
+      caixa.addEventListener('pointerdown', semToque, comSinal);
+      caixa.addEventListener('pointerup', function (ev) { if (ev.pointerType === 'touch') sob(ev); }, comSinal);
+      caixa.addEventListener('pointercancel', function () { marcar(null); }, comSinal);
+      caixa.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') marcar(null); }, comSinal);
+      document.addEventListener('pointerdown', function (ev) { if (!caixa.contains(ev.target)) marcar(null); }, comSinal);
+      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') marcar(null); }, comSinal);
+      window.addEventListener('scroll', function () { marcar(null); }, { passive: true, signal: controle.signal });
+    }
+    /** A dica sob o ponteiro: toda marca com data-dica="Primeira linha|
+        segunda linha" mostra a dica ao passar o ponteiro, ao tocar ou ao
+        receber o foco; a primeira linha vai em negrito. A dica mora na caixa
+        (posição relativa) e volta a ela se um redesenho a tirar. Chamar de
+        novo na mesma caixa não liga nada em dobro. Os valores dela também
+        estão escritos no cartão e na tabela: a dica só detalha. No toque,
+        ela vem com o toque de fato, como o realce; Esc, a rolagem, um
+        toque fora e o redesenho a fecham. */
+    function ligarDicas(caixa) {
+      if (!caixa || caixa._orcDicas) return;
+      caixa._orcDicas = true;
+      if (getComputedStyle(caixa).position === 'static') caixa.style.position = 'relative';
+      const dica = document.createElement('div');
+      dica.className = 'orc-dica';
+      dica.setAttribute('role', 'tooltip');
+      dica.hidden = true;
+      let atual = null;
+      /** A posição: em cima do ponto quando cabe na caixa e na tela; senão
+          embaixo (no toque, 40px abaixo, para o dedo não cobrir a dica); e,
+          se embaixo ela sairia da tela, em cima mesmo fora da caixa ou,
+          sem lugar nenhum, presa entre as bordas da janela. As contas são em
+          coordenadas da tela; a dica fica na caixa. */
+      function mostrar(alvo, x, y, toque) {
+        if (!dica.isConnected) caixa.appendChild(dica);
+        if (alvo !== atual) {
+          atual = alvo;
+          dica.innerHTML = String(alvo.getAttribute('data-dica') || '').split('|').map(function (l, i) {
+            return i ? '<span>' + esc(l) + '</span>' : '<b>' + esc(l) + '</b>';
+          }).join('');
+        }
+        dica.hidden = false;
+        const cr = caixa.getBoundingClientRect();
+        const dw = dica.offsetWidth, dh = dica.offsetHeight;
+        const alturaTela = window.innerHeight || document.documentElement.clientHeight || 0;
+        let esq = x - cr.left + 14;
+        if (esq + dw > cr.width) esq = x - cr.left - dw - 14;
+        esq = Math.max(0, Math.min(cr.width - dw, esq));
+        const emCima = y - dh - 12;
+        let topo = emCima >= Math.max(cr.top, 8) ? emCima : y + (toque ? 40 : 18);
+        if (alturaTela && topo + dh > alturaTela - 8) topo = emCima >= 8 ? emCima : Math.max(8, alturaTela - dh - 8);
+        dica.style.left = Math.round(esq) + 'px';
+        dica.style.top = Math.round(topo - cr.top) + 'px';
+      }
+      function esconder() {
+        if (!atual && dica.hidden) return;
+        atual = null;
+        dica.hidden = true;
+      }
+      caixa._orcEsconderDica = esconder;
+      function sobPonteiro(ev) {
+        const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-dica]') : null;
+        if (alvo && caixa.contains(alvo)) mostrar(alvo, ev.clientX, ev.clientY, ev.pointerType === 'touch'); else esconder();
+      }
+      function semToque(ev) { if (ev.pointerType !== 'touch') sobPonteiro(ev); }
+      caixa.addEventListener('pointermove', semToque, comSinal);
+      caixa.addEventListener('pointerdown', semToque, comSinal);
+      caixa.addEventListener('pointerup', function (ev) { if (ev.pointerType === 'touch') sobPonteiro(ev); }, comSinal);
+      caixa.addEventListener('pointercancel', esconder, comSinal);
+      caixa.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') esconder(); }, comSinal);
+      document.addEventListener('pointerdown', function (ev) { if (!caixa.contains(ev.target)) esconder(); }, comSinal);
+      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') esconder(); }, comSinal);
+      caixa.addEventListener('focusin', function (ev) {
+        const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-dica]') : null;
+        if (alvo && caixa.contains(alvo)) { const caixaAlvo = alvo.getBoundingClientRect(); mostrar(alvo, caixaAlvo.left + caixaAlvo.width / 2, caixaAlvo.top, false); }
+      }, comSinal);
+      caixa.addEventListener('focusout', esconder, comSinal);
+      window.addEventListener('scroll', esconder, { passive: true, signal: controle.signal });
+    }
+    /** A faixa e os blocos na largura W (o redesenhar chama de novo quando
+        a largura da caixa muda). A dica e o realce de antes saem: a dica
+        ficaria com o texto e a posição de um ano que o redesenho moveu. Os
+        blocos vêm primeiro, com a dica e o realce ligados: uma falha na
+        faixa (que o redesenhar leva ao console) não leva os blocos junto, e
+        o bloco da faixa, que nasce oculto, só aparece desenhado (sem ela, o
+        rótulo "Parte de cada exercício no total" ficaria sobre o vazio). */
+    function desenharQuando(caixa, W) {
+      if (caixa._orcEsconderDica) caixa._orcEsconderDica();
+      caixa._orcAnoAtivo = null;
+      const lista = caixa.querySelector('.orc-ex-anos');
+      if (lista) montarAnos(lista, W);
+      ligarDicas(caixa);
+      ligarRealce(caixa);
+      const faixa = caixa.querySelector('.orc-ex-faixa');
+      if (faixa) {
+        // A tinta do rótulo sobre o acento no tema claro sai da cor da rede
+        // (no escuro o acento é a cor clareada e a tinta é sempre a escura).
+        try {
+          const hex = hexDeCss(getComputedStyle(raiz).getPropertyValue('--uc-primary'));
+          if (hex) faixa.style.setProperty('--orc-ex-acento-ink-claro', tinta(hex));
+        } catch (e) { /* fica a tinta padrão do CSS */ }
+        faixa.classList.remove('orc-ex-ligado-on');
+        faixa.innerHTML = faixaExercicios(W);
+        faixa.parentNode.hidden = !faixa.innerHTML;
+      }
+    }
+
+    // A tabela exata, sem a coluna do acumulado (o de cada ano está no bloco
+    // dele): cabe sem rolar a partir de 760px; abaixo disso a coluna
+    // Exercício fica fixa. A linha Total soma o que a tabela mostra (com o
+    // dado coerente, é o total de cada linha; com o desalinhado, o console
+    // já avisou). Os cabeçalhos vão sem as amostras dos tons dos temas: no
+    // cartão 3 o verde quer dizer patamar, e os nomes estão escritos.
     const tabelaGrafico = n ? '<details class="orc-detalhes">'
       + '<summary><span class="orc-sum-abrir">Ver a tabela por exercício</span><span class="orc-sum-fechar">Ocultar a tabela</span>' + CHEVRON + '</summary>'
-      + '<div class="orc-rolagem"><table class="orc-tabela"><caption class="orc-sr">Orçamento por exercício, por ' + (modTemas.length ? 'tema' : 'destino') + (cgSerie ? ' e Comitê Gestor' : '') + ', com o total, em reais</caption>'
+      + '<div class="orc-rolagem"><table class="orc-tabela"><caption class="orc-sr">Orçamento por exercício'
+      + (modTemas.length ? ', por tema' + (cgSerie ? ' e Comitê Gestor' : '') : cgSerie ? ', do Comitê Gestor' : '') + ', com o total, em reais</caption>'
       + '<thead><tr><th scope="col">Exercício</th>' + legendaSeries.map(function (sr) {
-        return '<th scope="col">' + swatchTom(sr.tom) + esc(sr.curto) + '</th>';
+        return '<th scope="col">' + esc(sr.curto) + '</th>';
       }).join('') + '<th scope="col">Total</th></tr></thead><tbody>'
       + anos.map(function (a, i) {
         return '<tr><th scope="row">' + esc(a) + '</th>' + legendaSeries.map(function (sr) { return '<td>' + esc(semRs(sr.valores[i])) + '</td>'; }).join('')
@@ -985,158 +1331,64 @@
       + '<tr class="orc-total"><th scope="row">Total</th>' + legendaSeries.map(function (sr) { return '<td>' + esc(semRs(somaDe(sr.valores))) + '</td>'; }).join('')
       + '<td>' + esc(semRs(acumFinal)) + '</td></tr>'
       + '</tbody></table></div>' + DICA_ROLAGEM + '<p class="orc-leitura">Valores em reais.</p></details>' : '';
-    let corpoQuando = n && maxAno > 0
-      ? '<div class="orc-grafico-caixa" id="orc-grafico-caixa"></div>'
-        + legendaGrafico
-        + '<p class="orc-rotulo orc-acum-tit">Acumulado ao fim do exercício</p>'
-        + '<div class="orc-grafico-caixa" id="orc-acum-caixa"></div>'
-        + '<p class="orc-leitura">Os valores são anuais, marcados nos pontos; as áreas apenas ligam um exercício ao seguinte.</p>'
+    // O esqueleto: as duas peças com o rótulo de cada uma; a faixa e o
+    // arranjo dos blocos saem na largura real. Até o primeiro desenho, os
+    // blocos ficam numa coluna só (o padrão do CSS, que serve a qualquer
+    // largura e a qualquer número de anos), e a faixa, oculta.
+    const temAnos = n > 0 && maxAno > 0;
+    const corpoQuando = temAnos
+      ? '<div class="orc-ex" id="orc-ex">'
+        + (comValor >= 2
+          ? '<div class="orc-ex-bloco" hidden><p class="orc-rotulo">Parte de cada exercício no total</p><div class="orc-ex-faixa"></div></div>'
+          : '')
+        + '<div class="orc-ex-bloco"><p class="orc-rotulo">' + (n > 1 ? 'Orçamento de cada exercício' : 'Orçamento do exercício') + '</p>'
+        + '<ul class="orc-ex-anos" role="list" aria-label="Orçamento por exercício">' + porAno.map(function (o) { return itemAno(o, 'orc-ex-v22'); }).join('') + '</ul></div>'
+        + '</div>'
         + tabelaGrafico
       : '<p class="orc-leitura">A proposta não traz valores por exercício.</p>';
-    // O destaque diz o que o gráfico não escreve: a parte do maior exercício
-    // no total e o ano em que o acumulado passa da metade. O valor de cada
-    // exercício está no ponto dele; os exercícios só do Comitê Gestor, na
-    // medida e nos marcos sob o eixo.
+    // O destaque diz o que o cartão não escreve de uma vez: o exercício de
+    // maior valor, com a parte dele no total, e o fim do ano em que o
+    // acumulado passa da metade (a marca da faixa mostra onde). Os
+    // percentuais saem como nos blocos ("mais de 99%", não "100%" antes do
+    // último ano). Com dois anos ou mais empatados no maior valor, nenhum
+    // é "o" maior: o número grande passa a ser a parte de cada um, e o texto
+    // nomeia os anos, ou diz que todo exercício com valor tem a mesma parte.
     let destaqueQuando = null;
     if (n === 1 && maxAno > 0) {
       destaqueQuando = { icone: 'fi-rr-chart-histogram', numero: String(anos[0]), unidade: '', texto: 'é o único exercício: ' + fmtCompacto(porAno[0].total) + '.' };
     } else if (iMax >= 0) {
       const iMetade = porAno.findIndex(function (o) { return o.acumulado >= acumFinal / 2; });
-      destaqueQuando = {
-        icone: 'fi-rr-chart-histogram', numero: String(anos[iMax]), unidade: '',
-        texto: 'é o exercício de maior valor, com ' + fmtPct(pctAnos[iMax]) + ' do total'
-          + (iMetade >= 0 && iMetade < n - 1 ? '; ao fim de ' + anos[iMetade] + ', o acumulado chega a ' + fmtPct(pct(porAno[iMetade].acumulado, acumFinal)) + ' do total.' : '.'),
-      };
-    }
-    let medidaQuando = 'O orçamento exercício a exercício, empilhado por ' + (modTemas.length ? 'tema' : 'destino') + (cgSerie ? ' e Comitê Gestor' : '') + ', e o acumulado ao fim de cada ano.'
-      + (soComite.length && iPrimeiroTemas >= 0 ? ' Em ' + listar(soComite.map(String)) + ' só o Comitê Gestor tem valor; os temas entram em ' + anos[iPrimeiroTemas] + '.' : '');
-    let fonteQuando = 'Soma, por exercício, das rubricas dos temas' + (cgSerie ? ' e das instituições do Comitê Gestor' : '') + ' na proposta aprovada.';
-
-    /** O que uma opção do cartão Quando? recebe (prévia, ?quando=chave): os
-        dados por exercício e por série, os formatadores e as réguas de texto
-        do cartão. Cópias dos vetores, para a opção não mexer no cartão. */
-    function contextoQuando() {
-      const rubricasPorAno = ORDEM.map(function (k) {
-        const valores = anos.map(function (_, i) {
-          return modTemas.reduce(function (s, m) { return s + valoresDe(m.t.rubricas, k)[i]; }, 0)
-            + (cgSerie ? insts.reduce(function (s, inst) { return s + valoresDe(inst.rubricas, k)[i]; }, 0) : 0);
-        });
-        return { chave: k, nome: nomeRubrica(k), curto: curtoRubrica(k), cor: COR[k] || '#999999', valores: valores, total: somaDe(valores) };
-      }).filter(function (x) { return x.total > 0; });
-      return {
-        // Os dados
-        anos: anos.slice(), n: n, periodoTxt: periodoTxt,
-        porAno: porAno.map(function (o) { return Object.assign({}, o); }),
-        series: series, cgSerie: cgSerie, legendaSeries: legendaSeries, pilha: pilha,
-        rubricasPorAno: rubricasPorAno,
-        total: total, totalTemas: totalTemas, totalComite: cgSerie ? totalComite : 0, temComite: !!cgSerie, nTemas: modTemas.length,
-        maxAno: maxAno, iMax: iMax, iPrimeiroTemas: iPrimeiroTemas, iUltimo: iUltimo, acumFinal: acumFinal,
-        pctAnos: pctAnos.slice(), soComite: soComite.slice(),
-        // A formatação
-        esc: esc, num: num, fmtMoeda: fmtMoeda, fmtCompacto: fmtCompacto, fmtInt: fmtInt, fmtPct: fmtPct, pct: pct, pc: pc,
-        semRs: semRs, compacto: compacto, partesCompacto: partesCompacto, fmtEixo: fmtEixo, passoRedondo: passoRedondo,
-        plural: plural, listar: listar, extenso: extenso, minuscula: minuscula, nomeCurto: nomeCurto,
-        // O desenho
-        FS: FS, f1: f1, medir: medir, caber: caber, caixaTexto: caixaTexto, colidem: colidem, semColisao: semColisao,
-        swatch: swatch, swatchTom: swatchTom, marcos: marcos, CHEVRON: CHEVRON, ligarDicas: ligarDicas,
-        // O que o cartão já tem
-        legendaGrafico: legendaGrafico, tabelaGrafico: tabelaGrafico,
-        raiz: raiz, sinal: controle.signal,
-      };
-    }
-    /** A dica sob o ponteiro das opções do Quando? (prévia): toda marca com
-        data-dica="Primeira linha|segunda linha" mostra a dica ao passar o
-        ponteiro, ao tocar ou ao receber o foco; a primeira linha vai em
-        negrito. A dica mora na caixa da opção (posição relativa) e volta a
-        ela se um redesenho a tirar; a marca sob o ponteiro ganha a classe
-        orc-dica-ativa e a caixa, orc-dica-on (para a opção esmaecer as
-        outras, se quiser). Chamar de novo na mesma caixa não liga nada em
-        dobro. */
-    function ligarDicas(caixa) {
-      if (!caixa || caixa._orcDicas) return;
-      caixa._orcDicas = true;
-      if (getComputedStyle(caixa).position === 'static') caixa.style.position = 'relative';
-      const dica = document.createElement('div');
-      dica.className = 'orc-quando-dica';
-      dica.setAttribute('role', 'tooltip');
-      dica.hidden = true;
-      let atual = null;
-      function limpar() {
-        caixa.querySelectorAll('.orc-dica-ativa').forEach(function (e) { e.classList.remove('orc-dica-ativa'); });
-      }
-      function mostrar(alvo, x, y) {
-        if (!dica.isConnected) caixa.appendChild(dica);
-        if (alvo !== atual) {
-          atual = alvo;
-          dica.innerHTML = String(alvo.getAttribute('data-dica') || '').split('|').map(function (l, i) {
-            return i ? '<span>' + esc(l) + '</span>' : '<b>' + esc(l) + '</b>';
-          }).join('');
-          limpar();
-          alvo.classList.add('orc-dica-ativa');
-          caixa.classList.add('orc-dica-on');
-        }
-        dica.hidden = false;
-        const cr = caixa.getBoundingClientRect();
-        const dw = dica.offsetWidth, dh = dica.offsetHeight;
-        let esq = x - cr.left + 14;
-        if (esq + dw > cr.width) esq = x - cr.left - dw - 14;
-        esq = Math.max(0, Math.min(cr.width - dw, esq));
-        let topo = y - cr.top - dh - 12;
-        if (topo < 0) topo = y - cr.top + 18;
-        dica.style.left = Math.round(esq) + 'px';
-        dica.style.top = Math.round(topo) + 'px';
-      }
-      function esconder() {
-        if (!atual && dica.hidden) return;
-        atual = null;
-        dica.hidden = true;
-        limpar();
-        caixa.classList.remove('orc-dica-on');
-      }
-      function sobPonteiro(ev) {
-        const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-dica]') : null;
-        if (alvo && caixa.contains(alvo)) mostrar(alvo, ev.clientX, ev.clientY); else esconder();
-      }
-      caixa.addEventListener('pointermove', sobPonteiro, comSinal);
-      caixa.addEventListener('pointerdown', sobPonteiro, comSinal);
-      caixa.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') esconder(); }, comSinal);
-      document.addEventListener('pointerdown', function (ev) { if (!caixa.contains(ev.target)) esconder(); }, comSinal);
-      caixa.addEventListener('focusin', function (ev) {
-        const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-dica]') : null;
-        if (alvo && caixa.contains(alvo)) { const r = alvo.getBoundingClientRect(); mostrar(alvo, r.left + r.width / 2, r.top); }
-      }, comSinal);
-      caixa.addEventListener('focusout', esconder, comSinal);
-      window.addEventListener('scroll', esconder, { passive: true, signal: controle.signal });
-    }
-    /* Prévia: ?quando=chave troca o gráfico deste cartão por uma opção
-       registrada em window.CGT_ORC_QUANDO_EXTRA[chave] (arquivos
-       propostas/quando-<chave>.js e .css). A opção recebe contextoQuando()
-       e devolve { corpo, desenhar(largura, caixa), medida, destaque, fonte,
-       tabela }. Sem o parâmetro, com chave desconhecida ou se a opção
-       falhar, fica o gráfico de áreas. */
-    let opcaoQuando = null;
-    if (n && maxAno > 0) {
-      let chaveQ = '';
-      try { chaveQ = new URLSearchParams(window.location.search).get('quando') || ''; } catch (e) { chaveQ = ''; }
-      const registro = window.CGT_ORC_QUANDO_EXTRA || {};
-      if (chaveQ && /^[a-z0-9-]+$/.test(chaveQ) && typeof registro[chaveQ] === 'function') {
-        try {
-          const oq = registro[chaveQ](contextoQuando());
-          if (oq && typeof oq.corpo === 'string') opcaoQuando = Object.assign({ chave: chaveQ }, oq);
-        } catch (e) {
-          console.error('[orçamento] a opção ?quando=' + chaveQ + ' falhou; fica o gráfico de áreas.', e);
-        }
-      } else if (chaveQ) {
-        console.warn('[orçamento] ?quando=' + chaveQ + ' não está registrada; fica o gráfico de áreas.');
+      const fimAcum = iMetade >= 0 && iMetade < n - 1
+        ? '; ao fim de ' + anos[iMetade] + ', o acumulado chega a ' + pctFrase(pctAcumTxt(porAno[iMetade])) + ' do total.' : '.';
+      const empatados = porAno.filter(function (o) { return Math.abs(o.total - maxAno) < 0.005; });
+      if (empatados.length < 2) {
+        destaqueQuando = {
+          icone: 'fi-rr-chart-histogram', numero: String(anos[iMax]), unidade: '',
+          texto: 'é o exercício de maior valor, com ' + pctFrase(pctTxt(porAno[iMax])) + ' do total' + fimAcum,
+        };
+      } else {
+        destaqueQuando = {
+          icone: 'fi-rr-chart-histogram', numero: fmtInt(pctAnos[iMax]), unidade: '%',
+          texto: (empatados.length === comValor
+            ? 'do total em cada exercício' + (comValor < n ? ' com valor' : '')
+            : 'do total em cada um dos exercícios de maior valor, ' + listar(empatados.map(function (o) { return String(o.ano); })))
+            + fimAcum,
+        };
       }
     }
-    if (opcaoQuando) {
-      corpoQuando = '<div class="orc-quando-opcao orc-quando-' + opcaoQuando.chave + '" id="orc-quando-opcao" data-quando="' + opcaoQuando.chave + '">' + opcaoQuando.corpo + '</div>'
-        + (opcaoQuando.tabela === false ? '' : tabelaGrafico);
-      if (typeof opcaoQuando.medida === 'string') medidaQuando = opcaoQuando.medida;
-      if (opcaoQuando.destaque !== undefined) destaqueQuando = opcaoQuando.destaque;
-      if (typeof opcaoQuando.fonte === 'string') fonteQuando = opcaoQuando.fonte;
-    }
+    // A medida diz o que as duas peças mostram; sem a faixa (um exercício
+    // só com valor), só os números de cada ano.
+    const comAsPartes = comPartes ? ', com a parte ' + (modTemas.length > 1 ? 'dos temas' : 'do tema') + ' e a do Comitê Gestor.' : '.';
+    const medidaQuando = !temAnos ? 'O orçamento por exercício.'
+      : comValor >= 2 ? 'Como o total aprovado se distribui pelos exercícios, e o orçamento de cada ano' + comAsPartes
+        : (n > 1 ? 'O orçamento de cada exercício' : 'O orçamento do exercício') + comAsPartes;
+    // A fonte diz de onde vem a soma, só com o que a rede tem.
+    const origens = [];
+    if (modTemas.length) origens.push(modTemas.length > 1 ? 'dos temas' : 'do tema');
+    if (cgSerie) origens.push('das instituições do Comitê Gestor');
+    const fonteQuando = origens.length
+      ? 'Soma, por exercício, das rubricas ' + origens.join(' e ') + ' na proposta aprovada.'
+      : 'Proposta aprovada da Rede.';
     const cartaoQuando = api.painel({
       id: 'orc-quando', classe: 'orc-cartao orc-c3', tag: 'Exercícios', icone: icone('fi-rr-calendar'),
       titulo: 'Quando?',
@@ -1321,32 +1573,18 @@
     }, comSinal);
     raiz.querySelectorAll('details').forEach(function (d) { d.addEventListener('toggle', medirRolagem, comSinal); });
 
-    // Os gráficos na largura real da caixa, e de novo quando ela muda; a
-    // legenda em HTML só quando o gráfico fica sem os rótulos à direita.
-    const caixaGrafico = raiz.querySelector('#orc-grafico-caixa');
-    const caixaAcum = raiz.querySelector('#orc-acum-caixa');
-    const legendaEl = raiz.querySelector('#orc-legenda-grafico');
-    let larguraAtual = 0;
-    // A opção da prévia (?quando=) desenha na largura da caixa dela.
-    const caixaOpcao = opcaoQuando ? raiz.querySelector('#orc-quando-opcao') : null;
-    let larguraOpcao = 0;
+    // O cartão 3 (a faixa e os blocos) na largura real da caixa, e de novo
+    // quando ela muda. Uma falha nele fica no console e não leva junto os
+    // outros cartões.
+    const caixaQuando = raiz.querySelector('#orc-ex');
+    let larguraQuando = 0;
     function redesenhar() {
       if (controle.signal.aborted) return;
-      if (caixaGrafico) {
-        const w = Math.max(280, Math.floor(caixaGrafico.clientWidth || 0)) || 560;
-        if (w !== larguraAtual) {
-          larguraAtual = w;
-          const g = geometria(w);
-          caixaGrafico.innerHTML = svgArea(g);
-          if (caixaAcum) caixaAcum.innerHTML = svgAcum(g);
-          if (legendaEl) legendaEl.hidden = g.comRotulos;
-        }
-      }
-      if (caixaOpcao && typeof opcaoQuando.desenhar === 'function') {
-        const w = Math.max(280, Math.floor(caixaOpcao.clientWidth || 0));
-        if (w !== larguraOpcao) {
-          larguraOpcao = w;
-          try { opcaoQuando.desenhar(w, caixaOpcao); } catch (e) { console.error('[orçamento] a opção ?quando=' + opcaoQuando.chave + ' falhou ao desenhar.', e); }
+      if (caixaQuando) {
+        const w = Math.max(240, Math.floor(caixaQuando.clientWidth || 0));
+        if (w !== larguraQuando) {
+          larguraQuando = w;
+          try { desenharQuando(caixaQuando, w); } catch (e) { console.error('[orçamento] o cartão Quando? falhou ao desenhar.', e); }
         }
       }
       medirFaixa();
@@ -1355,7 +1593,7 @@
     redesenhar();
     // Quando a fonte da página termina de carregar, as larguras medidas mudam.
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { medidas = {}; larguraAtual = 0; larguraOpcao = 0; redesenhar(); });
+      document.fonts.ready.then(function () { medidas = {}; larguraQuando = 0; redesenhar(); });
     }
     let agendado = false;
     function agendar() {

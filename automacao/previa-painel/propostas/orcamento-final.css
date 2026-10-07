@@ -1,15 +1,20 @@
 /* orcamento-final.css: a versão final da visualização do orçamento na
-   abertura (prévia local, 05/10/2026; revisão de 06/10/2026). Companheiro de
-   orcamento-final.js. Tudo escopado em #orcamento-proposta.orc-final, com
-   uma exceção: a seção é montada em .container de 1280px enquanto os painéis
-   acima têm 900px (de 900 a 1499px) e 1640px (a partir de 1500px); para
-   alinhar, o container da seção alarga e a raiz toma a largura dos painéis.
+   abertura (prévia local, 05/10/2026; revisão de 06/10/2026; cartão
+   "Quando?" refeito em 07/10/2026). Companheiro de orcamento-final.js. Tudo
+   escopado em #orcamento-proposta.orc-final, com uma exceção: a seção é
+   montada em .container de 1280px enquanto os painéis acima têm 900px (de
+   900 a 1499px) e 1640px (a partir de 1500px); para alinhar, o container da
+   seção alarga e a raiz toma a largura dos painéis.
    Cores de fundo e texto por token (--mapa-*, --color-*, --uc-primary); a
    rampa dos temas vem do JS (quatro tons da cor da rede, em variáveis
    --orc-tN-claro / --orc-tN-escuro; os valores abaixo são os da GAIA, para
    o caso de o JS ainda não ter rodado); as cores de rubrica e de instituição
-   em linha, vindas do JS. Nenhum texto abaixo de 12px, exceto a etiqueta do
-   painel (.ab-painel-tag, 10,5px), que vem da produção. */
+   em linha, vindas do JS. O cartão 3 usa só o acento (o patamar de
+   exercícios) e um cinza neutro (os outros anos), na faixa de 100% e no
+   filete de cada bloco, mais a tinta da página na marca da metade do total
+   (traço e triângulo); a tabela dele vai sem amostras de cor. Nenhum texto
+   abaixo de 12px, exceto a etiqueta do painel (.ab-painel-tag, 10,5px), que
+   vem da produção. */
 
 #abertura #secao-kpis .container { max-width: 1700px; }
 
@@ -92,8 +97,8 @@ html.darkmode #orcamento-proposta.orc-final {
     border: 0;
 }
 
-/* Os tons da rampa: a mesma classe pinta selo, barra, amostra e área, nos
-   cartões 2 e 3. */
+/* Os tons da rampa: a mesma classe pinta, no cartão 2, o selo, a barra e o
+   fio da caixa que abre. */
 #orcamento-proposta.orc-final .orc-tom-1 { --tom: var(--orc-t1); --tom-ink: var(--orc-t1-ink); }
 #orcamento-proposta.orc-final .orc-tom-2 { --tom: var(--orc-t2); --tom-ink: var(--orc-t2-ink); }
 #orcamento-proposta.orc-final .orc-tom-3 { --tom: var(--orc-t3); --tom-ink: var(--orc-t3-ink); }
@@ -449,35 +454,294 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
 }
 #orcamento-proposta.orc-final .orc-ppg-nome { min-width: 0; overflow-wrap: anywhere; padding-top: 3px; }
 
-/* ---------- 3. Quando: as áreas empilhadas e o acumulado ---------- */
-#orcamento-proposta.orc-final .orc-grafico-caixa { min-width: 0; }
-#orcamento-proposta.orc-final .orc-acum-tit { margin: 6px 0 0; }
-#orcamento-proposta.orc-final .orc-svg { display: block; width: 100%; height: auto; font-family: inherit; }
-/* A régua do JS: mede os rótulos com o CSS deles, fora do fluxo e da vista. */
+/* ---------- 3. Quando: a faixa de 100% e os números de cada exercício ---------- */
+/* A régua do JS: mede os rótulos com o CSS deles, fora do fluxo e da vista.
+   Ela mora direto na seção, fora do cartão: toda classe de texto que o JS
+   mede (orc-ex-seg-*, orc-ex-metade-txt, orc-ex-ano, orc-ex-valor,
+   orc-ex-vsub, orc-ex-vnum, orc-ex-v22 a v18, orc-ex-parte*, orc-ex-acum,
+   orc-ex-k-*, orc-ex-selo) tem a fonte, o peso e os algarismos num seletor
+   sem o cartão. */
 #orcamento-proposta.orc-final .orc-regua { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
-#orcamento-proposta.orc-final .orc-grade { stroke: var(--mapa-cartao-borda); stroke-width: 1; }
-#orcamento-proposta.orc-final .orc-eixo { stroke: var(--mapa-cartao-borda); stroke-width: 1; }
-html.darkmode #orcamento-proposta.orc-final .orc-eixo { stroke: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-tick { font-size: 12px; fill: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
-/* O vão de 2px na cor do papel entre as faixas. */
-#orcamento-proposta.orc-final .orc-area { fill: var(--tom, var(--orc-acento)); stroke: var(--orc-papel); stroke-width: 2; stroke-linejoin: round; }
-#orcamento-proposta.orc-final .orc-rot-chave { fill: var(--tom, var(--orc-acento)); stroke: var(--orc-fio); stroke-width: 1; }
-#orcamento-proposta.orc-final .orc-topo { stroke: var(--mapa-nome); stroke-width: 1.25; stroke-linejoin: round; opacity: 0.7; }
-#orcamento-proposta.orc-final .orc-ponto-ano { fill: var(--mapa-nome); stroke: var(--orc-papel); stroke-width: 2; }
-#orcamento-proposta.orc-final .orc-ponto-max { fill: var(--orc-acento); }
-#orcamento-proposta.orc-final .orc-col-val { font-size: 12px; font-weight: 600; fill: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-col-max { fill: var(--mapa-nome); font-weight: 700; }
-#orcamento-proposta.orc-final .orc-ano-rotulo { font-size: 12.5px; fill: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-ano-max { fill: var(--mapa-nome); font-weight: 700; }
-#orcamento-proposta.orc-final .orc-marca-max { stroke: var(--orc-acento); stroke-width: 3; stroke-linecap: round; }
-#orcamento-proposta.orc-final .orc-marco { font-size: 12px; fill: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-marco-max { fill: var(--mapa-nome); font-weight: 600; }
-#orcamento-proposta.orc-final .orc-rot-dir { font-size: 12px; fill: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-acum-area { fill: var(--mapa-nome); opacity: 0.05; }
-#orcamento-proposta.orc-final .orc-acum-linha { stroke: var(--mapa-nome); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-#orcamento-proposta.orc-final .orc-acum-ponto { fill: var(--mapa-nome); stroke: var(--orc-papel); stroke-width: 2; }
-#orcamento-proposta.orc-final .orc-acum-val { font-size: 12px; font-weight: 600; fill: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-acum-fim { font-weight: 700; fill: var(--mapa-nome); }
+/* Uma cor, um sentido: o acento no patamar (os exercícios a até 10% do
+   maior), o cinza neutro nos outros anos. O cinza é o único tom novo da
+   seção, conferido no validador do skill dataviz: 1,67:1 do papel claro e
+   1,97:1 do escuro (alívio: quase todo segmento tem rótulo escrito, e o
+   que fica sem ele, porque o rótulo de baixo tocaria outro, tem o valor no
+   bloco do ano, na dica e na tabela), longe do cinza do Comitê Gestor; a
+   tinta escrita sobre ele lê 10:1 no claro e 6,8:1 no escuro. A caixa leva
+   a dica (posição relativa). */
+#orcamento-proposta.orc-final .orc-ex {
+    --orc-ex-neutro: #c4c4c4;
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+html.darkmode #orcamento-proposta.orc-final .orc-ex { --orc-ex-neutro: #4d4d4d; }
+#orcamento-proposta.orc-final .orc-ex-bloco { min-width: 0; }
+#orcamento-proposta.orc-final .orc-ex-bloco > .orc-rotulo { margin: 0 0 12px; }
+
+/* 3.1 A faixa de 100%. A tinta do rótulo sobre o acento: a do tema claro
+   vem do JS (sai da cor da rede); no escuro o acento é a cor clareada e a
+   tinta, a escura. A cor do texto da faixa é a tinta principal que o SVG
+   herda (ver abaixo, fora dos segmentos). */
+#orcamento-proposta.orc-final .orc-ex-faixa { --orc-ex-acento-ink: var(--orc-ex-acento-ink-claro, #ffffff); min-width: 0; color: var(--mapa-nome); }
+html.darkmode #orcamento-proposta.orc-final .orc-ex-faixa { --orc-ex-acento-ink: #1a1a1a; }
+#orcamento-proposta.orc-final .orc-ex-svg { display: block; width: 100%; height: auto; font-family: inherit; }
+#orcamento-proposta.orc-final .orc-ex-seg-neutro { fill: var(--orc-ex-neutro); }
+#orcamento-proposta.orc-final .orc-ex-seg-acento { fill: var(--orc-acento); }
+/* O fio de 1px por dentro do cinza: a borda dele lê contra o papel. */
+#orcamento-proposta.orc-final .orc-ex-fio { fill: none; stroke: var(--orc-fio); stroke-width: 1; }
+/* Medidas pela régua: o ano em negrito e "· 27%" no peso médio. */
+#orcamento-proposta.orc-final .orc-ex-seg-ano { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#orcamento-proposta.orc-final .orc-ex-seg-pct { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Dentro dos segmentos, a tinta fica presa à cor de cada um. */
+#orcamento-proposta.orc-final .orc-ex-rot-neutro { fill: var(--mapa-nome); }
+#orcamento-proposta.orc-final .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
+/* Fora dos segmentos, sobre o papel, a tinta vem de color, com fill e
+   stroke em currentColor: o alto contraste do site (color #fff !important
+   sobre fundo preto) e as cores forçadas do sistema trocam color, e estes
+   textos e traços acompanham (com a cor fixa no fill, ficavam a 1,2:1 do
+   fundo preto). Nas cores forçadas, o Chromium só passa a cor do sistema
+   ao SVG por herança (um color escrito no próprio elemento fica como
+   está): a tinta principal vem herdada da faixa, uma div, e a secundária
+   volta à do sistema na regra de forced-colors mais abaixo. */
+#orcamento-proposta.orc-final .orc-ex-rot-fora,
+#orcamento-proposta.orc-final .orc-ex-patamar-txt { fill: currentColor; }
+/* A chave do patamar sobre a faixa: fio fino na tinta secundária, sem tracejado. */
+#orcamento-proposta.orc-final .orc-ex-patamar-linha { color: var(--mapa-detalhe); fill: none; stroke: currentColor; stroke-width: 1; }
+/* A marca da metade do total: um traço na tinta principal que passa da
+   faixa embaixo, e em cima um triângulo de tinta com a ponta junto da
+   faixa (o limite entre dois anos é só o vão de papel, sem tinta e dentro
+   da faixa). O triângulo fica no papel e lê nos dois temas: no escuro,
+   onde o traço claro sobre o acento claro fica a 1,7:1, é o triângulo que
+   acha a marca. Sem halo de papel: ele partiria o segmento em dois. O
+   rótulo é anotação, na tinta secundária. */
+#orcamento-proposta.orc-final .orc-ex-metade-linha { stroke: currentColor; stroke-width: 1.5; }
+#orcamento-proposta.orc-final .orc-ex-metade-ponta { fill: currentColor; }
+#orcamento-proposta.orc-final .orc-ex-metade-txt { font-size: 12px; font-weight: 500; color: var(--mapa-detalhe); fill: currentColor; }
+#orcamento-proposta.orc-final .orc-ex-alvo { fill: transparent; }
+/* O realce: os outros segmentos apagam só o preenchimento (e o fio do
+   cinza); os rótulos ficam inteiros, e o de dentro do acento apagado passa
+   à tinta da página (a branca, sobre o verde a 42%, ficava a 1,8:1). */
+#orcamento-proposta.orc-final .orc-ex-seg,
+#orcamento-proposta.orc-final .orc-ex-fio { transition: opacity 0.15s ease; }
+#orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
+#orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 0.42; }
+#orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--mapa-nome); }
+/* Nas cores forçadas do sistema e no alto contraste do site, o papel sob a
+   faixa vira o fundo do modo (preto, em geral), e o segmento apagado
+   perderia o contraste com qualquer tinta fixa: ali o realce não apaga
+   nada (o bloco do ano e a dica seguem dando os valores). Nas cores
+   forçadas, a tinta secundária fora dos segmentos volta à do sistema. */
+@media (forced-colors: active) {
+    #orcamento-proposta.orc-final .orc-ex-patamar-linha,
+    #orcamento-proposta.orc-final .orc-ex-metade-txt { color: CanvasText; }
+    #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
+    #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 1; }
+    #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
+}
+html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
+html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 1; }
+html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
+
+/* 3.2 Os números de cada exercício. Em blocos: as colunas, a largura
+   máxima e o vão vêm do JS (medidos). Sem o JS (antes do primeiro desenho,
+   ou se ele falhar), uma coluna só, que serve a qualquer largura e a
+   qualquer número de anos. Cada bloco sem moldura, como os cartões da
+   seção: um filete de 2px em cima, no cinza neutro ou, no patamar, no
+   acento (o mesmo da faixa). */
+#orcamento-proposta.orc-final .orc-ex-anos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: var(--orc-ex-vao, 16px);
+    row-gap: 26px;
+}
+#orcamento-proposta.orc-final .orc-ex-item {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 10px;
+    border-top: 2px solid var(--orc-ex-neutro);
+}
+#orcamento-proposta.orc-final .orc-ex-item.orc-ex-acento { border-top-color: var(--orc-acento); }
+/* O realce do ano sob o ponteiro (no bloco ou no segmento da faixa): um
+   fundo suave que passa um pouco das bordas, sem mexer no layout. */
+#orcamento-proposta.orc-final .orc-ex-item::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -2px -8px -10px;
+    border-radius: 0 0 8px 8px;
+    background: var(--orc-hover);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+#orcamento-proposta.orc-final .orc-ex-item.orc-ex-ligado::before { opacity: 1; }
+/* No bloco, o ano, o valor, a parte do total, a composição, o acumulado e o
+   selo descem um sob o outro: os dois grupos do DOM (cabeçalho e linha de
+   percentuais) se desfazem e a ordem visual vem de order. */
+#orcamento-proposta.orc-final .orc-ex-cab,
+#orcamento-proposta.orc-final .orc-ex-info { display: contents; }
+#orcamento-proposta.orc-final .orc-ex-ano {
+    order: 1;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: var(--mapa-nome);
+    font-variant-numeric: tabular-nums;
+}
+/* O número em algarismos proporcionais (número solto, não coluna), no
+   tamanho que o JS escolhe (22px no máximo, o dos fatos do cartão 1); o
+   "R$" e a unidade menores, na tinta secundária. As três partes ficam em
+   linha, na linha de base comum, separadas pelos espaços do próprio
+   parágrafo (12,5px): sem flex, o leitor de tela recebe "R$ 16,62 mi"
+   como um texto só. */
+#orcamento-proposta.orc-final .orc-ex-valor {
+    order: 2;
+    margin: 0;
+    display: block;
+    white-space: nowrap;
+    font-size: 12.5px;
+    line-height: 1.05;
+    color: var(--mapa-nome);
+}
+#orcamento-proposta.orc-final .orc-ex-vnum { font-weight: 700; letter-spacing: -0.02em; }
+#orcamento-proposta.orc-final .orc-ex-v22 { font-size: 22px; }
+#orcamento-proposta.orc-final .orc-ex-v20 { font-size: 20px; }
+#orcamento-proposta.orc-final .orc-ex-v18 { font-size: 18px; }
+#orcamento-proposta.orc-final .orc-ex-vsub { font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-ex-parte {
+    order: 3;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.3;
+    color: var(--mapa-detalhe);
+    font-variant-numeric: tabular-nums;
+}
+#orcamento-proposta.orc-final .orc-ex-parte-num { font-size: 12.5px; font-weight: 700; color: var(--mapa-nome); font-variant-numeric: tabular-nums; }
+/* A composição em duas linhas: rótulo na tinta secundária à esquerda,
+   valor na principal à direita, a 6px um do outro no mínimo (o COMP_VAO do
+   JS, que mede o bloco com ele). */
+#orcamento-proposta.orc-final .orc-ex-comp { order: 4; margin: 7px 0 0; display: grid; gap: 3px; }
+#orcamento-proposta.orc-final .orc-ex-comp div { display: flex; align-items: baseline; justify-content: space-between; gap: 0 6px; }
+#orcamento-proposta.orc-final .orc-ex-k-rot { margin: 0; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--mapa-detalhe); }
+#orcamento-proposta.orc-final .orc-ex-k-val {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--mapa-nome);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+#orcamento-proposta.orc-final .orc-ex-acum {
+    order: 5;
+    margin: 3px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--mapa-detalhe);
+    font-variant-numeric: tabular-nums;
+}
+#orcamento-proposta.orc-final .orc-ex-selos { order: 6; margin: 7px 0 0; display: flex; flex-wrap: wrap; gap: 4px; }
+#orcamento-proposta.orc-final .orc-ex-selo {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--mapa-trilho);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--mapa-nome);
+    white-space: nowrap;
+}
+
+/* Em linhas (o JS marca .orc-ex-linhas na caixa estreita, quando os blocos
+   não cabem numa fila nem em duas filas de três ou mais, como no celular):
+   uma linha por exercício, com o filete por separador. O ano e o valor em
+   cima; embaixo, a parte do total e o acumulado; a composição à direita,
+   com a mesma largura em toda linha (rótulos e valores alinhados de um ano
+   ao outro, rente ao fim da última linha de texto), ou embaixo quando não
+   cabe (.orc-ex-empilha). */
+#orcamento-proposta.orc-final .orc-ex-anos.orc-ex-linhas { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "cab comp" "info comp" "selos selos";
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 1px;
+    padding: 5px 0 7px;
+}
+#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-item::before { inset: -2px -6px 0; border-radius: 0 0 6px 6px; }
+#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-cab { grid-area: cab; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+/* A parte do total e o acumulado numa linha, com um ponto entre eles. Se a
+   linha mais larga não comporta os dois (o "acumulado 100%" é o mais
+   largo), o JS marca .orc-ex-quebra e o acumulado desce em todas as
+   linhas, sem o ponto: a decisão é uma só, para nenhum ano ficar com uma
+   linha a mais que os outros (a medida tem 2px de folga). A quebra por
+   linha continua possível para quem aumenta o espaçamento do texto. Cada
+   um leva o ponto num prefixo de 14px (o INFO_SEP do JS); a caixa começa
+   14px antes da coluna e corta essa faixa, que é onde cai o prefixo do
+   primeiro de cada linha. */
+#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-info {
+    grid-area: info;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1px 0;
+    min-width: 0;
+    margin-left: -14px;
+    clip-path: inset(0 0 0 14px);
+}
+#orcamento-proposta.orc-final .orc-ex-linhas.orc-ex-quebra .orc-ex-acum { flex-basis: 100%; }
+#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-info > p::before {
+    content: "·";
+    content: "·" / "";
+    display: inline-block;
+    width: 14px;
+    text-align: center;
+}
+#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-acum { margin: 0; }
+#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-comp { grid-area: comp; align-self: end; width: var(--orc-ex-comp, auto); margin: 0; }
+#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-selos { grid-area: selos; margin: 4px 0 0; }
+#orcamento-proposta.orc-final .orc-ex-linhas.orc-ex-empilha .orc-ex-item { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cab" "info" "comp" "selos"; }
+#orcamento-proposta.orc-final .orc-ex-linhas.orc-ex-empilha .orc-ex-comp { align-self: start; margin-top: 4px; }
+
+/* A dica sob o ponteiro (toda marca com data-dica): os valores exatos. A
+   borda transparente não aparece no uso normal, mas vira linha nas cores
+   forçadas do sistema e no alto contraste do site (que pinta toda borda de
+   branco), onde o fundo e a sombra somem e a dica se misturaria ao texto
+   de baixo. */
+#orcamento-proposta.orc-final .orc-dica {
+    position: absolute;
+    z-index: 6;
+    pointer-events: none;
+    display: grid;
+    gap: 2px;
+    max-width: 260px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: var(--mapa-nome);
+    color: var(--orc-papel);
+    font-size: 12.5px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+#orcamento-proposta.orc-final .orc-dica b { font-weight: 700; }
 
 /* As tabelas (por exercício; por instituição). O resumo diz o estado: o
    chevron gira e o texto troca. Quando a tabela rola de lado (o JS marca
@@ -562,9 +826,12 @@ html.darkmode #orcamento-proposta.orc-final .orc-tabela tbody tr:hover { backgro
 /* ---------- 4. Quem executa: a cor da instituição à esquerda ---------- */
 #orcamento-proposta.orc-final .orc-inst-cor { display: block; width: 5px; height: 30px; border-radius: 3px; }
 
-/* ---------- Movimento: só o chevron, e nada quando a pessoa pede menos ---------- */
+/* ---------- Movimento: o chevron e o realce, e nada quando a pessoa pede menos ---------- */
 @media (prefers-reduced-motion: reduce) {
-    #orcamento-proposta.orc-final .orc-chev { transition: none; }
+    #orcamento-proposta.orc-final .orc-chev,
+    #orcamento-proposta.orc-final .orc-ex-seg,
+    #orcamento-proposta.orc-final .orc-ex-fio,
+    #orcamento-proposta.orc-final .orc-ex-item::before { transition: none; }
 }
 
 /* ---------- Celular ---------- */
@@ -583,24 +850,6 @@ html.darkmode #orcamento-proposta.orc-final .orc-tabela tbody tr:hover { backgro
     #orcamento-proposta.orc-final .orc-ppg-btn { min-height: 44px; align-items: center; padding: 6px 4px; }
     #orcamento-proposta.orc-final .orc-ppg-nome { padding-top: 0; }
     #orcamento-proposta.orc-final .orc-detalhes summary { min-height: 44px; }
+    #orcamento-proposta.orc-final .orc-ex { gap: 18px; }
+    #orcamento-proposta.orc-final .orc-ex-bloco > .orc-rotulo { margin-bottom: 10px; }
 }
-
-/* A dica das opções do Quando? (prévia, ?quando=chave). */
-#orcamento-proposta.orc-final .orc-quando-opcao { position: relative; min-width: 0; }
-#orcamento-proposta.orc-final .orc-quando-dica {
-    position: absolute;
-    z-index: 6;
-    pointer-events: none;
-    display: grid;
-    gap: 2px;
-    max-width: 260px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--mapa-nome);
-    color: var(--orc-papel);
-    font-size: 12.5px;
-    line-height: 1.35;
-    font-variant-numeric: tabular-nums;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-}
-#orcamento-proposta.orc-final .orc-quando-dica b { font-weight: 700; }
