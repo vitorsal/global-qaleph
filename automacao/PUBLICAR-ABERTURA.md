@@ -1,5 +1,84 @@
 # Roteiro: publicar a abertura pública da rede (global.qaleph.com/gaia)
 
+## 07/10/2026: o orçamento aprovado em quatro cartões
+
+O que muda na página `/gaia`: abaixo do mapa e do painel das bolsas, o
+orçamento passa a ser UMA seção, "Orçamento aprovado da Rede, 2026 a 2030",
+com quatro cartões: "Quanto a Rede tem?", "Para quem vai?" (os temas e o
+Comitê Gestor; o nome de cada programa abre o orçamento dele), "Quando?" (a
+faixa do total por exercício e um bloco de números por ano) e "Quem executa
+no Comitê Gestor?". Saem as três seções antigas: os quatro números do
+orçamento (Orçamento Total, Executado, Saldo Disponível, Prestação
+Pendente), "Comitê Gestor: Missões, Ações e Bolsas" e "Valores por Tema". O
+globo, o mapa, os painéis e as logos não mudam.
+
+Arquivos: `public/redes/abertura-orcamento.js` e
+`public/assets/css/abertura-orcamento.css`, novos, e as mudanças em
+`public/redes/index.html`, `public/redes/abertura.js` e
+`public/assets/css/abertura.css`. O dado é o mesmo `publico/resumo` que já
+está no ar, e a seção nova funciona com ele como está.
+
+Antes, os cuidados do passo 0 da primeira publicação, mais abaixo
+(`git pull`, a conta, o projeto). O deploy publica a pasta `public/` do
+clone de onde ele roda: ela tem de ter os arquivos acima.
+
+### Passo 1: só o Hosting
+
+```
+firebase deploy --only hosting --project global-qaleph
+```
+
+Sem regras: `firestore.rules` não mudou, e a página lê o mesmo documento.
+
+Conferir, no PowerShell ou no Prompt de Comando (`curl.exe` com o `.exe`,
+para o PowerShell não trocar pelo `Invoke-WebRequest`):
+
+```
+curl.exe -s https://global.qaleph.com/redes/abertura-orcamento.js | findstr CGT_ABERTURA_ORCAMENTO
+curl.exe -s https://global.qaleph.com/gaia | findstr secao-orcamento
+```
+
+As duas linhas têm de imprimir algo. Depois, abrir
+`https://global.qaleph.com/gaia` com Ctrl+F5 (o JS e o CSS ficam até 5
+minutos no cache do navegador) e rolar até abaixo do painel das bolsas: os
+quatro cartões estão lá, e os quatro números antigos, o Comitê Gestor em
+barras e os "Valores por Tema" não aparecem mais. No celular, o cartão
+"Quando?" mostra uma linha por ano. Se a seção não aparecer, o console do
+navegador (F12) diz por quê, numa linha que começa com
+`[CGT] abertura orçamento:`; o resto da página continua de pé.
+
+### Passo 2: recarregar `publico`, para os nomes dos programas
+
+No ar, parte dos nomes dos programas ainda está em maiúsculas
+("CIÊNCIAS AMBIENTAIS" ao lado de "Biodiversidade Animal") e um está sem
+acento ("Saude Coletiva"). O pacote local já os traz em caixa de título e
+com acento (commit af6d7d2); falta gravar `publico` de novo, só essa
+coleção. É a ferramenta do passo 3 da primeira publicação:
+
+```
+python automacao/carga-proposta/conferir.py
+python automacao/carga-proposta/servir.py
+```
+
+Abre `http://localhost:8787/automacao/carga-proposta/` (pelo nome
+`localhost`, não por `127.0.0.1`). Na página: **Sessão** com a conta Google
+do Comitê Administrativo da UFG na rede; no **Pré-voo**, desmarcar todas as
+coleções e marcar só `publico` (1 documento); **Carga**: clicar em
+Carregar. O relatório tem de trazer `publico: 1 gravados (0 novos, 1
+atualizados)` e `0 erros`.
+
+Conferir: recarregar `https://global.qaleph.com/gaia`, abrir um tema em
+"Para quem vai?" e ler os programas: "Ciências Ambientais" e "Saúde
+Coletiva", em caixa de título e com acento, e nenhum nome todo em
+maiúsculas. O mesmo nome aparece no título da caixa que abre ao clicar nele.
+
+Para voltar atrás: o console do Firebase guarda as versões anteriores do
+Hosting (Hosting, histórico de versões), e a anterior pode ser reposta de
+lá. A carga do passo 2 só regrava o documento público com os mesmos
+valores e os nomes corrigidos.
+
+## A primeira publicação (03/10/2026)
+
 Para quem tem acesso ao projeto Firebase `global-qaleph` (a conta que faz
 `firebase deploy`). São três passos, nesta ordem, e o terceiro é o que
 costuma ser esquecido: sem ele a página abre só com o globo.

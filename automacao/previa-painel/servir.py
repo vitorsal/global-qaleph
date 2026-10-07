@@ -52,22 +52,28 @@ PROPOSTAS_HEAD = ('<link rel="stylesheet" href="/gaia/propostas/estilos.css">\n'
                   '<script src="/gaia/propostas/estilos.js"></script>\n'
                   '<link rel="stylesheet" href="/gaia/propostas/paineis.css">\n'
                   '<script src="/gaia/propostas/paineis.js"></script>\n'
-                  # As quatro propostas de visualizacao do orcamento (05/10/2026),
-                  # um arquivo por proposta; `?orcamento=chave` escolhe.
+                  # As propostas de visualizacao do orcamento que nao foram
+                  # escolhidas, um arquivo por proposta; `?orcamento=chave` troca
+                  # a secao de producao por uma delas. A escolhida, a versao
+                  # final, foi para producao em 07/10/2026
+                  # (public/redes/abertura-orcamento.js e
+                  # public/assets/css/abertura-orcamento.css).
                   + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/orcamento-{k}.css">\n'
                             f'<script src="/gaia/propostas/orcamento-{k}.js"></script>\n'
                             for k in ('executivo', 'fluxo', 'mosaico', 'relatorio',
-                                      'linha', 'radial', 'matriz', 'instituicoes', 'final')))
+                                      'linha', 'radial', 'matriz', 'instituicoes')))
 
 
 def pagina_do_orcamento(tema):
-    """So' as tres secoes do orcamento da porta de entrada (KPIs, Comite
-    Gestor, valores por tema), recortadas do index.html, para comparar as
-    propostas de visualizacao: `?orcamento=chave` (abertura.js le) troca as
-    tres pela proposta; sem o parametro, e' o desenho de producao."""
+    """So' a secao do orcamento da porta de entrada (#secao-orcamento),
+    recortada do index.html. Sem `?orcamento=`, e' a de producao: os quatro
+    cartoes que /redes/abertura-orcamento.js desenha (a versao final,
+    aprovada em 07/10/2026). Com `?orcamento=chave` (abertura.js le), a raiz
+    da secao da' lugar a uma das propostas que nao foram escolhidas, para
+    comparar."""
     import json
     html = open(PORTA_DE_ENTRADA, encoding='utf-8').read()
-    secoes = ''.join(recortar(html, s) for s in ('secao-kpis', 'secao-comite', 'secao-financeiro'))
+    secao = recortar(html, 'secao-orcamento')
     resumo = json.dumps(resumo_publico(), ensure_ascii=False)
     return f"""<!doctype html>
 <html lang="pt-BR" class="{tema}">
@@ -79,8 +85,10 @@ def pagina_do_orcamento(tema):
 <link rel="stylesheet" href="/assets/css/capes-global.css">
 <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 <link rel="stylesheet" href="/assets/css/abertura.css">
+<link rel="stylesheet" href="/assets/css/abertura-orcamento.css">
 {PROPOSTAS_HEAD}<script>window.CGT_ABERTURA_PREVIA = {resumo};</script>
 <script src="/redes/assets/rotas.js"></script>
+<script defer src="/redes/abertura-orcamento.js"></script>
 <script defer src="/redes/abertura.js"></script>
 <style>
   html, body {{ margin: 0; background: var(--color-bg); }}
@@ -89,7 +97,7 @@ def pagina_do_orcamento(tema):
 </head>
 <body>
 <div id="abertura" class="cg-main" hidden>
-{secoes}
+{secao}
 </div>
 </body>
 </html>

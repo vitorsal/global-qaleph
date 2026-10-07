@@ -10,8 +10,8 @@ Mostra, com dado real, sem Firebase e sem login:
   com três painéis explicativos ao redor (ODS à esquerda, políticas públicas
   à direita, bolsas com filtro por tema ou Comitê Gestor abaixo; cada um com
   pergunta, medida, gráfico, número de destaque e fonte, de
-  `publico/resumo.analises`), orçamento,
-  Comitê Gestor e valores por tema. Sem menu lateral: ele é do sistema, atrás
+  `publico/resumo.analises`) e o orçamento aprovado em quatro cartões
+  (`/redes/abertura-orcamento.js`). Sem menu lateral: ele é do sistema, atrás
   do login;
 - **os blocos de `/redes/painel/painel-visuais.js`**, `/gaia/previa.html`, como
   ficam dentro do sistema, com a moldura (barra superior e lateral);
@@ -62,19 +62,24 @@ Abre `http://localhost:8788/gaia/` (a abertura). O painel fica em
 abertura o tema é o de `theme.js`: gravar `localStorage['daf-theme'] = 'dark'`
 e recarregar.
 
-`/gaia/propostas-orcamento.html` compara as **quatro propostas de
-visualização do orçamento** (05/10/2026): a mesma seção da abertura (o lugar
-dos KPIs, do Comitê Gestor e dos valores por tema) desenhada de quatro jeitos,
-nos dois temas e em largura de desktop ou de celular. Cada proposta é um par
-`propostas/orcamento-<chave>.js` + `.css` que registra
-`window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento[chave]`, uma função
-`(r, api, raiz)` que desenha tudo num contêiner só; `?orcamento=chave` escolhe
-(em `/gaia/`, na página inteira, ou em `/gaia/orcamento.html`, só a seção).
-Chaves: `executivo` (painel executivo), `fluxo` (diagrama de fluxo com seletor
-de exercício), `mosaico` (treemap dos 54 PPGs por tema) e `relatorio` (quatro
-cartões no idioma dos painéis). A `api` é a `window.CGT_ABERTURA_API`, que
-ganhou `linhaRubrica`, `corNota`, `COR_RUBRICA`, `el` e `abrirPopupPpg`. Em
-produção nenhuma proposta é carregada; a escolhida migra para `abertura.js`.
+`/gaia/propostas-orcamento.html` compara a **seção do orçamento** de
+produção com as **oito propostas de visualização** que não foram escolhidas,
+nos dois temas e em largura de desktop ou de celular. A de produção é a
+versão final, escolhida entre 05 e 07/10/2026: quatro cartões desenhados por
+`public/redes/abertura-orcamento.js`, com o CSS em
+`public/assets/css/abertura-orcamento.css`, que `/gaia/orcamento.html`
+mostra sem parâmetro. Cada proposta é um par de arquivos,
+`propostas/orcamento-<chave>.js` e `.css`, que registra
+`window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento[chave]`,
+uma função `(r, api, raiz)` que desenha tudo num contêiner só, no lugar da
+raiz da seção de produção; `?orcamento=chave` escolhe (em `/gaia/`, na
+página inteira, ou em `/gaia/orcamento.html`, só a seção). Chaves:
+`executivo` (painel executivo), `fluxo` (diagrama de fluxo com seletor de
+exercício), `mosaico` (treemap dos 54 PPGs por tema), `relatorio` (quatro
+cartões no idioma dos painéis), `linha`, `radial`, `matriz` e
+`instituicoes`. A `api` é a `window.CGT_ABERTURA_API`, a mesma que a seção
+de produção recebe, com `linhaRubrica`, `corNota`, `COR_RUBRICA`, `el` e
+`abrirPopupPpg`. Em produção nenhuma proposta é carregada.
 
 Desde 03/10/2026 o mapa vem solto na página: o mesmo desenho, com o relevo
 se dissolvendo no papel em vez da caixa retangular (`ESTILOS.integrado` em

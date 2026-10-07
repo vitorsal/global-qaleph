@@ -1,10 +1,19 @@
-/* orcamento-final.css: a versão final da visualização do orçamento na
-   abertura (prévia local, 05/10/2026; revisão de 06/10/2026; cartão
-   "Quando?" refeito em 07/10/2026). Companheiro de orcamento-final.js. Tudo
-   escopado em #orcamento-proposta.orc-final, com uma exceção: a seção é
-   montada em .container de 1280px enquanto os painéis acima têm 900px (de
-   900 a 1499px) e 1640px (a partir de 1500px); para alinhar, o container da
+/* ============================================================
+   abertura-orcamento.css: o orçamento aprovado da Rede na abertura
+   pública, em /{rede}: a seção #secao-orcamento de /redes/index.html.
+
+   Companheiro de /redes/abertura-orcamento.js, que desenha os quatro
+   cartões em #orcamento-rede e lhe dá a classe orc-rede. Tudo escopado em
+   #orcamento-rede.orc-rede, com uma exceção: a seção é montada em
+   .container de 1280px enquanto os painéis acima têm 900px (de 900 a
+   1499px) e 1640px (a partir de 1500px); para alinhar, o container da
    seção alarga e a raiz toma a largura dos painéis.
+   A seção foi escolhida na prévia local entre 05 e 07/10/2026 (as
+   propostas que não foram escolhidas ficam em
+   automacao/previa-painel/propostas). Lá a raiz tinha outro id e outra
+   classe; aqui é #orcamento-rede.orc-rede, também um id e uma classe: a
+   força dos seletores é a mesma, e a cascata contra abertura.css e
+   capes-global.css também.
    Cores de fundo e texto por token (--mapa-*, --color-*, --uc-primary); a
    rampa dos temas vem do JS (quatro tons da cor da rede, em variáveis
    --orc-tN-claro / --orc-tN-escuro; os valores abaixo são os da GAIA, para
@@ -14,12 +23,13 @@
    filete de cada bloco, mais a tinta da página na marca da metade do total
    (traço e triângulo); a tabela dele vai sem amostras de cor. Nenhum texto
    abaixo de 12px, exceto a etiqueta do painel (.ab-painel-tag, 10,5px), que
-   vem da produção. */
+   vem de abertura.css.
+   ============================================================ */
 
-#abertura #secao-kpis .container { max-width: 1700px; }
+#abertura #secao-orcamento .container { max-width: 1700px; }
 
 /* ---------- A raiz, alinhada aos painéis ---------- */
-#orcamento-proposta.orc-final {
+#orcamento-rede.orc-rede {
     --orc-t1: var(--orc-t1-claro, #003614);
     --orc-t2: var(--orc-t2-claro, #27633c);
     --orc-t3: var(--orc-t3-claro, #3f9464);
@@ -50,7 +60,7 @@
     font-family: var(--font-main, inherit);
     color: var(--mapa-nome);
 }
-html.darkmode #orcamento-proposta.orc-final {
+html.darkmode #orcamento-rede.orc-rede {
     --orc-t1: var(--orc-t1-escuro, #cbf2be);
     --orc-t2: var(--orc-t2-escuro, #7ad471);
     --orc-t3: var(--orc-t3-escuro, #579f5f);
@@ -72,20 +82,20 @@ html.darkmode #orcamento-proposta.orc-final {
    rede: o --uc-primary-light de abertura.css é verde em qualquer rede. Sem
    color-mix, ficam os valores acima. */
 @supports (background: color-mix(in srgb, red 7%, transparent)) {
-    #orcamento-proposta.orc-final {
+    #orcamento-rede.orc-rede {
         --orc-hover: color-mix(in srgb, var(--uc-primary, #2E7D32) 7%, transparent);
         --orc-aberto: color-mix(in srgb, var(--uc-primary, #2E7D32) 7%, transparent);
     }
 }
 @media (min-width: 900px) and (max-width: 1499px) {
-    #orcamento-proposta.orc-final { max-width: 900px; }
+    #orcamento-rede.orc-rede { max-width: 900px; }
 }
 @media (min-width: 1500px) {
-    #orcamento-proposta.orc-final { max-width: 1640px; }
+    #orcamento-rede.orc-rede { max-width: 1640px; }
 }
-#orcamento-proposta.orc-final [hidden] { display: none !important; }
-#orcamento-proposta.orc-final p { margin: 0; }
-#orcamento-proposta.orc-final .orc-sr {
+#orcamento-rede.orc-rede [hidden] { display: none !important; }
+#orcamento-rede.orc-rede p { margin: 0; }
+#orcamento-rede.orc-rede .orc-sr {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -99,15 +109,15 @@ html.darkmode #orcamento-proposta.orc-final {
 
 /* Os tons da rampa: a mesma classe pinta, no cartão 2, o selo, a barra e o
    fio da caixa que abre. */
-#orcamento-proposta.orc-final .orc-tom-1 { --tom: var(--orc-t1); --tom-ink: var(--orc-t1-ink); }
-#orcamento-proposta.orc-final .orc-tom-2 { --tom: var(--orc-t2); --tom-ink: var(--orc-t2-ink); }
-#orcamento-proposta.orc-final .orc-tom-3 { --tom: var(--orc-t3); --tom-ink: var(--orc-t3-ink); }
-#orcamento-proposta.orc-final .orc-tom-4 { --tom: var(--orc-t4); --tom-ink: var(--orc-t4-ink); }
-#orcamento-proposta.orc-final .orc-tom-cg { --tom: var(--orc-cg); --tom-ink: var(--orc-cg-ink); }
+#orcamento-rede.orc-rede .orc-tom-1 { --tom: var(--orc-t1); --tom-ink: var(--orc-t1-ink); }
+#orcamento-rede.orc-rede .orc-tom-2 { --tom: var(--orc-t2); --tom-ink: var(--orc-t2-ink); }
+#orcamento-rede.orc-rede .orc-tom-3 { --tom: var(--orc-t3); --tom-ink: var(--orc-t3-ink); }
+#orcamento-rede.orc-rede .orc-tom-4 { --tom: var(--orc-t4); --tom-ink: var(--orc-t4-ink); }
+#orcamento-rede.orc-rede .orc-tom-cg { --tom: var(--orc-cg); --tom-ink: var(--orc-cg-ink); }
 
 /* ---------- O olho da seção ---------- */
-#orcamento-proposta.orc-final .orc-cab { margin: 0; }
-#orcamento-proposta.orc-final .orc-cab-titulo {
+#orcamento-rede.orc-rede .orc-cab { margin: 0; }
+#orcamento-rede.orc-rede .orc-cab-titulo {
     margin: 0;
     font-size: 12px;
     font-weight: 600;
@@ -120,10 +130,10 @@ html.darkmode #orcamento-proposta.orc-final {
    900px dos painéis, de 900 a 1499px). A partir de 1500px, duas colunas
    independentes, 1 e 2 à esquerda, 3 e 4 à direita: abrir um tema à
    esquerda não abre vazio sob o gráfico da direita. */
-#orcamento-proposta.orc-final .orc-colunas { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
-#orcamento-proposta.orc-final .orc-col { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+#orcamento-rede.orc-rede .orc-colunas { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+#orcamento-rede.orc-rede .orc-col { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
 @media (min-width: 1500px) {
-    #orcamento-proposta.orc-final .orc-colunas {
+    #orcamento-rede.orc-rede .orc-colunas {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0 56px;
@@ -133,7 +143,7 @@ html.darkmode #orcamento-proposta.orc-final {
 
 /* Os cartões sem moldura nem sombra, como os painéis laterais de produção:
    o conteúdo assenta no papel da página, separado só pelo vão. */
-#orcamento-proposta.orc-final .ab-painel {
+#orcamento-rede.orc-rede .ab-painel {
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -141,12 +151,12 @@ html.darkmode #orcamento-proposta.orc-final {
     box-shadow: none;
     min-width: 0;
 }
-#orcamento-proposta.orc-final .ab-painel-corpo { gap: 14px; }
-#orcamento-proposta.orc-final .ab-painel-fonte { font-size: 12px; }
-html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgba(255, 255, 255, 0.08); }
+#orcamento-rede.orc-rede .ab-painel-corpo { gap: 14px; }
+#orcamento-rede.orc-rede .ab-painel-fonte { font-size: 12px; }
+html.darkmode #orcamento-rede.orc-rede .ab-destaque-icone { background: rgba(255, 255, 255, 0.08); }
 
 /* ---------- Peças comuns ---------- */
-#orcamento-proposta.orc-final .orc-rotulo {
+#orcamento-rede.orc-rede .orc-rotulo {
     margin: 0 0 6px;
     font-size: 12px;
     font-weight: 600;
@@ -154,7 +164,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     text-transform: uppercase;
     color: var(--mapa-detalhe);
 }
-#orcamento-proposta.orc-final .orc-sw {
+#orcamento-rede.orc-rede .orc-sw {
     display: inline-block;
     width: 12px;
     height: 12px;
@@ -164,7 +174,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     flex: 0 0 auto;
     background: var(--tom, #999999);
 }
-#orcamento-proposta.orc-final .orc-ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+#orcamento-rede.orc-rede .orc-ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
 /* As marcas pequenas (amostras, selos, pontos) com o fio interno de 1px: a
    cor fica, e a borda dela lê contra o papel, a 3:1 nos tons dos temas; nas
    cores que vêm da página (rubricas e instituições) fica entre 2,8 e 3:1 no
@@ -172,14 +182,14 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
    o fio mais forte: a dos temas lê 3:1 contra ele nos dois temas; a das
    rubricas do Comitê fica abaixo disso, e o valor de cada uma está escrito
    na legenda e na tabela. */
-#orcamento-proposta.orc-final .orc-sw,
-#orcamento-proposta.orc-final .orc-selo,
-#orcamento-proposta.orc-final .orc-nota,
-#orcamento-proposta.orc-final .orc-ponto,
-#orcamento-proposta.orc-final .orc-inst-cor { box-shadow: inset 0 0 0 1px var(--orc-fio); }
-#orcamento-proposta.orc-final .orc-fill,
-#orcamento-proposta.orc-final .orc-pilha-seg { box-shadow: inset 0 0 0 1px var(--orc-fio-barra); }
-#orcamento-proposta.orc-final .orc-legenda {
+#orcamento-rede.orc-rede .orc-sw,
+#orcamento-rede.orc-rede .orc-selo,
+#orcamento-rede.orc-rede .orc-nota,
+#orcamento-rede.orc-rede .orc-ponto,
+#orcamento-rede.orc-rede .orc-inst-cor { box-shadow: inset 0 0 0 1px var(--orc-fio); }
+#orcamento-rede.orc-rede .orc-fill,
+#orcamento-rede.orc-rede .orc-pilha-seg { box-shadow: inset 0 0 0 1px var(--orc-fio-barra); }
+#orcamento-rede.orc-rede .orc-legenda {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -189,18 +199,18 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     font-size: 12px;
     color: var(--mapa-detalhe);
 }
-#orcamento-proposta.orc-final .orc-legenda li { display: inline-flex; align-items: center; }
-#orcamento-proposta.orc-final .orc-legenda-totais { gap: 6px 20px; font-size: 12.5px; }
-#orcamento-proposta.orc-final .orc-legenda-totais span { color: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-leg-total { margin-left: 6px; font-weight: 600; color: var(--mapa-nome); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#orcamento-proposta.orc-final .orc-leitura { margin: 0; font-size: 12px; line-height: 1.45; color: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-chev { flex: 0 0 auto; color: var(--mapa-detalhe); transition: transform 0.2s ease; }
-#orcamento-proposta.orc-final [aria-expanded="true"] .orc-chev { transform: rotate(180deg); }
+#orcamento-rede.orc-rede .orc-legenda li { display: inline-flex; align-items: center; }
+#orcamento-rede.orc-rede .orc-legenda-totais { gap: 6px 20px; font-size: 12.5px; }
+#orcamento-rede.orc-rede .orc-legenda-totais span { color: var(--mapa-nome); }
+#orcamento-rede.orc-rede .orc-leg-total { margin-left: 6px; font-weight: 600; color: var(--mapa-nome); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#orcamento-rede.orc-rede .orc-leitura { margin: 0; font-size: 12px; line-height: 1.45; color: var(--mapa-detalhe); }
+#orcamento-rede.orc-rede .orc-chev { flex: 0 0 auto; color: var(--mapa-detalhe); transition: transform 0.2s ease; }
+#orcamento-rede.orc-rede [aria-expanded="true"] .orc-chev { transform: rotate(180deg); }
 
 /* Botões que abrem e fecham (tema, Comitê Gestor, instituição): uma grade
    com a barra na segunda linha, para o alvo do toque ser a linha inteira. */
-#orcamento-proposta.orc-final .orc-destino-cab,
-#orcamento-proposta.orc-final .orc-inst-cab {
+#orcamento-rede.orc-rede .orc-destino-cab,
+#orcamento-rede.orc-rede .orc-inst-cab {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto 16px;
     gap: 6px 10px;
@@ -217,19 +227,19 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     text-align: left;
     cursor: pointer;
 }
-#orcamento-proposta.orc-final .orc-destino-cab:hover,
-#orcamento-proposta.orc-final .orc-inst-cab:hover { background: var(--orc-hover); }
-#orcamento-proposta.orc-final button:focus-visible,
-#orcamento-proposta.orc-final summary:focus-visible,
-#orcamento-proposta.orc-final .orc-rolagem:focus-visible {
+#orcamento-rede.orc-rede .orc-destino-cab:hover,
+#orcamento-rede.orc-rede .orc-inst-cab:hover { background: var(--orc-hover); }
+#orcamento-rede.orc-rede button:focus-visible,
+#orcamento-rede.orc-rede summary:focus-visible,
+#orcamento-rede.orc-rede .orc-rolagem:focus-visible {
     outline: 2px solid var(--orc-acento);
     outline-offset: 2px;
 }
-#orcamento-proposta.orc-final .orc-destino-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#orcamento-proposta.orc-final .orc-destino-nome { font-size: 13.5px; font-weight: 600; line-height: 1.25; color: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-destino-nome i { font-style: normal; font-weight: 500; font-size: 12px; color: var(--mapa-detalhe); margin-left: 4px; }
-#orcamento-proposta.orc-final .orc-destino-meta { font-size: 12px; line-height: 1.3; color: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-destino-val {
+#orcamento-rede.orc-rede .orc-destino-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#orcamento-rede.orc-rede .orc-destino-nome { font-size: 13.5px; font-weight: 600; line-height: 1.25; color: var(--mapa-nome); }
+#orcamento-rede.orc-rede .orc-destino-nome i { font-style: normal; font-weight: 500; font-size: 12px; color: var(--mapa-detalhe); margin-left: 4px; }
+#orcamento-rede.orc-rede .orc-destino-meta { font-size: 12px; line-height: 1.3; color: var(--mapa-detalhe); }
+#orcamento-rede.orc-rede .orc-destino-val {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -240,9 +250,9 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-#orcamento-proposta.orc-final .orc-destino-val small { font-size: 12px; font-weight: 500; color: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-trilho,
-#orcamento-proposta.orc-final .orc-pilha {
+#orcamento-rede.orc-rede .orc-destino-val small { font-size: 12px; font-weight: 500; color: var(--mapa-detalhe); }
+#orcamento-rede.orc-rede .orc-trilho,
+#orcamento-rede.orc-rede .orc-pilha {
     grid-column: 1 / -1;
     display: flex;
     gap: 2px;
@@ -251,14 +261,14 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     background: var(--mapa-trilho);
     overflow: hidden;
 }
-#orcamento-proposta.orc-final .orc-fill { display: block; height: 100%; border-radius: 100px; background: var(--tom, var(--orc-acento)); }
-#orcamento-proposta.orc-final .orc-pilha-seg { display: block; height: 100%; min-width: 2px; }
-#orcamento-proposta.orc-final .orc-pilha-seg:first-child { border-radius: 100px 0 0 100px; }
-#orcamento-proposta.orc-final .orc-pilha-seg:last-child { border-radius: 0 100px 100px 0; }
+#orcamento-rede.orc-rede .orc-fill { display: block; height: 100%; border-radius: 100px; background: var(--tom, var(--orc-acento)); }
+#orcamento-rede.orc-rede .orc-pilha-seg { display: block; height: 100%; min-width: 2px; }
+#orcamento-rede.orc-rede .orc-pilha-seg:first-child { border-radius: 100px 0 0 100px; }
+#orcamento-rede.orc-rede .orc-pilha-seg:last-child { border-radius: 0 100px 100px 0; }
 
 /* O corpo que abre: a caixa suave da página, com fio na cor do tema ou da
    instituição (o mesmo desenho da .ab-info dos painéis). */
-#orcamento-proposta.orc-final .orc-destino-corpo {
+#orcamento-rede.orc-rede .orc-destino-corpo {
     margin: 4px 6px 6px;
     padding: 12px 14px;
     border-left: 3px solid var(--tom, var(--orc-acento));
@@ -267,8 +277,8 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
 }
 
 /* ---------- 1. Quanto: o herói, os fatos e a faixa por rubrica ---------- */
-#orcamento-proposta.orc-final .orc-hero { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 0; }
-#orcamento-proposta.orc-final .orc-hero-num {
+#orcamento-rede.orc-rede .orc-hero { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 0; }
+#orcamento-rede.orc-rede .orc-hero-num {
     margin: 0;
     font-size: 56px;
     font-weight: 700;
@@ -277,25 +287,25 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     color: var(--mapa-nome);
     white-space: nowrap;
 }
-#orcamento-proposta.orc-final .orc-hero-moeda,
-#orcamento-proposta.orc-final .orc-hero-unid {
+#orcamento-rede.orc-rede .orc-hero-moeda,
+#orcamento-rede.orc-rede .orc-hero-unid {
     font-size: 0.4em;
     font-weight: 500;
     letter-spacing: 0;
     color: var(--mapa-detalhe);
 }
-#orcamento-proposta.orc-final .orc-hero-moeda { margin-right: 0.22em; vertical-align: 0.95em; }
-#orcamento-proposta.orc-final .orc-hero-unid { margin-left: 0.22em; }
-#orcamento-proposta.orc-final .orc-hero-sub { font-size: 12.5px; color: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
+#orcamento-rede.orc-rede .orc-hero-moeda { margin-right: 0.22em; vertical-align: 0.95em; }
+#orcamento-rede.orc-rede .orc-hero-unid { margin-left: 0.22em; }
+#orcamento-rede.orc-rede .orc-hero-sub { font-size: 12.5px; color: var(--mapa-detalhe); font-variant-numeric: tabular-nums; }
 
 /* Os quatro fatos (da proposta G): filete na cor da rede, número e nota. */
-#orcamento-proposta.orc-final .orc-fatos {
+#orcamento-rede.orc-rede .orc-fatos {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px 14px;
     margin: 12px 0 18px;
 }
-#orcamento-proposta.orc-final .orc-fatos div {
+#orcamento-rede.orc-rede .orc-fatos div {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -303,7 +313,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     border-left: 2px solid var(--orc-acento);
     min-width: 0;
 }
-#orcamento-proposta.orc-final .orc-fatos dt {
+#orcamento-rede.orc-rede .orc-fatos dt {
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -311,7 +321,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     line-height: 1.25;
     color: var(--mapa-detalhe);
 }
-#orcamento-proposta.orc-final .orc-fatos dd {
+#orcamento-rede.orc-rede .orc-fatos dd {
     margin: 0;
     font-size: 22px;
     line-height: 1;
@@ -319,8 +329,8 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     letter-spacing: -0.02em;
     color: var(--mapa-nome);
 }
-#orcamento-proposta.orc-final .orc-fatos.orc-fatos-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
-#orcamento-proposta.orc-final .orc-fatos dd small {
+#orcamento-rede.orc-rede .orc-fatos.orc-fatos-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+#orcamento-rede.orc-rede .orc-fatos dd small {
     display: block;
     margin-top: 4px;
     font-size: 12px;
@@ -334,14 +344,14 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
 /* A faixa por rubrica com o percentual dentro do segmento que couber. Cada
    segmento traz flex: 1 1 <parte>% do JS: as bases somam 100% mais os vãos
    e o encolhimento proporcional fecha a faixa sem cortar o último. */
-#orcamento-proposta.orc-final .orc-faixa {
+#orcamento-rede.orc-rede .orc-faixa {
     display: flex;
     gap: 2px;
     height: 28px;
     border-radius: 6px;
     overflow: hidden;
 }
-#orcamento-proposta.orc-final .orc-faixa-seg {
+#orcamento-rede.orc-rede .orc-faixa-seg {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -354,8 +364,8 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
 }
 /* A legenda das rubricas com largura de legenda, não a do cartão: na coluna
    de 900px, o nome ficava a mais de 600px do valor. */
-#orcamento-proposta.orc-final .orc-legenda-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; max-width: 440px; }
-#orcamento-proposta.orc-final .orc-legenda-lista li {
+#orcamento-rede.orc-rede .orc-legenda-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; max-width: 440px; }
+#orcamento-rede.orc-rede .orc-legenda-lista li {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto 44px;
     gap: 0 10px;
@@ -363,15 +373,15 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     font-size: 12.5px;
     line-height: 1.3;
 }
-#orcamento-proposta.orc-final .orc-legenda-lista .orc-sw { margin-right: 0; }
-#orcamento-proposta.orc-final .orc-leg-nome { color: var(--mapa-nome); min-width: 0; }
-#orcamento-proposta.orc-final .orc-leg-val { color: var(--mapa-nome); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#orcamento-proposta.orc-final .orc-leg-pct { color: var(--mapa-detalhe); font-variant-numeric: tabular-nums; text-align: right; }
+#orcamento-rede.orc-rede .orc-legenda-lista .orc-sw { margin-right: 0; }
+#orcamento-rede.orc-rede .orc-leg-nome { color: var(--mapa-nome); min-width: 0; }
+#orcamento-rede.orc-rede .orc-leg-val { color: var(--mapa-nome); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#orcamento-rede.orc-rede .orc-leg-pct { color: var(--mapa-detalhe); font-variant-numeric: tabular-nums; text-align: right; }
 
 /* ---------- 2. Para quem: temas e Comitê Gestor, com os PPGs ---------- */
-#orcamento-proposta.orc-final .orc-destinos,
-#orcamento-proposta.orc-final .orc-insts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-#orcamento-proposta.orc-final .orc-selo {
+#orcamento-rede.orc-rede .orc-destinos,
+#orcamento-rede.orc-rede .orc-insts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+#orcamento-rede.orc-rede .orc-selo {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -385,11 +395,11 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     background: var(--tom, var(--orc-acento));
     color: var(--tom-ink, #ffffff);
 }
-#orcamento-proposta.orc-final .orc-ficha { margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: 12px; line-height: 1.4; }
-#orcamento-proposta.orc-final .orc-ficha div { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
-#orcamento-proposta.orc-final .orc-ficha dt { flex: 0 0 92px; font-weight: 600; color: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-ficha dd { margin: 0; flex: 1 1 200px; min-width: 0; color: var(--mapa-nome); display: flex; flex-wrap: wrap; gap: 4px 6px; }
-#orcamento-proposta.orc-final .orc-chip {
+#orcamento-rede.orc-rede .orc-ficha { margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: 12px; line-height: 1.4; }
+#orcamento-rede.orc-rede .orc-ficha div { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+#orcamento-rede.orc-rede .orc-ficha dt { flex: 0 0 92px; font-weight: 600; color: var(--mapa-detalhe); }
+#orcamento-rede.orc-rede .orc-ficha dd { margin: 0; flex: 1 1 200px; min-width: 0; color: var(--mapa-nome); display: flex; flex-wrap: wrap; gap: 4px 6px; }
+#orcamento-rede.orc-rede .orc-chip {
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
@@ -400,14 +410,14 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-#orcamento-proposta.orc-final .orc-chip b { font-weight: 700; margin-right: 4px; }
-#orcamento-proposta.orc-final .orc-ies-grade {
+#orcamento-rede.orc-rede .orc-chip b { font-weight: 700; margin-right: 4px; }
+#orcamento-rede.orc-rede .orc-ies-grade {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 10px 20px;
 }
-#orcamento-proposta.orc-final .orc-ies { min-width: 0; }
-#orcamento-proposta.orc-final .orc-ies-cab {
+#orcamento-rede.orc-rede .orc-ies { min-width: 0; }
+#orcamento-rede.orc-rede .orc-ies-cab {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -417,11 +427,11 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     font-size: 12px;
     color: var(--mapa-detalhe);
 }
-#orcamento-proposta.orc-final .orc-ies-cab b { color: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-ies-cab i { font-style: normal; font-size: 12px; }
-#orcamento-proposta.orc-final .orc-ies-cab span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
-#orcamento-proposta.orc-final .orc-ppgs { list-style: none; margin: 0; padding: 0; }
-#orcamento-proposta.orc-final .orc-ppg-btn {
+#orcamento-rede.orc-rede .orc-ies-cab b { color: var(--mapa-nome); }
+#orcamento-rede.orc-rede .orc-ies-cab i { font-style: normal; font-size: 12px; }
+#orcamento-rede.orc-rede .orc-ies-cab span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+#orcamento-rede.orc-rede .orc-ppgs { list-style: none; margin: 0; padding: 0; }
+#orcamento-rede.orc-rede .orc-ppg-btn {
     display: flex;
     align-items: flex-start;
     gap: 8px;
@@ -439,9 +449,9 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     text-align: left;
     cursor: pointer;
 }
-#orcamento-proposta.orc-final .orc-ppg-texto { cursor: default; }
-#orcamento-proposta.orc-final button.orc-ppg-btn:hover .orc-ppg-nome { color: var(--orc-acento); text-decoration: underline; }
-#orcamento-proposta.orc-final .orc-nota {
+#orcamento-rede.orc-rede .orc-ppg-texto { cursor: default; }
+#orcamento-rede.orc-rede button.orc-ppg-btn:hover .orc-ppg-nome { color: var(--orc-acento); text-decoration: underline; }
+#orcamento-rede.orc-rede .orc-nota {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -452,7 +462,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     font-weight: 700;
     flex: 0 0 auto;
 }
-#orcamento-proposta.orc-final .orc-ppg-nome { min-width: 0; overflow-wrap: anywhere; padding-top: 3px; }
+#orcamento-rede.orc-rede .orc-ppg-nome { min-width: 0; overflow-wrap: anywhere; padding-top: 3px; }
 
 /* ---------- 3. Quando: a faixa de 100% e os números de cada exercício ---------- */
 /* A régua do JS: mede os rótulos com o CSS deles, fora do fluxo e da vista.
@@ -461,7 +471,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
    orc-ex-vsub, orc-ex-vnum, orc-ex-v22 a v18, orc-ex-parte*, orc-ex-acum,
    orc-ex-k-*, orc-ex-selo) tem a fonte, o peso e os algarismos num seletor
    sem o cartão. */
-#orcamento-proposta.orc-final .orc-regua { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+#orcamento-rede.orc-rede .orc-regua { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 /* Uma cor, um sentido: o acento no patamar (os exercícios a até 10% do
    maior), o cinza neutro nos outros anos. O cinza é o único tom novo da
    seção, conferido no validador do skill dataviz: 1,67:1 do papel claro e
@@ -470,7 +480,7 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
    bloco do ano, na dica e na tabela), longe do cinza do Comitê Gestor; a
    tinta escrita sobre ele lê 10:1 no claro e 6,8:1 no escuro. A caixa leva
    a dica (posição relativa). */
-#orcamento-proposta.orc-final .orc-ex {
+#orcamento-rede.orc-rede .orc-ex {
     --orc-ex-neutro: #c4c4c4;
     position: relative;
     min-width: 0;
@@ -478,27 +488,27 @@ html.darkmode #orcamento-proposta.orc-final .ab-destaque-icone { background: rgb
     flex-direction: column;
     gap: 30px;
 }
-html.darkmode #orcamento-proposta.orc-final .orc-ex { --orc-ex-neutro: #4d4d4d; }
-#orcamento-proposta.orc-final .orc-ex-bloco { min-width: 0; }
-#orcamento-proposta.orc-final .orc-ex-bloco > .orc-rotulo { margin: 0 0 12px; }
+html.darkmode #orcamento-rede.orc-rede .orc-ex { --orc-ex-neutro: #4d4d4d; }
+#orcamento-rede.orc-rede .orc-ex-bloco { min-width: 0; }
+#orcamento-rede.orc-rede .orc-ex-bloco > .orc-rotulo { margin: 0 0 12px; }
 
 /* 3.1 A faixa de 100%. A tinta do rótulo sobre o acento: a do tema claro
    vem do JS (sai da cor da rede); no escuro o acento é a cor clareada e a
    tinta, a escura. A cor do texto da faixa é a tinta principal que o SVG
    herda (ver abaixo, fora dos segmentos). */
-#orcamento-proposta.orc-final .orc-ex-faixa { --orc-ex-acento-ink: var(--orc-ex-acento-ink-claro, #ffffff); min-width: 0; color: var(--mapa-nome); }
-html.darkmode #orcamento-proposta.orc-final .orc-ex-faixa { --orc-ex-acento-ink: #1a1a1a; }
-#orcamento-proposta.orc-final .orc-ex-svg { display: block; width: 100%; height: auto; font-family: inherit; }
-#orcamento-proposta.orc-final .orc-ex-seg-neutro { fill: var(--orc-ex-neutro); }
-#orcamento-proposta.orc-final .orc-ex-seg-acento { fill: var(--orc-acento); }
+#orcamento-rede.orc-rede .orc-ex-faixa { --orc-ex-acento-ink: var(--orc-ex-acento-ink-claro, #ffffff); min-width: 0; color: var(--mapa-nome); }
+html.darkmode #orcamento-rede.orc-rede .orc-ex-faixa { --orc-ex-acento-ink: #1a1a1a; }
+#orcamento-rede.orc-rede .orc-ex-svg { display: block; width: 100%; height: auto; font-family: inherit; }
+#orcamento-rede.orc-rede .orc-ex-seg-neutro { fill: var(--orc-ex-neutro); }
+#orcamento-rede.orc-rede .orc-ex-seg-acento { fill: var(--orc-acento); }
 /* O fio de 1px por dentro do cinza: a borda dele lê contra o papel. */
-#orcamento-proposta.orc-final .orc-ex-fio { fill: none; stroke: var(--orc-fio); stroke-width: 1; }
+#orcamento-rede.orc-rede .orc-ex-fio { fill: none; stroke: var(--orc-fio); stroke-width: 1; }
 /* Medidas pela régua: o ano em negrito e "· 27%" no peso médio. */
-#orcamento-proposta.orc-final .orc-ex-seg-ano { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-#orcamento-proposta.orc-final .orc-ex-seg-pct { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+#orcamento-rede.orc-rede .orc-ex-seg-ano { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#orcamento-rede.orc-rede .orc-ex-seg-pct { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 /* Dentro dos segmentos, a tinta fica presa à cor de cada um. */
-#orcamento-proposta.orc-final .orc-ex-rot-neutro { fill: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
+#orcamento-rede.orc-rede .orc-ex-rot-neutro { fill: var(--mapa-nome); }
+#orcamento-rede.orc-rede .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
 /* Fora dos segmentos, sobre o papel, a tinta vem de color, com fill e
    stroke em currentColor: o alto contraste do site (color #fff !important
    sobre fundo preto) e as cores forçadas do sistema trocam color, e estes
@@ -507,10 +517,10 @@ html.darkmode #orcamento-proposta.orc-final .orc-ex-faixa { --orc-ex-acento-ink:
    ao SVG por herança (um color escrito no próprio elemento fica como
    está): a tinta principal vem herdada da faixa, uma div, e a secundária
    volta à do sistema na regra de forced-colors mais abaixo. */
-#orcamento-proposta.orc-final .orc-ex-rot-fora,
-#orcamento-proposta.orc-final .orc-ex-patamar-txt { fill: currentColor; }
+#orcamento-rede.orc-rede .orc-ex-rot-fora,
+#orcamento-rede.orc-rede .orc-ex-patamar-txt { fill: currentColor; }
 /* A chave do patamar sobre a faixa: fio fino na tinta secundária, sem tracejado. */
-#orcamento-proposta.orc-final .orc-ex-patamar-linha { color: var(--mapa-detalhe); fill: none; stroke: currentColor; stroke-width: 1; }
+#orcamento-rede.orc-rede .orc-ex-patamar-linha { color: var(--mapa-detalhe); fill: none; stroke: currentColor; stroke-width: 1; }
 /* A marca da metade do total: um traço na tinta principal que passa da
    faixa embaixo, e em cima um triângulo de tinta com a ponta junto da
    faixa (o limite entre dois anos é só o vão de papel, sem tinta e dentro
@@ -518,33 +528,33 @@ html.darkmode #orcamento-proposta.orc-final .orc-ex-faixa { --orc-ex-acento-ink:
    onde o traço claro sobre o acento claro fica a 1,7:1, é o triângulo que
    acha a marca. Sem halo de papel: ele partiria o segmento em dois. O
    rótulo é anotação, na tinta secundária. */
-#orcamento-proposta.orc-final .orc-ex-metade-linha { stroke: currentColor; stroke-width: 1.5; }
-#orcamento-proposta.orc-final .orc-ex-metade-ponta { fill: currentColor; }
-#orcamento-proposta.orc-final .orc-ex-metade-txt { font-size: 12px; font-weight: 500; color: var(--mapa-detalhe); fill: currentColor; }
-#orcamento-proposta.orc-final .orc-ex-alvo { fill: transparent; }
+#orcamento-rede.orc-rede .orc-ex-metade-linha { stroke: currentColor; stroke-width: 1.5; }
+#orcamento-rede.orc-rede .orc-ex-metade-ponta { fill: currentColor; }
+#orcamento-rede.orc-rede .orc-ex-metade-txt { font-size: 12px; font-weight: 500; color: var(--mapa-detalhe); fill: currentColor; }
+#orcamento-rede.orc-rede .orc-ex-alvo { fill: transparent; }
 /* O realce: os outros segmentos apagam só o preenchimento (e o fio do
    cinza); os rótulos ficam inteiros, e o de dentro do acento apagado passa
    à tinta da página (a branca, sobre o verde a 42%, ficava a 1,8:1). */
-#orcamento-proposta.orc-final .orc-ex-seg,
-#orcamento-proposta.orc-final .orc-ex-fio { transition: opacity 0.15s ease; }
-#orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
-#orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 0.42; }
-#orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--mapa-nome); }
+#orcamento-rede.orc-rede .orc-ex-seg,
+#orcamento-rede.orc-rede .orc-ex-fio { transition: opacity 0.15s ease; }
+#orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
+#orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 0.42; }
+#orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--mapa-nome); }
 /* Nas cores forçadas do sistema e no alto contraste do site, o papel sob a
    faixa vira o fundo do modo (preto, em geral), e o segmento apagado
    perderia o contraste com qualquer tinta fixa: ali o realce não apaga
    nada (o bloco do ano e a dica seguem dando os valores). Nas cores
    forçadas, a tinta secundária fora dos segmentos volta à do sistema. */
 @media (forced-colors: active) {
-    #orcamento-proposta.orc-final .orc-ex-patamar-linha,
-    #orcamento-proposta.orc-final .orc-ex-metade-txt { color: CanvasText; }
-    #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
-    #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 1; }
-    #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
+    #orcamento-rede.orc-rede .orc-ex-patamar-linha,
+    #orcamento-rede.orc-rede .orc-ex-metade-txt { color: CanvasText; }
+    #orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
+    #orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 1; }
+    #orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
 }
-html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
-html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 1; }
-html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
+html.qg-alto-contraste #orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-seg,
+html.qg-alto-contraste #orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-fio { opacity: 1; }
+html.qg-alto-contraste #orcamento-rede.orc-rede .orc-ex-ligado-on .orc-ex-seg-g:not(.orc-ex-ligado) .orc-ex-rot-acento { fill: var(--orc-ex-acento-ink); }
 
 /* 3.2 Os números de cada exercício. Em blocos: as colunas, a largura
    máxima e o vão vêm do JS (medidos). Sem o JS (antes do primeiro desenho,
@@ -552,7 +562,7 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
    qualquer número de anos. Cada bloco sem moldura, como os cartões da
    seção: um filete de 2px em cima, no cinza neutro ou, no patamar, no
    acento (o mesmo da faixa). */
-#orcamento-proposta.orc-final .orc-ex-anos {
+#orcamento-rede.orc-rede .orc-ex-anos {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -561,7 +571,7 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     column-gap: var(--orc-ex-vao, 16px);
     row-gap: 26px;
 }
-#orcamento-proposta.orc-final .orc-ex-item {
+#orcamento-rede.orc-rede .orc-ex-item {
     position: relative;
     isolation: isolate;
     min-width: 0;
@@ -571,10 +581,10 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     padding-top: 10px;
     border-top: 2px solid var(--orc-ex-neutro);
 }
-#orcamento-proposta.orc-final .orc-ex-item.orc-ex-acento { border-top-color: var(--orc-acento); }
+#orcamento-rede.orc-rede .orc-ex-item.orc-ex-acento { border-top-color: var(--orc-acento); }
 /* O realce do ano sob o ponteiro (no bloco ou no segmento da faixa): um
    fundo suave que passa um pouco das bordas, sem mexer no layout. */
-#orcamento-proposta.orc-final .orc-ex-item::before {
+#orcamento-rede.orc-rede .orc-ex-item::before {
     content: '';
     position: absolute;
     z-index: -1;
@@ -585,13 +595,13 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     pointer-events: none;
     transition: opacity 0.15s ease;
 }
-#orcamento-proposta.orc-final .orc-ex-item.orc-ex-ligado::before { opacity: 1; }
+#orcamento-rede.orc-rede .orc-ex-item.orc-ex-ligado::before { opacity: 1; }
 /* No bloco, o ano, o valor, a parte do total, a composição, o acumulado e o
    selo descem um sob o outro: os dois grupos do DOM (cabeçalho e linha de
    percentuais) se desfazem e a ordem visual vem de order. */
-#orcamento-proposta.orc-final .orc-ex-cab,
-#orcamento-proposta.orc-final .orc-ex-info { display: contents; }
-#orcamento-proposta.orc-final .orc-ex-ano {
+#orcamento-rede.orc-rede .orc-ex-cab,
+#orcamento-rede.orc-rede .orc-ex-info { display: contents; }
+#orcamento-rede.orc-rede .orc-ex-ano {
     order: 1;
     margin: 0;
     font-size: 13px;
@@ -607,7 +617,7 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
    linha, na linha de base comum, separadas pelos espaços do próprio
    parágrafo (12,5px): sem flex, o leitor de tela recebe "R$ 16,62 mi"
    como um texto só. */
-#orcamento-proposta.orc-final .orc-ex-valor {
+#orcamento-rede.orc-rede .orc-ex-valor {
     order: 2;
     margin: 0;
     display: block;
@@ -616,12 +626,12 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     line-height: 1.05;
     color: var(--mapa-nome);
 }
-#orcamento-proposta.orc-final .orc-ex-vnum { font-weight: 700; letter-spacing: -0.02em; }
-#orcamento-proposta.orc-final .orc-ex-v22 { font-size: 22px; }
-#orcamento-proposta.orc-final .orc-ex-v20 { font-size: 20px; }
-#orcamento-proposta.orc-final .orc-ex-v18 { font-size: 18px; }
-#orcamento-proposta.orc-final .orc-ex-vsub { font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-ex-parte {
+#orcamento-rede.orc-rede .orc-ex-vnum { font-weight: 700; letter-spacing: -0.02em; }
+#orcamento-rede.orc-rede .orc-ex-v22 { font-size: 22px; }
+#orcamento-rede.orc-rede .orc-ex-v20 { font-size: 20px; }
+#orcamento-rede.orc-rede .orc-ex-v18 { font-size: 18px; }
+#orcamento-rede.orc-rede .orc-ex-vsub { font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--mapa-detalhe); }
+#orcamento-rede.orc-rede .orc-ex-parte {
     order: 3;
     margin: 0;
     font-size: 12.5px;
@@ -629,14 +639,14 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     color: var(--mapa-detalhe);
     font-variant-numeric: tabular-nums;
 }
-#orcamento-proposta.orc-final .orc-ex-parte-num { font-size: 12.5px; font-weight: 700; color: var(--mapa-nome); font-variant-numeric: tabular-nums; }
+#orcamento-rede.orc-rede .orc-ex-parte-num { font-size: 12.5px; font-weight: 700; color: var(--mapa-nome); font-variant-numeric: tabular-nums; }
 /* A composição em duas linhas: rótulo na tinta secundária à esquerda,
    valor na principal à direita, a 6px um do outro no mínimo (o COMP_VAO do
    JS, que mede o bloco com ele). */
-#orcamento-proposta.orc-final .orc-ex-comp { order: 4; margin: 7px 0 0; display: grid; gap: 3px; }
-#orcamento-proposta.orc-final .orc-ex-comp div { display: flex; align-items: baseline; justify-content: space-between; gap: 0 6px; }
-#orcamento-proposta.orc-final .orc-ex-k-rot { margin: 0; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-ex-k-val {
+#orcamento-rede.orc-rede .orc-ex-comp { order: 4; margin: 7px 0 0; display: grid; gap: 3px; }
+#orcamento-rede.orc-rede .orc-ex-comp div { display: flex; align-items: baseline; justify-content: space-between; gap: 0 6px; }
+#orcamento-rede.orc-rede .orc-ex-k-rot { margin: 0; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--mapa-detalhe); }
+#orcamento-rede.orc-rede .orc-ex-k-val {
     margin: 0;
     font-size: 12px;
     font-weight: 600;
@@ -645,7 +655,7 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-#orcamento-proposta.orc-final .orc-ex-acum {
+#orcamento-rede.orc-rede .orc-ex-acum {
     order: 5;
     margin: 3px 0 0;
     font-size: 12px;
@@ -653,8 +663,8 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     color: var(--mapa-detalhe);
     font-variant-numeric: tabular-nums;
 }
-#orcamento-proposta.orc-final .orc-ex-selos { order: 6; margin: 7px 0 0; display: flex; flex-wrap: wrap; gap: 4px; }
-#orcamento-proposta.orc-final .orc-ex-selo {
+#orcamento-rede.orc-rede .orc-ex-selos { order: 6; margin: 7px 0 0; display: flex; flex-wrap: wrap; gap: 4px; }
+#orcamento-rede.orc-rede .orc-ex-selo {
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
@@ -674,8 +684,8 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
    com a mesma largura em toda linha (rótulos e valores alinhados de um ano
    ao outro, rente ao fim da última linha de texto), ou embaixo quando não
    cabe (.orc-ex-empilha). */
-#orcamento-proposta.orc-final .orc-ex-anos.orc-ex-linhas { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
-#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-item {
+#orcamento-rede.orc-rede .orc-ex-anos.orc-ex-linhas { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+#orcamento-rede.orc-rede .orc-ex-linhas .orc-ex-item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "cab comp" "info comp" "selos selos";
@@ -684,8 +694,8 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     row-gap: 1px;
     padding: 5px 0 7px;
 }
-#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-item::before { inset: -2px -6px 0; border-radius: 0 0 6px 6px; }
-#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-cab { grid-area: cab; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+#orcamento-rede.orc-rede .orc-ex-linhas .orc-ex-item::before { inset: -2px -6px 0; border-radius: 0 0 6px 6px; }
+#orcamento-rede.orc-rede .orc-ex-linhas .orc-ex-cab { grid-area: cab; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 /* A parte do total e o acumulado numa linha, com um ponto entre eles. Se a
    linha mais larga não comporta os dois (o "acumulado 100%" é o mais
    largo), o JS marca .orc-ex-quebra e o acumulado desce em todas as
@@ -695,7 +705,7 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
    um leva o ponto num prefixo de 14px (o INFO_SEP do JS); a caixa começa
    14px antes da coluna e corta essa faixa, que é onde cai o prefixo do
    primeiro de cada linha. */
-#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-info {
+#orcamento-rede.orc-rede .orc-ex-linhas .orc-ex-info {
     grid-area: info;
     display: flex;
     flex-wrap: wrap;
@@ -705,26 +715,26 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     margin-left: -14px;
     clip-path: inset(0 0 0 14px);
 }
-#orcamento-proposta.orc-final .orc-ex-linhas.orc-ex-quebra .orc-ex-acum { flex-basis: 100%; }
-#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-info > p::before {
+#orcamento-rede.orc-rede .orc-ex-linhas.orc-ex-quebra .orc-ex-acum { flex-basis: 100%; }
+#orcamento-rede.orc-rede .orc-ex-linhas .orc-ex-info > p::before {
     content: "·";
     content: "·" / "";
     display: inline-block;
     width: 14px;
     text-align: center;
 }
-#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-acum { margin: 0; }
-#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-comp { grid-area: comp; align-self: end; width: var(--orc-ex-comp, auto); margin: 0; }
-#orcamento-proposta.orc-final .orc-ex-linhas .orc-ex-selos { grid-area: selos; margin: 4px 0 0; }
-#orcamento-proposta.orc-final .orc-ex-linhas.orc-ex-empilha .orc-ex-item { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cab" "info" "comp" "selos"; }
-#orcamento-proposta.orc-final .orc-ex-linhas.orc-ex-empilha .orc-ex-comp { align-self: start; margin-top: 4px; }
+#orcamento-rede.orc-rede .orc-ex-linhas .orc-ex-acum { margin: 0; }
+#orcamento-rede.orc-rede .orc-ex-linhas .orc-ex-comp { grid-area: comp; align-self: end; width: var(--orc-ex-comp, auto); margin: 0; }
+#orcamento-rede.orc-rede .orc-ex-linhas .orc-ex-selos { grid-area: selos; margin: 4px 0 0; }
+#orcamento-rede.orc-rede .orc-ex-linhas.orc-ex-empilha .orc-ex-item { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cab" "info" "comp" "selos"; }
+#orcamento-rede.orc-rede .orc-ex-linhas.orc-ex-empilha .orc-ex-comp { align-self: start; margin-top: 4px; }
 
 /* A dica sob o ponteiro (toda marca com data-dica): os valores exatos. A
    borda transparente não aparece no uso normal, mas vira linha nas cores
    forçadas do sistema e no alto contraste do site (que pinta toda borda de
    branco), onde o fundo e a sombra somem e a dica se misturaria ao texto
    de baixo. */
-#orcamento-proposta.orc-final .orc-dica {
+#orcamento-rede.orc-rede .orc-dica {
     position: absolute;
     z-index: 6;
     pointer-events: none;
@@ -741,13 +751,13 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     font-variant-numeric: tabular-nums;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 }
-#orcamento-proposta.orc-final .orc-dica b { font-weight: 700; }
+#orcamento-rede.orc-rede .orc-dica b { font-weight: 700; }
 
 /* As tabelas (por exercício; por instituição). O resumo diz o estado: o
    chevron gira e o texto troca. Quando a tabela rola de lado (o JS marca
    .orc-rola), aparecem a dica e a coluna Exercício fixa, com fundo e filete. */
-#orcamento-proposta.orc-final .orc-detalhes { margin-top: 2px; font-size: 12px; }
-#orcamento-proposta.orc-final .orc-detalhes summary {
+#orcamento-rede.orc-rede .orc-detalhes { margin-top: 2px; font-size: 12px; }
+#orcamento-rede.orc-rede .orc-detalhes summary {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -761,12 +771,12 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     max-width: 100%;
     list-style: none;
 }
-#orcamento-proposta.orc-final .orc-detalhes summary::-webkit-details-marker { display: none; }
-#orcamento-proposta.orc-final .orc-detalhes summary .orc-chev { color: currentColor; }
-#orcamento-proposta.orc-final .orc-detalhes[open] > summary .orc-chev { transform: rotate(180deg); }
-#orcamento-proposta.orc-final .orc-detalhes:not([open]) .orc-sum-fechar,
-#orcamento-proposta.orc-final .orc-detalhes[open] .orc-sum-abrir { display: none; }
-#orcamento-proposta.orc-final .orc-rolagem {
+#orcamento-rede.orc-rede .orc-detalhes summary::-webkit-details-marker { display: none; }
+#orcamento-rede.orc-rede .orc-detalhes summary .orc-chev { color: currentColor; }
+#orcamento-rede.orc-rede .orc-detalhes[open] > summary .orc-chev { transform: rotate(180deg); }
+#orcamento-rede.orc-rede .orc-detalhes:not([open]) .orc-sum-fechar,
+#orcamento-rede.orc-rede .orc-detalhes[open] .orc-sum-abrir { display: none; }
+#orcamento-rede.orc-rede .orc-rolagem {
     --orc-fundo-fixo: var(--orc-papel);
     overflow-x: auto;
     margin-top: 8px;
@@ -774,18 +784,18 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
     border-radius: 2px;
 }
 /* Dentro da caixa que abre, o fundo da coluna fixa repete a caixa sobre o papel. */
-#orcamento-proposta.orc-final .orc-destino-corpo .orc-rolagem { --orc-fundo-fixo: linear-gradient(var(--orc-aberto), var(--orc-aberto)), var(--orc-papel); }
-#orcamento-proposta.orc-final .orc-rolagem-dica { margin: 6px 0 0; font-size: 12px; color: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-rolagem + .orc-rolagem-dica + .orc-leitura,
-#orcamento-proposta.orc-final .orc-rolagem + .orc-leitura { margin-top: 6px; }
-#orcamento-proposta.orc-final .orc-tabela {
+#orcamento-rede.orc-rede .orc-destino-corpo .orc-rolagem { --orc-fundo-fixo: linear-gradient(var(--orc-aberto), var(--orc-aberto)), var(--orc-papel); }
+#orcamento-rede.orc-rede .orc-rolagem-dica { margin: 6px 0 0; font-size: 12px; color: var(--mapa-detalhe); }
+#orcamento-rede.orc-rede .orc-rolagem + .orc-rolagem-dica + .orc-leitura,
+#orcamento-rede.orc-rede .orc-rolagem + .orc-leitura { margin-top: 6px; }
+#orcamento-rede.orc-rede .orc-tabela {
     border-collapse: collapse;
     width: 100%;
     font-size: 12px;
     line-height: 1.3;
 }
-#orcamento-proposta.orc-final .orc-tabela th,
-#orcamento-proposta.orc-final .orc-tabela td {
+#orcamento-rede.orc-rede .orc-tabela th,
+#orcamento-rede.orc-rede .orc-tabela td {
     padding: 5px 7px;
     text-align: right;
     border-bottom: 1px solid var(--mapa-cartao-borda);
@@ -794,15 +804,15 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
 }
 /* Os cabeçalhos das colunas quebram linha ("4. Ciência e Inovação"), para a
    tabela caber sem rolar a partir de 760px. */
-#orcamento-proposta.orc-final .orc-tabela thead th { white-space: normal; vertical-align: bottom; font-weight: 600; color: var(--mapa-detalhe); }
-#orcamento-proposta.orc-final .orc-tabela th:first-child { text-align: left; padding-left: 2px; }
-#orcamento-proposta.orc-final .orc-tabela td:last-child,
-#orcamento-proposta.orc-final .orc-tabela th:last-child { padding-right: 2px; }
-#orcamento-proposta.orc-final .orc-tabela tbody th { font-weight: 500; color: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-tabela td { color: var(--mapa-nome); }
-#orcamento-proposta.orc-final .orc-tabela .orc-total th,
-#orcamento-proposta.orc-final .orc-tabela .orc-total td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--mapa-cartao-borda); }
-#orcamento-proposta.orc-final .orc-rola .orc-tabela th:first-child {
+#orcamento-rede.orc-rede .orc-tabela thead th { white-space: normal; vertical-align: bottom; font-weight: 600; color: var(--mapa-detalhe); }
+#orcamento-rede.orc-rede .orc-tabela th:first-child { text-align: left; padding-left: 2px; }
+#orcamento-rede.orc-rede .orc-tabela td:last-child,
+#orcamento-rede.orc-rede .orc-tabela th:last-child { padding-right: 2px; }
+#orcamento-rede.orc-rede .orc-tabela tbody th { font-weight: 500; color: var(--mapa-nome); }
+#orcamento-rede.orc-rede .orc-tabela td { color: var(--mapa-nome); }
+#orcamento-rede.orc-rede .orc-tabela .orc-total th,
+#orcamento-rede.orc-rede .orc-tabela .orc-total td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--mapa-cartao-borda); }
+#orcamento-rede.orc-rede .orc-rola .orc-tabela th:first-child {
     position: sticky;
     left: 0;
     z-index: 1;
@@ -814,42 +824,42 @@ html.qg-alto-contraste #orcamento-proposta.orc-final .orc-ex-ligado-on .orc-ex-s
    largura dela em --orc-fixa), e a folga antes do Total (--orc-folga) faz o
    fim da rolagem cair numa borda também: nenhum número para meio escondido
    sob a coluna fixa, com cara de inteiro. */
-#orcamento-proposta.orc-final .orc-rolagem.orc-rola { scroll-snap-type: x mandatory; scroll-padding-left: var(--orc-fixa, 0px); }
-#orcamento-proposta.orc-final .orc-rola .orc-tabela thead th:not(:first-child) { scroll-snap-align: start; }
-#orcamento-proposta.orc-final .orc-rola .orc-tabela tr > :last-child { padding-left: calc(7px + var(--orc-folga, 0px)); }
+#orcamento-rede.orc-rede .orc-rolagem.orc-rola { scroll-snap-type: x mandatory; scroll-padding-left: var(--orc-fixa, 0px); }
+#orcamento-rede.orc-rede .orc-rola .orc-tabela thead th:not(:first-child) { scroll-snap-align: start; }
+#orcamento-rede.orc-rede .orc-rola .orc-tabela tr > :last-child { padding-left: calc(7px + var(--orc-folga, 0px)); }
 /* No escuro, as regras genéricas de tabela de style-global.css dariam ao
    cabeçalho uma faixa e à linha sob o ponteiro um fundo, os dois cortados
    pela coluna fixa; aqui, como no claro, sem faixa nem fundo. */
-html.darkmode #orcamento-proposta.orc-final .orc-tabela thead th { background: transparent; }
-html.darkmode #orcamento-proposta.orc-final .orc-tabela tbody tr:hover { background: none; }
+html.darkmode #orcamento-rede.orc-rede .orc-tabela thead th { background: transparent; }
+html.darkmode #orcamento-rede.orc-rede .orc-tabela tbody tr:hover { background: none; }
 
 /* ---------- 4. Quem executa: a cor da instituição à esquerda ---------- */
-#orcamento-proposta.orc-final .orc-inst-cor { display: block; width: 5px; height: 30px; border-radius: 3px; }
+#orcamento-rede.orc-rede .orc-inst-cor { display: block; width: 5px; height: 30px; border-radius: 3px; }
 
 /* ---------- Movimento: o chevron e o realce, e nada quando a pessoa pede menos ---------- */
 @media (prefers-reduced-motion: reduce) {
-    #orcamento-proposta.orc-final .orc-chev,
-    #orcamento-proposta.orc-final .orc-ex-seg,
-    #orcamento-proposta.orc-final .orc-ex-fio,
-    #orcamento-proposta.orc-final .orc-ex-item::before { transition: none; }
+    #orcamento-rede.orc-rede .orc-chev,
+    #orcamento-rede.orc-rede .orc-ex-seg,
+    #orcamento-rede.orc-rede .orc-ex-fio,
+    #orcamento-rede.orc-rede .orc-ex-item::before { transition: none; }
 }
 
 /* ---------- Celular ---------- */
 @media (max-width: 480px) {
-    #orcamento-proposta.orc-final { gap: 24px; }
-    #orcamento-proposta.orc-final .orc-colunas,
-    #orcamento-proposta.orc-final .orc-col { gap: 32px; }
-    #orcamento-proposta.orc-final .orc-hero-num { font-size: 46px; }
-    #orcamento-proposta.orc-final .orc-fatos dd { font-size: 20px; }
-    #orcamento-proposta.orc-final .orc-destino-cab,
-    #orcamento-proposta.orc-final .orc-inst-cab { padding: 8px 2px; gap: 6px 8px; }
-    #orcamento-proposta.orc-final .orc-destino-corpo { margin: 4px 0 6px; padding: 10px 10px; }
-    #orcamento-proposta.orc-final .orc-ficha dt { flex-basis: 100%; }
-    #orcamento-proposta.orc-final .orc-ies-grade { grid-template-columns: minmax(0, 1fr); }
+    #orcamento-rede.orc-rede { gap: 24px; }
+    #orcamento-rede.orc-rede .orc-colunas,
+    #orcamento-rede.orc-rede .orc-col { gap: 32px; }
+    #orcamento-rede.orc-rede .orc-hero-num { font-size: 46px; }
+    #orcamento-rede.orc-rede .orc-fatos dd { font-size: 20px; }
+    #orcamento-rede.orc-rede .orc-destino-cab,
+    #orcamento-rede.orc-rede .orc-inst-cab { padding: 8px 2px; gap: 6px 8px; }
+    #orcamento-rede.orc-rede .orc-destino-corpo { margin: 4px 0 6px; padding: 10px 10px; }
+    #orcamento-rede.orc-rede .orc-ficha dt { flex-basis: 100%; }
+    #orcamento-rede.orc-rede .orc-ies-grade { grid-template-columns: minmax(0, 1fr); }
     /* Alvos de toque de 44px: cada programa e o resumo da tabela. */
-    #orcamento-proposta.orc-final .orc-ppg-btn { min-height: 44px; align-items: center; padding: 6px 4px; }
-    #orcamento-proposta.orc-final .orc-ppg-nome { padding-top: 0; }
-    #orcamento-proposta.orc-final .orc-detalhes summary { min-height: 44px; }
-    #orcamento-proposta.orc-final .orc-ex { gap: 18px; }
-    #orcamento-proposta.orc-final .orc-ex-bloco > .orc-rotulo { margin-bottom: 10px; }
+    #orcamento-rede.orc-rede .orc-ppg-btn { min-height: 44px; align-items: center; padding: 6px 4px; }
+    #orcamento-rede.orc-rede .orc-ppg-nome { padding-top: 0; }
+    #orcamento-rede.orc-rede .orc-detalhes summary { min-height: 44px; }
+    #orcamento-rede.orc-rede .orc-ex { gap: 18px; }
+    #orcamento-rede.orc-rede .orc-ex-bloco > .orc-rotulo { margin-bottom: 10px; }
 }

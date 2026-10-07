@@ -1,12 +1,14 @@
 /* ============================================================
    abertura.css: a abertura pública de uma rede, em /{rede}.
 
-   Companheiro de /redes/abertura.js. Quase tudo o que a abertura usa já está
-   em capes-global.css (cg-kpi-card, comite-row, tema-card, cg-notas-mini,
-   map-label-name…), que veio junto com o sistema e estilizava a página de
-   divulgação de onde esta abertura saiu. Aqui fica só o que faltava: a cor
-   da rede, três contêineres sem regra, e a transição entre o hero azul-noite
-   e as seções em papel claro.
+   Companheiro de /redes/abertura.js. A marcação do mapa e da caixa do PPG
+   já tem regra em capes-global.css (cg-notas-mini, map-label-name,
+   cg-mapa-legenda, .ppg-popup…), que veio junto com o sistema e estilizava
+   a página de divulgação de onde esta abertura saiu. Aqui fica o que
+   faltava: a cor da rede, um contêiner sem regra, a transição entre o hero
+   azul-noite e as seções em papel claro, o estilo do mapa e os painéis da
+   Rede em números. A seção do orçamento tem folha própria,
+   abertura-orcamento.css.
    ============================================================ */
 
 /* A cor da rede. É o que a página de divulgação chamava de `--uc-primary`,
@@ -19,36 +21,9 @@
     background: var(--color-bg);
     color: var(--color-text);
 }
-#abertura .tema-card-total { color: var(--uc-primary); }
-#abertura .tema-card-bar-fill { background: var(--uc-primary); }
-#abertura .cg-kpi-card .kpi-progress-fill { background: var(--uc-primary); }
 
-/* Os três contêineres que a marcação usa e o CSS herdado não nomeia. */
+/* O contêiner que a marcação usa e o CSS herdado não nomeia. */
 #abertura .cg-notas-mini-bars { display: flex; flex-direction: column; gap: 4px; }
-#abertura .comite-row-wrap { position: relative; }
-#abertura .tema-body-col { min-width: 0; }
-
-/* O subtítulo com os totais, ao lado do título do Comitê Gestor. */
-#abertura .abertura-sub {
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--color-text-mid);
-    margin-left: 8px;
-}
-#abertura .abertura-dica {
-    font-size: 11px;
-    color: var(--color-text-muted);
-    margin-top: 8px;
-}
-
-/* A linha do Comitê Gestor é clicável, e o teclado tem de ver isso. */
-#abertura .comite-row-click { cursor: pointer; }
-#abertura .comite-row-click:focus-visible,
-#abertura .tema-card-header:focus-visible {
-    outline: 2px solid var(--uc-primary);
-    outline-offset: 2px;
-    border-radius: 6px;
-}
 
 /* O mapa, nas medidas da página de divulgação: no máximo 900px, centrado. */
 #abertura .cg-mapa-container svg { display: block; }
@@ -66,35 +41,11 @@
    que o acesso é por convite descobre no botão Entrar. */
 body.tem-abertura .lp-sobre { display: none; }
 
-@media (max-width: 760px) {
-    #abertura .cg-kpi-grid { grid-template-columns: 1fr 1fr; }
-    #abertura .abertura-sub { display: block; margin: 4px 0 0; }
-}
-@media (max-width: 480px) {
-    #abertura .cg-kpi-grid { grid-template-columns: 1fr; }
-}
-
-/* O nome do PPG, quando o resumo traz o orçamento dele, é um botão que abre
-   o detalhamento na caixa .ppg-popup de capes-global.css (a mesma da página
-   de divulgação). Botão sem cara de botão: herda a tipografia da linha. */
-#abertura .tema-ppg-btn {
-    background: none;
-    border: 0;
-    padding: 0;
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    border-radius: 4px;
-}
-#abertura .tema-ppg-btn:hover { color: var(--uc-primary); text-decoration: underline; }
-#abertura .tema-ppg-btn:focus-visible { outline: 2px solid var(--uc-primary); outline-offset: 2px; }
-html.darkmode #abertura .tema-ppg-btn:hover { color: var(--mapa-raio); }
-html.darkmode #abertura .tema-ppg-btn:focus-visible { outline-color: var(--mapa-raio); }
-/* A caixa mora no body, fora de #abertura: seletores sem o prefixo. O que
-   segue corrige a família .ppg-popup de capes-global.css (que veio da página
-   de divulgação) para esta tela, por vir depois na ordem de carga:
+/* A caixa do orçamento de um PPG (abrirPopupPpg em abertura.js, aberta pelo
+   nome do programa no cartão "Para quem vai?" da seção do orçamento) mora
+   no body, fora de #abertura: seletores sem o prefixo. O que segue corrige
+   a família .ppg-popup de capes-global.css (que veio da página de
+   divulgação) para esta tela, por vir depois na ordem de carga:
    - acima do botão de acessibilidade (9998) e do aviso de armazenamento
      (9999), que cobriam o total e a ressalva no celular;
    - largura pela janela, não 90vw (de 769 a 940px a tabela vazava), com a

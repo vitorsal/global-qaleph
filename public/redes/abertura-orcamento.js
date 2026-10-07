@@ -1,9 +1,9 @@
-/* orcamento-final.js: a versão FINAL da visualização do orçamento na abertura
-   pública da rede (prévia local, 05/10/2026; revisão de 06/10/2026; cartão
-   "Quando?" refeito em 07/10/2026), montada sobre a recomendação dos juízes:
-   o esqueleto da proposta D (quatro cartões no idioma dos painéis,
-   api.painel) com a fileira de fatos da G sob o número grande do cartão
-   "Quanto a Rede tem?". O número grande segue a tipografia do herói da A.
+/* ======================================================================
+   abertura-orcamento.js: o orçamento aprovado da Rede na abertura pública,
+   em /{rede}: a seção #secao-orcamento de /redes/index.html.
+
+   O QUE DESENHA. Quatro cartões no idioma dos painéis da Rede em números
+   (api.painel), um por pergunta:
      1. Quanto a Rede tem?            herói, quatro fatos, faixa por rubrica
      2. Para quem vai?                temas e Comitê Gestor, com os PPGs
      3. Quando?                       faixa de 100% por exercício e um bloco por ano
@@ -11,44 +11,62 @@
    O DOM segue a ordem das perguntas (1, 2, 3, 4) em toda largura. Abaixo de
    1500px os quatro cartões empilham numa coluna só (a de 900px dos painéis
    acima, de 900 a 1499px); a partir de 1500px, duas colunas independentes:
-   1 e 2 à esquerda, 3 e 4 à direita.
+   1 e 2 à esquerda, 3 e 4 à direita. No cartão 2, o nome de um programa
+   abre a caixa do PPG, que é de abertura.js (api.abrirPopupPpg).
 
-   O cartão 3 é a opção "cartões por exercício", que o gestor da rede
-   escolheu em 07/10/2026 entre quatro (as outras e o gráfico de áreas
-   empilhadas da E, que ele recusou, ficam no histórico, commit 706caba):
-   uma faixa de 100% com o total aprovado dividido por exercício, a chave
-   que nomeia o patamar (os exercícios a até 10% do maior) e a marca da
-   metade do total (um traço de tinta com um triângulo em cima); abaixo,
-   um bloco de números por exercício (valor, parte do total, temas e
-   Comitê Gestor em texto, acumulado). Os blocos ficam numa fila só sempre
-   que cabem (os cinco da GAIA cabem de 702px de caixa para cima, o que
-   cobre toda a faixa de duas colunas); senão, na caixa larga, em filas
-   de blocos com o mesmo número de colunas, e na estreita em linhas
-   compactas, uma por exercício, todas com a mesma estrutura. No cartão,
-   uma cor tem um sentido só: o acento da página no patamar, o cinza
-   neutro nos outros anos (a tabela por exercício vai sem as amostras dos
-   temas, que são do cartão 2). A faixa e os blocos são desenhados na
+   DE ONDE VEM O DADO. Tudo vem de `publico/resumo` (r), o documento público
+   que a abertura inteira lê numa leitura só; nada é lido de coleção.
+   Gráficos em SVG e CSS, sem biblioteca.
+
+   QUEM CHAMA. abertura.js, em montarOrcamento:
+   window.CGT_ABERTURA_ORCAMENTO(r, window.CGT_ABERTURA_API, raiz), com a
+   raiz #orcamento-rede, que ganha aqui a classe orc-rede (todo o CSS, em
+   abertura-orcamento.css, é escopado nela). O index.html carrega este
+   arquivo antes do abertura.js, os dois com defer: a ordem se mantém, e a
+   função já existe quando o init roda. Se ela faltar (o arquivo não veio)
+   ou falhar, abertura.js tira a seção da página e o resto da abertura
+   (mapa, painéis, logos) segue.
+
+   HISTÓRIA. Escolhido na prévia local entre 05 e 07/10/2026. Das oito
+   propostas julgadas (A a H), a versão final saiu da recomendação dos
+   juízes: o esqueleto da D (os quatro cartões) com a fileira de fatos da G
+   sob o número grande do cartão 1, que segue a tipografia do herói da A;
+   revisada em 06/10/2026. O cartão 3 é a opção "cartões por exercício",
+   que o gestor da rede escolheu em 07/10/2026 entre quatro (as outras e o
+   gráfico de áreas empilhadas da E, que ele recusou, ficam no histórico do
+   git, commit 706caba). As propostas que não foram escolhidas seguem em
+   automacao/previa-painel/propostas (orcamento-<chave>.js e .css), e a
+   prévia local as mostra no lugar desta seção com ?orcamento=chave.
+
+   O CARTÃO 3. Uma faixa de 100% com o total aprovado dividido por
+   exercício, a chave que nomeia o patamar (os exercícios a até 10% do
+   maior) e a marca da metade do total (um traço de tinta com um triângulo
+   em cima); abaixo, um bloco de números por exercício (valor, parte do
+   total, temas e Comitê Gestor em texto, acumulado). Os blocos ficam numa
+   fila só sempre que cabem (os cinco da GAIA cabem de 702px de caixa para
+   cima, o que cobre toda a faixa de duas colunas); senão, na caixa larga,
+   em filas de blocos com o mesmo número de colunas, e na estreita em
+   linhas compactas, uma por exercício, todas com a mesma estrutura. No
+   cartão, uma cor tem um sentido só: o acento da página no patamar, o
+   cinza neutro nos outros anos (a tabela por exercício vai sem as amostras
+   dos temas, que são do cartão 2). A faixa e os blocos são desenhados na
    largura real da caixa e redesenhados quando ela muda.
 
-   Os temas usam uma RAMPA da cor da rede (r.cor_primaria): um tom por tema
-   em OKLCH, na matiz da rede; o Comitê Gestor é cinza. A rampa sai das
-   travas do validador do skill dataviz (ordinal: luminosidade monotônica,
-   passo visível, extremo junto ao papel a 2:1 dele, matiz única; vizinhos a
-   ΔE 15 ou mais) e o número de cada selo lê 4,5:1 sobre o tom, para
-   qualquer cor de rede. Só na GAIA (#2E7D32) vale também que a rampa deixa
-   de fora a própria cor da rede (lá ela é ainda a rubrica Missões e o
-   acento da página) e o acento do tema escuro: com outra cor, um tom pode
-   cair perto dela. As rubricas e as instituições seguem as cores já usadas
-   na página. Percentuais inteiros por
+   AS CORES. Os temas usam uma RAMPA da cor da rede (r.cor_primaria): um
+   tom por tema em OKLCH, na matiz da rede; o Comitê Gestor é cinza. A
+   rampa sai das travas do validador do skill dataviz (ordinal:
+   luminosidade monotônica, passo visível, extremo junto ao papel a 2:1
+   dele, matiz única; vizinhos a ΔE 15 ou mais) e o número de cada selo lê
+   4,5:1 sobre o tom, para qualquer cor de rede. Só na GAIA (#2E7D32) vale
+   também que a rampa deixa de fora a própria cor da rede (lá ela é ainda a
+   rubrica Missões e o acento da página) e o acento do tema escuro: com
+   outra cor, um tom pode cair perto dela. As rubricas e as instituições
+   seguem as cores já usadas na página. Percentuais inteiros por
    arredondamento comum, sem forçar a soma a 100; o mesmo fato tem o mesmo
-   número em todo cartão. Tudo vem de `publico/resumo` (r); nada é lido de
-   coleção. Gráficos em SVG e CSS, sem biblioteca. Registrada em
-   window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento.final; entra por
-   ?orcamento=final. Em produção nada disto é carregado. */
+   número em todo cartão.
+   ====================================================================== */
 (function () {
   'use strict';
-  window.CGT_ABERTURA_VARIANTES_EXTRA = window.CGT_ABERTURA_VARIANTES_EXTRA || {};
-  window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento = window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento || {};
 
   /** As rubricas conhecidas, na ordem do relatório (custeio antes das bolsas).
       Uma rubrica fora desta lista entra no fim, com o nome que vier no dado. */
@@ -262,7 +280,9 @@
     return s;
   }
 
-  window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento['final'] = function (r, api, raiz) {
+  /** A seção inteira: r = publico/resumo, api = window.CGT_ABERTURA_API
+      (abertura.js) e raiz = #orcamento-rede. */
+  window.CGT_ABERTURA_ORCAMENTO = function (r, api, raiz) {
     const esc = api.esc, num = api.num, fmtMoeda = api.fmtMoeda, fmtCompacto = api.fmtCompacto;
     const fmtInt = api.fmtInt, plural = api.plural, linhaRubrica = api.linhaRubrica, corNota = api.corNota;
     const COR = api.COR_RUBRICA || {};
@@ -271,16 +291,16 @@
     // Uma montagem por raiz: se a função rodar de novo na mesma raiz, a
     // anterior perde os ouvintes (o AbortController guardado nela) e o
     // observador de tamanho, e nada responde em dobro.
-    const antes = raiz._orcFinal;
+    const antes = raiz._orcRede;
     if (antes) {
       if (antes.controle) antes.controle.abort();
       if (antes.observador) antes.observador.disconnect();
     }
     const controle = new AbortController();
     const ligacao = { controle: controle, observador: null };
-    raiz._orcFinal = ligacao;
+    raiz._orcRede = ligacao;
     const comSinal = { signal: controle.signal };
-    raiz.classList.add('orc-final');
+    raiz.classList.add('orc-rede');
 
     /* ---------- Formatação ---------- */
     function pc(parte, todo) { return num(todo) ? (num(parte) / num(todo)) * 100 : 0; }
@@ -425,8 +445,8 @@
       raiz.style.setProperty('--orc-t' + k + '-escuro', rampaEscura[i]);
       raiz.style.setProperty('--orc-t' + k + '-escuro-ink', tinta(rampaEscura[i]));
       if (k > 4) {
-        estiloTons += '.orc-final .orc-tom-' + k + '{--tom:var(--orc-t' + k + '-claro);--tom-ink:var(--orc-t' + k + '-claro-ink)}'
-          + 'html.darkmode .orc-final .orc-tom-' + k + '{--tom:var(--orc-t' + k + '-escuro);--tom-ink:var(--orc-t' + k + '-escuro-ink)}';
+        estiloTons += '.orc-rede .orc-tom-' + k + '{--tom:var(--orc-t' + k + '-claro);--tom-ink:var(--orc-t' + k + '-claro-ink)}'
+          + 'html.darkmode .orc-rede .orc-tom-' + k + '{--tom:var(--orc-t' + k + '-escuro);--tom-ink:var(--orc-t' + k + '-escuro-ink)}';
       }
     });
     if (temas.length > 4) {
@@ -1591,9 +1611,23 @@
       medirRolagem();
     }
     redesenhar();
-    // Quando a fonte da página termina de carregar, as larguras medidas mudam.
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { medidas = {}; larguraQuando = 0; redesenhar(); });
+    // Quando a fonte da página termina de carregar, as larguras medidas mudam:
+    // a régua mede de novo e o cartão 3 é redesenhado. Cada face que ainda
+    // carrega no primeiro desenho avisa ao chegar (FontFace.loaded), sem
+    // esperar as outras: o ready de document.fonts só resolve quando TODAS as
+    // fontes da página chegam, e com a dos ícones lenta (vem de outro
+    // servidor) a Inter já estava na tela com as posições medidas na fonte de
+    // reserva, e um rótulo de fora da faixa passava da borda do cartão
+    // (medido em 07/10/2026). O ready segue como rede, para a face que só
+    // começa a carregar depois daqui.
+    function fonteChegou() { medidas = {}; larguraQuando = 0; redesenhar(); }
+    if (document.fonts) {
+      try {
+        document.fonts.forEach(function (face) {
+          if (face.status === 'loading') face.loaded.then(fonteChegou, function () { /* não veio: fica a de reserva */ });
+        });
+      } catch (e) { /* sem como listar as faces: fica o ready */ }
+      if (document.fonts.ready) document.fonts.ready.then(fonteChegou);
     }
     let agendado = false;
     function agendar() {

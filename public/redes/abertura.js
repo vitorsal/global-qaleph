@@ -2,9 +2,9 @@
    abertura.js: a abertura pública de uma rede, em /{rede}.
 
    É a página de divulgação da rede, à moda de pos-ufg.com/gaia: o globo com
-   as logos da rede, o mapa das instituições, os valores por tema e o Comitê
-   Gestor, para quem ainda NÃO entrou. O botão Entrar leva ao sistema, e o
-   menu lateral só existe lá dentro.
+   as logos da rede, o mapa das instituições com os painéis da Rede em
+   números e o orçamento aprovado, para quem ainda NÃO entrou. O botão
+   Entrar leva ao sistema, e o menu lateral só existe lá dentro.
 
    DE ONDE VEM O DADO. As subcoleções da rede exigem vínculo para serem lidas,
    e esta página é anônima. Então ela lê UM documento, `publico/resumo`, numa
@@ -13,11 +13,16 @@
    Uma leitura por visita, e cada visita de uma página pública é anônima e
    cobrada.
 
-   A MARCAÇÃO É A DA PÁGINA DE DIVULGAÇÃO. As classes (`cg-kpi-card`,
-   `comite-row`, `tema-card`, `cg-notas-mini`, `map-label-name`…) são as de
+   A MARCAÇÃO É A DA PÁGINA DE DIVULGAÇÃO. As classes (`cg-notas-mini`,
+   `map-label-name`, `cg-mapa-legenda`, a caixa `.ppg-popup`…) são as de
    `capes-global.css`, que veio junto com o sistema e já estilizava aquela
    página. Reproduzir a marcação em vez de inventar outra é o que faz a
    identidade ser a mesma, e não parecida.
+
+   O ORÇAMENTO É DE OUTRO ARQUIVO. Os quatro cartões do orçamento aprovado
+   são desenhados por /redes/abertura-orcamento.js; aqui, montarOrcamento só
+   o chama, com o resumo e as peças da CGT_ABERTURA_API (entre elas a caixa
+   do PPG, que continua neste arquivo).
 
    SEM d3: o mapa é `/redes/assets/mapa-brasil.js`, o mesmo do painel.
 
@@ -45,12 +50,8 @@
   };
   const ORDEM_NOTAS = ['7', '6', '5', '4', '4/SD', '3', 'A'];
 
-  const RUBRICA_NOME = {
-    missoes_trabalho: 'Missões',
-    acoes_institucionais: 'Ações institucionais',
-    manutencao_projetos: 'Manutenção de projetos',
-    bolsas: 'Bolsas',
-  };
+  /** As cores das rubricas. Quem as usa é a seção do orçamento
+      (abertura-orcamento.js) e as propostas da prévia, pela CGT_ABERTURA_API. */
   const COR_RUBRICA = {
     missoes_trabalho: '#2E7D32',
     acoes_institucionais: '#CCB87A',
@@ -98,6 +99,8 @@
     return NOTA_COR[String(n)] || { bg: '#999', text: '#fff' };
   }
 
+  /** A linha de uma rubrica numa lista do resumo. Só a CGT_ABERTURA_API a
+      usa: a seção do orçamento e as propostas da prévia. */
   function linhaRubrica(lista, nome) {
     return (lista || []).find(function (r) { return r && r.rubrica === nome; }) || null;
   }
@@ -734,34 +737,21 @@
    * produção. Uma variante é `function (a, r)` que devolve o HTML do painel,
    * registrada em `window.CGT_ABERTURA_VARIANTES_EXTRA[tipo][nome]`, e entra
    * por `?ods=nome` ou `?politicas=nome`. Em produção vale o padrão.
+   *
+   * Em produção, quem a lê é /redes/abertura-orcamento.js, que recebe esta
+   * API de montarOrcamento para desenhar a seção do orçamento; na prévia,
+   * também as propostas de orçamento que não foram escolhidas.
    */
   window.CGT_ABERTURA_API = {
     painel: painel, destaque: destaque, barra: barra, lideres: lideres, maxDe: maxDe,
     esc: esc, num: num, fmtInt: fmtInt, plural: plural, fmtCompacto: fmtCompacto, fmtMoeda: fmtMoeda,
     ODS_COR: ODS_COR, SERIE_COR: SERIE_COR,
-    // Para as propostas de visualização do orçamento (prévia): as mesmas
-    // peças que as três seções de produção usam, e a caixa do PPG.
+    // Para a seção do orçamento (abertura-orcamento.js) e as propostas da
+    // prévia: as rubricas, as cores de nota e a caixa do PPG.
     linhaRubrica: linhaRubrica, corNota: corNota, COR_RUBRICA: COR_RUBRICA, el: el,
     abrirPopupPpg: function (r, p, origem) { return abrirPopupPpg(r, p, origem); },
   };
 
-  /**
-   * Uma proposta de visualização do ORÇAMENTO (só a prévia registra alguma,
-   * em `window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento[nome]`, escolhida por
-   * `?orcamento=nome`): ela desenha, num contêiner só no lugar dos KPIs, o
-   * que as três seções de produção (KPIs, Comitê Gestor, valores por tema)
-   * mostram. As duas seções de baixo ficam escondidas enquanto a proposta
-   * está no ar. Em produção não há proposta registrada e nada disto roda.
-   */
-  function montarPropostaOrcamento(r, fn) {
-    const grid = el('kpi-grid');
-    if (!grid) return;
-    const raiz = document.createElement('div');
-    raiz.id = 'orcamento-proposta';
-    grid.replaceWith(raiz);
-    ['secao-comite', 'secao-financeiro'].forEach(function (id) { const s = el(id); if (s) s.hidden = true; });
-    fn(r, window.CGT_ABERTURA_API, raiz);
-  }
   function variante(tipo, padrao) {
     let nome = null;
     try { nome = new URLSearchParams(window.location.search).get(tipo); } catch (_) { /* sem URL */ }
@@ -1039,247 +1029,72 @@
   }
 
   /* ============================================================
-   * 2. KPIs financeiros
+   * 2. O orçamento aprovado: quem desenha é abertura-orcamento.js
    * ============================================================ */
 
-  function renderKpis(r) {
-    const grid = el('kpi-grid');
-    if (!grid) return;
-    const total = num(r.resumo && r.resumo.total);
-    const anos = (r.anos || []).join(' · ');
-    // Execução ainda não é pública: a vitrine tem o aprovado. Os três cartões
-    // de execução ficam em zero, como na página de divulgação antes do
-    // primeiro gasto, e passam a andar quando o resumo trouxer `execucao`.
-    const ex = r.execucao || {};
-    const pago = num(ex.pago), empenhado = num(ex.empenhado), prestado = num(ex.prestado);
-    const saldo = total - empenhado;
-    const pendente = pago - prestado;
-    const pctExec = total > 0 ? (pago / total) * 100 : 0;
-    const pctSaldo = total > 0 ? (saldo / total) * 100 : 0;
-    const pctPend = pago > 0 ? (pendente / pago) * 100 : 0;
-
-    function cartao(rot, val, sub, pct, cor) {
-      return '<div class="cg-kpi-card">'
-        + '<span class="kpi-label">' + esc(rot) + '</span>'
-        + '<span class="kpi-value">' + esc(val) + '</span>'
-        + (pct === null
-          ? '<span class="kpi-sub">' + esc(sub) + '</span>'
-          : '<div class="kpi-progress-wrap"><span class="kpi-sub">' + esc(sub) + '</span>'
-            + '<div class="kpi-progress-bar"><div class="kpi-progress-fill" style="width:'
-            + Math.min(pct, 100).toFixed(1) + '%;background:' + cor + '"></div></div></div>')
-        + '</div>';
+  /**
+   * A seção do orçamento (#secao-orcamento), em quatro cartões: quanto a Rede
+   * tem, para quem vai, quando e quem executa no Comitê Gestor. Quem desenha
+   * é /redes/abertura-orcamento.js, que o index.html carrega antes deste
+   * arquivo e que registra window.CGT_ABERTURA_ORCAMENTO; aqui ele só é
+   * chamado, com o resumo e a CGT_ABERTURA_API, na raiz #orcamento-rede.
+   * Sem ele (o arquivo não carregou) ou com ele falhando, a seção sai da
+   * página e fica o aviso no console: o mapa, os painéis e as logos não
+   * dependem dela. Até 07/10/2026 o orçamento era desenhado aqui, em três
+   * seções (os números do orçamento, o Comitê Gestor por instituição e os
+   * valores por tema).
+   *
+   * Na prévia local, `?orcamento=chave` troca o desenho por uma das
+   * propostas que não foram escolhidas (montarPropostaOrcamento).
+   */
+  function montarOrcamento(r) {
+    const proposta = variante('orcamento', null);
+    if (proposta) {
+      try { montarPropostaOrcamento(r, proposta); } catch (e) { console.warn('[CGT] abertura orçamento (proposta):', e); }
+      return;
     }
-    grid.innerHTML =
-      cartao('Orçamento Total', fmtCompacto(total), anos, null, '')
-      + cartao('Executado', fmtCompacto(pago), pctExec.toFixed(1) + '% do orçamento', pctExec, 'var(--color-primary)')
-      + cartao('Saldo Disponível', fmtCompacto(saldo), pctSaldo.toFixed(1) + '% restante', pctSaldo, 'var(--color-info)')
-      + cartao('Prestação Pendente', fmtCompacto(pendente), pctPend.toFixed(1) + '% do pago', pctPend, 'var(--color-warning)');
+    const secao = el('secao-orcamento');
+    const alvo = el('orcamento-rede');
+    if (!secao || !alvo) return;
+    try {
+      if (typeof window.CGT_ABERTURA_ORCAMENTO !== 'function') {
+        throw new Error('window.CGT_ABERTURA_ORCAMENTO não existe: /redes/abertura-orcamento.js não carregou');
+      }
+      window.CGT_ABERTURA_ORCAMENTO(r, window.CGT_ABERTURA_API, alvo);
+    } catch (e) {
+      console.warn('[CGT] abertura orçamento:', e);
+      secao.hidden = true;
+    }
+  }
+
+  /**
+   * Uma proposta de visualização do ORÇAMENTO (só a prévia registra alguma,
+   * em `window.CGT_ABERTURA_VARIANTES_EXTRA.orcamento[nome]`, escolhida por
+   * `?orcamento=nome`): ela desenha num contêiner novo, #orcamento-proposta,
+   * que toma o lugar de #orcamento-rede na mesma seção. Em produção não há
+   * proposta registrada e nada disto roda.
+   */
+  function montarPropostaOrcamento(r, fn) {
+    const alvo = el('orcamento-rede');
+    if (!alvo) return;
+    const raiz = document.createElement('div');
+    raiz.id = 'orcamento-proposta';
+    alvo.replaceWith(raiz);
+    fn(r, window.CGT_ABERTURA_API, raiz);
   }
 
   /* ============================================================
-   * 3. Comitê Gestor: missões, ações e bolsas, por instituição
+   * 3. A caixa do PPG: o orçamento de um programa
    * ============================================================ */
-
-  function renderComite(r) {
-    const container = el('comite-barras');
-    const secao = el('secao-comite');
-    if (!container) return;
-    const insts = (r.comite && r.comite.instituicoes) || [];
-    if (!insts.length) { if (secao) secao.hidden = true; return; }
-    const anos = r.anos || [];
-    const corDe = {};
-    (r.ies || []).forEach(function (i) { corDe[i.sigla] = i.cor; });
-
-    const dados = insts.map(function (inst) {
-      const m = linhaRubrica(inst.rubricas, 'missoes_trabalho');
-      const a = linhaRubrica(inst.rubricas, 'acoes_institucionais') || linhaRubrica(inst.rubricas, 'manutencao_projetos');
-      const b = linhaRubrica(inst.rubricas, 'bolsas');
-      const t = linhaRubrica(inst.rubricas, 'Total');
-      return {
-        nome: inst.ies,
-        missao: m ? num(m.total) : 0, acao: a ? num(a.total) : 0, bolsa: b ? num(b.total) : 0,
-        total: t ? num(t.total) : 0,
-        raw: { m: m, a: a, b: b },
-      };
-    }).sort(function (x, y) { return y.total - x.total; });
-
-    const totM = dados.reduce(function (s, d) { return s + d.missao; }, 0);
-    const totA = dados.reduce(function (s, d) { return s + d.acao; }, 0);
-    const totB = dados.reduce(function (s, d) { return s + d.bolsa; }, 0);
-    const maxVal = Math.max.apply(null, dados.map(function (d) { return d.total; }).concat([1]));
-
-    const titulo = secao ? secao.querySelector('.section-title') : null;
-    if (titulo) {
-      titulo.innerHTML = 'Comitê Gestor: Missões, Ações e Bolsas '
-        + '<span class="abertura-sub">Missões ' + esc(fmtMoeda(totM)) + ' · Ações ' + esc(fmtMoeda(totA))
-        + ' · Bolsas ' + esc(fmtMoeda(totB)) + ' · Total ' + esc(fmtMoeda(totM + totA + totB))
-        + ' em ' + anos.length + ' anos</span>';
-    }
-
-    container.innerHTML =
-      '<div class="comite-legenda">'
-      + '<span class="comite-leg-item"><span class="comite-leg-dot" style="background:' + COR_RUBRICA.missoes_trabalho + '"></span>Missões</span>'
-      + '<span class="comite-leg-item"><span class="comite-leg-dot" style="background:' + COR_RUBRICA.acoes_institucionais + '"></span>Ações Institucionais</span>'
-      + '<span class="comite-leg-item"><span class="comite-leg-dot" style="background:' + COR_RUBRICA.bolsas + '"></span>Bolsas</span>'
-      + '</div>'
-      + dados.map(function (d, idx) {
-        const pm = ((d.missao / maxVal) * 100).toFixed(1);
-        const pa = ((d.acao / maxVal) * 100).toFixed(1);
-        const pb = ((d.bolsa / maxVal) * 100).toFixed(1);
-        const cor = corDe[d.nome] || '#999';
-        return '<div class="comite-row-wrap">'
-          + '<div class="comite-row comite-row-click" data-idx="' + idx + '" role="button" tabindex="0"'
-          + ' aria-expanded="false" aria-controls="comite-popup-' + idx + '">'
-          + '<span class="comite-nome" style="border-left:3px solid ' + cor + ';padding-left:8px">' + esc(d.nome) + '</span>'
-          + '<div class="comite-bar-track">'
-          + '<div class="comite-bar-seg" style="width:' + pm + '%;background:' + COR_RUBRICA.missoes_trabalho + '" title="Missões: ' + esc(fmtMoeda(d.missao)) + '"></div>'
-          + '<div class="comite-bar-seg" style="width:' + pa + '%;background:' + COR_RUBRICA.acoes_institucionais + '" title="Ações: ' + esc(fmtMoeda(d.acao)) + '"></div>'
-          + '<div class="comite-bar-seg" style="width:' + pb + '%;background:' + COR_RUBRICA.bolsas + '" title="Bolsas: ' + esc(fmtMoeda(d.bolsa)) + '"></div>'
-          + '</div>'
-          + '<span class="comite-valor">' + esc(fmtMoeda(d.total)) + '</span>'
-          + '</div>'
-          + '<div class="comite-popup" id="comite-popup-' + idx + '" hidden></div>'
-          + '</div>';
-      }).join('')
-      + '<p class="abertura-dica">Clique em uma barra para ver o detalhamento por ano</p>';
-
-    function abrir(row) {
-      const idx = Number(row.dataset.idx);
-      const popup = el('comite-popup-' + idx);
-      const d = dados[idx];
-      container.querySelectorAll('.comite-popup').forEach(function (p) { if (p !== popup) p.hidden = true; });
-      container.querySelectorAll('.comite-row-click').forEach(function (x) { if (x !== row) x.setAttribute('aria-expanded', 'false'); });
-      if (!popup.hidden) { popup.hidden = true; row.setAttribute('aria-expanded', 'false'); return; }
-      const vals = function (l) { return anos.map(function (_, i) { return l && l.valores ? num(l.valores[i]) : 0; }); };
-      const mv = vals(d.raw.m), av = vals(d.raw.a), bv = vals(d.raw.b);
-      const tv = mv.map(function (v, i) { return v + av[i] + bv[i]; });
-      const linha = function (rot, cls, v) {
-        return '<span class="' + cls + '-label">' + esc(rot) + '</span>'
-          + v.map(function (x) { return '<span class="' + cls + '-val">' + esc(fmtMoeda(x)) + '</span>'; }).join('');
-      };
-      popup.innerHTML = '<div class="comite-popup-title">' + esc(d.nome) + ': detalhamento por ano</div>'
-        + '<div class="comite-popup-grid" style="grid-template-columns:auto repeat(' + anos.length + ', 1fr)">'
-        + '<span></span>' + anos.map(function (a) { return '<span class="comite-popup-hdr">' + esc(a) + '</span>'; }).join('')
-        + linha('Missões', 'comite-popup', mv) + linha('Ações', 'comite-popup', av) + linha('Bolsas', 'comite-popup', bv)
-        + linha('Total', 'comite-popup-total', tv)
-        + '</div>';
-      popup.hidden = false;
-      row.setAttribute('aria-expanded', 'true');
-    }
-    container.querySelectorAll('.comite-row-click').forEach(function (row) {
-      row.addEventListener('click', function () { abrir(row); });
-      row.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(row); }
-      });
-    });
-  }
-
-  /* ============================================================
-   * 4. Valores por tema, ano a ano, com os PPGs de cada um
-   * ============================================================ */
-
-  function renderTemas(r) {
-    const container = el('temas-cards');
-    const secao = el('secao-financeiro');
-    if (!container) return;
-    const temas = r.temas || [];
-    if (!temas.length) { if (secao) secao.hidden = true; return; }
-    const anos = r.anos || [];
-    const coordenadora = ((r.ies || []).find(function (i) { return i.papel === 'coordenadora'; }) || {}).sigla;
-    const corDe = {};
-    (r.ies || []).forEach(function (i) { corDe[i.sigla] = i.cor; });
-
-    const maxTotal = Math.max.apply(null, temas.map(function (t) {
-      const tot = linhaRubrica(t.rubricas, 'Total');
-      return tot ? num(tot.total) : 0;
-    }).concat([1]));
-
-    function blocoInst(ppgs) {
-      const porInst = {};
-      ppgs.forEach(function (p) { (porInst[p.ies] = porInst[p.ies] || []).push(p); });
-      return Object.keys(porInst).map(function (inst) {
-        const lista = porInst[inst];
-        return '<div class="tema-inst-block">'
-          + '<div class="tema-inst-hdr">'
-          + '<span class="tema-inst-dot" style="background:' + esc(corDe[inst] || '#999') + '"></span>'
-          + '<span class="tema-inst-name">' + esc(inst) + '</span>'
-          + '<span class="tema-inst-val">' + lista.length + ' PPG' + (lista.length === 1 ? '' : 's') + '</span>'
-          + '</div>'
-          + lista.map(function (p, i) {
-            const nc = corNota(p.nota);
-            // Com orçamento próprio no resumo, o nome é um botão que abre o
-            // detalhamento do PPG (como na página de divulgação); sem ele,
-            // texto, como sempre foi.
-            const idx = (r.ppgs || []).indexOf(p);
-            const nome = p.orcamento && idx >= 0
-              ? '<button type="button" class="tema-ppg-nome tema-ppg-btn" data-ppg="' + idx + '" aria-haspopup="dialog">' + esc(p.ppg) + '</button>'
-              : '<span class="tema-ppg-nome">' + esc(p.ppg) + '</span>';
-            return '<div class="tema-ppg-line' + (i === lista.length - 1 ? ' tema-ppg-last' : '') + '">'
-              + '<span class="tema-ppg-nota" style="background:' + nc.bg + ';color:' + nc.text + '">' + esc(p.nota || '–') + '</span>'
-              + nome
-              + '</div>';
-          }).join('')
-          + '</div>';
-      }).join('');
-    }
-
-    container.innerHTML = temas.map(function (t, idx) {
-      const tot = linhaRubrica(t.rubricas, 'Total');
-      const total = tot ? num(tot.total) : 0;
-      const pct = ((total / maxTotal) * 100).toFixed(0);
-      const pills = anos.map(function (a, i) {
-        const v = tot && tot.valores ? num(tot.valores[i]) : 0;
-        // Ano em que o tema nao tem valor (2026, que na plataforma da CAPES
-        // e' so' do Comite Gestor) nao vira pílula de R$ 0,00.
-        return v ? '<span class="tema-ano-pill">' + esc(a) + ': ' + esc(fmtMoeda(v)) + '</span>' : '';
-      }).join('');
-      const doTema = (r.ppgs || []).filter(function (p) { return Array.isArray(p.temas) && p.temas.indexOf(t.tema) !== -1; });
-      const esq = doTema.filter(function (p) { return p.ies === coordenadora; });
-      const dir = doTema.filter(function (p) { return p.ies !== coordenadora; });
-      return '<div class="tema-card" id="tema-card-' + idx + '">'
-        + '<div class="tema-card-header" role="button" tabindex="0" aria-expanded="false">'
-        + '<div class="tema-card-left">'
-        + '<span class="tema-card-nome">' + esc(t.tema) + '</span>'
-        + '<div class="tema-card-anos">' + pills + '</div>'
-        + '</div>'
-        + '<div class="tema-card-right">'
-        + '<span class="tema-card-total">' + esc(fmtMoeda(total)) + '</span>'
-        + '<i class="fi fi-rr-angle-down ppg-card-chevron" aria-hidden="true"></i>'
-        + '</div>'
-        + '</div>'
-        + '<div class="tema-card-bar"><div class="tema-card-bar-fill" style="width:' + pct + '%"></div></div>'
-        + '<div class="tema-card-body"><div class="tema-body-grid">'
-        + '<div class="tema-body-col">' + blocoInst(esq) + '</div>'
-        + '<div class="tema-body-col">' + blocoInst(dir) + '</div>'
-        + '</div></div>'
-        + '</div>';
-    }).join('');
-
-    container.querySelectorAll('.tema-card-header').forEach(function (h) {
-      const alternar = function () {
-        const card = h.parentElement;
-        card.classList.toggle('open');
-        h.setAttribute('aria-expanded', card.classList.contains('open') ? 'true' : 'false');
-      };
-      h.addEventListener('click', alternar);
-      h.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); }
-      });
-    });
-    container.querySelectorAll('.tema-ppg-btn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        const p = (r.ppgs || [])[Number(b.getAttribute('data-ppg'))];
-        if (p) abrirPopupPpg(r, p, b);
-      });
-    });
-  }
 
   /**
    * O orçamento de um PPG, na caixa da família `.ppg-popup` de
    * capes-global.css (a mesma da página de divulgação): tabela por exercício
    * e rubrica, total, as cotas de bolsa estimadas por modalidade e a
    * ressalva de que é rateio por programa, não teto. Fecha com ×, Esc ou
-   * clique fora; o foco volta ao botão que abriu.
+   * clique fora; o foco volta ao botão que abriu. Quem a abre é o nome de
+   * um programa no cartão "Para quem vai?" da seção do orçamento
+   * (abertura-orcamento.js, por api.abrirPopupPpg).
    *
    * A tabela vem em duas formas, as duas no DOM, e quem escolhe a que
    * aparece é a largura da janela (abertura.css): a larga, com os exercícios
@@ -1409,7 +1224,7 @@
   }
 
   /* ============================================================
-   * 5. As logos da rede no hero
+   * 4. As logos da rede no hero
    * ============================================================ */
 
   /**
@@ -1460,14 +1275,9 @@
     raiz.hidden = false;
     document.body.classList.add('tem-abertura');
     raiz.style.setProperty('--uc-primary', String(r.cor_primaria || '#2E7D32'));
-    const propostaOrc = variante('orcamento', null);
-    if (propostaOrc) {
-      try { montarPropostaOrcamento(r, propostaOrc); } catch (e) { console.warn('[CGT] abertura orçamento (proposta):', e); }
-    } else {
-      try { renderKpis(r); } catch (e) { console.warn('[CGT] abertura KPIs:', e); }
-      try { renderComite(r); } catch (e) { console.warn('[CGT] abertura comitê:', e); }
-      try { renderTemas(r); } catch (e) { console.warn('[CGT] abertura temas:', e); }
-    }
+    // Não lança: a falha do orçamento fica nele (aviso no console e a seção
+    // fora da página), e o resto segue abaixo.
+    montarOrcamento(r);
     try { renderAnalises(r); } catch (e) { console.warn('[CGT] abertura análises:', e); }
     renderMapa(r).catch(function (e) { console.warn('[CGT] abertura mapa:', e); });
     logosNoHero(r);
