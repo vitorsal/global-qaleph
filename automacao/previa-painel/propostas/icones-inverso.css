@@ -1,0 +1,67 @@
+/* ======================================================================
+   icones-inverso.css: proposta D, "Disco invertido", para os ícones das
+   faixas dos cartões do orçamento (prévia local, 11/10/2026). Companheiro
+   de icones-inverso.js; aplica-se SOBRE a B "Faixa de capítulo"
+   (titulos-bloco.css), por isso todo seletor leva as duas classes:
+   #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso. Nenhum
+   seletor global.
+
+   O disco deixa de ser translúcido e vira tinta cheia: branco sobre o
+   verde no claro, #1a1a1a sobre o acento escuro no escuro. O ícone, na cor
+   da própria faixa, passa de 18 para 20px; o disco, de 40 para 44px; e um
+   anel de 1px na tinta a 35% contorna o disco por fora (box-shadow: a
+   caixa continua medindo 44px e o cabeçalho não cresce por causa dele).
+   O vão até o texto sobe de 14 para 16px; no celular fica nos 12px da B, e
+   a faixa cede 2px de cada lado, para a coluna de texto medir o mesmo que
+   na B e os títulos quebrarem nas mesmas larguras (regra ao fim).
+
+   Contraste do ícone sobre o disco (critério de gráfico, 3:1): no claro, o
+   verde #2E7D32 sobre branco lê 5,1:1; no escuro, #96BE98 sobre #1a1a1a,
+   8,4:1. São os mesmos pares que a faixa já usa, invertidos. O anel: branco
+   a 35% sobre o verde no claro, um degrau entre o disco e a faixa; #1a1a1a
+   a 35% sobre o acento escuro no escuro. Literais, como na B, porque o
+   acento do tema escuro é um color-mix() que a conferência não lê.
+   ====================================================================== */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso {
+    --orc-disco-anel: rgba(255, 255, 255, 0.35);
+}
+html.darkmode #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso {
+    --orc-disco-anel: rgba(26, 26, 26, 0.35);
+}
+
+/* O vão: 16px entre o disco e o texto do desktop para cima (a B tem 14).
+   No celular ele volta aos 12px da B, na regra ao fim: ali quem manda é a
+   largura da coluna de texto. */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso .orc-cab-faixa { gap: 16px; }
+
+/* O disco: 44px, tinta cheia, anel de 1px por fora. A cor do ícone é a da
+   faixa e entra por herança, do disco para o que estiver dentro: o <i> dos
+   glifos aqui e o svg da roda dos ODS, na extensão. */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso .orc-cab-disco {
+    width: 44px;
+    height: 44px;
+    background: var(--orc-faixa-tinta);
+    color: var(--orc-faixa-fundo);
+    box-shadow: 0 0 0 1px var(--orc-disco-anel);
+}
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso .orc-cab-disco i { font-size: 20px; }
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso .orc-cab-disco svg { width: 20px; height: 20px; }
+
+/* No celular (cartão de 340 e 366px) o disco segue em 44px, mas a coluna
+   de texto precisa medir o que mede na B (264px a 360), senão "Cronograma
+   orçamentário" (262px a 21px) desce para duas linhas: o vão volta aos 12px
+   da B e a faixa cede 2px de cada lado (padding 11px 10px, contra 11px 12px).
+   Com o título em uma linha o cabeçalho cresce só o que o disco pede, 2,5px;
+   com o título em duas, nada. */
+@media (max-width: 480px) {
+    #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso .orc-cab-faixa { gap: 12px; padding: 11px 10px; }
+}
+
+/* Nas cores forçadas do sistema o box-shadow some e os fundos viram o do
+   modo: o anel passa a ser um contorno na tinta do modo, por fora, no mesmo
+   lugar (a B põe o dela por dentro). No alto contraste do site, o mesmo
+   contorno em currentColor, que ali é branco sobre preto. */
+@media (forced-colors: active) {
+    #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso .orc-cab-disco { outline: 1px solid CanvasText; outline-offset: 0; }
+}
+html.qg-alto-contraste #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-inverso .orc-cab-disco { outline: 1px solid currentColor; outline-offset: 0; }

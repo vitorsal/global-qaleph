@@ -1,0 +1,51 @@
+/* ======================================================================
+   icones-solidos.css: proposta B, "Sólidos" (prévia local, 11/10/2026).
+   Companheiro de icones-solidos.js. Tudo escopado em
+   #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-solidos: as duas
+   classes, para vencer as regras da faixa (titulos-bloco.css, 1,2,0 mais
+   o resto) com um nível a mais de especificidade. Nenhum seletor global.
+
+   O que muda em relação à faixa como está: o glifo sólido a 20px (era
+   18px em traço), o organograma com um fio de contorno (abaixo) e o disco
+   com mais tinta, para a massa cheia do glifo não virar uma mancha sem
+   moldura. No claro, branco a 22% (o ícone branco lê 3,4:1 sobre o disco
+   composto no verde #2E7D32; era 3,6:1 a 18%). No escuro, preto a 16% (a
+   tinta #1a1a1a lê 6,0:1 sobre o disco composto no #96BE98; era 6,8:1 a
+   12%): com isso o disco pesa parecido nos dois temas (1,5:1 e 1,4:1
+   contra a própria faixa). A faixa, a etiqueta, o título e a medida ficam
+   como a B deixou; o disco segue com 40px e o cabeçalho não cresce (a
+   coluna de texto, com 69px, é quem dá a altura). No celular nada muda
+   além do que a B já faz. Nas cores forçadas e no alto contraste do site,
+   a caixa é a da B: o contorno do disco fica, e o glifo, texto que é,
+   recebe a tinta do modo por herança (o fio do organograma também: é
+   currentColor).
+   ====================================================================== */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-solidos {
+    --orc-faixa-disco: rgba(255, 255, 255, 0.22);
+}
+html.darkmode #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-solidos {
+    --orc-faixa-disco: rgba(0, 0, 0, 0.16);
+}
+
+/* O glifo sólido, dois pixels maior que o traço: a massa cheia enche o
+   disco sem encostar na borda (20px num disco de 40px). */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-solidos .orc-cab-disco i {
+    font-size: 20px;
+}
+
+/* Compensação óptica do organograma (cartão 2). Medido na captura a 1024,
+   em pixels de tinta dentro do disco: moedas 249, calendário 331, prédio
+   311, e o organograma só 157, porque um desenho de árvore é quase todo
+   vazio (no sólido, organization-chart e diagram-project dão o mesmo: 153
+   e 156). Crescer o glifo ajuda pouco: a 22px a massa vai a 187 e a 24px
+   a 216, com a caixa (24x22) já a maior da fila. O que engrossa de
+   verdade é um fio de contorno na própria tinta, que alarga cada traço e
+   cada caixinha do desenho sem mudar o tamanho: com 1px, a massa vai a
+   223 (no escuro, de 136 a 190, contra 215 das moedas) e a caixa de tinta
+   fica 22x20, dois pixels mais larga que a dos outros três e da mesma
+   altura. Os sólidos pesados que existem (chart-pie 288, chart-tree-map
+   292) dizem "partes de um todo", não a estrutura de temas e Comitê que o
+   organograma de produção diz. */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-solidos .orc-cab-disco i.fi-sr-sitemap {
+    -webkit-text-stroke: 1px currentColor;
+}

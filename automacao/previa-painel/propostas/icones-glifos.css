@@ -1,0 +1,34 @@
+/* ======================================================================
+   icones-glifos.css: proposta A, "Glifos mais precisos" (prévia local,
+   11/10/2026). Companheiro de icones-glifos.js. Tudo escopado em
+   #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-glifos, com as
+   duas classes para vencer a regra de 18px da B (titulos-bloco.css);
+   nenhum seletor global.
+
+   Duas regras, e só a primeira age aqui: o glifo sobe de 18 para 20px
+   dentro do disco de 40px da B, que não muda de tamanho, nem de fundo,
+   nem de posição (a segunda, do svg, é a da roda dos ODS). A 18px a bolsa
+   do orçamento e a cúpula da instituição perdiam o miolo (o cifrão, as
+   colunas); a 20px os quatro ocupam metade do disco, e o traço regular da
+   biblioteca, que é o mesmo nos quatro, fica no mesmo peso entre eles. O
+   cabeçalho não cresce: o disco segue com 40px e o título, com 26px no
+   desktop e 21px no celular, é mais alto que ele.
+
+   Cores: nenhuma. O glifo herda a tinta da faixa, como na B (branco sobre
+   o disco a 18% no claro, 3,6:1; #1a1a1a sobre o disco a 12% no escuro,
+   6,5:1). Nas cores forçadas e no alto contraste do site a caixa é o
+   contorno do disco que a B já desenha, e o glifo vai na cor do modo,
+   por herança (no alto contraste, branco sobre o preto que a regra ampla
+   do site impõe a tudo). No celular, nada muda além do que a B já faz
+   com a faixa.
+
+   Na extensão aos três painéis "A Rede em números", a roda dos ODS é um
+   svg no disco e sobe com a mesma regra (width e height de 20px).
+   ====================================================================== */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-glifos .orc-cab-disco i {
+    font-size: 20px;
+}
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-glifos .orc-cab-disco svg {
+    width: 20px;
+    height: 20px;
+}

@@ -181,6 +181,22 @@
   width: 100%; max-width: 480px; height: auto; display: block;
   filter: brightness(1.8) saturate(1.3);
 }
+/* O nome da rede, acima da marca do programa (rede(), chamado pela abertura
+   quando o doc da rede chega). É o título da página: grande, em tinta
+   cheia; o nome por extenso, menor, no ciano da marca. Com ele a marca
+   CAPES Global encolhe (hgo-com-rede): deixa de ser o título e vira a
+   assinatura do programa, abaixo do nome. */
+.hgo-root .hgo-rede { display: flex; flex-direction: column; gap: 8px; }
+.hgo-root .hgo-rede-nome {
+  margin: 0; font-size: clamp(30px, 2.8vw, 46px); font-weight: 800;
+  line-height: 1.08; letter-spacing: -0.01em; color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.hgo-root .hgo-rede-completo {
+  margin: 0; font-size: clamp(14px, 1.15vw, 17px); font-weight: 500;
+  line-height: 1.4; color: var(--accent-cyan);
+}
+.hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 260px; }
 .hgo-root .hgo-tagline {
   font-size: clamp(14px, 1.2vw, 17px);
   font-weight: 400; line-height: 1.55;
@@ -506,6 +522,7 @@
   .hgo-root .hgo-logos-bar { padding: 24px 32px; gap: 20px; }
   .hgo-root .hgo-content   { padding: 0 32px 60px; gap: 24px; }
   .hgo-root .hgo-project-title-img { max-width: 400px; }
+  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 230px; }
   .hgo-root .hgo-logo-img { height: 38px; }
   .hgo-root .hgo-logo-img.hgo-l-gov   { height: 30.4px; }
   .hgo-root .hgo-logo-img.hgo-l-capes { height: 48.07px; }
@@ -647,6 +664,9 @@
   .hgo-root .hgo-project-logo { justify-content: center; }
   .hgo-root .hgo-ge-icon { width: 77.76px; }
   .hgo-root .hgo-project-title-img { max-width: 280px; }
+  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 180px; }
+  .hgo-root .hgo-rede-nome { font-size: 28px; }
+  .hgo-root .hgo-rede-completo { font-size: 14px; }
   .hgo-root .hgo-tagline { font-size: 13px; line-height: 1.5; }
   .hgo-root .hgo-scroll-hint { width: 38px; height: 38px; bottom: 20px; }
   .hgo-root .hgo-globe-hint { font-size: 10px; }
@@ -687,6 +707,8 @@
   .hgo-root .hgo-logo-img.hgo-l-sri   { height: 23.4px; }
   .hgo-root canvas.hgo-canvas { max-width: 260px; max-height: 260px; }
   .hgo-root .hgo-project-title-img { max-width: 240px; }
+  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 160px; }
+  .hgo-root .hgo-rede-nome { font-size: 25px; }
 }
 `;
 
@@ -1683,5 +1705,53 @@
   }
 
 
-  window.CapesHeroGlobo = {mount: mount, logos };
+  /**
+   * O nome da rede entra DEPOIS do mount, pela mesma porta das logos.
+   *
+   * A porta de entrada de uma rede é a página DELA, mas o hero nasce com a
+   * marca do programa (CAPES Global), porque sobe antes de o Firebase dizer
+   * que rede é. Quando o doc da rede chega, o nome vai acima da marca, como
+   * título da página, e a marca encolhe (classe hgo-com-rede). `dados` é
+   * { nome, nome_completo }: o nome vira o h1 ("Rede GAIA"); a marca deixa
+   * de ser h1 (vira <p>, com a mesma imagem e o mesmo alt); o nome por
+   * extenso, se houver, fica numa linha abaixo do nome. Chamar de novo
+   * troca o bloco; sem nome, não faz nada. Devolve o bloco.
+   */
+  function rede(containerEl, dados) {
+    const root = containerEl && containerEl.classList && containerEl.classList.contains('hgo-root')
+      ? containerEl : null;
+    if (!root || !dados || !dados.nome) return null;
+    const texto = root.querySelector('.hgo-text');
+    const marca = root.querySelector('.hgo-project-title');
+    if (!texto || !marca) return null;
+    const antigo = root.querySelector('.hgo-rede');
+    if (antigo) antigo.remove();
+
+    const bloco = document.createElement('div');
+    bloco.className = 'hgo-rede';
+    const nome = document.createElement('h1');
+    nome.className = 'hgo-rede-nome';
+    nome.textContent = dados.nome;
+    bloco.appendChild(nome);
+    if (dados.nome_completo) {
+      const completo = document.createElement('p');
+      completo.className = 'hgo-rede-completo';
+      completo.textContent = dados.nome_completo;
+      bloco.appendChild(completo);
+    }
+
+    // A marca deixa de ser o h1 da página: o nome da rede é.
+    let alvo = marca;
+    if (marca.tagName === 'H1') {
+      alvo = document.createElement('p');
+      alvo.className = marca.className;
+      while (marca.firstChild) alvo.appendChild(marca.firstChild);
+      marca.replaceWith(alvo);
+    }
+    texto.insertBefore(bloco, alvo);
+    root.classList.add('hgo-com-rede');
+    return bloco;
+  }
+
+  window.CapesHeroGlobo = {mount: mount, logos, rede };
 })();

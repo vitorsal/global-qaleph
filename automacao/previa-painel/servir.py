@@ -45,6 +45,11 @@ def resumo_publico():
     return None
 
 
+# O que o doc `redes/gaia` tem de nome (nome e nome_completo), para o hero
+# da previa; em producao abertura.js le o doc.
+REDE_PREVIA = {'nome': 'GAIA',
+               'nome_completo': 'Rede Global para Ações Integradas em Sustentabilidade e Equidade Social'}
+
 PROPOSTAS = os.path.join(AQUI, 'propostas')
 # O que a previa injeta na porta de entrada para os estilos propostos
 # existirem la' tambem (em producao nada disto e' carregado).
@@ -61,7 +66,26 @@ PROPOSTAS_HEAD = ('<link rel="stylesheet" href="/gaia/propostas/estilos.css">\n'
                   + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/orcamento-{k}.css">\n'
                             f'<script src="/gaia/propostas/orcamento-{k}.js"></script>\n'
                             for k in ('executivo', 'fluxo', 'mosaico', 'relatorio',
-                                      'linha', 'radial', 'matriz', 'instituicoes')))
+                                      'linha', 'radial', 'matriz', 'instituicoes'))
+                  # As propostas de tratamento dos TITULOS dos cartoes do orcamento
+                  # (10/10/2026): `?titulos=chave` aplica uma delas SOBRE a secao de
+                  # producao, sem trocar o desenho. titulos.js espera a secao ser
+                  # desenhada e aplica; cada proposta e' um par titulos-<chave>.{js,css}.
+                  + '<script src="/gaia/propostas/titulos.js"></script>\n'
+                  + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/titulos-{k}.css">\n'
+                            f'<script src="/gaia/propostas/titulos-{k}.js"></script>\n'
+                            for k in ('numero', 'bloco', 'editorial', 'selo', 'marcador')
+                            # So' as que existem: enquanto uma esta' sendo feita,
+                            # as outras nao viram 404 no console.
+                            if os.path.isfile(os.path.join(PROPOSTAS, f'titulos-{k}.js')))
+                  # As propostas de ICONES dos cartoes (11/10/2026), aplicadas depois da
+                  # de titulos: `?icones=chave`. icones.js vem depois de titulos.js de
+                  # proposito (espera o data-titulos-ok da raiz).
+                  + '<script src="/gaia/propostas/icones.js"></script>\n'
+                  + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/icones-{k}.css">\n'
+                            f'<script src="/gaia/propostas/icones-{k}.js"></script>\n'
+                            for k in ('glifos', 'solidos', 'marca', 'inverso', 'duotone')
+                            if os.path.isfile(os.path.join(PROPOSTAS, f'icones-{k}.js'))))
 
 
 def pagina_do_orcamento(tema):
@@ -225,8 +249,13 @@ class Previa(http.server.SimpleHTTPRequestHandler):
         if caminho in ('/gaia', '/gaia/', '/gaia/index.html'):
             html = open(PORTA_DE_ENTRADA, encoding='utf-8').read()
             resumo = resumo_publico()
+            # O nome da rede no hero vem do doc `redes/gaia` em producao
+            # (abertura.js, lerRede); aqui, para a previa nao ir ao Firestore,
+            # entra pronto.
             injecao = ('<script>window.CGT_ABERTURA_PREVIA = '
                        + json.dumps(resumo, ensure_ascii=False) + ';</script>\n'
+                       + '<script>window.CGT_ABERTURA_PREVIA_REDE = '
+                       + json.dumps(REDE_PREVIA, ensure_ascii=False) + ';</script>\n'
                        + PROPOSTAS_HEAD + '</head>')
             return self.responder_html(html.replace('</head>', injecao, 1))
         if caminho == '/gaia/mapa.html':
@@ -246,6 +275,10 @@ class Previa(http.server.SimpleHTTPRequestHandler):
             return self.responder_html(pagina_do_orcamento(tema))
         if caminho == '/gaia/propostas-orcamento.html':
             return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-orcamento.html'), encoding='utf-8').read())
+        if caminho == '/gaia/propostas-titulos.html':
+            return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-titulos.html'), encoding='utf-8').read())
+        if caminho == '/gaia/propostas-icones.html':
+            return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-icones.html'), encoding='utf-8').read())
         return super().do_GET()
 
     def translate_path(self, path):

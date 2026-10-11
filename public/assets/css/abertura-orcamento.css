@@ -126,6 +126,126 @@ html.darkmode #orcamento-rede.orc-rede {
     color: var(--mapa-detalhe);
 }
 
+/* ---------- A faixa de capítulo: o cabeçalho de cada cartão ----------
+   Escolhida pelo gestor da rede em 11/10/2026 entre cinco propostas de
+   título (automacao/previa-painel/propostas/titulos-*.css; esta era a B,
+   "Faixa de capítulo"), com os ícones da proposta A (icones-*.css). A
+   marcação é a de envolverCabecalhos (abertura-orcamento.js): a faixa no
+   acento, de borda a borda do cartão (que não tem padding, raio nem
+   moldura), com o disco do ícone à esquerda e a etiqueta sobre o título à
+   direita; a medida fica abaixo, no papel. Os títulos eram de 17px, como os
+   dos painéis da Rede em números (abertura.css); o pedido de 10/10/2026
+   foi de títulos maiores e evidentes.
+
+   Cores: só o acento e neutros. No claro, o verde da rede com tinta
+   branca (5,1:1). No escuro, o acento escuro com tinta #1a1a1a (8,4:1),
+   escrito como literal porque o acento escuro é um color-mix() que a
+   conferência de contraste não lê. A tinta a 85% na etiqueta ficou de
+   fora (4,2:1, abaixo do AA para 12px): a etiqueta se subordina por
+   tamanho, peso e espacejamento. O disco: branco a 18% no claro (ícone
+   branco sobre ele, 3,6:1), preto a 12% no escuro (6,8:1). */
+#orcamento-rede.orc-rede {
+    --orc-faixa-fundo: var(--uc-primary, #2E7D32);
+    --orc-faixa-tinta: #ffffff;
+    --orc-faixa-disco: rgba(255, 255, 255, 0.18);
+}
+html.darkmode #orcamento-rede.orc-rede {
+    --orc-faixa-fundo: #96BE98;
+    --orc-faixa-tinta: #1a1a1a;
+    --orc-faixa-disco: rgba(0, 0, 0, 0.12);
+}
+
+/* O olho da seção ganha um fio por baixo, na largura da seção: cabeça de
+   página sobre as faixas de capítulo. O cartão 1, "Orçamento da Rede",
+   quase o repete; com a faixa e a etiqueta "Total", um é a cabeça da seção
+   e o outro, o capítulo. */
+#orcamento-rede.orc-rede .orc-cab-titulo {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--orc-fio);
+}
+
+#orcamento-rede.orc-rede .orc-cab-faixa {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    padding: 12px 16px 12px 14px;
+    background: var(--orc-faixa-fundo);
+    color: var(--orc-faixa-tinta);
+}
+#orcamento-rede.orc-rede .orc-cab-disco {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--orc-faixa-disco);
+}
+/* O ícone a 20px (a 18px o cifrão da bolsa e as colunas da cúpula se
+   perdiam), na tinta da faixa por herança: nas cores forçadas, é por
+   herança que a cor do sistema chega a um svg (a roda dos ODS, se um dia a
+   faixa for aos painéis do mapa). */
+#orcamento-rede.orc-rede .orc-cab-disco i { display: inline-flex; font-size: 20px; line-height: 1; }
+#orcamento-rede.orc-rede .orc-cab-disco svg { width: 20px; height: 20px; }
+#orcamento-rede.orc-rede .orc-cab-texto {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-wrap: break-word;
+}
+
+/* A etiqueta deixa de ser pílula: linha-olho na tinta da faixa. */
+#orcamento-rede.orc-rede .ab-painel-tag {
+    display: block;
+    padding: 0;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--orc-faixa-tinta);
+}
+#orcamento-rede.orc-rede .ab-painel-titulo {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--orc-faixa-tinta);
+}
+
+/* A medida, fora da faixa, no papel: 10px abaixo dela (o vão de 4px que o
+   cabeçalho já tem mais 6px de margem). */
+#orcamento-rede.orc-rede .ab-painel-medida {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--mapa-detalhe);
+}
+
+/* No celular (cartão de 340 e 366px) a faixa aperta o ar e o título desce
+   para 21px: "Distribuição por instituição" quebra em duas linhas, sem
+   partir palavra. */
+@media (max-width: 480px) {
+    #orcamento-rede.orc-rede .orc-cab-faixa { gap: 12px; padding: 11px 12px; }
+    #orcamento-rede.orc-rede .ab-painel-titulo { font-size: 21px; }
+}
+
+/* Nas cores forçadas do sistema e no alto contraste do site, o fundo da
+   faixa vira o do modo e ela sumiria: um contorno na tinta do modo a
+   mantém. Outline, que os dois modos preservam; uma borda mudaria a medida. */
+@media (forced-colors: active) {
+    #orcamento-rede.orc-rede .orc-cab-faixa,
+    #orcamento-rede.orc-rede .orc-cab-disco { outline: 1px solid CanvasText; outline-offset: -1px; }
+}
+html.qg-alto-contraste #orcamento-rede.orc-rede .orc-cab-faixa,
+html.qg-alto-contraste #orcamento-rede.orc-rede .orc-cab-disco { outline: 1px solid currentColor; outline-offset: -1px; }
+
 /* Os cartões na ordem das perguntas. Abaixo de 1500px, uma coluna só (a de
    900px dos painéis, de 900 a 1499px). A partir de 1500px, duas colunas
    independentes, 1 e 2 à esquerda, 3 e 4 à direita: abrir um tema à

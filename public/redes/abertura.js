@@ -120,6 +120,24 @@
     return snap.exists() ? snap.data() : null;
   }
 
+  /**
+   * O nome da rede, para o hero: `nome` e `nome_completo` do doc da rede,
+   * `redes/{rede}`, que a regra abre a GET anônimo justamente para a porta
+   * de entrada mostrar nome e cores antes do login (firestore.rules). O
+   * resumo público não os traz; é uma segunda leitura, de um documento só.
+   * Na prévia local, `window.CGT_ABERTURA_PREVIA_REDE` faz as vezes dele.
+   */
+  async function lerRede() {
+    if (window.CGT_ABERTURA_PREVIA_REDE) return window.CGT_ABERTURA_PREVIA_REDE;
+    const { db } = await import('/assets/js/firebase-config.js');
+    const { doc, getDoc } =
+      await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+    const snap = await getDoc(doc(db, 'redes', REDE));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    return { nome: d.nome, nome_completo: d.nome_completo };
+  }
+
   /* ============================================================
    * 1. Mapa das instituições, com as notas CAPES e a legenda
    * ============================================================ */
@@ -1093,7 +1111,7 @@
    * e rubrica, total, as cotas de bolsa estimadas por modalidade e a
    * ressalva de que é rateio por programa, não teto. Fecha com ×, Esc ou
    * clique fora; o foco volta ao botão que abriu. Quem a abre é o nome de
-   * um programa no cartão "Para quem vai?" da seção do orçamento
+   * um programa no cartão "Distribuição por tema" da seção do orçamento
    * (abertura-orcamento.js, por api.abrirPopupPpg).
    *
    * A tabela vem em duas formas, as duas no DOM, e quem escolhe a que
@@ -1259,9 +1277,51 @@
     tentar();
   }
 
+  /**
+   * "Rede GAIA": o nome de exibição, com "Rede" na frente quando o nome
+   * da rede não o traz. Gêmea de nomeDeExibicao em comite-gestor.js.
+   */
+  function nomeDeExibicao(nome) {
+    const limpo = String(nome || '').trim();
+    if (!limpo) return '';
+    return /^redes?\b/i.test(limpo) ? limpo : ('Rede ' + limpo);
+  }
+
+  /**
+   * O nome da rede no hero, acima da marca CAPES Global, pela porta
+   * `rede()` do widget: a mesma espera das logos, porque o hero sobe antes
+   * do Firebase e o doc da rede chega depois. Sem nome, o hero fica como
+   * nasceu, com a marca do programa como título.
+   */
+  function nomeNoHero(dados) {
+    const nome = nomeDeExibicao(dados && dados.nome);
+    if (!nome) return;
+    const hero = el('hero');
+    if (!hero) return;
+    let tentativas = 0;
+    const tentar = function () {
+      const w = window.CapesHeroGlobo;
+      if (w && w.rede && hero.classList.contains('hgo-root')) {
+        w.rede(hero, { nome: nome, nome_completo: dados.nome_completo || '' });
+        return;
+      }
+      if (++tentativas < 40) setTimeout(tentar, 250);
+    };
+    tentar();
+  }
+
   /* ---------- Início ---------- */
 
   async function init() {
+    // O nome da rede vem do doc da rede, não do resumo, e só quando esta
+    // página tem o hero (a prévia da seção do orçamento não tem): não vale
+    // uma leitura para uma página sem onde pô-lo. Corre em paralelo ao
+    // resumo; a falha fica no console e o hero segue com a marca.
+    if (el('hero')) {
+      lerRede().then(nomeNoHero).catch(function (e) {
+        console.warn('[CGT] abertura: sem o doc da rede:', e && e.code ? e.code : e);
+      });
+    }
     let r = null;
     try {
       r = await lerResumo();

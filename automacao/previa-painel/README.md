@@ -81,6 +81,37 @@ cartões no idioma dos painéis), `linha`, `radial`, `matriz` e
 de produção recebe, com `linhaRubrica`, `corNota`, `COR_RUBRICA`, `el` e
 `abrirPopupPpg`. Em produção nenhuma proposta é carregada.
 
+`/gaia/propostas-titulos.html` compara os **tratamentos do cabeçalho dos
+quatro cartões** do orçamento (etiqueta, título e linha de medida), pedidos
+em 10/10/2026 junto com os títulos novos ("Orçamento da Rede", "Distribuição
+por tema", "Cronograma orçamentário" e "Distribuição por instituição"). O
+mecanismo é outro: a proposta não troca o desenho da seção, ela se aplica
+SOBRE a seção de produção. `propostas/titulos.js` lê `?titulos=chave`,
+espera `abertura-orcamento.js` desenhar, põe `orc-titulos-<chave>` na raiz
+`#orcamento-rede` e chama `aplicar(raiz, { api, r, chave })` da proposta,
+registrada em `window.CGT_ORC_TITULOS_EXTRA[chave]` por
+`propostas/titulos-<chave>.js` (CSS em `titulos-<chave>.css`, escopado na
+classe). O `h3` continua com o texto do título, que é o nome acessível do
+cartão; decoração vai fora dele. `servir.py` injeta só os pares que existem.
+Chaves: `numero`, `bloco`, `editorial`, `selo`, `marcador`. O gestor da rede
+escolheu a `bloco` (a faixa de capítulo) em 11/10/2026.
+
+`/gaia/propostas-icones.html` compara, por cima da faixa escolhida, cinco
+tratamentos do **ícone** de cada cartão: `?titulos=bloco&icones=chave`.
+`propostas/icones.js` é o irmão de `titulos.js`: espera `data-titulos-ok`
+na raiz (a proposta de títulos pode mover o ícone) e só então aplica
+`window.CGT_ORC_ICONES_EXTRA[chave]`, de `propostas/icones-<chave>.js`
+(CSS em `icones-<chave>.css`, escopado em `orc-icones-<chave>`). Chaves:
+`glifos`, `solidos`, `marca`, `inverso`, `duotone`. O gestor escolheu a
+`glifos` (bolsa com cifrão, pizza, pilha de calendários, cúpula).
+
+Desde 11/10/2026 a faixa (B) e os glifos (A) estão na produção
+(`envolverCabecalhos` em abertura-orcamento.js). As propostas de títulos e de
+ícones ficam na pasta para o registro: julgadas sobre a produção de antes
+da faixa, hoje elas se aplicam POR CIMA dela (a `bloco` é idempotente e não
+muda nada; as outras se empilham), e as páginas de comparação já não mostram
+o que os juízes viram. O histórico do git tem o estado da comparação.
+
 Desde 03/10/2026 o mapa vem solto na página: o mesmo desenho, com o relevo
 se dissolvendo no papel em vez da caixa retangular (`ESTILOS.integrado` em
 abertura.js, uma máscara de borda suave sobre o fundo, unida ao contorno do

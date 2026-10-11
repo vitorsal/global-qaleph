@@ -4,10 +4,14 @@
 
    O QUE DESENHA. Quatro cartões no idioma dos painéis da Rede em números
    (api.painel), um por pergunta:
-     1. Quanto a Rede tem?            herói, quatro fatos, faixa por rubrica
-     2. Para quem vai?                temas e Comitê Gestor, com os PPGs
-     3. Quando?                       faixa de 100% por exercício e um bloco por ano
-     4. Quem executa no Comitê?       barras por instituição, tabela por exercício
+     1. Orçamento da Rede             herói, quatro fatos, faixa por rubrica
+     2. Distribuição por tema         temas e Comitê Gestor, com os PPGs
+     3. Cronograma orçamentário       faixa de 100% por exercício e um bloco por ano
+     4. Distribuição por instituição  barras por instituição, tabela por exercício
+   (Os títulos eram perguntas, "Quanto a Rede tem?", "Para quem vai?",
+   "Quando?" e "Quem executa no Comitê Gestor?", até 10/10/2026; os nomes
+   de agora são pedido do gestor da rede. Os ids e as classes dos cartões,
+   orc-quanto, orc-quem, orc-quando e orc-comite, guardam a pergunta.)
    O DOM segue a ordem das perguntas (1, 2, 3, 4) em toda largura. Abaixo de
    1500px os quatro cartões empilham numa coluna só (a de 900px dos painéis
    acima, de 900 a 1499px); a partir de 1500px, duas colunas independentes:
@@ -86,7 +90,7 @@
       as linhas de base da faixa (4,3, 8,7 e 15,5px) são as medidas da Inter
       nesse tamanho. */
   const FS = 12;
-  /* A faixa de 100% do cartão 3 ("Quando?"). PATAMAR: os exercícios a até
+  /* A faixa de 100% do cartão 3 (Cronograma orçamentário). PATAMAR: os exercícios a até
      10% do maior. A altura é a da faixa por rubrica do cartão 1 (28px), para
      as duas faixas da seção terem o mesmo peso; a de duas linhas (o ano
      sobre o percentual) guarda 6px de cada lado do bloco de texto. Depois:
@@ -114,6 +118,44 @@
   const VAO_JUSTO = 8, COMP_VAO = 6, INFO_SEP = 14;
 
   function icone(nome) { return '<i class="fi ' + nome + '" aria-hidden="true"></i>'; }
+
+  /* A faixa de capítulo: o cabeçalho de cada cartão (etiqueta, ícone e
+     título, que api.painel monta) vira uma faixa no acento, com o ícone num
+     disco à esquerda e a etiqueta sobre o título à direita; a medida fica
+     abaixo, no papel (CSS em abertura-orcamento.css, ".orc-cab-faixa").
+     Escolhida pelo gestor da rede em 11/10/2026 entre cinco propostas de
+     título (automacao/previa-painel/propostas/titulos-*.js; esta era a B),
+     com os glifos da proposta A de ícones (icones-*.js): bolsa com cifrão,
+     pizza, pilha de calendários, cúpula com colunas. É feito DEPOIS do
+     innerHTML, sobre a marcação que painel() já montou, para os três painéis
+     "A Rede em números" (o mesmo painel(), em abertura.js) não mudarem. O h3
+     segue sendo o h3, com o texto; etiqueta e medida seguem no DOM, legíveis.
+     Idempotente: um cabeçalho que já tem a faixa fica como está. */
+  function envolverCabecalhos(raiz) {
+    raiz.querySelectorAll('.ab-painel-cab').forEach(function (cab) {
+      if (cab.querySelector('.orc-cab-faixa')) return;
+      const tag = cab.querySelector('.ab-painel-tag');
+      const h3 = cab.querySelector('.ab-painel-titulo');
+      if (!h3) return;
+      const faixa = document.createElement('div');
+      faixa.className = 'orc-cab-faixa';
+      // Sem ícone, sem disco: um disco vazio seria só uma mancha.
+      const ic = tag ? tag.querySelector('i, svg') : null;
+      if (ic) {
+        const disco = document.createElement('span');
+        disco.className = 'orc-cab-disco';
+        disco.setAttribute('aria-hidden', 'true');
+        disco.appendChild(ic);
+        faixa.appendChild(disco);
+      }
+      const texto = document.createElement('div');
+      texto.className = 'orc-cab-texto';
+      if (tag) texto.appendChild(tag);
+      texto.appendChild(h3);
+      faixa.appendChild(texto);
+      cab.insertBefore(faixa, cab.firstChild);
+    });
+  }
   /** Um retângulo com só os cantos da direita arredondados (o fim do dado). */
   function caminho(x, y, w, h, r) {
     const f = function (v) { return (Math.round(v * 10) / 10).toString(); };
@@ -515,11 +557,12 @@
     if (!(total > 0)) {
       raiz.innerHTML = '<header class="orc-cab"><h2 class="orc-cab-titulo">' + esc('Orçamento da Rede' + (periodoTxt ? ', ' + periodoTxt : '')) + '</h2></header>'
         + '<div class="orc-colunas"><div class="orc-col">' + api.painel({
-          id: 'orc-quanto', classe: 'orc-cartao orc-c1', tag: 'Total', icone: icone('fi-rr-coins'), titulo: 'Quanto a Rede tem?',
+          id: 'orc-quanto', classe: 'orc-cartao orc-c1', tag: 'Total', icone: icone('fi-rr-sack-dollar'), titulo: 'Orçamento da Rede',
           medida: 'O total da proposta e a parte de cada rubrica.',
           corpo: '<p class="orc-leitura">Os valores do orçamento da Rede ainda não foram publicados.</p>',
           destaque: null, fonte: 'Proposta da Rede no Edital CAPES-Global.edu.',
         }) + '</div></div>';
+      envolverCabecalhos(raiz);
       return;
     }
 
@@ -543,7 +586,7 @@
     const destinosVals = modTemas.map(function (m) { return m.total; }).concat(cgSerie ? [totalComite] : []);
 
     /* ============================================================
-     * 1. Quanto a Rede tem?  Herói (A), fatos (G), faixa por rubrica.
+     * 1. Orçamento da Rede.  Herói (A), fatos (G), faixa por rubrica.
      * ============================================================ */
     const mHero = /^(R\$)\s(.+?)\s(mi|mil)$/.exec(fmtCompacto(total));
     const heroiNum = mHero
@@ -616,8 +659,8 @@
           : 'passam ' + fmtCompacto(-difCotas) + ' do teto de bolsas.');
     }
     const cartaoQuanto = api.painel({
-      id: 'orc-quanto', classe: 'orc-cartao orc-c1', tag: 'Total', icone: icone('fi-rr-coins'),
-      titulo: 'Quanto a Rede tem?',
+      id: 'orc-quanto', classe: 'orc-cartao orc-c1', tag: 'Total', icone: icone('fi-rr-sack-dollar'),
+      titulo: 'Orçamento da Rede',
       // A medida diz só o que o cartão mostra: o olho da seção e a linha sob
       // o número já dizem "aprovado" e o período, e a legenda nomeia as rubricas.
       medida: rubricas.length ? 'O total da proposta e a parte de cada rubrica.' : 'O total da proposta.',
@@ -629,7 +672,7 @@
     });
 
     /* ============================================================
-     * 2. Para quem vai?  Temas e Comitê Gestor, com os PPGs de cada tema.
+     * 2. Distribuição por tema.  Temas e Comitê Gestor, com os PPGs de cada tema.
      * ============================================================ */
     const maxDestino = Math.max.apply(null, destinosVals.concat([1]));
     function blocoIes(lista) {
@@ -711,7 +754,7 @@
     });
     const periodoComite = periodo(cgPorAno);
     // O Comitê Gestor: a mesma ficha dos temas (rubricas, exercícios, bolsas);
-    // as instituições estão no cartão "Quem executa no Comitê Gestor?".
+    // as instituições estão no cartão "Distribuição por instituição".
     const rubricasComite = ORDEM.map(function (k) {
       return { rubrica: k, valores: anos.map(function (_, i) { return insts.reduce(function (s, inst) { return s + valoresDe(inst.rubricas, k)[i]; }, 0); }) };
     });
@@ -746,10 +789,12 @@
     }
     const fontePpg = (r.ppgs_orcamento && r.ppgs_orcamento.fonte) ? String(r.ppgs_orcamento.fonte) : 'rateio estimado';
     const cartaoQuem = api.painel({
-      id: 'orc-quem', classe: 'orc-cartao orc-c2', tag: 'Temas e Comitê Gestor', icone: icone('fi-rr-sitemap'),
-      titulo: 'Para quem vai?',
+      id: 'orc-quem', classe: 'orc-cartao orc-c2', tag: 'Temas e Comitê Gestor', icone: icone('fi-rr-chart-pie'),
+      titulo: 'Distribuição por tema',
       medida: 'O orçamento entre ' + (modTemas.length ? 'os ' + extenso(modTemas.length, 'tema', 'temas') + ' de pesquisa' : 'os temas') + (cgSerie ? ' e o Comitê Gestor' : '') + '. '
-        + 'Toque num tema para ver os programas de pós-graduação que o compõem, por instituição; o nome do programa abre o orçamento dele.',
+        // Curta de propósito: no celular ela é a linha mais longa do cabeçalho
+        // (com o texto antigo dava cinco linhas a 340px).
+        + 'Toque num tema para ver os programas, por instituição; o nome do programa abre o orçamento dele.',
       corpo: corpoQuem,
       destaque: destaqueQuem,
       fonte: 'Valores por tema da proposta aprovada. Orçamento por programa: ' + fontePpg + '; o teto que vale é o do tema.',
@@ -1410,8 +1455,8 @@
       ? 'Soma, por exercício, das rubricas ' + origens.join(' e ') + ' na proposta aprovada.'
       : 'Proposta aprovada da Rede.';
     const cartaoQuando = api.painel({
-      id: 'orc-quando', classe: 'orc-cartao orc-c3', tag: 'Exercícios', icone: icone('fi-rr-calendar'),
-      titulo: 'Quando?',
+      id: 'orc-quando', classe: 'orc-cartao orc-c3', tag: 'Exercícios', icone: icone('fi-rr-calendars'),
+      titulo: 'Cronograma orçamentário',
       medida: medidaQuando,
       corpo: corpoQuando,
       destaque: destaqueQuando,
@@ -1419,7 +1464,7 @@
     });
 
     /* ============================================================
-     * 4. Quem executa no Comitê Gestor?  Barras por instituição (D).
+     * 4. Distribuição por instituição.  Barras do Comitê Gestor por instituição (D).
      * ============================================================ */
     let cartaoComite = '';
     if (insts.length && totalComite > 0) {
@@ -1482,8 +1527,8 @@
       const comBolsa = modInsts.filter(function (i) { return i.partes.bolsas > 0; });
       const bolsasPrimeira = primeira.partes.bolsas || 0;
       cartaoComite = api.painel({
-        id: 'orc-comite', classe: 'orc-cartao orc-c4', tag: 'Comitê Gestor', icone: icone('fi-rr-building'),
-        titulo: 'Quem executa no Comitê Gestor?',
+        id: 'orc-comite', classe: 'orc-cartao orc-c4', tag: 'Comitê Gestor', icone: icone('fi-rr-landmark-alt'),
+        titulo: 'Distribuição por instituição',
         medida: 'O orçamento do Comitê Gestor por instituição' + (faixas.length ? ': ' + faixas.map(function (f) { return listar(f.nomes) + ' ' + f.quem + (f.per ? ' (' + f.per + ')' : ''); }).join('; ') + '.' : '.'),
         // A legenda traz o total de cada rubrica no Comitê, ao lado do nome.
         corpo: (RUB_COMITE.length ? '<ul class="orc-legenda orc-legenda-totais" aria-label="Rubricas do Comitê Gestor, com o total de cada uma">' + RUB_COMITE.map(function (k) {
@@ -1516,6 +1561,7 @@
       + '<div class="orc-col orc-col-dir">' + cartaoQuando + cartaoComite + '</div>'
       + '</div>'
       + '<span id="orc-ppg-dica" hidden>Abre o orçamento do programa.</span>';
+    envolverCabecalhos(raiz);
 
     /** As tabelas que rolam de lado (medidas só quando estão à vista): ganham
         a dica, a coluna Exercício fixa e viram região rolável pelo teclado,

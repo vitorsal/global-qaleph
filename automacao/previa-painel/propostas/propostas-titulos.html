@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propostas: os títulos dos cartões do orçamento</title>
+<style>
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e9e9e6; color: #1b1f24; }
+  header { padding: 18px 24px 8px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 4px 0; color: #5b6470; max-width: 1100px; }
+  .barra { display: flex; gap: 10px; align-items: center; padding: 8px 24px 16px; flex-wrap: wrap; }
+  .barra button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #c9ced6; background: #fff; cursor: pointer; }
+  .barra button[aria-pressed="true"] { background: #2E7D32; color: #fff; border-color: #2E7D32; }
+  .proposta { margin: 0 24px 32px; }
+  .proposta h2 { font-size: 16px; margin: 0 0 6px; }
+  .proposta h2 small { font-weight: 400; color: #5b6470; margin-left: 8px; }
+  .quadros { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  figure { margin: 0; background: #fff; border: 1px solid #d9dee5; border-radius: 10px; overflow: hidden; }
+  figcaption { font-size: 12px; color: #5b6470; padding: 6px 10px; border-bottom: 1px solid #eef0f3; }
+  iframe { display: block; border: 0; width: 100%; height: 1200px; background: #fff; }
+  .celular iframe { width: 390px; height: 1200px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Os títulos dos cartões do orçamento: a produção e as cinco propostas</h1>
+  <p>A seção do orçamento da porta de entrada, com os dados reais do resumo público e os quatro títulos novos pedidos em 10/10/2026: "Orçamento da Rede", "Distribuição por tema", "Cronograma orçamentário" e "Distribuição por instituição". O primeiro quadro é a produção (os títulos a 22px, era 17px); os outros são cinco tratamentos do cabeçalho de cada cartão (etiqueta, título e linha de medida), cada um a página de verdade com <code>?titulos=chave</code>. Cada quadro rola por dentro: os cabeçalhos estão no topo de cada cartão.</p>
+</header>
+<div class="barra" role="group" aria-label="Largura dos quadros">
+  <button type="button" data-largura="desktop" aria-pressed="true">Desktop</button>
+  <button type="button" data-largura="celular" aria-pressed="false">Celular (390px)</button>
+  <span style="color:#5b6470">Cada proposta aparece nos dois temas, claro e escuro.</span>
+</div>
+<main id="lista"></main>
+<script>
+  const PROPOSTAS = [
+    // A primeira é a de produção: sem chave, a página fica sem ?titulos=.
+    ['', 'Produção', 'os cabeçalhos como estão em public/redes/abertura-orcamento.js: etiqueta em pílula, título a 22px, linha de medida'],
+    ['numero', 'A. Capítulos numerados', 'um numeral grande (01 a 04) no acento ao lado do título; a etiqueta vira linha-olho acima; um fio no acento fecha o cabeçalho'],
+    ['bloco', 'B. Faixa de capítulo', 'o cabeçalho vira uma faixa cheia no acento, com o ícone num disco e o título em tinta clara; a medida fica abaixo da faixa'],
+    ['editorial', 'C. Tipografia pura', 'título grande e pesado, sem pílula: a etiqueta é uma linha-olho com o ícone, separada por um fio fino; a medida como parágrafo de abertura'],
+    ['selo', 'D. Ícone-selo', 'o ícone vira um selo quadrado à esquerda; etiqueta sobre o título à direita; uma borda no acento acompanha o cabeçalho'],
+    ['marcador', 'E. Marca-texto', 'o título ganha um traço de marca-texto no acento por baixo das letras; a pílula fica, maior e com o ícone'],
+  ];
+  function montar(largura) {
+    document.getElementById('lista').innerHTML = PROPOSTAS.map(function (p) {
+      const q = function (tema) {
+        const params = (p[0] ? ['titulos=' + p[0]] : []).concat(tema ? ['tema=escuro'] : []);
+        return '/gaia/orcamento.html' + (params.length ? '?' + params.join('&') : '');
+      };
+      return '<section class="proposta ' + (largura === 'celular' ? 'celular' : '') + '">'
+        + '<h2>' + p[1] + '<small>' + p[2] + '</small></h2>'
+        + '<div class="quadros">'
+        + '<figure><figcaption>Tema claro · <a href="' + q('') + '" target="_blank" rel="noopener">abrir</a></figcaption><iframe loading="lazy" src="' + q('') + '" title="' + p[1] + ', tema claro"></iframe></figure>'
+        + '<figure><figcaption>Tema escuro · <a href="' + q('escuro') + '" target="_blank" rel="noopener">abrir</a></figcaption><iframe loading="lazy" src="' + q('escuro') + '" title="' + p[1] + ', tema escuro"></iframe></figure>'
+        + '</div></section>';
+    }).join('');
+  }
+  document.querySelectorAll('.barra button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.barra button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      montar(b.dataset.largura);
+    });
+  });
+  montar('desktop');
+</script>
+</body>
+</html>

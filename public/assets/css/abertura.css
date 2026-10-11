@@ -42,7 +42,7 @@
 body.tem-abertura .lp-sobre { display: none; }
 
 /* A caixa do orçamento de um PPG (abrirPopupPpg em abertura.js, aberta pelo
-   nome do programa no cartão "Para quem vai?" da seção do orçamento) mora
+   nome do programa no cartão "Distribuição por tema" da seção do orçamento) mora
    no body, fora de #abertura: seletores sem o prefixo. O que segue corrige
    a família .ppg-popup de capes-global.css (que veio da página de
    divulgação) para esta tela, por vir depois na ordem de carga:

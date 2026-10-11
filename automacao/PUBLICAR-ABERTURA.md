@@ -1,13 +1,44 @@
 # Roteiro: publicar a abertura pública da rede (global.qaleph.com/gaia)
 
+## 11/10/2026: a faixa de capítulo, os ícones novos e o nome da rede no topo
+
+O que muda em `/gaia`: (1) no topo, acima da marca CAPES Global, entra o
+nome da rede como título da página ("Rede GAIA", com o nome por extenso
+numa linha abaixo), e a marca encolhe; o nome vem do doc `redes/gaia`
+(`nome` e `nome_completo`), que a regra já abre a GET anônimo, por isso não
+há carga nem regra nova. (2) Na seção do orçamento, o cabeçalho de cada
+cartão vira uma faixa verde (no tema escuro, verde-claro com tinta escura)
+com o ícone num disco e a etiqueta sobre o título, maior; os ícones passam
+a bolsa com cifrão, pizza, pilha de calendários e cúpula com colunas. (3) A
+medida do cartão "Distribuição por tema" ficou mais curta. (4) A Inter passa
+a carregar o peso 800.
+
+Arquivos: `public/redes/hero-globo/hero-widget.js` (método `rede`),
+`public/redes/abertura.js` (`lerRede`, `nomeNoHero`),
+`public/redes/abertura-orcamento.js` (`envolverCabecalhos`, glifos, medida),
+`public/assets/css/abertura-orcamento.css` (a faixa) e
+`public/assets/css/style-global.css` (o `@import`).
+
+Publicar: só o Hosting, como no passo 1 da seção de 07/10. Conferir:
+
+```
+curl.exe -s https://global.qaleph.com/redes/abertura-orcamento.js | findstr envolverCabecalhos
+curl.exe -s https://global.qaleph.com/redes/hero-globo/hero-widget.js | findstr hgo-rede-nome
+```
+
+As duas linhas têm de imprimir algo. Na página (Ctrl+F5): "Rede GAIA" no
+topo e as faixas verdes nos quatro cartões do orçamento.
+
 ## 07/10/2026: o orçamento aprovado em quatro cartões
 
 O que muda na página `/gaia`: abaixo do mapa e do painel das bolsas, o
 orçamento passa a ser UMA seção, "Orçamento aprovado da Rede, 2026 a 2030",
-com quatro cartões: "Quanto a Rede tem?", "Para quem vai?" (os temas e o
-Comitê Gestor; o nome de cada programa abre o orçamento dele), "Quando?" (a
-faixa do total por exercício e um bloco de números por ano) e "Quem executa
-no Comitê Gestor?". Saem as três seções antigas: os quatro números do
+com quatro cartões: "Orçamento da Rede", "Distribuição por tema" (os temas e
+o Comitê Gestor; o nome de cada programa abre o orçamento dele), "Cronograma
+orçamentário" (a faixa do total por exercício e um bloco de números por ano)
+e "Distribuição por instituição" (o Comitê Gestor). Até 10/10/2026 os
+títulos eram perguntas: "Quanto a Rede tem?", "Para quem vai?", "Quando?" e
+"Quem executa no Comitê Gestor?". Saem as três seções antigas: os quatro números do
 orçamento (Orçamento Total, Executado, Saldo Disponível, Prestação
 Pendente), "Comitê Gestor: Missões, Ações e Bolsas" e "Valores por Tema". O
 globo, o mapa, os painéis e as logos não mudam.
@@ -43,7 +74,7 @@ As duas linhas têm de imprimir algo. Depois, abrir
 minutos no cache do navegador) e rolar até abaixo do painel das bolsas: os
 quatro cartões estão lá, e os quatro números antigos, o Comitê Gestor em
 barras e os "Valores por Tema" não aparecem mais. No celular, o cartão
-"Quando?" mostra uma linha por ano. Se a seção não aparecer, o console do
+"Cronograma orçamentário" mostra uma linha por ano. Se a seção não aparecer, o console do
 navegador (F12) diz por quê, numa linha que começa com
 `[CGT] abertura orçamento:`; o resto da página continua de pé.
 
@@ -68,7 +99,7 @@ Carregar. O relatório tem de trazer `publico: 1 gravados (0 novos, 1
 atualizados)` e `0 erros`.
 
 Conferir: recarregar `https://global.qaleph.com/gaia`, abrir um tema em
-"Para quem vai?" e ler os programas: "Ciências Ambientais" e "Saúde
+"Distribuição por tema" e ler os programas: "Ciências Ambientais" e "Saúde
 Coletiva", em caixa de título e com acento, e nenhum nome todo em
 maiúsculas. O mesmo nome aparece no título da caixa que abre ao clicar nele.
 
@@ -198,7 +229,7 @@ armazenamento de terceiros.
 | mapa aparece, painéis e logos não | `publico/resumo` não existe | passo 3 |
 | carga diz "permission-denied" em `publico` | regras não publicadas | repetir o passo 1 só com `firestore:rules` |
 | no console do navegador: `[CGT] abertura: sem publico/resumo: permission-denied` | idem | idem |
-| precisa voltar atrás | o hosting guarda as versões anteriores | `firebase hosting:rollback --project global-qaleph` (volta o site; as regras não têm rollback, mas a regra nova só ABRE leitura de `publico`, nada mais) |
+| precisa voltar atrás | o hosting guarda as versões anteriores | `firebase hosting:clone global-qaleph@<versão> global-qaleph:live`, com a versão que estava no ar antes (anote-a antes do deploy: `firebase hosting:channel:list --project global-qaleph --json`). Não existe `hosting:rollback` na CLI. As regras não têm rollback, mas a regra nova só ABRE leitura de `publico`, nada mais |
 
 ## O que fica de aviso
 

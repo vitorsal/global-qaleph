@@ -1,0 +1,55 @@
+/* ======================================================================
+   icones-duotone.css: proposta E, "Desenho próprio em dois tons" (prévia
+   local, 11/10/2026). Companheiro de icones-duotone.js. Tudo escopado em
+   #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-duotone, com as
+   duas classes para vencer as regras da B (titulos-bloco.css, 1,3,x);
+   nenhum seletor global.
+
+   O selo: 44px de lado, cantos de 10px, fundo na tinta da faixa a 14%
+   (branco sobre o verde no claro; o quase-preto #1a1a1a sobre o acento
+   escuro no escuro), no lugar do disco redondo de 40px da B. O svg de
+   26px herda a tinta da faixa pelo currentColor: os traços em tinta cheia
+   e a forma cheia a 35% (fill-opacity no próprio desenho). No claro o
+   traço branco lê 3,9:1 sobre o selo (branco a 14% sobre #2E7D32); no
+   escuro o traço #1a1a1a lê 6,5:1 sobre o selo (preto a 14% sobre
+   #96BE98): acima do 3:1 de gráfico nos dois temas. O cabeçalho cresce
+   só no celular, 2,5px, onde o selo passa a coluna do texto; e, no
+   celular, as laterais da faixa cedem 2px cada ao selo (regra no fim),
+   para a coluna do texto continuar com os 264px da B.
+
+   Nos modos sem fundo nada é preciso aqui: o selo mantém a classe
+   .orc-cab-disco, e o contorno que a B lhe dá nas cores forçadas e no
+   alto contraste do site segue o canto arredondado; o svg recebe a cor
+   do modo pelo currentColor e o tom a 35% continua sendo 35% dela.
+   ====================================================================== */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-duotone {
+    --orc-selo-fundo: rgba(255, 255, 255, 0.14);
+}
+html.darkmode #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-duotone {
+    --orc-selo-fundo: rgba(26, 26, 26, 0.14);
+}
+
+/* ---------- O selo no lugar do disco ---------- */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-duotone .orc-cab-disco.orc-cab-selo {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--orc-selo-fundo);
+}
+
+/* O desenho: 26px, centrado pelo flex que o selo herda do disco da B. */
+#orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-duotone .orc-cab-selo svg {
+    display: block;
+    width: 26px;
+    height: 26px;
+}
+
+/* No celular a faixa da B tem 12px de cada lado e o selo é 4px mais largo
+   que o disco: sem ajuste ele tiraria 4px da coluna do texto, e a 340px
+   "Cronograma orçamentário" (262,8px numa linha) deixa de caber nos 260px
+   e quebra em duas, com o cabeçalho 24px mais alto que na B. As laterais
+   passam a 10px: a coluna volta aos 264px da B, o vão de 12px até o texto
+   não muda e o centro do selo fica onde era o do disco (a 32px da borda). */
+@media (max-width: 480px) {
+    #orcamento-rede.orc-rede.orc-titulos-bloco.orc-icones-duotone .orc-cab-faixa { padding-left: 10px; padding-right: 10px; }
+}
