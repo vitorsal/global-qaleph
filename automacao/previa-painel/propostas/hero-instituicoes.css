@@ -1,0 +1,294 @@
+/* ======================================================================
+   hero-instituicoes.css: proposta C, "As seis instituições" (prévia local,
+   11/10/2026). Companheira de hero-instituicoes.js. Tudo escopado em
+   #hero.hgo-root.hgo-prop-instituicoes (1,3,0: acima das regras do widget,
+   que são .hgo-root ...); nenhum seletor global, nenhuma cor nova: as
+   variáveis são as do próprio widget (--accent-cyan, --text-secondary).
+
+   A entrada: o nome da rede em clamp(48px, 3.6vw, 72px), peso 800, na Inter
+   (a página já a carrega; o widget usa a pilha do sistema, e a Segoe não
+   tem o 800), e a coluna de texto a 740px (780px acima de 2200px). Abaixo
+   dos dois parágrafos, o bloco das instituições: um fio de 1px em branco a
+   16%, a frase (16px, branco a 90%, a coordenadora em ciano) e a fileira
+   das seis logos em caixas brancas 2:1 (até 112x56, raio 8, 6px 8px de
+   margem interna; a coordenadora até 128x64, com um fio de 2px no ciano).
+   As caixas são flexíveis (flex: 1 1 0) e encolhem juntas quando a coluna
+   aperta, para a fileira nunca quebrar no desktop. Em 1600px ou menos o
+   grid passa a 1.15fr 1fr: a coluna do globo (737px em 1440) cede 40px à do
+   texto e o globo de 640px continua inteiro.
+
+   Orçamento vertical (o hero tem 100vh e overflow hidden, a barra de logos
+   é fixa no topo e o widget centra o bloco no que sobra acima dos 80px do
+   rodapé): o bloco desta proposta é uns 60 a 90px mais alto que o de
+   produção, e em janelas de até 900px de altura ele desce 32px (margem
+   acima, que a centragem reparte) para ficar longe da barra. Dali para
+   baixo, degraus por altura: até 820px a folha vai a 64px e os espaços a
+   12px; até 760px a folha vai a 48px e os espaços a 10px; até 700px (um
+   1366x768 com a barra do navegador) a fileira das logos sai e a frase
+   fica; até 640px sai o bloco inteiro, e a entrada volta a ser a de
+   produção com o nome maior. Abaixo de 900px (uma coluna: tablet em
+   retrato, celular) as logos somem e a frase fica, com a folha a 64px e os
+   espaços a 12px, e o canvas do globo ganha altura fixa (320px no tablet,
+   240px no celular), o que quebra um laço do widget em que o globo cresce
+   a cada resize (explicado junto da regra); no celular (até 600px) a
+   frase vai a 13px e a folha a 60px, para
+   o nome maior (36px) e a frase caberem no que hoje já está cheio; até
+   380px (360x780, onde produção já encosta no chevron) a frase também sai.
+
+   O botão do VLibras (plugin, fixo à direita, a meia altura, 40px de
+   largura a 10px da borda) fica a vw-50, e a coluna de texto termina em
+   vw-48: de 901 a 1900px a coluna recua 28px para os parágrafos não
+   passarem por baixo dele (acima de 1900px o teto de 740px já a afasta).
+   ====================================================================== */
+
+/* ---------- A coluna de texto e o nome ---------- */
+#hero.hgo-root.hgo-prop-instituicoes .hgo-text {
+    max-width: 740px;
+    gap: 18px;
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-rede-nome {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: clamp(48px, 3.6vw, 72px);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-rede-completo {
+    font-size: clamp(14px, 1.15vw, 18px);
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-tagline {
+    font-size: clamp(14px, 1.2vw, 18px);
+}
+
+/* ---------- O bloco das instituições ---------- */
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 6px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies-frase {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: 0.01em;
+    color: var(--text-secondary);
+    /* Quando quebra em duas (1024), as linhas saem parelhas, sem uma sigla
+       órfã na segunda. */
+    text-wrap: balance;
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies-frase strong {
+    font-weight: 700;
+    color: var(--accent-cyan);
+}
+
+/* A fileira: seis caixas que crescem juntas até o teto e encolhem juntas
+   quando a coluna aperta; a coordenadora leva 15% a mais. */
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies-logos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies-item {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 112px;
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies-item.hgo-ies-coord {
+    flex-grow: 1.15;
+    max-width: 128px;
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies-caixa {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    padding: 6px 8px;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(5, 13, 31, 0.35);
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies-coord .hgo-ies-caixa {
+    box-shadow: 0 0 0 2px var(--accent-cyan), 0 2px 8px rgba(5, 13, 31, 0.35);
+}
+#hero.hgo-root.hgo-prop-instituicoes .hgo-ies-caixa img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+#hero.hgo-root.hgo-prop-instituicoes a.hgo-ies-caixa:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 2px var(--accent-cyan), 0 8px 18px rgba(5, 13, 31, 0.5);
+}
+#hero.hgo-root.hgo-prop-instituicoes a.hgo-ies-caixa:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-caixa { transition: none; }
+    #hero.hgo-root.hgo-prop-instituicoes a.hgo-ies-caixa:hover { transform: none; }
+}
+
+/* ---------- Pontos de quebra ---------- */
+
+/* Telas largas (2560): o nome já está no teto de 72px, então o resto sobe
+   um degrau para acompanhá-lo: coluna a 780px, espaços de 26px, folha,
+   marca, parágrafos, frase e caixas maiores; e o globo vai a 720px, porque
+   a 640 ele ocupa 44% de uma tela de 1440 de altura e sobra céu dos dois
+   lados. O widget remede o canvas pelo retângulo CSS no resize (o JS o
+   dispara depois da transição de 0,6s do max-width). */
+@media (min-width: 2200px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-text { max-width: 780px; gap: 26px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ge-icon { width: 132px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-project-title-img { max-width: 300px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-rede-completo { font-size: 20px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-tagline { font-size: 20px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies { gap: 16px; padding-top: 24px; margin-top: 10px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-frase { font-size: 18px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-logos { gap: 12px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-item { max-width: 128px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-item.hgo-ies-coord { max-width: 146px; }
+    #hero.hgo-root.hgo-prop-instituicoes canvas.hgo-canvas { max-width: 720px; max-height: 720px; }
+}
+
+/* De 901 a 1600px (1440 e 1366 no meio): a coluna do globo cede à do texto,
+   a folha e os espaços encolhem para o bloco caber longe da barra de logos.
+   O grid só muda acima de 900px: abaixo o widget põe tudo numa coluna, e
+   uma regra minha mais específica a desfaria (o globo ficou com 181px numa
+   primeira rodada por isso). */
+@media (min-width: 901px) and (max-width: 1600px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-content { grid-template-columns: 1.15fr 1fr; }
+}
+@media (max-width: 1600px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-text { gap: 16px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ge-icon { width: 88px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies { padding-top: 16px; margin-top: 4px; }
+}
+
+/* De 901 a 1900px a coluna recua 28px do botão do VLibras (ver o cabeçalho). */
+@media (min-width: 901px) and (max-width: 1900px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-text { padding-right: 28px; }
+}
+
+/* Janelas de até 900px de altura (1440x900, 1600x900, 1536x864, 1366x768,
+   1280x720): o bloco desce 32px, para a folha não encostar na barra de
+   logos; sobra chão até o chevron, que começa 74px acima do rodapé. */
+@media (min-width: 901px) and (max-height: 900px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-text { margin-top: 64px; }
+}
+
+/* Janelas baixas (768 ou 720 de altura): só os espaços e a folha cedem. */
+@media (min-width: 901px) and (max-height: 820px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-text { gap: 12px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ge-icon { width: 64px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-tagline { line-height: 1.45; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies { padding-top: 12px; margin-top: 2px; gap: 10px; }
+}
+
+/* Mais baixas ainda (uma tela de 864 ou 768 com a barra do navegador):
+   folha a 48px, espaços a 10px, e o bloco desce só 24px. Até 700px a
+   fileira das logos sai (a frase fica nomeando as seis); até 640px sai o
+   bloco inteiro, e o que resta é a entrada de produção com o nome maior. */
+@media (min-width: 901px) and (max-height: 760px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-text { gap: 10px; margin-top: 48px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ge-icon { width: 48px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-tagline { line-height: 1.4; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies { padding-top: 10px; margin-top: 0; gap: 8px; }
+}
+@media (min-width: 901px) and (max-height: 700px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-logos { display: none; }
+}
+@media (min-width: 901px) and (max-height: 640px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies { display: none; }
+}
+
+/* Até 1280px as caixas já são pequenas (60x30 em 1024): a margem interna
+   cai para a logo ocupar mais da caixa. */
+@media (max-width: 1280px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-frase { font-size: 14px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-logos { gap: 8px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-caixa { padding: 4px 6px; }
+}
+
+/* Uma coluna (até 900px: tablet em retrato, janela estreita): tudo
+   centrado, a frase toma a largura da coluna e a fileira das logos SOME.
+   Duas fileiras de três (116px) cabiam na conta, mas não no aparelho: em
+   768x1024 a segunda fileira passava 12px por cima do chevron e em
+   820x1180 sobravam 5px, antes de descontar a barra do navegador. */
+@media (max-width: 900px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-text { max-width: 100%; gap: 12px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ge-icon { width: 64px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies { align-self: stretch; text-align: center; gap: 0; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-logos { display: none; }
+}
+/* O canvas do globo ganha ALTURA FIXA no empilhado. No widget ele tem
+   height: 100% numa linha de grid automática: a altura usada vem da
+   proporção do buffer, e o resize refaz o buffer a partir do retângulo,
+   um laço em que o globo cresce a cada ciclo até comer o espaço livre
+   (em quatro rodadas da conferência o 390x844 mediu 256, 261, 266 e
+   289px, e com 289 a frase passava 21px por cima do chevron). Altura
+   fixa quebra o laço: 320px no tablet em retrato (o globo de 420 mais o
+   bloco enchiam o 768x1024 até o chevron, e o Safari do iPad ainda tira
+   uns 70px de altura) e 240px no celular (a largura segue a do widget,
+   320 ou 260; o renderizador encaixa a esfera na menor dimensão). */
+@media (min-width: 601px) and (max-width: 900px) {
+    #hero.hgo-root.hgo-prop-instituicoes canvas.hgo-canvas { height: 320px; max-width: 320px; max-height: 320px; }
+}
+
+/* Celular (até 600px): o espaço não sobra. A frase fica, a 13px; o nome
+   vai a 36px (28 em produção); a folha, os espaços e a separação entre os
+   parágrafos encolhem para pagar o que entrou. */
+@media (max-width: 600px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-text { gap: 12px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-project-logo { margin-bottom: 0; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ge-icon { width: 60px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-rede-nome { font-size: 36px; line-height: 1; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-rede-completo { font-size: 14px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-tagline { font-size: 13px; line-height: 1.5; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-tagline + .hgo-tagline { margin-top: 0; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies { padding-top: 10px; margin-top: 0; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies-frase { font-size: 13px; line-height: 1.4; }
+    #hero.hgo-root.hgo-prop-instituicoes canvas.hgo-canvas { height: 240px; max-height: 240px; }
+}
+
+/* Celulares pequenos (até 380px, um 360x780): em produção o segundo
+   parágrafo já encosta no chevron; a frase sai e o nome fica em 32px. */
+@media (max-width: 380px) {
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-rede-nome { font-size: 32px; }
+    #hero.hgo-root.hgo-prop-instituicoes .hgo-ies { display: none; }
+}
+
+/* ---------- Modo vídeo ---------- */
+/* Com o vídeo aberto a coluna encolhe para o alto da metade direita e o
+   quadro entra abaixo: o bloco das instituições sai e TUDO volta aos
+   valores do widget (nome, nome por extenso, folha, marca, parágrafos,
+   grid de 1fr 1fr, globo de 480px), senão as regras de largura e altura
+   desta proposta vazam para dentro do modo vídeo (a 2560 a folha ficava em
+   120px e a marca em 280px; a 1440 a folha em 88px e o grid em 1.15fr) e
+   o texto desce para dentro do quadro. Especificidade 1,4,x: ganha de
+   todos os pontos de quebra acima, em qualquer ordem; por isso mesmo a
+   devolução fica restrita ao desktop (acima de 900px), onde o widget põe
+   o vídeo ao lado: no celular ele vai acima do globo, o hero cresce
+   (height: auto) e as regras de celular desta proposta seguem valendo. */
+#hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode .hgo-ies { display: none; }
+@media (min-width: 901px) {
+    #hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode .hgo-content { grid-template-columns: 1fr 1fr; }
+    #hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode .hgo-text { max-width: 100%; gap: 10px; margin-top: 0; padding-right: 0; }
+    #hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode .hgo-ge-icon { width: 72px; }
+    #hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode .hgo-rede-nome { font-size: clamp(30px, 2.8vw, 46px); }
+    #hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode .hgo-rede-completo { font-size: clamp(14px, 1.15vw, 17px); }
+    #hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode .hgo-project-title-img { max-width: 220px; }
+    #hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode .hgo-tagline { font-size: 12px; line-height: 1.5; }
+    #hero.hgo-root.hgo-prop-instituicoes.hgo-video-mode canvas.hgo-canvas { max-width: 480px; max-height: 480px; }
+}

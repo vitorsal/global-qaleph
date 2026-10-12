@@ -1310,6 +1310,47 @@
     tentar();
   }
 
+  /**
+   * A Rede em números, no fim do bloco de texto do hero, pela porta
+   * fatos() do widget: os programas, as instituições, os temas e o total
+   * aprovado, com o período na cabeça. Tudo do resumo público; sem um dado,
+   * o item não entra; sem nenhum, nada entra. No celular a fileira some
+   * (CSS do widget). A mesma espera das logos e do nome.
+   */
+  function fatosNoHero(r) {
+    const hero = el('hero');
+    if (!hero) return;
+    const quantos = function (lista) { return Array.isArray(lista) ? lista.length : 0; };
+    const itens = [];
+    if (quantos(r.ppgs)) itens.push({ num: String(quantos(r.ppgs)), rotulo: 'programas de pós-graduação' });
+    if (quantos(r.ies)) itens.push({ num: String(quantos(r.ies)), rotulo: 'instituições' });
+    if (quantos(r.temas)) itens.push({ num: String(quantos(r.temas)), rotulo: 'temas de pesquisa' });
+    const total = r.resumo ? Number(r.resumo.total) : 0;
+    if (total > 0) {
+      itens.push({
+        pre: 'R$',
+        num: (total / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+        pos: 'mi', posTitulo: 'milhões', rotulo: 'aprovados',
+      });
+    }
+    if (!itens.length) return;
+    const anos = (Array.isArray(r.anos) ? r.anos : []).map(Number).filter(isFinite);
+    const de = anos.length ? Math.min.apply(null, anos) : 0;
+    const ate = anos.length ? Math.max.apply(null, anos) : 0;
+    const periodo = !anos.length ? '' : (de === ate ? String(de) : de + ' a ' + ate);
+    const titulo = 'A Rede em números' + (periodo ? ' · ' + periodo : '');
+    let tentativas = 0;
+    const tentar = function () {
+      const w = window.CapesHeroGlobo;
+      if (w && w.fatos && hero.classList.contains('hgo-root')) {
+        w.fatos(hero, { titulo: titulo, itens: itens });
+        return;
+      }
+      if (++tentativas < 40) setTimeout(tentar, 250);
+    };
+    tentar();
+  }
+
   /* ---------- Início ---------- */
 
   async function init() {
@@ -1341,6 +1382,7 @@
     try { renderAnalises(r); } catch (e) { console.warn('[CGT] abertura análises:', e); }
     renderMapa(r).catch(function (e) { console.warn('[CGT] abertura mapa:', e); });
     logosNoHero(r);
+    fatosNoHero(r);
   }
 
   if (document.readyState === 'loading') {

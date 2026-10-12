@@ -1,0 +1,223 @@
+/* ======================================================================
+   hero-temas.css: proposta E, "Os quatro temas", para a entrada do site
+   (prévia local, 11/10/2026). Companheiro de hero-temas.js. Tudo escopado
+   em #hero.hgo-root.hgo-prop-temas (1,3,0: acima das regras .hgo-root do
+   widget, que são 0,2,0); nenhum seletor global. Por isso mesmo, o que é
+   só de desktop fica em faixas com min-width: uma regra solta de grade
+   aqui venceria a de uma coluna que o widget aplica até 900px, e no
+   celular o globo iria parar ao lado do texto.
+
+   A coluna de texto cresce de 520 para 780px, e a grade do hero dá mais
+   largura a ela: 1.15fr 1fr (1.3fr 1fr em produção) e 1fr 1fr até 1600px.
+   A 1920 a coluna fica com 830px e o globo, de 640, segue inteiro. O nome
+   vai a clamp(48px, 3.6vw, 72px), 800, na Inter que a página já carrega
+   (style-global.css); o nome por extenso e os parágrafos acompanham um
+   pouco (até 19px e 18px). Abaixo dos parágrafos, o rótulo em caixa alta
+   (12px, branco a 72%) e a grade 2x2 dos temas: cartões em branco a 6% com
+   fio a 14% e raio 10; o número num selo redondo de 28px no ciano da marca
+   com tinta escura (11:1); o nome do tema a 15,5px/600; as instituições a
+   12,5px em branco a 72% (7:1 sobre o cartão; o --text-subtle, a 40%, não
+   passaria de 4,5:1 em 12px).
+
+   O espaço: acima de 2200px (2560x1440) tudo cresce um ponto (coluna de
+   800px, folha de 120, parágrafos a 19px, cartões maiores) e o globo vai a
+   720px, porque mesmo com o bloco maior sobrava ar em volta. Entre 1281 e
+   1600px (1440x900) as duas colunas têm 648px: o globo vai a 600px e o vão
+   entre as colunas a 48px, para o texto não encostar na borda dele (a 640
+   o canvas tomava a coluna inteira e ficava a 46px do texto; em produção
+   são 85).
+
+   Alturas: o hero tem 100vh e esconde o que passa, e a barra de logos,
+   fixa, toma os 84px de cima. A faixa de POUCA ALTURA (até 1280px de
+   largura, ou qualquer largura de desktop com até 870px de altura: cobre
+   1024x768, 1280x720, 1366x768 e 1536x864, que são as telas de laptop
+   mais comuns) aperta o que não é texto: espaço entre blocos a 12px, folha
+   a 56px, cartões mais baixos e o respiro de baixo do conteúdo de 80 para
+   24px. Sem isso, a 1366x768 a folha entrava 22px debaixo da barra (em
+   produção sobram 25). Até 1280px (1024x768, 468px de coluna), ou até
+   700px de altura (1366x768 com a barra do navegador vira 1366x633), os
+   cartões ficam ainda só com número e nome, folha a 48px, nome a 42px:
+   a 1366x633 a folha fica no pé da barra (em produção, 43px debaixo).
+
+   Abaixo de 900px a grade some; no tablet o espaço entre blocos é 16px
+   (eram 20; a 768x1024 produção deixa 11px até o chevron) e no celular
+   ficam os tamanhos de produção, com o nome em 32px (era 28) e a folha
+   em 64px (era 78), que paga a altura a mais.
+   ====================================================================== */
+
+/* O nome em escala de título; a coluna de texto mais larga */
+#hero.hgo-root.hgo-prop-temas .hgo-text { max-width: min(100%, 780px); }
+#hero.hgo-root.hgo-prop-temas .hgo-rede { gap: 10px; }
+#hero.hgo-root.hgo-prop-temas .hgo-rede-nome {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: clamp(48px, 3.6vw, 72px);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+}
+#hero.hgo-root.hgo-prop-temas .hgo-rede-completo {
+    font-size: clamp(15px, 1.05vw, 19px);
+    line-height: 1.35;
+}
+#hero.hgo-root.hgo-prop-temas .hgo-tagline {
+    font-size: clamp(15px, 0.95vw, 18px);
+    line-height: 1.55;
+}
+
+/* O bloco dos temas: rótulo e grade 2x2 de cartões */
+#hero.hgo-root.hgo-prop-temas .hgo-temas { margin-top: 4px; }
+#hero.hgo-root.hgo-prop-temas .hgo-temas-rotulo {
+    margin: 0 0 10px;
+    font-size: 12px; font-weight: 600; line-height: 1.3;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+}
+#hero.hgo-root.hgo-prop-temas .hgo-temas-lista {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+#hero.hgo-root.hgo-prop-temas .hgo-tema {
+    display: grid; grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 12px; row-gap: 3px;
+    align-items: start; align-content: start;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+}
+/* O selo atravessa as duas linhas (nome e instituições) e se centra nelas. */
+#hero.hgo-root.hgo-prop-temas .hgo-tema-num {
+    grid-row: 1 / span 2; align-self: center;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent-cyan); color: var(--bg-deep);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+}
+#hero.hgo-root.hgo-prop-temas .hgo-tema-num-txt {
+    display: inline-block; font-size: 13px; line-height: 1;
+}
+#hero.hgo-root.hgo-prop-temas .hgo-tema-nome {
+    font-size: 15.5px; font-weight: 600; line-height: 1.3;
+    color: var(--text-primary); overflow-wrap: anywhere;
+}
+#hero.hgo-root.hgo-prop-temas .hgo-tema-ies {
+    font-size: 12.5px; line-height: 1.3;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* Com o vídeo aberto, o texto encolhe para o alto da coluna (regras
+   hgo-video-mode do widget, que estas, mais específicas, cobririam): a
+   grade sai e os tamanhos voltam aos do widget para o painel caber. A
+   folha, o vão do nome e o globo (480px) também voltam aos do widget,
+   porque as faixas de largura abaixo os mudariam. */
+#hero.hgo-root.hgo-prop-temas.hgo-video-mode .hgo-text { max-width: 100%; gap: 10px; }
+#hero.hgo-root.hgo-prop-temas.hgo-video-mode .hgo-ge-icon { width: 72px; }
+#hero.hgo-root.hgo-prop-temas.hgo-video-mode .hgo-rede { gap: 8px; }
+#hero.hgo-root.hgo-prop-temas.hgo-video-mode .hgo-rede-nome { font-size: 34px; }
+#hero.hgo-root.hgo-prop-temas.hgo-video-mode .hgo-rede-completo { font-size: 14px; }
+#hero.hgo-root.hgo-prop-temas.hgo-video-mode .hgo-tagline { font-size: 12px; line-height: 1.5; }
+#hero.hgo-root.hgo-prop-temas.hgo-video-mode .hgo-temas { display: none; }
+
+/* Duas colunas (acima de 900px): a grade do hero dá mais largura ao texto. */
+@media (min-width: 901px) {
+    #hero.hgo-root.hgo-prop-temas .hgo-content { grid-template-columns: 1.15fr 1fr; }
+    #hero.hgo-root.hgo-prop-temas.hgo-video-mode .hgo-content { grid-template-columns: 1fr 1fr; }
+    #hero.hgo-root.hgo-prop-temas.hgo-video-mode canvas.hgo-canvas { max-width: 480px; max-height: 480px; }
+}
+
+/* Telas muito largas (2560x1440): coluna de 800px, tudo um ponto maior e
+   o globo a 720px; o nome fica no teto de 72px. */
+@media (min-width: 2200px) {
+    #hero.hgo-root.hgo-prop-temas canvas.hgo-canvas { max-width: 720px; max-height: 720px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-text { max-width: min(100%, 800px); gap: 24px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-ge-icon { width: 120px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede-completo { font-size: 20px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tagline { font-size: 19px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-temas-rotulo { font-size: 13px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-temas-lista { gap: 12px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema {
+        grid-template-columns: 30px minmax(0, 1fr);
+        column-gap: 14px; padding: 14px 16px;
+    }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-num { width: 30px; height: 30px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-num-txt { font-size: 14px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-nome { font-size: 16.5px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-ies { font-size: 13.5px; }
+}
+
+/* De 1281 a 1600px (1440x900): colunas iguais de 648px, globo de 600 e
+   vão de 48px entre as colunas; o bloco tem de caber em 820px com a barra
+   de logos em cima, então espaços e folha menores, cartões um ponto
+   menores. */
+@media (min-width: 1281px) and (max-width: 1600px) {
+    #hero.hgo-root.hgo-prop-temas .hgo-content { grid-template-columns: 1fr 1fr; gap: 48px; }
+    #hero.hgo-root.hgo-prop-temas canvas.hgo-canvas { max-width: 600px; max-height: 600px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-text { gap: 16px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-ge-icon { width: 84px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema { padding: 11px 13px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-nome { font-size: 15px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-ies { font-size: 12px; }
+}
+
+/* Pouca altura: até 1280px de largura (1024x768) ou qualquer desktop com
+   até 870px de altura (1280x720, 1366x768, 1536x864). Aperta o que não é
+   texto, para a folha ficar abaixo da barra de logos e o bloco acima do
+   chevron: espaço entre blocos a 12px, folha a 56px, cartões mais baixos
+   e o respiro de baixo do conteúdo a 24px. Vem depois da faixa de 1281 a
+   1600px de propósito: a 1366x768 valem as duas, e esta vence. */
+@media (min-width: 901px) and (max-width: 1280px), (min-width: 901px) and (max-height: 870px) {
+    #hero.hgo-root.hgo-prop-temas .hgo-content { padding-bottom: 24px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-text { gap: 12px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-ge-icon { width: 56px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede { gap: 8px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-temas { margin-top: 0; }
+    #hero.hgo-root.hgo-prop-temas .hgo-temas-rotulo { margin-bottom: 8px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-temas-lista { gap: 8px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema { padding: 9px 12px; }
+}
+
+/* De 901 a 1280px (1024x768, coluna de 468px e tela de 708px de
+   conteúdo), ou qualquer desktop com até 700px de altura (1366x768 com a
+   barra do navegador vira 1366x633): além da faixa de pouca altura, os
+   cartões ficam só com número e nome (a linha das instituições some), o
+   selo vai a 26px, e folha, nome e parágrafos encolhem. */
+@media (min-width: 901px) and (max-width: 1280px), (min-width: 901px) and (max-height: 700px) {
+    #hero.hgo-root.hgo-prop-temas .hgo-content { grid-template-columns: 1fr 1fr; }
+    #hero.hgo-root.hgo-prop-temas .hgo-ge-icon { width: 48px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede-nome { font-size: 42px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede-completo { font-size: 14px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tagline { font-size: 14px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema {
+        grid-template-columns: 26px minmax(0, 1fr);
+        column-gap: 10px; padding: 8px 10px;
+    }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-num { width: 26px; height: 26px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-num-txt { font-size: 12px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-nome { font-size: 13.5px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tema-ies { display: none; }
+}
+
+/* Uma coluna (até 900px): a grade some e o resto fica como no widget (a
+   grade do hero, o vão e o respiro são dele), com o nome em 40px e 16px
+   entre os blocos (a 768x1024 o chevron ficava a 13px do texto). */
+@media (max-width: 900px) {
+    #hero.hgo-root.hgo-prop-temas .hgo-text { max-width: 100%; gap: 16px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-ge-icon { width: 84px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede { gap: 8px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede-nome { font-size: 40px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede-completo { font-size: 15px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tagline { font-size: 15px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-temas { display: none; }
+}
+
+/* Celular (até 600px): os tamanhos de produção, com o nome em 32px (era
+   28) e a folha em 64px (era 78), que paga a altura a mais. */
+@media (max-width: 600px) {
+    #hero.hgo-root.hgo-prop-temas .hgo-ge-icon { width: 64px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede-nome { font-size: 32px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-rede-completo { font-size: 14px; }
+    #hero.hgo-root.hgo-prop-temas .hgo-tagline { font-size: 13px; line-height: 1.5; }
+}
+@media (max-width: 380px) {
+    #hero.hgo-root.hgo-prop-temas .hgo-rede-nome { font-size: 28px; }
+}

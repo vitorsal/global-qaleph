@@ -105,6 +105,16 @@ na raiz (a proposta de títulos pode mover o ícone) e só então aplica
 `glifos`, `solidos`, `marca`, `inverso`, `duotone`. O gestor escolheu a
 `glifos` (bolsa com cifrão, pizza, pilha de calendários, cúpula).
 
+`/gaia/propostas-hero.html` compara propostas para a **entrada do site** (o
+hero com o globo): `?hero=chave` em `/gaia/`. `propostas/hero.js` espera o
+widget montar e o nome da rede entrar (`.hgo-rede-nome`), põe
+`hgo-prop-<chave>` na raiz `#hero` e chama `aplicar(hero, { r, rede, chave })`
+de `propostas/hero-<chave>.js` (CSS em `hero-<chave>.css`). Chaves:
+`manchete`, `numeros`, `instituicoes`, `poster`, `temas` e `combinada` (a B
+com o lockup da A), 11/10/2026. O gestor escolheu a `combinada`, que está em
+produção desde o mesmo dia (`rede()` e `fatos()` no widget, `fatosNoHero` em
+abertura.js); as propostas se aplicam por cima dela, para o registro.
+
 Desde 11/10/2026 a faixa (B) e os glifos (A) estão na produção
 (`envolverCabecalhos` em abertura-orcamento.js). As propostas de títulos e de
 ícones ficam na pasta para o registro: julgadas sobre a produção de antes

@@ -1,0 +1,267 @@
+/* ======================================================================
+   hero-combinada.css: a proposta B ("A Rede em números") com o lockup da A
+   ("Nome-manchete"), para a entrada do site (prévia local, 11/10/2026).
+   Companheiro de hero-combinada.js. Tudo escopado em
+   #hero.hgo-root.hgo-prop-combinada (1,3,0, acima das regras do widget).
+
+   Da B, a composição de 901px para cima: a grade do hero vira duas
+   colunas iguais num quadro de até 1760px centrado na tela (a 2560px, com
+   1200px de altura ou mais, duas colunas de 760px com 96px entre elas e o
+   globo a 760px); a coluna de texto vai a 760px; a fileira de fatos com
+   fio de 1px, número em ciano e rótulo em caixa alta; as margens para o
+   botão de Libras; os conjuntos compactos para notebook. Da A, o lockup:
+   a folha à esquerda e, à direita, "Rede GAIA" a clamp(56px, 5vw, 112px)
+   (72px a 1440, 96px a 1920, 112px a 2560; Inter 800, -0.02em) com o nome
+   por extenso logo abaixo (20 a 24px, ciano, 34ch). Os parágrafos numa
+   coluna só, a 17-18px. O bloco inteiro na Inter, a fonte do site.
+   Abaixo de 900px a fileira some e o lockup centra; com o vídeo aberto,
+   tudo volta a tamanho de título.
+   ====================================================================== */
+
+#hero.hgo-root.hgo-prop-combinada .hgo-text {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ---------- O lockup: folha, nome e nome por extenso ---------- */
+#hero.hgo-root.hgo-prop-combinada .hgo-rede {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: clamp(18px, 1.4vw, 30px);
+  row-gap: clamp(10px, 0.65vw, 16px);
+  align-items: center;
+}
+#hero.hgo-root.hgo-prop-combinada .hgo-project-logo {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0;
+}
+#hero.hgo-root.hgo-prop-combinada .hgo-ge-icon {
+  width: clamp(72px, 5.6vw, 128px);
+}
+#hero.hgo-root.hgo-prop-combinada .hgo-rede-nome {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  font-size: clamp(56px, 5vw, 112px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+#hero.hgo-root.hgo-prop-combinada .hgo-rede-completo {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  max-width: 34ch;
+  font-size: clamp(20px, 1.2vw, 24px);
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* ---------- A marca, assinatura do programa ---------- */
+#hero.hgo-root.hgo-prop-combinada .hgo-project-title-img { max-width: 240px; }
+
+/* ---------- Os parágrafos, numa coluna ---------- */
+#hero.hgo-root.hgo-prop-combinada .hgo-tagline {
+  font-size: clamp(17px, 0.92vw, 18px);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* ---------- Duas colunas, de 901px para cima (da B) ---------- */
+@media (min-width: 901px) {
+  #hero.hgo-root.hgo-prop-combinada .hgo-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    padding: 48px 48px 72px;
+    width: 100%;
+    max-width: 1760px;
+    margin: 0 auto;
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-text {
+    max-width: 760px;
+    gap: clamp(20px, 1.35vw, 32px);
+  }
+
+  /* Os cartões. */
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos { margin: 8px 0 0; padding: 0; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos-cabeca {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
+    gap: 12px 20px;
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato {
+    min-width: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-num {
+    font-size: clamp(32px, 2vw, 40px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--accent-cyan);
+    white-space: nowrap;
+  }
+  /* O "R$" e o "mi" a 0,45 do corpo, com color: inherit, porque o
+     style-global.css pinta todo <small> no cinza médio do site. */
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-num small,
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-num abbr {
+    font-size: 0.45em;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: inherit;
+    text-decoration: none;
+    border: 0;
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-rotulo {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+  }
+}
+
+/* ---------- De 1281px a 1800px: a coluna para antes do botão de Libras ---------- */
+@media (min-width: 1281px) and (max-width: 1800px) {
+  #hero.hgo-root.hgo-prop-combinada .hgo-content {
+    gap: 48px;
+    padding: 48px 84px 72px 40px;
+  }
+}
+
+/* ---------- Telas largas: duas colunas de 760px, centradas; o globo cresce ---------- */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  #hero.hgo-root.hgo-prop-combinada .hgo-content {
+    max-width: 1880px;
+    grid-template-columns: minmax(0, 760px) minmax(0, 760px);
+    justify-content: center;
+    gap: 96px;
+  }
+  #hero.hgo-root.hgo-prop-combinada canvas.hgo-canvas { max-width: 760px; max-height: 760px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-project-title-img { max-width: 260px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-tagline { font-size: 19px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos-cabeca { font-size: 14px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-rotulo { font-size: 14px; }
+}
+
+/* ---------- Telas baixas (notebooks de 1366x768): o conjunto compacto ---------- */
+@media (min-width: 1281px) and (max-height: 820px) {
+  #hero.hgo-root.hgo-prop-combinada .hgo-content { padding-top: 44px; padding-bottom: 64px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-text { gap: 14px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-ge-icon { width: 72px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede { column-gap: 16px; row-gap: 6px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede-nome { font-size: 64px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede-completo { font-size: 17px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-project-title-img { max-width: 220px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-tagline { font-size: 15px; line-height: 1.5; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos { margin-top: 4px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos-cabeca { margin-bottom: 8px; font-size: 12px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato { padding-top: 10px; gap: 4px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-num { font-size: 28px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-rotulo { font-size: 12px; letter-spacing: 0.06em; }
+}
+
+/* ---------- De 901px a 1280px: a coluna estreita, os cartões numa linha ---------- */
+@media (min-width: 901px) and (max-width: 1280px) {
+  #hero.hgo-root.hgo-prop-combinada .hgo-content {
+    gap: 28px;
+    padding: 44px 72px 56px 32px;
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-text { gap: 14px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-ge-icon { width: 72px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede { column-gap: 16px; row-gap: 6px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede-nome { font-size: 56px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede-completo { font-size: 17px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-project-title-img { max-width: 200px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-tagline { font-size: 16px; line-height: 1.55; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos { margin-top: 2px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos-cabeca { margin-bottom: 8px; font-size: 12px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos-lista { gap: 10px 12px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato { padding-top: 8px; gap: 4px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-num { font-size: 24px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-num small,
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-num abbr { font-size: 12px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-fato-rotulo { font-size: 12px; letter-spacing: 0.05em; }
+}
+
+/* ---------- Até 900px: uma coluna, centrado; a fileira some ---------- */
+@media (max-width: 900px) {
+  #hero.hgo-root.hgo-prop-combinada .hgo-fatos { display: none; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-text { max-width: 560px; gap: 14px; align-items: center; }
+  /* O lockup centrado: folha e nome lado a lado, o nome por extenso sob os dois. */
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    column-gap: 14px;
+    row-gap: 8px;
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-project-logo { grid-row: 1; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-ge-icon { width: 56px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede-nome {
+    grid-row: 1;
+    align-self: center;
+    font-size: 48px;
+    text-align: left;
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede-completo {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    font-size: 17px;
+    text-align: center;
+  }
+  #hero.hgo-root.hgo-prop-combinada .hgo-project-title-img { max-width: 200px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-tagline { font-size: 15px; }
+}
+
+/* ---------- Até 600px (celular): cabe nos 844px sem corte ---------- */
+@media (max-width: 600px) {
+  #hero.hgo-root.hgo-prop-combinada .hgo-content { gap: 12px; }
+  #hero.hgo-root.hgo-prop-combinada canvas.hgo-canvas { max-width: 300px; max-height: 300px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-text { gap: 12px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-ge-icon { width: 48px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede-nome { font-size: 42px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-rede-completo { font-size: 15px; line-height: 1.35; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-project-title-img { max-width: 170px; }
+  #hero.hgo-root.hgo-prop-combinada .hgo-tagline { font-size: 13.5px; line-height: 1.5; }
+}
+
+/* ---------- Com o vídeo aberto: de volta ao tamanho de título ---------- */
+#hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-fatos { display: none; }
+#hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-content {
+  grid-template-columns: 1fr 1fr;
+  justify-content: normal;
+  gap: 32px;
+  padding-top: 0;
+  max-width: none;
+}
+#hero.hgo-root.hgo-prop-combinada.hgo-video-mode canvas.hgo-canvas { max-width: 480px; max-height: 480px; }
+#hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-text { max-width: 100%; gap: 10px; }
+#hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-tagline { font-size: 12px; line-height: 1.5; }
+@media (min-width: 901px) {
+  #hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-rede { row-gap: 6px; column-gap: 16px; }
+  #hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-ge-icon { width: 56px; }
+  #hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-rede-nome { font-size: 40px; }
+  #hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-rede-completo { font-size: 16px; }
+  #hero.hgo-root.hgo-prop-combinada.hgo-video-mode .hgo-project-title-img { max-width: 200px; }
+}

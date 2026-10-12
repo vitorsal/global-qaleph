@@ -181,22 +181,9 @@
   width: 100%; max-width: 480px; height: auto; display: block;
   filter: brightness(1.8) saturate(1.3);
 }
-/* O nome da rede, acima da marca do programa (rede(), chamado pela abertura
-   quando o doc da rede chega). É o título da página: grande, em tinta
-   cheia; o nome por extenso, menor, no ciano da marca. Com ele a marca
-   CAPES Global encolhe (hgo-com-rede): deixa de ser o título e vira a
-   assinatura do programa, abaixo do nome. */
-.hgo-root .hgo-rede { display: flex; flex-direction: column; gap: 8px; }
-.hgo-root .hgo-rede-nome {
-  margin: 0; font-size: clamp(30px, 2.8vw, 46px); font-weight: 800;
-  line-height: 1.08; letter-spacing: -0.01em; color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.hgo-root .hgo-rede-completo {
-  margin: 0; font-size: clamp(14px, 1.15vw, 17px); font-weight: 500;
-  line-height: 1.4; color: var(--accent-cyan);
-}
-.hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 260px; }
+/* O nome da rede (rede(), chamado pela abertura quando o doc da rede chega)
+   e a fileira de fatos (fatos()): as regras de .hgo-com-rede, no fim deste
+   CSS, depois de todas as media queries do widget. */
 .hgo-root .hgo-tagline {
   font-size: clamp(14px, 1.2vw, 17px);
   font-weight: 400; line-height: 1.55;
@@ -522,7 +509,6 @@
   .hgo-root .hgo-logos-bar { padding: 24px 32px; gap: 20px; }
   .hgo-root .hgo-content   { padding: 0 32px 60px; gap: 24px; }
   .hgo-root .hgo-project-title-img { max-width: 400px; }
-  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 230px; }
   .hgo-root .hgo-logo-img { height: 38px; }
   .hgo-root .hgo-logo-img.hgo-l-gov   { height: 30.4px; }
   .hgo-root .hgo-logo-img.hgo-l-capes { height: 48.07px; }
@@ -664,9 +650,6 @@
   .hgo-root .hgo-project-logo { justify-content: center; }
   .hgo-root .hgo-ge-icon { width: 77.76px; }
   .hgo-root .hgo-project-title-img { max-width: 280px; }
-  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 180px; }
-  .hgo-root .hgo-rede-nome { font-size: 28px; }
-  .hgo-root .hgo-rede-completo { font-size: 14px; }
   .hgo-root .hgo-tagline { font-size: 13px; line-height: 1.5; }
   .hgo-root .hgo-scroll-hint { width: 38px; height: 38px; bottom: 20px; }
   .hgo-root .hgo-globe-hint { font-size: 10px; }
@@ -707,8 +690,256 @@
   .hgo-root .hgo-logo-img.hgo-l-sri   { height: 23.4px; }
   .hgo-root canvas.hgo-canvas { max-width: 260px; max-height: 260px; }
   .hgo-root .hgo-project-title-img { max-width: 240px; }
-  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 160px; }
-  .hgo-root .hgo-rede-nome { font-size: 25px; }
+}
+
+/* =====================================================================
+   A abertura de uma REDE (.hgo-com-rede, posta por rede()): o nome da rede
+   como título da página e a fileira de fatos (fatos()). Escolhida pelo
+   gestor da Rede GAIA em 11/10/2026 entre cinco propostas e uma
+   combinação (automacao/previa-painel/propostas/hero-*.css; esta é a
+   "combinada": a base da B, "A Rede em números", com o lockup da A,
+   "Nome-manchete"). Fica depois de todas as media queries do widget, com
+   uma classe a mais de especificidade (.hgo-root.hgo-com-rede), para
+   valer sobre elas em qualquer largura; o modo vídeo leva as duas.
+
+   De 901px para cima: a grade vira duas colunas iguais num quadro de até
+   1760px centrado (a 2560px, com 1200px de altura ou mais, duas colunas
+   de 760px com 96px entre elas e o globo a 760px); a coluna de texto vai a
+   760px. O lockup: a folha (o ícone do programa, que encabeçava a coluna)
+   à esquerda e, à direita, o nome a clamp(56px, 5vw, 112px) (72px a 1440,
+   96px a 1920, 112px a 2560; Inter 800) com o nome por extenso logo
+   abaixo, no ciano. A marca CAPES Global, assinatura do programa, a 240px.
+   Os parágrafos a 17-18px. A fileira de fatos: cabeça de uma linha, quatro
+   colunas com fio de 1px em cima, número em ciano e rótulo em caixa alta;
+   some abaixo de 900px (ali o espaço não sobra) e com o vídeo aberto. O
+   bloco inteiro na Inter, a fonte do resto do site; se ela não carregar,
+   vale a pilha do widget.
+   ===================================================================== */
+.hgo-root.hgo-com-rede .hgo-text {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+/* O lockup: folha, nome e nome por extenso. */
+.hgo-root.hgo-com-rede .hgo-rede {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: clamp(18px, 1.4vw, 30px);
+  row-gap: clamp(10px, 0.65vw, 16px);
+  align-items: center;
+}
+.hgo-root.hgo-com-rede .hgo-project-logo {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0;
+}
+.hgo-root.hgo-com-rede .hgo-ge-icon { width: clamp(72px, 5.6vw, 128px); }
+.hgo-root.hgo-com-rede .hgo-rede-nome {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  margin: 0;
+  font-size: clamp(56px, 5vw, 112px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.hgo-root.hgo-com-rede .hgo-rede-completo {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  margin: 0;
+  max-width: 34ch;
+  font-size: clamp(20px, 1.2vw, 24px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--accent-cyan);
+  text-wrap: balance;
+}
+/* A marca, assinatura do programa, e os parágrafos numa coluna. */
+.hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 240px; }
+.hgo-root.hgo-com-rede .hgo-tagline {
+  font-size: clamp(17px, 0.92vw, 18px);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* Duas colunas iguais, centradas, de 901px para cima; a fileira de fatos. */
+@media (min-width: 901px) {
+  .hgo-root.hgo-com-rede .hgo-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    padding: 48px 48px 72px;
+    width: 100%;
+    max-width: 1760px;
+    margin: 0 auto;
+  }
+  .hgo-root.hgo-com-rede .hgo-text {
+    max-width: 760px;
+    gap: clamp(20px, 1.35vw, 32px);
+  }
+  .hgo-root.hgo-com-rede .hgo-fatos { margin: 8px 0 0; padding: 0; }
+  .hgo-root.hgo-com-rede .hgo-fatos-cabeca {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .hgo-root.hgo-com-rede .hgo-fatos-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
+    gap: 12px 20px;
+  }
+  .hgo-root.hgo-com-rede .hgo-fato {
+    min-width: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hgo-root.hgo-com-rede .hgo-fato-num {
+    font-size: clamp(32px, 2vw, 40px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--accent-cyan);
+    white-space: nowrap;
+  }
+  /* O "R$" e o "mi" a 0,45 do corpo, com color: inherit, porque o
+     style-global.css pinta todo <small> no cinza médio do site. */
+  .hgo-root.hgo-com-rede .hgo-fato-num small,
+  .hgo-root.hgo-com-rede .hgo-fato-num abbr {
+    font-size: 0.45em;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: inherit;
+    text-decoration: none;
+    border: 0;
+  }
+  .hgo-root.hgo-com-rede .hgo-fato-rotulo {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+  }
+}
+/* De 1281px a 1800px a coluna para antes do botão de Libras, fixo na borda
+   direita a meia altura. */
+@media (min-width: 1281px) and (max-width: 1800px) {
+  .hgo-root.hgo-com-rede .hgo-content { gap: 48px; padding: 48px 84px 72px 40px; }
+}
+/* Telas largas: duas colunas de 760px, centradas; o globo cresce. */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .hgo-root.hgo-com-rede .hgo-content {
+    max-width: 1880px;
+    grid-template-columns: minmax(0, 760px) minmax(0, 760px);
+    justify-content: center;
+    gap: 96px;
+  }
+  .hgo-root.hgo-com-rede canvas.hgo-canvas { max-width: 760px; max-height: 760px; }
+  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 260px; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 19px; }
+  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { font-size: 14px; }
+  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: 14px; }
+}
+/* Telas baixas (notebooks de 1366x768): o conjunto compacto. */
+@media (min-width: 1281px) and (max-height: 820px) {
+  .hgo-root.hgo-com-rede .hgo-content { padding-top: 44px; padding-bottom: 64px; }
+  .hgo-root.hgo-com-rede .hgo-text { gap: 14px; }
+  .hgo-root.hgo-com-rede .hgo-ge-icon { width: 72px; }
+  .hgo-root.hgo-com-rede .hgo-rede { column-gap: 16px; row-gap: 6px; }
+  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 64px; }
+  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: 17px; }
+  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 220px; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 15px; line-height: 1.5; }
+  .hgo-root.hgo-com-rede .hgo-fatos { margin-top: 4px; }
+  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { margin-bottom: 8px; font-size: 12px; }
+  .hgo-root.hgo-com-rede .hgo-fato { padding-top: 10px; gap: 4px; }
+  .hgo-root.hgo-com-rede .hgo-fato-num { font-size: 28px; }
+  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: 12px; letter-spacing: 0.06em; }
+}
+/* De 901px a 1280px: a coluna estreita, os cartões numa linha. */
+@media (min-width: 901px) and (max-width: 1280px) {
+  .hgo-root.hgo-com-rede .hgo-content { gap: 28px; padding: 44px 72px 56px 32px; }
+  .hgo-root.hgo-com-rede .hgo-text { gap: 14px; }
+  .hgo-root.hgo-com-rede .hgo-ge-icon { width: 72px; }
+  .hgo-root.hgo-com-rede .hgo-rede { column-gap: 16px; row-gap: 6px; }
+  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 56px; }
+  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: 17px; }
+  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 200px; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 16px; line-height: 1.55; }
+  .hgo-root.hgo-com-rede .hgo-fatos { margin-top: 2px; }
+  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { margin-bottom: 8px; font-size: 12px; }
+  .hgo-root.hgo-com-rede .hgo-fatos-lista { gap: 10px 12px; }
+  .hgo-root.hgo-com-rede .hgo-fato { padding-top: 8px; gap: 4px; }
+  .hgo-root.hgo-com-rede .hgo-fato-num { font-size: 24px; }
+  .hgo-root.hgo-com-rede .hgo-fato-num small,
+  .hgo-root.hgo-com-rede .hgo-fato-num abbr { font-size: 12px; }
+  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: 12px; letter-spacing: 0.05em; }
+}
+/* Até 900px: uma coluna, centrado; a fileira some; o lockup centra. */
+@media (max-width: 900px) {
+  .hgo-root.hgo-com-rede .hgo-fatos { display: none; }
+  .hgo-root.hgo-com-rede .hgo-text { max-width: 560px; gap: 14px; align-items: center; }
+  .hgo-root.hgo-com-rede .hgo-rede {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    column-gap: 14px;
+    row-gap: 8px;
+  }
+  .hgo-root.hgo-com-rede .hgo-project-logo { grid-row: 1; }
+  .hgo-root.hgo-com-rede .hgo-ge-icon { width: 56px; }
+  .hgo-root.hgo-com-rede .hgo-rede-nome { grid-row: 1; align-self: center; font-size: 48px; text-align: left; }
+  .hgo-root.hgo-com-rede .hgo-rede-completo {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    font-size: 17px;
+    text-align: center;
+  }
+  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 200px; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 15px; }
+}
+/* Até 600px (celular): cabe nos 844px sem corte. */
+@media (max-width: 600px) {
+  .hgo-root.hgo-com-rede .hgo-content { gap: 12px; }
+  .hgo-root.hgo-com-rede canvas.hgo-canvas { max-width: 300px; max-height: 300px; }
+  .hgo-root.hgo-com-rede .hgo-text { gap: 12px; }
+  .hgo-root.hgo-com-rede .hgo-ge-icon { width: 48px; }
+  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 42px; }
+  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: 15px; line-height: 1.35; }
+  .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 170px; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 13.5px; line-height: 1.5; }
+}
+/* Com o vídeo aberto: de volta ao tamanho de título, como o widget espera. */
+.hgo-root.hgo-com-rede.hgo-video-mode .hgo-fatos { display: none; }
+.hgo-root.hgo-com-rede.hgo-video-mode .hgo-content {
+  grid-template-columns: 1fr 1fr;
+  justify-content: normal;
+  gap: 32px;
+  padding-top: 0;
+  max-width: none;
+}
+.hgo-root.hgo-com-rede.hgo-video-mode canvas.hgo-canvas { max-width: 480px; max-height: 480px; }
+.hgo-root.hgo-com-rede.hgo-video-mode .hgo-text { max-width: 100%; gap: 10px; }
+.hgo-root.hgo-com-rede.hgo-video-mode .hgo-tagline { font-size: 12px; line-height: 1.5; }
+@media (min-width: 901px) {
+  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-rede { row-gap: 6px; column-gap: 16px; }
+  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-ge-icon { width: 56px; }
+  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-rede-nome { font-size: 40px; }
+  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-rede-completo { font-size: 16px; }
+  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-project-title-img { max-width: 200px; }
 }
 `;
 
@@ -1717,6 +1948,15 @@
    * extenso, se houver, fica numa linha abaixo do nome. Chamar de novo
    * troca o bloco; sem nome, não faz nada. Devolve o bloco.
    */
+  /* O widget só remede o globo no resize da janela, e rede() e fatos()
+     mudam a grade depois do mount: três avisos cobrem a transição de 0,6s
+     que o CSS põe no teto do canvas. */
+  function avisarRedimensionamento() {
+    [0, 350, 700].forEach(function (ms) {
+      setTimeout(function () { window.dispatchEvent(new Event('resize')); }, ms);
+    });
+  }
+
   function rede(containerEl, dados) {
     const root = containerEl && containerEl.classList && containerEl.classList.contains('hgo-root')
       ? containerEl : null;
@@ -1725,7 +1965,13 @@
     const marca = root.querySelector('.hgo-project-title');
     if (!texto || !marca) return null;
     const antigo = root.querySelector('.hgo-rede');
-    if (antigo) antigo.remove();
+    if (antigo) {
+      // A folha mora dentro do bloco (o lockup, abaixo): sai antes de o
+      // bloco ir embora, ou a segunda chamada a perderia.
+      const folhaAntiga = antigo.querySelector('.hgo-project-logo');
+      if (folhaAntiga) texto.insertBefore(folhaAntiga, antigo);
+      antigo.remove();
+    }
 
     const bloco = document.createElement('div');
     bloco.className = 'hgo-rede';
@@ -1749,9 +1995,82 @@
       marca.replaceWith(alvo);
     }
     texto.insertBefore(bloco, alvo);
+    // O lockup: a folha (o ícone do programa, que encabeçava a coluna e lia
+    // antes do nome da rede) vai para o lado do nome, dentro do bloco; o
+    // CSS de .hgo-com-rede monta a grade.
+    const folha = root.querySelector('.hgo-project-logo');
+    if (folha && folha.parentNode !== bloco) bloco.insertBefore(folha, nome);
     root.classList.add('hgo-com-rede');
+    avisarRedimensionamento();
     return bloco;
   }
 
-  window.CapesHeroGlobo = {mount: mount, logos, rede };
+  /**
+   * A Rede em números: uma fileira de fatos no fim do bloco de texto, pela
+   * mesma porta das logos e do nome. `dados` = { titulo, itens }: o título
+   * é a cabeça da fileira ("A Rede em números · 2026 a 2030") e o nome
+   * acessível do grupo; cada item é { pre, num, pos, posTitulo, rotulo },
+   * um número grande com afixos menores (R$, mi) e o rótulo. Quem monta os
+   * itens é quem tem os dados (abertura.js, do resumo público); o widget
+   * só desenha. Chamar de novo troca a fileira; sem itens, tira-a. A
+   * fileira some abaixo de 900px e com o vídeo aberto (CSS). Devolve o
+   * bloco.
+   */
+  function fatos(containerEl, dados) {
+    const root = containerEl && containerEl.classList && containerEl.classList.contains('hgo-root')
+      ? containerEl : null;
+    if (!root) return null;
+    const texto = root.querySelector('.hgo-text');
+    if (!texto) return null;
+    const antigo = texto.querySelector('.hgo-fatos');
+    if (antigo) antigo.remove();
+    const itens = dados && Array.isArray(dados.itens)
+      ? dados.itens.filter(function (f) { return f && f.num; }) : [];
+    if (!itens.length) return null;
+
+    const bloco = document.createElement('div');
+    bloco.className = 'hgo-fatos';
+    bloco.setAttribute('role', 'group');
+    const cabeca = document.createElement('p');
+    cabeca.className = 'hgo-fatos-cabeca';
+    cabeca.id = 'hgo-fatos-cabeca';
+    cabeca.textContent = dados.titulo || 'A Rede em números';
+    bloco.setAttribute('aria-labelledby', cabeca.id);
+    bloco.appendChild(cabeca);
+    const lista = document.createElement('ul');
+    lista.className = 'hgo-fatos-lista';
+    lista.setAttribute('role', 'list');
+    itens.forEach(function (f) {
+      const item = document.createElement('li');
+      item.className = 'hgo-fato';
+      const num = document.createElement('span');
+      num.className = 'hgo-fato-num';
+      if (f.pre) {
+        const pre = document.createElement('small');
+        pre.textContent = f.pre;
+        num.appendChild(pre);
+        num.appendChild(document.createTextNode(' '));
+      }
+      num.appendChild(document.createTextNode(String(f.num)));
+      if (f.pos) {
+        const pos = document.createElement('abbr');
+        pos.textContent = f.pos;
+        if (f.posTitulo) pos.title = f.posTitulo;
+        num.appendChild(document.createTextNode(' '));
+        num.appendChild(pos);
+      }
+      const rotulo = document.createElement('span');
+      rotulo.className = 'hgo-fato-rotulo';
+      rotulo.textContent = f.rotulo || '';
+      item.appendChild(num);
+      item.appendChild(rotulo);
+      lista.appendChild(item);
+    });
+    bloco.appendChild(lista);
+    texto.appendChild(bloco);
+    avisarRedimensionamento();
+    return bloco;
+  }
+
+  window.CapesHeroGlobo = {mount: mount, logos, rede, fatos };
 })();

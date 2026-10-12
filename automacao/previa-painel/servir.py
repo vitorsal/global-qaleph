@@ -85,7 +85,15 @@ PROPOSTAS_HEAD = ('<link rel="stylesheet" href="/gaia/propostas/estilos.css">\n'
                   + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/icones-{k}.css">\n'
                             f'<script src="/gaia/propostas/icones-{k}.js"></script>\n'
                             for k in ('glifos', 'solidos', 'marca', 'inverso', 'duotone')
-                            if os.path.isfile(os.path.join(PROPOSTAS, f'icones-{k}.js'))))
+                            if os.path.isfile(os.path.join(PROPOSTAS, f'icones-{k}.js')))
+                  # As propostas para a ENTRADA do site (o hero), 11/10/2026:
+                  # `?hero=chave` aplica uma sobre o hero de producao, depois do
+                  # nome da rede; hero.js espera e aplica.
+                  + '<script src="/gaia/propostas/hero.js"></script>\n'
+                  + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/hero-{k}.css">\n'
+                            f'<script src="/gaia/propostas/hero-{k}.js"></script>\n'
+                            for k in ('manchete', 'numeros', 'instituicoes', 'poster', 'temas', 'combinada')
+                            if os.path.isfile(os.path.join(PROPOSTAS, f'hero-{k}.js'))))
 
 
 def pagina_do_orcamento(tema):
@@ -279,6 +287,8 @@ class Previa(http.server.SimpleHTTPRequestHandler):
             return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-titulos.html'), encoding='utf-8').read())
         if caminho == '/gaia/propostas-icones.html':
             return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-icones.html'), encoding='utf-8').read())
+        if caminho == '/gaia/propostas-hero.html':
+            return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-hero.html'), encoding='utf-8').read())
         return super().do_GET()
 
     def translate_path(self, path):

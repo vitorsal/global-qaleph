@@ -11,10 +11,17 @@ cartão vira uma faixa verde (no tema escuro, verde-claro com tinta escura)
 com o ícone num disco e a etiqueta sobre o título, maior; os ícones passam
 a bolsa com cifrão, pizza, pilha de calendários e cúpula com colunas. (3) A
 medida do cartão "Distribuição por tema" ficou mais curta. (4) A Inter passa
-a carregar o peso 800.
+a carregar o peso 800. (5) Na segunda publicação do dia, a entrada: a
+folha vai para o lado do nome, em escala de manchete (96px numa tela de
+1920), o nome por extenso logo abaixo, a marca menor, os parágrafos numa
+coluna e, no fim, a fileira "A Rede em números · 2026 a 2030" (programas,
+instituições, temas, total aprovado), montada do resumo público; globo e
+texto viram um grupo centrado nas telas largas; no celular a fileira some.
+Escolhida entre cinco propostas e uma combinação (a "combinada").
 
-Arquivos: `public/redes/hero-globo/hero-widget.js` (método `rede`),
-`public/redes/abertura.js` (`lerRede`, `nomeNoHero`),
+Arquivos: `public/redes/hero-globo/hero-widget.js` (métodos `rede` e
+`fatos`, CSS de `.hgo-com-rede`), `public/redes/abertura.js` (`lerRede`,
+`nomeNoHero`, `fatosNoHero`),
 `public/redes/abertura-orcamento.js` (`envolverCabecalhos`, glifos, medida),
 `public/assets/css/abertura-orcamento.css` (a faixa) e
 `public/assets/css/style-global.css` (o `@import`).
@@ -24,6 +31,7 @@ Publicar: só o Hosting, como no passo 1 da seção de 07/10. Conferir:
 ```
 curl.exe -s https://global.qaleph.com/redes/abertura-orcamento.js | findstr envolverCabecalhos
 curl.exe -s https://global.qaleph.com/redes/hero-globo/hero-widget.js | findstr hgo-rede-nome
+curl.exe -s https://global.qaleph.com/redes/hero-globo/hero-widget.js | findstr hgo-fatos
 ```
 
 As duas linhas têm de imprimir algo. Na página (Ctrl+F5): "Rede GAIA" no
