@@ -408,7 +408,7 @@
    * sem sessão, ao login de novo.
    */
   function sair(ctx) {
-    const porta = REDE ? '/' + REDE + '/' : null;
+    const porta = REDE ? window.CGT_ROTAS.base() : null;
     ctx.fbAuth.signOut(ctx.auth).then(() => {
       if (porta) window.location.replace(porta);
       else window.location.reload();

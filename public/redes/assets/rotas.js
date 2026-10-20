@@ -53,11 +53,24 @@
   }
 
   /**
-   * Dois caminhos, na ordem: o endereco de verdade e, depois, `?rede=` — que
-   * existe para o servidor local, onde nao ha rewrite do Hosting e todo modulo
-   * abriria sem rede nenhuma.
+   * Dominio proprio de cliente (white-label): o nome do host ja diz qual e' a
+   * rede, entao os modulos ficam na raiz (redegaiacapesglobal.ufg.br/painel) e
+   * a raiz e' a entrada da rede. O endereco com slug (/gaia/painel) continua
+   * aceito nesses hosts, porque o servidor deles atende as duas formas.
+   * Em global.qaleph.com nada muda: o host nao esta' na lista.
+   */
+  var DOMINIOS = {
+    'redegaiacapesglobal.ufg.br': 'gaia'
+  };
+  var FIXA = DOMINIOS[String(window.location.hostname || '').toLowerCase()] || null;
+
+  /**
+   * Tres caminhos, na ordem: o dominio proprio, o endereco de verdade e, depois,
+   * `?rede=` — que existe para o servidor local, onde nao ha rewrite do Hosting
+   * e todo modulo abriria sem rede nenhuma.
    */
   function resolver() {
+    if (FIXA) return FIXA;
     try {
       var m = window.location.pathname.match(/^\/([a-z0-9][a-z0-9-]{1,38})(?:\/|$)/);
       if (m && valida(m[1])) return m[1];
@@ -97,7 +110,7 @@
       var resto = links[i].getAttribute('href').slice(DIR.length);
       var primeiro = resto.split('/')[0];
       if (!primeiro || NAO_E_MODULO.indexOf(primeiro) !== -1) continue;
-      links[i].setAttribute('href', '/' + REDE + '/' + resto);
+      links[i].setAttribute('href', (FIXA ? '/' : '/' + REDE + '/') + resto);
     }
   }
 
@@ -115,7 +128,9 @@
     valida: valida,
     /** Slug da rede corrente, ou null fora de uma. */
     rede: function () { return REDE; },
+    /** Dominio proprio de cliente: a rede vem do host, e os modulos ficam na raiz. */
+    fixa: function () { return !!FIXA; },
     /** Prefixo para montar link interno. Fora de uma rede, cai em /redes/. */
-    base: function () { return REDE ? '/' + REDE + '/' : '/redes/'; }
+    base: function () { return FIXA ? '/' : (REDE ? '/' + REDE + '/' : '/redes/'); }
   };
 })();

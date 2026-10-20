@@ -867,7 +867,10 @@
 
         const redes = (r.dados && r.dados.redes) || [];
         if (redes.length === 1) {
-            window.location.replace('/' + redes[0].slug + '/painel/');
+            // No dominio proprio da rede o painel fica na raiz (/painel/); nos demais, /slug/painel/.
+            const soh = redes[0].slug;
+            const prefixo = (window.CGT_ROTAS.fixa() && soh === window.CGT_ROTAS.rede()) ? '/' : '/' + soh + '/';
+            window.location.replace(prefixo + 'painel/');
             return;
         }
         if (redes.length > 1) { escolher(redes); return; }

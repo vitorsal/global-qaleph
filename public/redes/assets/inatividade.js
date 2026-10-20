@@ -267,7 +267,7 @@
         const rede = window.CGT_ROTAS && window.CGT_ROTAS.rede();
         // `replace` e não `assign`: o histórico não deve guardar, como página
         // anterior, uma tela de onde se acabou de sair.
-        if (rede && window.CGT_GATE) window.location.replace('/' + rede + '/');
+        if (rede && window.CGT_GATE) window.location.replace(window.CGT_ROTAS.base());
         else window.location.reload();
     }
 
