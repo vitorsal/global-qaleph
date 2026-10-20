@@ -599,6 +599,8 @@
       const nome = rede.nome && rede.nome !== sigla ? rede.nome : '';
       host.innerHTML = '<span class="cgt-rede-sigla">' + esc(sigla) + '</span>' +
         (nome ? '<span class="cgt-rede-nome">' + esc(nome) + '</span>' : '');
+      // O titulo da aba vinha com o sufixo "· teste" da marcacao; passa a ser a rede.
+      if (/ · teste$/.test(document.title)) document.title = document.title.replace(/ · teste$/, ' · ' + (nome || sigla));
     }).catch(() => { /* fica o slug da URL */ });
   }
 

@@ -1296,6 +1296,8 @@
   function nomeNoHero(dados) {
     const nome = nomeDeExibicao(dados && dados.nome);
     if (!nome) return;
+    // No domínio próprio da rede a aba leva o nome dela, não o do produto.
+    if (window.CGT_ROTAS && window.CGT_ROTAS.fixa()) document.title = nome + ' · CAPES-Global.edu';
     const hero = el('hero');
     if (!hero) return;
     let tentativas = 0;

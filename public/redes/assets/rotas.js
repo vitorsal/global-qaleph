@@ -82,6 +82,19 @@
 
   var REDE = resolver();
 
+  /**
+   * Icone da aba: a folha do CAPES-Global.edu, a mesma do hero. Nenhuma pagina
+   * trazia favicon, e o navegador mostrava o icone generico. So' entra se a
+   * pagina nao declarar o seu.
+   */
+  try {
+    if (!document.querySelector('link[rel~="icon"]')) {
+      var ico = document.createElement('link');
+      ico.rel = 'icon'; ico.type = 'image/svg+xml'; ico.href = '/assets/img/capes-global.svg';
+      (document.head || document.documentElement).appendChild(ico);
+    }
+  } catch (_) { /* sem head ainda: fica o icone generico */ }
+
   /** Prefixo dos arquivos, que NAO e' o endereco de navegacao. */
   var DIR = '/redes/';
 
