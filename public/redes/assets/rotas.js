@@ -60,9 +60,29 @@
    * Em global.qaleph.com nada muda: o host nao esta' na lista.
    */
   var DOMINIOS = {
-    'redegaiacapesglobal.ufg.br': 'gaia'
+    'redegaiacapesglobal.ufg.br': { rede: 'gaia', nome: 'Rede GAIA', titulo: 'Rede GAIA - CAPES-Global.edu' }
   };
-  var FIXA = DOMINIOS[String(window.location.hostname || '').toLowerCase()] || null;
+  var DOMINIO = DOMINIOS[String(window.location.hostname || '').toLowerCase()] || null;
+  var FIXA = DOMINIO ? DOMINIO.rede : null;
+
+  /**
+   * Titulo da aba no dominio proprio: o da rede, sem o nome do produto. Na
+   * entrada e' o titulo completo; nos modulos, o sufixo "· teste" da marcacao
+   * vira o nome da rede. Feito aqui, no carregamento, para a aba nunca
+   * mostrar "Global.Qaleph" nesse host.
+   */
+  if (DOMINIO) {
+    try {
+      var t = String(document.title || '');
+      if (!t || /^Global\.Qaleph/.test(t)) {
+        document.title = DOMINIO.titulo;
+      } else if (/ \u00b7 teste$/.test(t)) {
+        document.title = t.replace(/ \u00b7 teste$/, ' \u00b7 ' + DOMINIO.nome);
+      } else if (/ [\u2014\u00b7-] (Global\.Qaleph|Qaleph Global)$/.test(t)) {
+        document.title = t.replace(/ [\u2014\u00b7-] (Global\.Qaleph|Qaleph Global)$/, ' \u00b7 ' + DOMINIO.nome);
+      }
+    } catch (_) { /* sem title ainda: fica o da pagina */ }
+  }
 
   /**
    * Tres caminhos, na ordem: o dominio proprio, o endereco de verdade e, depois,
