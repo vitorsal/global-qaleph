@@ -1,0 +1,228 @@
+/* ======================================================================
+   bolsas-mosaico.css: estilos da proposta C, "Mosaico da verba", do
+   painel "Para onde vao as bolsas?" (previa local, 20/10/2026; em
+   producao nada disto e carregado). Par de bolsas-mosaico.js.
+
+   Tudo escopado sob #abertura .ab-bolsas-mosaico (a classe que o JS poe
+   na raiz #analises-base): zero vazamento. Fundos, trilhos e tintas vem
+   dos tokens --mapa-* ja adaptados ao tema (html.darkmode); as cores de
+   modalidade sao o mapa fixo do site, definidas aqui como custom
+   properties e usadas sempre pela CHAVE, nunca pelo indice.
+   ====================================================================== */
+
+#abertura .ab-bolsas-mosaico {
+    /* O mapa fixo de cor por modalidade (identidade do site, validado
+       para daltonismo). Os rotulos nunca usam estas cores como tinta de
+       texto: dentro dos retangulos a tinta e branca ou escura pela
+       luminancia (o JS decide); fora deles, os tokens --mapa-*. */
+    --bolsa-doutorado_sanduiche: #2E7D32;
+    --bolsa-prof_visitante_brasil: #5DCAA5;
+    --bolsa-capacitacao: #EF9F27;
+    --bolsa-prof_visitante_senior: #4D96E0;
+    --bolsa-pos_doutorado: #F0997B;
+}
+
+/* ---------- A linha do todo e a legenda das modalidades ---------- */
+
+#abertura .ab-bolsas-mosaico .mz-todo { margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--mapa-detalhe); }
+#abertura .ab-bolsas-mosaico .mz-todo b { color: var(--mapa-nome); font-weight: 700; }
+
+#abertura .ab-bolsas-mosaico .mz-legenda {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0 0 10px;
+    padding: 0;
+    font-size: 11.5px;
+    color: var(--mapa-nome);
+}
+#abertura .ab-bolsas-mosaico .mz-legenda li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+#abertura .ab-bolsas-mosaico .mz-sw {
+    flex: 0 0 auto;
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+#abertura .ab-bolsas-mosaico .mz-leg-nome { font-weight: 600; }
+#abertura .ab-bolsas-mosaico .mz-leg-val { color: var(--mapa-detalhe); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- O mosaico em SVG (telas largas) ---------- */
+
+#abertura .ab-bolsas-mosaico .mz-caixa { min-width: 0; }
+#abertura .ab-bolsas-mosaico .mz-svg { display: block; width: 100%; height: auto; font-family: var(--font-main); }
+
+/* O contorno de cada regiao (instancia) e a faixa de titulo dela. */
+#abertura .ab-bolsas-mosaico .mz-moldura { fill: none; stroke: var(--mapa-cartao-borda); stroke-width: 1; pointer-events: none; }
+#abertura .ab-bolsas-mosaico .mz-cab-txt { font-size: 11.5px; font-weight: 700; fill: var(--mapa-nome); pointer-events: none; }
+#abertura .ab-bolsas-mosaico .mz-cab-g { cursor: pointer; outline: none; }
+#abertura .ab-bolsas-mosaico .mz-cab-hit { fill: transparent; }
+#abertura .ab-bolsas-mosaico .mz-cab-g:hover .mz-cab-hit,
+#abertura .ab-bolsas-mosaico .mz-cab-g:focus-visible .mz-cab-hit,
+#abertura .ab-bolsas-mosaico .mz-cab-g.ab-ativa .mz-cab-hit { stroke: var(--mapa-nome); stroke-width: 1.5; }
+
+/* Os retangulos de modalidade: separados pelo gap de 2px (a dobra de 1px
+   por lado no JS), sem borda; o traco so aparece como foco ou ativacao. */
+#abertura .ab-bolsas-mosaico .mz-no { cursor: pointer; outline: none; }
+#abertura .ab-bolsas-mosaico .mz-no .mz-ret { transition: opacity 0.15s ease; }
+#abertura .ab-bolsas-mosaico .mz-no:hover .mz-ret,
+#abertura .ab-bolsas-mosaico .mz-no:focus-visible .mz-ret,
+#abertura .ab-bolsas-mosaico .mz-no.ab-ativa .mz-ret { stroke: var(--mapa-nome); stroke-width: 2; }
+#abertura .ab-bolsas-mosaico .mz-no text { pointer-events: none; }
+#abertura .ab-bolsas-mosaico .mz-tx-nome { font-size: 11px; }
+#abertura .ab-bolsas-mosaico .mz-tx-val { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Com um item fixado, o resto respira (o mesmo gesto da roda dos ODS). */
+#abertura .ab-bolsas-mosaico [data-info-area]:has(.ab-ativa) [data-info]:not(.ab-ativa) { opacity: 0.55; }
+
+/* O selo da caixa de detalhe: neutro (a cor da modalidade entra pela
+   borda esquerda da caixa, que o JS pinta). A tinta é a cor do cartão:
+   no claro, branco sobre cinza-escuro; no escuro, --mapa-detalhe vira
+   cinza-claro (#B4B4B4) e o branco herdado de .ab-info-selo cairia a
+   1,9:1; a cor do cartão (#2D2D2D) dá contraste nos dois temas. */
+#abertura .ab-bolsas-mosaico .mz-selo { background: var(--mapa-detalhe); color: var(--mapa-cartao); }
+
+/* ---------- As faixas empilhadas (tela estreita; o JS decide) ---------- */
+
+#abertura .ab-bolsas-mosaico .mz-faixas {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+}
+#abertura .ab-bolsas-mosaico .mz-faixa { min-width: 0; }
+#abertura .ab-bolsas-mosaico .mz-faixa-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    width: 100%;
+    margin: 0 0 4px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    color: var(--mapa-nome);
+}
+#abertura .ab-bolsas-mosaico .mz-faixa-cab:focus-visible { outline: 2px solid var(--uc-primary); outline-offset: 2px; border-radius: 4px; }
+#abertura .ab-bolsas-mosaico .mz-faixa-rotulo { font-size: 12.5px; font-weight: 700; }
+#abertura .ab-bolsas-mosaico .mz-faixa-cab:hover .mz-faixa-rotulo { color: var(--uc-primary); }
+#abertura .ab-bolsas-mosaico .mz-faixa-nome { font-size: 11.5px; color: var(--mapa-detalhe); min-width: 0; }
+#abertura .ab-bolsas-mosaico .mz-faixa-val {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mapa-detalhe);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+#abertura .ab-bolsas-mosaico .mz-faixa-barra {
+    display: flex;
+    gap: 2px;
+    height: 26px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--mapa-trilho);
+}
+#abertura .ab-bolsas-mosaico .mz-faixa-seg { min-width: 1px; }
+
+#abertura .ab-bolsas-mosaico .mz-chips {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 0;
+}
+#abertura .ab-bolsas-mosaico .mz-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    font: inherit;
+    font-size: 11.5px;
+    color: var(--mapa-nome);
+    background: var(--mapa-cartao);
+    border: 1px solid var(--mapa-cartao-borda);
+    border-radius: 999px;
+    padding: 5px 10px;
+    cursor: pointer;
+}
+#abertura .ab-bolsas-mosaico .mz-chip:hover { border-color: var(--uc-primary); }
+#abertura .ab-bolsas-mosaico .mz-chip:focus-visible { outline: 2px solid var(--uc-primary); outline-offset: 2px; }
+#abertura .ab-bolsas-mosaico .mz-chip.ab-ativa { border-color: var(--mapa-nome); }
+#abertura .ab-bolsas-mosaico .mz-chip-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#abertura .ab-bolsas-mosaico .mz-chip-val { color: var(--mapa-detalhe); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- A tabela completa (o caminho sem desenho) ---------- */
+
+#abertura .ab-bolsas-mosaico .mz-detalhes { margin-top: 12px; font-size: 12px; color: var(--mapa-detalhe); }
+#abertura .ab-bolsas-mosaico .mz-detalhes summary { cursor: pointer; font-weight: 600; }
+#abertura .ab-bolsas-mosaico .mz-detalhes summary:hover { color: var(--uc-primary); }
+#abertura .ab-bolsas-mosaico .mz-detalhes summary:focus-visible { outline: 2px solid var(--uc-primary); outline-offset: 2px; }
+#abertura .ab-bolsas-mosaico .mz-rolagem { overflow-x: auto; margin-top: 8px; }
+#abertura .ab-bolsas-mosaico .mz-tabela {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 420px;
+    font-size: 12px;
+    color: var(--mapa-nome);
+}
+#abertura .ab-bolsas-mosaico .mz-tabela th,
+#abertura .ab-bolsas-mosaico .mz-tabela td { padding: 5px 8px; border-bottom: 1px solid var(--mapa-cartao-borda); text-align: left; }
+#abertura .ab-bolsas-mosaico .mz-tabela td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#abertura .ab-bolsas-mosaico .mz-tabela .mz-sw { margin-right: 6px; vertical-align: -1px; }
+#abertura .ab-bolsas-mosaico .mz-t-grupo th { background: var(--mapa-trilho); font-weight: 700; font-size: 11.5px; }
+#abertura .ab-bolsas-mosaico .mz-t-total th,
+#abertura .ab-bolsas-mosaico .mz-t-total td { font-weight: 700; border-top: 2px solid var(--mapa-cartao-borda); }
+
+/* So para leitor de tela (o caption da tabela). */
+#abertura .ab-bolsas-mosaico .mz-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------- Tema escuro ----------
+   Os tokens --mapa-* ja trocam sozinhos; aqui so o verde de acao vira o
+   verde clareado (--mapa-raio), como o resto do site faz. As cores de
+   modalidade NAO mudam (identidade fixa); o verde escuro do sanduiche tem
+   pouco contraste sobre o cartao escuro, e por isso os retangulos dele,
+   sempre os maiores, carregam rotulo branco direto (4,5:1 sobre o verde). */
+
+html.darkmode #abertura .ab-bolsas-mosaico .mz-chip:hover { border-color: var(--mapa-raio); }
+html.darkmode #abertura .ab-bolsas-mosaico .mz-chip:focus-visible,
+html.darkmode #abertura .ab-bolsas-mosaico .mz-faixa-cab:focus-visible,
+html.darkmode #abertura .ab-bolsas-mosaico .mz-detalhes summary:focus-visible { outline-color: var(--mapa-raio); }
+html.darkmode #abertura .ab-bolsas-mosaico .mz-faixa-cab:hover .mz-faixa-rotulo,
+html.darkmode #abertura .ab-bolsas-mosaico .mz-detalhes summary:hover { color: var(--mapa-raio); }
+
+/* ---------- Larguras ----------
+   O proprio JS troca o desenho (mosaico ou faixas) pela largura real da
+   caixa; as media queries cuidam do texto em volta, nos cortes da casa. */
+
+@media (max-width: 760px) {
+    #abertura .ab-bolsas-mosaico .mz-legenda { gap: 4px 10px; font-size: 11px; }
+    #abertura .ab-bolsas-mosaico .mz-todo { font-size: 12px; }
+    #abertura .ab-bolsas-mosaico .mz-tabela { min-width: 360px; font-size: 11.5px; }
+}
+
+@media (min-width: 1100px) {
+    #abertura .ab-bolsas-mosaico .mz-legenda { font-size: 12px; gap: 6px 20px; }
+    #abertura .ab-bolsas-mosaico .mz-todo { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #abertura .ab-bolsas-mosaico .mz-no .mz-ret { transition: none; }
+}

@@ -93,7 +93,16 @@ PROPOSTAS_HEAD = ('<link rel="stylesheet" href="/gaia/propostas/estilos.css">\n'
                   + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/hero-{k}.css">\n'
                             f'<script src="/gaia/propostas/hero-{k}.js"></script>\n'
                             for k in ('manchete', 'numeros', 'instituicoes', 'poster', 'temas', 'combinada')
-                            if os.path.isfile(os.path.join(PROPOSTAS, f'hero-{k}.js'))))
+                            if os.path.isfile(os.path.join(PROPOSTAS, f'hero-{k}.js')))
+                  # As propostas de visualizacao do PAINEL DAS BOLSAS
+                  # (20/10/2026): `?bolsas=chave` troca o desenho do painel
+                  # "Para onde vao as bolsas?" por uma das seis propostas,
+                  # para escolha (abertura.js le o parametro, montarBolsas).
+                  # Cada proposta e um par bolsas-<chave>.{js,css}.
+                  + ''.join(f'<link rel="stylesheet" href="/gaia/propostas/bolsas-{k}.css">\n'
+                            f'<script src="/gaia/propostas/bolsas-{k}.js"></script>\n'
+                            for k in ('multiplos', 'matriz', 'mosaico', 'fluxo', 'unidades', 'balanca')
+                            if os.path.isfile(os.path.join(PROPOSTAS, f'bolsas-{k}.js'))))
 
 
 def pagina_do_orcamento(tema):
@@ -167,6 +176,49 @@ def pagina_do_painel(tema, mostrar):
 <body>
 <div id="abertura" class="cg-main" hidden>
   <div class="ab-mapa-grade">
+    <aside class="ab-analises ab-analises-esq" id="analises-esq"></aside>
+    <div class="ab-mapa-centro"></div>
+    <aside class="ab-analises ab-analises-dir" id="analises-dir"></aside>
+  </div>
+  <div class="ab-analises-base-wrap" id="analises-base-wrap" hidden><div class="ab-analises-base" id="analises-base"></div></div>
+</div>
+</body>
+</html>
+"""
+
+
+def pagina_das_bolsas(tema):
+    """So' o painel das bolsas (#analises-base), para a pagina de comparacao
+    por de lado as propostas sem montar o mapa. Sem `?bolsas=`, e' o painel de
+    producao (as barras por modalidade com o filtro de recorte); com
+    `?bolsas=chave` (abertura.js le, montarBolsas), uma das seis propostas de
+    20/10/2026. O esqueleto traz os tres contentores porque renderAnalises
+    exige os tres; os dois laterais ficam escondidos."""
+    import json
+    resumo = json.dumps(resumo_publico(), ensure_ascii=False)
+    return f"""<!doctype html>
+<html lang="pt-BR" class="{tema}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel das bolsas</title>
+<link rel="stylesheet" href="/assets/css/style-global.css">
+<link rel="stylesheet" href="/assets/css/capes-global.css">
+<link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+<link rel="stylesheet" href="/assets/css/abertura.css">
+{PROPOSTAS_HEAD}<script>window.CGT_ABERTURA_PREVIA = {resumo};</script>
+<script src="/redes/assets/rotas.js"></script>
+<script defer src="/redes/abertura.js"></script>
+<style>
+  html, body {{ margin: 0; background: var(--color-bg); }}
+  #abertura {{ padding: 16px 12px 24px; min-height: 0; }}
+  #abertura .ab-analises {{ display: none !important; }}
+  #abertura .ab-analises-base-wrap {{ max-width: 1160px; margin: 0 auto; }}
+</style>
+</head>
+<body>
+<div id="abertura" class="cg-main" hidden>
+  <div class="ab-mapa-grade" style="display:block">
     <aside class="ab-analises ab-analises-esq" id="analises-esq"></aside>
     <div class="ab-mapa-centro"></div>
     <aside class="ab-analises ab-analises-dir" id="analises-dir"></aside>
@@ -289,6 +341,11 @@ class Previa(http.server.SimpleHTTPRequestHandler):
             return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-icones.html'), encoding='utf-8').read())
         if caminho == '/gaia/propostas-hero.html':
             return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-hero.html'), encoding='utf-8').read())
+        if caminho == '/gaia/bolsas.html':
+            tema = 'darkmode' if query.get('tema', [''])[0] == 'escuro' else ''
+            return self.responder_html(pagina_das_bolsas(tema))
+        if caminho == '/gaia/propostas-bolsas.html':
+            return self.responder_html(open(os.path.join(PROPOSTAS, 'propostas-bolsas.html'), encoding='utf-8').read())
         return super().do_GET()
 
     def translate_path(self, path):

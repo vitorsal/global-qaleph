@@ -1,0 +1,218 @@
+/* ======================================================================
+   bolsas-fluxo.css: estilos da proposta "fluxo" (O caminho das bolsas)
+   do painel "Para onde vão as bolsas?" da abertura pública (prévia
+   local, 20/10/2026). Só a prévia carrega este arquivo; em produção nada
+   disto existe. Todas as regras ficam sob #abertura .ab-bolsas-fluxo (a
+   classe que bolsas-fluxo.js põe na raiz do painel): zero vazamento.
+   O tema escuro é a classe darkmode no <html> (html.darkmode), nunca
+   prefers-color-scheme. Cortes de largura como em abertura.css:
+   max-width 760px (celular) e min-width 1100px (coluna dupla de baixo).
+   ====================================================================== */
+
+/* O mapa fixo de cor por modalidade (identidade do site, validado para
+   daltonismo): a cor segue a CHAVE da modalidade, nunca o índice, então
+   a mesma modalidade tem a mesma cor em fita, nó, swatch e lista. Menta,
+   laranja e coral ficam abaixo de 3:1 sobre o cartão: por isso todo
+   elemento colorido carrega rótulo direto em tinta de texto (nome +
+   cotas) e a cor nunca é o único canal. */
+#abertura .ab-bolsas-fluxo {
+    --bolsa-doutorado_sanduiche: #2E7D32;
+    --bolsa-prof_visitante_brasil: #5DCAA5;
+    --bolsa-capacitacao: #EF9F27;
+    --bolsa-prof_visitante_senior: #4D96E0;
+    --bolsa-pos_doutorado: #F0997B;
+    /* Os nós da esquerda são estrutura (instâncias), não série colorida:
+       tinta neutra de detalhe, para a única dimensão com cor ser a
+       modalidade. */
+    --fx-no: var(--mapa-detalhe);
+    /* O bloco de destino usa um matiz só em dois tons (exterior cheio,
+       Brasil claro): não é identidade de série, os rótulos e números
+       diretos é que dizem qual é qual. */
+    --fx-dest-e: #2E7D32;
+    --fx-dest-b: #A5C9A8;
+}
+/* No escuro, o verde #2E7D32 tem 2,7:1 sobre o cartão #2D2D2D: clareia
+   (o mesmo gesto do --mapa-raio em abertura.css). Menta, laranja, azul e
+   coral já são claros e seguem como estão nos dois temas. */
+html.darkmode #abertura .ab-bolsas-fluxo {
+    --bolsa-doutorado_sanduiche: #6FAE73;
+    --fx-dest-e: #8FBF93;
+    --fx-dest-b: #56815A;
+}
+
+/* ---------- O diagrama (de 761px para cima) ---------- */
+#abertura .ab-bolsas-fluxo .ab-fx-svgwrap { margin-top: 6px; }
+#abertura .ab-bolsas-fluxo .ab-fx-svg {
+    display: block;
+    width: 100%;
+    max-width: 980px;   /* trava a escala do texto do viewBox em telas largas */
+    height: auto;
+    margin: 0 auto;
+    font-family: inherit;
+}
+#abertura .ab-bolsas-fluxo .ab-fx-cap {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    fill: var(--mapa-detalhe);
+}
+/* Rótulos diretos dos nós: sempre em tinta de texto, nunca na cor da
+   série (as cores claras do mapa não leem como texto). */
+#abertura .ab-bolsas-fluxo .ab-fx-lbl { font-size: 13px; font-weight: 600; fill: var(--mapa-nome); }
+#abertura .ab-bolsas-fluxo .ab-fx-sub { font-size: 11.5px; fill: var(--mapa-detalhe); }
+#abertura .ab-bolsas-fluxo .ab-fx-um { font-size: 11.5px; }
+#abertura .ab-bolsas-fluxo .ab-fx-um-nome { font-weight: 600; fill: var(--mapa-nome); }
+#abertura .ab-bolsas-fluxo .ab-fx-um-sub { fill: var(--mapa-detalhe); }
+#abertura .ab-bolsas-fluxo .ab-fx-ret-esq { fill: var(--fx-no); }
+
+/* A fita leva o matiz da modalidade em lavagem (opacidade baixa) e uma
+   borda sutil do MESMO matiz, que define a beira onde as fitas se
+   cruzam; não é contorno de separação entre marcas: os nós se separam
+   por vão, sem traço. */
+#abertura .ab-bolsas-fluxo .ab-fx-fita {
+    fill-opacity: 0.45;
+    stroke-opacity: 0.55;
+    stroke-width: 0.75;
+    transition: fill-opacity 0.15s ease, stroke-opacity 0.15s ease;
+}
+html.darkmode #abertura .ab-bolsas-fluxo .ab-fx-fita { fill-opacity: 0.55; }
+#abertura .ab-bolsas-fluxo .ab-fx-fita-g,
+#abertura .ab-bolsas-fluxo .ab-fx-no { cursor: pointer; }
+#abertura .ab-bolsas-fluxo .ab-fx-no { transition: opacity 0.15s ease; }
+
+/* O realce: com um caminho em foco, o resto esmaece; o que está ligado
+   (fita, instância e modalidade) sobe de opacidade. */
+#abertura .ab-bolsas-fluxo .ab-fx-svg.ab-fx-dim .ab-fx-fita-g:not(.ab-fx-on) .ab-fx-fita { fill-opacity: 0.1; stroke-opacity: 0.12; }
+#abertura .ab-bolsas-fluxo .ab-fx-svg.ab-fx-dim .ab-fx-no:not(.ab-fx-on) { opacity: 0.35; }
+#abertura .ab-bolsas-fluxo .ab-fx-fita-g.ab-fx-on .ab-fx-fita { fill-opacity: 0.7; stroke-opacity: 0.95; }
+
+/* Foco visível, o mesmo gesto do .ab-filtro-btn:focus-visible. No escuro o
+   verde cheio some sobre o cartão (2,7:1): entra o verde de leitura que o
+   site já usa para os raios do mapa (--mapa-raio, #96BE98 no escuro). */
+#abertura .ab-bolsas-fluxo .ab-fx-no:focus-visible,
+#abertura .ab-bolsas-fluxo .ab-fx-fita-g:focus-visible {
+    outline: 2px solid var(--uc-primary);
+    outline-offset: 2px;
+}
+html.darkmode #abertura .ab-bolsas-fluxo .ab-fx-no:focus-visible,
+html.darkmode #abertura .ab-bolsas-fluxo .ab-fx-fita-g:focus-visible {
+    outline-color: var(--mapa-raio, #96BE98);
+}
+
+/* ---------- A caixa de detalhe (reusa .ab-info de abertura.css) ---------- */
+#abertura .ab-bolsas-fluxo .ab-fx-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 6px;
+    vertical-align: -1px;
+    flex: 0 0 auto;
+}
+/* Na lista da caixa o swatch já marca o item: sem bolinha de lista. */
+#abertura .ab-bolsas-fluxo .ab-info-lista { padding-left: 2px; }
+#abertura .ab-bolsas-fluxo .ab-info-lista li { list-style: none; }
+
+/* ---------- O celular (as listas) ---------- */
+#abertura .ab-bolsas-fluxo .ab-fx-mobile { display: none; }
+#abertura .ab-bolsas-fluxo .ab-fx-mlista { list-style: none; margin: 2px 0 12px; padding: 0; }
+#abertura .ab-bolsas-fluxo .ab-fx-mlista li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--mapa-cartao-borda);
+    font-size: 12.5px;
+    color: var(--mapa-nome);
+}
+#abertura .ab-bolsas-fluxo .ab-fx-mlista li:last-child { border-bottom: 0; }
+#abertura .ab-bolsas-fluxo .ab-fx-mnome { flex: 1 1 auto; min-width: 0; }
+#abertura .ab-bolsas-fluxo .ab-fx-mnum {
+    flex: 0 0 auto;
+    font-weight: 600;
+    color: var(--mapa-detalhe);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+#abertura .ab-bolsas-fluxo .ab-fx-mligas { margin-bottom: 8px; }
+#abertura .ab-bolsas-fluxo .ab-fx-vertodas { margin-top: 2px; }
+/* Texto só de leitor de tela (o "para" da seta da lista de ligações). */
+#abertura .ab-bolsas-fluxo .ab-fx-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---------- O bloco de destino (exterior x Brasil, por instância) ---------- */
+#abertura .ab-bolsas-fluxo .ab-fx-dest-nota { margin-top: 2px; }
+#abertura .ab-bolsas-fluxo .ab-fx-dest-lista {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px 18px;
+}
+#abertura .ab-bolsas-fluxo .ab-fx-dest-nome {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mapa-nome);
+    margin-bottom: 2px;
+}
+#abertura .ab-bolsas-fluxo .ab-fx-dest-linha {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr) 26px;
+    align-items: center;
+    gap: 7px;
+    margin-top: 4px;
+}
+#abertura .ab-bolsas-fluxo .ab-fx-dest-rot { font-size: 10.5px; color: var(--mapa-detalhe); white-space: nowrap; }
+#abertura .ab-bolsas-fluxo .ab-fx-dest-trilho {
+    display: block;
+    height: 6px;
+    border-radius: 100px;
+    background: var(--mapa-trilho);
+    overflow: hidden;
+}
+#abertura .ab-bolsas-fluxo .ab-fx-dest-barra { display: block; height: 100%; border-radius: 100px; }
+#abertura .ab-bolsas-fluxo .ab-fx-dest-barra.ab-fx-dest-e { background: var(--fx-dest-e); }
+#abertura .ab-bolsas-fluxo .ab-fx-dest-barra.ab-fx-dest-b { background: var(--fx-dest-b); }
+#abertura .ab-bolsas-fluxo .ab-fx-dest-num {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mapa-nome);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- A faixa de baixo do cartão (destaque + destino) ----------
+   A proposta não usa a grade corpo + lado da produção (ab-painel-largo):
+   o fluxo ocupa a largura toda e a faixa de baixo divide destaque e
+   destino de 1100px para cima. */
+#abertura .ab-bolsas-fluxo .ab-painel-lado { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 1100px) {
+    #abertura .ab-bolsas-fluxo .ab-painel-lado {
+        display: grid;
+        grid-template-columns: minmax(240px, 2fr) minmax(0, 3fr);
+        gap: 20px;
+        align-items: start;
+    }
+}
+
+/* ---------- Celular: fitas somem, listas entram ---------- */
+@media (max-width: 760px) {
+    #abertura .ab-bolsas-fluxo .ab-fx-svgwrap { display: none; }
+    #abertura .ab-bolsas-fluxo .ab-info-slot { display: none; }
+    #abertura .ab-bolsas-fluxo .ab-fx-mobile { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #abertura .ab-bolsas-fluxo .ab-fx-fita,
+    #abertura .ab-bolsas-fluxo .ab-fx-no { transition: none; }
+}

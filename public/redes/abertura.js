@@ -768,6 +768,9 @@
     // prévia: as rubricas, as cores de nota e a caixa do PPG.
     linhaRubrica: linhaRubrica, corNota: corNota, COR_RUBRICA: COR_RUBRICA, el: el,
     abrirPopupPpg: function (r, p, origem) { return abrirPopupPpg(r, p, origem); },
+    // Para as propostas do painel das bolsas (prévia): a caixa de informação
+    // padrão dos painéis, a mesma de ODS e políticas.
+    slotInfo: slotInfo, ligarCaixaInfo: ligarCaixaInfo,
   };
 
   function variante(tipo, padrao) {
@@ -1029,21 +1032,38 @@
     if (!a || !esq || !dir || !base) return;
     esq.innerHTML = variante('ods', painelOds)(a, r);
     dir.innerHTML = variante('politicas', painelPoliticas)(a, r);
-    base.innerHTML = painelBolsas(a, r.anos);
     // Só depois de o HTML estar no DOM: a caixa de informação de cada painel.
     ligarCaixaInfo(esq);
     ligarCaixaInfo(dir);
-    const grupos = (a.bolsas && a.bolsas.grupos) || [];
-    if (grupos.length) {
-      desenharBolsas(grupos[0]);
-      base.querySelectorAll('.ab-filtro-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          base.querySelectorAll('.ab-filtro-btn').forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
-          desenharBolsas(grupos.find(function (g) { return g.chave === btn.getAttribute('data-grupo'); }));
-        });
-      });
-    }
+    montarBolsas(a, r, base);
     if (wrap) wrap.hidden = false;
+  }
+
+  /**
+   * O painel das bolsas em #analises-base. Na prévia local, `?bolsas=chave`
+   * troca o desenho por uma das propostas de visualização
+   * (`window.CGT_ABERTURA_VARIANTES_EXTRA.bolsas[chave]`, uma função
+   * `(r, api, raiz)` que desenha o painel inteiro na raiz e liga os próprios
+   * eventos, como as propostas do orçamento). Em produção nenhuma proposta é
+   * carregada e vale o padrão: as barras por modalidade com o filtro de
+   * recorte.
+   */
+  function montarBolsas(a, r, base) {
+    const proposta = variante('bolsas', null);
+    if (proposta) {
+      try { proposta(r, window.CGT_ABERTURA_API, base); return; }
+      catch (e) { console.warn('[CGT] abertura bolsas (proposta):', e); }
+    }
+    base.innerHTML = painelBolsas(a, r.anos);
+    const grupos = (a.bolsas && a.bolsas.grupos) || [];
+    if (!grupos.length) return;
+    desenharBolsas(grupos[0]);
+    base.querySelectorAll('.ab-filtro-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        base.querySelectorAll('.ab-filtro-btn').forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+        desenharBolsas(grupos.find(function (g) { return g.chave === btn.getAttribute('data-grupo'); }));
+      });
+    });
   }
 
   /* ============================================================
