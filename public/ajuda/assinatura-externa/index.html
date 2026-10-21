@@ -148,6 +148,11 @@
   .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:4px}
   .hint{font-size:.76rem;color:var(--ink-muted);margin-top:9px}
   .linkish{color:var(--green);font-weight:600;font-size:.8rem;text-decoration:underline;text-underline-offset:2px}
+  /* Versões clicáveis dos elementos que antes eram só ilustração. */
+  a.cta-link{text-decoration:none}
+  a.cta-link:hover,a.cta-link:focus-visible{text-decoration:underline}
+  .card a.mail{text-decoration:none}
+  .card a.mail:hover,.card a.mail:focus-visible{text-decoration:underline}
 
   /* e-mail */
   .mail-hdr{display:flex;gap:11px;align-items:flex-start;border-bottom:1px solid var(--line);
@@ -280,11 +285,11 @@
       <div class="mini">
         <div class="mini-row">
           <span class="k">1º acesso</span>
-          <span class="v">Ainda não é cadastrado? Faça o cadastro no ambiente externo do SEI-UFG e siga as instruções do CIDARQ em <a href="https://cidarq.ufg.br/p/48209-ambiente-externo-sei-ufg" target="_blank" rel="noopener">cidarq.ufg.br/p/48209-ambiente-externo-sei-ufg</a>.</span>
+          <span class="v">Ainda não é cadastrado? <a href="https://sei.ufg.br/sei/controlador_externo.php?acao=usuario_externo_enviar_cadastro&amp;id_orgao_acesso_externo=0" target="_blank" rel="noopener">Faça o cadastro no ambiente externo do SEI-UFG</a> e siga as instruções do CIDARQ em <a href="https://cidarq.ufg.br/p/48209-ambiente-externo-sei-ufg" target="_blank" rel="noopener">cidarq.ufg.br/p/48209-ambiente-externo-sei-ufg</a>.</span>
         </div>
         <div class="mini-row">
           <span class="k">Esqueci a senha</span>
-          <span class="v">Já tem cadastro liberado? Use <strong>"Esqueci minha senha"</strong> na tela de acesso externo; uma nova senha chega no seu e-mail.</span>
+          <span class="v">Já tem cadastro liberado? Use <a href="https://sei.ufg.br/sei/controlador_externo.php?acao=usuario_externo_gerar_senha&amp;id_orgao_acesso_externo=0" target="_blank" rel="noopener"><strong>"Esqueci minha senha"</strong></a> na <a href="https://sei.ufg.br/sei/controlador_externo.php?acao=usuario_externo_logar&amp;id_orgao_acesso_externo=0" target="_blank" rel="noopener">tela de acesso externo</a>; uma nova senha chega no seu e-mail.</span>
         </div>
         <div class="mini-row">
           <span class="k">É da UFG?</span>
@@ -330,7 +335,7 @@
           <div class="screen-body">
             <div class="mail-body">
               O acesso ao documento para assinatura está disponível no link abaixo. Clique para entrar com seu e-mail e senha de usuário externo:
-              <span class="cta-link">🔗 Clique aqui para acessar o documento: sei.ufg.br/…/controlador_externo.php</span>
+              <a class="cta-link" href="https://sei.ufg.br/sei/controlador_externo.php?acao=usuario_externo_logar&amp;id_orgao_acesso_externo=0" target="_blank" rel="noopener">🔗 Clique aqui para acessar o documento: sei.ufg.br/…/controlador_externo.php</a>
             </div>
           </div>
         </div>
@@ -347,9 +352,9 @@
             <div class="fld"><label>Senha</label><div class="input dots">••••••••••</div></div>
             <div class="row">
               <span class="btn">Confirmar</span>
-              <span class="linkish">Esqueci minha senha</span>
+              <a class="linkish" href="https://sei.ufg.br/sei/controlador_externo.php?acao=usuario_externo_gerar_senha&amp;id_orgao_acesso_externo=0" target="_blank" rel="noopener">Esqueci minha senha</a>
             </div>
-            <div class="hint">Primeiro acesso? <span class="linkish">Clique aqui se você ainda não está cadastrado</span> e siga as orientações do CIDARQ.</div>
+            <div class="hint">Primeiro acesso? <a class="linkish" href="https://sei.ufg.br/sei/controlador_externo.php?acao=usuario_externo_enviar_cadastro&amp;id_orgao_acesso_externo=0" target="_blank" rel="noopener">Clique aqui se você ainda não está cadastrado</a> e siga as <a class="linkish" href="https://cidarq.ufg.br/p/40868-orientacao-para-cadastro-de-usuarios-externos-no-sei-ufg" target="_blank" rel="noopener">orientações do CIDARQ</a>.</div>
           </div>
         </div>
       </div>
@@ -448,14 +453,14 @@
         <div class="lbl">Dúvidas sobre o documento</div>
         <div class="nm">Coordenação da Rede GAIA</div>
         <div class="sub">CAPES-Global.edu · PRPG/UFG</div>
-        <span class="mail">capesglobal.prpg@ufg.br</span>
+        <a class="mail" href="mailto:capesglobal.prpg@ufg.br">capesglobal.prpg@ufg.br</a>
       </div>
       <div class="card">
         <div class="lbl">Cadastro e acesso ao SEI</div>
         <div class="nm">Suporte SEI-UFG · CIDARQ</div>
         <div class="sub">Login, senha e usuário externo</div>
-        <span class="mail">sei@ufg.br</span>
-        <span class="mail">protocolo.cidarq@ufg.br</span>
+        <a class="mail" href="mailto:sei@ufg.br">sei@ufg.br</a>
+        <a class="mail" href="mailto:protocolo.cidarq@ufg.br">protocolo.cidarq@ufg.br</a>
       </div>
     </section>
 
