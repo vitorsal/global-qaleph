@@ -38,7 +38,11 @@
     // estaticos na raiz, e o Hosting serve arquivo ANTES de aplicar rewrite —
     // entao uma rede com um desses nomes nasceria e ninguem conseguiria
     // abri-la: o endereco dela sempre devolveria a politica.
-    'privacidade', 'termos'
+    'privacidade', 'termos',
+
+    // A secao de tutoriais publicos (`/ajuda/...`), arquivos estaticos que
+    // vencem o rewrite pelo mesmo motivo das paginas juridicas.
+    'ajuda'
   ];
 
   /** Mesmo formato de sempre: minusculas, 2 a 39 caracteres, sem acento. */
