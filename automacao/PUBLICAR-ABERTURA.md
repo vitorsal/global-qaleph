@@ -34,8 +34,35 @@ curl.exe -s https://global.qaleph.com/gaia | findstr abertura-bolsas
 
 As duas linhas têm de imprimir algo. Na página (Ctrl+F5): os seis quadros
 no painel das bolsas, sem os chips de filtro, e o destaque abrindo com
-"497 cotas". O mesmo vale em https://redegaiacapesglobal.ufg.br/ (a rede
-na raiz do domínio próprio).
+"497 cotas".
+
+**Publicado em 20/10/2026, à noite, nos dois lugares** (Hosting e domínio
+próprio, abaixo).
+
+### O domínio próprio (redegaiacapesglobal.ufg.br) é outra publicação
+
+Desde 20/10/2026 o domínio da rede NÃO é o Weby com quadro (o plano da
+seção 4, que ficou para o registro) nem o Hosting do Firebase: é o nginx
+da VM do LAMCAD (200.137.215.141, a mesma de gestaoadm.prpg.ufg.br)
+servindo uma CÓPIA de `public/` em `/srv/www/rede`, dono `suporte` (sem
+sudo para publicar). A config é `/etc/nginx/prpg-rede.inc`, uma tradução
+do firebase.json (gerada por lib-nginx.sh; os rewrites dos módulos estão
+lá, e qualquer arquivo novo sob `/redes/` ou `/assets/` é servido sem
+mudança de config). **O deploy do Firebase não chega lá**: depois do
+passo 1, publicar também na VM:
+
+```
+cd <clone atualizado>/public
+tar -czf ~/rede-front-<commit>.tar.gz .
+scp ~/rede-front-<commit>.tar.gz suporte@200.137.215.141:~/
+ssh suporte@200.137.215.141 "cp -a /srv/www/rede ~/rede.bak-<data> && tar -C /srv/www/rede -xzf ~/rede-front-<commit>.tar.gz"
+curl.exe -s https://redegaiacapesglobal.ufg.br/redes/abertura-bolsas.js | findstr CGT_ABERTURA_BOLSAS
+```
+
+A chave é a `~/.ssh/lamcad_prpg` (com passphrase; porta 22). O backup
+fica na home do suporte (`/srv/www` é do root, não dá para criar pasta
+irmã). Em 20/10/2026 ficou lá o `~/rede.bak-20261020`, a versão de antes
+do painel novo. O cache do nginx é de até 5 minutos (max-age=300).
 
 ## 11/10/2026: a faixa de capítulo, os ícones novos e o nome da rede no topo
 
@@ -237,6 +264,11 @@ proposta responde?", "Para onde vão as bolsas?" e, abaixo do mapa, as seis
 logos (Coordenadora e Associadas).
 
 ## 4. O domínio da rede na UFG (redegaiacapesglobal.ufg.br)
+
+**Superado em 20/10/2026**: o domínio virou domínio próprio servido pelo
+nginx da VM do LAMCAD, sem Weby e sem quadro; o procedimento vigente está
+na seção de 20/10/2026, no alto deste arquivo. O que segue fica como
+registro do plano original.
 
 O domínio é um site Weby da UFG (DNS no balanceador do Weby,
 200.137.218.130; só o CERCOMP mexe nisso). A porta de entrada entra nele
