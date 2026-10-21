@@ -172,24 +172,19 @@
     const liderTopo = topo ? liderEm(topo.chave) : null;
     const modalCap = modais.find(function (s) { return s.chave === 'capacitacao'; }) || null;
     const liderCap = (modalCap && topo && topo.chave !== 'capacitacao') ? liderEm('capacitacao') : null;
-    let destaqueHtml = '';
-    if (topo && parte) {
-      destaqueHtml = api.destaque({
-        icone: 'fi-rr-graduation-cap', numero: fmtInt(parte), unidade: ' em cada 10 cotas',
-        texto: 'da Rede são de ' + topo.nome.toLowerCase() + ': ' + fmtInt(topo.cotas) + ' de '
-          + fmtInt(rede.cotas) + ', ' + fmtCompacto(topo.valor) + '.'
-          + (liderTopo ? ' ' + rotuloGrupo(liderTopo.grupo, true) + ' é o recorte que mais concentra a modalidade: '
-            + plural(liderTopo.cotas, 'cota', 'cotas') + '.' : '')
-          + (liderCap ? ' Em ' + modalCap.nome.toLowerCase() + ', lidera ' + rotuloGrupo(liderCap.grupo, false)
-            + ' com ' + plural(liderCap.cotas, 'cota', 'cotas') + '.' : ''),
-      });
-    } else {
-      destaqueHtml = api.destaque({
-        icone: 'fi-rr-graduation-cap', numero: fmtInt(rede.cotas), unidade: ' cotas',
-        texto: fmtCompacto(rede.valor) + ' em ' + rede.nome
-          + (anosB.length ? ', ' + anosB[0] + ' a ' + anosB[anosB.length - 1] : '') + '.',
-      });
-    }
+    // O destaque abre com o total no número grande, como nos demais
+    // desenhos do painel (pedido de 20/10/2026); a leitura comparativa
+    // fica no texto, logo abaixo.
+    const destaqueHtml = api.destaque({
+      icone: 'fi-rr-graduation-cap', numero: fmtInt(rede.cotas), unidade: ' cotas',
+      texto: fmtCompacto(rede.valor) + ' em ' + rede.nome + periodo + '.'
+        + (topo && parte ? ' ' + fmtInt(parte) + ' em cada 10 cotas são de ' + topo.nome.toLowerCase() + ': '
+          + fmtInt(topo.cotas) + ' de ' + fmtInt(rede.cotas) + ', ' + fmtCompacto(topo.valor) + '.' : '')
+        + (liderTopo ? ' ' + rotuloGrupo(liderTopo.grupo, true) + ' é o recorte que mais concentra a modalidade: '
+          + plural(liderTopo.cotas, 'cota', 'cotas') + '.' : '')
+        + (liderCap ? ' Em ' + modalCap.nome.toLowerCase() + ', lidera ' + rotuloGrupo(liderCap.grupo, false)
+          + ' com ' + plural(liderCap.cotas, 'cota', 'cotas') + '.' : ''),
+    });
 
     /* O divisor entre o total e os recortes que o repartem. */
     const somaTxt = recortes.length === 1

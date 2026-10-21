@@ -978,54 +978,6 @@
     });
   }
 
-  /** O painel das bolsas tem filtro: toda a Rede, o Comitê Gestor ou um tema. */
-  function painelBolsas(a, anos) {
-    const grupos = (a.bolsas && a.bolsas.grupos) || [];
-    if (!grupos.length) return '';
-    // O periodo vem do resumo, nao fica escrito aqui: os anos das proprias
-    // cotas (`analises.bolsas.anos`, 2027-2030 na plataforma da CAPES) e, na
-    // falta deles, os exercicios do orcamento, que incluem o 2026 do custeio
-    // do Comite Gestor.
-    const anosB = (a.bolsas && a.bolsas.anos && a.bolsas.anos.length) ? a.bolsas.anos : (anos || []);
-    const periodo = anosB.length ? ', ' + anosB[0] + ' a ' + anosB[anosB.length - 1] : '';
-    const filtro = '<div class="ab-filtro" role="group" aria-label="Recorte das bolsas">'
-      + grupos.map(function (g, i) {
-        const rot = g.chave.indexOf('tema-') === 0 ? 'Tema ' + g.chave.slice(5) : g.nome;
-        return '<button type="button" class="ab-filtro-btn" data-grupo="' + esc(g.chave) + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '" title="' + esc(g.nome) + '">' + esc(rot) + '</button>';
-      }).join('') + '</div>';
-    return painel({
-      id: 'painel-bolsas', classe: 'ab-painel-largo', tag: 'Bolsas', icone: '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i>',
-      titulo: 'Para onde vão as bolsas?',
-      medida: 'Cotas de bolsa aprovadas por modalidade. Escolha o recorte: toda a Rede, o Comitê Gestor ou um dos temas.',
-      filtroHtml: filtro,
-      corpo: '<div id="bolsas-grafico"></div>',
-      destaque: null,
-      extraHtml: '<div id="bolsas-destaque"></div>',
-      fonte: 'Cotas de bolsa da proposta aprovada, por instância de alocação (tema ou Comitê Gestor)' + periodo + '.',
-    });
-  }
-
-  function desenharBolsas(g) {
-    const graf = el('bolsas-grafico'), dest = el('bolsas-destaque');
-    if (!graf || !dest || !g) return;
-    const max = maxDe(g.modalidades, 'cotas');
-    graf.innerHTML = g.modalidades.length
-      ? '<p class="ab-grafico-titulo">' + esc(g.nome) + '</p><ul class="ab-barras">' + g.modalidades.map(function (m, i) {
-        return barra(esc(m.nome), plural(m.cotas, 'cota', 'cotas') + ' · ' + fmtCompacto(m.valor), num(m.cotas) / max * 100, SERIE_COR[i % SERIE_COR.length], fmtMoeda(m.valor));
-      }).join('') + '</ul>'
-      : '<p class="ab-nota">Sem cotas de bolsa neste recorte.</p>';
-    const topo = g.modalidades[0];
-    const parte = topo && g.cotas ? Math.round(10 * num(topo.cotas) / num(g.cotas)) : 0;
-    // "no Brasil", "no exterior": só a inicial baixa, o nome próprio fica.
-    const destinos = (g.destinos || []).map(function (d) { return fmtInt(d.cotas) + ' ' + d.nome.charAt(0).toLowerCase() + d.nome.slice(1); }).join(' e ');
-    dest.innerHTML = destaque({
-      icone: 'fi-rr-graduation-cap', numero: fmtInt(g.cotas), unidade: ' cotas',
-      texto: fmtCompacto(g.valor) + (g.chave === 'rede' ? ' em ' : ' no recorte ') + (g.chave === 'rede' ? 'toda a Rede' : g.nome) + '. '
-        + (topo && parte ? parte + ' em cada 10 são de ' + topo.nome.toLowerCase() + '. ' : '')
-        + (destinos ? 'Destino: ' + destinos + '.' : ''),
-    });
-  }
-
   function renderAnalises(r) {
     const a = r.analises;
     const esq = el('analises-esq'), dir = el('analises-dir'), base = el('analises-base'), wrap = el('analises-base-wrap');
@@ -1035,35 +987,41 @@
     // Só depois de o HTML estar no DOM: a caixa de informação de cada painel.
     ligarCaixaInfo(esq);
     ligarCaixaInfo(dir);
-    montarBolsas(a, r, base);
+    montarBolsas(r, base);
     if (wrap) wrap.hidden = false;
   }
 
   /**
-   * O painel das bolsas em #analises-base. Na prévia local, `?bolsas=chave`
-   * troca o desenho por uma das propostas de visualização
+   * O painel das bolsas em #analises-base: os pequenos múltiplos, escolhidos
+   * em 20/10/2026 entre seis propostas. Quem desenha é
+   * /redes/abertura-bolsas.js, que o index.html carrega antes deste arquivo
+   * e que registra window.CGT_ABERTURA_BOLSAS; aqui ele só é chamado, com o
+   * resumo e a CGT_ABERTURA_API. Sem ele (o arquivo não carregou) ou com ele
+   * falhando, o painel sai e fica o aviso no console: o mapa e os outros
+   * painéis não dependem dele. Até 20/10/2026 o painel era desenhado aqui
+   * (painelBolsas/desenharBolsas: as barras por modalidade com filtro de
+   * recorte, no histórico do git).
+   *
+   * Na prévia local, `?bolsas=chave` troca o desenho por uma das propostas
    * (`window.CGT_ABERTURA_VARIANTES_EXTRA.bolsas[chave]`, uma função
    * `(r, api, raiz)` que desenha o painel inteiro na raiz e liga os próprios
-   * eventos, como as propostas do orçamento). Em produção nenhuma proposta é
-   * carregada e vale o padrão: as barras por modalidade com o filtro de
-   * recorte.
+   * eventos, como as do orçamento). Em produção nenhuma proposta é carregada.
    */
-  function montarBolsas(a, r, base) {
+  function montarBolsas(r, base) {
     const proposta = variante('bolsas', null);
     if (proposta) {
       try { proposta(r, window.CGT_ABERTURA_API, base); return; }
       catch (e) { console.warn('[CGT] abertura bolsas (proposta):', e); }
     }
-    base.innerHTML = painelBolsas(a, r.anos);
-    const grupos = (a.bolsas && a.bolsas.grupos) || [];
-    if (!grupos.length) return;
-    desenharBolsas(grupos[0]);
-    base.querySelectorAll('.ab-filtro-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        base.querySelectorAll('.ab-filtro-btn').forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
-        desenharBolsas(grupos.find(function (g) { return g.chave === btn.getAttribute('data-grupo'); }));
-      });
-    });
+    try {
+      if (typeof window.CGT_ABERTURA_BOLSAS !== 'function') {
+        throw new Error('window.CGT_ABERTURA_BOLSAS não existe: /redes/abertura-bolsas.js não carregou');
+      }
+      window.CGT_ABERTURA_BOLSAS(r, window.CGT_ABERTURA_API, base);
+    } catch (e) {
+      console.warn('[CGT] abertura bolsas:', e);
+      base.innerHTML = '';
+    }
   }
 
   /* ============================================================

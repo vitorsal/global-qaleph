@@ -25,8 +25,8 @@
 </head>
 <body>
 <header>
-  <h1>O painel das bolsas na abertura: a versão atual e as seis propostas</h1>
-  <p>O painel "Para onde vão as bolsas?" da porta de entrada, com os dados reais do resumo público (497 cotas, R$ 27,07 mi, 2027 a 2030). O primeiro quadro é o de produção, as barras por modalidade com o filtro de recorte; os outros são as seis propostas de 20/10/2026, cada uma a página de verdade com <code>?bolsas=chave</code>. O recorte "Toda a Rede" é o total; Comitê Gestor e os quatro temas são a partição dele.</p>
+  <h1>O painel das bolsas na abertura: a versão escolhida e as seis propostas</h1>
+  <p>O painel "Para onde vão as bolsas?" da porta de entrada, com os dados reais do resumo público (497 cotas, R$ 27,07 mi, 2027 a 2030). O primeiro quadro é o de produção: os pequenos múltiplos, escolhidos em 20/10/2026 entre as seis propostas e desenhados por <code>public/redes/abertura-bolsas.js</code> (com o destaque abrindo nas 497 cotas, como nos demais painéis). Os outros quadros são as propostas, cada uma a página de verdade com <code>?bolsas=chave</code>; a <code>multiplos</code> é a que virou produção, mantida como registro. Até então o painel era as barras por modalidade com filtro de recorte (histórico do git). "Toda a Rede" é o total; Comitê Gestor e os quatro temas são a partição dele.</p>
 </header>
 <div class="barra" role="group" aria-label="Largura dos quadros">
   <button type="button" data-largura="desktop" aria-pressed="true">Desktop</button>
@@ -37,8 +37,8 @@
 <script>
   const PROPOSTAS = [
     // A primeira é a de produção: sem chave, a página fica sem ?bolsas=.
-    ['', 'Produção: as barras com filtro', 'as barras horizontais por modalidade, um recorte por vez (chips de Toda a Rede, Comitê Gestor e Temas 1 a 4) e o cartão de destaque com cotas, valor e destinos'],
-    ['multiplos', 'A. Pequenos múltiplos', 'os seis recortes de uma vez, um mini-quadro por recorte com as barras por modalidade na mesma escala; o filtro deixa de esconder cinco recortes'],
+    ['', 'Produção: pequenos múltiplos (a escolhida)', 'a A, escolhida em 20/10/2026, em public/redes/abertura-bolsas.js desde então: os seis recortes de uma vez na mesma escala, e o destaque abrindo nas 497 cotas como nos demais painéis'],
+    ['multiplos', 'A. Pequenos múltiplos', 'a proposta que virou a produção, mantida na pasta como registro; os seis recortes de uma vez, um mini-quadro por recorte com as barras por modalidade na mesma escala'],
     ['matriz', 'B. Matriz modalidade x recorte', 'a tabela viva: modalidades nas linhas, Comitê Gestor e temas nas colunas, número e intensidade em cada célula, com a coluna do total à parte'],
     ['mosaico', 'C. Mosaico da verba', 'treemap em que a área é o dinheiro: cada região é uma instância (Comitê ou tema) e, dentro, as modalidades; mostra onde está o R$ 27,07 mi'],
     ['fluxo', 'D. O caminho das bolsas', 'diagrama de fluxo: das instâncias (esquerda) às modalidades (direita), com a espessura das fitas pelas cotas; destinos por instância em bloco próprio'],

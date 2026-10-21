@@ -1,5 +1,42 @@
 # Roteiro: publicar a abertura pública da rede (global.qaleph.com/gaia)
 
+## 20/10/2026: o painel das bolsas vira pequenos múltiplos
+
+O que muda em `/gaia`: o painel "Para onde vão as bolsas?" deixa as barras
+por modalidade com filtro (um recorte por vez) e passa aos **pequenos
+múltiplos**: um quadro por recorte na MESMA escala, Toda a Rede como total
+em linha própria (selo TOTAL), a legenda que destaca uma modalidade em
+todos os quadros, a tabela completa num `<details>` e o destaque abrindo
+com as 497 cotas no número grande, como nos demais painéis (pedido do
+gestor). A cor passa a seguir a CHAVE da modalidade (antes seguia a
+posição e mudava entre recortes) e o azul vira #4D96E0 (o #85B7EB falha o
+piso de croma do validador de paleta). Escolhido pelo gestor em 20/10/2026
+entre seis propostas; a comparação fica em `/gaia/propostas-bolsas.html`
+na prévia. O dado é o mesmo `publico/resumo` que já está no ar, e o painel
+novo funciona com ele como está.
+
+Arquivos: `public/redes/abertura-bolsas.js` e
+`public/assets/css/abertura-bolsas.css`, novos;
+`public/redes/abertura.js` (`montarBolsas` chama
+`window.CGT_ABERTURA_BOLSAS`; saem `painelBolsas` e `desenharBolsas`; a
+`CGT_ABERTURA_API` ganha `slotInfo` e `ligarCaixaInfo`);
+`public/redes/index.html` (o `<link>` e o `<script defer>` novos, antes de
+abertura.js).
+
+Antes, os cuidados do passo 0 da primeira publicação, mais abaixo
+(`git pull`, a conta, o projeto). Publicar: só o Hosting, como no passo 1
+da seção de 07/10 (sem regras: a leitura é a mesma). Conferir:
+
+```
+curl.exe -s https://global.qaleph.com/redes/abertura-bolsas.js | findstr CGT_ABERTURA_BOLSAS
+curl.exe -s https://global.qaleph.com/gaia | findstr abertura-bolsas
+```
+
+As duas linhas têm de imprimir algo. Na página (Ctrl+F5): os seis quadros
+no painel das bolsas, sem os chips de filtro, e o destaque abrindo com
+"497 cotas". O mesmo vale em https://redegaiacapesglobal.ufg.br/ (a rede
+na raiz do domínio próprio).
+
 ## 11/10/2026: a faixa de capítulo, os ícones novos e o nome da rede no topo
 
 O que muda em `/gaia`: (1) no topo, acima da marca CAPES Global, entra o

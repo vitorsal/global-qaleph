@@ -116,23 +116,29 @@ produção desde o mesmo dia (`rede()` e `fatos()` no widget, `fatosNoHero` em
 abertura.js); as propostas se aplicam por cima dela, para o registro.
 
 `/gaia/propostas-bolsas.html` compara o **painel das bolsas** ("Para onde
-vão as bolsas?", o painel largo abaixo do mapa) de produção com **seis
-propostas de visualização** (20/10/2026), nos dois temas e em largura de
-desktop ou de celular. O mecanismo é o das propostas de orçamento: cada
-proposta é um par `propostas/bolsas-<chave>.{js,css}` que registra
-`window.CGT_ABERTURA_VARIANTES_EXTRA.bolsas[chave]`, uma função
+vão as bolsas?", o painel largo abaixo do mapa) de produção com as **seis
+propostas de visualização** de 20/10/2026, nos dois temas e em largura de
+desktop ou de celular. **A `multiplos` (pequenos múltiplos) foi a escolhida,
+no mesmo dia, e é a produção**: `public/redes/abertura-bolsas.js` +
+`public/assets/css/abertura-bolsas.css` (registra
+`window.CGT_ABERTURA_BOLSAS`, que `montarBolsas` em abertura.js chama; o
+desenho de antes, barras por modalidade com filtro de recorte, ficou no
+histórico do git). A pedido do gestor, o destaque abre com o total (497
+cotas) no número grande, como nos demais painéis. O mecanismo das propostas
+é o do orçamento: cada uma é um par `propostas/bolsas-<chave>.{js,css}` que
+registra `window.CGT_ABERTURA_VARIANTES_EXTRA.bolsas[chave]`, uma função
 `(r, api, raiz)` que desenha o painel inteiro em `#analises-base` e liga os
 próprios eventos; `?bolsas=chave` escolhe (em `/gaia/`, na página inteira,
-ou em `/gaia/bolsas.html`, só o painel). Chaves: `multiplos` (pequenos
-múltiplos, os seis recortes de uma vez), `matriz` (modalidade x recorte com
-número e intensidade), `mosaico` (treemap da verba), `fluxo` (das
-instâncias às modalidades), `unidades` (um quadradinho por cota) e
-`balanca` (parte das cotas x parte da verba, com o valor médio por cota).
-A `api` ganhou `slotInfo` e `ligarCaixaInfo` (a caixa de informação dos
-painéis) para as propostas usarem. Nas propostas a cor segue a CHAVE da
-modalidade (na produção de hoje ela segue o índice e muda entre recortes;
-o azul proposto é #4D96E0 no lugar do #85B7EB, que falha o piso de croma
-do validador de paleta). Em produção nenhuma proposta é carregada.
+ou em `/gaia/bolsas.html`, só o painel). Chaves: `multiplos` (a escolhida,
+na pasta como registro), `matriz` (modalidade x recorte com número e
+intensidade), `mosaico` (treemap da verba), `fluxo` (das instâncias às
+modalidades), `unidades` (um quadradinho por cota) e `balanca` (parte das
+cotas x parte da verba, com o valor médio por cota). A `api` ganhou
+`slotInfo` e `ligarCaixaInfo` (a caixa de informação dos painéis) para as
+propostas usarem. Nas propostas e na produção nova a cor segue a CHAVE da
+modalidade (antes ela seguia o índice e mudava entre recortes; o azul é
+#4D96E0 no lugar do #85B7EB, que falha o piso de croma do validador de
+paleta). Em produção nenhuma proposta é carregada.
 
 Desde 11/10/2026 a faixa (B) e os glifos (A) estão na produção
 (`envolverCabecalhos` em abertura-orcamento.js). As propostas de títulos e de

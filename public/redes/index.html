@@ -44,6 +44,9 @@
     <!-- A seção do orçamento aprovado (os quatro cartões), companheira de
          /redes/abertura-orcamento.js. -->
     <link rel="stylesheet" href="/assets/css/abertura-orcamento.css">
+    <!-- O painel das bolsas em pequenos múltiplos, companheiro de
+         /redes/abertura-bolsas.js. -->
+    <link rel="stylesheet" href="/assets/css/abertura-bolsas.css">
     <!-- Ícones e estilo da caixa de login: são os do gate, e o gate é o mesmo
          das telas do sistema. -->
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -352,6 +355,7 @@
          roda. -->
     <script defer src="/redes/assets/mapa-brasil.js"></script>
     <script defer src="/redes/abertura-orcamento.js"></script>
+    <script defer src="/redes/abertura-bolsas.js"></script>
     <script defer src="/redes/abertura.js"></script>
     <script defer src="/redes/assets/gate.js"></script>
     <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
@@ -426,7 +430,9 @@
                 </div>
                 <aside class="ab-analises ab-analises-dir" id="analises-dir" aria-label="A Rede em números, parte 2"></aside>
             </div>
-            <!-- O painel das bolsas, largo, abaixo do mapa: tem filtro. -->
+            <!-- O painel das bolsas, largo, abaixo do mapa: os pequenos
+                 múltiplos de /redes/abertura-bolsas.js (um quadro por
+                 recorte), escolhidos em 20/10/2026. -->
             <div class="ab-analises-base-wrap" id="analises-base-wrap" hidden>
                 <div class="ab-analises-base" id="analises-base"></div>
             </div>

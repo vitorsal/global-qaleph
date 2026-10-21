@@ -162,8 +162,10 @@ def pagina_do_painel(tema, mostrar):
 <link rel="stylesheet" href="/assets/css/capes-global.css">
 <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 <link rel="stylesheet" href="/assets/css/abertura.css">
+<link rel="stylesheet" href="/assets/css/abertura-bolsas.css">
 {PROPOSTAS_HEAD}<script>window.CGT_ABERTURA_PREVIA = {resumo};</script>
 <script src="/redes/assets/rotas.js"></script>
+<script defer src="/redes/abertura-bolsas.js"></script>
 <script defer src="/redes/abertura.js"></script>
 <style>
   html, body {{ margin: 0; background: var(--color-bg); }}
@@ -206,8 +208,10 @@ def pagina_das_bolsas(tema):
 <link rel="stylesheet" href="/assets/css/capes-global.css">
 <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 <link rel="stylesheet" href="/assets/css/abertura.css">
+<link rel="stylesheet" href="/assets/css/abertura-bolsas.css">
 {PROPOSTAS_HEAD}<script>window.CGT_ABERTURA_PREVIA = {resumo};</script>
 <script src="/redes/assets/rotas.js"></script>
+<script defer src="/redes/abertura-bolsas.js"></script>
 <script defer src="/redes/abertura.js"></script>
 <style>
   html, body {{ margin: 0; background: var(--color-bg); }}
