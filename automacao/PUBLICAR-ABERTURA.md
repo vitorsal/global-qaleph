@@ -64,6 +64,17 @@ fica na home do suporte (`/srv/www` é do root, não dá para criar pasta
 irmã). Em 20/10/2026 ficou lá o `~/rede.bak-20261020`, a versão de antes
 do painel novo. O cache do nginx é de até 5 minutos (max-age=300).
 
+Em 21/10/2026, com a seção `/ajuda`, o `try_files` do `location /` ganhou
+`$uri/` (`try_files $uri $uri.html $uri/ /redes/painel/index.html;`):
+sem isso, pasta nova com index.html caía no catch-all e abria o PAINEL
+(com a tela de login, parecendo página privada), em vez do conteúdo; a
+forma sem barra agora redireciona (301) para a com barra. O mesmo
+conserto foi aplicado ao modelo do kit na home do suporte
+(`kit-vm-lamcad-v3/nginx/prpg-rede-front.inc.tpl`), para uma regeneração
+não desfazer o fix. O endereço público oficial do tutorial é
+https://redegaiacapesglobal.ufg.br/ajuda/assinatura-externa/ (declarado
+como canonical na própria página).
+
 ## 11/10/2026: a faixa de capítulo, os ícones novos e o nome da rede no topo
 
 O que muda em `/gaia`: (1) no topo, acima da marca CAPES Global, entra o
