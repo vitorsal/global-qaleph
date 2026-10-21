@@ -77,6 +77,8 @@ const SLUGS_RESERVADOS = new Set([
   // As paginas juridicas publicas. Arquivo estatico na raiz vence o rewrite:
   // uma rede chamada "termos" teria o endereco sequestrado pela pagina.
   "privacidade", "termos",
+  // A secao de tutoriais publicos (`/ajuda/...`), pelo mesmo motivo.
+  "ajuda",
 ]);
 
 interface Payload {
