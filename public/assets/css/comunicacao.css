@@ -508,7 +508,7 @@ dialog.cm-modal::backdrop { background: rgba(0,0,0,0.5); }
 .cm-modal-foot .obrig { font-size: 11px; color: var(--color-text-muted); }
 .cm-modal-foot-btns { display: flex; gap: 8px; }
 
-.cm-form-grupo { margin-bottom: 14px; }
+.cm-form-grupo { margin-bottom: 40px; }
 .cm-form-grupo label {
     display: block;
     font-size: 12px;
@@ -569,7 +569,7 @@ dialog.cm-modal::backdrop { background: rgba(0,0,0,0.5); }
 .cm-form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 40px 16px;
 }
 @media (max-width: 540px) {
     .cm-form-row { grid-template-columns: 1fr; }

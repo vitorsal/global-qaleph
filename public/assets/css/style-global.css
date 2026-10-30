@@ -537,7 +537,7 @@ textarea:disabled {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  margin-bottom: var(--space-md);
+  margin-bottom: 40px;
 }
 
 /* Mensagens de validação */

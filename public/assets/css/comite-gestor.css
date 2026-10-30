@@ -359,8 +359,8 @@
    compartilhados (`.mb-*`, de telas.css) — o resto do sistema continua no
    tamanho normal; só aqui, sem barra lateral e sem sessão, o formulário
    ganha respiro extra para preencher melhor o cartão maior. */
-.cgp-card .mb-form { gap: 12px; margin-bottom: 20px; }
-.cgp-card .mb-linha { gap: 12px; }
+.cgp-card .mb-form { gap: 40px; margin-bottom: 40px; }
+.cgp-card .mb-linha { gap: 40px 16px; }
 .cgp-card .mb-form label { color: var(--cgp-ink-soft); font-size: 14px; gap: 4px; }
 .cgp-card .mb-form input,
 .cgp-card .mb-form select {

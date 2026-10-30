@@ -230,7 +230,7 @@ body { background: var(--color-surface); }
 }
 .bn-form-secao:first-child .bn-form-secao-titulo { padding-top: 0; border-top: none; }
 
-.bn-form-grupo { margin-bottom: 10px; }
+.bn-form-grupo { margin-bottom: 40px; }
 .bn-form-grupo label {
     display: block;
     font-size: 12px;
@@ -267,7 +267,7 @@ body { background: var(--color-surface); }
 .bn-form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 40px 16px;
 }
 
 .bn-bolsa-toggle {

@@ -577,7 +577,7 @@ dialog.ci-modal::backdrop { background: rgba(0,0,0,0.5); }
 }
 .ci-modal-foot-btns { display: flex; gap: 8px; }
 
-.ci-form-grupo { margin-bottom: 12px; }
+.ci-form-grupo { margin-bottom: 40px; }
 .ci-form-grupo label {
     display: block;
     font-size: 12px;
@@ -617,7 +617,7 @@ dialog.ci-modal::backdrop { background: rgba(0,0,0,0.5); }
 .ci-form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 40px 16px;
 }
 @media (max-width: 540px) { .ci-form-row { grid-template-columns: 1fr; } }
 

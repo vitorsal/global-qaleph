@@ -1168,9 +1168,9 @@ body.has-cg-sidebar .cp-main {
 .pn-par {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 40px 16px;
 }
-.pn-par > .srv-form-group { margin-bottom: 14px; }
+.pn-par > .srv-form-group { margin-bottom: 40px; }
 
 .pn-dica {
     display: block;

@@ -375,7 +375,7 @@ html.darkmode .cv-badge-presenca { background: #042C53; color: #85B7EB; }
 .cv-modal-foot .obrig { font-size: 11px; color: var(--color-text-secondary, #888); }
 .cv-modal-foot-btns { display: flex; gap: 8px; }
 
-.cv-form-grupo { margin-bottom: 14px; }
+.cv-form-grupo { margin-bottom: 40px; }
 .cv-form-grupo label {
     display: block; font-size: 12px; font-weight: 600;
     color: var(--color-text); margin-bottom: 5px;
@@ -403,7 +403,7 @@ html.darkmode .cv-badge-presenca { background: #042C53; color: #85B7EB; }
 .cv-form-grupo.invalido .erro { display: block; }
 .cv-form-grupo .dica { font-size: 11px; color: var(--color-text-secondary, #888); margin-top: 4px; }
 
-.cv-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cv-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 16px; }
 @media (max-width: 540px) { .cv-form-row { grid-template-columns: 1fr; } }
 
 .cv-pais-input-wrap { position: relative; }

@@ -486,7 +486,7 @@ dialog.pa-modal form { display: flex; flex-direction: column; flex: 1 1 auto; mi
 .pa-modal-foot .obrig { font-size: 11px; color: var(--color-text-secondary, #888); }
 .pa-modal-foot-btns { display: flex; gap: 8px; }
 
-.pa-form-grupo { margin-bottom: 14px; }
+.pa-form-grupo { margin-bottom: 40px; }
 .pa-form-grupo label { display: block; font-size: 12px; font-weight: 500; color: var(--color-text); margin-bottom: 4px; }
 .pa-form-grupo .req { color: #c0392b; }
 .pa-form-grupo input,
@@ -505,7 +505,7 @@ dialog.pa-modal form { display: flex; flex-direction: column; flex: 1 1 auto; mi
 .pa-form-grupo .erro { font-size: 11px; color: #c0392b; margin-top: 4px; display: none; }
 .pa-form-grupo .erro.visible { display: block; }
 
-.pa-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pa-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 16px; }
 @media (max-width: 540px) { .pa-form-row { grid-template-columns: 1fr; } }
 
 .pa-separador {

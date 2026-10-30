@@ -401,8 +401,8 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
 /* ── Formulários de cadastro (membros, plataforma) ──────────────────────
    Mesmos tokens do resto: nada de paleta nova. O `mb-` vem de "membros",
    onde o formulário nasceu, e a tela de plataforma reusa em vez de clonar. */
-.mb-form { display: grid; gap: var(--space-sm, 8px); margin-bottom: var(--space-md, 16px); }
-.mb-linha { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm, 8px); }
+.mb-form { display: grid; gap: 40px; margin-bottom: 40px; }
+.mb-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 16px; }
 .mb-form label { display: grid; gap: 3px; font-size: 12px; color: var(--color-text-mid, #6b6b6b); font-weight: var(--font-w-semibold, 600); }
 .mb-form input, .mb-form select {
     padding: 8px 10px;
@@ -713,7 +713,7 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
 /* Dentro do bloco, o respiro separa os grupos — dentro de cada grupo os campos
    andam colados de proposito. Com o mesmo espaco em toda parte, os blocos liam
    como uma pilha de campos. */
-.pl-nova-corpo .pl-form-rede { margin: 0; gap: 15px; }
+.pl-nova-corpo .pl-form-rede { margin: 0; gap: 40px; }
 .pl-nova-corpo .pl-form-rede .pl-grupo { margin-top: 0; }
 /* A acao fecha o formulario, e nao e' mais um campo dele. */
 .pl-form-rede .pl-rodape {
@@ -952,10 +952,11 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 .tb-cadastro .fc-bloco[open] { border: none; }
 .tb-cadastro .fc-bloco > .fc-form { padding: 4px 0 6px; }
 
-/* Espaçamento aprimorado entre linhas e campos nos formulários das dimensões */
+/* Espaçamento aprimorado entre linhas e campos nos formulários */
 .tb-cadastro .fc-grade,
-.fc-form .fc-grade {
-    row-gap: 32px;
+.fc-form .fc-grade,
+.fc-grade {
+    row-gap: 40px;
     column-gap: 16px;
 }
 .tb-cadastro .fc-grade label,
@@ -973,11 +974,11 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 }
 .tb-cadastro .fc-mais,
 .fc-form .fc-mais {
-    margin-top: 18px;
+    margin-top: 40px;
 }
 .tb-cadastro .mb-acoes,
 .fc-form .mb-acoes {
-    margin-top: 24px;
+    margin-top: 40px;
     padding-top: 4px;
 }
 
