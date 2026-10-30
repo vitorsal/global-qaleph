@@ -59,9 +59,9 @@ deste documento.
 | onde | o que ficou |
 |---|---|
 | `automacao/jobs/lib/contexto_db.py` | `col()` e `caminho()` resolvem `redes/{rede}/{colecao}`. `CGT_LAYOUT=por_rede` é o default; nenhum coletor escreve nome de coleção literal |
-| `public/redes/assets/rotas.js` | resolve a rede pelo **primeiro segmento** do caminho: `global.qaleph.com/{rede}/{modulo}`. Sem prefixo, sem `/rede-{nome}` |
-| `public/redes/assets/db.js` | único ponto do frontend que sabe onde o dado mora; os módulos continuam pedindo `carregar('beneficiarios')` |
-| `public/redes/assets/gate.js` | descobre o vínculo antes de qualquer consulta e mostra a tela certa a quem não tem. A área da rede deixou de ser pública |
+| `public/assets/js/rotas.js` | resolve a rede pelo **primeiro segmento** do caminho: `global.qaleph.com/{rede}/{modulo}`. Sem prefixo, sem `/rede-{nome}` |
+| `public/assets/js/db.js` | único ponto do frontend que sabe onde o dado mora; os módulos continuam pedindo `carregar('beneficiarios')` |
+| `public/assets/js/gate.js` | descobre o vínculo antes de qualquer consulta e mostra a tela certa a quem não tem. A área da rede deixou de ser pública |
 | `firestore.rules` | `match /redes/{rede}/...` com três níveis de autoridade: claim `plataforma`, `comite_administrativo` da rede, demais papéis |
 | `firebase.json` | uma linha de rewrite por módulo, com `/*/` no lugar da rede. Criar uma rede nova não mexe em infra |
 | `criarRede` (callable) | uma rede nasce por chamada da tela `/plataforma`, não por script na máquina de alguém |

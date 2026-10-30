@@ -93,7 +93,7 @@
   var CHAVE = 'cgt-idioma';
 
   // Sobe quando uma tradução é corrigida. Os dicionários moram em
-  // `/redes/assets/`, que o Hosting serve sem cache; se um dia mudarem para
+  // `/assets/js/i18n/`, que o Hosting serve sem cache; se um dia mudarem para
   // `/assets/dados/**` — que tem 1h de cache e 7 dias de revalidação preguiçosa
   // —, é este número que faz a correção chegar hoje em vez de na semana que vem.
   var VERSAO = '1';
@@ -163,7 +163,7 @@
    */
   if (LANG !== PADRAO && document.readyState === 'loading') {
     document.write(
-      '<script src="/redes/assets/i18n/' + LANG + '.js?v=' + VERSAO + '"><\/script>'
+      '<script src="/assets/js/i18n/' + LANG + '.js?v=' + VERSAO + '"><\/script>'
     );
   }
 

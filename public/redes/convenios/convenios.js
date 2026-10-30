@@ -264,7 +264,7 @@
     // As mesmas versoes que as outras telas do portal ja carregam.
     const D3_CDN       = 'https://cdn.jsdelivr.net/npm/d3@7';
     const TOPOJSON_CDN = 'https://cdn.jsdelivr.net/npm/topojson-client@3';
-    const PAISES_URL   = '/assets/data/paises.json';
+    const PAISES_URL   = '/assets/dados/paises.json';
     const PRAZO_MS     = 8000;
 
     // Entregue ao modulo por referencia no momento da criacao: e sempre

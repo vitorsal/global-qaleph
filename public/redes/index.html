@@ -44,7 +44,7 @@
     <!-- Ícones e estilo da caixa de login: são os do gate, e o gate é o mesmo
          das telas do sistema. -->
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-    <link rel="stylesheet" href="/redes/assets/teste.css">
+    <link rel="stylesheet" href="/assets/css/teste.css">
 
     <style>
         /* O hero deixou de ser a página inteira: agora HÁ o que ler abaixo
@@ -342,21 +342,20 @@
 
     <!-- Antes do gate.js: é este sinal que o impede de tomar a tela. -->
     <script>window.CGT_GATE_MANUAL = true;</script>
-    <script src="/redes/assets/rotas.js"></script>
-    <!-- A abertura da rede: o mapa, o desenho da seção do orçamento e, depois
-         deles, quem desenha as seções. Os três com defer, que mantém a ordem:
+    <script src="/assets/js/rotas.js"></script>
+    <!-- A abertura da rede: o desenho da seção do orçamento e, depois
+         deles, quem desenha as seções. Os com defer, que mantêm a ordem:
          window.CGT_ABERTURA_ORCAMENTO já existe quando o init do abertura.js
          roda. -->
-    <script defer src="/redes/assets/mapa-brasil.js"></script>
     <script defer src="/redes/abertura-orcamento.js"></script>
     <script defer src="/redes/abertura-bolsas.js"></script>
     <script defer src="/redes/abertura.js"></script>
-    <script defer src="/redes/assets/gate.js"></script>
+    <script defer src="/assets/js/gate.js"></script>
     <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
-    <script defer src="/redes/assets/inatividade.js"></script>
+    <script defer src="/assets/js/inatividade.js"></script>
     <!-- Quem entra em `/` não disse de que rede é. Só o servidor sabe responder
          isso — ver functions/src/minhasRedes.ts. -->
-    <script defer src="/redes/assets/callables.js"></script>
+    <script defer src="/assets/js/callables.js"></script>
 </head>
 <body>
 
@@ -405,23 +404,12 @@
 -->
 <div id="abertura" class="cg-main" hidden aria-label="Abertura da rede">
 
-    <section id="secao-mapa" class="cg-hero" aria-label="Instituições da Rede no mapa e a Rede em números">
+    <section id="secao-analises" class="cg-hero" aria-label="A Rede em números">
         <div class="container ab-container-largo">
-            <!-- O mapa no centro; de cada lado, um painel explicativo (ODS à
-                 esquerda, políticas públicas à direita) em tela larga. Em tela
-                 estreita os painéis descem para baixo do mapa. Quem desenha é
-                 renderAnalises, de publico/resumo.analises. -->
+            <!-- Painéis explicativos (ODS à esquerda, políticas públicas à direita).
+                 Quem desenha é renderAnalises, de publico/resumo.analises. -->
             <div class="ab-mapa-grade">
                 <aside class="ab-analises ab-analises-esq" id="analises-esq" aria-label="A Rede em números, parte 1"></aside>
-                <div class="ab-mapa-centro">
-                    <div id="mapa-container" class="cg-mapa-container">
-                        <div id="secao-notas" class="cg-notas-mini">
-                            <span class="cg-notas-mini-label">Notas CAPES</span>
-                            <div class="cg-notas-mini-bars" id="notas-mini-bars"></div>
-                        </div>
-                    </div>
-                    <div id="mapa-legenda" class="cg-mapa-legenda"></div>
-                </div>
                 <aside class="ab-analises ab-analises-dir" id="analises-dir" aria-label="A Rede em números, parte 2"></aside>
             </div>
             <!-- O painel das bolsas, largo, abaixo do mapa: os pequenos

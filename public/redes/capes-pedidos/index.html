@@ -26,14 +26,14 @@
          simplesmente nao existiam aqui, e cada peca teve de ser reinventada na
          folha propria. Vem DEPOIS de capes-pedidos.css: onde as duas falam do
          mesmo elemento, quem manda e' a do sistema. -->
-    <link rel="stylesheet" href="/redes/assets/telas.css">
-    <link rel="stylesheet" href="/redes/assets/teste.css">
-    <script src="/redes/assets/rotas.js"></script>
-    <script defer src="/redes/assets/nav.js"></script>
-    <script defer src="/redes/assets/gate.js"></script>
+    <link rel="stylesheet" href="/assets/css/telas.css">
+    <link rel="stylesheet" href="/assets/css/teste.css">
+    <script src="/assets/js/rotas.js"></script>
+    <script defer src="/assets/js/nav.js"></script>
+    <script defer src="/assets/js/gate.js"></script>
     <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
-    <script defer src="/redes/assets/inatividade.js"></script>
-    <script defer src="/redes/assets/db.js"></script>
+    <script defer src="/assets/js/inatividade.js"></script>
+    <script defer src="/assets/js/db.js"></script>
     <!-- As listas do IBGE (paises, estados, municipios).
          Faltava aqui, e a falta era invisivel: `paisesParaSelect` cai na
          tabela da Portaria quando a lista do IBGE nao veio, entao o campo de
@@ -42,17 +42,17 @@
          uma lista de nada. A ponte PAIS_ALIAS de `pedido-novo.js` foi escrita
          para casar os nomes do IBGE com os da Portaria — sem esta tag ela
          nunca rodou em producao uma unica vez. -->
-    <script defer src="/redes/assets/listas.js"></script>
-    <script defer src="/redes/assets/pedido-itens.js"></script>
-    <script defer src="/redes/assets/pedido-catalogo.js"></script>
-    <script defer src="/redes/assets/pedido-tabelas.js"></script>
-    <script defer src="/redes/assets/pedido-novo.js"></script>
+    <script defer src="/assets/js/listas.js"></script>
+    <script defer src="/assets/js/pedido-itens.js"></script>
+    <script defer src="/assets/js/pedido-catalogo.js"></script>
+    <script defer src="/assets/js/pedido-tabelas.js"></script>
+    <script defer src="/assets/js/pedido-novo.js"></script>
     <!-- O botao de suporte, no canto de toda tela. -->
-    <script defer src="/redes/assets/suporte.js"></script>
+    <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 
-<!-- Topbar + sidebar de navegacao injetados por /redes/assets/nav.js -->
+<!-- Topbar + sidebar de navegacao injetados por /assets/js/nav.js -->
 
 <!--
   A tela vive na anatomia do sistema: `.tl-main` com `.tl-header-row`,

@@ -19,21 +19,21 @@
     <link rel="stylesheet" href="/assets/css/painel.css">
     <!-- Os blocos visuais (KPIs, mapa, Comitê Gestor, tema ano a ano, globo). -->
     <link rel="stylesheet" href="/assets/css/painel-visuais.css">
-    <link rel="stylesheet" href="/redes/assets/teste.css">
-    <script src="/redes/assets/rotas.js"></script>
-    <script defer src="/redes/assets/nav.js"></script>
-    <script defer src="/redes/assets/gate.js"></script>
+    <link rel="stylesheet" href="/assets/css/teste.css">
+    <script src="/assets/js/rotas.js"></script>
+    <script defer src="/assets/js/nav.js"></script>
+    <script defer src="/assets/js/gate.js"></script>
     <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
-    <script defer src="/redes/assets/inatividade.js"></script>
-    <script defer src="/redes/assets/db.js"></script>
+    <script defer src="/assets/js/inatividade.js"></script>
+    <script defer src="/assets/js/db.js"></script>
     <!-- ODS e politicas vem de /assets/dados/, via CGT_LISTAS. -->
-    <script defer src="/redes/assets/listas.js"></script>
+    <script defer src="/assets/js/listas.js"></script>
     <!-- A taxonomia das 7 dimensões, para a seção de pendências saber o que
          cada uma espera. Mesmo arquivo que as telas de dimensão usam: uma
          segunda lista aqui deixaria de cobrar o bloco novo que só entrasse lá. -->
-    <script defer src="/redes/assets/dimensoes-taxonomia.js"></script>
+    <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
     <!-- O botao de suporte, no canto de toda tela. -->
-    <script defer src="/redes/assets/suporte.js"></script>
+    <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 
@@ -109,24 +109,6 @@
             <div class="pn-kpis" id="pn-vis-kpis"></div>
         </section>
 
-        <!-- ONDE ESTÃO AS INSTITUIÇÕES.
-
-             O tamanho de cada marca é o número de PPGs; as linhas tracejadas
-             são a Rede. O mapa vem de `data/bra.topo.json`, no próprio
-             repositório, e a projeção é calculada aqui — sem d3. -->
-        <section class="pn-secao" id="pn-vis-mapa-secao" hidden aria-label="Instituições da Rede no mapa">
-            <div class="pn-secao-head">
-                <h2>Instituições da Rede</h2>
-                <a class="pn-secao-link" href="/redes/diagnostico/">Ver diagnóstico →</a>
-            </div>
-            <div class="pn-mapa-grid">
-                <div id="pn-vis-mapa"></div>
-                <div class="pn-mapa-lado">
-                    <div class="pn-notas" id="pn-vis-notas"></div>
-                    <div class="pn-legenda" id="pn-vis-legenda"></div>
-                </div>
-            </div>
-        </section>
 
         <!-- Área 1 — Radar + Temas -->
         <section class="pn-secao pn-area-1" id="pn-area-1" aria-label="Maturidade e plano de ação">
@@ -341,9 +323,7 @@
 </main>
 
 <!-- Antes de painel.js, que o chama no fim de `renderAll()`. Todos `defer`,
-     então a ordem das tags é a ordem de execução: o mapa primeiro, porque os
-     blocos visuais o usam. -->
-<script defer src="/redes/assets/mapa-brasil.js"></script>
+     então a ordem das tags é a ordem de execução. -->
 <script defer src="/redes/painel/painel-visuais.js"></script>
 <script defer src="/redes/painel/painel.js"></script>
 </body>

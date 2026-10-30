@@ -4,7 +4,7 @@
  *
  * Premissas:
  *  - D3 v7 e topojson-client v3 já carregados via CDN (window.d3, window.topojson).
- *  - Topologia mundial em /assets/data/world-110m.json (Natural Earth, M49 ids).
+ *  - Topologia mundial em /assets/dados/world-110m.json (Natural Earth, M49 ids).
  *  - Topologia de subdivisões via datamaps@0.5.10 — cobertura parcial; quando
  *    falta (404 ou timeout), o drill-down ainda funciona usando o contorno do
  *    país no atlas mundial.
@@ -17,7 +17,7 @@
  *   mapa.destroy();
  */
 
-const WORLD_TOPO_URL = '/assets/data/world-110m.json';
+const WORLD_TOPO_URL = '/assets/dados/world-110m.json';
 const SUBDIV_TOPO_URL = (iso3) => `https://cdn.jsdelivr.net/npm/datamaps@0.5.10/src/js/data/${iso3.toLowerCase()}.topo.json`;
 const SUBDIV_FETCH_TIMEOUT_MS = 5000;
 const TRANSITION_MS = 750;

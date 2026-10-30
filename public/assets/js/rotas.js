@@ -112,7 +112,7 @@
   var DIR = '/redes/';
 
   /** Subpastas de /redes/ que sao arquivo mesmo, e nao modulo. */
-  var NAO_E_MODULO = ['assets', 'hero-globo'];
+  var NAO_E_MODULO = ['hero-globo'];
 
   /**
    * Conserta link estatico que aponta para o caminho de ARQUIVO do modulo.

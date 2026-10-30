@@ -454,29 +454,11 @@ html.darkmode #abertura .leg-logo { border-color: #45454A; box-shadow: none; }
     gap: 44px;
     align-items: start;
 }
-#abertura .ab-mapa-centro { min-width: 0; order: 1; }
 #abertura .ab-analises { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; text-align: left; }
-#abertura .ab-analises-esq { order: 2; }
-#abertura .ab-analises-dir { order: 3; }
-@media (min-width: 900px) and (max-width: 1499px) {
-    /* Abaixo do mapa, os dois painéis lado a lado, na largura do mapa
-       (900px): sem moldura, cada painel nasce na vertical da borda do mapa,
-       e o vão de 44px é o que separa um do outro. O cartão das bolsas
-       acompanha a mesma largura. */
-    #abertura .ab-mapa-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px; max-width: 900px; margin: 0 auto; }
-    #abertura .ab-mapa-centro { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+    #abertura .ab-mapa-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px; max-width: 1200px; margin: 0 auto; }
 }
-@media (min-width: 1500px) {
-    /* Com espaço, os painéis ladeiam o mapa: três colunas, o mapa com até 900px. */
-    #abertura .ab-mapa-grade {
-        grid-template-columns: minmax(300px, 380px) minmax(0, 900px) minmax(300px, 380px);
-        justify-content: center;
-        gap: 28px;
-    }
-    #abertura .ab-analises-esq { order: 0; }
-    #abertura .ab-analises-dir { order: 2; }
-}
-#abertura .ab-analises-base-wrap { max-width: 1640px; margin: 40px auto 0; text-align: left; }
+#abertura .ab-analises-base-wrap { max-width: 1200px; margin: 40px auto 0; text-align: left; }
 /* De 900 a 1499 o cartão das bolsas acompanha a largura do mapa e dos dois
    painéis (900px). Depois da regra geral de propósito: mesma
    especificidade, e a última vence. */

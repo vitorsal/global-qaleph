@@ -1,7 +1,7 @@
 /**
  * anexo3.ts — as 7 dimensões do Anexo III, do lado do servidor.
  *
- * Espelho de `public/redes/assets/dimensoes-taxonomia.js`, reduzido ao que o
+ * Espelho de `public/assets/js/dimensoes-taxonomia.js`, reduzido ao que o
  * backend precisa: qual dimensão é, como se chama, e em que coleções o registro
  * dela mora. As colunas, os ícones e os campos do diagnóstico ficam lá — são
  * apresentação, e o servidor não desenha tela.
@@ -140,7 +140,7 @@ export function caminhoDaDimensao(d: DimensaoAnexo3): string {
  * Que variante é este documento de `curriculo_internacional`.
  *
  * Porta de `window.CGT_TIPO_REGISTRO`, em
- * `public/redes/assets/dimensoes-taxonomia.js`, e pinada pelo mesmo teste.
+ * `public/assets/js/dimensoes-taxonomia.js`, e pinada pelo mesmo teste.
  *
  * `registro` manda; sem ele, o formato decide. O documento gravado pelo
  * formulário sempre traz o campo — `fixos` o carimba a partir do próprio

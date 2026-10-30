@@ -63,7 +63,7 @@ const MODULOS_PADRAO = [
  * Os modulos entram na lista mesmo sendo o SEGUNDO segmento: `/painel` sozinho
  * tem de significar "endereco sem rede", e nao uma rede chamada painel.
  *
- * Esta lista e a de `public/redes/assets/rotas.js` sao a mesma lista. Mexeu
+ * Esta lista e a de `public/assets/js/rotas.js` sao a mesma lista. Mexeu
  * numa, mexe na outra — o cliente so avisa se souber recusar, e quem decide
  * de verdade e este arquivo.
  */

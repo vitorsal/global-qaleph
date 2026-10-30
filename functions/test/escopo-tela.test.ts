@@ -1,7 +1,7 @@
 /**
  * A tela e a regra têm de conceder a MESMA coisa.
  *
- * `firestore.rules` decide quem grava; `escopoDeEscrita` (public/redes/assets/
+ * `firestore.rules` decide quem grava; `escopoDeEscrita` (public/assets/js/
  * db.js) decide se o FORMULÁRIO aparece. As duas contas são escritas em
  * arquivos diferentes, em linguagens diferentes, e nada as obrigava a
  * concordar — a única ligação era um comentário pedindo que concordassem.

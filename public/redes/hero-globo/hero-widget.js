@@ -31,6 +31,7 @@
   if (window.CapesHeroGlobo) return;
 
   const DEFAULTS = {
+    worldTopoUrl: '/assets/dados/world-110m.json',
     dataBase: '/redes/hero-globo/data/',
     logosBase: '/assets/img/',
     hideNavbarSelector: '.top-navbar',
@@ -1161,9 +1162,10 @@
     }
 
     // World
-    fetch(opts.dataBase + 'world.json')
+    const worldUrl = opts.worldTopoUrl || '/assets/dados/world-110m.json';
+    fetch(worldUrl)
       .then(function (r) {
-        if (!r.ok) throw new Error('world.json não encontrado em ' + opts.dataBase);
+        if (!r.ok) throw new Error('world-110m.json não encontrado em ' + worldUrl);
         return r.json();
       })
       .then(function (topo) {
@@ -1175,7 +1177,7 @@
         } else if (topo.type === 'FeatureCollection') {
           features = topo.features;
         } else {
-          throw new Error('Formato desconhecido em world.json');
+          throw new Error('Formato desconhecido em world-110m.json');
         }
         renderCountryBorders(features);
         renderLandDots(features);

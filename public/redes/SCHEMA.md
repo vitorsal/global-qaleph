@@ -8,7 +8,7 @@ subárvore por rede cliente. Ao longo deste documento, `beneficiarios` significa
 `redes/{rede}/beneficiarios`, com `{rede}` valendo o primeiro segmento do
 endereço (`global.qaleph.com/{rede}/{módulo}`); nenhuma rede é especial, e o
 documento não fixa nenhuma. Quem resolve o caminho é
-`public/redes/assets/db.js` no frontend e `automacao/jobs/lib/contexto_db.py` nos
+`public/assets/js/db.js` no frontend e `automacao/jobs/lib/contexto_db.py` nos
 coletores; nenhum módulo escreve o caminho literal.
 
 O layout "plano" (`cgt_<coleção>`) que `contexto.py` ainda sabe montar **nunca

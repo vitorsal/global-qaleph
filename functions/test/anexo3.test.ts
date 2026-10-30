@@ -2,7 +2,7 @@
  * A taxonomia do Anexo III existe em dois lugares — e este teste é o que
  * impede que sejam duas taxonomias.
  *
- * `public/redes/assets/dimensoes-taxonomia.js` desenha as sete telas de
+ * `public/assets/js/dimensoes-taxonomia.js` desenha as sete telas de
  * dimensão; `functions/src/lib/anexo3.ts` decide o que o aviso semanal cobra.
  * Se um bloco novo entra só no primeiro, o e-mail deixa de cobrar exatamente o
  * cadastro recém-criado — em silêncio, e para sempre, porque nada quebra.
