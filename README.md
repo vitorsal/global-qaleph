@@ -64,7 +64,7 @@ Para rodar a aplicação completa localmente, você precisa ter instalado apenas
 Copie o arquivo de exemplo para criar o `.env` local:
 
 ```bash
-cp docker/.env.example .env
+cp .env.example .env
 ```
 
 Principais variáveis configuráveis no `.env`:
@@ -121,12 +121,10 @@ global/
 │   │   ├── diario.py       # Orquestrador que roda cada coletor em sequência
 │   │   ├── lib/            # Utilitários: contexto_db, coletor, web, receitas
 │   │   └── coletores/      # 9 coletores + motor de dimensões (dimensoes_calcular)
-│   └── .env.example        # Template de variáveis de ambiente
 │
 ├── docker/                 # Arquivos de infraestrutura Docker
 │   ├── init-db.sql         # DDL inicial do PostgreSQL (tabelas e views)
-│   ├── nginx.conf          # Configuração do Nginx (proxy reverso e SPA rewrites)
-│   └── .env.example        # Template de variáveis de ambiente
+│   └── nginx.conf          # Configuração do Nginx (proxy reverso e SPA rewrites)
 │
 ├── public/                 # Frontend estático da aplicação
 │   ├── redes/              # Telas e módulos das redes (painel, orcamento, etc.)
@@ -135,7 +133,9 @@ global/
 │   │   └── assets/         # Scripts centrais (gate.js, db.js, callables.js)
 │   └── assets/             # Estilos compartilhados, imagens e dados estáticos
 │
-├── functions/              # Cloud Functions TypeScript (triggers e scheduled)
+├── functions/              # Cloud Functions TypeScript legadas (em fase de migração)
+├── .env.example            # Template unificado de variáveis de ambiente
+├── .gitignore              # Regras unificadas de exclusão do repositório
 ├── Dockerfile              # Imagem Docker multi-stage da aplicação Python
 ├── docker-compose.yml      # Definição dos serviços db, app e proxy
 └── requirements.txt        # Dependências Python gerenciadas pelo pip

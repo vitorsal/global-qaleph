@@ -29,10 +29,13 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: qaleph_app
+    command: ["uvicorn", "automacao.main:app", "--host", "0.0.0.0", "--port", "8000"]
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+    env_file:
+      - .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}@db:5432/${POSTGRES_DB:-qaleph_global}
       UPLOAD_DIR: /app/uploads

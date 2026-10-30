@@ -34,15 +34,9 @@
     'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
     'relatorios', 'orcamento', 'instrumentos', 'configuracoes', 'comite-gestor',
 
-    // As paginas juridicas publicas (`/privacidade`, `/termos`). Sao arquivos
-    // estaticos na raiz, e o Hosting serve arquivo ANTES de aplicar rewrite —
-    // entao uma rede com um desses nomes nasceria e ninguem conseguiria
-    // abri-la: o endereco dela sempre devolveria a politica.
-    'privacidade', 'termos',
-
-    // A secao de tutoriais publicos (`/ajuda/...`), arquivos estaticos que
-    // vencem o rewrite pelo mesmo motivo das paginas juridicas.
-    'ajuda'
+    // As paginas juridicas e tutoriais publicos (`/privacidade`, `/termos`, `/tutorial-assinatura-externa`).
+    // Sao arquivos estaticos na raiz que vencem o rewrite.
+    'privacidade', 'termos', 'ajuda', 'tutorial-assinatura-externa'
   ];
 
   /** Mesmo formato de sempre: minusculas, 2 a 39 caracteres, sem acento. */
