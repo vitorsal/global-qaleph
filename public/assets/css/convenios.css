@@ -137,7 +137,8 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
     width: 100%;
     aspect-ratio: 16 / 9;
     min-height: 360px; max-height: 560px;
-    background: var(--color-background-secondary, #FAFAFA);
+    background: #E3EDF7;
+    border-radius: 8px;
     overflow: hidden;
 }
 .cv-mapa-host svg {
@@ -154,19 +155,21 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
     cursor: pointer;
     transition: opacity 0.15s, stroke-width 0.15s;
 }
-.cv-mapa-pais:hover { opacity: 0.85; stroke-width: 1.4; }
+.cv-mapa-pais:hover { opacity: 0.9; stroke-width: 1.4; stroke: #0B4396 !important; }
 .cv-mapa-pais.cv-clicavel { cursor: pointer; }
 .cv-mapa-pais.cv-disabled { cursor: default; }
 
 .cv-mapa-legenda {
     display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
-    padding: 8px 18px 14px; font-size: 11px; color: var(--color-text-secondary, #888);
+    padding: 10px 18px 12px; font-size: 11px; color: var(--color-text-secondary, #666);
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
 }
 .cv-mapa-legenda .ll { font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .cv-mapa-legenda .li { display: inline-flex; gap: 6px; align-items: center; }
 .cv-mapa-legenda .sw {
     width: 14px; height: 14px; border-radius: 3px;
-    border: 1px solid var(--color-border, #ddd);
+    border: 1px solid rgba(0, 0, 0, 0.15);
 }
 
 /* Tooltip global compartilhado (usa #cv-tip) */
@@ -434,8 +437,9 @@ html.darkmode .cv-badge-presenca { background: #042C53; color: #85B7EB; }
    ============================================================ */
 
 /* Mapa */
-html.darkmode .cv-mapa-host { background: #1A1A1A; }
+html.darkmode .cv-mapa-host { background: #1A1A1A; border-color: #2A2A2A; }
 html.darkmode .cv-mapa-pais { stroke: #2A2A2A; }
+html.darkmode .cv-mapa-pais:hover { stroke: #64B5F6 !important; }
 
 /* Status badges */
 html.darkmode .cv-status-ativo         { background: #1B3A1F; color: #81C784; }
@@ -459,7 +463,8 @@ html.darkmode .cv-btn-secundario { background: var(--color-surface-alt); border-
 html.darkmode .cv-btn-secundario:hover { background: var(--color-surface); }
 
 /* Mapa legenda/swatch */
-html.darkmode .cv-mapa-legenda .sw { border-color: var(--color-border); }
+html.darkmode .cv-mapa-legenda { background: #1E1E1E; border-top-color: #2A2A2A; }
+html.darkmode .cv-mapa-legenda .sw { border-color: rgba(255, 255, 255, 0.2); }
 html.darkmode .cv-mapa-pais-atual { background: rgba(78,201,176,0.12); color: #4EC9B0; }
 
 /* Tabela por região */

@@ -63,13 +63,14 @@ const M49_TO_ISO3 = {
   '860': 'UZB', '862': 'VEN', '887': 'YEM', '894': 'ZMB',
 };
 
-// Paleta sequencial — schemeBlues[5] do D3, mas embutido para evitar
-// dependência de d3-scale-chromatic.
-const COR_NEUTRA_LIGHT = '#EEEEEE';
+// Paleta sequencial com alto contraste para modo claro e escuro.
+// No modo claro: terra neutra em branco puro (#FFFFFF) sobre oceano azul suave (#E3EDF7),
+// bordas nítidas em cinza ardósia (#94A3B8) e paleta de convênios em tons vivos de azul.
+const COR_NEUTRA_LIGHT = '#FFFFFF';
 const COR_NEUTRA_DARK  = '#2A2A2A';
-const COR_BORDA_LIGHT  = '#FFFFFF';
+const COR_BORDA_LIGHT  = '#94A3B8';
 const COR_BORDA_DARK   = '#1A1A1A';
-const PALETA_LIGHT = ['#EFF3FF', '#BDD7E7', '#6BAED6', '#3182BD', '#08519C'];
+const PALETA_LIGHT = ['#60A5FA', '#2563EB', '#1D4ED8', '#1E3A8A', '#0F172A'];
 const PALETA_DARK  = ['#1B2A4E', '#2A4474', '#3C6BAE', '#4D8FD7', '#62B0F0'];
 
 // Cache em memória dos TopoJSON carregados.
