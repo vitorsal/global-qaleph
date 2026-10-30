@@ -425,7 +425,11 @@ nunca entra na fila: quem o alimenta é o sistema, não uma pessoa.
 | `pais` | string | país |
 | `regiao` | string | `'africa'` \| `'america_norte'` \| `'america_latina_caribe'` \| `'asia'` \| `'europa'` \| `'oceania'` |
 | `brics` | boolean | conta também na linha BRICS da tabela |
-| `tipo` | string | `'cotutela'` \| `'mobilidade_docente'` \| `'mobilidade_discente'` \| `'acordo_cooperacao'` \| `'convenio_estagio'` \| `'projeto_conjunto'` \| `'outro'` |
+| `tipo` | string | Objeto do acordo: `'cotutela'` \| `'dupla_titulacao'` \| `'projeto_cooperacao'` \| `'rede_pesquisa'` \| `'pesquisa'` \| `'mobilidade_docente'` \| `'mobilidade_discente'` \| `'convenio_estagio'` \| `'outro'` (unifica cotutelas, projetos e acordos sob o mesmo instrumento) |
+| `aluno_nome` | string | Nome do discente participante — obrigatório quando `tipo='cotutela'` ou `'dupla_titulacao'` |
+| `fomento_origem` | string | `'nacional'` \| `'internacional'` \| `'ambos'` — perguntado quando `tipo` é `'projeto_cooperacao'` ou `'rede_pesquisa'` |
+| `fomento_financiador` | string | Financiador / agência de fomento (CAPES, CNPq, DAAD, etc.) quando `tipo` é `'projeto_cooperacao'` ou `'rede_pesquisa'` |
+| `titulo_projeto` | string | Título do projeto de cooperação ou da rede quando `tipo` é `'projeto_cooperacao'` ou `'rede_pesquisa'` |
 | `status` | string | `'em_negociacao'` \| `'ativo'` \| `'encerrado'` \| `'suspenso'` |
 | `inicio` | string | `'AAAA-MM-DD'` |
 | `beneficiarios` | number | somado por região |

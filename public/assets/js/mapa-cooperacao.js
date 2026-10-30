@@ -155,3 +155,4 @@
 
     window.CGT_ATUALIZAR_MAPA = atualizarMapa;
 })();
+

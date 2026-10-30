@@ -102,18 +102,18 @@
   const CAMPO_INICIO = { tipo: 'data', label: 'Data de início', dica: '', span: 2 };
   const CAMPO_FIM = { tipo: 'data', label: 'Data de fim', dica: '', span: 2 };
 
-  // Os quatro que quem usa nomeou vem na frente; os que o catalogo ja' trazia
-  // seguem depois, porque tirar opcao de um enum apaga da tela o que ja' foi
-  // gravado com ela.
+  // Os objetos de acordo de cooperação internacional. A lista unifica cotutelas,
+  // dupla titulação, projetos e redes sob o instrumento jurídico de convênio/acordo.
   const OBJETO_CONVENIO = [
-    { valor: 'pesquisa', label: 'Pesquisa' },
-    { valor: 'cotutela', label: 'Cotutela de tese de doutorado' },
-    { valor: 'mobilidade_docente', label: 'Mobilidade docente' },
+    { valor: 'cotutela',            label: 'Cotutela de tese de doutorado' },
+    { valor: 'dupla_titulacao',     label: 'Dupla titulação' },
+    { valor: 'projeto_cooperacao',  label: 'Projeto de cooperação internacional' },
+    { valor: 'rede_pesquisa',       label: 'Rede de pesquisa internacional' },
+    { valor: 'pesquisa',            label: 'Pesquisa conjunta' },
+    { valor: 'mobilidade_docente',  label: 'Mobilidade docente' },
     { valor: 'mobilidade_discente', label: 'Mobilidade discente' },
-    { valor: 'acordo_cooperacao', label: 'Acordo de cooperação' },
-    { valor: 'convenio_estagio', label: 'Convênio de estágio' },
-    { valor: 'projeto_conjunto', label: 'Projeto conjunto' },
-    { valor: 'outro', label: 'Outro' },
+    { valor: 'convenio_estagio',    label: 'Estágio internacional' },
+    { valor: 'outro',               label: 'Outro' },
   ];
 
   window.CGT_DIMENSOES = [
@@ -328,88 +328,61 @@
       ],
       blocos: [
         {
-          colecao: 'convenios', titulo: 'Convênios internacionais',
-          // A data da assinatura classifica: convenio de 2019 e' diagnostico,
-          // de 2026 e' acompanhamento. Ver `porPeriodo` em `tabela.js`.
+          colecao: 'convenios',
+          titulo: 'Acordos e convênios internacionais',
           campoData: 'inicio',
-          // O parceiro abre a linha, e nao o titulo. `titulo` deixou de ser
-          // cobrado, entao a coluna que identificava cada convenio nasceria
-          // vazia em todo registro novo — e quem le' a tabela procura pelo nome
-          // de com quem se fez o acordo, que e' o que quem usa chamou de "nome
-          // do parceiro".
           colunas: [
             { campo: 'instituicao', label: 'Parceiro' },
             { campo: 'pais', label: 'País' },
             { campo: 'tipo', label: 'Objeto', tipo: 'badge' },
+            { campo: 'aluno_nome', label: 'Discente' },
+            { campo: 'ppg', label: 'PPG' },
             { campo: 'inicio', label: 'Início', tipo: 'data' },
             { campo: 'fim', label: 'Fim', tipo: 'data' },
           ],
-          // Situacao saiu da tabela junto com a cobranca dela. `status` (e
-          // `situacao`, na dimensao 7) nao esta' entre as informacoes basicas, e
-          // coluna que nao e' perguntada nasce vazia em todo registro novo —
-          // foi por isso que `titulo` deixou de abrir a linha. As datas dizem o
-          // que a situacao diria na maior parte dos casos, e quem precisar dela
-          // a preenche em "Outros campos".
           cadastro: {
-            campos: ['instituicao', 'pais', 'inicio', 'fim', 'tipo', 'instituicoes'],
-            // O fim fica fora da cobranca: convenio em negociacao ou de
-            // vigencia indeterminada nao tem data de termino, e exigi-la
-            // ensinaria a inventar uma. As instituicoes tambem — o parceiro
-            // principal ja' foi nomeado acima, e a lista so' faz falta quando
-            // ha' mais de um.
-            obrigatorios: ['instituicao', 'pais', 'inicio', 'tipo'],
+            titulo: 'acordo / convênio',
+            campos: [
+              'instituicao', 'pais', 'tipo',
+              'aluno_nome', 'ppg',
+              'fomento_origem', 'fomento_financiador', 'titulo_projeto',
+              'inicio', 'fim',
+              'numero_processo', 'arquivo',
+              'instituicoes'
+            ],
+            obrigatorios: ['instituicao', 'pais', 'tipo', 'inicio'],
             ajustes: {
               instituicao: { label: 'Nome do parceiro', dica: '', span: 4 },
               pais: CAMPO_PAIS,
-              inicio: CAMPO_INICIO,
-              fim: CAMPO_FIM,
               tipo: { label: 'Objeto', opcoes: OBJETO_CONVENIO, dica: '', span: 2 },
-              instituicoes: CAMPO_INSTITUICOES,
-            },
-          },
-        },
-        {
-          colecao: 'cotutelas', titulo: 'Cotutela e dupla titulação',
-          campoData: 'inicio',
-          // 6.2.3. O edital conta PROGRAMAS — "numero de programas de pos-
-          // graduacao stricto sensu que possuem pelo menos UM acordo de
-          // cotutela" — e, ao lado, o numero de beneficiados. Dois acordos do
-          // mesmo PPG contam um programa.
-          //
-          // Por isso `ppg` e' obrigatorio, e nao "recomendado" como no
-          // convenio: sem ele a contagem que o edital pede nao e' apuravel, so'
-          // declarada. E' a lacuna que o proprio SCHEMA.md ja' registrava.
-          colunas: [
-            { campo: 'instituicao', label: 'Parceira' },
-            { campo: 'pais', label: 'País' },
-            { campo: 'modalidade', label: 'Modalidade', tipo: 'badge' },
-            { campo: 'ppg', label: 'PPG' },
-            { campo: 'beneficiados', label: 'Beneficiados', tipo: 'numero' },
-            { campo: 'inicio', label: 'Início', tipo: 'data' },
-          ],
-          cadastro: {
-            titulo: 'cotutela',
-            campos: ['instituicao', 'pais', 'modalidade',
-                     'ppg', 'beneficiados',
-                     'inicio', 'fim',
-                     'numero_processo', 'arquivo'],
-            obrigatorios: ['instituicao', 'pais', 'modalidade', 'ppg', 'inicio'],
-            ajustes: {
-              instituicao: { label: 'Instituição parceira', span: 2 },
-              pais: CAMPO_PAIS,
-              modalidade: {
-                tipo: 'select', label: 'Modalidade', opcoes: OBJETO_COTUTELA, span: 2,
+              aluno_nome: {
+                label: 'Nome do discente', span: 4,
+                visivelQuando: { campo: 'tipo', valores: ['cotutela', 'dupla_titulacao'] },
+                obrigatorioQuando: { campo: 'tipo', valores: ['cotutela', 'dupla_titulacao'] },
+                dica: 'Obrigatório para cotutela e dupla titulação',
               },
               ppg: {
-                label: 'PPG', span: 3,
-                dica: 'o programa que detém o acordo — é ele que o edital conta',
+                label: 'PPG', span: 2,
+                dica: 'Programa de pós-graduação envolvido',
+                visivelQuando: { campo: 'tipo', valores: ['cotutela', 'dupla_titulacao', 'projeto_cooperacao', 'rede_pesquisa'] },
               },
-              // Nao obrigatorio: no ano em que o acordo e' assinado costuma
-              // nao haver beneficiado ainda, e exigir o numero faria alguem
-              // escrever zero como se fosse resposta.
-              beneficiados: { tipo: 'numero', label: 'Nº de beneficiados', span: 3 },
-              inicio: { tipo: 'data', label: 'Data de início', dica: '', span: 3 },
-              fim: { tipo: 'data', label: 'Data de fim', dica: '', span: 3 },
+              fomento_origem: {
+                tipo: 'select', label: 'Origem do fomento',
+                opcoes: FOMENTO_ORIGEM, span: 3,
+                visivelQuando: { campo: 'tipo', valores: ['projeto_cooperacao', 'rede_pesquisa'] },
+              },
+              fomento_financiador: {
+                label: 'Financiador', span: 3,
+                dica: 'CAPES, CNPq, Horizon Europe, DAAD…',
+                visivelQuando: { campo: 'tipo', valores: ['projeto_cooperacao', 'rede_pesquisa'] },
+              },
+              titulo_projeto: {
+                label: 'Título do projeto / rede', largo: true,
+                dica: 'Nome do projeto ou rede de cooperação internacional',
+                visivelQuando: { campo: 'tipo', valores: ['projeto_cooperacao', 'rede_pesquisa'] },
+              },
+              inicio: CAMPO_INICIO,
+              fim: CAMPO_FIM,
               numero_processo: {
                 label: 'Número do processo', span: 3,
                 dica: 'SEI ou equivalente, quando houver',
@@ -417,99 +390,12 @@
               arquivo: {
                 tipo: 'arquivo', label: 'PDF do acordo assinado', span: 3,
                 accept: 'application/pdf',
-                dicaArquivo: 'PDF, até 10 MB. Não se substitui depois de enviado.',
+                dicaArquivo: 'PDF, até 10 MB.',
               },
+              instituicoes: CAMPO_INSTITUICOES,
             },
           },
         },
-        {
-          colecao: 'projetos_cooperacao',
-          titulo: 'Projetos de cooperação internacional',
-          campoData: 'inicio',
-          // 6.2.4, e NAO a colecao `projetos`.
-          //
-          // `projetos` e' o projeto da Rede dentro de um tema, com coordenador,
-          // beneficiarios e orcamento do programa. Este aqui e' outro bicho: e'
-          // o projeto de pesquisa ou de extensao cadastrado no sistema
-          // ACADEMICO da instituicao, "que inclua pelo menos um membro
-          // vinculado a uma IES estrangeira", com fomento nacional e/ou
-          // internacional. Sao centenas, e a maioria nao tem relacao com tema
-          // nenhum da Rede.
-          //
-          // O nome da colecao e' comprido de proposito. `projetos_internacionais`
-          // ficaria a um caractere de distancia de `projetos` numa lista, e a
-          // confusao entre os dois e' exatamente o que se quer evitar — o
-          // SCHEMA.md chegou a documentar campos de 6.2.4 dentro de `projetos`
-          // por causa dela.
-          colunas: [
-            { campo: 'titulo', label: 'Projeto' },
-            { campo: 'ies', label: 'IES' },
-            { campo: 'ppg', label: 'PPG' },
-            { campo: 'inicio', label: 'Início', tipo: 'data' },
-            { campo: 'fim', label: 'Fim', tipo: 'data' },
-          ],
-          cadastro: {
-            titulo: 'projeto de cooperação',
-            campos: ['titulo', 'ies', 'ppg',
-                     'instituicoes',
-                     'inicio', 'fim',
-                     'fomento_origem', 'fomento_financiador',
-                     'descricao',
-                     'numero_academico'],
-            obrigatorios: ['titulo', 'ies', 'ppg', 'instituicoes',
-                           'inicio', 'fomento_origem', 'descricao'],
-            ajustes: {
-              titulo: { label: 'Título do projeto', largo: true },
-              ies: { label: 'IES executora', span: 3 },
-              ppg: { label: 'PPG', span: 3 },
-              // A exigencia do edital e' "pelo menos UM membro vinculado a uma
-              // IES estrangeira", e o projeto costuma ter mais de uma. A mesma
-              // lista de pares do convenio multilateral — e' dela que sai o
-              // pais de cada parceira, e do pais sai a regiao.
-              instituicoes: {
-                tipo: 'pares', label: 'Instituições no exterior', largo: true,
-                rotuloA: 'Instituição', rotuloB: 'País',
-                rotuloMais: 'Acrescentar instituição',
-                campoA: 'instituicao', campoB: 'pais',
-                dica: 'ao menos uma — é o que qualifica o projeto como de '
-                    + 'cooperação internacional',
-              },
-              inicio: { tipo: 'data', label: 'Data de início', dica: '', span: 3 },
-              fim: { tipo: 'data', label: 'Data de fim', dica: '', span: 3 },
-              fomento_origem: {
-                tipo: 'select', label: 'Origem do fomento',
-                opcoes: FOMENTO_ORIGEM, span: 3,
-              },
-              fomento_financiador: {
-                label: 'Financiador', span: 3,
-                dica: 'CAPES, CNPq, Horizon Europe, DAAD…',
-              },
-              descricao: {
-                tipo: 'area', label: 'Descrição', largo: true,
-                dica: 'o que o projeto investiga — o edital pede a descrição',
-              },
-              numero_academico: {
-                label: 'Nº no sistema acadêmico', largo: true,
-                dica: 'SIGAA, SIPAC ou equivalente — para reencontrar o '
-                    + 'registro na origem',
-              },
-            },
-          },
-        },
-        // Saíram daqui `projetos` (o da Rede, dentro de um tema) e `comunicacao`
-        // (Divulgação). A dimensão 2 passa a ser exatamente o que o Anexo III
-        // conta nela — 6.2.2, 6.2.3 e 6.2.4 —, e nada mais.
-        //
-        // Nenhuma das duas era item do Anexo III para esta dimensão: `projetos`
-        // é peça de EXECUÇÃO da Rede, e o projeto que 6.2.4 conta é outro (está
-        // em `projetos_cooperacao`, logo acima); divulgação não aparece no texto
-        // do Anexo II para a 2, que fala de acordos, projetos, redes, bancas e
-        // eventos.
-        //
-        // Os dados continuam inteiros e alcançáveis nas telas próprias — Plano
-        // de Ação e Comunicação. O que elas perdem é o lugar na estrutura do
-        // Anexo III: o aviso semanal deixa de cobrá-las e a seção de pendências
-        // do painel deixa de contá-las, porque as duas varrem por dimensão.
       ],
     },
 

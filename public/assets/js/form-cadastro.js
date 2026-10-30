@@ -402,7 +402,7 @@
     // linha, as duas datas e o objeto na seguinte.
     const largura = c.largo ? 'fc-largo'
       : (c.span ? 'fc-span-' + c.span : '');
-    return '<label class="' + largura + '">'
+    return '<label class="' + largura + '" data-campo="' + esc(c.nome) + '">'
       + '<span class="fc-rot">' + esc(c.label) + req + '</span>'
       + dica + controle + '</label>';
   }
@@ -467,6 +467,19 @@
     // Arquivo não sai do `value` do campo: o que se grava é o caminho que
     // `subirArquivos` devolve depois do upload.
     if (c.tipo === 'arquivo') return undefined;
+
+    // Se o campo for condicional e não estiver visível para o gatilho atual, não grava.
+    if (c.visivelQuando) {
+      const reg = c.visivelQuando;
+      const gatilho = form.elements[reg.campo];
+      if (gatilho) {
+        const valGatilho = String(gatilho.value || '').trim();
+        const bateu = Array.isArray(reg.valores)
+          ? reg.valores.includes(valGatilho)
+          : (reg.valor === valGatilho);
+        if (!bateu) return undefined;
+      }
+    }
     // Linha em branco não vira registro: a última linha costuma ficar vazia
     // porque a pessoa clicou em acrescentar e mudou de ideia, e gravá-la poria
     // uma instituição sem nome na lista do convênio.
@@ -641,7 +654,7 @@
     // esses campos atrás de "Outros campos" produz registro gravado que não
     // aparece em lugar nenhum, e ninguém entende por quê.
     const chave = new Set(principais);
-    const naFrente = c => chave.has(c.nome) || c.obrigatorio || c.frente;
+    const naFrente = c => chave.has(c.nome) || c.obrigatorio || c.frente || c.visivelQuando || c.obrigatorioQuando;
     const frente = campos.filter(naFrente);
     const resto = campos.filter(c => !naFrente(c));
     // Todo campo secundario nao e' separacao, e' so' uma gaveta a mais.
@@ -921,12 +934,67 @@
     }
     const reavaliarObrigatorios = ligarObrigatorioApos();
 
+    /**
+     * Campos com visibilidade ou obrigatoriedade condicional baseada no valor de outro campo.
+     * Exemplo: aluno obrigatório quando objeto for 'cotutela' ou 'dupla_titulacao'.
+     */
+    function ligarCondicionais() {
+      const condicionais = (cfg.campos || []).filter(c => c.visivelQuando || c.obrigatorioQuando);
+      if (!condicionais.length) return null;
+
+      function reavaliar() {
+        for (const c of condicionais) {
+          const reg = c.visivelQuando || c.obrigatorioQuando;
+          const gatilho = form.elements[reg.campo];
+          const alvo = form.elements[c.nome];
+          const label = form.querySelector('label[data-campo="' + c.nome + '"]')
+            || (alvo && alvo.closest('label'));
+          if (!gatilho) continue;
+
+          const valorGatilho = String(gatilho.value || '').trim();
+          const bateu = Array.isArray(reg.valores)
+            ? reg.valores.includes(valorGatilho)
+            : (reg.valor === valorGatilho);
+
+          if (c.visivelQuando && label) {
+            label.style.display = bateu ? '' : 'none';
+          }
+
+          if (alvo) {
+            const obrigatorio = bateu && (c.obrigatorio || !!c.obrigatorioQuando);
+            alvo.required = obrigatorio;
+
+            if (label) {
+              const rot = label.querySelector('.fc-rot');
+              if (rot) {
+                const marca = rot.querySelector('.mb-req');
+                if (obrigatorio && !marca) {
+                  rot.insertAdjacentHTML('beforeend', '<span class="mb-req">*</span>');
+                } else if (!obrigatorio && marca) {
+                  marca.remove();
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const gatilhos = new Set(condicionais.map(c => (c.visivelQuando || c.obrigatorioQuando).campo));
+      const talvez = (ev) => { if (gatilhos.has(ev.target.name)) reavaliar(); };
+      form.addEventListener('input', talvez);
+      form.addEventListener('change', talvez);
+      reavaliar();
+      return reavaliar;
+    }
+    const reavaliarCondicionais = ligarCondicionais();
+
     form.addEventListener('reset', () => {
       // O evento `reset` dispara ANTES de os campos serem limpos: lido aqui,
       // o valor ainda e' o antigo. A reavaliacao vai para a tarefa seguinte,
       // quando o formulario ja' esta' vazio — senao o asterisco do resultado
       // ficava pendurado num formulario sem data de fim nenhuma.
       if (reavaliarObrigatorios) setTimeout(reavaliarObrigatorios, 0);
+      if (reavaliarCondicionais) setTimeout(reavaliarCondicionais, 0);
       form.querySelectorAll('.fc-chip[aria-pressed="true"]')
         .forEach(b => b.setAttribute('aria-pressed', 'false'));
       // `form.reset()` devolve o valor de cada campo, mas não desfaz linha que
