@@ -58,8 +58,7 @@
     // coisa em dois lugares, e uma coleção acrescentada num deles apareceria
     // na primeira pintura e sumiria na primeira gravação — ou o contrário.
     const COLECOES = ['membros', 'beneficiarios', 'temas', 'projetos',
-                      'diagnostico', 'orcamento', 'termos', 'comunicacao_ppgs',
-                      'solicitacoes_comite_gestor'];
+                      'diagnostico', 'orcamento', 'termos', 'comunicacao_ppgs'];
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -187,7 +186,7 @@
      * cadastrar para quem não cadastra.
      */
     function renderRestrito() {
-        ['cf-rede', 'cf-implantacao', 'cf-membros', 'cf-solicitacoes-cg', 'cf-ppgs'].forEach(id => {
+        ['cf-rede', 'cf-implantacao', 'cf-membros', 'cf-ppgs'].forEach(id => {
             const el = document.getElementById(id);
             if (el) { el.innerHTML = ''; el.hidden = true; }
         });
@@ -1782,127 +1781,6 @@
         });
     }
 
-    /* ---------- Indicações públicas do Comitê Gestor / Administrativo ---------- */
-
-    const ROTULO_DOC_SOLICITACAO = {
-        declaracao_chefia: 'Declaração da chefia imediata',
-        portaria_designacao: 'Portaria de designação',
-        outro: 'Outro documento',
-    };
-
-    // O mesmo formulário público serve os dois papéis "de rede inteira" —
-    // `s.papel` decide qual. Solicitação anterior à mudança não tem o campo;
-    // por isso o rótulo tem um "—" de reserva, e não um chute.
-    const ROTULO_PAPEL_SOLICITACAO = {
-        comite_gestor: 'Comitê Gestor',
-        comite_administrativo: 'Comitê Administrativo',
-    };
-
-    // Sigla curta para a coluna da tabela; o nome por extenso vai no title.
-    const ROTULO_CARGO_SOLICITACAO = {
-        pro_reitor_ppg: { sigla: 'PRPG', nome: 'Pró-Reitoria de Pesquisa e Pós-Graduação' },
-        responsavel_ri: { sigla: 'SRI', nome: 'Secretaria de Relações Internacionais' },
-        outro: { sigla: 'Outro', nome: 'Outro cargo ou função' },
-    };
-
-    /**
-     * Abre, numa aba nova, o documento anexado a uma solicitação.
-     *
-     * A regra de Storage só deixa plataforma ou Comitê Administrativo ler
-     * `redes/{rede}/solicitacoes_comite_gestor/` — a mesma instância que já
-     * está olhando esta tela —, então o pedido de URL só acontece no clique,
-     * e não uma vez por linha da lista.
-     */
-    async function abrirDocumentoSolicitacao(caminho) {
-        if (!caminho) return;
-        if (caminho.startsWith('http://') || caminho.startsWith('https://') || caminho.startsWith('/')) {
-            window.open(caminho, '_blank', 'noopener');
-            return;
-        }
-        window.open('/uploads/' + encodeURIComponent(caminho).replace(/%2F/g, '/'), '_blank', 'noopener');
-    }
-
-    function solicitacoesCgHTML(lista) {
-        if (!lista.length) {
-            return '<div class="cgt-vazio"><i class="fi fi-rr-inbox" aria-hidden="true"></i>'
-                + '<strong>Nenhuma indicação pendente.</strong>'
-                + '<span>O que chega pelo formulário público de '
-                + '<code>/comite-gestor</code> aparece aqui.</span></div>';
-        }
-        const linhas = lista.map(s => ''
-            + '<tr>'
-              + '<td><div class="mb-pessoa">'
-                  + '<span class="mb-pessoa-nome">' + esc(s.nome || '—') + '</span>'
-                  + '<span class="mb-pessoa-email">' + esc(s.email || '—') + '</span>'
-                + '</div></td>'
-              + '<td>' + esc(ROTULO_PAPEL_SOLICITACAO[s.papel] || '—') + '</td>'
-              + '<td>' + (ROTULO_CARGO_SOLICITACAO[s.cargo]
-                  ? '<span title="' + esc(ROTULO_CARGO_SOLICITACAO[s.cargo].nome) + '">'
-                    + esc(ROTULO_CARGO_SOLICITACAO[s.cargo].sigla) + '</span>'
-                  : '—') + '</td>'
-              + '<td>' + esc(s.vinculo_institucional || '—') + '</td>'
-              + '<td>' + esc(s.telefone || '—') + '</td>'
-              + '<td>' + (s.documento && s.documento.arquivo
-                  ? '<button type="button" class="mb-btn mb-btn-mini" data-ver-doc="'
-                    + esc(s.id) + '">'
-                    + esc(ROTULO_DOC_SOLICITACAO[s.documento.tipo] || 'Ver documento')
-                    + '</button>'
-                  : '—') + '</td>'
-              + '<td class="mb-acoes-td">'
-                + '<button type="button" class="mb-btn mb-btn-mini" data-descartar-sol="'
-                  + esc(s.id) + '">Descartar</button>'
-              + '</td>'
-            + '</tr>').join('');
-        return '<div class="tb-wrap"><table class="tb-tabela mb-tabela">'
-            + '<thead><tr><th>Pessoa</th><th>Comitê</th><th>Cargo</th>'
-            + '<th>Vínculo institucional</th>'
-            + '<th>Telefone</th><th>Documento</th><th></th></tr></thead>'
-            + '<tbody>' + linhas + '</tbody></table></div>';
-    }
-
-    function renderSolicitacoesCG() {
-        const host = document.getElementById('cf-solicitacoes-cg');
-        if (!host || !podeCadastrar()) return;
-
-        const lista = estado.dados.solicitacoes_comite_gestor || [];
-        host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-              + '<h3>Indicações recebidas (Comitê Gestor / Administrativo)</h3>'
-              + '<span class="tb-contagem">' + lista.length + '</span>'
-            + '</div></div>'
-            + '<p style="margin:0 0 12px;color:var(--color-text-mid,#6b6b6b);font-size:13px;">'
-              + 'Vieram do formulário público, sem login. Confira o documento e '
-              + 'cadastre em "Cadastrar membro", logo abaixo, no papel indicado na '
-              + 'coluna "Comitê" — aqui nada vira acesso sozinho.</p>'
-            + solicitacoesCgHTML(lista);
-
-        host.querySelectorAll('[data-ver-doc]').forEach(btn => {
-            const item = lista.find(s => s.id === btn.dataset.verDoc);
-            if (!item) return;
-            btn.addEventListener('click', () => abrirDocumentoSolicitacao(item.documento.arquivo));
-        });
-        host.querySelectorAll('[data-descartar-sol]').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                if (!window.confirm('Descartar esta indicação? Ela deve já ter sido '
-                    + 'cadastrada, ou não ser válida.')) return;
-                btn.disabled = true;
-                btn.textContent = 'Descartando…';
-                const r = await window.CGT_CALL.descartarSolicitacaoComiteGestor({
-                    rede: window.CGT.REDE, id: btn.dataset.descartarSol,
-                });
-                if (r.ok) {
-                    estado.dados.solicitacoes_comite_gestor =
-                        (estado.dados.solicitacoes_comite_gestor || [])
-                            .filter(s => s.id !== btn.dataset.descartarSol);
-                    renderSolicitacoesCG();
-                } else {
-                    window.alert(r.erro);
-                    btn.disabled = false;
-                    btn.textContent = 'Descartar';
-                }
-            });
-        });
-    }
-
     /* ---------- PPGs das IES ---------- */
 
     /**
@@ -2086,7 +1964,6 @@
         renderImplantacao();
         renderNominal();
         renderMembros();
-        renderSolicitacoesCG();
         renderPpgs();
     }
 
@@ -2129,7 +2006,6 @@
         renderImplantacao();
         renderNominal();
         renderMembros();
-        renderSolicitacoesCG();
         renderPpgs();
     }
 
