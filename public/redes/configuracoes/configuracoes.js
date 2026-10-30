@@ -251,8 +251,16 @@
             // decide quem enxerga a rede inteira.
             obrigatorios: ['sigla', 'papel'],
             lista: 'instituicoes',
-            completa: { onde: 'Diagnóstico', href: '../diagnostico/' },
-            porque: 'Escolha a instituição e diga se ela coordena.',
+            labels: {
+                sigla: 'Nome da Instituição',
+                papel: 'Coordenadora ou Associada',
+            },
+            tipos: {
+                papel: [
+                    { valor: 'coordenadora', label: 'Coordenadora' },
+                    { valor: 'associada', label: 'Associada' },
+                ],
+            },
         },
         {
             colecao: 'temas', titulo: 'Temas estratégicos',
@@ -1678,6 +1686,11 @@
         campos = campos.map(c => ((b.dicas && c.nome in b.dicas)
             ? Object.assign({}, c, { dica: b.dicas[c.nome] })
             : c));
+        if (b.labels) {
+            campos = campos.map(c => (b.labels[c.nome]
+                ? Object.assign({}, c, { label: b.labels[c.nome] })
+                : c));
+        }
         const opcoes = opcoesDoBloco(b);
         if (opcoes && opcoes.length) {
             // O campo que a lista substitui é o primeiro do bloco no caso
@@ -1779,8 +1792,216 @@
         if (submit) submit.focus();
     }
 
+    /** Remove um documento de coleção genérica via DELETE na API. */
+    async function excluirDocumento(colecao, docId) {
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+        const token = localStorage.getItem('cgt_token');
+        const res = await fetch(`/api/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}/${encodeURIComponent(docId)}`, {
+            method: 'DELETE',
+            headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || 'Falha ao remover registro.');
+        }
+        return await res.json();
+    }
+
+    /** Remove uma instituição diretamente pela linha da tabela com confirmação. */
+    async function removerIesDireto(iesId, iesSigla) {
+        const conf = window.confirm(`Deseja realmente remover a instituição "${iesSigla}" da rede?`);
+        if (!conf) return;
+        try {
+            await excluirDocumento('diagnostico', iesId);
+            await recarregar();
+        } catch (err) {
+            alert(err.message || 'Erro ao remover instituição.');
+        }
+    }
+
+    /** Abre modal para editar o papel (ou remover) uma instituição cadastrada. */
+    function abrirModalEditarIes(iesId) {
+        const doc = (estado.dados.diagnostico || []).find(d => String(d.id || d.sigla) === String(iesId));
+        if (!doc) return;
+
+        let modal = document.getElementById('cf-modal-ies');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.className = 'cf-modal';
+            modal.id = 'cf-modal-ies';
+            document.body.appendChild(modal);
+        }
+
+        const porSigla = {};
+        (estado.instituicoes || []).forEach(i => { porSigla[i.sigla] = i.nome; });
+        const sigla = doc.sigla || doc.id;
+        const nomeCompleto = doc.nome_completo || porSigla[sigla] || '';
+        const papelAtual = doc.papel || 'associada';
+
+        modal.innerHTML = ''
+            + '<div class="cf-modal-head">'
+              + '<div>'
+                + '<h3>Editar Instituição</h3>'
+                + '<div class="sub">' + esc(sigla) + (nomeCompleto ? ' — ' + esc(nomeCompleto) : '') + '</div>'
+              + '</div>'
+              + '<button type="button" class="close" data-modal-fechar aria-label="Fechar">&times;</button>'
+            + '</div>'
+            + '<form class="mb-form cf-modal-form">'
+              + '<div class="cf-modal-body">'
+                + '<div class="mb-linha" style="grid-template-columns: 1fr;">'
+                  + '<label>Nome da Instituição<span class="mb-req">*</span>'
+                    + '<input type="text" value="' + esc(sigla + (nomeCompleto ? ' — ' + nomeCompleto : '')) + '" disabled'
+                      + ' style="opacity: 0.85; cursor: not-allowed; background: var(--color-bg-alt, #fafafa);">'
+                    + '<small style="color: var(--color-text-mid, #666); font-size: 11.5px; margin-top: 4px; display: block;">'
+                      + 'Para cadastrar uma instituição diferente, use o botão "Cadastrar IES".'
+                    + '</small>'
+                  + '</label>'
+                + '</div>'
+                + '<div class="mb-linha" style="grid-template-columns: 1fr; margin-top: 16px;">'
+                  + '<label>Coordenadora ou Associada<span class="mb-req">*</span>'
+                    + '<select name="papel" required>'
+                      + '<option value="coordenadora"' + (papelAtual === 'coordenadora' ? ' selected' : '') + '>Coordenadora</option>'
+                      + '<option value="associada"' + (papelAtual !== 'coordenadora' ? ' selected' : '') + '>Associada</option>'
+                    + '</select>'
+                  + '</label>'
+                + '</div>'
+                + '<div class="mb-status" id="cf-modal-status" style="margin-top: 14px;" aria-live="polite"></div>'
+              + '</div>'
+              + '<div class="cf-modal-foot">'
+                + '<button type="button" class="mb-btn tb-btn-danger" data-modal-remover>'
+                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover da rede'
+                + '</button>'
+                + '<div class="cf-modal-foot-btns">'
+                  + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar>Cancelar</button>'
+                  + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
+                + '</div>'
+              + '</div>'
+            + '</form>';
+
+        const form = modal.querySelector('form');
+        const st = modal.querySelector('#cf-modal-status');
+        const fecharBtns = modal.querySelectorAll('[data-modal-fechar]');
+        fecharBtns.forEach(b => b.addEventListener('click', () => modal.close()));
+
+        modal.addEventListener('click', (ev) => {
+            if (ev.target === modal) modal.close();
+        });
+
+        const btnRemover = modal.querySelector('[data-modal-remover]');
+        if (btnRemover) {
+            btnRemover.addEventListener('click', async () => {
+                const conf = window.confirm(`Deseja realmente remover a instituição "${sigla}" da rede?`);
+                if (!conf) return;
+                try {
+                    st.textContent = 'Removendo…';
+                    st.className = 'mb-status';
+                    await excluirDocumento('diagnostico', doc.id || doc.sigla);
+                    modal.close();
+                    await recarregar();
+                } catch (err) {
+                    st.textContent = err.message || 'Erro ao remover instituição.';
+                    st.className = 'mb-status mb-erro';
+                }
+            });
+        }
+
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const novoPapel = form.papel.value;
+            st.textContent = 'Salvando…';
+            st.className = 'mb-status';
+            try {
+                const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const token = localStorage.getItem('cgt_token');
+                const targetId = doc.id || doc.sigla;
+                const res = await fetch(`/api/${encodeURIComponent(rede)}/diagnostico/${encodeURIComponent(targetId)}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+                    },
+                    body: JSON.stringify({ papel: novoPapel }),
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.detail || 'Falha ao atualizar instituição.');
+                }
+                modal.close();
+                await recarregar();
+            } catch (err) {
+                st.textContent = err.message || 'Erro ao salvar alterações.';
+                st.className = 'mb-status mb-erro';
+            }
+        });
+
+        modal.showModal();
+    }
+
+    /** Desenha a tabela com a lista de IES cadastradas, indicando papel e ações de editar/remover. */
+    function renderListaIesHTML(itens) {
+        if (!itens || !itens.length) return '';
+
+        const porSigla = {};
+        (estado.instituicoes || []).forEach(i => { porSigla[i.sigla] = i.nome; });
+
+        return ''
+            + '<div class="tb-wrap cf-ies-tabela-wrap">'
+              + '<table class="tb-tabela cf-ies-tabela">'
+                + '<thead><tr>'
+                  + '<th>Nome da Instituição</th>'
+                  + '<th style="width: 150px;">Coordenadora ou Associada</th>'
+                  + '<th style="width: 150px; text-align: right;">Ações</th>'
+                + '</tr></thead>'
+                + '<tbody>'
+                  + itens.map(i => {
+                      const sigla = esc(i.sigla || i.id);
+                      const docId = esc(i.id || i.sigla);
+                      const nomeCompleto = esc(i.nome_completo || porSigla[i.sigla] || '');
+                      const ehCoord = String(i.papel).toLowerCase() === 'coordenadora';
+                      const badgePapel = ehCoord
+                          ? '<span class="tb-badge tb-ok">Coordenadora</span>'
+                          : '<span class="tb-badge tb-neutro">Associada</span>';
+
+                      return '<tr data-ies-linha="' + docId + '">'
+                          + '<td>'
+                            + '<strong class="cf-ies-sigla">' + sigla + '</strong>'
+                            + (nomeCompleto ? ' <span class="cf-ies-nome">— ' + nomeCompleto + '</span>' : '')
+                          + '</td>'
+                          + '<td>' + badgePapel + '</td>'
+                          + '<td style="text-align: right;">'
+                            + '<div class="cf-ies-acoes">'
+                              + '<button type="button" class="mb-btn mb-btn-mini cf-btn-editar-ies"'
+                                + ' data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '"'
+                                + ' title="Editar instituição">'
+                                + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar</button>'
+                              + '<button type="button" class="mb-btn mb-btn-mini tb-btn-danger cf-btn-remover-ies"'
+                                + ' data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '"'
+                                + ' title="Remover instituição da rede">'
+                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover</button>'
+                            + '</div>'
+                          + '</td>'
+                        + '</tr>';
+                  }).join('')
+                + '</tbody>'
+              + '</table>'
+            + '</div>';
+    }
+
     /** As duas ações do bloco: o botão do cabeçalho e os chips da sugestão. */
     function aoClicarNoBloco(sec, b, escopo, ev) {
+        const btnEditar = ev.target.closest && ev.target.closest('.cf-btn-editar-ies');
+        if (btnEditar) {
+            ev.preventDefault();
+            abrirModalEditarIes(btnEditar.dataset.iesId);
+            return;
+        }
+        const btnRemover = ev.target.closest && ev.target.closest('.cf-btn-remover-ies');
+        if (btnRemover) {
+            ev.preventDefault();
+            removerIesDireto(btnRemover.dataset.iesId, btnRemover.dataset.iesSigla);
+            return;
+        }
+
         const alvo = ev.target.closest
             && ev.target.closest('[data-cadastro], .cf-sug-add');
         if (!alvo || !sec.contains(alvo)) return;
@@ -1854,26 +2075,32 @@
                        + ' aria-controls="' + idPainel + '">'
                        + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
                        + 'Cadastrar ' + esc(b.acao || b.singular) + '</button>')
-                  + '<a class="tb-btn tb-btn-link" href="' + esc(b.completa.href)
-                  + '">Completar em ' + esc(b.completa.onde) + '</a>'
+                  + (b.completa
+                     ? '<a class="tb-btn tb-btn-link" href="' + esc(b.completa.href)
+                       + '">Completar em ' + esc(b.completa.onde) + '</a>'
+                     : '')
                 + '</div></div>'
-                + (itens.length
-                    ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
-                        // O orçamento é rotulado pelo valor, e valor cru na
-                        // etiqueta ("1200000") não se lê como dinheiro.
-                        const cru = i[b.rotulo];
-                        const texto = (b.colecao === 'orcamento' && cru != null)
-                            ? window.CGT.fmtMoeda(cru)
-                            : (cru || i.id);
-                        return '<span class="tb-badge tb-neutro">'
-                             + esc(texto) + '</span>';
-                      }).join(' ')
-                      + (itens.length > 12
-                          ? ' <span class="cf-implant-mais">e mais '
-                            + (itens.length - 12) + '</span>'
-                          : '')
-                      + '</p>'
-                    : '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>')
+                + (b.colecao === 'diagnostico'
+                    ? renderListaIesHTML(itens)
+                    : (itens.length
+                        ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
+                            // O orçamento é rotulado pelo valor, e valor cru na
+                            // etiqueta ("1200000") não se lê como dinheiro.
+                            const cru = i[b.rotulo];
+                            const texto = (b.colecao === 'orcamento' && cru != null)
+                                ? window.CGT.fmtMoeda(cru)
+                                : (cru || i.id);
+                            return '<span class="tb-badge tb-neutro">'
+                                 + esc(texto) + '</span>';
+                          }).join(' ')
+                          + (itens.length > 12
+                              ? ' <span class="cf-implant-mais">e mais '
+                                + (itens.length - 12) + '</span>'
+                              : '')
+                          + '</p>'
+                        : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                      )
+                  )
                 // A sugestão do edital vem ANTES do formulário: a pergunta que
                 // ela responde ("quais são as minhas?") vem antes da que o
                 // formulário faz ("qual você quer cadastrar?").

@@ -470,6 +470,16 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
     border-color: var(--color-text-muted, #999);
 }
 .mb-btn-mini { padding: 4px 9px; font-size: 11.5px; }
+.mb-btn-danger, .tb-btn-danger {
+    background: transparent;
+    color: var(--color-danger, #c0392b);
+    border: 1px solid var(--color-danger, #c0392b);
+}
+.mb-btn-danger:hover, .tb-btn-danger:hover {
+    background: var(--color-danger, #c0392b);
+    color: #fff;
+    border-color: var(--color-danger, #c0392b);
+}
 /* Botão barrado por REGRA, não por espera: Aprovar enquanto o pedido tem
    documento pendente ou recusado, por exemplo. Quem lê a tela recebe o porquê
    pelo `title` e pelo aviso escrito ao lado do que trava; à folha cabe só tirar
@@ -535,6 +545,93 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
 .cf-vigencia label { display: block; }
 .cf-vigencia label > input,
 .cf-vigencia .fc-data-wrap { display: flex; width: 100%; margin-top: 3px; }
+
+/* ── Tabela de IES da Rede e Modal de Edição ────────────────────────── */
+.cf-ies-tabela-wrap {
+    margin: 14px 0 6px;
+    border: 1px solid var(--color-border-light, #eee);
+    border-radius: var(--radius-md, 8px);
+    overflow: hidden;
+}
+.cf-ies-tabela {
+    margin: 0;
+    width: 100%;
+}
+.cf-ies-tabela td {
+    vertical-align: middle;
+}
+.cf-ies-sigla {
+    font-weight: 600;
+}
+.cf-ies-nome {
+    color: var(--color-text-mid, #666);
+    font-size: 12.5px;
+}
+.cf-ies-acoes {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+dialog.cf-modal {
+    border: none;
+    border-radius: 12px;
+    padding: 0;
+    max-width: 520px;
+    width: calc(100% - 32px);
+    max-height: calc(100vh - 40px);
+    margin: auto;
+    background: var(--color-background, #fff);
+    color: var(--color-text, #1a1a1a);
+    box-shadow: 0 12px 48px rgba(0,0,0,0.22);
+    display: flex;
+    flex-direction: column;
+}
+dialog.cf-modal:not([open]) { display: none; }
+dialog.cf-modal::backdrop { background: rgba(0,0,0,0.5); }
+.cf-modal-head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--color-border, #eee);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+.cf-modal-head h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.cf-modal-head .sub { font-size: 12.5px; color: var(--color-text-secondary, #666); margin-top: 4px; }
+.cf-modal-head .close {
+    background: none; border: none; font-size: 20px; cursor: pointer;
+    color: var(--color-text-secondary, #888);
+    width: 32px; height: 32px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+}
+.cf-modal-head .close:hover { background: var(--color-background-secondary, #f0f0f0); }
+.cf-modal-body { padding: 20px 22px; overflow-y: auto; flex: 1 1 auto; }
+dialog.cf-modal form { display: flex; flex-direction: column; flex: 1 1 auto; margin: 0; }
+.cf-modal-foot {
+    padding: 14px 22px;
+    border-top: 1px solid var(--color-border, #eee);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.cf-modal-foot-btns { display: flex; gap: 8px; }
+
+html.darkmode dialog.cf-modal {
+    background: var(--color-surface, #222);
+    color: var(--color-text, #eee);
+}
+html.darkmode .cf-modal-head,
+html.darkmode .cf-modal-foot {
+    border-color: var(--color-border, #333);
+}
+html.darkmode .cf-modal-head .close:hover {
+    background: var(--color-surface-alt, #333);
+}
+html.darkmode .cf-ies-tabela-wrap {
+    border-color: var(--color-border, #333);
+}
 
 /* ── Orcamento: funil por IFES ──────────────────────────────────────────
    Uma linha por instituicao, com barra empilhada sobre o trilho do orcamento.
