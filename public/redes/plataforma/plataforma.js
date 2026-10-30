@@ -443,6 +443,7 @@
     };
 
     const TIPO_CHAMADO = {
+        suporte: { label: 'Suporte', classe: 'tb-neutro' },
         erro: { label: 'Erro', classe: 'tb-danger' },
         sugestao: { label: 'Sugestão', classe: 'tb-ok' },
         duvida: { label: 'Dúvida', classe: 'tb-neutro' },

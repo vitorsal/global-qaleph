@@ -139,18 +139,6 @@
                 + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
             + '</div>'
             + '<form class="sp-form" novalidate>'
-              // Rádio de verdade, e não botão com `aria-pressed`: é escolha
-              // única, e o grupo de rádio é o que a seta do teclado percorre e
-              // o leitor de tela anuncia como "1 de 3".
-              + '<fieldset class="sp-tipos">'
-                + '<legend>O que é</legend>'
-                + TIPOS.map((t, i) => ''
-                    + '<input type="radio" name="tipo" id="sp-t-' + t.valor + '"'
-                      + ' value="' + t.valor + '"' + (i === 0 ? ' checked' : '') + '>'
-                    + '<label for="sp-t-' + t.valor + '">'
-                      + '<i class="fi ' + t.icone + '" aria-hidden="true"></i>'
-                      + esc(t.label) + '</label>').join('')
-              + '</fieldset>'
               + '<label class="sp-campo" for="sp-texto">Conte o que houve'
                 + '<textarea id="sp-texto" name="texto" rows="5"'
                   + ' maxlength="' + LIMITE + '" required'
@@ -305,7 +293,7 @@
             try {
                 const s = estado.sessao;
                 const id = await gravar(Object.assign({
-                    tipo: form.tipo.value,
+                    tipo: (form.tipo && form.tipo.value) || 'suporte',
                     texto: texto.slice(0, LIMITE),
                     // Nasce aberto, sempre. A situação é de quem atende, e
                     // deixá-la vir da tela seria deixar o chamado nascer
