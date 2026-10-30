@@ -113,8 +113,8 @@ resolve o problema; quem só povoar o documento o cria.
 da rede e o primeiro `comite_administrativo`, e para aí. Coleção vazia não
 existe no Firestore, e criar 34 documentos-sentinela numa transação é
 desperdício: as coleções nascem no primeiro dado real. Onboarding de rede é
-isto mais `importar_dimensoes.py` (as metas, sem as quais o cálculo se recusa a
-gravar) e `importar_diagnostico.py`.
+isto mais a carga inicial de metas (sem as quais o cálculo se recusa a
+gravar) e do diagnóstico.
 
 ## O índice que não pode ser recriado do zero
 

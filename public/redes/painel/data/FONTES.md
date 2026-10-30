@@ -1,8 +1,7 @@
 # Bases raster do mapa da abertura
 
 Imagens de domínio público, reprojetadas para a mesma projeção do mapa
-(Mercator, centro [-52, -15], escala 750, viewBox 700 x 580) em 2x, por
-`automacao/previa-painel/reprojetar.py`. Nenhuma exige atribuição; a origem
+(Mercator, centro [-52, -15], escala 750, viewBox 700 x 580) em 2x. Nenhuma exige atribuição; a origem
 fica registrada aqui por honestidade.
 
 | arquivo | origem | licença |

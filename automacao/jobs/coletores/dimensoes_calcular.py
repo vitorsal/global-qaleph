@@ -3,8 +3,8 @@
 dimensoes_calcular.py — valor dos indicadores DERIVAVEIS do Anexo III.
 
 O cadastro manual do valor acabou. O que da para derivar das colecoes que a
-rede ja alimenta e calculado aqui, todo dia; o resto entra por
-`importar_dimensoes.py`. Nenhum dos dois caminhos passa pela tela.
+rede ja alimenta e calculado aqui, todo dia; o restante entra pela
+callable `definirMetaDimensao` (endpoint PUT /api/redes/{rede}/dimensoes/{id}/meta).
 
 Cada documento gravado carrega a memoria do calculo — `origem`, `formula`,
 `fontes`, `calculado_em` — para que o numero possa ser conferido sem abrir o
@@ -20,7 +20,7 @@ DUAS REGRAS QUE PARECEM DETALHE E NAO SAO
    i.meta`). Um indicador com valor 42 e meta ausente empurra a dimensao
    inteira para 100%. Por isso: quando a formula nao tem denominador natural,
    este script SO atualiza documento que ja existe (com meta posta por
-   `importar_dimensoes.py` ou pela callable `definirMetaDimensao`). O que
+   callable `definirMetaDimensao` / endpoint de metas). O que
    ficou de fora vai listado em `dimensoes/_calculo.aguardando_meta`.
 
 2. Colecao-fonte vazia nao vira zero.
@@ -977,7 +977,7 @@ def main():
     print(f'\n  {novos} novo(s) · {mudaram} atualizado(s) · {iguais} sem mudanca · '
           f'{sem_meta} sem meta · {nao_calculados} sem dado na fonte')
     if aguardando_meta:
-        print('\n  Aguardando meta (rode importar_dimensoes.py --modelo e preencha):')
+        print('\n  Aguardando meta (defina pelo endpoint PUT /api/redes/{rede}/dimensoes/{id}/meta):')
         print(f'    {", ".join(aguardando_meta)}')
 
     return c.encerrar()

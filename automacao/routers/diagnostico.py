@@ -17,6 +17,7 @@ from automacao.schemas.diagnostico import (
     GovernancaIesUpdate,
     GovernancaIesResponse,
     SemearGovernancaPayload,
+    SwotPayload,
 )
 from automacao.services import diagnostico_service
 
@@ -169,3 +170,16 @@ def semear_governanca(
     """Copia registros de governança de um ano para outro, preservando rastreabilidade."""
     criados = diagnostico_service.semear_governanca(db=db, rede_id=rede_id, payload=payload)
     return [GovernancaIesResponse.model_validate(c) for c in criados]
+
+
+# ── SWOT consolidado da rede ──────────────────────────────────────────────
+
+@router.post("/{rede_id}/swot", summary="Salva SWOT consolidado da rede")
+def salvar_swot(
+    rede_id: str,
+    payload: SwotPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """SWOT consolidado (documento único): forças, fraquezas, oportunidades, ameaças."""
+    return diagnostico_service.salvar_diagnostico_swot(db=db, rede_id=rede_id, dados=payload.dados, user=user)

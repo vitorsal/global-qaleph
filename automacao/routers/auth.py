@@ -3,13 +3,17 @@
 auth.py — Router de autenticação Google OAuth nativa, emissão de JWT e resolução de sessão.
 """
 
+import time
+from collections import defaultdict
 from typing import Optional
-from fastapi import APIRouter, Depends, Query
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from automacao.core.config import settings
 from automacao.core.database import get_db
-from automacao.core.security import obter_usuario_logado
+from automacao.core.security import gerar_hash_cpf, obter_usuario_logado
 from automacao.schemas.auth import (
     GoogleAuthPayload,
     AuthLoginResponse,
@@ -20,6 +24,20 @@ from automacao.schemas.auth import (
 from automacao.services import auth_service
 
 router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
+
+# ── Rate limiter in-memory: 20 req/min por uid ──
+_RATE_LIMIT = 20
+_RATE_WINDOW = 60
+_buckets: dict[str, list[float]] = defaultdict(list)
+
+
+def _check_rate(uid: str) -> None:
+    agora = time.monotonic()
+    janela = _buckets[uid]
+    _buckets[uid] = [t for t in janela if agora - t < _RATE_WINDOW]
+    if len(_buckets[uid]) >= _RATE_LIMIT:
+        raise HTTPException(status_code=429, detail="Limite de requisições excedido (20/min).")
+    _buckets[uid].append(agora)
 
 
 @router.get("/config", response_model=AuthConfigResponse, summary="Configurações públicas de autenticação")
@@ -64,4 +82,22 @@ def minhas_redes(
     """
     resultado = auth_service.listar_minhas_redes(user=user, db=db)
     return MinhasRedesResponse(**resultado)
+
+
+class HashCpfPayload(BaseModel):
+    cpf: str
+
+
+class HashCpfResponse(BaseModel):
+    hash: str
+
+
+@router.post("/hash-cpf", response_model=HashCpfResponse, summary="HMAC-SHA-256 do CPF (LGPD)")
+def hash_cpf(
+    payload: HashCpfPayload,
+    user: dict = Depends(obter_usuario_logado),
+) -> HashCpfResponse:
+    """CPF nunca é persistido em texto claro — apenas o hash HMAC-SHA-256."""
+    _check_rate(user.get("uid", user.get("sub", "")))
+    return HashCpfResponse(hash=gerar_hash_cpf(payload.cpf))
 

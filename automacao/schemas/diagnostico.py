@@ -130,3 +130,9 @@ class SemearGovernancaPayload(BaseModel):
     ano_origem: int = Field(..., description="Ano cujos dados serão copiados")
     ano_destino: int = Field(..., description="Ano para o qual os dados serão semeados")
     ies_lista: Optional[List[str]] = Field(None, description="Lista de siglas; se omitida, semeia para todas as IES da rede")
+
+
+class SwotPayload(BaseModel):
+    """SWOT consolidado da rede (documento único, id 'rede')."""
+    rede: str
+    dados: Dict[str, Any] = Field(..., description="forcas, fraquezas, oportunidades, ameacas")

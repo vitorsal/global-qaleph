@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-orcamento.py — Router para gestão orçamentária, alocação por rubrica e consolidação financeira.
+orcamento.py — Router para gestão orçamentária, repasses, despesas e correções.
 """
 
 from typing import Optional, List
@@ -14,6 +14,9 @@ from automacao.schemas.orcamento import (
     OrcamentoUpdate,
     OrcamentoResponse,
     OrcamentoResumo,
+    RegistrarRepassePayload,
+    RegistrarDespesaPayload,
+    CorrigirLancamentoPayload,
 )
 from automacao.services import orcamento_service
 
@@ -113,3 +116,37 @@ def deletar(
     orcamento_service.deletar_orcamento(db=db, rede_id=rede_id, orcamento_id=orcamento_id)
     return {"ok": True, "mensagem": f"Linha orçamentária '{orcamento_id}' excluída com sucesso."}
 
+
+# ── Execução Financeira (registrarRepasse, registrarDespesa, corrigirLancamento) ──
+
+@router.post("/{rede_id}/registrar-repasse", summary="Registra repasse AUXPE/TED")
+def registrar_repasse(
+    rede_id: str,
+    payload: RegistrarRepassePayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Registra instrumento de repasse com vigência, parcelas e cronograma de desembolso."""
+    return orcamento_service.registrar_repasse(db=db, rede=rede_id, payload=payload.model_dump(), user=user)
+
+
+@router.post("/{rede_id}/registrar-despesa", summary="Registra despesa realizada")
+def registrar_despesa(
+    rede_id: str,
+    payload: RegistrarDespesaPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Registra gasto com validação completa: vigência, saldo, pendências."""
+    return orcamento_service.registrar_despesa(db=db, rede=rede_id, payload=payload.model_dump(), user=user)
+
+
+@router.post("/{rede_id}/corrigir-lancamento", summary="Corrige lançamento com motivo")
+def corrigir_lancamento(
+    rede_id: str,
+    payload: CorrigirLancamentoPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Correção auditável: campos corrigíveis por coleção, motivo obrigatório, trilha preservada."""
+    return orcamento_service.corrigir_lancamento(db=db, rede=rede_id, payload=payload.model_dump(), user=user)

@@ -70,3 +70,96 @@ class OrcamentoResumo(BaseModel):
     por_rubrica: Dict[str, Dict[str, float]]
     por_exercicio: Dict[str, Dict[str, float]]
 
+
+# ── Execução financeira (registrarRepasse, registrarDespesa, corrigirLancamento) ──
+
+class ParcelaPayload(BaseModel):
+    numero: int
+    valor: float
+    data_recebimento: Optional[str] = None
+    liberada: Optional[bool] = False
+    extrato_bancario_parcial: Optional[str] = None
+    relatorio_execucao: Optional[str] = None
+
+
+class ItemCronogramaPayload(BaseModel):
+    exercicio: int
+    valor: float
+    quantidade_dias: Optional[int] = None
+
+
+class VigenciaPayload(BaseModel):
+    inicio: str
+    fim: str
+
+
+class RegistrarRepassePayload(BaseModel):
+    rede: str
+    tipo_instrumento: str
+    numero_processo: str
+    numero_auxpe: Optional[str] = None
+    ies: Optional[str] = None
+    projeto_id: Optional[str] = None
+    fonte: Optional[str] = None
+    valor_total: Optional[float] = None
+    vigencia: VigenciaPayload
+    prazo_prestacao_contas: str
+    parcelas: Optional[List[ParcelaPayload]] = None
+    cronograma_desembolso: Optional[List[ItemCronogramaPayload]] = None
+    situacao: Optional[str] = None
+    anexos_formalizacao: Optional[List[Dict[str, Any]]] = None
+    motivo: Optional[str] = None
+
+
+class FavorecidoPayload(BaseModel):
+    tipo_documento: str
+    documento: str
+    nome: str
+
+
+class ComprovantePayload(BaseModel):
+    arquivo: str
+    formato: Optional[str] = "pdf"
+
+
+class RegistrarDespesaPayload(BaseModel):
+    rede: str
+    repasse_id: str
+    orcamento_id: Optional[str] = None
+    exercicio: Optional[int] = None
+    fonte: Optional[str] = None
+    nivel: Optional[str] = None
+    rubrica: Optional[str] = None
+    escopo: Optional[str] = None
+    nome: Optional[str] = None
+    ies: Optional[str] = None
+    valor: float
+    data_despesa: str
+    favorecido: FavorecidoPayload
+    numero_comprovante: str
+    forma_pagamento: str
+    tipo_despesa: str
+    subtipo_despesa: Optional[str] = None
+    natureza_despesa: Optional[str] = None
+    descricao: Optional[str] = None
+    comprovante_despesa: ComprovantePayload
+    comprovante_viagem: Optional[Dict[str, Any]] = None
+    pesquisa_preco: Optional[Dict[str, Any]] = None
+    declaracao_ausencia_parentesco: Optional[bool] = None
+    projeto_id: Optional[str] = None
+    pedido_id: Optional[str] = None
+    sequencia: Optional[str] = None
+    justificativa_exercicio: Optional[str] = None
+    permitir_estouro: Optional[bool] = False
+    justificativa_estouro: Optional[str] = None
+
+
+class CorrigirLancamentoPayload(BaseModel):
+    rede: str
+    colecao: str
+    id: str
+    campos: Optional[Dict[str, Any]] = None
+    cancelar: Optional[bool] = False
+    motivo: str
+    permitir_estouro: Optional[bool] = False
+

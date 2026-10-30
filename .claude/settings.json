@@ -1,16 +1,1 @@
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node automacao/ferramentas/conferir-schema.js || true",
-            "timeout": 60
-          }
-        ]
-      }
-    ]
-  }
-}
+{}

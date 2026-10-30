@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-membros.py — Router para gestão de membros e solicitações ao Comitê Gestor.
+membros.py — Router para gestão de membros, solicitações ao Comitê Gestor e hashCpf.
 """
 
 from fastapi import APIRouter, Depends, status
@@ -15,6 +15,8 @@ from automacao.schemas.membros import (
     ReenviarConvitePayload,
     SolicitarComiteGestorPayload,
     DescartarSolicitacaoPayload,
+    HashCpfPayload,
+    HashCpfResponse,
     MembroResponse,
 )
 from automacao.services import membros_service
@@ -71,6 +73,16 @@ def reenviar_convite(
     email = payload.email.strip().lower()
     resultado = membros_service.reenviar_convite(db=db, rede=rede, email=email, user=user)
     return MembroResponse(**resultado)
+
+
+@router.post("/hash-cpf", response_model=HashCpfResponse, summary="Hash HMAC-SHA256 de CPF")
+def hash_cpf(
+    payload: HashCpfPayload,
+    user: dict = Depends(obter_usuario_logado),
+) -> HashCpfResponse:
+    """Anonimização LGPD: retorna hash + últimos 2 dígitos. Rate limit: 20/min."""
+    resultado = membros_service.hash_cpf(cpf=payload.cpf, user=user)
+    return HashCpfResponse(**resultado)
 
 
 @router.post(

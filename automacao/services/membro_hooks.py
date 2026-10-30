@@ -23,6 +23,61 @@ from automacao.services.email_templates import (
 
 logger = logging.getLogger(__name__)
 
+
+# ═══════════════════════════════════════════════════════════════
+# Hook na coleção "membros": avisa o CG quando um coord_tema é vinculado.
+# Complementa notificar_cg (que escuta "usuarios" — modelo antigo).
+# ═══════════════════════════════════════════════════════════════
+
+def avisar_cg_coord_tema_membro(db: Session, rede: str, uid: str,
+                                antes: Optional[dict], depois: Optional[dict]) -> None:
+    if not depois or depois.get("ativo") is False:
+        return
+
+    virou_coord_tema = (
+        depois.get("papel") == "coord_tema"
+        and (not antes or antes.get("papel") != "coord_tema" or antes.get("ativo") is False)
+    )
+    if not virou_coord_tema:
+        return
+
+    try:
+        info = get_rede_info(db, rede)
+        sigla = info["sigla"]
+        tema = str(depois.get("tema_id") or "(tema não informado)")
+        quem = str(depois.get("nome") or depois.get("email") or uid).strip()
+
+        from automacao.services.email_templates import grade
+        corpo = (
+            paragrafo(
+                "Uma nova Coordenação de Tema foi cadastrada na Rede. O Comitê "
+                "Gestor é avisado porque a designação é dele: se esta indicação "
+                "não corresponde ao que foi deliberado, fale com quem administra "
+                "a rede antes que o vínculo comece a produzir registro."
+            )
+            + grade(
+                ["Pessoa", "Tema", "IES"],
+                [[quem, tema, str(depois.get("ies_origem") or "—")]],
+            )
+        )
+
+        notificar(
+            db,
+            AlvoNotificacao(rede=rede, papeis=["comite_gestor"], excluir=[uid]),
+            Mensagem(
+                tipo="novo_coord_tema",
+                titulo="Nova indicação de Coordenação de Tema",
+                assunto=f"Nova Coordenação de Tema — {tema} — Rede {sigla}",
+                resumo=f"{quem} passou a coordenar o tema {tema}.",
+                corpo_html=corpo,
+                link=url_modulo(rede, "configuracoes"),
+                meta={"uid": uid, "rede": rede, "tema": tema},
+            ),
+        )
+    except Exception:
+        logger.error("[coord-tema-membro] falha em %s para %s", rede, uid, exc_info=True)
+
+
 PAPEIS_AUTHZ = {
     "comite_administrativo": "authz_ies_ca",
     "comite_gestor": "authz_redes_ca_cg",

@@ -16,6 +16,7 @@ from automacao.core.config import settings
 from automacao.core.database import get_db, engine
 from automacao.models import Base
 from automacao.jobs.scheduler import iniciar_scheduler, parar_scheduler
+from automacao.services.hooks_init import registrar_hooks
 from automacao.routers import (
     auth,
     uploads,
@@ -37,6 +38,9 @@ async def lifespan(app: FastAPI):
     """Ciclo de vida da aplicação: startup e shutdown."""
     print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Inicializando {settings.PROJECT_NAME} v{settings.VERSION}")
     print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Ambiente: {settings.ENVIRONMENT} | Debug: {settings.DEBUG}")
+
+    registrar_hooks()
+    print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Event hooks registrados.")
 
     try:
         iniciar_scheduler()

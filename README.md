@@ -121,7 +121,6 @@ global/
 │   │   ├── diario.py       # Orquestrador que roda cada coletor em sequência
 │   │   ├── lib/            # Utilitários: contexto_db, coletor, web, receitas
 │   │   └── coletores/      # 9 coletores + motor de dimensões (dimensoes_calcular)
-│   ├── importar_*.py       # Scripts manuais de carga (diagnóstico, dimensões, execução)
 │   └── .env.example        # Template de variáveis de ambiente
 │
 ├── docker/                 # Arquivos de infraestrutura Docker

@@ -68,6 +68,15 @@ class DescartarSolicitacaoPayload(BaseModel):
     id: str
 
 
+class HashCpfPayload(BaseModel):
+    cpf: str = Field(..., description="CPF com ou sem pontuação")
+
+
+class HashCpfResponse(BaseModel):
+    hash: str
+    ultimos2: str
+
+
 class MembroResponse(BaseModel):
     ok: bool = True
     uid: Optional[str] = None

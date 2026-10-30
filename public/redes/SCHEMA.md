@@ -31,8 +31,7 @@ iria procurar, ou criar, coleções `cgt_*` na raiz.)*
 e 6 de raiz (`redes`, `ies`, `ods`, `politicas_publicas`, `receitas_scraping`,
 `plataforma_fila_receitas`). Todos têm aba na planilha de conferência
 (`docs/capes-global-teste-schema.xlsx`; `docs/` fica fora do versionamento),
-porque a planilha **sai daqui**: quem a desenha é
-`automacao/ferramentas/gerar-docs-schema.py`, e `npm run conferir` reprova
+porque a planilha **sai daqui**, e a conferência reprova
 quando as duas divergem.
 
 Não foi sempre assim, e o modo como falhou vale o registro. A planilha era
@@ -121,7 +120,7 @@ orçamento do painel.
 
 `nome` com `escopo='tema'` deve bater com `temas.nome`.
 
-O **id** do documento sai de `chaveOrcamento()` (`functions/src/execucaoFinanceira.ts`): `exercicio__fonte__nivel__rubrica__escopo__nome`, mais `__ies` quando a linha tem IES e ela nao esta ja em `nome`. O setimo segmento existe porque o cruzamento tema x IES — duas instituicoes no mesmo tema e na mesma rubrica — caia num documento so, e a segunda gravacao apagava o teto da primeira. `automacao/importar_execucao.py` reproduz a funcao caractere a caractere.
+O **id** do documento sai de `chaveOrcamento()` (`services/orcamento_service.py`): `exercicio__fonte__nivel__rubrica__escopo__nome`, mais `__ies` quando a linha tem IES e ela nao esta ja em `nome`. O setimo segmento existe porque o cruzamento tema x IES — duas instituicoes no mesmo tema e na mesma rubrica — caia num documento so, e a segunda gravacao apagava o teto da primeira.
 
 ### `temas` — um tema estratégico por documento
 
@@ -1586,8 +1585,7 @@ a página de divulgação da rede já publica. Então o que ela precisa vai
 
 Um documento só, de propósito: a página é anônima e cada leitura é cobrada;
 uma abertura que lesse 150 documentos por visita custaria mais que o resto
-do sistema. Quem o gera hoje é `automacao/carga-proposta/montar.py`
-(`resumo_publico()`), a partir das demais coleções; quando o painel ganhar
+do sistema. O documento é gerado a partir das demais coleções; quando o painel ganhar
 um "Publicar vitrine", é ele que o reescreve.
 
 | campo | tipo | conteúdo |

@@ -184,6 +184,41 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
 
 def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> Dict[str, Any]:
     exigir_pode_gerir_rede(db, user, rede)
+
+    membro = db.execute(
+        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        {"r": rede, "id": email},
+    ).fetchone()
+    if not membro or not isinstance(membro[0], dict):
+        raise HTTPException(status_code=404, detail=f"Membro {email} não encontrado na rede.")
+    dados_membro = membro[0]
+    if not dados_membro.get("ativo"):
+        raise HTTPException(status_code=400, detail=f"Membro {email} está inativo.")
+
+    rede_row = db.execute(text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}).fetchone()
+    rede_nome = rede_row[0] if rede_row else rede
+    config = (rede_row[1] if rede_row and rede_row[1] else {}) if rede_row else {}
+    ies_coordenadora = config.get("ies_coordenadora", "")
+
+    from automacao.services.email_templates import build_convite
+    from automacao.services.email_service import send_email
+
+    assunto, _titulo, corpo_html = build_convite(
+        email=email,
+        nome=dados_membro.get("nome") or "",
+        papel=dados_membro.get("papel") or "leitor",
+        rede=rede,
+        rede_nome=rede_nome,
+        tema=dados_membro.get("tema_id") or "",
+        projeto=dados_membro.get("projeto_id") or "",
+        ies_origem=dados_membro.get("ies_origem") or "",
+        ies_coordenadora=ies_coordenadora,
+    )
+
+    enviado = send_email(email, assunto, corpo_html)
+    if not enviado:
+        raise HTTPException(status_code=502, detail=f"Falha ao enviar e-mail para {email}. Verifique as configurações do Gmail.")
+
     return {"ok": True, "mensagem": f"Convite reenviado para {email}."}
 
 
@@ -232,3 +267,56 @@ def descartar_solicitacao_comite_gestor(db: Session, rede: str, solic_id: str, u
     db.commit()
 
     return {"ok": True, "mensagem": "Solicitação descartada."}
+
+
+# ── hashCpf — anonimização LGPD com rate limit ───────────────────────────
+
+import re
+import time
+import threading
+
+_rate_lock = threading.Lock()
+_rate_limits: Dict[str, list] = {}
+_RATE_MAX = 20
+_RATE_WINDOW = 60
+
+
+def _verificar_rate_limit(uid: str):
+    agora = time.monotonic()
+    with _rate_lock:
+        stamps = _rate_limits.get(uid, [])
+        stamps = [t for t in stamps if agora - t < _RATE_WINDOW]
+        if len(stamps) >= _RATE_MAX:
+            raise HTTPException(429, f"Limite de {_RATE_MAX} consultas por minuto atingido.")
+        stamps.append(agora)
+        _rate_limits[uid] = stamps
+
+
+def _validar_cpf(cpf_limpo: str) -> bool:
+    if len(cpf_limpo) != 11:
+        return False
+    if cpf_limpo == cpf_limpo[0] * 11:
+        return False
+    for i in range(9, 11):
+        soma = sum(int(cpf_limpo[j]) * ((i + 1) - j) for j in range(i))
+        digito = (soma * 10) % 11
+        if digito == 10:
+            digito = 0
+        if digito != int(cpf_limpo[i]):
+            return False
+    return True
+
+
+def hash_cpf(cpf: str, user: dict) -> Dict[str, str]:
+    uid = user.get("sub") or user.get("email") or "anon"
+    _verificar_rate_limit(uid)
+
+    limpo = re.sub(r"\D", "", cpf)
+    if not _validar_cpf(limpo):
+        raise HTTPException(400, "CPF inválido.")
+
+    from automacao.core.security import gerar_hash_cpf
+    h = gerar_hash_cpf(limpo)
+    ultimos2 = limpo[-2:]
+
+    return {"hash": h, "ultimos2": ultimos2}

@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-scheduler.py — Configuração do APScheduler para agendamento de coletores e jobs em background.
+scheduler.py — Configuração do APScheduler para agendamento de coletores e jobs.
+
+Todos os horários em UTC. O fuso de referência é America/Sao_Paulo (UTC-3,
+sem horário de verão desde 2019).
 """
 
 import sys
@@ -36,22 +39,80 @@ def executar_ciclo_coletores(rede: str = None, so: str = None):
         print(f"[Scheduler] Falha ao rodar subprocesso: {e}")
 
 
+def _rodar_job(modulo: str):
+    """Wrapper genérico: importa e executa o job pelo nome do módulo."""
+    import importlib
+    mod = importlib.import_module(modulo)
+    mod.executar()
+
+
 def iniciar_scheduler():
     """Registra os jobs e inicia o scheduler."""
     if not _HAS_APSCHEDULER:
         print("[Scheduler] APScheduler não instalado — agendamento desabilitado.")
         return
 
-    hora = settings.SCHEDULE_HOUR
+    hora_coletores = settings.SCHEDULE_HOUR
     scheduler.add_job(
         executar_ciclo_coletores,
         "cron",
-        hour=hora,
+        hour=hora_coletores,
         minute=0,
         id="ciclo_diario_coletores",
     )
+
+    # ── Jobs migrados das Cloud Functions ──
+    # Horários em UTC (BRT + 3h).
+    jobs = [
+        # 06:00 BRT → 09:00 UTC — documento comprobatório do membro
+        ("automacao.jobs.cobrar_documento", {"hour": 9, "minute": 0},
+         "cobrar_documento_membro"),
+
+        # 06:30 BRT → 09:30 UTC — pedido aprovado → prestação pendente
+        ("automacao.jobs.prestacao_pendente", {"hour": 9, "minute": 30},
+         "marcar_prestacao_pendente"),
+
+        # 07:00 BRT → 10:00 UTC — contrato a vencer
+        ("automacao.jobs.contrato_vencer", {"hour": 10, "minute": 0},
+         "avisar_contrato_a_vencer"),
+
+        # 07:30 BRT → 10:30 UTC — prazos de prestação/relatório/repasse/parceria/governança
+        ("automacao.jobs.notificar_prazos", {"hour": 10, "minute": 30},
+         "notificar_prazos"),
+
+        # 08:00 BRT → 11:00 UTC — prazos do termo de outorga (bolsa)
+        ("automacao.jobs.prazos_bolsa", {"hour": 11, "minute": 0},
+         "prazos_da_bolsa"),
+
+        # segunda 09:00 BRT → 12:00 UTC — cadastro incompleto
+        ("automacao.jobs.cadastro_incompleto", {"hour": 12, "minute": 0, "day_of_week": "mon"},
+         "lembrar_cadastro_incompleto"),
+
+        # quarta 09:00 BRT → 12:00 UTC — etapas e dimensões da rede
+        ("automacao.jobs.dados_rede", {"hour": 12, "minute": 0, "day_of_week": "wed"},
+         "lembrar_dados_da_rede"),
+
+        # terça 10:00 BRT → 13:00 UTC — ficha do beneficiário
+        ("automacao.jobs.beneficiario_ficha", {"hour": 13, "minute": 0, "day_of_week": "tue"},
+         "lembrar_beneficiario_da_ficha"),
+
+        # seg-sex 18:00 BRT → 21:00 UTC — resumo de cadastros do dia
+        ("automacao.jobs.resumo_cadastros", {"hour": 21, "minute": 0, "day_of_week": "mon-fri"},
+         "resumo_de_cadastros"),
+    ]
+
+    for modulo, cron_kwargs, job_id in jobs:
+        scheduler.add_job(
+            _rodar_job,
+            "cron",
+            args=[modulo],
+            id=job_id,
+            **cron_kwargs,
+        )
+
     scheduler.start()
-    print(f"[Scheduler] Agendador iniciado: ciclo diário programado para {hora:02d}:00 UTC.")
+    n = len(jobs) + 1
+    print(f"[Scheduler] Agendador iniciado: {n} job(s) registrados.")
 
 
 def parar_scheduler():

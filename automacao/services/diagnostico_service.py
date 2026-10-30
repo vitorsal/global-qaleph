@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-diagnostico_service.py — Regras de negócio para Diagnóstico por IES e Governança institucional.
+diagnostico_service.py — Regras de negócio para Diagnóstico por IES, SWOT consolidado
+e Governança institucional.
 """
 
+import json
 import uuid
-from typing import Optional, List
-from datetime import date
+from datetime import date, datetime, timezone
+from typing import Optional, List, Dict, Any
 from fastapi import HTTPException
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from automacao.models import DiagnosticoIes, GovernancaIes
@@ -17,6 +20,7 @@ from automacao.schemas.diagnostico import (
     GovernancaIesUpdate,
     SemearGovernancaPayload,
 )
+from automacao.services.redes_service import exigir_pode_gerir_rede
 
 
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
@@ -212,3 +216,75 @@ def semear_governanca(db: Session, rede_id: str, payload: SemearGovernancaPayloa
     for c in criados:
         db.refresh(c)
     return criados
+
+
+# ── SWOT consolidado da rede ──────────────────────────────────────────────
+
+CAMPOS_SWOT = {"forcas", "fraquezas", "oportunidades", "ameacas"}
+SWOT_MAX_LEN = 20000
+
+
+def salvar_diagnostico_swot(db: Session, rede_id: str, dados: Dict[str, Any], user: dict) -> Dict[str, Any]:
+    """SWOT é peça consolidada da rede (documento único, id 'rede'). Exige abrangência de rede."""
+    exigir_pode_gerir_rede(db, user, rede_id)
+
+    valores: Dict[str, Any] = {}
+    for campo in dados:
+        if campo not in CAMPOS_SWOT:
+            raise HTTPException(400, f"Campo desconhecido: {campo}. Aceitos: {', '.join(sorted(CAMPOS_SWOT))}.")
+        v = str(dados[campo] or "").strip()
+        if len(v) > SWOT_MAX_LEN:
+            raise HTTPException(400, f"{campo}: texto com {len(v)} caracteres; o limite é {SWOT_MAX_LEN}.")
+        valores[campo] = v or None
+
+    if not any(valores.values()):
+        raise HTTPException(400, "Nada a salvar. Informe ao menos um de: forças, fraquezas, oportunidades, ameaças.")
+
+    doc_id = "rede"
+    row = db.execute(
+        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'diagnostico_swot' AND doc_id = :id"),
+        {"r": rede_id, "id": doc_id},
+    ).fetchone()
+
+    atual = row[0] if row and isinstance(row[0], dict) else {}
+    criado = not bool(row)
+
+    campos_alterados = [c for c in valores if json.dumps(atual.get(c)) != json.dumps(valores[c])]
+    if not criado and not campos_alterados:
+        return {"ok": True, "rede": rede_id, "id": doc_id, "criado": False, "alterado": False, "campos": []}
+
+    agora = datetime.now(timezone.utc).isoformat()
+    uid = user.get("sub") or user.get("email")
+    nome = user.get("nome") or user.get("email")
+
+    patch = {**atual, **valores}
+    patch["atualizado_em"] = agora
+    patch["atualizado_por"] = uid
+    patch["atualizado_por_nome"] = nome
+
+    historico = patch.get("historico") if isinstance(patch.get("historico"), list) else []
+    historico.append({
+        "acao": "criado" if criado else "atualizado",
+        "por": uid,
+        "por_nome": nome,
+        "em": agora,
+        "campos": campos_alterados,
+    })
+    patch["historico"] = historico
+
+    if criado:
+        patch["criado_em"] = agora
+        patch["criado_por"] = uid
+        patch["criado_por_nome"] = nome
+
+    db.execute(
+        text("""
+            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
+            VALUES (:r, 'diagnostico_swot', :id, :dados::jsonb, NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = :dados::jsonb, atualizado_em = NOW()
+        """),
+        {"r": rede_id, "id": doc_id, "dados": json.dumps(patch, default=str)},
+    )
+    db.commit()
+
+    return {"ok": True, "rede": rede_id, "id": doc_id, "criado": criado, "alterado": True, "campos": campos_alterados}

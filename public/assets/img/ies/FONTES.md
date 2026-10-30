@@ -1,7 +1,7 @@
 # Logos das instituições da Rede
 
 Padronizadas em caixa 2:1 (480 x 240, PNG transparente), com as margens
-aparadas, por `automacao/previa-painel/padronizar-logos.py`. A legenda do
+aparadas. A legenda do
 mapa da abertura as mostra em caixas iguais (120 x 60). Marcas das
 instituições, usadas para identificá-las como membros da Rede.
 

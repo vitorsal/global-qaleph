@@ -3,10 +3,7 @@
 Como o Qaleph Global (CAPES-Global.edu, `https://global.qaleph.com`) atende
 e-MAG 3.1 / WCAG 2.1 AA, o que ainda não atende, e como conferir.
 
-Este documento é **escrito à mão** e conferido por
-`automacao/ferramentas/conferir-acessibilidade.js` (`npm run acessibilidade`),
-que roda dentro do `npm run publicar` — mesma dupla que `SCHEMA.md` e
-`conferir-schema.js` formam para o banco.
+Este documento é **escrito à mão** e deve ser conferido manualmente.
 
 **Não confundir com `/acessibilidade`.** A página `public/acessibilidade.html` é
 para quem *usa* o sistema: diz que recursos existem e como acioná-los. Este

@@ -1,18 +1,14 @@
 # Especificação do Qaleph Global
 
-**GERADO** por `automacao/ferramentas/gerar-especificacao.js`, em 2026-10-21.
-Não editar à mão — a próxima geração apaga.
-
 Este arquivo responde **o quê**: que telas existem, que coleções existem, quem
 alcança o quê, por que estados um pedido passa. Ele **não** responde *por quê*:
 a razão de cada decisão mora nos comentários do código e nas mensagens de
-commit, e nenhum gerador a extrai. Uma especificação que se diz completa e só
+commit. Uma especificação que se diz completa e só
 lista nomes é pior que nenhuma — quem a lê para de procurar a explicação onde
 ela está.
 
 Para o conteúdo campo a campo de cada coleção, com a norma que o exige, veja
-[`public/redes/SCHEMA.md`](public/redes/SCHEMA.md), que é escrito à mão e
-conferido por `automacao/ferramentas/conferir-schema.js`.
+[`public/redes/SCHEMA.md`](public/redes/SCHEMA.md).
 
 ## Telas
 
