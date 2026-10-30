@@ -337,7 +337,6 @@
 
   function campoHTML(c) {
     const req = c.obrigatorio ? '<span class="mb-req">*</span>' : '';
-    const dica = c.dica ? '<span class="fc-dica">' + esc(c.dica) + '</span>' : '';
     let controle;
 
     switch (c.tipo) {
@@ -555,7 +554,7 @@
       : (c.span ? 'fc-span-' + c.span : '');
     return '<label class="' + largura + '" data-campo="' + esc(c.nome) + '">'
       + '<span class="fc-rot">' + esc(c.label) + req + '</span>'
-      + dica + controle + '</label>';
+      + controle + '</label>';
   }
 
   /** Os mesmos limites da regra de Storage — o navegador só antecipa o "não". */
@@ -834,7 +833,6 @@
     host.innerHTML = ''
       + '<details class="fc-bloco"' + (cfg.aberto ? ' open' : '') + '>'
         + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
-        + (cfg.ajuda ? '<p class="mb-ajuda">' + esc(cfg.ajuda) + '</p>' : '')
         + '<form class="mb-form fc-form">'
           // A grade de seis so' entra quando algum campo declara `span`. Os
           // outros formularios do sistema continuam com `auto-fit`, que
