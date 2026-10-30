@@ -24,6 +24,7 @@
     <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
+    <script defer src="/assets/js/form-cadastro.js"></script>
     <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
 </head>
@@ -239,7 +240,11 @@
                 </div>
                 <div class="cm-form-grupo">
                     <label for="np-data">Data de publicação <span class="req">*</span></label>
-                    <input type="date" id="np-data" name="data" required>
+                    <div class="fc-data-wrap">
+                        <input type="text" inputmode="numeric" class="fc-data-campo" id="np-data" name="data" placeholder="DD/MM/AAAA" maxlength="10" required>
+                        <button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1"><i class="fi fi-rr-calendar" aria-hidden="true"></i></button>
+                        <input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true">
+                    </div>
                     <div class="erro" id="np-data-erro">Informe a data.</div>
                 </div>
             </div>

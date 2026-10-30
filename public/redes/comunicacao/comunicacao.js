@@ -407,8 +407,9 @@
         preencherIesModal();
         // data default = hoje
         const hoje = new Date();
-        const iso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-        document.getElementById('np-data').value = iso;
+        const diaBr = `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
+        document.getElementById('np-data').value = diaBr;
+        if (window.CGT_MASCARA_DATA) window.CGT_MASCARA_DATA(modal);
         if (typeof modal.showModal === 'function') modal.showModal();
         else modal.setAttribute('open', '');
     }
@@ -459,7 +460,7 @@
             idioma: valor('np-idioma'),
             canal: valor('np-canal') || 'outro',
             canal_nome: valor('np-canal-nome'),
-            data: valor('np-data'),
+            data: (window.CGT_FORM && window.CGT_FORM.brParaIso(valor('np-data'))) || valor('np-data'),
             link: valor('np-link'),
             resumo: valor('np-resumo'),
             autor: valor('np-autor'),

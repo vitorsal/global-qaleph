@@ -49,6 +49,8 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 
 *Nota: na tela de Configurações, o card de revisão de indicações públicas (`solicitacoes_comite_gestor`) foi retirado da interface visual, mantendo-se o cadastro manual via "Cadastrar membro".*
 
+*Nota de UX em Formulários: os campos de data utilizam input de texto com máscara fluida em formato brasileiro `DD/MM/AAAA`, permitindo apagar com Backspace diretamente sem travar nas barras, seleção total (`Ctrl+A`) e botão auxiliar para abertura de calendário nativo, convertendo automaticamente para `AAAA-MM-DD` no envio para a API.*
+
 ---
 
 ## Coleções e Governança de Dados

@@ -324,10 +324,18 @@
             + '<span class="pl-grupo-rot" id="pl-vigencia">Vigência do contrato</span>'
             + '<div class="mb-linha">'
               + '<label>Início'
-                + '<input type="date" name="contrato_inicio">'
+                + '<div class="fc-data-wrap">'
+                  + '<input type="text" inputmode="numeric" class="fc-data-campo" name="contrato_inicio" placeholder="DD/MM/AAAA" maxlength="10">'
+                  + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1"><i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+                  + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+                + '</div>'
               + '</label>'
               + '<label>Fim<span class="mb-req">*</span>'
-                + '<input type="date" name="contrato_fim" required>'
+                + '<div class="fc-data-wrap">'
+                  + '<input type="text" inputmode="numeric" class="fc-data-campo" name="contrato_fim" placeholder="DD/MM/AAAA" maxlength="10" required>'
+                  + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1"><i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+                  + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+                + '</div>'
               + '</label>'
             + '</div>'
           + '</div>'
@@ -839,6 +847,8 @@
         const previa = document.getElementById('pl-previa');
         const nova = document.getElementById('pl-nova');
 
+        if (window.CGT_MASCARA_DATA) window.CGT_MASCARA_DATA(form);
+
         form.rede.addEventListener('input', () => conferirEndereco(form, previa));
         form.rede.addEventListener('blur', () => conferirEndereco(form, previa));
 
@@ -868,13 +878,14 @@
             // recusava com "rede_id deve ter de 2 a 39 caracteres", e o botão
             // Criar rede FALHAVA SEMPRE — a tela nunca criou uma rede. Não há
             // camada nenhuma entre isto e a callable que traduza o nome.
+            const parseData = (v) => (window.CGT_FORM && window.CGT_FORM.brParaIso(v)) || v || null;
             const p = {
                 rede_id: form.rede.value.trim().toLowerCase(),
                 sigla: sigla,
                 ies_coordenadora: form.ies_coordenadora.value.trim(),
                 contrato: {
-                    inicio: form.contrato_inicio.value || null,
-                    fim: form.contrato_fim.value || null,
+                    inicio: parseData(form.contrato_inicio.value),
+                    fim: parseData(form.contrato_fim.value),
                 },
                 // Sem `vigencia`: a do edital não é pedida aqui. O servidor a
                 // grava nula, e ela fica pendente para o Comitê Administrativo.

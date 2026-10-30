@@ -189,6 +189,52 @@
       + '</div>';
   }
 
+  /* ---------- Datas em formato brasileiro (DD/MM/AAAA) ---------- */
+
+  function brParaIso(v) {
+    if (!v) return '';
+    const m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) return /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim()) ? String(v).trim() : '';
+    return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  }
+
+  function isoParaBr(v) {
+    if (!v) return '';
+    const m = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v);
+  }
+
+  function validarDataInput(input) {
+    const val = String(input.value || '').trim();
+    if (!val) {
+      input.setCustomValidity('');
+      return true;
+    }
+    const m = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) {
+      input.setCustomValidity('Data incompleta (use DD/MM/AAAA)');
+      return false;
+    }
+    const dia = Number(m[1]);
+    const mes = Number(m[2]);
+    const ano = Number(m[3]);
+    if (mes < 1 || mes > 12) {
+      input.setCustomValidity('Mês inválido (1 a 12)');
+      return false;
+    }
+    if (ano < 1900 || ano > 2100) {
+      input.setCustomValidity('Ano inválido');
+      return false;
+    }
+    const diasNoMes = new Date(ano, mes, 0).getDate();
+    if (dia < 1 || dia > diasNoMes) {
+      input.setCustomValidity('Dia inválido para este mês');
+      return false;
+    }
+    input.setCustomValidity('');
+    return true;
+  }
+
   function campoHTML(c) {
     const req = c.obrigatorio ? '<span class="mb-req">*</span>' : '';
     const dica = c.dica ? '<span class="fc-dica">' + esc(c.dica) + '</span>' : '';
@@ -221,8 +267,14 @@
           + ' placeholder="' + esc(c.placeholder || '0,00') + '"></span>';
         break;
       case 'data':
-        controle = '<input type="date" name="' + c.nome + '"'
-          + (c.obrigatorio ? ' required' : '') + '>';
+        controle = '<div class="fc-data-wrap">'
+          + '<input type="text" inputmode="numeric" class="fc-data-campo" name="' + c.nome + '"'
+          + ' placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off"'
+          + (c.obrigatorio ? ' required' : '') + '>'
+          + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
+          + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+          + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+          + '</div>';
         break;
       case 'booleano':
         // Tres estados, e nao uma caixa de marcar: "nao respondido" e' diferente
@@ -533,6 +585,10 @@
     if (!bruto) return undefined;
 
     if (c.tipo === 'booleano') return bruto === 'sim';
+    if (c.tipo === 'data') {
+      const iso = brParaIso(bruto);
+      return iso || undefined;
+    }
     if (c.tipo === 'moeda') {
       // `undefined` quando nao da' para ler — e nao zero. Zero e' um valor
       // plausivel numa linha de orcamento, e gravar zero por causa de um
@@ -755,6 +811,8 @@
         if (c.tipo === 'booleano') { el.value = v ? 'sim' : 'nao'; continue; }
         // Editando: o banco guarda numero, e o campo mostra dinheiro.
         if (c.tipo === 'moeda') { el.value = window.CGT.numeroParaMoeda(v); continue; }
+        // Editando: o banco guarda ISO AAAA-MM-DD, e o campo mostra DD/MM/AAAA.
+        if (c.tipo === 'data') { el.value = isoParaBr(v); continue; }
         el.value = Array.isArray(v) ? v.join(', ') : String(v);
       }
     }
@@ -905,8 +963,9 @@
           const gatilho = form.elements[c.obrigatorioApos];
           const alvo = form.elements[c.nome];
           if (!gatilho || !alvo) continue;
-          const data = String(gatilho.value || '').trim();
-          const passou = !!data && data <= hoje;
+          let data = String(gatilho.value || '').trim();
+          data = brParaIso(data) || data;
+          const passou = !!data && data.length === 10 && data <= hoje;
           alvo.required = passou;
 
           // O asterisco acompanha. Campo que o navegador vai recusar sem
@@ -988,6 +1047,107 @@
     }
     const reavaliarCondicionais = ligarCondicionais();
 
+    /**
+     * Liga a máscara fluida de data brasileira (DD/MM/AAAA) aos campos date.
+     * Permite apagar tudo direto com Backspace sem travar nas barras,
+     * digitar 8 dígitos contínuos e abrir calendário visual via picker.
+     */
+    function ligarMascarasData(container) {
+      if (!container) return;
+      const campos = container.querySelectorAll('.fc-data-campo');
+      campos.forEach(input => {
+        if (input._mascaraDataLigada) return;
+        input._mascaraDataLigada = true;
+
+        const wrap = input.closest('.fc-data-wrap');
+        const btn = wrap && wrap.querySelector('.fc-data-btn');
+        const picker = wrap && wrap.querySelector('.fc-data-picker');
+
+        // 1. Backspace inteligente: ao chegar na barra '/', apaga a barra e o dígito anterior
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace') {
+            const selStart = input.selectionStart;
+            const selEnd = input.selectionEnd;
+            if (selStart === selEnd && selStart > 0 && input.value[selStart - 1] === '/') {
+              e.preventDefault();
+              const val = input.value;
+              const antes = val.slice(0, selStart - 2);
+              const depois = val.slice(selStart);
+              input.value = antes + depois;
+              const newPos = Math.max(0, selStart - 2);
+              input.setSelectionRange(newPos, newPos);
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          }
+        });
+
+        // 2. Máscara contínua ao digitar
+        input.addEventListener('input', () => {
+          const val = input.value;
+          const limpo = val.replace(/\D/g, '').slice(0, 8);
+          let formatado = limpo;
+          if (limpo.length >= 5) {
+            formatado = limpo.slice(0, 2) + '/' + limpo.slice(2, 4) + '/' + limpo.slice(4);
+          } else if (limpo.length >= 3) {
+            formatado = limpo.slice(0, 2) + '/' + limpo.slice(2);
+          }
+
+          if (input.value !== formatado) {
+            const posAtual = input.selectionStart || 0;
+            const diferenca = formatado.length - val.length;
+            input.value = formatado;
+            const novaPos = Math.max(0, posAtual + diferenca);
+            input.setSelectionRange(novaPos, novaPos);
+          }
+
+          if (formatado.length === 10) {
+            validarDataInput(input);
+          } else {
+            input.setCustomValidity('');
+          }
+        });
+
+        // 3. Validação ao sair do campo
+        input.addEventListener('blur', () => {
+          if (!input.value.trim()) {
+            input.setCustomValidity('');
+            return;
+          }
+          validarDataInput(input);
+        });
+
+        // 4. Integração com o seletor visual de calendário
+        if (btn && picker) {
+          btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            const iso = brParaIso(input.value);
+            if (iso) picker.value = iso;
+
+            try {
+              if (typeof picker.showPicker === 'function') {
+                picker.showPicker();
+              } else {
+                picker.focus();
+                picker.click();
+              }
+            } catch (_) {
+              picker.focus();
+            }
+          });
+
+          picker.addEventListener('change', () => {
+            if (picker.value) {
+              input.value = isoParaBr(picker.value);
+              input.setCustomValidity('');
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          });
+        }
+      });
+    }
+    ligarMascarasData(form);
+
     form.addEventListener('reset', () => {
       // O evento `reset` dispara ANTES de os campos serem limpos: lido aqui,
       // o valor ainda e' o antigo. A reavaliacao vai para a tarefa seguinte,
@@ -995,6 +1155,7 @@
       // ficava pendurado num formulario sem data de fim nenhuma.
       if (reavaliarObrigatorios) setTimeout(reavaliarObrigatorios, 0);
       if (reavaliarCondicionais) setTimeout(reavaliarCondicionais, 0);
+      setTimeout(() => ligarMascarasData(form), 0);
       form.querySelectorAll('.fc-chip[aria-pressed="true"]')
         .forEach(b => b.setAttribute('aria-pressed', 'false'));
       // `form.reset()` devolve o valor de cada campo, mas não desfaz linha que
@@ -1127,5 +1288,6 @@
     });
   }
 
-  window.CGT_FORM = { render, gravar };
+  window.CGT_FORM = { render, gravar, brParaIso, isoParaBr, ligarMascarasData };
+  window.CGT_MASCARA_DATA = ligarMascarasData;
 })();
