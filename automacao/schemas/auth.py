@@ -10,7 +10,7 @@ from pydantic import BaseModel, EmailStr, Field
 class GoogleAuthPayload(BaseModel):
     """Payload recebido do Google Identity Services contendo o ID Token."""
     credential: str = Field(..., description="ID Token JWT assinado pelo Google")
-    rede: Optional[str] = Field(None, description="Slug da rede selecionada pelo usuário (ex: 'gaia')")
+    rede: Optional[str] = Field(None, description="Slug da rede selecionada pelo usuário (ex: 'demo')")
 
 
 class UsuarioResponse(BaseModel):

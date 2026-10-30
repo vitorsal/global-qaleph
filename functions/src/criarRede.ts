@@ -19,10 +19,10 @@
  *
  * Payload:
  *   {
- *     rede_id: 'gaia',                    // slug, minusculo, [a-z0-9-]
- *     nome: 'Rede GAIA',
- *     sigla?: 'GAIA',
- *     ies_coordenadora?: 'UFG',
+ *     rede_id: 'demo',                    // slug, minusculo, [a-z0-9-]
+ *     nome: 'Rede Piloto',
+ *     sigla?: 'PILOTO',
+ *     ies_coordenadora?: 'UNIVERSIDADE',
  *     descricao?: string,
  *     vigencia?: { inicio: 'AAAA-MM', fim: 'AAAA-MM' },
  *     plano?: 'completo' | 'basico',

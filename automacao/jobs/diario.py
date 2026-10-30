@@ -8,7 +8,7 @@ rede ativa, e grava um resumo em `cgt_coletores/_execucao`.
 Uso:
     python -m automacao.jobs.diario                # todas as redes ativas
     python -m automacao.jobs.diario --dry-run
-    python -m automacao.jobs.diario --rede gaia
+    python -m automacao.jobs.diario --rede demo
     python -m automacao.jobs.diario --so producao_openalex,cambio_ptax
     python -m automacao.jobs.diario --listar
 """

@@ -39,7 +39,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}@db:5432/${POSTGRES_DB:-qaleph_global}
       UPLOAD_DIR: /app/uploads
-      CGT_REDE: ${CGT_REDE:-gaia}
+      CGT_REDE: ${CGT_REDE:-demo}
       CGT_CONTATO_EMAIL: ${CGT_CONTATO_EMAIL:-global@qaleph.com}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       JWT_SECRET: ${JWT_SECRET:-chave_secreta_jwt_qaleph_global_2026_desenvolvimento}

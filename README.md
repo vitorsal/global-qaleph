@@ -29,7 +29,7 @@ O sistema opera 100% conteinerizado em Docker, composto por 3 camadas desacoplad
 └──────────────────┘
 ```
 
-- **Roteamento Multi-Inquilino**: O primeiro segmento da URL identifica a rede: `/{rede}/{modulo}` (ex: `/gaia/painel`, `/gaia/orcamento`).
+- **Roteamento Multi-Inquilino**: O primeiro segmento da URL identifica a rede: `/{rede}/{modulo}` (ex: `/demo/painel`, `/demo/orcamento`).
 - **Autenticação**: Google OAuth 2.0 nativo via Google Identity Services no frontend com validação de ID Token e emissão de JWT próprio pelo backend FastAPI.
 
 ---
@@ -89,7 +89,7 @@ docker compose up --build -d
 
 ### 4.3 Acessos
 
-- **Aplicação Web (SPA)**: [http://localhost/gaia/painel](http://localhost/gaia/painel)
+- **Aplicação Web (SPA)**: [http://localhost/demo/painel](http://localhost/demo/painel) (ou `http://localhost/{rede}/painel`)
 - **Healthcheck Geral**: [http://localhost/health](http://localhost/health)
 - **Documentação Interativa da API (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Uploads de Arquivos**: [http://localhost/uploads/{rede}/{categoria}/{arquivo}](http://localhost/uploads/)

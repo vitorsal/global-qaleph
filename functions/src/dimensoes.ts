@@ -31,7 +31,7 @@
  *
  * Payload:
  *   {
- *     rede: 'gaia',
+ *     rede: 'demo',
  *     indicador_id: 'dim2-ind1',
  *     meta: 50,
  *     justificativa: 'Readequacao apos corte de 30% no valor aprovado.'

@@ -51,15 +51,10 @@
   }
 
   /**
-   * Dominio proprio de cliente (white-label): o nome do host ja diz qual e' a
-   * rede, entao os modulos ficam na raiz (redegaiacapesglobal.ufg.br/painel) e
-   * a raiz e' a entrada da rede. O endereco com slug (/gaia/painel) continua
-   * aceito nesses hosts, porque o servidor deles atende as duas formas.
-   * Em global.qaleph.com nada muda: o host nao esta' na lista.
+   * Domínios próprios de clientes (white-label): mapeia o host diretamente para a rede correspondente.
+   * Em global.qaleph.com, a resolução ocorre dinamicamente pelo primeiro segmento da rota (ex: /{rede}/painel).
    */
-  var DOMINIOS = {
-    'redegaiacapesglobal.ufg.br': { rede: 'gaia', nome: 'Rede GAIA', titulo: 'Rede GAIA - CAPES-Global.edu' }
-  };
+  var DOMINIOS = window.QALEPH_DOMINIOS || {};
   var DOMINIO = DOMINIOS[String(window.location.hostname || '').toLowerCase()] || null;
   var FIXA = DOMINIO ? DOMINIO.rede : null;
 

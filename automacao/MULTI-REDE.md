@@ -22,7 +22,7 @@ mora na raiz do banco.
 
 ## As três formas, e por que só uma serve
 
-**1. Campo `rede` no documento** — `beneficiarios/{id}` com `rede: 'gaia'`. Era
+**1. Campo `rede` no documento** — `beneficiarios/{id}` com `rede: 'cliente1'`. Era
 o que o portal de origem fazia. Simples de implementar e inadequado para vender:
 o isolamento passa a depender de *toda* consulta lembrar do filtro e de *toda*
 regra checar o campo. Um `where` esquecido vaza dado de um cliente para outro.
@@ -68,7 +68,7 @@ deste documento.
 | migração de dados | **não houve, e não havia o que migrar** |
 
 Sobre a última linha, porque ela contradiz a versão anterior deste arquivo: a
-proposta previa um script copiando `cgt_x/*` para `redes/gaia/x/*`. Ele nunca
+proposta previa um script copiando `cgt_x/*` para `redes/{rede}/x/*`. Ele nunca
 foi escrito e não faz falta. Este repositório é um produto separado, com projeto
 Firebase próprio (`global-qaleph`), e o banco **nasceu vazio**. As coleções
 planas `cgt_*` são história do portal de origem; aqui elas nunca existiram.

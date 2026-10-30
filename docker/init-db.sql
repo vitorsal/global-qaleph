@@ -82,9 +82,9 @@ LEFT JOIN redes r
 -- ------------------------------------------------------------------------------
 INSERT INTO redes (id, nome, ativa, config)
 VALUES (
-    'gaia',
-    'Rede GAIA',
+    'demo',
+    'Rede Piloto',
     TRUE,
-    '{"sigla": "GAIA", "descricao": "Rede piloto padrão", "ies_coordenadora": "UFG"}'::jsonb
+    '{"sigla": "PILOTO", "descricao": "Rede demonstrativa padrão", "ies_coordenadora": "UNIVERSIDADE"}'::jsonb
 )
 ON CONFLICT (id) DO NOTHING;

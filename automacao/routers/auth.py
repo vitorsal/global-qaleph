@@ -61,7 +61,7 @@ def login_google(
 
 @router.get("/me", response_model=AuthMeResponse, summary="Perfil do usuário e resolução da sessão corrente")
 def obter_me(
-    rede: Optional[str] = Query(None, description="Sigla da rede para resolução do papel (ex: 'gaia')"),
+    rede: Optional[str] = Query(None, description="Sigla da rede para resolução do papel (ex: 'demo')"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> AuthMeResponse:

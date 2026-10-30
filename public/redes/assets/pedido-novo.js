@@ -268,7 +268,7 @@
    *
    * O contador mora DENTRO da rede — `redes/{rede}/contadores/pedidos` —, e
    * não em `config/`, na raiz. Um contador global entre inquilinos faria duas
-   * coisas erradas de uma vez: contaria para gaia o volume de todas as outras
+   * coisas erradas de uma vez: contaria para uma rede o volume de todas as outras
    * redes (`P00000412` diz quantos pedidos existem no sistema inteiro), e
    * amarraria a numeração de uma rede ao movimento das demais. A subárvore por
    * rede existe justamente para isso não acontecer.

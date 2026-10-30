@@ -110,7 +110,7 @@
         + '<i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
         + '<strong>Endereço sem rede.</strong>'
         + '<p>Use o endereço completo que você recebeu, com o nome da rede: '
-          + 'algo como <code>global.qaleph.com/gaia/comite-gestor</code>.</p>'
+          + 'algo como <code>global.qaleph.com/{rede}/comite-gestor</code>.</p>'
       + '</div>');
   }
 

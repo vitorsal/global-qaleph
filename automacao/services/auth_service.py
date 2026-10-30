@@ -225,6 +225,6 @@ def listar_minhas_redes(user: Dict[str, Any], db: Session) -> Dict[str, Any]:
         # Fallback de desenvolvimento caso as tabelas ainda não existam no host
         return {
             "plataforma": is_plataforma,
-            "redes": [{"id": "gaia", "nome": "Rede GAIA", "papel": "comite_administrativo" if not is_plataforma else "plataforma"}]
+            "redes": [{"id": "demo", "nome": "Rede Piloto", "papel": "comite_administrativo" if not is_plataforma else "plataforma"}]
         }
 

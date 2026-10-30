@@ -160,7 +160,7 @@ def redes_ativas():
     with SessionLocal() as session:
         rows = session.execute(text("SELECT id FROM redes WHERE ativa = TRUE")).fetchall()
         ativas = [r[0] for r in rows]
-        return ativas or [_REDE or 'gaia']
+        return ativas or ([_REDE] if _REDE else ['demo'])
 
 
 def config_rede(rede=None):

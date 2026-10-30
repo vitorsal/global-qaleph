@@ -52,7 +52,7 @@ class Settings(BaseSettings):
 
     # Agendamento e Coletores
     SCHEDULE_HOUR: int = 5
-    CGT_REDE: str = "gaia"
+    CGT_REDE: str = "demo"
     CGT_CONTATO_EMAIL: str = "global@qaleph.com"
     CGT_INTERVALO_DOMINIO_S: float = 2.0
 

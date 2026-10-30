@@ -20,42 +20,42 @@
  * o globo e os documentos jurídicos tinham firmado essa voz até agora, e
  * este formulário passa a ser a terceira peça a falar nela.
  *
- * `--gaia-leaf` (#42A5F5) é vivo o bastante para não passar 4.5:1 de
+ * `--cgp-leaf` (#42A5F5) é vivo o bastante para não passar 4.5:1 de
  * contraste com texto branco (WCAG AA) — por isso o botão usa
- * `--gaia-leaf-deep` (#1a3a6e, o mesmo `--doc-destaque`), que passa de 8:1.
+ * `--cgp-leaf-deep` (#1a3a6e, o mesmo `--doc-destaque`), que passa de 8:1.
  * O azul claro fica para onde o par é texto escuro sobre fundo claro: selo,
  * contorno, destaque do Cargo.
  */
 
 .cgp-body {
     /* Reabre as variáveis do sistema com o azul institucional do produto. */
-    --color-primary: var(--gaia-leaf-deep);
-    --color-primary-hover: var(--gaia-leaf-deep-hover);
-    --color-primary-light: var(--gaia-mist-soft);
+    --color-primary: var(--cgp-leaf-deep);
+    --color-primary-hover: var(--cgp-leaf-deep-hover);
+    --color-primary-light: var(--cgp-mist-soft);
 
-    --gaia-canopy: #0A1F45;
-    --gaia-leaf: #42A5F5;
-    --gaia-leaf-deep: #1A3A6E;
-    --gaia-leaf-deep-hover: #0A1F45;
-    --gaia-mist: #7DCFFF;
-    --gaia-mist-soft: #F5F8FC;
-    --gaia-bg: #EEF1F6;
-    --gaia-paper: #FFFFFF;
-    --gaia-ink: #25303F;
-    --gaia-ink-soft: #5D6B82;
-    --gaia-linha: #DDE5F0;
-    --gaia-selo: #A16207;
+    --cgp-canopy: #0A1F45;
+    --cgp-leaf: #42A5F5;
+    --cgp-leaf-deep: #1A3A6E;
+    --cgp-leaf-deep-hover: #0A1F45;
+    --cgp-mist: #7DCFFF;
+    --cgp-mist-soft: #F5F8FC;
+    --cgp-bg: #EEF1F6;
+    --cgp-paper: #FFFFFF;
+    --cgp-ink: #25303F;
+    --cgp-ink-soft: #5D6B82;
+    --cgp-linha: #DDE5F0;
+    --cgp-selo: #A16207;
 
     /* A mesma pilha de fonte do globo interativo (`hero-widget.js`,
        `.hgo-root`) — fonte padrão do sistema operacional de quem está
        vendo, sem depender de baixar nada. Troca a serifa que este arquivo
        usava antes, para o formulário falar a mesma língua tipográfica do
        painel ao lado. */
-    --gaia-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --cgp-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
-    background: var(--gaia-bg);
-    color: var(--gaia-ink);
-    font-family: var(--gaia-sans);
+    background: var(--cgp-bg);
+    color: var(--cgp-ink);
+    font-family: var(--cgp-sans);
 }
 
 /* ── Seletor de idioma ────────────────────────────────────────────────────
@@ -79,10 +79,10 @@
     color: #fff;
 }
 .cgp-idioma .qg-idioma-btn:hover {
-    background: rgba(66, 165, 245, .3); border-color: var(--gaia-mist);
+    background: rgba(66, 165, 245, .3); border-color: var(--cgp-mist);
 }
 .cgp-idioma .qg-idioma-btn:focus-visible {
-    outline: 2px solid var(--gaia-mist); outline-offset: 3px;
+    outline: 2px solid var(--cgp-mist); outline-offset: 3px;
 }
 @media (max-width: 560px) {
     .cgp-idioma { top: 14px; right: 14px; }
@@ -94,7 +94,7 @@
 .cgp-topo {
     position: relative;
     overflow: hidden;
-    background: var(--gaia-canopy);
+    background: var(--cgp-canopy);
     padding: 40px 48px 44px;
 }
 /* O fio de ouro é o mesmo motivo de `documento.css` (`.doc-selo`) — o único
@@ -102,7 +102,7 @@
 .cgp-topo::after {
     content: '';
     position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-    background: var(--gaia-selo);
+    background: var(--cgp-selo);
 }
 .cgp-topo-interno {
     position: relative; z-index: 1;
@@ -116,7 +116,7 @@
     letter-spacing: .04em;
     color: #fff;
 }
-.cgp-marca-sep { color: var(--gaia-mist); }
+.cgp-marca-sep { color: var(--cgp-mist); }
 /* Nome por extenso da rede, uma linha abaixo da marca — só aparece quando
    `redes/{rede}` declara `nome_completo` (ver `montarMarca` em
    comite-gestor.js). Tom mais claro/discreto: é contexto, não título. */
@@ -125,7 +125,7 @@
     max-width: 960px;
     font-size: 17px;
     line-height: 1.4;
-    color: var(--gaia-mist);
+    color: var(--cgp-mist);
 }
 .cgp-marca-completo[hidden] { display: none; }
 @media (max-width: 560px) {
@@ -208,8 +208,8 @@
     width: 124px; height: 124px;
     display: flex; align-items: center; justify-content: center;
     padding: 15px;
-    background: var(--gaia-paper);
-    border: 1px solid var(--gaia-linha);
+    background: var(--cgp-paper);
+    border: 1px solid var(--cgp-linha);
     border-radius: 14px;
     box-shadow: 0 1px 2px rgba(10, 31, 69, .05);
 }
@@ -241,8 +241,8 @@
 .cgp-globo-embed.hgo-root .hgo-scroll-hint { display: none; }
 
 .cgp-card {
-    background: var(--gaia-paper);
-    border: 1px solid var(--gaia-linha);
+    background: var(--cgp-paper);
+    border: 1px solid var(--cgp-linha);
     border-radius: 14px;
     padding: 44px 46px 48px;
     box-shadow: 0 1px 2px rgba(10, 31, 69, .05), 0 12px 32px -16px rgba(10, 31, 69, .2);
@@ -251,23 +251,23 @@
 
 .cgp-titulo {
     margin: 0 0 8px;
-    font-family: var(--gaia-sans);
+    font-family: var(--cgp-sans);
     font-weight: var(--font-w-light, 300);
     font-size: 36px;
     line-height: 1.2;
     letter-spacing: -.2px;
-    color: var(--gaia-ink);
+    color: var(--cgp-ink);
 }
 @media (max-width: 560px) { .cgp-titulo { font-size: 27px; } }
 .cgp-subtitulo {
     margin: 0 0 22px;
     font-size: 15px;
     font-style: italic;
-    color: var(--gaia-ink-soft);
+    color: var(--cgp-ink-soft);
 }
 @media (max-width: 560px) { .cgp-subtitulo { font-size: 13px; margin-bottom: 18px; } }
 .cgp-intro {
-    color: var(--gaia-ink-soft); font-size: 16px;
+    color: var(--cgp-ink-soft); font-size: 16px;
     line-height: 1.65; margin: 0 0 30px;
     text-align: justify; text-justify: inter-word;
 }
@@ -293,7 +293,7 @@
        `width: 100%` ela não empurra o parágrafo seguinte para a linha de
        baixo do jeito que um <p> empurrava. */
     display: block; width: 100%; padding: 0;
-    font-size: 14px; color: var(--gaia-ink-soft);
+    font-size: 14px; color: var(--cgp-ink-soft);
     font-weight: var(--font-w-semibold, 600); margin: 0;
 }
 @media (max-width: 560px) { .cgp-escolha-legenda { font-size: 12.5px; } }
@@ -311,19 +311,19 @@
 .cgp-cartao {
     position: relative;
     display: block;
-    border: 1.5px solid var(--gaia-linha);
+    border: 1.5px solid var(--cgp-linha);
     border-radius: 12px;
     background: #fff;
     padding: 16px 20px;
     cursor: pointer;
     transition: border-color .15s ease, background .15s ease;
 }
-.cgp-cartao:hover { border-color: var(--gaia-leaf); }
+.cgp-cartao:hover { border-color: var(--cgp-leaf); }
 .cgp-cartao input {
     position: absolute; opacity: 0; width: 1px; height: 1px;
 }
 .cgp-cartao input:focus-visible ~ .cgp-cartao-corpo {
-    outline: 2px solid var(--gaia-leaf-deep); outline-offset: 2px; border-radius: 8px;
+    outline: 2px solid var(--cgp-leaf-deep); outline-offset: 2px; border-radius: 8px;
 }
 /* `:has()` é o caminho principal; a classe `.cgp-marcado` é o reforço via
    JS (`comite-gestor.js` ouve `change` nos rádios) para navegador sem
@@ -331,21 +331,21 @@
    nativa do rádio está escondida (`opacity:0`) de propósito, então precisa
    haver outro jeito de ver o que foi escolhido. */
 .cgp-cartao:has(input:checked), .cgp-cartao.cgp-marcado {
-    border-color: var(--gaia-leaf-deep);
-    background: var(--gaia-mist-soft);
+    border-color: var(--cgp-leaf-deep);
+    background: var(--cgp-mist-soft);
 }
 .cgp-cartao-sigla {
     display: block;
-    font-family: var(--gaia-sans);
+    font-family: var(--cgp-sans);
     font-weight: var(--font-w-semibold, 600);
     font-size: 18px;
-    color: var(--gaia-ink);
+    color: var(--cgp-ink);
     margin-bottom: 3px;
 }
 .cgp-cartao:has(input:checked) .cgp-cartao-sigla,
-.cgp-cartao.cgp-marcado .cgp-cartao-sigla { color: var(--gaia-leaf-deep); }
+.cgp-cartao.cgp-marcado .cgp-cartao-sigla { color: var(--cgp-leaf-deep); }
 .cgp-cartao-desc {
-    display: block; font-size: 13.5px; color: var(--gaia-ink-soft); line-height: 1.4;
+    display: block; font-size: 13.5px; color: var(--cgp-ink-soft); line-height: 1.4;
 }
 @media (max-width: 560px) {
     .cgp-cartao { padding: 13px 16px; }
@@ -361,10 +361,10 @@
    ganha respiro extra para preencher melhor o cartão maior. */
 .cgp-card .mb-form { gap: 12px; margin-bottom: 20px; }
 .cgp-card .mb-linha { gap: 12px; }
-.cgp-card .mb-form label { color: var(--gaia-ink-soft); font-size: 14px; gap: 4px; }
+.cgp-card .mb-form label { color: var(--cgp-ink-soft); font-size: 14px; gap: 4px; }
 .cgp-card .mb-form input,
 .cgp-card .mb-form select {
-    border-color: var(--gaia-linha);
+    border-color: var(--cgp-linha);
     background: #fff;
     padding: 12px 14px;
     font-size: 15px;
@@ -372,13 +372,13 @@
 .cgp-card .mb-form input[type="file"] { padding: 9px 12px; font-size: 14px; }
 .cgp-card .mb-form input:focus-visible,
 .cgp-card .mb-form select:focus-visible {
-    border-color: var(--gaia-leaf-deep);
-    outline-color: var(--gaia-leaf-deep);
+    border-color: var(--cgp-leaf-deep);
+    outline-color: var(--cgp-leaf-deep);
 }
 .cgp-card .mb-doc {
     border: 1px dashed #B9D3EC;
     border-radius: 10px;
-    background: var(--gaia-mist-soft);
+    background: var(--cgp-mist-soft);
     padding: 12px 20px 20px;
 }
 .cgp-card .mb-doc legend { font-size: 13px; }
@@ -399,17 +399,17 @@
 
 .cgp-sucesso, .cgp-vazio { text-align: center; padding: 30px 8px; }
 .cgp-sucesso i, .cgp-vazio i { font-size: 36px; margin-bottom: 12px; display: block; }
-.cgp-sucesso i { color: var(--gaia-leaf-deep); }
+.cgp-sucesso i { color: var(--cgp-leaf-deep); }
 .cgp-vazio i { color: var(--color-text-muted, #9e9e9e); }
-.cgp-sucesso h2 { font-family: var(--gaia-sans); font-weight: var(--font-w-light, 300); color: var(--gaia-ink); font-size: 22px; }
-.cgp-sucesso p, .cgp-vazio p { color: var(--gaia-ink-soft); font-size: 15px; }
+.cgp-sucesso h2 { font-family: var(--cgp-sans); font-weight: var(--font-w-light, 300); color: var(--cgp-ink); font-size: 22px; }
+.cgp-sucesso p, .cgp-vazio p { color: var(--cgp-ink-soft); font-size: 15px; }
 
 .cgp-rodape {
-    margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--gaia-linha);
-    font-size: 13px; color: var(--gaia-ink-soft); text-align: center;
+    margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--cgp-linha);
+    font-size: 13px; color: var(--cgp-ink-soft); text-align: center;
 }
 @media (max-width: 560px) { .cgp-rodape { font-size: 12px; margin-top: 24px; padding-top: 16px; } }
-.cgp-rodape a { color: var(--gaia-leaf-deep); }
+.cgp-rodape a { color: var(--cgp-leaf-deep); }
 
 @media (prefers-reduced-motion: reduce) {
     .cgp-cartao { transition: none; }

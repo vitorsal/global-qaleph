@@ -18,8 +18,8 @@
 
   // Base da navegacao. Cada rede tem o proprio endereco:
   //
-  //     global.qaleph.com/gaia/painel
-  //     global.qaleph.com/uniclima/riscos
+  //     global.qaleph.com/{rede}/painel
+  //     global.qaleph.com/{rede}/riscos
   //
   // Os arquivos moram em /redes/{modulo}/ e o Hosting reescreve /{rede}/ para
   // la. A sidebar tem de manter a rede ao navegar, senao o usuario sai da rede

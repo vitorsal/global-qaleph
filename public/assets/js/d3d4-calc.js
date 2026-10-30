@@ -17,18 +17,14 @@
 (() => {
     'use strict';
 
-    // Totais fixos da rede (derivados de IES_POR_REDE/PPGS_POR_IES do
-    // curriculo-internacional-mock.js). Duplicados aqui para evitar
-    // acoplamento em tempo de carga.
-    const TOTAL_IES_POR_REDE = {
-        gaia: 6, riuds: 3, uniclima: 3,
-    };
+    // Totais padrão por rede (customizáveis dinamicamente via window.TOTAL_IES_POR_REDE/PPGS)
+    const TOTAL_IES_POR_REDE = Object.assign({
+        demo: 5
+    }, window.TOTAL_IES_POR_REDE || {});
 
-    const TOTAL_PPGS_POR_REDE = {
-        gaia: 20,    // UFG4 + UFRRJ3 + UNISC3 + UFC4 + UFPE3 + UFPA3
-        riuds: 9,    // USP3 + UFPR3 + UFAM3
-        uniclima: 7, // INPE2 + UFRGS2 + UFRN3
-    };
+    const TOTAL_PPGS_POR_REDE = Object.assign({
+        demo: 15
+    }, window.TOTAL_PPGS_POR_REDE || {});
 
     const INDICADORES_D3 = {
         d3_1: { nome: 'Disciplinas em L.E.',          unidade: 'disciplinas/ano', descricao: 'Média anual (FAQ Q26)',     icone: 'fi-rr-book-alt' },

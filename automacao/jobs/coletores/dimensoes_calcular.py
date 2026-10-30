@@ -37,7 +37,7 @@ script nao encosta nela.
 
 Uso:
     python -m automacao.jobs.coletores.dimensoes_calcular --dry-run
-    python -m automacao.jobs.coletores.dimensoes_calcular --rede gaia --ano 2026
+    python -m automacao.jobs.coletores.dimensoes_calcular --rede demo --ano 2026
     python -m automacao.jobs.coletores.dimensoes_calcular --explicar
 """
 

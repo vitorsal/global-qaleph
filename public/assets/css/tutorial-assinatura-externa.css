@@ -1,5 +1,5 @@
 /* ==============================================================================
-   Tutorial: Assinatura de Documentos como Usuário Externo (SEI-UFG / Rede GAIA)
+   Tutorial: Assinatura de Documentos como Usuário Externo (SEI)
    Identidade visual: Azul-marinho #050D1F, Verde #2E7D32, Dourado #CCB87A
    ============================================================================== */
 
@@ -216,7 +216,7 @@ main {
   font-weight: 600;
 }
 
-/* Legenda das instituições da Rede GAIA */
+/* Legenda das instituições da Rede */
 .assoc {
   display: flex;
   flex-wrap: wrap;

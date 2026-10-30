@@ -73,9 +73,9 @@ body { background: var(--color-surface); padding-top: 60px; }
 .cp-sidebar-dot--red { background: var(--color-negative); }
 .cp-sidebar-dot--amber { background: var(--color-warning); }
 .cp-sidebar-dot--gray { background: var(--color-border); }
-.cp-sidebar-dot--riuds { background: #534AB7; }
-.cp-sidebar-dot--uniclima { background: #0F6E56; }
-.cp-sidebar-dot--gaia { background: #BA7517; }
+.cp-sidebar-dot--accent-1 { background: #534AB7; }
+.cp-sidebar-dot--accent-2 { background: #0F6E56; }
+.cp-sidebar-dot--accent-3 { background: #BA7517; }
 
 .cp-sidebar-count {
     margin-left: auto;
@@ -271,9 +271,9 @@ body { background: var(--color-surface); padding-top: 60px; }
     display: inline-flex;
     align-items: center;
 }
-.cp-rede-tag--uniclima { background: #E1F5EE; color: #085041; }
-.cp-rede-tag--riuds { background: #EEEDFE; color: #3C3489; }
-.cp-rede-tag--gaia { background: #FAEEDA; color: #633806; }
+.cp-rede-tag--accent-1 { background: #E1F5EE; color: #085041; }
+.cp-rede-tag--accent-2 { background: #EEEDFE; color: #3C3489; }
+.cp-rede-tag--accent-3 { background: #FAEEDA; color: #633806; }
 
 .cp-pedido-info { flex: 1; min-width: 0; }
 .cp-pedido-titulo { font-size: 14px; font-weight: 500; color: var(--color-text); }
@@ -1018,9 +1018,9 @@ html.darkmode .cp-doc-list-empty { border-color: var(--color-border); background
 
 html.darkmode .cp-summary { border-color: var(--color-border); }
 html.darkmode .cp-summary-hero { border-right-color: var(--color-border); }
-html.darkmode .cp-rede-tag--uniclima { background: rgba(15,110,86,0.15); color: #5DCAA5; }
-html.darkmode .cp-rede-tag--riuds { background: rgba(83,74,183,0.15); color: #AFA9EC; }
-html.darkmode .cp-rede-tag--gaia { background: rgba(186,117,23,0.15); color: #FAC775; }
+html.darkmode .cp-rede-tag--accent-1 { background: rgba(15,110,86,0.15); color: #5DCAA5; }
+html.darkmode .cp-rede-tag--accent-2 { background: rgba(83,74,183,0.15); color: #AFA9EC; }
+html.darkmode .cp-rede-tag--accent-3 { background: rgba(186,117,23,0.15); color: #FAC775; }
 
 /* ── Responsive ── */
 @media (max-width: 960px) {

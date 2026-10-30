@@ -137,7 +137,7 @@
       if (!_avisouSemRede) {
         _avisouSemRede = true;
         console.warn('[CGT] Nenhuma rede na URL. Use /{rede}/{modulo} — '
-                   + 'ex.: /gaia/painel');
+                   + 'ex.: /{rede}/painel');
       }
       return true;
     }

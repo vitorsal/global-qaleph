@@ -1,7 +1,7 @@
 /* ======================================================================
    abertura.js: a abertura pública de uma rede, em /{rede}.
 
-   É a página de divulgação da rede, à moda de pos-ufg.com/gaia: o globo com
+   É a página de divulgação da rede, em /{rede}: o globo com
    as logos da rede, o mapa das instituições com os painéis da Rede em
    números e o orçamento aprovado, para quem ainda NÃO entrou. O botão
    Entrar leva ao sistema, e o menu lateral só existe lá dentro.

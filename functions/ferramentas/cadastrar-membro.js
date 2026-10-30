@@ -38,9 +38,9 @@
  *                            igual à callable `reenviarConvite`
  *   --dry-run                só mostra o que faria — não grava nada, não envia
  *
- * EXEMPLO (Comitê Administrativo da UFG na Rede GAIA)
- *   node ferramentas/cadastrar-membro.js gaia edimardantas@ufg.br comite_administrativo
- *   node ferramentas/cadastrar-membro.js gaia edimardantas@ufg.br comite_administrativo --reenviar
+ * EXEMPLO (Comitê Administrativo de uma Rede)
+ *   node ferramentas/cadastrar-membro.js demo admin@instituicao.edu.br comite_administrativo
+ *   node ferramentas/cadastrar-membro.js demo admin@instituicao.edu.br comite_administrativo --reenviar
  *
  * Se a pessoa já for membro ATIVO da rede, o script recusa e não faz nada —
  * trocar o papel de alguém é a tela (desativar + recadastrar), não este
