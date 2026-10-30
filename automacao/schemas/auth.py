@@ -13,6 +13,13 @@ class GoogleAuthPayload(BaseModel):
     rede: Optional[str] = Field(None, description="Slug da rede selecionada pelo usuário (ex: 'demo')")
 
 
+class LoginAdminPayload(BaseModel):
+    """Payload para autenticação administrativa temporária por usuário e senha."""
+    usuario: str = Field(..., description="Usuário ou e-mail administrativo")
+    senha: str = Field(..., description="Senha de acesso administrativo")
+    rede: Optional[str] = Field(None, description="Slug da rede selecionada pelo usuário (ex: 'demo')")
+
+
 class UsuarioResponse(BaseModel):
     """Dados cadastrais e identificação do usuário autenticado."""
     id: str

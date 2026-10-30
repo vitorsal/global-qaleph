@@ -16,6 +16,7 @@ from automacao.core.database import get_db
 from automacao.core.security import gerar_hash_cpf, obter_usuario_logado
 from automacao.schemas.auth import (
     GoogleAuthPayload,
+    LoginAdminPayload,
     AuthLoginResponse,
     AuthMeResponse,
     MinhasRedesResponse,
@@ -56,6 +57,19 @@ def login_google(
     registra/atualiza o usuário no banco de dados e emite um JWT de sessão.
     """
     resultado = auth_service.autenticar_google(payload=payload, db=db)
+    return AuthLoginResponse(**resultado)
+
+
+@router.post("/login-admin", response_model=AuthLoginResponse, summary="Login administrativo temporário com usuário e senha")
+def login_admin(
+    payload: LoginAdminPayload,
+    db: Session = Depends(get_db),
+) -> AuthLoginResponse:
+    """
+    Autentica o administrador com usuário e senha definidos nas variáveis de ambiente.
+    Retorna JWT com perfil de plataforma e sessão ativa.
+    """
+    resultado = auth_service.autenticar_admin(payload=payload, db=db)
     return AuthLoginResponse(**resultado)
 
 

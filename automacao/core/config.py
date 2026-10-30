@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     JWT_EXPIRATION_HOURS: int = 168  # 7 dias
     GOOGLE_CLIENT_ID: Optional[str] = ""
     CPF_HMAC_KEY: Optional[str] = None
+    ADMIN_USER: str = "admin@qaleph.io"
+    ADMIN_PASSWORD: str = "admin_temporario_2026"
 
     # Armazenamento de Arquivos
     UPLOAD_DIR: str = str(ROOT_DIR / "uploads")

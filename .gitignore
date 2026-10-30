@@ -9,8 +9,6 @@ serviceAccount*.json
 
 # ── Build e dependências ────────────────────────────────────────────────
 node_modules/
-functions/lib/
-functions/*.log
 __pycache__/
 *.pyc
 .cache/

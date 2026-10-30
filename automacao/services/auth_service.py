@@ -90,6 +90,87 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> Dict[str, Any]
     }
 
 
+def autenticar_admin(payload: Any, db: Session) -> Dict[str, Any]:
+    """
+    Autentica o acesso administrativo temporário através de usuário e senha
+    configurados nas variáveis de ambiente (.env).
+    """
+    import hmac
+    from fastapi import HTTPException, status
+    from automacao.core.config import settings
+
+    usuario_esperado = (settings.ADMIN_USER or "").strip().lower()
+    senha_esperada = settings.ADMIN_PASSWORD or ""
+
+    usuario_recebido = (payload.usuario or "").strip().lower()
+    senha_recebida = payload.senha or ""
+
+    valido = (
+        hmac.compare_digest(usuario_recebido.encode("utf-8"), usuario_esperado.encode("utf-8"))
+        and hmac.compare_digest(senha_recebida.encode("utf-8"), senha_esperada.encode("utf-8"))
+    )
+
+    if not valido:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário ou senha administrativa inválidos.",
+        )
+
+    agora = datetime.now(timezone.utc)
+    email_admin = settings.ADMIN_USER.strip().lower()
+
+    # Localiza ou cadastra o usuário com privilégios de plataforma no banco
+    usuario = db.query(Usuario).filter(Usuario.email == email_admin).first()
+    if not usuario:
+        usuario = Usuario(
+            id=uuid.uuid4(),
+            email=email_admin,
+            nome="Administrador Qaleph",
+            plataforma=True,
+            criado_em=agora,
+            atualizado_em=agora,
+        )
+        db.add(usuario)
+        db.commit()
+        db.refresh(usuario)
+    else:
+        if not usuario.plataforma:
+            usuario.plataforma = True
+            usuario.atualizado_em = agora
+            db.commit()
+            db.refresh(usuario)
+
+    usuario_dict = {
+        "id": str(usuario.id),
+        "email": usuario.email,
+        "nome": usuario.nome or "Administrador Qaleph",
+        "foto": usuario.foto,
+        "plataforma": True,
+    }
+
+    # Emite JWT assinado com privilégio de plataforma
+    token_jwt = security.criar_jwt(usuario_dict)
+
+    # Determina a rede alvo da sessão
+    rede_alvo = payload.rede or settings.CGT_REDE or "demo"
+
+    # Resolve o contexto de membro na rede
+    sessao = resolver_sessao_membro(
+        email=usuario.email,
+        rede=rede_alvo,
+        is_plataforma=True,
+        db=db,
+    )
+    sessao["foto"] = usuario.foto
+
+    return {
+        "ok": True,
+        "token": token_jwt,
+        "usuario": usuario_dict,
+        "sessao": sessao,
+    }
+
+
 def resolver_sessao_membro(
     email: str,
     rede: Optional[str],

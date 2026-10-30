@@ -5,881 +5,151 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Global.Qaleph — gestão de redes do CAPES-Global.edu</title>
     <meta name="description" content="Sistema de gestão para as redes de internacionalização da pós-graduação do programa CAPES-Global.edu: plano de ação, orçamento, bolsas, indicadores e os prazos de prestação de contas.">
-    <!-- Indexável. Era `noindex, nofollow`, de quando esta página era só uma
-         passagem para o painel. Ela passou a ser a porta pública do produto —
-         explica o que o sistema faz, leva à política e aos termos, e é o
-         endereço que a tela de consentimento do Google aponta como página
-         inicial do app. Página que precisa ser encontrada e conferida por
-         terceiros não se esconde dos buscadores. -->
 
-    <!--
-      A porta de entrada da rede.
-
-      Para quem já entrou ela continua sendo uma passagem: assim que o vínculo chega,
-      vai para o painel da rede correspondente (/{rede}/painel).
-      Para quem não entrou ela apresenta o hero institucional da rede via `hero-widget.js`,
-      e o login é o passo seguinte.
-    -->
-
+    <!-- Temas, internacionalização e acessibilidade -->
     <script src="/assets/js/theme.js"></script>
-    <!-- Antes do acessibilidade.js, e sem defer: o idioma tem de valer antes
-         da primeira pintura, e quem lê `<html lang>` para escolher a voz da
-         leitura em voz alta precisa encontrá-lo já certo. -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
+
+    <!-- Folhas de estilo -->
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
-    <!-- Ícones e estilo da caixa de login: são os do gate, e o gate é o mesmo
-         das telas do sistema. -->
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/teste.css">
+    <link rel="stylesheet" href="/assets/css/redes.css">
 
-    <style>
-        /* O hero deixou de ser a página inteira: agora HÁ o que ler abaixo
-           dele. `height: 100%` no body prendia a página na altura da janela e
-           impedia a rolagem de alcançar o que vem depois. */
-        body { margin: 0; background: #050d1f; overflow-x: hidden; }
-        /* `dvh` para o hero não pular quando a barra do navegador some no
-           telefone; a linha anterior é o que os navegadores antigos leem. */
-        #hero { height: 100vh; height: 100dvh; }
-
-        /* A seta de rolagem volta: ela prometia uma página abaixo do hero, e
-           agora a promessa é verdadeira. */
-
-        /* ── O que o sistema é ──────────────────────────────────────────────
-           Esta seção existe por dois motivos, e os dois são de fora do código.
-
-           Quem chega em `global.qaleph.com` sem convite via um globo e um
-           botão Entrar, e nada dizia o que havia atrás deles — a porta do
-           produto não se apresentava.
-
-           E a verificação de marca do Google recusou a tela de consentimento
-           por isso, com estas palavras: "A página inicial não explica a
-           finalidade do app" e "o nome do app não corresponde ao nome na sua
-           página inicial". Sem esta seção, o popup de login continua exibindo
-           `global-qaleph.firebaseapp.com` no lugar do nome.
-
-           O tom continua o do hero — mesmo azul, mesma escala — para a
-           passagem de um para o outro não parecer outro site. */
-        /* Claro entre dois escuros.
-           O hero e o rodapé seguram as pontas em azul-noite, e o meio — que é
-           onde se LÊ — vira papel. Texto longo sobre fundo escuro cansa, e
-           esta é a única parte da página feita para ser lida inteira.
-           A paleta é a mesma dos e-mails e das páginas jurídicas: azul da hero
-           nos títulos, e o acento cor de selo. */
-        .lp-sobre {
-            background: #f2f5fa; color: #25303f;
-            padding: 84px 24px 80px;
-        }
-        .lp-env { max-width: 860px; margin: 0 auto; }
-
-        .lp-marca {
-            font-size: 13px; font-weight: 700; letter-spacing: 2px;
-            /* O selo dos e-mails (#A16207) dá 4,51:1 sobre este fundo — passa
-               por um centésimo, e margem assim quebra com qualquer ajuste
-               futuro no tom do papel. Este é o mesmo âmbar, dois passos mais
-               escuro: 5,49:1. */
-            text-transform: uppercase; color: #8f5606; margin: 0 0 16px;
-        }
-        .lp-sobre h1 {
-            margin: 0 0 22px; font-size: clamp(28px, 4.6vw, 42px);
-            font-weight: 600; line-height: 1.2; color: #0a1f45;
-            letter-spacing: -0.4px; text-wrap: balance;
-        }
-        .lp-lead {
-            margin: 0 0 18px; font-size: clamp(17px, 2.2vw, 20px);
-            line-height: 1.65; color: #1c2735; max-width: 62ch;
-        }
-        .lp-sobre p { line-height: 1.75; max-width: 62ch; }
-        .lp-sobre strong { color: #0a1f45; }
-
-        .lp-oque {
-            display: grid; gap: 18px; margin: 44px 0 0;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        }
-        .lp-item {
-            background: #fff; border: 1px solid #dde5f0;
-            border-radius: 10px; padding: 20px 22px;
-        }
-        .lp-item h2 {
-            margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #0a1f45;
-        }
-        .lp-item p { margin: 0; font-size: 14px; line-height: 1.7; color: #46566c; }
-
-        .lp-nota {
-            margin: 40px 0 0; padding: 20px 24px;
-            background: #e9eff8; border-left: 3px solid #1a3a6e;
-            border-radius: 0 8px 8px 0; font-size: 15px; color: #1c2735;
-        }
-        .lp-nota p { margin: 0; }
-
-        /* ── Seletor de idioma, na linha de comandos do hero ────────────────
-           Canto esquerdo, na altura do "Entrar" e dos botões de som e vídeo.
-           A tinta é a deles: o verde do sistema não existe sobre #050d1f — ali
-           ele apaga —, então vale o mesmo vidro com borda ciano do `.hgo-cta`,
-           e a mesma altura de 40px, para os quatro pousarem na mesma linha. */
-        .lp-idioma-hero {
-            position: fixed; top: 20px; left: 20px; z-index: 60;
-            transition: opacity .35s ease, transform .35s ease;
-        }
-        .lp-idioma-hero .qg-idioma-btn {
-            height: 40px; padding: 0 18px;
-            border: 1.5px solid rgba(125, 207, 255, .55);
-            border-radius: 999px;
-            background: rgba(66, 165, 245, .16);
-            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-            color: #eaf3ff;
-            font-size: 13px; font-weight: 600; letter-spacing: .02em;
-            transition: background .25s ease, border-color .25s ease;
-        }
-        .lp-idioma-hero .qg-idioma-btn:hover {
-            background: rgba(66, 165, 245, .3); border-color: #7dcfff;
-        }
-        .lp-idioma-hero .qg-idioma-btn:focus-visible {
-            outline: 2px solid #7dcfff; outline-offset: 3px;
-        }
-        /* O menu cai sobre o céu escuro: painel claro ali seria um bloco branco
-           no meio da noite. Segue a mesma família de vidro do botão. */
-        .lp-idioma-hero .qg-idioma-menu {
-            background: rgba(9, 22, 48, .94);
-            border-color: rgba(125, 207, 255, .35);
-            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-        }
-        .lp-idioma-hero .qg-idioma-item { color: #dce9fb; }
-        .lp-idioma-hero .qg-idioma-item:hover { background: rgba(66, 165, 245, .22); }
-        .lp-idioma-hero .qg-idioma-item[aria-checked="true"] { color: #7dcfff; }
-
-        /* Some quando o hero sai da tela, pela mesma razão que o "Entrar" some:
-           daqui para baixo o fundo é claro, e vidro azul sobre papel não se lê.
-           `visibility` junto do `opacity` para o botão não continuar recebendo
-           foco de teclado depois de invisível. */
-        .lp-idioma-hero.lp-idioma-oculto {
-            opacity: 0; visibility: hidden; transform: translateY(-8px);
-        }
-
-        /* Em /{rede}, com a abertura no ar, o canto superior esquerdo é das
-           logos da rede (gov.br em primeiro). O seletor vai para a direita,
-           ao lado do Entrar: 124px é o `right` do Entrar com som e vídeo
-           ligados (o widget calcula), 83px a largura dele, 12px o vão. */
-        body.tem-abertura .lp-idioma-hero { left: auto; right: 219px; }
-
-        @media (max-width: 620px) {
-            /* Acompanha o `top: 16px` que os controles do hero assumem quando
-               não há barra de logos. */
-            .lp-idioma-hero { top: 16px; left: 16px; }
-            /* Com logos, o widget desce os controles para 100px, abaixo da
-               barra; o seletor desce junto, do lado oposto ao Entrar. */
-            body.tem-abertura .lp-idioma-hero { top: 100px; left: 16px; right: auto; }
-            .lp-idioma-hero .qg-idioma-btn {
-                height: 32px; padding: 0 13px; border-width: 1px; font-size: 12.5px;
-            }
-        }
-
-        /* Faixa própria, um tom abaixo do corpo da página. O escurecimento é
-           o que o separa sem precisar de uma linha divisória — a mesma
-           gradação que o hero usa entre `--bg-mid` e `--bg-deep`. */
-        .lp-rodape {
-            background: #030913;
-            border-top: 1px solid #16244071;
-            padding: 34px 24px 44px;
-            font-size: 13px; line-height: 1.75; color: #8fa2c2;
-        }
-        .lp-rodape p { margin: 0 0 14px; max-width: 74ch; }
-        .lp-rodape p:last-child { margin-bottom: 0; }
-        .lp-rodape a { color: #9dc4ff; }
-        /* Os dois links abrem o rodapé: são o que se vem buscar aqui, e o
-           resto é identificação. */
-        .lp-rodape .lp-legal {
-            font-size: 13.5px; font-weight: 600; margin-bottom: 18px;
-        }
-        /* A isenção é a letra miúda da letra miúda: verdadeira, necessária, e
-           não é o que ninguém veio ler. */
-        .lp-rodape .lp-isencao { font-size: 12px; color: #6f82a1; }
-
-        @media (max-width: 620px) {
-            .lp-sobre { padding-top: 56px; }
-            .lp-oque { margin-top: 32px; }
-        }
-
-        /* A caixa de login abre POR CIMA do globo, e não sobre a chapa cinza
-           que o gate usa nas telas do sistema: ali não há nada atrás que
-           mereça ser visto, aqui há. O escuro é o mesmo `--bg-deep` do hero. */
-        #cgt-gate {
-            background: rgba(5, 13, 31, 0.78);
-            -webkit-backdrop-filter: blur(6px);
-            backdrop-filter: blur(6px);
-        }
-
-        /* Escolha de rede: só aparece para quem tem mais de uma. Cada item é
-           um <a> de verdade — abrir em nova aba é gesto comum de quem atua em
-           duas redes, e um <button> com JS tiraria isso da pessoa. */
-        .lp-redes { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; }
-        .lp-redes .cgt-gate-btn {
-            display: flex; align-items: center; justify-content: space-between;
-            gap: 12px; text-decoration: none; text-align: left;
-        }
-        .lp-papel {
-            font-size: 11.5px; opacity: 0.66; text-transform: lowercase;
-            white-space: nowrap;
-        }
-
-        /* O código de erro do servidor. Fica legível para quem for procurar,
-           sem competir com a instrução que a pessoa precisa ler primeiro. */
-        .lp-detalhe { font-size: 11.5px; opacity: 0.6; }
-
-        /* Por que a pessoa foi trazida para cá, na tela de escolha de rede.
-           Discreta: a instrução que ela precisa seguir são os botões abaixo,
-           e este parágrafo só responde a pergunta "por que eu saí de lá?". */
-        .lp-desvio {
-            font-size: 12.5px; opacity: 0.72; margin: 0 0 14px;
-            line-height: 1.5; text-align: left;
-        }
-        .lp-desvio code {
-            font-size: 0.92em; padding: 0.1em 0.3em; border-radius: 3px;
-            background: rgba(127, 127, 127, 0.18);
-        }
-
-        /* ── Aviso de desvio, para quem ainda não entrou ──────────────────
-           Era uma linha no rodapé do hero, e ficava ilegível sobre o globo:
-           o texto que explica por que a pessoa saiu de onde estava competia
-           com uma animação de tela cheia e perdia. Como caixa, ele para a
-           tela — que é o que um desvio merece — e traz o botão Entrar junto,
-           porque explicar sem oferecer o próximo passo é meio caminho.
-
-           Não usa a caixa do gate de propósito: aquela é modal sem saída (os
-           avisos dela não fecham, e é certo que não fechem), e aqui a pessoa
-           PRECISA poder fechar para alcançar o Entrar do cabeçalho. */
-        .lp-modal {
-            position: fixed; inset: 0; z-index: 1000;
-            display: flex; align-items: center; justify-content: center;
-            padding: 20px;
-            background: rgba(3, 8, 20, 0.72);
-            backdrop-filter: blur(3px);
-            animation: lp-fade 160ms ease-out;
-        }
-        @keyframes lp-fade { from { opacity: 0 } to { opacity: 1 } }
-        @media (prefers-reduced-motion: reduce) {
-            .lp-modal { animation: none; }
-        }
-
-        .lp-modal-caixa {
-            position: relative;
-            width: min(460px, 100%);
-            box-sizing: border-box;
-            padding: 28px 28px 24px;
-            border-radius: 14px;
-            background: #0d1b36;
-            border: 1px solid rgba(120, 170, 255, 0.22);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-            color: #e8eefc;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            text-align: left;
-        }
-        .lp-modal-caixa h2 {
-            margin: 0 0 10px; font-size: 19px; font-weight: 600; color: #fff;
-        }
-        .lp-modal-caixa p {
-            margin: 0 0 14px; font-size: 14px; line-height: 1.6;
-            color: #c2d2ee;
-        }
-        .lp-modal-caixa p:last-of-type { margin-bottom: 20px; }
-        /* Cores opacas, e não rgba sobre o fundo: o valor final fica escrito,
-           dá para conferir o contraste lendo, e o verificador não precisa
-           adivinhar o que está atrás. */
-        .lp-modal-caixa code {
-            font-size: 0.92em; padding: 0.12em 0.4em; border-radius: 4px;
-            background: #1e3256; color: #e6efff;
-        }
-        .lp-modal-acoes { display: flex; gap: 10px; flex-wrap: wrap; }
-        .lp-modal-btn {
-            flex: 1 1 auto; padding: 11px 18px; border-radius: 8px;
-            font-size: 14px; font-weight: 600; cursor: pointer;
-            border: 1px solid #34517f;
-            background: #122341; color: #dbe6fa;
-            font-family: inherit;
-        }
-        .lp-modal-btn:hover { background: #1c2f52; }
-        .lp-modal-btn-principal {
-            background: #2f6fd0; border-color: #2f6fd0; color: #fff;
-        }
-        .lp-modal-btn-principal:hover { background: #3a7ee4; }
-        .lp-modal-btn:focus-visible {
-            outline: 2px solid #7fb0ff; outline-offset: 2px;
-        }
-        .lp-modal-x {
-            position: absolute; top: 10px; right: 12px;
-            width: 30px; height: 30px; padding: 0;
-            border: none; border-radius: 50%;
-            background: #0d1b36; color: #b9c9e4;
-            font-size: 19px; line-height: 1; cursor: pointer;
-        }
-        .lp-modal-x:hover { background: #1c2f52; color: #ffffff; }
-        .lp-modal-x:focus-visible { outline: 2px solid #7fb0ff; outline-offset: 2px; }
-
-        /* Falha de carga do gate. Não depende de teste.css nem de gate.js —
-           é justamente quando um deles não veio que esta linha precisa vir.
-           É o único texto que ainda mora sobre o globo, e por um motivo: se o
-           gate não carregou, não há caixa nem botão para oferecer. */
-        .lp-falha {
-            position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%);
-            margin: 0; z-index: 10; max-width: 90vw; text-align: center;
-            font-size: 13px; color: #ffd7d7;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        }
-    </style>
-
-    <!-- Antes do gate.js: é este sinal que o impede de tomar a tela. -->
-    <script>window.CGT_GATE_MANUAL = true;</script>
+    <!-- Roteamento e autenticação -->
     <script src="/assets/js/rotas.js"></script>
+    <script defer src="/redes/index.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
-    <!-- Quem entra em `/` não disse de que rede é. Só o servidor sabe responder
-         isso — ver functions/src/minhasRedes.ts. -->
     <script defer src="/assets/js/callables.js"></script>
 </head>
 <body>
 
-<!--
-  A pagina inteira, do hero ao fim do texto, e o conteudo principal: e para
-  onde o link de pular leva, e e o landmark que o leitor de tela procura para
-  sair da moldura e chegar no assunto. O rodape fica FORA, porque rodape nao e
-  conteudo -- e o mesmo criterio que ja separou a faixa .lp-rodape da coluna
-  de texto.
--->
 <main id="conteudo">
 
-<!--
-  O seletor de idioma, na mesma linha de comandos do hero e no canto oposto ao
-  "Entrar".
+    <!-- Seletor de idioma -->
+    <div class="lp-idioma-hero" id="lp-idioma-hero" data-qg-idioma="esquerda"></div>
 
-  Estava no rodapé, e medir mostrou por que aquilo não servia: ficava a 1.970px
-  do topo de uma página de 2.207px — 89% para baixo, duas telas e meia de
-  rolagem. O argumento de que a detecção automática do navegador já resolveria
-  só vale quando ela acerta; um pesquisador estrangeiro num computador de
-  laboratório com o Chrome em português cairia numa página em português sem
-  nenhum jeito visível de sair dela, na porta de um programa que se chama
-  CAPES-Global.
+    <!-- Hero com o globo interativo -->
+    <div id="hero"></div>
 
-  Fora do #hero de propósito: o widget do globo é genérico e serve outras
-  telas, e o idioma não é assunto dele.
--->
-<div class="lp-idioma-hero" id="lp-idioma-hero" data-qg-idioma="esquerda"></div>
+    <!-- Apresentação do produto -->
+    <section class="lp-sobre">
+        <div class="lp-env">
+            <p class="lp-marca">Global.Qaleph</p>
 
-<div id="hero"></div>
+            <h1 data-t>O sistema de gestão das redes do CAPES-Global.edu</h1>
 
-<!--
-  O nome escrito por extenso, e a finalidade em uma frase.
+            <p class="lp-lead" data-t-html>
+                O <strong>Global.Qaleph</strong> reúne num lugar só o que a gestão de uma
+                rede de internacionalização da pós-graduação hoje espalha por dezenas de
+                planilhas — do plano de ação aos prazos de prestação de contas à CAPES.
+            </p>
 
-  A ordem é deliberada: quem rola o globo quer saber ONDE chegou antes de
-  saber o que pode fazer. E o revisor do Google procura exatamente estas duas
-  coisas — o nome que consta da tela de consentimento, e uma explicação do que
-  o aplicativo faz.
--->
-<section class="lp-sobre">
-  <div class="lp-env">
+            <p data-t>
+                Ele atende as redes aprovadas no Edital CAPES nº 13/2025, formadas por
+                universidades e institutos federais e estaduais de todo o país. Cada rede
+                tem o seu espaço, e nenhuma enxerga os dados da outra.
+            </p>
 
-    <p class="lp-marca">Global.Qaleph</p>
+            <div class="lp-oque">
+                <div class="lp-item">
+                    <h2 data-t>Plano de ação</h2>
+                    <p data-t>Temas estratégicos, projetos, instituições participantes, ODS e
+                    políticas públicas a que cada tema responde.</p>
+                </div>
+                <div class="lp-item">
+                    <h2 data-t>Orçamento e pedidos</h2>
+                    <p data-t>O recurso aprovado por exercício e rubrica, e os pedidos de missão,
+                    diária, passagem e bolsa — do envio à aprovação e à prestação de contas.</p>
+                </div>
+                <div class="lp-item">
+                    <h2 data-t>Pessoas e mobilidade</h2>
+                    <p data-t>Bolsistas e participantes, com os prazos do termo de outorga que
+                    produzem devolução de recurso quando estouram.</p>
+                </div>
+                <div class="lp-item">
+                    <h2 data-t>Cooperação e produção</h2>
+                    <p data-t>Convênios, parcerias, currículo internacional e a produção
+                    científica vinculada a cada tema.</p>
+                </div>
+                <div class="lp-item">
+                    <h2 data-t>Indicadores</h2>
+                    <p data-t>As sete dimensões do Anexo III do edital, com linha de base e
+                    acompanhamento semestral.</p>
+                </div>
+                <div class="lp-item">
+                    <h2 data-t>Prestação de contas</h2>
+                    <p data-t>O cronograma das peças devidas à CAPES, calculado a partir da
+                    vigência, com aviso de prazo a quem responde por ele.</p>
+                </div>
+            </div>
 
-    <h1 data-t>O sistema de gestão das redes do CAPES-Global.edu</h1>
-
-    <p class="lp-lead" data-t-html>
-      O <strong>Global.Qaleph</strong> reúne num lugar só o que a gestão de uma
-      rede de internacionalização da pós-graduação hoje espalha por dezenas de
-      planilhas — do plano de ação aos prazos de prestação de contas à CAPES.
-    </p>
-
-    <p data-t>
-      Ele atende as redes aprovadas no Edital CAPES nº 13/2025, formadas por
-      universidades e institutos federais e estaduais de todo o país. Cada rede
-      tem o seu espaço, e nenhuma enxerga os dados da outra.
-    </p>
-
-    <div class="lp-oque">
-      <div class="lp-item">
-        <h2 data-t>Plano de ação</h2>
-        <p data-t>Temas estratégicos, projetos, instituições participantes, ODS e
-        políticas públicas a que cada tema responde.</p>
-      </div>
-      <div class="lp-item">
-        <h2 data-t>Orçamento e pedidos</h2>
-        <p data-t>O recurso aprovado por exercício e rubrica, e os pedidos de missão,
-        diária, passagem e bolsa — do envio à aprovação e à prestação de contas.</p>
-      </div>
-      <div class="lp-item">
-        <h2 data-t>Pessoas e mobilidade</h2>
-        <p data-t>Bolsistas e participantes, com os prazos do termo de outorga que
-        produzem devolução de recurso quando estouram.</p>
-      </div>
-      <div class="lp-item">
-        <h2 data-t>Cooperação e produção</h2>
-        <p data-t>Convênios, parcerias, currículo internacional e a produção
-        científica vinculada a cada tema.</p>
-      </div>
-      <div class="lp-item">
-        <h2 data-t>Indicadores</h2>
-        <p data-t>As sete dimensões do Anexo III do edital, com linha de base e
-        acompanhamento semestral.</p>
-      </div>
-      <div class="lp-item">
-        <h2 data-t>Prestação de contas</h2>
-        <p data-t>O cronograma das peças devidas à CAPES, calculado a partir da
-        vigência, com aviso de prazo a quem responde por ele.</p>
-      </div>
-    </div>
-
-    <div class="lp-nota">
-      <p data-t-html><strong>O acesso é por convite.</strong> Não há autocadastro: quem
-      entra foi cadastrado por quem administra uma das redes, e recebe o
-      endereço por e-mail. Se você deveria ter acesso e ainda não tem, procure
-      o Comitê Administrativo da sua rede.</p>
-    </div>
-
-  </div>
-</section>
+            <div class="lp-nota">
+                <p data-t-html><strong>O acesso é por convite.</strong> Não há autocadastro: quem
+                entra foi cadastrado por quem administra uma das redes, e recebe o
+                endereço por e-mail. Se você deveria ter acesso e ainda não tem, procure
+                o Comitê Administrativo da sua rede.</p>
+            </div>
+        </div>
+    </section>
 
 </main>
 
-<!--
-  Rodapé de página, e não último parágrafo do texto.
+<!-- Modal de Login Administrativo por Senha -->
+<div id="login-admin-modal" class="lp-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="login-admin-tit">
+    <div class="lp-modal-caixa">
+        <button type="button" class="lp-modal-x" id="login-admin-fechar" aria-label="Fechar">&times;</button>
+        <h2 id="login-admin-tit">Acesso Administrativo</h2>
+        <p>Informe o usuário e a senha administrativa para acessar o painel de gestão.</p>
 
-  Estava dentro da coluna de conteúdo, e por isso se lia como mais um bloco do
-  que vinha antes — a pessoa terminava de ler sobre indicadores e emendava na
-  razão social. Solto aqui fora, com faixa própria, ele é o que se procura no
-  pé de um site: quem responde, como falar, e onde estão as peças jurídicas.
--->
+        <form id="form-login-admin" autocomplete="on">
+            <div id="login-admin-erro" class="lp-detalhe" style="color: #ff8b8b; margin-bottom: 14px; display: none;"></div>
+
+            <div style="margin-bottom: 14px;">
+                <label for="admin-usuario" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #c2d2ee;">Usuário / E-mail</label>
+                <input type="text" id="admin-usuario" name="usuario" required
+                    style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 6px; background: #122341; border: 1px solid #34517f; color: #fff; font-size: 14px;"
+                    placeholder="admin@qaleph.io" value="admin@qaleph.io">
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label for="admin-senha" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #c2d2ee;">Senha</label>
+                <input type="password" id="admin-senha" name="senha" required
+                    style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 6px; background: #122341; border: 1px solid #34517f; color: #fff; font-size: 14px;"
+                    placeholder="••••••••">
+            </div>
+
+            <div class="lp-modal-acoes">
+                <button type="submit" class="lp-modal-btn lp-modal-btn-principal" id="btn-submit-login">Entrar</button>
+                <button type="button" class="lp-modal-btn" id="btn-cancelar-login">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Rodapé institucional -->
 <footer class="lp-rodape">
-  <div class="lp-env">
-    <p class="lp-legal">
-      <a href="/privacidade">Política de Privacidade</a> ·
-      <a href="/termos">Termos de Serviço</a> ·
-      <a href="/acessibilidade">Acessibilidade</a>
-    </p>
-    <p>
-      Global.Qaleph é desenvolvido e operado por Qaleph Tecnologia Inova
-      Simples I.S. - ME, CNPJ 66.669.846/0001-27.<br>
-      Dúvidas e suporte: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.
-    </p>
-    <p class="lp-isencao">
-      CAPES-Global.edu é um programa da Coordenação de Aperfeiçoamento de
-      Pessoal de Nível Superior.
-    </p>
-  </div>
+    <div class="lp-env">
+        <p class="lp-legal">
+            <a href="/privacidade">Política de Privacidade</a> ·
+            <a href="/termos">Termos de Serviço</a> ·
+            <a href="/acessibilidade">Acessibilidade</a>
+        </p>
+        <p>
+            Global.Qaleph é desenvolvido e operado por Qaleph Tecnologia Inova
+            Simples I.S. - ME, CNPJ 66.669.846/0001-27.<br>
+            Dúvidas e suporte: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.
+        </p>
+        <p class="lp-isencao">
+            CAPES-Global.edu é um programa da Coordenação de Aperfeiçoamento de
+            Pessoal de Nível Superior.
+        </p>
+    </div>
 </footer>
-
-<script>
-(function () {
-    'use strict';
-
-    // Quem resolve a rede é o rotas.js, igual ao nav.js, ao gate.js e ao
-    // db.js. Aqui o `null` importa: esta é a única página que existe TAMBÉM
-    // fora de uma rede — é o "endereço sem rede", e é ele que explica o que
-    // fazer. Por isso não cai em `/redes/` como as outras.
-    //
-    // Este bloco é <script> inline no <body>: roda DURANTE o parse, antes de
-    // qualquer `defer`. Por isso o rotas.js é carregado sem `defer` — se ele
-    // fosse diferido, `CGT_ROTAS` ainda seria undefined aqui e o TypeError
-    // abortaria o IIFE inteiro, deixando a porta de entrada de todo cliente
-    // numa tela preta: sem globo, sem botão Entrar e sem o aviso de endereço
-    // sem rede. É diferente do `window.CGT_GATE &&` mais abaixo, que existe
-    // porque o gate.js é mesmo diferido e pode não ter carregado ainda.
-    const BASE = (function () {
-        const r = window.CGT_ROTAS.rede();
-        return r ? '/' + r + '/' : null;
-    })();
-
-    const hero = document.getElementById('hero');
-
-    // O hero monta na hora, para quem chega ver o globo e não uma tela preta
-    // esperando o Firebase responder. Quem já tem sessão sai daqui em seguida.
-    const s = document.createElement('script');
-    s.src = '/redes/hero-globo/hero-widget.js';
-    s.onload = function () {
-        window.CapesHeroGlobo.mount(hero, {
-            // Sem logos de universidade específica: o sistema é multi-rede agnóstico.
-            logos: false,
-            assinatura: 'Qaleph Tecnologia &middot; '
-                + '<a href="mailto:global@qaleph.com" style="color:inherit;">global@qaleph.com</a>',
-            // Não há navbar nesta página para o hero esconder.
-            hideNavbarSelector: null,
-            // O botão existe SEMPRE. Ele dependia de haver rede no endereço, e
-            // em `/` — a raiz do domínio, o endereço que a pessoa digita
-            // primeiro — não há: a porta de entrada do produto não tinha porta,
-            // só um recado mandando adivinhar o próprio endereço. Descobrir de
-            // que rede alguém é passou a ser trabalho do sistema.
-            acao: { rotulo: 'Entrar', id: 'lp-entrar' },
-        });
-
-        /* O seletor de idioma acompanha o sumiço do "Entrar".
-         *
-         * Os controles do hero desaparecem quando ele sai da tela, e o seletor
-         * precisa fazer o mesmo por um motivo concreto: daqui para baixo o
-         * fundo vira papel claro, e o vidro azul dele ficaria ilegível — um
-         * borrão sobre o texto que a pessoa está lendo.
-         *
-         * Observador em vez de ouvir `scroll`: a pergunta é "o hero ainda está
-         * à vista?", e essa é exatamente a pergunta que o IntersectionObserver
-         * responde, sem disparar a cada pixel rolado.
-         */
-        const slotIdioma = document.getElementById('lp-idioma-hero');
-        if (slotIdioma && 'IntersectionObserver' in window) {
-            new IntersectionObserver(function (entradas) {
-                slotIdioma.classList.toggle('lp-idioma-oculto', !entradas[0].isIntersecting);
-            }, { threshold: 0.15 }).observe(hero);
-        }
-
-        const btn = document.getElementById('lp-entrar');
-        if (btn) btn.addEventListener('click', function () {
-            // Dentro de um quadro (a porta de entrada embutida no site
-            // institucional de uma rede), o login NÃO acontece aqui:
-            // o Firebase Auth num iframe de outro domínio cai no bloqueio de
-            // armazenamento de terceiros (Safari, Firefox, Chrome com
-            // cookies de terceiros desligados), e o sistema inteiro dentro
-            // do quadro seria um sistema sem endereço na barra. O clique,
-            // que é o gesto do usuário que os navegadores exigem para um
-            // quadro navegar a janela de cima, leva a janela inteira ao
-            // sistema; se o navegador recusar, abre em nova aba.
-            if (EMBUTIDA) { sairDoQuadro(); return; }
-            if (window.CGT_GATE) { window.CGT_GATE.entrar(); return; }
-            // Aqui havia só `if (window.CGT_GATE)`. Quando o gate.js não
-            // carregava, o clique não fazia NADA — e botão morto é
-            // indistinguível de sistema lento, então ninguém reporta. Foi
-            // assim que um erro de sintaxe no gate.js ficou de pé: ele
-            // derrubava o login de TODAS as telas, calado.
-            loginIndisponivel();
-        });
-
-        // Quem foi desviado para cá e ainda não entrou precisa saber por quê —
-        // senão o clique em Entrar parece um começo, e não a continuação do
-        // que ela estava tentando fazer. Roda depois do IIFE (é `onload`),
-        // então `RECUSADO` já existe.
-        abrirPopupDesvio();
-    };
-
-    /** O gate não carregou. Dizer isso é melhor do que um botão que não reage. */
-    function loginIndisponivel() {
-        let p = document.getElementById('lp-falha');
-        if (!p) {
-            p = document.createElement('p');
-            p.id = 'lp-falha';
-            p.className = 'lp-falha';
-            hero.appendChild(p);
-        }
-        p.textContent = 'O login não carregou. Recarregue a página — se continuar '
-            + 'assim, avise ' + CONTATO + '.';
-    }
-    document.body.appendChild(s);
-
-    /**
-     * Entrou: daqui em diante quem manda é o sistema.
-     *
-     * `replace` para o botão voltar não devolver à porta de entrada de quem
-     * já está dentro — de onde ele seria mandado para frente outra vez.
-     */
-    function entrou() {
-        if (!BASE) return;
-        // Embutida e já com sessão: tenta sair do quadro (sem gesto do
-        // usuário o navegador pode recusar); recusou, fica no quadro.
-        if (EMBUTIDA) { try { window.top.location.replace(DESTINO); return; } catch (_) { /* segue dentro */ } }
-        window.location.replace(BASE + 'painel/');
-    }
-
-    /** A página está dentro de um iframe de outro site (o Weby da rede). */
-    const EMBUTIDA = (function () {
-        try { return window.self !== window.top; } catch (_) { return true; }
-    })();
-    /** Onde o sistema começa para quem sai do quadro: o painel da rede,
-     *  que pede login se não houver sessão; sem rede no endereço, a raiz. */
-    const DESTINO = window.location.origin + (BASE ? BASE + 'painel/' : '/');
-
-    function sairDoQuadro() {
-        try {
-            window.top.location.href = DESTINO;
-        } catch (_) {
-            window.open(DESTINO, '_blank', 'noopener');
-        }
-    }
-
-    // Dois caminhos porque a ordem não é garantida: o evento cobre a sessão
-    // que chega depois (o caso comum, e o de quem acabou de clicar em
-    // Entrar), e a promessa cobre a que já tinha chegado.
-    document.addEventListener('cgt-sessao', entrou);
-    if (window.CGT_GATE && window.CGT_GATE.sessao) entrou();
-
-    /**
-     * A caixa de login fecha, e o hero volta.
-     *
-     * Só a de login: os avisos do gate — sem vínculo, contrato vencido,
-     * vínculo desativado — não têm o que fazer atrás de um globo, e fechá-los
-     * devolveria a pessoa a um botão "Entrar" que ela já usou.
-     */
-    document.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape') fecharLogin();
-    });
-    document.addEventListener('click', function (ev) {
-        if (ev.target && ev.target.id === 'cgt-gate') fecharLogin();
-    });
-
-    function fecharLogin() {
-        const caixa = document.getElementById('cgt-gate');
-        if (!caixa || !caixa.querySelector('#cgt-gate-form')) return;
-        caixa.remove();
-        document.body.classList.remove('cgt-gate-aberto');
-        const btn = document.getElementById('lp-entrar');
-        if (btn) btn.focus();
-    }
-
-    // ── Entrou por `/`, sem rede no endereço ────────────────────────────
-    //
-    // O gate autenticou e parou aí: ele resolve vínculo DENTRO de uma rede, e
-    // aqui não há nenhuma nomeada. Quem sabe responder "de que redes esta
-    // pessoa é" é o servidor — `firestore.rules` não deixa o navegador varrer
-    // `membros` de todas as redes, e abrir essa regra alargaria a superfície
-    // só para atender esta tela.
-
-    // Dois endereços, dois assuntos. `CONTATO` é o suporte de quem já usa o
-    // sistema — o mesmo que assina todo e-mail e todo rodapé. `COMERCIAL` é
-    // para quem ainda não é cliente: rede sem contrato não tem a quem pedir
-    // cadastro, e mandá-la ao suporte seria mandá-la à fila errada.
-    const CONTATO = 'global@qaleph.com';
-    const COMERCIAL = 'contato@qaleph.com';
-
-    function esc(s) {
-        return window.CGT_GATE.esc(s);
-    }
-
-    function comercial() {
-        return 'Se a sua rede ainda não tem contrato, fale com '
-            + '<a href="mailto:' + COMERCIAL + '">' + COMERCIAL + '</a>.';
-    }
-
-    /**
-     * De onde a pessoa veio, quando veio empurrada.
-     *
-     * O gate manda para cá quem digitou um endereço que não abre — porque o
-     * destino certo sai do cadastro de quem entra, não do que foi digitado.
-     * Sem este recado a pessoa seria teleportada sem entender por quê, e
-     * concluiria que o sistema perdeu o endereço dela.
-     *
-     * Lido UMA vez e apagado: é recado de viagem, não estado. Se ficasse, a
-     * próxima visita a `/` na mesma aba repetiria um aviso sobre algo que já
-     * passou.
-     */
-    const RECUSADO = (function () {
-        try {
-            const cru = sessionStorage.getItem('cgt-endereco-recusado');
-            if (!cru) return null;
-            sessionStorage.removeItem('cgt-endereco-recusado');
-            const d = JSON.parse(cru);
-            return d && d.slug ? d : null;
-        } catch (_) {
-            return null;
-        }
-    })();
-
-    /** A frase que explica o desvio. Vazia quando a pessoa veio por vontade própria. */
-    function motivoDoDesvio() {
-        if (!RECUSADO) return '';
-        return RECUSADO.motivo === 'inexistente'
-            ? 'O endereço <code>/' + esc(RECUSADO.slug) + '</code> não corresponde '
-              + 'a nenhuma rede cadastrada, então trouxemos você para a entrada.'
-            : 'Você não tem cadastro na rede <strong>' + esc(RECUSADO.slug)
-              + '</strong>, então trouxemos você para a entrada.';
-    }
-
-    /**
-     * O mesmo recado, como caixa — para quem ainda nem entrou.
-     *
-     * Era uma linha no pé do hero e ficava ilegível: texto pequeno e
-     * transparente sobre um globo animado de tela cheia. Quem foi desviado
-     * merece que a tela pare e explique, e a caixa traz o Entrar junto — o
-     * aviso e o próximo passo no mesmo lugar.
-     *
-     * Só aparece para quem NÃO está autenticado. Quem já entrou segue pelo
-     * fluxo do `cgt-autenticado`, e lá o mesmo motivo já é dito dentro da tela
-     * de escolha ou do aviso de sem cadastro; duas explicações do mesmo desvio
-     * seria uma a mais.
-     */
-    let autenticou = false;
-    let focoAnterior = null;
-
-    function fecharPopupDesvio() {
-        const m = document.getElementById('lp-modal');
-        if (!m) return;
-        m.remove();
-        document.removeEventListener('keydown', escFechaPopup);
-        if (focoAnterior && focoAnterior.focus) focoAnterior.focus();
-    }
-
-    function escFechaPopup(ev) {
-        if (ev.key === 'Escape') fecharPopupDesvio();
-    }
-
-    function abrirPopupDesvio() {
-        if (!RECUSADO || autenticou || document.getElementById('lp-modal')) return;
-
-        const titulo = RECUSADO.motivo === 'inexistente'
-            ? 'Endereço não encontrado'
-            : 'Você não tem acesso a essa rede';
-
-        const div = document.createElement('div');
-        div.id = 'lp-modal';
-        div.className = 'lp-modal';
-        div.setAttribute('role', 'dialog');
-        div.setAttribute('aria-modal', 'true');
-        div.setAttribute('aria-labelledby', 'lp-modal-tit');
-        div.innerHTML =
-            '<div class="lp-modal-caixa">'
-            + '<button type="button" class="lp-modal-x" id="lp-modal-x" '
-            + 'aria-label="Fechar">&times;</button>'
-            + '<h2 id="lp-modal-tit">' + titulo + '</h2>'
-            + '<p>' + motivoDoDesvio() + '</p>'
-            + '<p>Entre com a sua conta: o sistema encontra a sua rede pelo seu '
-            + 'cadastro e leva você direto para ela.</p>'
-            + '<div class="lp-modal-acoes">'
-            + '<button type="button" class="lp-modal-btn lp-modal-btn-principal" '
-            + 'id="lp-modal-entrar">Entrar</button>'
-            + '<button type="button" class="lp-modal-btn" id="lp-modal-fechar">'
-            + 'Fechar</button>'
-            + '</div>'
-            + '</div>';
-        document.body.appendChild(div);
-
-        focoAnterior = document.activeElement;
-
-        document.getElementById('lp-modal-entrar').addEventListener('click', function () {
-            fecharPopupDesvio();
-            // O gate pode não ter carregado; `entrar` nasce como recado e o
-            // próprio gate a substitui quando tem com o que abrir.
-            if (window.CGT_GATE && window.CGT_GATE.entrar) window.CGT_GATE.entrar();
-        });
-        document.getElementById('lp-modal-fechar').addEventListener('click', fecharPopupDesvio);
-        document.getElementById('lp-modal-x').addEventListener('click', fecharPopupDesvio);
-        // Clique no fundo fecha; clique dentro da caixa, não.
-        div.addEventListener('click', function (ev) {
-            if (ev.target === div) fecharPopupDesvio();
-        });
-        document.addEventListener('keydown', escFechaPopup);
-
-        const entrar = document.getElementById('lp-modal-entrar');
-        if (entrar) entrar.focus();
-    }
-
-    function ligarSair() {
-        const b = document.getElementById('cgt-gate-sair');
-        if (b) b.addEventListener('click', () => window.CGT_GATE.sair());
-    }
-
-    document.addEventListener('cgt-autenticado', async function (ev) {
-        // Entrou: o desvio passa a ser explicado dentro do fluxo (na escolha de
-        // rede ou no aviso de sem cadastro), então a caixa sai da frente para
-        // não dizer duas vezes a mesma coisa.
-        autenticou = true;
-        fecharPopupDesvio();
-
-        const quem = (ev && ev.detail) || {};
-        window.CGT_GATE.carregando('Procurando as suas redes…');
-
-        const r = await window.CGT_CALL.minhasRedes();
-        if (!r.ok) { naoDeuParaSaber(quem, r); return; }
-
-        const redes = (r.dados && r.dados.redes) || [];
-        if (redes.length === 1) {
-            // No dominio proprio da rede o painel fica na raiz (/painel/); nos demais, /slug/painel/.
-            const soh = redes[0].slug;
-            const prefixo = (window.CGT_ROTAS.fixa() && soh === window.CGT_ROTAS.rede()) ? '/' : '/' + soh + '/';
-            window.location.replace(prefixo + 'painel/');
-            return;
-        }
-        if (redes.length > 1) { escolher(redes); return; }
-        semCadastro(quem);
-    });
-
-    /**
-     * Entrou, e não é de rede nenhuma.
-     *
-     * É o caso que esta tela existe para atender: a pessoa tem conta Google
-     * válida — ou clicou num link de e-mail válido — e mesmo assim não há o que
-     * abrir. Dizer só "sem acesso" a deixaria sem próximo passo, e o próximo
-     * passo não é com a Qaleph: quem cadastra membro é o Comitê Administrativo
-     * da própria rede. A Qaleph só entra quando não existe rede a que pedir.
-     */
-    function semCadastro(quem) {
-        const desvio = motivoDoDesvio();
-        window.CGT_GATE.aviso(
-            'Ainda sem cadastro',
-            (desvio ? desvio + '<br><br>' : '')
-            + 'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas não '
-            + 'está cadastrada em nenhuma rede.'
-            + '<br><br>Solicite ao <strong>Comitê Administrativo da sua '
-            + 'universidade</strong> que faça o seu cadastro — é ele quem '
-            + 'cadastra os membros da rede.'
-            + '<br><br>' + comercial(),
-            window.CGT_GATE.botaoSair()
-        );
-        ligarSair();
-    }
-
-    /**
-     * A consulta falhou — e isso NÃO é o mesmo que não ter cadastro.
-     *
-     * Enquanto `minhasRedes` não estiver publicada a chamada volta
-     * `unavailable`, e tratar isso como "você não tem cadastro" mandaria um
-     * Comitê Administrativo legítimo pedir cadastro a si mesmo. A tela diz o
-     * que sabe e o que não sabe, e oferece o caminho que independe da função:
-     * o endereço direto da rede.
-     */
-    function naoDeuParaSaber(quem, r) {
-        const desvio = motivoDoDesvio();
-        window.CGT_GATE.aviso(
-            'Não foi possível identificar a sua rede',
-            (desvio ? desvio + '<br><br>' : '')
-            + 'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas a '
-            + 'consulta às suas redes não respondeu — então <strong>não dá para '
-            + 'afirmar</strong> que você não tem cadastro.'
-            + '<br><br>Se souber o endereço da sua rede, abra direto: '
-            + '<code>/<i>nome</i>/</code>.'
-            + '<br><br>Se não souber, peça ao Comitê Administrativo da sua rede. '
-            + comercial()
-            + '<br><br><span class="lp-detalhe">' + esc(r.erro || '') + '</span>',
-            window.CGT_GATE.botaoSair()
-        );
-        ligarSair();
-    }
-
-    /**
-     * Mais de uma rede: quem escolhe é a pessoa.
-     *
-     * Acontece com quem atua em duas redes — e com quem é da plataforma. Mandar
-     * para a primeira da lista acertaria metade das vezes e não avisaria do
-     * erro: a pessoa veria o painel da rede errada sem nada indicando que havia
-     * outra.
-     */
-    function escolher(redes) {
-        const desvio = motivoDoDesvio();
-        window.CGT_GATE.pintar(
-            '<i class="fi fi-rr-users-alt cgt-gate-icone" aria-hidden="true"></i>' +
-            '<h2>Escolha a rede</h2>' +
-            // Quem foi desviado precisa do porquê aqui também: a tela de
-            // escolha, sem explicação, parece que o sistema ignorou o endereço
-            // que a pessoa digitou.
-            (desvio ? '<p class="lp-desvio">' + desvio + '</p>' : '') +
-            '<div class="lp-redes">' +
-            redes.map(function (r) {
-                return '<a class="cgt-gate-btn" href="/' + esc(r.slug) + '/painel/">'
-                    + esc(r.nome)
-                    + (r.papel ? '<span class="lp-papel">' + esc(r.papel) + '</span>' : '')
-                    + '</a>';
-            }).join('') +
-            '</div>' +
-            window.CGT_GATE.botaoSair()
-        );
-        ligarSair();
-    }
-})();
-</script>
 
 </body>
 </html>

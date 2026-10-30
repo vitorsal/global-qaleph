@@ -163,7 +163,6 @@ global/
 │   ├── termos.html                       # Termos de uso
 │   └── privacidade.html                  # Política de privacidade
 │
-├── functions/              # Cloud Functions TypeScript legadas (em migração para FastAPI)
 ├── .env.example            # Template unificado de variáveis de ambiente
 ├── .gitignore              # Regras unificadas de exclusão do repositório
 ├── Dockerfile              # Imagem Docker multi-stage da aplicação Python

@@ -1,0 +1,427 @@
+/* ==========================================================================
+   redes.css — Estilos da página inicial / landing page de redes (Global.Qaleph)
+   ========================================================================== */
+
+body {
+    margin: 0;
+    background: #050d1f;
+    overflow-x: hidden;
+}
+
+/* dvh com fallback vh para navegadores móveis */
+#hero {
+    height: 100vh;
+    height: 100dvh;
+}
+
+/* ── Seção Sobre / Apresentação ── */
+.lp-sobre {
+    background: #f2f5fa;
+    color: #25303f;
+    padding: 84px 24px 80px;
+}
+
+.lp-env {
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.lp-marca {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #8f5606;
+    margin: 0 0 16px;
+}
+
+.lp-sobre h1 {
+    margin: 0 0 22px;
+    font-size: clamp(28px, 4.6vw, 42px);
+    font-weight: 600;
+    line-height: 1.2;
+    color: #0a1f45;
+    letter-spacing: -0.4px;
+    text-wrap: balance;
+}
+
+.lp-lead {
+    margin: 0 0 18px;
+    font-size: clamp(17px, 2.2vw, 20px);
+    line-height: 1.65;
+    color: #1c2735;
+    max-width: 62ch;
+}
+
+.lp-sobre p {
+    line-height: 1.75;
+    max-width: 62ch;
+}
+
+.lp-sobre strong {
+    color: #0a1f45;
+}
+
+.lp-oque {
+    display: grid;
+    gap: 18px;
+    margin: 44px 0 0;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.lp-item {
+    background: #fff;
+    border: 1px solid #dde5f0;
+    border-radius: 10px;
+    padding: 20px 22px;
+}
+
+.lp-item h2 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #0a1f45;
+}
+
+.lp-item p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #46566c;
+}
+
+.lp-nota {
+    margin: 40px 0 0;
+    padding: 20px 24px;
+    background: #e9eff8;
+    border-left: 3px solid #1a3a6e;
+    border-radius: 0 8px 8px 0;
+    font-size: 15px;
+    color: #1c2735;
+}
+
+.lp-nota p {
+    margin: 0;
+}
+
+/* ── Seletor de Idioma no Hero ── */
+.lp-idioma-hero {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 60;
+    transition: opacity .35s ease, transform .35s ease;
+}
+
+.lp-idioma-hero .qg-idioma-btn {
+    height: 40px;
+    padding: 0 18px;
+    border: 1.5px solid rgba(125, 207, 255, .55);
+    border-radius: 999px;
+    background: rgba(66, 165, 245, .16);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    color: #eaf3ff;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    transition: background .25s ease, border-color .25s ease;
+}
+
+.lp-idioma-hero .qg-idioma-btn:hover {
+    background: rgba(66, 165, 245, .3);
+    border-color: #7dcfff;
+}
+
+.lp-idioma-hero .qg-idioma-btn:focus-visible {
+    outline: 2px solid #7dcfff;
+    outline-offset: 3px;
+}
+
+.lp-idioma-hero .qg-idioma-menu {
+    background: rgba(9, 22, 48, .94);
+    border-color: rgba(125, 207, 255, .35);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.lp-idioma-hero .qg-idioma-item {
+    color: #dce9fb;
+}
+
+.lp-idioma-hero .qg-idioma-item:hover {
+    background: rgba(66, 165, 245, .22);
+}
+
+.lp-idioma-hero .qg-idioma-item[aria-checked="true"] {
+    color: #7dcfff;
+}
+
+/* Oculta quando o hero sai da tela */
+.lp-idioma-hero.lp-idioma-oculto {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+}
+
+/* Ajuste de posição quando há abertura da rede */
+body.tem-abertura .lp-idioma-hero {
+    left: auto;
+    right: 219px;
+}
+
+@media (max-width: 620px) {
+    .lp-idioma-hero {
+        top: 16px;
+        left: 16px;
+    }
+    body.tem-abertura .lp-idioma-hero {
+        top: 100px;
+        left: 16px;
+        right: auto;
+    }
+    .lp-idioma-hero .qg-idioma-btn {
+        height: 32px;
+        padding: 0 13px;
+        border-width: 1px;
+        font-size: 12.5px;
+    }
+}
+
+/* ── Rodapé ── */
+.lp-rodape {
+    background: #030913;
+    border-top: 1px solid #16244071;
+    padding: 34px 24px 44px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: #8fa2c2;
+}
+
+.lp-rodape p {
+    margin: 0 0 14px;
+    max-width: 74ch;
+}
+
+.lp-rodape p:last-child {
+    margin-bottom: 0;
+}
+
+.lp-rodape a {
+    color: #9dc4ff;
+}
+
+.lp-rodape .lp-legal {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+
+.lp-rodape .lp-isencao {
+    font-size: 12px;
+    color: #6f82a1;
+}
+
+@media (max-width: 620px) {
+    .lp-sobre {
+        padding-top: 56px;
+    }
+    .lp-oque {
+        margin-top: 32px;
+    }
+}
+
+/* ── Modal de Autenticação / Gate ── */
+#cgt-gate {
+    background: rgba(5, 13, 31, 0.78);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.lp-redes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 4px 0 14px;
+}
+
+.lp-redes .cgt-gate-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-decoration: none;
+    text-align: left;
+}
+
+.lp-papel {
+    font-size: 11.5px;
+    opacity: 0.66;
+    text-transform: lowercase;
+    white-space: nowrap;
+}
+
+.lp-detalhe {
+    font-size: 11.5px;
+    opacity: 0.6;
+}
+
+.lp-desvio {
+    font-size: 12.5px;
+    opacity: 0.72;
+    margin: 0 0 14px;
+    line-height: 1.5;
+    text-align: left;
+}
+
+.lp-desvio code {
+    font-size: 0.92em;
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    background: rgba(127, 127, 127, 0.18);
+}
+
+/* ── Modal de Aviso de Desvio / Redirecionamento ── */
+.lp-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(3, 8, 20, 0.72);
+    backdrop-filter: blur(3px);
+    animation: lp-fade 160ms ease-out;
+}
+
+@keyframes lp-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-modal {
+        animation: none;
+    }
+}
+
+.lp-modal-caixa {
+    position: relative;
+    width: min(460px, 100%);
+    box-sizing: border-box;
+    padding: 28px 28px 24px;
+    border-radius: 14px;
+    background: #0d1b36;
+    border: 1px solid rgba(120, 170, 255, 0.22);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    color: #e8eefc;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    text-align: left;
+}
+
+.lp-modal-caixa h2 {
+    margin: 0 0 10px;
+    font-size: 19px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.lp-modal-caixa p {
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #c2d2ee;
+}
+
+.lp-modal-caixa p:last-of-type {
+    margin-bottom: 20px;
+}
+
+.lp-modal-caixa code {
+    font-size: 0.92em;
+    padding: 0.12em 0.4em;
+    border-radius: 4px;
+    background: #1e3256;
+    color: #e6efff;
+}
+
+.lp-modal-acoes {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.lp-modal-btn {
+    flex: 1 1 auto;
+    padding: 11px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #34517f;
+    background: #122341;
+    color: #dbe6fa;
+    font-family: inherit;
+}
+
+.lp-modal-btn:hover {
+    background: #1c2f52;
+}
+
+.lp-modal-btn-principal {
+    background: #2f6fd0;
+    border-color: #2f6fd0;
+    color: #fff;
+}
+
+.lp-modal-btn-principal:hover {
+    background: #3a7ee4;
+}
+
+.lp-modal-btn:focus-visible {
+    outline: 2px solid #7fb0ff;
+    outline-offset: 2px;
+}
+
+.lp-modal-x {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #0d1b36;
+    color: #b9c9e4;
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.lp-modal-x:hover {
+    background: #1c2f52;
+    color: #ffffff;
+}
+
+.lp-modal-x:focus-visible {
+    outline: 2px solid #7fb0ff;
+    outline-offset: 2px;
+}
+
+/* Fallback de erro se o gate não carregar */
+.lp-falha {
+    position: absolute;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    margin: 0;
+    z-index: 10;
+    max-width: 90vw;
+    text-align: center;
+    font-size: 13px;
+    color: #ffd7d7;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
