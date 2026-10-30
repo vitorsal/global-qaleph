@@ -1,60 +1,71 @@
 # Especificação do Qaleph Global
 
 Este arquivo responde **o quê**: que telas existem, que coleções existem, quem
-alcança o quê, por que estados um pedido passa. Ele **não** responde *por quê*:
-a razão de cada decisão mora nos comentários do código e nas mensagens de
-commit. Uma especificação que se diz completa e só
-lista nomes é pior que nenhuma — quem a lê para de procurar a explicação onde
-ela está.
+alcança o quê, por que estados um pedido passa e como o backend está organizado.
+Ele **não** responde *por quê*: a razão de cada decisão mora nos comentários do
+código e nas mensagens de commit.
 
 Para o conteúdo campo a campo de cada coleção, com a norma que o exige, veja
 [`public/redes/SCHEMA.md`](public/redes/SCHEMA.md).
 
+## Arquitetura e Stack
+
+O sistema opera de forma autônoma e autocontida via Docker Compose:
+
+1. **Proxy Reverso / Web Server:** Nginx (`qaleph_nginx`), servindo o frontend estático, arquivos de upload e roteando o tráfego da API.
+2. **Backend API & Automação:** Python FastAPI + SQLAlchemy 2.0 + APScheduler (`qaleph_app`), responsável pela autenticação JWT, regras de negócio, webhooks/eventos e rotinas cronometradas.
+3. **Banco de Dados:** PostgreSQL 17 (`qaleph_postgres`), com tabelas estruturadas (`redes`, `usuarios`) e tabela de documentos semi-estruturados (`colecoes_documentos`).
+4. **Armazenamento de Arquivos:** Volume local montado em `/app/uploads` e servido diretamente pelo Nginx em `/uploads/{rede}/{categoria}/`.
+
+---
+
 ## Telas
 
-Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo}`.
+Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo}` (resolvida dinamicamente via `rotas.js` e Nginx).
 
-| rota | arquivo |
-|---|---|
-| `/{rede}/painel` | `/redes/painel/index.html` |
-| `/{rede}/meus-dados` | `/redes/meus-dados/index.html` |
-| `/{rede}/dimensoes` | `/redes/dimensoes/index.html` |
-| `/{rede}/dimensao/**` | `/redes/dimensao/index.html` |
-| `/{rede}/diagnostico` | `/redes/diagnostico/index.html` |
-| `/{rede}/plano-acao` | `/redes/plano-acao/index.html` |
-| `/{rede}/convenios` | `/redes/convenios/index.html` |
-| `/{rede}/mobilidade` | `/redes/mobilidade/index.html` |
-| `/{rede}/curriculo-internacional` | `/redes/curriculo-internacional/index.html` |
-| `/{rede}/producao-cientifica` | `/redes/producao-cientifica/index.html` |
-| `/{rede}/beneficiarios` | `/redes/beneficiarios/index.html` |
-| `/{rede}/comunicacao` | `/redes/comunicacao/index.html` |
-| `/{rede}/riscos` | `/redes/riscos/index.html` |
-| `/{rede}/capes-pedidos` | `/redes/capes-pedidos/index.html` |
-| `/{rede}/relatorios` | `/redes/relatorios/index.html` |
-| `/{rede}/orcamento` | `/redes/orcamento/index.html` |
-| `/{rede}/instrumentos` | `/redes/instrumentos/index.html` |
-| `/{rede}/configuracoes` | `/redes/configuracoes/index.html` |
-| `/{rede}/comite-gestor` | `/redes/comite-gestor/index.html` |
+| rota | arquivo | descrição |
+|---|---|---|
+| `/{rede}/painel` | `/redes/painel/index.html` | Painel geral de indicadores, prazos e métricas da rede |
+| `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Consulta individual de beneficiários por magic link |
+| `/{rede}/dimensoes` | `/redes/dimensoes/index.html` | Visão integrada das 7 dimensões do edital |
+| `/{rede}/dimensao/**` | `/redes/dimensao/index.html` | Detalhe e metas de uma dimensão específica |
+| `/{rede}/diagnostico` | `/redes/diagnostico/index.html` | Matriz SWOT e diagnóstico institucional |
+| `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Plano de ação estratégico e metas |
+| `/{rede}/convenios` | `/redes/convenios/index.html` | Acordos e convênios internacionais |
+| `/{rede}/mobilidade` | `/redes/mobilidade/index.html` | Missões de trabalho e mobilidade docente/discente |
+| `/{rede}/curriculo-internacional` | `/redes/curriculo-internacional/index.html` | Disciplinas ministradas em língua estrangeira |
+| `/{rede}/producao-cientifica` | `/redes/producao-cientifica/index.html` | Publicações conjuntas e produção qualificada |
+| `/{rede}/beneficiarios` | `/redes/beneficiarios/index.html` | Cadastro e fichas de bolsistas e participantes |
+| `/{rede}/comunicacao` | `/redes/comunicacao/index.html` | Ações de visibilidade, tradução e sites dos PPGs |
+| `/{rede}/riscos` | `/redes/riscos/index.html` | Matriz de gestão de riscos e contingências |
+| `/{rede}/capes-pedidos` | `/redes/capes-pedidos/index.html` | Fila de análise e deliberação de pedidos de gasto |
+| `/{rede}/relatorios` | `/redes/relatorios/index.html` | Cronograma e prestação de contas dos relatórios |
+| `/{rede}/orcamento` | `/redes/orcamento/index.html` | Execução orçamentária, repasses e despesas |
+| `/{rede}/instrumentos` | `/redes/instrumentos/index.html` | Repositório de termos e documentos comprobatórios |
+| `/{rede}/configuracoes` | `/redes/configuracoes/index.html` | Gestão de membros, IES, vigência e PPGs da rede |
+| `/{rede}/comite-gestor` | `/redes/comite-gestor/index.html` | Formulário público de solicitação de indicação |
+| `/plataforma` | `/redes/plataforma/index.html` | Console do operador da plataforma (criação de redes) |
 
-## Coleções, por faixa de acesso
+*Nota: na tela de Configurações, o card de revisão de indicações públicas (`solicitacoes_comite_gestor`) foi retirado da interface visual, mantendo-se o cadastro manual via "Cadastrar membro".*
 
-Os dados moram em `redes/{rede}/<coleção>`. A faixa decide quem lê o quê —
-quem manda é `firestore.rules`; `db.js` só monta a consulta que a regra aceita.
+---
+
+## Coleções e Governança de Dados
+
+Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolamento por `rede_id`. O controle de acesso é validado pelo token JWT Bearer e serviços de autorização em Python (`automacao/core/security.py`).
 
 **Faixa da rede** — todo membro ativo lê (11):
 `redes`, `painel`, `governanca`, `temas`, `planos`, `riscos`, `projetos`, `gestores`, `cotutelas`, `projetos_cooperacao`, `governanca_ies`
 
-**Faixa restrita** — só Comitê Administrativo e Comitê Gestor (5):
+**Faixa restrita** — Comitê Administrativo e Comitê Gestor (5):
 `beneficiarios`, `membros`, `repasses`, `presencas_internacionais`, `solicitacoes_comite_gestor`
 
-**Recortadas por projeto** — o Coord. de Projeto lê só o que carrega o
-`projeto_id` dele (10):
+**Recortadas por projeto** — o Coord. de Projeto lê só o que carrega o seu `projeto_id` (10):
 `bolsas`, `bolsas_cotas`, `mobilidade`, `despesas`, `afastamentos`, `orcamento`, `producao_cientifica`, `editais_internos`, `propriedade_intelectual`, `pedidos`
 
-## Estados de um pedido de gasto
+---
 
-Dois valores podem mostrar o mesmo rótulo: a espera é uma só para quem pede,
-e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
+## Estados de um pedido de gasto
 
 | valor no banco | rótulo na tela |
 |---|---|
@@ -69,50 +80,56 @@ e a distinção entre "chegou" e "alguém pegou" é de quem opera a fila.
 | `prest_pendencia` | Doc rejeitado |
 | `prest_aprovada` | Concluído |
 
-## Servidor
+---
 
-| módulo | exporta |
-|---|---|
-| `criarRede` | `criarRede` |
-| `minhasRedes` | `minhasRedes` |
-| `gerirMembros` | `cadastrarMembro`, `alterarMembro`, `desativarMembro` |
-| `reenviarConvite` | `reenviarConvite` |
-| `solicitarComiteGestor` | `solicitarComiteGestor`, `descartarSolicitacaoComiteGestor` |
-| `beneficiarios/hashCpf` | `hashCpf` |
-| `execucaoFinanceira` | `registrarOrcamento`, `registrarRepasse`, `registrarDespesa`, `corrigirLancamento` |
-| `relatorios` | `registrarEnvioRelatorio`, `registrarParecerRelatorio`, `registrarDevolucaoRelatorio` |
-| `cronogramaRelatorios` | `gerarCronogramaRelatorios` |
-| `definirVigencia` | `definirVigencia` |
-| `diagnostico` | `salvarDiagnostico`, `salvarDiagnosticoSwot` |
-| `dimensoes` | `definirMetaDimensao` |
-| `semearGovernanca` | `semearGovernanca` |
-| `notificarCG` | `notificarCGNovoCoordTema` |
-| `notificarCadastros` | `avisarCGdeCoordTema`, `lembrarCadastroIncompleto`, `resumoDeCadastros`, `prazosDaBolsa`, `avisarContratoAVencer`, `lembrarDadosDaRede`, `lembrarBeneficiarioDaFicha` |
-| `beneficiarios/onBeneficiarioWrite` | `onBeneficiarioWrite` |
-| `onUsuarioVinculosChange` | `onUsuarioVinculosChange` |
-| `onLinkPpgCadastrado` | `onLinkPpgCadastrado` |
-| `notificarPedido` | `notificarPedido` |
-| `fluxoDoPedido` | `fluxoDoPedido`, `marcarPrestacaoPendente` |
-| `onDespesaEscrita` | `onDespesaEscrita` |
-| `onChamadoResolvido` | `onChamadoResolvido` |
-| `notificarPrazos` | `notificarPrazos` |
-| `cobrarDocumentoMembro` | `cobrarDocumentoMembro` |
+## Servidor (FastAPI & APScheduler)
 
-## Storage
+### 1. Rotas REST (`automacao/routers/`)
+- `auth.py`: Autenticação Google OAuth2, login temporário de administrador (`/api/auth/login-admin`), resolução de perfil (`/api/auth/me`), listagem multi-rede (`/api/auth/minhas-redes`) e hash LGPD (`/api/auth/hash-cpf`).
+- `redes.py`: Criação e governança de redes (`/api/redes`), dados cadastrais (`/api/redes/{rede_id}`) e alteração de vigência (`/api/redes/definir-vigencia`).
+- `membros.py`: Cadastro, edição, desativação, reenvio de convites e feed de notificações (`/api/membros/...`).
+- `orcamento.py`: Registro de orçamento, repasses e despesas com validações contábeis.
+- `relatorios.py`: Envio de relatórios parciais/finais, pareceres e devoluções com controle da regra dos 80%.
+- `planejamento.py` & `diagnostico.py`: Metas dimensionais, matriz SWOT e diagnósticos.
+- `uploads.py`: Upload seguro multipart/form-data e entrega de arquivos (`/api/uploads/{rede}/{categoria}`).
+- `legacy_genericos.py`: CRUD REST unificado para coleções semi-estruturadas (`/api/{rede}/{colecao}`).
+- `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`).
 
-Fora destes caminhos, nada é lido nem escrito.
+### 2. Event Hooks pós-escrita (`automacao/services/*_hooks.py`)
+Disparados automaticamente no ciclo de gravação (`automacao/core/events.py`):
+- `chamados`: Notifica quando um chamado de suporte é resolvido.
+- `despesas`: Repercute lançamentos na execução financeira.
+- `pedidos`: Valida fluxo de aprovação e solicitações de compra/diárias/bolsas.
+- `membros`: Acompanha pendência documental da regra dos 3 dias.
+- `comunicacao_ppgs`: Monitora cadastro de links traduzidos das IES.
+- `beneficiarios`: Verifica preenchimento de identificadores acadêmicos (Lattes/ORCID).
 
-- `/redes/{rede}/membros/{allPaths=**}`
-- `/redes/{rede}/solicitacoes_comite_gestor/{allPaths=**}`
-- `/redes/{rede}/termos/{allPaths=**}`
-- `/redes/{rede}/cotutelas/{allPaths=**}`
-- `/redes/{rede}/setor_nao_academico/{allPaths=**}`
-- `/redes/{rede}/governanca_ies/{allPaths=**}`
-- `/redes/{rede}/pedidos/{pedidoId}/{allPaths=**}`
+### 3. Agendamentos em Segundo Plano (`automacao/jobs/`)
+Executados via APScheduler integrado à aplicação:
+- `cobrar_documento`: Verifica prazos expirados de documentos de membros.
+- `prestacao_pendente`: Monitora pedidos aprovados sem prestação de contas no prazo.
+- `contrato_vencer`: Alerta sobre o vencimento de vigência da rede (60/30/15 dias).
+- `notificar_prazos`: Varredura periódica de compromissos e metas.
+- `prazos_bolsa`: Acompanhamento de término de vigência de bolsistas.
+- `cadastro_incompleto`: Notifica membros com pendências de ficha cadastral.
+- `dados_rede`: Consolidação periódica de dados estatísticos da rede.
+- `beneficiario_ficha`: Disparo de links mágicos para coleta de dados de beneficiários.
+- `resumo_cadastros`: Resumo consolidado de cadastros para a coordenação.
+
+---
+
+## Armazenamento de Arquivos (Uploads)
+
+Substitui o Firebase Storage por volume compartilhado no Docker:
+- Caminho em disco: `/app/uploads/{rede}/{categoria}/{filename}`
+- URL pública: `/uploads/{rede}/{categoria}/{filename}` (servida com cache de 30 dias pelo Nginx)
+- Categorias protegidas: `membros`, `solicitacoes_comite_gestor`, `termos`, `cotutelas`, `setor_nao_academico`, `governanca_ies`, `pedidos`
+
+---
 
 ## Listas de referência
 
-Servidas pelo Hosting em `/assets/dados/`, com `max-age=3600`.
+Servidas diretamente em `/assets/dados/`, com `max-age=3600`.
 
 | arquivo | registros | fonte |
 |---|---|---|
@@ -120,7 +137,7 @@ Servidas pelo Hosting em `/assets/dados/`, com `max-age=3600`.
 | `instituicoes.json` | 112 | Edital CAPES nº 13/2025 — Resultado Final (SEI 2787736), 7 páginas |
 | `moedas.json` | 145 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
 | `municipios.json` | 5571 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
-| `ods.json` | 17 |  |
-| `paises-regiao.json` | 4 | Agrupamento por continente das 193 nações da lista do IBGE (paises.jso |
+| `ods.json` | 17 | Organização das Nações Unidas (ODS 2030) |
+| `paises-regiao.json` | 4 | Agrupamento por continente das 193 nações da lista do IBGE |
 | `paises.json` | 193 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
-| `politicas.json` | 49 |  |
+| `politicas.json` | 49 | Catálogo de políticas institucionais |

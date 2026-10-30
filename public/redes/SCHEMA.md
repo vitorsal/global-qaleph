@@ -1069,19 +1069,18 @@ administrativas. As duas funções são quase iguais e ficam lado a lado: fundi-
 devolve a aprovação ao CG ou tira dele a ata de reunião, o termo e o relatório.
 
 **`prest_pendente` passou a ter autor.** Cinco dias depois do fim da viagem ou
-da bolsa — `prazo_prestacao`, que é `fimDoUso + 5` —, a rotina agendada
-`marcarPrestacaoPendente` (em `functions/src/fluxoDoPedido.ts`, 06:30 de
+da bolsa — `prazo_prestacao`, que é `fimDoUso + 5` —, o job agendado
+`prestacao_pendente` (em `automacao/jobs/prestacao_pendente.py`, 06:30 de
 Brasília) move o pedido de `aprovado` para `prest_pendente`. Antes disso o
 estado tinha rótulo, cor, filtro e e-mail próprio e **nenhuma linha que o
 escrevesse**: o pedido parava em `aprovado` para sempre, e a lista não
 distinguia o recurso recém-liberado daquele cuja viagem acabou e cujos
 comprovantes estão em falta.
 
-A decisão sai de `devePassarAPrestacaoPendente(pedido, hoje)`, exportada e
-provada em `functions/test/prestacao-pendente.test.ts`. Só de `aprovado`, e só
-com `prazo_prestacao` em `'AAAA-MM-DD'`: pedido sem data de uso — 64 dos 84
-itens do catálogo — nunca é marcado, porque supor a data seria inventar a
-obrigação para depois cobrá-la por e-mail.
+A decisão sai de `deve_passar_a_prestacao_pendente(pedido, hoje)` no serviço
+de pedidos. Só de `aprovado`, e só com `prazo_prestacao` em `'AAAA-MM-DD'`: pedido
+sem data de uso — 64 dos 84 itens do catálogo — nunca é marcado, porque supor a data
+seria inventar a obrigação para depois cobrá-la por e-mail.
 
 **A entrega existe, e é na própria tela de pedidos.** O autor abre "Prestar
 contas" na linha ou no painel; o modal do pedido reaparece com o formulário
@@ -1626,10 +1625,10 @@ em `redes/{rede}/membros/{uid}`, porque cadastrar exige validar hierarquia,
 exigir o comprovante e acrescentar ao histórico de forma atômica — coisa que
 regra não faz.
 
-Das três callables, **duas têm chamador**: `cadastrarMembro`
+Das três rotas, **duas têm chamador**: `cadastrarMembro`
 (`assets/membros-ui.js` e a tela `/plataforma`) e `desativarMembro`
 (`assets/membros-ui.js`). `alterarMembro` existe no backend
-(`functions/src/gerirMembros.ts`) e no wrapper `assets/callables.js`, mas
+(`automacao/services/membros_service.py` e `automacao/routers/membros.py`) e no wrapper `assets/callables.js`, mas
 nenhuma tela a chama. Na prática, **hoje não se troca o papel de um membro pela
 interface**: `cadastrarMembro` recusa quem já é membro ativo com a mensagem
 "Use alterarMembro para trocar o papel", e o caminho que resta é desativar e
@@ -1699,19 +1698,11 @@ auditoria vai querer conferir. O período de uso fica legível em
 O documento comprobatório fica no Storage em
 `redes/{rede}/membros/{uid}/{arquivo}`, e não pode ser excluído pelo cliente.
 
-**`notificacoes`** — subcoleção do vínculo, em
-`redes/{rede}/membros/{uid}/notificacoes`. É o que o sino da barra superior lê.
-Quem cria é sempre o servidor, pelo Admin SDK, e os dois escritores não gravam
-o mesmo conjunto: `functions/src/lib/notificar.ts` põe `tipo`, `titulo`,
+**`notificacoes`** — subcoleção ou feed de avisos do vínculo, servido por
+`GET /api/membros/{rede}/notificacoes`. É o que o sino da barra superior (`nav.js`) lê.
+Quem cria é sempre o servidor, e os registros contêm `tipo`, `titulo`,
 `mensagem`, `link` do módulo, `rede`, `lida: false`, `created_at` e um `meta`
-opcional; `notificarCG.ts` põe os mesmos **menos `rede`** — que ali seria
-redundante, porque o caminho do documento já carrega a rede — e mais
-`ata_path`, o caminho no Storage da ata do Comitê Gestor. Ler um aviso pelo
-campo `rede` só funciona, portanto, para os do primeiro. Ao cliente a regra
-deixa uma escrita só — marcar
-como lida —, e por lista fechada de campos (`lida`, `lida_em`): sem isso o dono
-reescreveria o título e o link do próprio aviso, e o que o sistema notificou
-deixaria de ser o que ele avisou.
+opcional. Ao cliente a API permite marcar como lida (`PUT /api/membros/{rede}/notificacoes/{id}/lida`).
 
 Mora sob o vínculo, e não sob a identidade global, porque em
 `usuarios/{uid}/notificacoes` o aviso era gravado e **nunca podia ser lido**:
@@ -1743,41 +1734,29 @@ Firestore é OR.
 
 ### `solicitacoes_comite_gestor` — indicação pública, sem login
 
-O formulário `/{rede}/comite-gestor` não exige sessão. Serve os DOIS papéis
-"de rede inteira" — Comitê Gestor e Comitê Administrativo (ver
-`PAPEIS_DA_REDE_INTEIRA` em `gerirMembros.ts`) —, e por isso o formulário não
+O formulário público `/{rede}/comite-gestor` não exige sessão. Serve os DOIS papéis
+"de rede inteira" — Comitê Gestor e Comitê Administrativo —, e por isso o formulário não
 cadastra ninguém sozinho, em nenhum dos dois: grava aqui, e é o Comitê
-Administrativo quem confere e cadastra de verdade, pelo `cadastrarMembro` de
-sempre. O nome da coleção é histórico, de quando só existia o Comitê Gestor;
-não foi renomeado para não repetir a migração de rota/regra/Storage que criar
-`solicitacoes_comite_gestor` já custou.
+Administrativo quem cadastra formalmente pelo fluxo padrão de membros.
+
+> [!NOTE]
+> O bloco de visualização e descarte destas solicitações que ficava na tela
+> `/{rede}/configuracoes` foi removido da interface visual para simplificar a gestão.
+> O endpoint público e a coleção continuam existindo na base de dados para auditoria.
 
 | campo | tipo | conteúdo |
 |---|---|---|
 | `papel` | string | `comite_gestor` \| `comite_administrativo` — para qual dos dois é a indicação |
-| `cargo` | string | `pro_reitor_ppg` \| `responsavel_ri` \| `outro` — a mesma dupla de funções que o Anexo III do edital exige por IES (Pró-Reitoria de Pesquisa e Pós-Graduação + responsável pelas Relações Internacionais), documentada como campo *(recomendado)* de `membros` desde antes de qualquer tela o preencher; este formulário é a primeira |
+| `cargo` | string | `pro_reitor_ppg` \| `responsavel_ri` \| `outro` — função institucional |
 | `nome` | string | nome de quem está sendo indicado |
-| `vinculo_institucional` | string | texto livre — a instituição de origem, como a pessoa que preenche descreve (o cargo/função já tem campo próprio, acima) |
+| `vinculo_institucional` | string | texto livre — a instituição de origem |
 | `email` | string | |
 | `telefone` | string | |
-| `documento` | object | `{ tipo, arquivo, nome_original }` — `tipo` é `declaracao_chefia` \| `portaria_designacao` \| `outro`; `arquivo` é o caminho no Storage, sob `redes/{rede}/solicitacoes_comite_gestor/` |
-| `status` | string | sempre `'pendente'` — a solicitação some (é apagada) quando processada, não muda de status |
+| `documento` | object | `{ tipo, arquivo, nome_original }` — `tipo` é `declaracao_chefia` \| `portaria_designacao` \| `outro`; `arquivo` é o caminho do arquivo no volume local (`/uploads/{rede}/solicitacoes_comite_gestor/`) |
+| `status` | string | sempre `'pendente'` — a solicitação é mantida ou descartada |
 | `criado_em` | timestamp | |
 
-Escrita **só** pela callable `solicitarComiteGestor`
-(`functions/src/solicitarComiteGestor.ts`), sem `request.auth` — é a única
-função do sistema pensada para visitante anônimo. `firestore.rules` tem
-`allow write: if false`, como `membros`; leitura é só plataforma ou Comitê
-Administrativo da rede. O documento anexado mora num caminho de Storage
-**separado** de `redes/{rede}/membros/` — upload público não convive com o
-comprovante já validado de um membro ativo — e só quem pode ler a solicitação
-consegue abrir o anexo.
-
-`descartarSolicitacaoComiteGestor` apaga o documento depois de processado
-(cadastro feito, ou solicitação inválida). Não há campo que marque "já virou
-membro": quem cadastra confere manualmente e descarta — a mesma fila não
-distingue os dois motivos porque, para quem revisa, o próximo passo é o
-mesmo.
+Escrita pública pela rota de submissão (`/api/functions/solicitarComiteGestor` ou endpoint equivalente), sem exigir autenticação. O documento anexado mora no volume isolado de uploads.
 
 ---
 
