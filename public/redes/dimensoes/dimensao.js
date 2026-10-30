@@ -553,6 +553,10 @@
             renderDiagnostico();
         }
         renderBlocos(comeco);
+
+        if (DIM.slug === 'cooperacao' && typeof window.CGT_ATUALIZAR_MAPA === 'function') {
+            window.CGT_ATUALIZAR_MAPA(estado.dados.convenios || []);
+        }
     }
 
     if (document.readyState === 'loading') {

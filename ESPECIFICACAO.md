@@ -28,14 +28,14 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 | `/{rede}/painel` | `/redes/painel/index.html` | Painel geral de indicadores, prazos e métricas da rede |
 | `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Consulta individual de beneficiários por magic link |
 | `/{rede}/dimensoes` | `/redes/dimensoes/index.html` | Visão integrada e gráfico Radar das 7 dimensões do edital |
-| `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais de cada dimensão (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`) |
+| `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais das 7 dimensões do Anexo III (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`). Dimensão 2 integra o Mapa-múndi D3 de convênios. |
 | `/{rede}/dimensao/{slug}` | `/redes/dimensoes/{slug}/index.html` | Rota retrocompatível no singular para as 7 dimensões |
 | `/{rede}/diagnostico` | `/redes/diagnostico/index.html` | Matriz SWOT e diagnóstico institucional |
 | `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Plano de ação estratégico e metas |
-| `/{rede}/convenios` | `/redes/convenios/index.html` | Acordos e convênios internacionais |
-| `/{rede}/mobilidade` | `/redes/mobilidade/index.html` | Missões de trabalho e mobilidade docente/discente |
-| `/{rede}/curriculo-internacional` | `/redes/curriculo-internacional/index.html` | Disciplinas ministradas em língua estrangeira |
-| `/{rede}/producao-cientifica` | `/redes/producao-cientifica/index.html` | Publicações conjuntas e produção qualificada |
+| `/{rede}/convenios` | *Redireciona (HTTP 302)* | Unificado na Dimensão 2 (`/{rede}/dimensoes/cooperacao/`) |
+| `/{rede}/curriculo-internacional` | *Redireciona (HTTP 302)* | Unificado na Dimensão 3 (`/{rede}/dimensoes/curriculo/`) |
+| `/{rede}/mobilidade` | *Redireciona (HTTP 302)* | Unificado na Dimensão 5 (`/{rede}/dimensoes/mobilidade/`) |
+| `/{rede}/producao-cientifica` | *Redireciona (HTTP 302)* | Unificado na Dimensão 6 (`/{rede}/dimensoes/producao/`) |
 | `/{rede}/beneficiarios` | `/redes/beneficiarios/index.html` | Cadastro e fichas de bolsistas e participantes |
 | `/{rede}/comunicacao` | `/redes/comunicacao/index.html` | Ações de visibilidade, tradução e sites dos PPGs |
 | `/{rede}/riscos` | `/redes/riscos/index.html` | Matriz de gestão de riscos e contingências |

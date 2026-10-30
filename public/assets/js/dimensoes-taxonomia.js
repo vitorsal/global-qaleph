@@ -329,7 +329,6 @@
       blocos: [
         {
           colecao: 'convenios', titulo: 'Convênios internacionais',
-          detalhe: 'convenios',
           // A data da assinatura classifica: convenio de 2019 e' diagnostico,
           // de 2026 e' acompanhamento. Ver `porPeriodo` em `tabela.js`.
           campoData: 'inicio',
@@ -545,7 +544,6 @@
         },
         {
           colecao: 'curriculo_internacional', titulo: 'Disciplinas em língua estrangeira',
-          detalhe: 'curriculo-internacional',
           filtro: { campo: 'registro', valor: 'disciplina' },
           colunas: [
             { campo: 'nome', label: 'Disciplina' },
@@ -590,7 +588,6 @@
       blocos: [
         {
           colecao: 'curriculo_internacional', titulo: 'Eventos no campus',
-          detalhe: 'curriculo-internacional',
           campoData: 'data_inicio',
           filtro: { campo: 'registro', valor: 'evento' },
           // O Anexo II lista, para esta dimensao: "seminarios, congressos,
@@ -872,7 +869,6 @@
               data_fim: { tipo: 'data', label: 'Data de fim', span: 3, dica: '' },
             },
           },
-          detalhe: 'mobilidade',
           colunas: [
             { campo: 'sentido', label: 'Sentido', tipo: 'badge' },
             { campo: 'modalidade', label: 'Modalidade' },
@@ -944,7 +940,6 @@
       blocos: [
         {
           colecao: 'producao_cientifica', titulo: 'Produção',
-          detalhe: 'producao-cientifica',
           colunas: [
             { campo: 'titulo', label: 'Título' },
             { campo: 'tipo', label: 'Tipo', tipo: 'badge' },

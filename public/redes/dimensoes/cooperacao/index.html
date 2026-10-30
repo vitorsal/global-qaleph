@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/assets/css/teste.css">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
     <link rel="stylesheet" href="/assets/css/telas.css">
+    <link rel="stylesheet" href="/assets/css/convenios.css">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
@@ -27,6 +28,7 @@
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
     <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
+    <script defer src="/assets/js/mapa-cooperacao.js"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
@@ -34,6 +36,30 @@
     <section class="tl-secao" id="dm-indicadores"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico"></section>
     <div id="dm-blocos"></div>
+
+    <section class="tl-secao tl-card" id="dm-mapa-secao" style="margin-top: 24px; padding: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0; font-size:16px; font-weight:600; display:flex; align-items:center; gap:8px;">
+                <i class="fi fi-rr-globe" aria-hidden="true"></i> Mapa de Cooperação Internacional
+            </h3>
+            <div class="cv-mapa-acoes">
+                <button type="button" class="cv-btn-secundario" id="cv-mapa-voltar" style="display:none;">
+                    <i class="fi fi-rr-arrow-left" style="font-size:11px;" aria-hidden="true"></i> Mapa-múndi
+                </button>
+                <span class="cv-mapa-pais-atual" id="cv-mapa-pais-atual" style="display:none;"></span>
+            </div>
+        </div>
+        <div class="cv-mapa-host" id="cv-mapa-host" role="img" aria-label="Mapa-múndi com os convênios cadastrados">
+            <div class="cv-mapa-vazio" id="cv-mapa-vazio">Carregando mapa-múndi…</div>
+        </div>
+        <div class="cv-mapa-legenda" id="cv-mapa-legenda" style="display:none;">
+            <span class="ll">Convênios por país:</span>
+            <span class="li"><span class="sw" data-n="1"></span>1</span>
+            <span class="li"><span class="sw" data-n="2"></span>2</span>
+            <span class="li"><span class="sw" data-n="3"></span>3-4</span>
+            <span class="li"><span class="sw" data-n="5"></span>5+</span>
+        </div>
+    </section>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'cooperacao';</script>

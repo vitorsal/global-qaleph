@@ -70,17 +70,14 @@
     'instrumentos':               { titleId: 'in-titulo', title: 'Termos e comprovação' },
     'configuracoes':              { titleId: 'cf-titulo', title: 'Configurações' },
 
-    // Segundo nível: alcançados a partir da dimensão, não pela sidebar. As
-    // telas continuam existindo — o que mudou foi por onde se chega nelas.
+    // Telas secundárias / de apoio:
     'dimensoes':               { titleId: 'dm-titulo', title: 'Dimensões de avaliação' },
     'diagnostico':             { titleId: 'dg-titulo', title: 'Diagnóstico' },
-    'convenios':               { titleId: 'cv-titulo', title: 'Convênios internacionais' },
-    'mobilidade':              { titleId: 'mb-titulo', title: 'Mobilidade acadêmica' },
-    'curriculo-internacional': { titleId: 'ci-titulo', title: 'Currículo Internacional' },
-    'producao-cientifica':     { titleId: 'pc-titulo', title: 'Produção científica' },
     'comunicacao':             { titleId: 'cm-titulo', title: 'Comunicação' },
     'riscos':                  { titleId: 'rk-titulo', title: 'Gestão de riscos' },
     'beneficiarios':           { titleId: 'bn-titulo', title: 'Beneficiários' },
+    // Módulos antigos de convênios, mobilidade, currículo internacional e produção
+    // científica foram unificados diretamente dentro das respectivas Dimensões (2, 3, 5 e 6).
     // O modulo 'usuarios' foi removido. A tela lia `redes/{rede}/usuarios`,
     // colecao em que NADA no sistema escreve — pessoa mora em
     // `redes/{rede}/membros` desde a migracao. Era uma tela estruturalmente
