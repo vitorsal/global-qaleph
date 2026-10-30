@@ -122,6 +122,7 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     except Exception as e:
         logger.error("[membros] Falha ao despachar evento de membro: %s", e)
 
+    convite_enviado = False
     # Dispara e-mail de convite de boas-vindas
     try:
         rede_row = db.execute(text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}).fetchone()
@@ -143,11 +144,16 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
             ies_origem=dados.ies_origem or "",
             ies_coordenadora=ies_coordenadora,
         )
-        send_email(email, assunto, corpo_html)
+        convite_enviado = bool(send_email(email, assunto, corpo_html))
     except Exception as e:
         logger.warning("[membros] Convite inicial por e-mail não enviado para %s: %s", email, e)
 
-    return {"ok": True, "uid": doc_id, "mensagem": f"Membro {nome} cadastrado com sucesso."}
+    return {
+        "ok": True,
+        "uid": doc_id,
+        "mensagem": f"Membro {nome} cadastrado com sucesso.",
+        "convite_enviado": convite_enviado,
+    }
 
 
 def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict[str, Any]:

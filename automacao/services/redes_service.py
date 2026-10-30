@@ -136,6 +136,7 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
     except Exception:
         pass
 
+    convite_enviado = False
     try:
         from automacao.services.email_templates import build_convite
         from automacao.services.email_service import send_email
@@ -150,11 +151,16 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
             ies_origem=dados.admin.ies_origem or ies_coord,
             ies_coordenadora=ies_coord,
         )
-        send_email(admin_email, assunto, corpo_html)
-    except Exception:
-        pass
+        convite_enviado = bool(send_email(admin_email, assunto, corpo_html))
+    except Exception as e:
+        logger.warning("[redes] Falha ao enviar convite inicial para %s: %s", admin_email, e)
 
-    return {"ok": True, "rede_id": rede_id, "mensagem": f"Rede '{nome}' criada com sucesso."}
+    return {
+        "ok": True,
+        "rede_id": rede_id,
+        "mensagem": f"Rede '{nome}' criada com sucesso.",
+        "convite_enviado": convite_enviado,
+    }
 
 
 def definir_vigencia(db: Session, rede_id: str, dados: DefinirVigenciaPayload, user: dict) -> Dict[str, Any]:
