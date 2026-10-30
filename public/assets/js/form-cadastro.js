@@ -821,6 +821,16 @@
 
     const [frente, resto] = separar(cfg.campos || [], cfg.principais);
 
+    const temPares = frente.some(c => c.tipo === 'pares' || c.nome === 'instituicoes');
+    const classeMais = 'fc-mais' + (temPares ? ' fc-span-3' : ' fc-largo');
+    const abertoGaveta = resto.some(c => cfg.dados && cfg.dados[c.nome] != null && cfg.dados[c.nome] !== '');
+    const htmlMais = resto.length
+      ? '<details class="' + classeMais + '"' + (abertoGaveta ? ' open' : '') + '>'
+        + '<summary>Outros campos (' + resto.length + ')</summary>'
+        + '<div class="fc-grade">' + resto.map(campoHTML).join('') + '</div>'
+        + '</details>'
+      : '';
+
     host.innerHTML = ''
       + '<details class="fc-bloco"' + (cfg.aberto ? ' open' : '') + '>'
         + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
@@ -832,13 +842,10 @@
           // isso em todos por causa de dois seria mexer em vinte telas para
           // arrumar duas.
           + '<div class="fc-grade' + (frente.some(c => c.span) ? ' fc-grade-6' : '')
-            + '">' + frente.map(campoHTML).join('') + '</div>'
-          + (resto.length
-              ? '<details class="fc-mais">'
-                + '<summary>Outros campos (' + resto.length + ')</summary>'
-                + '<div class="fc-grade">' + resto.map(campoHTML).join('') + '</div>'
-                + '</details>'
-              : '')
+            + '">'
+            + frente.map(campoHTML).join('')
+            + htmlMais
+          + '</div>'
           + '<div class="mb-acoes">'
             + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
             + (cfg.aoCancelar || cfg.id

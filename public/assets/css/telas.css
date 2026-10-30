@@ -976,6 +976,29 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 .fc-form .fc-mais {
     margin-top: 40px;
 }
+/* Outros campos e instituições parceiras na mesma linha (lado a lado) */
+.tb-cadastro .fc-grade > .fc-mais,
+.fc-form .fc-grade > .fc-mais,
+.fc-grade > .fc-mais {
+    margin: 0;
+    align-self: start;
+}
+.tb-cadastro .fc-grade-6 > .fc-mais.fc-span-3,
+.fc-form .fc-grade-6 > .fc-mais.fc-span-3,
+.fc-grade-6 > .fc-mais.fc-span-3 {
+    margin-top: 21px;
+}
+.fc-mais.fc-span-3 > .fc-grade {
+    grid-template-columns: 1fr;
+    row-gap: 24px;
+}
+@media (max-width: 720px) {
+    .tb-cadastro .fc-grade-6 > .fc-mais.fc-span-3,
+    .fc-form .fc-grade-6 > .fc-mais.fc-span-3,
+    .fc-grade-6 > .fc-mais.fc-span-3 {
+        margin-top: 0;
+    }
+}
 .tb-cadastro .mb-acoes,
 .fc-form .mb-acoes {
     margin-top: 40px;

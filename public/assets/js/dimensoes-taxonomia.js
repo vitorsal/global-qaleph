@@ -49,8 +49,8 @@
   // pais". Um par instituicao/pais guarda a primeira e perde as outras tres.
   const CAMPO_INSTITUICOES = {
     tipo: 'pares',
-    label: 'Outras instituições parceiras',
-    largo: true,
+    label: 'Instituições parceiras',
+    span: 3,
     rotuloA: 'Instituição',
     rotuloB: 'País',
     rotuloMais: 'Acrescentar instituição',
