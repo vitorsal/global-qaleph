@@ -235,6 +235,106 @@
     return true;
   }
 
+  /**
+   * Liga a máscara fluida de data brasileira (DD/MM/AAAA) aos campos date.
+   * Permite apagar tudo direto com Backspace sem travar nas barras,
+   * digitar 8 dígitos contínuos e abrir calendário visual via picker.
+   */
+  function ligarMascarasData(container) {
+    if (!container) return;
+    const campos = container.querySelectorAll('.fc-data-campo');
+    campos.forEach(input => {
+      if (input._mascaraDataLigada) return;
+      input._mascaraDataLigada = true;
+
+      const wrap = input.closest('.fc-data-wrap');
+      const btn = wrap && wrap.querySelector('.fc-data-btn');
+      const picker = wrap && wrap.querySelector('.fc-data-picker');
+
+      // 1. Backspace inteligente: ao chegar na barra '/', apaga a barra e o dígito anterior
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace') {
+          const selStart = input.selectionStart;
+          const selEnd = input.selectionEnd;
+          if (selStart === selEnd && selStart > 0 && input.value[selStart - 1] === '/') {
+            e.preventDefault();
+            const val = input.value;
+            const antes = val.slice(0, selStart - 2);
+            const depois = val.slice(selStart);
+            input.value = antes + depois;
+            const newPos = Math.max(0, selStart - 2);
+            input.setSelectionRange(newPos, newPos);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      });
+
+      // 2. Máscara contínua ao digitar
+      input.addEventListener('input', () => {
+        const val = input.value;
+        const limpo = val.replace(/\D/g, '').slice(0, 8);
+        let formatado = limpo;
+        if (limpo.length >= 5) {
+          formatado = limpo.slice(0, 2) + '/' + limpo.slice(2, 4) + '/' + limpo.slice(4);
+        } else if (limpo.length >= 3) {
+          formatado = limpo.slice(0, 2) + '/' + limpo.slice(2);
+        }
+
+        if (input.value !== formatado) {
+          const posAtual = input.selectionStart || 0;
+          const diferenca = formatado.length - val.length;
+          input.value = formatado;
+          const novaPos = Math.max(0, posAtual + diferenca);
+          input.setSelectionRange(novaPos, novaPos);
+        }
+
+        if (formatado.length === 10) {
+          validarDataInput(input);
+        } else {
+          input.setCustomValidity('');
+        }
+      });
+
+      // 3. Validação ao sair do campo
+      input.addEventListener('blur', () => {
+        if (!input.value.trim()) {
+          input.setCustomValidity('');
+          return;
+        }
+        validarDataInput(input);
+      });
+
+      // 4. Integração com o seletor visual de calendário
+      if (btn && picker) {
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const iso = brParaIso(input.value);
+          if (iso) picker.value = iso;
+
+          try {
+            if (typeof picker.showPicker === 'function') {
+              picker.showPicker();
+            } else {
+              picker.focus();
+              picker.click();
+            }
+          } catch (_) {
+            picker.focus();
+          }
+        });
+
+        picker.addEventListener('change', () => {
+          if (picker.value) {
+            input.value = isoParaBr(picker.value);
+            input.setCustomValidity('');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      }
+    });
+  }
+
   function campoHTML(c) {
     const req = c.obrigatorio ? '<span class="mb-req">*</span>' : '';
     const dica = c.dica ? '<span class="fc-dica">' + esc(c.dica) + '</span>' : '';
@@ -1047,105 +1147,6 @@
     }
     const reavaliarCondicionais = ligarCondicionais();
 
-    /**
-     * Liga a máscara fluida de data brasileira (DD/MM/AAAA) aos campos date.
-     * Permite apagar tudo direto com Backspace sem travar nas barras,
-     * digitar 8 dígitos contínuos e abrir calendário visual via picker.
-     */
-    function ligarMascarasData(container) {
-      if (!container) return;
-      const campos = container.querySelectorAll('.fc-data-campo');
-      campos.forEach(input => {
-        if (input._mascaraDataLigada) return;
-        input._mascaraDataLigada = true;
-
-        const wrap = input.closest('.fc-data-wrap');
-        const btn = wrap && wrap.querySelector('.fc-data-btn');
-        const picker = wrap && wrap.querySelector('.fc-data-picker');
-
-        // 1. Backspace inteligente: ao chegar na barra '/', apaga a barra e o dígito anterior
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace') {
-            const selStart = input.selectionStart;
-            const selEnd = input.selectionEnd;
-            if (selStart === selEnd && selStart > 0 && input.value[selStart - 1] === '/') {
-              e.preventDefault();
-              const val = input.value;
-              const antes = val.slice(0, selStart - 2);
-              const depois = val.slice(selStart);
-              input.value = antes + depois;
-              const newPos = Math.max(0, selStart - 2);
-              input.setSelectionRange(newPos, newPos);
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          }
-        });
-
-        // 2. Máscara contínua ao digitar
-        input.addEventListener('input', () => {
-          const val = input.value;
-          const limpo = val.replace(/\D/g, '').slice(0, 8);
-          let formatado = limpo;
-          if (limpo.length >= 5) {
-            formatado = limpo.slice(0, 2) + '/' + limpo.slice(2, 4) + '/' + limpo.slice(4);
-          } else if (limpo.length >= 3) {
-            formatado = limpo.slice(0, 2) + '/' + limpo.slice(2);
-          }
-
-          if (input.value !== formatado) {
-            const posAtual = input.selectionStart || 0;
-            const diferenca = formatado.length - val.length;
-            input.value = formatado;
-            const novaPos = Math.max(0, posAtual + diferenca);
-            input.setSelectionRange(novaPos, novaPos);
-          }
-
-          if (formatado.length === 10) {
-            validarDataInput(input);
-          } else {
-            input.setCustomValidity('');
-          }
-        });
-
-        // 3. Validação ao sair do campo
-        input.addEventListener('blur', () => {
-          if (!input.value.trim()) {
-            input.setCustomValidity('');
-            return;
-          }
-          validarDataInput(input);
-        });
-
-        // 4. Integração com o seletor visual de calendário
-        if (btn && picker) {
-          btn.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            const iso = brParaIso(input.value);
-            if (iso) picker.value = iso;
-
-            try {
-              if (typeof picker.showPicker === 'function') {
-                picker.showPicker();
-              } else {
-                picker.focus();
-                picker.click();
-              }
-            } catch (_) {
-              picker.focus();
-            }
-          });
-
-          picker.addEventListener('change', () => {
-            if (picker.value) {
-              input.value = isoParaBr(picker.value);
-              input.setCustomValidity('');
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-              input.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-          });
-        }
-      });
-    }
     ligarMascarasData(form);
 
     form.addEventListener('reset', () => {
