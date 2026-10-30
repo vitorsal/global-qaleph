@@ -56,7 +56,7 @@
     rotuloMais: 'Acrescentar instituição',
     campoA: 'instituicao',
     campoB: 'pais',
-    dica: 'Para convênios multilaterais com mais de uma instituição parceira',
+    dica: '',
   };
 
   // As larguras montam as linhas: quem (4+2), quando e para que (2+2+2), e

@@ -955,7 +955,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 /* Espaçamento aprimorado entre linhas e campos nos formulários das dimensões */
 .tb-cadastro .fc-grade,
 .fc-form .fc-grade {
-    row-gap: 22px;
+    row-gap: 32px;
     column-gap: 16px;
 }
 .tb-cadastro .fc-grade label,

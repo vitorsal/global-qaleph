@@ -1131,7 +1131,7 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
 .fc-grade {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 22px 16px;
+    gap: 32px 16px;
 }
 .fc-grade .fc-largo { grid-column: 1 / -1; }
 .fc-grade label {
