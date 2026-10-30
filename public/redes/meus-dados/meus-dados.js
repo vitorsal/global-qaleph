@@ -34,12 +34,11 @@
 
     async function sdk() {
         if (estado.sdk) return estado.sdk;
-        const [{ auth, db }, fbAuth, fbStore] = await Promise.all([
+        const [{ auth, db }, fbStore] = await Promise.all([
             import('/assets/js/firebase-config.js'),
-            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),
             import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
         ]);
-        estado.sdk = { auth, db, fbAuth, fbStore };
+        estado.sdk = { auth, db, fbStore };
         return estado.sdk;
     }
 

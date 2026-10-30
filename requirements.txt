@@ -1,0 +1,30 @@
+# ==============================================================================
+# Dependências do Qaleph Global - Ambiente Conteinerizado Local
+# ==============================================================================
+
+# Banco de Dados PostgreSQL & ORM
+psycopg[binary]>=3.2.0
+sqlalchemy>=2.0.36
+
+# Framework Web & Servidor ASGI (API de Uploads e Serviços)
+fastapi>=0.115.0
+pydantic-settings>=2.0.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+
+# Autenticação Google OAuth Nativa & JWT
+google-auth>=2.35.0
+PyJWT>=2.9.0
+
+# Agendador de Tarefas em Background (execução diária/semanal dos coletores)
+apscheduler>=3.10.4
+
+# Coleta de Dados & APIs Públicas
+requests>=2.32.0
+python-dotenv>=1.0.1
+openpyxl>=3.1.5
+Pillow>=11.0.0
+numpy>=2.1.0
+
+# Compatibilidade transitória com Firebase (caso DATABASE_URL não seja informada)
+firebase-admin>=6.5.0

@@ -1,0 +1,67 @@
+# -*- coding: utf-8 -*-
+"""
+auth.py — Router de autenticação Google OAuth nativa, emissão de JWT e resolução de sessão.
+"""
+
+from typing import Optional
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from automacao.core.config import settings
+from automacao.core.database import get_db
+from automacao.core.security import obter_usuario_logado
+from automacao.schemas.auth import (
+    GoogleAuthPayload,
+    AuthLoginResponse,
+    AuthMeResponse,
+    MinhasRedesResponse,
+    AuthConfigResponse,
+)
+from automacao.services import auth_service
+
+router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
+
+
+@router.get("/config", response_model=AuthConfigResponse, summary="Configurações públicas de autenticação")
+def auth_config() -> AuthConfigResponse:
+    """Retorna as credenciais públicas para inicialização do Google Identity Services no frontend."""
+    return AuthConfigResponse(google_client_id=settings.GOOGLE_CLIENT_ID)
+
+
+@router.post("/google", response_model=AuthLoginResponse, summary="Login com Google OAuth e emissão de JWT")
+def login_google(
+    payload: GoogleAuthPayload,
+    db: Session = Depends(get_db),
+) -> AuthLoginResponse:
+    """
+    Recebe o ID Token do Google Identity Services, valida sua assinatura,
+    registra/atualiza o usuário no banco de dados e emite um JWT de sessão.
+    """
+    resultado = auth_service.autenticar_google(payload=payload, db=db)
+    return AuthLoginResponse(**resultado)
+
+
+@router.get("/me", response_model=AuthMeResponse, summary="Perfil do usuário e resolução da sessão corrente")
+def obter_me(
+    rede: Optional[str] = Query(None, description="Sigla da rede para resolução do papel (ex: 'gaia')"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AuthMeResponse:
+    """
+    Valida o token JWT Bearer e retorna os dados do usuário com seu perfil resolvido na rede.
+    """
+    resultado = auth_service.obter_perfil_atual(user=user, rede=rede, db=db)
+    return AuthMeResponse(**resultado)
+
+
+@router.get("/minhas-redes", response_model=MinhasRedesResponse, summary="Lista as redes acessíveis pelo usuário")
+def minhas_redes(
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MinhasRedesResponse:
+    """
+    Retorna todas as redes em que o usuário possui vínculo ativo ou todas as redes se for usuário da plataforma.
+    """
+    resultado = auth_service.listar_minhas_redes(user=user, db=db)
+    return MinhasRedesResponse(**resultado)
+

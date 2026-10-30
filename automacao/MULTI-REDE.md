@@ -58,7 +58,7 @@ deste documento.
 
 | onde | o que ficou |
 |---|---|
-| `_lib/contexto.py` | `col()` e `caminho()` resolvem `redes/{rede}/{colecao}`. `CGT_LAYOUT=por_rede` é o default; nenhum coletor escreve nome de coleção literal |
+| `automacao/jobs/lib/contexto_db.py` | `col()` e `caminho()` resolvem `redes/{rede}/{colecao}`. `CGT_LAYOUT=por_rede` é o default; nenhum coletor escreve nome de coleção literal |
 | `public/redes/assets/rotas.js` | resolve a rede pelo **primeiro segmento** do caminho: `global.qaleph.com/{rede}/{modulo}`. Sem prefixo, sem `/rede-{nome}` |
 | `public/redes/assets/db.js` | único ponto do frontend que sabe onde o dado mora; os módulos continuam pedindo `carregar('beneficiarios')` |
 | `public/redes/assets/gate.js` | descobre o vínculo antes de qualquer consulta e mostra a tela certa a quem não tem. A área da rede deixou de ser pública |
@@ -74,10 +74,10 @@ Firebase próprio (`global-qaleph`), e o banco **nasceu vazio**. As coleções
 planas `cgt_*` são história do portal de origem; aqui elas nunca existiram.
 
 Os coletores não precisaram de mudança nenhuma porque nenhum deles escreve o
-nome de uma coleção de cliente: todos passam por `col()`, e `_lib/contexto.py` é
+nome de uma coleção de cliente: todos passam por `col()`, e `automacao/jobs/lib/contexto_db.py` é
 o único arquivo que sabe onde o dado mora. As duas exceções são deliberadas e
-não são dado de cliente — `receitas_scraping` (`_lib/receitas.py`) e
-`plataforma_fila_receitas` (`ppgs_urls.py`) são escritas direto na raiz, porque
+não são dado de cliente — `receitas_scraping` (`automacao/jobs/lib/receitas.py`) e
+`plataforma_fila_receitas` (`automacao/jobs/coletores/ppgs_urls.py`) são escritas direto na raiz, porque
 como raspar um domínio é conhecimento da plataforma e a receita escrita para um
 cliente serve o próximo.
 

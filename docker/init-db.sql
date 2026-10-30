@@ -1,0 +1,90 @@
+-- ==============================================================================
+-- Esquema de Inicialização do PostgreSQL 17 - Qaleph Global
+-- ==============================================================================
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- ------------------------------------------------------------------------------
+-- 1. Tabela Central de Redes (Tenants)
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS redes (
+    id VARCHAR(64) PRIMARY KEY,
+    nome VARCHAR(255) NOT NULL,
+    ativa BOOLEAN DEFAULT TRUE,
+    config JSONB DEFAULT '{}'::jsonb,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ------------------------------------------------------------------------------
+-- 2. Tabela de Usuários (Identidades validadas via Google OAuth)
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS usuarios (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    google_id VARCHAR(128) UNIQUE,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    nome VARCHAR(255),
+    foto VARCHAR(512),
+    plataforma BOOLEAN DEFAULT FALSE,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_usuarios_email ON usuarios (LOWER(email));
+
+-- ------------------------------------------------------------------------------
+-- 3. Tabela de Documentos das Coleções
+-- Substitui todas as subcoleções Firestore (redes/{rede}/{colecao}/{doc_id})
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS colecoes_documentos (
+    rede_id VARCHAR(64) NOT NULL REFERENCES redes(id) ON DELETE CASCADE,
+    colecao VARCHAR(64) NOT NULL,
+    doc_id VARCHAR(128) NOT NULL,
+    dados JSONB NOT NULL DEFAULT '{}'::jsonb,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (rede_id, colecao, doc_id)
+);
+
+-- Índices para alta performance de consulta e busca em atributos JSONB
+CREATE INDEX IF NOT EXISTS idx_colecoes_lookup ON colecoes_documentos (rede_id, colecao);
+CREATE INDEX IF NOT EXISTS idx_colecoes_dados_gin ON colecoes_documentos USING gin (dados);
+
+-- ------------------------------------------------------------------------------
+-- 4. View de Membros e Permissões por Rede
+-- Relaciona a identidade global do usuário aos seus vínculos cadastrados
+-- ------------------------------------------------------------------------------
+CREATE OR REPLACE VIEW view_membros_usuarios AS
+SELECT 
+    u.id AS usuario_id,
+    u.email,
+    u.nome,
+    u.foto,
+    u.plataforma,
+    c.rede_id,
+    r.nome AS rede_nome,
+    c.dados->>'papel' AS papel,
+    COALESCE((c.dados->>'ativo')::boolean, TRUE) AS ativo,
+    c.dados->>'ies_origem' AS ies_origem,
+    c.dados->>'tema_id' AS tema_id,
+    c.dados->>'projeto_id' AS projeto_id,
+    r.config->>'ies_coordenadora' AS ies_coordenadora,
+    r.config->>'contrato_fim' AS contrato_fim
+FROM usuarios u
+LEFT JOIN colecoes_documentos c 
+    ON c.colecao = 'membros' AND LOWER(c.dados->>'email') = LOWER(u.email)
+LEFT JOIN redes r 
+    ON r.id = c.rede_id;
+
+-- ------------------------------------------------------------------------------
+-- 5. Seeds iniciais para desenvolvimento
+-- ------------------------------------------------------------------------------
+INSERT INTO redes (id, nome, ativa, config)
+VALUES (
+    'gaia',
+    'Rede GAIA',
+    TRUE,
+    '{"sigla": "GAIA", "descricao": "Rede piloto padrão", "ies_coordenadora": "UFG"}'::jsonb
+)
+ON CONFLICT (id) DO NOTHING;

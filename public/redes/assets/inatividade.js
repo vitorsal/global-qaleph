@@ -257,11 +257,14 @@
         apagar(CHAVE_VISTO);
 
         try {
-            if (ctx) await ctx.fbAuth.signOut(ctx.auth);
+            if (window.CGT_GATE && window.CGT_GATE.sair) {
+                window.CGT_GATE.sair();
+            } else {
+                localStorage.removeItem('cgt_token');
+                localStorage.removeItem('cgt_usuario');
+            }
         } catch (e) {
-            // Sair da sessão é o que se pretendia; sair da tela não é
-            // negociável. Mesma decisão de `expulsar` em plataforma.js.
-            console.warn('[CGT] falha ao encerrar a sessão:', e && e.code ? e.code : e);
+            console.warn('[CGT] falha ao encerrar a sessão:', e);
         }
 
         const rede = window.CGT_ROTAS && window.CGT_ROTAS.rede();
@@ -322,41 +325,35 @@
         setInterval(conferir, BATIDA_MS);
     }
 
-    /* ---------- Firebase ---------- */
+    /* ---------- Sessão e Vigília ---------- */
 
-    async function sdk() {
-        const [{ auth }, fbAuth] = await Promise.all([
-            import('/assets/js/firebase-config.js'),
-            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),
-        ]);
-        return { auth, fbAuth };
+    function atualizarEstadoSessao(ativa) {
+        temSessao = ativa;
+        if (ativa) {
+            apagar(CHAVE_FIM);
+            if (!visto()) carimbar(Date.now());
+            conferir();
+        } else {
+            esconderAviso();
+            apagar(CHAVE_VISTO);
+        }
     }
 
-    async function iniciar() {
-        try {
-            ctx = await sdk();
-        } catch (e) {
-            console.warn('[CGT] vigília de inatividade sem SDK:', e);
-            return;
-        }
+    function iniciar() {
         ligarEscuta();
 
-        // `onAuthStateChanged` só dispara depois de o Firebase resolver a
-        // persistência, e dispara com o estado de VERDADE — não há um `null`
-        // de passagem antes do usuário. É o que permite apagar o carimbo no
-        // ramo de baixo sem apagá-lo em toda carga de página.
-        ctx.fbAuth.onAuthStateChanged(ctx.auth, (user) => {
-            temSessao = !!user;
-            if (user) {
-                // Entrou: o recado da sessão anterior cumpriu o papel dele.
-                apagar(CHAVE_FIM);
-                if (!visto()) carimbar(Date.now());
-                // Pode ter voltado de um navegador fechado há três horas com o
-                // carimbo antigo ainda de pé. Confere antes da primeira batida.
-                conferir();
-            } else {
-                esconderAviso();
-                apagar(CHAVE_VISTO);
+        // Inicializa com base no token JWT atual
+        const token = localStorage.getItem('cgt_token');
+        atualizarEstadoSessao(!!token);
+
+        // Ouve eventos de alteração de sessão emitidos pelo gate
+        document.addEventListener('cgt-sessao', ev => {
+            atualizarEstadoSessao(!!ev.detail);
+        });
+
+        window.addEventListener('storage', ev => {
+            if (ev.key === 'cgt_token') {
+                atualizarEstadoSessao(!!ev.newValue);
             }
         });
     }

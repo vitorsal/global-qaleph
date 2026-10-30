@@ -146,12 +146,11 @@
     /* ---------- Sessão de plataforma ---------- */
 
     async function sdk() {
-        const [{ auth, db }, fbAuth, fbStore] = await Promise.all([
+        const [{ auth, db }, fbStore] = await Promise.all([
             import('/assets/js/firebase-config.js'),
-            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),
             import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
         ]);
-        return { auth, db, fbAuth, fbStore };
+        return { auth, db, fbStore };
     }
 
     /**

@@ -47,9 +47,8 @@ import os
 import sys
 from datetime import date, datetime, timedelta, timezone
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _lib import contexto  # noqa: E402
-from dimensoes_calcular import CATALOGO, NAO_DERIVAVEIS  # noqa: E402
+from automacao.jobs.lib import contexto_db
+from automacao.jobs.coletores.dimensoes_calcular import CATALOGO, NAO_DERIVAVEIS
 
 COLUNAS = ['id', 'dim', 'nome', 'unidade', 'meta', 'valor',
            'periodo_referencia', 'observacao', 'ordem', 'origem', 'nota']
@@ -168,7 +167,7 @@ def main():
         print(f'[ERRO] nao encontrei {args.planilha}')
         return 1
 
-    rede = contexto.definir_rede(args.rede)
+    rede = contexto_db.definir_rede(args.rede)
     linhas = ler_planilha(args.planilha)
     if not linhas:
         print('[ERRO] planilha sem registros')
@@ -180,13 +179,13 @@ def main():
     quem = _s(os.getenv('CGT_OPERADOR') or os.getenv('USERNAME') or 'importacao')
 
     print(f'\n{"=" * 72}')
-    print(f'importar_dimensoes  ·  rede={rede}  ·  layout={contexto.LAYOUT}'
+    print(f'importar_dimensoes  ·  rede={rede}  ·  layout={contexto_db.LAYOUT}'
           f'{"  ·  DRY-RUN" if args.dry_run else ""}')
-    print(f'planilha: {args.planilha}   ·   destino: {contexto.caminho("dimensoes", rede)}')
+    print(f'planilha: {args.planilha}   ·   destino: {contexto_db.caminho("dimensoes", rede)}')
     print(f'fonte:    {args.fonte or "(nao informada)"}')
     print('=' * 72)
 
-    col = contexto.col('dimensoes', rede)
+    col = contexto_db.col('dimensoes', rede)
     novos = atualizados = iguais = ignorados = 0
     avisos = []
 
@@ -312,7 +311,7 @@ def main():
         print('\n[dry-run] nada foi gravado')
 
     if not args.dry_run:
-        contexto.col('dimensoes', rede).document('_importacao').set({
+        contexto_db.col('dimensoes', rede).document('_importacao').set({
             'quando': agora,
             'arquivo': os.path.basename(args.planilha),
             'fonte': args.fonte,

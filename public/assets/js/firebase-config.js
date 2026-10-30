@@ -1,6 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getFirestore, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import { getAuth, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { getStorage, connectStorageEmulator } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 import { getFunctions, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js";
 
@@ -16,23 +15,30 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const auth = getAuth(app);
 const storage = getStorage(app);
 const functions = getFunctions(app, "us-central1");
 
-// Em localhost, por padrao conecta direto em PRODUCAO (global-qaleph).
-// Para usar emuladores locais: ?emu=1 na URL ou localStorage.setItem('CGT_EMU','1').
+// Objeto de compatibilidade auth baseado no JWT emitido pelo backend
+const auth = {
+  get currentUser() {
+    try {
+      const u = JSON.parse(localStorage.getItem("cgt_usuario") || "null");
+      return u ? { uid: u.id, email: u.email, displayName: u.nome, photoURL: u.foto } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+};
+
+// Emuladores locais caso ?emu=1 esteja ativo
 const USE_EMU =
   new URLSearchParams(window.location.search).get("emu") === "1" ||
   localStorage.getItem("CGT_EMU") === "1";
 if (USE_EMU && ["localhost", "127.0.0.1"].includes(window.location.hostname)) {
-  connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "localhost", 8080);
   connectStorageEmulator(storage, "localhost", 9199);
   connectFunctionsEmulator(functions, "localhost", 5001);
-  console.info("[CGT] Conectado aos emuladores locais (Firestore/Auth/Storage/Functions).");
-} else if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
-  console.warn("[CGT] Rodando localhost contra PRODUCAO (global-qaleph). Escritas atingem dados reais. Use ?emu=1 para emuladores.");
+  console.info("[CGT] Conectado aos emuladores locais (Firestore/Storage/Functions).");
 }
 
 export { db, auth, storage, functions, app };

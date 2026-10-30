@@ -1,20 +1,12 @@
 # ── Segredos ────────────────────────────────────────────────────────────
-# A conta de serviço dá acesso irrestrito ao Firestore do produto — inclusive
-# ao dado de todos os clientes, porque o Admin SDK ignora as regras.
 .secrets/
 *.json.key
 **/chave.json
-# O Console baixa a conta de serviço já nomeada; cobrir só `chave.json` supõe
-# que alguém lembrou de renomear.
-*-firebase-adminsdk-*.json
 serviceAccount*.json
-# Toda a família .env, não só o nome exato: o `firebase deploy --only functions`
-# GRAVA sozinho os params resolvidos em functions/.env.<projeto> — é assim que
-# GMAIL_CLIENT_SECRET e GMAIL_REFRESH_TOKEN aparecem no diretório sem ninguém
-# ter criado arquivo nenhum. O .example é template vazio e continua versionado.
 .env
 .env.*
 !.env.example
+!.env.docker.example
 
 # ── Build e dependências ────────────────────────────────────────────────
 node_modules/
@@ -26,14 +18,6 @@ __pycache__/
 logs/
 # Tudo que a automação GERA: cache de páginas raspadas, temporários, downloads.
 var/
-
-# ── Firebase ────────────────────────────────────────────────────────────
-.firebase/
-firebase-debug.log
-firebase-debug.*.log
-firestore-debug.log
-ui-debug.log
-*.local
 
 # ── Agendador do Windows ────────────────────────────────────────────────
 # Os .bat carregam caminho de máquina e às vezes credencial. O que dispara as

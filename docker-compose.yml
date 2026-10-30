@@ -1,0 +1,83 @@
+services:
+  # ----------------------------------------------------------------------------
+  # Banco de Dados: PostgreSQL 17
+  # ----------------------------------------------------------------------------
+  db:
+    image: postgres:17-alpine
+    container_name: qaleph_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-qaleph_global}
+      POSTGRES_USER: ${POSTGRES_USER:-qaleph_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # Backend Python: API REST + Agendador de Coletores
+  # ----------------------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: qaleph_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}@db:5432/${POSTGRES_DB:-qaleph_global}
+      UPLOAD_DIR: /app/uploads
+      CGT_REDE: ${CGT_REDE:-gaia}
+      CGT_CONTATO_EMAIL: ${CGT_CONTATO_EMAIL:-global@qaleph.com}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      JWT_SECRET: ${JWT_SECRET:-chave_secreta_jwt_qaleph_global_2026_desenvolvimento}
+      JWT_EXPIRATION_HOURS: ${JWT_EXPIRATION_HOURS:-168}
+    volumes:
+      - uploads_data:/app/uploads
+      - app_logs:/app/logs
+      - ./automacao:/app/automacao
+    networks:
+      - backend_net
+      - frontend_net
+
+  # ----------------------------------------------------------------------------
+  # Servidor Web & Proxy Reverso: Nginx
+  # ----------------------------------------------------------------------------
+  proxy:
+    image: nginx:alpine
+    container_name: qaleph_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./public:/var/www/html:ro
+      - uploads_data:/var/www/uploads:ro
+    depends_on:
+      - app
+    networks:
+      - frontend_net
+
+volumes:
+  postgres_data:
+    name: qaleph_postgres_data
+  uploads_data:
+    name: qaleph_uploads_data
+  app_logs:
+    name: qaleph_app_logs
+
+networks:
+  backend_net:
+    driver: bridge
+  frontend_net:
+    driver: bridge
+

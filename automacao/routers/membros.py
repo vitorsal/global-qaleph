@@ -1,0 +1,100 @@
+# -*- coding: utf-8 -*-
+"""
+membros.py — Router para gestão de membros e solicitações ao Comitê Gestor.
+"""
+
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from automacao.core.database import get_db
+from automacao.core.security import obter_usuario_logado
+from automacao.schemas.membros import (
+    CadastrarMembroPayload,
+    AlterarMembroPayload,
+    DesativarMembroPayload,
+    ReenviarConvitePayload,
+    SolicitarComiteGestorPayload,
+    DescartarSolicitacaoPayload,
+    MembroResponse,
+)
+from automacao.services import membros_service
+
+router = APIRouter(prefix="/api/membros", tags=["Membros e Vínculos"])
+
+
+@router.post(
+    "/cadastrar",
+    response_model=MembroResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra membro na rede",
+)
+def cadastrar_membro(
+    payload: CadastrarMembroPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MembroResponse:
+    """Cadastra ou reativa o vínculo de um membro na rede."""
+    resultado = membros_service.cadastrar_membro(db=db, dados=payload, user=user)
+    return MembroResponse(**resultado)
+
+
+@router.put("/alterar", response_model=MembroResponse, summary="Altera dados de um membro")
+def alterar_membro(
+    payload: AlterarMembroPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MembroResponse:
+    """Altera dados, papel ou escopo de um membro existente."""
+    resultado = membros_service.alterar_membro(db=db, dados=payload, user=user)
+    return MembroResponse(**resultado)
+
+
+@router.put("/desativar", response_model=MembroResponse, summary="Desativa um membro")
+def desativar_membro(
+    payload: DesativarMembroPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MembroResponse:
+    """Desativa um membro sem apagar o histórico de auditoria."""
+    resultado = membros_service.desativar_membro(db=db, dados=payload, user=user)
+    return MembroResponse(**resultado)
+
+
+@router.post("/reenviar-convite", response_model=MembroResponse, summary="Reenvia convite por e-mail")
+def reenviar_convite(
+    payload: ReenviarConvitePayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MembroResponse:
+    """Reenvia o convite de acesso para o e-mail do membro."""
+    rede = payload.rede.strip().lower()
+    email = payload.email.strip().lower()
+    resultado = membros_service.reenviar_convite(db=db, rede=rede, email=email, user=user)
+    return MembroResponse(**resultado)
+
+
+@router.post(
+    "/solicitar-comite-gestor",
+    response_model=MembroResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Indicação pública ao Comitê Gestor",
+)
+def solicitar_comite_gestor(
+    payload: SolicitarComiteGestorPayload,
+    db: Session = Depends(get_db),
+) -> MembroResponse:
+    """Formulário público (sem login) para indicação de membro do Comitê Gestor."""
+    resultado = membros_service.solicitar_comite_gestor(db=db, dados=payload)
+    return MembroResponse(**resultado)
+
+
+@router.delete("/descartar-solicitacao", response_model=MembroResponse, summary="Descarta solicitação do Comitê")
+def descartar_solicitacao(
+    payload: DescartarSolicitacaoPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MembroResponse:
+    """Descarta uma solicitação de indicação ao Comitê Gestor."""
+    rede = payload.rede.strip().lower()
+    resultado = membros_service.descartar_solicitacao_comite_gestor(db=db, rede=rede, solic_id=payload.id, user=user)
+    return MembroResponse(**resultado)

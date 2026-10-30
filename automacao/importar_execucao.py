@@ -58,8 +58,7 @@ import sys
 import unicodedata
 from datetime import datetime, timezone
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _lib import contexto  # noqa: E402
+from automacao.jobs.lib import contexto_db
 
 RAIZ_AUTOMACAO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SYNC_PY = os.path.join(RAIZ_AUTOMACAO, 'tarefas', 'capes_global_sync.py')
@@ -380,7 +379,7 @@ def main():
     args = ap.parse_args()
 
     dry = not args.gravar
-    rede = contexto.definir_rede(args.rede)
+    rede = contexto_db.definir_rede(args.rede)
     agora = datetime.now(timezone.utc).isoformat(timespec='seconds')
 
     sync = carregar_sync()
@@ -388,9 +387,9 @@ def main():
 
     print('\n' + '=' * 70)
     print('importar_execucao  ·  rede=%s  ·  layout=%s%s'
-          % (rede, contexto.LAYOUT, '  ·  DRY-RUN' if dry else ''))
-    print('destino: %s  e  %s' % (contexto.caminho('orcamento', rede),
-                                  contexto.caminho('despesas', rede)))
+          % (rede, contexto_db.LAYOUT, '  ·  DRY-RUN' if dry else ''))
+    print('destino: %s  e  %s' % (contexto_db.caminho('orcamento', rede),
+                                  contexto_db.caminho('despesas', rede)))
     print('fonte:   %s' % (args.csv if args.csv else 'Sheets %s / aba "%s"' % (planilha_id, args.aba)))
     print('=' * 70)
 
@@ -403,8 +402,8 @@ def main():
         registros = registros[:args.limite]
     print('%d linha(s) lida(s)\n' % len(registros))
 
-    col_orc = contexto.col('orcamento', rede)
-    col_desp = contexto.col('despesas', rede)
+    col_orc = contexto_db.col('orcamento', rede)
+    col_desp = contexto_db.col('despesas', rede)
 
     contas = {'criado': 0, 'atualizado': 0, 'igual': 0}
     desp_contas = {'criado': 0, 'atualizado': 0, 'igual': 0, 'pulado': 0}

@@ -36,7 +36,7 @@ Uso:
     python importar_diagnostico.py --arquivo d.csv --ppgs ppgs.csv --forcar
     python importar_diagnostico.py --arquivo d.csv --forcar --sobrescrever-manuais
 
-Credenciais e rede: automacao/.env (CHAVE_JSON, CGT_REDE) — ver _lib/contexto.py
+Credenciais e rede: automacao/.env (DATABASE_URL, CGT_REDE) — ver automacao/jobs/lib/contexto_db.py
 """
 
 import csv
@@ -46,9 +46,8 @@ import re
 import sys
 import unicodedata
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _lib.coletor import Coletor  # noqa: E402
-from _lib import contexto  # noqa: E402
+from automacao.jobs.lib.coletor import Coletor
+from automacao.jobs.lib import contexto_db
 
 # Raiz do repositorio — e' contra ela que `--arquivo` e `--ppgs` relativos sao
 # resolvidos (ver `ler_tabela`).
@@ -528,7 +527,7 @@ def main():
 
     # `papel` nao se declara: deriva de quem a rede diz ser a coordenadora.
     # Duas IES se dizendo coordenadoras e um erro que so aparece na submissao.
-    cfg = contexto.config_rede(c.rede)
+    cfg = contexto_db.config_rede(c.rede)
     coordenadora = sigla_canonica(cfg.get('ies_coordenadora') or '')
     if coordenadora:
         print(f'  coordenadora da rede: {coordenadora}')
@@ -536,7 +535,7 @@ def main():
         c.aviso('a rede nao declara ies_coordenadora — `papel` so entra se vier na planilha')
 
     print(f'  {len(linhas)} linha(s) · {len(mapa)} coluna(s) mapeada(s) · '
-          f'destino {contexto.caminho("diagnostico", c.rede)}')
+          f'destino {contexto_db.caminho("diagnostico", c.rede)}')
     print(f'  modo: {"DRY-RUN (use --forcar para gravar)" if c.dry else "GRAVANDO"}\n')
 
     vistas = {}

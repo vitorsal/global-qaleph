@@ -1,0 +1,178 @@
+# -*- coding: utf-8 -*-
+"""
+indicadores_service.py — Regras de negócio para Indicadores de Dimensão e Baselines CAPES.
+"""
+
+import uuid
+from typing import Optional, List
+from datetime import date
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from automacao.models import DimensaoIndicador, DimensaoBaseline
+from automacao.schemas.indicadores import (
+    DimensaoIndicadorCreate,
+    DimensaoIndicadorUpdate,
+    DimensaoBaselineCreate,
+    DimensaoBaselineUpdate,
+)
+
+
+# ── Dimensão Indicador ─────────────────────────────────────────────────────
+
+def listar_indicadores(
+    db: Session,
+    rede_id: str,
+    dim: Optional[int] = None,
+    ies: Optional[str] = None,
+    tipo: Optional[str] = None,
+) -> List[DimensaoIndicador]:
+    """Lista indicadores das dimensões com filtros opcionais."""
+    query = db.query(DimensaoIndicador).filter(DimensaoIndicador.rede_id == rede_id)
+    if dim is not None:
+        query = query.filter(DimensaoIndicador.dim == dim)
+    if ies:
+        query = query.filter(DimensaoIndicador.ies == ies)
+    if tipo:
+        query = query.filter(DimensaoIndicador.tipo == tipo)
+    return query.order_by(DimensaoIndicador.dim, DimensaoIndicador.nome).all()
+
+
+def obter_indicador(db: Session, rede_id: str, indicador_id: str) -> DimensaoIndicador:
+    """Recupera um indicador específico ou lança 404."""
+    ind = db.query(DimensaoIndicador).filter(
+        DimensaoIndicador.rede_id == rede_id,
+        DimensaoIndicador.id == indicador_id,
+    ).first()
+    if not ind:
+        raise HTTPException(status_code=404, detail=f"Indicador '{indicador_id}' não encontrado na rede '{rede_id}'.")
+    return ind
+
+
+def criar_indicador(db: Session, rede_id: str, dados: DimensaoIndicadorCreate) -> DimensaoIndicador:
+    """Cria um novo indicador de dimensão."""
+    ind = DimensaoIndicador(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        atualizado_em=date.today(),
+    )
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        if hasattr(ind, campo):
+            setattr(ind, campo, valor)
+
+    db.add(ind)
+    db.commit()
+    db.refresh(ind)
+    return ind
+
+
+def atualizar_indicador(
+    db: Session,
+    rede_id: str,
+    indicador_id: str,
+    dados: DimensaoIndicadorUpdate,
+) -> DimensaoIndicador:
+    """Atualização parcial de um indicador existente."""
+    ind = obter_indicador(db, rede_id, indicador_id)
+    update_dict = dados.model_dump(exclude_unset=True)
+    for campo, valor in update_dict.items():
+        if hasattr(ind, campo):
+            setattr(ind, campo, valor)
+    ind.atualizado_em = date.today()
+    db.commit()
+    db.refresh(ind)
+    return ind
+
+
+def definir_meta(db: Session, rede_id: str, indicador_id: str, meta: float) -> DimensaoIndicador:
+    """Define a meta de um indicador específico."""
+    ind = obter_indicador(db, rede_id, indicador_id)
+    ind.meta = meta
+    ind.atualizado_em = date.today()
+    db.commit()
+    db.refresh(ind)
+    return ind
+
+
+def deletar_indicador(db: Session, rede_id: str, indicador_id: str) -> bool:
+    """Exclui um indicador de dimensão."""
+    ind = obter_indicador(db, rede_id, indicador_id)
+    db.delete(ind)
+    db.commit()
+    return True
+
+
+# ── Dimensão Baseline ──────────────────────────────────────────────────────
+
+def listar_baselines(
+    db: Session,
+    rede_id: str,
+    ies: Optional[str] = None,
+) -> List[DimensaoBaseline]:
+    """Lista os baselines da rede com filtro opcional por IES."""
+    query = db.query(DimensaoBaseline).filter(DimensaoBaseline.rede_id == rede_id)
+    if ies:
+        query = query.filter(DimensaoBaseline.ies == ies)
+    return query.order_by(DimensaoBaseline.ies, DimensaoBaseline.ordem).all()
+
+
+def obter_baseline(db: Session, rede_id: str, baseline_id: str) -> DimensaoBaseline:
+    """Recupera um baseline específico ou lança 404."""
+    bl = db.query(DimensaoBaseline).filter(
+        DimensaoBaseline.rede_id == rede_id,
+        DimensaoBaseline.id == baseline_id,
+    ).first()
+    if not bl:
+        raise HTTPException(status_code=404, detail=f"Baseline '{baseline_id}' não encontrado na rede '{rede_id}'.")
+    return bl
+
+
+def salvar_baseline(db: Session, rede_id: str, dados: DimensaoBaselineCreate) -> DimensaoBaseline:
+    """Cria ou atualiza (upsert) um registro de baseline por IES + label."""
+    existente = db.query(DimensaoBaseline).filter(
+        DimensaoBaseline.rede_id == rede_id,
+        DimensaoBaseline.ies == dados.ies,
+        DimensaoBaseline.label == dados.label,
+    ).first()
+
+    if existente:
+        if dados.vals is not None:
+            existente.vals = dados.vals
+        if dados.ordem is not None:
+            existente.ordem = dados.ordem
+        db.commit()
+        db.refresh(existente)
+        return existente
+
+    bl = DimensaoBaseline(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        ies=dados.ies,
+        label=dados.label,
+        vals=dados.vals,
+        ordem=dados.ordem,
+    )
+    db.add(bl)
+    db.commit()
+    db.refresh(bl)
+    return bl
+
+
+def atualizar_baseline(db: Session, rede_id: str, baseline_id: str, dados: DimensaoBaselineUpdate) -> DimensaoBaseline:
+    """Atualização parcial de um baseline existente."""
+    bl = obter_baseline(db, rede_id, baseline_id)
+    update_dict = dados.model_dump(exclude_unset=True)
+    for campo, valor in update_dict.items():
+        if hasattr(bl, campo):
+            setattr(bl, campo, valor)
+    db.commit()
+    db.refresh(bl)
+    return bl
+
+
+def deletar_baseline(db: Session, rede_id: str, baseline_id: str) -> bool:
+    """Exclui um registro de baseline."""
+    bl = obter_baseline(db, rede_id, baseline_id)
+    db.delete(bl)
+    db.commit()
+    return True

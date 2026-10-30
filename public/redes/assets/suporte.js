@@ -95,20 +95,12 @@
         // tela inteira, e não só este botão. Onde não há — a área do
         // beneficiário —, a conta vai e vem com a página aberta, nos dois
         // sentidos: entra pelo link do e-mail e sai pelo fim da sessão.
-        if (window.CGT_GATE && window.CGT_GATE.pronta) return;
-        try {
-            const [{ auth }, fbAuth] = await Promise.all([
-                import('/assets/js/firebase-config.js'),
-                import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),
-            ]);
-            fbAuth.onAuthStateChanged(auth, async (u) => {
-                if (!u) { estado.sessao = null; mostrar(false); return; }
-                estado.sessao = await quemSou();
-                mostrar(!!estado.sessao);
+        if (window.CGT_GATE && window.CGT_GATE.pronta) {
+            document.addEventListener('cgt-sessao', ev => {
+                estado.sessao = ev.detail;
+                mostrar(!!ev.detail);
             });
-        } catch (_) {
-            // Sem SDK não há o que assinar; o botão fica escondido, que é o
-            // estado honesto para quem não conseguiria enviar.
+            return;
         }
     }
 

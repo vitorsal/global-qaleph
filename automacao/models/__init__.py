@@ -1,0 +1,237 @@
+# -*- coding: utf-8 -*-
+"""
+models — Declaração dos modelos relacionais do PostgreSQL via SQLAlchemy 2.0.
+"""
+
+import uuid
+from datetime import datetime
+from sqlalchemy import Column, String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text
+from sqlalchemy.dialects.postgresql import JSONB, ARRAY, UUID
+
+from automacao.core.database import Base
+
+
+class Usuario(Base):
+    """Usuários autenticados via Google OAuth nativo."""
+    __tablename__ = 'usuarios'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    google_id = Column(String, nullable=True)
+    email = Column(String, unique=True, nullable=False, index=True)
+    nome = Column(String, nullable=True)
+    foto = Column(String, nullable=True)
+    plataforma = Column(Boolean, default=False)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow)
+
+
+class PainelConfig(Base):
+    """Configuração e cabeçalho do painel da rede (marco zero, vigência, técnico CAPES)."""
+    __tablename__ = 'painel_config'
+
+    rede_id = Column(String, primary_key=True)
+    periodo_inicio = Column(String)
+    periodo_fim = Column(String)
+    atualizado_em = Column(Date)
+    rede_nome = Column(String)
+    tecnico_capes = Column(JSONB)
+    data_assinatura_termo_outorga = Column(Date)
+    data_ata_primeira_reuniao = Column(Date)
+
+
+class DiagnosticoIes(Base):
+    """Diagnóstico inicial e cadastral por IES associada ou coordenadora."""
+    __tablename__ = 'diagnostico_ies'
+
+    ies = Column(String, primary_key=True)
+    rede_id = Column(String, primary_key=True)
+    papel = Column(String)
+    municipio = Column(String)
+    uf = Column(String(2))
+    status = Column(String)
+    data_envio = Column(Date)
+    base = Column(ARRAY(Integer))
+    atual = Column(ARRAY(Integer))
+    ppgs = Column(JSONB)
+    infraestrutura = Column(JSONB)
+    anuencia_proposta = Column(JSONB)
+    apoio_fap = Column(JSONB)
+    cnpj = Column(String(14))
+    contrapartidas = Column(JSONB)
+    cotutela_dupla_titulacao = Column(JSONB)
+    curriculo_lingua_estrangeira = Column(JSONB)
+    dirigente_maximo = Column(JSONB)
+    endereco_sede = Column(String)
+    governanca_institucional = Column(JSONB)
+    instrumento_repasse = Column(JSONB)
+    integracao_sociedade_civil = Column(JSONB)
+    nao_possui = Column(JSONB)
+    natureza_juridica = Column(String)
+    nome_completo = Column(String)
+    outras_iniciativas = Column(Text)
+    outras_redes = Column(JSONB)
+    pdi = Column(JSONB)
+    periodos_apurados = Column(ARRAY(String))
+
+
+class Orcamento(Base):
+    """Linhas orçamentárias anuais por rubrica, fonte, tema e IES."""
+    __tablename__ = 'orcamento'
+
+    id = Column(String, primary_key=True)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    escopo = Column(String)
+    nome = Column(String)
+    coordenador = Column(String, nullable=True)
+    papel = Column(String, nullable=True)
+    aprovado = Column(Numeric)
+    executado = Column(Numeric)
+    exercicio = Column(Integer)
+    fonte = Column(String)
+    fonte_nome = Column(String)
+    instrumento_repasse = Column(String)
+    missao_parametros = Column(JSONB)
+    natureza_despesa = Column(String)
+    nivel = Column(String)
+    projeto_id = Column(String, nullable=True)
+    rubrica = Column(String)
+    solicitado = Column(Numeric)
+    valor_empenhado = Column(Numeric)
+    tema = Column(String, nullable=True)
+    ies = Column(String, nullable=True)
+
+
+class Tema(Base):
+    """Temas estratégicos da rede."""
+    __tablename__ = 'tema'
+
+    nome = Column(String, primary_key=True)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), primary_key=True)
+    numero = Column(Integer)
+    coordenador = Column(String, nullable=True)
+    ods = Column(ARRAY(Integer))
+    politicas = Column(ARRAY(String))
+    coordenadores = Column(JSONB)
+    grandes_areas = Column(ARRAY(String))
+    ies_participantes = Column(ARRAY(String))
+    justificativa = Column(Text)
+    objetivos = Column(Text)
+    ppgs = Column(JSONB)
+
+
+class PlanoAcao(Base):
+    """Ações do plano de ação de cada tema."""
+    __tablename__ = 'plano_acao'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    tema_nome = Column(String, nullable=False)
+    ies = Column(String)
+    numero = Column(Integer)
+    titulo = Column(String)
+    descricao = Column(Text)
+    tipo = Column(String)
+    responsavel = Column(String)
+    parceiro = Column(String, nullable=True)
+    status = Column(String)
+    progresso = Column(Integer)
+    data_inicio = Column(Date)
+    data_fim = Column(Date)
+    prazo = Column(Date)
+    orcamento = Column(Numeric, nullable=True)
+    ods = Column(ARRAY(Integer))
+    politicas = Column(ARRAY(String))
+    reduz_assimetrias = Column(Boolean)
+    justificativa_nao_execucao = Column(Text, nullable=True)
+    indicadores = Column(JSONB)
+
+
+class PlanoAcaoPei(Base):
+    """Plano Estratégico de Internacionalização (PEI) por IES."""
+    __tablename__ = 'plano_acao_pei'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    ies = Column(String, nullable=False)
+    papel = Column(String)
+    status = Column(String)
+    data_envio = Column(Date)
+    arquivo = Column(String, nullable=True)
+    tamanho = Column(String, nullable=True)
+    alinhamento_pdi = Column(JSONB)
+    anuencia = Column(JSONB)
+    pdi_referencia = Column(JSONB)
+
+
+class GovernancaIes(Base):
+    """Governança e infraestrutura de cada IES por ano (Dimensão 1)."""
+    __tablename__ = 'governanca_ies'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    ies = Column(String, nullable=False)
+    ano = Column(Integer)
+    pei_publicado = Column(String)
+    pei_arquivo = Column(String)
+    unidade_ri = Column(String)
+    centro_linguistico = Column(String)
+    recursos = Column(ARRAY(String))
+    recursos_descricao = Column(Text)
+    sem_recursos = Column(Boolean)
+    ppgs_nota_5 = Column(Integer)
+    ppgs_nota_6 = Column(Integer)
+    ppgs_nota_7 = Column(Integer)
+    observacoes = Column(Text)
+    semeado_de = Column(String)
+
+
+class DimensaoIndicador(Base):
+    """Indicadores das 7 Dimensões do Anexo III da CAPES."""
+    __tablename__ = 'dimensao_indicador'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    dim = Column(Integer)
+    nome = Column(String)
+    valor = Column(Numeric)
+    meta = Column(Numeric)
+    label = Column(String)
+    ies = Column(String, nullable=True)
+    ppg = Column(String, nullable=True)
+    data_inicio = Column(Date)
+    atualizado_em = Column(Date)
+    atualizado_por = Column(String)
+    fonte_auto = Column(String)
+    tipo = Column(String)
+    unidade = Column(String)
+    proxima = Column(Date, nullable=True)
+    observacao = Column(Text)
+    periodo_referencia = Column(String)
+
+
+class DimensaoBaseline(Base):
+    """Diagnóstico inicial das dimensões (baseline 0-100) por IES."""
+    __tablename__ = 'dimensao_baseline'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    ies = Column(String, nullable=False)
+    label = Column(String)
+    vals = Column(ARRAY(Integer))
+    ordem = Column(Integer)
+
+
+__all__ = [
+    "Base",
+    "Usuario",
+    "PainelConfig",
+    "DiagnosticoIes",
+    "Orcamento",
+    "Tema",
+    "PlanoAcao",
+    "PlanoAcaoPei",
+    "GovernancaIes",
+    "DimensaoIndicador",
+    "DimensaoBaseline",
+]
+

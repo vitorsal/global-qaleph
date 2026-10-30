@@ -1,0 +1,129 @@
+# -*- coding: utf-8 -*-
+"""
+main.py — Entrypoint do Servidor FastAPI do Qaleph Global.
+Arquitetura modularizada em camadas: core, models, schemas, routers, services e jobs.
+"""
+
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from fastapi import FastAPI, Depends, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from automacao.core.config import settings
+from automacao.core.database import get_db, engine
+from automacao.models import Base
+from automacao.jobs.scheduler import iniciar_scheduler, parar_scheduler
+from automacao.routers import (
+    auth,
+    uploads,
+    orcamento,
+    planejamento,
+    configuracoes,
+    diagnostico,
+    indicadores,
+    redes,
+    membros,
+    relatorios,
+    coletores,
+    legacy_genericos,
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Ciclo de vida da aplicação: startup e shutdown."""
+    print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Inicializando {settings.PROJECT_NAME} v{settings.VERSION}")
+    print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Ambiente: {settings.ENVIRONMENT} | Debug: {settings.DEBUG}")
+
+    try:
+        iniciar_scheduler()
+    except Exception as e:
+        print(f"[FastAPI] Aviso: Não foi possível iniciar o scheduler: {e}")
+
+    yield
+
+    try:
+        parar_scheduler()
+    except Exception:
+        pass
+    print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Finalizando serviços da aplicação.")
+
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version=settings.VERSION,
+    description="API reestruturada do Qaleph Global — FastAPI, SQLAlchemy 2.0 e PostgreSQL.",
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health", tags=["Monitoramento"], summary="Health Check do Sistema e Banco de Dados")
+def health_check(db: Session = Depends(get_db)):
+    db_status = "desconectado"
+    db_detalhe = None
+
+    try:
+        resultado = db.execute(text("SELECT 1")).scalar()
+        if resultado == 1:
+            db_status = "conectado"
+    except Exception as erro:
+        db_status = "indisponivel"
+        db_detalhe = str(erro)
+
+    conteudo = {
+        "status": "ok" if db_status == "conectado" else "degradado",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "ambiente": settings.ENVIRONMENT,
+        "versao": settings.VERSION,
+        "database": {
+            "status": db_status,
+            "detalhe": db_detalhe,
+        },
+    }
+
+    codigo_http = status.HTTP_200_OK if db_status == "conectado" else status.HTTP_503_SERVICE_UNAVAILABLE
+    return JSONResponse(status_code=codigo_http, content=conteudo)
+
+
+@app.get("/", tags=["Geral"], summary="Informações Gerais da API")
+def raiz():
+    return {
+        "sistema": settings.PROJECT_NAME,
+        "versao": settings.VERSION,
+        "ambiente": settings.ENVIRONMENT,
+        "documentacao": "/docs",
+        "healthcheck": "/health",
+    }
+
+
+# ==============================================================================
+# Inclusão de Routers Modulares
+# ==============================================================================
+app.include_router(auth.router)
+app.include_router(uploads.router)
+app.include_router(uploads.legacy_router)
+app.include_router(orcamento.router)
+app.include_router(planejamento.router)
+app.include_router(configuracoes.router)
+app.include_router(diagnostico.router)
+app.include_router(indicadores.router)
+app.include_router(redes.router)
+app.include_router(membros.router)
+app.include_router(relatorios.router)
+app.include_router(coletores.router)
+
+# Registrado por último para que os wildcards {rede}/{colecao} não capturem rotas específicas
+app.include_router(legacy_genericos.router)

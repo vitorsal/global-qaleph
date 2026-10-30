@@ -8,7 +8,7 @@ subárvore por rede cliente. Ao longo deste documento, `beneficiarios` significa
 `redes/{rede}/beneficiarios`, com `{rede}` valendo o primeiro segmento do
 endereço (`global.qaleph.com/{rede}/{módulo}`); nenhuma rede é especial, e o
 documento não fixa nenhuma. Quem resolve o caminho é
-`public/redes/assets/db.js` no frontend e `automacao/_lib/contexto.py` nos
+`public/redes/assets/db.js` no frontend e `automacao/jobs/lib/contexto_db.py` nos
 coletores; nenhum módulo escreve o caminho literal.
 
 O layout "plano" (`cgt_<coleção>`) que `contexto.py` ainda sabe montar **nunca
@@ -57,7 +57,7 @@ E a conta também não é de tudo o que existe no banco. **Duas coleções de re
 ficam de fora**, e vale nomeá-las para que ninguém as tome por lixo:
 `redes/{rede}/cambio` (uma cotação PTAX por moeda por dia, `cambio_ptax.py`) e
 `redes/{rede}/coletores` (o batimento de cada coletor mais o documento
-`_execucao`, gravados por `_lib/coletor.py` e `executar_diario.py`). São
+`_execucao`, gravados por `automacao/jobs/lib/coletor.py` e `automacao/jobs/diario.py`). São
 operação da automação, não dado do programa: nenhuma tela as lê, e quem as
 escreve é o Admin SDK, que não passa por `firestore.rules` (pelo navegador elas
 caem no `match /{colecao}/{docId}` genérico, como qualquer outra).
