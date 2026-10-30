@@ -421,7 +421,7 @@ nunca entra na fila: quem o alimenta é o sistema, não uma pessoa.
 |---|---|---|
 | `titulo` | string | título do convênio |
 | `instituicao` | string | instituição parceira — o parceiro principal, o que abre a linha da tabela |
-| `instituicoes` | object[] | `[{ instituicao, pais }]` — quando o convênio é multilateral, uma linha por instituição com o país de cada uma. O campo `instituicao` acima guarda UMA parceira, e um convênio com quatro universidades de quatro países perdia três. Os dois convivem: convênio bilateral continua preenchendo só `instituicao`, e a tela lê o par quando ele existe. É também a única forma que sustenta derivar região e BRICS por instituição, e não por convênio. Escrito pelo campo `pares` de `form-cadastro.js`, declarado em `dimensoes-taxonomia.js`. |
+| `instituicoes` | object[] | `[{ instituicao, pais }]` — quando o convênio é multilateral, uma linha por instituição com o país de cada uma. O campo `instituicao` acima guarda UMA parceira, e um convênio com quatro universidades de quatro países perdia três. Os dois convivem: convênio bilateral continua preenchendo só `instituicao`, e a tela lê o par quando ele existe. É também a única forma que sustenta derivar região e BRICS por instituição, e não por convênio. Escrito pelo campo `pares` de `form-cadastro.js`, declarado em `dimensoes-taxonomia.js` (permanece recolhido no formulário até o usuário clicar em "Acrescentar instituição"). |
 | `pais` | string | país |
 | `regiao` | string | `'africa'` \| `'america_norte'` \| `'america_latina_caribe'` \| `'asia'` \| `'europa'` \| `'oceania'` |
 | `brics` | boolean | conta também na linha BRICS da tabela |

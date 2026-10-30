@@ -909,7 +909,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
    .mb-linha vence a do navegador, deixando o bloco visível mesmo escondido
    pelo JS. Os campos de tema e projeto apareciam para Comitê Gestor e
    Administrativo por causa disto. */
-.mb-linha[hidden], .mb-doc[hidden], [hidden] { display: none !important; }
+.mb-linha[hidden], .mb-doc[hidden], .fc-par-cab[hidden], [hidden] { display: none !important; }
 
 /* Dependência não atendida: em vez de um seletor vazio, o motivo. */
 .mb-vazio-dep {

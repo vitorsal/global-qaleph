@@ -440,14 +440,13 @@
       // leitor de tela, onde o cabeçalho de uma coluna não alcança o campo.
       case 'pares':
         controle = '<div class="fc-pares" data-campo="' + c.nome + '">'
-          + '<div class="fc-par-cab">'
+          + '<div class="fc-par-cab" hidden>'
             + '<span>' + esc(c.rotuloA || 'Instituição') + '</span>'
             + '<span>' + esc(c.rotuloB || 'País') + '</span>'
             // A terceira coluna do cabecalho fica vaga: e' a do botao de tirar,
             // que nao tem rotulo. A grade nao precisa de um <span> vazio para
             // deixa-la em branco — ela ja' fica.
           + '</div>'
-          + parLinhaHTML(c, '', '')
           + '<button type="button" class="fc-par-mais" data-par-mais>'
             + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
             + esc(c.rotuloMais || 'Acrescentar instituição') + '</button>'
@@ -892,6 +891,8 @@
           const caixa = form.querySelector('.fc-pares[data-campo="' + c.nome + '"]');
           const linhas = Array.isArray(v) ? v : [];
           if (caixa && linhas.length) {
+            const cab = caixa.querySelector('.fc-par-cab');
+            if (cab) cab.hidden = false;
             caixa.querySelectorAll('.fc-par').forEach(l => l.remove());
             const mais = caixa.querySelector('[data-par-mais]');
             linhas.forEach(p => mais.insertAdjacentHTML('beforebegin',
@@ -961,6 +962,9 @@
       if (mais) {
         const campo = paresDe(mais);
         if (!campo) return;
+        const caixa = mais.closest('.fc-pares');
+        const cab = caixa && caixa.querySelector('.fc-par-cab');
+        if (cab) cab.hidden = false;
         mais.insertAdjacentHTML('beforebegin', parLinhaHTML(campo, '', ''));
         // O foco vai para a linha nova. Sem isto, quem acrescenta pelo teclado
         // apertava o botão e continuava nele, com a linha nova fora de alcance
@@ -976,23 +980,18 @@
         const linha = tirar.closest('.fc-par');
         const caixa = tirar.closest('.fc-pares');
         if (!linha || !caixa) return;
-        const linhas = [...caixa.querySelectorAll('.fc-par')];
-        // A última não some, esvazia. Um campo de pares sem nenhuma linha vira
-        // um rótulo com um botão embaixo, e quem chega nele não tem como saber
-        // que ali se digita alguma coisa.
-        if (linhas.length === 1) {
-          linha.querySelectorAll('input').forEach(i => { i.value = ''; });
-          const p = linha.querySelector('.fc-par-a');
-          if (p) p.focus();
-          return;
-        }
         const vizinha = linha.previousElementSibling
           && linha.previousElementSibling.classList.contains('fc-par')
             ? linha.previousElementSibling
-            : linha.nextElementSibling;
+            : (linha.nextElementSibling && linha.nextElementSibling.classList.contains('fc-par')
+                ? linha.nextElementSibling
+                : null);
         linha.remove();
+        const linhas = caixa.querySelectorAll('.fc-par');
+        const cab = caixa.querySelector('.fc-par-cab');
+        if (!linhas.length && cab) cab.hidden = true;
         // O foco ia para o `<body>` junto com o botão apagado. Vai para a linha
-        // vizinha — quem tira a terceira de quatro continua onde estava.
+        // vizinha ou para o botão de acrescentar.
         const seguir = vizinha && vizinha.classList.contains('fc-par')
           ? vizinha.querySelector('.fc-par-a')
           : caixa.querySelector('[data-par-mais]');
@@ -1174,10 +1173,9 @@
       // o clique CRIOU: depois de salvar um convênio de quatro instituições, o
       // formulário seguinte abria com quatro linhas em branco.
       form.querySelectorAll('.fc-pares').forEach(caixa => {
-        const campo = (cfg.campos || []).find(c => c.nome === caixa.dataset.campo) || {};
         caixa.querySelectorAll('.fc-par').forEach(l => l.remove());
-        const mais = caixa.querySelector('[data-par-mais]');
-        if (mais) mais.insertAdjacentHTML('beforebegin', parLinhaHTML(campo, '', ''));
+        const cab = caixa.querySelector('.fc-par-cab');
+        if (cab) cab.hidden = true;
       });
       form.querySelectorAll('.fc-linhas').forEach(caixa => {
         const campo = (cfg.campos || []).find(c => c.nome === caixa.dataset.campo) || {};

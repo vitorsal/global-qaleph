@@ -49,14 +49,14 @@
   // pais". Um par instituicao/pais guarda a primeira e perde as outras tres.
   const CAMPO_INSTITUICOES = {
     tipo: 'pares',
-    label: 'Instituições',
+    label: 'Outras instituições parceiras',
     largo: true,
     rotuloA: 'Instituição',
     rotuloB: 'País',
     rotuloMais: 'Acrescentar instituição',
     campoA: 'instituicao',
     campoB: 'pais',
-    dica: 'uma linha por instituição, com o país de cada uma',
+    dica: 'Para convênios multilaterais com mais de uma instituição parceira',
   };
 
   // As larguras montam as linhas: quem (4+2), quando e para que (2+2+2), e
@@ -347,8 +347,11 @@
               'aluno_nome', 'ppg',
               'fomento_origem', 'fomento_financiador', 'titulo_projeto',
               'inicio', 'fim',
-              'numero_processo', 'arquivo',
               'instituicoes'
+            ],
+            gaveta: [
+              'numero_processo',
+              'arquivo'
             ],
             obrigatorios: ['instituicao', 'pais', 'tipo', 'inicio'],
             ajustes: {
