@@ -335,8 +335,6 @@
             { campo: 'instituicao', label: 'Parceiro' },
             { campo: 'pais', label: 'País' },
             { campo: 'tipo', label: 'Objeto', tipo: 'badge' },
-            { campo: 'aluno_nome', label: 'Discente' },
-            { campo: 'ppg', label: 'PPG' },
             { campo: 'inicio', label: 'Início', tipo: 'data' },
             { campo: 'fim', label: 'Fim', tipo: 'data' },
           ],
