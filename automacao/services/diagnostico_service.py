@@ -280,8 +280,8 @@ def salvar_diagnostico_swot(db: Session, rede_id: str, dados: Dict[str, Any], us
     db.execute(
         text("""
             INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'diagnostico_swot', :id, :dados::jsonb, NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = :dados::jsonb, atualizado_em = NOW()
+            VALUES (:r, 'diagnostico_swot', :id, CAST(:dados AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
         """),
         {"r": rede_id, "id": doc_id, "dados": json.dumps(patch, default=str)},
     )

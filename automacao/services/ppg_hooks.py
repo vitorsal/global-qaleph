@@ -59,9 +59,9 @@ def on_link_ppg_cadastrado(db: Session, rede: str, ppg_id: str,
         db.execute(
             text("""
                 INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-                VALUES (:r, 'fila_receita_ppg', :id, :dados::jsonb, NOW(), NOW())
+                VALUES (:r, 'fila_receita_ppg', :id, CAST(:dados AS jsonb), NOW(), NOW())
                 ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE
-                SET dados = :dados::jsonb, atualizado_em = NOW()
+                SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
             """),
             {"r": rede, "id": doc_id, "dados": json.dumps(item)},
         )

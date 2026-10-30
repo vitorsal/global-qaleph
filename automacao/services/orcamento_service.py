@@ -205,8 +205,8 @@ def _upsert_doc(db: Session, rede: str, colecao: str, doc_id: str, dados: dict):
     db.execute(
         sa_text("""
             INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, :c, :id, :dados::jsonb, NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = :dados::jsonb, atualizado_em = NOW()
+            VALUES (:r, :c, :id, CAST(:dados AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
         """),
         {"r": rede, "c": colecao, "id": doc_id, "dados": json.dumps(dados, default=str)},
     )
@@ -712,6 +712,12 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> Dict
     _upsert_doc(db, rede, "despesas", desp_id, desp_dados)
     db.commit()
 
+    from automacao.core.events import dispatch
+    try:
+        dispatch(db, rede, "despesas", desp_id, None, desp_dados)
+    except Exception as e:
+        logger.error("[orcamento] falha no dispatch de despesa: %s", e)
+
     return {
         "ok": True,
         "rede": rede,
@@ -845,6 +851,13 @@ def corrigir_lancamento(db: Session, rede: str, payload: dict, user: dict) -> Di
     merged = {**atual, **patch}
     _upsert_doc(db, rede, colecao, doc_id, merged)
     db.commit()
+
+    if colecao == "despesas":
+        from automacao.core.events import dispatch
+        try:
+            dispatch(db, rede, "despesas", doc_id, atual, merged)
+        except Exception as e:
+            logger.error("[orcamento] falha no dispatch de correção de despesa: %s", e)
 
     return {"ok": True, "rede": rede, "colecao": colecao, "id": doc_id, "alterado": True, "mudancas": mudancas, "cancelada": cancelar}
 

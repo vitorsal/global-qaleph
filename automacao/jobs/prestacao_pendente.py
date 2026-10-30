@@ -58,7 +58,7 @@ def executar():
                         db.execute(
                             text(
                                 "UPDATE colecoes_documentos "
-                                "SET dados = dados || :patch::jsonb, atualizado_em = NOW() "
+                                "SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW() "
                                 "WHERE rede_id = :r AND colecao = 'pedidos' AND doc_id = :id"
                             ),
                             {"r": rede, "id": doc_id, "patch": json.dumps({"prazo_prestacao": prazo})},
@@ -86,7 +86,7 @@ def executar():
                     db.execute(
                         text(
                             "UPDATE colecoes_documentos "
-                            "SET dados = dados || :patch::jsonb, atualizado_em = NOW() "
+                            "SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW() "
                             "WHERE rede_id = :r AND colecao = 'pedidos' AND doc_id = :id"
                         ),
                         {"r": rede, "id": doc_id, "patch": json.dumps(patch)},

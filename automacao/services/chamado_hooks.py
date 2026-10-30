@@ -79,7 +79,7 @@ def on_chamado_resolvido(db: Session, _rede: str, chamado_id: str,
         agora = datetime.now(timezone.utc).isoformat()
         db.execute(
             text(
-                "UPDATE colecoes_documentos SET dados = jsonb_set(dados, '{avisado_em}', :ts::jsonb), "
+                "UPDATE colecoes_documentos SET dados = jsonb_set(dados, '{avisado_em}', CAST(:ts AS jsonb)), "
                 "atualizado_em = NOW() "
                 "WHERE colecao = 'chamados' AND doc_id = :id"
             ),

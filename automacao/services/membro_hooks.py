@@ -135,7 +135,7 @@ def on_usuario_vinculos_change(db: Session, _rede: str, uid: str,
     try:
         db.execute(
             text(
-                "UPDATE colecoes_documentos SET dados = dados || :patch::jsonb, atualizado_em = NOW() "
+                "UPDATE colecoes_documentos SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW() "
                 "WHERE rede_id = '' AND colecao = 'usuarios' AND doc_id = :uid"
             ),
             {"uid": uid, "patch": patch},

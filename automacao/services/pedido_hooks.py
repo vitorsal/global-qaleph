@@ -120,19 +120,19 @@ def fluxo_do_pedido(db: Session, rede: str, pedido_id: str,
             db.execute(
                 text("""
                     INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-                    VALUES (:r, 'beneficiarios', :id, :dados::jsonb, NOW(), NOW())
+                    VALUES (:r, 'beneficiarios', :id, CAST(:dados AS jsonb), NOW(), NOW())
                     ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE
-                    SET dados = colecoes_documentos.dados || :dados::jsonb, atualizado_em = NOW()
+                    SET dados = colecoes_documentos.dados || CAST(:dados AS jsonb), atualizado_em = NOW()
                 """),
                 {"r": rede, "id": benef_id, "dados": json.dumps(benef_dados)},
             )
             db.execute(
                 text("""
-                    UPDATE colecoes_documentos SET dados = dados || '{"beneficiario_id": "BENEF_ID"}'::jsonb,
+                    UPDATE colecoes_documentos SET dados = dados || CAST(:bpatch AS jsonb),
                     atualizado_em = NOW()
                     WHERE rede_id = :r AND colecao = 'pedidos' AND doc_id = :pid
-                """.replace("BENEF_ID", benef_id)),
-                {"r": rede, "pid": pedido_id},
+                """),
+                {"r": rede, "pid": pedido_id, "bpatch": json.dumps({"beneficiario_id": benef_id})},
             )
             db.commit()
         except Exception:
@@ -147,7 +147,7 @@ def fluxo_do_pedido(db: Session, rede: str, pedido_id: str,
             patch = json.dumps({"prazo_prestacao": prazo})
             db.execute(
                 text("""
-                    UPDATE colecoes_documentos SET dados = dados || :patch::jsonb, atualizado_em = NOW()
+                    UPDATE colecoes_documentos SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW()
                     WHERE rede_id = :r AND colecao = 'pedidos' AND doc_id = :pid
                 """),
                 {"r": rede, "pid": pedido_id, "patch": patch},
@@ -185,7 +185,7 @@ def fluxo_do_pedido(db: Session, rede: str, pedido_id: str,
                 db.execute(
                     text("""
                         INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-                        VALUES (:r, 'despesas', :id, :dados::jsonb, NOW(), NOW())
+                        VALUES (:r, 'despesas', :id, CAST(:dados AS jsonb), NOW(), NOW())
                     """),
                     {"r": rede, "id": despesa_id, "dados": json.dumps(despesa_dados)},
                 )

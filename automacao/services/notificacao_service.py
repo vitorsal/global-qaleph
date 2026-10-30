@@ -182,7 +182,7 @@ def enviar_notificacao(
                 db.execute(
                     text("""
                         INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-                        VALUES (:r, :col, :id, :dados::jsonb, NOW(), NOW())
+                        VALUES (:r, :col, :id, CAST(:dados AS jsonb), NOW(), NOW())
                     """),
                     {
                         "r": rede,

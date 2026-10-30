@@ -94,7 +94,14 @@ def definir_meta(
     db: Session = Depends(get_db),
 ) -> DimensaoIndicadorResponse:
     """Define a meta de um indicador específico (equivalente ao legado definirMetaDimensao)."""
-    ind = indicadores_service.definir_meta(db=db, rede_id=rede_id, indicador_id=indicador_id, meta=payload.meta)
+    ind = indicadores_service.definir_meta(
+        db=db,
+        rede_id=rede_id,
+        indicador_id=indicador_id,
+        meta=payload.meta,
+        justificativa=payload.justificativa,
+        user=user,
+    )
     return DimensaoIndicadorResponse.model_validate(ind)
 
 

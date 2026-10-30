@@ -96,7 +96,7 @@ def _obter_relatorio(db: Session, rede: str, rel_id: str) -> Dict[str, Any]:
 def _salvar_relatorio(db: Session, rede: str, rel_id: str, dados: dict):
     db.execute(
         text("""
-            UPDATE colecoes_documentos SET dados = :dados::jsonb, atualizado_em = NOW()
+            UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
             WHERE rede_id = :r AND colecao = 'relatorios' AND doc_id = :id
         """),
         {"r": rede, "id": rel_id, "dados": json.dumps(dados, default=str)},
@@ -138,7 +138,7 @@ def gerar_cronograma_relatorios(db: Session, rede: str, user: dict) -> Dict[str,
         db.execute(
             text("""
                 INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-                VALUES (:r, 'relatorios', :id, :dados::jsonb, NOW(), NOW())
+                VALUES (:r, 'relatorios', :id, CAST(:dados AS jsonb), NOW(), NOW())
                 ON CONFLICT (rede_id, colecao, doc_id) DO NOTHING;
             """),
             {"r": rede, "id": doc_id, "dados": json.dumps(rel_dados)},

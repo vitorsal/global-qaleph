@@ -44,7 +44,7 @@ def on_beneficiario_write(db: Session, rede: str, beneficiario_id: str,
         db.execute(
             text("""
                 UPDATE colecoes_documentos
-                SET dados = dados || :patch::jsonb, atualizado_em = NOW()
+                SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW()
                 WHERE rede_id = :r AND colecao = 'beneficiarios' AND doc_id = :id
             """),
             {"r": rede, "id": beneficiario_id, "patch": patch},

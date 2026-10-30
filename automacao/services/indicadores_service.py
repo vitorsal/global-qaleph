@@ -39,11 +39,16 @@ def listar_indicadores(
 
 
 def obter_indicador(db: Session, rede_id: str, indicador_id: str) -> DimensaoIndicador:
-    """Recupera um indicador específico ou lança 404."""
-    ind = db.query(DimensaoIndicador).filter(
-        DimensaoIndicador.rede_id == rede_id,
-        DimensaoIndicador.id == indicador_id,
-    ).first()
+    """Recupera um indicador específico por UUID, label ou nome."""
+    query = db.query(DimensaoIndicador).filter(DimensaoIndicador.rede_id == rede_id)
+    try:
+        u = uuid.UUID(str(indicador_id))
+        ind = query.filter(DimensaoIndicador.id == u).first()
+    except (ValueError, AttributeError):
+        ind = query.filter(
+            (DimensaoIndicador.label == indicador_id) | (DimensaoIndicador.nome == indicador_id)
+        ).first()
+
     if not ind:
         raise HTTPException(status_code=404, detail=f"Indicador '{indicador_id}' não encontrado na rede '{rede_id}'.")
     return ind
@@ -84,11 +89,38 @@ def atualizar_indicador(
     return ind
 
 
-def definir_meta(db: Session, rede_id: str, indicador_id: str, meta: float) -> DimensaoIndicador:
-    """Define a meta de um indicador específico."""
+def definir_meta(
+    db: Session,
+    rede_id: str,
+    indicador_id: str,
+    meta: float,
+    justificativa: str,
+    user: dict,
+) -> DimensaoIndicador:
+    """Define a meta de um indicador com validação de perfil e auditoria (equivalente ao legado definirMetaDimensao)."""
+    from automacao.services.redes_service import exigir_pode_gerir_rede
+    exigir_pode_gerir_rede(db, user, rede_id)
+
+    if not justificativa or len(justificativa.strip()) < 10:
+        raise HTTPException(status_code=400, detail="Justificativa fundamentada é obrigatória (mínimo de 10 caracteres).")
+    if meta < 0 or meta > 1_000_000_000:
+        raise HTTPException(status_code=400, detail="Meta fora dos limites permitidos (0 a 1.000.000.000).")
+
     ind = obter_indicador(db, rede_id, indicador_id)
+    anterior = float(ind.meta or 0)
     ind.meta = meta
     ind.atualizado_em = date.today()
+    autor = user.get("email") or user.get("sub") or "desconhecido"
+    ind.atualizado_por = autor
+
+    registro_auditoria = (
+        f"[{date.today().isoformat()}] Meta alterada de {anterior} para {meta} por {autor}: {justificativa.strip()}"
+    )
+    if ind.observacao:
+        ind.observacao = f"{registro_auditoria}\n{ind.observacao}"
+    else:
+        ind.observacao = registro_auditoria
+
     db.commit()
     db.refresh(ind)
     return ind

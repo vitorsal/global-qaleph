@@ -92,4 +92,5 @@ class DimensaoBaselineResponse(DimensaoBaselineBase):
 
 class DefinirMetaPayload(BaseModel):
     """Payload para definir a meta de um indicador existente."""
-    meta: float = Field(..., description="Valor da meta a definir")
+    meta: float = Field(..., ge=0, le=1_000_000_000, description="Valor da meta a definir")
+    justificativa: str = Field(..., min_length=10, description="Justificativa fundamentada para a alteração da meta")

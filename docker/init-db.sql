@@ -88,3 +88,7 @@ VALUES (
     '{"sigla": "PILOTO", "descricao": "Rede demonstrativa padrão", "ies_coordenadora": "UNIVERSIDADE"}'::jsonb
 )
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO painel_config (rede_id, rede_nome)
+VALUES ('demo', 'Rede Piloto')
+ON CONFLICT (rede_id) DO NOTHING;

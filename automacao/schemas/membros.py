@@ -3,7 +3,7 @@
 membros.py — Schemas Pydantic para gestão de membros e solicitações ao Comitê Gestor.
 """
 
-from typing import Optional
+from typing import Optional, Union, Dict, Any
 from pydantic import BaseModel, Field
 
 
@@ -22,7 +22,7 @@ class CadastrarMembroPayload(BaseModel):
     ies_origem: Optional[str] = None
     tema_id: Optional[str] = None
     projeto_id: Optional[str] = None
-    documento: Optional[str] = None
+    documento: Optional[Union[Dict[str, Any], str]] = None
 
 
 class AlterarMembroPayload(BaseModel):
@@ -36,7 +36,7 @@ class AlterarMembroPayload(BaseModel):
     ies_origem: Optional[str] = None
     tema_id: Optional[str] = None
     projeto_id: Optional[str] = None
-    documento: Optional[str] = None
+    documento: Optional[Union[Dict[str, Any], str]] = None
 
 
 class DesativarMembroPayload(BaseModel):
@@ -60,7 +60,7 @@ class SolicitarComiteGestorPayload(BaseModel):
     ies: Optional[str] = None
     cargo: Optional[str] = None
     papel: Optional[str] = "comite_gestor"
-    documento: Optional[str] = None
+    documento: Optional[Union[Dict[str, Any], str]] = None
 
 
 class DescartarSolicitacaoPayload(BaseModel):

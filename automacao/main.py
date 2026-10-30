@@ -29,6 +29,7 @@ from automacao.routers import (
     membros,
     relatorios,
     coletores,
+    functions,
     legacy_genericos,
 )
 
@@ -38,6 +39,21 @@ async def lifespan(app: FastAPI):
     """Ciclo de vida da aplicação: startup e shutdown."""
     print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Inicializando {settings.PROJECT_NAME} v{settings.VERSION}")
     print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Ambiente: {settings.ENVIRONMENT} | Debug: {settings.DEBUG}")
+
+    # Garante migração e inicialização de todas as tabelas relacionais do banco
+    try:
+        Base.metadata.create_all(bind=engine)
+        with engine.connect() as conn:
+            conn.execute(text("""
+                INSERT INTO redes (id, nome, ativa, config)
+                VALUES ('demo', 'Rede Piloto', TRUE, CAST('{"sigla": "PILOTO", "descricao": "Rede demonstrativa padrão", "ies_coordenadora": "UNIVERSIDADE"}' AS jsonb))
+                ON CONFLICT (id) DO NOTHING;
+            """))
+            conn.execute(text("INSERT INTO painel_config (rede_id, rede_nome) VALUES ('demo', 'Rede Piloto') ON CONFLICT DO NOTHING;"))
+            conn.commit()
+        print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Tabelas do banco de dados verificadas/migradas com sucesso.")
+    except Exception as e:
+        print(f"[FastAPI] Aviso ao verificar tabelas: {e}")
 
     registrar_hooks()
     print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Event hooks registrados.")
@@ -128,6 +144,7 @@ app.include_router(redes.router)
 app.include_router(membros.router)
 app.include_router(relatorios.router)
 app.include_router(coletores.router)
+app.include_router(functions.router)
 
 # Registrado por último para que os wildcards {rede}/{colecao} não capturem rotas específicas
 app.include_router(legacy_genericos.router)

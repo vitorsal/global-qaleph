@@ -5,7 +5,7 @@ models — Declaração dos modelos relacionais do PostgreSQL via SQLAlchemy 2.0
 
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text
+from sqlalchemy import Column, String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY, UUID
 
 from automacao.core.database import Base
@@ -15,7 +15,7 @@ class Usuario(Base):
     """Usuários autenticados via Google OAuth nativo."""
     __tablename__ = 'usuarios'
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
     google_id = Column(String, nullable=True)
     email = Column(String, unique=True, nullable=False, index=True)
     nome = Column(String, nullable=True)

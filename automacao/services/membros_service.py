@@ -4,12 +4,17 @@ membros_service.py — Regras de negócio para gestão de membros e solicitaçõ
 """
 
 import json
+import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any
 from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+from automacao.core.events import dispatch, dispatch_global
+
+logger = logging.getLogger(__name__)
 
 from automacao.schemas.membros import (
     PAPEIS_VALIDOS,
@@ -45,8 +50,10 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     ).fetchone()
 
     historico = []
+    dados_anteriores = None
     if existente and isinstance(existente[0], dict):
         dados_atuais = existente[0]
+        dados_anteriores = dados_atuais
         if dados_atuais.get("ativo") is True:
             raise HTTPException(
                 status_code=400,
@@ -61,6 +68,19 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
         "papel": dados.papel,
     })
 
+    # Regra dos 3 dias: se o papel exige documento e ele não veio, define prazo
+    exige_doc = (not user.get("plataforma")) and (dados.papel in ("comite_administrativo", "comite_gestor", "coord_tema"))
+    tem_doc = False
+    if dados.documento:
+        if isinstance(dados.documento, dict) and dados.documento.get("arquivo"):
+            tem_doc = True
+        elif isinstance(dados.documento, str) and dados.documento.strip():
+            tem_doc = True
+
+    documento_prazo = None
+    if exige_doc and not tem_doc:
+        documento_prazo = (datetime.now(timezone.utc) + timedelta(days=3)).strftime("%Y-%m-%d")
+
     membro_dados = {
         "email": email,
         "nome": nome,
@@ -70,6 +90,7 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
         "tema_id": dados.tema_id,
         "projeto_id": dados.projeto_id,
         "documento": dados.documento,
+        "documento_prazo": documento_prazo,
         "ativo": True,
         "cadastrado_por": user.get("email"),
         "cadastrado_em": datetime.now(timezone.utc).isoformat(),
@@ -78,8 +99,8 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
 
     db.execute(
         text("""
-            INSERT INTO usuarios (email, nome, criado_em, atualizado_em)
-            VALUES (LOWER(:email), :nome, NOW(), NOW())
+            INSERT INTO usuarios (id, email, nome, criado_em, atualizado_em)
+            VALUES (gen_random_uuid(), LOWER(:email), :nome, NOW(), NOW())
             ON CONFLICT (email) DO UPDATE SET nome = COALESCE(usuarios.nome, EXCLUDED.nome);
         """),
         {"email": email, "nome": nome},
@@ -88,12 +109,43 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     db.execute(
         text("""
             INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'membros', :doc_id, :dados::jsonb, NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = :dados::jsonb, atualizado_em = NOW();
+            VALUES (:r, 'membros', :doc_id, CAST(:dados AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW();
         """),
         {"r": rede, "doc_id": doc_id, "dados": json.dumps(membro_dados)},
     )
     db.commit()
+
+    # Dispara hooks de eventos
+    try:
+        dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
+    except Exception as e:
+        logger.error("[membros] Falha ao despachar evento de membro: %s", e)
+
+    # Dispara e-mail de convite de boas-vindas
+    try:
+        rede_row = db.execute(text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}).fetchone()
+        rede_nome = rede_row[0] if rede_row else rede
+        config = (rede_row[1] if rede_row and rede_row[1] else {}) if rede_row else {}
+        ies_coordenadora = config.get("ies_coordenadora", "")
+
+        from automacao.services.email_templates import build_convite
+        from automacao.services.email_service import send_email
+
+        assunto, _tit, corpo_html = build_convite(
+            email=email,
+            nome=nome,
+            papel=dados.papel,
+            rede=rede,
+            rede_nome=rede_nome,
+            tema=dados.tema_id or "",
+            projeto=dados.projeto_id or "",
+            ies_origem=dados.ies_origem or "",
+            ies_coordenadora=ies_coordenadora,
+        )
+        send_email(email, assunto, corpo_html)
+    except Exception as e:
+        logger.warning("[membros] Convite inicial por e-mail não enviado para %s: %s", email, e)
 
     return {"ok": True, "uid": doc_id, "mensagem": f"Membro {nome} cadastrado com sucesso."}
 
@@ -113,6 +165,7 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict
         raise HTTPException(status_code=404, detail="Membro não encontrado.")
 
     membro_dados = membro[0]
+    dados_anteriores = json.loads(json.dumps(membro_dados))
     historico = membro_dados.get("historico", [])
 
     mudancas = {}
@@ -122,6 +175,10 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict
         if k in payload_dict and payload_dict[k] is not None:
             mudancas[k] = payload_dict[k]
             membro_dados[k] = payload_dict[k]
+
+    # Se o documento chegou na alteração, remove o prazo de cobrança
+    if "documento" in mudancas and mudancas["documento"]:
+        membro_dados["documento_prazo"] = None
 
     historico.append({
         "acao": "alteracao",
@@ -133,10 +190,15 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict
     membro_dados["atualizado_em"] = datetime.now(timezone.utc).isoformat()
 
     db.execute(
-        text("UPDATE colecoes_documentos SET dados = :dados::jsonb, atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        text("UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
         {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
     )
     db.commit()
+
+    try:
+        dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
+    except Exception as e:
+        logger.error("[membros] Falha ao despachar evento de alteração: %s", e)
 
     return {"ok": True, "mensagem": "Membro alterado com sucesso."}
 
@@ -159,6 +221,7 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
         raise HTTPException(status_code=404, detail="Membro não encontrado.")
 
     membro_dados = membro[0]
+    dados_anteriores = json.loads(json.dumps(membro_dados))
     membro_dados["ativo"] = False
     membro_dados["data_fim"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     membro_dados["motivo_saida"] = motivo
@@ -174,10 +237,15 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
     membro_dados["historico"] = historico
 
     db.execute(
-        text("UPDATE colecoes_documentos SET dados = :dados::jsonb, atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        text("UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
         {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
     )
     db.commit()
+
+    try:
+        dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
+    except Exception as e:
+        logger.error("[membros] Falha ao despachar evento de desativação: %s", e)
 
     return {"ok": True, "mensagem": "Membro desativado com sucesso."}
 
@@ -248,7 +316,7 @@ def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) ->
     db.execute(
         text("""
             INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'solicitacoes_comite_gestor', :id, :dados::jsonb, NOW(), NOW());
+            VALUES (:r, 'solicitacoes_comite_gestor', :id, CAST(:dados AS jsonb), NOW(), NOW());
         """),
         {"r": rede, "id": doc_id, "dados": json.dumps(solic_dados)},
     )

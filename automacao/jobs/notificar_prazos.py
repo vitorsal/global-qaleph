@@ -448,7 +448,7 @@ def executar():
         db.execute(
             text(
                 "INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em) "
-                "VALUES ('__global__', 'plataforma_execucoes', :id, :d::jsonb, NOW(), NOW()) "
+                "VALUES ('__global__', 'plataforma_execucoes', :id, CAST(:d AS jsonb), NOW(), NOW()) "
                 "ON CONFLICT DO NOTHING"
             ),
             {"id": f"notificarPrazos_{hoje}", "d": json.dumps({"tarefa": "notificarPrazos", "dia": hoje})},

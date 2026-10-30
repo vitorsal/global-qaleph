@@ -65,6 +65,8 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
     admin_nome = dados.admin.nome or admin_email
     ies_coord = dados.ies_coordenadora or dados.admin.ies_origem or ""
 
+    contrato_fim = dados.contrato.get("fim") if dados.contrato else None
+
     config = {
         "sigla": dados.sigla or rede_id.upper(),
         "descricao": dados.descricao or "",
@@ -72,22 +74,31 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
         "vigencia": dados.vigencia or {},
         "plano": dados.plano or "completo",
         "modulos": dados.modulos or list(SLUGS_RESERVADOS - {"api", "uploads"}),
-        "contrato_fim": None,
+        "contrato_fim": contrato_fim,
     }
 
     db.execute(
         text("""
             INSERT INTO redes (id, nome, ativa, config, criado_em, atualizado_em)
-            VALUES (:id, :nome, TRUE, :config::jsonb, NOW(), NOW())
-            ON CONFLICT (id) DO NOTHING;
+            VALUES (:id, :nome, TRUE, CAST(:config AS jsonb), NOW(), NOW())
+            ON CONFLICT (id) DO UPDATE SET config = CAST(:config AS jsonb), atualizado_em = NOW();
         """),
         {"id": rede_id, "nome": nome, "config": json.dumps(config)},
     )
 
     db.execute(
         text("""
-            INSERT INTO usuarios (email, nome, criado_em, atualizado_em)
-            VALUES (LOWER(:email), :nome, NOW(), NOW())
+            INSERT INTO painel_config (rede_id, rede_nome)
+            VALUES (:id, :nome)
+            ON CONFLICT (rede_id) DO NOTHING;
+        """),
+        {"id": rede_id, "nome": nome},
+    )
+
+    db.execute(
+        text("""
+            INSERT INTO usuarios (id, email, nome, criado_em, atualizado_em)
+            VALUES (gen_random_uuid(), LOWER(:email), :nome, NOW(), NOW())
             ON CONFLICT (email) DO NOTHING;
         """),
         {"email": admin_email, "nome": admin_nome},
@@ -111,12 +122,37 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
     db.execute(
         text("""
             INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'membros', :doc_id, :dados::jsonb, NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = :dados::jsonb;
+            VALUES (:r, 'membros', :doc_id, CAST(:dados AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb);
         """),
         {"r": rede_id, "doc_id": admin_email, "dados": json.dumps(membro_dados)},
     )
     db.commit()
+
+    # Dispara eventos e e-mail de boas-vindas
+    from automacao.core.events import dispatch
+    try:
+        dispatch(db, rede_id, "membros", admin_email, None, membro_dados)
+    except Exception:
+        pass
+
+    try:
+        from automacao.services.email_templates import build_convite
+        from automacao.services.email_service import send_email
+        assunto, _tit, corpo_html = build_convite(
+            email=admin_email,
+            nome=admin_nome,
+            papel="comite_administrativo",
+            rede=rede_id,
+            rede_nome=nome,
+            tema="",
+            projeto="",
+            ies_origem=dados.admin.ies_origem or ies_coord,
+            ies_coordenadora=ies_coord,
+        )
+        send_email(admin_email, assunto, corpo_html)
+    except Exception:
+        pass
 
     return {"ok": True, "rede_id": rede_id, "mensagem": f"Rede '{nome}' criada com sucesso."}
 
@@ -131,7 +167,7 @@ def definir_vigencia(db: Session, rede_id: str, dados: DefinirVigenciaPayload, u
     db.execute(
         text("""
             UPDATE redes
-            SET config = jsonb_set(config, '{vigencia}', :vig::jsonb, true),
+            SET config = jsonb_set(config, '{vigencia}', CAST(:vig AS jsonb), true),
                 atualizado_em = NOW()
             WHERE id = :r;
         """),

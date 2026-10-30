@@ -3,7 +3,7 @@
 redes.py — Schemas Pydantic para governança de redes e vigência.
 """
 
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Union
 from pydantic import BaseModel, Field
 
 
@@ -11,7 +11,9 @@ class AdminPayload(BaseModel):
     """Dados do primeiro administrador da rede."""
     email: str = Field(..., description="E-mail do administrador inicial")
     nome: Optional[str] = None
+    cpf: Optional[str] = None
     ies_origem: Optional[str] = None
+    documento: Optional[Union[Dict[str, Any], str]] = None
 
 
 class VigenciaPayload(BaseModel):
@@ -29,6 +31,7 @@ class CriarRedePayload(BaseModel):
     descricao: Optional[str] = ""
     ies_coordenadora: Optional[str] = None
     vigencia: Optional[Dict[str, str]] = None
+    contrato: Optional[Dict[str, str]] = None
     plano: Optional[str] = "completo"
     modulos: Optional[List[str]] = None
 

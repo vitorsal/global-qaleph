@@ -70,18 +70,18 @@ class PostgresDocumentRef:
             if merge:
                 session.execute(
                     text("INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, atualizado_em) "
-                         "VALUES (:r, :c, :id, :dados::jsonb, NOW()) "
+                         "VALUES (:r, :c, :id, CAST(:dados AS jsonb), NOW()) "
                          "ON CONFLICT (rede_id, colecao, doc_id) "
-                         "DO UPDATE SET dados = colecoes_documentos.dados || :dados::jsonb, "
+                         "DO UPDATE SET dados = colecoes_documentos.dados || CAST(:dados AS jsonb), "
                          "atualizado_em = NOW()"),
                     {"r": self.rede, "c": self.colecao, "id": self.id, "dados": payload}
                 )
             else:
                 session.execute(
                     text("INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, atualizado_em) "
-                         "VALUES (:r, :c, :id, :dados::jsonb, NOW()) "
+                         "VALUES (:r, :c, :id, CAST(:dados AS jsonb), NOW()) "
                          "ON CONFLICT (rede_id, colecao, doc_id) "
-                         "DO UPDATE SET dados = :dados::jsonb, atualizado_em = NOW()"),
+                         "DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()"),
                     {"r": self.rede, "c": self.colecao, "id": self.id, "dados": payload}
                 )
             session.commit()
