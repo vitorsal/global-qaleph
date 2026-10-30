@@ -413,7 +413,7 @@ nunca entra na fila: quem o alimenta é o sistema, não uma pessoa.
 
 ## Cooperação
 
-*(Os módulos analíticos legados `convenios`, `curriculo-internacional`, `mobilidade` e `producao-cientifica` foram unificados diretamente dentro das 7 Dimensões do Anexo III em `dimensoes/`: `cooperacao`, `curriculo`, `mobilidade` e `producao`. O mapa-múndi D3 está integrado em `dimensoes/cooperacao/` via `assets/js/mapa-cooperacao.js`).*
+*(Os módulos analíticos legados `convenios`, `curriculo-internacional`, `mobilidade` e `producao-cientifica` foram unificados diretamente dentro das 7 Dimensões do Anexo III em `dimensoes/`: `cooperacao`, `curriculo`, `mobilidade` e `producao`. O mapa-múndi D3 está integrado em `dimensoes/cooperacao/` via `assets/js/mapa-cooperacao.js`. As tabelas suportam edição rápida via hover `.tb-btn-editar` com sincronização via PUT `/api/{rede}/{colecao}/{doc_id}`).*
 
 ### `convenios` — um convênio por documento
 

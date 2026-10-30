@@ -842,6 +842,9 @@
               : '')
           + '<div class="mb-acoes">'
             + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
+            + (cfg.aoCancelar || cfg.id
+                ? '<button type="button" class="mb-btn mb-btn-secundario" data-fc-cancelar>Cancelar</button>'
+                : '')
             + '<span class="mb-status" role="status" aria-live="polite"></span>'
           + '</div>'
         + '</form>'
@@ -869,6 +872,14 @@
 
     const form = host.querySelector('form');
     const status = host.querySelector('.mb-status');
+
+    const btnCancelar = host.querySelector('[data-fc-cancelar]');
+    if (btnCancelar) {
+      btnCancelar.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        if (cfg.aoCancelar) cfg.aoCancelar();
+      });
+    }
 
     // Edicao: o formulario abre com o que ja esta la. Sem isso a pessoa
     // reescreveria tudo para mudar uma coisa — e o `merge` esconderia o
@@ -1237,6 +1248,7 @@
                      && !(Array.isArray(tinha) && !tinha.length);
           if (vazio && !(c.nome in dados)) apagar.push(c.nome);
         }
+        apagar.forEach(k => { dados[k] = null; });
       }
 
       salvando = true;

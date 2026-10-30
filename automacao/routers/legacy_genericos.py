@@ -117,9 +117,14 @@ def gravar_documento(
         text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"),
         {"r": rede, "c": colecao, "id": doc_id},
     ).fetchone()
-    antes = row[0] if row and isinstance(row[0], dict) else None
+    antes = row[0] if row and isinstance(row[0], dict) else {}
 
-    depois = {**antes, **payload} if antes else dict(payload)
+    depois = dict(antes)
+    for k, v in payload.items():
+        if v is None:
+            depois.pop(k, None)
+        else:
+            depois[k] = v
     if "id" not in depois:
         depois["id"] = doc_id
 

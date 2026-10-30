@@ -542,13 +542,26 @@
             return;
         }
 
+        const temAcao = !!cadastro;
         corpo.innerHTML = ''
             + '<div class="tb-wrap"><table class="tb-tabela">'
               + '<thead><tr>' + colunas.map(c =>
                     '<th' + (c.tipo === 'numero' ? ' class="tb-num"' : '') + '>'
-                    + esc(c.label || c.campo) + '</th>').join('') + '</tr></thead>'
+                    + esc(c.label || c.campo) + '</th>').join('')
+              + (temAcao ? '<th class="tb-col-acao" aria-label="Ações"></th>' : '')
+              + '</tr></thead>'
               + '<tbody>' + mostrados.map(d =>
-                    '<tr>' + colunas.map(c => celulaHTML(d, c)).join('') + '</tr>').join('')
+                    '<tr data-id="' + esc(d.id || '') + '">'
+                    + colunas.map(c => celulaHTML(d, c)).join('')
+                    + (temAcao && d.id
+                        ? '<td class="tb-col-acao">'
+                          + '<button type="button" class="tb-btn-editar" data-editar="' + esc(d.id) + '"'
+                          + ' title="Editar este registro" aria-label="Editar registro">'
+                          + '<i class="fi fi-rr-pencil" aria-hidden="true"></i>'
+                          + '</button>'
+                          + '</td>'
+                        : (temAcao ? '<td class="tb-col-acao"></td>' : ''))
+                    + '</tr>').join('')
               + '</tbody>'
             + '</table></div>'
             + (visiveis.length > mostrados.length
@@ -581,7 +594,11 @@
         // cabecalho e corpo, e nao o painel — que mora fora dos dois, de
         // proposito, para a busca nao apagar o que ja' foi digitado.
         desenhar();
-        if (!estado.cadastroAberto || painel.firstChild) return;
+        if (!estado.cadastroAberto) {
+            painel.innerHTML = '';
+            return;
+        }
+        painel.innerHTML = '';
         window.CGT_FORM.render(painel, {
             colecao: cfg.colecao,
             titulo: 'Cadastrar ' + cadastro.titulo,
@@ -595,7 +612,20 @@
             derivar: DERIVACOES[cfg.derivar] || null,
             aberto: true,
             ajuda: cfg.cadastroAjuda,
-            aoSalvar: cfg.aoSalvar,
+            aoSalvar: () => {
+                painel.hidden = true;
+                painel.innerHTML = '';
+                estado.cadastroAberto = false;
+                botao.setAttribute('aria-expanded', 'false');
+                if (cfg.aoSalvar) cfg.aoSalvar();
+            },
+            aoCancelar: () => {
+                painel.hidden = true;
+                painel.innerHTML = '';
+                estado.cadastroAberto = false;
+                botao.setAttribute('aria-expanded', 'false');
+                desenhar();
+            },
             gravar: cfg.gravar,
         });
         const primeiro = painel.querySelector('input, select, textarea');
@@ -605,7 +635,63 @@
         }
     }
 
+    /** Abre o formulário preenchido para edição de um documento existente. */
+    function abrirEdicao(doc) {
+        if (!cadastro || !doc) return;
+        estado.cadastroAberto = true;
+        const botao = host.querySelector('[data-cadastro]');
+        if (botao) botao.setAttribute('aria-expanded', 'true');
+        painel.hidden = false;
+        painel.innerHTML = '';
+        desenhar();
+
+        window.CGT_FORM.render(painel, {
+            colecao: cfg.colecao,
+            id: doc.id,
+            valores: doc,
+            titulo: 'Editar ' + cadastro.titulo,
+            campos: cadastro.campos,
+            principais: cadastro.principais,
+            fixos: cadastro.fixos,
+            derivar: DERIVACOES[cfg.derivar] || null,
+            aberto: true,
+            ajuda: cfg.cadastroAjuda,
+            aoSalvar: () => {
+                painel.hidden = true;
+                painel.innerHTML = '';
+                estado.cadastroAberto = false;
+                const b = host.querySelector('[data-cadastro]');
+                if (b) b.setAttribute('aria-expanded', 'false');
+                if (cfg.aoSalvar) cfg.aoSalvar();
+            },
+            aoCancelar: () => {
+                painel.hidden = true;
+                painel.innerHTML = '';
+                estado.cadastroAberto = false;
+                const b = host.querySelector('[data-cadastro]');
+                if (b) b.setAttribute('aria-expanded', 'false');
+                desenhar();
+            },
+            gravar: cfg.gravar,
+        });
+
+        const primeiro = painel.querySelector('input, select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+        if (painel.scrollIntoView) {
+            painel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }
+
     host.addEventListener('click', ev => {
+        const btnEdit = ev.target.closest('[data-editar]');
+        if (btnEdit) {
+            const id = btnEdit.dataset.editar;
+            const doc = todos.find(d => String(d.id) === String(id))
+                     || mostrados.find(d => String(d.id) === String(id));
+            if (doc) abrirEdicao(doc);
+            return;
+        }
+
         const btnCad = ev.target.closest('[data-cadastro]');
         if (btnCad) { alternarCadastro(btnCad); return; }
 
