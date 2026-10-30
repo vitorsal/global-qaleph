@@ -1106,6 +1106,7 @@ body.cgt-gate-aberto { overflow: hidden; }
    bolinha verde do bloco expandido passou a exibir o algarismo dois. O
    escape CSS \2212 e imune a recodificacao. */
 .fc-bloco[open] > summary::before { content: '\2212'; }
+.fc-bloco[open] > summary { margin-bottom: 22px; }
 .fc-bloco > summary:hover { background: var(--color-background-secondary, #fafafa); }
 /* No escuro `--color-background-secondary` e `--color-background` caem os dois
    em `--color-surface`: o hover pintava o cabecalho da mesma cor do cartao, e
@@ -1113,7 +1114,7 @@ body.cgt-gate-aberto { overflow: hidden; }
    e' o tom que o sistema ja' usa para superficie levantada no escuro. */
 html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #2D2D2D); }
 
-.fc-bloco .mb-ajuda { padding: 0 18px; margin: 0 0 12px; }
+.fc-bloco .mb-ajuda { padding: 0 18px; margin: 0 0 22px; }
 .fc-bloco .fc-form { padding: 0 18px 18px; }
 /* O cadastro de membros reusa este mesmo bloco recolhivel, com `.mb-form` no
    lugar do `.fc-form`: e' o unico recolhivel de formulario do sistema, e dois

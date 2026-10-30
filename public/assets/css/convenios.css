@@ -360,7 +360,7 @@ html.darkmode .cv-badge-presenca { background: #042C53; color: #85B7EB; }
 }
 
 .cv-modal-body {
-    padding: 14px 20px 16px;
+    padding: 22px 20px 16px;
     max-height: calc(88vh - 130px);
     overflow-y: auto;
 }

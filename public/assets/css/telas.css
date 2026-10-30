@@ -708,7 +708,7 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
    acontecia depois de criar —, e o painel saiu junto com o resto do texto:
    quem opera esta tela e' uma pessoa so', e ela nao le' duas vezes o que ja'
    sabe. O que sobra e' o quadro do formulario, na medida de leitura. */
-.pl-nova-corpo { padding: 18px; }
+.pl-nova-corpo { padding: 22px 18px 18px; }
 
 /* Dentro do bloco, o respiro separa os grupos — dentro de cada grupo os campos
    andam colados de proposito. Com o mesmo espaco em toda parte, os blocos liam
@@ -950,7 +950,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 .tb-cadastro .fc-bloco > summary { display: none; }
 .tb-cadastro .fc-bloco { border: none; margin-bottom: 0; }
 .tb-cadastro .fc-bloco[open] { border: none; }
-.tb-cadastro .fc-bloco > .fc-form { padding: 4px 0 6px; }
+.tb-cadastro .fc-bloco > .fc-form { padding: 0 0 6px; }
 
 /* Espaçamento aprimorado entre linhas e campos nos formulários */
 .tb-cadastro .fc-grade,
@@ -985,7 +985,8 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 /* O painel abre entre o cabeçalho e a tabela, e não sobre ela: o formulário
    precisa da lista à vista para a pessoa conferir o que já existe antes de
    duplicar um registro. */
-.tb-cadastro { margin: 10px 0 14px; }
+.tb-cab:has(+ .tb-cadastro:not([hidden])) { margin-bottom: 22px; }
+.tb-cadastro { margin: 22px 0 14px; }
 .tb-cadastro[hidden] { display: none; }
 
 /* O cabeçalho saiu do bloco que `desenhar()` reescreve, para o formulário de
@@ -1036,7 +1037,8 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
     border: none;
     background: none;
     height: auto;
-    padding: 14px 18px;
+    padding: 14px 18px 0;
+    margin-bottom: 22px;
     font-size: 14px;
 }
 

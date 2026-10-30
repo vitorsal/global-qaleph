@@ -477,7 +477,7 @@ dialog.pa-modal::backdrop { background: rgba(0,0,0,0.5); }
     display: flex; align-items: center; justify-content: center;
 }
 .pa-modal-head .close:hover { background: var(--color-background-secondary, #f0f0f0); }
-.pa-modal-body { padding: 18px 24px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.pa-modal-body { padding: 22px 24px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
 dialog.pa-modal form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .pa-modal-foot {
     padding: 14px 24px; border-top: 1px solid var(--color-border, #eee);
