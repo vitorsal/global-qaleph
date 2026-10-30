@@ -50,7 +50,7 @@
     // O endereço que esta tela mostra ao operador — e que ele copia e manda
     // para o cliente. Fica numa constante só: apareceu em três lugares, e o
     // domínio antigo sobreviveu em dois deles até a separação do produto.
-    const SITE = 'global.qaleph.com';
+    const SITE = (window.location && window.location.host) || 'global.qaleph.com';
 
     // Para onde vai quem não é da plataforma. Um destino neutro e fora do
     // domínio: a saída não pode ser outra tela nossa, senão o tranco vira

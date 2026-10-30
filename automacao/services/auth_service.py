@@ -282,7 +282,7 @@ def listar_minhas_redes(user: Dict[str, Any], db: Session) -> Dict[str, Any]:
             rows = db.execute(text("SELECT id, nome FROM redes WHERE ativa = TRUE")).fetchall()
             return {
                 "plataforma": True,
-                "redes": [{"id": r[0], "nome": r[1], "papel": "plataforma"} for r in rows]
+                "redes": [{"id": r[0], "slug": r[0], "nome": r[1], "papel": "plataforma"} for r in rows]
             }
 
         rows = db.execute(
@@ -299,13 +299,13 @@ def listar_minhas_redes(user: Dict[str, Any], db: Session) -> Dict[str, Any]:
 
         return {
             "plataforma": False,
-            "redes": [{"id": r[0], "nome": r[1], "papel": r[2]} for r in rows]
+            "redes": [{"id": r[0], "slug": r[0], "nome": r[1], "papel": r[2]} for r in rows]
         }
 
     except Exception:
         # Fallback de desenvolvimento caso as tabelas ainda não existam no host
         return {
             "plataforma": is_plataforma,
-            "redes": [{"id": "demo", "nome": "Rede Piloto", "papel": "comite_administrativo" if not is_plataforma else "plataforma"}]
+            "redes": [{"id": "demo", "slug": "demo", "nome": "Rede Piloto", "papel": "comite_administrativo" if not is_plataforma else "plataforma"}]
         }
 

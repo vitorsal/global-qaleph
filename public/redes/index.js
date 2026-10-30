@@ -219,7 +219,8 @@ window.CGT_GATE_MANUAL = true;
             + (desvio ? '<p class="lp-desvio">' + desvio + '</p>' : '')
             + '<div class="lp-redes">'
             + redes.map(function (r) {
-                return '<a class="cgt-gate-btn" href="/' + esc(r.slug) + '/painel/">'
+                const slug = r.slug || r.id;
+                return '<a class="cgt-gate-btn" href="/' + esc(slug) + '/painel/">'
                     + esc(r.nome)
                     + (r.papel ? '<span class="lp-papel">' + esc(r.papel) + '</span>' : '')
                     + '</a>';
@@ -318,8 +319,26 @@ window.CGT_GATE_MANUAL = true;
                         localStorage.setItem('cgt_sessao', JSON.stringify(data.sessao));
                     }
 
-                    // Redireciona para o painel de redes
-                    window.location.href = '/redes/painel/';
+                    // Redireciona de acordo com as redes disponíveis
+                    try {
+                        const resRedes = await fetch('/api/auth/minhas-redes', {
+                            headers: { 'Authorization': `Bearer ${data.token}` }
+                        });
+                        const dRedes = await resRedes.json();
+                        const lista = (dRedes && dRedes.redes) || [];
+                        if (lista.length === 1) {
+                            const slug = lista[0].slug || lista[0].id;
+                            window.location.href = '/' + slug + '/painel/';
+                            return;
+                        } else if (lista.length > 1) {
+                            fecharLogin();
+                            escolher(lista.map(x => ({ ...x, slug: x.slug || x.id })));
+                            return;
+                        }
+                    } catch (_) {}
+
+                    const destino = (data.sessao && data.sessao.rede) || 'gaia';
+                    window.location.href = '/' + destino + '/painel/';
                 } catch (err) {
                     if (erroEl) {
                         erroEl.textContent = err.message || 'Erro ao realizar login.';
@@ -364,9 +383,9 @@ window.CGT_GATE_MANUAL = true;
             const r = await window.CGT_CALL.minhasRedes();
             if (!r || !r.ok) { naoDeuParaSaber(quem, r || {}); return; }
 
-            const redes = (r.dados && r.dados.redes) || [];
+            const redes = Array.isArray(r.dados) ? r.dados : ((r.dados && r.dados.redes) || []);
             if (redes.length === 1) {
-                const soh = redes[0].slug;
+                const soh = redes[0].slug || redes[0].id;
                 const prefixo = (window.CGT_ROTAS && window.CGT_ROTAS.fixa && window.CGT_ROTAS.fixa() && soh === window.CGT_ROTAS.rede()) ? '/' : '/' + soh + '/';
                 window.location.replace(prefixo + 'painel/');
                 return;

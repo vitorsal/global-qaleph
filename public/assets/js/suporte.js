@@ -206,13 +206,21 @@
     /* ---------- Envio ---------- */
 
     async function gravar(dados) {
-        const [{ db }, fs] = await Promise.all([
-            import('/assets/js/firebase-config.js'),
-            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
-        ]);
-        const ref = await fs.addDoc(fs.collection(db, 'chamados'),
-            Object.assign({}, dados, { criado_em: fs.serverTimestamp() }));
-        return ref.id;
+        const token = localStorage.getItem('cgt_token');
+        const res = await fetch('/api/__global__/chamados', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+            },
+            body: JSON.stringify(dados)
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || 'Falha ao registrar chamado.');
+        }
+        const data = await res.json();
+        return data.id;
     }
 
     /* ---------- Montagem ---------- */

@@ -89,6 +89,12 @@
       if (m && valida(m[1])) return m[1];
       var q = new URLSearchParams(window.location.search).get('rede');
       if (valida(q)) return q;
+      // Fallback para a rede salva na sessão ativa
+      var sessaoStr = localStorage.getItem('cgt_sessao');
+      if (sessaoStr) {
+        var s = JSON.parse(sessaoStr);
+        if (s && s.rede && valida(s.rede)) return s.rede;
+      }
     } catch (_) { /* endereco estranho: segue sem rede */ }
     return null;
   }
@@ -112,7 +118,25 @@
   var DIR = '/redes/';
 
   /** Subpastas de /redes/ que sao arquivo mesmo, e nao modulo. */
-  var NAO_E_MODULO = ['hero-globo'];
+  var NAO_E_MODULO = ['hero-globo', 'plataforma'];
+
+  // Se o usuário entrou diretamente por /redes/<modulo>/ (ex: /redes/painel/)
+  // mas temos uma rede ativa resolvida (via localStorage ou rota anterior),
+  // normaliza a URL para a rota multi-tenant correspondente (ex: /gaia/painel/).
+  try {
+    var p = window.location.pathname;
+    if (p.startsWith(DIR)) {
+      var resto = p.slice(DIR.length);
+      var mod = resto.split('/')[0];
+      if (mod && mod !== 'index.html' && NAO_E_MODULO.indexOf(mod) === -1) {
+        var r = REDE || resolver();
+        if (r && valida(r) && r !== 'redes') {
+          var novoCaminho = (FIXA ? '/' : '/' + r + '/') + resto + window.location.search + window.location.hash;
+          window.location.replace(novoCaminho);
+        }
+      }
+    }
+  } catch (_) {}
 
   /**
    * Conserta link estatico que aponta para o caminho de ARQUIVO do modulo.
@@ -153,10 +177,10 @@
     reservada: reservada,
     valida: valida,
     /** Slug da rede corrente, ou null fora de uma. */
-    rede: function () { return REDE; },
+    rede: function () { return REDE || resolver(); },
     /** Dominio proprio de cliente: a rede vem do host, e os modulos ficam na raiz. */
     fixa: function () { return !!FIXA; },
     /** Prefixo para montar link interno. Fora de uma rede, cai em /redes/. */
-    base: function () { return FIXA ? '/' : (REDE ? '/' + REDE + '/' : '/redes/'); }
+    base: function () { var r = REDE || resolver(); return FIXA ? '/' : (r ? '/' + r + '/' : '/redes/'); }
   };
 })();

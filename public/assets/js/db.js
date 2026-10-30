@@ -133,7 +133,8 @@
    */
   let _avisouSemRede = false;
   function semRede() {
-    if (LAYOUT === 'por_rede' && !REDE) {
+    const r = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
+    if (LAYOUT === 'por_rede' && !r) {
       if (!_avisouSemRede) {
         _avisouSemRede = true;
         console.warn('[CGT] Nenhuma rede na URL. Use /{rede}/{modulo} — '
@@ -490,89 +491,75 @@
   }
 
   async function carregar(colecao, opcoes) {
-    if (semRede()) return comMotivo(colecao, 'sem_rede');
-    const nome = caminho(colecao);
-    const s = await sessao();
+    const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
+    if (!redeAlvo) return comMotivo(colecao, 'sem_rede');
+    const c = curto(colecao);
+    const token = localStorage.getItem('cgt_token');
     try {
-      const db = await firestore();
-      const fs = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-      const { getDocs, query, orderBy } = fs;
-
-      const filtros = filtrosDoEscopo(colecao, s, fs);
-      if (filtros === null) {
-        console.warn(`[CGT] ${nome}: restrita ao Comite Administrativo e ao Comite Gestor.`);
-        return comMotivo(colecao, 'sem_escopo');
-      }
-
-      const ref = refColecao(db, fs, colecao);
-      const clausulas = filtros.slice();
-      if (opcoes && opcoes.ordenarPor) {
-        clausulas.push(orderBy(opcoes.ordenarPor, opcoes.direcao || 'asc'));
-      }
-      const q = clausulas.length ? query(ref, ...clausulas) : ref;
-
-      const snap = await getDocs(q);
-      const itens = [];
-      // Documento com id iniciado por "_" e de sistema, nao dado. O seed grava
-      // `_schema` em cada colecao para documentar os campos e fazer a colecao
-      // aparecer no console do Firebase (colecao sem documento nenhum nao
-      // existe no Firestore). Sem este filtro ele viraria uma linha/card em
-      // todas as telas.
-      snap.forEach(d => {
-        if (d.id.startsWith('_')) return;
-        itens.push({ id: d.id, ...d.data() });
+      const res = await fetch(`/api/${encodeURIComponent(redeAlvo)}/${encodeURIComponent(c)}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       });
-      console.log(`[CGT] ${nome}: ${itens.length} doc(s)`);
+      if (res.status === 403 || res.status === 401) {
+        return comMotivo(colecao, 'negado');
+      }
+      if (!res.ok) {
+        return comMotivo(colecao, 'falhou');
+      }
+      const data = await res.json();
+      let itens = [];
+      if (Array.isArray(data)) {
+        itens = data;
+      } else if (data && Array.isArray(data.documentos)) {
+        itens = data.documentos.map(d => ({ id: d.id, ...(d.dados || {}) }));
+      }
       MOTIVOS.set(colecao, null);
       return itens;
     } catch (e) {
-      console.warn(`[CGT] falha ao ler ${nome}:`, e && e.code ? e.code : e);
-      // Negada pela regra e caiu por outro motivo são coisas diferentes para
-      // quem lê a tela: a primeira é "não é seu", a segunda é "tente de novo".
-      const negada = e && e.code === 'permission-denied';
-      return comMotivo(colecao, negada ? 'negado' : 'falhou');
+      console.warn(`[CGT] falha ao ler ${c}:`, e);
+      return comMotivo(colecao, 'falhou');
     }
   }
 
   /** Le um documento unico (para docs de configuracao/resumo). */
   async function carregarDoc(colecao, docId) {
-    if (semRede()) return null;
-    const nome = caminho(colecao);
+    const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
+    if (!redeAlvo) return null;
+    const c = curto(colecao);
+    const token = localStorage.getItem('cgt_token');
     try {
-      const db = await firestore();
-      const { doc, getDoc } =
-        await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-      const ref = LAYOUT === 'por_rede'
-        ? doc(db, 'redes', REDE, curto(colecao), docId)
-        : doc(db, PREFIXO + curto(colecao), docId);
-      const snap = await getDoc(ref);
-      return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+      const res = await fetch(`/api/${encodeURIComponent(redeAlvo)}/${encodeURIComponent(c)}/${encodeURIComponent(docId)}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.dados) {
+        return { id: data.id || docId, ...data.dados };
+      }
+      return data;
     } catch (e) {
-      console.warn(`[CGT] falha ao ler ${nome}/${docId}:`, e && e.code ? e.code : e);
+      console.warn(`[CGT] falha ao ler ${c}/${docId}:`, e);
       return null;
     }
   }
 
   /**
    * Configuracao da rede corrente — nome, sigla, modulos contratados.
-   *
-   * Devolve `null` em dois casos que nao sao o mesmo: a rede nao existe, ou a
-   * leitura falhou. Quem so' quer pintar um cabecalho nao precisa distinguir;
-   * quem oferece um FORMULARIO precisa — sem isso, uma queda de rede vira
-   * "campo vazio", e a tela pede para preencher de novo o que talvez ja'
-   * esteja gravado. Por isso `{ estrito: true }`, que propaga a excecao em vez
-   * de engoli-la. O comportamento antigo continua sendo o padrao.
    */
   async function configRede(opcoes) {
-    if (semRede()) return null;
+    const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
+    if (!redeAlvo) return null;
+    const token = localStorage.getItem('cgt_token');
     try {
-      const db = await firestore();
-      const { doc, getDoc } =
-        await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-      const snap = await getDoc(doc(db, 'redes', REDE));
-      return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+      const res = await fetch(`/api/redes/${encodeURIComponent(redeAlvo)}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        if (opcoes && opcoes.estrito) throw new Error('Falha ao carregar rede: ' + res.status);
+        return null;
+      }
+      return await res.json();
     } catch (e) {
-      console.warn(`[CGT] falha ao ler redes/${REDE}:`, e && e.code ? e.code : e);
+      console.warn(`[CGT] falha ao ler redes/${redeAlvo}:`, e);
       if (opcoes && opcoes.estrito) throw e;
       return null;
     }
@@ -783,7 +770,7 @@
 
   window.CGT = {
     PREFIXO,
-    REDE,
+    get REDE() { return (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE; },
     LAYOUT,
     caminho,
     sessao,

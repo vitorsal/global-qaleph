@@ -430,14 +430,10 @@
       .filter(x => x.f);
     if (!pendentes.length) return {};
 
-    const rede = window.CGT.REDE;
+    const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
 
-    const [{ storage }, st] = await Promise.all([
-      import('/assets/js/firebase-config.js'),
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js'),
-    ]);
-
+    const token = localStorage.getItem('cgt_token');
     const saida = {};
     for (const { c, f } of pendentes) {
       if (f.size >= ARQ_MAX_BYTES) {
@@ -448,14 +444,19 @@
           ? f.type.startsWith(a.slice(0, -1)) : f.type === a)) {
         throw new Error('"' + f.name + '" não é do tipo aceito.');
       }
-      // Sem o nome original no caminho: nome de objeto aparece em URL e em log,
-      // e o original já vai gravado no documento, atrás da regra do Firestore.
-      const ext = (/\.[a-z0-9]+$/i.exec(f.name) || ['.pdf'])[0].toLowerCase();
-      const caminho = 'redes/' + rede + '/' + colecao + '/'
-        + c.nome + '-' + Date.now().toString(36)
-        + '-' + Math.random().toString(36).slice(2, 8) + ext;
-      await st.uploadBytes(st.ref(storage, caminho), f);
-      saida[c.nome] = caminho;
+      const formData = new FormData();
+      formData.append('file', f);
+      const res = await fetch(`/api/uploads/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}`, {
+        method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        body: formData,
+      });
+      if (!res.ok) {
+        const erroJson = await res.json().catch(() => ({}));
+        throw new Error(erroJson.detail || 'Falha ao enviar arquivo.');
+      }
+      const data = await res.json();
+      saida[c.nome] = data.url || data.caminho;
       saida[c.nome + '_nome_original'] = f.name;
     }
     return saida;
@@ -583,66 +584,44 @@
    * apagaria o diagnóstico inteiro da IES para corrigir a sigla dela.
    */
   async function gravar(colecao, dados, id, apagar, chave) {
-    const { db } = await import('/assets/js/firebase-config.js');
-    const { collection, addDoc, doc, getDoc, setDoc, serverTimestamp, deleteField } =
-      await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-    const rede = window.CGT.REDE;
+    const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
-    // A chave natural vale como id, e transforma o cadastro em `setDoc`: um
-    // segundo cadastro da mesma IES cai no mesmo documento.
-    //
-    // E o SEGUNDO cadastro não é um nascimento. `criado_em` é a data em que o
-    // registro nasceu, e é por ela que o resumo diário pergunta o que entrou
-    // hoje (`notificarCadastros.ts`, `where('criado_em', '>=', ontem)`).
-    // Recarimbá-la no merge faz um tema de meses atrás reaparecer como novo
-    // toda vez que alguém salva o mesmo nome — e apaga, sem deixar rastro, a
-    // data real de criação. É o mesmo cuidado que `salvarDiagnostico` toma do
-    // lado do servidor, onde `criado_em` só entra quando o documento é criado.
-    //
-    // O `getDoc` é uma leitura a mais num caminho que só roda quando alguém
-    // clica em Salvar. Custa menos que gravar a data errada, e a regra já a
-    // permite: quem escreve na coleção também a lê.
-    if (!id && chave) {
-      const nat = idDaChave(dados[chave]);
-      if (nat) {
-        const ref = doc(db, 'redes', rede, colecao, nat);
-        const snap = await getDoc(ref).catch(() => null);
-        const jaExiste = !!(snap && snap.exists());
+    const token = localStorage.getItem('cgt_token');
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    };
 
-        // A MESMA CHAVE COM OUTRA GRAFIA não é um cadastro, é um acidente.
-        //
-        // `idDaChave` normaliza — maiúsculas, sem acento —, então "Saúde
-        // Única" e "saude unica" caem no mesmo documento. O `merge` gravaria
-        // o segundo nome por cima do primeiro, e nas coleções cuja chave é o
-        // NOME (tema) isso desliga em silêncio tudo que aponta para ele.
-        //
-        // A regra do Firestore já recusa a troca. O que ela não faz é
-        // explicar: a tela diria "você não tem permissão", que é falso — a
-        // pessoa tem, o que ela não pode é renomear por baixo. Aqui a recusa
-        // sai com o nome que já está lá, que é o que resolve a dúvida.
-        const atual = jaExiste ? snap.data() : null;
-        const nomeAtual = atual && atual[chave];
-        if (nomeAtual && String(nomeAtual) !== String(dados[chave])) {
-          const erro = new Error('chave-em-uso');
-          erro.usuario = 'Já existe um registro com essa chave, cadastrado como '
-            + '"' + nomeAtual + '". Use exatamente essa grafia para completá-lo, '
-            + 'ou escolha outro nome.';
-          throw erro;
-        }
+    let targetId = id;
+    if (!targetId && chave) {
+      targetId = idDaChave(dados[chave]);
+    }
 
-        return setDoc(ref, Object.assign({}, dados, jaExiste
-          ? { atualizado_em: serverTimestamp() }
-          : { criado_em: serverTimestamp() }), { merge: true });
+    if (targetId) {
+      const url = `/api/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}/${encodeURIComponent(targetId)}`;
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(dados)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Falha ao salvar dados.');
       }
+      return await res.json();
+    } else {
+      const url = `/api/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(dados)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Falha ao cadastrar registro.');
+      }
+      return await res.json();
     }
-    if (id) {
-      const patch = Object.assign({}, dados, { atualizado_em: serverTimestamp() });
-      (apagar || []).forEach(nome => { patch[nome] = deleteField(); });
-      return setDoc(doc(db, 'redes', rede, colecao, id), patch, { merge: true });
-    }
-    return addDoc(collection(db, 'redes', rede, colecao), Object.assign({}, dados, {
-      criado_em: serverTimestamp(),
-    }));
   }
 
   /**

@@ -65,6 +65,7 @@ class AuthMeResponse(BaseModel):
 class RedeItem(BaseModel):
     """Item da lista de redes às quais o usuário tem acesso."""
     id: str
+    slug: Optional[str] = None
     nome: str
     papel: Optional[str] = None
 

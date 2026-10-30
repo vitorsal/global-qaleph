@@ -53,21 +53,6 @@
   const MAX_BYTES = 10 * 1024 * 1024;
   const TIPOS_OK = /^(application\/pdf|image\/)/;
 
-  /**
-   * O SDK de Storage, carregado so' quando ha' arquivo para subir.
-   *
-   * `gate.js` monta um contexto com auth, firestore e nada mais — Storage nao
-   * entrava porque nenhuma tela subia arquivo por ele. Em vez de engordar o
-   * contexto de TODA tela do sistema por causa desta, carrego aqui, no momento
-   * do envio. Mesmo caminho de `pedido-novo.js`.
-   */
-  async function sdkStorage() {
-    const [{ storage }, st] = await Promise.all([
-      import('/assets/js/firebase-config.js'),
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js'),
-    ]);
-    return { storage, st };
-  }
 
   /**
    * Nome do objeto no bucket.
@@ -98,10 +83,20 @@
     if (!TIPOS_OK.test(arquivo.type)) {
       throw new Error('"' + arquivo.name + '" não é PDF nem imagem.');
     }
-    const { storage, st } = await sdkStorage();
-    const caminho = 'redes/' + rede + '/membros/' + nomeDoDocumento(tipo, arquivo);
-    await st.uploadBytes(st.ref(storage, caminho), arquivo);
-    return caminho;
+    const token = localStorage.getItem('cgt_token');
+    const formData = new FormData();
+    formData.append('file', arquivo);
+    const res = await fetch(`/api/uploads/${encodeURIComponent(rede)}/membros`, {
+      method: 'POST',
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Falha ao subir comprovante.');
+    }
+    const data = await res.json();
+    return data.url || data.filename;
   }
 
   // Mensagem que precisa atravessar o redesenho. Cadastrar recarrega a lista,

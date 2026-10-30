@@ -237,8 +237,10 @@
       return;
     }
 
-    if (!REDE) {
-      // Entrada em /
+    const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
+
+    if (!redeAlvo) {
+      // Entrada em / ou rota sem rede resolvida
       window.CGT_GATE.sessao = sessao;
       window.CGT_GATE.sair = sair;
       fechar();
@@ -246,6 +248,19 @@
       document.dispatchEvent(new CustomEvent('cgt-autenticado', {
         detail: { email: sessao.email, nome: sessao.nome },
       }));
+      document.dispatchEvent(new CustomEvent('cgt-sessao', { detail: sessao }));
+      return;
+    }
+
+    // Administrador da plataforma tem acesso irrestrito a qualquer rede do sistema
+    if (sessao.plataforma) {
+      sessao.papel = sessao.papel || 'plataforma';
+      sessao.ativo = true;
+      window.CGT_GATE.sessao = sessao;
+      window.CGT_GATE.sair = sair;
+      fechar();
+      resolverPronta(sessao);
+      document.dispatchEvent(new CustomEvent('cgt-sessao', { detail: sessao }));
       return;
     }
 
@@ -254,7 +269,7 @@
 
       aviso('Sem vínculo com esta rede',
         'A conta <strong>' + esc(sessao.email) + '</strong> entrou, mas não está '
-        + 'cadastrada na rede <strong>' + esc(REDE) + '</strong>. '
+        + 'cadastrada na rede <strong>' + esc(redeAlvo) + '</strong>. '
         + 'Quem cadastra é o Comitê Administrativo da rede.',
         botaoSair());
       ligarBotaoSair();
@@ -277,7 +292,7 @@
 
     if (!sessao.ativo) {
       aviso('Vínculo desativado',
-        'O seu vínculo com a rede <strong>' + esc(REDE) + '</strong> está desativado. '
+        'O seu vínculo com a rede <strong>' + esc(redeAlvo) + '</strong> está desativado. '
         + 'Se isso não deveria ter acontecido, procure o Comitê Administrativo.',
         botaoSair());
       ligarBotaoSair();
@@ -320,7 +335,8 @@
     if (token) {
       if (!MANUAL) carregando('Verificando sessão…');
       try {
-        const url = `/api/auth/me?rede=${encodeURIComponent(REDE || '')}`;
+        const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
+        const url = `/api/auth/me?rede=${encodeURIComponent(redeAlvo || '')}`;
         const res = await fetch(url, {
           headers: { 'Authorization': `Bearer ${token}` },
         });

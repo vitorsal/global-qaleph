@@ -54,23 +54,6 @@
   const MAX_BYTES = 10 * 1024 * 1024;
   const TIPOS_OK = /^(application\/pdf|image\/)/;
 
-  /* ---------- Firebase, carregado só quando preciso ---------- */
-
-  async function sdkFirestore() {
-    const [{ db }, fs] = await Promise.all([
-      import('/assets/js/firebase-config.js'),
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
-    ]);
-    return { db, fs };
-  }
-
-  async function sdkStorage() {
-    const [{ storage }, st] = await Promise.all([
-      import('/assets/js/firebase-config.js'),
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js'),
-    ]);
-    return { storage, st };
-  }
 
   /**
    * Nome do objeto no bucket. Sem o e-mail de quem envia — o mesmo motivo de
@@ -90,10 +73,20 @@
     if (!TIPOS_OK.test(arquivo.type)) {
       throw new Error('"' + arquivo.name + '" não é PDF nem imagem.');
     }
-    const { storage, st } = await sdkStorage();
-    const caminho = 'redes/' + REDE + '/solicitacoes_comite_gestor/' + nomeDoArquivo(arquivo);
-    await st.uploadBytes(st.ref(storage, caminho), arquivo);
-    return caminho;
+    const token = localStorage.getItem('cgt_token');
+    const formData = new FormData();
+    formData.append('file', arquivo);
+    const res = await fetch(`/api/uploads/${encodeURIComponent(REDE)}/solicitacoes_comite_gestor`, {
+      method: 'POST',
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Falha ao subir arquivo.');
+    }
+    const data = await res.json();
+    return data.url || data.filename;
   }
 
   /* ---------- Telas ---------- */
@@ -487,15 +480,11 @@
     // Auth nenhuma envolvida: aqui ninguém faz login.
     let rede = null;
     try {
-      const { db, fs } = await sdkFirestore();
-      const snap = await fs.getDoc(fs.doc(db, 'redes', REDE));
-      if (!snap.exists()) { telaRedeNaoEncontrada(); return; }
-      rede = snap.data();
+      const res = await fetch(`/api/redes/${encodeURIComponent(REDE)}`);
+      if (res.status === 404) { telaRedeNaoEncontrada(); return; }
+      if (res.ok) rede = await res.json();
     } catch (e) {
-      console.warn('[CGT] não foi possível ler a rede:', e && e.code ? e.code : e);
-      // Falha de conexão não é prova de que a rede não existe — mesma decisão
-      // de `gate.js`: segue para o formulário em vez de travar quem tem
-      // endereço legítimo.
+      console.warn('[CGT] não foi possível ler a rede:', e);
     }
 
     montarMarca(rede);

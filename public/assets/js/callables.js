@@ -56,7 +56,12 @@
     criarRede: p => chamar('criarRede', p),
     minhasRedes: () => fetch('/api/auth/minhas-redes', {
       headers: { 'Authorization': `Bearer ${localStorage.getItem('cgt_token') || ''}` }
-    }).then(r => r.json()).then(d => ({ ok: true, dados: d.redes })),
+    }).then(r => r.json()).then(d => ({
+      ok: true,
+      dados: {
+        redes: ((d && d.redes) || []).map(x => ({ ...x, slug: x.slug || x.id }))
+      }
+    })),
     reenviarConvite: p => chamar('reenviarConvite', p),
     definirVigencia: p => chamar('definirVigencia', p),
     cadastrarMembro: p => chamar('cadastrarMembro', p),

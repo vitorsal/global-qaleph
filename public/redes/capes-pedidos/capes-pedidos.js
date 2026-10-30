@@ -481,20 +481,6 @@
         return total || Number(p && p.valor) || 0;
     }
 
-    /* ---------- Camada de escrita ----------
-     * db.js so le. Para as acoes de revisao o SDK entra por import dinamico
-     * (o arquivo e script classico, nao ES module), contra a mesma subarvore
-     * de onde a tela leu: redes/{REDE}/pedidos. */
-    let _fs = null;
-    async function fs() {
-        if (_fs) return _fs;
-        const [cfg, sdk] = await Promise.all([
-            import('/assets/js/firebase-config.js'),
-            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
-        ]);
-        _fs = { db: cfg.db, doc: sdk.doc, updateDoc: sdk.updateDoc, serverTimestamp: sdk.serverTimestamp };
-        return _fs;
-    }
 
     /**
      * Erro cuja mensagem ja explica a causa para quem esta na tela — vale
@@ -536,9 +522,22 @@
             err.code = 'sem-rede';
             throw err;
         }
-        const { db, doc, updateDoc, serverTimestamp } = await fs();
+        const token = localStorage.getItem('cgt_token');
         try {
-            await updateDoc(doc(db, 'redes', REDE, 'pedidos', id), Object.assign({}, limpar(patch), { atualizadoEm: serverTimestamp() }));
+            const res = await fetch(`/api/${encodeURIComponent(REDE)}/pedidos/${encodeURIComponent(id)}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify(Object.assign({}, limpar(patch), { atualizadoEm: new Date().toISOString() }))
+            });
+            if (!res.ok) {
+                const errJson = await res.json().catch(() => ({}));
+                const err = new Error(errJson.detail || 'Falha ao atualizar pedido.');
+                if (res.status === 403 || res.status === 401) err.code = 'permission-denied';
+                throw err;
+            }
         } catch (e) {
             if (e && e.code === 'permission-denied') {
                 const err = new Error('Escrita bloqueada: revisar pedidos exige login de admin. A tela de teste é somente leitura.');

@@ -4,11 +4,12 @@ redes.py — Router para governança de redes e vigência.
 """
 
 from typing import List, Dict, Any
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, HTTPException
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from automacao.core.database import get_db
-from automacao.core.security import obter_usuario_logado
+from automacao.core.security import obter_usuario_logado, obter_usuario_opcional
 from automacao.schemas.redes import (
     CriarRedePayload,
     CriarRedeResponse,
@@ -31,6 +32,29 @@ def listar_redes_plataforma(
 ) -> List[Dict[str, Any]]:
     """Lista todas as redes provisionadas e seus dados de coordenação."""
     return redes_service.listar_redes(db=db, user=user)
+
+
+@router.get("/{rede_id}", summary="Obtém os dados de configuração de uma rede")
+def obter_rede(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_opcional),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Retorna os dados cadastrais e de configuração da rede."""
+    row = db.execute(
+        text("SELECT id, nome, ativa, config FROM redes WHERE id = :r"),
+        {"r": rede_id.strip().lower()},
+    ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail=f"Rede '{rede_id}' não encontrada.")
+    config = row[3] if isinstance(row[3], dict) else {}
+    return {
+        "id": row[0],
+        "nome": row[1],
+        "ativa": bool(row[2]),
+        **config,
+    }
+
 
 
 @router.post(
