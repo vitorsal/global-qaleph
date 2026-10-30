@@ -30,17 +30,7 @@
     <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
-    <!-- A identidade das seções da abertura (cg-notas-mini, cg-mapa-legenda,
-         map-label-name, a caixa .ppg-popup): é o CSS que estilizava a página
-         de divulgação da rede. -->
     <link rel="stylesheet" href="/assets/css/capes-global.css">
-    <link rel="stylesheet" href="/assets/css/abertura.css">
-    <!-- A seção do orçamento aprovado (os quatro cartões), companheira de
-         /redes/abertura-orcamento.js. -->
-    <link rel="stylesheet" href="/assets/css/abertura-orcamento.css">
-    <!-- O painel das bolsas em pequenos múltiplos, companheiro de
-         /redes/abertura-bolsas.js. -->
-    <link rel="stylesheet" href="/assets/css/abertura-bolsas.css">
     <!-- Ícones e estilo da caixa de login: são os do gate, e o gate é o mesmo
          das telas do sistema. -->
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
@@ -343,13 +333,6 @@
     <!-- Antes do gate.js: é este sinal que o impede de tomar a tela. -->
     <script>window.CGT_GATE_MANUAL = true;</script>
     <script src="/assets/js/rotas.js"></script>
-    <!-- A abertura da rede: o desenho da seção do orçamento e, depois
-         deles, quem desenha as seções. Os com defer, que mantêm a ordem:
-         window.CGT_ABERTURA_ORCAMENTO já existe quando o init do abertura.js
-         roda. -->
-    <script defer src="/redes/abertura-orcamento.js"></script>
-    <script defer src="/redes/abertura-bolsas.js"></script>
-    <script defer src="/redes/abertura.js"></script>
     <script defer src="/assets/js/gate.js"></script>
     <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
@@ -386,53 +369,6 @@
 <div class="lp-idioma-hero" id="lp-idioma-hero" data-qg-idioma="esquerda"></div>
 
 <div id="hero"></div>
-
-<!--
-  A ABERTURA DA REDE: o que a rede mostra a quem ainda não entrou.
-
-  Só aparece em /{rede}, e só quando `publico/resumo` existe: em `/`, a raiz
-  do domínio, a abertura é a do produto (a seção "sobre" logo abaixo). São
-  duas seções: o mapa das instituições com as notas CAPES e, em volta dele,
-  os painéis da Rede em números (com a marcação e o CSS da página de
-  divulgação da rede, capes-global.css); e o orçamento aprovado em quatro
-  cartões (quanto a Rede tem, para quem vai, quando, e quem executa no
-  Comitê Gestor). Quem desenha é /redes/abertura.js, de um documento
-  público só; o orçamento, ele entrega a /redes/abertura-orcamento.js.
-
-  O menu lateral e a barra superior NÃO existem aqui: são do sistema, atrás
-  do login. É o botão Entrar do hero que leva até lá.
--->
-<div id="abertura" class="cg-main" hidden aria-label="Abertura da rede">
-
-    <section id="secao-analises" class="cg-hero" aria-label="A Rede em números">
-        <div class="container ab-container-largo">
-            <!-- Painéis explicativos (ODS à esquerda, políticas públicas à direita).
-                 Quem desenha é renderAnalises, de publico/resumo.analises. -->
-            <div class="ab-mapa-grade">
-                <aside class="ab-analises ab-analises-esq" id="analises-esq" aria-label="A Rede em números, parte 1"></aside>
-                <aside class="ab-analises ab-analises-dir" id="analises-dir" aria-label="A Rede em números, parte 2"></aside>
-            </div>
-            <!-- O painel das bolsas, largo, abaixo do mapa: os pequenos
-                 múltiplos de /redes/abertura-bolsas.js (um quadro por
-                 recorte), escolhidos em 20/10/2026. -->
-            <div class="ab-analises-base-wrap" id="analises-base-wrap" hidden>
-                <div class="ab-analises-base" id="analises-base"></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- O orçamento aprovado da Rede, em quatro cartões: quem desenha é
-         /redes/abertura-orcamento.js, chamado por montarOrcamento em
-         abertura.js. Se ele não vier ou falhar, a seção sai e o resto da
-         abertura fica. Na prévia local, `?orcamento=chave` troca a raiz por
-         uma das propostas que não foram escolhidas. -->
-    <section id="secao-orcamento" class="cg-section" aria-label="Orçamento aprovado da Rede">
-        <div class="container">
-            <div id="orcamento-rede"></div>
-        </div>
-    </section>
-
-</div>
 
 <!--
   O nome escrito por extenso, e a finalidade em uma frase.
@@ -562,11 +498,7 @@
     s.src = '/redes/hero-globo/hero-widget.js';
     s.onload = function () {
         window.CapesHeroGlobo.mount(hero, {
-            // Sem logos institucionais AQUI: gov.br, CAPES, UFG, PRPG e SRI
-            // são de UMA universidade, e cada rede que usa o sistema é de
-            // outra. Em /{rede}, as logos que a rede declarou
-            // (`publico/resumo.hero_logos`) entram depois, pelo abertura.js,
-            // quando o documento público chega.
+            // Sem logos de universidade específica: o sistema é multi-rede agnóstico.
             logos: false,
             assinatura: 'Qaleph Tecnologia &middot; '
                 + '<a href="mailto:global@qaleph.com" style="color:inherit;">global@qaleph.com</a>',

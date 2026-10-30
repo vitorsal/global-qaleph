@@ -2013,8 +2013,7 @@
    * é a cabeça da fileira ("A Rede em números · 2026 a 2030") e o nome
    * acessível do grupo; cada item é { pre, num, pos, posTitulo, rotulo },
    * um número grande com afixos menores (R$, mi) e o rótulo. Quem monta os
-   * itens é quem tem os dados (abertura.js, do resumo público); o widget
-   * só desenha. Chamar de novo troca a fileira; sem itens, tira-a. A
+   * itens é quem tem os dados; o widget só desenha. Chamar de novo troca a fileira; sem itens, tira-a. A
    * fileira some abaixo de 900px e com o vídeo aberto (CSS). Devolve o
    * bloco.
    */
