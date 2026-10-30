@@ -6,7 +6,6 @@ serviceAccount*.json
 .env
 .env.*
 !.env.example
-!.env.docker.example
 
 # ── Build e dependências ────────────────────────────────────────────────
 node_modules/
@@ -53,5 +52,6 @@ desktop.ini
 # diff legível — .docx e .xlsx são zip, e cada salvamento vira um blob novo.
 docs/
 
-# Previa local gerada por automacao/previa-painel/gerar.py (recortes do painel)
-automacao/previa-painel/previa*.html
+# ── Ambiente virtual Python ─────────────────────────────────────────────
+.venv/
+venv/

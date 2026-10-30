@@ -12,8 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Diretórios base do projeto
 AUTOMACAO_DIR = Path(__file__).resolve().parent.parent
 ROOT_DIR = AUTOMACAO_DIR.parent
-ENV_FILE_ROOT = ROOT_DIR / ".env"
-ENV_FILE_AUTOMACAO = AUTOMACAO_DIR / ".env"
+ENV_FILE = ROOT_DIR / ".env"
 
 
 class Settings(BaseSettings):
@@ -58,7 +57,7 @@ class Settings(BaseSettings):
     CGT_INTERVALO_DOMINIO_S: float = 2.0
 
     model_config = SettingsConfigDict(
-        env_file=(str(ENV_FILE_ROOT), str(ENV_FILE_AUTOMACAO)),
+        env_file=str(ENV_FILE),
         env_file_encoding="utf-8",
         extra="ignore"
     )
