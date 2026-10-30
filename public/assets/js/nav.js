@@ -734,28 +734,36 @@
   let sinoAberto = false;
 
   async function carregarAvisos(uid) {
-    const [{ db }, fs] = await Promise.all([
-      import('/assets/js/firebase-config.js'),
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
-    ]);
-    const ref = fs.collection(db, 'redes', REDE, 'membros', uid, 'notificacoes');
-    const snap = await fs.getDocs(
-      fs.query(ref, fs.orderBy('created_at', 'desc'), fs.limit(SINO_LIMITE)),
-    );
-    return snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    try {
+      const token = localStorage.getItem('cgt_token');
+      const res = await fetch(
+        `/api/membros/${encodeURIComponent(REDE)}/notificacoes?uid=${encodeURIComponent(uid || '')}&limite=${SINO_LIMITE}`,
+        {
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        }
+      );
+      if (!res.ok) return [];
+      const dados = await res.json();
+      return Array.isArray(dados) ? dados : [];
+    } catch (e) {
+      console.warn('[sino] falha ao buscar avisos da API:', e);
+      return [];
+    }
   }
 
   async function marcarLido(uid, id) {
-    const [{ db }, fs] = await Promise.all([
-      import('/assets/js/firebase-config.js'),
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
-    ]);
-    // Exatamente estes dois campos: a regra usa `hasOnly(['lida','lida_em'])`.
-    // Mandar mais um campo aqui derruba a escrita inteira.
-    await fs.updateDoc(
-      fs.doc(db, 'redes', REDE, 'membros', uid, 'notificacoes', id),
-      { lida: true, lida_em: fs.serverTimestamp() },
-    );
+    try {
+      const token = localStorage.getItem('cgt_token');
+      await fetch(
+        `/api/membros/${encodeURIComponent(REDE)}/notificacoes/${encodeURIComponent(id)}/lida?uid=${encodeURIComponent(uid || '')}`,
+        {
+          method: 'PUT',
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        }
+      );
+    } catch (e) {
+      console.warn('[sino] falha ao marcar aviso como lido:', e);
+    }
   }
 
   function quandoTexto(ts) {

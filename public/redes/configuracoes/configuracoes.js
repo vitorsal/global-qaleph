@@ -85,21 +85,17 @@
             estado.liberado = PAPEIS_ADMIN.indexOf(doGate.papel) >= 0 || doGate.plataforma;
             return;
         }
-        try {
-            const { auth } = await import('/assets/js/firebase-config.js');
-            const u = auth && auth.currentUser;
-            if (!u) return;
-            estado.uid = u.uid;
-            const eu = (estado.dados.membros || []).find(m => m.uid === u.uid || m.id === u.uid);
-            if (eu) {
-                estado.papel = eu.papel || (Array.isArray(eu.papeis) ? eu.papeis[0] : null);
-                estado.liberado = PAPEIS_ADMIN.indexOf(estado.papel) >= 0;
-            }
-            const tk = await u.getIdTokenResult().catch(() => null);
-            estado.plataforma = !!(tk && tk.claims && tk.claims.plataforma === true);
-            if (estado.plataforma) estado.liberado = true;
-        } catch (_) {
-            // Sem SDK ou sem sessão: segue como visitante.
+        const sessaoLocal = localStorage.getItem('cgt_sessao');
+        if (sessaoLocal) {
+            try {
+                const s = JSON.parse(sessaoLocal);
+                estado.sessao = s;
+                estado.uid = s.uid || s.email;
+                estado.papel = s.papel;
+                estado.plataforma = !!s.plataforma;
+                estado.liberado = PAPEIS_ADMIN.indexOf(s.papel) >= 0 || estado.plataforma;
+                return;
+            } catch (_) {}
         }
     }
 
@@ -1055,7 +1051,7 @@
         (estado.dados.orcamento || []).forEach(function (l) {
             const fonte = String(l.fonte || 'capes');
             const nome = String(l.fonte_nome || '');
-            const ch = fonte + ' ' + nome;
+            const ch = fonte + '\u0000' + nome;
             if (!grupos.has(ch)) {
                 grupos.set(ch, { fonte: fonte, fonte_nome: nome, total: 0,
                                  exercicio: null, linhas: [], ids: [] });
@@ -1249,13 +1245,12 @@
         });
         if (!alvo.length) return poupadas;
 
-        const [{ db }, fs] = await Promise.all([
-            import('/assets/js/firebase-config.js'),
-            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
-        ]);
-        const rede = window.CGT.REDE;
+        const token = localStorage.getItem('cgt_token');
         for (const id of alvo) {
-            await fs.deleteDoc(fs.doc(db, 'redes', rede, 'orcamento', id));
+            await fetch(`/api/orcamento/${id}`, {
+                method: 'DELETE',
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+            }).catch(e => console.warn('[configuracoes] falha ao deletar linha orcamento:', e));
         }
         return poupadas;
     }
@@ -1819,17 +1814,12 @@
      * e não uma vez por linha da lista.
      */
     async function abrirDocumentoSolicitacao(caminho) {
-        try {
-            const [{ storage }, st] = await Promise.all([
-                import('/assets/js/firebase-config.js'),
-                import('https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js'),
-            ]);
-            const url = await st.getDownloadURL(st.ref(storage, caminho));
-            window.open(url, '_blank', 'noopener');
-        } catch (e) {
-            window.alert('Não foi possível abrir o documento: '
-                + (e && e.message ? e.message : e));
+        if (!caminho) return;
+        if (caminho.startsWith('http://') || caminho.startsWith('https://') || caminho.startsWith('/')) {
+            window.open(caminho, '_blank', 'noopener');
+            return;
         }
+        window.open('/uploads/' + encodeURIComponent(caminho).replace(/%2F/g, '/'), '_blank', 'noopener');
     }
 
     function solicitacoesCgHTML(lista) {

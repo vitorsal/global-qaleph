@@ -3,7 +3,8 @@
 membros.py — Router para gestão de membros, solicitações ao Comitê Gestor e hashCpf.
 """
 
-from fastapi import APIRouter, Depends, status
+from typing import List, Dict, Any, Optional
+from fastapi import APIRouter, Depends, status, Query
 from sqlalchemy.orm import Session
 
 from automacao.core.database import get_db
@@ -110,3 +111,30 @@ def descartar_solicitacao(
     rede = payload.rede.strip().lower()
     resultado = membros_service.descartar_solicitacao_comite_gestor(db=db, rede=rede, solic_id=payload.id, user=user)
     return MembroResponse(**resultado)
+
+
+@router.get("/{rede}/notificacoes", summary="Lista notificações do sino de um membro")
+def listar_notificacoes(
+    rede: str,
+    uid: Optional[str] = Query(None),
+    limite: int = Query(20, le=100),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[Dict[str, Any]]:
+    """Lista notificações do membro autenticado na rede."""
+    alvo_uid = uid or user.get("email") or user.get("sub") or ""
+    return membros_service.listar_notificacoes(db=db, rede=rede, uid=alvo_uid, limite=limite)
+
+
+@router.put("/{rede}/notificacoes/{notif_id}/lida", summary="Marca notificação como lida")
+def marcar_notificacao_lida(
+    rede: str,
+    notif_id: str,
+    uid: Optional[str] = Query(None),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Marca uma notificação do sino como lida."""
+    alvo_uid = uid or user.get("email") or user.get("sub") or ""
+    return membros_service.marcar_notificacao_lida(db=db, rede=rede, uid=alvo_uid, notif_id=notif_id)
+

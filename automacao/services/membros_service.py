@@ -7,7 +7,7 @@ import json
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Any
+from typing import Dict, Any, List, Optional
 from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -394,3 +394,56 @@ def hash_cpf(cpf: str, user: dict) -> Dict[str, str]:
     ultimos2 = limpo[-2:]
 
     return {"hash": h, "ultimos2": ultimos2}
+
+
+def listar_notificacoes(db: Session, rede: str, uid: str, limite: int = 20) -> List[Dict[str, Any]]:
+    """Retorna as notificações mais recentes de um membro."""
+    rede_limpa = rede.strip().lower()
+    col = f"membros/{uid}/notificacoes"
+    rows = db.execute(
+        text("""
+            SELECT doc_id, dados, criado_em FROM colecoes_documentos
+            WHERE rede_id = :r AND colecao = :c
+            ORDER BY criado_em DESC
+            LIMIT :lim
+        """),
+        {"r": rede_limpa, "c": col, "lim": limite},
+    ).fetchall()
+
+    notificacoes = []
+    for r in rows:
+        d = r[1] if isinstance(r[1], dict) else {}
+        item = {"id": r[0], **d}
+        if "created_at" not in item and r[2]:
+            item["created_at"] = r[2].isoformat()
+        notificacoes.append(item)
+    return notificacoes
+
+
+def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> Dict[str, Any]:
+    """Marca uma notificação específica como lida."""
+    rede_limpa = rede.strip().lower()
+    col = f"membros/{uid}/notificacoes"
+    row = db.execute(
+        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"),
+        {"r": rede_limpa, "c": col, "id": notif_id},
+    ).fetchone()
+
+    if not row or not isinstance(row[0], dict):
+        raise HTTPException(status_code=404, detail="Notificação não encontrada.")
+
+    dados = dict(row[0])
+    dados["lida"] = True
+    dados["lida_em"] = datetime.now(timezone.utc).isoformat()
+
+    db.execute(
+        text("""
+            UPDATE colecoes_documentos
+            SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
+            WHERE rede_id = :r AND colecao = :c AND doc_id = :id
+        """),
+        {"r": rede_limpa, "c": col, "id": notif_id, "dados": json.dumps(dados)},
+    )
+    db.commit()
+    return {"ok": True, "id": notif_id, "dados": dados}
+
