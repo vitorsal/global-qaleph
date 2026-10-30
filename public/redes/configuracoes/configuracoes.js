@@ -585,10 +585,171 @@
     /** A mesma forma que `definirVigencia` exige no servidor. */
     const RE_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-    /** 'AAAA-MM' -> 'MM/AAAA'. O banco guarda ordenável; a tela mostra legível. */
+    /** Converte 'AAAA-MM' (ou 'AAAA-MM-DD') para 'MM/AAAA'. Se já for 'MM/AAAA', mantém. */
     function mesBR(v) {
-        const m = /^(\d{4})-(\d{2})/.exec(String(v || ''));
-        return m ? m[2] + '/' + m[1] : '';
+        if (!v) return '';
+        const s = String(v).trim();
+        const mIso = /^(\d{4})-(\d{2})/.exec(s);
+        if (mIso) return mIso[2] + '/' + mIso[1];
+        const mBr = /^(\d{1,2})\/(\d{4})$/.exec(s);
+        if (mBr) return mBr[1].padStart(2, '0') + '/' + mBr[2];
+        return s;
+    }
+
+    /** Converte 'MM/AAAA' (ou 'AAAA-MM') para 'AAAA-MM'. */
+    function mesISO(v) {
+        if (!v) return '';
+        const s = String(v).trim();
+        const mIso = /^(\d{4})-(0[1-9]|1[0-2])/.exec(s);
+        if (mIso) return mIso[1] + '-' + mIso[2];
+        const mBr = /^(\d{1,2})\/(\d{4})$/.exec(s);
+        if (mBr) {
+            const mes = mBr[1].padStart(2, '0');
+            const ano = mBr[2];
+            const nMes = Number(mes);
+            if (nMes >= 1 && nMes <= 12) {
+                return ano + '-' + mes;
+            }
+        }
+        return '';
+    }
+
+    /** Valida o valor digitado no input de mês/ano. */
+    function validarMesInput(input) {
+        const val = String(input.value || '').trim();
+        if (!val) {
+            input.setCustomValidity('');
+            return true;
+        }
+        const iso = mesISO(val);
+        if (!iso) {
+            input.setCustomValidity('Mês e ano inválidos (use MM/AAAA)');
+            return false;
+        }
+        const ano = Number(iso.slice(0, 4));
+        if (ano < 1900 || ano > 2100) {
+            input.setCustomValidity('Ano inválido');
+            return false;
+        }
+        input.setCustomValidity('');
+        return true;
+    }
+
+    /**
+     * Liga máscara fluida MM/AAAA ao campo de mês/ano com suporte a
+     * backspace inteligente, auto-formatação e integração ao calendário nativo.
+     */
+    function ligarMascaraMesAno(input) {
+        if (!input || input._mascaraMesLigada) return;
+        input._mascaraMesLigada = true;
+
+        const wrap = input.closest('.fc-data-wrap');
+        const btn = wrap && wrap.querySelector('.fc-data-btn');
+        const picker = wrap && wrap.querySelector('.fc-data-picker');
+
+        // Se o navegador não suportar type="month" nativo (ex.: Firefox no desktop),
+        // alternar o seletor invisível para "date" para que continue abrindo o calendário
+        if (picker && picker.type !== 'month') {
+            picker.type = 'date';
+        }
+
+        // 1. Backspace inteligente: ao chegar na barra '/', apaga a barra e o dígito anterior
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace') {
+                const selStart = input.selectionStart;
+                const selEnd = input.selectionEnd;
+                if (selStart === selEnd && selStart > 0 && input.value[selStart - 1] === '/') {
+                    e.preventDefault();
+                    const val = input.value;
+                    const antes = val.slice(0, selStart - 2);
+                    const depois = val.slice(selStart);
+                    input.value = antes + depois;
+                    const newPos = Math.max(0, selStart - 2);
+                    input.setSelectionRange(newPos, newPos);
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
+        });
+
+        // 2. Máscara fluida ao digitar / colar
+        input.addEventListener('input', () => {
+            let val = input.value;
+            // Se colar no formato ISO (AAAA-MM ou AAAA-MM-DD), converter na hora para MM/AAAA
+            if (/^\d{4}-\d{2}/.test(val)) {
+                val = mesBR(val);
+            }
+            // Se o usuário digitou "8/" no começo, auto-completa para "08/"
+            if (/^\d\//.test(val)) {
+                val = '0' + val;
+            }
+            const limpo = val.replace(/\D/g, '').slice(0, 6);
+            let formatado = limpo;
+            if (limpo.length >= 3) {
+                formatado = limpo.slice(0, 2) + '/' + limpo.slice(2);
+            }
+
+            if (input.value !== formatado) {
+                const posAtual = input.selectionStart || 0;
+                const diferenca = formatado.length - val.length;
+                input.value = formatado;
+                const novaPos = Math.max(0, posAtual + diferenca);
+                input.setSelectionRange(novaPos, novaPos);
+            }
+
+            if (formatado.length === 7) {
+                validarMesInput(input);
+            } else {
+                input.setCustomValidity('');
+            }
+        });
+
+        // 3. Validação e autopadding no blur (ex.: 8/2026 -> 08/2026)
+        input.addEventListener('blur', () => {
+            const val = input.value.trim();
+            if (!val) {
+                input.setCustomValidity('');
+                return;
+            }
+            const m = val.match(/^(\d)\/(\d{4})$/);
+            if (m) {
+                input.value = '0' + m[1] + '/' + m[2];
+            }
+            validarMesInput(input);
+        });
+
+        // 4. Integração com o seletor visual de calendário
+        if (btn && picker) {
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                const iso = mesISO(input.value);
+                if (iso) {
+                    if (picker.type === 'month') {
+                        picker.value = iso;
+                    } else {
+                        picker.value = iso + '-01';
+                    }
+                }
+                try {
+                    if (typeof picker.showPicker === 'function') {
+                        picker.showPicker();
+                    } else {
+                        picker.focus();
+                        picker.click();
+                    }
+                } catch (_) {
+                    input.focus();
+                }
+            });
+
+            picker.addEventListener('change', () => {
+                if (picker.value) {
+                    input.value = mesBR(picker.value);
+                    input.setCustomValidity('');
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
     }
 
     /**
@@ -698,20 +859,25 @@
             + '<form class="mb-form cf-vigencia" id="' + idForm + '"'
               + (aberto ? '' : ' hidden') + '>'
               + '<div class="mb-linha">'
-                // `pattern` e `placeholder` não são enfeite: Safari e Firefox
-                // no desktop não implementam `type="month"` e o campo cai para
-                // texto livre. Sem eles, `required` passava com qualquer coisa
-                // digitada e a conferência de ordem virava comparação
-                // alfabética de frase. Quem suporta `month` ignora os dois.
                 + '<label>Início<span class="mb-req">*</span>'
-                  + '<input type="month" name="inicio" required placeholder="AAAA-MM"'
-                    + ' pattern="\\d{4}-(0[1-9]|1[0-2])" value="'
-                    + esc(String(v.inicio || '').slice(0, 7)) + '">'
+                  + '<div class="fc-data-wrap">'
+                    + '<input type="text" inputmode="numeric" class="fc-data-campo" name="inicio" required'
+                      + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
+                      + ' value="' + esc(mesBR(v.inicio)) + '">'
+                    + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
+                      + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+                    + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+                  + '</div>'
                 + '</label>'
                 + '<label>Fim<span class="mb-req">*</span>'
-                  + '<input type="month" name="fim" required placeholder="AAAA-MM"'
-                    + ' pattern="\\d{4}-(0[1-9]|1[0-2])" value="'
-                    + esc(String(v.fim || '').slice(0, 7)) + '">'
+                  + '<div class="fc-data-wrap">'
+                    + '<input type="text" inputmode="numeric" class="fc-data-campo" name="fim" required'
+                      + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
+                      + ' value="' + esc(mesBR(v.fim)) + '">'
+                    + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
+                      + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+                    + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+                  + '</div>'
                 + '</label>'
               + '</div>'
               + '<div class="mb-acoes">'
@@ -725,6 +891,8 @@
         const form = sec.querySelector('.cf-vigencia');
         const status = sec.querySelector('.mb-status');
 
+        form.querySelectorAll('.fc-data-wrap input.fc-data-campo').forEach(ligarMascaraMesAno);
+
         const botao = sec.querySelector('[data-vigencia]');
         if (botao) {
             botao.addEventListener('click', () => {
@@ -736,25 +904,25 @@
                 if (!estado.vigenciaAberta) return;
                 // O mês de início é onde a alteração começa, e chegar nele pelo
                 // teclado custaria dois Tab depois do clique que já foi dado.
-                const primeiro = form.querySelector('input');
+                const primeiro = form.querySelector('.fc-data-campo');
                 if (primeiro) primeiro.focus({ preventScroll: true });
             });
         }
 
         form.addEventListener('submit', async (ev) => {
             ev.preventDefault();
-            const inicio = String(form.inicio.value || '').trim();
-            const fim = String(form.fim.value || '').trim();
-            // A mesma forma que o servidor exige, conferida antes de comparar:
-            // onde `type="month"` não existe, o campo é texto livre e
-            // `'setembro' < 'agosto'` não quer dizer nada.
-            if (!RE_MES.test(inicio) || !RE_MES.test(fim)) {
-                status.textContent = 'Use o formato AAAA-MM (ex.: 2026-08).';
+            const inicioRaw = String(form.inicio.value || '').trim();
+            const fimRaw = String(form.fim.value || '').trim();
+            const inicio = mesISO(inicioRaw);
+            const fim = mesISO(fimRaw);
+
+            if (!inicio || !fim) {
+                status.textContent = 'Informe o mês e ano no formato MM/AAAA (ex.: 08/2026).';
                 status.className = 'mb-status mb-erro';
                 return;
             }
             if (fim < inicio) {
-                status.textContent = 'O fim vem depois do início.';
+                status.textContent = 'O fim da vigência deve ser posterior ao início.';
                 status.className = 'mb-status mb-erro';
                 return;
             }
@@ -772,7 +940,7 @@
             // com o dia explícito, que não é o que foi enviado. Usar a resposta
             // evita uma segunda leitura que pode falhar e apagar da tela o que
             // acabou de ser salvo.
-            if (estado.rede) estado.rede.vigencia = (r.dados && r.dados.vigencia) || estado.rede.vigencia;
+            if (estado.rede) estado.rede.vigencia = (r.dados && r.dados.vigencia) || { inicio: inicio, fim: fim };
             // Aberto ao redesenhar, e não recolhido pela boa notícia.
             //
             // Gravada a vigência, `temAmbas` passa a ser verdadeiro e o bloco

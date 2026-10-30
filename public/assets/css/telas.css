@@ -533,7 +533,8 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
    caía numa linha só dele, embaixo do rótulo. Aqui o rótulo volta ao fluxo
    normal — a mesma correção que `.pl-body` faz na tela da plataforma. */
 .cf-vigencia label { display: block; }
-.cf-vigencia label > input { display: block; width: 100%; margin-top: 3px; }
+.cf-vigencia label > input,
+.cf-vigencia .fc-data-wrap { display: flex; width: 100%; margin-top: 3px; }
 
 /* ── Orcamento: funil por IFES ──────────────────────────────────────────
    Uma linha por instituicao, com barra empilhada sobre o trilho do orcamento.
