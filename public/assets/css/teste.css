@@ -1131,7 +1131,7 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
 .fc-grade {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px 14px;
+    gap: 22px 16px;
 }
 .fc-grade .fc-largo { grid-column: 1 / -1; }
 .fc-grade label {
@@ -1190,7 +1190,7 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
     background: var(--color-background-warning, #FFF8E1); color: var(--color-text-warning, #6d4c00);
 }
 
-.fc-form .mb-acoes { margin-top: 14px; }
+.fc-form .mb-acoes { margin-top: 24px; }
 .fc-form .mb-btn { height: 34px; border-radius: 999px; padding: 0 18px; }
 
 @media (max-width: 720px) { .fc-grade { grid-template-columns: 1fr; } }

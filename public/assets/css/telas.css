@@ -950,7 +950,36 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 .tb-cadastro .fc-bloco > summary { display: none; }
 .tb-cadastro .fc-bloco { border: none; margin-bottom: 0; }
 .tb-cadastro .fc-bloco[open] { border: none; }
-.tb-cadastro .fc-bloco > .fc-form { padding: 0; }
+.tb-cadastro .fc-bloco > .fc-form { padding: 4px 0 6px; }
+
+/* Espaçamento aprimorado entre linhas e campos nos formulários das dimensões */
+.tb-cadastro .fc-grade,
+.fc-form .fc-grade {
+    row-gap: 22px;
+    column-gap: 16px;
+}
+.tb-cadastro .fc-grade label,
+.fc-form .fc-grade label {
+    display: grid;
+    gap: 6px;
+}
+.tb-cadastro .fc-grade label .fc-rot,
+.fc-form .fc-grade label .fc-rot {
+    margin-bottom: 1px;
+}
+.tb-cadastro .fc-grade .fc-largo,
+.fc-form .fc-grade .fc-largo {
+    margin-top: 4px;
+}
+.tb-cadastro .fc-mais,
+.fc-form .fc-mais {
+    margin-top: 18px;
+}
+.tb-cadastro .mb-acoes,
+.fc-form .mb-acoes {
+    margin-top: 24px;
+    padding-top: 4px;
+}
 
 /* O painel abre entre o cabeçalho e a tabela, e não sobre ela: o formulário
    precisa da lista à vista para a pessoa conferir o que já existe antes de
