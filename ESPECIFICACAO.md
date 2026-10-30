@@ -27,8 +27,9 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 |---|---|---|
 | `/{rede}/painel` | `/redes/painel/index.html` | Painel geral de indicadores, prazos e métricas da rede |
 | `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Consulta individual de beneficiários por magic link |
-| `/{rede}/dimensoes` | `/redes/dimensoes/index.html` | Visão integrada das 7 dimensões do edital |
-| `/{rede}/dimensao/**` | `/redes/dimensao/index.html` | Detalhe e metas de uma dimensão específica |
+| `/{rede}/dimensoes` | `/redes/dimensoes/index.html` | Visão integrada e gráfico Radar das 7 dimensões do edital |
+| `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais de cada dimensão (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`) |
+| `/{rede}/dimensao/{slug}` | `/redes/dimensoes/{slug}/index.html` | Rota retrocompatível no singular para as 7 dimensões |
 | `/{rede}/diagnostico` | `/redes/diagnostico/index.html` | Matriz SWOT e diagnóstico institucional |
 | `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Plano de ação estratégico e metas |
 | `/{rede}/convenios` | `/redes/convenios/index.html` | Acordos e convênios internacionais |

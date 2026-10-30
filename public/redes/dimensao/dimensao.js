@@ -21,7 +21,8 @@
     /* ---------- Qual dimensão ---------- */
 
     function slugDaUrl() {
-        const m = window.location.pathname.match(/\/dimensao\/([a-z0-9-]+)/);
+        if (window.CGT_DIM_SLUG) return window.CGT_DIM_SLUG;
+        const m = window.location.pathname.match(/\/(?:dimensao|dimensoes)\/([a-z0-9-]+)/);
         if (m) return m[1];
         const q = new URLSearchParams(window.location.search).get('d');
         return q && /^[a-z0-9-]+$/.test(q) ? q : null;
@@ -29,22 +30,11 @@
 
     const DIM = window.CGT_DIMENSAO_POR_SLUG(slugDaUrl() || '');
 
-    // As duas telas de segundo nivel que a sidebar nao lista — por decisao de
-    // navegacao: diagnostico e indicadores aparecem DENTRO de cada dimensao.
-    // A decisao so' se sustenta se houver como abrir a tela cheia a partir
-    // daqui; sem estes links elas ficavam sem porta nenhuma, e o primeiro
-    // passo da implantacao (cadastrar as IES da Rede) so' era alcancavel
-    // digitando a URL na barra do navegador.
-    //
-    // O rótulo NOMEIA a tela. "Ver completo" dizia o gesto e escondia o
-    // destino — e era o único link da seção, então o estado vazio ao lado dele
-    // não tinha como se referir a um lugar sem virar pronome sem antecedente
-    // ("É lá que…"). Com o nome no botão, a linha do vazio pode ser só o que
-    // falta, e quem quiser o caminho já o tem escrito na mesma linha do título.
+    const base = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
     const LINK_DIAGNOSTICO =
-      '<a class="tb-btn tb-btn-link" href="../../diagnostico/">Abrir Diagnóstico</a>';
+      '<a class="tb-btn tb-btn-link" href="' + base + 'diagnostico/">Abrir Diagnóstico</a>';
     const LINK_DIMENSOES =
-      '<a class="tb-btn tb-btn-link" href="../../dimensoes/">Abrir Dimensões</a>';
+      '<a class="tb-btn tb-btn-link" href="' + base + 'dimensoes/">Abrir Dimensões</a>';
 
     /* ---------- Estado ---------- */
     const estado = { dados: {}, carregado: false, sessao: null };
@@ -499,7 +489,7 @@
             host.appendChild(div);
             const cfg = Object.assign({}, b, {
                 docs: estado.dados[b.colecao] || [],
-                detalhe: b.detalhe ? '../../' + b.detalhe + '/' : null,
+                detalhe: b.detalhe ? (base + b.detalhe + '/') : null,
                 // A sessao decide se o bloco ganha botao de cadastro: quem nao
                 // pode gravar naquela colecao nao ve o botao.
                 sessao: estado.sessao,
