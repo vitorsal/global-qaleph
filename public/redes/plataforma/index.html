@@ -61,18 +61,40 @@
 </header>
 
 <main id="conteudo" class="tl-main pl-main">
-    <!--
-      Esta era a unica tela sem <h1> nenhum: ela nao carrega o nav.js, que e
-      quem injeta o titulo na topbar das outras, e o plataforma.js so escreve
-      dentro de #pl-conteudo. Sem cabecalho, o leitor de tela nao tem por onde
-      comecar a pagina.
-
-      O titulo e `sr-only` porque o desenho desta tela nao tem titulo visivel
-      -- a topbar mostra so a marca -- e inventar um mudaria o layout. Anunciar
-      sem redesenhar e exatamente o caso de uso da classe.
-    -->
     <h1 class="sr-only">Plataforma</h1>
-    <div id="pl-conteudo"></div>
+
+    <!-- Formulário de Login Administrativo (Temporário) -->
+    <div id="pl-login-card" style="display: none; max-width: 440px; margin: 56px auto; padding: 32px 28px; background: var(--color-bg-surface, #fff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <i class="fi fi-rr-shield-check" style="font-size: 38px; color: var(--color-primary, #1e3a8a);" aria-hidden="true"></i>
+            <h2 style="margin: 12px 0 6px; font-size: 20px; font-weight: 700; color: var(--color-text-title, #0f172a);">Acesso à Plataforma</h2>
+            <p style="margin: 0; font-size: 13.5px; color: var(--color-text-mid, #64748b);">Autenticação administrativa para criação e gestão de redes.</p>
+        </div>
+        <form id="pl-login-form">
+            <div id="pl-login-erro" style="display: none; padding: 10px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #dc2626; margin-bottom: 16px; font-size: 13px;"></div>
+            
+            <div style="margin-bottom: 16px;">
+                <label for="pl-usuario" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--color-text, #334155);">Usuário / E-mail</label>
+                <input type="text" id="pl-usuario" name="usuario" required autofocus
+                    style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--color-border, #cbd5e1); border-radius: 6px; font-size: 14px; background: var(--color-bg-input, #fff); color: inherit;"
+                    value="admin@qaleph.io" placeholder="admin@qaleph.io">
+            </div>
+
+            <div style="margin-bottom: 22px;">
+                <label for="pl-senha" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--color-text, #334155);">Senha</label>
+                <input type="password" id="pl-senha" name="senha" required
+                    style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--color-border, #cbd5e1); border-radius: 6px; font-size: 14px; background: var(--color-bg-input, #fff); color: inherit;"
+                    placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="mb-btn mb-btn-primario" id="pl-btn-submit" style="width: 100%; justify-content: center; padding: 11px; font-size: 14px; font-weight: 600;">
+                Entrar na Plataforma
+            </button>
+        </form>
+    </div>
+
+    <!-- Conteúdo da Gestão de Redes e Chamados -->
+    <div id="pl-conteudo" style="display: none;"></div>
 </main>
 
 <script defer src="/redes/plataforma/plataforma.js"></script>

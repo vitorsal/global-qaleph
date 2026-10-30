@@ -3,6 +3,7 @@
 redes.py — Router para governança de redes e vigência.
 """
 
+from typing import List, Dict, Any
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -17,6 +18,19 @@ from automacao.schemas.redes import (
 from automacao.services import redes_service
 
 router = APIRouter(prefix="/api/redes", tags=["Redes e Plataforma"])
+
+
+@router.get(
+    "/",
+    response_model=List[Dict[str, Any]],
+    summary="Lista todas as redes provisionadas (somente plataforma)",
+)
+def listar_redes_plataforma(
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[Dict[str, Any]]:
+    """Lista todas as redes provisionadas e seus dados de coordenação."""
+    return redes_service.listar_redes(db=db, user=user)
 
 
 @router.post(

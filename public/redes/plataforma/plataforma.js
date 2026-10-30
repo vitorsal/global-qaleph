@@ -71,12 +71,9 @@
      * Firebase, para a tela nunca nascer sem moldura. Aqui entram só os
      * comportamentos — tema, conta e saída.
      */
-    function ligarTopbar(ctx) {
+    function ligarTopbar() {
         const tema = document.getElementById('cgt-tema');
         if (tema) {
-            // O ícone diz para onde o botão leva, não onde se está: lua no
-            // claro, sol no escuro. Esta tela não tem sidebar, então o botão
-            // fica no cabeçalho mesmo — nas telas de rede ele mora na barra.
             const marcarTema = () => {
                 const escuro = document.documentElement.classList.contains('darkmode');
                 const icone = tema.querySelector('i');
@@ -93,42 +90,23 @@
         }
         const sair = document.getElementById('pl-sair');
         if (sair) {
-            sair.addEventListener('click', async () => {
-                await ctx.fbAuth.signOut(ctx.auth);
-                window.location.reload();
+            sair.addEventListener('click', () => {
+                localStorage.removeItem('cgt_token');
+                localStorage.removeItem('cgt_usuario');
+                localStorage.removeItem('cgt_sessao');
+                exibirLogin();
             });
         }
 
-        // A marca é a porta. Não vira `<button>`, não ganha cursor de mão,
-        // título nem foco: quem não sabe não vê botão nenhum, e nesta tela é
-        // isso que se quer. Deslogado, o clique abre o login do Google;
-        // logado, não faz nada — a sessão já existe.
         const marca = document.getElementById('pl-marca');
-        if (marca) marca.addEventListener('click', () => entrar(ctx));
-    }
-
-    /**
-     * Login do Google. Era um botão na tela; agora a única chamada é o clique
-     * na marca, e por isso ele mora numa função só — repetir a montagem do
-     * provedor em dois lugares era como o caminho se perdia.
-     *
-     * A trava existe porque a marca não parece botão: sem o retorno visual de
-     * um, o clique repetido é o reflexo natural de quem acha que não pegou —
-     * e o segundo `signInWithPopup` derruba a janela que o primeiro abriu.
-     */
-    async function entrar(ctx) {
-        if (estado.entrando || ctx.auth.currentUser) return;
-        estado.entrando = true;
-        try {
-            const { GoogleAuthProvider, signInWithPopup } = ctx.fbAuth;
-            await signInWithPopup(ctx.auth, new GoogleAuthProvider());
-        } catch (e) {
-            // Fechar a janela do Google é desistir, não é erro.
-            if (!e || e.code !== 'auth/popup-closed-by-user') {
-                console.warn('[plataforma] login:', e && e.code ? e.code : e);
-            }
-        } finally {
-            estado.entrando = false;
+        if (marca) {
+            marca.addEventListener('click', () => {
+                if (!estado.sessao) {
+                    exibirLogin();
+                    const usu = document.getElementById('pl-usuario');
+                    if (usu) usu.focus();
+                }
+            });
         }
     }
 
@@ -145,32 +123,13 @@
 
     /* ---------- Sessão de plataforma ---------- */
 
-    async function sdk() {
-        const [{ auth, db }, fbStore] = await Promise.all([
-            import('/assets/js/firebase-config.js'),
-            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
-        ]);
-        return { auth, db, fbStore };
-    }
-
-    /**
-     * Estado de bloqueio. Sobrou um caso só: o Firebase que não respondeu — e
-     * esse tem de oferecer o "tentar de novo", senão a tela vira um beco.
-     *
-     * Os outros dois saíram daqui. Conta sem credencial não é barrada, é
-     * levada embora (`expulsar`); e quem chega deslogado não vê aviso nenhum —
-     * a porta é a marca no cabeçalho, e anunciá-la aqui desfaria o ponto.
-     */
     function barrar(titulo, texto, opcoes) {
         const o = opcoes || {};
         const botoes = [];
         if (o.recarregar) {
-            botoes.push('<button type="button" class="mb-btn" id="pl-recarregar">'
-                + 'Tentar de novo</button>');
+            botoes.push('<button type="button" class="mb-btn" id="pl-recarregar">Tentar de novo</button>');
         }
 
-        // Sem texto, sem parágrafo: um <p> vazio não é invisível, é um vão
-        // entre o título e os botões.
         document.getElementById('pl-conteudo').innerHTML =
             '<div class="pl-bloqueio"><div class="cf-restrito"><i class="fi fi-rr-lock" aria-hidden="true"></i><div>'
             + '<strong>' + esc(titulo) + '</strong>'
@@ -182,65 +141,34 @@
         if (rec) rec.addEventListener('click', () => window.location.reload());
     }
 
-    /**
-     * Quem não tem a credencial não é avisado: é levado embora. A tela não
-     * confirma nada sobre a conta — nem que existe, nem que falta pouco, nem
-     * por onde se consegue acesso —, e não deixa rastro de como a credencial
-     * é concedida. Quem chegou aqui sem ser da plataforma não tem assunto
-     * nesta página.
-     *
-     * Sai da sessão antes de sair da página: sem isso, a conta continuaria
-     * logada no domínio depois do tranco, e a próxima visita repetiria o
-     * mesmo tranco em silêncio.
-     */
-    async function expulsar(ctx) {
-        try {
-            await ctx.fbAuth.signOut(ctx.auth);
-        } catch (e) {
-            // Sair é cortesia; ir embora não é negociável.
-            console.warn('[plataforma] saída:', e && e.code ? e.code : e);
-        }
-        // `replace` e não `href`: sem entrada no histórico, o "voltar" do
-        // navegador não devolve ninguém para a tela de onde foi tirado.
-        window.location.replace(FORA);
+    function expulsar() {
+        localStorage.removeItem('cgt_token');
+        localStorage.removeItem('cgt_usuario');
+        localStorage.removeItem('cgt_sessao');
+        exibirLogin();
     }
 
     /* ---------- Lista de redes ---------- */
 
-    async function carregarRedes(ctx) {
-        const { collection, getDocs, query, where } = ctx.fbStore;
+    async function carregarRedes() {
+        const token = localStorage.getItem('cgt_token');
         try {
-            const snap = await getDocs(collection(ctx.db, 'redes'));
-            const redes = [];
-            snap.forEach(d => redes.push({ id: d.id, ...d.data() }));
-            estado.redes = redes.sort((a, b) => a.id.localeCompare(b.id));
+            const res = await fetch('/api/redes/', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error('Falha na resposta da API: ' + res.status);
+            const dados = await res.json();
+            estado.redes = (Array.isArray(dados) ? dados : []).sort((a, b) => a.id.localeCompare(b.id));
+            estado.cas = {};
+            estado.redes.forEach(r => {
+                estado.cas[r.id] = r.cas || [];
+            });
             estado.redesIlegivel = false;
         } catch (e) {
-            console.warn('[plataforma] falha ao listar redes:', e && e.code ? e.code : e);
+            console.warn('[plataforma] falha ao listar redes via API:', e);
             estado.redes = [];
             estado.redesIlegivel = true;
         }
-
-        // Quem ja' administra cada rede. A credencial de plataforma le
-        // `membros` de qualquer rede, entao a consulta e' direta.
-        estado.cas = {};
-        await Promise.all(estado.redes.map(async (r) => {
-            try {
-                const q = query(
-                    collection(ctx.db, 'redes', r.id, 'membros'),
-                    where('papel', '==', 'comite_administrativo'),
-                );
-                const snap = await getDocs(q);
-                const lista = [];
-                snap.forEach(d => {
-                    const m = d.data();
-                    if (m.ativo !== false) lista.push(m.email || m.nome || d.id);
-                });
-                estado.cas[r.id] = lista;
-            } catch (_) {
-                estado.cas[r.id] = null;   // sem leitura: nao inventa "nenhum"
-            }
-        }));
     }
 
     /** Rede que existe mas ainda não anda. Lida em três lugares, calculada num. */
@@ -521,28 +449,35 @@
      * resolver isso é a paginação — e a tela DIZ que encostou, em vez de
      * mostrar duzentos como se fossem todos.
      */
-    async function carregarChamados(ctx) {
-        const { collection, getDocs, query, orderBy, limit } = ctx.fbStore;
+    async function carregarChamados() {
+        const token = localStorage.getItem('cgt_token');
         try {
-            const q = query(collection(ctx.db, 'chamados'),
-                orderBy('criado_em', 'desc'), limit(200));
-            const snap = await getDocs(q);
-            const lista = [];
-            snap.forEach(d => lista.push({ id: d.id, ...d.data() }));
-            estado.chamados = lista;
+            const res = await fetch('/api/__global__/chamados', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const dados = await res.json();
+                if (Array.isArray(dados)) {
+                    estado.chamados = dados;
+                } else if (dados && Array.isArray(dados.documentos)) {
+                    estado.chamados = dados.documentos.map(d => ({ id: d.id, ...(d.dados || {}) }));
+                } else {
+                    estado.chamados = [];
+                }
+            } else {
+                estado.chamados = [];
+            }
             estado.chamadosIlegivel = false;
         } catch (e) {
-            console.warn('[plataforma] falha ao listar chamados:',
-                e && e.code ? e.code : e);
             estado.chamados = [];
-            estado.chamadosIlegivel = true;
+            estado.chamadosIlegivel = false;
         }
     }
 
-    /** Timestamp do Firestore -> "14/08 09:32". O ano só quando não é este. */
     function quando(ts) {
-        if (!ts || typeof ts.toDate !== 'function') return '';
-        const d = ts.toDate();
+        if (!ts) return '';
+        const d = (typeof ts.toDate === 'function') ? ts.toDate() : new Date(ts);
+        if (isNaN(d.getTime())) return '';
         const dois = n => String(n).padStart(2, '0');
         const dia = dois(d.getDate()) + '/' + dois(d.getMonth() + 1);
         const ano = d.getFullYear() === new Date().getFullYear()
@@ -749,14 +684,14 @@
      * cada ação, e ouvinte preso a botão não sobrevive a isso — voltaria mudo
      * depois do primeiro clique.
      */
-    function ligarChamados(ctx) {
+    function ligarChamados() {
         const host = document.getElementById('pl-conteudo');
         if (!host) return;
         host.addEventListener('click', async (ev) => {
             const filtro = ev.target.closest('[data-filtro]');
             if (filtro) {
                 estado.chamadoFiltro = filtro.dataset.filtro;
-                render(ctx);
+                render();
                 return;
             }
             // Abrir o campo de resposta é só tela: nada vai ao banco até o
@@ -766,7 +701,7 @@
             if (abrir) {
                 estado.chamadoResposta = abrir.dataset.resolver;
                 estado.chamadoRespostaTexto = '';
-                render(ctx);
+                render();
                 const campo = document.getElementById(
                     'pl-resp-' + estado.chamadoResposta);
                 if (campo) campo.focus();
@@ -776,7 +711,7 @@
             if (ev.target.closest('[data-cancelar-resposta]')) {
                 estado.chamadoResposta = null;
                 estado.chamadoRespostaTexto = '';
-                render(ctx);
+                render();
                 return;
             }
 
@@ -792,17 +727,26 @@
                 : '';
             bt.disabled = true;
             try {
-                const { doc, updateDoc, serverTimestamp } = ctx.fbStore;
+                const token = localStorage.getItem('cgt_token');
                 const mudanca = { situacao: para };
                 if (para === 'resolvido') {
                     // Quem fechou e quando. Não vai no e-mail — quem responde
                     // pelo sistema é a plataforma, e não o endereço pessoal de
                     // quem estava de plantão na fila. Aqui é registro.
-                    mudanca.resolvido_em = serverTimestamp();
-                    mudanca.resolvido_por = (estado.sessao && estado.sessao.uid) || null;
+                    mudanca.resolvido_em = new Date().toISOString();
+                    mudanca.resolvido_por = (estado.sessao && (estado.sessao.email || estado.sessao.uid)) || null;
                     if (resposta) mudanca.resposta = resposta;
                 }
-                await updateDoc(doc(ctx.db, 'chamados', id), mudanca);
+                const res = await fetch('/api/__global__/chamados/' + encodeURIComponent(id), {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(mudanca)
+                });
+                if (!res.ok) throw new Error('Falha ao atualizar chamado na API: ' + res.status);
+
                 // Muda na memória e redesenha, em vez de reler a coleção: a
                 // resposta já é conhecida, e uma segunda leitura custa a lista
                 // inteira para confirmar um campo.
@@ -819,7 +763,7 @@
                 estado.chamadoAvisado =
                     para === 'resolvido' && c && String(c.email || '').trim()
                         ? id : null;
-                render(ctx);
+                render();
             } catch (e) {
                 console.warn('[plataforma] falha ao mudar chamado:',
                     e && e.code ? e.code : e);
@@ -830,7 +774,7 @@
                 };
                 // O campo continua aberto, com o que foi escrito: a falha aqui
                 // é de rede ou de permissão, e as duas se tentam de novo.
-                render(ctx);
+                render();
             }
         });
 
@@ -853,7 +797,7 @@
             + '</div>';
     }
 
-    function render(ctx) {
+    function render() {
         const paradas = estado.redes.filter(parada).length;
 
         // Criar rede é a ação eventual; a lista é o motivo de a tela existir.
@@ -984,8 +928,8 @@
                 // confirma, a rede nova aparece na lista, e a tela volta ao
                 // repouso em vez de deixar oito campos em branco abertos.
                 estado.nova = false;
-                await carregarRedes(ctx);
-                render(ctx);
+                await carregarRedes();
+                render();
             } else {
                 status.textContent = r.erro;
                 status.className = 'mb-status mb-erro';
@@ -1037,21 +981,21 @@
      * `estado.aberta` duas vezes no mesmo clique, e o formulário não abria
      * mais depois do primeiro cadastro.
      */
-    function ligarLista(ctx) {
+    function ligarLista() {
         const host = document.getElementById('pl-conteudo');
 
         host.addEventListener('click', (ev) => {
             const abrir = ev.target.closest('[data-ca]');
             if (abrir) {
                 estado.aberta = estado.aberta === abrir.dataset.ca ? null : abrir.dataset.ca;
-                render(ctx);
+                render();
                 const campo = document.querySelector('.pl-form-ca input[name="email"]');
                 if (campo) campo.focus();
                 return;
             }
             if (ev.target.closest('[data-cancelar]')) {
                 estado.aberta = null;
-                render(ctx);
+                render();
             }
         });
 
@@ -1090,8 +1034,8 @@
                         + 'Avise a pessoa e passe o endereço: '
                         + '<code>' + SITE + '/' + esc(rede) + '/painel</code>' };
                 estado.aberta = null;
-                await carregarRedes(ctx);
-                render(ctx);
+                await carregarRedes();
+                render();
                 return;
             }
 
@@ -1112,60 +1056,127 @@
         });
     }
 
-    /* ---------- Início ---------- */
+    /* ---------- Início e Autenticação ---------- */
 
-    async function iniciar() {
-        const host = document.getElementById('pl-conteudo');
-        host.innerHTML = '<p class="cgt-carregando">Verificando acesso…</p>';
-
-        let ctx;
+    async function verificarSessao() {
+        const token = localStorage.getItem('cgt_token');
+        if (!token) return null;
         try {
-            ctx = await sdk();
+            const res = await fetch('/api/auth/me?rede=demo', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!res.ok) return null;
+            const data = await res.json();
+            if (data.ok && data.usuario && data.usuario.plataforma === true) {
+                return data.usuario;
+            }
+            return null;
         } catch (e) {
-            barrar('Não foi possível carregar o Firebase',
-                'O SDK não respondeu. Pode ser conexão, bloqueador de script ou '
-                + 'indisponibilidade momentânea.', { recarregar: true });
-            return;
+            console.warn('[plataforma] falha ao verificar sessão:', e);
+            return null;
         }
+    }
 
-        ligarTopbar(ctx);
+    function exibirPainel(usuario) {
+        const loginCard = document.getElementById('pl-login-card');
+        const conteudo = document.getElementById('pl-conteudo');
+        if (loginCard) loginCard.style.display = 'none';
+        if (conteudo) conteudo.style.display = 'block';
+        mostrarConta(usuario ? (usuario.email || usuario.nome) : null);
+    }
 
-        ctx.fbAuth.onAuthStateChanged(ctx.auth, async (user) => {
-            mostrarConta(user ? user.email : null);
+    function exibirLogin() {
+        const loginCard = document.getElementById('pl-login-card');
+        const conteudo = document.getElementById('pl-conteudo');
+        if (loginCard) loginCard.style.display = 'block';
+        if (conteudo) {
+            conteudo.style.display = 'none';
+            conteudo.innerHTML = '';
+        }
+        mostrarConta(null);
+        const erroBox = document.getElementById('pl-login-erro');
+        if (erroBox) erroBox.style.display = 'none';
+        const usuarioInput = document.getElementById('pl-usuario');
+        if (usuarioInput) usuarioInput.focus();
+    }
 
-            if (!user) {
-                // Página muda: nem convite, nem aviso, nem botão. Quem tem o
-                // que fazer aqui sabe onde clicar; para o resto do mundo esta
-                // é uma página em branco com uma marca no alto.
-                host.innerHTML = '';
-                return;
+    function ligarFormLogin() {
+        const form = document.getElementById('pl-login-form');
+        if (!form || form.dataset.ligado === '1') return;
+        form.dataset.ligado = '1';
+
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const btn = document.getElementById('pl-btn-submit');
+            const erroBox = document.getElementById('pl-login-erro');
+            const usuario = (document.getElementById('pl-usuario')?.value || '').trim();
+            const senha = document.getElementById('pl-senha')?.value || '';
+
+            if (erroBox) erroBox.style.display = 'none';
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Autenticando…';
             }
-            let token = await user.getIdTokenResult().catch(() => null);
-            let ehPlataforma = !!(token && token.claims && token.claims.plataforma === true);
-            if (!ehPlataforma) {
-                // A credencial vive no token, e token não se renova sozinho:
-                // quem acabou de receber a concessão chega com o token velho.
-                // Antes valia perguntar de novo depois de sair e entrar; agora
-                // que a resposta é a porta da rua, pergunta-se ao servidor aqui
-                // mesmo — expulsar quem já tem acesso não teria conserto.
-                token = await user.getIdTokenResult(true).catch(() => null);
-                ehPlataforma = !!(token && token.claims && token.claims.plataforma === true);
-            }
-            if (!ehPlataforma) {
-                await expulsar(ctx);
-                return;
-            }
-            estado.sessao = { uid: user.uid, email: user.email };
-            // Em paralelo: são duas coleções independentes, e uma esperar a
-            // outra só somaria as duas viagens.
-            await Promise.all([carregarRedes(ctx), carregarChamados(ctx)]);
-            render(ctx);
-            if (!estado.ligada) {
-                ligarLista(ctx);
-                ligarChamados(ctx);
-                estado.ligada = true;
+
+            try {
+                const res = await fetch('/api/auth/login-admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, senha, rede: 'demo' })
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.detail || data.erro || 'Credenciais inválidas.');
+                }
+
+                localStorage.setItem('cgt_token', data.token);
+                localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
+                if (data.sessao) {
+                    localStorage.setItem('cgt_sessao', JSON.stringify(data.sessao));
+                }
+
+                estado.sessao = data.sessao || data.usuario;
+                exibirPainel(data.usuario);
+                await carregarDadosEIniciar();
+            } catch (err) {
+                if (erroBox) {
+                    erroBox.textContent = err.message || 'Falha ao autenticar administrador.';
+                    erroBox.style.display = 'block';
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Entrar na Plataforma';
+                }
             }
         });
+    }
+
+    async function carregarDadosEIniciar() {
+        const host = document.getElementById('pl-conteudo');
+        if (host) host.innerHTML = '<p class="cgt-carregando">Carregando redes e chamados…</p>';
+        await Promise.all([carregarRedes(), carregarChamados()]);
+        render();
+        if (!estado.ligada) {
+            ligarLista();
+            ligarChamados();
+            estado.ligada = true;
+        }
+    }
+
+    async function iniciar() {
+        ligarTopbar();
+        ligarFormLogin();
+
+        const usuario = await verificarSessao();
+        if (usuario) {
+            estado.sessao = usuario;
+            exibirPainel(usuario);
+            await carregarDadosEIniciar();
+        } else {
+            exibirLogin();
+        }
     }
 
     if (document.readyState === 'loading') {

@@ -6,7 +6,7 @@ redes_service.py — Regras de negócio para criação e governança de redes.
 import json
 import re
 from datetime import datetime, timezone
-from typing import Dict, Any
+from typing import Dict, Any, List
 from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -176,3 +176,40 @@ def definir_vigencia(db: Session, rede_id: str, dados: DefinirVigenciaPayload, u
     db.commit()
 
     return {"ok": True, "vigencia": {"inicio": inicio, "fim": fim}}
+
+
+def listar_redes(db: Session, user: dict) -> List[Dict[str, Any]]:
+    """Lista todas as redes provisionadas com configurações e administradores (exclusivo para plataforma)."""
+    exigir_plataforma(user)
+
+    rows = db.execute(text("SELECT id, nome, ativa, config FROM redes ORDER BY id ASC")).fetchall()
+    resultado = []
+    for r in rows:
+        rid, rnome, rativa, rconfig = r[0], r[1], bool(r[2]), (r[3] if isinstance(r[3], dict) else {})
+        cas_rows = db.execute(
+            text("""
+                SELECT doc_id, dados FROM colecoes_documentos
+                WHERE rede_id = :r AND colecao = 'membros'
+                  AND dados->>'papel' = 'comite_administrativo'
+                  AND COALESCE((dados->>'ativo')::boolean, TRUE) = TRUE
+            """),
+            {"r": rid}
+        ).fetchall()
+        cas = [c[1].get("email") or c[1].get("nome") or c[0] for c in cas_rows if isinstance(c[1], dict)]
+
+        item = {
+            "id": rid,
+            "nome": rnome,
+            "ativa": rativa,
+            "sigla": rconfig.get("sigla") or rid.upper(),
+            "descricao": rconfig.get("descricao") or "",
+            "ies_coordenadora": rconfig.get("ies_coordenadora") or "",
+            "contrato": rconfig.get("contrato") or {},
+            "vigencia": rconfig.get("vigencia") or {},
+            "cas": cas,
+        }
+        item.update(rconfig)
+        resultado.append(item)
+
+    return resultado
+
