@@ -23,15 +23,8 @@ var/
 # tarefas vive fora do git, de propósito.
 *.bat
 
-# ── Ferramentas do assistente ───────────────────────────────────────────
-# As skills são material de terceiros, com licença própria e 3,7 MB de dados
-# (paletas, tipografia, regras de UX). Ficam em .claude/skills/ porque é onde
-# o Claude Code as encontra, e fora do git porque não são código do produto —
-# quem clonar o repositório não precisa delas para publicar o site.
-#
-# Só a pasta das skills: se um dia houver .claude/settings.json com regra de
-# projeto, ela É do projeto e deve ser versionada.
-.claude/skills/
+# ── Ferramentas e IDEs (.claude, etc.) ──────────────────────────────────
+.claude/
 
 # ── Sistema operacional ─────────────────────────────────────────────────
 Thumbs.db
