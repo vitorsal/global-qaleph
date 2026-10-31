@@ -1807,6 +1807,15 @@
         return await res.json();
     }
 
+    /** Normaliza string para chave/ID sem acentos e em maiúsculas (ex.: SUSTENTABILIDADE-E-CLIMA). */
+    function idDaChave(v) {
+        return String(v == null ? '' : v)
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .toUpperCase().trim()
+            .replace(/[^A-Z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
+
     /** Remove uma instituição diretamente pela linha da tabela com confirmação. */
     async function removerIesDireto(iesId, iesSigla) {
         const conf = window.confirm(`Deseja realmente remover a instituição "${iesSigla}" da rede?`);
@@ -1984,6 +1993,218 @@
             + '</div>';
     }
 
+    /** Remove um tema diretamente com confirmação. */
+    async function removerTemaDireto(temaId, temaNome) {
+        const projetosVinculados = (estado.dados.projetos || []).filter(p => p.tema === temaNome);
+        let msg = `Deseja realmente remover o tema "${temaNome}" da rede?`;
+        if (projetosVinculados.length > 0) {
+            msg = `Atenção: existem ${projetosVinculados.length} projeto(s) vinculados a este tema. Ao removê-lo, esses projetos ficarão sem tema.\n\nDeseja realmente continuar e remover o tema "${temaNome}"?`;
+        }
+        const conf = window.confirm(msg);
+        if (!conf) return;
+        try {
+            await excluirDocumento('temas', temaId);
+            await recarregar();
+        } catch (err) {
+            alert(err.message || 'Erro ao remover tema.');
+        }
+    }
+
+    /** Abre modal para editar o nome de um tema estratégico ou removê-lo da rede. */
+    function abrirModalEditarTema(temaId) {
+        const doc = (estado.dados.temas || []).find(d => String(d.id || idDaChave(d.nome) || d.nome) === String(temaId));
+        if (!doc) return;
+
+        let modal = document.getElementById('cf-modal-tema');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.className = 'cf-modal';
+            modal.id = 'cf-modal-tema';
+            document.body.appendChild(modal);
+        }
+
+        const temaNome = doc.nome || doc.id || '';
+        const oldId = doc.id || idDaChave(doc.nome) || doc.nome;
+
+        modal.innerHTML = ''
+            + '<div class="cf-modal-head">'
+              + '<div>'
+                + '<h3>Editar Tema Estratégico</h3>'
+                + '<div class="sub">' + esc(temaNome) + '</div>'
+              + '</div>'
+              + '<button type="button" class="close" data-modal-fechar aria-label="Fechar">&times;</button>'
+            + '</div>'
+            + '<form class="mb-form cf-modal-form">'
+              + '<div class="cf-modal-body">'
+                + '<div class="mb-linha" style="grid-template-columns: 1fr;">'
+                  + '<label>Nome do Tema Estratégico<span class="mb-req">*</span>'
+                    + '<input type="text" name="nome" value="' + esc(temaNome) + '" required autocomplete="off">'
+                  + '</label>'
+                + '</div>'
+                + '<div class="mb-status" id="cf-modal-tema-status" style="margin-top: 14px;" aria-live="polite"></div>'
+              + '</div>'
+              + '<div class="cf-modal-foot">'
+                + '<button type="button" class="mb-btn tb-btn-danger" data-modal-remover>'
+                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover tema'
+                + '</button>'
+                + '<div class="cf-modal-foot-btns">'
+                  + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar>Cancelar</button>'
+                  + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
+                + '</div>'
+              + '</div>'
+            + '</form>';
+
+        const form = modal.querySelector('form');
+        const st = modal.querySelector('#cf-modal-tema-status');
+        const fecharBtns = modal.querySelectorAll('[data-modal-fechar]');
+        fecharBtns.forEach(b => b.addEventListener('click', () => modal.close()));
+
+        modal.addEventListener('click', (ev) => {
+            if (ev.target === modal) modal.close();
+        });
+
+        const btnRemover = modal.querySelector('[data-modal-remover]');
+        if (btnRemover) {
+            btnRemover.addEventListener('click', async () => {
+                const projetosVinculados = (estado.dados.projetos || []).filter(p => p.tema === doc.nome);
+                let msg = `Deseja realmente remover o tema "${doc.nome}" da rede?`;
+                if (projetosVinculados.length > 0) {
+                    msg = `Atenção: existem ${projetosVinculados.length} projeto(s) vinculados a este tema. Ao removê-lo, esses projetos ficarão sem tema.\n\nDeseja realmente continuar e remover o tema "${doc.nome}"?`;
+                }
+                const conf = window.confirm(msg);
+                if (!conf) return;
+                try {
+                    st.textContent = 'Removendo…';
+                    st.className = 'mb-status';
+                    await excluirDocumento('temas', oldId);
+                    modal.close();
+                    await recarregar();
+                } catch (err) {
+                    st.textContent = err.message || 'Erro ao remover tema.';
+                    st.className = 'mb-status mb-erro';
+                }
+            });
+        }
+
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const novoNome = String(form.nome.value || '').trim();
+            if (!novoNome) {
+                st.textContent = 'Informe o nome do tema.';
+                st.className = 'mb-status mb-erro';
+                return;
+            }
+            const novoId = idDaChave(novoNome);
+            const existente = (estado.dados.temas || []).find(d => {
+                const outroId = d.id || idDaChave(d.nome);
+                return outroId === novoId && outroId !== oldId;
+            });
+            if (existente) {
+                st.textContent = 'Já existe um tema cadastrado com este nome.';
+                st.className = 'mb-status mb-erro';
+                return;
+            }
+
+            st.textContent = 'Salvando…';
+            st.className = 'mb-status';
+            try {
+                const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const token = localStorage.getItem('cgt_token');
+                const payload = Object.assign({}, doc, { id: novoId, nome: novoNome });
+                const res = await fetch(`/api/${encodeURIComponent(rede)}/temas/${encodeURIComponent(novoId)}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+                    },
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.detail || 'Falha ao salvar tema.');
+                }
+
+                // Se a chave/slug mudou, remove o documento antigo para não duplicar
+                if (oldId && oldId !== novoId) {
+                    await excluirDocumento('temas', oldId).catch(console.warn);
+                }
+
+                // Se houver projetos apontando para o nome antigo, atualiza a referência
+                if (doc.nome && doc.nome !== novoNome && Array.isArray(estado.dados.projetos)) {
+                    const vinculados = estado.dados.projetos.filter(p => p.tema === doc.nome);
+                    for (const p of vinculados) {
+                        const pId = p.id;
+                        if (pId) {
+                            await fetch(`/api/${encodeURIComponent(rede)}/projetos/${encodeURIComponent(pId)}`, {
+                                method: 'PUT',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+                                },
+                                body: JSON.stringify(Object.assign({}, p, { tema: novoNome })),
+                            }).catch(console.warn);
+                        }
+                    }
+                }
+
+                modal.close();
+                await recarregar();
+            } catch (err) {
+                st.textContent = err.message || 'Erro ao salvar alterações.';
+                st.className = 'mb-status mb-erro';
+            }
+        });
+
+        modal.showModal();
+        const inputNome = form.querySelector('input[name="nome"]');
+        if (inputNome) {
+            setTimeout(() => {
+                inputNome.focus();
+                inputNome.select();
+            }, 50);
+        }
+    }
+
+    /** Desenha a tabela com a lista de Temas Estratégicos cadastrados e ações de editar/remover. */
+    function renderListaTemasHTML(itens, porque) {
+        if (!itens || !itens.length) {
+            return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
+        }
+
+        return ''
+            + '<div class="tb-wrap cf-temas-tabela-wrap">'
+              + '<table class="tb-tabela cf-temas-tabela">'
+                + '<thead><tr>'
+                  + '<th>Tema Estratégico</th>'
+                  + '<th style="width: 150px; text-align: right;">Ações</th>'
+                + '</tr></thead>'
+                + '<tbody>'
+                  + itens.map(t => {
+                      const nome = esc(t.nome || t.id || '');
+                      const docId = esc(t.id || idDaChave(t.nome) || t.nome);
+                      return '<tr data-tema-linha="' + docId + '">'
+                          + '<td>'
+                            + '<strong class="cf-tema-nome">' + nome + '</strong>'
+                          + '</td>'
+                          + '<td style="text-align: right;">'
+                            + '<div class="cf-tema-acoes">'
+                              + '<button type="button" class="mb-btn mb-btn-mini cf-btn-editar-tema"'
+                                + ' data-tema-id="' + docId + '" data-tema-nome="' + nome + '"'
+                                + ' title="Editar tema">'
+                                + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar</button>'
+                              + '<button type="button" class="mb-btn mb-btn-mini tb-btn-danger cf-btn-remover-tema"'
+                                + ' data-tema-id="' + docId + '" data-tema-nome="' + nome + '"'
+                                + ' title="Remover tema da rede">'
+                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover</button>'
+                            + '</div>'
+                          + '</td>'
+                        + '</tr>';
+                  }).join('')
+                + '</tbody>'
+              + '</table>'
+            + '</div>';
+    }
+
     /** As duas ações do bloco: o botão do cabeçalho e os chips da sugestão. */
     function aoClicarNoBloco(sec, b, escopo, ev) {
         const btnEditar = ev.target.closest && ev.target.closest('.cf-btn-editar-ies');
@@ -1996,6 +2217,18 @@
         if (btnRemover) {
             ev.preventDefault();
             removerIesDireto(btnRemover.dataset.iesId, btnRemover.dataset.iesSigla);
+            return;
+        }
+        const btnEditarTema = ev.target.closest && ev.target.closest('.cf-btn-editar-tema');
+        if (btnEditarTema) {
+            ev.preventDefault();
+            abrirModalEditarTema(btnEditarTema.dataset.temaId);
+            return;
+        }
+        const btnRemoverTema = ev.target.closest && ev.target.closest('.cf-btn-remover-tema');
+        if (btnRemoverTema) {
+            ev.preventDefault();
+            removerTemaDireto(btnRemoverTema.dataset.temaId, btnRemoverTema.dataset.temaNome);
             return;
         }
 
@@ -2079,23 +2312,26 @@
                 + '</div></div>'
                 + (b.colecao === 'diagnostico'
                     ? renderListaIesHTML(itens)
-                    : (itens.length
-                        ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
-                            // O orçamento é rotulado pelo valor, e valor cru na
-                            // etiqueta ("1200000") não se lê como dinheiro.
-                            const cru = i[b.rotulo];
-                            const texto = (b.colecao === 'orcamento' && cru != null)
-                                ? window.CGT.fmtMoeda(cru)
-                                : (cru || i.id);
-                            return '<span class="tb-badge tb-neutro">'
-                                 + esc(texto) + '</span>';
-                          }).join(' ')
-                          + (itens.length > 12
-                              ? ' <span class="cf-implant-mais">e mais '
-                                + (itens.length - 12) + '</span>'
-                              : '')
-                          + '</p>'
-                        : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                    : (b.colecao === 'temas'
+                        ? renderListaTemasHTML(itens, b.porque)
+                        : (itens.length
+                            ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
+                                // O orçamento é rotulado pelo valor, e valor cru na
+                                // etiqueta ("1200000") não se lê como dinheiro.
+                                const cru = i[b.rotulo];
+                                const texto = (b.colecao === 'orcamento' && cru != null)
+                                    ? window.CGT.fmtMoeda(cru)
+                                    : (cru || i.id);
+                                return '<span class="tb-badge tb-neutro">'
+                                     + esc(texto) + '</span>';
+                              }).join(' ')
+                              + (itens.length > 12
+                                  ? ' <span class="cf-implant-mais">e mais '
+                                    + (itens.length - 12) + '</span>'
+                                  : '')
+                              + '</p>'
+                            : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                          )
                       )
                   )
                 // A sugestão do edital vem ANTES do formulário: a pergunta que

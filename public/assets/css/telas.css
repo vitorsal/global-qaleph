@@ -546,18 +546,21 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
 .cf-vigencia label > input,
 .cf-vigencia .fc-data-wrap { display: flex; width: 100%; margin-top: 3px; }
 
-/* ── Tabela de IES da Rede e Modal de Edição ────────────────────────── */
-.cf-ies-tabela-wrap {
+/* ── Tabela de IES e Temas da Rede e Modal de Edição ───────────────── */
+.cf-ies-tabela-wrap,
+.cf-temas-tabela-wrap {
     margin: 14px 0 6px;
     border: 1px solid var(--color-border-light, #eee);
     border-radius: var(--radius-md, 8px);
     overflow: hidden;
 }
-.cf-ies-tabela {
+.cf-ies-tabela,
+.cf-temas-tabela {
     margin: 0;
     width: 100%;
 }
-.cf-ies-tabela td {
+.cf-ies-tabela td,
+.cf-temas-tabela td {
     vertical-align: middle;
 }
 .cf-ies-sigla {
@@ -567,7 +570,12 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
     color: var(--color-text-mid, #666);
     font-size: 12.5px;
 }
-.cf-ies-acoes {
+.cf-tema-nome {
+    font-weight: 500;
+    font-size: 13.5px;
+}
+.cf-ies-acoes,
+.cf-tema-acoes {
     display: inline-flex;
     gap: 6px;
     align-items: center;
@@ -629,7 +637,8 @@ html.darkmode .cf-modal-foot {
 html.darkmode .cf-modal-head .close:hover {
     background: var(--color-surface-alt, #333);
 }
-html.darkmode .cf-ies-tabela-wrap {
+html.darkmode .cf-ies-tabela-wrap,
+html.darkmode .cf-temas-tabela-wrap {
     border-color: var(--color-border, #333);
 }
 
