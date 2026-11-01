@@ -574,11 +574,43 @@ body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
     font-weight: 500;
     font-size: 13.5px;
 }
+/* Ações de editar e remover na linha da tabela: visíveis apenas ao passar o mouse */
+.cf-ies-acoes,
+.cf-tema-acoes,
+.cf-orc-resumo-tabela .cf-btn-editar-detalhes,
+.cf-orc-tabela .cf-orc-x {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s ease;
+}
+
 .cf-ies-acoes,
 .cf-tema-acoes {
     display: inline-flex;
     gap: 6px;
     align-items: center;
+}
+
+.cf-ies-tabela tbody tr:hover .cf-ies-acoes,
+.cf-ies-tabela tbody tr:focus-within .cf-ies-acoes,
+.cf-temas-tabela tbody tr:hover .cf-tema-acoes,
+.cf-temas-tabela tbody tr:focus-within .cf-tema-acoes,
+.cf-orc-resumo-tabela tbody tr:hover .cf-btn-editar-detalhes,
+.cf-orc-resumo-tabela tbody tr:focus-within .cf-btn-editar-detalhes,
+.cf-orc-tabela tbody tr:hover .cf-orc-x,
+.cf-orc-tabela tbody tr:focus-within .cf-orc-x {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (hover: none) {
+    .cf-ies-acoes,
+    .cf-tema-acoes,
+    .cf-orc-resumo-tabela .cf-btn-editar-detalhes,
+    .cf-orc-tabela .cf-orc-x {
+        opacity: 1;
+        pointer-events: auto;
+    }
 }
 
 dialog.cf-modal {
