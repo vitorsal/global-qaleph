@@ -1798,6 +1798,90 @@ html.darkmode .fc-data-btn {
     color: var(--cgt-alerta-fg, #B26A00);
 }
 
+/* Resumo do Orçamento Cadastrado na Tela de Configurações */
+.cf-orc-resumo-card {
+    background: var(--color-surface, #fafafa);
+    border: 1px solid var(--color-border-light, #e0e0e0);
+    border-radius: var(--radius-md, 8px);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+}
+.cf-orc-resumo-topo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+}
+.cf-orc-resumo-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+}
+.cf-orc-resumo-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.cf-orc-resumo-rotulo {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted, #757575);
+}
+.cf-orc-resumo-valor {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-text, #222);
+    font-variant-numeric: tabular-nums;
+}
+.cf-orc-resumo-acoes {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.cf-orc-resumo-tabela-wrap {
+    margin-top: 12px;
+    border: 1px solid var(--color-border-light, #e0e0e0);
+    border-radius: var(--radius-sm, 6px);
+    overflow-x: auto;
+    background: var(--color-bg-card, #fff);
+}
+.cf-orc-resumo-tabela {
+    width: 100%;
+    margin-bottom: 0;
+}
+.cf-orc-resumo-tabela th {
+    font-size: 11.5px;
+    padding: 8px 12px;
+}
+.cf-orc-resumo-tabela td {
+    font-size: 13px;
+    padding: 9px 12px;
+}
+.cf-orc-resumo-vazio {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--color-bg-card, #fff);
+    border: 1px dashed var(--color-border, #dcdcdc);
+    border-radius: var(--radius-sm, 6px);
+    margin-top: 12px;
+}
+.cf-orc-resumo-vazio p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--color-text-mid, #6b6b6b);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 @media (max-width: 768px) {
     .cf-orc-label-total,
     .cf-orc-label-fonte,

@@ -1214,7 +1214,7 @@
               + '</label>'
               + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
             + '</div>'
-            + '<details class="cf-orc-detalhes">'
+            + '<details class="cf-orc-detalhes"' + (linhas.length ? ' open' : '') + '>'
               + '<summary class="cf-orc-detalhes-sum">'
                 + '<i class="fi fi-rr-angle-small-right cf-orc-det-arrow" aria-hidden="true"></i>'
                 + '<span>Detalhar orçamento (separar por instituição, ano, valor repassado, tema e rubrica)</span>'
@@ -1545,6 +1545,9 @@
                 + '<button type="submit" class="mb-btn mb-btn-primario">'
                   + (doBanco.length ? 'Salvar orçamento' : 'Cadastrar orçamento')
                   + '</button>'
+                + (doBanco.length
+                    ? '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>Fechar</button>'
+                    : '')
                 + '<span class="mb-status" role="status" aria-live="polite"></span>'
               + '</div>'
             + '</form>';
@@ -1593,6 +1596,18 @@
         }, true);
 
         form.addEventListener('click', function (ev) {
+            const fechar = ev.target.closest('[data-orc-fechar]');
+            if (fechar) {
+                ev.preventDefault();
+                const sec = painel.closest('section');
+                const botao = sec && sec.querySelector('[data-cadastro]');
+                if (botao) {
+                    botao.setAttribute('aria-expanded', 'false');
+                    painel.hidden = true;
+                    estado.cadastroAberto.delete('orcamento');
+                }
+                return;
+            }
             const tirar = ev.target.closest('[data-orc-tirar]');
             if (tirar) {
                 const env = tirar.closest('.cf-orc-env');
@@ -1871,6 +1886,10 @@
     function abrirPeloBotao(sec, b, escopo) {
         const form = alternarCadastro(sec, b, escopo);
         if (!form) return;
+        if (b.colecao === 'orcamento') {
+            const det = form.querySelector('.cf-orc-detalhes');
+            if (det) det.open = true;
+        }
         const primeiro = form.querySelector('input, select, textarea');
         if (primeiro) primeiro.focus({ preventScroll: true });
         const painel = sec.querySelector('.cf-implant-form');
@@ -2321,8 +2340,161 @@
             + '</div>';
     }
 
+    const MAPA_RUBRICAS = {
+        missoes_trabalho: 'Missões de trabalho',
+        acoes_institucionais: 'Ações institucionais',
+        manutencao_projetos: 'Manutenção de projetos',
+        bolsas: 'Bolsas',
+    };
+
+    function labelDaAgencia(fonte, fonteNome) {
+        const f = String(fonte || '').toLowerCase().trim();
+        const fn = String(fonteNome || '').trim();
+        if (f === 'capes') return 'CAPES';
+        if (f === 'cnpq') return 'CNPq';
+        if (f === 'fapeg' || (f === 'fap' && fn.toUpperCase() === 'FAPEG')) return 'FAPEG';
+        if (f === 'fap') return fn ? ('FAP (' + fn + ')') : 'FAP';
+        if (f === 'outra') return fn || 'Outro';
+        return fn || f.toUpperCase() || 'CAPES';
+    }
+
+    /**
+     * Renderiza o resumo visual do orçamento cadastrado, com total, agência e
+     * tabela com os detalhes de rateio (instituição, ano, valor repassado, tema e rubrica),
+     * permitindo editar qualquer detalhe diretamente.
+     */
+    function renderResumoOrcamentoHTML(itens) {
+        if (!itens || !itens.length) return '';
+        const envelopes = envelopesDoBanco();
+        if (!envelopes.length) return '';
+
+        return envelopes.map(function (env, idx) {
+            const agNome = labelDaAgencia(env.fonte, env.fonte_nome);
+            const totalFmt = window.CGT.fmtMoeda(env.total);
+            const linhas = env.linhas || [];
+
+            let corpoDetalhes = '';
+            if (linhas.length) {
+                corpoDetalhes = '<div class="tb-wrap cf-orc-resumo-tabela-wrap">'
+                    + '<table class="tb-tabela cf-orc-resumo-tabela">'
+                      + '<thead><tr>'
+                        + '<th>Instituição</th>'
+                        + '<th style="width: 80px;">Ano</th>'
+                        + '<th style="text-align: right; width: 140px;">Valor repassado</th>'
+                        + '<th>Tema</th>'
+                        + '<th>Rubrica</th>'
+                        + '<th style="text-align: right; width: 90px;">Ações</th>'
+                      + '</tr></thead>'
+                      + '<tbody>'
+                      + linhas.map(function (l, lIdx) {
+                          const iesTexto = esc(l.ies || 'Sem IES definida');
+                          const anoTexto = esc(l.ano || '—');
+                          const valorTexto = window.CGT.fmtMoeda(l.valor);
+                          const temaTexto = esc(l.tema || 'Sem tema');
+                          const rubricaTexto = esc(MAPA_RUBRICAS[l.rubrica] || l.rubrica || 'Sem rubrica');
+                          return '<tr>'
+                              + '<td><strong>' + iesTexto + '</strong></td>'
+                              + '<td>' + anoTexto + '</td>'
+                              + '<td style="text-align: right; font-variant-numeric: tabular-nums;">' + valorTexto + '</td>'
+                              + '<td>' + temaTexto + '</td>'
+                              + '<td>' + rubricaTexto + '</td>'
+                              + '<td style="text-align: right;">'
+                                + '<button type="button" class="mb-btn mb-btn-mini cf-btn-editar-detalhes"'
+                                  + ' data-orc-editar-detalhes data-orc-linha-idx="' + lIdx + '"'
+                                  + ' title="Editar este detalhe do orçamento">'
+                                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar'
+                                + '</button>'
+                              + '</td>'
+                            + '</tr>';
+                      }).join('')
+                      + '</tbody>'
+                    + '</table>'
+                  + '</div>';
+            } else {
+                corpoDetalhes = '<div class="cf-orc-resumo-vazio">'
+                    + '<p><i class="fi fi-rr-info" aria-hidden="true"></i> Orçamento cadastrado com valor total global. O detalhamento do rateio (por instituição, ano, tema e rubrica) ainda não foi informado.</p>'
+                    + '<button type="button" class="mb-btn mb-btn-mini mb-btn-primario cf-btn-editar-detalhes"'
+                      + ' data-orc-editar-detalhes title="Detalhar orçamento agora">'
+                      + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Detalhar orçamento'
+                    + '</button>'
+                  + '</div>';
+            }
+
+            return '<div class="cf-orc-resumo-card" data-orc-env-idx="' + idx + '">'
+                + '<div class="cf-orc-resumo-topo">'
+                  + '<div class="cf-orc-resumo-info">'
+                    + '<div class="cf-orc-resumo-item">'
+                      + '<span class="cf-orc-resumo-rotulo">Valor total aprovado</span>'
+                      + '<strong class="cf-orc-resumo-valor">' + totalFmt + '</strong>'
+                    + '</div>'
+                    + '<div class="cf-orc-resumo-item">'
+                      + '<span class="cf-orc-resumo-rotulo">Agência financiadora</span>'
+                      + '<span class="tb-badge tb-primario">' + esc(agNome) + '</span>'
+                    + '</div>'
+                    + '<div class="cf-orc-resumo-item">'
+                      + '<span class="cf-orc-resumo-rotulo">Rateio detalhado</span>'
+                      + '<span class="tb-badge ' + (linhas.length ? 'tb-ok' : 'tb-neutro') + '">'
+                        + (linhas.length ? (linhas.length + ' linha' + (linhas.length === 1 ? '' : 's')) : 'Não detalhado')
+                      + '</span>'
+                    + '</div>'
+                  + '</div>'
+                  + '<div class="cf-orc-resumo-acoes">'
+                    + '<button type="button" class="mb-btn mb-btn-mini mb-btn-primario cf-btn-editar-detalhes"'
+                      + ' data-orc-editar-detalhes title="Editar detalhes do orçamento">'
+                      + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar detalhes'
+                    + '</button>'
+                  + '</div>'
+                + '</div>'
+                + corpoDetalhes
+              + '</div>';
+        }).join('');
+    }
+
+    /** Abre a edição do orçamento e expande a seção de detalhamento. */
+    function abrirEdicaoDetalhesOrcamento(sec, b, escopo, linhaIdx) {
+        const form = alternarCadastro(sec, b, escopo, true);
+        if (!form) return;
+
+        const det = form.querySelector('.cf-orc-detalhes');
+        if (det) {
+            det.open = true;
+        }
+
+        if (linhaIdx !== undefined && linhaIdx !== null && linhaIdx !== '') {
+            const linhas = form.querySelectorAll('.cf-orc-linha');
+            const idx = parseInt(linhaIdx, 10);
+            const tr = linhas[idx];
+            if (tr) {
+                tr.scrollIntoView({ block: 'nearest', behavior: suavidade() });
+                const campo = tr.querySelector('.cf-orc-valor') || tr.querySelector('input, select');
+                if (campo) {
+                    campo.focus();
+                    return;
+                }
+            }
+        }
+
+        if (det) {
+            det.scrollIntoView({ block: 'nearest', behavior: suavidade() });
+            const campo = det.querySelector('input, select');
+            if (campo) {
+                campo.focus();
+                return;
+            }
+        }
+
+        const primeiro = form.querySelector('.cf-orc-total') || form.querySelector('input, select');
+        if (primeiro) primeiro.focus();
+    }
+
     /** As duas ações do bloco: o botão do cabeçalho e os chips da sugestão. */
     function aoClicarNoBloco(sec, b, escopo, ev) {
+        const btnEditarDetalhes = ev.target.closest && ev.target.closest('[data-orc-editar-detalhes], .cf-btn-editar-detalhes');
+        if (btnEditarDetalhes) {
+            ev.preventDefault();
+            abrirEdicaoDetalhesOrcamento(sec, b, escopo, btnEditarDetalhes.dataset.orcLinhaIdx);
+            return;
+        }
         const btnEditar = ev.target.closest && ev.target.closest('.cf-btn-editar-ies');
         if (btnEditar) {
             ev.preventDefault();
@@ -2419,8 +2591,10 @@
                      : '<button type="button" class="tb-btn tb-btn-cadastro"'
                        + ' data-cadastro aria-expanded="false"'
                        + ' aria-controls="' + idPainel + '">'
-                       + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
-                       + 'Cadastrar ' + esc(b.acao || b.singular) + '</button>')
+                       + (b.colecao === 'orcamento' && itens.length
+                           ? '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar detalhes do orçamento'
+                           : '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Cadastrar ' + esc(b.acao || b.singular))
+                       + '</button>')
                   + (b.completa
                      ? '<a class="tb-btn tb-btn-link" href="' + esc(b.completa.href)
                        + '">Completar em ' + esc(b.completa.onde) + '</a>'
@@ -2430,23 +2604,22 @@
                     ? renderListaIesHTML(itens)
                     : (b.colecao === 'temas'
                         ? renderListaTemasHTML(itens, b.porque)
-                        : (itens.length
-                            ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
-                                // O orçamento é rotulado pelo valor, e valor cru na
-                                // etiqueta ("1200000") não se lê como dinheiro.
-                                const cru = i[b.rotulo];
-                                const texto = (b.colecao === 'orcamento' && cru != null)
-                                    ? window.CGT.fmtMoeda(cru)
-                                    : (cru || i.id);
-                                return '<span class="tb-badge tb-neutro">'
-                                     + esc(texto) + '</span>';
-                              }).join(' ')
-                              + (itens.length > 12
-                                  ? ' <span class="cf-implant-mais">e mais '
-                                    + (itens.length - 12) + '</span>'
-                                  : '')
-                              + '</p>'
-                            : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                        : (b.colecao === 'orcamento'
+                            ? renderResumoOrcamentoHTML(itens)
+                            : (itens.length
+                                ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
+                                    const cru = i[b.rotulo];
+                                    const texto = (cru || i.id);
+                                    return '<span class="tb-badge tb-neutro">'
+                                         + esc(texto) + '</span>';
+                                  }).join(' ')
+                                  + (itens.length > 12
+                                      ? ' <span class="cf-implant-mais">e mais '
+                                        + (itens.length - 12) + '</span>'
+                                      : '')
+                                  + '</p>'
+                                : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                              )
                           )
                       )
                   )
