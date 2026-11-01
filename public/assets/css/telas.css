@@ -1691,7 +1691,7 @@ html.darkmode .fc-data-btn {
 /* Quatro colunas e um botão não cabem no celular sem rolar. Rola a TABELA,
    e não a página: o corpo do documento nunca anda de lado. */
 .cf-orc-rolagem { overflow-x: auto; }
-.cf-orc-tabela { width: 100%; min-width: 660px; border-collapse: collapse; }
+.cf-orc-tabela { width: 100%; min-width: 780px; border-collapse: collapse; }
 .cf-orc-tabela th {
     text-align: left; padding: 0 6px 5px;
     font-size: 10.5px; font-weight: var(--font-w-bold, 700);
@@ -1701,10 +1701,11 @@ html.darkmode .fc-data-btn {
 .cf-orc-tabela th:first-child, .cf-orc-tabela td:first-child { padding-left: 0; }
 .cf-orc-tabela th.cf-orc-th-valor { text-align: right; }
 .cf-orc-tabela td { padding: 3px 6px; vertical-align: middle; }
-.cf-orc-tabela td:first-child { width: 140px; }
-/* O ano e' quatro digitos, e uma coluna de select nao precisa de mais. */
-.cf-orc-tabela td:nth-child(2) { width: 92px; }
+.cf-orc-tabela td:first-child { width: 170px; }
+.cf-orc-tabela td:nth-child(2) { width: 130px; }
 .cf-orc-tabela td:nth-child(3) { width: 140px; }
+.cf-orc-tabela td:nth-child(4) { min-width: 150px; }
+.cf-orc-tabela td:nth-child(5) { min-width: 170px; }
 .cf-orc-tabela td:last-child { width: 34px; padding-right: 0; }
 
 /* Linha com gasto lancado nao tem botao de tirar — tem cadeado. Apagar a

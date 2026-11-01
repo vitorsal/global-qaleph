@@ -1101,9 +1101,9 @@
             + (d.id ? ' data-id="' + esc(d.id) + '"' : '')
             + (travada ? ' data-travada="1"' : '') + '>'
             + '<td><select class="cf-orc-ies" aria-label="Instituição">'
-              + opcoesOrcHTML(siglas, '— sem IES —', d.ies) + '</select></td>'
+              + opcoesOrcHTML(siglas, 'Selecione a instituição…', d.ies) + '</select></td>'
             + '<td><select class="cf-orc-ano" aria-label="Ano">'
-              + opcoesOrcHTML(anos, '— do envelope —', d.ano) + '</select></td>'
+              + opcoesOrcHTML(anos, 'Selecione o ano…', d.ano) + '</select></td>'
             + '<td><span class="fc-moeda">'
               + '<span class="fc-moeda-simbolo">R$</span>'
               + '<input type="text" inputmode="decimal"'
@@ -1111,9 +1111,9 @@
                 + ' value="' + esc(valor) + '"'
                 + ' aria-label="Valor repassado"></span></td>'
             + '<td><select class="cf-orc-tema" aria-label="Tema">'
-              + opcoesOrcHTML(temas, '— sem tema —', d.tema) + '</select></td>'
+              + opcoesOrcHTML(temas, 'Selecione o tema…', d.tema) + '</select></td>'
             + '<td><select class="cf-orc-rubrica" aria-label="Rubrica">'
-              + opcoesOrcHTML(RUBRICAS_ORC, '— sem rubrica —', d.rubrica) + '</select></td>'
+              + opcoesOrcHTML(RUBRICAS_ORC, 'Selecione a rubrica…', d.rubrica) + '</select></td>'
             + '<td>' + (travada
                 ? '<span class="cf-orc-travada" title="Já tem gasto lançado —'
                   + ' altere na tela de Orçamento">'
