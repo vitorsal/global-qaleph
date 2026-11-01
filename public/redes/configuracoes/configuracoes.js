@@ -303,14 +303,8 @@
         {
             colecao: 'orcamento', titulo: 'Orçamento',
             singular: 'linha', rotulo: 'aprovado', acao: 'orçamento',
-            // Painel próprio, e não uma lista de campos. O motivo está inteiro
-            // em `montarPainelOrcamento`: o que se cadastra aqui é uma conta —
-            // um total e o rateio dele —, e formulário de campos soltos não
-            // sabe somar nem dizer quanto falta distribuir.
             painel: 'orcamento',
             completa: { onde: 'Orçamento', href: '../orcamento/' },
-            porque: 'Quanto a rede tem, e onde está cada parte. Só o total já '
-                  + 'basta — o rateio pode vir depois.',
         },
         {
             colecao: 'projetos', titulo: 'Projetos',
@@ -1106,16 +1100,16 @@
         return '<tr class="cf-orc-linha"'
             + (d.id ? ' data-id="' + esc(d.id) + '"' : '')
             + (travada ? ' data-travada="1"' : '') + '>'
+            + '<td><select class="cf-orc-ies" aria-label="Instituição">'
+              + opcoesOrcHTML(siglas, '— sem IES —', d.ies) + '</select></td>'
+            + '<td><select class="cf-orc-ano" aria-label="Ano">'
+              + opcoesOrcHTML(anos, '— do envelope —', d.ano) + '</select></td>'
             + '<td><span class="fc-moeda">'
               + '<span class="fc-moeda-simbolo">R$</span>'
               + '<input type="text" inputmode="decimal"'
                 + ' class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
                 + ' value="' + esc(valor) + '"'
-                + ' aria-label="Valor desta parte"></span></td>'
-            + '<td><select class="cf-orc-ano" aria-label="Ano">'
-              + opcoesOrcHTML(anos, '— do envelope —', d.ano) + '</select></td>'
-            + '<td><select class="cf-orc-ies" aria-label="IES">'
-              + opcoesOrcHTML(siglas, '— sem IES —', d.ies) + '</select></td>'
+                + ' aria-label="Valor repassado"></span></td>'
             + '<td><select class="cf-orc-tema" aria-label="Tema">'
               + opcoesOrcHTML(temas, '— sem tema —', d.tema) + '</select></td>'
             + '<td><select class="cf-orc-rubrica" aria-label="Rubrica">'
@@ -1132,14 +1126,7 @@
     }
 
     /**
-     * Um envelope: uma origem, um total, e o rateio desse total.
-     *
-     * `dados` traz o que JÁ está cadastrado nesta origem. Sem ele o painel só
-     * sabia criar: quem lançou o total do edital e voltou para repartir achava
-     * a tela em branco, sem lugar nenhum para separar o dinheiro por IES, tema
-     * e ano — que é o passo seguinte inteiro.
-     *
-     * O primeiro envelope não se tira quando é o do edital.
+     * Um envelope: o total em destaque e o rateio recolhido.
      */
     function envelopeOrcHTML(primeiro, dados) {
         dados = dados || {};
@@ -1149,62 +1136,46 @@
         const total = (dados.total != null && dados.total !== '')
             ? window.CGT.numeroParaMoeda(dados.total) : '';
         const fonte = dados.fonte || (primeiro ? 'capes' : '');
-        const ex = dados.exercicio ? String(dados.exercicio) : '';
+        const ex = dados.exercicio ? String(dados.exercicio) : (anos[0] || '');
 
         return '<fieldset class="cf-orc-env">'
-            + '<legend class="cf-orc-legenda">'
-              + (primeiro ? 'Repasse do edital' : 'Outra fonte') + '</legend>'
-            + (primeiro ? ''
-               : '<button type="button" class="cf-orc-x cf-orc-x-env"'
-                 + ' data-orc-tirar-fonte aria-label="Tirar esta fonte">'
-                 + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>')
-            + '<div class="cf-orc-cab">'
-              + '<label>Exercício padrão'
-                + '<select class="cf-orc-exercicio">'
-                + anos.map(function (a) {
-                    return '<option value="' + esc(a) + '"'
-                      + (ex === a ? ' selected' : '') + '>' + esc(a) + '</option>';
-                  }).join('')
-                + '</select></label>'
-              + '<label>Origem'
-                // Sem origem escolhida, no envelope novo. Um `<select>` sem
-                // `selected` mostra a PRIMEIRA opção — aqui, a CAPES —, e quem
-                // clicou em "acrescentar recurso de outra instituição"
-                // lançaria dinheiro da FAPEG como repasse do edital sem ter
-                // dito nada. O envelope do edital é o único que já vem
-                // respondido, porque nele a resposta é sabida.
-                + '<select class="cf-orc-fonte">'
-                + (primeiro ? '' : '<option value="">selecione a origem…</option>')
-                + FONTES_ORC.map(function (f) {
-                    return '<option value="' + esc(f.valor) + '"'
-                      + (fonte === f.valor ? ' selected' : '')
-                      + '>' + esc(f.label) + '</option>';
-                  }).join('')
-                + '</select></label>'
-              + '<label>Qual <span class="cf-orc-opt">opcional</span>'
-                + '<input type="text" class="cf-orc-fonte-nome"'
-                + ' value="' + esc(dados.fonte_nome || '') + '"'
-                + ' placeholder="FAPEG, edital interno da IES…"></label>'
-              + '<label>Valor total'
+            + '<legend class="cf-orc-legenda">Orçamento da Rede</legend>'
+            + '<div class="cf-orc-cab cf-orc-cab-somente-total">'
+              + '<label class="cf-orc-label-total">Valor total aprovado<span class="mb-req">*</span>'
                 + '<span class="fc-moeda">'
                 + '<span class="fc-moeda-simbolo">R$</span>'
                 + '<input type="text" inputmode="decimal"'
                   + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00"'
-                  + ' value="' + esc(total) + '">'
+                  + ' value="' + esc(total) + '" required>'
                 + '</span></label>'
+              + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
+              + '<input type="hidden" class="cf-orc-fonte" value="' + esc(fonte) + '">'
+              + '<input type="hidden" class="cf-orc-fonte-nome" value="' + esc(dados.fonte_nome || '') + '">'
             + '</div>'
-            + '<div class="cf-orc-rolagem">'
-              + '<table class="cf-orc-tabela"><thead><tr>'
-                + '<th class="cf-orc-th-valor">Valor</th><th>Ano</th><th>IES</th>'
-                + '<th>Tema</th><th>Rubrica</th><th></th>'
-              + '</tr></thead><tbody>'
-              + (linhas.length ? linhas.map(linhaOrcHTML).join('') : linhaOrcHTML())
-              + '</tbody></table>'
-            + '</div>'
-            + '<button type="button" class="cf-orc-mais" data-orc-linha>'
-              + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
-              + 'Acrescentar linha</button>'
-            + '<p class="cf-orc-confere" role="status" aria-live="polite"></p>'
+            + '<details class="cf-orc-detalhes">'
+              + '<summary class="cf-orc-detalhes-sum">'
+                + '<i class="fi fi-rr-angle-small-right cf-orc-det-arrow" aria-hidden="true"></i>'
+                + '<span>Detalhar orçamento (separar por instituição, ano, valor repassado, tema e rubrica)</span>'
+                + '<span class="tb-badge tb-neutro cf-orc-detalhes-badge"' + (linhas.length ? '' : ' style="display:none;"') + '>'
+                  + (linhas.length ? linhas.length + ' linha' + (linhas.length === 1 ? '' : 's') : '') + '</span>'
+              + '</summary>'
+              + '<div class="cf-orc-detalhes-conteudo">'
+                + '<div class="cf-orc-rolagem">'
+                  + '<table class="cf-orc-tabela"><thead><tr>'
+                    + '<th>Instituição</th><th>Ano</th><th class="cf-orc-th-valor">Valor repassado</th>'
+                    + '<th>Tema</th><th>Rubrica</th><th></th>'
+                  + '</tr></thead><tbody>'
+                  + (linhas.length ? linhas.map(linhaOrcHTML).join('') : linhaOrcHTML())
+                  + '</tbody></table>'
+                + '</div>'
+                + '<div class="cf-orc-det-rodape">'
+                  + '<button type="button" class="cf-orc-mais" data-orc-linha>'
+                    + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
+                    + 'Acrescentar linha</button>'
+                  + '<p class="cf-orc-confere" role="status" aria-live="polite"></p>'
+                + '</div>'
+              + '</div>'
+            + '</details>'
             + '</fieldset>';
     }
 
@@ -1262,12 +1233,21 @@
     function conferirEnvelope(env) {
         const total = moeda(env.querySelector('.cf-orc-total'));
         let soma = 0;
+        let linhasComValor = 0;
         env.querySelectorAll('.cf-orc-valor').forEach(function (i) {
-            soma += moeda(i);
+            const v = moeda(i);
+            soma += v;
+            if (v > 0) linhasComValor++;
         });
         const resto = total - soma;
         const faixa = env.querySelector('.cf-orc-confere');
+        const badge = env.querySelector('.cf-orc-detalhes-badge');
         const fmt = window.CGT.fmtMoeda;
+
+        if (badge) {
+            badge.textContent = linhasComValor ? (linhasComValor + ' linha' + (linhasComValor === 1 ? '' : 's')) : '';
+            badge.style.display = linhasComValor ? '' : 'none';
+        }
 
         if (!total && !soma) {
             faixa.textContent = '';
@@ -1468,10 +1448,6 @@
         painel.innerHTML = ''
             + '<form class="mb-form cf-orc">'
               + '<div class="cf-orc-envelopes">' + corpo + '</div>'
-              + '<button type="button" class="cf-orc-mais cf-orc-mais-fonte"'
-                + ' data-orc-fonte>'
-                + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
-                + 'Acrescentar recurso de outra instituição</button>'
               + '<div class="mb-acoes">'
                 + '<button type="submit" class="mb-btn mb-btn-primario">'
                   + (doBanco.length ? 'Salvar orçamento' : 'Cadastrar orçamento')
@@ -1529,21 +1505,13 @@
             }
             const maisLinha = ev.target.closest('[data-orc-linha]');
             if (maisLinha) {
-                const alvo = maisLinha.closest('.cf-orc-env').querySelector('tbody');
+                const env = maisLinha.closest('.cf-orc-env');
+                const alvo = env.querySelector('tbody');
                 alvo.insertAdjacentHTML('beforeend', linhaOrcHTML());
                 const campo = alvo.lastElementChild.querySelector('input');
                 if (campo) campo.focus();
+                conferirEnvelope(env);
                 return;
-            }
-            const tirarFonte = ev.target.closest('[data-orc-tirar-fonte]');
-            if (tirarFonte) {
-                tirarFonte.closest('.cf-orc-env').remove();
-                return;
-            }
-            if (ev.target.closest('[data-orc-fonte]')) {
-                envelopes.insertAdjacentHTML('beforeend', envelopeOrcHTML(false));
-                const nova = envelopes.lastElementChild.querySelector('select');
-                if (nova) nova.focus();
             }
         });
 

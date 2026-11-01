@@ -641,6 +641,22 @@ html.darkmode .cf-ies-tabela-wrap,
 html.darkmode .cf-temas-tabela-wrap {
     border-color: var(--color-border, #333);
 }
+html.darkmode .cf-orc-detalhes {
+    background: var(--color-surface, #222);
+    border-color: var(--color-border, #333);
+}
+html.darkmode .cf-orc-detalhes[open] {
+    background: var(--color-surface-alt, #1e1e1e);
+}
+html.darkmode .cf-orc-detalhes-sum {
+    color: var(--color-text, #eee);
+}
+html.darkmode .cf-orc-detalhes-sum:hover {
+    background: var(--color-surface, #2a2a2a);
+}
+html.darkmode .cf-orc-detalhes-conteudo {
+    border-color: var(--color-border, #333);
+}
 
 /* ── Orcamento: funil por IFES ──────────────────────────────────────────
    Uma linha por instituicao, com barra empilhada sobre o trilho do orcamento.
@@ -1600,8 +1616,18 @@ html.darkmode .fc-data-btn {
 
 .cf-orc-cab {
     display: grid; gap: var(--space-sm, 8px);
-    grid-template-columns: 110px minmax(0, 1.6fr) minmax(0, 1fr) 160px;
+    grid-template-columns: minmax(200px, 300px);
     align-items: end;
+}
+.cf-orc-cab-somente-total {
+    margin-bottom: 6px;
+}
+.cf-orc-cab label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 500;
 }
 .cf-orc-opt {
     font-weight: var(--font-w-regular, 400);
@@ -1610,6 +1636,57 @@ html.darkmode .fc-data-btn {
 
 /* O total é o número que ancora o resto, e tem corpo de número que ancora. */
 .cf-orc-cab .cf-orc-total { font-size: 16px; font-weight: var(--font-w-semibold, 600); }
+
+/* Detalhamento recolhido */
+.cf-orc-detalhes {
+    margin-top: 8px;
+    border: 1px solid var(--color-border-light, #e0e0e0);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-surface, #fafafa);
+    overflow: hidden;
+}
+.cf-orc-detalhes[open] {
+    background: var(--color-bg-card, #fff);
+}
+.cf-orc-detalhes-sum {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text, #333);
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+}
+.cf-orc-detalhes-sum::-webkit-details-marker {
+    display: none;
+}
+.cf-orc-detalhes-sum:hover {
+    background: var(--color-background-secondary, #f0f0f0);
+}
+.cf-orc-detalhes-sum .cf-orc-det-arrow {
+    transition: transform 0.2s ease;
+    font-size: 16px;
+    color: var(--color-text-mid, #666);
+}
+.cf-orc-detalhes[open] > .cf-orc-detalhes-sum .cf-orc-det-arrow {
+    transform: rotate(90deg);
+}
+.cf-orc-detalhes-conteudo {
+    padding: 14px;
+    border-top: 1px solid var(--color-border-light, #eee);
+    display: grid;
+    gap: 12px;
+}
+.cf-orc-det-rodape {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
 
 /* Quatro colunas e um botão não cabem no celular sem rolar. Rola a TABELA,
    e não a página: o corpo do documento nunca anda de lado. */
@@ -1624,9 +1701,10 @@ html.darkmode .fc-data-btn {
 .cf-orc-tabela th:first-child, .cf-orc-tabela td:first-child { padding-left: 0; }
 .cf-orc-tabela th.cf-orc-th-valor { text-align: right; }
 .cf-orc-tabela td { padding: 3px 6px; vertical-align: middle; }
-.cf-orc-tabela td:first-child { width: 150px; }
+.cf-orc-tabela td:first-child { width: 140px; }
 /* O ano e' quatro digitos, e uma coluna de select nao precisa de mais. */
 .cf-orc-tabela td:nth-child(2) { width: 92px; }
+.cf-orc-tabela td:nth-child(3) { width: 140px; }
 .cf-orc-tabela td:last-child { width: 34px; padding-right: 0; }
 
 /* Linha com gasto lancado nao tem botao de tirar — tem cadeado. Apagar a
