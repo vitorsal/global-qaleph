@@ -25,3 +25,4 @@ Este diretório centraliza os documentos canônicos de especificação, governan
    - `RELATORIOS.md` define o **fluxo temporal e prestação de contas**.
    - `ACESSIBILIDADE.md` define os **padrões de acessibilidade**.
    - `MULTI-REDE.md` registra o **porquê das decisões estruturais**.
+

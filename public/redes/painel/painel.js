@@ -1082,13 +1082,13 @@
 
         // `CGT_ROTAS.base()` porque isto é gerado em runtime: a correção de
         // links estáticos do rotas.js roda uma vez sobre a marcação do HTML e
-        // não varre o que o JS escreve depois. Um href fixo `/redes/dimensao/…`
+        // não varre o que o JS escreve depois. Um href fixo `/redes/dimensoes/…`
         // tiraria a pessoa da própria rede no clique.
         const base = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
 
         host.innerHTML = '<div class="pn-pend-grid">' + pend.map(p => `
             <a class="pn-pend-card${p.inteira ? ' pn-pend-inteira' : ''}"
-               href="${esc(base)}dimensao/${esc(p.dim.slug)}/">
+               href="${esc(base)}dimensoes/${esc(p.dim.slug)}/">
                 <div class="pn-pend-card-head">
                     <span class="pn-pend-num">D${esc(String(p.dim.num))}</span>
                     <span class="pn-pend-nome">${esc(p.dim.nome)}</span>
@@ -1328,7 +1328,7 @@
               href: '/redes/plano-acao/' },
             { rot: 'Lançar o diagnóstico de 2017 a 2025',
               dica: 'o histórico entra pelas telas de dimensão, com a data real de cada registro',
-              feito: dimComRegistro > 0, href: '/redes/dimensao/governanca/' },
+              feito: dimComRegistro > 0, href: '/redes/dimensoes/governanca/' },
         ];
     }
 

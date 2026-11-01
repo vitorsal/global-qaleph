@@ -292,7 +292,7 @@ def _varrer_parcerias(db, rede, sigla, membros, hoje) -> list[Item]:
             tipo=tipo,
             identificacao=str(dados.get("nome_organizacao") or doc_id),
             prazo=fim, dias=dias, gatilho=dias in PARCERIA_MARCOS,
-            link=url_modulo(rede, "dimensao/setor-nao-academico"),
+            link=url_modulo(rede, "dimensoes/setor-nao-academico"),
             destinatarios=responsaveis,
         ))
     return itens
@@ -343,7 +343,7 @@ def _varrer_governanca(db, rede, sigla, membros, hoje) -> list[Item]:
             tipo=f"formulário de governança {ano_corrente}",
             identificacao=nome,
             prazo=prazo_gov, dias=dias, gatilho=True,
-            link=url_modulo(rede, "dimensao/governanca"),
+            link=url_modulo(rede, "dimensoes/governanca"),
             destinatarios=responsaveis,
         ))
     return itens

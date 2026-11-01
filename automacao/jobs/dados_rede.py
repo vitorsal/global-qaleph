@@ -44,7 +44,7 @@ ETAPAS = [
      "onde": "instrumentos",
      "porque": "é o que comprova o início das atividades da Rede"},
     {"colecao": "comunicacao_ppgs", "rotulo": "As páginas dos PPGs",
-     "onde": "dimensao/cooperacao",
+     "onde": "dimensoes/cooperacao",
      "porque": "o indicador de internacionalização conta página traduzida"},
     {"colecao": "dimensoes_baseline", "rotulo": "A linha de base dos indicadores",
      "onde": "dimensoes",
@@ -191,7 +191,7 @@ def executar():
                 total = len(faltando) + len(sem_dimensao)
                 destino = (
                     faltando[0]["onde"] if faltando
-                    else f"dimensao/{sem_dimensao[0]['slug']}"
+                    else f"dimensoes/{sem_dimensao[0]['slug']}"
                 )
 
                 corpo = ""
@@ -225,7 +225,7 @@ def executar():
                         titulo_dim,
                         lista([
                             {"rotulo": f"Dimensão {d['num']} — {d['nome']}",
-                             "detalhe": url_modulo(rede, f"dimensao/{d['slug']}")}
+                             "detalhe": url_modulo(rede, f"dimensoes/{d['slug']}")}
                             for d in sem_dimensao
                         ]),
                         "aviso",
