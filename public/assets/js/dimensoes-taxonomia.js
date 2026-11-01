@@ -424,9 +424,9 @@
           colecao: 'comunicacao_ppgs', titulo: 'Páginas dos PPGs em outros idiomas',
           colunas: [
             { campo: 'ppg', label: 'PPG' },
-            { campo: 'ies', label: 'IES' },
-            { campo: 'traduzido', label: 'Traduzido', tipo: 'sim_nao' },
-            { campo: 'idiomas', label: 'Idiomas' },
+            { campo: 'idiomas', label: 'Idioma' },
+            { campo: 'link', label: 'Link', tipo: 'link' },
+            { campo: 'traducao_verificada_em', label: 'Data da verificação', tipo: 'data' },
           ],
         },
         {

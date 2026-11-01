@@ -552,7 +552,10 @@
     // linha, as duas datas e o objeto na seguinte.
     const largura = c.largo ? 'fc-largo'
       : (c.span ? 'fc-span-' + c.span : '');
-    return '<label class="' + largura + '" data-campo="' + esc(c.nome) + '">'
+    const secaoHTML = c.secao
+      ? '<div class="fc-secao-titulo"><span>' + esc(c.secao) + '</span></div>'
+      : '';
+    return secaoHTML + '<label class="' + largura + '" data-campo="' + esc(c.nome) + '">'
       + '<span class="fc-rot">' + esc(c.label) + req + '</span>'
       + controle + '</label>';
   }
@@ -826,7 +829,8 @@
     const htmlMais = resto.length
       ? '<details class="' + classeMais + '"' + (abertoGaveta ? ' open' : '') + '>'
         + '<summary>Outros campos (' + resto.length + ')</summary>'
-        + '<div class="fc-grade">' + resto.map(campoHTML).join('') + '</div>'
+        + '<div class="fc-grade' + (resto.some(c => c.span || c.secao) ? ' fc-grade-6' : '') + '">'
+        + resto.map(campoHTML).join('') + '</div>'
         + '</details>'
       : '';
 
@@ -834,12 +838,12 @@
       + '<details class="fc-bloco"' + (cfg.aberto ? ' open' : '') + '>'
         + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
         + '<form class="mb-form fc-form">'
-          // A grade de seis so' entra quando algum campo declara `span`. Os
+          // A grade de seis so' entra quando algum campo declara `span` ou `secao`. Os
           // outros formularios do sistema continuam com `auto-fit`, que
           // acomoda de tres a um campo por linha conforme a largura — trocar
           // isso em todos por causa de dois seria mexer em vinte telas para
           // arrumar duas.
-          + '<div class="fc-grade' + (frente.some(c => c.span) ? ' fc-grade-6' : '')
+          + '<div class="fc-grade' + (frente.some(c => c.span || c.secao) ? ' fc-grade-6' : '')
             + '">'
             + frente.map(campoHTML).join('')
             + htmlMais
@@ -1261,6 +1265,10 @@
       // `paises-regiao.json`. Sincrona continua funcionando; `await` de um
       // valor que nao e' promessa devolve o proprio valor.
       if (cfg.derivar) Object.assign(dados, (await cfg.derivar(dados)) || {});
+
+      if (cfg.colecao === 'comunicacao_ppgs' && !('traduzido' in dados)) {
+        dados.traduzido = !!(dados.link || (Array.isArray(dados.idiomas) ? dados.idiomas.length : dados.idiomas));
+      }
 
       // Campos fixos que a tela conhece e o operador não deveria digitar
       // (o tema de uma linha de orçamento, por exemplo, quando já se sabe).

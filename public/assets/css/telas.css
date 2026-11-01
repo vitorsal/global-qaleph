@@ -1110,10 +1110,72 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 /* Espaçamento aprimorado entre linhas e campos nos formulários */
 .tb-cadastro .fc-grade,
 .fc-form .fc-grade,
-.fc-grade {
-    row-gap: 40px;
-    column-gap: 16px;
+.fc-grade,
+.fc-grade-6,
+.fc-mais .fc-grade,
+.fc-mais > .fc-grade,
+.fc-mais.fc-span-3 > .fc-grade,
+.mb-form,
+.pl-form-rede,
+.cf-orc-form,
+.cf-novo-tema-form,
+.cf-form-simples {
+    row-gap: 40px !important;
+    column-gap: 20px;
 }
+.fc-grade {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.fc-grade-6 {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    row-gap: 40px !important;
+    column-gap: 20px;
+}
+.fc-grade-6 > label { grid-column: span 2; }
+.fc-grade-6 > .fc-span-2 { grid-column: span 2; }
+.fc-grade-6 > .fc-span-3 { grid-column: span 3; }
+.fc-grade-6 > .fc-span-4 { grid-column: span 4; }
+.fc-grade-6 > .fc-span-6,
+.fc-grade-6 > .fc-largo  { grid-column: 1 / -1; }
+
+@media (max-width: 720px) {
+    .fc-grade-6 {
+        grid-template-columns: 1fr !important;
+    }
+    .fc-grade-6 > label,
+    .fc-grade-6 > .fc-span-2,
+    .fc-grade-6 > .fc-span-3,
+    .fc-grade-6 > .fc-span-4,
+    .fc-grade-6 > .fc-span-6,
+    .fc-grade-6 > .fc-largo {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+/* Cabeçalho de família/seção de campos nos formulários */
+.fc-secao-titulo {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    margin-bottom: -16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--color-primary-light, #e8eef8);
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--color-primary, #0c326f);
+}
+.fc-secao-titulo:first-child {
+    margin-top: 0;
+}
+.fc-secao-titulo span {
+    display: inline-block;
+}
+
 .tb-cadastro .fc-grade label,
 .fc-form .fc-grade label {
     display: grid;
@@ -1125,7 +1187,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 }
 .tb-cadastro .fc-grade .fc-largo,
 .fc-form .fc-grade .fc-largo {
-    margin-top: 4px;
+    margin-top: 0;
 }
 .tb-cadastro .fc-mais,
 .fc-form .fc-mais {
@@ -1145,7 +1207,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 }
 .fc-mais.fc-span-3 > .fc-grade {
     grid-template-columns: 1fr;
-    row-gap: 24px;
+    row-gap: 40px !important;
 }
 @media (max-width: 720px) {
     .tb-cadastro .fc-grade-6 > .fc-mais.fc-span-3,

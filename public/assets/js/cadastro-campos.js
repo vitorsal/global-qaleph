@@ -876,62 +876,35 @@
       "disciplina": [
         {
           "nome": "nome",
-          "label": "Nome",
+          "label": "Nome da disciplina",
+          "secao": "Identificação da Disciplina",
+          "obrigatorio": true,
           "frente": true,
-          "dica": "nome da disciplina"
+          "span": 6,
+          "placeholder": "Nome completo da disciplina"
         },
         {
           "nome": "ppg",
-          "label": "Ppg",
+          "label": "Programa de Pós-Graduação (PPG)",
+          "obrigatorio": true,
           "frente": true,
-          "dica": "programa que oferta"
+          "span": 4,
+          "placeholder": "Ex.: PPG em Engenharia Elétrica"
         },
         {
           "nome": "ies",
-          "label": "Ies",
+          "label": "IES",
           "frente": true,
-          "dica": "sigla da IES"
-        },
-        {
-          "nome": "idioma",
-          "label": "Idioma",
-          "tipo": "select",
-          "opcoes": [
-            "ingles",
-            "espanhol",
-            "frances",
-            "alemao",
-            "italiano",
-            "portugues",
-            "outro"
-          ],
-          "frente": true
-        },
-        {
-          "nome": "periodo",
-          "label": "Periodo",
-          "frente": true,
-          "dica": "'AAAA-S' — ano e semestre, ex.: 2026-1"
-        },
-        {
-          "nome": "carga_horaria",
-          "label": "Carga horaria",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "horas"
-        },
-        {
-          "nome": "discentes_matriculados",
-          "label": "Discentes matriculados",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "matriculados na oferta"
+          "span": 2,
+          "placeholder": "Ex.: UFG"
         },
         {
           "nome": "docente_responsavel",
-          "label": "Docente responsavel",
+          "label": "Docente responsável",
+          "secao": "Docência e Modalidade",
           "frente": true,
-          "dica": "responsável"
+          "span": 4,
+          "placeholder": "Nome do professor"
         },
         {
           "nome": "modalidade",
@@ -942,22 +915,70 @@
             "hibrida",
             "remota"
           ],
-          "frente": true
+          "frente": true,
+          "span": 2
+        },
+        {
+          "nome": "idioma",
+          "label": "Idioma",
+          "secao": "Oferta e Matrícula",
+          "tipo": "select",
+          "opcoes": [
+            "ingles",
+            "espanhol",
+            "frances",
+            "alemao",
+            "italiano",
+            "portugues",
+            "outro"
+          ],
+          "frente": true,
+          "span": 3
+        },
+        {
+          "nome": "periodo",
+          "label": "Período letivo",
+          "frente": true,
+          "span": 3,
+          "placeholder": "ex.: 2026-1",
+          "dica": "Ano e semestre (ex.: 2026-1)"
+        },
+        {
+          "nome": "carga_horaria",
+          "label": "Carga horária (horas)",
+          "tipo": "numero",
+          "frente": true,
+          "span": 3,
+          "placeholder": "Ex.: 60"
+        },
+        {
+          "nome": "discentes_matriculados",
+          "label": "Discentes matriculados",
+          "tipo": "numero",
+          "frente": true,
+          "span": 3,
+          "placeholder": "Ex.: 15"
         },
         {
           "nome": "ementa_resumo",
-          "label": "Ementa resumo",
+          "label": "Resumo da ementa",
+          "secao": "Ementa e Conteúdo Programático",
           "tipo": "area",
           "largo": true,
-          "dica": "resumo da ementa"
+          "span": 6,
+          "frente": true,
+          "placeholder": "Síntese dos tópicos abordados na disciplina"
         }
       ],
       "curso": [
         {
           "nome": "nome",
-          "label": "Nome",
+          "label": "Nome do curso",
+          "secao": "Identificação do Curso",
+          "obrigatorio": true,
           "frente": true,
-          "dica": "nome do curso"
+          "span": 6,
+          "placeholder": "Nome completo do curso"
         },
         {
           "nome": "tipo",
@@ -969,38 +990,45 @@
             "preparatorio",
             "intercultural"
           ],
-          "frente": true
+          "frente": true,
+          "span": 3
         },
         {
           "nome": "idioma",
           "label": "Idioma",
           "frente": true,
-          "dica": "idioma do curso"
+          "span": 3,
+          "placeholder": "Ex.: Inglês, Espanhol"
         },
         {
           "nome": "ies",
-          "label": "Ies",
+          "label": "IES",
           "frente": true,
-          "dica": "sigla da IES"
-        },
-        {
-          "nome": "publico_alvo",
-          "label": "Publico alvo",
-          "tipo": "lista",
-          "frente": true,
-          "dica": "a quem se destina"
+          "span": 2,
+          "placeholder": "Ex.: UFG"
         },
         {
           "nome": "parceiro",
-          "label": "Parceiro",
+          "label": "Instituição parceira",
           "frente": true,
-          "dica": "instituição parceira"
+          "span": 4,
+          "placeholder": "Nome da parceira estrangeira (se houver)"
+        },
+        {
+          "nome": "publico_alvo",
+          "label": "Público-alvo",
+          "secao": "Oferta e Participação",
+          "tipo": "lista",
+          "frente": true,
+          "span": 3,
+          "placeholder": "Ex.: Discentes, Docentes"
         },
         {
           "nome": "periodo",
-          "label": "Periodo",
+          "label": "Período letivo",
           "frente": true,
-          "dica": "'AAAA-S'"
+          "span": 3,
+          "placeholder": "ex.: 2026-1"
         },
         {
           "nome": "status",
@@ -1011,57 +1039,65 @@
             "concluido",
             "planejado"
           ],
-          "frente": true
+          "frente": true,
+          "span": 2
         },
         {
           "nome": "vagas",
           "label": "Vagas",
           "tipo": "numero",
           "frente": true,
-          "dica": "vagas ofertadas"
+          "span": 2
         },
         {
           "nome": "inscritos",
           "label": "Inscritos",
           "tipo": "numero",
           "frente": true,
-          "dica": "inscritos"
+          "span": 2
         },
         {
           "nome": "carga_horaria",
-          "label": "Carga horaria",
+          "label": "Carga horária (horas)",
+          "secao": "Características e Certificação",
           "tipo": "numero",
           "frente": true,
-          "dica": "horas"
+          "span": 2
         },
         {
           "nome": "certificacao",
-          "label": "Certificacao",
+          "label": "Emite certificado",
           "tipo": "booleano",
           "frente": true,
-          "dica": "emite certificado"
+          "span": 2
         },
         {
           "nome": "compartilhado_rede",
-          "label": "Compartilhado rede",
+          "label": "Compartilhado na rede",
           "tipo": "booleano",
           "frente": true,
-          "dica": "aberto às demais IES da rede"
+          "span": 2
         },
         {
           "nome": "descricao",
-          "label": "Descricao",
+          "label": "Descrição",
+          "secao": "Ementa e Conteúdo",
           "tipo": "area",
           "largo": true,
-          "dica": "descrição livre"
+          "span": 6,
+          "frente": true,
+          "placeholder": "Descrição livre dos objetivos e conteúdos do curso"
         }
       ],
       "evento": [
         {
           "nome": "titulo",
-          "label": "Titulo",
+          "label": "Título do evento",
+          "secao": "Identificação do Evento",
+          "obrigatorio": true,
           "frente": true,
-          "dica": "título do evento"
+          "span": 6,
+          "placeholder": "Nome ou título do evento"
         },
         {
           "nome": "tipo",
@@ -1076,91 +1112,100 @@
             "workshop",
             "outro"
           ],
-          "frente": true
+          "frente": true,
+          "span": 4
         },
         {
           "nome": "ies",
-          "label": "Ies",
+          "label": "IES anfitriã",
           "frente": true,
-          "dica": "sigla da IES anfitriã"
+          "span": 2,
+          "placeholder": "Ex.: UFG"
         },
         {
           "nome": "data_inicio",
-          "label": "Data inicio",
+          "label": "Data de início",
+          "secao": "Período e Formato",
           "tipo": "data",
-          "frente": true
+          "frente": true,
+          "span": 3
         },
         {
           "nome": "data_fim",
-          "label": "Data fim",
+          "label": "Data de término",
           "tipo": "data",
-          "frente": true
+          "frente": true,
+          "span": 3
         },
         {
           "nome": "idiomas",
           "label": "Idiomas",
           "tipo": "lista",
           "frente": true,
-          "dica": "idiomas do evento"
-        },
-        {
-          "nome": "publico_estimado",
-          "label": "Publico estimado",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "público total"
-        },
-        {
-          "nome": "publico_internacional",
-          "label": "Publico internacional",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "parcela estrangeira"
-        },
-        {
-          "nome": "paises_representados",
-          "label": "Paises representados",
-          "tipo": "lista",
-          "dica": "países presentes"
-        },
-        {
-          "nome": "parceiros",
-          "label": "Parceiros",
-          "tipo": "lista",
-          "frente": true,
-          "dica": "instituições parceiras"
-        },
-        {
-          "nome": "tema_vinculado",
-          "label": "Tema vinculado",
-          "dica": "tema estratégico — casa com temas.nome"
-        },
-        {
-          "nome": "local",
-          "label": "Local",
-          "dica": "local de realização"
+          "span": 3,
+          "placeholder": "Ex.: Português, Inglês"
         },
         {
           "nome": "transmissao_online",
-          "label": "Transmissao online",
+          "label": "Transmissão online",
           "tipo": "booleano",
           "frente": true,
-          "dica": "houve transmissão"
+          "span": 3
+        },
+        {
+          "nome": "publico_estimado",
+          "label": "Público estimado",
+          "secao": "Público e Parceiros",
+          "tipo": "numero",
+          "frente": true,
+          "span": 3
+        },
+        {
+          "nome": "publico_internacional",
+          "label": "Público internacional",
+          "tipo": "numero",
+          "frente": true,
+          "span": 3
+        },
+        {
+          "nome": "paises_representados",
+          "label": "Países representados",
+          "tipo": "lista",
+          "frente": true,
+          "span": 3,
+          "placeholder": "Ex.: Brasil, Portugal, França"
+        },
+        {
+          "nome": "parceiros",
+          "label": "Instituições parceiras",
+          "tipo": "lista",
+          "frente": true,
+          "span": 3,
+          "placeholder": "Ex.: UFG, USP, Univ. de Coimbra"
+        },
+        {
+          "nome": "local",
+          "label": "Local de realização",
+          "secao": "Informações Complementares",
+          "frente": true,
+          "span": 3,
+          "placeholder": "Ex.: Auditório Central"
+        },
+        {
+          "nome": "tema_vinculado",
+          "label": "Tema estratégico",
+          "frente": true,
+          "span": 3,
+          "placeholder": "Tema da rede vinculado"
         },
         {
           "nome": "descricao",
-          "label": "Descricao",
+          "label": "Descrição",
           "tipo": "area",
           "largo": true,
-          "dica": "descrição livre"
-        },
-        {
-          "nome": "registro",
-          "label": "Registro",
-          "tipo": "area",
-          "largo": true,
+          "span": 6,
           "frente": true,
-          "dica": "Falta o tipo de registro 'acolhimento' (acoes de acolhimento de estrangeiros no campus: recepcao, moradia, apoio ling…"
+          "placeholder": "Informações adicionais do evento"
         },
         {
           "nome": "seminario_anual_rede",
@@ -1996,58 +2041,36 @@
     "variantes": {
       "": [
         {
-          "nome": "traduzido",
-          "label": "Traduzido",
-          "tipo": "booleano",
+          "nome": "ppg",
+          "label": "Nome do PPG",
+          "obrigatorio": true,
           "frente": true,
-          "dica": "decide badge, contador e barra de progresso"
+          "span": 3,
+          "placeholder": "Ex.: PPG em Engenharia Elétrica"
         },
         {
           "nome": "idiomas",
-          "label": "Idiomas",
+          "label": "Idioma",
           "tipo": "lista",
           "frente": true,
-          "dica": "mesmos códigos de idioma;"
+          "span": 3,
+          "placeholder": "Ex.: Inglês, Espanhol",
+          "dica": "Idiomas em que a página está disponível"
         },
         {
           "nome": "link",
-          "label": "Link",
+          "label": "Link da página traduzida",
+          "tipo": "url",
           "frente": true,
-          "dica": "URL da versão traduzida"
-        },
-        {
-          "nome": "link_original",
-          "label": "Link original",
-          "dica": "URL da página do PPG em português."
-        },
-        {
-          "nome": "dominio",
-          "label": "Dominio",
-          "dica": "Domínio da IES, derivado de link_original."
-        },
-        {
-          "nome": "link_original_ok",
-          "label": "Link original ok",
-          "tipo": "booleano",
-          "dica": "A página em português respondeu na última verificação."
-        },
-        {
-          "nome": "traducao_confianca",
-          "label": "Traducao confianca",
-          "tipo": "select",
-          "opcoes": [
-            "hreflang",
-            "seletor_da_receita",
-            "rota_convencional",
-            "nao_encontrada",
-            "origem_indisponivel"
-          ],
-          "dica": "hreflang | seletor_da_receita | rota_convencional | nao_encontrada | origem_indisponivel — quão forte é o sinal."
+          "span": 4,
+          "placeholder": "https://..."
         },
         {
           "nome": "traducao_verificada_em",
-          "label": "Traducao verificada em",
-          "dica": "ISO da última verificação."
+          "label": "Data da verificação",
+          "tipo": "data",
+          "frente": true,
+          "span": 2
         }
       ]
     }
