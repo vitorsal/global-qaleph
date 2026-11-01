@@ -383,6 +383,32 @@ CREATE TABLE IF NOT EXISTS producoes_impacto_sociedade (
 CREATE INDEX IF NOT EXISTS idx_prod_impacto_rede_ies ON producoes_impacto_sociedade (rede_id, instituicao_id);
 CREATE INDEX IF NOT EXISTS idx_prod_impacto_tema ON producoes_impacto_sociedade (rede_id, tema_id);
 
+-- Produção Intelectual e Tecnológica (Acompanhamento e Gestão da Execução)
+CREATE TABLE IF NOT EXISTS producoes_intelectuais (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id) ON DELETE CASCADE,
+    instituicao_id VARCHAR(64) NOT NULL,
+    tema_id VARCHAR(128) NOT NULL,
+    fase_projeto VARCHAR(32) NOT NULL DEFAULT 'EXECUCAO_VIGENCIA' CHECK (fase_projeto IN ('DIAGNOSTICO_2017_2024', 'EXECUCAO_VIGENCIA')),
+    categoria VARCHAR(32) NOT NULL DEFAULT 'CIENTIFICA' CHECK (categoria IN ('CIENTIFICA', 'TECNOLOGICA', 'IMPACTO_SOCIEDADE', 'DIVULGACAO')),
+    subtipo VARCHAR(64),
+    titulo VARCHAR(500) NOT NULL,
+    is_destaque_impacto BOOLEAN NOT NULL DEFAULT FALSE,
+    descricao TEXT,
+    resultados_obtidos_esperados TEXT,
+    impactos_obtidos_esperados TEXT,
+    agencias_fomentadoras VARCHAR(255),
+    possui_credito_capes BOOLEAN NOT NULL DEFAULT FALSE,
+    registrado_lattes_inpi BOOLEAN NOT NULL DEFAULT FALSE,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_prod_intelectuais_rede ON producoes_intelectuais (rede_id, instituicao_id);
+CREATE INDEX IF NOT EXISTS idx_prod_intelectuais_tema ON producoes_intelectuais (rede_id, tema_id);
+CREATE INDEX IF NOT EXISTS idx_prod_intelectuais_fase ON producoes_intelectuais (rede_id, fase_projeto);
+CREATE INDEX IF NOT EXISTS idx_prod_intelectuais_categoria ON producoes_intelectuais (rede_id, categoria);
+CREATE OR REPLACE VIEW producao_cientifica AS SELECT * FROM producoes_intelectuais;
+
 
 
 -- ------------------------------------------------------------------------------

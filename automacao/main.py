@@ -29,6 +29,7 @@ from automacao.routers import (
     casa,
     mobilidade,
     impacto,
+    producoes,
     indicadores,
     redes,
     membros,
@@ -77,6 +78,7 @@ async def lifespan(app: FastAPI):
                 ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS titulo_producao VARCHAR(500);
                 ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS descricao_impacto TEXT;
                 ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS parceiro_envolvido VARCHAR(255);
+                CREATE OR REPLACE VIEW producao_cientifica AS SELECT * FROM producoes_intelectuais;
             """))
             conn.execute(text("""
                 INSERT INTO redes (id, nome, ativa, config)
@@ -178,6 +180,7 @@ app.include_router(curriculo.router)
 app.include_router(casa.router)
 app.include_router(mobilidade.router)
 app.include_router(impacto.router)
+app.include_router(producoes.router)
 app.include_router(indicadores.router)
 app.include_router(redes.router)
 app.include_router(membros.router)

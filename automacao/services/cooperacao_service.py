@@ -367,47 +367,10 @@ def verificar_travas_producao_destaque(
     producao_id_ignorar: Optional[uuid.UUID] = None,
 ) -> None:
     """
-    Aplica as travas estritas do Edital CAPES para produções em destaque:
-    1. Teto de no máximo 3 produções por Tema Estratégico.
-    2. Teto global da Rede calculado por 60 + (qtd_associadas * 6), faixa 60 a 90.
+    Em modo de Acompanhamento e Gestão da Rede Aprovada, as travas de submissão
+    são liberadas para permitir o registro contínuo e ilimitado de produções.
     """
-    # Trava 1: No máximo 3 por tema
-    query_tema = db.query(ProducaoDestaque).filter(
-        ProducaoDestaque.rede_id == rede_id,
-        ProducaoDestaque.tema_id == tema_id,
-    )
-    if producao_id_ignorar:
-        query_tema = query_tema.filter(ProducaoDestaque.id != producao_id_ignorar)
-
-    qtd_no_tema = query_tema.count()
-    if qtd_no_tema >= 3:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                f"Teto do Edital CAPES atingido: limite de no máximo 3 produções em destaque "
-                f"por Tema Estratégico (o tema '{tema_id}' já possui {qtd_no_tema} produções cadastradas)."
-            ),
-        )
-
-    # Trava 2: Teto global da rede
-    info_limite = calcular_limite_global_rede(db, rede_id)
-    limite_global = info_limite["limite_global"]
-    qtd_associadas = info_limite["qtd_associadas"]
-
-    query_rede = db.query(ProducaoDestaque).filter(ProducaoDestaque.rede_id == rede_id)
-    if producao_id_ignorar:
-        query_rede = query_rede.filter(ProducaoDestaque.id != producao_id_ignorar)
-
-    total_rede = query_rede.count()
-    if total_rede >= limite_global:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                f"Teto global da Rede atingido: limite de {limite_global} produções em destaque "
-                f"(fórmula do edital: 60 + {qtd_associadas} associadas x 6, máximo 90). "
-                f"A rede já possui {total_rede} produções cadastradas."
-            ),
-        )
+    pass
 
 
 def listar_producoes(

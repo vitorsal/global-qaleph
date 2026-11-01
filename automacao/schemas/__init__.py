@@ -67,6 +67,14 @@ from automacao.schemas.impacto import (
     ConsolidadoImpactoResponse,
     IesImpactoItem,
 )
+from automacao.schemas.producoes import (
+    FaseProjetoEnum,
+    CategoriaProducaoEnum,
+    ProducaoIntelectualCreate,
+    ProducaoIntelectualUpdate,
+    ProducaoIntelectualResponse,
+    EstatisticasProducoesResponse,
+)
 
 __all__ = [
     "GoogleAuthPayload",
@@ -97,4 +105,10 @@ __all__ = [
     "validar_payload_pedido_bolsa",
     "validar_regras_duracao_capes",
     "identificar_modalidade_bolsa",
+    "FaseProjetoEnum",
+    "CategoriaProducaoEnum",
+    "ProducaoIntelectualCreate",
+    "ProducaoIntelectualUpdate",
+    "ProducaoIntelectualResponse",
+    "EstatisticasProducoesResponse",
 ]

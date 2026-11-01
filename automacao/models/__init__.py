@@ -608,6 +608,39 @@ class ProducaoImpactoSociedade(Base):
     atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class ProducaoIntelectual(Base):
+    """Produção Intelectual e Tecnológica da Rede (Fases de Diagnóstico e Execução da Vigência)."""
+    __tablename__ = 'producoes_intelectuais'
+    __table_args__ = (
+        CheckConstraint(
+            "fase_projeto IN ('DIAGNOSTICO_2017_2024', 'EXECUCAO_VIGENCIA')",
+            name="ck_producoes_intelectuais_fase",
+        ),
+        CheckConstraint(
+            "categoria IN ('CIENTIFICA', 'TECNOLOGICA', 'IMPACTO_SOCIEDADE', 'DIVULGACAO')",
+            name="ck_producoes_intelectuais_categoria",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    instituicao_id = Column(String, nullable=False)  # IES de origem
+    tema_id = Column(String, nullable=False)  # Vínculo com o tema do projeto
+    fase_projeto = Column(String, default="EXECUCAO_VIGENCIA", nullable=False)  # DIAGNOSTICO_2017_2024, EXECUCAO_VIGENCIA
+    categoria = Column(String, default="CIENTIFICA", nullable=False)  # CIENTIFICA, TECNOLOGICA, IMPACTO_SOCIEDADE, DIVULGACAO
+    subtipo = Column(String, nullable=True)  # artigo, livro, patente, software, etc.
+    titulo = Column(String, nullable=False)
+    is_destaque_impacto = Column(Boolean, default=False, nullable=False)  # Flag: Destaque de impacto na sociedade
+    descricao = Column(Text, nullable=True)  # Resumo e contexto da cooperação
+    resultados_obtidos_esperados = Column(Text, nullable=True)
+    impactos_obtidos_esperados = Column(Text, nullable=True)
+    agencias_fomentadoras = Column(String, nullable=True)  # Entidades que financiaram/apoiam
+    possui_credito_capes = Column(Boolean, default=False, nullable=False)  # Menção obrigatória Código 001
+    registrado_lattes_inpi = Column(Boolean, default=False, nullable=False)  # Validação de PI e Currículo Lattes
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # Aliases semânticos para compatibilidade e clareza da modelagem
 InstituicaoRede = DiagnosticoIes
 ProjetoCooperacao = ProjetoCooperacaoAcademica
@@ -617,6 +650,7 @@ Parceria = AcordoCooperacao
 Cotutela = CotutelaDuplaTitulacao
 ParceriaNaoAcademica = ParceiroNaoAcademico
 ProducaoImpacto = ProducaoImpactoSociedade
+ProducaoCientifica = ProducaoIntelectual
 
 
 __all__ = [
@@ -654,5 +688,7 @@ __all__ = [
     "ParceriaNaoAcademica",
     "ProducaoImpactoSociedade",
     "ProducaoImpacto",
+    "ProducaoIntelectual",
+    "ProducaoCientifica",
 ]
 

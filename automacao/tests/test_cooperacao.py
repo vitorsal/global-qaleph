@@ -207,7 +207,7 @@ class TestCooperacao(unittest.TestCase):
 
     # ── 3. Produção Intelectual Relevante (Com Travas de Edital) ────────────
 
-    def test_trava_maximo_3_producoes_por_tema(self):
+    def test_registro_producoes_destaque_modo_gestao(self):
         tema = "TEMA-AGRO-SUSTENTAVEL"
 
         # 1ª produção - OK
@@ -221,16 +221,16 @@ class TestCooperacao(unittest.TestCase):
         self.assertEqual(res2.status_code, 201)
         self.assertTrue(res2.json()["is_impacto_nao_academico"])
 
-        # 3ª produção - OK (atinge o limite do tema)
+        # 3ª produção - OK
         p3 = {"tema_id": tema, "titulo": "Livro 3", "tipo_producao": "livro", "is_impacto_nao_academico": False}
         res3 = self.client.post(f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p3, headers=self.headers)
         self.assertEqual(res3.status_code, 201)
 
-        # 4ª produção no mesmo tema DEVE ser bloqueada com 422
-        p4 = {"tema_id": tema, "titulo": "Paper 4 Bloqueado", "tipo_producao": "artigo"}
+        # 4ª produção no mesmo tema: em modo de Gestão e Acompanhamento, é permitida com 201
+        p4 = {"tema_id": tema, "titulo": "Paper 4 Liberado", "tipo_producao": "artigo"}
         res4 = self.client.post(f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p4, headers=self.headers)
-        self.assertEqual(res4.status_code, 422)
-        self.assertIn("no máximo 3 produções em destaque por Tema", res4.json()["detail"])
+        self.assertEqual(res4.status_code, 201)
+        self.assertIn("id", res4.json())
 
         # Outro tema ainda pode cadastrar normalmente
         p_outro = {"tema_id": "OUTRO-TEMA", "titulo": "Paper Outro Tema", "tipo_producao": "artigo"}
