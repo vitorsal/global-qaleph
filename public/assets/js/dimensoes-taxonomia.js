@@ -341,59 +341,52 @@
           cadastro: {
             titulo: 'acordo / convênio',
             campos: [
-              'instituicao', 'pais', 'tipo',
-              'aluno_nome', 'ppg',
-              'fomento_origem', 'fomento_financiador', 'titulo_projeto',
+              'instituicao_id', 'nome_parceiro', 'pais',
+              'regiao_geografica', 'tipo_parceria',
+              'tema_id',
               'inicio', 'fim',
-              'instituicoes'
+              'descricao'
             ],
             gaveta: [
-              'numero_processo',
-              'arquivo'
+              'numero_processo'
             ],
-            obrigatorios: ['instituicao', 'pais', 'tipo', 'inicio'],
+            obrigatorios: ['instituicao_id', 'nome_parceiro', 'pais', 'regiao_geografica', 'tipo_parceria'],
             ajustes: {
-              instituicao: { label: 'Nome do parceiro', dica: '', span: 4 },
+              instituicao_id: { label: 'IES da Rede', dica: 'Sigla da IES participante (ex: UFG, USP)', span: 2 },
+              nome_parceiro: { label: 'Nome do parceiro internacional', dica: 'Instituição conveniada', span: 3 },
               pais: CAMPO_PAIS,
-              tipo: { label: 'Objeto', opcoes: OBJETO_CONVENIO, dica: '', span: 2 },
-              aluno_nome: {
-                label: 'Nome do discente', span: 4,
-                visivelQuando: { campo: 'tipo', valores: ['cotutela', 'dupla_titulacao'] },
-                obrigatorioQuando: { campo: 'tipo', valores: ['cotutela', 'dupla_titulacao'] },
-                dica: 'Obrigatório para cotutela e dupla titulação',
+              regiao_geografica: {
+                tipo: 'select',
+                label: 'Região geográfica',
+                opcoes: ['AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA', 'BRICS'],
+                span: 2,
+                dica: 'Região do parceiro'
               },
-              ppg: {
-                label: 'PPG', span: 2,
-                dica: 'Programa de pós-graduação envolvido',
-                visivelQuando: { campo: 'tipo', valores: ['cotutela', 'dupla_titulacao', 'projeto_cooperacao', 'rede_pesquisa'] },
+              tipo_parceria: {
+                tipo: 'select',
+                label: 'Tipo de parceria',
+                opcoes: ['ACADEMICA_CIENTIFICA', 'MULTISSETORIAL_INOVACAO'],
+                span: 2,
+                dica: 'Acadêmica/Científica ou Multissetorial/Inovação'
               },
-              fomento_origem: {
-                tipo: 'select', label: 'Origem do fomento',
-                opcoes: FOMENTO_ORIGEM, span: 3,
-                visivelQuando: { campo: 'tipo', valores: ['projeto_cooperacao', 'rede_pesquisa'] },
-              },
-              fomento_financiador: {
-                label: 'Financiador', span: 3,
-                dica: 'CAPES, CNPq, Horizon Europe, DAAD…',
-                visivelQuando: { campo: 'tipo', valores: ['projeto_cooperacao', 'rede_pesquisa'] },
-              },
-              titulo_projeto: {
-                label: 'Título do projeto / rede', largo: true,
-                dica: 'Nome do projeto ou rede de cooperação internacional',
-                visivelQuando: { campo: 'tipo', valores: ['projeto_cooperacao', 'rede_pesquisa'] },
+              tema_id: {
+                label: 'Tema Estratégico (opcional)',
+                span: 3,
+                dica: 'Vínculo opcional para acompanhamento na fase de execução'
               },
               inicio: CAMPO_INICIO,
               fim: CAMPO_FIM,
+              descricao: {
+                tipo: 'area',
+                label: 'Objeto / Descrição resumida',
+                largo: true,
+                dica: 'Descrição do instrumento de cooperação'
+              },
               numero_processo: {
-                label: 'Número do processo', span: 3,
-                dica: 'SEI ou equivalente, quando houver',
+                label: 'Número do processo',
+                span: 3,
+                dica: 'SEI ou equivalente, quando houver'
               },
-              arquivo: {
-                tipo: 'arquivo', label: 'PDF do acordo assinado', span: 3,
-                accept: 'application/pdf',
-                dicaArquivo: 'PDF, até 10 MB.',
-              },
-              instituicoes: CAMPO_INSTITUICOES,
             },
           },
         },
@@ -926,7 +919,7 @@
           cadastro: {
             campos: ['nome_organizacao', 'pais', 'tipo_parceiro',
                      'inicio', 'fim',
-                     'numero_processo', 'arquivo',
+                     'numero_processo',
                      'foco',
                      'objeto', 'resultado'],
             obrigatorios: ['nome_organizacao', 'pais', 'tipo_parceiro',
@@ -937,22 +930,10 @@
               tipo_parceiro: { label: 'Tipo de parceiro', dica: '', span: 2 },
               inicio: { tipo: 'data', label: 'Data de início', dica: '', span: 3 },
               fim: { tipo: 'data', label: 'Data de fim', dica: '', span: 3 },
-              // O instrumento, quando ha' um. Nenhum dos dois e'
-              // obrigatorio: "iniciativa estrategica" nao exige acordo
-              // assinado, e exigir o PDF faria a parceria com a prefeitura
-              // que comecou por oficio nao caber na tela.
-              //
-              // Os dois juntos na mesma linha porque sao a mesma coisa — o
-              // processo e o papel dele.
+              // Instrumento cadastral institucional — sem exigência de upload de PDF
               numero_processo: {
                 label: 'Número do processo', span: 3,
                 dica: 'SEI ou equivalente, quando houver',
-              },
-              arquivo: {
-                tipo: 'arquivo', label: 'PDF do acordo assinado', span: 3,
-                accept: 'application/pdf',
-                dicaArquivo: 'PDF, até 10 MB. Não se substitui depois de '
-                           + 'enviado — acordo novo entra como registro novo.',
               },
               foco: { label: 'Foco', dica: '', span: 2 },
               // Escrito, e nao escolhido. `foco` ja' classifica em sete

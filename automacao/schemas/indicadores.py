@@ -6,7 +6,7 @@ indicadores.py — Schemas Pydantic para Dimensões, Indicadores e Baselines do 
 from typing import Optional, List
 from datetime import date
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # ── Dimensão Indicador ─────────────────────────────────────────────────────
@@ -52,12 +52,35 @@ class DimensaoIndicadorUpdate(BaseModel):
 
 
 class DimensaoIndicadorResponse(DimensaoIndicadorBase):
-    """Retorno completo do indicador persistido."""
+    """Retorno completo do indicador persistido com cálculo de atingimento de meta e alerta de 80%."""
     id: UUID
     rede_id: str
     atualizado_em: Optional[date] = None
+    percentual_atingimento: Optional[float] = Field(None, description="Percentual de cumprimento da meta (executado / meta * 100)")
+    alerta_abaixo_80_porcento: bool = Field(False, description="Alerta se a execução estiver abaixo de 80% nos marcos de 2 e 5 anos")
+    alerta_marco_anos: Optional[str] = Field(None, description="Mensagem de alerta para os marcos de 2 e 5 anos do edital CAPES")
 
     model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode="after")
+    def calcular_metricas_meta(self):
+        if self.meta is not None and self.meta > 0:
+            val = self.valor if self.valor is not None else 0.0
+            pct = round((val / self.meta) * 100.0, 2)
+            self.percentual_atingimento = pct
+            if pct < 80.0:
+                self.alerta_abaixo_80_porcento = True
+                self.alerta_marco_anos = (
+                    f"Alerta: Atingimento em {pct}%, abaixo do limiar de 80% exigido nos marcos de 2 anos e 5 anos."
+                )
+            else:
+                self.alerta_abaixo_80_porcento = False
+                self.alerta_marco_anos = None
+        else:
+            self.percentual_atingimento = None
+            self.alerta_abaixo_80_porcento = False
+            self.alerta_marco_anos = None
+        return self
 
 
 # ── Dimensão Baseline ──────────────────────────────────────────────────────

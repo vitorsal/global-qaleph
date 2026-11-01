@@ -24,6 +24,7 @@ from automacao.routers import (
     planejamento,
     configuracoes,
     diagnostico,
+    cooperacao,
     curriculo,
     casa,
     mobilidade,
@@ -67,6 +68,8 @@ async def lifespan(app: FastAPI):
                 ALTER TABLE missoes_trabalho ADD COLUMN IF NOT EXISTS origem_registro VARCHAR(32) DEFAULT 'MANUAL_EXTERNO' NOT NULL;
                 CREATE OR REPLACE VIEW bolsas AS SELECT * FROM bolsas_mobilidade;
                 CREATE OR REPLACE VIEW missoes AS SELECT * FROM missoes_trabalho;
+                CREATE OR REPLACE VIEW parcerias AS SELECT * FROM acordos_cooperacao;
+                CREATE OR REPLACE VIEW cotutelas AS SELECT * FROM cotutelas_dupla_titulacao;
             """))
             conn.execute(text("""
                 INSERT INTO redes (id, nome, ativa, config)
@@ -163,6 +166,7 @@ app.include_router(orcamento.router)
 app.include_router(planejamento.router)
 app.include_router(configuracoes.router)
 app.include_router(diagnostico.router)
+app.include_router(cooperacao.router)
 app.include_router(curriculo.router)
 app.include_router(casa.router)
 app.include_router(mobilidade.router)

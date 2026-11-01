@@ -39,6 +39,16 @@ def listar_indicadores(
     return [DimensaoIndicadorResponse.model_validate(i) for i in indicadores]
 
 
+@router.get("/{rede_id}/alertas/metas-80", summary="Monitoramento de metas CAPES (limiar de 80% nos marcos de 2 e 5 anos)")
+def obter_alertas_metas(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Retorna o diagnóstico de conformidade com o limiar de 80% de cumprimento das metas."""
+    return indicadores_service.obter_resumo_alertas_metas(db=db, rede_id=rede_id)
+
+
 @router.get("/{rede_id}/{indicador_id}", response_model=DimensaoIndicadorResponse, summary="Obtém um indicador")
 def obter_indicador(
     rede_id: str,

@@ -168,8 +168,25 @@ class PlanoAcaoResponse(PlanoAcaoBase):
     id: UUID
     rede_id: str
     tema_nome: str
+    percentual_atingimento: float = Field(0.0, description="Percentual de cumprimento da meta / progresso da ação")
+    alerta_abaixo_80_porcento: bool = Field(False, description="Alerta se a execução estiver abaixo de 80% nos marcos de 2 e 5 anos")
+    alerta_marco_anos: Optional[str] = Field(None, description="Mensagem de alerta para os marcos de 2 e 5 anos do edital CAPES")
 
     model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode="after")
+    def calcular_alerta_80(self):
+        prog = float(self.progresso if self.progresso is not None else 0.0)
+        self.percentual_atingimento = prog
+        if prog < 80.0:
+            self.alerta_abaixo_80_porcento = True
+            self.alerta_marco_anos = (
+                f"Alerta: Execução da ação em {prog}%, abaixo do limiar de 80% exigido nos marcos de 2 anos e 5 anos."
+            )
+        else:
+            self.alerta_abaixo_80_porcento = False
+            self.alerta_marco_anos = None
+        return self
 
 
 class TemaComPlanosResponse(TemaResponse):

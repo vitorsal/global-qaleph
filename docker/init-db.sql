@@ -287,6 +287,61 @@ CREATE INDEX IF NOT EXISTS idx_missoes_rede ON missoes_trabalho (rede_id, pais_d
 CREATE INDEX IF NOT EXISTS idx_missoes_nivel ON missoes_trabalho (rede_id, instituicao_id, tema_id, projeto_id);
 CREATE OR REPLACE VIEW missoes AS SELECT * FROM missoes_trabalho;
 
+-- Dimensão 2: Cooperação e Visibilidade Internacional (Anexo III 6.2)
+CREATE TABLE IF NOT EXISTS acordos_cooperacao (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id) ON DELETE CASCADE,
+    instituicao_id VARCHAR(64) NOT NULL,
+    nome_parceiro VARCHAR(255) NOT NULL,
+    pais VARCHAR(128) NOT NULL,
+    regiao_geografica VARCHAR(64) NOT NULL CHECK (regiao_geografica IN ('AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA', 'BRICS')),
+    tipo_parceria VARCHAR(64) NOT NULL CHECK (tipo_parceria IN ('ACADEMICA_CIENTIFICA', 'MULTISSETORIAL_INOVACAO')),
+    tema_id VARCHAR(128),
+    data_inicio DATE,
+    data_fim DATE,
+    status VARCHAR(32) DEFAULT 'ativo' NOT NULL,
+    descricao TEXT,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_acordos_cooperacao_rede ON acordos_cooperacao (rede_id, instituicao_id);
+CREATE INDEX IF NOT EXISTS idx_acordos_cooperacao_tema ON acordos_cooperacao (rede_id, tema_id);
+CREATE OR REPLACE VIEW parcerias AS SELECT * FROM acordos_cooperacao;
+
+CREATE TABLE IF NOT EXISTS cotutelas_dupla_titulacao (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id) ON DELETE CASCADE,
+    ppg_id VARCHAR(64) NOT NULL,
+    instituicao_id VARCHAR(64),
+    tipo_titulacao VARCHAR(32) NOT NULL CHECK (tipo_titulacao IN ('COTUTELA', 'DUPLA_TITULACAO')),
+    ies_estrangeira VARCHAR(255) NOT NULL,
+    qtd_alunos_beneficiados INTEGER DEFAULT 0 NOT NULL CHECK (qtd_alunos_beneficiados >= 0),
+    ano_referencia INTEGER,
+    descricao TEXT,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_cotutelas_rede ON cotutelas_dupla_titulacao (rede_id, ppg_id);
+CREATE OR REPLACE VIEW cotutelas AS SELECT * FROM cotutelas_dupla_titulacao;
+
+CREATE TABLE IF NOT EXISTS producoes_destaque (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id) ON DELETE CASCADE,
+    tema_id VARCHAR(128) NOT NULL,
+    instituicao_id VARCHAR(64),
+    titulo VARCHAR(500) NOT NULL,
+    tipo_producao VARCHAR(64) NOT NULL,
+    ano INTEGER,
+    doi VARCHAR(255),
+    veiculo VARCHAR(255),
+    autores TEXT,
+    is_impacto_nao_academico BOOLEAN DEFAULT FALSE NOT NULL,
+    detalhes_impacto TEXT,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_producoes_destaque_rede ON producoes_destaque (rede_id, tema_id);
+
 
 
 -- ------------------------------------------------------------------------------

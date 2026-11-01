@@ -491,6 +491,215 @@
       ]
     }
   },
+  "acordos_cooperacao": {
+    "titulo": "acordo de cooperação internacional",
+    "variantes": {
+      "": [
+        {
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "frente": true,
+          "dica": "Sigla da IES participante (ex: UFG, USP)"
+        },
+        {
+          "nome": "nome_parceiro",
+          "label": "Nome do Parceiro Internacional",
+          "frente": true,
+          "dica": "Instituição estrangeira conveniada"
+        },
+        {
+          "nome": "pais",
+          "label": "País",
+          "frente": true,
+          "dica": "País do parceiro"
+        },
+        {
+          "nome": "regiao_geografica",
+          "label": "Região Geográfica",
+          "tipo": "select",
+          "opcoes": [
+            "AFRICA",
+            "AMERICA_NORTE",
+            "AMERICA_LATINA_CARIBE",
+            "ASIA",
+            "EUROPA",
+            "OCEANIA",
+            "BRICS"
+          ],
+          "frente": true,
+          "dica": "Região do parceiro no Edital CAPES"
+        },
+        {
+          "nome": "tipo_parceria",
+          "label": "Tipo de Parceria",
+          "tipo": "select",
+          "opcoes": [
+            "ACADEMICA_CIENTIFICA",
+            "MULTISSETORIAL_INOVACAO"
+          ],
+          "frente": true,
+          "dica": "Acadêmica/Científica ou Multissetorial/Inovação"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico (Opcional)",
+          "frente": true,
+          "dica": "Vínculo opcional para acompanhamento na fase de execução"
+        },
+        {
+          "nome": "data_inicio",
+          "label": "Data de Início",
+          "tipo": "data",
+          "frente": true
+        },
+        {
+          "nome": "data_fim",
+          "label": "Data de Fim",
+          "tipo": "data",
+          "frente": true
+        },
+        {
+          "nome": "descricao",
+          "label": "Descrição / Objeto",
+          "tipo": "area",
+          "largo": true,
+          "dica": "Descrição resumida da parceria (registro cadastral, sem anexo de PDF)"
+        }
+      ]
+    }
+  },
+  "cotutelas_dupla_titulacao": {
+    "titulo": "cotutela e dupla titulação",
+    "variantes": {
+      "": [
+        {
+          "nome": "ppg_id",
+          "label": "Código do PPG",
+          "frente": true,
+          "dica": "Código ou identificador do PPG participante"
+        },
+        {
+          "nome": "tipo_titulacao",
+          "label": "Tipo de Titulação",
+          "tipo": "select",
+          "opcoes": [
+            "COTUTELA",
+            "DUPLA_TITULACAO"
+          ],
+          "frente": true,
+          "dica": "'COTUTELA' ou 'DUPLA_TITULACAO'"
+        },
+        {
+          "nome": "ies_estrangeira",
+          "label": "IES Estrangeira Parceira",
+          "frente": true,
+          "dica": "Nome da universidade estrangeira"
+        },
+        {
+          "nome": "qtd_alunos_beneficiados",
+          "label": "Qtd. Alunos Beneficiados",
+          "tipo": "numero",
+          "frente": true,
+          "dica": "Total de discentes beneficiados pelo programa conjunto"
+        },
+        {
+          "nome": "ano_referencia",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "frente": true,
+          "dica": "Ano (2017 a 2024 para linha de base, ou >= 2026 para execução)"
+        },
+        {
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "frente": true,
+          "dica": "Sigla da IES promotora"
+        },
+        {
+          "nome": "descricao",
+          "label": "Descrição",
+          "tipo": "area",
+          "largo": true,
+          "dica": "Detalhes adicionais sobre o programa conjunto"
+        }
+      ]
+    }
+  },
+  "producoes_destaque": {
+    "titulo": "produção intelectual em destaque",
+    "variantes": {
+      "": [
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "frente": true,
+          "dica": "Tema Estratégico (obrigatório — limite de até 3 produções por tema)"
+        },
+        {
+          "nome": "titulo",
+          "label": "Título da Produção",
+          "frente": true,
+          "dica": "Título da produção intelectual indicada"
+        },
+        {
+          "nome": "tipo_producao",
+          "label": "Tipo de Produção",
+          "tipo": "select",
+          "opcoes": [
+            "artigo",
+            "livro",
+            "capitulo",
+            "patente",
+            "tecnica",
+            "outro"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "is_impacto_nao_academico",
+          "label": "Impacto Não-Acadêmico / Multissetorial",
+          "tipo": "booleano",
+          "frente": true,
+          "dica": "Marcar se a produção possui impacto econômico, social ou tecnológico direto"
+        },
+        {
+          "nome": "instituicao_id",
+          "label": "IES Indicante",
+          "frente": true,
+          "dica": "Sigla da IES que indicou a produção"
+        },
+        {
+          "nome": "ano",
+          "label": "Ano",
+          "tipo": "numero",
+          "frente": true
+        },
+        {
+          "nome": "doi",
+          "label": "DOI / Link",
+          "frente": true
+        },
+        {
+          "nome": "veiculo",
+          "label": "Periódico / Editora / Veículo",
+          "frente": true
+        },
+        {
+          "nome": "autores",
+          "label": "Autores",
+          "tipo": "area",
+          "largo": true
+        },
+        {
+          "nome": "detalhes_impacto",
+          "label": "Detalhes do Impacto",
+          "tipo": "area",
+          "largo": true,
+          "dica": "Descrição dos resultados e impactos obtidos ou esperados"
+        }
+      ]
+    }
+  },
   "convenios": {
     "titulo": "convênio",
     "variantes": {

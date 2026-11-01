@@ -39,6 +39,23 @@ from automacao.schemas.pedidos import (
     validar_regras_duracao_capes,
     identificar_modalidade_bolsa,
 )
+from automacao.schemas.cooperacao import (
+    RegiaoGeograficaEnum,
+    TipoParceriaEnum,
+    TipoTitulacaoEnum,
+    AcordoCooperacaoCreate,
+    AcordoCooperacaoUpdate,
+    AcordoCooperacaoResponse,
+    EstatisticasAcordosResponse,
+    CotutelaDuplaTitulacaoCreate,
+    CotutelaDuplaTitulacaoUpdate,
+    CotutelaDuplaTitulacaoResponse,
+    ResumoCotutelasResponse,
+    ProducaoDestaqueCreate,
+    ProducaoDestaqueUpdate,
+    ProducaoDestaqueResponse,
+    EstatisticasProducoesDestaqueResponse,
+)
 
 __all__ = [
     "GoogleAuthPayload",
