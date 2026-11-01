@@ -22,6 +22,8 @@ from automacao.schemas.governanca import (
     MarcoGovernancaCreate,
     MarcoGovernancaUpdate,
     MarcoGovernancaResponse,
+    AcaoComunicacaoCreate,
+    AcaoComunicacaoResponse,
 )
 from automacao.services import governanca_service
 
@@ -331,3 +333,96 @@ def atualizar_marco_direto(
         marco_id=marco_id,
         dados=dados,
     )
+
+
+# ── 4. Ações de Comunicação (Subdomínio de Governança) ──────────────────────
+
+@router.get(
+    "/{rede_id}/comunicacao",
+    response_model=List[AcaoComunicacaoResponse],
+    summary="Lista ações de comunicação ordenadas por data descrescente (Histórico de Comunicação)",
+)
+def listar_acoes_comunicacao_com_rede(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[AcaoComunicacaoResponse]:
+    """Lista todas as ações de comunicação da rede ordenadas por data decrescente."""
+    return governanca_service.listar_acoes_comunicacao(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/comunicacao",
+    response_model=List[AcaoComunicacaoResponse],
+    summary="Lista ações de comunicação da rede padrão",
+)
+def listar_acoes_comunicacao_padrao(
+    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[AcaoComunicacaoResponse]:
+    id_rede = rede_id or settings.CGT_REDE
+    return governanca_service.listar_acoes_comunicacao(db=db, rede_id=id_rede)
+
+
+@router.post(
+    "/{rede_id}/comunicacao",
+    response_model=AcaoComunicacaoResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Registra nova ação de comunicação da Rede",
+)
+def criar_acao_comunicacao_com_rede(
+    rede_id: str,
+    dados: AcaoComunicacaoCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AcaoComunicacaoResponse:
+    """Registra uma nova ação de comunicação ou divulgação científica."""
+    return governanca_service.criar_acao_comunicacao(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.post(
+    "/comunicacao",
+    response_model=AcaoComunicacaoResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Registra nova ação de comunicação na rede padrão",
+)
+def criar_acao_comunicacao_padrao(
+    dados: AcaoComunicacaoCreate,
+    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AcaoComunicacaoResponse:
+    id_rede = rede_id or settings.CGT_REDE
+    return governanca_service.criar_acao_comunicacao(db=db, rede_id=id_rede, dados=dados)
+
+
+@router.delete(
+    "/{rede_id}/comunicacao/{acao_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove registro de ação de comunicação",
+)
+def deletar_acao_comunicacao_com_rede(
+    rede_id: str,
+    acao_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    governanca_service.deletar_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)
+
+
+@router.delete(
+    "/comunicacao/{acao_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove registro de ação de comunicação direto por ID",
+)
+def deletar_acao_comunicacao_direto(
+    acao_id: UUID,
+    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    id_rede = rede_id or settings.CGT_REDE
+    governanca_service.deletar_acao_comunicacao(db=db, rede_id=id_rede, acao_id=acao_id)
+
+

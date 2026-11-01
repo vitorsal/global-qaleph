@@ -18,6 +18,7 @@ from automacao.models import (
     MembroComite,
     PlanoGovernanca,
     MarcoGovernanca,
+    AcaoComunicacao,
     DiagnosticoIes,
     PainelConfig,
 )
@@ -90,6 +91,7 @@ class TestGovernanca(unittest.TestCase):
         self.db.commit()
 
     def limpar_banco(self):
+        self.db.query(AcaoComunicacao).filter(AcaoComunicacao.rede_id == self.rede_id).delete()
         self.db.query(MembroComite).delete()
         self.db.query(ComiteRede).filter(ComiteRede.rede_id == self.rede_id).delete()
         self.db.query(PlanoGovernanca).filter(PlanoGovernanca.rede_id == self.rede_id).delete()
@@ -307,6 +309,104 @@ class TestGovernanca(unittest.TestCase):
                 percentual_cumprimento_metas=72.0,  # < 80%
             )
 
+    # ── 4. Ações de Comunicação (Subdomínio de Governança) ──────────────────
+
+    def test_crud_acoes_comunicacao(self):
+        """Testa o ciclo completo de registro, listagem decrescente e exclusão de ações de comunicação."""
+        # 1. Cadastrar 3 ações com datas distintas
+        a1 = {
+            "data_publicacao": "2026-03-01",
+            "tipo_midia": "SITE_INSTITUCIONAL",
+            "idioma": "PORTUGUES",
+            "titulo_acao": "Lançamento do Portal da Rede Global CAPES",
+            "url_comprovacao": "https://rede.ufg.br/noticia-1",
+        }
+        a2 = {
+            "data_publicacao": "2026-05-15",
+            "tipo_midia": "IMPRENSA",
+            "idioma": "INGLES",
+            "titulo_acao": "International Press Release: CAPES Global Network",
+            "url_comprovacao": "https://nature.com/news/capes-global-network",
+        }
+        a3 = {
+            "data_publicacao": "2026-02-10",
+            "tipo_midia": "REDE_SOCIAL",
+            "idioma": "ESPANHOL",
+            "titulo_acao": "Campaña en Redes Sociales sobre Becas Sandwich",
+            "url_comprovacao": "https://instagram.com/p/capesglobal",
+        }
+
+        res1 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=a1, headers=self.headers)
+        self.assertEqual(res1.status_code, 201)
+        res2 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=a2, headers=self.headers)
+        self.assertEqual(res2.status_code, 201)
+        res3 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=a3, headers=self.headers)
+        self.assertEqual(res3.status_code, 201)
+
+        acao2_id = res2.json()["id"]
+
+        # 2. Listar e verificar ordenação decrescente por data_publicacao
+        res_list = self.client.get(f"/api/governanca/{self.rede_id}/comunicacao", headers=self.headers)
+        self.assertEqual(res_list.status_code, 200)
+        acoes = res_list.json()
+        self.assertEqual(len(acoes), 3)
+
+        # Datas esperadas em ordem decrescente: 2026-05-15, 2026-03-01, 2026-02-10
+        self.assertEqual(acoes[0]["data_publicacao"], "2026-05-15")
+        self.assertEqual(acoes[0]["tipo_midia"], "IMPRENSA")
+        self.assertEqual(acoes[0]["idioma"], "INGLES")
+
+        self.assertEqual(acoes[1]["data_publicacao"], "2026-03-01")
+        self.assertEqual(acoes[1]["tipo_midia"], "SITE_INSTITUCIONAL")
+
+        self.assertEqual(acoes[2]["data_publicacao"], "2026-02-10")
+        self.assertEqual(acoes[2]["tipo_midia"], "REDE_SOCIAL")
+
+        # 3. Remover ação
+        res_del = self.client.delete(f"/api/governanca/{self.rede_id}/comunicacao/{acao2_id}", headers=self.headers)
+        self.assertEqual(res_del.status_code, 204)
+
+        # 4. Verificar se a contagem caiu para 2
+        res_list2 = self.client.get(f"/api/governanca/{self.rede_id}/comunicacao", headers=self.headers)
+        self.assertEqual(len(res_list2.json()), 2)
+
+        # 5. Tentar remover novamente -> 404
+        res_del_404 = self.client.delete(f"/api/governanca/{self.rede_id}/comunicacao/{acao2_id}", headers=self.headers)
+        self.assertEqual(res_del_404.status_code, 404)
+
+    def test_validacao_acoes_comunicacao(self):
+        """Validação de enums e campos obrigatórios para ações de comunicação."""
+        # tipo_midia inválido
+        payload_midia_invalida = {
+            "data_publicacao": "2026-04-01",
+            "tipo_midia": "TELEVISAO_LOCAL",  # Não existe no Enum
+            "idioma": "PORTUGUES",
+            "titulo_acao": "Entrevista",
+        }
+        res1 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=payload_midia_invalida, headers=self.headers)
+        self.assertEqual(res1.status_code, 422)
+
+        # idioma inválido
+        payload_idioma_invalido = {
+            "data_publicacao": "2026-04-01",
+            "tipo_midia": "EVENTO",
+            "idioma": "MANDARIM",  # Não existe no Enum
+            "titulo_acao": "Workshop Internacional",
+        }
+        res2 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=payload_idioma_invalido, headers=self.headers)
+        self.assertEqual(res2.status_code, 422)
+
+        # título muito curto (< 2 chars)
+        payload_titulo_curto = {
+            "data_publicacao": "2026-04-01",
+            "tipo_midia": "OUTRO",
+            "idioma": "OUTRO",
+            "titulo_acao": "X",
+        }
+        res3 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=payload_titulo_curto, headers=self.headers)
+        self.assertEqual(res3.status_code, 422)
+
 
 if __name__ == "__main__":
     unittest.main()
+

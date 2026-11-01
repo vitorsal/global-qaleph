@@ -728,6 +728,31 @@ class MarcoGovernanca(Base):
     atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class AcaoComunicacao(Base):
+    """Rastreamento de ações de comunicação e divulgação científica (subdomínio de Governança)."""
+    __tablename__ = 'acoes_comunicacao'
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_midia IN ('SITE_INSTITUCIONAL', 'REDE_SOCIAL', 'IMPRENSA', 'EVENTO', 'OUTRO')",
+            name="ck_acoes_comunicacao_tipo_midia",
+        ),
+        CheckConstraint(
+            "idioma IN ('PORTUGUES', 'INGLES', 'ESPANHOL', 'OUTRO')",
+            name="ck_acoes_comunicacao_idioma",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id', ondelete='CASCADE'), nullable=False)
+    data_publicacao = Column(Date, nullable=False)
+    tipo_midia = Column(String, nullable=False)  # 'SITE_INSTITUCIONAL', 'REDE_SOCIAL', 'IMPRENSA', 'EVENTO', 'OUTRO'
+    idioma = Column(String, nullable=False)  # 'PORTUGUES', 'INGLES', 'ESPANHOL', 'OUTRO'
+    titulo_acao = Column(String, nullable=False)
+    url_comprovacao = Column(String, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # Aliases semânticos para compatibilidade e clareza da modelagem
 InstituicaoRede = DiagnosticoIes
 ProjetoCooperacao = ProjetoCooperacaoAcademica
@@ -740,6 +765,7 @@ ProducaoImpacto = ProducaoImpactoSociedade
 ProducaoCientifica = ProducaoIntelectual
 Comite = ComiteRede
 Marco = MarcoGovernanca
+Comunicacao = AcaoComunicacao
 
 
 __all__ = [
@@ -785,5 +811,7 @@ __all__ = [
     "PlanoGovernanca",
     "MarcoGovernanca",
     "Marco",
+    "AcaoComunicacao",
+    "Comunicacao",
 ]
 

@@ -89,6 +89,10 @@ from automacao.schemas.governanca import (
     MarcoGovernancaCreate,
     MarcoGovernancaUpdate,
     MarcoGovernancaResponse,
+    TipoMidiaComunicacaoEnum,
+    IdiomaComunicacaoEnum,
+    AcaoComunicacaoCreate,
+    AcaoComunicacaoResponse,
 )
 
 __all__ = [
@@ -139,4 +143,8 @@ __all__ = [
     "MarcoGovernancaCreate",
     "MarcoGovernancaUpdate",
     "MarcoGovernancaResponse",
+    "TipoMidiaComunicacaoEnum",
+    "IdiomaComunicacaoEnum",
+    "AcaoComunicacaoCreate",
+    "AcaoComunicacaoResponse",
 ]

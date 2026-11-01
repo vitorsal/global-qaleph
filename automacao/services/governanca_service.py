@@ -16,6 +16,7 @@ from automacao.models import (
     MembroComite,
     PlanoGovernanca,
     MarcoGovernanca,
+    AcaoComunicacao,
     DiagnosticoIes,
     PainelConfig,
 )
@@ -30,6 +31,7 @@ from automacao.schemas.governanca import (
     MarcoGovernancaCreate,
     MarcoGovernancaUpdate,
     MarcoGovernancaResponse,
+    AcaoComunicacaoCreate,
 )
 
 
@@ -399,3 +401,64 @@ def atualizar_marco(
     db.commit()
     db.refresh(marco)
     return _enriquecer_marco_response(marco)
+
+
+# ── 5. Comunicação e Divulgação Científica (Subdomínio de Governança) ────────
+
+def listar_acoes_comunicacao(db: Session, rede_id: str) -> List[AcaoComunicacao]:
+    """Lista ações de comunicação ordenadas por data de publicação descrescente."""
+    return db.query(AcaoComunicacao).filter(
+        AcaoComunicacao.rede_id == rede_id,
+    ).order_by(
+        AcaoComunicacao.data_publicacao.desc(),
+        AcaoComunicacao.criado_em.desc(),
+    ).all()
+
+
+def obter_acao_comunicacao(db: Session, rede_id: str, acao_id: uuid.UUID) -> AcaoComunicacao:
+    """Recupera uma ação de comunicação por UUID."""
+    acao = db.query(AcaoComunicacao).filter(
+        AcaoComunicacao.id == acao_id,
+        AcaoComunicacao.rede_id == rede_id,
+    ).first()
+    if not acao:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Ação de comunicação '{acao_id}' não encontrada na rede '{rede_id}'.",
+        )
+    return acao
+
+
+def criar_acao_comunicacao(
+    db: Session,
+    rede_id: str,
+    dados: AcaoComunicacaoCreate,
+) -> AcaoComunicacao:
+    """Registra uma nova ação de comunicação/divulgação da rede."""
+    tipo_midia_str = dados.tipo_midia.value if hasattr(dados.tipo_midia, "value") else str(dados.tipo_midia).upper()
+    idioma_str = dados.idioma.value if hasattr(dados.idioma, "value") else str(dados.idioma).upper()
+
+    acao = AcaoComunicacao(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        data_publicacao=dados.data_publicacao,
+        tipo_midia=tipo_midia_str,
+        idioma=idioma_str,
+        titulo_acao=dados.titulo_acao.strip(),
+        url_comprovacao=dados.url_comprovacao.strip() if dados.url_comprovacao else None,
+        criado_em=datetime.now(timezone.utc),
+        atualizado_em=datetime.now(timezone.utc),
+    )
+    db.add(acao)
+    db.commit()
+    db.refresh(acao)
+    return acao
+
+
+def deletar_acao_comunicacao(db: Session, rede_id: str, acao_id: uuid.UUID) -> None:
+    """Remove o registro de uma ação de comunicação."""
+    acao = obter_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)
+    db.delete(acao)
+    db.commit()
+
+

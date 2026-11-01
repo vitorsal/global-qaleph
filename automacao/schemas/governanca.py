@@ -224,3 +224,56 @@ class MarcoGovernancaResponse(BaseModel):
     atualizado_em: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ── Schemas de Comunicação (Subdomínio de Governança) ────────────────────────
+
+class TipoMidiaComunicacaoEnum(str, Enum):
+    SITE_INSTITUCIONAL = "SITE_INSTITUCIONAL"
+    REDE_SOCIAL = "REDE_SOCIAL"
+    IMPRENSA = "IMPRENSA"
+    EVENTO = "EVENTO"
+    OUTRO = "OUTRO"
+
+
+class IdiomaComunicacaoEnum(str, Enum):
+    PORTUGUES = "PORTUGUES"
+    INGLES = "INGLES"
+    ESPANHOL = "ESPANHOL"
+    OUTRO = "OUTRO"
+
+
+class AcaoComunicacaoBase(BaseModel):
+    data_publicacao: date = Field(..., description="Data em que a matéria ou postagem foi veiculada")
+    tipo_midia: TipoMidiaComunicacaoEnum = Field(..., description="SITE_INSTITUCIONAL, REDE_SOCIAL, IMPRENSA, EVENTO, OUTRO")
+    idioma: IdiomaComunicacaoEnum = Field(..., description="PORTUGUES, INGLES, ESPANHOL, OUTRO")
+    titulo_acao: str = Field(..., min_length=2, description="Título da matéria, release, post ou campanha")
+    url_comprovacao: Optional[str] = Field(None, description="Link público ou URL de comprovação")
+
+    @field_validator("tipo_midia", mode="before")
+    @classmethod
+    def normalizar_tipo_midia(cls, v):
+        if isinstance(v, str):
+            return v.strip().upper()
+        return v
+
+    @field_validator("idioma", mode="before")
+    @classmethod
+    def normalizar_idioma(cls, v):
+        if isinstance(v, str):
+            return v.strip().upper()
+        return v
+
+
+class AcaoComunicacaoCreate(AcaoComunicacaoBase):
+    pass
+
+
+class AcaoComunicacaoResponse(AcaoComunicacaoBase):
+    id: UUID
+    rede_id: str
+    criado_em: Optional[datetime] = None
+    atualizado_em: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+

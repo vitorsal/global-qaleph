@@ -464,6 +464,20 @@ CREATE TABLE IF NOT EXISTS marcos_governanca (
 CREATE INDEX IF NOT EXISTS idx_marcos_governanca_rede ON marcos_governanca (rede_id);
 CREATE INDEX IF NOT EXISTS idx_marcos_governanca_tipo ON marcos_governanca (rede_id, tipo_marco);
 
+CREATE TABLE IF NOT EXISTS acoes_comunicacao (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id) ON DELETE CASCADE,
+    data_publicacao DATE NOT NULL,
+    tipo_midia VARCHAR(32) NOT NULL CHECK (tipo_midia IN ('SITE_INSTITUCIONAL', 'REDE_SOCIAL', 'IMPRENSA', 'EVENTO', 'OUTRO')),
+    idioma VARCHAR(32) NOT NULL CHECK (idioma IN ('PORTUGUES', 'INGLES', 'ESPANHOL', 'OUTRO')),
+    titulo_acao VARCHAR(500) NOT NULL,
+    url_comprovacao VARCHAR(500),
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_acoes_comunicacao_rede ON acoes_comunicacao (rede_id);
+CREATE INDEX IF NOT EXISTS idx_acoes_comunicacao_data ON acoes_comunicacao (rede_id, data_publicacao DESC);
+
 
 
 -- ------------------------------------------------------------------------------
