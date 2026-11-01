@@ -1026,6 +1026,12 @@ Inventário de páginas traduzidas (Item 12.1.12.b do Edital).
 | `data_identificacao` | string | Data de identificacao do risco e data_revisao/proxima_revisao. O criterio exige mecanismos de identificar, AVALIAR e mitigar riscos ao longo da execucao; sem datas o registro nao tem ciclo de reavaliacao e nao se sabe se um risco 'aberto' foi olhado uma vez ou nunca mais. *(sugerido)* |
 | `revisado_em` | string | Data da ultima revisao do risco (e, opcionalmente, tema/IES afetada). O Comite Gestor deve avaliar regularmente as atividades e a governanca/mitigacao de riscos vale 10 pontos na analise de merito; sem data de revisao nao se distingue risco monitorado de risco esquecido no cadastro. *(sugerido)* |
 
+*Nota de Governança / KPIs da Matriz de Riscos (migrado do protótipo legado):*
+- **Taxa de Mitigação**: `mitigados / total` (percentual de riscos com status `mitigado` ou ação aplicada).
+- **Riscos Abertos**: Contagem de riscos com status `aberto` (requerem atenção do Comitê Gestor).
+- **Alto Impacto**: Contagem de riscos com impacto `alto` (riscos críticos).
+- **Cores padrão de probabilidade/impacto**: Alta (`#c0392b`), Média (`#d97706`), Baixa (`#2E7D32`).
+
 ### `pedidos` — um pedido por documento
 
 A interface escreve nos dois sentidos, e por caminhos diferentes:

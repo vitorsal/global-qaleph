@@ -38,7 +38,7 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 | `/{rede}/producao-cientifica` | *Redireciona (HTTP 302)* | Unificado na Dimensão 6 (`/{rede}/dimensoes/producao/`) |
 | `/{rede}/beneficiarios` | `/redes/beneficiarios/index.html` | Cadastro e fichas de bolsistas e participantes |
 | `/{rede}/comunicacao` | `/redes/comunicacao/index.html` | Ações de visibilidade, tradução e sites dos PPGs |
-| `/{rede}/riscos` | `/redes/riscos/index.html` | Matriz de gestão de riscos e contingências |
+| `/{rede}/riscos` | *Redireciona (HTTP 302)* | Unificado na Dimensão 1 (`/{rede}/dimensoes/governanca/`) |
 | `/{rede}/capes-pedidos` | `/redes/capes-pedidos/index.html` | Fila de análise e deliberação de pedidos de gasto |
 | `/{rede}/relatorios` | `/redes/relatorios/index.html` | Cronograma e prestação de contas dos relatórios |
 | `/{rede}/orcamento` | `/redes/orcamento/index.html` | Execução orçamentária, repasses e despesas |

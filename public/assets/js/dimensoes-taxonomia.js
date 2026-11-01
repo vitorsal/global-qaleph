@@ -300,7 +300,6 @@
         },
         {
           colecao: 'riscos', titulo: 'Riscos',
-          detalhe: 'riscos',
           colunas: [
             { campo: 'titulo', label: 'Risco' },
             { campo: 'probabilidade', label: 'Probab.', tipo: 'badge' },

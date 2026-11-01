@@ -1196,7 +1196,7 @@
                   verificar: s => s.tem.comiteGestor },
                 { label: 'Coordenadores de tema definidos', descricao: 'Cada tema tem um coordenador designado',          modulo: 'plano-acao',
                   verificar: s => temTodos(s.temas, t => !!t.coordenador) },
-                { label: 'Riscos cadastrados',              descricao: 'Ao menos 1 risco registrado com mitigação',       modulo: 'riscos',
+                { label: 'Riscos cadastrados',              descricao: 'Ao menos 1 risco registrado com mitigação',       modulo: 'governanca',
                   verificar: s => temAlgum(s.riscos, r => !!r.mitigacao) },
                 { label: 'Infraestrutura de RI registrada', descricao: 'Unidade de RI e capacitação linguística por IES', modulo: 'diagnostico',
                   verificar: s => temTodos(s.ies, i => !!(i.infraestrutura && i.infraestrutura.unidade_ri)) },
