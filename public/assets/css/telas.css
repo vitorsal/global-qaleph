@@ -1615,12 +1615,11 @@ html.darkmode .fc-data-btn {
 .cf-orc-env:not(:first-child) .cf-orc-legenda { color: var(--color-text-mid); }
 
 .cf-orc-cab {
-    display: grid; gap: var(--space-sm, 8px);
-    grid-template-columns: minmax(200px, 300px);
-    align-items: end;
-}
-.cf-orc-cab-somente-total {
-    margin-bottom: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+    margin-bottom: 8px;
 }
 .cf-orc-cab label {
     display: flex;
@@ -1628,6 +1627,38 @@ html.darkmode .fc-data-btn {
     gap: 4px;
     font-size: 13px;
     font-weight: 500;
+}
+.cf-orc-label-total {
+    flex: 1 1 200px;
+    max-width: 260px;
+}
+.cf-orc-label-fonte {
+    flex: 1 1 220px;
+    max-width: 280px;
+}
+.cf-orc-label-fonte-nome {
+    flex: 1 1 240px;
+    max-width: 300px;
+}
+.cf-orc-cab .cf-orc-fonte {
+    height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: var(--radius-sm, 4px);
+    background: var(--color-bg, #fff);
+    font-size: 13px;
+    color: var(--color-text, #222);
+}
+.cf-orc-cab .cf-orc-fonte-nome {
+    height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: var(--radius-sm, 4px);
+    background: var(--color-bg, #fff);
+    font-size: 13px;
+}
+.cf-orc-cab .fc-moeda {
+    height: 38px;
 }
 .cf-orc-opt {
     font-weight: var(--font-w-regular, 400);
@@ -1767,9 +1798,11 @@ html.darkmode .fc-data-btn {
     color: var(--cgt-alerta-fg, #B26A00);
 }
 
-@media (max-width: 860px) {
-    .cf-orc-cab { grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 560px) {
-    .cf-orc-cab { grid-template-columns: 1fr; }
+@media (max-width: 768px) {
+    .cf-orc-label-total,
+    .cf-orc-label-fonte,
+    .cf-orc-label-fonte-nome {
+        flex: 1 1 100%;
+        max-width: 100%;
+    }
 }

@@ -27,7 +27,7 @@ from automacao.services.redes_service import exigir_pode_gerir_rede
 # ── Vocabulário controlado (espelha execucaoFinanceira.ts e SCHEMA.md) ────
 
 RUBRICAS = ["missoes_trabalho", "acoes_institucionais", "manutencao_projetos", "bolsas"]
-FONTES = ["capes", "fap", "contrapartida_ies", "internacional", "outra"]
+FONTES = ["capes", "cnpq", "fapeg", "fap", "contrapartida_ies", "internacional", "outra"]
 NIVEIS = ["comite_gestor", "tema", "projeto"]
 ESCOPOS = ["tema", "ies"]
 NATUREZAS = ["custeio", "capital", "missoes", "bolsas"]

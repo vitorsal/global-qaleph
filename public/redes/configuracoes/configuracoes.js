@@ -973,16 +973,13 @@
 
     /* ---------- Orçamento: o envelope e a distribuição ---------- */
 
-    // As cinco origens do schema, com o nome que quem implanta a rede conhece.
-    // O catálogo traz `capes | fap | contrapartida_ies | internacional | outra`
-    // — vocabulário de banco, que numa tela de implantação faz escolher no
-    // chute.
+    // As origens do recurso financeiro da rede.
     const FONTES_ORC = [
-        { valor: 'capes', label: 'CAPES-Global (o repasse do edital)' },
-        { valor: 'fap', label: 'Fundação de Amparo à Pesquisa (FAP)' },
-        { valor: 'outra', label: 'Outra agência ou edital' },
-        { valor: 'contrapartida_ies', label: 'Contrapartida da IES' },
-        { valor: 'internacional', label: 'Parceiro internacional' },
+        { valor: 'capes', label: 'CAPES' },
+        { valor: 'cnpq', label: 'CNPq' },
+        { valor: 'fapeg', label: 'FAPEG' },
+        { valor: 'fap', label: 'Outra FAP estadual' },
+        { valor: 'outra', label: 'Outro' },
     ];
 
     // As QUATRO do edital, e não três. `acoes_institucionais` é o pote que o
@@ -1126,6 +1123,47 @@
     }
 
     /**
+     * Mapeia a fonte e fonte_nome gravadas no banco para o valor correspondente no select.
+     */
+    function resolverFonteSelect(fonte, fonteNome) {
+        const f = String(fonte || '').toLowerCase().trim();
+        const fn = String(fonteNome || '').toUpperCase().trim();
+        if (!f || f === 'capes') return 'capes';
+        if (f === 'cnpq' || fn === 'CNPQ') return 'cnpq';
+        if (f === 'fapeg' || (f === 'fap' && fn === 'FAPEG')) return 'fapeg';
+        if (f === 'fap') return 'fap';
+        if (f === 'outra' || f === 'outro') return 'outra';
+        return 'outra';
+    }
+
+    /**
+     * Extrai fonte e fonte_nome normalizadas a partir dos campos do envelope.
+     */
+    function extrairFonteEnvelope(env) {
+        const select = env.querySelector('.cf-orc-fonte');
+        const inputNome = env.querySelector('.cf-orc-fonte-nome');
+        const valSelect = select ? select.value : 'capes';
+        const textoNome = inputNome ? inputNome.value.trim() : '';
+
+        if (valSelect === 'capes') {
+            return { fonte: 'capes', fonte_nome: '' };
+        }
+        if (valSelect === 'cnpq') {
+            return { fonte: 'cnpq', fonte_nome: 'CNPq' };
+        }
+        if (valSelect === 'fapeg') {
+            return { fonte: 'fap', fonte_nome: 'FAPEG' };
+        }
+        if (valSelect === 'fap') {
+            return { fonte: 'fap', fonte_nome: textoNome };
+        }
+        if (valSelect === 'outra') {
+            return { fonte: 'outra', fonte_nome: textoNome };
+        }
+        return { fonte: valSelect || 'capes', fonte_nome: textoNome };
+    }
+
+    /**
      * Um envelope: o total em destaque e o rateio recolhido.
      */
     function envelopeOrcHTML(primeiro, dados) {
@@ -1135,12 +1173,28 @@
         const linhas = dados.linhas || [];
         const total = (dados.total != null && dados.total !== '')
             ? window.CGT.numeroParaMoeda(dados.total) : '';
-        const fonte = dados.fonte || (primeiro ? 'capes' : '');
         const ex = dados.exercicio ? String(dados.exercicio) : (anos[0] || '');
+
+        const fonteSelect = resolverFonteSelect(dados.fonte, dados.fonte_nome);
+        const exibirNome = (fonteSelect === 'outra' || fonteSelect === 'fap');
+        let valorNome = '';
+        if (fonteSelect === 'fap') {
+            valorNome = (dados.fonte_nome && String(dados.fonte_nome).toUpperCase().trim() !== 'FAPEG')
+                ? dados.fonte_nome : '';
+        } else if (fonteSelect === 'outra') {
+            valorNome = dados.fonte_nome || (dados.fonte && dados.fonte !== 'outra' ? dados.fonte : '');
+        }
+        const placeholderNome = fonteSelect === 'fap' ? 'Ex.: FAPESP, FAPEMIG…' : 'Digite o nome da agência';
+
+        const opcoesFonte = FONTES_ORC.map(function (f) {
+            return '<option value="' + esc(f.valor) + '"'
+                + (f.valor === fonteSelect ? ' selected' : '')
+                + '>' + esc(f.label) + '</option>';
+        }).join('');
 
         return '<fieldset class="cf-orc-env">'
             + '<legend class="cf-orc-legenda">Orçamento da Rede</legend>'
-            + '<div class="cf-orc-cab cf-orc-cab-somente-total">'
+            + '<div class="cf-orc-cab">'
               + '<label class="cf-orc-label-total">Valor total aprovado<span class="mb-req">*</span>'
                 + '<span class="fc-moeda">'
                 + '<span class="fc-moeda-simbolo">R$</span>'
@@ -1148,9 +1202,17 @@
                   + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00"'
                   + ' value="' + esc(total) + '" required>'
                 + '</span></label>'
+              + '<label class="cf-orc-label-fonte">Agência financiadora<span class="mb-req">*</span>'
+                + '<select class="cf-orc-fonte">'
+                  + opcoesFonte
+                + '</select>'
+              + '</label>'
+              + '<label class="cf-orc-label-fonte-nome"' + (exibirNome ? '' : ' style="display:none;"') + '>Nome da agência<span class="mb-req">*</span>'
+                + '<input type="text" class="cf-orc-fonte-nome"'
+                  + ' placeholder="' + esc(placeholderNome) + '"'
+                  + ' value="' + esc(valorNome) + '">'
+              + '</label>'
               + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
-              + '<input type="hidden" class="cf-orc-fonte" value="' + esc(fonte) + '">'
-              + '<input type="hidden" class="cf-orc-fonte-nome" value="' + esc(dados.fonte_nome || '') + '">'
             + '</div>'
             + '<details class="cf-orc-detalhes">'
               + '<summary class="cf-orc-detalhes-sum">'
@@ -1311,10 +1373,11 @@
      * somariam no painel.
      */
     function dotacoesDoEnvelope(env) {
+        const fInfo = extrairFonteEnvelope(env);
         const dados = {
             exercicio: Number(env.querySelector('.cf-orc-exercicio').value) || 0,
-            fonte: env.querySelector('.cf-orc-fonte').value,
-            fonte_nome: env.querySelector('.cf-orc-fonte-nome').value.trim(),
+            fonte: fInfo.fonte,
+            fonte_nome: fInfo.fonte_nome,
         };
 
         const fora = [];
@@ -1560,6 +1623,31 @@
             }
         });
 
+        form.addEventListener('change', function (ev) {
+            if (ev.target && ev.target.classList && ev.target.classList.contains('cf-orc-fonte')) {
+                const select = ev.target;
+                const env = select.closest('.cf-orc-env');
+                if (!env) return;
+                const wrapNome = env.querySelector('.cf-orc-label-fonte-nome');
+                const inputNome = env.querySelector('.cf-orc-fonte-nome');
+                if (!wrapNome || !inputNome) return;
+
+                const val = select.value;
+                if (val === 'outra') {
+                    wrapNome.style.display = '';
+                    inputNome.placeholder = 'Digite o nome da agência';
+                    inputNome.focus();
+                } else if (val === 'fap') {
+                    wrapNome.style.display = '';
+                    inputNome.placeholder = 'Ex.: FAPESP, FAPEMIG…';
+                    inputNome.focus();
+                } else {
+                    wrapNome.style.display = 'none';
+                    inputNome.value = '';
+                }
+            }
+        });
+
         // Trava de reentrada, como no formulário comum: dois cliques em
         // "Salvar" dobrariam o orçamento da rede sem deixar rastro do engano —
         // e aqui cada clique são várias gravações.
@@ -1568,6 +1656,21 @@
         form.addEventListener('submit', async function (ev) {
             ev.preventDefault();
             if (salvando) return;
+
+            // Valida preenchimento do nome da agência se "Outro" ou "Outra FAP" for escolhido
+            const semNomeAgencia = [].slice.call(form.querySelectorAll('.cf-orc-env'))
+                .find(function (env) {
+                    const sel = env.querySelector('.cf-orc-fonte');
+                    const v = sel ? sel.value : '';
+                    const nome = (env.querySelector('.cf-orc-fonte-nome').value || '').trim();
+                    return (v === 'outra' || v === 'fap') && !nome && dotacoesDoEnvelope(env).length;
+                });
+            if (semNomeAgencia) {
+                status.textContent = 'Informe o nome da agência financiadora.';
+                status.className = 'mb-status mb-erro';
+                semNomeAgencia.querySelector('.cf-orc-fonte-nome').focus();
+                return;
+            }
 
             // Envelope com dinheiro e sem origem: ele seria ignorado em
             // silêncio, e a tela responderia "Orçamento salvo" tendo deixado
