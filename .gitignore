@@ -36,12 +36,9 @@ desktop.ini
 # inviabiliza o clone do repositório, e não há como desfazer depois: blob que
 # entra no histórico do git fica.
 #
-# O material é público e vem do próprio site da CAPES — quem precisar baixa de
-# novo. O que NÃO é público são os quatro documentos de trabalho na raiz de
-# `docs/` (implantação da rede, schema, lacunas do edital, origem dos dados);
-# se um dia forem versionados, converta-os antes para um formato que gere
-# diff legível — .docx e .xlsx são zip, e cada salvamento vira um blob novo.
-docs/
+# A subpasta `docs/specs/` contém as especificações técnicas versionadas (.md).
+docs/*
+!docs/specs/
 
 # ── Ambiente virtual Python ─────────────────────────────────────────────
 .venv/

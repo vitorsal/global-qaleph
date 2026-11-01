@@ -6,7 +6,7 @@ Ele **não** responde *por quê*: a razão de cada decisão mora nos comentário
 código e nas mensagens de commit.
 
 Para o conteúdo campo a campo de cada coleção, com a norma que o exige, veja
-[`public/redes/SCHEMA.md`](public/redes/SCHEMA.md).
+[`SCHEMA.md`](SCHEMA.md).
 
 ## Arquitetura e Stack
 

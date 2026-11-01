@@ -122,16 +122,29 @@ global/
 │   │   ├── config.py       # Pydantic Settings (DATABASE_URL, JWT, etc.)
 │   │   ├── database.py     # SessionLocal, engine, get_db()
 │   │   └── security.py     # JWT, hashing, autenticação
+│   ├── db/                 # Banco de dados e migrações versionadas
+│   │   └── migrations/     # Scripts e versões do Alembic (alembic.ini)
 │   ├── models/             # SQLAlchemy: ColecaoDocumento, Usuario, etc.
 │   ├── schemas/            # Pydantic v2: DTOs de request e response
 │   ├── services/           # Regras de negócio (migradas das Cloud Functions)
 │   ├── routers/            # APIRouters organizados por domínio (auth, orcamento, etc.)
+│   ├── tasks/              # Tarefas assíncronas (monitoramento proativo de prazos)
+│   ├── templates/          # Templates de e-mail (alerta_prazo_capes.html, base.html)
 │   ├── jobs/               # Automação e coletores de dados
 │   │   ├── scheduler.py    # APScheduler: ciclo diário de coletores
 │   │   ├── diario.py       # Orquestrador que roda cada coletor em sequência
 │   │   ├── lib/            # Utilitários: contexto_db, coletor, web, receitas
 │   │   └── coletores/      # 9 coletores + motor de dimensões
 │   └── tests/              # Testes automatizados do backend
+│
+├── docs/                   # Documentação e especificações do projeto
+│   └── specs/              # Especificações técnicas e normativas (.md)
+│       ├── README.md       # Índice e visão geral das especificações
+│       ├── ESPECIFICACAO.md# Arquitetura, rotas, telas e estados de pedidos
+│       ├── SCHEMA.md       # Dicionário de dados canônico das coleções
+│       ├── RELATORIOS.md   # Normas de prestação de contas e relatórios CAPES
+│       ├── ACESSIBILIDADE.md # Diretrizes de acessibilidade e-MAG 3.1 / WCAG 2.1
+│       └── MULTI-REDE.md   # Registro de decisão arquitetural (ADR)
 │
 ├── docker/                 # Arquivos de infraestrutura Docker
 │   ├── init-db.sql         # DDL inicial do PostgreSQL (tabelas e views multi-rede)
@@ -154,9 +167,7 @@ global/
 │   │   ├── diagnostico/    # Diagnóstico institucional da rede
 │   │   ├── dimensoes/      # As 7 dimensões de internacionalização (Anexo III)
 │   │   ├── relatorios/     # Relatórios anuais e prestação de contas CAPES
-│   │   ├── hero-globo/     # Globo 3D interativo da landing page
-│   │   ├── SCHEMA.md       # Dicionário de dados canônico (referência do banco)
-│   │   └── RELATORIOS.md   # Especificação normativa de prestação de contas
+│   │   └── hero-globo/     # Globo 3D interativo da landing page
 │   │
 │   ├── tutorial-assinatura-externa.html  # Tutorial público para assinantes externos
 │   ├── acessibilidade.html               # Declaração de acessibilidade

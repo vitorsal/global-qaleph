@@ -7,3 +7,4 @@ Centraliza a infraestrutura de conexão, sessões e migrações do Alembic.
 from automacao.core.database import Base, SessionLocal, engine, get_db
 
 __all__ = ["Base", "SessionLocal", "engine", "get_db"]
+
