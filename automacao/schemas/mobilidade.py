@@ -422,3 +422,40 @@ class EstatisticasMissoesResponse(BaseModel):
     com_seguro_viagem: int
     por_nivel: Dict[str, int]
     por_pais_destino: Dict[str, int]
+
+
+# ── 4. Painel de Acompanhamento da Execução de Mobilidade (Módulo de Pedidos) ─
+
+class ItemExecucaoMobilidadeResponse(BaseModel):
+    """Representação resumida de um pedido de mobilidade/bolsa em execução vindo do Módulo de Pedidos."""
+    id: str = Field(..., description="Identificador do pedido (ex: P00000001 ou doc_id)")
+    tipo: str = Field("bolsa", description="Tipo de mobilidade: 'bolsa' ou 'missao'")
+    modalidade: str = Field(..., description="Modalidade identificada (ex: Doutorado Sanduíche, Professor Visitante)")
+    item: Optional[str] = Field(None, description="Descrição do item no catálogo de pedidos")
+    beneficiario_nome: Optional[str] = Field(None, description="Nome do bolsista / viajante")
+    instituicao_id: Optional[str] = Field(None, description="Sigla da IES do pedido")
+    tipo_fluxo: Optional[str] = Field(None, description="Sentido do fluxo: 'IN' ou 'OUT'")
+    duracao_meses: Optional[float] = Field(None, description="Duração da bolsa em meses")
+    duracao_dias: Optional[int] = Field(None, description="Duração em dias")
+    status: str = Field(..., description="Status do pedido: enviado, aprovado, em_execucao, executado, etc.")
+    valor: Optional[float] = Field(None, description="Valor solicitado / aprovado em R$")
+    tema: Optional[str] = Field(None, description="Tema estratégico")
+    projeto_id: Optional[str] = Field(None, description="Projeto orçamentário")
+    data_inicio: Optional[str] = None
+    data_fim: Optional[str] = None
+    pais_destino: Optional[str] = None
+
+
+class PainelExecucaoMobilidadeResponse(BaseModel):
+    """Painel de Acompanhamento da Execução de Mobilidade (consultas e agregações sobre pedidos existentes)."""
+    rede_id: str
+    total_pedidos_mobilidade: int
+    total_bolsas: int
+    total_missoes: int
+    valor_total_aprovado: float
+    por_status: Dict[str, int]
+    por_modalidade: Dict[str, int]
+    por_tipo_fluxo: Dict[str, int]
+    por_instituicao: Dict[str, int]
+    itens_em_execucao: List[ItemExecucaoMobilidadeResponse]
+

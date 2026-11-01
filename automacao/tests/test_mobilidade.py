@@ -5,15 +5,23 @@ Valida Diagnóstico de Mobilidade Agregado (2017-2024), travas de duração por 
 e regras estritas de missões de trabalho internacionais (7 a 20 dias e nível de alocação exclusivo).
 """
 
+import json
 import unittest
 from datetime import date
 from pydantic import ValidationError
+from fastapi import HTTPException
+from sqlalchemy import text
 from automacao.core.database import SessionLocal
 from automacao.models import DiagnosticoMobilidade, BolsaMobilidade, MissaoTrabalho
 from automacao.schemas.mobilidade import (
     DiagnosticoMobilidadeCreate,
     BolsaMobilidadeCreate,
     MissaoTrabalhoCreate,
+)
+from automacao.schemas.pedidos import (
+    SolicitacaoBolsaPayload,
+    PedidoGenericoPayload,
+    validar_payload_pedido_bolsa,
 )
 from automacao.services import mobilidade_service
 
@@ -33,6 +41,10 @@ class TestMobilidadeInOut(unittest.TestCase):
         self.db.query(DiagnosticoMobilidade).filter(DiagnosticoMobilidade.rede_id == self.rede_id).delete()
         self.db.query(BolsaMobilidade).filter(BolsaMobilidade.rede_id == self.rede_id).delete()
         self.db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == self.rede_id).delete()
+        self.db.execute(
+            text("DELETE FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'pedidos' AND doc_id LIKE 'TEST-%'"),
+            {"r": self.rede_id},
+        )
         self.db.commit()
 
     # ── 1. Diagnóstico de Mobilidade Agregado ──────────────────────────────────
@@ -328,6 +340,177 @@ class TestMobilidadeInOut(unittest.TestCase):
                 projeto_id="PROJ-01",
             )
 
+    # ── 4. Execução de Mobilidade via Módulo de Pedidos e Bloqueio Manual ─────
+
+    def test_bloqueio_criacao_manual_bolsa_dimensao_5(self):
+        """Garante que a criação manual avulsa de bolsa nesta dimensão seja bloqueada (usa Módulo de Pedidos)."""
+        with self.assertRaises(HTTPException) as ctx:
+            mobilidade_service.criar_bolsa(
+                self.db, self.rede_id,
+                BolsaMobilidadeCreate(
+                    instituicao_id="UFG",
+                    modalidade="DOUTORADO_SANDUÍCHE",
+                    duracao_meses=6.0,
+                    tipo_fluxo="OUT",
+                )
+            )
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("Módulo de Pedidos", ctx.exception.detail)
+
+    def test_painel_execucao_le_modulo_pedidos(self):
+        """Valida que o painel de acompanhamento agrega os pedidos de bolsas existentes."""
+        # 1. Simula pedidos gravados pelo Módulo de Pedidos
+        p1 = {
+            "id": "TEST-P01",
+            "rubrica": "bolsas",
+            "item": "Doutorado Sanduíche no exterior",
+            "meses": 6,
+            "status": "aprovado",
+            "valor": 45000.0,
+            "beneficiario": "Ana Discente",
+            "ies": "UFG",
+            "data_inicio": "2026-03-01",
+            "destino_pais": "França",
+        }
+        p2 = {
+            "id": "TEST-P02",
+            "rubrica": "bolsas",
+            "item": "Professor Visitante no Brasil",
+            "meses": 10,
+            "status": "em_execucao",
+            "valor": 80000.0,
+            "beneficiario": "Dr. Hans Muller",
+            "ies": "UFG",
+            "data_inicio": "2026-04-01",
+            "pais": "Alemanha",
+        }
+        p3 = {
+            "id": "TEST-P03",
+            "rubrica": "passagens",
+            "item": "Missão de trabalho internacional",
+            "duracao_dias": 10,
+            "status": "enviado",
+            "valor": 12000.0,
+            "beneficiario": "Prof. Carlos",
+            "ies": "UFG",
+            "destino_pais": "Portugal",
+        }
+
+        for ped in (p1, p2, p3):
+            self.db.execute(
+                text("""
+                    INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
+                    VALUES (:r, 'pedidos', :id, CAST(:d AS jsonb), NOW(), NOW())
+                    ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:d AS jsonb)
+                """),
+                {"r": self.rede_id, "id": ped["id"], "d": json.dumps(ped)},
+            )
+        self.db.commit()
+
+        # 2. Executa a leitura pelo serviço de mobilidade
+        painel = mobilidade_service.obter_painel_execucao(self.db, self.rede_id)
+        self.assertGreaterEqual(painel.total_pedidos_mobilidade, 3)
+        self.assertGreaterEqual(painel.total_bolsas, 2)
+        self.assertGreaterEqual(painel.total_missoes, 1)
+        self.assertIn("aprovado", painel.por_status)
+        self.assertIn("em_execucao", painel.por_status)
+
+        # 3. Consulta de bolsas filtradas
+        bolsas_listadas = mobilidade_service.listar_bolsas(self.db, self.rede_id, instituicao_id="UFG")
+        ids_bolsas = [b.id for b in bolsas_listadas]
+        self.assertIn("TEST-P01", ids_bolsas)
+        self.assertIn("TEST-P02", ids_bolsas)
+
+    def test_modulo_pedidos_bloqueia_duracao_invalida_capes(self):
+        """Valida que o schema do Módulo de Pedidos aplica estritamente as travas de vigência da CAPES."""
+        # 1. Doutorado Sanduíche: 4 a 9 meses
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Doutorado Sanduíche no exterior",
+                "meses": 2,  # inválido: < 4
+            })
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Doutorado Sanduíche no exterior",
+                "meses": 11,  # inválido: > 9
+            })
+
+        # 2. Professor Visitante OUT: 2 a 10 meses
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Professor Visitante no Exterior (Sênior)",
+                "meses": 1,  # inválido: < 2
+            })
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Professor Visitante Júnior no exterior",
+                "meses": 12,  # inválido: > 10
+            })
+
+        # 3. Capacitação Curta: 15 dias a 3 meses (0.5 a 3 meses)
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Capacitação de curta duração",
+                "meses": 0.2,  # inválido: < 0.5
+            })
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Capacitação Curta",
+                "meses": 5.0,  # inválido: > 3.0
+            })
+
+        # 4. Professor Visitante no Brasil (IN): até 12 meses
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Professor Visitante no Brasil",
+                "meses": 14.0,  # inválido: > 12.0
+            })
+
+        # 5. Jovem Talento / Pós-Doc (IN): mínimo de 6 meses
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Jovem Talento",
+                "meses": 4.0,  # inválido: < 6.0
+            })
+        with self.assertRaises(ValueError):
+            validar_payload_pedido_bolsa({
+                "rubrica": "bolsas",
+                "item": "Pós-Doutorado com experiência no exterior",
+                "meses": 3.0,  # inválido: < 6.0
+            })
+
+        # Casos válidos não devem levantar exceção
+        p_valido1 = validar_payload_pedido_bolsa({
+            "rubrica": "bolsas",
+            "item": "Doutorado Sanduíche",
+            "meses": 6.0,
+        })
+        self.assertEqual(p_valido1["meses"], 6.0)
+
+        p_valido2 = validar_payload_pedido_bolsa({
+            "rubrica": "bolsas",
+            "item": "Professor Visitante no Brasil",
+            "meses": 12.0,
+        })
+        self.assertEqual(p_valido2["meses"], 12.0)
+
+        # Teste via SolicitacaoBolsaPayload
+        s = SolicitacaoBolsaPayload(
+            instituicao_id="UFG",
+            modalidade="Doutorado Sanduíche",
+            duracao_meses=8.0,
+        )
+        self.assertEqual(s.duracao_meses, 8.0)
+
 
 if __name__ == "__main__":
     unittest.main()
+

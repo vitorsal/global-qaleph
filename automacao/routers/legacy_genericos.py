@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from automacao.core.database import get_db
 from automacao.core.security import obter_usuario_logado
+from automacao.schemas.pedidos import validar_payload_pedido_bolsa
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +148,13 @@ def criar_documento(
     if "id" not in depois:
         depois["id"] = doc_id
 
+    # Validação rigorosa de regras CAPES para o Módulo de Pedidos (Dimensão 5 - Mobilidade/Bolsas)
+    if colecao == "pedidos":
+        try:
+            validar_payload_pedido_bolsa(depois)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+
     db.execute(
         text("""
             INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
@@ -196,6 +204,13 @@ def gravar_documento(
             depois[k] = v
     if "id" not in depois:
         depois["id"] = doc_id
+
+    # Validação rigorosa de regras CAPES para o Módulo de Pedidos (Dimensão 5 - Mobilidade/Bolsas)
+    if colecao == "pedidos":
+        try:
+            validar_payload_pedido_bolsa(depois)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
 
     db.execute(
         text("""

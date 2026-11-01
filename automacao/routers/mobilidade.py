@@ -25,6 +25,8 @@ from automacao.schemas.mobilidade import (
     MissaoTrabalhoUpdate,
     MissaoTrabalhoResponse,
     EstatisticasMissoesResponse,
+    ItemExecucaoMobilidadeResponse,
+    PainelExecucaoMobilidadeResponse,
 )
 from automacao.services import mobilidade_service
 
@@ -141,7 +143,21 @@ def remover_diagnostico(
     return {"sucesso": True, "mensagem": "Registro de diagnóstico de mobilidade removido com sucesso."}
 
 
-# ── 2. Execução de Mobilidade (Bolsas Futuras) ─────────────────────────────────
+# ── 2. Execução de Mobilidade (Painel de Acompanhamento via Pedidos) ───────────
+
+@router.get(
+    "/{rede_id}/execucao",
+    response_model=PainelExecucaoMobilidadeResponse,
+    summary="Painel de Acompanhamento da Execução de Mobilidade (Módulo de Pedidos)",
+)
+def obter_painel_execucao(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PainelExecucaoMobilidadeResponse:
+    """Retorna o painel consolidado de bolsas e missões em execução consultando o Módulo de Pedidos."""
+    return mobilidade_service.obter_painel_execucao(db=db, rede_id=rede_id)
+
 
 @router.get(
     "/{rede_id}/bolsas/estatisticas",
@@ -153,14 +169,14 @@ def obter_estatisticas_bolsas(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasBolsasResponse:
-    """Retorna consolidação de bolsas por modalidade, sentido (IN/OUT) e situação."""
+    """Retorna consolidação de bolsas por modalidade, sentido (IN/OUT) e situação via Módulo de Pedidos."""
     return mobilidade_service.obter_estatisticas_bolsas(db=db, rede_id=rede_id)
 
 
 @router.get(
     "/{rede_id}/bolsas",
-    response_model=List[BolsaMobilidadeResponse],
-    summary="Lista bolsas de mobilidade da rede",
+    response_model=List[ItemExecucaoMobilidadeResponse],
+    summary="Lista pedidos de bolsas de mobilidade em execução",
 )
 def listar_bolsas(
     rede_id: str,
@@ -170,9 +186,9 @@ def listar_bolsas(
     status_bolsa: Optional[str] = Query(None, description="Filtrar por situação da bolsa"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[BolsaMobilidadeResponse]:
-    """Lista bolsas de mobilidade planejadas e concedidas."""
-    bolsas = mobilidade_service.listar_bolsas(
+) -> List[ItemExecucaoMobilidadeResponse]:
+    """Lista pedidos de bolsas de mobilidade obtidos do módulo de pedidos (sem cadastro manual nesta dimensão)."""
+    return mobilidade_service.listar_bolsas(
         db=db,
         rede_id=rede_id,
         instituicao_id=instituicao_id,
@@ -180,24 +196,21 @@ def listar_bolsas(
         tipo_fluxo=tipo_fluxo,
         status_bolsa=status_bolsa,
     )
-    return [BolsaMobilidadeResponse.model_validate(b) for b in bolsas]
 
 
 @router.post(
     "/{rede_id}/bolsas",
-    response_model=BolsaMobilidadeResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Cadastra/planeja nova bolsa de mobilidade",
+    status_code=status.HTTP_400_BAD_REQUEST,
+    summary="Aviso: Execução de bolsas é realizada via Módulo de Pedidos",
 )
 def criar_bolsa(
     rede_id: str,
     dados: BolsaMobilidadeCreate,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> BolsaMobilidadeResponse:
-    """Cadastra concessão de bolsa com validação estrita dos limites de duração da CAPES."""
-    nova = mobilidade_service.criar_bolsa(db=db, rede_id=rede_id, dados=dados)
-    return BolsaMobilidadeResponse.model_validate(nova)
+):
+    """Bloqueia criação manual avulsa nesta dimensão: reutiliza o Módulo de Pedidos (capes-pedidos)."""
+    return mobilidade_service.criar_bolsa(db=db, rede_id=rede_id, dados=dados)
 
 
 @router.get(
@@ -358,3 +371,4 @@ def remover_missao(
     """Remove a missão informada."""
     mobilidade_service.remover_missao(db=db, rede_id=rede_id, missao_id=missao_id)
     return {"sucesso": True, "mensagem": "Missão de trabalho removida com sucesso."}
+

@@ -674,102 +674,83 @@
       nome: 'Mobilidade acadêmica internacional',
       icone: 'fi-rr-plane',
       resumo: 'Circulação de pós-graduandos, docentes, pesquisadores e técnicos entre '
-            + 'instituições — de entrada e de saída, presencial e virtual.',
+            + 'instituições — de entrada e de saída, presencial e virtual. '
+            + 'A execução de bolsas é acompanhada via Módulo de Pedidos.',
       diagIdx: 4,
-      diagCampos: [],
+      diagCampos: [
+        { campo: 'diagnostico_mobilidade', label: 'Linha de Base de Mobilidade Agregada (2017–2024)' },
+      ],
       blocos: [
         {
-          colecao: 'mobilidade', titulo: 'Movimentações',
-          // `ano` e nao `data_inicio`: a mobilidade e' contada por ano no
-          // indicador 2.3.2.c, e o ano e' o campo que todo registro tem.
-          campoData: 'ano',
-          // A REGIAO NAO SE DIGITA MAIS.
-          //
-          // Era um `select` de sete ao lado do pais, e nada conferia se os dois
-          // combinavam. Uma mobilidade para a China lancada como `asia` tirava
-          // um da contagem do BRICS e punha um a mais na da Asia — e o Anexo
-          // III 6.2.8 repete "exceto paises do BRICS" em cada continente
-          // justamente porque essa e' a confusao que ele quer evitar.
-          //
-          // Sai de `paises-regiao.json`, com a regra do Mexico (America Latina
-          // e Caribe, e nao America do Norte) escrita na propria tabela. O
-          // campo continua no documento e na gaveta: quem precisar corrigir um
-          // caso de fronteira ainda consegue.
-          derivar: 'regiaoDoPais',
+          colecao: 'diagnostico_mobilidade',
+          titulo: 'Diagnóstico de Mobilidade (Linha de Base 2017–2024)',
+          campoData: 'ano_referencia',
+          vazioDica: 'Preenchimento manual estritamente agregado (sem dados nominais)',
           cadastro: {
-            campos: ['sentido', 'vinculo', 'modalidade',
-                     'pais', 'ano',
-                     'com_acordo', 'fonte_recurso',
-                     'data_inicio', 'data_fim'],
-            obrigatorios: ['sentido', 'vinculo', 'modalidade', 'pais', 'ano'],
+            campos: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'qtd_bolsas', 'ano_referencia'],
+            obrigatorios: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'qtd_bolsas'],
             ajustes: {
-              sentido: {
-                tipo: 'select', label: 'Sentido', span: 2,
+              instituicao_id: { label: 'Instituição (IES)', span: 2, dica: 'Sigla da IES participante da Rede' },
+              continente: {
+                tipo: 'select', label: 'Continente', span: 2,
                 opcoes: [
-                  { valor: 'out', label: 'Saída — brasileiro ao exterior' },
-                  { valor: 'in', label: 'Entrada — estrangeiro ao Brasil' },
+                  { valor: 'AMERICA_NORTE', label: 'América do Norte' },
+                  { valor: 'AMERICA_SUL', label: 'América do Sul' },
+                  { valor: 'EUROPA', label: 'Europa' },
+                  { valor: 'ASIA', label: 'Ásia' },
+                  { valor: 'AFRICA', label: 'África' },
+                  { valor: 'OCEANIA', label: 'Oceania' },
                 ],
               },
-              // As QUATRO categorias do edital. O enum do catalogo tinha tres
-              // — faltava `pesquisador`, e o Anexo II ainda acrescenta
-              // `gestores`. Um pesquisador visitante virava "docente", e a
-              // contagem por categoria que a CAPES pede saia errada na origem.
-              vinculo: {
-                tipo: 'select', label: 'Vínculo', span: 2,
+              tipo_fluxo: {
+                tipo: 'select', label: 'Sentido do Fluxo', span: 2,
                 opcoes: [
-                  { valor: 'discente', label: 'Pós-graduando' },
-                  { valor: 'docente', label: 'Docente' },
-                  { valor: 'pesquisador', label: 'Pesquisador' },
-                  { valor: 'tecnico', label: 'Técnico' },
-                  { valor: 'gestor', label: 'Gestor' },
+                  { valor: 'IN', label: 'IN — Entrada (estrangeiro no Brasil)' },
+                  { valor: 'OUT', label: 'OUT — Saída (brasileiro ao exterior)' },
                 ],
               },
-              modalidade: { label: 'Modalidade', span: 2, dica: '' },
-              pais: {
-                label: 'País', lista: 'paises', span: 3,
-                dica: 'destino, na saída; origem, na entrada — a região sai daqui',
+              modalidade: {
+                label: 'Modalidade', span: 3,
+                dica: 'ex.: Doutorado Sanduíche, Professor Visitante, Capacitação Curta',
               },
-              ano: { tipo: 'numero', label: 'Ano de referência', span: 3, dica: '' },
-              com_acordo: {
-                tipo: 'booleano', label: 'Ao amparo de acordo formal', span: 3,
-                dica: 'o edital conta as duas — com e sem acordo',
+              qtd_bolsas: {
+                tipo: 'numero', label: 'Quantidade de Bolsas', span: 2,
+                dica: 'Total de bolsas no período 2017-2024 (contagem agregada)',
               },
-              // O FILTRO DO 6.2.8, dito onde se preenche.
-              //
-              // "Informe apenas as bolsas internacionais que a instituicao foi
-              // mantenedora (bolsas nao Capes)". O campo existia e nada na tela
-              // dizia para que ele serve — quem preenche nao tinha como saber
-              // que a bolsa CAPES do proprio programa NAO entra naquela conta.
-              fonte_recurso: {
-                tipo: 'select', label: 'Fonte do recurso', span: 3,
-                dica: 'a contagem do Anexo III (6.2.8) conta só as bolsas em '
-                    + 'que a própria instituição foi mantenedora — bolsa CAPES '
-                    + 'fica de fora dela',
-                opcoes: [
-                  { valor: 'capes', label: 'CAPES' },
-                  { valor: 'fap', label: 'FAP' },
-                  { valor: 'contrapartida', label: 'Contrapartida da IES' },
-                  { valor: 'outro', label: 'Outra' },
-                ],
+              ano_referencia: {
+                tipo: 'numero', label: 'Ano de Referência', span: 1,
+                dica: 'Ano da linha de base (2017 a 2024)',
               },
-              data_inicio: { tipo: 'data', label: 'Data de início', span: 3, dica: '' },
-              data_fim: { tipo: 'data', label: 'Data de fim', span: 3, dica: '' },
             },
           },
           colunas: [
-            { campo: 'sentido', label: 'Sentido', tipo: 'badge' },
+            { campo: 'instituicao_id', label: 'IES' },
+            { campo: 'continente', label: 'Continente', tipo: 'badge' },
+            { campo: 'tipo_fluxo', label: 'Fluxo', tipo: 'badge' },
             { campo: 'modalidade', label: 'Modalidade' },
-            { campo: 'vinculo', label: 'Vínculo', tipo: 'badge' },
-            { campo: 'pais', label: 'País' },
-            { campo: 'ies', label: 'IES' },
-            { campo: 'ano', label: 'Ano', tipo: 'numero' },
-            { campo: 'dias', label: 'Dias', tipo: 'numero' },
+            { campo: 'qtd_bolsas', label: 'Qtd Bolsas', tipo: 'numero' },
+            { campo: 'ano_referencia', label: 'Ano', tipo: 'numero' },
           ],
         },
         {
-          // Sem `beneficiario_nome`: a bolsa aparece pela concessão, não pela
-          // pessoa. Quem precisa do nominal vai em Configurações, com papel.
-          colecao: 'bolsas', titulo: 'Bolsas concedidas',
+          // PAINEL DE ACOMPANHAMENTO DA EXECUÇÃO (MÓDULO DE PEDIDOS)
+          // NÃO possui formulário de cadastro manual nesta dimensão.
+          // As solicitações e concessões são gerenciadas e validadas pelo Módulo de Pedidos.
+          colecao: 'pedidos',
+          titulo: 'Execução de Mobilidade (Painel de Acompanhamento — Módulo de Pedidos)',
+          filtro: { campo: 'rubrica', valor: 'bolsas' },
+          vazioDica: 'Acompanhamento em tempo real das bolsas solicitadas/implementadas via Módulo de Pedidos',
+          colunas: [
+            { campo: 'id', label: 'Pedido' },
+            { campo: 'beneficiario', label: 'Beneficiário' },
+            { campo: 'item', label: 'Modalidade' },
+            { campo: 'meses', label: 'Meses', tipo: 'numero' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
+            { campo: 'status', label: 'Situação', tipo: 'badge' },
+            { campo: 'valor', label: 'Valor', tipo: 'moeda' },
+          ],
+        },
           colunas: [
             { campo: 'tipo', label: 'Modalidade' },
             { campo: 'destino', label: 'Destino', tipo: 'badge' },

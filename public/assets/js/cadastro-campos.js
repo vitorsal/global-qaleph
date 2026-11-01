@@ -661,6 +661,65 @@
       ]
     }
   },
+  "diagnostico_mobilidade": {
+    "titulo": "linha de base de mobilidade (2017-2024)",
+    "variantes": {
+      "": [
+        {
+          "nome": "instituicao_id",
+          "label": "Instituição (IES)",
+          "frente": true,
+          "dica": "Sigla da IES participante da Rede"
+        },
+        {
+          "nome": "continente",
+          "label": "Continente",
+          "tipo": "select",
+          "opcoes": [
+            "AMERICA_NORTE",
+            "AMERICA_SUL",
+            "EUROPA",
+            "ASIA",
+            "AFRICA",
+            "OCEANIA"
+          ],
+          "frente": true,
+          "dica": "AMERICA_NORTE | AMERICA_SUL | EUROPA | ASIA | AFRICA | OCEANIA"
+        },
+        {
+          "nome": "tipo_fluxo",
+          "label": "Sentido do Fluxo",
+          "tipo": "select",
+          "opcoes": [
+            "IN",
+            "OUT"
+          ],
+          "frente": true,
+          "dica": "'IN' (entrada no Brasil) | 'OUT' (saída ao exterior)"
+        },
+        {
+          "nome": "modalidade",
+          "label": "Modalidade",
+          "frente": true,
+          "dica": "ex.: Doutorado Sanduíche, Professor Visitante, Capacitação Curta"
+        },
+        {
+          "nome": "qtd_bolsas",
+          "label": "Quantidade de Bolsas",
+          "tipo": "numero",
+          "frente": true,
+          "dica": "total de bolsas agregadas (estritamente sem dados nominais)"
+        },
+        {
+          "nome": "ano_referencia",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "frente": true,
+          "dica": "ano entre 2017 e 2024"
+        }
+      ]
+    }
+  },
   "mobilidade": {
     "titulo": "movimentação",
     "variantes": {

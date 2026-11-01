@@ -32,6 +32,13 @@ from automacao.schemas.planejamento import (
     PlanoAcaoPeiUpdate,
     PlanoAcaoPeiResponse,
 )
+from automacao.schemas.pedidos import (
+    SolicitacaoBolsaPayload,
+    PedidoGenericoPayload,
+    validar_payload_pedido_bolsa,
+    validar_regras_duracao_capes,
+    identificar_modalidade_bolsa,
+)
 
 __all__ = [
     "GoogleAuthPayload",
@@ -57,4 +64,9 @@ __all__ = [
     "PlanoAcaoPeiCreate",
     "PlanoAcaoPeiUpdate",
     "PlanoAcaoPeiResponse",
+    "SolicitacaoBolsaPayload",
+    "PedidoGenericoPayload",
+    "validar_payload_pedido_bolsa",
+    "validar_regras_duracao_capes",
+    "identificar_modalidade_bolsa",
 ]
