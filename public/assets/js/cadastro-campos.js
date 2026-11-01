@@ -764,9 +764,9 @@
       "": [
         {
           "nome": "instituicao_id",
-          "label": "IES Indicante",
+          "label": "IES Participante",
           "frente": true,
-          "dica": "Sigla da IES (trava estrita: máx 3 produções por IES)"
+          "dica": "Sigla da IES participante (registros ilimitados)"
         },
         {
           "nome": "titulo",

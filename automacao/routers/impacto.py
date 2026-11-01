@@ -141,7 +141,7 @@ def listar_setor_nao_academico_alias(
     return listar_parceiros(rede_id, instituicao_id, tema_id, tipo_entidade, user, db)
 
 
-# ── 3. Produção Intelectual de Impacto na Sociedade (Travas por IES) ─────────
+# ── 3. Produção Intelectual e Tecnológica de Impacto (Registros Ilimitados) ──
 
 @router.get(
     "/{rede_id}/producoes",
@@ -150,7 +150,7 @@ def listar_setor_nao_academico_alias(
 )
 def listar_producoes_impacto(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES indicante"),
+    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES participante"),
     tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
@@ -181,7 +181,7 @@ def obter_producao_impacto(
     "/{rede_id}/producoes",
     response_model=ProducaoImpactoSociedadeResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Cadastra produção de impacto na sociedade com trava estrita de até 3 por IES",
+    summary="Cadastra produção de impacto na sociedade (registros ilimitados por IES/Tema)",
 )
 def criar_producao_impacto(
     rede_id: str,
@@ -190,8 +190,8 @@ def criar_producao_impacto(
     db: Session = Depends(get_db),
 ) -> ProducaoImpactoSociedadeResponse:
     """
-    Cadastra produção de impacto aplicando a trava do Edital CAPES:
-    Nenhuma IES pode cadastrar mais de 3 produções de impacto nesta modalidade (retorna HTTP 400 na 4ª).
+    Cadastra produção intelectual/tecnológica de impacto na sociedade em modo de Acompanhamento e Gestão.
+    Permite o registro livre e ilimitado de todas as produções da rede, sem travas numéricas.
     """
     return impacto_service.criar_producao_impacto(db=db, rede_id=rede_id, dados=dados)
 
@@ -223,3 +223,4 @@ def deletar_producao_impacto(
     db: Session = Depends(get_db),
 ) -> None:
     impacto_service.deletar_producao_impacto(db=db, rede_id=rede_id, producao_id=producao_id)
+

@@ -10,7 +10,7 @@ from typing import Optional, List, Dict, Any
 from datetime import date, datetime
 from enum import Enum
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
@@ -26,12 +26,12 @@ class TipoEntidadeNaoAcademicaEnum(str, Enum):
 # ── 1. Parcerias Estratégicas Não Acadêmicas ────────────────────────────────
 
 class ParceiroNaoAcademicoBase(BaseModel):
-    """Cadastro de parceria não acadêmica sem exigência de anexos/contratos."""
+    """Cadastro livre de parceria não acadêmica (sem travas ou anexos obrigatórios)."""
     instituicao_id: str = Field(..., description="Sigla da IES participante vinculada à parceria (ex: 'UFG', 'USP')")
     tema_id: str = Field(..., description="Identificador ou nome do Tema Estratégico vinculado")
     nome_entidade: str = Field(..., min_length=2, description="Nome da empresa, órgão governamental ou entidade civil")
     tipo_entidade: TipoEntidadeNaoAcademicaEnum = Field(..., description="Classificação: EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO")
-    justificativa: str = Field(..., min_length=10, description="Justificativa da relevância estratégica para o Tema e a Rede")
+    justificativa: str = Field(..., min_length=5, description="Justificativa da relevância estratégica para o Tema e a Rede")
     data_inicio: Optional[date] = Field(None, description="Data de início da colaboração")
     data_fim: Optional[date] = Field(None, description="Data de término ou previsão")
     status: Optional[str] = Field("ativo", description="'ativo', 'em_negociacao', 'concluido'")
@@ -68,20 +68,41 @@ class ParceiroNaoAcademicoResponse(ParceiroNaoAcademicoBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-# ── 2. Produção Intelectual de Impacto na Sociedade (Travas por IES) ─────────
+# ── 2. Produção Intelectual e Tecnológica de Impacto (Registros Ilimitados) ──
 
 class ProducaoImpactoSociedadeBase(BaseModel):
-    """Produção intelectual de impacto socioeconômico direto com o setor não acadêmico."""
-    instituicao_id: str = Field(..., description="Sigla da IES que indica a produção (máximo 3 por IES)")
-    titulo: str = Field(..., min_length=2, description="Título da produção intelectual")
-    tipo_producao: str = Field("tecnica", description="Tipo da produção: patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro")
-    impacto_gerado: str = Field(..., min_length=10, description="Descrição do impacto obtido ou esperado na sociedade, governo ou economia")
-    tema_id: Optional[str] = Field(None, description="Tema Estratégico associado")
-    parceiro_id: Optional[UUID] = Field(None, description="Vínculo opcional com entidade cadastrada em parceiros_nao_academicos")
-    nome_parceiro: Optional[str] = Field(None, description="Nome da entidade parceira quando não vinculada pelo ID")
+    """Produção intelectual/tecnológica de impacto na sociedade (Acompanhamento e Gestão - sem travas numéricas)."""
+    instituicao_id: str = Field(..., description="Sigla da IES participante (registro ilimitado)")
+    tema_id: Optional[str] = Field(None, description="Tema Estratégico associado (opcional)")
+    titulo_producao: Optional[str] = Field(None, description="Título da produção tecnológica ou intelectual")
+    titulo: Optional[str] = Field(None, description="Alias para titulo_producao")
+    descricao_impacto: Optional[str] = Field(None, description="Descrição do impacto gerado na sociedade, governo ou economia")
+    impacto_gerado: Optional[str] = Field(None, description="Alias para descricao_impacto")
+    parceiro_envolvido: Optional[str] = Field(None, description="Nome da entidade parceira não acadêmica envolvida")
+    nome_parceiro: Optional[str] = Field(None, description="Alias para parceiro_envolvido")
+    parceiro_id: Optional[UUID] = Field(None, description="Vínculo opcional por ID com parceiros_nao_academicos")
+    tipo_producao: Optional[str] = Field("tecnica", description="Tipo da produção: patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro")
     ano: Optional[int] = Field(None, description="Ano da produção ou implantação")
     autores: Optional[str] = Field(None, description="Autores ou inventores envolvidos")
     detalhes: Optional[str] = Field(None, description="Informações complementares, links ou registros de propriedade intelectual")
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_campos(cls, data: Any):
+        if isinstance(data, dict):
+            tit = data.get("titulo_producao") or data.get("titulo")
+            if tit:
+                data["titulo_producao"] = tit
+                data["titulo"] = tit
+            imp = data.get("descricao_impacto") or data.get("impacto_gerado")
+            if imp:
+                data["descricao_impacto"] = imp
+                data["impacto_gerado"] = imp
+            parc = data.get("parceiro_envolvido") or data.get("nome_parceiro")
+            if parc:
+                data["parceiro_envolvido"] = parc
+                data["nome_parceiro"] = parc
+        return data
 
 
 class ProducaoImpactoSociedadeCreate(ProducaoImpactoSociedadeBase):
@@ -90,15 +111,36 @@ class ProducaoImpactoSociedadeCreate(ProducaoImpactoSociedadeBase):
 
 class ProducaoImpactoSociedadeUpdate(BaseModel):
     instituicao_id: Optional[str] = None
-    titulo: Optional[str] = None
-    tipo_producao: Optional[str] = None
-    impacto_gerado: Optional[str] = None
     tema_id: Optional[str] = None
-    parceiro_id: Optional[UUID] = None
+    titulo_producao: Optional[str] = None
+    titulo: Optional[str] = None
+    descricao_impacto: Optional[str] = None
+    impacto_gerado: Optional[str] = None
+    parceiro_envolvido: Optional[str] = None
     nome_parceiro: Optional[str] = None
+    parceiro_id: Optional[UUID] = None
+    tipo_producao: Optional[str] = None
     ano: Optional[int] = None
     autores: Optional[str] = None
     detalhes: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_campos_update(cls, data: Any):
+        if isinstance(data, dict):
+            tit = data.get("titulo_producao") or data.get("titulo")
+            if tit:
+                data["titulo_producao"] = tit
+                data["titulo"] = tit
+            imp = data.get("descricao_impacto") or data.get("impacto_gerado")
+            if imp:
+                data["descricao_impacto"] = imp
+                data["impacto_gerado"] = imp
+            parc = data.get("parceiro_envolvido") or data.get("nome_parceiro")
+            if parc:
+                data["parceiro_envolvido"] = parc
+                data["nome_parceiro"] = parc
+        return data
 
 
 class ProducaoImpactoSociedadeResponse(ProducaoImpactoSociedadeBase):
@@ -113,18 +155,13 @@ class ProducaoImpactoSociedadeResponse(ProducaoImpactoSociedadeBase):
 class IesImpactoItem(BaseModel):
     instituicao_id: str
     total_cadastradas: int
-    limite_ies: int = 3
-    vagas_restantes: int
-    atingiu_limite: bool
 
 
 class ConsolidadoImpactoResponse(BaseModel):
     rede_id: str
     total_producoes_cadastradas: int
     total_ies_ativas: int
-    teto_global_rede: int  # quantidade de IES ativas * 3
-    vagas_restantes_rede: int
-    is_teto_global_atingido: bool
     por_ies: List[IesImpactoItem]
     total_parceiros_nao_academicos: int
     parceiros_por_tipo: Dict[str, int]
+

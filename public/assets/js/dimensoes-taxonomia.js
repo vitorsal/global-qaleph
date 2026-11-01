@@ -947,7 +947,7 @@
         },
         {
           colecao: 'producoes_impacto_sociedade',
-          titulo: 'Produções de impacto na sociedade (trava de até 3 por IES)',
+          titulo: 'Produções de impacto na sociedade (Acompanhamento e Gestão)',
           campoData: 'ano',
           colunas: [
             { campo: 'titulo', label: 'Título' },
@@ -965,7 +965,7 @@
             ],
             obrigatorios: ['instituicao_id', 'titulo', 'tipo_producao', 'impacto_gerado'],
             ajustes: {
-              instituicao_id: { label: 'IES Indicante', dica: 'Sigla da IES (trava estrita: máx 3 produções por IES)', span: 2 },
+              instituicao_id: { label: 'IES Participante', dica: 'Sigla da IES participante (registros ilimitados)', span: 2 },
               titulo: { label: 'Título da Produção', span: 4 },
               tipo_producao: {
                 tipo: 'select',

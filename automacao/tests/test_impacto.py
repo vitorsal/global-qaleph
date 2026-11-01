@@ -126,20 +126,24 @@ class TestImpacto(unittest.TestCase):
         self.assertEqual(res_update.status_code, 200)
         self.assertEqual(res_update.json()["status"], "concluido")
 
-    # ── 2. Produção Intelectual de Impacto na Sociedade (Travas por IES) ─────
+    # ── 2. Produção Intelectual e Tecnológica de Impacto (Registros Ilimitados) ──
 
-    def test_trava_estrita_maximo_3_producoes_por_ies_retorna_400(self):
+    def test_registro_livre_e_ilimitado_de_producoes_por_ies(self):
         ies = "UFG"
 
         # 1ª produção - OK
         p1 = {
             "instituicao_id": ies,
-            "titulo": "Patente de Biossensor para Dengue",
+            "titulo_producao": "Patente de Biossensor para Dengue",
             "tipo_producao": "patente",
-            "impacto_gerado": "Licenciamento e aplicação no SUS com redução de custos diagnósticos.",
+            "descricao_impacto": "Licenciamento e aplicação no SUS com redução de custos diagnósticos.",
+            "parceiro_envolvido": "Empresa BioTech",
         }
         res1 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p1, headers=self.headers)
         self.assertEqual(res1.status_code, 201)
+        self.assertEqual(res1.json()["titulo_producao"], "Patente de Biossensor para Dengue")
+        self.assertEqual(res1.json()["descricao_impacto"], "Licenciamento e aplicação no SUS com redução de custos diagnósticos.")
+        self.assertEqual(res1.json()["parceiro_envolvido"], "Empresa BioTech")
 
         # 2ª produção - OK
         p2 = {
@@ -151,7 +155,7 @@ class TestImpacto(unittest.TestCase):
         res2 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p2, headers=self.headers)
         self.assertEqual(res2.status_code, 201)
 
-        # 3ª produção - OK (atinge o teto da IES)
+        # 3ª produção - OK
         p3 = {
             "instituicao_id": ies,
             "titulo": "Diretriz Técnica para Agricultura Familiar de Baixo Carbono",
@@ -161,18 +165,28 @@ class TestImpacto(unittest.TestCase):
         res3 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p3, headers=self.headers)
         self.assertEqual(res3.status_code, 201)
 
-        # 4ª produção para a MESMA IES DEVE ser rejeitada com HTTP 400
+        # 4ª produção para a MESMA IES: em modo de Acompanhamento e Gestão, DEVE ter sucesso (201)
         p4 = {
             "instituicao_id": ies,
-            "titulo": "4ª Produção Excedente",
+            "titulo_producao": "4ª Produção sem Trava Numérica",
             "tipo_producao": "patente",
-            "impacto_gerado": "Impacto tecnológico de teste para validação de bloqueio.",
+            "descricao_impacto": "Impacto tecnológico adicional registrado em fase de acompanhamento da rede.",
         }
         res4 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p4, headers=self.headers)
-        self.assertEqual(res4.status_code, 400)
-        self.assertIn("nenhuma IES pode cadastrar mais de 3 produções", res4.json()["detail"])
+        self.assertEqual(res4.status_code, 201)
+        self.assertIn("id", res4.json())
 
-        # Outra IES (ex: 'USP') pode cadastrar normalmente
+        # 5ª produção para a MESMA IES: também permitida com sucesso (201)
+        p5 = {
+            "instituicao_id": ies,
+            "titulo_producao": "5ª Produção Livre",
+            "tipo_producao": "software",
+            "descricao_impacto": "Registro ilimitado de produções e impactos gerados pela IES.",
+        }
+        res5 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p5, headers=self.headers)
+        self.assertEqual(res5.status_code, 201)
+
+        # Outra IES (ex: 'USP') também cadastra normalmente
         p_outra_ies = {
             "instituicao_id": "USP",
             "titulo": "Plataforma de Monitoramento da Qualidade do Ar",
@@ -182,9 +196,9 @@ class TestImpacto(unittest.TestCase):
         res_outra = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p_outra_ies, headers=self.headers)
         self.assertEqual(res_outra.status_code, 201)
 
-    def test_consulta_consolidada_da_rede_com_teto_global(self):
-        # Cadastra produções em 2 IES
-        for i in range(2):
+    def test_consulta_consolidada_da_rede(self):
+        # Cadastra 4 produções na UFG (mais do que a antiga trava de 3)
+        for i in range(4):
             self.client.post(f"/api/impacto/{self.rede_id}/producoes", json={
                 "instituicao_id": "UFG",
                 "titulo": f"Produção UFG {i}",
@@ -202,17 +216,12 @@ class TestImpacto(unittest.TestCase):
         res = self.client.get(f"/api/impacto/{self.rede_id}/consolidado", headers=self.headers)
         self.assertEqual(res.status_code, 200)
         data = res.json()
-        self.assertEqual(data["total_producoes_cadastradas"], 3)
+        self.assertEqual(data["total_producoes_cadastradas"], 5)
         self.assertGreaterEqual(data["total_ies_ativas"], 2)
-        # Teto global = total de IES ativas * 3
-        self.assertEqual(data["teto_global_rede"], data["total_ies_ativas"] * 3)
-        self.assertGreaterEqual(data["vagas_restantes_rede"], 0)
 
         # Validação do item por IES
         item_ufg = next(p for p in data["por_ies"] if p["instituicao_id"] == "UFG")
-        self.assertEqual(item_ufg["total_cadastradas"], 2)
-        self.assertEqual(item_ufg["vagas_restantes"], 1)
-        self.assertFalse(item_ufg["atingiu_limite"])
+        self.assertEqual(item_ufg["total_cadastradas"], 4)
 
     # ── 3. Plano de Comunicação e Transferência de Conhecimento ─────────────
 
@@ -259,3 +268,4 @@ class TestImpacto(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

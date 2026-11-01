@@ -586,18 +586,21 @@ class ParceiroNaoAcademico(Base):
 
 
 class ProducaoImpactoSociedade(Base):
-    """Produções intelectuais de impacto socioeconômico direto (Dimensão 6 - limite de 3 por IES)."""
+    """Produções intelectuais e tecnológicas de impacto socioeconômico (Acompanhamento e Gestão - registros ilimitados)."""
     __tablename__ = 'producoes_impacto_sociedade'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
     rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
-    instituicao_id = Column(String, nullable=False)  # IES indicante (limite de no máximo 3 produções por IES)
-    tema_id = Column(String, nullable=True)
+    instituicao_id = Column(String, nullable=False)  # IES participante
+    tema_id = Column(String, nullable=True)  # Tema Estratégico (opcional)
     parceiro_id = Column(UUID(as_uuid=True), ForeignKey('parceiros_nao_academicos.id', ondelete='SET NULL'), nullable=True)
     nome_parceiro = Column(String, nullable=True)
-    titulo = Column(String, nullable=False)
-    tipo_producao = Column(String, nullable=False)  # patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro
-    impacto_gerado = Column(Text, nullable=False)
+    parceiro_envolvido = Column(String, nullable=True)
+    titulo = Column(String, nullable=True)
+    titulo_producao = Column(String, nullable=True)
+    tipo_producao = Column(String, nullable=True, default='tecnica')  # patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro
+    impacto_gerado = Column(Text, nullable=True)
+    descricao_impacto = Column(Text, nullable=True)
     ano = Column(Integer, nullable=True)
     autores = Column(Text, nullable=True)
     detalhes = Column(Text, nullable=True)

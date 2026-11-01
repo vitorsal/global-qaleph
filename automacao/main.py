@@ -74,6 +74,9 @@ async def lifespan(app: FastAPI):
                 CREATE OR REPLACE VIEW parcerias AS SELECT * FROM acordos_cooperacao;
                 CREATE OR REPLACE VIEW cotutelas AS SELECT * FROM cotutelas_dupla_titulacao;
                 CREATE OR REPLACE VIEW setor_nao_academico AS SELECT * FROM parceiros_nao_academicos;
+                ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS titulo_producao VARCHAR(500);
+                ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS descricao_impacto TEXT;
+                ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS parceiro_envolvido VARCHAR(255);
             """))
             conn.execute(text("""
                 INSERT INTO redes (id, nome, ativa, config)

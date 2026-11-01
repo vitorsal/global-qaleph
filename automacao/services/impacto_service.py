@@ -115,36 +115,7 @@ def deletar_parceiro(db: Session, rede_id: str, parceiro_id: uuid.UUID) -> None:
     db.commit()
 
 
-# ── 2. Produção Intelectual de Impacto na Sociedade (Travas por IES) ─────────
-
-def verificar_limite_producoes_ies(
-    db: Session,
-    rede_id: str,
-    instituicao_id: str,
-    producao_id_ignorar: Optional[uuid.UUID] = None,
-) -> None:
-    """
-    Trava estrita do Edital CAPES:
-    Nenhuma IES pode cadastrar mais de 3 produções de impacto nesta modalidade.
-    Retorna HTTP 400 se tentar cadastrar a 4ª.
-    """
-    query = db.query(ProducaoImpactoSociedade).filter(
-        ProducaoImpactoSociedade.rede_id == rede_id,
-        ProducaoImpactoSociedade.instituicao_id == instituicao_id,
-    )
-    if producao_id_ignorar:
-        query = query.filter(ProducaoImpactoSociedade.id != producao_id_ignorar)
-
-    qtd_cadastrada = query.count()
-    if qtd_cadastrada >= 3:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                f"Limite do Edital CAPES atingido: nenhuma IES pode cadastrar mais de 3 produções "
-                f"de impacto na sociedade (a IES '{instituicao_id}' já possui {qtd_cadastrada} produções cadastradas)."
-            ),
-        )
-
+# ── 2. Produção Intelectual e Tecnológica de Impacto (Registros Ilimitados) ──
 
 def listar_producoes_impacto(
     db: Session,
@@ -152,7 +123,7 @@ def listar_producoes_impacto(
     instituicao_id: Optional[str] = None,
     tema_id: Optional[str] = None,
 ) -> List[ProducaoImpactoSociedade]:
-    """Lista produções intelectuais de impacto na sociedade da rede."""
+    """Lista produções intelectuais e tecnológicas de impacto na sociedade da rede."""
     query = db.query(ProducaoImpactoSociedade).filter(ProducaoImpactoSociedade.rede_id == rede_id)
     if instituicao_id:
         query = query.filter(ProducaoImpactoSociedade.instituicao_id == instituicao_id)
@@ -177,18 +148,23 @@ def criar_producao_impacto(
     rede_id: str,
     dados: ProducaoImpactoSociedadeCreate,
 ) -> ProducaoImpactoSociedade:
-    """Cadastra produção de impacto aplicando a trava de no máximo 3 produções por IES (HTTP 400 na 4ª)."""
-    verificar_limite_producoes_ies(db=db, rede_id=rede_id, instituicao_id=dados.instituicao_id)
+    """
+    Cadastra produção intelectual/tecnológica de impacto em modo de Acompanhamento e Gestão.
+    Registros 100% livres e ilimitados por IES e por Tema (sem travas numéricas).
+    """
+    # Sincroniza campos equivalentes
+    titulo = dados.titulo_producao or dados.titulo
+    impacto = dados.descricao_impacto or dados.impacto_gerado
+    parceiro_nome = dados.parceiro_envolvido or dados.nome_parceiro
 
     # Se informado parceiro_id, valida existência e herda nome se não preenchido
-    nome_parceiro = dados.nome_parceiro
-    if dados.parceiro_id:
+    if dados.parceiro_id and not parceiro_nome:
         parceiro = db.query(ParceiroNaoAcademico).filter(
             ParceiroNaoAcademico.id == dados.parceiro_id,
             ParceiroNaoAcademico.rede_id == rede_id,
         ).first()
-        if parceiro and not nome_parceiro:
-            nome_parceiro = parceiro.nome_entidade
+        if parceiro:
+            parceiro_nome = parceiro.nome_entidade
 
     producao = ProducaoImpactoSociedade(
         id=uuid.uuid4(),
@@ -196,10 +172,13 @@ def criar_producao_impacto(
         instituicao_id=dados.instituicao_id,
         tema_id=dados.tema_id,
         parceiro_id=dados.parceiro_id,
-        nome_parceiro=nome_parceiro,
-        titulo=dados.titulo,
-        tipo_producao=dados.tipo_producao,
-        impacto_gerado=dados.impacto_gerado,
+        nome_parceiro=parceiro_nome,
+        parceiro_envolvido=parceiro_nome,
+        titulo=titulo,
+        titulo_producao=titulo,
+        tipo_producao=dados.tipo_producao or "tecnica",
+        impacto_gerado=impacto,
+        descricao_impacto=impacto,
         ano=dados.ano,
         autores=dados.autores,
         detalhes=dados.detalhes,
@@ -218,13 +197,25 @@ def atualizar_producao_impacto(
     producao_id: uuid.UUID,
     dados: ProducaoImpactoSociedadeUpdate,
 ) -> ProducaoImpactoSociedade:
-    """Atualiza produção de impacto, revalidando a trava caso haja troca da IES."""
+    """Atualiza produção de impacto sem restrições ou limites numéricos."""
     p = obter_producao_impacto(db, rede_id, producao_id)
     update_data = dados.model_dump(exclude_unset=True)
 
-    nova_ies = update_data.get("instituicao_id")
-    if nova_ies and nova_ies != p.instituicao_id:
-        verificar_limite_producoes_ies(db=db, rede_id=rede_id, instituicao_id=nova_ies, producao_id_ignorar=p.id)
+    # Sincroniza campos equivalentes no payload
+    if "titulo_producao" in update_data and "titulo" not in update_data:
+        update_data["titulo"] = update_data["titulo_producao"]
+    elif "titulo" in update_data and "titulo_producao" not in update_data:
+        update_data["titulo_producao"] = update_data["titulo"]
+
+    if "descricao_impacto" in update_data and "impacto_gerado" not in update_data:
+        update_data["impacto_gerado"] = update_data["descricao_impacto"]
+    elif "impacto_gerado" in update_data and "descricao_impacto" not in update_data:
+        update_data["descricao_impacto"] = update_data["impacto_gerado"]
+
+    if "parceiro_envolvido" in update_data and "nome_parceiro" not in update_data:
+        update_data["nome_parceiro"] = update_data["parceiro_envolvido"]
+    elif "nome_parceiro" in update_data and "parceiro_envolvido" not in update_data:
+        update_data["parceiro_envolvido"] = update_data["nome_parceiro"]
 
     for campo, valor in update_data.items():
         if hasattr(p, campo):
@@ -247,13 +238,13 @@ def deletar_producao_impacto(db: Session, rede_id: str, producao_id: uuid.UUID) 
 
 def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoResponse:
     """
-    Retorna a visão consolidada da Rede para a dimensão de Impacto Social/Tecnológico:
-    - Total de IES ativas na rede.
-    - Teto global da rede: (quantidade de IES ativas na rede * 3).
-    - Status de preenchimento por IES (limite 3).
-    - Distribuição dos parceiros não acadêmicos cadastrados.
+    Retorna a visão consolidada da Rede para a dimensão de Impacto Social/Tecnológico
+    em modo de Acompanhamento e Gestão:
+    - Total de produções registradas.
+    - Distribuição livre de produções por IES.
+    - Total e distribuição dos parceiros não acadêmicos cadastrados.
     """
-    # 1. Identificar IES da rede
+    # Identificar IES da rede
     ies_records = db.query(DiagnosticoIes.ies).filter(DiagnosticoIes.rede_id == rede_id).all()
     siglas_ies = set(r[0] for r in ies_records)
 
@@ -263,7 +254,6 @@ def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoRe
         siglas_ies.add(prod.instituicao_id)
 
     total_ies_ativas = max(1, len(siglas_ies))
-    teto_global_rede = total_ies_ativas * 3
     total_producoes = len(producoes)
 
     # Contagem por IES
@@ -271,16 +261,13 @@ def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoRe
     for prod in producoes:
         contagem_por_ies[prod.instituicao_id] = contagem_por_ies.get(prod.instituicao_id, 0) + 1
 
-    itens_ies = []
-    for sigla in sorted(siglas_ies):
-        qtd = contagem_por_ies.get(sigla, 0)
-        itens_ies.append(IesImpactoItem(
+    itens_ies = [
+        IesImpactoItem(
             instituicao_id=sigla,
-            total_cadastradas=qtd,
-            limite_ies=3,
-            vagas_restantes=max(0, 3 - qtd),
-            atingiu_limite=(qtd >= 3),
-        ))
+            total_cadastradas=contagem_por_ies.get(sigla, 0),
+        )
+        for sigla in sorted(siglas_ies)
+    ]
 
     # Parceiros não acadêmicos
     parceiros = db.query(ParceiroNaoAcademico).filter(ParceiroNaoAcademico.rede_id == rede_id).all()
@@ -288,16 +275,12 @@ def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoRe
     for parc in parceiros:
         parceiros_por_tipo[parc.tipo_entidade] = parceiros_por_tipo.get(parc.tipo_entidade, 0) + 1
 
-    vagas_restantes_rede = max(0, teto_global_rede - total_producoes)
-
     return ConsolidadoImpactoResponse(
         rede_id=rede_id,
         total_producoes_cadastradas=total_producoes,
         total_ies_ativas=total_ies_ativas,
-        teto_global_rede=teto_global_rede,
-        vagas_restantes_rede=vagas_restantes_rede,
-        is_teto_global_atingido=(total_producoes >= teto_global_rede),
         por_ies=itens_ies,
         total_parceiros_nao_academicos=len(parceiros),
         parceiros_por_tipo=parceiros_por_tipo,
     )
+
