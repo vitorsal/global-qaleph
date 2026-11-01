@@ -483,3 +483,4 @@ def obter_estatisticas_projetos_cooperacao(db: Session, rede_id: str) -> Estatis
         por_periodo=por_periodo,
         ies_parceiras_distintas=len(ies_parceiras),
     )
+

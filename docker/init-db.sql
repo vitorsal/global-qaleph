@@ -217,6 +217,75 @@ CREATE INDEX IF NOT EXISTS idx_projetos_coop_rede ON projetos_cooperacao_academi
 CREATE INDEX IF NOT EXISTS idx_projetos_coop_fomento ON projetos_cooperacao_academica (rede_id, fomento);
 CREATE OR REPLACE VIEW projetos_cooperacao AS SELECT * FROM projetos_cooperacao_academica;
 
+-- Dimensão 5 (Mobilidade Internacional IN/OUT, Bolsas e Missões)
+CREATE TABLE IF NOT EXISTS diagnostico_mobilidade (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    instituicao_id VARCHAR(64) NOT NULL,
+    continente VARCHAR(32) NOT NULL CHECK (continente IN ('AMERICA_NORTE', 'AMERICA_SUL', 'EUROPA', 'ASIA', 'AFRICA', 'OCEANIA')),
+    tipo_fluxo VARCHAR(8) NOT NULL CHECK (tipo_fluxo IN ('IN', 'OUT')),
+    modalidade VARCHAR(128) NOT NULL,
+    qtd_bolsas INTEGER NOT NULL DEFAULT 0 CHECK (qtd_bolsas >= 0),
+    ano_referencia INTEGER,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_diag_mob_rede_inst ON diagnostico_mobilidade (rede_id, instituicao_id);
+CREATE INDEX IF NOT EXISTS idx_diag_mob_fluxo ON diagnostico_mobilidade (rede_id, tipo_fluxo, continente);
+
+CREATE TABLE IF NOT EXISTS bolsas_mobilidade (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    instituicao_id VARCHAR(64) NOT NULL,
+    beneficiario_id VARCHAR(128),
+    beneficiario_nome VARCHAR(255),
+    modalidade VARCHAR(64) NOT NULL,
+    duracao_meses NUMERIC(4, 1),
+    duracao_dias INTEGER,
+    tipo_fluxo VARCHAR(8) NOT NULL CHECK (tipo_fluxo IN ('IN', 'OUT')),
+    pais_destino VARCHAR(128),
+    data_inicio DATE,
+    data_fim DATE,
+    status VARCHAR(32) DEFAULT 'planejada',
+    valor_mensal NUMERIC(12, 2),
+    tema_id VARCHAR(128),
+    projeto_id VARCHAR(128),
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_bolsas_mob_rede ON bolsas_mobilidade (rede_id, modalidade);
+CREATE INDEX IF NOT EXISTS idx_bolsas_mob_tema ON bolsas_mobilidade (rede_id, tema_id);
+CREATE OR REPLACE VIEW bolsas AS SELECT * FROM bolsas_mobilidade;
+
+CREATE TABLE IF NOT EXISTS missoes_trabalho (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    titulo VARCHAR(255) NOT NULL,
+    descricao TEXT,
+    membro_nome VARCHAR(255),
+    pais_destino VARCHAR(128) NOT NULL,
+    duracao_dias INTEGER NOT NULL CHECK (duracao_dias >= 7 AND duracao_dias <= 20),
+    auxilio_deslocamento BOOLEAN NOT NULL DEFAULT FALSE,
+    seguro_viagem BOOLEAN NOT NULL DEFAULT FALSE,
+    instituicao_id VARCHAR(64),
+    tema_id VARCHAR(128),
+    projeto_id VARCHAR(128),
+    data_inicio DATE,
+    data_fim DATE,
+    valor_total NUMERIC(12, 2),
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_missoes_nivel_exclusivo CHECK (
+        (CASE WHEN instituicao_id IS NOT NULL THEN 1 ELSE 0 END +
+         CASE WHEN tema_id IS NOT NULL THEN 1 ELSE 0 END +
+         CASE WHEN projeto_id IS NOT NULL THEN 1 ELSE 0 END) = 1
+    )
+);
+CREATE INDEX IF NOT EXISTS idx_missoes_rede ON missoes_trabalho (rede_id, pais_destino);
+CREATE INDEX IF NOT EXISTS idx_missoes_nivel ON missoes_trabalho (rede_id, instituicao_id, tema_id, projeto_id);
+CREATE OR REPLACE VIEW missoes AS SELECT * FROM missoes_trabalho;
+
+
 
 -- ------------------------------------------------------------------------------
 -- 6. Seeds iniciais para desenvolvimento

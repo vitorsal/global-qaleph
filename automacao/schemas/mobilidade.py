@@ -1,0 +1,424 @@
+# -*- coding: utf-8 -*-
+"""
+mobilidade.py — Schemas Pydantic para a Dimensão 5: Mobilidade (IN/OUT).
+Inclui Diagnóstico de Mobilidade Agregado (sem dados nominais),
+Execução de Bolsas Futuras (com validações estritas de duração por modalidade)
+e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de alocação exclusivo).
+"""
+
+from typing import Optional, List, Dict, Any
+from datetime import date, datetime
+from uuid import UUID
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+# ── 1. Diagnóstico de Mobilidade (Linha de Base 2017-2024) ──────────────────────
+
+CONTINENTES_VALIDOS = {
+    "AMERICA_NORTE",
+    "AMERICA_SUL",
+    "EUROPA",
+    "ASIA",
+    "AFRICA",
+    "OCEANIA",
+}
+
+MAPA_CONTINENTES = {
+    "america_norte": "AMERICA_NORTE",
+    "américa do norte": "AMERICA_NORTE",
+    "america do norte": "AMERICA_NORTE",
+    "north america": "AMERICA_NORTE",
+    "america_sul": "AMERICA_SUL",
+    "américa do sul": "AMERICA_SUL",
+    "america do sul": "AMERICA_SUL",
+    "south america": "AMERICA_SUL",
+    "europa": "EUROPA",
+    "europe": "EUROPA",
+    "asia": "ASIA",
+    "ásia": "ASIA",
+    "africa": "AFRICA",
+    "áfrica": "AFRICA",
+    "oceania": "OCEANIA",
+}
+
+
+class DiagnosticoMobilidadeBase(BaseModel):
+    """
+    Linha de base agregada de mobilidade (2017-2024).
+    NÃO contém nem aceita dados nominais de beneficiários (sem CPF, sem nome de discente).
+    """
+    instituicao_id: str = Field(..., description="Sigla da IES associada ou coordenadora participante")
+    continente: str = Field(
+        ...,
+        description="Continente de destino/origem: AMERICA_NORTE, AMERICA_SUL, EUROPA, ASIA, AFRICA, OCEANIA",
+    )
+    tipo_fluxo: str = Field(..., description="Sentido da mobilidade: 'IN' (entrada) ou 'OUT' (saída)")
+    modalidade: str = Field(..., min_length=2, max_length=128, description="Modalidade agregada da mobilidade")
+    qtd_bolsas: int = Field(..., ge=0, description="Quantidade de bolsas agregadas no período")
+    ano_referencia: Optional[int] = Field(None, ge=2017, le=2025, description="Ano letivo de referência (linha de base)")
+
+    @field_validator("continente")
+    @classmethod
+    def normalizar_continente(cls, v: str) -> str:
+        s = v.strip().upper()
+        if s in CONTINENTES_VALIDOS:
+            return s
+        chave = v.strip().lower()
+        if chave in MAPA_CONTINENTES:
+            return MAPA_CONTINENTES[chave]
+        raise ValueError(
+            f"Continente '{v}' inválido. Permitidos: {', '.join(sorted(CONTINENTES_VALIDOS))}."
+        )
+
+    @field_validator("tipo_fluxo")
+    @classmethod
+    def normalizar_fluxo(cls, v: str) -> str:
+        s = v.strip().upper()
+        if s in ("IN", "ENTRADA"):
+            return "IN"
+        if s in ("OUT", "SAIDA", "SAÍDA"):
+            return "OUT"
+        raise ValueError(f"Tipo de fluxo '{v}' inválido. Use 'IN' ou 'OUT'.")
+
+
+class DiagnosticoMobilidadeCreate(DiagnosticoMobilidadeBase):
+    """Payload para registro de diagnóstico agregado de mobilidade."""
+    pass
+
+
+class DiagnosticoMobilidadeUpdate(BaseModel):
+    """Campos permitidos para atualização de diagnóstico de mobilidade."""
+    instituicao_id: Optional[str] = None
+    continente: Optional[str] = None
+    tipo_fluxo: Optional[str] = None
+    modalidade: Optional[str] = None
+    qtd_bolsas: Optional[int] = Field(None, ge=0)
+    ano_referencia: Optional[int] = Field(None, ge=2017, le=2025)
+
+    @field_validator("continente")
+    @classmethod
+    def normalizar_continente_upd(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        return DiagnosticoMobilidadeBase.normalizar_continente(v)
+
+    @field_validator("tipo_fluxo")
+    @classmethod
+    def normalizar_fluxo_upd(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        return DiagnosticoMobilidadeBase.normalizar_fluxo(v)
+
+
+class DiagnosticoMobilidadeResponse(DiagnosticoMobilidadeBase):
+    """Retorno completo do diagnóstico agregado de mobilidade."""
+    id: UUID
+    rede_id: str
+    criado_em: Optional[datetime] = None
+    atualizado_em: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ResumoDiagnosticoMobilidadeResponse(BaseModel):
+    """Consolidação agregada do diagnóstico de mobilidade da rede."""
+    rede_id: str
+    total_bolsas: int
+    total_in: int
+    total_out: int
+    por_continente: Dict[str, int]
+    por_modalidade: Dict[str, int]
+
+
+# ── 2. Execução de Mobilidade (Bolsas Futuras) ─────────────────────────────────
+
+# Modalidades Canônicas
+MODALIDADE_DOUTORADO_SANDUICHE = "DOUTORADO_SANDUICHE"
+MODALIDADE_PROF_VISITANTE_OUT = "PROFESSOR_VISITANTE_OUT"
+MODALIDADE_CAPACITACAO_CURTA = "CAPACITACAO_CURTA"
+MODALIDADE_PROF_VISITANTE_IN = "PROFESSOR_VISITANTE_IN"
+MODALIDADE_JOVEM_TALENTO = "JOVEM_TALENTO"
+MODALIDADE_POS_DOC_IN = "POS_DOC_IN"
+
+
+def normalizar_modalidade_bolsa(v: str) -> str:
+    """Padroniza a modalidade de bolsa para formato canônico."""
+    s = v.strip().lower()
+    # Remove acentos comuns para normalização robusta
+    s = (
+        s.replace("ó", "o")
+        .replace("í", "i")
+        .replace("ê", "e")
+        .replace("é", "e")
+        .replace("ã", "a")
+        .replace("á", "a")
+        .replace("ç", "c")
+    )
+    if "doutorado" in s and "sandu" in s:
+        return MODALIDADE_DOUTORADO_SANDUICHE
+    if "professor" in s and ("out" in s or "senior" in s or "junior" in s or "exterior" in s):
+        return MODALIDADE_PROF_VISITANTE_OUT
+    if "capacita" in s:
+        return MODALIDADE_CAPACITACAO_CURTA
+    if "professor" in s and ("in" in s or "brasil" in s or "estrangeiro" in s):
+        return MODALIDADE_PROF_VISITANTE_IN
+    if "jovem" in s and "talento" in s:
+        return MODALIDADE_JOVEM_TALENTO
+    if "pos" in s and "doc" in s:
+        return MODALIDADE_POS_DOC_IN
+    return v.strip().upper().replace(" ", "_")
+
+
+def validar_regras_duracao_bolsa(modalidade_norm: str, duracao_meses: Optional[float], duracao_dias: Optional[int]):
+    """
+    Aplica as travas estritas da CAPES para duração de bolsas:
+    * DOUTORADO_SANDUÍCHE: 4 a 9 meses.
+    * PROFESSOR_VISITANTE_OUT (Sênior/Júnior): 2 a 10 meses.
+    * CAPACITACAO_CURTA: 15 dias a 3 meses (0.5 a 3 meses).
+    * PROFESSOR_VISITANTE_IN: até 12 meses.
+    * JOVEM_TALENTO / POS_DOC_IN: mínimo 6 meses.
+    """
+    # 1. DOUTORADO_SANDUÍCHE
+    if modalidade_norm == MODALIDADE_DOUTORADO_SANDUICHE:
+        if duracao_meses is not None:
+            if duracao_meses < 4.0 or duracao_meses > 9.0:
+                raise ValueError(
+                    f"A duração para DOUTORADO_SANDUÍCHE deve ser entre 4 e 9 meses. Informado: {duracao_meses} meses."
+                )
+
+    # 2. PROFESSOR_VISITANTE_OUT (Sênior / Júnior)
+    elif modalidade_norm == MODALIDADE_PROF_VISITANTE_OUT:
+        if duracao_meses is not None:
+            if duracao_meses < 2.0 or duracao_meses > 10.0:
+                raise ValueError(
+                    f"A duração para PROFESSOR_VISITANTE_OUT (Sênior/Júnior) deve ser entre 2 e 10 meses. Informado: {duracao_meses} meses."
+                )
+
+    # 3. CAPACITACAO_CURTA
+    elif modalidade_norm == MODALIDADE_CAPACITACAO_CURTA:
+        if duracao_meses is not None:
+            if duracao_meses < 0.5 or duracao_meses > 3.0:
+                raise ValueError(
+                    f"A duração para CAPACITACAO_CURTA deve ser entre 15 dias (0.5 mês) e 3 meses. Informado: {duracao_meses} meses."
+                )
+        if duracao_dias is not None:
+            if duracao_dias < 15 or duracao_dias > 90:
+                raise ValueError(
+                    f"A duração em dias para CAPACITACAO_CURTA deve ser entre 15 e 90 dias. Informado: {duracao_dias} dias."
+                )
+
+    # 4. PROFESSOR_VISITANTE_IN
+    elif modalidade_norm == MODALIDADE_PROF_VISITANTE_IN:
+        if duracao_meses is not None:
+            if duracao_meses > 12.0 or duracao_meses <= 0:
+                raise ValueError(
+                    f"A duração para PROFESSOR_VISITANTE_IN deve ser de até 12 meses. Informado: {duracao_meses} meses."
+                )
+
+    # 5. JOVEM_TALENTO / POS_DOC_IN
+    elif modalidade_norm in (MODALIDADE_JOVEM_TALENTO, MODALIDADE_POS_DOC_IN):
+        if duracao_meses is not None:
+            if duracao_meses < 6.0:
+                raise ValueError(
+                    f"A duração para {modalidade_norm} exige no mínimo 6 meses. Informado: {duracao_meses} meses."
+                )
+
+
+class BolsaMobilidadeBase(BaseModel):
+    """Estrutura da concessão e planejamento de bolsas de mobilidade."""
+    instituicao_id: str = Field(..., description="Sigla da IES que concede/indica a bolsa")
+    beneficiario_id: Optional[str] = Field(None, description="Identificador do beneficiário")
+    beneficiario_nome: Optional[str] = Field(None, description="Nome do beneficiário")
+    modalidade: str = Field(
+        ...,
+        description="Modalidade da bolsa (ex: DOUTORADO_SANDUICHE, PROFESSOR_VISITANTE_OUT, CAPACITACAO_CURTA, PROFESSOR_VISITANTE_IN, JOVEM_TALENTO, POS_DOC_IN)",
+    )
+    duracao_meses: Optional[float] = Field(None, ge=0.5, description="Duração em meses")
+    duracao_dias: Optional[int] = Field(None, ge=15, description="Duração em dias (usado em capacitação curta)")
+    tipo_fluxo: str = Field(..., description="'IN' ou 'OUT'")
+    pais_destino: Optional[str] = Field(None, description="País de destino (OUT) ou de origem (IN)")
+    data_inicio: Optional[date] = None
+    data_fim: Optional[date] = None
+    status: Optional[str] = Field("planejada", description="'planejada', 'concedida', 'em_andamento', 'concluida'")
+    valor_mensal: Optional[float] = Field(None, ge=0)
+    tema_id: Optional[str] = None
+    projeto_id: Optional[str] = None
+
+    @field_validator("modalidade")
+    @classmethod
+    def normalizar_mod(cls, v: str) -> str:
+        return normalizar_modalidade_bolsa(v)
+
+    @field_validator("tipo_fluxo")
+    @classmethod
+    def normalizar_fluxo_bolsa(cls, v: str) -> str:
+        s = v.strip().upper()
+        if s in ("IN", "OUT"):
+            return s
+        raise ValueError("tipo_fluxo deve ser 'IN' ou 'OUT'.")
+
+    @model_validator(mode="after")
+    def validar_duracao_modalidade(self):
+        validar_regras_duracao_bolsa(
+            modalidade_norm=self.modalidade,
+            duracao_meses=self.duracao_meses,
+            duracao_dias=self.duracao_dias,
+        )
+        return self
+
+
+class BolsaMobilidadeCreate(BolsaMobilidadeBase):
+    """Payload para criação/planejamento de bolsa de mobilidade."""
+    pass
+
+
+class BolsaMobilidadeUpdate(BaseModel):
+    """Campos permitidos para atualização de bolsa de mobilidade."""
+    instituicao_id: Optional[str] = None
+    beneficiario_id: Optional[str] = None
+    beneficiario_nome: Optional[str] = None
+    modalidade: Optional[str] = None
+    duracao_meses: Optional[float] = None
+    duracao_dias: Optional[int] = None
+    tipo_fluxo: Optional[str] = None
+    pais_destino: Optional[str] = None
+    data_inicio: Optional[date] = None
+    data_fim: Optional[date] = None
+    status: Optional[str] = None
+    valor_mensal: Optional[float] = None
+    tema_id: Optional[str] = None
+    projeto_id: Optional[str] = None
+
+    @field_validator("modalidade")
+    @classmethod
+    def normalizar_mod_upd(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        return normalizar_modalidade_bolsa(v)
+
+    @field_validator("tipo_fluxo")
+    @classmethod
+    def normalizar_fluxo_upd(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        s = v.strip().upper()
+        if s in ("IN", "OUT"):
+            return s
+        raise ValueError("tipo_fluxo deve ser 'IN' ou 'OUT'.")
+
+
+class BolsaMobilidadeResponse(BolsaMobilidadeBase):
+    """Retorno completo da bolsa de mobilidade cadastrada."""
+    id: UUID
+    rede_id: str
+    criado_em: Optional[datetime] = None
+    atualizado_em: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EstatisticasBolsasResponse(BaseModel):
+    """Métricas consolidadas de bolsas concedidas e planejadas."""
+    rede_id: str
+    total_bolsas: int
+    por_tipo_fluxo: Dict[str, int]
+    por_modalidade: Dict[str, int]
+    por_status: Dict[str, int]
+
+
+# ── 3. Missões de Trabalho Internacionais ─────────────────────────────────────
+
+class MissaoTrabalhoBase(BaseModel):
+    """Missão de trabalho internacional com trava estrita de duração e nível de alocação."""
+    titulo: str = Field(..., min_length=3, max_length=255, description="Título da missão internacional")
+    descricao: Optional[str] = Field(None, description="Objetivos e atividades da missão")
+    membro_nome: Optional[str] = Field(None, description="Nome do docente/pesquisador participante")
+    pais_destino: str = Field(..., min_length=2, max_length=128, description="País estrangeiro de destino")
+    duracao_dias: int = Field(
+        ...,
+        description="Duração da missão em dias (estritamente de 7 a 20 dias conforme Portaria 132/2016 e Anexo V)",
+    )
+    auxilio_deslocamento: bool = Field(False, description="Concessão de auxílio deslocamento")
+    seguro_viagem: bool = Field(False, description="Contratação de seguro de viagem internacional")
+    instituicao_id: Optional[str] = Field(None, description="Vínculo com Comitê Gestor / Instituição")
+    tema_id: Optional[str] = Field(None, description="Vínculo com Tema Estratégico")
+    projeto_id: Optional[str] = Field(None, description="Vínculo com Projeto de Cooperação")
+    data_inicio: Optional[date] = None
+    data_fim: Optional[date] = None
+    valor_total: Optional[float] = Field(None, ge=0, description="Custo total estimado/executado da missão")
+
+    @field_validator("duracao_dias")
+    @classmethod
+    def validar_duracao_missao(cls, v: int) -> int:
+        if v < 7 or v > 20:
+            raise ValueError(
+                f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias (Portaria 132/2016 e Anexo V da CAPES). Informado: {v} dias."
+            )
+        return v
+
+    @model_validator(mode="after")
+    def validar_nivel_alocacao_exclusivo(self):
+        niveis = [
+            ("instituicao_id", self.instituicao_id),
+            ("tema_id", self.tema_id),
+            ("projeto_id", self.projeto_id),
+        ]
+        preenchidos = [nome for nome, val in niveis if val is not None and str(val).strip()]
+        if len(preenchidos) != 1:
+            raise ValueError(
+                "A missão deve ser vinculada a EXATAMENTE UM nível: 'instituicao_id' (Comitê Gestor) OU 'tema_id' OU 'projeto_id'."
+            )
+        return self
+
+
+class MissaoTrabalhoCreate(MissaoTrabalhoBase):
+    """Payload para cadastro de missão de trabalho internacional."""
+    pass
+
+
+class MissaoTrabalhoUpdate(BaseModel):
+    """Campos permitidos para atualização de missão de trabalho."""
+    titulo: Optional[str] = None
+    descricao: Optional[str] = None
+    membro_nome: Optional[str] = None
+    pais_destino: Optional[str] = None
+    duracao_dias: Optional[int] = None
+    auxilio_deslocamento: Optional[bool] = None
+    seguro_viagem: Optional[bool] = None
+    instituicao_id: Optional[str] = None
+    tema_id: Optional[str] = None
+    projeto_id: Optional[str] = None
+    data_inicio: Optional[date] = None
+    data_fim: Optional[date] = None
+    valor_total: Optional[float] = None
+
+    @field_validator("duracao_dias")
+    @classmethod
+    def validar_duracao_missao_upd(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and (v < 7 or v > 20):
+            raise ValueError(
+                f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias. Informado: {v} dias."
+            )
+        return v
+
+
+class MissaoTrabalhoResponse(MissaoTrabalhoBase):
+    """Retorno completo da missão de trabalho cadastrada."""
+    id: UUID
+    rede_id: str
+    nivel_alocacao: str
+    criado_em: Optional[datetime] = None
+    atualizado_em: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EstatisticasMissoesResponse(BaseModel):
+    """Métricas consolidadas de missões de trabalho internacionais da rede."""
+    rede_id: str
+    total_missoes: int
+    total_dias_em_missao: int
+    com_auxilio_deslocamento: int
+    com_seguro_viagem: int
+    por_nivel: Dict[str, int]
+    por_pais_destino: Dict[str, int]

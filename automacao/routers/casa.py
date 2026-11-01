@@ -349,3 +349,4 @@ def remover_projeto_cooperacao(
     """Remove o projeto de cooperação informado."""
     casa_service.remover_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
     return {"sucesso": True, "mensagem": "Projeto de cooperação acadêmica removido com sucesso."}
+
