@@ -422,10 +422,11 @@ class DiagnosticoMobilidade(Base):
 
 
 class BolsaMobilidade(Base):
-    """Execução e planejamento de bolsas futuras (Dimensão 5 - Mobilidade)."""
+    """Execução e planejamento de bolsas futuras (Dimensão 5 - Mobilidade, Modelo Híbrido)."""
     __tablename__ = 'bolsas_mobilidade'
     __table_args__ = (
         CheckConstraint("tipo_fluxo IN ('IN', 'OUT')", name="ck_bolsas_mobilidade_tipo_fluxo"),
+        CheckConstraint("origem_registro IN ('SISTEMA_PEDIDOS', 'MANUAL_EXTERNO')", name="ck_bolsas_origem_registro"),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
@@ -444,6 +445,7 @@ class BolsaMobilidade(Base):
     valor_mensal = Column(Numeric, nullable=True)
     tema_id = Column(String, nullable=True)
     projeto_id = Column(String, nullable=True)
+    origem_registro = Column(String, default="MANUAL_EXTERNO", nullable=False)  # SISTEMA_PEDIDOS, MANUAL_EXTERNO
     criado_em = Column(DateTime, default=datetime.utcnow)
     atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -453,6 +455,7 @@ class MissaoTrabalho(Base):
     __tablename__ = 'missoes_trabalho'
     __table_args__ = (
         CheckConstraint("duracao_dias >= 7 AND duracao_dias <= 20", name="ck_missoes_trabalho_duracao_dias"),
+        CheckConstraint("origem_registro IN ('SISTEMA_PEDIDOS', 'MANUAL_EXTERNO')", name="ck_missoes_origem_registro"),
         CheckConstraint(
             "(CASE WHEN instituicao_id IS NOT NULL THEN 1 ELSE 0 END + "
             "CASE WHEN tema_id IS NOT NULL THEN 1 ELSE 0 END + "
@@ -476,6 +479,7 @@ class MissaoTrabalho(Base):
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     valor_total = Column(Numeric, nullable=True)
+    origem_registro = Column(String, default="MANUAL_EXTERNO", nullable=False)  # SISTEMA_PEDIDOS, MANUAL_EXTERNO
     criado_em = Column(DateTime, default=datetime.utcnow)
     atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

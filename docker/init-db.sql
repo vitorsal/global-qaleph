@@ -250,6 +250,7 @@ CREATE TABLE IF NOT EXISTS bolsas_mobilidade (
     valor_mensal NUMERIC(12, 2),
     tema_id VARCHAR(128),
     projeto_id VARCHAR(128),
+    origem_registro VARCHAR(32) NOT NULL DEFAULT 'MANUAL_EXTERNO' CHECK (origem_registro IN ('SISTEMA_PEDIDOS', 'MANUAL_EXTERNO')),
     criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -273,6 +274,7 @@ CREATE TABLE IF NOT EXISTS missoes_trabalho (
     data_inicio DATE,
     data_fim DATE,
     valor_total NUMERIC(12, 2),
+    origem_registro VARCHAR(32) NOT NULL DEFAULT 'MANUAL_EXTERNO' CHECK (origem_registro IN ('SISTEMA_PEDIDOS', 'MANUAL_EXTERNO')),
     criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ck_missoes_nivel_exclusivo CHECK (

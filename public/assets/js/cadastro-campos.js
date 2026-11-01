@@ -1769,6 +1769,23 @@
     "variantes": {
       "": [
         {
+          "nome": "origem_registro",
+          "label": "Origem do Registro",
+          "tipo": "select",
+          "opcoes": [
+            "MANUAL_EXTERNO",
+            "SISTEMA_PEDIDOS"
+          ],
+          "frente": true,
+          "dica": "'MANUAL_EXTERNO' (implementada fora do sistema) | 'SISTEMA_PEDIDOS' (automática via pedidos)"
+        },
+        {
+          "nome": "beneficiario_nome",
+          "label": "Nome do Beneficiário",
+          "frente": true,
+          "dica": "Nome completo do bolsista (obrigatório na execução)"
+        },
+        {
           "nome": "beneficiario_id",
           "label": "Beneficiario id",
           "dica": "id de beneficiarios — quem recebe"

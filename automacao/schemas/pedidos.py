@@ -305,3 +305,4 @@ class PedidoGenericoPayload(BaseModel):
         payload_dict = self.model_dump(exclude_none=True)
         validar_payload_pedido_bolsa(payload_dict)
         return self
+

@@ -6,7 +6,7 @@ Execução de Bolsas Futuras (com validações estritas de duração por modalid
 e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de alocação exclusivo).
 """
 
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from datetime import date, datetime
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -225,7 +225,7 @@ def validar_regras_duracao_bolsa(modalidade_norm: str, duracao_meses: Optional[f
 
 
 class BolsaMobilidadeBase(BaseModel):
-    """Estrutura da concessão e planejamento de bolsas de mobilidade."""
+    """Estrutura da concessão e planejamento de bolsas de mobilidade (Modelo Híbrido)."""
     instituicao_id: str = Field(..., description="Sigla da IES que concede/indica a bolsa")
     beneficiario_id: Optional[str] = Field(None, description="Identificador do beneficiário")
     beneficiario_nome: Optional[str] = Field(None, description="Nome do beneficiário")
@@ -243,6 +243,10 @@ class BolsaMobilidadeBase(BaseModel):
     valor_mensal: Optional[float] = Field(None, ge=0)
     tema_id: Optional[str] = None
     projeto_id: Optional[str] = None
+    origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
+        "MANUAL_EXTERNO",
+        description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
+    )
 
     @field_validator("modalidade")
     @classmethod
@@ -268,8 +272,12 @@ class BolsaMobilidadeBase(BaseModel):
 
 
 class BolsaMobilidadeCreate(BolsaMobilidadeBase):
-    """Payload para criação/planejamento de bolsa de mobilidade."""
-    pass
+    """Payload para criação/lançamento manual de bolsa de mobilidade na execução (exige dados nominais mínimos)."""
+    beneficiario_nome: str = Field(
+        ...,
+        min_length=2,
+        description="Nome do beneficiário (obrigatório para cadastro nominal na execução)",
+    )
 
 
 class BolsaMobilidadeUpdate(BaseModel):
@@ -288,6 +296,7 @@ class BolsaMobilidadeUpdate(BaseModel):
     valor_mensal: Optional[float] = None
     tema_id: Optional[str] = None
     projeto_id: Optional[str] = None
+    origem_registro: Optional[Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"]] = None
 
     @field_validator("modalidade")
     @classmethod
@@ -346,6 +355,10 @@ class MissaoTrabalhoBase(BaseModel):
     data_inicio: Optional[date] = None
     data_fim: Optional[date] = None
     valor_total: Optional[float] = Field(None, ge=0, description="Custo total estimado/executado da missão")
+    origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
+        "MANUAL_EXTERNO",
+        description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
+    )
 
     @field_validator("duracao_dias")
     @classmethod
@@ -372,8 +385,12 @@ class MissaoTrabalhoBase(BaseModel):
 
 
 class MissaoTrabalhoCreate(MissaoTrabalhoBase):
-    """Payload para cadastro de missão de trabalho internacional."""
-    pass
+    """Payload para cadastro manual de missão de trabalho internacional na execução (exige nome do participante)."""
+    membro_nome: str = Field(
+        ...,
+        min_length=2,
+        description="Nome do docente/pesquisador participante (obrigatório para cadastro nominal na execução)",
+    )
 
 
 class MissaoTrabalhoUpdate(BaseModel):
@@ -391,6 +408,7 @@ class MissaoTrabalhoUpdate(BaseModel):
     data_inicio: Optional[date] = None
     data_fim: Optional[date] = None
     valor_total: Optional[float] = None
+    origem_registro: Optional[Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"]] = None
 
     @field_validator("duracao_dias")
     @classmethod
@@ -427,32 +445,37 @@ class EstatisticasMissoesResponse(BaseModel):
 # ── 4. Painel de Acompanhamento da Execução de Mobilidade (Módulo de Pedidos) ─
 
 class ItemExecucaoMobilidadeResponse(BaseModel):
-    """Representação resumida de um pedido de mobilidade/bolsa em execução vindo do Módulo de Pedidos."""
-    id: str = Field(..., description="Identificador do pedido (ex: P00000001 ou doc_id)")
+    """Representação de uma mobilidade/bolsa em execução (Módulo de Pedidos ou Lançamento Manual Externo)."""
+    id: str = Field(..., description="Identificador do registro (ex: P00000001 ou UUID)")
     tipo: str = Field("bolsa", description="Tipo de mobilidade: 'bolsa' ou 'missao'")
     modalidade: str = Field(..., description="Modalidade identificada (ex: Doutorado Sanduíche, Professor Visitante)")
-    item: Optional[str] = Field(None, description="Descrição do item no catálogo de pedidos")
-    beneficiario_nome: Optional[str] = Field(None, description="Nome do bolsista / viajante")
-    instituicao_id: Optional[str] = Field(None, description="Sigla da IES do pedido")
+    item: Optional[str] = Field(None, description="Descrição do item no catálogo de pedidos ou da concessão")
+    beneficiario_nome: str = Field(..., description="Nome do bolsista / viajante")
+    instituicao_id: Optional[str] = Field(None, description="Sigla da IES do pedido/bolsa")
     tipo_fluxo: Optional[str] = Field(None, description="Sentido do fluxo: 'IN' ou 'OUT'")
     duracao_meses: Optional[float] = Field(None, description="Duração da bolsa em meses")
     duracao_dias: Optional[int] = Field(None, description="Duração em dias")
-    status: str = Field(..., description="Status do pedido: enviado, aprovado, em_execucao, executado, etc.")
+    status: str = Field(..., description="Status da bolsa: enviada, aprovada, concedida, em_execucao, concluida, etc.")
     valor: Optional[float] = Field(None, description="Valor solicitado / aprovado em R$")
     tema: Optional[str] = Field(None, description="Tema estratégico")
     projeto_id: Optional[str] = Field(None, description="Projeto orçamentário")
+    origem_registro: str = Field(
+        "MANUAL_EXTERNO",
+        description="'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento manual excepcional)",
+    )
     data_inicio: Optional[str] = None
     data_fim: Optional[str] = None
     pais_destino: Optional[str] = None
 
 
 class PainelExecucaoMobilidadeResponse(BaseModel):
-    """Painel de Acompanhamento da Execução de Mobilidade (consultas e agregações sobre pedidos existentes)."""
+    """Painel de Acompanhamento da Execução de Mobilidade (Modelo Híbrido: Pedidos + Lançamentos Manuais Externos)."""
     rede_id: str
     total_pedidos_mobilidade: int
     total_bolsas: int
     total_missoes: int
     valor_total_aprovado: float
+    por_origem: Dict[str, int]
     por_status: Dict[str, int]
     por_modalidade: Dict[str, int]
     por_tipo_fluxo: Dict[str, int]

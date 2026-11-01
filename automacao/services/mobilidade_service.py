@@ -214,6 +214,7 @@ def _extrair_item_execucao_do_pedido(doc_id: str, dados: dict) -> Optional[ItemE
         valor=valor,
         tema=dados.get("tema") or dados.get("tema_id"),
         projeto_id=dados.get("projeto_id"),
+        origem_registro="SISTEMA_PEDIDOS",
         data_inicio=dados.get("data_inicio") or dados.get("data_ida"),
         data_fim=dados.get("data_fim") or dados.get("data_volta"),
         pais_destino=dados.get("destino_pais") or dados.get("pais"),
@@ -222,9 +223,10 @@ def _extrair_item_execucao_do_pedido(doc_id: str, dados: dict) -> Optional[ItemE
 
 def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidadeResponse:
     """
-    Painel de Acompanhamento da Execução de Mobilidade (Dimensão 5).
-    Realiza estritamente consultas e agregações no módulo existente de pedidos / implementacao_bolsas.
+    Painel de Acompanhamento da Execução de Mobilidade (Dimensão 5 - Modelo Híbrido).
+    Consolida o Fluxo Automático (Módulo de Pedidos) com o Fluxo Manual Excepcional (MANUAL_EXTERNO).
     """
+    # 1. Fluxo Automático: pedidos na tabela colecoes_documentos
     rows = db.execute(
         text("""
             SELECT doc_id, dados FROM colecoes_documentos
@@ -235,6 +237,7 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
     ).fetchall()
 
     itens: List[ItemExecucaoMobilidadeResponse] = []
+    por_origem = defaultdict(int)
     por_status = defaultdict(int)
     por_modalidade = defaultdict(int)
     por_fluxo = defaultdict(int)
@@ -250,6 +253,7 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
         item_resp = _extrair_item_execucao_do_pedido(doc_id, dados)
         if item_resp:
             itens.append(item_resp)
+            por_origem[item_resp.origem_registro] += 1
             por_status[item_resp.status] += 1
             por_modalidade[item_resp.modalidade] += 1
             if item_resp.tipo_fluxo:
@@ -263,16 +267,17 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
             if item_resp.valor:
                 valor_total += item_resp.valor
 
-    # Também agrega bolsas relacionais cadastradas no banco (ex: testes/compatibilidade)
+    # 2. Fluxo Manual / Exceção: bolsas implementadas externamente cadastradas em bolsas_mobilidade
     bolsas_relacionais = db.query(BolsaMobilidade).filter(BolsaMobilidade.rede_id == rede_id).all()
     for b in bolsas_relacionais:
+        origem = b.origem_registro or "MANUAL_EXTERNO"
         if not any(it.id == str(b.id) for it in itens):
             item_rel = ItemExecucaoMobilidadeResponse(
                 id=str(b.id),
                 tipo="bolsa",
                 modalidade=b.modalidade,
                 item=b.modalidade,
-                beneficiario_nome=b.beneficiario_nome or "Não informado",
+                beneficiario_nome=b.beneficiario_nome or "Beneficiário Externo",
                 instituicao_id=b.instituicao_id,
                 tipo_fluxo=b.tipo_fluxo,
                 duracao_meses=float(b.duracao_meses) if b.duracao_meses else None,
@@ -281,11 +286,13 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
                 valor=float(b.valor_mensal) if b.valor_mensal else 0.0,
                 tema=b.tema_id,
                 projeto_id=b.projeto_id,
+                origem_registro=origem,
                 data_inicio=str(b.data_inicio) if b.data_inicio else None,
                 data_fim=str(b.data_fim) if b.data_fim else None,
                 pais_destino=b.pais_destino,
             )
             itens.append(item_rel)
+            por_origem[origem] += 1
             por_status[item_rel.status] += 1
             por_modalidade[item_rel.modalidade] += 1
             if item_rel.tipo_fluxo:
@@ -293,6 +300,43 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
             if item_rel.instituicao_id:
                 por_ies[item_rel.instituicao_id] += 1
             total_bolsas += 1
+            if item_rel.valor:
+                valor_total += item_rel.valor
+
+    # 3. Fluxo Manual / Exceção: missões cadastradas em missoes_trabalho
+    missoes_relacionais = db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == rede_id).all()
+    for m in missoes_relacionais:
+        origem = m.origem_registro or "MANUAL_EXTERNO"
+        if not any(it.id == str(m.id) for it in itens):
+            item_missao = ItemExecucaoMobilidadeResponse(
+                id=str(m.id),
+                tipo="missao",
+                modalidade="Missão de Trabalho",
+                item=m.titulo,
+                beneficiario_nome=m.membro_nome or "Membro da Rede",
+                instituicao_id=m.instituicao_id or "UFG",
+                tipo_fluxo="OUT",
+                duracao_meses=None,
+                duracao_dias=m.duracao_dias,
+                status="planejada",
+                valor=float(m.valor_total) if m.valor_total else 0.0,
+                tema=m.tema_id,
+                projeto_id=m.projeto_id,
+                origem_registro=origem,
+                data_inicio=str(m.data_inicio) if m.data_inicio else None,
+                data_fim=str(m.data_fim) if m.data_fim else None,
+                pais_destino=m.pais_destino,
+            )
+            itens.append(item_missao)
+            por_origem[origem] += 1
+            por_status[item_missao.status] += 1
+            por_modalidade[item_missao.modalidade] += 1
+            por_fluxo["OUT"] += 1
+            if item_missao.instituicao_id:
+                por_ies[item_missao.instituicao_id] += 1
+            total_missoes += 1
+            if item_missao.valor:
+                valor_total += item_missao.valor
 
     return PainelExecucaoMobilidadeResponse(
         rede_id=rede_id,
@@ -300,6 +344,7 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
         total_bolsas=total_bolsas,
         total_missoes=total_missoes,
         valor_total_aprovado=round(valor_total, 2),
+        por_origem=dict(por_origem),
         por_status=dict(por_status),
         por_modalidade=dict(por_modalidade),
         por_tipo_fluxo=dict(por_fluxo),
@@ -315,8 +360,9 @@ def listar_bolsas(
     modalidade: Optional[str] = None,
     tipo_fluxo: Optional[str] = None,
     status_bolsa: Optional[str] = None,
+    origem_registro: Optional[str] = None,
 ) -> List[ItemExecucaoMobilidadeResponse]:
-    """Lista pedidos de bolsas em execução da rede obtidos via Módulo de Pedidos."""
+    """Lista bolsas em execução da rede (Modelo Híbrido: Pedidos e Manuais Externos)."""
     painel = obter_painel_execucao(db=db, rede_id=rede_id)
     itens = [it for it in painel.itens_em_execucao if it.tipo == "bolsa"]
 
@@ -328,6 +374,8 @@ def listar_bolsas(
         itens = [it for it in itens if it.tipo_fluxo == tipo_fluxo]
     if status_bolsa:
         itens = [it for it in itens if it.status == status_bolsa]
+    if origem_registro:
+        itens = [it for it in itens if it.origem_registro == origem_registro]
 
     return itens
 
@@ -348,13 +396,40 @@ def obter_bolsa(db: Session, rede_id: str, bolsa_id: UUID) -> BolsaMobilidade:
 
 def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> BolsaMobilidade:
     """
-    Na Dimensão 5, a fase de execução NÃO possui formulário de cadastro manual.
-    A solicitação e implementação de bolsas deve ser realizada exclusivamente via Módulo de Pedidos.
+    Cadastra bolsa de mobilidade na execução via Fluxo Manual Excepcional (origem_registro='MANUAL_EXTERNO').
+    Aplica rigorosamente validação de dados nominais mínimos e travas de duração da CAPES.
     """
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail="A fase de execução desta dimensão não possui formulário manual. Utilize o Módulo de Pedidos (capes-pedidos) para solicitar e implementar bolsas.",
+    if not dados.beneficiario_nome or not dados.beneficiario_nome.strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="O nome do beneficiário é obrigatório para cadastro nominal na execução.",
+        )
+
+    origem = dados.origem_registro or "MANUAL_EXTERNO"
+    nova = BolsaMobilidade(
+        rede_id=rede_id,
+        instituicao_id=dados.instituicao_id,
+        beneficiario_id=dados.beneficiario_id,
+        beneficiario_nome=dados.beneficiario_nome.strip(),
+        modalidade=dados.modalidade,
+        duracao_meses=dados.duracao_meses,
+        duracao_dias=dados.duracao_dias,
+        tipo_fluxo=dados.tipo_fluxo,
+        pais_destino=dados.pais_destino,
+        data_inicio=dados.data_inicio,
+        data_fim=dados.data_fim,
+        status=dados.status or "planejada",
+        valor_mensal=dados.valor_mensal,
+        tema_id=dados.tema_id,
+        projeto_id=dados.projeto_id,
+        origem_registro=origem,
+        criado_em=datetime.now(timezone.utc),
+        atualizado_em=datetime.now(timezone.utc),
     )
+    db.add(nova)
+    db.commit()
+    db.refresh(nova)
+    return nova
 
 
 def atualizar_bolsa(
@@ -423,6 +498,7 @@ def formatar_missao_response(missao: MissaoTrabalho) -> MissaoTrabalhoResponse:
         data_fim=missao.data_fim,
         valor_total=missao.valor_total,
         nivel_alocacao=nivel,
+        origem_registro=getattr(missao, "origem_registro", "MANUAL_EXTERNO") or "MANUAL_EXTERNO",
         criado_em=missao.criado_em,
         atualizado_em=missao.atualizado_em,
     )
@@ -479,6 +555,7 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
         valor_total=dados.valor_total,
+        origem_registro=dados.origem_registro or "MANUAL_EXTERNO",
         criado_em=datetime.now(timezone.utc),
         atualizado_em=datetime.now(timezone.utc),
     )

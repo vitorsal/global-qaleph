@@ -63,6 +63,8 @@ async def lifespan(app: FastAPI):
                 ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_unidade_relacoes_internacionais BOOLEAN DEFAULT FALSE NOT NULL;
                 CREATE OR REPLACE VIEW instituicoes_rede AS SELECT * FROM diagnostico_ies;
                 CREATE OR REPLACE VIEW projetos_cooperacao AS SELECT * FROM projetos_cooperacao_academica;
+                ALTER TABLE bolsas_mobilidade ADD COLUMN IF NOT EXISTS origem_registro VARCHAR(32) DEFAULT 'MANUAL_EXTERNO' NOT NULL;
+                ALTER TABLE missoes_trabalho ADD COLUMN IF NOT EXISTS origem_registro VARCHAR(32) DEFAULT 'MANUAL_EXTERNO' NOT NULL;
                 CREATE OR REPLACE VIEW bolsas AS SELECT * FROM bolsas_mobilidade;
                 CREATE OR REPLACE VIEW missoes AS SELECT * FROM missoes_trabalho;
             """))

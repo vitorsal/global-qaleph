@@ -176,7 +176,7 @@ def obter_estatisticas_bolsas(
 @router.get(
     "/{rede_id}/bolsas",
     response_model=List[ItemExecucaoMobilidadeResponse],
-    summary="Lista pedidos de bolsas de mobilidade em execução",
+    summary="Lista bolsas de mobilidade em execução (Modelo Híbrido: Pedidos e Manuais Externos)",
 )
 def listar_bolsas(
     rede_id: str,
@@ -184,10 +184,11 @@ def listar_bolsas(
     modalidade: Optional[str] = Query(None, description="Filtrar por modalidade"),
     tipo_fluxo: Optional[str] = Query(None, description="Filtrar por fluxo ('IN' ou 'OUT')"),
     status_bolsa: Optional[str] = Query(None, description="Filtrar por situação da bolsa"),
+    origem_registro: Optional[str] = Query(None, description="Filtrar por origem: 'SISTEMA_PEDIDOS' ou 'MANUAL_EXTERNO'"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> List[ItemExecucaoMobilidadeResponse]:
-    """Lista pedidos de bolsas de mobilidade obtidos do módulo de pedidos (sem cadastro manual nesta dimensão)."""
+    """Lista bolsas de mobilidade (pedidos automáticos + lançamentos manuais excepcionais)."""
     return mobilidade_service.listar_bolsas(
         db=db,
         rede_id=rede_id,
@@ -195,22 +196,25 @@ def listar_bolsas(
         modalidade=modalidade,
         tipo_fluxo=tipo_fluxo,
         status_bolsa=status_bolsa,
+        origem_registro=origem_registro,
     )
 
 
 @router.post(
     "/{rede_id}/bolsas",
-    status_code=status.HTTP_400_BAD_REQUEST,
-    summary="Aviso: Execução de bolsas é realizada via Módulo de Pedidos",
+    response_model=BolsaMobilidadeResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra bolsa de mobilidade na execução (Lançamento Manual Excepcional)",
 )
 def criar_bolsa(
     rede_id: str,
     dados: BolsaMobilidadeCreate,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-):
-    """Bloqueia criação manual avulsa nesta dimensão: reutiliza o Módulo de Pedidos (capes-pedidos)."""
-    return mobilidade_service.criar_bolsa(db=db, rede_id=rede_id, dados=dados)
+) -> BolsaMobilidadeResponse:
+    """Cadastra bolsa externa manual com dados nominais mínimos e travas rigorosas de vigência CAPES."""
+    nova = mobilidade_service.criar_bolsa(db=db, rede_id=rede_id, dados=dados)
+    return BolsaMobilidadeResponse.model_validate(nova)
 
 
 @router.get(

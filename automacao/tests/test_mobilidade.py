@@ -110,20 +110,32 @@ class TestMobilidadeInOut(unittest.TestCase):
     # ── 2. Execução de Mobilidade (Bolsas Futuras) - Limites de Duração ────────
 
     def test_bolsa_doutorado_sanduiche_duracao(self):
-        """Valida que Doutorado Sanduíche exige entre 4 e 9 meses."""
+        """Valida que Doutorado Sanduíche exige entre 4 e 9 meses e exige dados nominais."""
         # Válido: 6 meses
         b = BolsaMobilidadeCreate(
             instituicao_id="UFG",
+            beneficiario_nome="Ana Clara Souza",
             modalidade="DOUTORADO_SANDUÍCHE",
             duracao_meses=6.0,
             tipo_fluxo="OUT",
         )
         self.assertEqual(b.modalidade, "DOUTORADO_SANDUICHE")
+        self.assertEqual(b.beneficiario_nome, "Ana Clara Souza")
+
+        # Inválido: sem dados nominais do beneficiário
+        with self.assertRaises(ValidationError):
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                modalidade="Doutorado Sanduíche",
+                duracao_meses=6.0,
+                tipo_fluxo="OUT",
+            )
 
         # Inválido: 3 meses (< 4)
         with self.assertRaises(ValidationError) as ctx:
             BolsaMobilidadeCreate(
                 instituicao_id="UFG",
+                beneficiario_nome="Ana Clara Souza",
                 modalidade="Doutorado Sanduíche",
                 duracao_meses=3.0,
                 tipo_fluxo="OUT",
@@ -134,6 +146,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError) as ctx:
             BolsaMobilidadeCreate(
                 instituicao_id="UFG",
+                beneficiario_nome="Ana Clara Souza",
                 modalidade="Doutorado Sanduíche",
                 duracao_meses=10.0,
                 tipo_fluxo="OUT",
@@ -145,6 +158,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Válido: 5 meses
         b = BolsaMobilidadeCreate(
             instituicao_id="UFG",
+            beneficiario_nome="Prof. João Silva",
             modalidade="Professor Visitante no Exterior (Sênior)",
             duracao_meses=5.0,
             tipo_fluxo="OUT",
@@ -155,6 +169,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
                 instituicao_id="UFG",
+                beneficiario_nome="Prof. João Silva",
                 modalidade="PROFESSOR_VISITANTE_OUT",
                 duracao_meses=1.0,
                 tipo_fluxo="OUT",
@@ -164,6 +179,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
                 instituicao_id="UFG",
+                beneficiario_nome="Prof. João Silva",
                 modalidade="PROFESSOR_VISITANTE_OUT",
                 duracao_meses=11.0,
                 tipo_fluxo="OUT",
@@ -174,6 +190,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Válido: 2 meses
         b1 = BolsaMobilidadeCreate(
             instituicao_id="UFG",
+            beneficiario_nome="Mariana Técnica",
             modalidade="Capacitação",
             duracao_meses=2.0,
             tipo_fluxo="OUT",
@@ -183,6 +200,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Válido: 45 dias
         b2 = BolsaMobilidadeCreate(
             instituicao_id="UFG",
+            beneficiario_nome="Mariana Técnica",
             modalidade="CAPACITACAO_CURTA",
             duracao_dias=45,
             tipo_fluxo="OUT",
@@ -193,6 +211,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
                 instituicao_id="UFG",
+                beneficiario_nome="Mariana Técnica",
                 modalidade="CAPACITACAO_CURTA",
                 duracao_meses=4.0,
                 tipo_fluxo="OUT",
@@ -202,6 +221,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
                 instituicao_id="UFG",
+                beneficiario_nome="Mariana Técnica",
                 modalidade="CAPACITACAO_CURTA",
                 duracao_dias=10,
                 tipo_fluxo="OUT",
@@ -212,6 +232,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Válido: 10 meses
         b = BolsaMobilidadeCreate(
             instituicao_id="UFG",
+            beneficiario_nome="Dr. Alexander Brown",
             modalidade="Professor Visitante no Brasil",
             duracao_meses=10.0,
             tipo_fluxo="IN",
@@ -222,6 +243,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
                 instituicao_id="UFG",
+                beneficiario_nome="Dr. Alexander Brown",
                 modalidade="PROFESSOR_VISITANTE_IN",
                 duracao_meses=13.0,
                 tipo_fluxo="IN",
@@ -232,11 +254,22 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Válido: 8 meses
         b = BolsaMobilidadeCreate(
             instituicao_id="UFG",
+            beneficiario_nome="Dra. Beatriz Santos",
             modalidade="Jovem Talento",
             duracao_meses=8.0,
             tipo_fluxo="IN",
         )
         self.assertEqual(b.modalidade, "JOVEM_TALENTO")
+
+        # Inválido: 5 meses (< 6)
+        with self.assertRaises(ValidationError):
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                beneficiario_nome="Dra. Beatriz Santos",
+                modalidade="Pós-Doc IN",
+                duracao_meses=5.0,
+                tipo_fluxo="IN",
+            )
 
         # Inválido: 5 meses (< 6)
         with self.assertRaises(ValidationError):
@@ -250,12 +283,13 @@ class TestMobilidadeInOut(unittest.TestCase):
     # ── 3. Missões de Trabalho Internacionais ─────────────────────────────────
 
     def test_missao_trabalho_duracao_e_nivel_sucesso(self):
-        """Valida missão com duração de 7 a 20 dias e nível exclusivo de alocação."""
+        """Valida missão com duração de 7 a 20 dias, dados nominais e nível exclusivo de alocação."""
         # Válida no nível tema
-        m1 = casa_service = mobilidade_service.criar_missao(
+        m1 = mobilidade_service.criar_missao(
             self.db, self.rede_id,
             MissaoTrabalhoCreate(
                 titulo="Missão de Prospecção Internacional de Parcerias",
+                membro_nome="Prof. Carlos Eduardo",
                 pais_destino="Alemanha",
                 duracao_dias=12,
                 auxilio_deslocamento=True,
@@ -264,15 +298,18 @@ class TestMobilidadeInOut(unittest.TestCase):
             )
         )
         self.assertEqual(m1.duracao_dias, 12)
+        self.assertEqual(m1.membro_nome, "Prof. Carlos Eduardo")
         self.assertTrue(m1.auxilio_deslocamento)
         self.assertTrue(m1.seguro_viagem)
         self.assertEqual(m1.nivel_alocacao, "tema")
+        self.assertEqual(m1.origem_registro, "MANUAL_EXTERNO")
 
         # Válida no nível projeto
         m2 = mobilidade_service.criar_missao(
             self.db, self.rede_id,
             MissaoTrabalhoCreate(
                 titulo="Missão Técnica de Experimentos Laboratoriais",
+                membro_nome="Dra. Aline Souza",
                 pais_destino="França",
                 duracao_dias=7,  # limite inferior
                 auxilio_deslocamento=False,
@@ -288,6 +325,7 @@ class TestMobilidadeInOut(unittest.TestCase):
             self.db, self.rede_id,
             MissaoTrabalhoCreate(
                 titulo="Missão Institucional do Comitê Gestor",
+                membro_nome="Prof. Diretor Gestor",
                 pais_destino="Reino Unido",
                 duracao_dias=20,  # limite superior
                 auxilio_deslocamento=True,
@@ -300,10 +338,20 @@ class TestMobilidadeInOut(unittest.TestCase):
 
     def test_missao_trabalho_duracao_invalida(self):
         """Bloqueia missões internacionais com duração inferior a 7 ou superior a 20 dias."""
+        # Inválido: sem dados nominais do membro
+        with self.assertRaises(ValidationError):
+            MissaoTrabalhoCreate(
+                titulo="Missão Sem Membro",
+                pais_destino="Portugal",
+                duracao_dias=10,
+                tema_id="TEMA-01",
+            )
+
         # Inválido: 5 dias (< 7)
         with self.assertRaises(ValidationError) as ctx:
             MissaoTrabalhoCreate(
                 titulo="Missão Curta Demais",
+                membro_nome="Prof. Participante",
                 pais_destino="Portugal",
                 duracao_dias=5,
                 tema_id="TEMA-01",
@@ -314,6 +362,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError) as ctx:
             MissaoTrabalhoCreate(
                 titulo="Missão Longa Demais",
+                membro_nome="Prof. Participante",
                 pais_destino="Portugal",
                 duracao_dias=22,
                 tema_id="TEMA-01",
@@ -326,6 +375,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError):
             MissaoTrabalhoCreate(
                 titulo="Missão Sem Nível",
+                membro_nome="Prof. Participante",
                 pais_destino="Espanha",
                 duracao_dias=10,
             )
@@ -334,32 +384,36 @@ class TestMobilidadeInOut(unittest.TestCase):
         with self.assertRaises(ValidationError):
             MissaoTrabalhoCreate(
                 titulo="Missão Com Dois Níveis",
+                membro_nome="Prof. Participante",
                 pais_destino="Espanha",
                 duracao_dias=10,
                 tema_id="TEMA-01",
                 projeto_id="PROJ-01",
             )
 
-    # ── 4. Execução de Mobilidade via Módulo de Pedidos e Bloqueio Manual ─────
+    # ── 4. Execução de Mobilidade (Modelo Híbrido: Pedidos + Lançamento Manual) ──
 
-    def test_bloqueio_criacao_manual_bolsa_dimensao_5(self):
-        """Garante que a criação manual avulsa de bolsa nesta dimensão seja bloqueada (usa Módulo de Pedidos)."""
-        with self.assertRaises(HTTPException) as ctx:
-            mobilidade_service.criar_bolsa(
-                self.db, self.rede_id,
-                BolsaMobilidadeCreate(
-                    instituicao_id="UFG",
-                    modalidade="DOUTORADO_SANDUÍCHE",
-                    duracao_meses=6.0,
-                    tipo_fluxo="OUT",
-                )
+    def test_criacao_manual_externo_sucesso(self):
+        """Valida o cadastro manual excepcional de bolsa com dados nominais e origem MANUAL_EXTERNO."""
+        b = mobilidade_service.criar_bolsa(
+            self.db, self.rede_id,
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                beneficiario_nome="Dra. Juliana Silva",
+                modalidade="DOUTORADO_SANDUÍCHE",
+                duracao_meses=6.0,
+                tipo_fluxo="OUT",
+                origem_registro="MANUAL_EXTERNO",
+                pais_destino="Alemanha",
             )
-        self.assertEqual(ctx.exception.status_code, 400)
-        self.assertIn("Módulo de Pedidos", ctx.exception.detail)
+        )
+        self.assertEqual(b.beneficiario_nome, "Dra. Juliana Silva")
+        self.assertEqual(b.origem_registro, "MANUAL_EXTERNO")
+        self.assertEqual(b.modalidade, "DOUTORADO_SANDUICHE")
 
-    def test_painel_execucao_le_modulo_pedidos(self):
-        """Valida que o painel de acompanhamento agrega os pedidos de bolsas existentes."""
-        # 1. Simula pedidos gravados pelo Módulo de Pedidos
+    def test_painel_execucao_modelo_hibrido(self):
+        """Valida que o painel de acompanhamento agrega os fluxos automático (pedidos) e manual (externo)."""
+        # 1. Simula pedidos gravados pelo Módulo de Pedidos (fluxo automático)
         p1 = {
             "id": "TEST-P01",
             "rubrica": "bolsas",
@@ -384,19 +438,7 @@ class TestMobilidadeInOut(unittest.TestCase):
             "data_inicio": "2026-04-01",
             "pais": "Alemanha",
         }
-        p3 = {
-            "id": "TEST-P03",
-            "rubrica": "passagens",
-            "item": "Missão de trabalho internacional",
-            "duracao_dias": 10,
-            "status": "enviado",
-            "valor": 12000.0,
-            "beneficiario": "Prof. Carlos",
-            "ies": "UFG",
-            "destino_pais": "Portugal",
-        }
-
-        for ped in (p1, p2, p3):
+        for ped in (p1, p2):
             self.db.execute(
                 text("""
                     INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
@@ -407,19 +449,50 @@ class TestMobilidadeInOut(unittest.TestCase):
             )
         self.db.commit()
 
-        # 2. Executa a leitura pelo serviço de mobilidade
-        painel = mobilidade_service.obter_painel_execucao(self.db, self.rede_id)
-        self.assertGreaterEqual(painel.total_pedidos_mobilidade, 3)
-        self.assertGreaterEqual(painel.total_bolsas, 2)
-        self.assertGreaterEqual(painel.total_missoes, 1)
-        self.assertIn("aprovado", painel.por_status)
-        self.assertIn("em_execucao", painel.por_status)
+        # 2. Cadastra bolsa e missão manuais (fluxo manual externo)
+        mobilidade_service.criar_bolsa(
+            self.db, self.rede_id,
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                beneficiario_nome="Pesquisador Externo 1",
+                modalidade="PROFESSOR_VISITANTE_OUT",
+                duracao_meses=4.0,
+                tipo_fluxo="OUT",
+                origem_registro="MANUAL_EXTERNO",
+            )
+        )
+        mobilidade_service.criar_missao(
+            self.db, self.rede_id,
+            MissaoTrabalhoCreate(
+                titulo="Missão Externa Híbrida",
+                membro_nome="Prof. Visitante",
+                pais_destino="Canadá",
+                duracao_dias=14,
+                instituicao_id="UFG",
+                origem_registro="MANUAL_EXTERNO",
+            )
+        )
 
-        # 3. Consulta de bolsas filtradas
-        bolsas_listadas = mobilidade_service.listar_bolsas(self.db, self.rede_id, instituicao_id="UFG")
-        ids_bolsas = [b.id for b in bolsas_listadas]
-        self.assertIn("TEST-P01", ids_bolsas)
-        self.assertIn("TEST-P02", ids_bolsas)
+        # 3. Executa a leitura consolidada pelo serviço de mobilidade
+        painel = mobilidade_service.obter_painel_execucao(self.db, self.rede_id)
+        self.assertGreaterEqual(painel.total_pedidos_mobilidade, 4)
+        self.assertGreaterEqual(painel.total_bolsas, 3)
+        self.assertGreaterEqual(painel.total_missoes, 1)
+
+        # Valida que por_origem reflete o modelo híbrido
+        self.assertIn("SISTEMA_PEDIDOS", painel.por_origem)
+        self.assertIn("MANUAL_EXTERNO", painel.por_origem)
+        self.assertGreaterEqual(painel.por_origem["SISTEMA_PEDIDOS"], 2)
+        self.assertGreaterEqual(painel.por_origem["MANUAL_EXTERNO"], 2)
+
+        # 4. Consulta de bolsas filtradas por origem
+        bolsas_automaticas = mobilidade_service.listar_bolsas(self.db, self.rede_id, origem_registro="SISTEMA_PEDIDOS")
+        for b in bolsas_automaticas:
+            self.assertEqual(b.origem_registro, "SISTEMA_PEDIDOS")
+
+        bolsas_manuais = mobilidade_service.listar_bolsas(self.db, self.rede_id, origem_registro="MANUAL_EXTERNO")
+        for b in bolsas_manuais:
+            self.assertEqual(b.origem_registro, "MANUAL_EXTERNO")
 
     def test_modulo_pedidos_bloqueia_duracao_invalida_capes(self):
         """Valida que o schema do Módulo de Pedidos aplica estritamente as travas de vigência da CAPES."""

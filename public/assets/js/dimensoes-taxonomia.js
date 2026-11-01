@@ -733,32 +733,73 @@
           ],
         },
         {
-          // PAINEL DE ACOMPANHAMENTO DA EXECUÇÃO (MÓDULO DE PEDIDOS)
-          // NÃO possui formulário de cadastro manual nesta dimensão.
-          // As solicitações e concessões são gerenciadas e validadas pelo Módulo de Pedidos.
-          colecao: 'pedidos',
-          titulo: 'Execução de Mobilidade (Painel de Acompanhamento — Módulo de Pedidos)',
-          filtro: { campo: 'rubrica', valor: 'bolsas' },
-          vazioDica: 'Acompanhamento em tempo real das bolsas solicitadas/implementadas via Módulo de Pedidos',
+          // EXECUÇÃO DE MOBILIDADE (2026+ - MODELO HÍBRIDO)
+          // 1. Fluxo Automático: puxa e agrega bolsas implementadas vindas do Módulo de Pedidos.
+          // 2. Fluxo Manual / Exceção: permite cadastro manual com dados nominais mínimos e travas de vigência CAPES.
+          colecao: 'bolsas',
+          titulo: 'Execução de Mobilidade (2026+ — Modelo Híbrido)',
+          campoData: 'data_inicio',
+          vazioDica: 'Acompanhamento integrado de bolsas (Módulo de Pedidos + Lançamento Manual Externo)',
+          cadastro: {
+            campos: ['origem_registro', 'beneficiario_nome', 'instituicao_id', 'modalidade', 'duracao_meses', 'tipo_fluxo', 'pais_destino', 'data_inicio', 'status'],
+            obrigatorios: ['origem_registro', 'beneficiario_nome', 'instituicao_id', 'modalidade', 'tipo_fluxo'],
+            ajustes: {
+              origem_registro: {
+                tipo: 'select', label: 'Origem do Registro', span: 2,
+                opcoes: [
+                  { valor: 'MANUAL_EXTERNO', label: 'Manual Externo (implementada fora do sistema)' },
+                  { valor: 'SISTEMA_PEDIDOS', label: 'Sistema de Pedidos (automático)' },
+                ],
+              },
+              beneficiario_nome: {
+                label: 'Nome do Beneficiário', span: 2,
+                dica: 'Nome completo do bolsista (obrigatório na execução nominal)',
+              },
+              instituicao_id: { label: 'IES de Origem/Vínculo', span: 2 },
+              modalidade: {
+                tipo: 'select', label: 'Modalidade', span: 2,
+                opcoes: [
+                  { valor: 'DOUTORADO_SANDUICHE', label: 'Doutorado Sanduíche (4 a 9 meses)' },
+                  { valor: 'PROFESSOR_VISITANTE_OUT', label: 'Professor Visitante OUT (2 a 10 meses)' },
+                  { valor: 'CAPACITACAO_CURTA', label: 'Capacitação Curta (15 dias a 3 meses)' },
+                  { valor: 'PROFESSOR_VISITANTE_IN', label: 'Professor Visitante no Brasil (até 12 meses)' },
+                  { valor: 'JOVEM_TALENTO', label: 'Jovem Talento (mínimo 6 meses)' },
+                  { valor: 'POS_DOC_IN', label: 'Pós-Doutorado IN (mínimo 6 meses)' },
+                ],
+              },
+              duracao_meses: {
+                tipo: 'numero', label: 'Duração (Meses)', span: 2,
+                dica: 'Doutorado: 4-9 | Visitante: 2-10 | Capacitação: 0,5-3 | Visitante IN: até 12 | Pós-Doc: mín 6',
+              },
+              tipo_fluxo: {
+                tipo: 'select', label: 'Sentido do Fluxo', span: 2,
+                opcoes: [
+                  { valor: 'OUT', label: 'OUT — Saída (exterior)' },
+                  { valor: 'IN', label: 'IN — Entrada (Brasil)' },
+                ],
+              },
+              pais_destino: { label: 'País de Destino / Origem', span: 3 },
+              data_inicio: { tipo: 'data', label: 'Início', span: 3 },
+              status: {
+                tipo: 'select', label: 'Situação', span: 2,
+                opcoes: [
+                  { valor: 'planejada', label: 'Planejada' },
+                  { valor: 'em_andamento', label: 'Em andamento' },
+                  { valor: 'concluida', label: 'Concluída' },
+                ],
+              },
+            },
+          },
           colunas: [
-            { campo: 'id', label: 'Pedido' },
-            { campo: 'beneficiario', label: 'Beneficiário' },
-            { campo: 'item', label: 'Modalidade' },
-            { campo: 'meses', label: 'Meses', tipo: 'numero' },
-            { campo: 'ies', label: 'IES' },
+            { campo: 'beneficiario_nome', label: 'Beneficiário' },
+            { campo: 'modalidade', label: 'Modalidade' },
+            { campo: 'origem_registro', label: 'Origem', tipo: 'badge' },
+            { campo: 'duracao_meses', label: 'Meses', tipo: 'numero' },
+            { campo: 'instituicao_id', label: 'IES' },
+            { campo: 'tipo_fluxo', label: 'Fluxo', tipo: 'badge' },
+            { campo: 'pais_destino', label: 'País' },
             { campo: 'data_inicio', label: 'Início', tipo: 'data' },
             { campo: 'status', label: 'Situação', tipo: 'badge' },
-            { campo: 'valor', label: 'Valor', tipo: 'moeda' },
-          ],
-        },
-          colunas: [
-            { campo: 'tipo', label: 'Modalidade' },
-            { campo: 'destino', label: 'Destino', tipo: 'badge' },
-            { campo: 'pais_destino', label: 'País' },
-            { campo: 'ies_anfitria', label: 'IES' },
-            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
-            { campo: 'data_fim', label: 'Fim', tipo: 'data' },
-            { campo: 'situacao', label: 'Situação', tipo: 'badge' },
           ],
         },
         {
