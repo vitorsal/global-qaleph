@@ -122,6 +122,42 @@ CREATE TABLE IF NOT EXISTS tema_ppg (
 CREATE INDEX IF NOT EXISTS idx_tema_ppg_tema ON tema_ppg (rede_id, tema_nome);
 CREATE INDEX IF NOT EXISTS idx_tema_ppg_ies ON tema_ppg (rede_id, ies, nota);
 
+-- Dimensão 3 (IoC - Currículo Internacional)
+CREATE TABLE IF NOT EXISTS disciplinas_ioc (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    ppg_id VARCHAR(64) NOT NULL,
+    nome VARCHAR(255) NOT NULL,
+    idioma VARCHAR(64) NOT NULL,
+    ano_letivo INTEGER NOT NULL,
+    semestre INTEGER NOT NULL CHECK (semestre IN (1, 2)),
+    matriculados INTEGER NOT NULL DEFAULT 0 CHECK (matriculados >= 0),
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_disciplinas_ioc_rede_periodo ON disciplinas_ioc (rede_id, ano_letivo, semestre);
+CREATE INDEX IF NOT EXISTS idx_disciplinas_ioc_ppg ON disciplinas_ioc (rede_id, ppg_id);
+
+CREATE TABLE IF NOT EXISTS iniciativas_ioc (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    instituicao_id VARCHAR(64) NOT NULL,
+    nome VARCHAR(255) NOT NULL,
+    tipo VARCHAR(64) NOT NULL,
+    data_inicio DATE NOT NULL,
+    docentes INTEGER NOT NULL DEFAULT 0 CHECK (docentes >= 0),
+    discentes INTEGER NOT NULL DEFAULT 0 CHECK (discentes >= 0),
+    tecnicos INTEGER NOT NULL DEFAULT 0 CHECK (tecnicos >= 0),
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_iniciativas_ioc_rede_ies ON iniciativas_ioc (rede_id, instituicao_id);
+CREATE INDEX IF NOT EXISTS idx_iniciativas_ioc_data ON iniciativas_ioc (rede_id, data_inicio);
+
+-- Visualização e compatibilidade de Instituições da Rede
+ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_centro_idiomas BOOLEAN DEFAULT FALSE NOT NULL;
+CREATE OR REPLACE VIEW instituicoes_rede AS SELECT * FROM diagnostico_ies;
+
 -- ------------------------------------------------------------------------------
 -- 6. Seeds iniciais para desenvolvimento
 -- ------------------------------------------------------------------------------

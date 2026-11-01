@@ -67,6 +67,7 @@ def salvar_diagnostico(
 
 
 @router.put("/{rede_id}/ies/{ies}", response_model=DiagnosticoIesResponse, summary="Atualiza diagnóstico")
+@router.patch("/{rede_id}/ies/{ies}", response_model=DiagnosticoIesResponse, summary="Atualização parcial do diagnóstico")
 def atualizar_diagnostico(
     rede_id: str,
     ies: str,

@@ -15,6 +15,7 @@ class DiagnosticoIesBase(BaseModel):
     """Atributos do diagnóstico inicial por IES."""
     papel: Optional[str] = Field(None, description="'coordenadora' ou 'associada'")
     is_coordenadora: Optional[bool] = Field(False, description="Diferencia a Instituição Coordenadora (True) das Associadas (False)")
+    possui_centro_idiomas: Optional[bool] = Field(False, description="Indica se a instituição possui Centro de Idiomas ativo")
     municipio: Optional[str] = None
     uf: Optional[str] = Field(None, max_length=2)
     status: Optional[str] = Field(None, description="'rascunho', 'enviado', 'validado'")
@@ -51,6 +52,7 @@ class DiagnosticoIesUpdate(BaseModel):
     """Campos permitidos para atualização parcial do diagnóstico."""
     papel: Optional[str] = None
     is_coordenadora: Optional[bool] = None
+    possui_centro_idiomas: Optional[bool] = None
     status: Optional[str] = None
     base: Optional[List[int]] = None
     atual: Optional[List[int]] = None
@@ -139,3 +141,11 @@ class SwotPayload(BaseModel):
     """SWOT consolidado da rede (documento único, id 'rede')."""
     rede: str
     dados: Dict[str, Any] = Field(..., description="forcas, fraquezas, oportunidades, ameacas")
+
+
+# Aliases semânticos para a modelagem institucional da rede
+InstituicaoRedeBase = DiagnosticoIesBase
+InstituicaoRedeCreate = DiagnosticoIesCreate
+InstituicaoRedeUpdate = DiagnosticoIesUpdate
+InstituicaoRedeResponse = DiagnosticoIesResponse
+

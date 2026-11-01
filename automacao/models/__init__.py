@@ -47,6 +47,7 @@ class DiagnosticoIes(Base):
     rede_id = Column(String, primary_key=True)
     papel = Column(String)
     is_coordenadora = Column(Boolean, default=False, nullable=False)
+    possui_centro_idiomas = Column(Boolean, default=False, nullable=False)
     municipio = Column(String)
     uf = Column(String(2))
     status = Column(String)
@@ -274,11 +275,56 @@ class DimensaoBaseline(Base):
     ordem = Column(Integer)
 
 
+class DisciplinaIoc(Base):
+    """Disciplinas ministradas em língua estrangeira (Dimensão 3 - IoC)."""
+    __tablename__ = 'disciplinas_ioc'
+    __table_args__ = (
+        CheckConstraint("semestre IN (1, 2)", name="ck_disciplinas_ioc_semestre"),
+        CheckConstraint("matriculados >= 0", name="ck_disciplinas_ioc_matriculados"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    ppg_id = Column(String, nullable=False)
+    nome = Column(String, nullable=False)
+    idioma = Column(String, nullable=False)
+    ano_letivo = Column(Integer, nullable=False)
+    semestre = Column(Integer, nullable=False)
+    matriculados = Column(Integer, nullable=False, default=0)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class IniciativaIoc(Base):
+    """Iniciativas de multilinguismo e capacitação linguística/curricular (Dimensão 3 - IoC)."""
+    __tablename__ = 'iniciativas_ioc'
+    __table_args__ = (
+        CheckConstraint("docentes >= 0 AND discentes >= 0 AND tecnicos >= 0", name="ck_iniciativas_ioc_participantes_positivos"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    instituicao_id = Column(String, nullable=False)
+    nome = Column(String, nullable=False)
+    tipo = Column(String, nullable=False)  # 'diversificacao_curricular' | 'capacitacao_linguistica'
+    data_inicio = Column(Date, nullable=False)
+    docentes = Column(Integer, nullable=False, default=0)
+    discentes = Column(Integer, nullable=False, default=0)
+    tecnicos = Column(Integer, nullable=False, default=0)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# Alias semântico para a modelagem institucional da rede
+InstituicaoRede = DiagnosticoIes
+
+
 __all__ = [
     "Base",
     "Usuario",
     "PainelConfig",
     "DiagnosticoIes",
+    "InstituicaoRede",
     "Projeto",
     "Orcamento",
     "Tema",
@@ -288,5 +334,7 @@ __all__ = [
     "GovernancaIes",
     "DimensaoIndicador",
     "DimensaoBaseline",
+    "DisciplinaIoc",
+    "IniciativaIoc",
 ]
 
