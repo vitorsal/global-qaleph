@@ -63,6 +63,72 @@ def obter_ies_coordenadora(db: Session, rede_id: str) -> Optional[str]:
 
 # ── 2. Gestão de Comitês e Membros ──────────────────────────────────────────
 
+def obter_destinatarios_comites(db: Session, rede_id: str) -> List[Dict[str, str]]:
+    """
+    Extrai e-mails e nomes de todos os membros ativos pertencentes ao Comitê Gestor
+    e Comitê Administrativo de uma determinada Rede.
+    """
+    destinatarios: List[Dict[str, str]] = []
+    emails_vistos = set()
+
+    # 1. Consulta membros na tabela relacional membros_comite / comites
+    membros_relacionais = (
+        db.query(MembroComite, ComiteRede)
+        .join(ComiteRede, MembroComite.comite_id == ComiteRede.id)
+        .filter(
+            ComiteRede.rede_id == rede_id,
+            ComiteRede.tipo_comite.in_(["GESTOR", "ADMINISTRATIVO"]),
+        )
+        .all()
+    )
+
+    for membro, comite in membros_relacionais:
+        if membro.email and "@" in membro.email:
+            email_lower = membro.email.strip().lower()
+            if email_lower not in emails_vistos:
+                emails_vistos.add(email_lower)
+                destinatarios.append({
+                    "nome": membro.nome_representante,
+                    "email": email_lower,
+                    "cargo": membro.cargo_institucional or "Representante",
+                    "papel": membro.papel_comite,
+                    "tipo_comite": comite.tipo_comite,
+                    "instituicao_id": membro.instituicao_id,
+                })
+
+    # 2. Consulta membros cadastrados no formato colecoes_documentos (compatibilidade)
+    try:
+        rows = db.execute(
+            text("""
+                SELECT dados
+                FROM colecoes_documentos
+                WHERE rede_id = :r AND colecao = 'membros'
+            """),
+            {"r": rede_id},
+        ).fetchall()
+        for r in rows:
+            d = r[0] if r and isinstance(r[0], dict) else {}
+            papel = str(d.get("papel") or "").lower()
+            ativo = str(d.get("ativo", "true")).lower() != "false"
+            email = (d.get("email") or "").strip().lower()
+            if ativo and email and "@" in email:
+                if papel in ("comite_gestor", "comite_administrativo", "gestor", "administrativo"):
+                    if email not in emails_vistos:
+                        emails_vistos.add(email)
+                        destinatarios.append({
+                            "nome": d.get("nome") or email,
+                            "email": email,
+                            "cargo": d.get("cargo") or "Membro Comitê",
+                            "papel": papel.upper(),
+                            "tipo_comite": "GESTOR" if "gestor" in papel else "ADMINISTRATIVO",
+                            "instituicao_id": d.get("ies") or "REDE",
+                        })
+    except Exception:
+        pass
+
+    return destinatarios
+
+
 def listar_comites(db: Session, rede_id: str) -> List[ComiteRede]:
     """Lista todos os comitês da rede e seus respectivos membros."""
     return db.query(ComiteRede).filter(ComiteRede.rede_id == rede_id).all()

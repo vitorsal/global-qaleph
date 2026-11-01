@@ -117,6 +117,87 @@ def salvar_relatorio_conteudo(
     )
 
 
+@router.post(
+    "/{rede_id}/{tipo_relatorio}/disparar-alerta-teste",
+    summary="Dispara manualmente alerta de teste por e-mail para homologação de layout e pendências",
+)
+async def disparar_alerta_teste(
+    rede_id: str,
+    tipo_relatorio: str,
+    email_destino: Optional[str] = Query(None, description="E-mail específico para receber o teste (opcional)"),
+    dias_simulados: int = Query(15, description="Dias restantes simulados para o teste (ex: 30, 15, 7)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """
+    Aciona manualmente a rotina de cruzamento de prazos e pendências para a peça informada,
+    gerando o template HTML com o assunto 'ALERTA CAPES: Prazo próximo para [Nome da Peça]'
+    e disparando o e-mail assíncrono para homologação da equipe.
+    """
+    from datetime import date, timedelta
+    from automacao.core.config import settings
+    from automacao.models import PainelConfig
+    from automacao.services.governanca_service import obter_destinatarios_comites
+    from automacao.services.relatorios_service import (
+        TITULOS_RELATORIOS,
+        calcular_completude_relatorio,
+        obter_ou_inicializar_relatorio,
+    )
+    from automacao.services.email_service import (
+        send_email_async,
+        gerar_template_alerta_prazo,
+    )
+
+    tipo_norm = tipo_relatorio.upper().strip()
+    rel = obter_ou_inicializar_relatorio(db, rede_id, tipo_norm)
+    preenchidos, total, pct, pendentes = calcular_completude_relatorio(tipo_norm, rel.conteudo)
+
+    cfg = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
+    nome_rede = cfg.rede_nome if (cfg and cfg.rede_nome) else rede_id
+    nome_peca = rel.titulo or TITULOS_RELATORIOS.get(tipo_norm, tipo_norm)
+    data_limite = rel.prazo_limite or (date.today() + timedelta(days=dias_simulados))
+
+    if email_destino:
+        destinatarios = [email_destino.strip()]
+    else:
+        membros = obter_destinatarios_comites(db, rede_id)
+        destinatarios = [m["email"] for m in membros if m.get("email")] or [settings.CGT_CONTATO_EMAIL]
+
+    link_acesso = f"{settings.SITE_URL}/relatorios?rede={rede_id}&tipo={tipo_norm}"
+    assunto, corpo_html = gerar_template_alerta_prazo(
+        rede_nome=nome_rede,
+        nome_peca=nome_peca,
+        dias_restantes=dias_simulados,
+        data_limite=data_limite,
+        completude_pct=pct,
+        itens_pendentes=pendentes,
+        link_acesso=link_acesso,
+    )
+
+    enviado = await send_email_async(
+        to=destinatarios,
+        subject=assunto,
+        html_body=corpo_html,
+    )
+
+    return {
+        "sucesso": True,
+        "mensagem": f"Alerta de teste disparado com sucesso ({'enviado' if enviado else 'simulado'})",
+        "rede_id": rede_id,
+        "tipo_relatorio": tipo_norm,
+        "nome_peca": nome_peca,
+        "assunto": assunto,
+        "dias_restantes": dias_simulados,
+        "data_limite": data_limite.isoformat() if hasattr(data_limite, "isoformat") else str(data_limite),
+        "percentual_completude": pct,
+        "campos_preenchidos": preenchidos,
+        "campos_totais": total,
+        "itens_pendentes": pendentes,
+        "destinatarios": destinatarios,
+        "email_enviado": enviado,
+    }
+
+
 # ── 4. Endpoints Legados de Cronograma e Tramitação ──────────────────────────
 
 

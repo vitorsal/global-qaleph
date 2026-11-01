@@ -80,6 +80,10 @@ def iniciar_scheduler():
         ("automacao.jobs.notificar_prazos", {"hour": 10, "minute": 30},
          "notificar_prazos"),
 
+        # 07:45 BRT → 10:45 UTC — monitoramento proativo de prazos e pendências CAPES (30, 15, 7 dias)
+        ("automacao.tasks.monitoramento_prazos", {"hour": 10, "minute": 45},
+         "monitoramento_prazos_capes"),
+
         # 08:00 BRT → 11:00 UTC — prazos do termo de outorga (bolsa)
         ("automacao.jobs.prazos_bolsa", {"hour": 11, "minute": 0},
          "prazos_da_bolsa"),

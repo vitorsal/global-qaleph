@@ -52,6 +52,14 @@ class Settings(BaseSettings):
     FROM_EMAIL: str = "global@qaleph.com"
     FROM_NAME: str = "Global.Qaleph"
 
+    # SMTP / Disparo de E-mails Assíncronos (aiosmtplib)
+    SMTP_HOST: Optional[str] = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: Optional[str] = ""
+    SMTP_PASSWORD: Optional[str] = ""
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+
     # Agendamento e Coletores
     SCHEDULE_HOUR: int = 5
     CGT_REDE: str = "demo"
