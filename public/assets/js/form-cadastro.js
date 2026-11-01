@@ -946,6 +946,33 @@
      * transformaria um erro visivel num valor plausivel — e a gravacao ja'
      * recusa o ilegivel, com o campo em vermelho e o nome dele no aviso.
      */
+    form.addEventListener('input', (ev) => {
+      const el = ev.target;
+      if (!el || !el.classList || !el.classList.contains('fc-moeda-campo')) return;
+      const val = el.value;
+      if (!val) { el.value = ''; return; }
+      const limpo = val.replace(/\D/g, '').slice(0, 14);
+      if (!limpo || Number(limpo) === 0) { el.value = ''; return; }
+      const num = Number(limpo) / 100;
+      const formatado = num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (el.value !== formatado) {
+        el.value = formatado;
+        try { el.setSelectionRange(formatado.length, formatado.length); } catch (_) {}
+      }
+    });
+
+    form.addEventListener('paste', (ev) => {
+      const el = ev.target;
+      if (!el || !el.classList || !el.classList.contains('fc-moeda-campo')) return;
+      const texto = (ev.clipboardData || window.clipboardData).getData('text');
+      if (texto && /^\d+$/.test(texto.trim())) {
+        ev.preventDefault();
+        const n = parseInt(texto.trim(), 10);
+        el.value = n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }, true);
+
     form.addEventListener('blur', (ev) => {
       const el = ev.target;
       if (!el || !el.classList || !el.classList.contains('fc-moeda-campo')) return;
