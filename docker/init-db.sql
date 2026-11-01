@@ -105,6 +105,23 @@ CREATE TABLE IF NOT EXISTS projeto (
 );
 CREATE INDEX IF NOT EXISTS idx_projeto_tema ON projeto (rede_id, tema_id);
 
+CREATE TABLE IF NOT EXISTS tema_ppg (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    tema_nome VARCHAR(255) NOT NULL,
+    ies VARCHAR(64) NOT NULL,
+    codigo_ppg VARCHAR(64) NOT NULL,
+    nome_ppg VARCHAR(255),
+    nota INTEGER NOT NULL,
+    is_ies_coordenadora BOOLEAN DEFAULT FALSE NOT NULL,
+    area_avaliacao VARCHAR(255),
+    modalidade VARCHAR(64),
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_tema_ppg_tema ON tema_ppg (rede_id, tema_nome);
+CREATE INDEX IF NOT EXISTS idx_tema_ppg_ies ON tema_ppg (rede_id, ies, nota);
+
 -- ------------------------------------------------------------------------------
 -- 6. Seeds iniciais para desenvolvimento
 -- ------------------------------------------------------------------------------

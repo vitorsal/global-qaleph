@@ -9,8 +9,9 @@ from typing import Optional, List, Dict, Any
 from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import text as sa_text
 
-from automacao.models import Tema, PlanoAcao, PlanoAcaoPei
+from automacao.models import Tema, PlanoAcao, PlanoAcaoPei, TemaPpg
 from automacao.schemas.planejamento import (
     TemaCreate,
     TemaUpdate,
@@ -18,6 +19,7 @@ from automacao.schemas.planejamento import (
     PlanoAcaoUpdate,
     PlanoAcaoPeiCreate,
     PlanoAcaoPeiUpdate,
+    TemaPpgCreate,
 )
 
 
@@ -45,6 +47,8 @@ def serializar_tema(t: Tema, progresso_medio: float = 0.0, total_acoes: int = 0)
         "rede_id": t.rede_id,
         "numero": t.numero,
         "coordenador": t.coordenador,
+        "coordenador_id": getattr(t, "coordenador_id", None),
+        "user_id": getattr(t, "coordenador_id", None),
         "ods": deserializar_campo(t.ods, []),
         "politicas": deserializar_campo(t.politicas, []),
         "coordenadores": deserializar_campo(t.coordenadores, None),
@@ -82,6 +86,11 @@ def serializar_plano(p: PlanoAcao) -> Dict[str, Any]:
         "reduz_assimetrias": bool(p.reduz_assimetrias),
         "justificativa_nao_execucao": p.justificativa_nao_execucao,
         "indicadores": deserializar_campo(p.indicadores, None),
+        "justificativa": getattr(p, "justificativa", None),
+        "objetivos": getattr(p, "objetivos", None),
+        "alinhamento_ods": deserializar_campo(getattr(p, "alinhamento_ods", None), None),
+        "acoes_inclusao": getattr(p, "acoes_inclusao", None),
+        "indicadores_metas": deserializar_campo(getattr(p, "indicadores_metas", None), None),
     }
 
 
@@ -145,7 +154,10 @@ def obter_tema(db: Session, rede_id: str, tema_nome: str) -> Dict[str, Any]:
 
 
 def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> Dict[str, Any]:
-    """Cadastra um novo tema estratégico na rede."""
+    """
+    Cadastra um novo tema estratégico na rede e gera automaticamente um plano de ação
+    rascunho associado para preenchimento em duas etapas conforme o Edital CAPES.
+    """
     existente = db.query(Tema).filter(
         Tema.rede_id == rede_id,
         Tema.nome == dados.nome,
@@ -154,11 +166,31 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> Dict[str, Any]:
     if existente:
         raise HTTPException(status_code=409, detail=f"Tema com o nome '{dados.nome}' já existe nesta rede.")
 
+    coordenador_id = dados.coordenador_id or dados.user_id
+    coordenador_nome = dados.coordenador
+
+    # Se coordenador_id foi informado mas coordenador_nome não, busca nome do usuário ou membro
+    if coordenador_id and not coordenador_nome:
+        try:
+            from automacao.models import Usuario
+            user_obj = None
+            if "-" in str(coordenador_id):
+                user_obj = db.query(Usuario).filter(Usuario.id == uuid.UUID(coordenador_id)).first()
+            if not user_obj:
+                user_obj = db.query(Usuario).filter(Usuario.email == str(coordenador_id)).first()
+            if user_obj:
+                coordenador_nome = user_obj.nome or user_obj.email
+            else:
+                coordenador_nome = str(coordenador_id)
+        except Exception:
+            coordenador_nome = str(coordenador_id)
+
     novo_tema = Tema(
         nome=dados.nome,
         rede_id=rede_id,
         numero=dados.numero,
-        coordenador=dados.coordenador,
+        coordenador=coordenador_nome,
+        coordenador_id=coordenador_id,
         ods=dados.ods,
         politicas=dados.politicas,
         coordenadores=dados.coordenadores,
@@ -169,6 +201,33 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> Dict[str, Any]:
         ppgs=dados.ppgs,
     )
     db.add(novo_tema)
+    db.flush()
+
+    # Criação automática do Plano de Ação rascunho associado ao Tema
+    plano_rascunho = db.query(PlanoAcao).filter(
+        PlanoAcao.rede_id == rede_id,
+        PlanoAcao.tema_nome == novo_tema.nome,
+    ).first()
+
+    if not plano_rascunho:
+        plano_rascunho = PlanoAcao(
+            id=uuid.uuid4(),
+            rede_id=rede_id,
+            tema_nome=novo_tema.nome,
+            titulo=f"Plano de Ação - {novo_tema.nome}",
+            descricao=f"Plano de Ação estratégico para o tema {novo_tema.nome}",
+            tipo="plano_estrategico",
+            status="rascunho",
+            progresso=0,
+            responsavel=coordenador_nome,
+            justificativa=novo_tema.justificativa or None,
+            objetivos=novo_tema.objetivos or None,
+            alinhamento_ods=novo_tema.ods or None,
+            acoes_inclusao=None,
+            indicadores_metas=None,
+        )
+        db.add(plano_rascunho)
+
     db.commit()
     db.refresh(novo_tema)
     return serializar_tema(novo_tema)
@@ -185,6 +244,9 @@ def atualizar_tema(db: Session, rede_id: str, tema_nome: str, dados: TemaUpdate)
         raise HTTPException(status_code=404, detail=f"Tema '{tema_nome}' não encontrado.")
 
     update_dict = dados.model_dump(exclude_unset=True)
+    if "user_id" in update_dict and "coordenador_id" not in update_dict:
+        update_dict["coordenador_id"] = update_dict["user_id"]
+
     for campo, valor in update_dict.items():
         if hasattr(tema, campo):
             setattr(tema, campo, valor)
@@ -397,3 +459,142 @@ def salvar_pei(db: Session, rede_id: str, dados: PlanoAcaoPeiCreate) -> Dict[str
     db.commit()
     db.refresh(pei)
     return serializar_pei(pei)
+
+
+# ── 4. Vínculo de PPGs aos Temas (tema_ppg) e Regras CAPES ──────────────────
+def serializar_tema_ppg(v: TemaPpg) -> Dict[str, Any]:
+    return {
+        "id": v.id,
+        "rede_id": v.rede_id,
+        "tema_nome": v.tema_nome,
+        "ies": v.ies,
+        "codigo_ppg": v.codigo_ppg,
+        "nome_ppg": v.nome_ppg,
+        "nota": v.nota,
+        "is_ies_coordenadora": bool(v.is_ies_coordenadora),
+        "area_avaliacao": v.area_avaliacao,
+        "modalidade": v.modalidade,
+    }
+
+
+def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> Dict[str, Any]:
+    """Vincula um PPG a um Tema Estratégico registrando nota e IES para validações CAPES."""
+    tema = db.query(Tema).filter(Tema.rede_id == rede_id, Tema.nome == dados.tema_nome).first()
+    if not tema:
+        raise HTTPException(status_code=404, detail=f"Tema '{dados.tema_nome}' não encontrado na rede '{rede_id}'.")
+
+    # Identifica se a IES do PPG é a Coordenadora da rede
+    row_coord = db.execute(
+        sa_text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+        {"r": rede_id},
+    ).fetchone()
+    ies_coord = (row_coord[0] or "").strip().upper() if row_coord and row_coord[0] else ""
+
+    if not ies_coord:
+        row_diag = db.execute(
+            sa_text("SELECT ies FROM diagnostico_ies WHERE rede_id = :r AND (is_coordenadora = TRUE OR LOWER(papel) = 'coordenadora') LIMIT 1"),
+            {"r": rede_id},
+        ).fetchone()
+        ies_coord = (row_diag[0] or "").strip().upper() if row_diag and row_diag[0] else ""
+
+    is_coord = dados.is_ies_coordenadora or (dados.ies.strip().upper() == ies_coord)
+
+    existente = db.query(TemaPpg).filter(
+        TemaPpg.rede_id == rede_id,
+        TemaPpg.tema_nome == dados.tema_nome,
+        TemaPpg.codigo_ppg == dados.codigo_ppg,
+    ).first()
+
+    if existente:
+        existente.ies = dados.ies
+        existente.nome_ppg = dados.nome_ppg or existente.nome_ppg
+        existente.nota = dados.nota
+        existente.is_ies_coordenadora = is_coord
+        if dados.area_avaliacao:
+            existente.area_avaliacao = dados.area_avaliacao
+        if dados.modalidade:
+            existente.modalidade = dados.modalidade
+        db.commit()
+        db.refresh(existente)
+        return serializar_tema_ppg(existente)
+
+    novo_vinculo = TemaPpg(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        tema_nome=dados.tema_nome,
+        ies=dados.ies,
+        codigo_ppg=dados.codigo_ppg,
+        nome_ppg=dados.nome_ppg,
+        nota=dados.nota,
+        is_ies_coordenadora=is_coord,
+        area_avaliacao=dados.area_avaliacao,
+        modalidade=dados.modalidade,
+    )
+    db.add(novo_vinculo)
+    db.commit()
+    db.refresh(novo_vinculo)
+    return serializar_tema_ppg(novo_vinculo)
+
+
+def listar_ppgs_tema(db: Session, rede_id: str, tema_nome: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Lista todos os PPGs vinculados a temas da rede."""
+    query = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id)
+    if tema_nome:
+        query = query.filter(TemaPpg.tema_nome == tema_nome)
+    vinculos = query.order_by(TemaPpg.ies.asc(), TemaPpg.nota.desc()).all()
+    return [serializar_tema_ppg(v) for v in vinculos]
+
+
+def desvincular_ppg_tema(db: Session, rede_id: str, vinculo_id: UUID) -> bool:
+    """Remove o vínculo de um PPG a um tema."""
+    vinculo = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id, TemaPpg.id == vinculo_id).first()
+    if not vinculo:
+        raise HTTPException(status_code=404, detail="Vínculo de PPG não encontrado.")
+    db.delete(vinculo)
+    db.commit()
+    return True
+
+
+def validar_regra_ppg_coordenadora(db: Session, rede_id: str, tema_nome: str) -> Dict[str, Any]:
+    """
+    Valida a regra definitiva do Edital CAPES:
+    O tema deve possuir pelo menos um PPG com nota 5, 6 ou 7 da Instituição Coordenadora.
+    """
+    row_coord = db.execute(
+        sa_text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+        {"r": rede_id},
+    ).fetchone()
+    ies_coord = (row_coord[0] or "").strip().upper() if row_coord and row_coord[0] else None
+
+    if not ies_coord:
+        row_diag = db.execute(
+            sa_text("SELECT ies FROM diagnostico_ies WHERE rede_id = :r AND (is_coordenadora = TRUE OR LOWER(papel) = 'coordenadora') LIMIT 1"),
+            {"r": rede_id},
+        ).fetchone()
+        ies_coord = (row_diag[0] or "").strip().upper() if row_diag and row_diag[0] else None
+
+    ppgs_tema = db.query(TemaPpg).filter(
+        TemaPpg.rede_id == rede_id,
+        TemaPpg.tema_nome == tema_nome,
+    ).all()
+
+    ppgs_validos = [
+        serializar_tema_ppg(p) for p in ppgs_tema
+        if (p.is_ies_coordenadora or (ies_coord and p.ies.strip().upper() == ies_coord)) and p.nota >= 5
+    ]
+
+    atende = len(ppgs_validos) > 0
+    mensagem = (
+        f"Tema '{tema_nome}' atende à exigência do Edital CAPES: possui {len(ppgs_validos)} PPG(s) nota >= 5 da IES Coordenadora ({ies_coord})."
+        if atende else
+        f"Tema '{tema_nome}' NÃO atende à exigência do Edital CAPES: deve possuir pelo menos um PPG nota 5, 6 ou 7 da Instituição Coordenadora ({ies_coord or 'não definida'})."
+    )
+
+    return {
+        "tema_nome": tema_nome,
+        "ies_coordenadora": ies_coord,
+        "atende_regra": atende,
+        "total_ppgs_tema": len(ppgs_tema),
+        "ppgs_validos": ppgs_validos,
+        "mensagem": mensagem,
+    }

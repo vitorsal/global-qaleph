@@ -49,6 +49,13 @@ async def lifespan(app: FastAPI):
                 ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS ano_exercicio INTEGER;
                 ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS instituicao_id VARCHAR;
                 ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS tema_id VARCHAR;
+                ALTER TABLE tema ADD COLUMN IF NOT EXISTS coordenador_id VARCHAR;
+                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS justificativa TEXT;
+                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS objetivos TEXT;
+                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS alinhamento_ods JSONB;
+                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS acoes_inclusao TEXT;
+                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS indicadores_metas JSONB;
+                CREATE OR REPLACE VIEW planos_acao AS SELECT * FROM plano_acao;
             """))
             conn.execute(text("""
                 INSERT INTO redes (id, nome, ativa, config)

@@ -265,37 +265,10 @@
         {
             colecao: 'temas', titulo: 'Temas estratégicos',
             singular: 'tema', rotulo: 'nome',
-            // Só o nome. Número, coordenador e objetivos são do Coordenador de
-            // Tema, que ainda não existe quando o tema é cadastrado — o tema
-            // precisa existir ANTES de alguém coordená-lo, e pedir o
-            // coordenador aqui é pedir uma resposta que a ordem dos fatos não
-            // permite dar.
-            //
-            // E é AQUI, e em nenhum outro lugar, que o tema nasce: quais são
-            // os temas estratégicos é o desenho da rede, está na proposta que
-            // a coordenadora assinou. Esta tela inteira já é fechada ao
-            // Comitê Administrativo dela (`montaARede`), e o
-            // `match /temas/{temaId}` das regras diz o mesmo do outro lado.
-            // O resto — objetivo, ODS, IES participantes — se completa no
-            // Plano de Ação, com quem coordena o tema.
-            campos: ['nome'],
+            campos: ['nome', 'coordenador'],
             obrigatorios: ['nome'],
-            // O NOME É O ID, pelo mesmo motivo da sigla da IES logo acima — e
-            // aqui o motivo é mais forte. Sem `chave` o cadastro usa `addDoc`,
-            // e o mesmo tema entra quantas vezes se clicar: a tela aceita,
-            // responde "Salvo." e a segunda linha aparece igual à primeira.
-            //
-            // Numa IES isso duplica uma linha. Num TEMA, parte as ligações: o
-            // nome do tema é a chave por onde `planos`, `projetos`,
-            // `orcamento`, `bolsas`, `producao_cientifica` e o `tema_id` de
-            // cada Coordenação de Tema se ligam a ele. Dois documentos com o
-            // mesmo nome fazem o cartão aparecer em duplicata, as mesmas ações
-            // contarem duas vezes no painel e o progresso da rede sair
-            // inflado — sem nada reclamar em lugar nenhum.
-            //
-            // Com a chave, cadastrar o mesmo tema de novo cai no mesmo
-            // documento e faz `merge`: não duplica, e não apaga o que o
-            // Coordenador de Tema já completou lá.
+            labels: { coordenador: 'Coordenador do Tema' },
+            dicas: { coordenador: 'Indique quem coordenará este Tema na rede (user_id, e-mail ou nome)' },
             chave: 'nome',
             completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
             porque: 'O tema precisa existir antes de alguém coordená-lo.',
@@ -2226,6 +2199,7 @@
         }
 
         const temaNome = doc.nome || doc.id || '';
+        const temaCoord = doc.coordenador || doc.coordenador_id || '';
         const oldId = doc.id || idDaChave(doc.nome) || doc.nome;
 
         modal.innerHTML = ''
@@ -2241,6 +2215,11 @@
                 + '<div class="mb-linha" style="grid-template-columns: 1fr;">'
                   + '<label>Nome do Tema Estratégico<span class="mb-req">*</span>'
                     + '<input type="text" name="nome" value="' + esc(temaNome) + '" required autocomplete="off">'
+                  + '</label>'
+                + '</div>'
+                + '<div class="mb-linha" style="grid-template-columns: 1fr; margin-top: 12px;">'
+                  + '<label>Coordenador do Tema (user_id ou nome)'
+                    + '<input type="text" name="coordenador" value="' + esc(temaCoord) + '" placeholder="user_id, nome ou e-mail" autocomplete="off">'
                   + '</label>'
                 + '</div>'
                 + '<div class="mb-status" id="cf-modal-tema-status" style="margin-top: 14px;" aria-live="polite"></div>'
@@ -2312,7 +2291,14 @@
             try {
                 const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
                 const token = localStorage.getItem('cgt_token');
-                const payload = Object.assign({}, doc, { id: novoId, nome: novoNome });
+                const novoCoord = String((form.coordenador && form.coordenador.value) || '').trim();
+                const payload = Object.assign({}, doc, {
+                    id: novoId,
+                    nome: novoNome,
+                    coordenador: novoCoord,
+                    coordenador_id: novoCoord,
+                    user_id: novoCoord,
+                });
                 const res = await fetch(`/api/${encodeURIComponent(rede)}/temas/${encodeURIComponent(novoId)}`, {
                     method: 'PUT',
                     headers: {
@@ -2383,10 +2369,12 @@
                 + '<tbody>'
                   + itens.map(t => {
                       const nome = esc(t.nome || t.id || '');
+                      const coord = esc(t.coordenador || t.coordenador_id || '');
                       const docId = esc(t.id || idDaChave(t.nome) || t.nome);
                       return '<tr data-tema-linha="' + docId + '">'
                           + '<td>'
                             + '<strong class="cf-tema-nome">' + nome + '</strong>'
+                            + (coord ? ' <span class="tb-badge tb-neutro cf-tema-coord" style="margin-left: 8px;">Coord.: ' + coord + '</span>' : '')
                           + '</td>'
                           + '<td style="text-align: right;">'
                             + '<div class="cf-tema-acoes">'

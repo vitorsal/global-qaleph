@@ -7,13 +7,15 @@ import json
 from typing import Optional, List, Dict, Any
 from datetime import date
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ── 1. Temas Estratégicos ───────────────────────────────────────────────────
 class TemaBase(BaseModel):
     numero: Optional[int] = Field(None, description="Número ordinal do tema para ordenação")
     coordenador: Optional[str] = Field(None, description="Nome do coordenador do tema (null = pendente)")
+    coordenador_id: Optional[str] = Field(None, description="ID do usuário (user_id) coordenador do tema")
+    user_id: Optional[str] = Field(None, description="Alias para coordenador_id")
     ods: List[int] = Field(default_factory=list, description="Lista de ODS vinculados (1 a 17)")
     politicas: List[str] = Field(default_factory=list, description="Siglas das políticas públicas do Anexo IV")
     coordenadores: Optional[List[Dict[str, Any]]] = Field(None, description="Histórico de coordenadores")
@@ -22,6 +24,18 @@ class TemaBase(BaseModel):
     justificativa: Optional[str] = Field(None, description="Justificativa da escolha do tema")
     objetivos: Optional[str] = Field(None, description="Objetivos estratégicos do tema")
     ppgs: Optional[List[Dict[str, Any]]] = Field(None, description="PPGs vinculados ao tema")
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_coordenador(cls, data: Any):
+        if isinstance(data, dict):
+            uid = data.get("user_id") or data.get("coordenador_id")
+            if uid is not None:
+                data["coordenador_id"] = str(uid)
+                data["user_id"] = str(uid)
+                if not data.get("coordenador"):
+                    data["coordenador"] = str(uid)
+        return data
 
     @field_validator("ods", mode="before")
     @classmethod
@@ -51,6 +65,8 @@ class TemaCreate(TemaBase):
 class TemaUpdate(BaseModel):
     numero: Optional[int] = None
     coordenador: Optional[str] = None
+    coordenador_id: Optional[str] = None
+    user_id: Optional[str] = None
     ods: Optional[List[int]] = None
     politicas: Optional[List[str]] = None
     coordenadores: Optional[List[Dict[str, Any]]] = None
@@ -72,7 +88,7 @@ class TemaResponse(TemaBase):
 
 # ── 2. Planos de Ação ───────────────────────────────────────────────────────
 class PlanoAcaoBase(BaseModel):
-    titulo: str = Field(..., description="Título da ação")
+    titulo: Optional[str] = Field("Plano de Ação", description="Título da ação ou plano")
     ies: Optional[str] = Field(None, description="Sigla da IES que executa a ação")
     numero: Optional[int] = Field(None, description="Número sequencial da ação no tema")
     descricao: Optional[str] = Field(None, description="Descrição detalhada da ação")
@@ -90,6 +106,12 @@ class PlanoAcaoBase(BaseModel):
     reduz_assimetrias: bool = Field(False, description="Se atua na redução de assimetrias regionais")
     justificativa_nao_execucao: Optional[str] = Field(None, description="Justificativa formal quando não cumprida")
     indicadores: Optional[List[Dict[str, Any]]] = Field(None, description="Lista de indicadores da ação")
+    # Campos exigidos pela CAPES (estritamente opcionais/nullable)
+    justificativa: Optional[str] = Field(None, description="Justificativa estratégica do plano (CAPES)")
+    objetivos: Optional[str] = Field(None, description="Objetivos e metas estratégicas do plano (CAPES)")
+    alinhamento_ods: Optional[List[int]] = Field(None, description="Alinhamento com ODS da Agenda 2030 (CAPES)")
+    acoes_inclusao: Optional[str] = Field(None, description="Ações afirmativas, redução de assimetrias e inclusão (CAPES)")
+    indicadores_metas: Optional[List[Dict[str, Any]]] = Field(None, description="Indicadores e metas detalhadas (CAPES)")
 
     @field_validator("ods", mode="before")
     @classmethod
@@ -135,6 +157,11 @@ class PlanoAcaoUpdate(BaseModel):
     reduz_assimetrias: Optional[bool] = None
     justificativa_nao_execucao: Optional[str] = None
     indicadores: Optional[List[Dict[str, Any]]] = None
+    justificativa: Optional[str] = None
+    objetivos: Optional[str] = None
+    alinhamento_ods: Optional[List[int]] = None
+    acoes_inclusao: Optional[str] = None
+    indicadores_metas: Optional[List[Dict[str, Any]]] = None
 
 
 class PlanoAcaoResponse(PlanoAcaoBase):
@@ -212,3 +239,35 @@ class ProjetoResponse(ProjetoBase):
     rede_id: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ── 5. Vínculo Tema e PPGs (tema_ppg) ──────────────────────────────────────
+class TemaPpgBase(BaseModel):
+    tema_nome: str = Field(..., description="Nome do Tema estratégico")
+    ies: str = Field(..., description="Sigla da IES do PPG (ex: 'UFG')")
+    codigo_ppg: str = Field(..., description="Código oficial do PPG na CAPES")
+    nome_ppg: Optional[str] = Field(None, description="Nome do programa de pós-graduação")
+    nota: int = Field(..., ge=3, le=7, description="Nota CAPES do PPG (3, 4, 5, 6 ou 7)")
+    is_ies_coordenadora: Optional[bool] = Field(False, description="Indica se o PPG pertence à IES Coordenadora")
+    area_avaliacao: Optional[str] = Field(None, description="Área de avaliação CAPES")
+    modalidade: Optional[str] = Field(None, description="Modalidade ('MESTRADO', 'DOUTORADO', 'AMBOS')")
+
+
+class TemaPpgCreate(TemaPpgBase):
+    pass
+
+
+class TemaPpgResponse(TemaPpgBase):
+    id: UUID
+    rede_id: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ValidacaoPpgCoordenadoraResponse(BaseModel):
+    tema_nome: str
+    ies_coordenadora: Optional[str]
+    atende_regra: bool = Field(..., description="True se possui pelo menos um PPG nota 5, 6 ou 7 da IES Coordenadora")
+    total_ppgs_tema: int
+    ppgs_validos: List[Dict[str, Any]] = Field(default_factory=list)
+    mensagem: str

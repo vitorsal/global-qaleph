@@ -23,6 +23,72 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Coleções Genéricas (Legado)"])
 
 
+def _sincronizar_tema_relacional(db: Session, rede: str, doc_id: str, dados: dict):
+    """Sincroniza criação/atualização de Tema com tabela relacional e cria Plano de Ação rascunho."""
+    try:
+        from automacao.models import Tema, PlanoAcao
+        tema_nome = str(dados.get("nome") or doc_id).strip()
+        if not tema_nome or rede == "__global__":
+            return
+
+        coord_id = dados.get("coordenador_id") or dados.get("user_id")
+        coord_nome = dados.get("coordenador")
+
+        tema = db.query(Tema).filter(Tema.rede_id == rede, Tema.nome == tema_nome).first()
+        if not tema:
+            tema = Tema(
+                nome=tema_nome,
+                rede_id=rede,
+                coordenador=coord_nome or (str(coord_id) if coord_id else None),
+                coordenador_id=str(coord_id) if coord_id else None,
+            )
+            db.add(tema)
+            db.flush()
+        else:
+            if coord_nome:
+                tema.coordenador = coord_nome
+            if coord_id:
+                tema.coordenador_id = str(coord_id)
+                if not tema.coordenador:
+                    tema.coordenador = str(coord_id)
+
+        # Garante criação automática do Plano de Ação rascunho associado
+        plano = db.query(PlanoAcao).filter(PlanoAcao.rede_id == rede, PlanoAcao.tema_nome == tema_nome).first()
+        if not plano:
+            plano = PlanoAcao(
+                id=uuid.uuid4(),
+                rede_id=rede,
+                tema_nome=tema_nome,
+                titulo=f"Plano de Ação - {tema_nome}",
+                descricao=f"Plano de Ação estratégico para o tema {tema_nome}",
+                tipo="plano_estrategico",
+                status="rascunho",
+                progresso=0,
+                responsavel=tema.coordenador,
+            )
+            db.add(plano)
+        db.commit()
+    except Exception as e:
+        logger.error("[legacy_genericos] Erro ao sincronizar Tema relacional: %s", e)
+
+
+def _remover_tema_relacional(db: Session, rede: str, doc_id: str):
+    """Remove Tema relacional e planos em cascata."""
+    try:
+        from automacao.models import Tema, PlanoAcao
+        db.query(PlanoAcao).filter(
+            PlanoAcao.rede_id == rede,
+            (PlanoAcao.tema_nome == doc_id) | (PlanoAcao.tema_nome.ilike(doc_id))
+        ).delete(synchronize_session=False)
+        db.query(Tema).filter(
+            Tema.rede_id == rede,
+            (Tema.nome == doc_id) | (Tema.nome.ilike(doc_id))
+        ).delete(synchronize_session=False)
+        db.commit()
+    except Exception as e:
+        logger.error("[legacy_genericos] Erro ao remover Tema relacional: %s", e)
+
+
 @router.get("/api/{rede}/{colecao}", summary="Lista documentos de uma coleção genérica")
 def listar_documentos(
     rede: str,
@@ -91,6 +157,9 @@ def criar_documento(
     )
     db.commit()
 
+    if colecao == "temas":
+        _sincronizar_tema_relacional(db, rede, doc_id, depois)
+
     from automacao.core.events import dispatch, dispatch_global
     try:
         if rede and rede != "__global__":
@@ -138,6 +207,9 @@ def gravar_documento(
     )
     db.commit()
 
+    if colecao == "temas":
+        _sincronizar_tema_relacional(db, rede, doc_id, depois)
+
     from automacao.core.events import dispatch, dispatch_global
     try:
         if rede and rede != "__global__":
@@ -170,6 +242,9 @@ def excluir_documento(
         {"r": rede, "c": colecao, "id": doc_id},
     )
     db.commit()
+
+    if colecao == "temas":
+        _remover_tema_relacional(db, rede, doc_id)
 
     from automacao.core.events import dispatch, dispatch_global
     try:

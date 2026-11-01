@@ -137,6 +137,7 @@ class Tema(Base):
     rede_id = Column(String, ForeignKey('painel_config.rede_id'), primary_key=True)
     numero = Column(Integer)
     coordenador = Column(String, nullable=True)
+    coordenador_id = Column(String, nullable=True)
     ods = Column(ARRAY(Integer))
     politicas = Column(ARRAY(String))
     coordenadores = Column(JSONB)
@@ -172,6 +173,30 @@ class PlanoAcao(Base):
     reduz_assimetrias = Column(Boolean)
     justificativa_nao_execucao = Column(Text, nullable=True)
     indicadores = Column(JSONB)
+    # Campos exigidos pela CAPES para detalhamento estratégico (estritamente nullable)
+    justificativa = Column(Text, nullable=True)
+    objetivos = Column(Text, nullable=True)
+    alinhamento_ods = Column(JSONB, nullable=True)
+    acoes_inclusao = Column(Text, nullable=True)
+    indicadores_metas = Column(JSONB, nullable=True)
+
+
+class TemaPpg(Base):
+    """Vínculo formal entre Tema Estratégico e Programa de Pós-Graduação (PPG)."""
+    __tablename__ = 'tema_ppg'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    tema_nome = Column(String, nullable=False)
+    ies = Column(String, nullable=False)
+    codigo_ppg = Column(String, nullable=False)
+    nome_ppg = Column(String, nullable=True)
+    nota = Column(Integer, nullable=False)  # Nota CAPES (3, 4, 5, 6, 7)
+    is_ies_coordenadora = Column(Boolean, default=False, nullable=False)
+    area_avaliacao = Column(String, nullable=True)
+    modalidade = Column(String, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow)
 
 
 class PlanoAcaoPei(Base):
@@ -258,6 +283,7 @@ __all__ = [
     "Orcamento",
     "Tema",
     "PlanoAcao",
+    "TemaPpg",
     "PlanoAcaoPei",
     "GovernancaIes",
     "DimensaoIndicador",

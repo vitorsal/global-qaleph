@@ -20,6 +20,9 @@ from automacao.schemas.planejamento import (
     PlanoAcaoResponse,
     PlanoAcaoPeiCreate,
     PlanoAcaoPeiResponse,
+    TemaPpgCreate,
+    TemaPpgResponse,
+    ValidacaoPpgCoordenadoraResponse,
 )
 from automacao.services import planejamento_service
 
@@ -211,3 +214,70 @@ def salvar_pei(
     """Registra ou atualiza o status de homologação do PEI da IES."""
     pei = planejamento_service.salvar_pei(db=db, rede_id=rede_id, dados=payload)
     return PlanoAcaoPeiResponse(**pei)
+
+
+# ── 4. Endpoints de Vínculo Tema e PPGs (tema_ppg) ──────────────────────────
+@router.get(
+    "/{rede_id}/temas/{tema_nome}/ppgs",
+    response_model=List[TemaPpgResponse],
+    summary="Lista PPGs vinculados a um tema",
+)
+def listar_ppgs_tema(
+    rede_id: str,
+    tema_nome: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[TemaPpgResponse]:
+    """Lista todos os Programas de Pós-Graduação (PPGs) associados a um Tema estratégico."""
+    ppgs = planejamento_service.listar_ppgs_tema(db=db, rede_id=rede_id, tema_nome=tema_nome)
+    return [TemaPpgResponse(**p) for p in ppgs]
+
+
+@router.post(
+    "/{rede_id}/temas/{tema_nome}/ppgs",
+    response_model=TemaPpgResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Vincula PPG a um tema com nota",
+)
+def vincular_ppg_tema(
+    rede_id: str,
+    tema_nome: str,
+    payload: TemaPpgCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> TemaPpgResponse:
+    """Vincula um PPG da rede a um Tema Estratégico, registrando a nota CAPES e IES."""
+    payload.tema_nome = tema_nome
+    vinculo = planejamento_service.vincular_ppg_tema(db=db, rede_id=rede_id, dados=payload)
+    return TemaPpgResponse(**vinculo)
+
+
+@router.delete(
+    "/{rede_id}/temas/ppgs/{vinculo_id}",
+    summary="Desvincula PPG de um tema",
+)
+def desvincular_ppg_tema(
+    rede_id: str,
+    vinculo_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Remove a vinculação do PPG com o tema estratégico."""
+    planejamento_service.desvincular_ppg_tema(db=db, rede_id=rede_id, vinculo_id=vinculo_id)
+    return {"ok": True, "mensagem": "Vínculo de PPG removido com sucesso."}
+
+
+@router.get(
+    "/{rede_id}/temas/{tema_nome}/validar-ppgs",
+    response_model=ValidacaoPpgCoordenadoraResponse,
+    summary="Valida regra CAPES: PPG nota 5-7 da IES Coordenadora",
+)
+def validar_ppg_coordenadora(
+    rede_id: str,
+    tema_nome: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ValidacaoPpgCoordenadoraResponse:
+    """Valida se o Tema atende à exigência CAPES de possuir pelo menos um PPG nota 5, 6 ou 7 da IES Coordenadora."""
+    resultado = planejamento_service.validar_regra_ppg_coordenadora(db=db, rede_id=rede_id, tema_nome=tema_nome)
+    return ValidacaoPpgCoordenadoraResponse(**resultado)
