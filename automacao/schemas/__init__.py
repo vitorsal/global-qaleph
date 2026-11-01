@@ -75,6 +75,21 @@ from automacao.schemas.producoes import (
     ProducaoIntelectualResponse,
     EstatisticasProducoesResponse,
 )
+from automacao.schemas.governanca import (
+    TipoComiteEnum,
+    PapelComiteEnum,
+    TipoMarcoEnum,
+    StatusEntregaEnum,
+    MembroComiteCreate,
+    MembroComiteResponse,
+    ComiteCreate,
+    ComiteResponse,
+    PlanoGovernancaUpdate,
+    PlanoGovernancaResponse,
+    MarcoGovernancaCreate,
+    MarcoGovernancaUpdate,
+    MarcoGovernancaResponse,
+)
 
 __all__ = [
     "GoogleAuthPayload",
@@ -111,4 +126,17 @@ __all__ = [
     "ProducaoIntelectualUpdate",
     "ProducaoIntelectualResponse",
     "EstatisticasProducoesResponse",
+    "TipoComiteEnum",
+    "PapelComiteEnum",
+    "TipoMarcoEnum",
+    "StatusEntregaEnum",
+    "MembroComiteCreate",
+    "MembroComiteResponse",
+    "ComiteCreate",
+    "ComiteResponse",
+    "PlanoGovernancaUpdate",
+    "PlanoGovernancaResponse",
+    "MarcoGovernancaCreate",
+    "MarcoGovernancaUpdate",
+    "MarcoGovernancaResponse",
 ]

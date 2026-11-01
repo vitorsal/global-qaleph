@@ -5,6 +5,7 @@
 # Banco de Dados PostgreSQL & ORM
 psycopg[binary]>=3.2.0
 sqlalchemy>=2.0.36
+alembic>=1.13.0
 
 # Framework Web & Servidor ASGI (API de Uploads e Serviços)
 fastapi>=0.115.0

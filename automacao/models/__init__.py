@@ -5,8 +5,9 @@ models — Declaração dos modelos relacionais do PostgreSQL via SQLAlchemy 2.0
 
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, text, CheckConstraint
+from sqlalchemy import Column, String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, text, CheckConstraint, Float
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY, UUID
+from sqlalchemy.orm import relationship
 
 from automacao.core.database import Base
 
@@ -641,6 +642,92 @@ class ProducaoIntelectual(Base):
     atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class ComiteRede(Base):
+    """Comitês da Rede (Gestor e Administrativo)."""
+    __tablename__ = 'comites'
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_comite IN ('GESTOR', 'ADMINISTRATIVO')",
+            name="ck_comites_tipo",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id', ondelete='CASCADE'), nullable=False)
+    tipo_comite = Column(String, nullable=False)  # 'GESTOR', 'ADMINISTRATIVO'
+    descricao = Column(Text, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    membros = relationship("MembroComite", back_populates="comite", cascade="all, delete-orphan")
+
+
+class MembroComite(Base):
+    """Membros integrantes de cada comitê da Rede."""
+    __tablename__ = 'membros_comite'
+    __table_args__ = (
+        CheckConstraint(
+            "papel_comite IN ('PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO')",
+            name="ck_membros_comite_papel",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    comite_id = Column(UUID(as_uuid=True), ForeignKey('comites.id', ondelete='CASCADE'), nullable=False)
+    instituicao_id = Column(String, nullable=False)  # IES de origem
+    nome_representante = Column(String, nullable=False)
+    cargo_institucional = Column(String, nullable=True)
+    papel_comite = Column(String, nullable=False)  # 'PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO'
+    email = Column(String, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    comite = relationship("ComiteRede", back_populates="membros")
+
+
+class PlanoGovernanca(Base):
+    """Instrumentos operacionais e estratégicos de gestão da Rede (1:1 com Rede)."""
+    __tablename__ = 'plano_governanca'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id', ondelete='CASCADE'), unique=True, nullable=False)
+    organograma_deliberativo = Column(Text, nullable=True)
+    politica_distribuicao_recursos = Column(Text, nullable=True)
+    diretrizes_inclusao_assimetrias = Column(Text, nullable=True)
+    plano_comunicacao_difusao = Column(Text, nullable=True)
+    gestao_riscos_mitigacao = Column(Text, nullable=True)
+    contrapartidas_institucionais = Column(Text, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class MarcoGovernanca(Base):
+    """Acompanhamento de entregas e marcos obrigatórios dos 5 anos de projeto."""
+    __tablename__ = 'marcos_governanca'
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_marco IN ('ATA_INICIAL_60_DIAS', 'RELATORIO_ANO_1', 'AVALIACAO_INTERMEDIARIA_ANO_2', 'RELATORIO_ANO_3', 'AVALIACAO_FINAL_ANO_5', 'INDICADORES_EVOLUCAO')",
+            name="ck_marcos_governanca_tipo",
+        ),
+        CheckConstraint(
+            "status_entrega IN ('PENDENTE', 'ENTREGUE', 'APROVADA_CAPES', 'REJEITADA')",
+            name="ck_marcos_governanca_status",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id', ondelete='CASCADE'), nullable=False)
+    tipo_marco = Column(String, nullable=False)
+    data_limite_capes = Column(Date, nullable=False)
+    data_entrega_efetiva = Column(Date, nullable=True)
+    status_entrega = Column(String, default="PENDENTE", nullable=False)
+    percentual_cumprimento_metas = Column(Float, nullable=True)
+    arquivo_comprobatorio_url = Column(String, nullable=True)
+    observacoes = Column(Text, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # Aliases semânticos para compatibilidade e clareza da modelagem
 InstituicaoRede = DiagnosticoIes
 ProjetoCooperacao = ProjetoCooperacaoAcademica
@@ -651,6 +738,8 @@ Cotutela = CotutelaDuplaTitulacao
 ParceriaNaoAcademica = ParceiroNaoAcademico
 ProducaoImpacto = ProducaoImpactoSociedade
 ProducaoCientifica = ProducaoIntelectual
+Comite = ComiteRede
+Marco = MarcoGovernanca
 
 
 __all__ = [
@@ -690,5 +779,11 @@ __all__ = [
     "ProducaoImpacto",
     "ProducaoIntelectual",
     "ProducaoCientifica",
+    "ComiteRede",
+    "Comite",
+    "MembroComite",
+    "PlanoGovernanca",
+    "MarcoGovernanca",
+    "Marco",
 ]
 

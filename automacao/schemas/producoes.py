@@ -110,3 +110,4 @@ class EstatisticasProducoesResponse(BaseModel):
     execucao_com_credito_capes: int
     percentual_credito_capes_execucao: float
     total_registrado_lattes_inpi: int
+

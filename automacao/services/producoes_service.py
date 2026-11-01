@@ -189,3 +189,4 @@ def obter_estatisticas_producoes(db: Session, rede_id: str) -> EstatisticasProdu
         percentual_credito_capes_execucao=percentual_credito,
         total_registrado_lattes_inpi=total_registrado_lattes_inpi,
     )
+

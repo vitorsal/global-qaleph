@@ -1,0 +1,401 @@
+# -*- coding: utf-8 -*-
+"""
+governanca_service.py — Serviço e regras de negócio para Governança e Gestão da Rede.
+Gerencia Comitês (Gestor e Administrativo), Membros, Instrumentos de Gestão e Marcos de Entrega dos 5 anos.
+"""
+
+import uuid
+from typing import Optional, List, Dict, Any
+from datetime import date, datetime, timezone, timedelta
+from fastapi import HTTPException, status
+from sqlalchemy import func, text
+from sqlalchemy.orm import Session
+
+from automacao.models import (
+    ComiteRede,
+    MembroComite,
+    PlanoGovernanca,
+    MarcoGovernanca,
+    DiagnosticoIes,
+    PainelConfig,
+)
+from automacao.schemas.governanca import (
+    TipoComiteEnum,
+    PapelComiteEnum,
+    TipoMarcoEnum,
+    StatusEntregaEnum,
+    ComiteCreate,
+    MembroComiteCreate,
+    PlanoGovernancaUpdate,
+    MarcoGovernancaCreate,
+    MarcoGovernancaUpdate,
+    MarcoGovernancaResponse,
+)
+
+
+# ── 1. Auxiliares e Identificação da IES Coordenadora ────────────────────────
+
+def obter_ies_coordenadora(db: Session, rede_id: str) -> Optional[str]:
+    """Recupera a sigla da Instituição Coordenadora da Rede."""
+    # 1. Consulta em diagnostico_ies
+    ies_coord = db.query(DiagnosticoIes.ies).filter(
+        DiagnosticoIes.rede_id == rede_id,
+        (DiagnosticoIes.is_coordenadora == True) | (func.lower(DiagnosticoIes.papel) == "coordenadora"),
+    ).scalar()
+    if ies_coord:
+        return ies_coord
+
+    # 2. Consulta em redes.config
+    try:
+        coord_config = db.execute(
+            text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+            {"r": rede_id},
+        ).scalar()
+        if coord_config:
+            return coord_config
+    except Exception:
+        pass
+
+    return None
+
+
+# ── 2. Gestão de Comitês e Membros ──────────────────────────────────────────
+
+def listar_comites(db: Session, rede_id: str) -> List[ComiteRede]:
+    """Lista todos os comitês da rede e seus respectivos membros."""
+    return db.query(ComiteRede).filter(ComiteRede.rede_id == rede_id).all()
+
+
+def obter_comite(db: Session, comite_id: uuid.UUID, rede_id: Optional[str] = None) -> ComiteRede:
+    """Recupera comitê por UUID."""
+    query = db.query(ComiteRede).filter(ComiteRede.id == comite_id)
+    if rede_id:
+        query = query.filter(ComiteRede.rede_id == rede_id)
+    comite = query.first()
+    if not comite:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Comitê '{comite_id}' não encontrado.",
+        )
+    return comite
+
+
+def criar_comite(db: Session, rede_id: str, dados: ComiteCreate) -> ComiteRede:
+    """Cria um novo comitê da rede (Gestor ou Administrativo)."""
+    tipo = dados.tipo_comite.value if hasattr(dados.tipo_comite, "value") else str(dados.tipo_comite).upper()
+
+    comite = ComiteRede(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        tipo_comite=tipo,
+        descricao=dados.descricao,
+        criado_em=datetime.now(timezone.utc),
+        atualizado_em=datetime.now(timezone.utc),
+    )
+    db.add(comite)
+    db.commit()
+    db.refresh(comite)
+
+    if dados.membros:
+        for m in dados.membros:
+            adicionar_membro_comite(db=db, comite_id=comite.id, dados=m, rede_id=rede_id)
+
+    db.refresh(comite)
+    return comite
+
+
+def adicionar_membro_comite(
+    db: Session,
+    comite_id: uuid.UUID,
+    dados: MembroComiteCreate,
+    rede_id: Optional[str] = None,
+) -> MembroComite:
+    """
+    Adiciona membro a um comitê com validação estrita:
+    - Se Comitê for GESTOR e papel for PRESIDENTE: restrito à IES Coordenadora.
+    - Cada comitê só pode ter 1 PRESIDENTE ativo.
+    """
+    comite = obter_comite(db=db, comite_id=comite_id, rede_id=rede_id)
+    tipo_comite_str = str(comite.tipo_comite).upper()
+    papel_str = dados.papel_comite.value if hasattr(dados.papel_comite, "value") else str(dados.papel_comite).upper()
+
+    # Validação 1: Presidência no Comitê Gestor exclusiva da IES Coordenadora
+    if tipo_comite_str == "GESTOR" and papel_str == "PRESIDENTE":
+        ies_coord = obter_ies_coordenadora(db, comite.rede_id)
+        if ies_coord and dados.instituicao_id.strip().upper() != ies_coord.strip().upper():
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"No Comitê Gestor, a presidência (PRESIDENTE) é privativa da Instituição Coordenadora "
+                    f"da Rede ('{ies_coord}'). A instituição '{dados.instituicao_id}' não pode presidir o Comitê Gestor."
+                ),
+            )
+
+    # Validação 2: Apenas um presidente por comitê
+    if papel_str == "PRESIDENTE":
+        pres_existente = db.query(MembroComite).filter(
+            MembroComite.comite_id == comite.id,
+            MembroComite.papel_comite == "PRESIDENTE",
+        ).first()
+        if pres_existente:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"O comitê já possui um Presidente designado ('{pres_existente.nome_representante}', "
+                    f"IES: {pres_existente.instituicao_id})."
+                ),
+            )
+
+    membro = MembroComite(
+        id=uuid.uuid4(),
+        comite_id=comite.id,
+        instituicao_id=dados.instituicao_id.strip().upper(),
+        nome_representante=dados.nome_representante.strip(),
+        cargo_institucional=dados.cargo_institucional,
+        papel_comite=papel_str,
+        email=dados.email,
+        criado_em=datetime.now(timezone.utc),
+        atualizado_em=datetime.now(timezone.utc),
+    )
+    db.add(membro)
+    db.commit()
+    db.refresh(membro)
+    return membro
+
+
+def remover_membro_comite(
+    db: Session,
+    comite_id: uuid.UUID,
+    membro_id: uuid.UUID,
+    rede_id: Optional[str] = None,
+) -> None:
+    """Remove membro de um comitê."""
+    comite = obter_comite(db=db, comite_id=comite_id, rede_id=rede_id)
+    membro = db.query(MembroComite).filter(
+        MembroComite.id == membro_id,
+        MembroComite.comite_id == comite.id,
+    ).first()
+    if not membro:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Membro '{membro_id}' não encontrado no comitê '{comite_id}'.",
+        )
+    db.delete(membro)
+    db.commit()
+
+
+# ── 3. Plano de Governança (Instrumentos Operacionais) ──────────────────────
+
+def obter_plano_governanca(db: Session, rede_id: str) -> PlanoGovernanca:
+    """Recupera o plano de governança (cria registro vazio inicial se não existir)."""
+    plano = db.query(PlanoGovernanca).filter(PlanoGovernanca.rede_id == rede_id).first()
+    if not plano:
+        plano = PlanoGovernanca(
+            id=uuid.uuid4(),
+            rede_id=rede_id,
+            criado_em=datetime.now(timezone.utc),
+            atualizado_em=datetime.now(timezone.utc),
+        )
+        db.add(plano)
+        db.commit()
+        db.refresh(plano)
+    return plano
+
+
+def atualizar_plano_governanca(
+    db: Session,
+    rede_id: str,
+    dados: PlanoGovernancaUpdate,
+) -> PlanoGovernanca:
+    """Atualiza as estratégias e instrumentos qualitativos de governança da Rede."""
+    plano = obter_plano_governanca(db=db, rede_id=rede_id)
+    update_data = dados.model_dump(exclude_unset=True)
+
+    for campo, valor in update_data.items():
+        if hasattr(plano, campo):
+            setattr(plano, campo, valor)
+
+    plano.atualizado_em = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(plano)
+    return plano
+
+
+# ── 4. Marcos e Entregas (Checklist e Monitoramento de Prazos) ──────────────
+
+def _enriquecer_marco_response(marco: MarcoGovernanca) -> MarcoGovernancaResponse:
+    """Calcula prazos restantes, situação de atraso e alerta descritivo."""
+    hoje = date.today()
+    dias_restantes = (marco.data_limite_capes - hoje).days
+    atrasado = (hoje > marco.data_limite_capes and marco.status_entrega == "PENDENTE")
+
+    if marco.status_entrega in ("ENTREGUE", "APROVADA_CAPES"):
+        alerta = f"Entregue com sucesso ({marco.status_entrega})"
+    elif atrasado:
+        alerta = f"ALERTA CRÍTICO: Marco vencido há {abs(dias_restantes)} dias! Risco de suspensão de recursos pela CAPES."
+    elif marco.tipo_marco == "ATA_INICIAL_60_DIAS":
+        alerta = f"Prazo inicial de 60 dias correndo: restam {dias_restantes} dias para envio da Ata à CAPES."
+    else:
+        alerta = f"Prazo regular correndo: restam {dias_restantes} dias para a entrega do marco."
+
+    return MarcoGovernancaResponse(
+        id=marco.id,
+        rede_id=marco.rede_id,
+        tipo_marco=marco.tipo_marco,
+        data_limite_capes=marco.data_limite_capes,
+        data_entrega_efetiva=marco.data_entrega_efetiva,
+        status_entrega=marco.status_entrega,
+        percentual_cumprimento_metas=marco.percentual_cumprimento_metas,
+        arquivo_comprobatorio_url=marco.arquivo_comprobatorio_url,
+        observacoes=marco.observacoes,
+        dias_restantes=dias_restantes,
+        atrasado=atrasado,
+        alerta_prazo=alerta,
+        criado_em=marco.criado_em,
+        atualizado_em=marco.atualizado_em,
+    )
+
+
+def listar_marcos(db: Session, rede_id: str) -> List[MarcoGovernancaResponse]:
+    """Lista todos os marcos cadastrados com checklist de prazos e alertas."""
+    marcos = db.query(MarcoGovernanca).filter(
+        MarcoGovernanca.rede_id == rede_id,
+    ).order_by(MarcoGovernanca.data_limite_capes.asc()).all()
+
+    return [_enriquecer_marco_response(m) for m in marcos]
+
+
+def obter_marco(db: Session, marco_id: uuid.UUID, rede_id: Optional[str] = None) -> MarcoGovernanca:
+    """Recupera marco por UUID."""
+    query = db.query(MarcoGovernanca).filter(MarcoGovernanca.id == marco_id)
+    if rede_id:
+        query = query.filter(MarcoGovernanca.rede_id == rede_id)
+    marco = query.first()
+    if not marco:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Marco de governança '{marco_id}' não encontrado.",
+        )
+    return marco
+
+
+def criar_marco(db: Session, rede_id: str, dados: MarcoGovernancaCreate) -> MarcoGovernancaResponse:
+    """Cadastra um marco de governança individual."""
+    tipo_str = dados.tipo_marco.value if hasattr(dados.tipo_marco, "value") else str(dados.tipo_marco).upper()
+    status_str = dados.status_entrega.value if hasattr(dados.status_entrega, "value") else str(dados.status_entrega).upper()
+
+    marco = MarcoGovernanca(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        tipo_marco=tipo_str,
+        data_limite_capes=dados.data_limite_capes,
+        data_entrega_efetiva=dados.data_entrega_efetiva,
+        status_entrega=status_str,
+        percentual_cumprimento_metas=dados.percentual_cumprimento_metas,
+        arquivo_comprobatorio_url=dados.arquivo_comprobatorio_url,
+        observacoes=dados.observacoes,
+        criado_em=datetime.now(timezone.utc),
+        atualizado_em=datetime.now(timezone.utc),
+    )
+    db.add(marco)
+    db.commit()
+    db.refresh(marco)
+    return _enriquecer_marco_response(marco)
+
+
+def inicializar_marcos_padrao(db: Session, rede_id: str) -> List[MarcoGovernancaResponse]:
+    """
+    Inicializa os 6 marcos obrigatórios do Edital CAPES para os 5 anos de vigência da Rede
+    caso ainda não tenham sido gerados.
+    """
+    config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
+    data_base = config.data_assinatura_termo_outorga if (config and config.data_assinatura_termo_outorga) else date.today()
+
+    marcos_config = [
+        (TipoMarcoEnum.ATA_INICIAL_60_DIAS, 60, "Envio da Ata da 1ª Reunião do Comitê Gestor (prazo improrrogável de 60 dias)"),
+        (TipoMarcoEnum.RELATORIO_ANO_1, 365, "Relatório Técnico e Prestação de Contas do Ano 1"),
+        (TipoMarcoEnum.AVALIACAO_INTERMEDIARIA_ANO_2, 730, "Avaliação Intermediária de Metas do Ano 2 (Exigência >= 80% de cumprimento)"),
+        (TipoMarcoEnum.RELATORIO_ANO_3, 1095, "Relatório Técnico e Prestação de Contas do Ano 3"),
+        (TipoMarcoEnum.AVALIACAO_FINAL_ANO_5, 1825, "Avaliação Final e Relatório Conclusivo do Ano 5 (Exigência >= 80% de cumprimento)"),
+        (TipoMarcoEnum.INDICADORES_EVOLUCAO, 365, "Atualização Anual do Painel de Indicadores das 7 Dimensões"),
+    ]
+
+    for tipo, dias, obs in marcos_config:
+        tipo_str = tipo.value
+        existe = db.query(MarcoGovernanca).filter(
+            MarcoGovernanca.rede_id == rede_id,
+            MarcoGovernanca.tipo_marco == tipo_str,
+        ).first()
+        if not existe:
+            novo = MarcoGovernanca(
+                id=uuid.uuid4(),
+                rede_id=rede_id,
+                tipo_marco=tipo_str,
+                data_limite_capes=data_base + timedelta(days=dias),
+                status_entrega="PENDENTE",
+                observacoes=obs,
+                criado_em=datetime.now(timezone.utc),
+                atualizado_em=datetime.now(timezone.utc),
+            )
+            db.add(novo)
+
+    db.commit()
+    return listar_marcos(db=db, rede_id=rede_id)
+
+
+def atualizar_marco(
+    db: Session,
+    marco_id: uuid.UUID,
+    dados: MarcoGovernancaUpdate,
+    rede_id: Optional[str] = None,
+) -> MarcoGovernancaResponse:
+    """
+    Atualiza marco de governança com validação obrigatória de cumprimento de metas (>= 80%)
+    para avaliação intermediária e avaliação final.
+    """
+    marco = obter_marco(db=db, marco_id=marco_id, rede_id=rede_id)
+    update_data = dados.model_dump(exclude_unset=True)
+
+    novo_status = update_data.get("status_entrega", marco.status_entrega)
+    if hasattr(novo_status, "value"):
+        novo_status = novo_status.value
+    if isinstance(novo_status, str):
+        novo_status = novo_status.upper()
+
+    novo_metas = update_data.get("percentual_cumprimento_metas", marco.percentual_cumprimento_metas)
+
+    # Validação estrita da CAPES
+    marcos_avaliacao = ("AVALIACAO_INTERMEDIARIA_ANO_2", "AVALIACAO_FINAL_ANO_5")
+    if marco.tipo_marco in marcos_avaliacao and novo_status in ("ENTREGUE", "APROVADA_CAPES"):
+        if novo_metas is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"O percentual de cumprimento de metas é obrigatório para o marco '{marco.tipo_marco}' "
+                    f"quando o status for '{novo_status}'."
+                ),
+            )
+        if float(novo_metas) < 80.0:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"O cumprimento de metas para '{marco.tipo_marco}' deve ser de no mínimo 80.0% "
+                    f"(conforme exigência do Edital CAPES para liberação das parcelas seguintes). "
+                    f"Percentual informado: {novo_metas}%."
+                ),
+            )
+
+    for campo, valor in update_data.items():
+        if hasattr(marco, campo):
+            if campo == "status_entrega" and valor is not None:
+                valor = valor.value if hasattr(valor, "value") else str(valor).upper()
+            setattr(marco, campo, valor)
+
+    # Se status for alterado para ENTREGUE e data_entrega_efetiva não foi passada, preenche com data atual
+    if marco.status_entrega in ("ENTREGUE", "APROVADA_CAPES") and not marco.data_entrega_efetiva:
+        marco.data_entrega_efetiva = date.today()
+
+    marco.atualizado_em = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(marco)
+    return _enriquecer_marco_response(marco)

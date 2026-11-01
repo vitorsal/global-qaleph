@@ -132,3 +132,4 @@ def deletar_producao(
     db: Session = Depends(get_db),
 ) -> None:
     producoes_service.deletar_producao(db=db, rede_id=rede_id, producao_id=producao_id)
+

@@ -1,0 +1,333 @@
+# -*- coding: utf-8 -*-
+"""
+governanca.py — Router FastAPI para a Dimensão: Governança e Gestão da Rede.
+Endpoints para Comitês (Gestor e Administrativo), Membros, Instrumentos de Gestão e Checklist de Marcos dos 5 anos.
+"""
+
+from typing import List, Optional
+from uuid import UUID
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from automacao.core.config import settings
+from automacao.core.database import get_db
+from automacao.core.security import obter_usuario_logado
+from automacao.schemas.governanca import (
+    ComiteCreate,
+    ComiteResponse,
+    MembroComiteCreate,
+    MembroComiteResponse,
+    PlanoGovernancaUpdate,
+    PlanoGovernancaResponse,
+    MarcoGovernancaCreate,
+    MarcoGovernancaUpdate,
+    MarcoGovernancaResponse,
+)
+from automacao.services import governanca_service
+
+router = APIRouter(prefix="/api/governanca", tags=["Governança e Gestão da Rede"])
+
+
+# ── 1. Comitês e Membros da Rede ────────────────────────────────────────────
+
+@router.get(
+    "/{rede_id}/comites",
+    response_model=List[ComiteResponse],
+    summary="Lista comitês e seus respectivos membros",
+)
+def listar_comites(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[ComiteResponse]:
+    return governanca_service.listar_comites(db=db, rede_id=rede_id)
+
+
+@router.post(
+    "/{rede_id}/comites",
+    response_model=ComiteResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cria um novo comitê (GESTOR ou ADMINISTRATIVO)",
+)
+def criar_comite(
+    rede_id: str,
+    dados: ComiteCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ComiteResponse:
+    return governanca_service.criar_comite(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.get(
+    "/{rede_id}/comites/{comite_id}",
+    response_model=ComiteResponse,
+    summary="Obtém detalhes de um comitê específico",
+)
+def obter_comite(
+    rede_id: str,
+    comite_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ComiteResponse:
+    return governanca_service.obter_comite(db=db, comite_id=comite_id, rede_id=rede_id)
+
+
+@router.post(
+    "/{rede_id}/comites/{comite_id}/membros",
+    response_model=MembroComiteResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Adiciona membro ao comitê (valida regra de presidência da IES Coordenadora)",
+)
+def adicionar_membro_comite_com_rede(
+    rede_id: str,
+    comite_id: UUID,
+    dados: MembroComiteCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MembroComiteResponse:
+    return governanca_service.adicionar_membro_comite(
+        db=db,
+        comite_id=comite_id,
+        dados=dados,
+        rede_id=rede_id,
+    )
+
+
+@router.post(
+    "/comites/{comite_id}/membros",
+    response_model=MembroComiteResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Adiciona membro ao comitê direto por ID",
+)
+def adicionar_membro_comite_direto(
+    comite_id: UUID,
+    dados: MembroComiteCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MembroComiteResponse:
+    return governanca_service.adicionar_membro_comite(
+        db=db,
+        comite_id=comite_id,
+        dados=dados,
+    )
+
+
+@router.delete(
+    "/{rede_id}/comites/{comite_id}/membros/{membro_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove membro do comitê",
+)
+def remover_membro_comite_com_rede(
+    rede_id: str,
+    comite_id: UUID,
+    membro_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    governanca_service.remover_membro_comite(
+        db=db,
+        comite_id=comite_id,
+        membro_id=membro_id,
+        rede_id=rede_id,
+    )
+
+
+@router.delete(
+    "/comites/{comite_id}/membros/{membro_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove membro do comitê direto por ID",
+)
+def remover_membro_comite_direto(
+    comite_id: UUID,
+    membro_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    governanca_service.remover_membro_comite(
+        db=db,
+        comite_id=comite_id,
+        membro_id=membro_id,
+    )
+
+
+# ── 2. Instrumentos de Gestão (Plano de Governança 1:1) ─────────────────────
+
+@router.get(
+    "/{rede_id}/plano",
+    response_model=PlanoGovernancaResponse,
+    summary="Recupera o plano e instrumentos operacionais de gestão da Rede",
+)
+def obter_plano_governanca_com_rede(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PlanoGovernancaResponse:
+    return governanca_service.obter_plano_governanca(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/plano",
+    response_model=PlanoGovernancaResponse,
+    summary="Recupera o plano de governança da rede padrão",
+)
+def obter_plano_governanca_padrao(
+    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PlanoGovernancaResponse:
+    id_rede = rede_id or settings.CGT_REDE
+    return governanca_service.obter_plano_governanca(db=db, rede_id=id_rede)
+
+
+@router.put(
+    "/{rede_id}/plano",
+    response_model=PlanoGovernancaResponse,
+    summary="Atualiza instrumentos de governança da Rede",
+)
+def atualizar_plano_governanca_com_rede(
+    rede_id: str,
+    dados: PlanoGovernancaUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PlanoGovernancaResponse:
+    return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.put(
+    "/plano",
+    response_model=PlanoGovernancaResponse,
+    summary="Atualiza instrumentos de governança da rede padrão",
+)
+def atualizar_plano_governanca_padrao(
+    dados: PlanoGovernancaUpdate,
+    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PlanoGovernancaResponse:
+    id_rede = rede_id or settings.CGT_REDE
+    return governanca_service.atualizar_plano_governanca(db=db, rede_id=id_rede, dados=dados)
+
+
+# ── 3. Marcos e Entregas (Acompanhamento dos 5 Anos) ─────────────────────────
+
+@router.get(
+    "/{rede_id}/marcos",
+    response_model=List[MarcoGovernancaResponse],
+    summary="Lista marcos e entregas obrigatórias dos 5 anos com checklist e prazos",
+)
+def listar_marcos_com_rede(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[MarcoGovernancaResponse]:
+    return governanca_service.listar_marcos(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/marcos",
+    response_model=List[MarcoGovernancaResponse],
+    summary="Lista marcos da rede padrão",
+)
+def listar_marcos_padrao(
+    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[MarcoGovernancaResponse]:
+    id_rede = rede_id or settings.CGT_REDE
+    return governanca_service.listar_marcos(db=db, rede_id=id_rede)
+
+
+@router.post(
+    "/{rede_id}/marcos/inicializar",
+    response_model=List[MarcoGovernancaResponse],
+    summary="Inicializa automaticamente os 6 marcos obrigatórios do Edital CAPES",
+)
+def inicializar_marcos_com_rede(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[MarcoGovernancaResponse]:
+    return governanca_service.inicializar_marcos_padrao(db=db, rede_id=rede_id)
+
+
+@router.post(
+    "/marcos/inicializar",
+    response_model=List[MarcoGovernancaResponse],
+    summary="Inicializa os 6 marcos da rede padrão",
+)
+def inicializar_marcos_padrao_rota(
+    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[MarcoGovernancaResponse]:
+    id_rede = rede_id or settings.CGT_REDE
+    return governanca_service.inicializar_marcos_padrao(db=db, rede_id=id_rede)
+
+
+@router.post(
+    "/{rede_id}/marcos",
+    response_model=MarcoGovernancaResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra um marco individual",
+)
+def criar_marco_com_rede(
+    rede_id: str,
+    dados: MarcoGovernancaCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MarcoGovernancaResponse:
+    return governanca_service.criar_marco(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.post(
+    "/marcos",
+    response_model=MarcoGovernancaResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra um marco na rede padrão",
+)
+def criar_marco_padrao(
+    dados: MarcoGovernancaCreate,
+    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MarcoGovernancaResponse:
+    id_rede = rede_id or settings.CGT_REDE
+    return governanca_service.criar_marco(db=db, rede_id=id_rede, dados=dados)
+
+
+@router.put(
+    "/{rede_id}/marcos/{marco_id}",
+    response_model=MarcoGovernancaResponse,
+    summary="Atualiza status de entrega e percentual de metas (valida >= 80% nos anos 2 e 5)",
+)
+def atualizar_marco_com_rede(
+    rede_id: str,
+    marco_id: UUID,
+    dados: MarcoGovernancaUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MarcoGovernancaResponse:
+    return governanca_service.atualizar_marco(
+        db=db,
+        marco_id=marco_id,
+        dados=dados,
+        rede_id=rede_id,
+    )
+
+
+@router.put(
+    "/marcos/{marco_id}",
+    response_model=MarcoGovernancaResponse,
+    summary="Atualiza status de entrega e percentual de metas direto por ID",
+)
+def atualizar_marco_direto(
+    marco_id: UUID,
+    dados: MarcoGovernancaUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MarcoGovernancaResponse:
+    return governanca_service.atualizar_marco(
+        db=db,
+        marco_id=marco_id,
+        dados=dados,
+    )

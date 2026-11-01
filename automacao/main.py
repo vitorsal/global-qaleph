@@ -30,6 +30,7 @@ from automacao.routers import (
     mobilidade,
     impacto,
     producoes,
+    governanca,
     indicadores,
     redes,
     membros,
@@ -181,6 +182,7 @@ app.include_router(casa.router)
 app.include_router(mobilidade.router)
 app.include_router(impacto.router)
 app.include_router(producoes.router)
+app.include_router(governanca.router)
 app.include_router(indicadores.router)
 app.include_router(redes.router)
 app.include_router(membros.router)
