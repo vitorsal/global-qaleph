@@ -1,8 +1,17 @@
 {
   "name": "qaleph-global",
   "private": true,
-  "description": "Qaleph Global (CAPES-Global.edu) — scripts de documentacao e publicacao.",
+  "description": "Qaleph Global (CAPES-Global.edu) — Sistema de Gestão e Monitoramento de Redes",
   "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:report": "playwright show-report",
     "provas": "cd functions && npm test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
   }
 }

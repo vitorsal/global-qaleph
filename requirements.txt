@@ -32,3 +32,9 @@ numpy>=2.1.0
 
 # Compatibilidade transitória com Firebase (caso DATABASE_URL não seja informada)
 firebase-admin>=6.5.0
+
+# Qualidade de Código, Linter & Cobertura de Testes
+ruff>=0.9.0
+pre-commit>=4.0.0
+pytest>=8.0.0
+pytest-cov>=6.0.0

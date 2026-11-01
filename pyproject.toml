@@ -1,0 +1,78 @@
+[project]
+name = "qaleph-global"
+version = "1.0.0"
+description = "QAleph Global (CAPES-Global.edu) — Sistema de Gestão e Monitoramento de Redes"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "Equipe QAleph", email = "global@qaleph.com" }
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["automacao"]
+extend-exclude = [
+    "alembic",
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "build",
+    "dist",
+    "public",
+    "uploads",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort (import sorting)
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "ARG",    # flake8-unused-arguments
+    "SIM",    # flake8-simplify
+    "TCH",    # flake8-type-checking
+]
+ignore = [
+    "E501",   # Line length handled by ruff format
+    "B008",   # Function call in argument defaults (essential for FastAPI Depends, Query, Path)
+    "B904",   # Within an except clause, raise exceptions with raise ... from
+    "ARG001", # Unused function argument (FastAPI dependency injection / lifecycle)
+    "ARG002", # Unused method argument
+    "EXE002", # Executable file without shebang (common on WSL / mounted filesystems)
+    "UP009",  # UTF-8 encoding declaration
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["automacao"]
+combine-as-imports = true
+lines-after-imports = 2
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["automacao/tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --strict-markers"
+
+[tool.coverage.run]
+source = ["automacao"]
+omit = [
+    "automacao/tests/*",
+    "alembic/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
