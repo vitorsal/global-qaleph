@@ -123,3 +123,4 @@ test.describe('Jornada de Homologação: Governança e Termos de Comprovação',
     expect(errosCriticos).toEqual([]);
   });
 });
+

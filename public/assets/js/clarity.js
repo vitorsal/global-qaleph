@@ -107,3 +107,4 @@
     console.debug('[Clarity] Ambiente de desenvolvimento/testes detectado. Script desativado.');
   }
 })();
+

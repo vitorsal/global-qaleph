@@ -1,9 +1,17 @@
+import os
+import sys
 from logging.config import fileConfig
 
 from sqlalchemy import pool
 
 from alembic import context
-from automacao.core.database import engine
+
+# Garante que a raiz da aplicação esteja no sys.path
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from automacao.db import engine
 from automacao.models import Base
 
 # this is the Alembic Config object, which provides

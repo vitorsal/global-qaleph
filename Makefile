@@ -49,3 +49,4 @@ snyk-scan: snyk-deps snyk-container
 # ── Testes End-to-End (Playwright) ───────────────────────────────────────────
 e2e:
 	npm run test:e2e
+

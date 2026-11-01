@@ -13,7 +13,7 @@ target-version = "py312"
 line-length = 100
 src = ["automacao"]
 extend-exclude = [
-    "alembic",
+    "automacao/db/migrations",
     ".git",
     ".venv",
     "venv",
@@ -70,7 +70,7 @@ addopts = "-v --strict-markers"
 source = ["automacao"]
 omit = [
     "automacao/tests/*",
-    "alembic/*",
+    "automacao/db/migrations/*",
 ]
 
 [tool.coverage.report]
