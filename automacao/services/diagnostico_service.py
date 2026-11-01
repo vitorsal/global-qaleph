@@ -46,8 +46,61 @@ def obter_diagnostico(db: Session, rede_id: str, ies: str) -> DiagnosticoIes:
     return diag
 
 
+def _validar_regras_edital_ies(db: Session, rede_id: str, ies: str, is_coordenadora: bool):
+    """
+    Valida as regras definitivas do Edital CAPES para a composição da rede:
+    - Limite de 1 Instituição Coordenadora.
+    - Limite de no máximo 5 Instituições Associadas (totalizando no máximo 6 IES).
+    """
+    outras_ies = db.query(DiagnosticoIes).filter(
+        DiagnosticoIes.rede_id == rede_id,
+        DiagnosticoIes.ies != ies,
+    ).all()
+
+    # Limite total de 6 IES na rede (1 Coordenadora + até 5 Associadas)
+    if len(outras_ies) >= 6:
+        raise HTTPException(
+            status_code=400,
+            detail="O Edital CAPES permite no máximo 6 Instituições participantes por rede (1 Coordenadora e até 5 Associadas)."
+        )
+
+    if is_coordenadora:
+        coord_existente = next(
+            (i for i in outras_ies if i.is_coordenadora or (i.papel and i.papel.lower() == "coordenadora")),
+            None
+        )
+        if coord_existente:
+            raise HTTPException(
+                status_code=400,
+                detail=f"A rede já possui a Instituição Coordenadora '{coord_existente.ies}'. O Edital CAPES permite apenas 1 Coordenadora por rede."
+            )
+    else:
+        associadas = [
+            i for i in outras_ies
+            if not i.is_coordenadora and (not i.papel or i.papel.lower() != "coordenadora")
+        ]
+        if len(associadas) >= 5:
+            raise HTTPException(
+                status_code=400,
+                detail="O Edital CAPES permite no máximo 5 Instituições Associadas por rede."
+            )
+
+
 def salvar_diagnostico(db: Session, rede_id: str, dados: DiagnosticoIesCreate) -> DiagnosticoIes:
-    """Cria ou atualiza (upsert) o diagnóstico de uma IES."""
+    """Cria ou atualiza (upsert) o diagnóstico de uma IES respeitando limites do Edital CAPES."""
+    # Sincronização estrita de is_coordenadora e papel
+    is_coord = dados.is_coordenadora
+    if dados.papel and dados.papel.lower() == "coordenadora":
+        is_coord = True
+        dados.is_coordenadora = True
+    elif is_coord:
+        dados.papel = "coordenadora"
+    elif not dados.papel:
+        dados.papel = "associada"
+    dados.is_coordenadora = bool(is_coord)
+
+    _validar_regras_edital_ies(db=db, rede_id=rede_id, ies=dados.ies, is_coordenadora=dados.is_coordenadora)
+
     diag = db.query(DiagnosticoIes).filter(
         DiagnosticoIes.rede_id == rede_id,
         DiagnosticoIes.ies == dados.ies,
@@ -80,9 +133,26 @@ def submeter_diagnostico(db: Session, rede_id: str, ies: str) -> DiagnosticoIes:
 
 
 def atualizar_diagnostico(db: Session, rede_id: str, ies: str, dados: DiagnosticoIesUpdate) -> DiagnosticoIes:
-    """Atualização parcial do diagnóstico de uma IES."""
+    """Atualização parcial do diagnóstico de uma IES com validação de limites do edital."""
     diag = obter_diagnostico(db, rede_id, ies)
+
+    novo_is_coord = dados.is_coordenadora
+    novo_papel = dados.papel
+    if novo_papel is not None and novo_papel.lower() == "coordenadora":
+        novo_is_coord = True
+    elif novo_is_coord is not None:
+        novo_papel = "coordenadora" if novo_is_coord else "associada"
+
+    if novo_is_coord is not None or novo_papel is not None:
+        efetivo_is_coord = bool(novo_is_coord if novo_is_coord is not None else diag.is_coordenadora)
+        _validar_regras_edital_ies(db=db, rede_id=rede_id, ies=ies, is_coordenadora=efetivo_is_coord)
+
     update_dict = dados.model_dump(exclude_unset=True)
+    if novo_is_coord is not None:
+        update_dict["is_coordenadora"] = novo_is_coord
+    if novo_papel is not None:
+        update_dict["papel"] = novo_papel
+
     for campo, valor in update_dict.items():
         if hasattr(diag, campo):
             setattr(diag, campo, valor)

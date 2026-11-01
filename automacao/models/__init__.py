@@ -5,7 +5,7 @@ models — Declaração dos modelos relacionais do PostgreSQL via SQLAlchemy 2.0
 
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, text
+from sqlalchemy import Column, String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, text, CheckConstraint
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY, UUID
 
 from automacao.core.database import Base
@@ -46,6 +46,7 @@ class DiagnosticoIes(Base):
     ies = Column(String, primary_key=True)
     rede_id = Column(String, primary_key=True)
     papel = Column(String)
+    is_coordenadora = Column(Boolean, default=False, nullable=False)
     municipio = Column(String)
     uf = Column(String(2))
     status = Column(String)
@@ -74,9 +75,33 @@ class DiagnosticoIes(Base):
     periodos_apurados = Column(ARRAY(String))
 
 
+class Projeto(Base):
+    """Projetos de cooperação vinculados opcionalmente a um Tema."""
+    __tablename__ = 'projeto'
+
+    id = Column(String, primary_key=True)
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    tema_id = Column(String, nullable=False)
+    titulo = Column(String, nullable=False)
+    descricao = Column(Text, nullable=True)
+    coordenador = Column(String, nullable=True)
+    ies_executora = Column(String, nullable=True)
+    status = Column(String, default="ativo")
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow)
+
+
 class Orcamento(Base):
     """Linhas orçamentárias anuais por rubrica, fonte, tema e IES."""
     __tablename__ = 'orcamento'
+    __table_args__ = (
+        CheckConstraint(
+            "(CASE WHEN instituicao_id IS NOT NULL THEN 1 ELSE 0 END + "
+            "CASE WHEN tema_id IS NOT NULL THEN 1 ELSE 0 END + "
+            "CASE WHEN projeto_id IS NOT NULL THEN 1 ELSE 0 END) = 1",
+            name="ck_orcamento_recurso_nivel_exclusivo",
+        ),
+    )
 
     id = Column(String, primary_key=True)
     rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
@@ -87,13 +112,16 @@ class Orcamento(Base):
     aprovado = Column(Numeric)
     executado = Column(Numeric)
     exercicio = Column(Integer)
+    ano_exercicio = Column(Integer, nullable=True)
     fonte = Column(String)
     fonte_nome = Column(String)
     instrumento_repasse = Column(String)
     missao_parametros = Column(JSONB)
     natureza_despesa = Column(String)
     nivel = Column(String)
-    projeto_id = Column(String, nullable=True)
+    instituicao_id = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    projeto_id = Column(String, ForeignKey('projeto.id', ondelete='SET NULL'), nullable=True)
     rubrica = Column(String)
     solicitado = Column(Numeric)
     valor_empenhado = Column(Numeric)
@@ -226,6 +254,7 @@ __all__ = [
     "Usuario",
     "PainelConfig",
     "DiagnosticoIes",
+    "Projeto",
     "Orcamento",
     "Tema",
     "PlanoAcao",

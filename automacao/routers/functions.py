@@ -153,6 +153,7 @@ def executar_function(
             db=db,
             rede_id=rede,
             dados=OrcamentoCreate(**payload),
+            user=user,
         )
         return {"ok": True, "dados": resultado}
 

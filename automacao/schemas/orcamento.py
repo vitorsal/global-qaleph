@@ -4,12 +4,13 @@ orcamento.py — Schemas Pydantic para validação e serialização de dados or�
 """
 
 from typing import Optional, Dict, Any, List
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class OrcamentoBase(BaseModel):
     """Atributos fundamentais de uma linha orçamentária."""
     exercicio: int = Field(..., description="Ano do exercício financeiro (ex: 2026)")
+    ano_exercicio: Optional[int] = Field(None, description="Ano do exercício financeiro (trava anual CAPES)")
     rubrica: str = Field(..., description="Rubrica de custeio/bolsa (ex: 'missoes_trabalho', 'bolsas')")
     fonte: str = Field("capes", description="Origem do recurso: 'capes', 'fap', 'contrapartida_ies', etc.")
     fonte_nome: Optional[str] = Field(None, description="Nome da fonte por extenso (ex: 'FAPEG', 'FAPESP')")
@@ -24,10 +25,79 @@ class OrcamentoBase(BaseModel):
     instrumento_repasse: Optional[str] = Field(None, description="'ted_simec', 'auxpe', etc.")
     natureza_despesa: Optional[str] = Field(None, description="'custeio', 'capital', 'missoes', 'bolsas'")
     nivel: Optional[str] = Field(None, description="'comite_gestor', 'tema', 'projeto'")
-    projeto_id: Optional[str] = Field(None, description="ID do projeto de cooperação quando aplicável")
+    instituicao_id: Optional[str] = Field(None, description="Vínculo Nível 1: Comitê Gestor / IES")
+    tema_id: Optional[str] = Field(None, description="Vínculo Nível 2: Tema Estratégico")
+    projeto_id: Optional[str] = Field(None, description="Vínculo Nível 3: Projeto de Cooperação")
     tema: Optional[str] = Field(None, description="Nome do tema estratégico vinculado")
     ies: Optional[str] = Field(None, description="Sigla da IES vinculada (ex: 'UFG', 'UNIFESP')")
     missao_parametros: Optional[Dict[str, Any]] = Field(None, description="Parâmetros de missões (diárias, destino)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_orcamento(cls, data: Any):
+        if isinstance(data, dict):
+            # 1. Trava anual: sincroniza exercicio e ano_exercicio
+            ex = data.get("exercicio") or data.get("ano_exercicio")
+            if ex is not None:
+                try:
+                    data["exercicio"] = int(ex)
+                    data["ano_exercicio"] = int(ex)
+                except (ValueError, TypeError):
+                    pass
+
+            # 2. Resolução dos 3 níveis mutuamente exclusivos
+            proj = data.get("projeto_id")
+            tema = data.get("tema_id") or data.get("tema")
+            inst = data.get("instituicao_id") or data.get("ies")
+            escopo = data.get("escopo")
+            nivel = data.get("nivel")
+            nome = data.get("nome")
+
+            if nivel == "projeto" or proj:
+                data["projeto_id"] = str(proj or nome)
+                data["tema_id"] = None
+                data["instituicao_id"] = None
+                data["nivel"] = "projeto"
+            elif nivel == "tema" or escopo == "tema" or tema:
+                data["tema_id"] = str(tema or nome)
+                data["tema"] = data["tema_id"]
+                data["projeto_id"] = None
+                data["instituicao_id"] = None
+                data["nivel"] = "tema"
+            elif nivel == "comite_gestor" or escopo == "ies" or inst:
+                data["instituicao_id"] = str(inst or nome or "geral")
+                data["ies"] = data["instituicao_id"]
+                data["tema_id"] = None
+                data["projeto_id"] = None
+                data["nivel"] = "comite_gestor"
+            elif nome:
+                data["instituicao_id"] = str(nome)
+                data["ies"] = str(nome)
+                data["tema_id"] = None
+                data["projeto_id"] = None
+                data["nivel"] = "comite_gestor"
+            else:
+                data["instituicao_id"] = "comite_gestor"
+                data["ies"] = "comite_gestor"
+                data["tema_id"] = None
+                data["projeto_id"] = None
+                data["nivel"] = "comite_gestor"
+
+        return data
+
+    @model_validator(mode="after")
+    def validar_recurso_nivel_exclusivo(self):
+        niveis = sum([
+            1 if self.instituicao_id else 0,
+            1 if self.tema_id else 0,
+            1 if self.projeto_id else 0,
+        ])
+        if niveis != 1:
+            raise ValueError(
+                f"O recurso deve estar vinculado a APENAS UM destes 3 níveis por vez: "
+                f"instituicao_id (Comitê Gestor), tema_id OU projeto_id. Quantidade vinculada: {niveis}."
+            )
+        return self
 
 
 class OrcamentoCreate(OrcamentoBase):
@@ -37,6 +107,7 @@ class OrcamentoCreate(OrcamentoBase):
 
 class OrcamentoUpdate(BaseModel):
     """Campos permitidos para atualização parcial de orçamento."""
+    ano_exercicio: Optional[int] = None
     aprovado: Optional[float] = None
     executado: Optional[float] = None
     solicitado: Optional[float] = None
@@ -46,6 +117,10 @@ class OrcamentoUpdate(BaseModel):
     natureza_despesa: Optional[str] = None
     coordenador: Optional[str] = None
     papel: Optional[str] = None
+    nivel: Optional[str] = None
+    instituicao_id: Optional[str] = None
+    tema_id: Optional[str] = None
+    projeto_id: Optional[str] = None
     tema: Optional[str] = None
     ies: Optional[str] = None
     missao_parametros: Optional[Dict[str, Any]] = None

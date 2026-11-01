@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class DiagnosticoIesBase(BaseModel):
     """Atributos do diagnóstico inicial por IES."""
     papel: Optional[str] = Field(None, description="'coordenadora' ou 'associada'")
+    is_coordenadora: Optional[bool] = Field(False, description="Diferencia a Instituição Coordenadora (True) das Associadas (False)")
     municipio: Optional[str] = None
     uf: Optional[str] = Field(None, max_length=2)
     status: Optional[str] = Field(None, description="'rascunho', 'enviado', 'validado'")
@@ -48,6 +49,8 @@ class DiagnosticoIesCreate(DiagnosticoIesBase):
 
 class DiagnosticoIesUpdate(BaseModel):
     """Campos permitidos para atualização parcial do diagnóstico."""
+    papel: Optional[str] = None
+    is_coordenadora: Optional[bool] = None
     status: Optional[str] = None
     base: Optional[List[int]] = None
     atual: Optional[List[int]] = None

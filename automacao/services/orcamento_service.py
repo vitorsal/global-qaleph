@@ -294,8 +294,115 @@ def obter_orcamento(db: Session, rede_id: str, orcamento_id: str) -> Orcamento:
     return orcamento
 
 
-def criar_orcamento(db: Session, rede_id: str, dados: OrcamentoCreate) -> Orcamento:
+def exigir_instituicao_coordenadora(db: Session, user: Optional[dict], rede_id: str):
+    """
+    Valida se o usuário pertence à Instituição Coordenadora da rede ou é administrador da plataforma.
+    Conforme o Edital CAPES, apenas a Instituição Coordenadora pode alocar ou alterar orçamento
+    nos níveis de Tema e Projeto.
+    """
+    if not user:
+        raise HTTPException(status_code=401, detail="Usuário não autenticado.")
+
+    # 1. Administrador global da plataforma tem acesso irrestrito
+    if user.get("plataforma"):
+        return
+
+    email = user.get("email")
+    if not email:
+        raise HTTPException(status_code=401, detail="Identificação de e-mail não encontrada na sessão.")
+
+    # 2. Identifica a IES Coordenadora da rede
+    row_rede = db.execute(
+        sa_text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+        {"r": rede_id},
+    ).fetchone()
+    ies_coord = row_rede[0] if row_rede and row_rede[0] else None
+
+    if not ies_coord:
+        row_diag = db.execute(
+            sa_text("SELECT ies FROM diagnostico_ies WHERE rede_id = :r AND (is_coordenadora = TRUE OR LOWER(papel) = 'coordenadora') LIMIT 1"),
+            {"r": rede_id},
+        ).fetchone()
+        ies_coord = row_diag[0] if row_diag and row_diag[0] else None
+
+    # 3. Identifica o vínculo do usuário na rede
+    membro = db.execute(
+        sa_text("""
+            SELECT dados->>'ies_origem', dados->>'papel', dados->>'ativo'
+            FROM colecoes_documentos
+            WHERE rede_id = :r AND colecao = 'membros' AND LOWER(dados->>'email') = LOWER(:email)
+        """),
+        {"r": rede_id, "email": email},
+    ).fetchone()
+
+    if not membro:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Usuário '{email}' não está cadastrado como membro da rede '{rede_id}'."
+        )
+
+    ies_usuario = (membro[0] or "").strip().upper()
+    papel_usuario = (membro[1] or "").strip().lower()
+    ativo = str(membro[2]).lower() != "false" if membro[2] is not None else True
+
+    if not ativo:
+        raise HTTPException(status_code=403, detail="Usuário desativado na rede.")
+
+    # Gestores gerais ou comitê administrativo da rede possuem prerrogativa executiva
+    if papel_usuario in ("coordenador_geral", "comite_administrativo"):
+        return
+
+    if ies_coord and ies_usuario and ies_usuario == ies_coord.strip().upper():
+        return
+
+    raise HTTPException(
+        status_code=403,
+        detail=(
+            f"Acesso negado: apenas a Instituição Coordenadora ({ies_coord or 'definida no Edital'}) "
+            "tem autorização para salvar ou alterar orçamento nos níveis de Tema e Projeto."
+        ),
+    )
+
+
+def criar_orcamento(
+    db: Session,
+    rede_id: str,
+    dados: OrcamentoCreate,
+    user: Optional[dict] = None,
+) -> Orcamento:
     """Cria ou atualiza (upsert) uma linha orçamentária mantendo a estabilidade da chave."""
+    # Sincronização anual (trava anual CAPES)
+    ano_ex = dados.ano_exercicio or dados.exercicio
+    ex = dados.exercicio or dados.ano_exercicio or ano_ex
+
+    # Resolução dos 3 níveis mutuamente exclusivos:
+    # Nível 3: Projeto
+    # Nível 2: Tema
+    # Nível 1: Instituição (Comitê Gestor)
+    proj_id = dados.projeto_id
+    t_id = dados.tema_id or dados.tema
+    inst_id = dados.instituicao_id or dados.ies
+
+    if dados.nivel == "projeto" or proj_id:
+        proj_id = proj_id or dados.nome
+        t_id = None
+        inst_id = None
+        nivel_efetivo = "projeto"
+    elif dados.nivel == "tema" or dados.escopo == "tema" or t_id:
+        t_id = t_id or dados.nome
+        proj_id = None
+        inst_id = None
+        nivel_efetivo = "tema"
+    else:
+        inst_id = inst_id or dados.nome or "comite_gestor"
+        t_id = None
+        proj_id = None
+        nivel_efetivo = "comite_gestor"
+
+    # Validação de permissões: apenas a Instituição Coordenadora salva orçamento nos níveis Tema e Projeto
+    if nivel_efetivo in ("tema", "projeto") and user is not None:
+        exigir_instituicao_coordenadora(db=db, user=user, rede_id=rede_id)
+
     doc_id = gerar_id_orcamento(dados)
 
     orcamento = db.query(Orcamento).filter(
@@ -307,7 +414,8 @@ def criar_orcamento(db: Session, rede_id: str, dados: OrcamentoCreate) -> Orcame
         orcamento = Orcamento(
             id=doc_id,
             rede_id=rede_id,
-            exercicio=dados.exercicio,
+            exercicio=ex,
+            ano_exercicio=ano_ex,
             rubrica=dados.rubrica,
             fonte=dados.fonte,
             fonte_nome=dados.fonte_nome,
@@ -321,19 +429,29 @@ def criar_orcamento(db: Session, rede_id: str, dados: OrcamentoCreate) -> Orcame
             valor_empenhado=dados.valor_empenhado,
             instrumento_repasse=dados.instrumento_repasse,
             natureza_despesa=dados.natureza_despesa,
-            nivel=dados.nivel,
-            projeto_id=dados.projeto_id,
-            tema=dados.tema,
-            ies=dados.ies,
+            nivel=nivel_efetivo,
+            instituicao_id=inst_id,
+            tema_id=t_id,
+            projeto_id=proj_id,
+            tema=t_id,
+            ies=inst_id,
             missao_parametros=dados.missao_parametros,
         )
         db.add(orcamento)
     else:
         # Atualização idempotente dos valores
+        orcamento.exercicio = ex
+        orcamento.ano_exercicio = ano_ex
         orcamento.aprovado = dados.aprovado
         orcamento.executado = dados.executado
         orcamento.solicitado = dados.solicitado
         orcamento.valor_empenhado = dados.valor_empenhado
+        orcamento.nivel = nivel_efetivo
+        orcamento.instituicao_id = inst_id
+        orcamento.tema_id = t_id
+        orcamento.projeto_id = proj_id
+        orcamento.tema = t_id
+        orcamento.ies = inst_id
         if dados.fonte_nome:
             orcamento.fonte_nome = dados.fonte_nome
         if dados.instrumento_repasse:
@@ -351,11 +469,50 @@ def atualizar_orcamento(
     rede_id: str,
     orcamento_id: str,
     dados: OrcamentoUpdate,
+    user: Optional[dict] = None,
 ) -> Orcamento:
     """Aplica atualizações parciais nos campos de uma linha orçamentária existente."""
     orcamento = obter_orcamento(db, rede_id, orcamento_id)
 
+    nivel_efetivo = dados.nivel or orcamento.nivel
+    if not nivel_efetivo:
+        if dados.projeto_id or orcamento.projeto_id:
+            nivel_efetivo = "projeto"
+        elif dados.tema_id or dados.tema or orcamento.tema_id or orcamento.tema:
+            nivel_efetivo = "tema"
+        else:
+            nivel_efetivo = "comite_gestor"
+
+    if nivel_efetivo in ("tema", "projeto") and user is not None:
+        exigir_instituicao_coordenadora(db=db, user=user, rede_id=rede_id)
+
     update_dict = dados.model_dump(exclude_unset=True)
+
+    if "ano_exercicio" in update_dict and "exercicio" not in update_dict:
+        update_dict["exercicio"] = update_dict["ano_exercicio"]
+    elif "exercicio" in update_dict and "ano_exercicio" not in update_dict:
+        update_dict["ano_exercicio"] = update_dict["exercicio"]
+
+    if any(k in update_dict for k in ("instituicao_id", "tema_id", "projeto_id", "nivel")):
+        proj = update_dict.get("projeto_id", orcamento.projeto_id if nivel_efetivo == "projeto" else None)
+        tema = update_dict.get("tema_id", orcamento.tema_id if nivel_efetivo == "tema" else None)
+        inst = update_dict.get("instituicao_id", orcamento.instituicao_id if nivel_efetivo == "comite_gestor" else None)
+
+        if nivel_efetivo == "projeto":
+            update_dict["projeto_id"] = proj or orcamento.nome
+            update_dict["tema_id"] = None
+            update_dict["instituicao_id"] = None
+        elif nivel_efetivo == "tema":
+            update_dict["tema_id"] = tema or orcamento.nome
+            update_dict["tema"] = update_dict["tema_id"]
+            update_dict["projeto_id"] = None
+            update_dict["instituicao_id"] = None
+        else:
+            update_dict["instituicao_id"] = inst or orcamento.nome or "comite_gestor"
+            update_dict["ies"] = update_dict["instituicao_id"]
+            update_dict["tema_id"] = None
+            update_dict["projeto_id"] = None
+
     for campo, valor in update_dict.items():
         if hasattr(orcamento, campo):
             setattr(orcamento, campo, valor)
@@ -365,9 +522,16 @@ def atualizar_orcamento(
     return orcamento
 
 
-def deletar_orcamento(db: Session, rede_id: str, orcamento_id: str) -> bool:
+def deletar_orcamento(
+    db: Session,
+    rede_id: str,
+    orcamento_id: str,
+    user: Optional[dict] = None,
+) -> bool:
     """Exclui permanentemente uma linha orçamentária."""
     orcamento = obter_orcamento(db, rede_id, orcamento_id)
+    if orcamento.nivel in ("tema", "projeto") and user is not None:
+        exigir_instituicao_coordenadora(db=db, user=user, rede_id=rede_id)
     db.delete(orcamento)
     db.commit()
     return True

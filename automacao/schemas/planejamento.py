@@ -183,3 +183,32 @@ class PlanoAcaoPeiResponse(PlanoAcaoPeiBase):
     rede_id: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ── 4. Projetos de Cooperação (Opcionais dentro do Tema) ───────────────────
+class ProjetoBase(BaseModel):
+    tema_id: str = Field(..., description="Nome ou ID do Tema ao qual o projeto pertence")
+    titulo: str = Field(..., description="Título do projeto de cooperação")
+    descricao: Optional[str] = Field(None, description="Descrição detalhada do projeto")
+    coordenador: Optional[str] = Field(None, description="Pesquisador responsável pelo projeto")
+    ies_executora: Optional[str] = Field(None, description="IES executora ou líder do projeto")
+    status: Optional[str] = Field("ativo", description="Status do projeto ('ativo', 'concluido', 'cancelado')")
+
+
+class ProjetoCreate(ProjetoBase):
+    id: Optional[str] = Field(None, description="ID customizado do projeto (gerado automaticamente se omitido)")
+
+
+class ProjetoUpdate(BaseModel):
+    titulo: Optional[str] = None
+    descricao: Optional[str] = None
+    coordenador: Optional[str] = None
+    ies_executora: Optional[str] = None
+    status: Optional[str] = None
+
+
+class ProjetoResponse(ProjetoBase):
+    id: str
+    rede_id: str
+
+    model_config = ConfigDict(from_attributes=True)

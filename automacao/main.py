@@ -45,6 +45,12 @@ async def lifespan(app: FastAPI):
         Base.metadata.create_all(bind=engine)
         with engine.connect() as conn:
             conn.execute(text("""
+                ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS is_coordenadora BOOLEAN DEFAULT FALSE NOT NULL;
+                ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS ano_exercicio INTEGER;
+                ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS instituicao_id VARCHAR;
+                ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS tema_id VARCHAR;
+            """))
+            conn.execute(text("""
                 INSERT INTO redes (id, nome, ativa, config)
                 VALUES ('demo', 'Rede Piloto', TRUE, CAST('{"sigla": "PILOTO", "descricao": "Rede demonstrativa padrão", "ies_coordenadora": "UNIVERSIDADE"}' AS jsonb))
                 ON CONFLICT (id) DO NOTHING;

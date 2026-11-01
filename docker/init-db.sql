@@ -78,7 +78,35 @@ LEFT JOIN redes r
     ON r.id = c.rede_id;
 
 -- ------------------------------------------------------------------------------
--- 5. Seeds iniciais para desenvolvimento
+-- 5. Tabelas Estruturais e Relacionais do Edital CAPES
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS painel_config (
+    rede_id VARCHAR(64) PRIMARY KEY,
+    periodo_inicio VARCHAR(32),
+    periodo_fim VARCHAR(32),
+    atualizado_em DATE,
+    rede_nome VARCHAR(255),
+    tecnico_capes JSONB,
+    data_assinatura_termo_outorga DATE,
+    data_ata_primeira_reuniao DATE
+);
+
+CREATE TABLE IF NOT EXISTS projeto (
+    id VARCHAR(128) PRIMARY KEY,
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    tema_id VARCHAR(128) NOT NULL,
+    titulo VARCHAR(255) NOT NULL,
+    descricao TEXT,
+    coordenador VARCHAR(255),
+    ies_executora VARCHAR(64),
+    status VARCHAR(32) DEFAULT 'ativo',
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_projeto_tema ON projeto (rede_id, tema_id);
+
+-- ------------------------------------------------------------------------------
+-- 6. Seeds iniciais para desenvolvimento
 -- ------------------------------------------------------------------------------
 INSERT INTO redes (id, nome, ativa, config)
 VALUES (

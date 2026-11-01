@@ -83,7 +83,7 @@ def criar(
     db: Session = Depends(get_db),
 ) -> OrcamentoResponse:
     """Cadastra uma nova dotação orçamentária com chave canônica estável."""
-    orcamento = orcamento_service.criar_orcamento(db=db, rede_id=rede_id, dados=payload)
+    orcamento = orcamento_service.criar_orcamento(db=db, rede_id=rede_id, dados=payload, user=user)
     return OrcamentoResponse.model_validate(orcamento)
 
 
@@ -101,6 +101,7 @@ def atualizar(
         rede_id=rede_id,
         orcamento_id=orcamento_id,
         dados=payload,
+        user=user,
     )
     return OrcamentoResponse.model_validate(orcamento)
 
@@ -113,7 +114,7 @@ def deletar(
     db: Session = Depends(get_db),
 ):
     """Exclui uma linha orçamentária da rede."""
-    orcamento_service.deletar_orcamento(db=db, rede_id=rede_id, orcamento_id=orcamento_id)
+    orcamento_service.deletar_orcamento(db=db, rede_id=rede_id, orcamento_id=orcamento_id, user=user)
     return {"ok": True, "mensagem": f"Linha orçamentária '{orcamento_id}' excluída com sucesso."}
 
 
