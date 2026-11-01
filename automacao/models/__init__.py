@@ -181,6 +181,9 @@ class PlanoAcao(Base):
     alinhamento_ods = Column(JSONB, nullable=True)
     acoes_inclusao = Column(Text, nullable=True)
     indicadores_metas = Column(JSONB, nullable=True)
+    # Plano de Comunicação e Transferência de Conhecimento (CAPES)
+    estrategias_comunicacao_externa = Column(Text, nullable=True)
+    mecanismos_transferencia_conhecimento = Column(Text, nullable=True)
 
 
 class TemaPpg(Base):
@@ -558,6 +561,50 @@ class ProducaoDestaque(Base):
     atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class ParceiroNaoAcademico(Base):
+    """Parcerias com o setor não acadêmico e sociedade civil (Dimensão 6 - Impacto Social/Tecnológico)."""
+    __tablename__ = 'parceiros_nao_academicos'
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_entidade IN ('EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO')",
+            name="ck_parceiros_nao_academicos_tipo",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    instituicao_id = Column(String, nullable=False)
+    tema_id = Column(String, nullable=False)
+    nome_entidade = Column(String, nullable=False)
+    tipo_entidade = Column(String, nullable=False)  # EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO
+    justificativa = Column(Text, nullable=False)
+    data_inicio = Column(Date, nullable=True)
+    data_fim = Column(Date, nullable=True)
+    status = Column(String, default="ativo", nullable=False)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ProducaoImpactoSociedade(Base):
+    """Produções intelectuais de impacto socioeconômico direto (Dimensão 6 - limite de 3 por IES)."""
+    __tablename__ = 'producoes_impacto_sociedade'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    instituicao_id = Column(String, nullable=False)  # IES indicante (limite de no máximo 3 produções por IES)
+    tema_id = Column(String, nullable=True)
+    parceiro_id = Column(UUID(as_uuid=True), ForeignKey('parceiros_nao_academicos.id', ondelete='SET NULL'), nullable=True)
+    nome_parceiro = Column(String, nullable=True)
+    titulo = Column(String, nullable=False)
+    tipo_producao = Column(String, nullable=False)  # patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro
+    impacto_gerado = Column(Text, nullable=False)
+    ano = Column(Integer, nullable=True)
+    autores = Column(Text, nullable=True)
+    detalhes = Column(Text, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # Aliases semânticos para compatibilidade e clareza da modelagem
 InstituicaoRede = DiagnosticoIes
 ProjetoCooperacao = ProjetoCooperacaoAcademica
@@ -565,6 +612,8 @@ Bolsa = BolsaMobilidade
 Missao = MissaoTrabalho
 Parceria = AcordoCooperacao
 Cotutela = CotutelaDuplaTitulacao
+ParceriaNaoAcademica = ParceiroNaoAcademico
+ProducaoImpacto = ProducaoImpactoSociedade
 
 
 __all__ = [
@@ -598,5 +647,9 @@ __all__ = [
     "CotutelaDuplaTitulacao",
     "Cotutela",
     "ProducaoDestaque",
+    "ParceiroNaoAcademico",
+    "ParceriaNaoAcademica",
+    "ProducaoImpactoSociedade",
+    "ProducaoImpacto",
 ]
 

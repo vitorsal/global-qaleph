@@ -700,6 +700,132 @@
       ]
     }
   },
+  "parceiros_nao_academicos": {
+    "titulo": "parceiro não acadêmico",
+    "variantes": {
+      "": [
+        {
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "frente": true,
+          "dica": "Sigla da IES participante (ex: UFG, USP)"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "frente": true,
+          "dica": "Tema Estratégico vinculado"
+        },
+        {
+          "nome": "nome_entidade",
+          "label": "Nome da Entidade",
+          "frente": true,
+          "dica": "Nome da empresa, órgão governamental ou entidade civil"
+        },
+        {
+          "nome": "tipo_entidade",
+          "label": "Tipo de Entidade",
+          "tipo": "select",
+          "opcoes": [
+            "EMPRESA",
+            "GOVERNO",
+            "TERCEIRO_SETOR",
+            "SOCIEDADE_CIVIL",
+            "POLO_INOVACAO"
+          ],
+          "frente": true,
+          "dica": "EMPRESA | GOVERNO | TERCEIRO_SETOR | SOCIEDADE_CIVIL | POLO_INOVACAO"
+        },
+        {
+          "nome": "justificativa",
+          "label": "Justificativa Estratégica",
+          "tipo": "area",
+          "largo": true,
+          "dica": "Justificativa de alinhamento com a internacionalização e metas da Rede (sem anexo de contratos)"
+        },
+        {
+          "nome": "data_inicio",
+          "label": "Data de Início",
+          "tipo": "data",
+          "frente": true
+        },
+        {
+          "nome": "data_fim",
+          "label": "Data de Fim",
+          "tipo": "data",
+          "frente": true
+        }
+      ]
+    }
+  },
+  "producoes_impacto_sociedade": {
+    "titulo": "produção de impacto na sociedade",
+    "variantes": {
+      "": [
+        {
+          "nome": "instituicao_id",
+          "label": "IES Indicante",
+          "frente": true,
+          "dica": "Sigla da IES (trava estrita: máx 3 produções por IES)"
+        },
+        {
+          "nome": "titulo",
+          "label": "Título da Produção",
+          "frente": true
+        },
+        {
+          "nome": "tipo_producao",
+          "label": "Tipo de Produção",
+          "tipo": "select",
+          "opcoes": [
+            "patente",
+            "tecnica",
+            "artigo",
+            "software",
+            "relatorio_tecnico",
+            "politica_publica",
+            "outro"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "impacto_gerado",
+          "label": "Impacto Gerado",
+          "tipo": "area",
+          "largo": true,
+          "dica": "Descrição do impacto socioeconômico ou tecnológico obtido ou esperado"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "frente": true
+        },
+        {
+          "nome": "nome_parceiro",
+          "label": "Entidade Parceira Não Acadêmica",
+          "frente": true
+        },
+        {
+          "nome": "ano",
+          "label": "Ano",
+          "tipo": "numero",
+          "frente": true
+        },
+        {
+          "nome": "autores",
+          "label": "Autores / Inventores",
+          "tipo": "area",
+          "largo": true
+        },
+        {
+          "nome": "detalhes",
+          "label": "Detalhes / Registros de PI",
+          "tipo": "area",
+          "largo": true
+        }
+      ]
+    }
+  },
   "convenios": {
     "titulo": "convênio",
     "variantes": {

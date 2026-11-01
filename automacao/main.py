@@ -28,6 +28,7 @@ from automacao.routers import (
     curriculo,
     casa,
     mobilidade,
+    impacto,
     indicadores,
     redes,
     membros,
@@ -59,6 +60,8 @@ async def lifespan(app: FastAPI):
                 ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS alinhamento_ods JSONB;
                 ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS acoes_inclusao TEXT;
                 ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS indicadores_metas JSONB;
+                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS estrategias_comunicacao_externa TEXT;
+                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS mecanismos_transferencia_conhecimento TEXT;
                 CREATE OR REPLACE VIEW planos_acao AS SELECT * FROM plano_acao;
                 ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_centro_idiomas BOOLEAN DEFAULT FALSE NOT NULL;
                 ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_unidade_relacoes_internacionais BOOLEAN DEFAULT FALSE NOT NULL;
@@ -70,6 +73,7 @@ async def lifespan(app: FastAPI):
                 CREATE OR REPLACE VIEW missoes AS SELECT * FROM missoes_trabalho;
                 CREATE OR REPLACE VIEW parcerias AS SELECT * FROM acordos_cooperacao;
                 CREATE OR REPLACE VIEW cotutelas AS SELECT * FROM cotutelas_dupla_titulacao;
+                CREATE OR REPLACE VIEW setor_nao_academico AS SELECT * FROM parceiros_nao_academicos;
             """))
             conn.execute(text("""
                 INSERT INTO redes (id, nome, ativa, config)
@@ -170,6 +174,7 @@ app.include_router(cooperacao.router)
 app.include_router(curriculo.router)
 app.include_router(casa.router)
 app.include_router(mobilidade.router)
+app.include_router(impacto.router)
 app.include_router(indicadores.router)
 app.include_router(redes.router)
 app.include_router(membros.router)

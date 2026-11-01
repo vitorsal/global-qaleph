@@ -342,6 +342,44 @@ CREATE TABLE IF NOT EXISTS producoes_destaque (
 );
 CREATE INDEX IF NOT EXISTS idx_producoes_destaque_rede ON producoes_destaque (rede_id, tema_id);
 
+-- Dimensão 6: Setor Não Acadêmico e Impacto Social/Tecnológico (Anexo III 6.2.6)
+CREATE TABLE IF NOT EXISTS parceiros_nao_academicos (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id) ON DELETE CASCADE,
+    instituicao_id VARCHAR(64) NOT NULL,
+    tema_id VARCHAR(128) NOT NULL,
+    nome_entidade VARCHAR(255) NOT NULL,
+    tipo_entidade VARCHAR(64) NOT NULL CHECK (tipo_entidade IN ('EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO')),
+    justificativa TEXT NOT NULL,
+    data_inicio DATE,
+    data_fim DATE,
+    status VARCHAR(32) DEFAULT 'ativo' NOT NULL,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_parceiros_nao_acad_rede ON parceiros_nao_academicos (rede_id, instituicao_id);
+CREATE INDEX IF NOT EXISTS idx_parceiros_nao_acad_tema ON parceiros_nao_academicos (rede_id, tema_id);
+CREATE OR REPLACE VIEW setor_nao_academico AS SELECT * FROM parceiros_nao_academicos;
+
+CREATE TABLE IF NOT EXISTS producoes_impacto_sociedade (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id) ON DELETE CASCADE,
+    instituicao_id VARCHAR(64) NOT NULL,
+    tema_id VARCHAR(128),
+    parceiro_id UUID REFERENCES parceiros_nao_academicos(id) ON DELETE SET NULL,
+    nome_parceiro VARCHAR(255),
+    titulo VARCHAR(500) NOT NULL,
+    tipo_producao VARCHAR(64) NOT NULL,
+    impacto_gerado TEXT NOT NULL,
+    ano INTEGER,
+    autores TEXT,
+    detalhes TEXT,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_prod_impacto_rede_ies ON producoes_impacto_sociedade (rede_id, instituicao_id);
+CREATE INDEX IF NOT EXISTS idx_prod_impacto_tema ON producoes_impacto_sociedade (rede_id, tema_id);
+
 
 
 -- ------------------------------------------------------------------------------

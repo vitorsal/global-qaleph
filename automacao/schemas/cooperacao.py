@@ -221,3 +221,4 @@ class EstatisticasProducoesDestaqueResponse(BaseModel):
     is_teto_rede_atingido: bool
     por_tema: Dict[str, int]
     com_impacto_nao_academico: int
+

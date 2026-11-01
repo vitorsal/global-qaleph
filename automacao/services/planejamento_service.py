@@ -91,6 +91,8 @@ def serializar_plano(p: PlanoAcao) -> Dict[str, Any]:
         "alinhamento_ods": deserializar_campo(getattr(p, "alinhamento_ods", None), None),
         "acoes_inclusao": getattr(p, "acoes_inclusao", None),
         "indicadores_metas": deserializar_campo(getattr(p, "indicadores_metas", None), None),
+        "estrategias_comunicacao_externa": getattr(p, "estrategias_comunicacao_externa", None),
+        "mecanismos_transferencia_conhecimento": getattr(p, "mecanismos_transferencia_conhecimento", None),
     }
 
 
@@ -353,6 +355,13 @@ def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> Dict[
         reduz_assimetrias=dados.reduz_assimetrias,
         justificativa_nao_execucao=dados.justificativa_nao_execucao,
         indicadores=dados.indicadores,
+        justificativa=dados.justificativa,
+        objetivos=dados.objetivos,
+        alinhamento_ods=dados.alinhamento_ods,
+        acoes_inclusao=dados.acoes_inclusao,
+        indicadores_metas=dados.indicadores_metas,
+        estrategias_comunicacao_externa=dados.estrategias_comunicacao_externa,
+        mecanismos_transferencia_conhecimento=dados.mecanismos_transferencia_conhecimento,
     )
     db.add(novo_plano)
     db.commit()

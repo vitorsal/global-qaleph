@@ -112,6 +112,9 @@ class PlanoAcaoBase(BaseModel):
     alinhamento_ods: Optional[List[int]] = Field(None, description="Alinhamento com ODS da Agenda 2030 (CAPES)")
     acoes_inclusao: Optional[str] = Field(None, description="Ações afirmativas, redução de assimetrias e inclusão (CAPES)")
     indicadores_metas: Optional[List[Dict[str, Any]]] = Field(None, description="Indicadores e metas detalhadas (CAPES)")
+    # Plano de Comunicação e Transferência de Conhecimento (CAPES)
+    estrategias_comunicacao_externa: Optional[str] = Field(None, description="Estratégias de comunicação externa e divulgação científica (CAPES)")
+    mecanismos_transferencia_conhecimento: Optional[str] = Field(None, description="Mecanismos de transferência de conhecimento e tecnologia para a sociedade (CAPES)")
 
     @field_validator("ods", mode="before")
     @classmethod
@@ -162,6 +165,8 @@ class PlanoAcaoUpdate(BaseModel):
     alinhamento_ods: Optional[List[int]] = None
     acoes_inclusao: Optional[str] = None
     indicadores_metas: Optional[List[Dict[str, Any]]] = None
+    estrategias_comunicacao_externa: Optional[str] = None
+    mecanismos_transferencia_conhecimento: Optional[str] = None
 
 
 class PlanoAcaoResponse(PlanoAcaoBase):

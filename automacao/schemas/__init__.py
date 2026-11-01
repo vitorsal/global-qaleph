@@ -56,6 +56,17 @@ from automacao.schemas.cooperacao import (
     ProducaoDestaqueResponse,
     EstatisticasProducoesDestaqueResponse,
 )
+from automacao.schemas.impacto import (
+    TipoEntidadeNaoAcademicaEnum,
+    ParceiroNaoAcademicoCreate,
+    ParceiroNaoAcademicoUpdate,
+    ParceiroNaoAcademicoResponse,
+    ProducaoImpactoSociedadeCreate,
+    ProducaoImpactoSociedadeUpdate,
+    ProducaoImpactoSociedadeResponse,
+    ConsolidadoImpactoResponse,
+    IesImpactoItem,
+)
 
 __all__ = [
     "GoogleAuthPayload",

@@ -917,44 +917,75 @@
           // edital quase palavra por palavra, e e' ela que diz em qual
           // categoria a parceria entra.
           cadastro: {
-            campos: ['nome_organizacao', 'pais', 'tipo_parceiro',
-                     'inicio', 'fim',
-                     'numero_processo',
-                     'foco',
-                     'objeto', 'resultado'],
-            obrigatorios: ['nome_organizacao', 'pais', 'tipo_parceiro',
-                           'inicio', 'foco'],
+            titulo: 'parceiro não acadêmico',
+            campos: [
+              'instituicao_id', 'tema_id', 'nome_entidade',
+              'tipo_entidade', 'justificativa',
+              'data_inicio', 'data_fim'
+            ],
+            obrigatorios: ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'justificativa'],
             ajustes: {
-              nome_organizacao: { label: 'Nome do parceiro', dica: '', span: 2 },
-              pais: { label: 'País', lista: 'paises', dica: '', span: 2 },
-              tipo_parceiro: { label: 'Tipo de parceiro', dica: '', span: 2 },
-              inicio: { tipo: 'data', label: 'Data de início', dica: '', span: 3 },
-              fim: { tipo: 'data', label: 'Data de fim', dica: '', span: 3 },
-              // Instrumento cadastral institucional — sem exigência de upload de PDF
-              numero_processo: {
-                label: 'Número do processo', span: 3,
-                dica: 'SEI ou equivalente, quando houver',
+              instituicao_id: { label: 'IES da Rede', dica: 'Sigla da IES participante (ex: UFG, USP)', span: 2 },
+              tema_id: { label: 'Tema Estratégico', dica: 'Tema ao qual a parceria se vincula', span: 2 },
+              nome_entidade: { label: 'Nome da Entidade', dica: 'Empresa, governo, terceiro setor ou polo', span: 2 },
+              tipo_entidade: {
+                tipo: 'select',
+                label: 'Classificação da Entidade',
+                opcoes: ['EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO'],
+                span: 3,
               },
-              foco: { label: 'Foco', dica: '', span: 2 },
-              // Escrito, e nao escolhido. `foco` ja' classifica em sete
-              // gavetas; o objeto e' o que a parceria FAZ, e isso nao cabe num
-              // enum — "formar 12 professores da rede municipal em avaliacao
-              // de impacto" nao e' nenhuma das sete opcoes, e e' a frase que o
-              // avaliador le'.
-              objeto: {
-                tipo: 'area', label: 'Objeto', largo: true,
-                dica: 'o que a parceria faz, em uma ou duas frases',
+              justificativa: {
+                tipo: 'area',
+                label: 'Justificativa Estratégica',
+                largo: true,
+                dica: 'Relevância e alinhamento com a internacionalização e metas da Rede (sem anexo de contratos)',
               },
-              // Opcional enquanto a parceria corre; obrigatorio depois da data
-              // de fim. Ver `obrigatorioApos` em `form-cadastro.js`.
-              resultado: {
-                tipo: 'area', label: 'Resultado', largo: true,
-                obrigatorioApos: 'fim',
-                dica: 'o que a colaboração produziu — obrigatório depois da '
-                    + 'data de fim',
-              },
+              data_inicio: { tipo: 'data', label: 'Data de início', span: 3 },
+              data_fim: { tipo: 'data', label: 'Data de fim', span: 3 },
             },
           },
+        },
+        {
+          colecao: 'producoes_impacto_sociedade',
+          titulo: 'Produções de impacto na sociedade (trava de até 3 por IES)',
+          campoData: 'ano',
+          colunas: [
+            { campo: 'titulo', label: 'Título' },
+            { campo: 'instituicao_id', label: 'IES' },
+            { campo: 'tipo_producao', label: 'Tipo', tipo: 'badge' },
+            { campo: 'nome_parceiro', label: 'Parceiro' },
+            { campo: 'impacto_gerado', label: 'Impacto Gerado' },
+          ],
+          cadastro: {
+            titulo: 'produção de impacto na sociedade',
+            campos: [
+              'instituicao_id', 'titulo', 'tipo_producao',
+              'tema_id', 'nome_parceiro', 'ano',
+              'impacto_gerado', 'autores'
+            ],
+            obrigatorios: ['instituicao_id', 'titulo', 'tipo_producao', 'impacto_gerado'],
+            ajustes: {
+              instituicao_id: { label: 'IES Indicante', dica: 'Sigla da IES (trava estrita: máx 3 produções por IES)', span: 2 },
+              titulo: { label: 'Título da Produção', span: 4 },
+              tipo_producao: {
+                tipo: 'select',
+                label: 'Tipo',
+                opcoes: ['patente', 'tecnica', 'artigo', 'software', 'relatorio_tecnico', 'politica_publica', 'outro'],
+                span: 2,
+              },
+              tema_id: { label: 'Tema Estratégico', span: 2 },
+              nome_parceiro: { label: 'Entidade Parceira', span: 2 },
+              ano: { tipo: 'numero', label: 'Ano', span: 2 },
+              impacto_gerado: {
+                tipo: 'area',
+                label: 'Impacto Gerado na Sociedade/Economia',
+                largo: true,
+                dica: 'Resultados econômicos, sociais ou tecnológicos alcançados ou esperados',
+              },
+              autores: { label: 'Autores / Inventores', span: 4 },
+            },
+          },
+        },
         },
       ],
     },
