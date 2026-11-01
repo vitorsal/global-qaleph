@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Global.Qaleph &mdash; CAPES-Global.edu{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#eef1f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <div style="margin:0;padding:32px 14px;background-color:#eef1f6;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
+           style="max-width:640px;margin:0 auto;border-collapse:collapse;background-color:#ffffff;border:1px solid #dde5f0;border-radius:4px;overflow:hidden;">
+      <!-- Cabeçalho Institucional Global.Qaleph -->
+      <tr>
+        <td style="padding:28px 40px 24px;background-color:#0a1f45;">
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;line-height:1;letter-spacing:1.7px;text-transform:uppercase;color:#ffffff;">Global.Qaleph</div>
+          <div style="width:44px;height:2px;background-color:#A16207;font-size:0;line-height:0;margin-top:15px;">&nbsp;</div>
+        </td>
+      </tr>
+
+      <!-- Conteúdo do E-mail -->
+      <tr>
+        <td style="padding:36px 40px 16px;">
+          {% block header %}
+          {% if titulo %}
+          <h1 style="margin:0 0 24px;font-family:Georgia,'Times New Roman',Times,serif;font-size:24px;font-weight:400;line-height:1.3;color:#0a1f45;">{{ titulo }}</h1>
+          {% endif %}
+          {% endblock %}
+
+          {% block content %}{% endblock %}
+        </td>
+      </tr>
+
+      <!-- Rodapé Institucional -->
+      <tr>
+        <td style="padding:22px 40px 28px;border-top:1px solid #dde5f0;background-color:#f5f8fc;">
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;">
+            <a href="{% block link_acesso %}{{ link_acesso|default('https://global.qaleph.com') }}{% endblock %}" style="color:#1a3a6e;font-weight:600;text-decoration:none;">Acessar o sistema &rarr;</a>
+          </div>
+          <div style="margin-top:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.65;color:#5d6b82;">
+            Mensagem automática do sistema Global.Qaleph em conformidade com o Edital CAPES-Global.edu.<br>
+            Dúvidas: <a href="mailto:global@qaleph.com" style="color:#1a3a6e;text-decoration:none;">global@qaleph.com</a>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+</body>
+</html>

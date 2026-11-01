@@ -129,6 +129,27 @@ def obter_destinatarios_comites(db: Session, rede_id: str) -> List[Dict[str, str
     return destinatarios
 
 
+def extrair_emails_membros_comites(db: Session, rede_id: str) -> List[str]:
+    """
+    Extrai apenas os endereços de e-mail de todos os membros ativos cujos cargos
+    pertençam ao Comitê Gestor e ao Comitê Administrativo da Rede afetada.
+    """
+    membros = obter_destinatarios_comites(db, rede_id)
+    return [m["email"] for m in membros if m.get("email")]
+
+
+class GovernancaRepository:
+    """Repositório de dados para Governança e Gestão da Rede."""
+
+    @staticmethod
+    def extrair_emails_membros_comites(db: Session, rede_id: str) -> List[str]:
+        return extrair_emails_membros_comites(db, rede_id)
+
+    @staticmethod
+    def obter_destinatarios_comites(db: Session, rede_id: str) -> List[Dict[str, str]]:
+        return obter_destinatarios_comites(db, rede_id)
+
+
 def listar_comites(db: Session, rede_id: str) -> List[ComiteRede]:
     """Lista todos os comitês da rede e seus respectivos membros."""
     return db.query(ComiteRede).filter(ComiteRede.rede_id == rede_id).all()

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}ALERTA CAPES: Prazo próximo para {{ nome_peca }}{% endblock %}
+
+{% block content %}
+<!-- Bloco de Destaque / Alerta de Prazo -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;margin:0 0 24px;">
+  <tr>
+    <td style="padding:20px 24px;background-color:{% if dias_restantes <= 7 %}#FDF3F3{% elif dias_restantes <= 15 %}#FDF8EC{% else %}#F5F8FC{% endif %};border-left:4px solid {% if dias_restantes <= 7 %}#C62828{% elif dias_restantes <= 15 %}#C98A08{% else %}#1A3A6E{% endif %};border-radius:2px;">
+      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:{% if dias_restantes <= 7 %}#B02121{% elif dias_restantes <= 15 %}#8A5D07{% else %}#1A3A6E{% endif %};margin-bottom:8px;">
+        {% if dias_restantes <= 7 %}URGENTE: PRAZO CRÍTICO CAPES{% elif dias_restantes <= 15 %}ATENÇÃO: PRAZO REGULAMENTAR CAPES{% else %}AVISO: MONITORAMENTO DE PRAZOS CAPES{% endif %}
+      </div>
+      <div style="font-family:Georgia,'Times New Roman',Times,serif;font-size:19px;font-weight:600;color:#25303f;line-height:1.4;">
+        Prazo próximo para entrega de: <span style="color:#0a1f45;">{{ nome_peca }}</span>
+      </div>
+      <p style="margin:10px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#5d6b82;line-height:1.5;">
+        Restam <strong>{{ dias_restantes }} dias</strong> para a data limite: <strong>{{ data_limite }}</strong>.
+      </p>
+    </td>
+  </tr>
+</table>
+
+<!-- Saudação e Contexto da Rede -->
+<p style="margin:0 0 16px;font-family:Georgia,'Times New Roman',Times,serif;font-size:15.5px;line-height:1.7;color:#25303f;">
+  Prezados membros do <strong>Comitê Gestor</strong> e <strong>Comitê Administrativo</strong> da <strong>{{ rede_nome }}</strong>,
+</p>
+<p style="margin:0 0 20px;font-family:Georgia,'Times New Roman',Times,serif;font-size:15px;line-height:1.7;color:#25303f;">
+  Em conformidade com as diretrizes de monitoramento e prestação de contas do <strong>Edital CAPES-Global.edu</strong>, notificamos que a peça indicada acima encontra-se dentro da janela de alerta regulamentar.
+</p>
+
+<!-- Indicador de Completude -->
+<div style="margin:20px 0;padding:16px 20px;background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:4px;">
+  <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:600;color:#25303f;">
+    <span>Status de Preenchimento da Peça:</span>
+    <span style="color:{% if completude_pct >= 100 %}#2E7D32{% elif completude_pct >= 70 %}#C98A08{% else %}#C62828{% endif %};">{{ "%.1f"|format(completude_pct) }}%</span>
+  </div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;height:10px;background-color:#E2E8F0;border-radius:5px;overflow:hidden;">
+    <tr>
+      <td style="width:{{ [completude_pct|float, 100.0]|min }}%;height:10px;background-color:{% if completude_pct >= 100 %}#2E7D32{% elif completude_pct >= 70 %}#C98A08{% else %}#C62828{% endif %};border-radius:5px;"></td>
+      {% if completude_pct < 100 %}
+      <td style="width:{{ 100.0 - [completude_pct|float, 100.0]|min }}%;height:10px;"></td>
+      {% endif %}
+    </tr>
+  </table>
+</div>
+
+<!-- Lista de Pendências -->
+<div style="margin:24px 0;">
+  <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#5d6b82;margin-bottom:12px;">
+    Pendências de Preenchimento Obrigatórias
+  </div>
+  {% if itens_pendentes and itens_pendentes|length > 0 %}
+  <p style="margin:0 0 10px;font-family:Georgia,'Times New Roman',Times,serif;font-size:14.5px;color:#25303f;line-height:1.6;">
+    As seguintes seções ou campos obrigatórios ainda estão em branco e precisam ser preenchidos antes da homologação final:
+  </p>
+  <ul style="margin:0 0 20px;padding-left:24px;font-family:Georgia,'Times New Roman',Times,serif;font-size:14.5px;line-height:1.8;color:#25303f;">
+    {% for pendencia in itens_pendentes %}
+    <li style="margin-bottom:6px;">
+      <strong>{{ pendencia }}</strong> &mdash; <span style="color:#B02121;font-size:13px;font-family:-apple-system,sans-serif;">obrigatório não preenchido</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p style="margin:0 0 16px;font-family:Georgia,'Times New Roman',Times,serif;font-size:14.5px;color:#2E7D32;line-height:1.6;">
+    &check; Todos os campos e seções obrigatórias foram preenchidos até o momento. Prossiga para a revisão e envio.
+  </p>
+  {% endif %}
+</div>
+
+<!-- Botão CTA -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:28px 0 16px;">
+  <tr>
+    <td style="background-color:#0a1f45;border-radius:4px;">
+      <a href="{{ link_acesso }}" style="display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:600;letter-spacing:0.3px;color:#ffffff;text-decoration:none;">
+        Acessar Painel e Regularizar Peça &rarr;
+      </a>
+    </td>
+  </tr>
+</table>
+
+{% endblock %}
+
+{% block link_acesso %}{{ link_acesso }}{% endblock %}

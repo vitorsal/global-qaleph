@@ -397,3 +397,76 @@ def build_convite(
     assunto = f"Seu acesso à {com_rede(rede_display)} — Global.Qaleph"
     titulo = f"Bem-vindo à {com_rede(rede_display)}"
     return assunto, titulo, build_html(titulo, corpo, url)
+
+
+# ═══════════════════════════════════════════════════════════════
+# Motor de Templates Jinja2 (com herança de base.html)
+# ═══════════════════════════════════════════════════════════════
+
+TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+_jinja_env = None
+
+
+def get_jinja_env():
+    global _jinja_env
+    if _jinja_env is not None:
+        return _jinja_env
+    try:
+        from jinja2 import Environment, FileSystemLoader, select_autoescape
+        _jinja_env = Environment(
+            loader=FileSystemLoader(str(TEMPLATES_DIR)),
+            autoescape=select_autoescape(["html", "xml"]),
+        )
+        return _jinja_env
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).warning(f"[email_templates] Falha ao instanciar Jinja2: {e}")
+        return None
+
+
+def renderizar_template(template_name: str, context: dict) -> str:
+    """Renderiza um template HTML (herança de base.html) utilizando Jinja2."""
+    env = get_jinja_env()
+    if env is not None:
+        template = env.get_template(template_name)
+        return template.render(**context)
+
+    # Fallback caso Jinja2 não esteja disponível
+    titulo = context.get("nome_peca", "Alerta de Prazo CAPES")
+    corpo = f"<p>Prazo próximo para entrega de: {esc(titulo)}</p>"
+    return build_html(titulo, corpo, context.get("link_acesso"))
+
+
+def renderizar_alerta_prazo_capes(
+    *,
+    rede_nome: str,
+    nome_peca: str,
+    dias_restantes: int,
+    data_limite: Any,
+    completude_pct: float,
+    itens_pendentes: list[str],
+    link_acesso: Optional[str] = None,
+) -> tuple[str, str]:
+    """
+    Renderiza o template alerta_prazo_capes.html (que herda o layout base.html)
+    destacando o alerta 'Prazo próximo para entrega de: [Nome da Peça]'
+    e a listagem detalhada de pendências.
+    Retorna (assunto, html_renderizado).
+    """
+    assunto = f"ALERTA CAPES: Prazo próximo para {nome_peca}"
+    data_formatada = fmt_data(data_limite) or str(data_limite)
+    url_acesso = link_acesso or settings.SITE_URL
+
+    context = {
+        "rede_nome": rede_nome,
+        "nome_peca": nome_peca,
+        "dias_restantes": dias_restantes,
+        "data_limite": data_formatada,
+        "completude_pct": float(completude_pct),
+        "itens_pendentes": itens_pendentes or [],
+        "link_acesso": url_acesso,
+    }
+
+    html = renderizar_template("alerta_prazo_capes.html", context)
+    return assunto, html
+

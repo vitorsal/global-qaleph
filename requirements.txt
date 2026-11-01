@@ -21,6 +21,7 @@ PyJWT>=2.9.0
 # Agendador de Tarefas em Background (execução diária/semanal dos coletores)
 apscheduler>=3.10.4
 aiosmtplib>=3.0.0
+jinja2>=3.1.4
 
 # Coleta de Dados & APIs Públicas
 requests>=2.32.0

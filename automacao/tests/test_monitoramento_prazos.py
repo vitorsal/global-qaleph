@@ -104,6 +104,10 @@ class TestMonitoramentoPrazos(unittest.TestCase):
         self.assertIn("admin.ri@usp.br", emails)
         self.assertEqual(len(destinatarios), 2)
 
+        # Testa o método do repositório de governança extrair_emails_membros_comites
+        emails_repo = governanca_service.GovernancaRepository.extrair_emails_membros_comites(self.db, self.rede_id)
+        self.assertEqual(sorted(emails_repo), sorted(["gestora@ufg.br", "admin.ri@usp.br"]))
+
     # ── 2. Cruzamento de Datas (30, 15, 7 dias) ─────────────────────────────
 
     def test_cruzamento_datas_janela_alerta(self):
@@ -208,15 +212,51 @@ class TestMonitoramentoPrazos(unittest.TestCase):
         self.assertEqual(len(alerta["itens_pendentes"]), 3)
         self.assertIn("Matriz de Metas (Cumprimento Mínimo >= 80%)", alerta["itens_pendentes"])
 
-        # Testar se HTML contém a listagem de pendências
+        # Testar se HTML herdou base.html e contém a listagem de pendências
         html = alerta["preview_html"]
-        self.assertIn("⚠️ Seções e Campos Obrigatórios Não Preenchidos:", html)
+        self.assertIn("Global.Qaleph", html)
+        self.assertIn("Prazo próximo para entrega de:", html)
+        self.assertIn("Pendências de Preenchimento Obrigatórias", html)
         self.assertIn("Matriz de Metas", html)
+
+    def test_relatorio_cem_porcento_completo_nao_dispara_alerta(self):
+        """Valida que quando todas as seções estão preenchidas (100%), o alerta não é gerado na rotina diária."""
+        hoje = date(2026, 11, 1)
+        marco = MarcoGovernanca(
+            rede_id=self.rede_id,
+            tipo_marco="AVALIACAO_INTERMEDIARIA_ANO_2",
+            data_limite_capes=hoje + timedelta(days=15),
+            status_entrega="PENDENTE",
+        )
+        self.db.add(marco)
+        self.db.commit()
+
+        # Preencher 100% dos 4 campos obrigatórios da Avaliação Intermediária
+        conteudo_completo = {
+            "relatorio_consolidado_anos_1_2": "Texto preenchido com relatório completo",
+            "matriz_metas": "Metas 85% atingidas",
+            "relatorio_reducao_assimetrias": "Avanço equilibrado na redução de assimetrias",
+            "parecer_governanca": "Parecer favorável da autoavaliação de governança",
+        }
+        relatorios_service.salvar_relatorio_conteudo(
+            db=self.db,
+            rede_id=self.rede_id,
+            tipo_relatorio="AVALIACAO_INTERMEDIARIA",
+            dados=relatorios_service.SalvarRelatorioPayload(conteudo=conteudo_completo),
+        )
+
+        alertas = verificar_prazos_relatorios(
+            db=self.db,
+            hoje=hoje,
+            dry_run=True,
+            rede_id_filtro=self.rede_id,
+        )
+        self.assertEqual(len(alertas), 0)
 
     # ── 4. Template HTML e Assunto Regulamentar ──────────────────────────────
 
     def test_template_html_alerta_prazo(self):
-        """Valida o formato do assunto estrito e o layout do e-mail."""
+        """Valida o formato do assunto estrito, herança de base.html e injeção de pendências."""
         assunto, html = gerar_template_alerta_prazo(
             rede_nome="Rede Piloto",
             nome_peca="Prestação de Contas Financeira",
@@ -228,11 +268,44 @@ class TestMonitoramentoPrazos(unittest.TestCase):
         )
 
         self.assertEqual(assunto, "ALERTA CAPES: Prazo próximo para Prestação de Contas Financeira")
-        self.assertIn("ATENÇÃO: Restam 15 dias", html)
+        self.assertIn("Global.Qaleph", html)
+        self.assertIn("Prazo próximo para entrega de:", html)
+        self.assertIn("Prestação de Contas Financeira", html)
+        self.assertIn("Restam <strong>15 dias</strong>", html)
         self.assertIn("Comprovantes TED", html)
         self.assertIn("Extratos Bancários", html)
         self.assertIn("40.0%", html)
-        self.assertIn("Acessar Painel e Completar Relatório", html)
+        self.assertIn("Acessar Painel e Regularizar Peça", html)
+
+    def test_renderizar_template_com_heranca_base(self):
+        """Valida que o template alerta_prazo_capes.html herda base.html e renderiza todos os blocos."""
+        from automacao.services.email_templates import renderizar_alerta_prazo_capes
+
+        assunto, html = renderizar_alerta_prazo_capes(
+            rede_nome="Rede BioInovação",
+            nome_peca="Relatório Anual de Monitoramento (Ano 1)",
+            dias_restantes=7,
+            data_limite=date(2026, 11, 8),
+            completude_pct=50.0,
+            itens_pendentes=["Demonstrativo Financeiro Sintético", "Autoavaliação e Ajustes Metodológicos"],
+            link_acesso="https://global.qaleph.com/relatorios?tipo=RELATORIO_ANUAL_MONITORAMENTO",
+        )
+
+        self.assertIn("ALERTA CAPES: Prazo próximo para Relatório Anual de Monitoramento (Ano 1)", assunto)
+        # Cabeçalho base.html
+        self.assertIn("Global.Qaleph", html)
+        # Título e destaque de alerta
+        self.assertIn("Prazo próximo para entrega de:", html)
+        self.assertIn("Relatório Anual de Monitoramento (Ano 1)", html)
+        self.assertIn("URGENTE: PRAZO CRÍTICO CAPES", html)
+        self.assertIn("Restam <strong>7 dias</strong>", html)
+        # Pendências
+        self.assertIn("Demonstrativo Financeiro Sintético", html)
+        self.assertIn("Autoavaliação e Ajustes Metodológicos", html)
+        self.assertIn("obrigatório não preenchido", html)
+        # Rodapé base.html
+        self.assertIn("Acessar o sistema &rarr;", html)
+        self.assertIn("global@qaleph.com", html)
 
     # ── 5. Endpoint de Teste Manual para Homologação ─────────────────────────
 

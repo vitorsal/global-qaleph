@@ -17,7 +17,11 @@ from automacao.models import (
     RelatorioPrestacaoContas,
     PainelConfig,
 )
-from automacao.services.governanca_service import obter_destinatarios_comites
+from automacao.services.governanca_service import (
+    obter_destinatarios_comites,
+    extrair_emails_membros_comites,
+    GovernancaRepository,
+)
 from automacao.services.relatorios_service import (
     CAMPOS_OBRIGATORIOS_POR_TIPO,
     TITULOS_RELATORIOS,
@@ -118,9 +122,8 @@ async def verificar_prazos_relatorios_async(
 
             # Regra de negócio: Alerta enfático quando completude < 100% (ou se forçado para teste)
             if pct < 100.0 or forcar_disparo:
-                # Extrai destinatários dos comitês gestor e administrativo
-                destinatarios = obter_destinatarios_comites(db, rede_id)
-                emails_destino = [d["email"] for d in destinatarios if d.get("email")]
+                # Extrai destinatários dos comitês gestor e administrativo via Repositório de Governança
+                emails_destino = GovernancaRepository.extrair_emails_membros_comites(db, rede_id)
 
                 if not emails_destino:
                     emails_destino = [settings.CGT_CONTATO_EMAIL]

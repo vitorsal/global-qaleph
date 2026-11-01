@@ -137,7 +137,10 @@ async def disparar_alerta_teste(
     from datetime import date, timedelta
     from automacao.core.config import settings
     from automacao.models import PainelConfig
-    from automacao.services.governanca_service import obter_destinatarios_comites
+    from automacao.services.governanca_service import (
+        obter_destinatarios_comites,
+        GovernancaRepository,
+    )
     from automacao.services.relatorios_service import (
         TITULOS_RELATORIOS,
         calcular_completude_relatorio,
@@ -160,8 +163,7 @@ async def disparar_alerta_teste(
     if email_destino:
         destinatarios = [email_destino.strip()]
     else:
-        membros = obter_destinatarios_comites(db, rede_id)
-        destinatarios = [m["email"] for m in membros if m.get("email")] or [settings.CGT_CONTATO_EMAIL]
+        destinatarios = GovernancaRepository.extrair_emails_membros_comites(db, rede_id) or [settings.CGT_CONTATO_EMAIL]
 
     link_acesso = f"{settings.SITE_URL}/relatorios?rede={rede_id}&tipo={tipo_norm}"
     assunto, corpo_html = gerar_template_alerta_prazo(
