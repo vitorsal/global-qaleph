@@ -252,3 +252,4 @@ def remover_iniciativa(
     """Remove a iniciativa informada."""
     curriculo_service.remover_iniciativa(db=db, rede_id=rede_id, iniciativa_id=iniciativa_id)
     return {"sucesso": True, "mensagem": "Iniciativa removida com sucesso."}
+

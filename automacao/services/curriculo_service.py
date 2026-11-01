@@ -355,3 +355,4 @@ def obter_estatisticas_iniciativas(db: Session, rede_id: str) -> EstatisticasIni
         total_tecnicos=total_tec,
         total_participantes=total_participantes,
     )
+

@@ -152,3 +152,4 @@ class EstatisticasIniciativasResponse(BaseModel):
     total_discentes: int
     total_tecnicos: int
     total_participantes: int
+

@@ -48,6 +48,7 @@ class DiagnosticoIes(Base):
     papel = Column(String)
     is_coordenadora = Column(Boolean, default=False, nullable=False)
     possui_centro_idiomas = Column(Boolean, default=False, nullable=False)
+    possui_unidade_relacoes_internacionais = Column(Boolean, default=False, nullable=False)
     municipio = Column(String)
     uf = Column(String(2))
     status = Column(String)
@@ -315,8 +316,90 @@ class IniciativaIoc(Base):
     atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
-# Alias semântico para a modelagem institucional da rede
+class EventoIaH(Base):
+    """Eventos internacionais sediados no campus (Dimensão 4 - Internacionalização em Casa)."""
+    __tablename__ = 'eventos_iah'
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_evento IN ('seminario', 'congresso', 'conferencia', 'reuniao_rede', 'aula_magna', 'coloquio')",
+            name="ck_eventos_iah_tipo_evento"
+        ),
+        CheckConstraint("publico_estimado >= 0", name="ck_eventos_iah_publico_estimado"),
+        CheckConstraint("publico_internacional >= 0", name="ck_eventos_iah_publico_internacional"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    instituicao_id = Column(String, nullable=False)
+    titulo = Column(String, nullable=False)
+    tipo_evento = Column(String, nullable=False)  # seminario, congresso, conferencia, reuniao_rede, aula_magna, coloquio
+    data_realizacao = Column(Date, nullable=False)  # essencial para o corte temporal 2017-2024 vs >=2026
+    descricao = Column(Text, nullable=False)
+    publico_estimado = Column(Integer, default=0, nullable=False)
+    publico_internacional = Column(Integer, default=0, nullable=False)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class PresencaEstrangeiro(Base):
+    """Presença de estrangeiros na instituição sem mobilidade formal (Dimensão 4 - IaH)."""
+    __tablename__ = 'presencas_estrangeiros'
+    __table_args__ = (
+        CheckConstraint(
+            "categoria IN ('docente', 'pesquisador', 'tecnico', 'pos_graduando')",
+            name="ck_presencas_estrangeiros_categoria"
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    instituicao_id = Column(String, nullable=False)
+    identificador = Column(String, nullable=True)  # matrícula, passaporte ou SIAPE
+    nome = Column(String, nullable=False)
+    categoria = Column(String, nullable=False)  # docente, pesquisador, tecnico, pos_graduando
+    pais_origem = Column(String, nullable=False)
+    tipo_vinculo = Column(String, nullable=False)  # contratado, pos_doc, matriculado, cooperacao_sem_bolsa, visitante_convidado, mobilidade_formal, outro
+    is_mobilidade_formal = Column(Boolean, default=False, nullable=False)  # Excluído do cômputo da Dimensão 4
+    data_inicio = Column(Date, nullable=False)  # corte temporal 2017-2024 vs >=2026
+    data_fim = Column(Date, nullable=True)
+    observacao = Column(Text, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ProjetoCooperacaoAcademica(Base):
+    """Projetos de cooperação internacional na pós-graduação com membro estrangeiro (Anexo III 6.2.4)."""
+    __tablename__ = 'projetos_cooperacao_academica'
+    __table_args__ = (
+        CheckConstraint(
+            "fomento IN ('nacional', 'internacional', 'ambos')",
+            name="ck_projetos_cooperacao_fomento"
+        ),
+        CheckConstraint(
+            "data_inicio IS NOT NULL OR data_assinatura IS NOT NULL",
+            name="ck_projetos_cooperacao_data"
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    instituicao_id = Column(String, nullable=False)
+    ppg_id = Column(String, nullable=True)
+    nome_projeto = Column(String, nullable=False)
+    fomento = Column(String, nullable=False)  # 'nacional', 'internacional', 'ambos'
+    ies_estrangeira_parceira = Column(String, nullable=False)
+    pais_parceiro = Column(String, nullable=True)
+    data_inicio = Column(Date, nullable=True)
+    data_assinatura = Column(Date, nullable=True)
+    data_fim = Column(Date, nullable=True)
+    descricao = Column(Text, nullable=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# Aliases semânticos para compatibilidade e clareza da modelagem
 InstituicaoRede = DiagnosticoIes
+ProjetoCooperacao = ProjetoCooperacaoAcademica
 
 
 __all__ = [
@@ -336,5 +419,9 @@ __all__ = [
     "DimensaoBaseline",
     "DisciplinaIoc",
     "IniciativaIoc",
+    "EventoIaH",
+    "PresencaEstrangeiro",
+    "ProjetoCooperacaoAcademica",
+    "ProjetoCooperacao",
 ]
 

@@ -25,6 +25,7 @@ from automacao.routers import (
     configuracoes,
     diagnostico,
     curriculo,
+    casa,
     indicadores,
     redes,
     membros,
@@ -58,7 +59,9 @@ async def lifespan(app: FastAPI):
                 ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS indicadores_metas JSONB;
                 CREATE OR REPLACE VIEW planos_acao AS SELECT * FROM plano_acao;
                 ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_centro_idiomas BOOLEAN DEFAULT FALSE NOT NULL;
+                ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_unidade_relacoes_internacionais BOOLEAN DEFAULT FALSE NOT NULL;
                 CREATE OR REPLACE VIEW instituicoes_rede AS SELECT * FROM diagnostico_ies;
+                CREATE OR REPLACE VIEW projetos_cooperacao AS SELECT * FROM projetos_cooperacao_academica;
             """))
             conn.execute(text("""
                 INSERT INTO redes (id, nome, ativa, config)
@@ -156,6 +159,7 @@ app.include_router(planejamento.router)
 app.include_router(configuracoes.router)
 app.include_router(diagnostico.router)
 app.include_router(curriculo.router)
+app.include_router(casa.router)
 app.include_router(indicadores.router)
 app.include_router(redes.router)
 app.include_router(membros.router)

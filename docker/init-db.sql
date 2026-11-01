@@ -156,7 +156,67 @@ CREATE INDEX IF NOT EXISTS idx_iniciativas_ioc_data ON iniciativas_ioc (rede_id,
 
 -- Visualização e compatibilidade de Instituições da Rede
 ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_centro_idiomas BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_unidade_relacoes_internacionais BOOLEAN DEFAULT FALSE NOT NULL;
 CREATE OR REPLACE VIEW instituicoes_rede AS SELECT * FROM diagnostico_ies;
+
+-- Dimensão 4 (IaH - Internacionalização em Casa)
+CREATE TABLE IF NOT EXISTS eventos_iah (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    instituicao_id VARCHAR(64) NOT NULL,
+    titulo VARCHAR(255) NOT NULL,
+    tipo_evento VARCHAR(64) NOT NULL CHECK (tipo_evento IN ('seminario', 'congresso', 'conferencia', 'reuniao_rede', 'aula_magna', 'coloquio')),
+    data_realizacao DATE NOT NULL,
+    descricao TEXT NOT NULL,
+    publico_estimado INTEGER NOT NULL DEFAULT 0 CHECK (publico_estimado >= 0),
+    publico_internacional INTEGER NOT NULL DEFAULT 0 CHECK (publico_internacional >= 0),
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_eventos_iah_rede_data ON eventos_iah (rede_id, data_realizacao);
+CREATE INDEX IF NOT EXISTS idx_eventos_iah_tipo ON eventos_iah (rede_id, tipo_evento);
+
+CREATE TABLE IF NOT EXISTS presencas_estrangeiros (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    instituicao_id VARCHAR(64) NOT NULL,
+    identificador VARCHAR(128),
+    nome VARCHAR(255) NOT NULL,
+    categoria VARCHAR(64) NOT NULL CHECK (categoria IN ('docente', 'pesquisador', 'tecnico', 'pos_graduando')),
+    pais_origem VARCHAR(128) NOT NULL,
+    tipo_vinculo VARCHAR(64) NOT NULL,
+    is_mobilidade_formal BOOLEAN NOT NULL DEFAULT FALSE,
+    data_inicio DATE NOT NULL,
+    data_fim DATE,
+    observacao TEXT,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_presencas_estrangeiros_rede ON presencas_estrangeiros (rede_id, is_mobilidade_formal);
+CREATE INDEX IF NOT EXISTS idx_presencas_estrangeiros_data ON presencas_estrangeiros (rede_id, data_inicio);
+
+-- Dimensão 2 / Diagnóstico (Projetos de Cooperação Internacional na Pós-Graduação - Anexo III 6.2.4)
+CREATE TABLE IF NOT EXISTS projetos_cooperacao_academica (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id),
+    instituicao_id VARCHAR(64) NOT NULL,
+    ppg_id VARCHAR(64),
+    nome_projeto VARCHAR(255) NOT NULL,
+    fomento VARCHAR(64) NOT NULL CHECK (fomento IN ('nacional', 'internacional', 'ambos')),
+    ies_estrangeira_parceira VARCHAR(255) NOT NULL,
+    pais_parceiro VARCHAR(128),
+    data_inicio DATE,
+    data_assinatura DATE,
+    data_fim DATE,
+    descricao TEXT,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_projetos_cooperacao_data CHECK (data_inicio IS NOT NULL OR data_assinatura IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS idx_projetos_coop_rede ON projetos_cooperacao_academica (rede_id, instituicao_id);
+CREATE INDEX IF NOT EXISTS idx_projetos_coop_fomento ON projetos_cooperacao_academica (rede_id, fomento);
+CREATE OR REPLACE VIEW projetos_cooperacao AS SELECT * FROM projetos_cooperacao_academica;
+
 
 -- ------------------------------------------------------------------------------
 -- 6. Seeds iniciais para desenvolvimento
