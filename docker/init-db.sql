@@ -478,6 +478,25 @@ CREATE TABLE IF NOT EXISTS acoes_comunicacao (
 CREATE INDEX IF NOT EXISTS idx_acoes_comunicacao_rede ON acoes_comunicacao (rede_id);
 CREATE INDEX IF NOT EXISTS idx_acoes_comunicacao_data ON acoes_comunicacao (rede_id, data_publicacao DESC);
 
+-- Peças e Relatórios de Prestação de Contas (CAPES-Global.edu)
+CREATE TABLE IF NOT EXISTS relatorios_prestacao_contas (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rede_id VARCHAR(64) NOT NULL REFERENCES painel_config(rede_id) ON DELETE CASCADE,
+    tipo_relatorio VARCHAR(64) NOT NULL CHECK (tipo_relatorio IN ('PRESTACAO_CONTAS_FINANCEIRA', 'RELATORIO_ANUAL_MONITORAMENTO', 'AVALIACAO_INTERMEDIARIA', 'AVALIACAO_FINAL', 'INDICADORES_EVOLUCAO')),
+    ano_referencia INTEGER,
+    titulo VARCHAR(255),
+    prazo_limite DATE,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE', 'EM_PREENCHIMENTO', 'CONCLUIDO', 'ENVIADO', 'APROVADO')),
+    conteudo JSONB NOT NULL DEFAULT '{}'::jsonb,
+    percentual_completude NUMERIC(5, 2) NOT NULL DEFAULT 0.0,
+    campos_preenchidos INTEGER NOT NULL DEFAULT 0,
+    campos_totais INTEGER NOT NULL DEFAULT 0,
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_relatorios_rede_tipo ON relatorios_prestacao_contas (rede_id, tipo_relatorio);
+CREATE INDEX IF NOT EXISTS idx_relatorios_rede_ano ON relatorios_prestacao_contas (rede_id, ano_referencia);
+
 
 
 -- ------------------------------------------------------------------------------

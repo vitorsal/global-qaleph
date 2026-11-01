@@ -94,6 +94,20 @@ from automacao.schemas.governanca import (
     AcaoComunicacaoCreate,
     AcaoComunicacaoResponse,
 )
+from automacao.schemas.relatorios import (
+    TipoRelatorioPrestacaoEnum,
+    StatusRelatorioEnum,
+    FormatoExportacaoEnum,
+    PrestacaoContasFinanceiraConteudo,
+    RelatorioAnualMonitoramentoConteudo,
+    AvaliacaoIntermediariaConteudo,
+    AvaliacaoFinalConteudo,
+    IndicadoresEvolucaoConteudo,
+    ItemStatusRelatorio,
+    StatusRelatoriosResponse,
+    SalvarRelatorioPayload,
+    RelatorioDetalheResponse,
+)
 
 __all__ = [
     "GoogleAuthPayload",
@@ -147,4 +161,16 @@ __all__ = [
     "IdiomaComunicacaoEnum",
     "AcaoComunicacaoCreate",
     "AcaoComunicacaoResponse",
+    "TipoRelatorioPrestacaoEnum",
+    "StatusRelatorioEnum",
+    "FormatoExportacaoEnum",
+    "PrestacaoContasFinanceiraConteudo",
+    "RelatorioAnualMonitoramentoConteudo",
+    "AvaliacaoIntermediariaConteudo",
+    "AvaliacaoFinalConteudo",
+    "IndicadoresEvolucaoConteudo",
+    "ItemStatusRelatorio",
+    "StatusRelatoriosResponse",
+    "SalvarRelatorioPayload",
+    "RelatorioDetalheResponse",
 ]
