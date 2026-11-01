@@ -1166,7 +1166,7 @@
     /**
      * Um envelope: o total em destaque e o rateio recolhido.
      */
-    function envelopeOrcHTML(primeiro, dados) {
+    function envelopeOrcHTML(primeiro, dados, adicional) {
         dados = dados || {};
         const anos = comEscolhido(exerciciosDaRede().map(String),
                                   dados.exercicio && String(dados.exercicio));
@@ -1192,15 +1192,27 @@
                 + '>' + esc(f.label) + '</option>';
         }).join('');
 
-        return '<fieldset class="cf-orc-env">'
-            + '<legend class="cf-orc-legenda">Orçamento da Rede</legend>'
+        const tituloLegenda = adicional
+            ? 'Novo Orçamento / Recurso Adicional'
+            : (primeiro ? 'Orçamento da Rede' : 'Outro Orçamento da Rede');
+
+        const botaoTirarEnv = adicional
+            ? '<button type="button" class="cf-orc-btn-tirar-env" data-orc-tirar-env title="Remover este orçamento adicional">'
+                + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i> Remover orçamento</button>'
+            : '';
+
+        return '<fieldset class="cf-orc-env"' + (adicional ? ' data-novo="sim"' : '') + '>'
+            + '<legend class="cf-orc-legenda">'
+              + '<span>' + esc(tituloLegenda) + '</span>'
+              + botaoTirarEnv
+            + '</legend>'
             + '<div class="cf-orc-cab">'
               + '<label class="cf-orc-label-total">Valor total aprovado<span class="mb-req">*</span>'
                 + '<span class="fc-moeda">'
                 + '<span class="fc-moeda-simbolo">R$</span>'
                 + '<input type="text" inputmode="decimal"'
                   + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00"'
-                  + ' value="' + esc(total) + '" required>'
+                  + ' value="' + esc(total) + '"' + (adicional ? '' : ' required') + '>'
                 + '</span></label>'
               + '<label class="cf-orc-label-fonte">Agência financiadora<span class="mb-req">*</span>'
                 + '<select class="cf-orc-fonte">'
@@ -1429,7 +1441,8 @@
      * das quatro rubricas do edital se escreve assim.
      */
     function idSemRubrica(d) {
-        return [d.exercicio, pedacoDeId(d.fonte), 'sem-rubrica',
+        const fonteId = d.fonte_nome ? (d.fonte + '-' + pedacoDeId(d.fonte_nome)) : pedacoDeId(d.fonte);
+        return [d.exercicio, fonteId, 'sem-rubrica',
                 pedacoDeId(d.escopo), pedacoDeId(d.nome)]
             .concat(d.ies && d.ies !== d.nome ? [pedacoDeId(d.ies)] : [])
             .join('__');
@@ -1524,6 +1537,19 @@
      * aquele pedido não pode gastar — agência estadual, contrapartida e repasse
      * obedecem a regras diferentes.
      */
+    function adicionarEnvelopeOrcamento(container) {
+        if (!container) return null;
+        const temp = document.createElement('div');
+        temp.innerHTML = envelopeOrcHTML(false, null, true);
+        const novoEl = temp.firstElementChild;
+        container.appendChild(novoEl);
+        conferirEnvelope(novoEl);
+        novoEl.scrollIntoView({ block: 'nearest', behavior: suavidade() });
+        const campoTotal = novoEl.querySelector('.cf-orc-total');
+        if (campoTotal) campoTotal.focus();
+        return novoEl;
+    }
+
     function montarPainelOrcamento(painel) {
         const doBanco = envelopesDoBanco();
         // Os documentos que estavam na tela quando ela abriu. O que não
@@ -1538,9 +1564,15 @@
             ? doBanco.map(function (g, i) { return envelopeOrcHTML(i === 0, g); }).join('')
             : envelopeOrcHTML(true);
 
+        const botaoNovoEnv = doBanco.length
+            ? '<button type="button" class="cf-orc-mais cf-orc-mais-env" data-orc-novo-env style="margin-bottom: 16px;">'
+                + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Acrescentar outro orçamento (outra agência/fonte)</button>'
+            : '';
+
         painel.innerHTML = ''
             + '<form class="mb-form cf-orc">'
               + '<div class="cf-orc-envelopes">' + corpo + '</div>'
+              + botaoNovoEnv
               + '<div class="mb-acoes">'
                 + '<button type="submit" class="mb-btn mb-btn-primario">'
                   + (doBanco.length ? 'Salvar orçamento' : 'Cadastrar orçamento')
@@ -1624,6 +1656,22 @@
                     });
                 }
                 conferirEnvelope(env);
+                return;
+            }
+            const tirarEnv = ev.target.closest('[data-orc-tirar-env]');
+            if (tirarEnv) {
+                ev.preventDefault();
+                const env = tirarEnv.closest('.cf-orc-env');
+                if (env) {
+                    env.remove();
+                    form.querySelectorAll('.cf-orc-env').forEach(conferirEnvelope);
+                }
+                return;
+            }
+            const novoEnv = ev.target.closest('[data-orc-novo-env]');
+            if (novoEnv) {
+                ev.preventDefault();
+                adicionarEnvelopeOrcamento(envelopes);
                 return;
             }
             const maisLinha = ev.target.closest('[data-orc-linha]');
@@ -1887,8 +1935,27 @@
         const form = alternarCadastro(sec, b, escopo);
         if (!form) return;
         if (b.colecao === 'orcamento') {
-            const det = form.querySelector('.cf-orc-detalhes');
-            if (det) det.open = true;
+            const doBanco = envelopesDoBanco();
+            if (doBanco.length) {
+                // Usuário já tem orçamento cadastrado e clicou em "Cadastrar orçamento" no cabeçalho
+                // para cadastrar mais orçamento: garante que um novo envelope em branco existe
+                const envelopes = form.querySelector('.cf-orc-envelopes');
+                let novoEnv = envelopes && envelopes.querySelector('.cf-orc-env[data-novo="sim"]');
+                if (!novoEnv && envelopes) {
+                    novoEnv = adicionarEnvelopeOrcamento(envelopes);
+                }
+                if (novoEnv) {
+                    const campo = novoEnv.querySelector('.cf-orc-total') || novoEnv.querySelector('input, select');
+                    if (campo) {
+                        campo.focus({ preventScroll: true });
+                        novoEnv.scrollIntoView({ block: 'nearest', behavior: suavidade() });
+                        return;
+                    }
+                }
+            } else {
+                const det = form.querySelector('.cf-orc-detalhes');
+                if (det) det.open = true;
+            }
         }
         const primeiro = form.querySelector('input, select, textarea');
         if (primeiro) primeiro.focus({ preventScroll: true });
@@ -2455,6 +2522,13 @@
         const form = alternarCadastro(sec, b, escopo, true);
         if (!form) return;
 
+        // Se havia um envelope em branco adicional não preenchido, remove para focar na edição do existente
+        const novoVazio = form.querySelector('.cf-orc-env[data-novo="sim"]');
+        if (novoVazio) {
+            const tot = moeda(novoVazio.querySelector('.cf-orc-total'));
+            if (!tot) novoVazio.remove();
+        }
+
         const det = form.querySelector('.cf-orc-detalhes');
         if (det) {
             det.open = true;
@@ -2591,9 +2665,7 @@
                      : '<button type="button" class="tb-btn tb-btn-cadastro"'
                        + ' data-cadastro aria-expanded="false"'
                        + ' aria-controls="' + idPainel + '">'
-                       + (b.colecao === 'orcamento' && itens.length
-                           ? '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar detalhes do orçamento'
-                           : '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Cadastrar ' + esc(b.acao || b.singular))
+                       + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Cadastrar ' + esc(b.acao || b.singular)
                        + '</button>')
                   + (b.completa
                      ? '<a class="tb-btn tb-btn-link" href="' + esc(b.completa.href)
