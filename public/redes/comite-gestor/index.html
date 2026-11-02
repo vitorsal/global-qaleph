@@ -5,17 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Indicação para o Comitê · Qaleph Global</title>
     <meta name="robots" content="noindex, nofollow">
-    <!-- Pagina PUBLICA: sem gate.js, sem nav.js, sem db.js — ninguem precisa
-         de sessao para preencher este formulario. rotas.js so' resolve o
-         slug da rede a partir do endereco; callables.js chama a funcao no
-         servidor, que e' quem de fato grava e valida. -->
-    <!-- Antes do acessibilidade.js, e sem defer: o idioma tem de valer antes
-         da primeira pintura, mesmo padrao de redes/index.html. -->
+    <!-- Página pública: sem autenticação ou gate.js; submissão via backend/callables.js -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de
-         pular — o mesmo em toda pagina publica, esta incluida (ver o cabecalho
-         do proprio arquivo). Substitui o link de pular que esta pagina tinha
-         por conta propria, no mesmo padrao de privacidade.html/termos.html. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
@@ -27,16 +19,11 @@
 </head>
 <body class="cgp-body">
 
-<!-- Seletor de idioma, canto superior direito — fora do <header>, que tem
-     overflow:hidden e cortaria um filho position:fixed. O acessibilidade.js
-     cuida do link de pular e do botão de recursos (canto inferior esquerdo,
-     ver acessibilidade.js), então não há um aqui feito à mão. -->
+<!-- Seletor de idioma fora do header para evitar corte por overflow:hidden -->
 <div class="cgp-idioma" data-qg-idioma></div>
 
 <header class="cgp-topo">
-  <!-- Rotas de colaboração entre instituições — o mesmo princípio do globo
-       interativo da porta de entrada (hero-widget.js), em duas dimensões.
-       Puramente decorativo: aria-hidden, fora da ordem de leitura. -->
+  <!-- Rotas de colaboração 2D puramente decorativas (aria-hidden) -->
   <svg class="cgp-rotas" viewBox="0 0 1400 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <path d="M504,112 Q792,20 1036,72 T1354,44" fill="none" stroke="#7DCFFF" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
     <path d="M582,128 Q914,64 1222,100" fill="none" stroke="#7DCFFF" stroke-width="1" stroke-linecap="round" opacity=".35"/>
@@ -48,57 +35,32 @@
     <circle cx="478" cy="58" r="2" fill="#42A5F5" opacity=".8"/>
   </svg>
   <div class="cgp-topo-interno">
-    <!-- Preenchido por JS só quando a rede é coordenada pela UFG (ver
-         `logosInstitucionaisHTML` em comite-gestor.js) — os cinco arquivos
-         são de UMA universidade, e mostrá-los numa rede de outra coordenadora
-         seria a mesma armadilha que hero-widget.js já documentou e evitou
-         trocando o padrão de `logos:true` para `logos:false`. -->
+    <!-- Logos institucionais carregados dinamicamente apenas quando coordenada pela UFG -->
     <div class="cgp-logos" id="cgp-logos" hidden></div>
-    <!-- "Qaleph Tecnologia" é o padrão de quem opera a plataforma; JS troca
-         pelo nome da rede assim que `redes/{rede}` carrega (`montarMarca`
-         em comite-gestor.js) — mesma queda para o operador que o rodapé já
-         faz quando a rede não declara `contato_nome`. -->
+    <!-- Marca padrão substituída pelo nome da rede via montarMarca -->
     <p class="cgp-marca">CAPES Global <span class="cgp-marca-sep">·</span> <span id="cgp-marca-rede">Qaleph Tecnologia</span></p>
     <p class="cgp-marca-completo" id="cgp-marca-completo" hidden></p>
   </div>
 </header>
 
 <main class="cgp-layout" id="conteudo">
-  <!-- Logos das instituições da rede (coordenadora + associadas), à esquerda
-       do globo. Preenchida por JS a partir de `redes/{rede}.instituicoes_
-       associadas` (`montarInstituicoes` em comite-gestor.js) — só existe
-       arquivo local para as siglas que o próprio JS conhece; sigla sem logo
-       correspondente simplesmente não aparece, mesma queda silenciosa que o
-       resto do arquivo já usa. Acompanha a visibilidade do globo: mesma
-       faixa de telas largas, escondida por CSS abaixo de 960px. -->
+  <!-- Logos das instituições associadas carregados via JS para telas grandes -->
   <div class="cgp-instituicoes-col" id="cgp-instituicoes-col" hidden>
     <div class="cgp-instituicoes" id="cgp-instituicoes"></div>
   </div>
 
-  <!-- Globo interativo da porta de entrada (hero-widget.js), reaproveitado
-       aqui só como companhia visual — sem áudio, vídeo, CTA nem a barra de
-       logos dele (a nossa já mora no cabeçalho). Montado por JS, e só em
-       telas largas: WebGL + Three.js não valem o custo de banda pra quem
-       está preenchendo o formulário no celular. -->
+  <!-- Globo 3D decorativo (WebGL/Three.js) restrito a telas largas -->
   <div class="cgp-globo-col" id="cgp-globo-col" hidden>
     <div class="cgp-globo-embed" id="cgp-globo"></div>
   </div>
 
-  <!-- O <h1> mora no fonte, não no JS: é o cabeçalho que o leitor de tela e
-       o conferidor (conferir-acessibilidade.js, regra 4) procuram antes de
-       qualquer script rodar, e esta página não carrega o nav.js que o
-       injetaria nas outras telas. O JS só completa o texto com o nome da
-       rede (`telaFormulario` em comite-gestor.js) e pinta o resto dentro de
-       #cgp-conteudo; assim o título também fica de pé nas telas de estado
-       (carregando, rede não encontrada, recebido). -->
+  <!-- h1 estático no fonte para conformidade de acessibilidade pré-JS -->
   <section class="tl-card cgp-card">
     <h1 class="cgp-titulo" id="cgp-titulo">Indicação para o Comitê</h1>
     <div id="cgp-conteudo" tabindex="-1" aria-live="polite"></div>
   </section>
 </main>
 
-<!-- Rodapé institucional -- fora do <main>, o mesmo <footer class="lp-rodape">
-     da porta de entrada (redes/index.html), com as mesmas classes. -->
 <footer class="lp-rodape">
   <div class="lp-env">
     <p class="lp-legal">

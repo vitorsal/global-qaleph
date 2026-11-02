@@ -6,12 +6,9 @@
     <title>Plano de Ação · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
@@ -21,67 +18,25 @@
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
-    <!-- ODS e politicas vem de /assets/dados/, via CGT_LISTAS. -->
+    <!-- Listas de ODS e políticas carregadas via CGT_LISTAS (/assets/dados/) -->
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
-    <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 
 <main id="conteudo" class="pa-main">
-    <!-- O titulo e injetado pelo nav.js na topbar -->
     <div class="pa-header-row">
         <div class="pa-header">
         </div>
     </div>
 
-    <!--
-      OS QUATRO KPIs SAIRAM.
-
-      Um KPI existe para resumir o que e' numeroso demais para ver. Uma rede tem
-      no maximo SEIS temas, e os seis estao logo abaixo, um cartao cada, com
-      nome, numero, progresso em % e barra. Os quatro cartoes contavam o que
-      estava a' vista:
-
-        Temas            a contagem dos cartoes de baixo;
-        Planos de acao   a soma do numero que cada cartao ja mostra;
-        Progresso medio  uma media sobre seis valores que cada cartao ja exibe —
-                         e que APAGA o que importa: quatro temas a 50% e dois a
-                         0% com dois a 100% dao o mesmo 47%, e sao situacoes
-                         opostas;
-        Pendencias       alarme falso por construcao: contava tema sem
-                         coordenador, e o cadastro de tema nao pede coordenador.
-                         O cartao ficava vermelho no estado normal.
-
-      No lugar, uma linha que SO' EXISTE quando ha o que dizer. Cartao que fala
-      sempre, inclusive sem ter o que falar, e' cartao que se para de ler; linha
-      que so' aparece na excecao se le toda vez, porque aparecer ja e' a
-      informacao. Mesma disciplina das telas de dimensao: nenhuma tela afirma
-      nada sem ter o que afirmar.
-    -->
+    <!-- Linha contextual de status exibida sob demanda em substituição a contadores estáticos -->
     <div class="pa-faltas" id="pa-faltas"></div>
 
-    <!-- DISTÂNCIA ATÉ A META.
-
-         O cartão de tema mostra `progressoTema` — a média do progresso que os
-         coordenadores digitaram nos planos. É autorrelato. A CAPES mede outra
-         coisa: os indicadores do tema, com valor, meta e unidade. E esses só
-         existem dentro de `.pa-tema-corpo`, que é display:none enquanto o
-         cartão está recolhido: hoje custa abrir os seis e ler dezessete linhas
-         para saber quanto falta.
-
-         Zero campos em comum com o cartão recolhido. Nem o nome do tema se
-         repete — só o número, que aqui é endereço de clique, não conteúdo.
-
-         Não existe prazo, histórico nem série temporal nestes dados. Então a
-         peça mede DISTÂNCIA, nunca velocidade: nenhuma palavra dela diz
-         "atrasado", "em risco" ou "no ritmo".
-
-         Nasce hidden: nenhuma tela afirma ausência antes de ter lido. -->
+    <!-- Distância até a meta: métricas objetivas dos indicadores do tema em relação ao edital CAPES -->
     <section class="pa-metas" id="pa-metas" aria-labelledby="pa-metas-rot" hidden>
         <div class="pa-metas-head">
             <h2 class="pa-metas-rot" id="pa-metas-rot">Distância até a meta</h2>
@@ -91,7 +46,6 @@
         <div class="pa-metas-pe" id="pa-metas-pe"></div>
     </section>
 
-    <!-- Filtros -->
     <div class="pa-filtros">
         <select id="filtro-ods" aria-label="Filtrar por ODS">
             <option value="">Todas as ODS</option>
@@ -118,14 +72,10 @@
         </select>
     </div>
 
-    <!-- Lista de temas -->
-
-
     <div class="pa-temas" id="pa-temas-host">
         <div class="pa-vazio">Carregando temas…</div>
     </div>
 
-    <!-- Seção: PEI por IES -->
     <section class="pa-pei-secao" id="pa-pei-secao">
         <details class="pa-pei-details">
             <summary class="pa-pei-summary">

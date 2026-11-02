@@ -6,12 +6,9 @@
     <title>Orçamento e execução · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
@@ -22,29 +19,19 @@
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
     <script defer src="/assets/js/xlsx.js"></script>
     <script defer src="/assets/js/tabela.js"></script>
     <script defer src="/assets/js/cadastro-campos.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
-    <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 <main id="conteudo" class="tl-main">
-    <!-- Sem `<div class="tl-header">` vazio: ele nao tinha conteudo nenhum e
-         mesmo assim disputava a linha com os filtros, espremendo os tres em
-         duas fileiras. `teste.css` ja' escondia o cabecalho vazio, mas so' sob
-         `.cp-main` — e esta tela e' `.tl-main`. Div que existe para nao mostrar
-         nada e' div que so' pode atrapalhar. -->
     <div class="tl-header-row">
         <div class="tl-filtros">
-            <!-- A origem primeiro, porque e' o corte que muda o SIGNIFICADO do
-                 numero. Exercicio e rubrica recortam o mesmo dinheiro; a fonte
-                 separa dinheiros que obedecem a regras diferentes e nao se
-                 somam para efeito de teto. -->
+            <!-- Filtro por fonte de recursos para segregação de regras e tetos -->
             <select id="filtro-fonte" aria-label="Filtrar por origem do recurso">
                 <option value="">CAPES-Global e outras origens</option>
                 <option value="capes">Só CAPES-Global</option>
@@ -59,25 +46,7 @@
         </div>
     </div>
 
-    <!--
-      A RAZÃO DO EXERCÍCIO — indentada, e não escrita.
-
-      Primeiro eram cinco cartões iguais, e o desenho dizia que aprovado,
-      reservado, executado, disponível e sem prestar contas eram cinco medidas
-      irmãs. Não são: o aprovado é o TODO, reservado + executado + disponível é
-      a PARTIÇÃO dele, e o que falta prestar é uma fatia de DENTRO do executado.
-
-      A primeira correção resolveu isso com gramática — "R$ 15.600,00 DOS
-      R$ 28.600,00 executados" — e trocou um defeito por outro: virou texto para
-      LER, de 21px, numa página cujo resto é cartão, barra e tabela, tudo feito
-      para bater o olho. Fora do sistema visual da própria tela.
-
-      Agora quem carrega a contenção é a FORMA. A linha do que falta prestar
-      nasce recuada sob a do executado, ligada por um fio: ninguém soma um filho
-      com o pai. Os valores vão à direita, em coluna, com algarismo de largura
-      fixa — é assim que a diferença de 8.333x entre o teto e o reservado se lê
-      sem que nada precise gritar. Seis linhas, nenhuma para ler.
-    -->
+    <!-- Resumo financeiro do exercício: segregação entre teto aprovado, reservado e executado -->
     <section class="tl-secao tl-card orc-razao" id="orc-razao"
              aria-labelledby="orc-rz-tit">
         <p class="sr-only" id="orc-rz-sr" role="status" aria-live="polite"></p>
@@ -96,11 +65,7 @@
 
     <div class="tl-aviso" id="orc-aviso" hidden></div>
 
-    <!--
-      Onde está o dinheiro de cada instituição — vem antes da rubrica porque a
-      distribuição entre as IFES é a pergunta que a Rede responde à CAPES, e a
-      rubrica é o detalhe de dentro dela.
-    -->
+    <!-- Distribuição orçamentária por IES (exigência de prestação de contas CAPES) -->
     <section class="tl-secao tl-card" id="orc-ifes" tabindex="-1"></section>
 
     <section class="tl-secao tl-card" id="orc-rubricas"></section>

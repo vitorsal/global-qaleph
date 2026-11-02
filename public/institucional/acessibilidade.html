@@ -6,9 +6,7 @@
 <title>Acessibilidade — Global.Qaleph</title>
 <meta name="description" content="Recursos de acessibilidade do sistema Global.Qaleph: tradução para Libras, alto contraste, tamanho de texto, leitura em voz alta e atalhos de teclado. Padrões seguidos, limitações conhecidas e como relatar uma barreira.">
 <link rel="stylesheet" href="/assets/css/documento.css">
-<!-- No <head> e sem defer, ao contrário dos outros scripts desta página, que
-     ficam no fim do <body>: o idioma tem de valer antes da primeira pintura.
-     É ele que acerta <html lang>, por onde o leitor de tela escolhe a voz. -->
+<!-- Sem defer: define lang no head antes do render para acessibilidade -->
 <script src="/assets/js/i18n.js"></script>
 </head>
 <body>
@@ -24,9 +22,7 @@
 <main id="conteudo" class="doc-folha">
 
   <h1 class="doc-titulo" data-t>Acessibilidade</h1>
-  <!-- Trava contra tradução defasada. Esta página não é peça jurídica, mas
-       declara conformidade com a e-MAG e a WCAG — e declaração de conformidade
-       desatualizada em inglês afirma o que já não é verdade. -->
+  <!-- data-doc-data: trava i18n para conformidade e-MAG/WCAG -->
   <p class="doc-data" data-doc="acessibilidade" data-doc-data="2026-08-19" data-t>Última atualização: 19 de agosto de 2026</p>
   <p class="doc-aviso-traducao" id="qg-aviso-traducao" role="note" hidden></p>
 
@@ -173,7 +169,6 @@
 </main>
 
 <script src="/assets/js/aviso-cookies.js" defer></script>
-<!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
 <script src="/assets/js/acessibilidade.js"></script>
 </body>
 </html>

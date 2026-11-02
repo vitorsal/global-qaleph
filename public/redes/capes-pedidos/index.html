@@ -6,73 +6,37 @@
     <title>Pedidos · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/capes-pedidos.css">
-    <!-- Moldura do modal de pedido: as classes `srv-*` e `pdc-*` sao as mesmas
-         da vitrine, e a folha e' a mesma. Copiar o modal sem copiar o estilo
-         daria um formulario com a forma certa e a aparencia de outro sistema. -->
     <link rel="stylesheet" href="/assets/css/style-coordenador.css">
-    <!-- `telas.css` faltava, e era a raiz de a tela nao se parecer com o
-         sistema: sem ela, `.tl-main`, `.tl-card`, `.tl-kpis` e a familia `.tb-*`
-         simplesmente nao existiam aqui, e cada peca teve de ser reinventada na
-         folha propria. Vem DEPOIS de capes-pedidos.css: onde as duas falam do
-         mesmo elemento, quem manda e' a do sistema. -->
     <link rel="stylesheet" href="/assets/css/telas.css">
     <link rel="stylesheet" href="/assets/css/teste.css">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
-    <!-- As listas do IBGE (paises, estados, municipios).
-         Faltava aqui, e a falta era invisivel: `paisesParaSelect` cai na
-         tabela da Portaria quando a lista do IBGE nao veio, entao o campo de
-         pais aparecia cheio e ninguem procurou o defeito. O `<select>` de UF
-         nao tem essa rede: nascia vazio, e "Estado da atividade (Brasil)" era
-         uma lista de nada. A ponte PAIS_ALIAS de `pedido-novo.js` foi escrita
-         para casar os nomes do IBGE com os da Portaria — sem esta tag ela
-         nunca rodou em producao uma unica vez. -->
+    <!-- Listas do IBGE para autocomplete de UF e compatibilidade com a Portaria -->
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/pedido-itens.js"></script>
     <script defer src="/assets/js/pedido-catalogo.js"></script>
     <script defer src="/assets/js/pedido-tabelas.js"></script>
     <script defer src="/assets/js/pedido-novo.js"></script>
-    <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 
-<!-- Topbar + sidebar de navegacao injetados por /assets/js/nav.js -->
-
-<!--
-  A tela vive na anatomia do sistema: `.tl-main` com `.tl-header-row`,
-  `.tl-kpis` e seções em `.tl-card`. Antes era o layout de uma página que
-  existia sozinha — `.cp-layout` com barra lateral própria — pregado ao lado da
-  barra do sistema por overrides de `body.has-cg-sidebar`. Duas trilhas
-  verticais e duas gramáticas visuais na mesma tela.
--->
 <main id="conteudo" class="tl-main cp-main">
     <div id="cp-status" class="cp-status" role="status" aria-live="polite"></div>
 
     <div class="tl-header-row">
         <div class="tl-header"></div>
-        <!-- O filtro de status era a barra lateral. Vira o `<select>` que
-             riscos, convênios e plano de ação já usam, com o mesmo id e o mesmo
-             rótulo. Carrega TODOS os status: as pastilhas de KPI agrupam
-             apenas quatro estados e nunca alcançaram "Devolvido" nem
-             "Rejeitado" — a barra era o único caminho para os dois. E abaixo de
-             960px ela era escondida, então no telefone a tela ficava sem filtro
-             nenhum; um `<select>` funciona em qualquer largura. -->
         <div class="tl-filtros">
             <select id="filtro-status" aria-label="Filtrar por status">
                 <option value="">Todos os status</option>
@@ -80,9 +44,6 @@
         </div>
     </div>
 
-    <!-- KPIs: leitura, não controle. Eram clicáveis e filtravam o mesmo campo
-         que a barra lateral, um cancelando o outro — nenhuma outra tela do
-         sistema tem KPI clicável. -->
     <div class="tl-kpis" id="cp-kpis"></div>
 
     <section class="tl-secao tl-card">
@@ -103,7 +64,6 @@
     </section>
 </main>
 
-<!-- Painel lateral de detalhes -->
 <div class="cp-overlay" id="cp-overlay"></div>
 <div class="cp-painel" id="cp-painel">
     <div class="cp-painel-header" id="painel-header"></div>

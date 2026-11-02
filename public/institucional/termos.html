@@ -6,9 +6,7 @@
 <title>Termos de Serviço — Global.Qaleph</title>
 <meta name="description" content="Condições de uso do sistema Global.Qaleph: quem pode acessar, o que se espera de cada parte, de quem são os dados e como o acesso termina.">
 <link rel="stylesheet" href="/assets/css/documento.css">
-<!-- No <head> e sem defer, ao contrário dos outros scripts desta página, que
-     ficam no fim do <body>: o idioma tem de valer antes da primeira pintura.
-     É ele que acerta <html lang>, por onde o leitor de tela escolhe a voz. -->
+<!-- Sem defer: define lang no head antes do render para acessibilidade -->
 <script src="/assets/js/i18n.js"></script>
 </head>
 <body>
@@ -24,7 +22,7 @@
 <main id="conteudo" class="doc-folha">
 
   <h1 class="doc-titulo" data-t>Termos de Serviço</h1>
-  <!-- Trava contra tradução defasada. Ver a nota em privacidade.html. -->
+  <!-- data-doc-data: trava i18n contra tradução defasada -->
   <p class="doc-data" data-doc="termos" data-doc-data="2026-08-16" data-t>Última atualização: 16 de agosto de 2026</p>
   <p class="doc-aviso-traducao" id="qg-aviso-traducao" role="note" hidden></p>
 
@@ -224,7 +222,6 @@
 </main>
 
 <script src="/assets/js/aviso-cookies.js" defer></script>
-<!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
 <script src="/assets/js/acessibilidade.js"></script>
 </body>
 </html>

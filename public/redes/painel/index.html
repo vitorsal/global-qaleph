@@ -6,41 +6,32 @@
     <title>Painel de Acompanhamento · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/painel.css">
-    <!-- Os blocos visuais (KPIs, mapa, Comitê Gestor, tema ano a ano, globo). -->
     <link rel="stylesheet" href="/assets/css/painel-visuais.css">
     <link rel="stylesheet" href="/assets/css/teste.css">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
-    <!-- ODS e politicas vem de /assets/dados/, via CGT_LISTAS. -->
+    <!-- Listas de ODS e políticas carregadas via CGT_LISTAS (/assets/dados/) -->
     <script defer src="/assets/js/listas.js"></script>
-    <!-- A taxonomia das 7 dimensões, para a seção de pendências saber o que
-         cada uma espera. Mesmo arquivo que as telas de dimensão usam: uma
-         segunda lista aqui deixaria de cobrar o bloco novo que só entrasse lá. -->
+    <!-- Taxonomia unificada das 7 dimensões para cálculo de pendências -->
     <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
-    <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
-    <!-- Observabilidade e métricas de experiência do usuário (Clarity - apenas Produção) -->
+    <!-- Observabilidade Microsoft Clarity (produção) -->
     <script defer src="/assets/js/clarity.js"></script>
 </head>
 <body>
 
 <main id="conteudo" class="pn-main">
-    <!-- O titulo e injetado pelo nav.js na topbar (id pn-titulo) -->
     <header class="pn-header">
         <div class="pn-header-dir">
             <strong id="pn-periodo">—</strong>
@@ -48,42 +39,9 @@
         </div>
     </header>
 
-    <!--
-      A faixa de KPIs saiu daqui. Eram seis contadores — IES, PPGs, temas,
-      beneficiários, convênios, orçamento — e quatro deles são o CENSO da
-      rede: números definidos no provisionamento que não se movem nos quatro
-      anos do projeto. Esta tela se chama Painel de Acompanhamento, e
-      acompanhar é responder "como vamos indo", não "quem somos". Os outros
-      dois se movem, mas já são o assunto de seções inteiras logo abaixo, com
-      tabela e barra de execução.
-
-      Nenhum número se perdeu: cada um tem tela própria, onde aparece com a
-      lista atrás dele — que é o que se faz depois de ler o número. E o radar
-      de maturidade, que é o instrumento pelo qual a CAPES avalia a rede,
-      passa a ser a primeira coisa da tela em vez da sétima.
-    -->
     <div id="pn-body">
 
-        <!-- O ROTEIRO DE IMPLANTAÇÃO.
-
-             Uma rede recém-aprovada não tem nada cadastrado — e o painel
-             dedicava quase toda a altura a enumerar isso: quatro temas com
-             tarja PEND., sete cartões de "nada cadastrado nesta dimensão",
-             quatro "nada cadastrado ainda", "2 de 26 itens preenchidos", "sem
-             ORCID: 2", "sem Lattes: 2". Nada disso é problema; é o estado
-             inicial de quem acabou de começar, dito como se fosse falha.
-
-             No lugar, a ordem do que fazer. Os passos NÃO são marcados à mão:
-             cada um se dá por feito quando o dado existe, e por isso nunca
-             ficam desencontrados de quem já cadastrou. O primeiro que faltar é
-             o de agora; os seguintes ficam quietos.
-
-             Sair do roteiro é decisão de quem lê, guardada só no navegador
-             dela: é preferência de leitura, não estado da rede, e gravá-la no
-             Firestore faria a escolha de uma pessoa valer para todo o comitê.
-
-             Com a rede vazia e o roteiro dispensado, o painel fica em branco,
-             com uma linha para trazê-lo de volta. -->
+        <!-- Roteiro de implantação guiado: passos automáticos baseados na existência de dados -->
         <section class="pn-roteiro" id="pn-roteiro" hidden
                  aria-labelledby="pn-rot-tit">
             <div class="pn-rot-head">
@@ -96,23 +54,13 @@
             <ol class="pn-rot-passos" id="pn-rot-passos"></ol>
         </section>
 
-        <!-- Volta o roteiro. Vazio, some por :empty. -->
         <p class="pn-rot-voltar" id="pn-rot-voltar"></p>
 
-
-        <!-- OS QUATRO NÚMEROS DO DINHEIRO.
-
-             Em cima de tudo porque é o que se abre o painel para ver. O total
-             são as linhas de escopo `tema`; o Comitê Gestor tem cartão próprio
-             em vez de entrar na soma, que é a mesma separação que a proposta
-             faz entre 6.3.2 e 6.3.3 e que as duas tabelas de orçamento já
-             adotam mais abaixo. -->
+        <!-- Totais consolidados de orçamento: temas e comitê gestor segregados -->
         <section class="pn-secao" id="pn-vis-kpis-secao" hidden aria-label="Resumo financeiro da Rede">
             <div class="pn-kpis" id="pn-vis-kpis"></div>
         </section>
 
-
-        <!-- Área 1 — Radar + Temas -->
         <section class="pn-secao pn-area-1" id="pn-area-1" aria-label="Maturidade e plano de ação">
             <div class="pn-radar-wrap" id="pn-radar-wrap">
                 <h2>Maturidade da internacionalização</h2>
@@ -127,8 +75,6 @@
                     </div>
                 </div>
 
-                <!-- Estado vazio/carregando do radar (nao existia no original: la o dado
-                     vinha embutido no proprio JS e nunca faltava) -->
                 <div id="pn-radar-estado"></div>
 
                 <div class="pn-d7-bar" id="pn-d7-bar">
@@ -156,7 +102,6 @@
             </div>
         </section>
 
-        <!-- Área 2 — Convênios + Produção -->
         <section class="pn-secao pn-area-2" id="pn-area-2" aria-label="Convênios e produção científica">
             <div id="pn-conv-wrap">
                 <div class="pn-secao-head">
@@ -175,19 +120,15 @@
             </div>
         </section>
 
-        <!-- Área 2.5 — Orçamento detalhado -->
         <section class="pn-secao" id="pn-orcamento-secao" aria-label="Orçamento detalhado">
             <div class="pn-secao-head">
                 <h2>Orçamento por tema e IES</h2>
                 <span class="pn-secao-link" style="font-size:11px;color:var(--color-text-mid);">Critério 3.2 · Distribuição equitativa</span>
             </div>
 
-            <!-- Barra de progresso geral -->
             <div class="pn-orc-resumo" id="pn-orc-resumo"></div>
 
-            <!-- Tabelas lado a lado em telas grandes -->
             <div class="pn-orc-grid" id="pn-orc-grid">
-                <!-- Tabela por tema -->
                 <div class="pn-orc-bloco">
                     <h3 class="pn-orc-subtitulo">Por tema estratégico</h3>
                     <div class="pn-orc-tabela-wrap">
@@ -206,7 +147,6 @@
                     </div>
                 </div>
 
-                <!-- Tabela por IES -->
                 <div class="pn-orc-bloco">
                     <h3 class="pn-orc-subtitulo">Por IES participante <span style="font-size:11px;font-weight:400;color:var(--color-text-mid);">(Comitê Gestor)</span></h3>
                     <div class="pn-orc-tabela-wrap">
@@ -227,11 +167,7 @@
             </div>
         </section>
 
-        <!-- O ENVELOPE DO COMITÊ GESTOR, EM BARRA.
-
-             A tabela acima diz quanto cada IES tem; a barra diz de que ela é
-             feita. São três rubricas — missões, ações institucionais e bolsas
-             — e é a proporção entre elas que a tabela não consegue mostrar. -->
+        <!-- Distribuição do Comitê Gestor por rubrica: missões, ações e bolsas -->
         <section class="pn-secao" id="pn-vis-comite-secao" hidden
                  aria-label="Comitê Gestor por rubrica">
             <div class="pn-secao-head">
@@ -241,12 +177,7 @@
             <div id="pn-vis-comite"></div>
         </section>
 
-        <!-- CADA TEMA, ANO A ANO.
-
-             O teto é ANUAL e o remanejamento entre exercícios é vedado, então
-             o total do tema não basta: o que decide o que dá para gastar é o
-             ano. A tabela de orçamento acima soma os quatro; aqui eles se
-             separam, e o corpo que abre traz a divisão por rubrica. -->
+        <!-- Orçamento anual por tema: teto anual e rubricas com remanejamento vedado -->
         <section class="pn-secao" id="pn-vis-tema-ano-secao" hidden
                  aria-label="Orçamento de cada tema por exercício">
             <div class="pn-secao-head">
@@ -256,32 +187,16 @@
             <div id="pn-vis-tema-ano"></div>
         </section>
 
-        <!--
-          Área 2.6 — Pendências de cadastro
-
-          Entra aqui, e não antes: a tela vai do diagnóstico agregado (radar,
-          temas) para os números de execução (convênios, produção, orçamento) e
-          só então cobra o que falta. E fica colada ao Checklist porque as duas
-          respondem a mesma pergunta em graus diferentes — esta diz onde não há
-          NADA, o checklist diz o que ainda não está completo.
-
-          As telas de dimensão deixaram de repetir "sem dados" bloco a bloco; é
-          esta seção que junta as sete numa lista só, com o caminho para cadastrar.
-        -->
+        <!-- Resumo unificado de pendências de cadastro das 7 dimensões -->
         <section class="pn-secao" id="pn-pendencias-secao" aria-label="Pendências de cadastro">
             <div class="pn-secao-head">
                 <h2>Pendências de cadastro</h2>
-                <!-- Cor neutralizada como na Área 2.5: `.pn-secao-link` pinta
-                     de azul de link e sublinha no hover, e este é um contador,
-                     não um link. Todas as outras seções põem um <a> de verdade
-                     nesse canto. -->
                 <span class="pn-secao-link" id="pn-pend-resumo"
                       style="color:var(--color-text-mid);"></span>
             </div>
             <div id="pn-pendencias"></div>
         </section>
 
-        <!-- Checklist de conformidade com o Edital -->
         <details class="pn-secao pn-collapse" id="pn-checklist-secao" aria-label="Checklist de conformidade">
             <summary class="pn-secao-head pn-collapse-summary">
                 <h2>Checklist de conformidade</h2>
@@ -295,7 +210,6 @@
             <div class="pn-check-grid" id="pn-check-grid"></div>
         </details>
 
-        <!-- Área 3 — Beneficiários -->
         <section class="pn-secao" id="pn-benef-secao" aria-label="Beneficiários ativos">
             <div class="pn-secao-head">
                 <h2 id="pn-benef-titulo">Beneficiários ativos</h2>
@@ -306,12 +220,6 @@
 
     </div>
 
-    <!-- Área 4 — Rodapé -->
-    <!-- O texto anterior dizia "coleções cgt_*", nome do layout plano que este
-         banco nunca teve: os dados moram em redes/{rede}/. E o rodapé de uma
-         tela que se exporta em PDF é onde a assinatura mais importa — o arquivo
-         circula fora do sistema, e quem o receber precisa saber a quem
-         recorrer. -->
     <footer class="pn-rodape">
         <span>
             Dados consolidados a partir das coleções da rede.
@@ -324,8 +232,7 @@
     </footer>
 </main>
 
-<!-- Antes de painel.js, que o chama no fim de `renderAll()`. Todos `defer`,
-     então a ordem das tags é a ordem de execução. -->
+<!-- Executa antes de painel.js (chamado no término de renderAll) -->
 <script defer src="/redes/painel/painel-visuais.js"></script>
 <script defer src="/redes/painel/painel.js"></script>
 </body>

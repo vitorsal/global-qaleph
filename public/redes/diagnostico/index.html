@@ -6,12 +6,9 @@
     <title>Diagnóstico · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
@@ -21,24 +18,17 @@
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
-    <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 <main id="conteudo" class="dg-main">
-    <!-- O titulo e injetado pelo nav.js na topbar -->
     <div class="dg-header-row">
         <div class="dg-header">
         </div>
     </div>
 
-
-    <!-- Sem seletor de rede: o sistema e de rede unica (CAPES Global). -->
-
-    <!-- KPIs (faixa compacta) -->
     <div class="dg-kpis" id="dg-kpis">
         <div class="dg-kpi"><div class="label">Enviados</div><div class="val" id="kpi-enviados">—</div><div class="sub">IES da rede</div></div>
         <div class="dg-kpi"><div class="label">Maturidade da rede</div><div class="dg-kpi-progresso"><span class="dg-kpi-from" id="kpi-baseline">—</span><span class="dg-kpi-arrow">→</span><span class="dg-kpi-to" id="kpi-atual">—</span></div><div class="sub">diagnóstico → atual</div></div>
@@ -46,10 +36,8 @@
         <div class="dg-kpi"><div class="label">PPGs IDH ≤ 0,699</div><div class="val" id="kpi-idh">—</div><div class="sub">Critério 3.1.2</div></div>
     </div>
 
-    <!-- Grid de cards das IES -->
     <div class="dg-ies-grid" id="dg-ies-grid"></div>
 
-    <!-- Seletor + Radar + Tabela (fundo alternado) -->
     <div class="dg-corpo-wrap">
         <div class="dg-seletor" id="dg-seletor">
             <select id="dg-ies-select" aria-label="Selecionar IES">
@@ -59,7 +47,6 @@
         </div>
 
         <div class="dg-corpo">
-            <!-- Radar comparativo -->
             <div class="dg-radar-card">
                 <p class="dg-radar-titulo">Radar comparativo</p>
                 <svg id="dg-radar-svg" class="dg-radar-svg" viewBox="0 0 260 260"
@@ -70,7 +57,6 @@
                 </div>
             </div>
 
-            <!-- Tabela de dimensões -->
             <div class="dg-tabela-card">
                 <table class="dg-tabela">
                     <thead>
@@ -89,7 +75,6 @@
         </div>
     </div>
 
-    <!-- Seção PPGs por IDH-M -->
     <details class="dg-ppg-details" id="dg-ppg-details">
         <summary class="dg-ppg-summary">
             <div class="dg-ppg-summary-left">
@@ -124,7 +109,6 @@
         </div>
     </details>
 
-    <!-- Seção SWOT qualitativa -->
     <details class="dg-swot-details" id="dg-swot-details">
         <summary class="dg-swot-summary">
             <div class="dg-swot-summary-left">
@@ -139,7 +123,6 @@
         <div class="dg-swot-body" id="dg-swot-body"></div>
     </details>
 
-    <!-- Seção Infraestrutura de internacionalização -->
     <details class="dg-infra-details" id="dg-infra-details">
         <summary class="dg-infra-summary">
             <div class="dg-infra-summary-left">
@@ -154,7 +137,6 @@
         <div class="dg-infra-body" id="dg-infra-body"></div>
     </details>
 
-    <!-- Rodapé informativo -->
     <div class="dg-rodape">Diagnóstico preenchido uma vez por IES no início do programa. Dados atuais alimentados automaticamente pelos módulos do sistema.</div>
 </main>
 

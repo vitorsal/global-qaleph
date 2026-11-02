@@ -6,12 +6,9 @@
     <title>Comunicação · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
@@ -21,48 +18,25 @@
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
-    <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 
 <main id="conteudo" class="cm-main">
-    <!-- Subtítulo (o título é injetado pelo nav.js na topbar) -->
     <div class="cm-header-row">
         <div class="cm-header">
         </div>
     </div>
 
-    <!--
-      OS CINCO KPIs SAÍRAM. Quatro não diziam nada que a tela já não dissesse:
-
-        Publicações        conta o feed que está logo abaixo;
-        Mídias utilizadas  contagem de canais distintos — ninguém age sobre "4";
-        PPGs traduzidos    é dito TRÊS VEZES nesta mesma tela: aqui, na
-                           contagem do bloco de PPGs e na barra de progresso
-                           dele, que já escreve "X de Y — NN%";
-        IES ativas         a pergunta certa, INVERTIDA.
-
-      O último é o que importa. O programa tem como objetivo declarado reduzir
-      a assimetria entre instituições — e "3 IES ativas" é boa notícia sem
-      endereço. A notícia é QUAIS não publicaram nada. Com poucas IES por rede,
-      os nomes cabem, e nomear é o que transforma o número em tarefa.
-
-      Sobrou o que o feed não agrega: quanto da divulgação saiu em língua
-      estrangeira, que é a medida de multilinguismo que o edital cobra.
-    -->
+    <!-- Métricas de comunicação: multilinguismo (L.E.) e distribuição de publicações entre IES -->
     <section class="cm-razao" id="cm-razao" hidden aria-labelledby="cm-razao-tit">
         <h2 class="cm-razao-tit" id="cm-razao-tit">Divulgação</h2>
         <div class="cm-razao-linhas" id="cm-razao-linhas"></div>
     </section>
 
-    <!-- ═══════════════════════════════════════════ -->
-    <!-- SEÇÃO 1: Publicações e divulgação           -->
-    <!-- ═══════════════════════════════════════════ -->
     <section class="cm-secao" aria-labelledby="cm-pub-titulo">
         <div class="cm-secao-head">
             <h2 id="cm-pub-titulo">Publicações e divulgação</h2>
@@ -71,7 +45,6 @@
             </button>
         </div>
 
-        <!-- Filtros -->
         <div class="cm-filtros">
             <select id="filtro-tipo" aria-label="Filtrar por tipo">
                 <option value="">Todos os tipos</option>
@@ -110,15 +83,11 @@
             </select>
         </div>
 
-        <!-- Feed de publicações -->
         <div class="cm-feed" id="cm-feed">
             <div class="cm-vazio">Carregando publicações…</div>
         </div>
     </section>
 
-    <!-- ═══════════════════════════════════════════ -->
-    <!-- SEÇÃO 2: Páginas de PPG em L.E.             -->
-    <!-- ═══════════════════════════════════════════ -->
     <section class="cm-ppg-secao">
         <details class="cm-ppg-details" id="cm-ppg-details" open>
             <summary class="cm-ppg-summary">
@@ -132,9 +101,7 @@
                 <span class="cm-ppg-summary-count" id="cm-ppg-count">—</span>
             </summary>
             <div class="cm-ppg-body">
-                <!-- Barra de progresso -->
                 <div class="cm-ppg-progresso" id="cm-ppg-progresso"></div>
-                <!-- Tabela de PPGs -->
                 <div class="cm-ppg-tabela-wrap">
                     <table class="cm-ppg-tabela" id="cm-ppg-tabela">
                         <thead>
@@ -155,15 +122,11 @@
         </details>
     </section>
 
-    <!-- Rodapé -->
     <div class="cm-rodape">
         Divulgação em diferentes mídias, em português e em língua estrangeira, conforme Item 12.1.16 do Edital.
     </div>
 </main>
 
-<!-- ============================================================ -->
-<!-- Modal: Nova publicação                                         -->
-<!-- ============================================================ -->
 <dialog class="cm-modal" id="cm-modal" aria-labelledby="cm-modal-titulo">
     <div class="cm-modal-head">
         <div>

@@ -6,12 +6,9 @@
     <title>Relatórios · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
@@ -21,34 +18,19 @@
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
     <script defer src="/assets/js/xlsx.js"></script>
     <script defer src="/assets/js/relatorios-catalogo.js"></script>
-    <!-- O catálogo do edital, para o dossiê do pedido sair com a norma do item
-         e com a lista de documentos que o edital exige. `pedido-dossie.js`
-         funciona sem os dois — a seção da norma some —, mas é justamente ela
-         que quem confere o pedido depois vai procurar. -->
+    <!-- Catálogo do edital: dados normativos para conferência do dossiê do pedido -->
     <script defer src="/assets/js/pedido-itens.js"></script>
     <script defer src="/assets/js/pedido-catalogo.js"></script>
     <script defer src="/assets/js/pedido-dossie.js"></script>
-    <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 <main id="conteudo" class="rl-main">
-    <!-- O titulo e injetado pelo nav.js na topbar -->
-
-    <!--
-      Duas metades, e cada papel vê a sua — quem decide é `MODO`, em
-      relatorios.js. Nascem as DUAS escondidas: até o gate resolver o vínculo a
-      tela não sabe quem entrou, e abrir na metade errada faria a página piscar
-      de um conteúdo para o outro. O Comitê Gestor vê as duas: presta contas da
-      Rede e executa as rubricas institucionais.
-    -->
-
-    <!-- ── Metade 1: as peças que a Rede entrega à CAPES ────────────────── -->
+    <!-- Alternância de visibilidade por perfil (Comitê Gestor vs Participante) controlada em relatorios.js -->
     <div id="rl-pecas" hidden>
     <div class="rl-header-row">
         <div class="rl-header">
@@ -66,34 +48,12 @@
         </div>
     </div>
 
-    <!--
-      OS CINCO KPIs SAÍRAM.
-
-      Cinco cartões do mesmo tamanho, mesma fonte, lado a lado — e três deles
-      não diziam nada que a tela já não dissesse:
-
-        Peças previstas   é a contagem que o rodapé já imprime, em "N de M
-                          peça(s)", a uma tela de distância;
-        Completude 87%    e "Campos faltando 12" são DUAS VISTAS DO MESMO
-                          NÚMERO. 87% preenchido É 12 em branco;
-        Vencidas / Próximas  eram os únicos com assunto — e estavam afogados
-                          entre os outros três, com o mesmo peso visual.
-
-      No lugar, três linhas, e cada uma só existe quando tem o que dizer. O
-      número fica à direita, em coluna, e a do meio carrega o QUALIFICADOR:
-      não é "2 vencidas", é "2 vencidas, a mais antiga há 12 dias" — que é a
-      diferença entre uma contagem e uma informação.
-
-      A tabela abaixo lista peça por peça com a situação de cada uma. Estas
-      linhas não a repetem: dizem o que fazer HOJE, e a completude, que é o
-      único destes fatos que a tabela não tem como mostrar.
-    -->
+    <!-- Resumo executivo de prazos e pendências com qualificadores temporais -->
     <section class="rl-razao" id="rl-razao" hidden aria-labelledby="rl-razao-tit">
         <h2 class="rl-razao-tit" id="rl-razao-tit">Entregas à CAPES</h2>
         <div class="rl-razao-linhas" id="rl-razao-linhas"></div>
     </section>
 
-    <!-- Filtros -->
     <div class="rl-filtros-row">
         <div class="rl-filtros">
             <select id="filtro-nivel" aria-label="Filtrar por nível">
@@ -113,7 +73,6 @@
         </div>
     </div>
 
-    <!-- Tabela de pecas -->
     <div class="rl-tabela-wrap">
         <table class="rl-tabela" id="rl-tabela">
             <thead>
@@ -132,9 +91,8 @@
         </table>
     </div>
     <div class="rl-rodape" id="rl-rodape"></div>
-    </div><!-- /#rl-pecas -->
+    </div>
 
-    <!-- ── Metade 2: os pedidos que quem entrou fez ─────────────────────── -->
     <section id="rp-secao" class="rp-secao" hidden aria-labelledby="rp-titulo">
         <div class="rl-header-row">
             <div class="rl-header">
@@ -186,7 +144,7 @@
     </section>
 </main>
 
-<!-- Container da peça para impressão/PDF. O CSS de impressão esconde o resto. -->
+<!-- Container de impressão/PDF da peça (demais elementos ocultos no print) -->
 <div id="rl-impressao" aria-hidden="true"></div>
 
 <script defer src="/redes/relatorios/relatorios.js"></script>

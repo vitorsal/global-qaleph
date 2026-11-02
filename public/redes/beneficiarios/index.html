@@ -6,12 +6,9 @@
     <title>Beneficiários · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
@@ -21,22 +18,18 @@
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
-    <!-- O botao de suporte, no canto de toda tela. -->
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 
 <main id="conteudo" class="bn-main">
-    <!-- O titulo e injetado pelo nav.js na topbar -->
     <div class="bn-header-row">
         <div class="bn-header">
         </div>
     </div>
 
-    <!-- KPIs -->
     <div class="bn-kpis" id="bn-kpis">
         <div class="bn-kpi"><div class="label">Total</div><div class="val" id="kpi-total">—</div><div class="sub">beneficiários cadastrados</div></div>
         <div class="bn-kpi" id="kpi-pend-wrap"><div class="label">Pendências</div><div class="val" id="kpi-pendencias">—</div><div class="sub">sem ORCID ou Lattes</div></div>
@@ -45,7 +38,6 @@
         <div class="bn-kpi"><div class="label">Diversidade</div><div class="val" id="kpi-diversidade">—</div><div class="sub" id="kpi-diversidade-sub">feminino + PcD + D-E</div></div>
     </div>
 
-    <!-- Busca + filtros -->
     <div class="bn-filtros">
         <input type="search" id="bn-busca" placeholder="Buscar por nome…" class="bn-busca" autocomplete="off"
                aria-label="Buscar beneficiario por nome">
@@ -56,7 +48,7 @@
             <option value="tecnico">Técnico</option>
             <option value="externo">Externo</option>
         </select>
-        <!-- As opções de IES vêm dos documentos carregados (beneficiarios.js) -->
+        <!-- Opções de IES populadas dinamicamente via beneficiarios.js -->
         <select id="filtro-ies" aria-label="Filtrar por IES">
             <option value="">Todas as IES</option>
         </select>
@@ -86,7 +78,6 @@
         </select>
     </div>
 
-    <!-- Tabela -->
     <div class="bn-tabela-wrap">
         <table class="bn-tabela" id="bn-tabela">
             <thead>

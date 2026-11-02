@@ -6,9 +6,7 @@
 <title>Política de Privacidade — Global.Qaleph</title>
 <meta name="description" content="Como o sistema Global.Qaleph trata dados pessoais: o que coleta, por quê, onde guarda e quais são os seus direitos sob a LGPD.">
 <link rel="stylesheet" href="/assets/css/documento.css">
-<!-- No <head> e sem defer, ao contrário dos outros scripts desta página, que
-     ficam no fim do <body>: o idioma tem de valer antes da primeira pintura.
-     É ele que acerta <html lang>, por onde o leitor de tela escolhe a voz. -->
+<!-- Sem defer: define lang no head antes do render para acessibilidade -->
 <script src="/assets/js/i18n.js"></script>
 </head>
 <body>
@@ -24,13 +22,9 @@
 <main id="conteudo" class="doc-folha">
 
   <h1 class="doc-titulo" data-t>Política de Privacidade</h1>
-  <!-- `data-doc-data` é a trava contra tradução defasada: cada dicionário
-       declara em `_base` a data do texto que traduziu. Se alguém revisar o
-       português e não a tradução, as duas divergem — e a partir daí a página em
-       inglês passa a AFIRMAR, com cara de oficial, uma política que já mudou.
-       Divergindo, o i18n.js mostra o original e diz por quê. -->
+  <!-- data-doc-data: trava i18n para alertar caso a tradução divirja da versão em português -->
   <p class="doc-data" data-doc="privacidade" data-doc-data="2026-08-16" data-t>Última atualização: 16 de agosto de 2026</p>
-  <!-- Vazio e escondido: só aparece fora do português. Ver `travaJuridica`. -->
+  <!-- Oculto por padrão; exibido via travaJuridica para traduções defasadas -->
   <p class="doc-aviso-traducao" id="qg-aviso-traducao" role="note" hidden></p>
 
   <nav class="doc-sumario" aria-label="Sumário">
@@ -109,11 +103,7 @@
     <h3 data-t>O que a sua rede cadastra sobre você</h3>
     <p data-t>Quem administra a rede registra o seu vínculo com ela:</p>
     <ul>
-      <!-- A ordem é a da hierarquia da Rede, e não alfabética nem a de quem
-           foi cadastrado primeiro: Comitê Gestor, Comitê Administrativo,
-           Coordenação de Tema e Coordenação de Projeto. Numa lista de papéis
-           a ordem é lida como precedência, e começar pelo Administrativo
-           dizia, de graça, uma coisa que o edital não diz. -->
+      <!-- Ordem por precedência hierárquica do edital CAPES -->
       <li data-t-html><strong>papel</strong> — Comitê Gestor, Comitê Administrativo,
       Coordenação de Tema ou Coordenação de Projeto;</li>
       <li data-t-html><strong>instituição de origem</strong>;</li>
@@ -336,7 +326,6 @@
 </main>
 
 <script src="/assets/js/aviso-cookies.js" defer></script>
-<!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
 <script src="/assets/js/acessibilidade.js"></script>
 </body>
 </html>

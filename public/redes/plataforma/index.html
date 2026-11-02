@@ -6,12 +6,9 @@
     <title>Plataforma · CAPES Global</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer e antes dos demais: o idioma tem de valer antes da
-         primeira pintura. E ele que acerta o atributo lang na raiz do
-         documento, por onde o leitor de tela escolhe a voz. -->
+    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
-    <!-- VLibras, alto contraste, tamanho de texto, leitura em voz e o link de pular. -->
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css">
@@ -19,24 +16,11 @@
     <link rel="stylesheet" href="/assets/css/teste.css">
     <link rel="stylesheet" href="/assets/css/telas.css">
     <script src="/assets/js/rotas.js"></script>
-    <!-- A sessao se fecha sozinha depois de 1 hora sem uso. -->
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/callables.js"></script>
 </head>
 <body class="pl-body">
-<!--
-  A tela não tem sidebar: não pertence a rede nenhuma, e a sidebar navega
-  dentro de uma. Sem topbar ela ficava sem moldura — nenhuma marca, nenhum
-  alternador de tema e, depois de entrar, nenhum jeito de ver com que conta se
-  entrou ou de sair dela. A barra é a mesma do resto (`top-navbar`), montada à
-  mão porque o nav.js monta junto a sidebar que aqui não cabe.
-
-  A barra não diz mais "Plataforma", e a marca ficou sozinha à esquerda: o
-  cabeçalho deixou de anunciar que tela é esta. A marca é também a porta de
-  entrada — sem cursor, sem título, sem realce —, e isso mora no
-  `plataforma.js`, não aqui: no HTML seria um `<button>`, e botão se
-  anuncia sozinho para quem navega por teclado ou leitor de tela.
--->
+<!-- Topbar manual: painel global sem vínculo com rede específica (sem sidebar) -->
 <header class="top-navbar" role="banner">
     <div class="navbar-left">
         <span class="cgt-rede-id"><span class="cgt-rede-sigla" id="pl-marca">CAPES Global</span></span>
@@ -48,10 +32,7 @@
                 <i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> Sair
             </button>
         </span>
-        <!-- Ao lado do tema, e pelo mesmo critério: preferência de quem usa,
-             não ação da tela. Esta página não tem barra lateral — é console de
-             plataforma, não pertence a rede nenhuma —, então o seletor mora no
-             topo, e não no rodapé da `cg-nav` como nas telas de rede. -->
+        <!-- Seletor de idioma no topo para console global -->
         <span data-qg-idioma="menu"></span>
         <button class="cgt-tema-btn" id="cgt-tema" type="button"
                 title="Alternar tema" aria-label="Alternar tema claro/escuro">
@@ -63,7 +44,6 @@
 <main id="conteudo" class="tl-main pl-main">
     <h1 class="sr-only">Plataforma</h1>
 
-    <!-- Formulário de Login Administrativo (Temporário) -->
     <div id="pl-login-card" style="display: none; max-width: 440px; margin: 56px auto; padding: 32px 28px; background: var(--color-bg-surface, #fff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
         <div style="text-align: center; margin-bottom: 24px;">
             <i class="fi fi-rr-shield-check" style="font-size: 38px; color: var(--color-primary, #1e3a8a);" aria-hidden="true"></i>
@@ -72,7 +52,7 @@
         </div>
         <form id="pl-login-form">
             <div id="pl-login-erro" style="display: none; padding: 10px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #dc2626; margin-bottom: 16px; font-size: 13px;"></div>
-            
+
             <div style="margin-bottom: 16px;">
                 <label for="pl-usuario" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--color-text, #334155);">Usuário / E-mail</label>
                 <input type="text" id="pl-usuario" name="usuario" required autofocus
@@ -93,7 +73,6 @@
         </form>
     </div>
 
-    <!-- Conteúdo da Gestão de Redes e Chamados -->
     <div id="pl-conteudo" style="display: none;"></div>
 </main>
 
