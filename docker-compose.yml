@@ -48,6 +48,7 @@ services:
       - uploads_data:/app/uploads
       - app_logs:/app/logs
       - ./app:/app/app
+      - ./tests:/app/tests
       - ./alembic.ini:/app/alembic.ini
     networks:
       - backend_net

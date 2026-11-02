@@ -66,7 +66,7 @@ flowchart TD
 
 ### Tarefas da Seção 2
 
-- [ ] **Tarefa 2.1 — Centralizar Suíte de Testes na Raiz (`tests/`):**
+- [x] **Tarefa 2.1 — Centralizar Suíte de Testes na Raiz (`tests/`):**
   - Mover os arquivos `test_*.py` de `automacao/tests/` para `tests/unit/` (ou `tests/backend/`).
   - Atualizar `testpaths` no `pyproject.toml`, `sonar-project.properties`, `Dockerfile` / `docker-compose.yml` e `Makefile`.
   - Validar execução do `pytest` apontando para o novo caminho.

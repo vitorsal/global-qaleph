@@ -43,6 +43,7 @@ RUN mkdir -p /app/uploads /app/logs && chown -R appuser:appuser /app
 
 # Copia o código-fonte
 COPY --chown=appuser:appuser app /app/app
+COPY --chown=appuser:appuser tests /app/tests
 COPY --chown=appuser:appuser public /app/public
 
 USER appuser

@@ -24,10 +24,10 @@ format:
 	docker compose exec app ruff format app/
 
 test:
-	docker compose exec app pytest app/tests/ -v
+	docker compose exec app pytest tests/unit/ -v
 
 coverage:
-	docker compose exec app pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term app/tests/
+	docker compose exec app pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term tests/unit/
 
 # ── Segurança e Vulnerabilidades (Snyk) ───────────────────────────────────────
 snyk-auth:
