@@ -728,8 +728,8 @@
                 dica: 'Total de bolsas no período 2017-2024 (contagem agregada)',
               },
               ano_referencia: {
-                tipo: 'numero', label: 'Ano de Referência', span: 1,
-                dica: 'Ano da linha de base (2017 a 2024)',
+                label: 'Ano de Referência', span: 1,
+                dica: 'Ano ou período da linha de base (ex: 2017–2024 ou 2024)',
               },
             },
           },

@@ -97,6 +97,20 @@
       return d && isFinite(d.getTime()) ? d.getFullYear() : null;
     }
     const t = String(v).trim();
+    // Intervalos de anos: '2017-2024', '2017–2024', '2017/2024'
+    const mIntervalo = /^(\d{4})\s*[-–/]\s*(\d{4})$/.exec(t);
+    if (mIntervalo) {
+      const fim = Number(mIntervalo[2]);
+      if (isFinite(fim) && fim >= 1900 && fim <= 2200) return fim;
+      const ini = Number(mIntervalo[1]);
+      if (isFinite(ini) && ini >= 1900 && ini <= 2200) return ini;
+    }
+    // Caso de 8 dígitos concatenados: '20172024'
+    const mConcat = /^(\d{4})(\d{4})$/.exec(t);
+    if (mConcat) {
+      const fim = Number(mConcat[2]);
+      if (isFinite(fim) && fim >= 1900 && fim <= 2200) return fim;
+    }
     const m = /^(\d{4})(?:$|-\d{2}(?:$|-\d{2}))/.exec(t);
     const n = m ? Number(m[1]) : Number(t);
     return (isFinite(n) && n >= 1900 && n <= 2200) ? n : null;
@@ -226,14 +240,31 @@
   function celulaHTML(doc, col) {
     const v = valorBruto(doc, col.campo);
     switch (col.tipo) {
-        case 'ano':
+        case 'ano': {
             if (v === null || v === undefined || v === '') return '<td>—</td>';
-            return '<td class="tb-num">' + esc(String(v).replace(/\D/g, '') || String(v)) + '</td>';
-        case 'numero':
+            const s = String(v).trim();
+            const mInt = /^(\d{4})\s*[-–/]\s*(\d{4})$/.exec(s);
+            if (mInt) return '<td class="tb-num">' + esc(mInt[1] + '–' + mInt[2]) + '</td>';
+            const mConcat = /^(\d{4})(\d{4})$/.exec(s);
+            if (mConcat) return '<td class="tb-num">' + esc(mConcat[1] + '–' + mConcat[2]) + '</td>';
+            const mDate = /^(\d{4})(?:-\d{2})/.exec(s);
+            if (mDate) return '<td class="tb-num">' + esc(mDate[1]) + '</td>';
+            return '<td class="tb-num">' + esc(s.replace(/\D/g, '') || s) + '</td>';
+        }
+        case 'numero': {
             if (col.campo === 'ano' || col.campo === 'ano_referencia' || col.campo === 'exercicio') {
-                return '<td class="tb-num">' + esc(String(v).replace(/\D/g, '') || String(v)) + '</td>';
+                if (v === null || v === undefined || v === '') return '<td>—</td>';
+                const s = String(v).trim();
+                const mInt = /^(\d{4})\s*[-–/]\s*(\d{4})$/.exec(s);
+                if (mInt) return '<td class="tb-num">' + esc(mInt[1] + '–' + mInt[2]) + '</td>';
+                const mConcat = /^(\d{4})(\d{4})$/.exec(s);
+                if (mConcat) return '<td class="tb-num">' + esc(mConcat[1] + '–' + mConcat[2]) + '</td>';
+                const mDate = /^(\d{4})(?:-\d{2})/.exec(s);
+                if (mDate) return '<td class="tb-num">' + esc(mDate[1]) + '</td>';
+                return '<td class="tb-num">' + esc(s.replace(/\D/g, '') || s) + '</td>';
             }
             return '<td class="tb-num">' + esc(fmtNumero(v)) + '</td>';
+        }
         case 'data':
             return '<td class="tb-data">' + esc(fmtData(v)) + '</td>';
         case 'sim_nao': {
