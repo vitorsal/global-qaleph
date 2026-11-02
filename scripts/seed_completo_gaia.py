@@ -50,6 +50,9 @@ with open(DATA_DIR / "acoes_gaia.json", encoding="utf-8") as f:
 with open(DATA_DIR / "governanca_ies.json", encoding="utf-8") as f:
     GOVERNANCA_IES_DATA = json.load(f)
 
+with open(DATA_DIR / "comunicacao_gaia.json", encoding="utf-8") as f:
+    COMUNICACAO_GAIA = json.load(f)
+
 CNPJS = {
     "UFG": "01.580.605/0001-52",
     "IF Goiano": "10.743.098/0001-73",
@@ -679,8 +682,13 @@ def main():
             f"SNA-{sna['instituicao_id']}-{sna['nome_entidade'][:15]}",
         )
 
-    # 15. Indicadores Oficiais das 7 Dimensões do Anexo III
-    print("[15/15] Indicadores Oficiais das 7 Dimensões do Anexo III...")
+    # 15. Ações e Publicações de Comunicação e Divulgação (Governança)
+    print("[15/16] Publicações e Ações de Comunicação e Divulgação (comunicacao)...")
+    for pub in COMUNICACAO_GAIA:
+        put(H, "comunicacao", pub["id"], pub, pub["titulo"][:25])
+
+    # 16. Indicadores Oficiais das 7 Dimensões do Anexo III
+    print("[16/16] Indicadores Oficiais das 7 Dimensões do Anexo III...")
     for ind in INDICADORES_DIMENSOES:
         put(H, "dimensoes", ind["id"], ind, ind["id"])
 

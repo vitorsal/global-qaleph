@@ -2862,7 +2862,7 @@
             ],
             vazioDica: 'um programa de pós-graduação por linha, com a IES a que '
                      + 'ele pertence e o endereço da página dele',
-            detalhe: '../comunicacao/',
+            detalhe: '../dimensoes/curriculo/',
             sessao: estado.sessao,
             // O bloco declara os três que se pedem. Sem isto o formulário sai
             // do catálogo, que para esta coleção só tem o que a raspagem
