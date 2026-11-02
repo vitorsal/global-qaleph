@@ -68,7 +68,7 @@ test:
 	docker compose exec app pytest tests/unit/ -v
 
 coverage:
-	docker compose exec app pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term tests/unit/
+	docker compose exec app pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term --junitxml=test-results.xml tests/unit/
 
 check: test
 

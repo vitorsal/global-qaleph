@@ -4,26 +4,27 @@ rede.py — Modelos da Rede, IES associadas, Temas estratégicos e Planos de Aç
 """
 
 import uuid
-from datetime import datetime
+
 from sqlalchemy import (
-    Column,
-    String,
-    Integer,
-    Numeric,
     Boolean,
+    Column,
     Date,
     DateTime,
     ForeignKey,
+    Integer,
+    Numeric,
+    String,
     Text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, ARRAY, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 
-from app.models.base import Base
+from app.models.base import Base, agora_utc
 
 
 class PainelConfig(Base):
     """Configuração e cabeçalho do painel da rede (marco zero, vigência, técnico CAPES)."""
-    __tablename__ = 'painel_config'
+
+    __tablename__ = "painel_config"
 
     rede_id = Column(String, primary_key=True)
     periodo_inicio = Column(String)
@@ -37,7 +38,8 @@ class PainelConfig(Base):
 
 class DiagnosticoIes(Base):
     """Diagnóstico inicial e cadastral por IES associada ou coordenadora."""
-    __tablename__ = 'diagnostico_ies'
+
+    __tablename__ = "diagnostico_ies"
 
     ies = Column(String, primary_key=True)
     rede_id = Column(String, primary_key=True)
@@ -75,26 +77,28 @@ class DiagnosticoIes(Base):
 
 class Projeto(Base):
     """Projetos de cooperação vinculados opcionalmente a um Tema."""
-    __tablename__ = 'projeto'
+
+    __tablename__ = "projeto"
 
     id = Column(String, primary_key=True)
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     tema_id = Column(String, nullable=False)
     titulo = Column(String, nullable=False)
     descricao = Column(Text, nullable=True)
     coordenador = Column(String, nullable=True)
     ies_executora = Column(String, nullable=True)
     status = Column(String, default="ativo")
-    criado_em = Column(DateTime, default=datetime.utcnow)
-    atualizado_em = Column(DateTime, default=datetime.utcnow)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc)
 
 
 class Tema(Base):
     """Temas estratégicos da rede."""
-    __tablename__ = 'tema'
+
+    __tablename__ = "tema"
 
     nome = Column(String, primary_key=True)
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), primary_key=True)
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), primary_key=True)
     numero = Column(Integer)
     coordenador = Column(String, nullable=True)
     coordenador_id = Column(String, nullable=True)
@@ -110,10 +114,11 @@ class Tema(Base):
 
 class PlanoAcao(Base):
     """Ações do plano de ação de cada tema."""
-    __tablename__ = 'plano_acao'
+
+    __tablename__ = "plano_acao"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     tema_nome = Column(String, nullable=False)
     ies = Column(String)
     numero = Column(Integer)
@@ -146,10 +151,11 @@ class PlanoAcao(Base):
 
 class TemaPpg(Base):
     """Vínculo formal entre Tema Estratégico e Programa de Pós-Graduação (PPG)."""
-    __tablename__ = 'tema_ppg'
+
+    __tablename__ = "tema_ppg"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     tema_nome = Column(String, nullable=False)
     ies = Column(String, nullable=False)
     codigo_ppg = Column(String, nullable=False)
@@ -158,8 +164,8 @@ class TemaPpg(Base):
     is_ies_coordenadora = Column(Boolean, default=False, nullable=False)
     area_avaliacao = Column(String, nullable=True)
     modalidade = Column(String, nullable=True)
-    criado_em = Column(DateTime, default=datetime.utcnow)
-    atualizado_em = Column(DateTime, default=datetime.utcnow)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc)
 
 
 # Aliases semânticos
@@ -175,4 +181,3 @@ __all__ = [
     "PlanoAcao",
     "TemaPpg",
 ]
-

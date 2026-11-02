@@ -4,40 +4,46 @@ cooperacao.py — Modelos da Dimensão 2: Cooperação e Visibilidade Internacio
 """
 
 import uuid
-from datetime import datetime
+
 from sqlalchemy import (
-    Column,
-    String,
-    Integer,
     Boolean,
+    CheckConstraint,
+    Column,
     Date,
     DateTime,
     ForeignKey,
+    Integer,
+    String,
     Text,
-    CheckConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.base import Base
+from app.models.base import Base, agora_utc
 
 
 class ProjetoCooperacaoAcademica(Base):
     """Projetos de cooperação internacional na pós-graduação com membro estrangeiro (Anexo III 6.2.4)."""
-    __tablename__ = 'projetos_cooperacao_academica'
+
+    __tablename__ = "projetos_cooperacao_academica"
     __table_args__ = (
         CheckConstraint(
             "fomento IN ('nacional', 'internacional', 'ambos')",
-            name="ck_projetos_cooperacao_fomento"
+            name="ck_projetos_cooperacao_fomento",
         ),
         CheckConstraint(
             "data_inicio IS NOT NULL OR data_assinatura IS NOT NULL",
-            name="ck_projetos_cooperacao_data"
+            name="ck_projetos_cooperacao_data",
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
     nome_projeto = Column(String, nullable=False)
@@ -48,13 +54,14 @@ class ProjetoCooperacaoAcademica(Base):
     data_assinatura = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     descricao = Column(Text, nullable=True)
-    criado_em = Column(DateTime, default=datetime.utcnow)
-    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
 class AcordoCooperacao(Base):
     """Parcerias e acordos internacionais de cooperação (Dimensão 2 - Cooperação e Visibilidade)."""
-    __tablename__ = 'acordos_cooperacao'
+
+    __tablename__ = "acordos_cooperacao"
     __table_args__ = (
         CheckConstraint(
             "regiao_geografica IN ('AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA', 'BRICS')",
@@ -66,25 +73,35 @@ class AcordoCooperacao(Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     nome_parceiro = Column(String, nullable=False)
     pais = Column(String, nullable=False)
-    regiao_geografica = Column(String, nullable=False)  # AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA, BRICS
+    regiao_geografica = Column(
+        String, nullable=False
+    )  # AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA, BRICS
     tipo_parceria = Column(String, nullable=False)  # ACADEMICA_CIENTIFICA, MULTISSETORIAL_INOVACAO
-    tema_id = Column(String, nullable=True)  # Vínculo opcional para acompanhamento na fase de execução
+    tema_id = Column(
+        String, nullable=True
+    )  # Vínculo opcional para acompanhamento na fase de execução
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     status = Column(String, default="ativo", nullable=False)
     descricao = Column(Text, nullable=True)
-    criado_em = Column(DateTime, default=datetime.utcnow)
-    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
 class CotutelaDuplaTitulacao(Base):
     """Programas conjuntos de cotutela e dupla titulação (Dimensão 2 - Cooperação e Visibilidade)."""
-    __tablename__ = 'cotutelas_dupla_titulacao'
+
+    __tablename__ = "cotutelas_dupla_titulacao"
     __table_args__ = (
         CheckConstraint(
             "tipo_titulacao IN ('COTUTELA', 'DUPLA_TITULACAO')",
@@ -93,8 +110,13 @@ class CotutelaDuplaTitulacao(Base):
         CheckConstraint("qtd_alunos_beneficiados >= 0", name="ck_cotutelas_qtd_beneficiados"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     ppg_id = Column(String, nullable=False)
     instituicao_id = Column(String, nullable=True)
     tipo_titulacao = Column(String, nullable=False)  # COTUTELA, DUPLA_TITULACAO
@@ -102,28 +124,40 @@ class CotutelaDuplaTitulacao(Base):
     qtd_alunos_beneficiados = Column(Integer, default=0, nullable=False)
     ano_referencia = Column(Integer, nullable=True)  # Linha de base 2017-2024 e monitoramento anual
     descricao = Column(Text, nullable=True)
-    criado_em = Column(DateTime, default=datetime.utcnow)
-    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
 class ProducaoDestaque(Base):
     """Produções intelectuais de maior relevância / destaque (Dimensão 2 - Cooperação e Visibilidade)."""
-    __tablename__ = 'producoes_destaque'
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
-    tema_id = Column(String, nullable=False)  # Vínculo obrigatório com Tema Estratégico (máximo 3 por tema)
+    __tablename__ = "producoes_destaque"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    tema_id = Column(
+        String, nullable=False
+    )  # Vínculo obrigatório com Tema Estratégico (máximo 3 por tema)
     instituicao_id = Column(String, nullable=True)
     titulo = Column(String, nullable=False)
-    tipo_producao = Column(String, nullable=False)  # artigo, livro, capitulo, patente, tecnica, etc.
+    tipo_producao = Column(
+        String, nullable=False
+    )  # artigo, livro, capitulo, patente, tecnica, etc.
     ano = Column(Integer, nullable=True)
     doi = Column(String, nullable=True)
     veiculo = Column(String, nullable=True)
     autores = Column(Text, nullable=True)
-    is_impacto_nao_academico = Column(Boolean, default=False, nullable=False)  # Flag para setor multissetorial
+    is_impacto_nao_academico = Column(
+        Boolean, default=False, nullable=False
+    )  # Flag para setor multissetorial
     detalhes_impacto = Column(Text, nullable=True)
-    criado_em = Column(DateTime, default=datetime.utcnow)
-    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
 # Aliases semânticos
@@ -141,4 +175,3 @@ __all__ = [
     "Cotutela",
     "ProducaoDestaque",
 ]
-

@@ -1,0 +1,65 @@
+name: SonarQube & Code Quality Scan
+
+on:
+  push:
+    branches: [main, master, "refactor/**"]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonar-analysis:
+    name: SonarQube / SonarCloud Code Analysis & Coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositório com histórico completo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependências Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Executar testes unitários e gerar métricas (Coverage XML + JUnit XML)
+        run: |
+          pytest --cov=app --cov-report=xml:coverage.xml --junitxml=test-results.xml tests/unit/
+        env:
+          APP_ENV: testing
+          DATABASE_URL: "sqlite:///:memory:"
+
+      - name: Publicar relatórios de cobertura como artefatos do workflow
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sonarqube-coverage-reports
+          path: |
+            coverage.xml
+            test-results.xml
+          retention-days: 14
+
+      - name: Executar scanner SonarQube / SonarCloud
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Aviso de configuração do SonarQube
+        if: env.SONAR_TOKEN == ''
+        run: |
+          echo "::notice title=SonarQube Token Pendente::O secret SONAR_TOKEN ainda não foi adicionado ao repositório GitHub. Os relatórios coverage.xml e test-results.xml foram gerados com sucesso e estão disponíveis nos artefatos. Para enviar a telemetria ao SonarQube/SonarCloud automaticamente, adicione o secret SONAR_TOKEN em Settings > Secrets and variables > Actions."
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

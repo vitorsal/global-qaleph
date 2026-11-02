@@ -4,55 +4,49 @@ mobilidade_service.py — Serviços e regras de negócio para a Dimensão 5: Mob
 Gerencia Diagnóstico de Mobilidade Agregado (2017-2024), Bolsas Futuras e Missões de Trabalho Internacionais.
 """
 
-import json
 from collections import defaultdict
-from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any
+from datetime import UTC, datetime
 from uuid import UUID
+
 from fastapi import HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.models import DiagnosticoMobilidade, BolsaMobilidade, MissaoTrabalho
+from app.models import BolsaMobilidade, DiagnosticoMobilidade, MissaoTrabalho
 from app.schemas.mobilidade import (
-    DiagnosticoMobilidadeCreate,
-    DiagnosticoMobilidadeUpdate,
-    DiagnosticoMobilidadeResponse,
-    ResumoDiagnosticoMobilidadeResponse,
     BolsaMobilidadeCreate,
     BolsaMobilidadeUpdate,
-    BolsaMobilidadeResponse,
+    DiagnosticoMobilidadeCreate,
+    DiagnosticoMobilidadeUpdate,
     EstatisticasBolsasResponse,
-    MissaoTrabalhoCreate,
-    MissaoTrabalhoUpdate,
-    MissaoTrabalhoResponse,
     EstatisticasMissoesResponse,
     ItemExecucaoMobilidadeResponse,
+    MissaoTrabalhoCreate,
+    MissaoTrabalhoResponse,
+    MissaoTrabalhoUpdate,
     PainelExecucaoMobilidadeResponse,
+    ResumoDiagnosticoMobilidadeResponse,
 )
 from app.schemas.pedidos import (
+    MODALIDADE_POS_DOC_IN,
+    MODALIDADE_PROF_VISITANTE_IN,
+    extrair_dias_do_payload,
+    extrair_meses_do_payload,
     identificar_modalidade_bolsa,
     remover_acentos,
-    extrair_meses_do_payload,
-    extrair_dias_do_payload,
-    MODALIDADE_DOUTORADO_SANDUICHE,
-    MODALIDADE_PROF_VISITANTE_OUT,
-    MODALIDADE_CAPACITACAO_CURTA,
-    MODALIDADE_PROF_VISITANTE_IN,
-    MODALIDADE_JOVEM_TALENTO,
-    MODALIDADE_POS_DOC_IN,
 )
 
 
 # ── 1. Diagnóstico de Mobilidade (Linha de Base 2017-2024) ──────────────────────
 
+
 def listar_diagnosticos(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    tipo_fluxo: Optional[str] = None,
-    continente: Optional[str] = None,
-) -> List[DiagnosticoMobilidade]:
+    instituicao_id: str | None = None,
+    tipo_fluxo: str | None = None,
+    continente: str | None = None,
+) -> list[DiagnosticoMobilidade]:
     """Lista linhas de diagnóstico agregado de mobilidade."""
     query = db.query(DiagnosticoMobilidade).filter(DiagnosticoMobilidade.rede_id == rede_id)
     if instituicao_id:
@@ -71,10 +65,14 @@ def listar_diagnosticos(
 
 def obter_diagnostico(db: Session, rede_id: str, diag_id: UUID) -> DiagnosticoMobilidade:
     """Busca registro de diagnóstico por UUID ou lança 404."""
-    diag = db.query(DiagnosticoMobilidade).filter(
-        DiagnosticoMobilidade.id == diag_id,
-        DiagnosticoMobilidade.rede_id == rede_id,
-    ).first()
+    diag = (
+        db.query(DiagnosticoMobilidade)
+        .filter(
+            DiagnosticoMobilidade.id == diag_id,
+            DiagnosticoMobilidade.rede_id == rede_id,
+        )
+        .first()
+    )
     if not diag:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -83,7 +81,9 @@ def obter_diagnostico(db: Session, rede_id: str, diag_id: UUID) -> DiagnosticoMo
     return diag
 
 
-def criar_diagnostico(db: Session, rede_id: str, dados: DiagnosticoMobilidadeCreate) -> DiagnosticoMobilidade:
+def criar_diagnostico(
+    db: Session, rede_id: str, dados: DiagnosticoMobilidadeCreate
+) -> DiagnosticoMobilidade:
     """Cadastra nova linha agregada de diagnóstico de mobilidade (sem dados nominais)."""
     novo = DiagnosticoMobilidade(
         rede_id=rede_id,
@@ -93,8 +93,8 @@ def criar_diagnostico(db: Session, rede_id: str, dados: DiagnosticoMobilidadeCre
         modalidade=dados.modalidade,
         qtd_bolsas=dados.qtd_bolsas,
         ano_referencia=dados.ano_referencia,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(novo)
     db.commit()
@@ -115,7 +115,7 @@ def atualizar_diagnostico(
     for campo, valor in update_data.items():
         setattr(diag, campo, valor)
 
-    diag.atualizado_em = datetime.now(timezone.utc)
+    diag.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(diag)
     return diag
@@ -131,7 +131,9 @@ def remover_diagnostico(db: Session, rede_id: str, diag_id: UUID) -> bool:
 
 def obter_resumo_diagnostico(db: Session, rede_id: str) -> ResumoDiagnosticoMobilidadeResponse:
     """Consolidação agregada da linha de base de mobilidade por fluxo, continente e modalidade."""
-    registros = db.query(DiagnosticoMobilidade).filter(DiagnosticoMobilidade.rede_id == rede_id).all()
+    registros = (
+        db.query(DiagnosticoMobilidade).filter(DiagnosticoMobilidade.rede_id == rede_id).all()
+    )
 
     total_bolsas = 0
     total_in = 0
@@ -162,7 +164,10 @@ def obter_resumo_diagnostico(db: Session, rede_id: str) -> ResumoDiagnosticoMobi
 
 # ── 2. Execução de Mobilidade (Painel de Acompanhamento via Módulo de Pedidos) ─
 
-def _extrair_item_execucao_do_pedido(doc_id: str, dados: dict) -> Optional[ItemExecucaoMobilidadeResponse]:
+
+def _extrair_item_execucao_do_pedido(
+    doc_id: str, dados: dict
+) -> ItemExecucaoMobilidadeResponse | None:
     """Converte um documento da coleção 'pedidos' em um ItemExecucaoMobilidadeResponse se for bolsa ou missão."""
     rubrica = str(dados.get("rubrica") or "")
     item = str(dados.get("item") or dados.get("item_id") or "")
@@ -171,20 +176,29 @@ def _extrair_item_execucao_do_pedido(doc_id: str, dados: dict) -> Optional[ItemE
     texto_rub = remover_acentos(rubrica)
 
     modalidade_canonica = identificar_modalidade_bolsa(item, rubrica, calc)
-    eh_bolsa = bool(modalidade_canonica or texto_rub == "bolsas" or calc in ("bolsa_brasil", "bolsa_exterior"))
-    eh_missao = bool("missao" in texto_item or calc == "missao" or texto_rub in ("passagens", "diarias"))
+    eh_bolsa = bool(
+        modalidade_canonica or texto_rub == "bolsas" or calc in ("bolsa_brasil", "bolsa_exterior")
+    )
+    eh_missao = bool(
+        "missao" in texto_item or calc == "missao" or texto_rub in ("passagens", "diarias")
+    )
 
     if not eh_bolsa and not eh_missao:
         return None
 
     tipo = "bolsa" if eh_bolsa else "missao"
-    modalidade = modalidade_canonica or (item if item else ("Bolsa" if eh_bolsa else "Missão de Trabalho"))
+    modalidade = modalidade_canonica or (
+        item if item else ("Bolsa" if eh_bolsa else "Missão de Trabalho")
+    )
 
     # Sentido do fluxo (IN vs OUT)
     sentido = "OUT"
-    if modalidade_canonica in (MODALIDADE_PROF_VISITANTE_IN, MODALIDADE_POS_DOC_IN):
-        sentido = "IN"
-    elif "brasil" in texto_item or "estrangeiro" in texto_item or " in" in texto_item:
+    if (
+        modalidade_canonica in (MODALIDADE_PROF_VISITANTE_IN, MODALIDADE_POS_DOC_IN)
+        or "brasil" in texto_item
+        or "estrangeiro" in texto_item
+        or " in" in texto_item
+    ):
         sentido = "IN"
 
     meses = extrair_meses_do_payload(dados)
@@ -236,7 +250,7 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
         {"r": rede_id},
     ).fetchall()
 
-    itens: List[ItemExecucaoMobilidadeResponse] = []
+    itens: list[ItemExecucaoMobilidadeResponse] = []
     por_origem = defaultdict(int)
     por_status = defaultdict(int)
     por_modalidade = defaultdict(int)
@@ -356,12 +370,12 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
 def listar_bolsas(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    modalidade: Optional[str] = None,
-    tipo_fluxo: Optional[str] = None,
-    status_bolsa: Optional[str] = None,
-    origem_registro: Optional[str] = None,
-) -> List[ItemExecucaoMobilidadeResponse]:
+    instituicao_id: str | None = None,
+    modalidade: str | None = None,
+    tipo_fluxo: str | None = None,
+    status_bolsa: str | None = None,
+    origem_registro: str | None = None,
+) -> list[ItemExecucaoMobilidadeResponse]:
     """Lista bolsas em execução da rede (Modelo Híbrido: Pedidos e Manuais Externos)."""
     painel = obter_painel_execucao(db=db, rede_id=rede_id)
     itens = [it for it in painel.itens_em_execucao if it.tipo == "bolsa"]
@@ -382,10 +396,14 @@ def listar_bolsas(
 
 def obter_bolsa(db: Session, rede_id: str, bolsa_id: UUID) -> BolsaMobilidade:
     """Busca bolsa por UUID ou lança 404."""
-    bolsa = db.query(BolsaMobilidade).filter(
-        BolsaMobilidade.id == bolsa_id,
-        BolsaMobilidade.rede_id == rede_id,
-    ).first()
+    bolsa = (
+        db.query(BolsaMobilidade)
+        .filter(
+            BolsaMobilidade.id == bolsa_id,
+            BolsaMobilidade.rede_id == rede_id,
+        )
+        .first()
+    )
     if not bolsa:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -401,7 +419,7 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
     """
     if not dados.beneficiario_nome or not dados.beneficiario_nome.strip():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="O nome do beneficiário é obrigatório para cadastro nominal na execução.",
         )
 
@@ -423,8 +441,8 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         tema_id=dados.tema_id,
         projeto_id=dados.projeto_id,
         origem_registro=origem,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(nova)
     db.commit()
@@ -445,7 +463,7 @@ def atualizar_bolsa(
     for campo, valor in update_data.items():
         setattr(bolsa, campo, valor)
 
-    bolsa.atualizado_em = datetime.now(timezone.utc)
+    bolsa.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(bolsa)
     return bolsa
@@ -472,6 +490,7 @@ def obter_estatisticas_bolsas(db: Session, rede_id: str) -> EstatisticasBolsasRe
 
 
 # ── 3. Missões de Trabalho Internacionais ─────────────────────────────────────
+
 
 def formatar_missao_response(missao: MissaoTrabalho) -> MissaoTrabalhoResponse:
     """Determina o nível de alocação ('instituicao', 'tema' ou 'projeto') e monta a response."""
@@ -507,10 +526,10 @@ def formatar_missao_response(missao: MissaoTrabalho) -> MissaoTrabalhoResponse:
 def listar_missoes(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    tema_id: Optional[str] = None,
-    projeto_id: Optional[str] = None,
-) -> List[MissaoTrabalhoResponse]:
+    instituicao_id: str | None = None,
+    tema_id: str | None = None,
+    projeto_id: str | None = None,
+) -> list[MissaoTrabalhoResponse]:
     """Lista missões de trabalho internacionais com filtros opcionais por nível."""
     query = db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == rede_id)
     if instituicao_id:
@@ -520,16 +539,22 @@ def listar_missoes(
     if projeto_id:
         query = query.filter(MissaoTrabalho.projeto_id == projeto_id)
 
-    missoes = query.order_by(MissaoTrabalho.data_inicio.desc().nullslast(), MissaoTrabalho.titulo).all()
+    missoes = query.order_by(
+        MissaoTrabalho.data_inicio.desc().nullslast(), MissaoTrabalho.titulo
+    ).all()
     return [formatar_missao_response(m) for m in missoes]
 
 
 def obter_missao(db: Session, rede_id: str, missao_id: UUID) -> MissaoTrabalho:
     """Busca missão por UUID ou lança 404."""
-    missao = db.query(MissaoTrabalho).filter(
-        MissaoTrabalho.id == missao_id,
-        MissaoTrabalho.rede_id == rede_id,
-    ).first()
+    missao = (
+        db.query(MissaoTrabalho)
+        .filter(
+            MissaoTrabalho.id == missao_id,
+            MissaoTrabalho.rede_id == rede_id,
+        )
+        .first()
+    )
     if not missao:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -556,8 +581,8 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         data_fim=dados.data_fim,
         valor_total=dados.valor_total,
         origem_registro=dados.origem_registro or "MANUAL_EXTERNO",
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(nova)
     db.commit()
@@ -591,7 +616,7 @@ def atualizar_missao(
             detail="A missão deve estar vinculada a EXATAMENTE UM nível: 'instituicao_id', 'tema_id' ou 'projeto_id'.",
         )
 
-    missao.atualizado_em = datetime.now(timezone.utc)
+    missao.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(missao)
     return formatar_missao_response(missao)
@@ -640,4 +665,3 @@ def obter_estatisticas_missoes(db: Session, rede_id: str) -> EstatisticasMissoes
         por_nivel=dict(por_nivel),
         por_pais_destino=dict(por_pais),
     )
-

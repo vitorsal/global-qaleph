@@ -4,26 +4,27 @@ impacto.py — Modelos da Dimensão 7: Ações com o Setor Não Acadêmico e Imp
 """
 
 import uuid
-from datetime import datetime
+
 from sqlalchemy import (
+    CheckConstraint,
     Column,
-    String,
-    Integer,
     Date,
     DateTime,
     ForeignKey,
+    Integer,
+    String,
     Text,
-    CheckConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.base import Base
+from app.models.base import Base, agora_utc
 
 
 class ParceiroNaoAcademico(Base):
     """Parcerias com o setor não acadêmico e sociedade civil (Dimensão 7 - Setor Não Acadêmico)."""
-    __tablename__ = 'parceiros_nao_academicos'
+
+    __tablename__ = "parceiros_nao_academicos"
     __table_args__ = (
         CheckConstraint(
             "tipo_entidade IN ('EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO')",
@@ -31,41 +32,60 @@ class ParceiroNaoAcademico(Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     tema_id = Column(String, nullable=False)
     nome_entidade = Column(String, nullable=False)
-    tipo_entidade = Column(String, nullable=False)  # EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO
+    tipo_entidade = Column(
+        String, nullable=False
+    )  # EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO
     justificativa = Column(Text, nullable=False)
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     status = Column(String, default="ativo", nullable=False)
-    criado_em = Column(DateTime, default=datetime.utcnow)
-    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
 class ProducaoImpactoSociedade(Base):
     """Produções intelectuais e tecnológicas de impacto socioeconômico (Acompanhamento e Gestão - registros ilimitados)."""
-    __tablename__ = 'producoes_impacto_sociedade'
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    __tablename__ = "producoes_impacto_sociedade"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)  # IES participante
     tema_id = Column(String, nullable=True)  # Tema Estratégico (opcional)
-    parceiro_id = Column(UUID(as_uuid=True), ForeignKey('parceiros_nao_academicos.id', ondelete='SET NULL'), nullable=True)
+    parceiro_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("parceiros_nao_academicos.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     nome_parceiro = Column(String, nullable=True)
     parceiro_envolvido = Column(String, nullable=True)
     titulo = Column(String, nullable=True)
     titulo_producao = Column(String, nullable=True)
-    tipo_producao = Column(String, nullable=True, default='tecnica')  # patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro
+    tipo_producao = Column(
+        String, nullable=True, default="tecnica"
+    )  # patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro
     impacto_gerado = Column(Text, nullable=True)
     descricao_impacto = Column(Text, nullable=True)
     ano = Column(Integer, nullable=True)
     autores = Column(Text, nullable=True)
     detalhes = Column(Text, nullable=True)
-    criado_em = Column(DateTime, default=datetime.utcnow)
-    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
 # Aliases semânticos
@@ -79,4 +99,3 @@ __all__ = [
     "ProducaoImpactoSociedade",
     "ProducaoImpacto",
 ]
-
