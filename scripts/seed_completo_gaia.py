@@ -12,7 +12,9 @@ EXECUÇÃO:
 
 import json
 import os
+import re
 import sys
+import unicodedata
 from pathlib import Path
 
 
@@ -243,6 +245,17 @@ INDICADORES_DIMENSOES = [
     },
 ]
 
+
+def _slug(val):
+    s = unicodedata.normalize("NFD", str(val or "")).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-zA-Z0-9]+", "_", s).strip("_").lower()
+
+
+def _slug_tema(nome):
+    s = unicodedata.normalize("NFD", str(nome or "")).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-zA-Z0-9]+", "-", s).strip("-").upper()
+
+
 _tally = {}
 _erros = []
 
@@ -413,10 +426,12 @@ def main():
             f"PEI-{sigla}",
         )
 
-    # 6. Temas Estratégicos
-    print("[6/15] Temas Estratégicos...")
+    # 6. Temas Estratégicos (Exatamente os 4 Temas Aprovados)
+    print("[6/15] Temas Estratégicos (4 Temas Aprovados)...")
     for t in d["TEMAS"]:
+        doc_id = _slug_tema(t["nome"])
         doc = {
+            "id": doc_id,
             "numero": t["numero"],
             "nome": t["nome"],
             "coordenador": t["coordenador"],
@@ -424,22 +439,26 @@ def main():
             "politicas": t["politicas"],
             "ies_participantes": t["participantes"],
         }
-        post(H, "temas", doc, t["nome"])
+        put(H, "temas", doc_id, doc, t["nome"])
 
     # 7. Ações Detalhadas dos Planos de Ação (38 ações reais)
     print("[7/15] Ações do Plano de Ação (38 ações detalhadas com metas e indicadores)...")
     for ac in ACOES_DATA:
-        post(H, "planos", ac, f"PLANO-{ac['ies']}-{ac['id']}")
+        put(H, "planos", ac["id"], ac, f"PLANO-{ac['ies']}-{ac['id']}")
+    delete(H, "planos", "doc_3f082bd7c4b8", "limpeza-plano-teste-antigo")
 
     # 8. Cotutelas e Dupla Titulação
     print("[8/15] Cotutelas e Dupla Titulação...")
     for sigla, _nome, _papel, _regiao, _coord in d["IES"]:
         dg = d["DIAG"][sigla]
         if dg["cotut"][0] or dg["cotut"][1]:
-            post(
+            doc_id_cotut = f"cotut_{sigla}_cotutela"
+            put(
                 H,
                 "cotutelas_dupla_titulacao",
+                doc_id_cotut,
                 {
+                    "id": doc_id_cotut,
                     "instituicao_id": sigla,
                     "tipo_titulacao": "cotutela",
                     "qtd_ppgs": dg["cotut"][0],
@@ -449,10 +468,13 @@ def main():
                 f"{sigla}-cotutela",
             )
         if dg["dupla"][0] or dg["dupla"][1]:
-            post(
+            doc_id_dupla = f"cotut_{sigla}_dupla"
+            put(
                 H,
                 "cotutelas_dupla_titulacao",
+                doc_id_dupla,
                 {
+                    "id": doc_id_dupla,
                     "instituicao_id": sigla,
                     "tipo_titulacao": "dupla_titulacao",
                     "qtd_ppgs": dg["dupla"][0],
@@ -465,10 +487,13 @@ def main():
     # 9. Governança: Comitê Gestor, Comitê Administrativo e Coordenadores de Tema
     print("[9/15] Governança (Comitês Gestor e Administrativo)...")
     for sigla, pro_reitor, resp_ri in d["COMITE_GESTOR"]:
-        post(
+        doc_id_pr = f"gest_cg_{sigla}_{_slug(pro_reitor)}"
+        put(
             H,
             "gestores",
+            doc_id_pr,
             {
+                "id": doc_id_pr,
                 "instancia": "comite_gestor",
                 "ies": sigla,
                 "nome": pro_reitor,
@@ -476,10 +501,13 @@ def main():
             },
             f"CG-{sigla}-proreitor",
         )
-        post(
+        doc_id_ri = f"gest_cg_{sigla}_{_slug(resp_ri)}"
+        put(
             H,
             "gestores",
+            doc_id_ri,
             {
+                "id": doc_id_ri,
                 "instancia": "comite_gestor",
                 "ies": sigla,
                 "nome": resp_ri,
@@ -488,10 +516,13 @@ def main():
             f"CG-{sigla}-ri",
         )
     for sigla, nome, cargo in d["COMITE_ADMIN"]:
-        post(
+        doc_id_ca = f"gest_ca_{sigla}_{_slug(nome)}"
+        put(
             H,
             "gestores",
+            doc_id_ca,
             {
+                "id": doc_id_ca,
                 "instancia": "comite_administrativo",
                 "ies": sigla,
                 "nome": nome,
@@ -500,10 +531,13 @@ def main():
             f"CA-{nome}",
         )
     for t in d["TEMAS"]:
-        post(
+        doc_id_ct = f"gest_ct_{_slug(t['nome'])}"
+        put(
             H,
             "gestores",
+            doc_id_ct,
             {
+                "id": doc_id_ct,
                 "instancia": "coordenador_tema",
                 "ies": "UFG",
                 "nome": t["coordenador"],
@@ -520,10 +554,13 @@ def main():
             for ano, val in zip(d["ANOS"], valores, strict=False):
                 if val <= 0:
                     continue
-                post(
+                doc_id_orc = f"orc_ies_{sigla}_{rubrica}_{ano}"
+                put(
                     H,
                     "orcamento",
+                    doc_id_orc,
                     {
+                        "id": doc_id_orc,
                         "escopo": "ies",
                         "nome": sigla,
                         "ies": sigla,
@@ -540,10 +577,13 @@ def main():
             for ano, val in zip(d["ANOS"], valores, strict=False):
                 if val <= 0:
                     continue
-                post(
+                doc_id_orc_tema = f"orc_tema_{_slug(tema)}_{rubrica}_{ano}"
+                put(
                     H,
                     "orcamento",
+                    doc_id_orc_tema,
                     {
+                        "id": doc_id_orc_tema,
                         "escopo": "tema",
                         "nome": tema,
                         "tema": tema,
@@ -560,10 +600,15 @@ def main():
     print("[11/15] Diagnóstico Histórico de Mobilidade...")
     for sigla, rows in d["MOBILIDADE"].items():
         for r in rows:
-            post(
+            doc_id_mob = (
+                f"mob_{sigla}_{_slug(r['continente'])}_{r['tipo_fluxo']}_{_slug(r['modalidade'])}"
+            )
+            put(
                 H,
                 "diagnostico_mobilidade",
+                doc_id_mob,
                 {
+                    "id": doc_id_mob,
                     "instituicao_id": sigla,
                     "continente": r["continente"],
                     "tipo_fluxo": r["tipo_fluxo"],
@@ -580,10 +625,13 @@ def main():
     print("[12/15] Produção Científica e Intelectual...")
     for sigla, obj in d["DOIS"].items():
         for doi in obj.get("dois", []):
-            post(
+            doc_id_prod = f"prod_{sigla}_{_slug(doi)}"
+            put(
                 H,
                 "producao_cientifica",
+                doc_id_prod,
                 {
+                    "id": doc_id_prod,
                     "titulo": f"Artigo Científico Internacional ({doi})",
                     "tipo": "artigo",
                     "fonte": "Periódico Internacional Indexado (JCR/Scopus)",
@@ -605,10 +653,13 @@ def main():
     print("[13/15] Páginas dos PPGs em outros idiomas (comunicacao_ppgs)...")
     for sigla, ppgs in d["PPGS"].items():
         for p in ppgs:
-            post(
+            doc_id_ppg = f"ppg_{sigla}_{_slug(p['codigo'])}"
+            put(
                 H,
                 "comunicacao_ppgs",
+                doc_id_ppg,
                 {
+                    "id": doc_id_ppg,
                     "ppg": p["nome"],
                     "ies": sigla,
                     "nota": p["nota"],
@@ -622,12 +673,25 @@ def main():
     # 14. Parcerias Internacionais e Setor Não Acadêmico
     print("[14/15] Convênios Internacionais e Parcerias com Setor Não Acadêmico...")
     for conv in CONVENIOS_DATA:
-        post(H, "convenios", conv, f"CONV-{conv['instituicao_id']}-{conv['nome_parceiro'][:15]}")
+        doc_id_conv = f"conv_{conv['instituicao_id']}_{_slug(conv['nome_parceiro'])}"
+        conv_payload = dict(conv)
+        conv_payload["id"] = doc_id_conv
+        put(
+            H,
+            "convenios",
+            doc_id_conv,
+            conv_payload,
+            f"CONV-{conv['instituicao_id']}-{conv['nome_parceiro'][:15]}",
+        )
     for sna in SETOR_NAO_ACADEMICO_DATA:
-        post(
+        doc_id_sna = f"sna_{sna['instituicao_id']}_{_slug(sna['nome_entidade'])}"
+        sna_payload = dict(sna)
+        sna_payload["id"] = doc_id_sna
+        put(
             H,
             "setor_nao_academico",
-            sna,
+            doc_id_sna,
+            sna_payload,
             f"SNA-{sna['instituicao_id']}-{sna['nome_entidade'][:15]}",
         )
 
