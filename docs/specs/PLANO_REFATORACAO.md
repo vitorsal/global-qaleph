@@ -48,7 +48,7 @@ flowchart TD
   - Consolidar `automacao/jobs/` e `automacao/tasks/` sob uma estrutura única e coesa (`tasks/cron/`, `tasks/monitoring/`, `tasks/coletores/`).
   - Atualizar referências no `scheduler.py` e nos testes (`test_monitoramento_prazos.py`).
 
-- [ ] **Tarefa 1.3 — Modularizar Modelos Relacionais (`models/`):**
+- [x] **Tarefa 1.3 — Modularizar Modelos Relacionais (`models/`):**
   - Extrair as classes do monólito `models/__init__.py` (~850 linhas) em arquivos por domínio (`base.py`, `rede.py`, `governanca.py`, `cooperacao.py`, `mobilidade.py`, `curriculo.py`, `casa.py`, `producao.py`, `impacto.py`, `orcamento.py`, `relatorios.py`).
   - Re-exportar todas as classes e Enums no `models/__init__.py` para manter 100% de compatibilidade com os imports existentes e com o `env.py` do Alembic.
 

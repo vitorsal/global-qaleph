@@ -14,3 +14,4 @@ __all__ = [
     "executar_monitoramento_diario",
     "JANELAS_DIAS_ALERTA",
 ]
+
