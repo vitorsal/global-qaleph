@@ -115,7 +115,7 @@ flowchart TD
 
 - [x] **Tarefa 5.1 — Atualizar `Makefile` com Comandos Padronizados de DX:**
   - Incluir e testar os alvos `up`, `down`, `test`, `lint`, `migrate` e `pre-commit-install` no `Makefile`.
-- [ ] **Tarefa 5.2 — Criar `docs/specs/ARQUITETURA.md` com Diagramas C4:**
+- [x] **Tarefa 5.2 — Criar `docs/specs/ARQUITETURA.md` com Diagramas C4:**
   - Documentar a arquitetura oficial do sistema (Fluxo de Requisições, Containers Docker, Camadas do Backend FastAPI e Agendador).
   - Atualizar o índice em `docs/specs/README.md`.
 

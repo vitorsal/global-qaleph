@@ -8,6 +8,7 @@ Este diretório centraliza os documentos canônicos de especificação, governan
 
 | Documento | Foco | Descrição |
 |---|---|---|
+| [**ARQUITETURA.md**](ARQUITETURA.md) | Arquitetura Geral & C4 Model | Diagramas C4 (Contexto, Containers, Componentes), fluxo de execução de requisições, modelo de persistência e governança de banco de dados. |
 | [**ESPECIFICACAO.md**](ESPECIFICACAO.md) | Sistema e Arquitetura | Arquitetura geral, catálogo de rotas/telas, máquina de estados dos pedidos de gasto, governança de acesso, rotas REST da API e tarefas em segundo plano. |
 | [**SCHEMA.md**](SCHEMA.md) | Modelo e Dicionário de Dados | Dicionário canônico de dados das coleções (`redes/{rede}/...`), detalhamento dos 800+ campos e dispositivos normativos de validação. |
 | [**RELATORIOS.md**](RELATORIOS.md) | Prestação de Contas e Monitoramento | Especificação das peças de monitoramento da CAPES (Relatório Anual, Avaliação Intermediária, Avaliação Final, Indicadores e Prestação de Contas Financeira), formatos (PDF/XLSX/CSV) e dossiê de pedidos. |
@@ -26,4 +27,3 @@ Este diretório centraliza os documentos canônicos de especificação, governan
    - `RELATORIOS.md` define o **fluxo temporal e prestação de contas**.
    - `ACESSIBILIDADE.md` define os **padrões de acessibilidade**.
    - `MULTI-REDE.md` registra o **porquê das decisões estruturais**.
-
