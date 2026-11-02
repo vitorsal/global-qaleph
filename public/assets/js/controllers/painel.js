@@ -281,6 +281,19 @@
         return out;
     }
 
+    function normalizarRegiao(raw) {
+        if (!raw) return '';
+        const s = String(raw).trim().toLowerCase().replace(/[\s-]+/g, '_');
+        if (s === 'america_norte' || s === 'am_norte' || s === 'norte_america') return 'america_norte';
+        if (s === 'america_latina_caribe' || s === 'america_latina' || s === 'america_sul' || s === 'am_latina') return 'america_latina_caribe';
+        if (s === 'europa') return 'europa';
+        if (s === 'africa') return 'africa';
+        if (s === 'asia') return 'asia';
+        if (s === 'oceania') return 'oceania';
+        if (s === 'brics') return 'brics';
+        return s;
+    }
+
     /** Tabela de convenios por regiao, montada a partir dos documentos. */
     function conveniosPorRegiao() {
         const mapa = new Map();
@@ -289,7 +302,8 @@
         const paisesGerais = new Set();
         estado.convenios.forEach(c => {
             if (!c) return;
-            const key = String(c.regiao || '').trim();
+            const regiaoBruta = c.regiao_geografica || c.regiao || c.regiao_geografica_parceiro || '';
+            const key = normalizarRegiao(regiaoBruta);
             let alvo = mapa.get(key);
             if (!alvo) {
                 alvo = mapa.get(REGIAO_OUTRA.key);

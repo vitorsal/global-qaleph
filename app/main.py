@@ -4,64 +4,75 @@ main.py — Entrypoint do Servidor FastAPI do Qaleph Global.
 Arquitetura modularizada em camadas: core, models, schemas, routers, services e jobs.
 """
 
-from contextlib import asynccontextmanager
-from datetime import datetime, timezone
-from fastapi import FastAPI, Depends, status
+from contextlib import asynccontextmanager, suppress
+from datetime import UTC, datetime
+
+from fastapi import Depends, FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.database import get_db, engine
+from app.core.database import engine, get_db
 from app.models import Base
-from app.tasks.scheduler import iniciar_scheduler, parar_scheduler
-from app.services.hooks.hooks_init import registrar_hooks
 from app.routers import (
     auth,
-    uploads,
-    orcamento,
-    planejamento,
+    casa,
+    coletores,
     configuracoes,
-    diagnostico,
     cooperacao,
     curriculo,
-    casa,
-    mobilidade,
-    impacto,
-    producoes,
-    governanca,
-    indicadores,
-    redes,
-    membros,
-    relatorios,
-    coletores,
+    diagnostico,
     functions,
+    governanca,
+    impacto,
+    indicadores,
     legacy_genericos,
+    membros,
+    mobilidade,
+    orcamento,
+    planejamento,
+    producoes,
+    redes,
+    relatorios,
+    uploads,
 )
+from app.services.hooks.hooks_init import registrar_hooks
+from app.tasks.scheduler import iniciar_scheduler, parar_scheduler
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Ciclo de vida da aplicação: startup e shutdown."""
-    print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Inicializando {settings.PROJECT_NAME} v{settings.VERSION}")
-    print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Ambiente: {settings.ENVIRONMENT} | Debug: {settings.DEBUG}")
+    print(
+        f"[{datetime.now(UTC).isoformat()}] [FastAPI] Inicializando {settings.PROJECT_NAME} v{settings.VERSION}"
+    )
+    print(
+        f"[{datetime.now(UTC).isoformat()}] [FastAPI] Ambiente: {settings.ENVIRONMENT} | Debug: {settings.DEBUG}"
+    )
 
     # Garante migração e inicialização de todas as tabelas relacionais do banco
     try:
         # 1. Executa migrações do Alembic (fonte única da verdade para versionamento de esquema)
         try:
-            from alembic.config import Config
             from alembic import command
+            from alembic.config import Config
+
             alembic_cfg = Config("alembic.ini")
             command.upgrade(alembic_cfg, "head")
-            print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Migrações Alembic sincronizadas com sucesso (head).")
+            print(
+                f"[{datetime.now(UTC).isoformat()}] [FastAPI] Migrações Alembic sincronizadas com sucesso (head)."
+            )
         except Exception as e_alembic:
-            print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Aviso ao sincronizar Alembic: {e_alembic}")
+            print(
+                f"[{datetime.now(UTC).isoformat()}] [FastAPI] Aviso ao sincronizar Alembic: {e_alembic}"
+            )
 
         Base.metadata.create_all(bind=engine)
         with engine.connect() as conn:
-            conn.execute(text("""
+            conn.execute(
+                text("""
                 ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS is_coordenadora BOOLEAN DEFAULT FALSE NOT NULL;
                 ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS ano_exercicio INTEGER;
                 ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS instituicao_id VARCHAR;
@@ -90,20 +101,34 @@ async def lifespan(app: FastAPI):
                 ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS descricao_impacto TEXT;
                 ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS parceiro_envolvido VARCHAR(255);
                 CREATE OR REPLACE VIEW producao_cientifica AS SELECT * FROM producoes_intelectuais;
-            """))
-            conn.execute(text("""
+            """)
+            )
+            conn.execute(
+                text("""
                 INSERT INTO redes (id, nome, ativa, config)
                 VALUES ('demo', 'Rede Piloto', TRUE, CAST('{"sigla": "PILOTO", "descricao": "Rede demonstrativa padrão", "ies_coordenadora": "UNIVERSIDADE"}' AS jsonb))
                 ON CONFLICT (id) DO NOTHING;
-            """))
-            conn.execute(text("INSERT INTO painel_config (rede_id, rede_nome) VALUES ('demo', 'Rede Piloto') ON CONFLICT DO NOTHING;"))
+            """)
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO painel_config (rede_id, rede_nome) VALUES ('demo', 'Rede Piloto') ON CONFLICT DO NOTHING;"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO painel_config (rede_id, rede_nome) SELECT id, nome FROM redes ON CONFLICT (rede_id) DO NOTHING;"
+                )
+            )
             conn.commit()
-        print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Tabelas do banco de dados verificadas/migradas com sucesso.")
+        print(
+            f"[{datetime.now(UTC).isoformat()}] [FastAPI] Tabelas do banco de dados verificadas/migradas com sucesso."
+        )
     except Exception as e:
         print(f"[FastAPI] Aviso ao verificar tabelas: {e}")
 
     registrar_hooks()
-    print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Event hooks registrados.")
+    print(f"[{datetime.now(UTC).isoformat()}] [FastAPI] Event hooks registrados.")
 
     try:
         iniciar_scheduler()
@@ -112,11 +137,9 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    try:
+    with suppress(Exception):
         parar_scheduler()
-    except Exception:
-        pass
-    print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Finalizando serviços da aplicação.")
+    print(f"[{datetime.now(UTC).isoformat()}] [FastAPI] Finalizando serviços da aplicação.")
 
 
 app = FastAPI(
@@ -152,7 +175,7 @@ def health_check(db: Session = Depends(get_db)):
 
     conteudo = {
         "status": "ok" if db_status == "conectado" else "degradado",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "ambiente": settings.ENVIRONMENT,
         "versao": settings.VERSION,
         "database": {
@@ -161,7 +184,9 @@ def health_check(db: Session = Depends(get_db)):
         },
     }
 
-    codigo_http = status.HTTP_200_OK if db_status == "conectado" else status.HTTP_503_SERVICE_UNAVAILABLE
+    codigo_http = (
+        status.HTTP_200_OK if db_status == "conectado" else status.HTTP_503_SERVICE_UNAVAILABLE
+    )
     return JSONResponse(status_code=codigo_http, content=conteudo)
 
 

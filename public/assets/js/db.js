@@ -502,6 +502,9 @@
       if (res.status === 403 || res.status === 401) {
         return comMotivo(colecao, 'negado');
       }
+      if (res.status === 404) {
+        return comMotivo(colecao, 'nao_encontrado');
+      }
       if (!res.ok) {
         return comMotivo(colecao, 'falhou');
       }
@@ -637,6 +640,11 @@
       icone: 'fi-rr-info',
       titulo: 'Não foi possível carregar.',
       corpo: 'A leitura falhou — pode ser a conexão. Recarregue a página.',
+    },
+    nao_encontrado: {
+      icone: 'fi-rr-search-alt',
+      titulo: 'Coleção não encontrada.',
+      corpo: 'A coleção solicitada não existe nesta rede. Verifique o endpoint configurado.',
     },
   };
 

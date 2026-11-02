@@ -53,6 +53,41 @@
     return _paises;
   }
 
+  /* ---------- Lista de IES da Rede ---------- */
+  let _iesPromise = null;
+  function obterIesDaRede() {
+    if (_iesPromise) return _iesPromise;
+    _iesPromise = Promise.resolve().then(async () => {
+      if (window.CGT && typeof window.CGT.carregar === 'function') {
+        try {
+          const docs = await window.CGT.carregar('diagnostico');
+          const vistas = new Set();
+          const lista = [];
+          (docs || []).forEach(d => {
+            const sigla = (d.sigla || d.ies || d.id || '').trim();
+            if (sigla && !vistas.has(sigla.toUpperCase())) {
+              vistas.add(sigla.toUpperCase());
+              lista.push({ valor: sigla, label: d.nome_completo ? `${sigla} — ${d.nome_completo}` : sigla, sigla: sigla });
+            }
+          });
+          if (lista.length) return lista.sort((a, b) => a.sigla.localeCompare(b.sigla));
+        } catch (_) {}
+      }
+      if (window.CGT_LISTAS && typeof window.CGT_LISTAS.instituicoes === 'function') {
+        try {
+          const insts = await window.CGT_LISTAS.instituicoes();
+          return (insts || []).map(i => ({ valor: i.sigla, label: `${i.sigla} — ${i.nome || i.sigla}`, sigla: i.sigla }));
+        } catch (_) {}
+      }
+      return [];
+    });
+    return _iesPromise;
+  }
+
+  function ehCampoIes(nome) {
+    return nome === 'ies' || nome === 'instituicao_id' || nome === 'ies_origem' || nome === 'instituicao' || nome === 'ies_responsavel' || nome === 'ies_executora';
+  }
+
   /** Sem acento, sem pontuação, minúsculas — para comparar nome com nome. */
   function chave(x) {
     return String(x || '')
@@ -336,6 +371,10 @@
   }
 
   function campoHTML(c) {
+    if (ehCampoIes(c.nome)) {
+      c.tipo = 'select';
+      if (!c.placeholder) c.placeholder = 'Selecione a IES…';
+    }
     const req = c.obrigatorio ? '<span class="mb-req">*</span>' : '';
     let controle;
 
@@ -343,7 +382,8 @@
       case 'numero':
         controle = '<input type="number" name="' + c.nome + '"'
           + (c.obrigatorio ? ' required' : '')
-          + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '>';
+          + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '')
+          + ' aria-label="' + esc(c.label || c.nome) + '">';
         break;
       // Dinheiro nao e' `type="number"`.
       //
@@ -880,6 +920,31 @@
 
     const form = host.querySelector('form');
     const status = host.querySelector('.mb-status');
+
+    if ((cfg.campos || []).some(c => ehCampoIes(c.nome))) {
+      obterIesDaRede().then(lista => {
+        if (!lista || !lista.length) return;
+        (cfg.campos || []).forEach(c => {
+          if (ehCampoIes(c.nome)) {
+            const select = form.elements[c.nome];
+            if (select && select.tagName === 'SELECT') {
+              const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
+              const temValor = valorAtual && !lista.some(o => String(o.valor).toUpperCase() === String(valorAtual).toUpperCase());
+              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione a IES…') + '</option>';
+              if (temValor) {
+                opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
+              }
+              opcoesHtml += lista.map(o => {
+                const sel = String(o.valor).toUpperCase() === String(valorAtual).toUpperCase() ? ' selected' : '';
+                return '<option value="' + esc(o.valor) + '"' + sel + '>' + esc(o.label) + '</option>';
+              }).join('');
+              select.innerHTML = opcoesHtml;
+              if (valorAtual) select.value = valorAtual;
+            }
+          }
+        });
+      });
+    }
 
     const btnCancelar = host.querySelector('[data-fc-cancelar]');
     if (btnCancelar) {

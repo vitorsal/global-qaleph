@@ -75,7 +75,9 @@ Principais variáveis configuráveis no `.env`:
 | `POSTGRES_USER` | Usuário do banco de dados | `qaleph_user` |
 | `POSTGRES_PASSWORD` | Senha do banco de dados | `qaleph_secure_pass_2026` |
 | `DATABASE_URL` | String de conexão SQLAlchemy | `postgresql+psycopg://qaleph_user:qaleph_secure_pass_2026@db:5432/qaleph_global` |
-| `GOOGLE_CLIENT_ID` | Client ID da Google Cloud Console | `seu-client-id` |
+| `GOOGLE_CLIENT_ID` | Client ID da Google Cloud Console (opcional em ambiente local/demo) | `""` |
+| `ADMIN_USER` | Usuário para login administrativo / fallback de avaliação | `admin@qaleph.io` |
+| `ADMIN_PASSWORD` | Senha de acesso administrativo de avaliação | `admin_temporario_2026` |
 | `JWT_SECRET` | Chave secreta de assinatura dos tokens JWT | `chave-secreta-de-dev` |
 | `UPLOAD_DIR` | Diretório interno onde os uploads são salvos | `/app/uploads` |
 
@@ -108,6 +110,14 @@ Para visualizar logs do backend em tempo real:
 
 ```bash
 docker compose logs -f app
+```
+
+### 4.4 Testes Automatizados
+
+O sistema conta com suíte de testes unitários e de integração cobrindo regras de negócio do edital CAPES nº 13/2025, integridade de orçamentos, dimensões, autenticação e validações de API:
+
+```bash
+docker exec qaleph_app pytest tests/ -v
 ```
 
 ---

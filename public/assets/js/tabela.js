@@ -162,9 +162,50 @@
     return String(v);
   }
 
+  const ALIASES = {
+    parceiro: ['nome_parceiro', 'nome_entidade', 'nome_organizacao', 'instituicao', 'instituicao_id'],
+    instituicao: ['nome_parceiro', 'nome_entidade', 'nome_organizacao', 'instituicao_id', 'ies'],
+    nome_parceiro: ['nome_organizacao', 'nome_entidade', 'instituicao', 'parceiro'],
+    nome_organizacao: ['nome_entidade', 'nome_parceiro', 'parceiro', 'instituicao'],
+    nome_entidade: ['nome_organizacao', 'nome_parceiro', 'parceiro', 'instituicao'],
+    objeto: ['descricao', 'justificativa', 'tipo_parceria', 'tipo_entidade'],
+    descricao: ['objeto', 'justificativa', 'tipo_parceria'],
+    tipo: ['tipo_parceria', 'tipo_entidade', 'tipo_parceiro'],
+    tipo_parceria: ['tipo', 'tipo_entidade'],
+    tipo_parceiro: ['tipo_entidade', 'tipo_parceria', 'tipo'],
+    tipo_entidade: ['tipo_parceiro', 'tipo_parceria', 'tipo'],
+    resultado: ['justificativa', 'descricao', 'impactos_obtidos_esperados', 'resultados_obtidos_esperados'],
+    justificativa: ['resultado', 'descricao', 'objeto'],
+    titulo: ['references', 'descricao', 'nome', 'titulo_producao'],
+    references: ['titulo', 'descricao'],
+    periodico: ['fonte', 'veiculo'],
+    veiculo: ['fonte', 'periodico'],
+    fonte: ['periodico', 'veiculo'],
+    data: ['ano', 'data_inicio', 'data_publicacao'],
+    inicio: ['data_inicio'],
+    fim: ['data_fim'],
+    data_inicio: ['inicio'],
+    data_fim: ['fim'],
+  };
+
   function valorBruto(doc, campo) {
-    if (campo.indexOf('.') < 0) return doc[campo];
-    return campo.split('.').reduce((a, k) => (a === null || a === undefined ? a : a[k]), doc);
+    if (!doc) return undefined;
+    let v;
+    if (campo.indexOf('.') < 0) {
+      v = doc[campo];
+    } else {
+      v = campo.split('.').reduce((a, k) => (a === null || a === undefined ? a : a[k]), doc);
+    }
+    if (v !== undefined && v !== null && v !== '') return v;
+
+    const aliases = ALIASES[campo];
+    if (aliases) {
+      for (let i = 0; i < aliases.length; i++) {
+        const alt = doc[aliases[i]];
+        if (alt !== undefined && alt !== null && alt !== '') return alt;
+      }
+    }
+    return v;
   }
 
   /**
@@ -185,17 +226,25 @@
   function celulaHTML(doc, col) {
     const v = valorBruto(doc, col.campo);
     switch (col.tipo) {
+        case 'ano':
+            if (v === null || v === undefined || v === '') return '<td>—</td>';
+            return '<td class="tb-num">' + esc(String(v).replace(/\D/g, '') || String(v)) + '</td>';
         case 'numero':
+            if (col.campo === 'ano' || col.campo === 'ano_referencia' || col.campo === 'exercicio') {
+                return '<td class="tb-num">' + esc(String(v).replace(/\D/g, '') || String(v)) + '</td>';
+            }
             return '<td class="tb-num">' + esc(fmtNumero(v)) + '</td>';
         case 'data':
             return '<td class="tb-data">' + esc(fmtData(v)) + '</td>';
         case 'sim_nao': {
-            // Objeto preenchido também conta como "sim": `alinhamento_pdi` é
-            // `{comprovado, arquivo, referencia}`, e o que a tabela responde é
-            // "tem ou não tem".
-            const positivo = v === true || v === 'sim' || v === 'true'
-                || (v && typeof v === 'object' && Object.keys(v).length > 0);
-            if (v === null || v === undefined || v === '') return '<td>—</td>';
+            let val = v;
+            if ((val === null || val === undefined || val === '') && col.campo === 'coautoria') {
+                if (doc.coautoria_internacional != null) val = doc.coautoria_internacional;
+                else if (doc.references && /coautoria/i.test(doc.references)) val = true;
+            }
+            const positivo = val === true || val === 'sim' || val === 'true'
+                || (val && typeof val === 'object' && Object.keys(val).length > 0);
+            if (val === null || val === undefined || val === '') return '<td>—</td>';
             return '<td>' + (positivo
                 ? '<span class="tb-badge tb-ok">sim</span>'
                 : '<span class="tb-badge tb-neutro">não</span>') + '</td>';

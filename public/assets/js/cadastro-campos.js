@@ -1717,6 +1717,12 @@
     "variantes": {
       "": [
         {
+          "nome": "titulo",
+          "label": "Título da Produção",
+          "frente": true,
+          "dica": "Título do artigo, livro, capítulo ou produção intelectual"
+        },
+        {
           "nome": "tipo",
           "label": "Tipo",
           "tipo": "select",
@@ -1760,9 +1766,9 @@
         },
         {
           "nome": "fonte",
-          "label": "Fonte",
+          "label": "Veículo / Periódico / Fonte",
           "frente": true,
-          "dica": "metadados"
+          "dica": "Nome da revista, periódico, editora ou veículo de publicação"
         },
         {
           "nome": "cita_capes",
@@ -1816,8 +1822,10 @@
         },
         {
           "nome": "ies",
-          "label": "Ies",
+          "label": "IES",
+          "tipo": "select",
           "frente": true,
+          "placeholder": "Selecione a IES…",
           "dica": "IES da rede a que a producao e atribuida (a que a cadastrou)."
         },
         {
@@ -2458,6 +2466,25 @@
           "frente": true,
           "span": 3,
           "placeholder": "Ex.: PPG em Engenharia Elétrica"
+        },
+        {
+          "nome": "ies",
+          "label": "IES",
+          "tipo": "select",
+          "obrigatorio": true,
+          "frente": true,
+          "span": 2,
+          "placeholder": "Selecione a IES…"
+        },
+        {
+          "nome": "nota",
+          "label": "Nota do PPG",
+          "tipo": "numero",
+          "obrigatorio": true,
+          "frente": true,
+          "span": 1,
+          "placeholder": "3 a 7",
+          "dica": "Nota CAPES (3, 4, 5, 6 ou 7)"
         },
         {
           "nome": "idiomas",

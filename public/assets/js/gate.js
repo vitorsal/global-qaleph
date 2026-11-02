@@ -154,20 +154,86 @@
     }
   }
 
+  function renderFallbackAdmin(wrapper, semClientId) {
+    if (!wrapper) return;
+    const docHtml = semClientId ? `
+      <div class="cgt-gate-aviso-config" style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(202, 138, 4, 0.35); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; text-align: left; font-size: 12.5px; color: var(--color-text, #1e293b); line-height: 1.45;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; color: #b45309;">
+          <i class="fi fi-rr-info" aria-hidden="true"></i> Autenticação Google OAuth não configurada
+        </div>
+        <p style="margin: 0 0 6px 0;">
+          A variável de ambiente <code>GOOGLE_CLIENT_ID</code> não está definida no backend (<code>.env</code>). Para habilitar o login nativo do Google, crie uma credencial OAuth no Google Cloud Console e configure-a no arquivo <code>.env</code>.
+        </p>
+        <p style="margin: 0; font-size: 12px; color: #64748b;">
+          <strong>Ambiente de Avaliação / Demonstração:</strong> utilize o formulário administrativo abaixo para acessar com credenciais temporárias pré-configuradas.
+        </p>
+      </div>
+    ` : '';
+
+    wrapper.innerHTML = `
+      <div style="width: 100%; max-width: 320px; margin: 0 auto;">
+        ${docHtml}
+        <form id="cgt-gate-admin-form" class="cgt-gate-form">
+          <div id="cgt-gate-admin-erro" class="cgt-gate-erro" style="display: none;"></div>
+          <label for="cgt-gate-admin-user">Usuário / E-mail</label>
+          <input type="text" id="cgt-gate-admin-user" value="admin@qaleph.io" required autocomplete="username" placeholder="admin@qaleph.io">
+          <label for="cgt-gate-admin-pass">Senha</label>
+          <input type="password" id="cgt-gate-admin-pass" value="admin_temporario_2026" required autocomplete="current-password" placeholder="••••••••">
+          <button type="submit" class="cgt-gate-btn cgt-gate-btn-primario" style="margin-top: 6px; width: 100%;">
+            Entrar como Administrador
+          </button>
+        </form>
+      </div>
+    `;
+
+    const form = wrapper.querySelector('#cgt-gate-admin-form');
+    if (form) {
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const errDiv = form.querySelector('#cgt-gate-admin-erro');
+        const btn = form.querySelector('button[type="submit"]');
+        const usuario = (form.querySelector('#cgt-gate-admin-user').value || '').trim();
+        const senha = form.querySelector('#cgt-gate-admin-pass').value || '';
+
+        if (errDiv) errDiv.style.display = 'none';
+        if (btn) { btn.disabled = true; btn.textContent = 'Autenticando…'; }
+
+        try {
+          const res = await fetch('/api/auth/login-admin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ usuario, senha, rede: REDE || null }),
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || 'Usuário ou senha inválidos.');
+          }
+          const data = await res.json();
+          localStorage.setItem('cgt_token', data.token);
+          localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
+          processarSessao(data.sessao);
+        } catch (e) {
+          if (errDiv) {
+            errDiv.textContent = e.message || 'Falha ao autenticar.';
+            errDiv.style.display = 'block';
+          }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Entrar como Administrador'; }
+        }
+      });
+    }
+  }
+
   async function abrirLogin(erro) {
     telaLogin(erro);
+    const wrapper = document.getElementById('cgt-gate-google-wrapper');
     try {
-      await carregarGSI();
       const clientId = await obterClientId();
-      const wrapper = document.getElementById('cgt-gate-google-wrapper');
-
       if (!clientId) {
-        if (wrapper) {
-          wrapper.innerHTML = '<div class="cgt-gate-erro">GOOGLE_CLIENT_ID não configurado no servidor.</div>';
-        }
+        renderFallbackAdmin(wrapper, true);
         return;
       }
-
+      await carregarGSI();
       window.google.accounts.id.initialize({
         client_id: clientId,
         callback: tratarRespostaGoogle,
@@ -187,16 +253,23 @@
           width: 280,
           locale: 'pt-BR',
         });
+
+        const altDiv = document.createElement('div');
+        altDiv.style.marginTop = '12px';
+        altDiv.innerHTML = `
+          <details style="font-size: 12px; color: #64748b; text-align: left; margin-top: 10px;">
+            <summary style="cursor: pointer; text-align: center; color: #475569;">Acesso alternativo (administração / testes)</summary>
+            <div id="cgt-gate-admin-alt-wrapper" style="margin-top: 10px;"></div>
+          </details>
+        `;
+        wrapper.parentNode.appendChild(altDiv);
+        renderFallbackAdmin(altDiv.querySelector('#cgt-gate-admin-alt-wrapper'), false);
       }
 
-      // Dispara One Tap se disponível
       window.google.accounts.id.prompt();
     } catch (e) {
-      console.error('[CGT] Erro ao inicializar GIS:', e);
-      const wrapper = document.getElementById('cgt-gate-google-wrapper');
-      if (wrapper) {
-        wrapper.innerHTML = '<div class="cgt-gate-erro">Falha ao carregar botão do Google.</div>';
-      }
+      console.warn('[CGT] Não foi possível inicializar GIS, usando fallback:', e);
+      renderFallbackAdmin(wrapper, true);
     }
   }
 

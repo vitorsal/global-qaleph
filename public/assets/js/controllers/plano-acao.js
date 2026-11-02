@@ -1036,14 +1036,14 @@
      */
     function camposDePlano() {
         return [
-            { nome: 'numero', label: 'Nº', tipo: 'numero',
-              dica: 'ordena as ações dentro do tema' },
+            { nome: 'numero', label: 'Número da ação', tipo: 'numero', placeholder: 'Ex.: 1', span: 2,
+              dica: 'Ordena as ações dentro do tema' },
             { nome: 'titulo', label: 'Título da ação', obrigatorio: true, largo: true },
             { nome: 'tipo', label: 'Tipo', tipo: 'select',
               opcoes: Object.keys(TIPO_LABEL).map(k => ({ valor: k, label: TIPO_LABEL[k] })) },
             { nome: 'status', label: 'Situação', tipo: 'select',
               opcoes: Object.keys(STATUS_LABEL).map(k => ({ valor: k, label: STATUS_LABEL[k] })) },
-            { nome: 'ies', label: 'IES responsável', placeholder: 'sigla',
+            { nome: 'ies', label: 'IES responsável', tipo: 'select', placeholder: 'Selecione a IES…',
               dica: 'quem executa a ação — coordenadora e associadas cadastram no mesmo tema' },
             { nome: 'responsavel', label: 'Responsável' },
             { nome: 'parceiro', label: 'Parceiro estrangeiro' },
@@ -1150,7 +1150,7 @@
                       opcoes: acoes, largo: true,
                       dica: 'qual ação deste tema o projeto executa' },
                 ] : []).concat([
-                    { nome: 'ies', label: 'IES executora', placeholder: 'sigla' },
+                    { nome: 'ies', label: 'IES executora', tipo: 'select', placeholder: 'Selecione a IES…' },
                     { nome: 'status', label: 'Situação', tipo: 'select',
                       opcoes: [
                         { valor: 'planejado', label: 'Planejado' },

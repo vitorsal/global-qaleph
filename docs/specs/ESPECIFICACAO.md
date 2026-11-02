@@ -49,7 +49,7 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 
 *Nota: na tela de Configurações, o card de revisão de indicações públicas (`solicitacoes_comite_gestor`) foi retirado da interface visual, mantendo-se o cadastro manual via "Cadastrar membro".*
 
-*Nota de UX em Formulários: os campos de data utilizam input de texto com máscara fluida em formato brasileiro `DD/MM/AAAA`, permitindo apagar com Backspace diretamente sem travar nas barras, seleção total (`Ctrl+A`) e botão auxiliar para abertura de calendário nativo, convertendo automaticamente para `AAAA-MM-DD` no envio para a API.*
+*Nota de UX em Formulários: os campos de data utilizam input de texto com máscara fluida em formato brasileiro `DD/MM/AAAA`, permitindo apagar com Backspace diretamente sem travar nas barras, seleção total (`Ctrl+A`) e botão auxiliar para abertura de calendário nativo, convertendo automaticamente para `AAAA-MM-DD` no envio para a API. Os campos de instituição vinculada (IES) utilizam dropdowns controlados populados com as IES participantes da Rede em todas as telas (Governança, Cooperação, Produção, etc.), e anos de referência são formatados sem separador de milhar.*
 
 ---
 
@@ -88,15 +88,15 @@ Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolame
 ## Servidor (FastAPI & APScheduler)
 
 ### 1. Rotas REST (`automacao/routers/`)
-- `auth.py`: Autenticação Google OAuth2, login temporário de administrador (`/api/auth/login-admin`), resolução de perfil (`/api/auth/me`), listagem multi-rede (`/api/auth/minhas-redes`) e hash LGPD (`/api/auth/hash-cpf`).
+- `auth.py`: Autenticação Google OAuth2 nativa, fallback para login administrativo/avaliação (`/api/auth/login-admin`), resolução de perfil (`/api/auth/me`), listagem multi-rede (`/api/auth/minhas-redes`) e hash LGPD (`/api/auth/hash-cpf`).
 - `redes.py`: Criação e governança de redes (`/api/redes`), dados cadastrais (`/api/redes/{rede_id}`) e alteração de vigência (`/api/redes/definir-vigencia`).
 - `membros.py`: Cadastro, edição, desativação, reenvio de convites e feed de notificações (`/api/membros/...`).
-- `orcamento.py`: Registro de orçamento, repasses e despesas com validações contábeis.
+- `orcamento.py`: Registro de orçamento (`registrarOrcamento`), repasses e despesas com validações contábeis e amarração estrutural em `painel_config`.
 - `relatorios.py`: Envio de relatórios parciais/finais, pareceres e devoluções com controle da regra dos 80%.
 - `planejamento.py` & `diagnostico.py`: Metas dimensionais, matriz SWOT e diagnósticos.
 - `uploads.py`: Upload seguro multipart/form-data e entrega de arquivos (`/api/uploads/{rede}/{categoria}`).
-- `legacy_genericos.py`: CRUD REST unificado para coleções semi-estruturadas (`/api/{rede}/{colecao}`).
-- `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`).
+- `legacy_genericos.py`: CRUD REST unificado para coleções semi-estruturadas (`/api/{rede}/{colecao}`). Valida a existência de coleções conhecidas contra `COLECOES_VALIDAS` e banco de dados, retornando estritamente `404 Not Found` para coleções inexistentes.
+- `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`). Mensagens de erro são tratadas com instruções orientadas ao gestor e opções de retry.
 
 ### 2. Event Hooks pós-escrita (`automacao/services/*_hooks.py`)
 Disparados automaticamente no ciclo de gravação (`automacao/core/events.py`):

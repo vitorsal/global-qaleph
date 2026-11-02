@@ -186,8 +186,9 @@
                      'observacoes'],
             ajustes: {
               ies: {
-                label: 'IES', span: 3,
-                dica: 'a resposta e de cada instituicao, e nao da Rede',
+                tipo: 'select',
+                label: 'IES da Rede', span: 3,
+                dica: 'Instituição participante da Rede',
               },
               ano: {
                 tipo: 'numero', label: 'Ano de referencia', span: 3,
@@ -331,9 +332,11 @@
           titulo: 'Acordos e convênios internacionais',
           campoData: 'inicio',
           colunas: [
-            { campo: 'instituicao', label: 'Parceiro' },
+            { campo: 'nome_parceiro', label: 'Parceiro' },
             { campo: 'pais', label: 'País' },
-            { campo: 'tipo', label: 'Objeto', tipo: 'badge' },
+            { campo: 'descricao', label: 'Objeto' },
+            { campo: 'instituicao_id', label: 'IES' },
+            { campo: 'tipo_parceria', label: 'Tipo', tipo: 'badge' },
             { campo: 'inicio', label: 'Início', tipo: 'data' },
             { campo: 'fim', label: 'Fim', tipo: 'data' },
           ],
@@ -351,7 +354,7 @@
             ],
             obrigatorios: ['instituicao_id', 'nome_parceiro', 'pais', 'regiao_geografica', 'tipo_parceria'],
             ajustes: {
-              instituicao_id: { label: 'IES da Rede', dica: 'Sigla da IES participante (ex: UFG, USP)', span: 2 },
+              instituicao_id: { tipo: 'select', label: 'IES da Rede', dica: 'Sigla da IES participante (ex: UFG, USP)', span: 2 },
               nome_parceiro: { label: 'Nome do parceiro internacional', dica: 'Instituição conveniada', span: 3 },
               pais: CAMPO_PAIS,
               regiao_geografica: {
@@ -416,10 +419,25 @@
           colecao: 'comunicacao_ppgs', titulo: 'Páginas dos PPGs em outros idiomas',
           colunas: [
             { campo: 'ppg', label: 'PPG' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'nota', label: 'Nota', tipo: 'numero' },
             { campo: 'idiomas', label: 'Idioma' },
             { campo: 'link', label: 'Link', tipo: 'link' },
             { campo: 'traducao_verificada_em', label: 'Data da verificação', tipo: 'data' },
           ],
+          cadastro: {
+            titulo: 'página de PPG em outros idiomas',
+            campos: ['ppg', 'ies', 'nota', 'idiomas', 'link', 'traducao_verificada_em'],
+            obrigatorios: ['ppg', 'ies', 'nota'],
+            ajustes: {
+              ppg: { label: 'Nome do PPG', span: 3, placeholder: 'Ex.: PPG em Engenharia Elétrica' },
+              ies: { tipo: 'select', label: 'IES da Rede', span: 2, dica: 'Instituição participante da Rede' },
+              nota: { tipo: 'numero', label: 'Nota CAPES', span: 1, dica: 'Nota do PPG (3 a 7)', placeholder: '3 a 7' },
+              idiomas: { tipo: 'lista', label: 'Idiomas', span: 3, placeholder: 'Ex.: Inglês, Espanhol' },
+              link: { tipo: 'url', label: 'Link da página traduzida', span: 3, placeholder: 'https://…' },
+              traducao_verificada_em: { tipo: 'data', label: 'Data da verificação', span: 2 },
+            },
+          },
         },
         {
           colecao: 'curriculo_internacional', titulo: 'Disciplinas em língua estrangeira',
@@ -554,7 +572,7 @@
                   { valor: 'outro', label: 'Outro' },
                 ],
               },
-              ies: { label: 'IES', span: 2, dica: '' },
+              ies: { tipo: 'select', label: 'IES da Rede', span: 2, dica: 'Instituição participante da Rede' },
               data_inicio: { tipo: 'data', label: 'Data de início', span: 2, dica: '' },
               data_fim: {
                 tipo: 'data', label: 'Data de fim', span: 2,
@@ -635,7 +653,7 @@
                 ],
               },
               pais: { label: 'País de origem', lista: 'paises', dica: '', span: 2 },
-              ies: { label: 'IES', span: 2, dica: 'onde a pessoa está' },
+              ies: { tipo: 'select', label: 'IES da Rede', span: 2, dica: 'Instituição participante da Rede' },
               natureza_vinculo: {
                 tipo: 'select', label: 'Natureza do vínculo', span: 4,
                 dica: 'quem veio por mobilidade NÃO entra aqui — está na '
@@ -682,7 +700,7 @@
             campos: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'qtd_bolsas', 'ano_referencia'],
             obrigatorios: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'qtd_bolsas'],
             ajustes: {
-              instituicao_id: { label: 'Instituição (IES)', span: 2, dica: 'Sigla da IES participante da Rede' },
+              instituicao_id: { tipo: 'select', label: 'Instituição (IES)', span: 2, dica: 'Sigla da IES participante da Rede' },
               continente: {
                 tipo: 'select', label: 'Continente', span: 2,
                 opcoes: [
@@ -721,7 +739,7 @@
             { campo: 'tipo_fluxo', label: 'Fluxo', tipo: 'badge' },
             { campo: 'modalidade', label: 'Modalidade' },
             { campo: 'qtd_bolsas', label: 'Qtd Bolsas', tipo: 'numero' },
-            { campo: 'ano_referencia', label: 'Ano', tipo: 'numero' },
+            { campo: 'ano_referencia', label: 'Ano', tipo: 'ano' },
           ],
         },
         {
@@ -747,7 +765,7 @@
                 label: 'Nome do Beneficiário', span: 2,
                 dica: 'Nome completo do bolsista (obrigatório na execução nominal)',
               },
-              instituicao_id: { label: 'IES de Origem/Vínculo', span: 2 },
+              instituicao_id: { tipo: 'select', label: 'IES de Origem/Vínculo', span: 2, dica: 'Instituição participante da Rede' },
               modalidade: {
                 tipo: 'select', label: 'Modalidade', span: 2,
                 opcoes: [
@@ -844,11 +862,39 @@
           colunas: [
             { campo: 'titulo', label: 'Título' },
             { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
-            { campo: 'periodico', label: 'Veículo' },
-            { campo: 'data', label: 'Data', tipo: 'data' },
+            { campo: 'fonte', label: 'Veículo' },
+            { campo: 'ies', label: 'IES' },
+            { campo: 'status', label: 'Status', tipo: 'badge' },
             { campo: 'coautoria', label: 'Coautoria int.', tipo: 'sim_nao' },
             { campo: 'acesso_aberto', label: 'Acesso aberto', tipo: 'sim_nao' },
           ],
+          cadastro: {
+            titulo: 'produção intelectual',
+            campos: ['titulo', 'tipo', 'fonte', 'ies', 'ano', 'coautoria_internacional', 'acesso_aberto', 'doi'],
+            obrigatorios: ['titulo', 'tipo', 'ies'],
+            ajustes: {
+              titulo: { label: 'Título da produção', span: 4, placeholder: 'Título do artigo, livro, capítulo ou produção técnica' },
+              tipo: {
+                tipo: 'select',
+                label: 'Tipo',
+                span: 2,
+                opcoes: [
+                  { valor: 'artigo', label: 'Artigo em periódico' },
+                  { valor: 'livro', label: 'Livro' },
+                  { valor: 'capitulo', label: 'Capítulo de livro' },
+                  { valor: 'trabalho_evento', label: 'Trabalho em anais' },
+                  { valor: 'tecnica', label: 'Produção técnica' },
+                  { valor: 'outro', label: 'Outro' },
+                ],
+              },
+              fonte: { label: 'Veículo / Periódico / Fonte', span: 4, placeholder: 'Nome do periódico ou evento' },
+              ies: { tipo: 'select', label: 'IES da Rede', span: 2, dica: 'Instituição participante da Rede' },
+              ano: { tipo: 'numero', label: 'Ano de publicação', span: 2, placeholder: 'Ex.: 2026' },
+              coautoria_internacional: { tipo: 'booleano', label: 'Coautoria internacional', span: 2 },
+              acesso_aberto: { tipo: 'booleano', label: 'Acesso aberto', span: 2 },
+              doi: { label: 'DOI / Link', span: 4, placeholder: 'https://doi.org/…' },
+            },
+          },
         },
         {
           colecao: 'propriedade_intelectual', titulo: 'Propriedade intelectual',
@@ -878,14 +924,15 @@
       blocos: [
         {
           colecao: 'setor_nao_academico', titulo: 'Parcerias e ações',
-          campoData: 'inicio',
+          campoData: 'data_inicio',
           colunas: [
-            { campo: 'nome_organizacao', label: 'Parceiro' },
-            { campo: 'tipo_parceiro', label: 'Tipo', tipo: 'badge' },
-            { campo: 'pais', label: 'País' },
-            { campo: 'inicio', label: 'Início', tipo: 'data' },
-            { campo: 'fim', label: 'Fim', tipo: 'data' },
-            { campo: 'resultado', label: 'Resultado' },
+            { campo: 'nome_entidade', label: 'Parceiro' },
+            { campo: 'tipo_entidade', label: 'Tipo', tipo: 'badge' },
+            { campo: 'instituicao_id', label: 'IES' },
+            { campo: 'tema_id', label: 'Tema' },
+            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
+            { campo: 'data_fim', label: 'Fim', tipo: 'data' },
+            { campo: 'justificativa', label: 'Justificativa / Objeto' },
           ],
           // ESTA tela nao e' a de convenios, e a primeira versao dela foi feita
           // como se fosse. O Anexo III, 6.2.6, pede outra coisa:
@@ -924,7 +971,7 @@
             ],
             obrigatorios: ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'justificativa'],
             ajustes: {
-              instituicao_id: { label: 'IES da Rede', dica: 'Sigla da IES participante (ex: UFG, USP)', span: 2 },
+              instituicao_id: { tipo: 'select', label: 'IES da Rede', dica: 'Sigla da IES participante (ex: UFG, USP)', span: 2 },
               tema_id: { label: 'Tema Estratégico', dica: 'Tema ao qual a parceria se vincula', span: 2 },
               nome_entidade: { label: 'Nome da Entidade', dica: 'Empresa, governo, terceiro setor ou polo', span: 2 },
               tipo_entidade: {
@@ -964,7 +1011,7 @@
             ],
             obrigatorios: ['instituicao_id', 'titulo', 'tipo_producao', 'impacto_gerado'],
             ajustes: {
-              instituicao_id: { label: 'IES Participante', dica: 'Sigla da IES participante (registros ilimitados)', span: 2 },
+              instituicao_id: { tipo: 'select', label: 'IES Participante', dica: 'Sigla da IES participante (registros ilimitados)', span: 2 },
               titulo: { label: 'Título da Produção', span: 4 },
               tipo_producao: {
                 tipo: 'select',

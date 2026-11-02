@@ -7,30 +7,32 @@ POST /api/functions/{nome} sejam processadas pelos serviços correspondentes da 
 modular em app/services.
 """
 
-from typing import Any, Dict
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado, obter_usuario_opcional
-from app.schemas.redes import CriarRedePayload, DefinirVigenciaPayload
+from app.core.security import obter_usuario_opcional
+from app.schemas.diagnostico import DiagnosticoIesCreate, SemearGovernancaPayload
 from app.schemas.membros import (
-    CadastrarMembroPayload,
     AlterarMembroPayload,
+    CadastrarMembroPayload,
     DesativarMembroPayload,
     SolicitarComiteGestorPayload,
 )
 from app.schemas.orcamento import OrcamentoCreate
-from app.schemas.diagnostico import DiagnosticoIesCreate, SemearGovernancaPayload
+from app.schemas.redes import CriarRedePayload, DefinirVigenciaPayload
 from app.services import (
-    redes_service,
-    membros_service,
-    orcamento_service,
-    relatorios_service,
+    auth_service,
     diagnostico_service,
     indicadores_service,
-    auth_service,
+    membros_service,
+    orcamento_service,
+    redes_service,
+    relatorios_service,
 )
+
 
 router = APIRouter(prefix="/api/functions", tags=["Cloud Functions (Compatibilidade Callables)"])
 
@@ -38,7 +40,7 @@ router = APIRouter(prefix="/api/functions", tags=["Cloud Functions (Compatibilid
 @router.post("/{nome}", summary="Executa uma Cloud Function legada por nome")
 def executar_function(
     nome: str,
-    payload: Dict[str, Any] = None,
+    payload: dict[str, Any] = None,
     user: dict = Depends(obter_usuario_opcional),
     db: Session = Depends(get_db),
 ):
@@ -155,7 +157,28 @@ def executar_function(
             dados=OrcamentoCreate(**payload),
             user=user,
         )
-        return {"ok": True, "dados": resultado}
+        return {
+            "ok": True,
+            "dados": {
+                "orcamento_id": resultado.id,
+                "id": resultado.id,
+                "rede_id": resultado.rede_id,
+                "exercicio": resultado.exercicio,
+                "ano_exercicio": resultado.ano_exercicio,
+                "rubrica": resultado.rubrica,
+                "fonte": resultado.fonte,
+                "fonte_nome": resultado.fonte_nome,
+                "aprovado": float(resultado.aprovado or 0),
+                "executado": float(resultado.executado or 0),
+                "solicitado": float(resultado.solicitado or 0),
+                "valor_empenhado": float(resultado.valor_empenhado or 0),
+                "nivel": resultado.nivel,
+                "tema": resultado.tema,
+                "ies": resultado.ies,
+                "escopo": resultado.escopo,
+                "nome": resultado.nome,
+            },
+        }
 
     if nome == "registrarRepasse":
         rede = payload.get("rede") or payload.get("rede_id")

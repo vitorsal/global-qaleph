@@ -11,13 +11,15 @@ com os prefixos dos routers específicos.
 import json
 import logging
 import uuid
-from fastapi import APIRouter, HTTPException, Query, Depends, status
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.pedidos import validar_payload_pedido_bolsa
+
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +29,8 @@ router = APIRouter(tags=["Coleções Genéricas (Legado)"])
 def _sincronizar_tema_relacional(db: Session, rede: str, doc_id: str, dados: dict):
     """Sincroniza criação/atualização de Tema com tabela relacional e cria Plano de Ação rascunho."""
     try:
-        from app.models import Tema, PlanoAcao
+        from app.models import PlanoAcao, Tema
+
         tema_nome = str(dados.get("nome") or doc_id).strip()
         if not tema_nome or rede == "__global__":
             return
@@ -54,7 +57,11 @@ def _sincronizar_tema_relacional(db: Session, rede: str, doc_id: str, dados: dic
                     tema.coordenador = str(coord_id)
 
         # Garante criação automática do Plano de Ação rascunho associado
-        plano = db.query(PlanoAcao).filter(PlanoAcao.rede_id == rede, PlanoAcao.tema_nome == tema_nome).first()
+        plano = (
+            db.query(PlanoAcao)
+            .filter(PlanoAcao.rede_id == rede, PlanoAcao.tema_nome == tema_nome)
+            .first()
+        )
         if not plano:
             plano = PlanoAcao(
                 id=uuid.uuid4(),
@@ -76,18 +83,87 @@ def _sincronizar_tema_relacional(db: Session, rede: str, doc_id: str, dados: dic
 def _remover_tema_relacional(db: Session, rede: str, doc_id: str):
     """Remove Tema relacional e planos em cascata."""
     try:
-        from app.models import Tema, PlanoAcao
+        from app.models import PlanoAcao, Tema
+
         db.query(PlanoAcao).filter(
             PlanoAcao.rede_id == rede,
-            (PlanoAcao.tema_nome == doc_id) | (PlanoAcao.tema_nome.ilike(doc_id))
+            (PlanoAcao.tema_nome == doc_id) | (PlanoAcao.tema_nome.ilike(doc_id)),
         ).delete(synchronize_session=False)
         db.query(Tema).filter(
-            Tema.rede_id == rede,
-            (Tema.nome == doc_id) | (Tema.nome.ilike(doc_id))
+            Tema.rede_id == rede, (Tema.nome == doc_id) | (Tema.nome.ilike(doc_id))
         ).delete(synchronize_session=False)
         db.commit()
     except Exception as e:
         logger.error("[legacy_genericos] Erro ao remover Tema relacional: %s", e)
+
+
+COLECOES_VALIDAS = {
+    "acordos_cooperacao",
+    "afastamentos",
+    "beneficiarios",
+    "bolsas",
+    "bolsas_cotas",
+    "comunicacao",
+    "comunicacao_ppgs",
+    "config",
+    "contrapartidas",
+    "convenios",
+    "cotutelas_dupla_titulacao",
+    "curriculo_internacional",
+    "despesas",
+    "diagnostico",
+    "diagnostico_ies",
+    "diagnostico_mobilidade",
+    "diagnostico_swot",
+    "dimensoes",
+    "dimensoes_baseline",
+    "documentos",
+    "editais_internos",
+    "faps",
+    "gestores",
+    "governanca",
+    "governanca_ies",
+    "membros",
+    "mobilidade",
+    "orcamento",
+    "painel",
+    "painel_config",
+    "parceiros_nao_academicos",
+    "pedidos",
+    "plano_acao_pei",
+    "planos",
+    "presencas_internacionais",
+    "producao_cientifica",
+    "producoes_destaque",
+    "producoes_impacto_sociedade",
+    "projetos",
+    "propriedade_intelectual",
+    "relatorios",
+    "repasses",
+    "reunioes",
+    "riscos",
+    "setor_nao_academico",
+    "solicitacoes_comite_gestor",
+    "temas",
+    "termos",
+    "usuarios",
+}
+
+
+def _validar_colecao(colecao: str, db: Session) -> None:
+    """Valida se a coleção solicitada é suportada pelo sistema ou existe no banco de dados.
+    Caso contrário, retorna 404 Not Found (Defeito B-08)."""
+    if colecao in COLECOES_VALIDAS:
+        return
+    existe = db.execute(
+        text("SELECT 1 FROM colecoes_documentos WHERE colecao = :c LIMIT 1"),
+        {"c": colecao},
+    ).fetchone()
+    if not existe:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Coleção '{colecao}' não encontrada.",
+        )
 
 
 @router.get("/api/{rede}/{colecao}", summary="Lista documentos de uma coleção genérica")
@@ -98,6 +174,8 @@ def listar_documentos(
     db: Session = Depends(get_db),
 ):
     """Retorna documentos de uma coleção semi-estruturada do PostgreSQL (retrocompatibilidade)."""
+    _validar_colecao(colecao, db)
+
     rows = db.execute(
         text("""
             SELECT doc_id, dados FROM colecoes_documentos
@@ -120,6 +198,8 @@ def obter_documento(
     db: Session = Depends(get_db),
 ):
     """Recupera um documento individual da coleção semi-estruturada."""
+    _validar_colecao(colecao, db)
+
     row = db.execute(
         text("""
             SELECT doc_id, dados FROM colecoes_documentos
@@ -134,7 +214,11 @@ def obter_documento(
     return {"id": row[0], "dados": row[1] if isinstance(row[1], dict) else {}}
 
 
-@router.post("/api/{rede}/{colecao}", status_code=status.HTTP_201_CREATED, summary="Cria novo documento na coleção genérica")
+@router.post(
+    "/api/{rede}/{colecao}",
+    status_code=status.HTTP_201_CREATED,
+    summary="Cria novo documento na coleção genérica",
+)
 def criar_documento(
     rede: str,
     colecao: str,
@@ -169,6 +253,7 @@ def criar_documento(
         _sincronizar_tema_relacional(db, rede, doc_id, depois)
 
     from app.core.events import dispatch, dispatch_global
+
     try:
         if rede and rede != "__global__":
             dispatch(db, rede, colecao, doc_id, None, depois)
@@ -180,7 +265,9 @@ def criar_documento(
     return {"ok": True, "id": doc_id, "dados": depois}
 
 
-@router.put("/api/{rede}/{colecao}/{doc_id}", summary="Grava ou atualiza documento na coleção genérica")
+@router.put(
+    "/api/{rede}/{colecao}/{doc_id}", summary="Grava ou atualiza documento na coleção genérica"
+)
 def gravar_documento(
     rede: str,
     colecao: str,
@@ -191,7 +278,9 @@ def gravar_documento(
 ):
     """Atualiza documento na coleção semi-estruturada e dispara os hooks pós-escrita."""
     row = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"),
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"
+        ),
         {"r": rede, "c": colecao, "id": doc_id},
     ).fetchone()
     antes = row[0] if row and isinstance(row[0], dict) else {}
@@ -226,6 +315,7 @@ def gravar_documento(
         _sincronizar_tema_relacional(db, rede, doc_id, depois)
 
     from app.core.events import dispatch, dispatch_global
+
     try:
         if rede and rede != "__global__":
             dispatch(db, rede, colecao, doc_id, antes, depois)
@@ -247,13 +337,17 @@ def excluir_documento(
 ):
     """Remove documento e notifica os hooks da exclusão."""
     row = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"),
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"
+        ),
         {"r": rede, "c": colecao, "id": doc_id},
     ).fetchone()
     antes = row[0] if row and isinstance(row[0], dict) else None
 
     db.execute(
-        text("DELETE FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"),
+        text(
+            "DELETE FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"
+        ),
         {"r": rede, "c": colecao, "id": doc_id},
     )
     db.commit()
@@ -262,6 +356,7 @@ def excluir_documento(
         _remover_tema_relacional(db, rede, doc_id)
 
     from app.core.events import dispatch, dispatch_global
+
     try:
         if rede and rede != "__global__":
             dispatch(db, rede, colecao, doc_id, antes, None)

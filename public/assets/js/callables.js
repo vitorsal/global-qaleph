@@ -8,19 +8,22 @@
   'use strict';
 
   const TRADUCAO = {
-    '401': 'Sessão expirada. Entre de novo.',
-    '403': 'Você não tem permissão para isso nesta rede.',
-    '404': 'Não encontrado nesta rede.',
-    '400': null,
-    '500': 'A rotina falhou no servidor. Veja os logs do backend.',
+    '401': 'Sessão expirada. Entre de novo para continuar.',
+    '403': 'Você não tem permissão para realizar esta operação nesta rede. Verifique seu perfil com o coordenador.',
+    '404': 'Recurso não encontrado nesta rede. Verifique se o item ainda está ativo.',
+    '400': 'Dados inconsistentes ou incompletos. Revise os campos obrigatórios e tente novamente.',
+    '500': 'Não foi possível concluir esta operação no momento. Por favor, revise os dados informados e tente novamente — se o problema persistir, acione a coordenação da rede.',
   };
 
   function traduzir(e) {
     const cod = String((e && (e.status || e.code)) || '');
+    if (e && e.detail && typeof e.detail === 'string' && !/internal server error|rotina falhou/i.test(e.detail)) {
+      return e.detail;
+    }
     if (TRADUCAO[cod]) return TRADUCAO[cod];
     if (e && e.detail) return e.detail;
     if (e && e.message) return e.message;
-    return 'Falha na requisição (' + (cod || 'desconhecida') + ').';
+    return 'Não foi possível concluir a requisição. Tente novamente em alguns instantes.';
   }
 
   async function chamar(nome, dados) {
@@ -37,9 +40,12 @@
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
+        const mensagem = (err.detail && typeof err.detail === 'string' && !/internal server error|rotina falhou/i.test(err.detail))
+          ? err.detail
+          : traduzir({ status: res.status, detail: err.detail });
         return {
           ok: false,
-          erro: err.detail || traduzir({ status: res.status }),
+          erro: mensagem,
           codigo: String(res.status)
         };
       }
@@ -48,7 +54,7 @@
       return { ok: true, dados: r.dados !== undefined ? r.dados : r };
     } catch (e) {
       console.warn('[CGT] ' + nome + ':', e);
-      return { ok: false, erro: 'Falha de comunicação com o servidor.', codigo: 'network-error' };
+      return { ok: false, erro: 'Falha de conexão com o servidor. Verifique sua rede e tente novamente.', codigo: 'network-error' };
     }
   }
 

@@ -3,39 +3,59 @@
 orcamento.py — Schemas Pydantic para validação e serialização de dados orçamentários.
 """
 
-from typing import Optional, Dict, Any, List
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class OrcamentoBase(BaseModel):
     """Atributos fundamentais de uma linha orçamentária."""
+
     exercicio: int = Field(..., description="Ano do exercício financeiro (ex: 2026)")
-    ano_exercicio: Optional[int] = Field(None, description="Ano do exercício financeiro (trava anual CAPES)")
-    rubrica: str = Field(..., description="Rubrica de custeio/bolsa (ex: 'missoes_trabalho', 'bolsas')")
-    fonte: str = Field("capes", description="Origem do recurso: 'capes', 'fap', 'contrapartida_ies', etc.")
-    fonte_nome: Optional[str] = Field(None, description="Nome da fonte por extenso (ex: 'FAPEG', 'FAPESP')")
-    escopo: Optional[str] = Field("geral", description="'tema' ou 'ies' ou 'geral'")
-    nome: Optional[str] = Field(None, description="Nome do tema ou sigla da IES associada")
-    coordenador: Optional[str] = Field(None, description="Nome do coordenador responsável")
-    papel: Optional[str] = Field(None, description="'Coordenadora' ou 'Associada'")
-    aprovado: float = Field(0.0, description="Valor aprovado em reais")
-    executado: float = Field(0.0, description="Valor efetivamente executado")
-    solicitado: float = Field(0.0, description="Valor originalmente solicitado")
-    valor_empenhado: float = Field(0.0, description="Valor empenhado aguardando liquidação")
-    instrumento_repasse: Optional[str] = Field(None, description="'ted_simec', 'auxpe', etc.")
-    natureza_despesa: Optional[str] = Field(None, description="'custeio', 'capital', 'missoes', 'bolsas'")
-    nivel: Optional[str] = Field(None, description="'comite_gestor', 'tema', 'projeto'")
-    instituicao_id: Optional[str] = Field(None, description="Vínculo Nível 1: Comitê Gestor / IES")
-    tema_id: Optional[str] = Field(None, description="Vínculo Nível 2: Tema Estratégico")
-    projeto_id: Optional[str] = Field(None, description="Vínculo Nível 3: Projeto de Cooperação")
-    tema: Optional[str] = Field(None, description="Nome do tema estratégico vinculado")
-    ies: Optional[str] = Field(None, description="Sigla da IES vinculada (ex: 'UFG', 'UNIFESP')")
-    missao_parametros: Optional[Dict[str, Any]] = Field(None, description="Parâmetros de missões (diárias, destino)")
+    ano_exercicio: int | None = Field(
+        None, description="Ano do exercício financeiro (trava anual CAPES)"
+    )
+    rubrica: str | None = Field(
+        None, description="Rubrica de custeio/bolsa (ex: 'missoes_trabalho', 'bolsas')"
+    )
+    fonte: str | None = Field(
+        "capes", description="Origem do recurso: 'capes', 'fap', 'contrapartida_ies', etc."
+    )
+    fonte_nome: str | None = Field(
+        None, description="Nome da fonte por extenso (ex: 'FAPEG', 'FAPESP')"
+    )
+    escopo: str | None = Field("geral", description="'tema' ou 'ies' ou 'geral'")
+    nome: str | None = Field(None, description="Nome do tema ou sigla da IES associada")
+    coordenador: str | None = Field(None, description="Nome do coordenador responsável")
+    papel: str | None = Field(None, description="'Coordenadora' ou 'Associada'")
+    aprovado: float | None = Field(0.0, description="Valor aprovado em reais")
+    executado: float | None = Field(0.0, description="Valor efetivamente executado")
+    solicitado: float | None = Field(0.0, description="Valor originalmente solicitado")
+    valor_empenhado: float | None = Field(0.0, description="Valor empenhado aguardando liquidação")
+    instrumento_repasse: str | None = Field(None, description="'ted_simec', 'auxpe', etc.")
+    natureza_despesa: str | None = Field(
+        None, description="'custeio', 'capital', 'missoes', 'bolsas'"
+    )
+    nivel: str | None = Field(None, description="'comite_gestor', 'tema', 'projeto'")
+    instituicao_id: str | None = Field(None, description="Vínculo Nível 1: Comitê Gestor / IES")
+    tema_id: str | None = Field(None, description="Vínculo Nível 2: Tema Estratégico")
+    projeto_id: str | None = Field(None, description="Vínculo Nível 3: Projeto de Cooperação")
+    tema: str | None = Field(None, description="Nome do tema estratégico vinculado")
+    ies: str | None = Field(None, description="Sigla da IES vinculada (ex: 'UFG', 'UNIFESP')")
+    missao_parametros: dict[str, Any] | None = Field(
+        None, description="Parâmetros de missões (diárias, destino)"
+    )
 
     @model_validator(mode="before")
     @classmethod
     def normalizar_orcamento(cls, data: Any):
         if isinstance(data, dict):
+            for campo in ("aprovado", "executado", "solicitado", "valor_empenhado"):
+                if data.get(campo) is None:
+                    data[campo] = 0.0
+            if not data.get("fonte"):
+                data["fonte"] = "capes"
+
             # 1. Trava anual: sincroniza exercicio e ano_exercicio
             ex = data.get("exercicio") or data.get("ano_exercicio")
             if ex is not None:
@@ -87,11 +107,13 @@ class OrcamentoBase(BaseModel):
 
     @model_validator(mode="after")
     def validar_recurso_nivel_exclusivo(self):
-        niveis = sum([
-            1 if self.instituicao_id else 0,
-            1 if self.tema_id else 0,
-            1 if self.projeto_id else 0,
-        ])
+        niveis = sum(
+            [
+                1 if self.instituicao_id else 0,
+                1 if self.tema_id else 0,
+                1 if self.projeto_id else 0,
+            ]
+        )
         if niveis != 1:
             raise ValueError(
                 f"O recurso deve estar vinculado a APENAS UM destes 3 níveis por vez: "
@@ -102,32 +124,35 @@ class OrcamentoBase(BaseModel):
 
 class OrcamentoCreate(OrcamentoBase):
     """Payload para criação de uma nova linha orçamentária."""
-    id: Optional[str] = Field(None, description="ID customizado ou gerado automaticamente se omitido")
+
+    id: str | None = Field(None, description="ID customizado ou gerado automaticamente se omitido")
 
 
 class OrcamentoUpdate(BaseModel):
     """Campos permitidos para atualização parcial de orçamento."""
-    ano_exercicio: Optional[int] = None
-    aprovado: Optional[float] = None
-    executado: Optional[float] = None
-    solicitado: Optional[float] = None
-    valor_empenhado: Optional[float] = None
-    fonte_nome: Optional[str] = None
-    instrumento_repasse: Optional[str] = None
-    natureza_despesa: Optional[str] = None
-    coordenador: Optional[str] = None
-    papel: Optional[str] = None
-    nivel: Optional[str] = None
-    instituicao_id: Optional[str] = None
-    tema_id: Optional[str] = None
-    projeto_id: Optional[str] = None
-    tema: Optional[str] = None
-    ies: Optional[str] = None
-    missao_parametros: Optional[Dict[str, Any]] = None
+
+    ano_exercicio: int | None = None
+    aprovado: float | None = None
+    executado: float | None = None
+    solicitado: float | None = None
+    valor_empenhado: float | None = None
+    fonte_nome: str | None = None
+    instrumento_repasse: str | None = None
+    natureza_despesa: str | None = None
+    coordenador: str | None = None
+    papel: str | None = None
+    nivel: str | None = None
+    instituicao_id: str | None = None
+    tema_id: str | None = None
+    projeto_id: str | None = None
+    tema: str | None = None
+    ies: str | None = None
+    missao_parametros: dict[str, Any] | None = None
 
 
 class OrcamentoResponse(OrcamentoBase):
     """Retorno completo da linha orçamentária persistida."""
+
     id: str
     rede_id: str
 
@@ -136,31 +161,33 @@ class OrcamentoResponse(OrcamentoBase):
 
 class OrcamentoResumo(BaseModel):
     """Consolidação e balanço orçamentário da rede."""
+
     total_solicitado: float
     total_aprovado: float
     total_empenhado: float
     total_executado: float
     saldo_remanescente: float
     percentual_executado: float
-    por_rubrica: Dict[str, Dict[str, float]]
-    por_exercicio: Dict[str, Dict[str, float]]
+    por_rubrica: dict[str, dict[str, float]]
+    por_exercicio: dict[str, dict[str, float]]
 
 
 # ── Execução financeira (registrarRepasse, registrarDespesa, corrigirLancamento) ──
 
+
 class ParcelaPayload(BaseModel):
     numero: int
     valor: float
-    data_recebimento: Optional[str] = None
-    liberada: Optional[bool] = False
-    extrato_bancario_parcial: Optional[str] = None
-    relatorio_execucao: Optional[str] = None
+    data_recebimento: str | None = None
+    liberada: bool | None = False
+    extrato_bancario_parcial: str | None = None
+    relatorio_execucao: str | None = None
 
 
 class ItemCronogramaPayload(BaseModel):
     exercicio: int
     valor: float
-    quantidade_dias: Optional[int] = None
+    quantidade_dias: int | None = None
 
 
 class VigenciaPayload(BaseModel):
@@ -172,18 +199,18 @@ class RegistrarRepassePayload(BaseModel):
     rede: str
     tipo_instrumento: str
     numero_processo: str
-    numero_auxpe: Optional[str] = None
-    ies: Optional[str] = None
-    projeto_id: Optional[str] = None
-    fonte: Optional[str] = None
-    valor_total: Optional[float] = None
+    numero_auxpe: str | None = None
+    ies: str | None = None
+    projeto_id: str | None = None
+    fonte: str | None = None
+    valor_total: float | None = None
     vigencia: VigenciaPayload
     prazo_prestacao_contas: str
-    parcelas: Optional[List[ParcelaPayload]] = None
-    cronograma_desembolso: Optional[List[ItemCronogramaPayload]] = None
-    situacao: Optional[str] = None
-    anexos_formalizacao: Optional[List[Dict[str, Any]]] = None
-    motivo: Optional[str] = None
+    parcelas: list[ParcelaPayload] | None = None
+    cronograma_desembolso: list[ItemCronogramaPayload] | None = None
+    situacao: str | None = None
+    anexos_formalizacao: list[dict[str, Any]] | None = None
+    motivo: str | None = None
 
 
 class FavorecidoPayload(BaseModel):
@@ -194,47 +221,46 @@ class FavorecidoPayload(BaseModel):
 
 class ComprovantePayload(BaseModel):
     arquivo: str
-    formato: Optional[str] = "pdf"
+    formato: str | None = "pdf"
 
 
 class RegistrarDespesaPayload(BaseModel):
     rede: str
     repasse_id: str
-    orcamento_id: Optional[str] = None
-    exercicio: Optional[int] = None
-    fonte: Optional[str] = None
-    nivel: Optional[str] = None
-    rubrica: Optional[str] = None
-    escopo: Optional[str] = None
-    nome: Optional[str] = None
-    ies: Optional[str] = None
+    orcamento_id: str | None = None
+    exercicio: int | None = None
+    fonte: str | None = None
+    nivel: str | None = None
+    rubrica: str | None = None
+    escopo: str | None = None
+    nome: str | None = None
+    ies: str | None = None
     valor: float
     data_despesa: str
     favorecido: FavorecidoPayload
     numero_comprovante: str
     forma_pagamento: str
     tipo_despesa: str
-    subtipo_despesa: Optional[str] = None
-    natureza_despesa: Optional[str] = None
-    descricao: Optional[str] = None
+    subtipo_despesa: str | None = None
+    natureza_despesa: str | None = None
+    descricao: str | None = None
     comprovante_despesa: ComprovantePayload
-    comprovante_viagem: Optional[Dict[str, Any]] = None
-    pesquisa_preco: Optional[Dict[str, Any]] = None
-    declaracao_ausencia_parentesco: Optional[bool] = None
-    projeto_id: Optional[str] = None
-    pedido_id: Optional[str] = None
-    sequencia: Optional[str] = None
-    justificativa_exercicio: Optional[str] = None
-    permitir_estouro: Optional[bool] = False
-    justificativa_estouro: Optional[str] = None
+    comprovante_viagem: dict[str, Any] | None = None
+    pesquisa_preco: dict[str, Any] | None = None
+    declaracao_ausencia_parentesco: bool | None = None
+    projeto_id: str | None = None
+    pedido_id: str | None = None
+    sequencia: str | None = None
+    justificativa_exercicio: str | None = None
+    permitir_estouro: bool | None = False
+    justificativa_estouro: str | None = None
 
 
 class CorrigirLancamentoPayload(BaseModel):
     rede: str
     colecao: str
     id: str
-    campos: Optional[Dict[str, Any]] = None
-    cancelar: Optional[bool] = False
+    campos: dict[str, Any] | None = None
+    cancelar: bool | None = False
     motivo: str
-    permitir_estouro: Optional[bool] = False
-
+    permitir_estouro: bool | None = False
