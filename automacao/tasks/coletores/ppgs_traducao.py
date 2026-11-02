@@ -3,7 +3,7 @@
 ppgs_traducao.py — verifica se a pagina do PPG tem versao em outro idioma.
 
 Uso:
-    python -m automacao.jobs.coletores.ppgs_traducao --dry-run
+    python -m automacao.tasks.coletores.ppgs_traducao --dry-run
 """
 
 import re
@@ -11,9 +11,9 @@ import sys
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-from automacao.jobs.lib.coletor import Coletor
-from automacao.jobs.lib import receitas
-from automacao.jobs.lib import web
+from automacao.tasks.lib.coletor import Coletor
+from automacao.tasks.lib import receitas
+from automacao.tasks.lib import web
 
 ROTAS_PADRAO = ['/en', '/en-us', '/english', '/es', '/fr']
 

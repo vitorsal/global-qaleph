@@ -3,12 +3,12 @@
 instituicoes_ror.py — normaliza instituicao estrangeira pelo ROR.
 
 Uso:
-    python -m automacao.jobs.coletores.instituicoes_ror --dry-run
+    python -m automacao.tasks.coletores.instituicoes_ror --dry-run
 """
 
 import sys
 
-from automacao.jobs.lib.coletor import Coletor, http_json
+from automacao.tasks.lib.coletor import Coletor, http_json
 
 ROR = 'https://api.ror.org/v2/organizations'
 CORTE_ACEITA = 0.90

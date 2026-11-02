@@ -13,7 +13,7 @@ import logging
 from sqlalchemy import text
 
 from automacao.core.database import SessionLocal
-from automacao.jobs.lib.contexto_db import redes_ativas
+from automacao.tasks.lib.contexto_db import redes_ativas
 from automacao.services.email_service import send_email
 from automacao.services.email_templates import (
     build_html, com_rede, destaque, paragrafo, url_modulo,

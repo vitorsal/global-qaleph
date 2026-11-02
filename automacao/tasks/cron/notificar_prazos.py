@@ -20,7 +20,7 @@ from typing import Optional
 from sqlalchemy import text
 
 from automacao.core.database import SessionLocal
-from automacao.jobs.lib.contexto_db import redes_ativas
+from automacao.tasks.lib.contexto_db import redes_ativas
 from automacao.services.notificacao_service import (
     Destinatario, MembroAtivo, Mensagem,
     enviar_notificacao, get_rede_info, listar_membros_ativos,

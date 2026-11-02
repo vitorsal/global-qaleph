@@ -3,12 +3,12 @@
 producao_openalex.py — enriquece cgt_producao_cientifica pelo OpenAlex.
 
 Uso:
-    python -m automacao.jobs.coletores.producao_openalex --dry-run
+    python -m automacao.tasks.coletores.producao_openalex --dry-run
 """
 
 import sys
 
-from automacao.jobs.lib.coletor import Coletor, http_json, norm_doi
+from automacao.tasks.lib.coletor import Coletor, http_json, norm_doi
 
 API = 'https://api.openalex.org/works/doi:'
 

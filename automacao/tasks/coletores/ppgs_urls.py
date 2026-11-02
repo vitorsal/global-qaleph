@@ -3,9 +3,9 @@
 ppgs_urls.py — as URLs das paginas de PPG entram por aqui.
 
 Uso:
-    python -m automacao.jobs.coletores.ppgs_urls --exportar ppgs.csv
-    python -m automacao.jobs.coletores.ppgs_urls --importar ppgs.csv
-    python -m automacao.jobs.coletores.ppgs_urls --descobrir
+    python -m automacao.tasks.coletores.ppgs_urls --exportar ppgs.csv
+    python -m automacao.tasks.coletores.ppgs_urls --importar ppgs.csv
+    python -m automacao.tasks.coletores.ppgs_urls --descobrir
 """
 
 import csv
@@ -16,10 +16,10 @@ import sys
 import unicodedata
 from datetime import datetime, timezone
 
-from automacao.jobs.lib.coletor import Coletor
-from automacao.jobs.lib import contexto_db
-from automacao.jobs.lib import receitas
-from automacao.jobs.lib import web
+from automacao.tasks.lib.coletor import Coletor
+from automacao.tasks.lib import contexto_db
+from automacao.tasks.lib import receitas
+from automacao.tasks.lib import web
 
 CAMPOS_CSV = ['codigo_sucupira', 'ies', 'ppg', 'nota', 'link_original', 'observacao']
 
@@ -72,7 +72,7 @@ def exportar(c, caminho):
         })
     if not linhas:
         print('\n  Nenhum PPG cadastrado ainda.')
-        print('  Rode antes: python -m automacao.jobs.coletores.ppgs_sucupira --url <CSV da CAPES>')
+        print('  Rode antes: python -m automacao.tasks.coletores.ppgs_sucupira --url <CSV da CAPES>')
         print()
         return 2
 
@@ -86,7 +86,7 @@ def exportar(c, caminho):
     print()
     print(f'  {len(linhas)} PPG(s) -> {caminho}')
     print(f'  {faltando} sem URL. Preencha a coluna `link_original` e rode:')
-    print(f'      python -m automacao.jobs.coletores.ppgs_urls --importar {caminho}')
+    print(f'      python -m automacao.tasks.coletores.ppgs_urls --importar {caminho}')
     print()
     return 0
 

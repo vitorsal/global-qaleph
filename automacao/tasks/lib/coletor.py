@@ -2,7 +2,7 @@
 """
 coletor.py — infraestrutura comum dos coletores.
 
-Versão refatorada que usa automacao.jobs.lib.contexto_db (SQLAlchemy)
+Versão refatorada que usa automacao.tasks.lib.contexto_db (SQLAlchemy)
 em vez de _lib/contexto (Firestore emulation layer).
 
 Traz o que todo coletor precisa:
@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 
 import requests
 
-from automacao.jobs.lib import contexto_db
+from automacao.tasks.lib import contexto_db
 
 CONTATO = os.getenv('CGT_CONTATO_EMAIL', 'global@qaleph.com')
 USER_AGENT = f'Qaleph-Global/1.0 (mailto:{CONTATO})'

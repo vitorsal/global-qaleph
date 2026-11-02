@@ -44,7 +44,7 @@ flowchart TD
   - Atualizar os imports em `main.py` e nos serviços correspondentes.
   - Rodar testes para validar que nenhum import foi quebrado.
 
-- [ ] **Tarefa 1.2 — Unificar `jobs/` e `tasks/` em um único namespace:**
+- [x] **Tarefa 1.2 — Unificar `jobs/` e `tasks/` em um único namespace:**
   - Consolidar `automacao/jobs/` e `automacao/tasks/` sob uma estrutura única e coesa (`tasks/cron/`, `tasks/monitoring/`, `tasks/coletores/`).
   - Atualizar referências no `scheduler.py` e nos testes (`test_monitoramento_prazos.py`).
 

@@ -6,14 +6,14 @@ Grava uma cotacao por moeda por dia em `cgt_cambio`, lendo a PTAX do Banco
 Central (API Olinda, aberta e sem credencial).
 
 Uso:
-    python -m automacao.jobs.coletores.cambio_ptax --dry-run
-    python -m automacao.jobs.coletores.cambio_ptax --dias 30
+    python -m automacao.tasks.coletores.cambio_ptax --dry-run
+    python -m automacao.tasks.coletores.cambio_ptax --dias 30
 """
 
 import sys
 from datetime import date, timedelta
 
-from automacao.jobs.lib.coletor import Coletor, http_json
+from automacao.tasks.lib.coletor import Coletor, http_json
 
 OLINDA = ('https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/'
           'CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@di,dataFinalCotacao=@df)')

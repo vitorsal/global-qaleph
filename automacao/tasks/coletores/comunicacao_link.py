@@ -3,7 +3,7 @@
 comunicacao_link.py — enriquece uma peca de comunicacao a partir do link.
 
 Uso:
-    python -m automacao.jobs.coletores.comunicacao_link --dry-run
+    python -m automacao.tasks.coletores.comunicacao_link --dry-run
 """
 
 import json
@@ -11,7 +11,7 @@ import re
 import sys
 from datetime import datetime, timezone
 
-from automacao.jobs.lib.coletor import Coletor, sessao
+from automacao.tasks.lib.coletor import Coletor, sessao
 
 CAMPOS_GERIDOS = ['titulo', 'canal_nome', 'data', 'resumo',
                   'link_ok', 'link_verificado_em', 'link_status']

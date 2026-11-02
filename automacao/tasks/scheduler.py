@@ -23,7 +23,7 @@ except ImportError:
 
 def executar_ciclo_coletores(rede: str = None, so: str = None):
     """Executa o orquestrador diario de coletores."""
-    cmd = [sys.executable, "-m", "automacao.jobs.diario"]
+    cmd = [sys.executable, "-m", "automacao.tasks.cron.diario"]
     if rede:
         cmd.extend(["--rede", rede])
     if so:
@@ -65,43 +65,43 @@ def iniciar_scheduler():
     # Horários em UTC (BRT + 3h).
     jobs = [
         # 06:00 BRT → 09:00 UTC — documento comprobatório do membro
-        ("automacao.jobs.cobrar_documento", {"hour": 9, "minute": 0},
+        ("automacao.tasks.cron.cobrar_documento", {"hour": 9, "minute": 0},
          "cobrar_documento_membro"),
 
         # 06:30 BRT → 09:30 UTC — pedido aprovado → prestação pendente
-        ("automacao.jobs.prestacao_pendente", {"hour": 9, "minute": 30},
+        ("automacao.tasks.cron.prestacao_pendente", {"hour": 9, "minute": 30},
          "marcar_prestacao_pendente"),
 
         # 07:00 BRT → 10:00 UTC — contrato a vencer
-        ("automacao.jobs.contrato_vencer", {"hour": 10, "minute": 0},
+        ("automacao.tasks.cron.contrato_vencer", {"hour": 10, "minute": 0},
          "avisar_contrato_a_vencer"),
 
         # 07:30 BRT → 10:30 UTC — prazos de prestação/relatório/repasse/parceria/governança
-        ("automacao.jobs.notificar_prazos", {"hour": 10, "minute": 30},
+        ("automacao.tasks.cron.notificar_prazos", {"hour": 10, "minute": 30},
          "notificar_prazos"),
 
         # 07:45 BRT → 10:45 UTC — monitoramento proativo de prazos e pendências CAPES (30, 15, 7 dias)
-        ("automacao.tasks.monitoramento_prazos", {"hour": 10, "minute": 45},
+        ("automacao.tasks.monitoring.monitoramento_prazos", {"hour": 10, "minute": 45},
          "monitoramento_prazos_capes"),
 
         # 08:00 BRT → 11:00 UTC — prazos do termo de outorga (bolsa)
-        ("automacao.jobs.prazos_bolsa", {"hour": 11, "minute": 0},
+        ("automacao.tasks.cron.prazos_bolsa", {"hour": 11, "minute": 0},
          "prazos_da_bolsa"),
 
         # segunda 09:00 BRT → 12:00 UTC — cadastro incompleto
-        ("automacao.jobs.cadastro_incompleto", {"hour": 12, "minute": 0, "day_of_week": "mon"},
+        ("automacao.tasks.cron.cadastro_incompleto", {"hour": 12, "minute": 0, "day_of_week": "mon"},
          "lembrar_cadastro_incompleto"),
 
         # quarta 09:00 BRT → 12:00 UTC — etapas e dimensões da rede
-        ("automacao.jobs.dados_rede", {"hour": 12, "minute": 0, "day_of_week": "wed"},
+        ("automacao.tasks.cron.dados_rede", {"hour": 12, "minute": 0, "day_of_week": "wed"},
          "lembrar_dados_da_rede"),
 
         # terça 10:00 BRT → 13:00 UTC — ficha do beneficiário
-        ("automacao.jobs.beneficiario_ficha", {"hour": 13, "minute": 0, "day_of_week": "tue"},
+        ("automacao.tasks.cron.beneficiario_ficha", {"hour": 13, "minute": 0, "day_of_week": "tue"},
          "lembrar_beneficiario_da_ficha"),
 
         # seg-sex 18:00 BRT → 21:00 UTC — resumo de cadastros do dia
-        ("automacao.jobs.resumo_cadastros", {"hour": 21, "minute": 0, "day_of_week": "mon-fri"},
+        ("automacao.tasks.cron.resumo_cadastros", {"hour": 21, "minute": 0, "day_of_week": "mon-fri"},
          "resumo_de_cadastros"),
     ]
 

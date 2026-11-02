@@ -8,7 +8,7 @@ Usa contexto_db.db_collection() para acessar receitas_scraping (colecao global).
 
 import re
 
-from automacao.jobs.lib import contexto_db
+from automacao.tasks.lib import contexto_db
 
 COLECAO = 'receitas_scraping'
 

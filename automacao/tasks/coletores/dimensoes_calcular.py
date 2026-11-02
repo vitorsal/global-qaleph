@@ -36,17 +36,17 @@ PPGs, ou 100 num indicador percentual). Fora disso a meta e humana e este
 script nao encosta nela.
 
 Uso:
-    python -m automacao.jobs.coletores.dimensoes_calcular --dry-run
-    python -m automacao.jobs.coletores.dimensoes_calcular --rede demo --ano 2026
-    python -m automacao.jobs.coletores.dimensoes_calcular --explicar
+    python -m automacao.tasks.coletores.dimensoes_calcular --dry-run
+    python -m automacao.tasks.coletores.dimensoes_calcular --rede demo --ano 2026
+    python -m automacao.tasks.coletores.dimensoes_calcular --explicar
 """
 
 import sys
 import unicodedata
 from datetime import datetime, timezone
 
-from automacao.jobs.lib.coletor import Coletor
-from automacao.jobs.lib import contexto_db
+from automacao.tasks.lib.coletor import Coletor
+from automacao.tasks.lib import contexto_db
 
 NOME = 'dimensoes_calcular'
 

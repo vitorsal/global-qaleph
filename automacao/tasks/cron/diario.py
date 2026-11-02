@@ -6,11 +6,11 @@ Ponto de entrada do agendador. Roda os coletores na ordem certa, para cada
 rede ativa, e grava um resumo em `cgt_coletores/_execucao`.
 
 Uso:
-    python -m automacao.jobs.diario                # todas as redes ativas
-    python -m automacao.jobs.diario --dry-run
-    python -m automacao.jobs.diario --rede demo
-    python -m automacao.jobs.diario --so producao_openalex,cambio_ptax
-    python -m automacao.jobs.diario --listar
+    python -m automacao.tasks.cron.diario                # todas as redes ativas
+    python -m automacao.tasks.cron.diario --dry-run
+    python -m automacao.tasks.cron.diario --rede demo
+    python -m automacao.tasks.cron.diario --so producao_openalex,cambio_ptax
+    python -m automacao.tasks.cron.diario --listar
 """
 
 import argparse
@@ -19,7 +19,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from automacao.jobs.lib import contexto_db
+from automacao.tasks.lib import contexto_db
 
 # (modulo, frequencia, depende_de, descricao)
 COLETORES = [
@@ -45,7 +45,7 @@ COLETORES = [
 
 
 def roda(modulo, rede, dry, timeout=1800):
-    cmd = [sys.executable, '-m', f'automacao.jobs.coletores.{modulo}', '--rede', rede]
+    cmd = [sys.executable, '-m', f'automacao.tasks.coletores.{modulo}', '--rede', rede]
     if modulo == 'ppgs_urls':
         cmd.append('--descobrir')
     if dry:

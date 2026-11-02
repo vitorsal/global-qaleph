@@ -3,12 +3,12 @@
 producao_acesso_aberto.py — situacao de acesso aberto por publicacao.
 
 Uso:
-    python -m automacao.jobs.coletores.producao_acesso_aberto --dry-run
+    python -m automacao.tasks.coletores.producao_acesso_aberto --dry-run
 """
 
 import sys
 
-from automacao.jobs.lib.coletor import Coletor, http_json, norm_doi, CONTATO
+from automacao.tasks.lib.coletor import Coletor, http_json, norm_doi, CONTATO
 
 UNPAYWALL = 'https://api.unpaywall.org/v2/'
 DOAJ = 'https://doaj.org/api/search/journals/issn:'

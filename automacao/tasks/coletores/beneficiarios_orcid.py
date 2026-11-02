@@ -3,13 +3,13 @@
 beneficiarios_orcid.py — valida o ORCID iD e traz vinculo e titulacao.
 
 Uso:
-    python -m automacao.jobs.coletores.beneficiarios_orcid --dry-run
+    python -m automacao.tasks.coletores.beneficiarios_orcid --dry-run
 """
 
 import re
 import sys
 
-from automacao.jobs.lib.coletor import Coletor, http_json
+from automacao.tasks.lib.coletor import Coletor, http_json
 
 API = 'https://pub.orcid.org/v3.0/'
 CAMPOS_GERIDOS = ['orcid_valido', 'orcid_nome', 'orcid_afiliacao_atual',

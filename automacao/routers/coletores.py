@@ -6,7 +6,7 @@ coletores.py — Router para disparo manual de coletores em background.
 from fastapi import APIRouter, BackgroundTasks, Query, Depends
 
 from automacao.core.security import obter_usuario_logado
-from automacao.jobs.scheduler import executar_ciclo_coletores
+from automacao.tasks.scheduler import executar_ciclo_coletores
 
 router = APIRouter(prefix="/api/coletores", tags=["Coletores e Jobs"])
 

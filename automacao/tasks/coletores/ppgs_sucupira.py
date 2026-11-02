@@ -3,7 +3,7 @@
 ppgs_sucupira.py — carga dos PPGs das IES da rede pelos dados abertos da CAPES.
 
 Uso:
-    python -m automacao.jobs.coletores.ppgs_sucupira --dry-run
+    python -m automacao.tasks.coletores.ppgs_sucupira --dry-run
 """
 
 import csv
@@ -11,7 +11,7 @@ import io
 import os
 import sys
 
-from automacao.jobs.lib.coletor import Coletor, sessao, sem_acento
+from automacao.tasks.lib.coletor import Coletor, sessao, sem_acento
 
 URL = os.getenv('CGT_URL_CURSOS_CAPES', '').strip()
 

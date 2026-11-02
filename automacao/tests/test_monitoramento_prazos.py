@@ -21,7 +21,7 @@ from automacao.models import (
 )
 from automacao.services import governanca_service, relatorios_service
 from automacao.services.email_service import gerar_template_alerta_prazo
-from automacao.tasks.monitoramento_prazos import (
+from automacao.tasks.monitoring.monitoramento_prazos import (
     verificar_prazos_relatorios,
     JANELAS_DIAS_ALERTA,
 )
