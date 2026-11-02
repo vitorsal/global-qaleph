@@ -263,6 +263,20 @@
             return '<td><a class="tb-link" href="' + esc(url) + '" target="_blank" rel="noopener">abrir</a></td>';
         }
         default: {
+            if (col.campo === 'recursos' && Array.isArray(v)) {
+                const MAPA_RECURSOS = {
+                    centro_apoio: 'Apoio a estrangeiros',
+                    coil: 'COIL',
+                    plataformas: 'Plataformas de intercâmbio',
+                    repositorios: 'Repositórios internacionais',
+                    prog_mobilidade: 'Programas de mobilidade',
+                    delegacoes: 'Apoio a delegações',
+                    imersao: 'Imersão cultural',
+                    boas_vindas: 'Boas-vindas/instrucionais',
+                };
+                const s = v.map(k => MAPA_RECURSOS[k] || rotulo(k)).join(', ');
+                return '<td>' + (s ? esc(s) : '—') + '</td>';
+            }
             const s = achatar(v);
             return '<td>' + (s ? esc(s) : '—') + '</td>';
         }

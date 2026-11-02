@@ -1,0 +1,213 @@
+[
+  {
+    "id": "gov_ies_2026_ufg",
+    "ies": "UFG",
+    "ano": 2026,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "coil",
+      "plataformas",
+      "repositorios",
+      "prog_mobilidade",
+      "delegacoes",
+      "imersao",
+      "boas_vindas"
+    ],
+    "ppgs_nota_5": 15,
+    "ppgs_nota_6": 7,
+    "ppgs_nota_7": 1,
+    "observacoes": "Universidade Federal de Goiás - Coordenadora da Rede GAIA"
+  },
+  {
+    "id": "gov_ies_2026_if_goiano",
+    "ies": "IF Goiano",
+    "ano": 2026,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "prog_mobilidade",
+      "repositorios"
+    ],
+    "ppgs_nota_5": 2,
+    "ppgs_nota_6": 0,
+    "ppgs_nota_7": 0,
+    "observacoes": "Instituto Federal Goiano - Associada"
+  },
+  {
+    "id": "gov_ies_2026_urca",
+    "ies": "URCA",
+    "ano": 2026,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "prog_mobilidade"
+    ],
+    "ppgs_nota_5": 5,
+    "ppgs_nota_6": 0,
+    "ppgs_nota_7": 0,
+    "observacoes": "Universidade Regional do Cariri - Associada"
+  },
+  {
+    "id": "gov_ies_2026_unifesp",
+    "ies": "UNIFESP",
+    "ano": 2026,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "coil",
+      "plataformas",
+      "repositorios",
+      "prog_mobilidade",
+      "delegacoes"
+    ],
+    "ppgs_nota_5": 17,
+    "ppgs_nota_6": 8,
+    "ppgs_nota_7": 5,
+    "observacoes": "Universidade Federal de São Paulo - Associada"
+  },
+  {
+    "id": "gov_ies_2026_ufrrj",
+    "ies": "UFRRJ",
+    "ano": 2026,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "repositorios",
+      "prog_mobilidade",
+      "delegacoes"
+    ],
+    "ppgs_nota_5": 6,
+    "ppgs_nota_6": 1,
+    "ppgs_nota_7": 1,
+    "observacoes": "Universidade Federal Rural do Rio de Janeiro - Associada"
+  },
+  {
+    "id": "gov_ies_2026_unisc",
+    "ies": "UNISC",
+    "ano": 2026,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "coil",
+      "plataformas",
+      "prog_mobilidade",
+      "delegacoes"
+    ],
+    "ppgs_nota_5": 3,
+    "ppgs_nota_6": 1,
+    "ppgs_nota_7": 0,
+    "observacoes": "Universidade de Santa Cruz do Sul - Associada"
+  },
+  {
+    "id": "gov_ies_2024_ufg",
+    "ies": "UFG",
+    "ano": 2024,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "prog_mobilidade",
+      "delegacoes",
+      "imersao",
+      "boas_vindas"
+    ],
+    "ppgs_nota_5": 15,
+    "ppgs_nota_6": 7,
+    "ppgs_nota_7": 1,
+    "observacoes": "Marco Zero Proposta CAPES Global"
+  },
+  {
+    "id": "gov_ies_2024_if_goiano",
+    "ies": "IF Goiano",
+    "ano": 2024,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "prog_mobilidade"
+    ],
+    "ppgs_nota_5": 2,
+    "ppgs_nota_6": 0,
+    "ppgs_nota_7": 0,
+    "observacoes": "Marco Zero Proposta CAPES Global"
+  },
+  {
+    "id": "gov_ies_2024_urca",
+    "ies": "URCA",
+    "ano": 2024,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio"
+    ],
+    "ppgs_nota_5": 5,
+    "ppgs_nota_6": 0,
+    "ppgs_nota_7": 0,
+    "observacoes": "Marco Zero Proposta CAPES Global"
+  },
+  {
+    "id": "gov_ies_2024_unifesp",
+    "ies": "UNIFESP",
+    "ano": 2024,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "prog_mobilidade",
+      "delegacoes"
+    ],
+    "ppgs_nota_5": 17,
+    "ppgs_nota_6": 8,
+    "ppgs_nota_7": 5,
+    "observacoes": "Marco Zero Proposta CAPES Global"
+  },
+  {
+    "id": "gov_ies_2024_ufrrj",
+    "ies": "UFRRJ",
+    "ano": 2024,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "prog_mobilidade"
+    ],
+    "ppgs_nota_5": 6,
+    "ppgs_nota_6": 1,
+    "ppgs_nota_7": 1,
+    "observacoes": "Marco Zero Proposta CAPES Global"
+  },
+  {
+    "id": "gov_ies_2024_unisc",
+    "ies": "UNISC",
+    "ano": 2024,
+    "pei_publicado": "sim",
+    "unidade_ri": "sim",
+    "centro_linguistico": "sim",
+    "recursos": [
+      "centro_apoio",
+      "prog_mobilidade"
+    ],
+    "ppgs_nota_5": 3,
+    "ppgs_nota_6": 1,
+    "ppgs_nota_7": 0,
+    "observacoes": "Marco Zero Proposta CAPES Global"
+  }
+]
