@@ -805,7 +805,7 @@
         }
 
         if (!estado.orcamento.length) {
-            vazio(resumo, 'orcamento', 'uma linha por tema e por IES (escopo, nome, aprovado, executado)');
+            vazio(resumo, 'orcamento', 'uma linha por tema (escopo, nome, aprovado, executado)');
             if (grid) grid.style.display = 'none';
             if (temaBody) temaBody.innerHTML = '';
             if (iesBody) iesBody.innerHTML = '';

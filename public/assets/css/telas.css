@@ -1850,11 +1850,10 @@ html.darkmode .fc-data-btn {
 .cf-orc-tabela th:first-child, .cf-orc-tabela td:first-child { padding-left: 0; }
 .cf-orc-tabela th.cf-orc-th-valor { text-align: right; }
 .cf-orc-tabela td { padding: 3px 6px; vertical-align: middle; }
-.cf-orc-tabela td:first-child { width: 170px; }
-.cf-orc-tabela td:nth-child(2) { width: 130px; }
+.cf-orc-tabela td:first-child { min-width: 200px; }
+.cf-orc-tabela td:nth-child(2) { width: 120px; }
 .cf-orc-tabela td:nth-child(3) { width: 140px; }
-.cf-orc-tabela td:nth-child(4) { min-width: 150px; }
-.cf-orc-tabela td:nth-child(5) { min-width: 170px; }
+.cf-orc-tabela td:nth-child(4) { min-width: 170px; }
 .cf-orc-tabela td:last-child { width: 34px; padding-right: 0; }
 
 /* Linha com gasto lancado nao tem botao de tirar — tem cadeado. Apagar a

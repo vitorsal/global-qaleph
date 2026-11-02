@@ -1027,21 +1027,20 @@
      */
     function linhaParaDotacao(d, env) {
         const tema = String(d.tema || '').trim();
-        const ies = String(d.ies || '').trim();
         return {
             rede: window.CGT.REDE,
             // O ano é da LINHA, e o do envelope é só o padrão dela. O teto é
             // anual e remanejar entre exercícios é vedado, então dividir 62
             // milhões em quatro anos é a primeira divisão que se faz — antes
-            // mesmo de saber de que IES ou de que tema cada parte é.
+            // mesmo de saber de que tema cada parte é.
             exercicio: Number(d.ano) || env.exercicio,
             fonte: env.fonte,
             fonte_nome: env.fonte_nome,
-            nivel: (!tema && !ies) ? 'comite_gestor' : 'tema',
-            escopo: tema ? 'tema' : (ies ? 'ies' : 'tema'),
-            nome: tema || ies || (estado.rede && estado.rede.sigla) || window.CGT.REDE,
+            nivel: tema ? 'tema' : 'comite_gestor',
+            escopo: 'tema',
+            nome: tema || (estado.rede && estado.rede.sigla) || window.CGT.REDE,
             rubrica: String(d.rubrica || '').trim(),
-            ies: ies,
+            ies: '',
             tema: tema,
             aprovado: d.valor,
         };
@@ -1055,10 +1054,9 @@
         return (v && valores.indexOf(v) < 0) ? lista.concat([v]) : lista;
     }
 
-    /** Uma parte do dinheiro: quanto, de que ano, de quem, de que tema, em que rubrica. */
+    /** Uma parte do dinheiro: quanto, de que ano, de que tema, em que rubrica. */
     function linhaOrcHTML(d) {
         d = d || {};
-        const siglas = comEscolhido(iesDaRede().map(function (i) { return i.sigla; }), d.ies);
         const temas = comEscolhido((estado.dados.temas || [])
             .map(function (t) { return t.nome; }).filter(Boolean), d.tema);
         const anos = comEscolhido(exerciciosDaRede().map(String), d.ano);
@@ -1075,8 +1073,8 @@
         return '<tr class="cf-orc-linha"'
             + (d.id ? ' data-id="' + esc(d.id) + '"' : '')
             + (travada ? ' data-travada="1"' : '') + '>'
-            + '<td><select class="cf-orc-ies" aria-label="Instituição">'
-              + opcoesOrcHTML(siglas, 'Selecione a instituição…', d.ies) + '</select></td>'
+            + '<td><select class="cf-orc-tema" aria-label="Tema">'
+              + opcoesOrcHTML(temas, 'Selecione o tema…', d.tema) + '</select></td>'
             + '<td><select class="cf-orc-ano" aria-label="Ano">'
               + opcoesOrcHTML(anos, 'Selecione o ano…', d.ano) + '</select></td>'
             + '<td><span class="fc-moeda">'
@@ -1085,8 +1083,6 @@
                 + ' class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
                 + ' value="' + esc(valor) + '"'
                 + ' aria-label="Valor repassado"></span></td>'
-            + '<td><select class="cf-orc-tema" aria-label="Tema">'
-              + opcoesOrcHTML(temas, 'Selecione o tema…', d.tema) + '</select></td>'
             + '<td><select class="cf-orc-rubrica" aria-label="Rubrica">'
               + opcoesOrcHTML(RUBRICAS_ORC, 'Selecione a rubrica…', d.rubrica) + '</select></td>'
             + '<td>' + (travada
@@ -1207,15 +1203,15 @@
             + '<details class="cf-orc-detalhes"' + (linhas.length ? ' open' : '') + '>'
               + '<summary class="cf-orc-detalhes-sum">'
                 + '<i class="fi fi-rr-angle-small-right cf-orc-det-arrow" aria-hidden="true"></i>'
-                + '<span>Detalhar orçamento (separar por instituição, ano, valor repassado, tema e rubrica)</span>'
+                + '<span>Detalhar orçamento (separar por tema, ano, valor repassado e rubrica)</span>'
                 + '<span class="tb-badge tb-neutro cf-orc-detalhes-badge"' + (linhas.length ? '' : ' style="display:none;"') + '>'
                   + (linhas.length ? linhas.length + ' linha' + (linhas.length === 1 ? '' : 's') : '') + '</span>'
               + '</summary>'
               + '<div class="cf-orc-detalhes-conteudo">'
                 + '<div class="cf-orc-rolagem">'
                   + '<table class="cf-orc-tabela"><thead><tr>'
-                    + '<th>Instituição</th><th>Ano</th><th class="cf-orc-th-valor">Valor repassado</th>'
-                    + '<th>Tema</th><th>Rubrica</th><th></th>'
+                    + '<th>Tema</th><th>Ano</th><th class="cf-orc-th-valor">Valor repassado</th>'
+                    + '<th>Rubrica</th><th></th>'
                   + '</tr></thead><tbody>'
                   + (linhas.length ? linhas.map(linhaOrcHTML).join('') : linhaOrcHTML())
                   + '</tbody></table>'
@@ -1257,10 +1253,9 @@
             const g = grupos.get(ch);
             g.total += Number(l.aprovado) || 0;
             g.ids.push(l.id);
-            if (l.ies || l.tema || l.rubrica) {
+            if (l.escopo !== 'ies' && (l.tema || l.rubrica)) {
                 g.linhas.push({
                     id: l.id, valor: l.aprovado, ano: l.exercicio && String(l.exercicio),
-                    ies: l.ies || (l.escopo === 'ies' ? l.nome : ''),
                     tema: l.tema || (l.escopo === 'tema' ? l.nome : ''),
                     rubrica: l.rubrica || '', executado: l.executado,
                 });
@@ -1376,14 +1371,16 @@
             const valor = moeda(tr.querySelector('.cf-orc-valor'));
             if (!valor) return;
             soma += valor;
+            const anoEl = tr.querySelector('.cf-orc-ano');
+            const temaEl = tr.querySelector('.cf-orc-tema');
+            const rubEl = tr.querySelector('.cf-orc-rubrica');
             fora.push({
                 de: tr.dataset.id || null,
                 d: linhaParaDotacao({
                     valor: valor,
-                    ano: tr.querySelector('.cf-orc-ano').value,
-                    ies: tr.querySelector('.cf-orc-ies').value,
-                    tema: tr.querySelector('.cf-orc-tema').value,
-                    rubrica: tr.querySelector('.cf-orc-rubrica').value,
+                    ano: anoEl ? anoEl.value : '',
+                    tema: temaEl ? temaEl.value : '',
+                    rubrica: rubEl ? rubEl.value : '',
                 }, dados),
             });
         });
@@ -2453,7 +2450,7 @@
 
     /**
      * Renderiza o resumo visual do orçamento cadastrado, com total, agência e
-     * tabela com os detalhes de rateio (instituição, ano, valor repassado, tema e rubrica),
+     * tabela com os detalhes de rateio (por tema, ano, valor repassado e rubrica),
      * permitindo editar qualquer detalhe diretamente.
      */
     function renderResumoOrcamentoHTML(itens) {
@@ -2471,25 +2468,22 @@
                 corpoDetalhes = '<div class="tb-wrap cf-orc-resumo-tabela-wrap">'
                     + '<table class="tb-tabela cf-orc-resumo-tabela">'
                       + '<thead><tr>'
-                        + '<th>Instituição</th>'
+                        + '<th>Tema</th>'
                         + '<th style="width: 80px;">Ano</th>'
                         + '<th style="text-align: right; width: 140px;">Valor repassado</th>'
-                        + '<th>Tema</th>'
                         + '<th>Rubrica</th>'
                         + '<th style="text-align: right; width: 90px;">Ações</th>'
                       + '</tr></thead>'
                       + '<tbody>'
                       + linhas.map(function (l, lIdx) {
-                          const iesTexto = esc(l.ies || 'Sem IES definida');
                           const anoTexto = esc(l.ano || '—');
                           const valorTexto = window.CGT.fmtMoeda(l.valor);
                           const temaTexto = esc(l.tema || 'Sem tema');
                           const rubricaTexto = esc(MAPA_RUBRICAS[l.rubrica] || l.rubrica || 'Sem rubrica');
                           return '<tr>'
-                              + '<td><strong>' + iesTexto + '</strong></td>'
+                              + '<td><strong>' + temaTexto + '</strong></td>'
                               + '<td>' + anoTexto + '</td>'
                               + '<td style="text-align: right; font-variant-numeric: tabular-nums;">' + valorTexto + '</td>'
-                              + '<td>' + temaTexto + '</td>'
                               + '<td>' + rubricaTexto + '</td>'
                               + '<td style="text-align: right;">'
                                 + '<button type="button" class="mb-btn mb-btn-mini cf-btn-editar-detalhes"'
@@ -2505,7 +2499,7 @@
                   + '</div>';
             } else {
                 corpoDetalhes = '<div class="cf-orc-resumo-vazio">'
-                    + '<p><i class="fi fi-rr-info" aria-hidden="true"></i> Orçamento cadastrado com valor total global. O detalhamento do rateio (por instituição, ano, tema e rubrica) ainda não foi informado.</p>'
+                    + '<p><i class="fi fi-rr-info" aria-hidden="true"></i> Orçamento cadastrado com valor total global. O detalhamento do rateio (por tema, ano e rubrica) ainda não foi informado.</p>'
                     + '<button type="button" class="mb-btn mb-btn-mini mb-btn-primario cf-btn-editar-detalhes"'
                       + ' data-orc-editar-detalhes title="Detalhar orçamento agora">'
                       + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Detalhar orçamento'

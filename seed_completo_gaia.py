@@ -548,30 +548,14 @@ def main():
         )
 
     # 10. Orçamento Anual Aprovado (2026-2029)
-    print("[10/15] Orçamento Aprovado por IES e por Tema...")
-    for sigla, rubricas in d["ORC_IES"].items():
-        for rubrica, valores in rubricas.items():
-            for ano, val in zip(d["ANOS"], valores, strict=False):
-                if val <= 0:
-                    continue
+    print("[10/15] Orçamento Aprovado por Tema...")
+    # Limpeza preventiva de linhas antigas por IES
+    for sigla, rubricas in d.get("ORC_IES", {}).items():
+        for rubrica in rubricas:
+            for ano in d["ANOS"]:
                 doc_id_orc = f"orc_ies_{sigla}_{rubrica}_{ano}"
-                put(
-                    H,
-                    "orcamento",
-                    doc_id_orc,
-                    {
-                        "id": doc_id_orc,
-                        "escopo": "ies",
-                        "nome": sigla,
-                        "ies": sigla,
-                        "nivel": "comite_gestor",
-                        "exercicio": ano,
-                        "rubrica": rubrica,
-                        "aprovado": val,
-                        "fonte": "capes",
-                    },
-                    f"ORC-CG-{sigla}-{rubrica}-{ano}",
-                )
+                delete(H, "orcamento", doc_id_orc, f"DEL-ORC-IES-{sigla}-{rubrica}-{ano}")
+
     for tema, rubricas in d["ORC_TEMA"].items():
         for rubrica, valores in rubricas.items():
             for ano, val in zip(d["ANOS"], valores, strict=False):

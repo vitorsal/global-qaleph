@@ -842,7 +842,7 @@ html.darkmode .pn-b-row--pend { background: rgba(244, 135, 113, 0.06); }
 
 .pn-orc-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 24px;
     align-items: start;
 }
@@ -1246,7 +1246,7 @@ body.pn-pdf-mode .pn-secao {
     break-inside: avoid;
 }
 body.pn-pdf-mode .pn-orc-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
 }
 body.pn-pdf-mode .pn-check-grid {
     grid-template-columns: 1fr 1fr;
