@@ -34,9 +34,9 @@
     'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
     'relatorios', 'orcamento', 'instrumentos', 'configuracoes', 'comite-gestor',
 
-    // As paginas juridicas e tutoriais publicos (`/privacidade`, `/termos`, `/tutorial-assinatura-externa`).
-    // Sao arquivos estaticos na raiz que vencem o rewrite.
-    'privacidade', 'termos', 'ajuda', 'tutorial-assinatura-externa'
+    // As paginas juridicas e tutoriais publicos (`/privacidade`, `/termos`, `/tutorial-assinatura-externa`, `/acessibilidade`).
+    // Sao arquivos estaticos em /institucional/ atendidos transparentemente pelo Nginx.
+    'privacidade', 'termos', 'ajuda', 'tutorial-assinatura-externa', 'acessibilidade', 'institucional'
   ];
 
   /** Mesmo formato de sempre: minusculas, 2 a 39 caracteres, sem acento. */
