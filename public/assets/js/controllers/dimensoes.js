@@ -155,16 +155,24 @@
         return iso < hojeISO();
     }
 
-    function formatValor(valor, unidade) {
+    function isMoeda(unidade, ind) {
+        const u = (unidade || (ind && ind.unidade) || '').trim().toLowerCase();
+        if (u === 'r$' || u === 'brl' || u === 'reais') return true;
+        if (ind && (ind.id === 'dim1-ind3' || ind.id === 'dim5-ind3')) return true;
+        if (ind && ind.nome && /orçamento|investido/i.test(ind.nome)) return true;
+        return false;
+    }
+
+    function formatValor(valor, unidade, ind) {
         if (valor === null || valor === undefined) return '—';
-        if (unidade === 'R$') return fmtMoeda(valor);
-        if (unidade === 'sim/não') return valor ? 'Sim' : 'Não';
+        if (isMoeda(unidade, ind)) return fmtMoeda(valor);
+        if (unidade === 'sim/não' || unidade === 'sim/nao') return valor ? 'Sim' : 'Não';
         return valor.toLocaleString('pt-BR') + (unidade ? ` ${unidade}` : '');
     }
 
-    function formatMeta(meta, unidade) {
-        if (unidade === 'R$') return fmtMoeda(meta);
-        return num(meta).toLocaleString('pt-BR') + (unidade && unidade !== 'sim/não' ? ` ${unidade}` : '');
+    function formatMeta(meta, unidade, ind) {
+        if (isMoeda(unidade, ind)) return fmtMoeda(meta);
+        return num(meta).toLocaleString('pt-BR') + (unidade && !unidade.startsWith('sim') ? ` ${unidade}` : '');
     }
 
     function indicadores() {
@@ -513,8 +521,8 @@
                 ${infoAux(i)}
                 ${miniBar(i)}
                 <div class="dm-ind-valores">
-                    <span class="dm-ind-atual">${esc(formatValor(i.valor, i.unidade))}</span>
-                    <span class="dm-ind-meta">meta: ${esc(formatMeta(i.meta, i.unidade))}</span>
+                    <span class="dm-ind-atual">${esc(formatValor(i.valor, i.unidade, i))}</span>
+                    <span class="dm-ind-meta">meta: ${esc(formatMeta(i.meta, i.unidade, i))}</span>
                 </div>
                 ${botao ? `<div class="dm-ind-acoes">${botao}</div>` : ''}
             </article>
@@ -730,7 +738,7 @@
         }
 
         const valorAtual = indicador.valor === null ? '' : indicador.valor;
-        const ehRs = indicador.unidade === 'R$';
+        const ehRs = isMoeda(indicador.unidade, indicador);
         const ehSN = indicador.unidade === 'sim/não';
         let inputHtml;
         if (ehSN) {

@@ -16,7 +16,7 @@
 (() => {
     'use strict';
 
-    const { carregar, esc, carregando } = window.CGT;
+    const { carregar, esc, carregando, fmtMoeda } = window.CGT;
 
     /* ---------- Qual dimensão ---------- */
 
@@ -87,6 +87,38 @@
 
     /* ---------- Indicadores ---------- */
 
+    function isMoeda(d) {
+        if (!d) return false;
+        const u = (d.unidade || '').trim().toLowerCase();
+        if (u === 'r$' || u === 'brl' || u === 'reais') return true;
+        if (d.id === 'dim1-ind3' || d.id === 'dim5-ind3') return true;
+        if (d.nome && /orçamento|investido/i.test(d.nome)) return true;
+        return false;
+    }
+
+    function formatValorInd(num, ind) {
+        if (num === null || num === undefined || isNaN(num)) return '—';
+        const n = Number(num);
+        if (isMoeda(ind)) {
+            const fn = (window.CGT && window.CGT.fmtMoeda) || fmtMoeda;
+            return fn ? fn(n) : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+        if (ind && (ind.unidade === 'sim/não' || ind.unidade === 'sim/nao')) {
+            return n ? 'Sim' : 'Não';
+        }
+        return n.toLocaleString('pt-BR');
+    }
+
+    function formatMetaInd(meta, ind) {
+        if (meta === null || meta === undefined || isNaN(meta)) return '';
+        const n = Number(meta);
+        if (isMoeda(ind)) {
+            const fn = (window.CGT && window.CGT.fmtMoeda) || fmtMoeda;
+            return fn ? fn(n) : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+        return n.toLocaleString('pt-BR');
+    }
+
     function renderIndicadores() {
         const host = document.getElementById('dm-indicadores');
         if (!host) return;
@@ -107,9 +139,10 @@
             return;
         }
 
-        const somaValor = meus.reduce((s, d) => s + (Number(d.valor) || 0), 0);
-        const somaMeta = meus.reduce((s, d) => s + (Number(d.meta) || 0), 0);
-        const pct = somaMeta > 0 ? Math.round((somaValor / somaMeta) * 100) : null;
+        const comMeta = meus.filter(d => (Number(d.meta) || 0) > 0);
+        const pct = comMeta.length
+            ? Math.round(comMeta.reduce((s, d) => s + Math.min(100, ((Number(d.valor) || 0) / Number(d.meta)) * 100), 0) / comMeta.length)
+            : null;
 
         const cards = meus.map(d => {
             const v = Number(d.valor) || 0;
@@ -118,8 +151,8 @@
             const cor = p === null ? 'neutro' : p >= 80 ? 'ok' : p >= 40 ? 'alerta' : 'danger';
             return '<div class="dm-ind">'
                  + '<div class="dm-ind-nome">' + esc(d.nome || d.label || d.id) + '</div>'
-                 + '<div class="dm-ind-val">' + esc(String(v))
-                   + (m > 0 ? '<span class="dm-ind-meta"> / ' + esc(String(m)) + '</span>' : '')
+                 + '<div class="dm-ind-val">' + esc(formatValorInd(v, d))
+                   + (m > 0 ? '<span class="dm-ind-meta"> / ' + esc(formatMetaInd(m, d)) + '</span>' : '')
                  + '</div>'
                  + (p === null
                     ? '<div class="dm-ind-semmeta">sem meta definida</div>'
