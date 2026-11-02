@@ -17,7 +17,7 @@ from sqlalchemy import text
 
 from automacao.core.database import SessionLocal
 from automacao.jobs.lib.contexto_db import redes_ativas
-from automacao.services.pedido_hooks import (
+from automacao.services.hooks.pedido_hooks import (
     deve_passar_a_prestacao_pendente, prazo_da_prestacao,
 )
 

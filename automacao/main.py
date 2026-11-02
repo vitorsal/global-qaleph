@@ -16,7 +16,7 @@ from automacao.core.config import settings
 from automacao.core.database import get_db, engine
 from automacao.models import Base
 from automacao.jobs.scheduler import iniciar_scheduler, parar_scheduler
-from automacao.services.hooks_init import registrar_hooks
+from automacao.services.hooks.hooks_init import registrar_hooks
 from automacao.routers import (
     auth,
     uploads,

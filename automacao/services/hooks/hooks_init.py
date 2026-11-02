@@ -10,16 +10,16 @@ os handlers registrados aqui executam em sequência.
 
 from automacao.core.events import on
 
-from automacao.services.chamado_hooks import on_chamado_resolvido
-from automacao.services.despesa_hooks import on_despesa_escrita
-from automacao.services.pedido_hooks import fluxo_do_pedido, notificar_pedido
-from automacao.services.membro_hooks import (
+from automacao.services.hooks.chamado_hooks import on_chamado_resolvido
+from automacao.services.hooks.despesa_hooks import on_despesa_escrita
+from automacao.services.hooks.pedido_hooks import fluxo_do_pedido, notificar_pedido
+from automacao.services.hooks.membro_hooks import (
     on_usuario_vinculos_change,
     notificar_cg,
     avisar_cg_coord_tema_membro,
 )
-from automacao.services.ppg_hooks import on_link_ppg_cadastrado
-from automacao.services.beneficiario_hooks import on_beneficiario_write
+from automacao.services.hooks.ppg_hooks import on_link_ppg_cadastrado
+from automacao.services.hooks.beneficiario_hooks import on_beneficiario_write
 
 
 def registrar_hooks():

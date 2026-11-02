@@ -39,7 +39,7 @@ flowchart TD
 
 ### Tarefas da Seção 1
 
-- [ ] **Tarefa 1.1 — Separar Hooks de Services (`services/hooks/`):**
+- [x] **Tarefa 1.1 — Separar Hooks de Services (`services/hooks/`):**
   - Mover `beneficiario_hooks.py`, `chamado_hooks.py`, `despesa_hooks.py`, `hooks_init.py`, `membro_hooks.py`, `pedido_hooks.py` e `ppg_hooks.py` para `services/hooks/`.
   - Atualizar os imports em `main.py` e nos serviços correspondentes.
   - Rodar testes para validar que nenhum import foi quebrado.
@@ -125,3 +125,4 @@ flowchart TD
 
 - [ ] **Tarefa Final — Remoção deste arquivo de backlog:**
   - Após todas as tarefas acima estarem marcadas como `[x]` e homologadas, excluir `docs/specs/PLANO_REFATORACAO.md`.
+
