@@ -1,6 +1,6 @@
 # Especificação e Padronização de Scripts Frontend (QAleph)
 
-> **Documento de Referência Arquitetural — Frontend MPA**  
+> **Documento de Referência Arquitetural — Frontend MPA**
 > Data de emissão: Novembro de 2026 | Sistema: QAleph Global (CAPES-Global.edu)
 
 ---

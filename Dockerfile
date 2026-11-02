@@ -42,6 +42,7 @@ COPY --from=builder /root/.local /home/appuser/.local
 RUN mkdir -p /app/uploads /app/logs && chown -R appuser:appuser /app
 
 # Copia o código-fonte
+COPY --chown=appuser:appuser pyproject.toml /app/pyproject.toml
 COPY --chown=appuser:appuser app /app/app
 COPY --chown=appuser:appuser tests /app/tests
 COPY --chown=appuser:appuser public /app/public
@@ -55,4 +56,3 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 # Inicializa o servidor FastAPI com agendador de coletores embutido
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-

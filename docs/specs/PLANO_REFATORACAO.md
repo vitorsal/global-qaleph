@@ -113,7 +113,7 @@ flowchart TD
 
 ### Tarefas da Seção 5
 
-- [ ] **Tarefa 5.1 — Atualizar `Makefile` com Comandos Padronizados de DX:**
+- [x] **Tarefa 5.1 — Atualizar `Makefile` com Comandos Padronizados de DX:**
   - Incluir e testar os alvos `up`, `down`, `test`, `lint`, `migrate` e `pre-commit-install` no `Makefile`.
 - [ ] **Tarefa 5.2 — Criar `docs/specs/ARQUITETURA.md` com Diagramas C4:**
   - Documentar a arquitetura oficial do sistema (Fluxo de Requisições, Containers Docker, Camadas do Backend FastAPI e Agendador).
@@ -125,4 +125,3 @@ flowchart TD
 
 - [ ] **Tarefa Final — Remoção deste arquivo de backlog:**
   - Após todas as tarefas acima estarem marcadas como `[x]` e homologadas, excluir `docs/specs/PLANO_REFATORACAO.md`.
-

@@ -49,6 +49,7 @@ services:
       - app_logs:/app/logs
       - ./app:/app/app
       - ./tests:/app/tests
+      - ./pyproject.toml:/app/pyproject.toml:ro
       - ./alembic.ini:/app/alembic.ini
     networks:
       - backend_net
@@ -85,4 +86,3 @@ networks:
     driver: bridge
   frontend_net:
     driver: bridge
-
