@@ -50,6 +50,7 @@ services:
       - ./app:/app/app
       - ./tests:/app/tests
       - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./requirements.txt:/app/requirements.txt:ro
       - ./alembic.ini:/app/alembic.ini
     networks:
       - backend_net

@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status pre-commit-install pre-commit-run snyk-auth snyk-deps snyk-container snyk-scan e2e
+.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status pre-commit-install pre-commit-run audit e2e
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -32,7 +32,7 @@ help:
 	@echo "  Git Hooks e Segurança:"
 	@echo "    make pre-commit-install  - Instala o hook do pre-commit no repositório git"
 	@echo "    make pre-commit-run      - Executa pre-commit em todos os arquivos rastreados"
-	@echo "    make snyk-scan           - Executa varredura completa de segurança com Snyk"
+	@echo "    make audit               - Executa auditoria de vulnerabilidades com pip-audit"
 	@echo "=================================================================="
 
 # ── 1. Ambiente Docker (DevOps & Containers) ──────────────────────────────────
@@ -89,19 +89,7 @@ pre-commit-install:
 pre-commit-run:
 	pre-commit run --all-files
 
-# ── 5. Segurança e Vulnerabilidades (Snyk) ────────────────────────────────────
-snyk-auth:
-	snyk auth
-
-snyk-deps:
-	@echo "==> Executando Snyk Open Source (Python dependencies)..."
-	snyk test --file=requirements.txt --severity-threshold=high
-
-snyk-container:
-	@echo "==> Construindo imagem Docker para análise..."
-	docker build -t qaleph-app:local -f Dockerfile .
-	@echo "==> Executando Snyk Container Scan..."
-	snyk container test qaleph-app:local --file=Dockerfile --severity-threshold=high
-
-snyk-scan: snyk-deps snyk-container
-	@echo "==> Varredura Snyk concluída com sucesso!"
+# ── 5. Segurança e Vulnerabilidades (pip-audit) ────────────────────────────────
+audit:
+	@echo "==> Executando auditoria de dependências com pip-audit..."
+	docker compose exec app pip-audit -r /app/requirements.txt

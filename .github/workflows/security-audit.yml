@@ -1,0 +1,33 @@
+name: Security & Vulnerability Scan (pip-audit)
+
+on:
+  push:
+    branches: [main, master, "refactor/**"]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Varredura periódica semanal de segurança (toda segunda-feira às 06:00 UTC)
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Dependency Vulnerability Audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Executar auditoria de dependências (pip-audit)
+        uses: pypa/gh-action-pip-audit@v1.1.0
+        with:
+          inputs: requirements.txt
