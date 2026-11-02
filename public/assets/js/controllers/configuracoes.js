@@ -57,7 +57,7 @@
     // Uma lista só, e não duas: `iniciar()` e `recarregar()` liam a mesma
     // coisa em dois lugares, e uma coleção acrescentada num deles apareceria
     // na primeira pintura e sumiria na primeira gravação — ou o contrário.
-    const COLECOES = ['membros', 'beneficiarios', 'temas', 'projetos',
+    const COLECOES = ['membros', 'beneficiarios', 'temas', 'planos', 'projetos',
                       'diagnostico', 'orcamento', 'termos', 'comunicacao_ppgs'];
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
@@ -280,27 +280,23 @@
             completa: { onde: 'Orçamento', href: '../orcamento/' },
         },
         {
-            colecao: 'projetos', titulo: 'Projetos',
-            singular: 'projeto', rotulo: 'nome', depende: 'temas',
-            // Nome e tema. O tema não é digitado: sai dos temas já cadastrados
-            // logo acima — projeto pertence a um tema, e o nome do tema é a
-            // chave que os liga (`projetos.tema` casa com `temas.nome`).
-            //
-            // A AÇÃO do plano de ação não entra aqui, e a ausência é a mesma
-            // razão do resto do bloco: implantação cadastra a estrutura, e
-            // quando a rede é montada nenhuma ação existe ainda. O projeto
-            // ganha `plano_id` na tela do Plano de Ação, onde as ações do tema
-            // estão à mão — e o campo só aparece lá quando há ação a escolher.
-            // Digitado, um acento a mais desliga o projeto do tema e ele some
-            // da tela de quem o coordena.
-            //
-            // IES, contraparte e status ficaram para a tela do Plano de Ação:
-            // são decisões de quem toca o projeto, não de quem monta a rede.
-            campos: ['nome', 'tema'],
-            obrigatorios: ['nome', 'tema'],
+            colecao: 'planos', titulo: 'Plano de Ação',
+            singular: 'ação', acao: 'Ação', rotulo: 'titulo', depende: 'temas',
+            campos: ['titulo', 'tema', 'responsavel'],
+            obrigatorios: ['titulo', 'tema'],
+            labels: {
+                titulo: 'Título da Ação / Projeto',
+                tema: 'Tema Estratégico',
+                responsavel: 'Responsável',
+            },
+            dicas: {
+                titulo: 'Ação estratégica ou projeto da rede vinculado ao tema',
+                tema: 'Tema ao qual esta ação pertence',
+                responsavel: 'Coordenador ou pesquisador responsável',
+            },
             lista: 'temas',
             completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
-            porque: 'O projeto pertence a um tema — cadastre os temas primeiro.',
+            porque: 'As ações do plano de ação pertencem a um tema — cadastre os temas primeiro.',
         },
         {
             colecao: 'termos', titulo: 'Termo de outorga',
@@ -515,8 +511,17 @@
         return null;
     }
 
-    /** O que a escolha da sigla completa sozinha, sem perguntar de novo. */
+    /** O que a escolha da sigla ou campos completa sozinha, sem perguntar de novo. */
     function derivarDoBloco(b) {
+        if (b.colecao === 'planos') {
+            return (dados) => {
+                if (!dados) return null;
+                return {
+                    tema_nome: dados.tema || dados.tema_nome,
+                    tema: dados.tema || dados.tema_nome,
+                };
+            };
+        }
         if (b.lista !== 'instituicoes') return null;
         return (dados) => {
             const escolhida = (estado.instituicoes || []).find(
@@ -2395,6 +2400,39 @@
             + '</div>';
     }
 
+    /** Desenha a tabela com a lista de Ações do Plano de Ação cadastradas na Rede. */
+    function renderListaPlanosHTML(itens, porque) {
+        if (!itens || !itens.length) {
+            return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
+        }
+
+        return ''
+            + '<div class="tb-wrap cf-planos-tabela-wrap">'
+              + '<table class="tb-tabela cf-planos-tabela">'
+                + '<thead><tr>'
+                  + '<th>Ação / Iniciativa</th>'
+                  + '<th>Tema Estratégico</th>'
+                  + '<th>Responsável</th>'
+                  + '<th style="width: 140px; text-align: right;">Status</th>'
+                + '</tr></thead>'
+                + '<tbody>'
+                  + itens.map(p => {
+                      const tit = esc(p.titulo || p.nome || 'Ação da Rede');
+                      const tema = esc(p.tema_nome || p.tema || 'Geral');
+                      const resp = esc(p.responsavel || p.ies || '—');
+                      const st = esc(p.status || 'em_planejamento');
+                      return '<tr>'
+                          + '<td><strong>' + tit + '</strong></td>'
+                          + '<td><span class="tb-badge tb-neutro">' + tema + '</span></td>'
+                          + '<td>' + resp + '</td>'
+                          + '<td style="text-align: right;"><span class="tb-badge tb-info">' + st + '</span></td>'
+                        + '</tr>';
+                  }).join('')
+                + '</tbody>'
+              + '</table>'
+            + '</div>';
+    }
+
     const MAPA_RUBRICAS = {
         missoes_trabalho: 'Missões de trabalho',
         acoes_institucionais: 'Ações institucionais',
@@ -2666,19 +2704,22 @@
                         ? renderListaTemasHTML(itens, b.porque)
                         : (b.colecao === 'orcamento'
                             ? renderResumoOrcamentoHTML(itens)
-                            : (itens.length
-                                ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
-                                    const cru = i[b.rotulo];
-                                    const texto = (cru || i.id);
-                                    return '<span class="tb-badge tb-neutro">'
-                                         + esc(texto) + '</span>';
-                                  }).join(' ')
-                                  + (itens.length > 12
-                                      ? ' <span class="cf-implant-mais">e mais '
-                                        + (itens.length - 12) + '</span>'
-                                      : '')
-                                  + '</p>'
-                                : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                            : (b.colecao === 'planos'
+                                ? renderListaPlanosHTML(itens, b.porque)
+                                : (itens.length
+                                    ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
+                                        const cru = i[b.rotulo];
+                                        const texto = (cru || i.id);
+                                        return '<span class="tb-badge tb-neutro">'
+                                             + esc(texto) + '</span>';
+                                      }).join(' ')
+                                      + (itens.length > 12
+                                          ? ' <span class="cf-implant-mais">e mais '
+                                            + (itens.length - 12) + '</span>'
+                                          : '')
+                                      + '</p>'
+                                    : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                                  )
                               )
                           )
                       )
