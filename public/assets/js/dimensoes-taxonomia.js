@@ -473,7 +473,7 @@
         // Anexo II para a 2 fala de acordos, projetos, redes, bancas e
         // eventos; site nao aparece nele.
         {
-          colecao: 'comunicacao_ppgs', titulo: 'Páginas dos PPGs em outros idiomas',
+          colecao: 'comunicacao_ppgs', titulo: 'Páginas dos PPGs em língua estrangeira',
           colunas: [
             { campo: 'ppg', label: 'PPG' },
             { campo: 'ies', label: 'IES' },
@@ -483,7 +483,7 @@
             { campo: 'traducao_verificada_em', label: 'Data da verificação', tipo: 'data' },
           ],
           cadastro: {
-            titulo: 'página de PPG em outros idiomas',
+            titulo: 'página de PPG em língua estrangeira',
             campos: ['ppg', 'ies', 'nota', 'idiomas', 'link', 'traducao_verificada_em'],
             obrigatorios: ['ppg', 'ies', 'nota'],
             ajustes: {

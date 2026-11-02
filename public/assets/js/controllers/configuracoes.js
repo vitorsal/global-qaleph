@@ -46,11 +46,7 @@
                      // O formulário da vigência, quando ela JÁ existe: aí ele é
                      // alteração eventual, e abre por botão. Faltando, ele abre
                      // sozinho e este campo não decide nada.
-                     vigenciaAberta: false,
-                     // O formulário dos PPGs, pelo mesmo motivo dos blocos da
-                     // implantação: eles se cadastram às dezenas — uma IES tem
-                     // trinta programas —, e o bloco se redesenha a cada um.
-                     ppgAberto: false };
+                     vigenciaAberta: false };
 
     // As coleções que esta tela lê.
     //
@@ -58,7 +54,7 @@
     // coisa em dois lugares, e uma coleção acrescentada num deles apareceria
     // na primeira pintura e sumiria na primeira gravação — ou o contrário.
     const COLECOES = ['membros', 'beneficiarios', 'temas', 'planos', 'projetos',
-                      'diagnostico', 'orcamento', 'termos', 'comunicacao_ppgs'];
+                      'diagnostico', 'orcamento', 'termos'];
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -186,7 +182,7 @@
      * cadastrar para quem não cadastra.
      */
     function renderRestrito() {
-        ['cf-rede', 'cf-implantacao', 'cf-membros', 'cf-ppgs'].forEach(id => {
+        ['cf-rede', 'cf-implantacao', 'cf-membros'].forEach(id => {
             const el = document.getElementById(id);
             if (el) { el.innerHTML = ''; el.hidden = true; }
         });
@@ -2793,155 +2789,7 @@
         });
     }
 
-    /* ---------- PPGs das IES ---------- */
-
-    /**
-     * Os programas de pós-graduação de cada IES, com o endereço da página.
-     *
-     * Vem depois de Membros porque é o mesmo movimento: cada IES cadastra o
-     * que é dela, e quem faz isso é o Comitê Administrativo da casa — a regra
-     * aparia `doc.ies` com o `ies_origem` do vínculo, e `escopoDeEscrita`
-     * carimba a sigla no registro novo. Só o CA da coordenadora vê e cadastra
-     * o conjunto.
-     *
-     * Três campos, e o terceiro é o que importa:
-     *
-     *   ppg             o nome do programa;
-     *   ies             a sigla — escolhida entre as IES DESTA rede, e não
-     *                   digitada: é por ela que o registro fica visível a quem
-     *                   responde pela instituição;
-     *   link_original   o endereço da página do programa.
-     *
-     * `link_original`, e NÃO `link`. Os dois existem na coleção e guardam
-     * coisas diferentes: `link` é a versão TRADUZIDA da página, que é o que o
-     * Item 12.1.12.b do edital conta — e quem a descobre é `ppgs_traducao.py`,
-     * varrendo o `hreflang` da página original. Pedir aqui a traduzida seria
-     * pedir o resultado no lugar do insumo; e o gatilho `onLinkPpgCadastrado`,
-     * que põe o domínio na fila de receitas da plataforma, só reage a
-     * `link_original` — um cadastro que preenchesse só `link` não chamaria
-     * ninguém.
-     *
-     * Era exatamente esta a ponta que faltava: o servidor já espera que o CA
-     * cadastre as URLs (é o que o cabeçalho do gatilho diz), e o único caminho
-     * para isso era o CSV de `automacao/ppgs_urls.py`.
-     */
-    function renderPpgs() {
-        const host = document.getElementById('cf-ppgs');
-        if (!host || !window.CGT_TABELA) return;
-
-        // Consumida aqui, e não deixada ligada: a marca é de quem ACABOU de
-        // gravar um PPG. Pendurada, o próximo redesenho da tela — cadastrar um
-        // membro chama `recarregar()`, que redesenha tudo — abriria este
-        // formulário sozinho, roubando o foco e a rolagem de quem estava noutro
-        // bloco. É a mesma disciplina de `estado.salvou` na implantação.
-        const reabrir = estado.ppgAberto;
-        estado.ppgAberto = false;
-
-        // A sigla sai das IES que ESTA rede cadastrou, pelo mesmo motivo do
-        // cadastro de membros: PPG de instituição que não é da rede nasce
-        // invisível para todo mundo, inclusive para quem acabou de gravá-lo.
-        //
-        // Sem nenhuma IES cadastrada ainda, o campo continua sendo texto —
-        // mesma decisão dos blocos da implantação: lista fechada vazia não
-        // seria cautela, seria um formulário que não deixa cadastrar nada.
-        const daRede = iesDaRede();
-        const campoIes = daRede.length
-            ? { tipo: 'select', opcoes: daRede.map(i => ({
-                  valor: i.sigla,
-                  label: i.nome ? i.sigla + ' — ' + i.nome : i.sigla })) }
-            : { placeholder: 'sigla da IES' };
-
-        window.CGT_TABELA.render(host, {
-            colecao: 'comunicacao_ppgs',
-            titulo: 'PPGs das IES',
-            docs: estado.dados.comunicacao_ppgs || [],
-            colunas: [
-                { campo: 'ppg', label: 'PPG' },
-                { campo: 'ies', label: 'IES' },
-                { campo: 'link_original', label: 'Página', tipo: 'link' },
-            ],
-            vazioDica: 'um programa de pós-graduação por linha, com a IES a que '
-                     + 'ele pertence e o endereço da página dele',
-            detalhe: '../dimensoes/curriculo/',
-            sessao: estado.sessao,
-            // O bloco declara os três que se pedem. Sem isto o formulário sai
-            // do catálogo, que para esta coleção só tem o que a raspagem
-            // preenche — `traduzido`, `idiomas`, `traducao_confianca` — e não
-            // tem `ppg` nem `ies`, que vêm dos dados abertos da CAPES: dava um
-            // cadastro em que não havia onde escrever o nome do programa.
-            //
-            // O resto do catálogo não some: desce para "Outros campos" e perde
-            // a obrigatoriedade. Quem sabe que a página já está em inglês pode
-            // dizer ali; quem não sabe deixa para o coletor.
-            cadastro: {
-                titulo: 'PPG',
-                campos: ['ppg', 'ies', 'link_original'],
-                obrigatorios: ['ppg', 'ies', 'link_original'],
-                ajustes: {
-                    ppg: { label: 'Nome do PPG',
-                           dica: 'Como está na Sucupira, por extenso.' },
-                    ies: Object.assign({ label: 'IES' }, campoIes),
-                    link_original: { label: 'Link da página', tipo: 'url',
-                                     dica: 'A página do programa, em português.' },
-                },
-            },
-            gravar: gravarPpg,
-            cadastroAberto: reabrir,
-            // Só esta coleção é relida, e só este bloco redesenha. Cadastrar um
-            // PPG não muda a vigência do edital nem a lista de membros, e
-            // `recarregar()` custaria oito consultas por programa numa tarefa
-            // que se faz trinta vezes seguidas.
-            aoSalvar: async () => {
-                estado.ppgAberto = true;
-                estado.dados.comunicacao_ppgs =
-                    await carregar('comunicacao_ppgs').catch(() => []);
-                renderPpgs();
-            },
-        });
-    }
-
-    /**
-     * Grava o PPG — e, se aquele programa já estiver na coleção, COMPLETA o
-     * que está lá em vez de criar um segundo.
-     *
-     * `comunicacao_ppgs` tem outro escritor: `automacao/ppgs_sucupira.py`
-     * carrega os programas das IES da rede pelos dados abertos da CAPES, com o
-     * código Sucupira como id do documento. Um cadastro manual com id sorteado
-     * (`addDoc`) nasceria como um SEGUNDO documento do mesmo programa — a
-     * lista mostraria "Educação" duas vezes, uma com nota e área e sem link,
-     * outra com link e sem mais nada, e a contagem de PPGs da rede dobraria
-     * sem ninguém ter cadastrado duas vezes.
-     *
-     * Então o cadastro procura antes: mesma IES e mesmo nome de programa é o
-     * mesmo PPG, e o que se está fazendo ali é informar o link dele. Não
-     * achando, o id sai da sigla com o nome — e o segundo cadastro do mesmo
-     * programa cai no mesmo documento, em vez de duplicá-lo.
-     */
-    function gravarPpg(colecao, dados, id, apagar) {
-        return window.CGT_FORM.gravar(colecao, dados, id || idDoPpg(dados), apagar);
-    }
-
-    /**
-     * O documento a que este PPG pertence: o que já existe, ou um id novo.
-     *
-     * A comparação e o id saem da MESMA normalização (`chave`): se ela dissesse
-     * que "Pós-Graduação" e "Pos-Graduacao" são programas diferentes na busca e
-     * o mesmo no id, o cadastro acharia que está criando e estaria
-     * sobrescrevendo.
-     *
-     * Sem sigla ou sem nome não há id derivável, e `undefined` devolve o
-     * cadastro ao `addDoc` de sempre — mas os dois campos são obrigatórios no
-     * formulário, então esse caminho é o do impossível, não o do comum.
-     */
-    function idDoPpg(dados) {
-        const ies = chave(dados.ies);
-        const nome = chave(dados.ppg);
-        if (!ies || !nome) return undefined;
-        const ja = (estado.dados.comunicacao_ppgs || []).find(
-            p => chave(p.ies) === ies && chave(p.ppg) === nome);
-        if (ja && ja.id) return ja.id;
-        return (ies + ' ' + nome).replace(/ /g, '-');
-    }
+    /* ---------- Carga ---------- */
 
     async function recarregar() {
         const res = await Promise.all(COLECOES.map(n => carregar(n).catch(() => [])));
@@ -2976,7 +2824,6 @@
         renderImplantacao();
         renderNominal();
         renderMembros();
-        renderPpgs();
     }
 
     async function iniciar() {
@@ -3018,7 +2865,6 @@
         renderImplantacao();
         renderNominal();
         renderMembros();
-        renderPpgs();
     }
 
     if (document.readyState === 'loading') {

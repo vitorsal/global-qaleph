@@ -1184,8 +1184,8 @@
                                            c => window.CGT_TIPO_REGISTRO(c) === 'evento') },
                 { label: 'Comunicação e divulgação',               descricao: 'Publicações de divulgação da rede registradas',    modulo: 'governanca',
                   verificar: s => s.tem.comunicacao },
-                { label: 'Páginas de PPG em língua estrangeira',   descricao: 'Status de tradução das páginas dos PPGs',          modulo: 'governanca',
-                  verificar: s => s.tem.comunicacao },
+                { label: 'Páginas de PPG em língua estrangeira',   descricao: 'Status de tradução das páginas dos PPGs',          modulo: 'curriculo-internacional',
+                  verificar: s => s.tem.ppgs },
             ],
         },
         {
@@ -1588,7 +1588,7 @@
         const [
             config, orcamento, temas, planos, dims, convenios, pubs, benef, ies, riscos,
             termos, reunioes,
-            mobilidade, curriculo, comunicacao, membros,
+            mobilidade, curriculo, comunicacao, ppgs, membros,
         ] = await Promise.all([
             carregarDoc('painel', 'config'),
             carregar('orcamento'),
@@ -1616,6 +1616,7 @@
             carregar('mobilidade'),
             carregar('curriculo_internacional'),
             carregar('comunicacao'),
+            carregar('comunicacao_ppgs').catch(() => []),
             // `membros`, nao `usuarios`. Lia-se `redes/{rede}/usuarios`, uma
             // colecao em que nada no sistema escreve: o item "Comite Gestor
             // registrado" abaixo consultava uma lista sempre vazia e NUNCA
@@ -1674,6 +1675,7 @@
         estado.tem = {
             mobilidade:  mobilidade.length > 0,
             comunicacao: comunicacao.length > 0,
+            ppgs:        (ppgs || []).length > 0,
             // O item pergunta se o Comite Gestor esta registrado — entao conta
             // membro com o papel, nao membro qualquer. Contar todos acenderia
             // o item assim que a rede tivesse o primeiro Comite Administrativo,
