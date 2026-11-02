@@ -52,7 +52,7 @@ flowchart TD
   - Extrair as classes do monólito `models/__init__.py` (~850 linhas) em arquivos por domínio (`base.py`, `rede.py`, `governanca.py`, `cooperacao.py`, `mobilidade.py`, `curriculo.py`, `casa.py`, `producao.py`, `impacto.py`, `orcamento.py`, `relatorios.py`).
   - Re-exportar todas as classes e Enums no `models/__init__.py` para manter 100% de compatibilidade com os imports existentes e com o `env.py` do Alembic.
 
-- [ ] **Tarefa 1.4 — Renomear diretório do Backend (`automacao/` -> `app/` ou `backend/`):**
+- [x] **Tarefa 1.4 — Renomear diretório do Backend (`automacao/` -> `app/` ou `backend/`):**
   - Renomear a pasta raiz do backend e atualizar os imports do projeto.
   - Atualizar configurações em `Dockerfile`, `docker-compose.yml`, `alembic.ini`, `pyproject.toml` e `sonar-project.properties`.
 

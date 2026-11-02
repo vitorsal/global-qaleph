@@ -1,0 +1,61 @@
+# -*- coding: utf-8 -*-
+"""
+relatorios.py — Modelos de Peças e Relatórios de Prestação de Contas (Edital CAPES-Global.edu).
+"""
+
+import uuid
+from datetime import datetime
+from sqlalchemy import (
+    Column,
+    String,
+    Integer,
+    Date,
+    DateTime,
+    ForeignKey,
+    CheckConstraint,
+    Float,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from app.models.base import Base
+
+
+class RelatorioPrestacaoContas(Base):
+    """Peças e relatórios de prestação de contas do Edital CAPES-Global.edu."""
+    __tablename__ = 'relatorios_prestacao_contas'
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_relatorio IN ('PRESTACAO_CONTAS_FINANCEIRA', 'RELATORIO_ANUAL_MONITORAMENTO', 'AVALIACAO_INTERMEDIARIA', 'AVALIACAO_FINAL', 'INDICADORES_EVOLUCAO')",
+            name="ck_relatorios_tipo",
+        ),
+        CheckConstraint(
+            "status IN ('PENDENTE', 'EM_PREENCHIMENTO', 'CONCLUIDO', 'ENVIADO', 'APROVADO')",
+            name="ck_relatorios_status",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    rede_id = Column(String, ForeignKey('painel_config.rede_id', ondelete='CASCADE'), nullable=False)
+    tipo_relatorio = Column(String, nullable=False)
+    ano_referencia = Column(Integer, nullable=True)
+    titulo = Column(String, nullable=True)
+    prazo_limite = Column(Date, nullable=True)
+    status = Column(String, default="PENDENTE", nullable=False)
+    conteudo = Column(JSONB, nullable=False, default=dict)
+    percentual_completude = Column(Float, default=0.0, nullable=False)
+    campos_preenchidos = Column(Integer, default=0, nullable=False)
+    campos_totais = Column(Integer, default=0, nullable=False)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# Aliases semânticos
+Relatorio = RelatorioPrestacaoContas
+
+
+__all__ = [
+    "RelatorioPrestacaoContas",
+    "Relatorio",
+]
+

@@ -22,7 +22,7 @@ FROM python:3.12-slim AS runner
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH="/home/appuser/.local/bin:$PATH" \
-    PYTHONPATH="/app:/app/automacao"
+    PYTHONPATH="/app:/app/app"
 
 # Instala apenas as bibliotecas de runtime necessárias
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -42,7 +42,7 @@ COPY --from=builder /root/.local /home/appuser/.local
 RUN mkdir -p /app/uploads /app/logs && chown -R appuser:appuser /app
 
 # Copia o código-fonte
-COPY --chown=appuser:appuser automacao /app/automacao
+COPY --chown=appuser:appuser app /app/app
 COPY --chown=appuser:appuser public /app/public
 
 USER appuser
@@ -53,5 +53,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD curl -f http://localhost:8000/health || exit 1
 
 # Inicializa o servidor FastAPI com agendador de coletores embutido
-CMD ["uvicorn", "automacao.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 

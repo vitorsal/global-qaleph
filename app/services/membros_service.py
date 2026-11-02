@@ -1,0 +1,449 @@
+# -*- coding: utf-8 -*-
+"""
+membros_service.py — Regras de negócio para gestão de membros e solicitações ao Comitê Gestor.
+"""
+
+import json
+import logging
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Dict, Any, List, Optional
+from fastapi import HTTPException
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.events import dispatch, dispatch_global
+
+logger = logging.getLogger(__name__)
+
+from app.schemas.membros import (
+    PAPEIS_VALIDOS,
+    CadastrarMembroPayload,
+    AlterarMembroPayload,
+    DesativarMembroPayload,
+    SolicitarComiteGestorPayload,
+)
+from app.services.redes_service import exigir_pode_gerir_rede
+
+
+def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> Dict[str, Any]:
+    """Cadastra ou reativa o vínculo de um membro na rede."""
+    rede = dados.rede.strip().lower()
+    exigir_pode_gerir_rede(db, user, rede)
+
+    email = dados.email.strip().lower()
+    if not email:
+        raise HTTPException(status_code=400, detail="E-mail é obrigatório.")
+    if dados.papel not in PAPEIS_VALIDOS:
+        raise HTTPException(status_code=400, detail=f"Papel '{dados.papel}' inválido.")
+    if dados.papel == "coord_tema" and not dados.tema_id:
+        raise HTTPException(status_code=400, detail="Coordenação de Tema exige o preenchimento do tema.")
+    if dados.papel == "coord_projeto" and not dados.projeto_id:
+        raise HTTPException(status_code=400, detail="Coordenação de Projeto exige o preenchimento do projeto.")
+
+    nome = (dados.nome or "").strip() or email
+    doc_id = email
+
+    existente = db.execute(
+        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        {"r": rede, "id": doc_id},
+    ).fetchone()
+
+    historico = []
+    dados_anteriores = None
+    if existente and isinstance(existente[0], dict):
+        dados_atuais = existente[0]
+        dados_anteriores = dados_atuais
+        if dados_atuais.get("ativo") is True:
+            raise HTTPException(
+                status_code=400,
+                detail=f"{nome} já é membro ativo desta rede (papel: {dados_atuais.get('papel')}). Use alterarMembro para trocar o papel.",
+            )
+        historico = dados_atuais.get("historico", [])
+
+    historico.append({
+        "acao": "cadastro",
+        "por": user.get("email"),
+        "em": datetime.now(timezone.utc).isoformat(),
+        "papel": dados.papel,
+    })
+
+    # Regra dos 3 dias: se o papel exige documento e ele não veio, define prazo
+    exige_doc = (not user.get("plataforma")) and (dados.papel in ("comite_administrativo", "comite_gestor", "coord_tema"))
+    tem_doc = False
+    if dados.documento:
+        if isinstance(dados.documento, dict) and dados.documento.get("arquivo"):
+            tem_doc = True
+        elif isinstance(dados.documento, str) and dados.documento.strip():
+            tem_doc = True
+
+    documento_prazo = None
+    if exige_doc and not tem_doc:
+        documento_prazo = (datetime.now(timezone.utc) + timedelta(days=3)).strftime("%Y-%m-%d")
+
+    membro_dados = {
+        "email": email,
+        "nome": nome,
+        "papel": dados.papel,
+        "cpf": dados.cpf,
+        "ies_origem": dados.ies_origem,
+        "tema_id": dados.tema_id,
+        "projeto_id": dados.projeto_id,
+        "documento": dados.documento,
+        "documento_prazo": documento_prazo,
+        "ativo": True,
+        "cadastrado_por": user.get("email"),
+        "cadastrado_em": datetime.now(timezone.utc).isoformat(),
+        "historico": historico,
+    }
+
+    db.execute(
+        text("""
+            INSERT INTO usuarios (id, email, nome, criado_em, atualizado_em)
+            VALUES (gen_random_uuid(), LOWER(:email), :nome, NOW(), NOW())
+            ON CONFLICT (email) DO UPDATE SET nome = COALESCE(usuarios.nome, EXCLUDED.nome);
+        """),
+        {"email": email, "nome": nome},
+    )
+
+    db.execute(
+        text("""
+            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
+            VALUES (:r, 'membros', :doc_id, CAST(:dados AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW();
+        """),
+        {"r": rede, "doc_id": doc_id, "dados": json.dumps(membro_dados)},
+    )
+    db.commit()
+
+    # Dispara hooks de eventos
+    try:
+        dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
+    except Exception as e:
+        logger.error("[membros] Falha ao despachar evento de membro: %s", e)
+
+    convite_enviado = False
+    # Dispara e-mail de convite de boas-vindas
+    try:
+        rede_row = db.execute(text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}).fetchone()
+        rede_nome = rede_row[0] if rede_row else rede
+        config = (rede_row[1] if rede_row and rede_row[1] else {}) if rede_row else {}
+        ies_coordenadora = config.get("ies_coordenadora", "")
+
+        from app.services.email_templates import build_convite
+        from app.services.email_service import send_email
+
+        assunto, _tit, corpo_html = build_convite(
+            email=email,
+            nome=nome,
+            papel=dados.papel,
+            rede=rede,
+            rede_nome=rede_nome,
+            tema=dados.tema_id or "",
+            projeto=dados.projeto_id or "",
+            ies_origem=dados.ies_origem or "",
+            ies_coordenadora=ies_coordenadora,
+        )
+        convite_enviado = bool(send_email(email, assunto, corpo_html))
+    except Exception as e:
+        logger.warning("[membros] Convite inicial por e-mail não enviado para %s: %s", email, e)
+
+    return {
+        "ok": True,
+        "uid": doc_id,
+        "mensagem": f"Membro {nome} cadastrado com sucesso.",
+        "convite_enviado": convite_enviado,
+    }
+
+
+def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict[str, Any]:
+    """Altera dados, papel ou escopo de um membro existente."""
+    rede = dados.rede.strip().lower()
+    exigir_pode_gerir_rede(db, user, rede)
+
+    doc_id = dados.uid or dados.email.strip().lower()
+
+    membro = db.execute(
+        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        {"r": rede, "id": doc_id},
+    ).fetchone()
+    if not membro or not isinstance(membro[0], dict):
+        raise HTTPException(status_code=404, detail="Membro não encontrado.")
+
+    membro_dados = membro[0]
+    dados_anteriores = json.loads(json.dumps(membro_dados))
+    historico = membro_dados.get("historico", [])
+
+    mudancas = {}
+    campos_alteraveis = ["nome", "papel", "cpf", "ies_origem", "tema_id", "projeto_id", "documento"]
+    payload_dict = dados.model_dump(exclude_unset=True)
+    for k in campos_alteraveis:
+        if k in payload_dict and payload_dict[k] is not None:
+            mudancas[k] = payload_dict[k]
+            membro_dados[k] = payload_dict[k]
+
+    # Se o documento chegou na alteração, remove o prazo de cobrança
+    if "documento" in mudancas and mudancas["documento"]:
+        membro_dados["documento_prazo"] = None
+
+    historico.append({
+        "acao": "alteracao",
+        "por": user.get("email"),
+        "em": datetime.now(timezone.utc).isoformat(),
+        "mudancas": {k: v for k, v in mudancas.items() if k in ("papel", "tema_id", "projeto_id", "ies_origem")},
+    })
+    membro_dados["historico"] = historico
+    membro_dados["atualizado_em"] = datetime.now(timezone.utc).isoformat()
+
+    db.execute(
+        text("UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
+    )
+    db.commit()
+
+    try:
+        dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
+    except Exception as e:
+        logger.error("[membros] Falha ao despachar evento de alteração: %s", e)
+
+    return {"ok": True, "mensagem": "Membro alterado com sucesso."}
+
+
+def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> Dict[str, Any]:
+    """Desativa um membro sem apagar o histórico de auditoria."""
+    rede = dados.rede.strip().lower()
+    exigir_pode_gerir_rede(db, user, rede)
+
+    doc_id = dados.uid or (dados.email or "").strip().lower()
+    motivo = dados.motivo_saida.strip()
+    if not motivo:
+        raise HTTPException(status_code=400, detail="Motivo da desativação é obrigatório.")
+
+    membro = db.execute(
+        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        {"r": rede, "id": doc_id},
+    ).fetchone()
+    if not membro:
+        raise HTTPException(status_code=404, detail="Membro não encontrado.")
+
+    membro_dados = membro[0]
+    dados_anteriores = json.loads(json.dumps(membro_dados))
+    membro_dados["ativo"] = False
+    membro_dados["data_fim"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    membro_dados["motivo_saida"] = motivo
+    membro_dados["desativado_por"] = user.get("email")
+
+    historico = membro_dados.get("historico", [])
+    historico.append({
+        "acao": "desativacao",
+        "por": user.get("email"),
+        "em": datetime.now(timezone.utc).isoformat(),
+        "motivo": motivo,
+    })
+    membro_dados["historico"] = historico
+
+    db.execute(
+        text("UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
+    )
+    db.commit()
+
+    try:
+        dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
+    except Exception as e:
+        logger.error("[membros] Falha ao despachar evento de desativação: %s", e)
+
+    return {"ok": True, "mensagem": "Membro desativado com sucesso."}
+
+
+def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> Dict[str, Any]:
+    exigir_pode_gerir_rede(db, user, rede)
+
+    membro = db.execute(
+        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        {"r": rede, "id": email},
+    ).fetchone()
+    if not membro or not isinstance(membro[0], dict):
+        raise HTTPException(status_code=404, detail=f"Membro {email} não encontrado na rede.")
+    dados_membro = membro[0]
+    if not dados_membro.get("ativo"):
+        raise HTTPException(status_code=400, detail=f"Membro {email} está inativo.")
+
+    rede_row = db.execute(text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}).fetchone()
+    rede_nome = rede_row[0] if rede_row else rede
+    config = (rede_row[1] if rede_row and rede_row[1] else {}) if rede_row else {}
+    ies_coordenadora = config.get("ies_coordenadora", "")
+
+    from app.services.email_templates import build_convite
+    from app.services.email_service import send_email
+
+    assunto, _titulo, corpo_html = build_convite(
+        email=email,
+        nome=dados_membro.get("nome") or "",
+        papel=dados_membro.get("papel") or "leitor",
+        rede=rede,
+        rede_nome=rede_nome,
+        tema=dados_membro.get("tema_id") or "",
+        projeto=dados_membro.get("projeto_id") or "",
+        ies_origem=dados_membro.get("ies_origem") or "",
+        ies_coordenadora=ies_coordenadora,
+    )
+
+    enviado = send_email(email, assunto, corpo_html)
+    if not enviado:
+        raise HTTPException(status_code=502, detail=f"Falha ao enviar e-mail para {email}. Verifique as configurações do Gmail.")
+
+    return {"ok": True, "mensagem": f"Convite reenviado para {email}."}
+
+
+def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) -> Dict[str, Any]:
+    """Formulário público para indicação de membro do Comitê Gestor."""
+    rede = dados.rede.strip().lower()
+    email = dados.email.strip().lower()
+    nome = dados.nome.strip()
+
+    if not rede or not email or not nome:
+        raise HTTPException(status_code=400, detail="Rede, nome e e-mail são obrigatórios.")
+
+    doc_id = f"solic_{uuid.uuid4().hex[:12]}"
+    solic_dados = {
+        "id": doc_id,
+        "rede": rede,
+        "email": email,
+        "nome": nome,
+        "ies": dados.ies,
+        "cargo": dados.cargo,
+        "papel": dados.papel or "comite_gestor",
+        "documento": dados.documento,
+        "status": "pendente",
+        "criado_em": datetime.now(timezone.utc).isoformat(),
+    }
+
+    db.execute(
+        text("""
+            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
+            VALUES (:r, 'solicitacoes_comite_gestor', :id, CAST(:dados AS jsonb), NOW(), NOW());
+        """),
+        {"r": rede, "id": doc_id, "dados": json.dumps(solic_dados)},
+    )
+    db.commit()
+
+    return {"ok": True, "id": doc_id, "mensagem": "Solicitação registrada com sucesso."}
+
+
+def descartar_solicitacao_comite_gestor(db: Session, rede: str, solic_id: str, user: dict) -> Dict[str, Any]:
+    exigir_pode_gerir_rede(db, user, rede)
+
+    db.execute(
+        text("DELETE FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'solicitacoes_comite_gestor' AND doc_id = :id"),
+        {"r": rede, "id": solic_id},
+    )
+    db.commit()
+
+    return {"ok": True, "mensagem": "Solicitação descartada."}
+
+
+# ── hashCpf — anonimização LGPD com rate limit ───────────────────────────
+
+import re
+import time
+import threading
+
+_rate_lock = threading.Lock()
+_rate_limits: Dict[str, list] = {}
+_RATE_MAX = 20
+_RATE_WINDOW = 60
+
+
+def _verificar_rate_limit(uid: str):
+    agora = time.monotonic()
+    with _rate_lock:
+        stamps = _rate_limits.get(uid, [])
+        stamps = [t for t in stamps if agora - t < _RATE_WINDOW]
+        if len(stamps) >= _RATE_MAX:
+            raise HTTPException(429, f"Limite de {_RATE_MAX} consultas por minuto atingido.")
+        stamps.append(agora)
+        _rate_limits[uid] = stamps
+
+
+def _validar_cpf(cpf_limpo: str) -> bool:
+    if len(cpf_limpo) != 11:
+        return False
+    if cpf_limpo == cpf_limpo[0] * 11:
+        return False
+    for i in range(9, 11):
+        soma = sum(int(cpf_limpo[j]) * ((i + 1) - j) for j in range(i))
+        digito = (soma * 10) % 11
+        if digito == 10:
+            digito = 0
+        if digito != int(cpf_limpo[i]):
+            return False
+    return True
+
+
+def hash_cpf(cpf: str, user: dict) -> Dict[str, str]:
+    uid = user.get("sub") or user.get("email") or "anon"
+    _verificar_rate_limit(uid)
+
+    limpo = re.sub(r"\D", "", cpf)
+    if not _validar_cpf(limpo):
+        raise HTTPException(400, "CPF inválido.")
+
+    from app.core.security import gerar_hash_cpf
+    h = gerar_hash_cpf(limpo)
+    ultimos2 = limpo[-2:]
+
+    return {"hash": h, "ultimos2": ultimos2}
+
+
+def listar_notificacoes(db: Session, rede: str, uid: str, limite: int = 20) -> List[Dict[str, Any]]:
+    """Retorna as notificações mais recentes de um membro."""
+    rede_limpa = rede.strip().lower()
+    col = f"membros/{uid}/notificacoes"
+    rows = db.execute(
+        text("""
+            SELECT doc_id, dados, criado_em FROM colecoes_documentos
+            WHERE rede_id = :r AND colecao = :c
+            ORDER BY criado_em DESC
+            LIMIT :lim
+        """),
+        {"r": rede_limpa, "c": col, "lim": limite},
+    ).fetchall()
+
+    notificacoes = []
+    for r in rows:
+        d = r[1] if isinstance(r[1], dict) else {}
+        item = {"id": r[0], **d}
+        if "created_at" not in item and r[2]:
+            item["created_at"] = r[2].isoformat()
+        notificacoes.append(item)
+    return notificacoes
+
+
+def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> Dict[str, Any]:
+    """Marca uma notificação específica como lida."""
+    rede_limpa = rede.strip().lower()
+    col = f"membros/{uid}/notificacoes"
+    row = db.execute(
+        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"),
+        {"r": rede_limpa, "c": col, "id": notif_id},
+    ).fetchone()
+
+    if not row or not isinstance(row[0], dict):
+        raise HTTPException(status_code=404, detail="Notificação não encontrada.")
+
+    dados = dict(row[0])
+    dados["lida"] = True
+    dados["lida_em"] = datetime.now(timezone.utc).isoformat()
+
+    db.execute(
+        text("""
+            UPDATE colecoes_documentos
+            SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
+            WHERE rede_id = :r AND colecao = :c AND doc_id = :id
+        """),
+        {"r": rede_limpa, "c": col, "id": notif_id, "dados": json.dumps(dados)},
+    )
+    db.commit()
+    return {"ok": True, "id": notif_id, "dados": dados}
+

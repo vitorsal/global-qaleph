@@ -18,16 +18,16 @@ help:
 
 # ── Análise Estática e Qualidade (Ruff & Pytest) ──────────────────────────────
 lint:
-	docker compose exec app ruff check automacao/
+	docker compose exec app ruff check app/
 
 format:
-	docker compose exec app ruff format automacao/
+	docker compose exec app ruff format app/
 
 test:
-	docker compose exec app pytest automacao/tests/ -v
+	docker compose exec app pytest app/tests/ -v
 
 coverage:
-	docker compose exec app pytest --cov=automacao --cov-report=xml:coverage.xml --cov-report=term automacao/tests/
+	docker compose exec app pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term app/tests/
 
 # ── Segurança e Vulnerabilidades (Snyk) ───────────────────────────────────────
 snyk-auth:

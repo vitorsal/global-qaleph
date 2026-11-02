@@ -1,0 +1,1027 @@
+# -*- coding: utf-8 -*-
+"""
+orcamento_service.py — Regras de negócio, cálculos e persistência de orçamentos,
+repasses e despesas.
+
+Fiel a execucaoFinanceira.ts: vocabulário controlado, chave estável,
+anti-double-posting, checagem de saldo na mesma transação.
+"""
+
+import json
+import re
+import unicodedata
+from datetime import datetime, timezone
+from typing import Optional, List, Dict, Any
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy import text as sa_text, func
+
+from app.models import Orcamento
+from app.schemas.orcamento import (
+    OrcamentoCreate,
+    OrcamentoUpdate,
+    OrcamentoResumo,
+)
+from app.services.redes_service import exigir_pode_gerir_rede
+
+# ── Vocabulário controlado (espelha execucaoFinanceira.ts e SCHEMA.md) ────
+
+RUBRICAS = ["missoes_trabalho", "acoes_institucionais", "manutencao_projetos", "bolsas"]
+FONTES = ["capes", "cnpq", "fapeg", "fap", "contrapartida_ies", "internacional", "outra"]
+NIVEIS = ["comite_gestor", "tema", "projeto"]
+ESCOPOS = ["tema", "ies"]
+NATUREZAS = ["custeio", "capital", "missoes", "bolsas"]
+TIPOS_DESPESA = ["custeio", "capital", "devolucao"]
+FORMAS_PAGAMENTO = ["compra_credito", "saque", "boleto_gru", "ted"]
+TIPOS_INSTRUMENTO = ["auxpe", "ted", "convenio"]
+TIPOS_DOC_FAVORECIDO = ["cpf", "cnpj", "passaporte", "outro"]
+
+LIMITE_PESQUISA_PRECO = 17600
+EXERCICIO_MIN = 2020
+EXERCICIO_MAX = 2040
+
+RE_DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+RE_PROCESSO_SEI = re.compile(r"^\d{5}\.\d{6}/\d{4}-\d{2}$")
+
+CORRIGIVEIS: Dict[str, List[str]] = {
+    "orcamento": [
+        "aprovado", "solicitado", "valor_empenhado", "data_empenho", "coordenador",
+        "papel", "ordem", "ies_tema", "projeto_id", "instrumento_repasse",
+        "numero_instrumento", "missao_parametros", "natureza_despesa", "ativa",
+    ],
+    "repasses": [
+        "vigencia", "prazo_prestacao_contas", "parcelas", "cronograma_desembolso",
+        "situacao", "valor_total", "numero_auxpe", "anexos_formalizacao",
+        "rendimentos_aplicacao", "prorrogacao", "diligencias",
+        "declaracao_veracidade", "cartao_pesquisa", "ies", "projeto_id",
+    ],
+    "despesas": [
+        "valor", "data_despesa", "descricao", "subtipo_despesa", "tipo_despesa",
+        "forma_pagamento", "natureza_despesa", "comprovante_despesa",
+        "comprovante_viagem", "pesquisa_preco", "declaracao_ausencia_parentesco",
+        "analise", "pedido_id", "projeto_id", "repasse_id", "orcamento_id",
+        "favorecido",
+    ],
+}
+
+
+# ── Helpers puros (compartilhados com onDespesaEscrita) ───────────────────
+
+def slug(s) -> str:
+    v = str(s) if s is not None else ""
+    v = unicodedata.normalize("NFD", v)
+    v = "".join(c for c in v if unicodedata.category(c) != "Mn")
+    v = v.lower()
+    v = re.sub(r"[^a-z0-9]+", "-", v)
+    v = v.strip("-")
+    return v[:40]
+
+
+def chave_orcamento(exercicio: int, fonte: str, nivel: str, rubrica: str,
+                    escopo: str, nome: str, ies: str = "") -> str:
+    partes = [str(exercicio), slug(fonte), slug(nivel), slug(rubrica), slug(escopo), slug(nome)]
+    ies_slug = slug(ies)
+    if ies_slug and ies_slug != slug(nome):
+        partes.append(ies_slug)
+    return "__".join(partes)
+
+
+def id_despesa(numero_comprovante: str, documento_favorecido: str, sequencia=None) -> str:
+    base = f"{slug(numero_comprovante) or 'sem-comprovante'}__{slug(documento_favorecido) or 'sem-doc'}"
+    return f"{base}__{slug(sequencia)}" if sequencia else base
+
+
+def arredondar(v) -> float:
+    return round(float(v or 0) * 100) / 100
+
+
+def valor_assinado(valor: float, tipo_despesa: str) -> float:
+    return -valor if tipo_despesa == "devolucao" else valor
+
+
+def _somar_execucao(despesas: List[Dict]) -> Dict[str, Any]:
+    bruto, devolvido, contadas = 0.0, 0.0, 0
+    for d in despesas:
+        if d.get("cancelada"):
+            continue
+        v = d.get("valor")
+        if not isinstance(v, (int, float)):
+            continue
+        contadas += 1
+        va = valor_assinado(float(v), d.get("tipo_despesa", ""))
+        if va < 0:
+            devolvido += -va
+        else:
+            bruto += va
+    return {
+        "executado": arredondar(bruto - devolvido),
+        "bruto": arredondar(bruto),
+        "devolvido": arredondar(devolvido),
+        "contadas": contadas,
+    }
+
+
+# ── Validadores de entrada ────────────────────────────────────────────────
+
+def _exigir_texto(v, campo: str) -> str:
+    s = str(v or "").strip()
+    if not s:
+        raise HTTPException(400, f"{campo} é obrigatório.")
+    return s
+
+
+def _exigir_um_de(v, valores: list, campo: str) -> str:
+    s = str(v or "").strip()
+    if s not in valores:
+        raise HTTPException(400, f'{campo} inválido: "{s}". Use um de: {", ".join(valores)}.')
+    return s
+
+
+def _exigir_valor(v, campo: str) -> float:
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        raise HTTPException(400, f"{campo} não é um número.")
+    if n <= 0:
+        raise HTTPException(400, f"{campo} deve ser maior que zero (recebido: {n}).")
+    return arredondar(n)
+
+
+def _valor_opcional(v, campo: str):
+    if v is None or v == "":
+        return None
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        raise HTTPException(400, f"{campo} deve ser um número >= 0.")
+    if n < 0:
+        raise HTTPException(400, f"{campo} deve ser um número >= 0.")
+    return arredondar(n)
+
+
+def _exigir_data(v, campo: str) -> str:
+    s = str(v or "").strip()
+    if not RE_DATA.match(s):
+        raise HTTPException(400, f'{campo} deve estar no formato AAAA-MM-DD (recebido: "{s}").')
+    try:
+        datetime.strptime(s, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(400, f'{campo} data inválida: "{s}".')
+    return s
+
+
+def _exigir_exercicio(v) -> int:
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        raise HTTPException(400, f"exercicio é obrigatório e deve ser um ano entre {EXERCICIO_MIN} e {EXERCICIO_MAX}.")
+    if n < EXERCICIO_MIN or n > EXERCICIO_MAX:
+        raise HTTPException(400, f"exercicio deve ser entre {EXERCICIO_MIN} e {EXERCICIO_MAX}.")
+    return n
+
+
+def _evento(user: dict, acao: str, detalhe: str, extra: dict | None = None) -> dict:
+    ev = {
+        "acao": acao,
+        "por": user.get("sub") or user.get("email"),
+        "por_nome": user.get("nome") or user.get("email"),
+        "em": datetime.now(timezone.utc).isoformat(),
+        "detalhe": detalhe,
+    }
+    if extra:
+        ev.update(extra)
+    return ev
+
+
+def _obter_doc(db: Session, rede: str, colecao: str, doc_id: str) -> Dict[str, Any] | None:
+    row = db.execute(
+        sa_text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"),
+        {"r": rede, "c": colecao, "id": doc_id},
+    ).fetchone()
+    return row[0] if row and isinstance(row[0], dict) else None
+
+
+def _upsert_doc(db: Session, rede: str, colecao: str, doc_id: str, dados: dict):
+    db.execute(
+        sa_text("""
+            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
+            VALUES (:r, :c, :id, CAST(:dados AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
+        """),
+        {"r": rede, "c": colecao, "id": doc_id, "dados": json.dumps(dados, default=str)},
+    )
+
+
+def _listar_despesas_da_linha(db: Session, rede: str, orcamento_id: str) -> List[Dict]:
+    rows = db.execute(
+        sa_text("""
+            SELECT dados FROM colecoes_documentos
+            WHERE rede_id = :r AND colecao = 'despesas' AND dados->>'orcamento_id' = :oid
+        """),
+        {"r": rede, "oid": orcamento_id},
+    ).fetchall()
+    return [r[0] for r in rows if isinstance(r[0], dict)]
+
+
+def sanitizar_chave(texto: Optional[str]) -> str:
+    """Gera identificador canônico sem acentos ou caracteres especiais."""
+    if not texto:
+        return "geral"
+    limpo = re.sub(r"[^\w\-]", "_", str(texto).strip().lower())
+    return limpo or "geral"
+
+
+def gerar_id_orcamento(dados: OrcamentoCreate) -> str:
+    """
+    Gera o ID canônico da linha orçamentária conforme convenção do SCHEMA.md:
+    exercicio__fonte__nivel__rubrica__escopo__nome[__ies]
+    """
+    if dados.id:
+        return dados.id
+
+    partes = [
+        str(dados.exercicio),
+        sanitizar_chave(dados.fonte),
+        sanitizar_chave(dados.nivel or "rede"),
+        sanitizar_chave(dados.rubrica),
+        sanitizar_chave(dados.escopo or "geral"),
+        sanitizar_chave(dados.nome or dados.tema or dados.ies or "geral"),
+    ]
+    if dados.ies and dados.ies != dados.nome:
+        partes.append(sanitizar_chave(dados.ies))
+
+    return "__".join(partes)
+
+
+def listar_orcamentos(
+    db: Session,
+    rede_id: str,
+    exercicio: Optional[int] = None,
+    rubrica: Optional[str] = None,
+    escopo: Optional[str] = None,
+    ies: Optional[str] = None,
+    tema: Optional[str] = None,
+) -> List[Orcamento]:
+    """Lista linhas orçamentárias aplicando filtros opcionais."""
+    query = db.query(Orcamento).filter(Orcamento.rede_id == rede_id)
+
+    if exercicio:
+        query = query.filter(Orcamento.exercicio == exercicio)
+    if rubrica:
+        query = query.filter(Orcamento.rubrica == rubrica)
+    if escopo:
+        query = query.filter(Orcamento.escopo == escopo)
+    if ies:
+        query = query.filter(Orcamento.ies == ies)
+    if tema:
+        query = query.filter(Orcamento.tema == tema)
+
+    return query.order_by(Orcamento.exercicio.desc(), Orcamento.rubrica.asc()).all()
+
+
+def obter_orcamento(db: Session, rede_id: str, orcamento_id: str) -> Orcamento:
+    """Recupera uma linha orçamentária específica ou lança 404."""
+    orcamento = db.query(Orcamento).filter(
+        Orcamento.rede_id == rede_id,
+        Orcamento.id == orcamento_id,
+    ).first()
+
+    if not orcamento:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Linha orçamentária '{orcamento_id}' não encontrada na rede '{rede_id}'."
+        )
+    return orcamento
+
+
+def exigir_instituicao_coordenadora(db: Session, user: Optional[dict], rede_id: str):
+    """
+    Valida se o usuário pertence à Instituição Coordenadora da rede ou é administrador da plataforma.
+    Conforme o Edital CAPES, apenas a Instituição Coordenadora pode alocar ou alterar orçamento
+    nos níveis de Tema e Projeto.
+    """
+    if not user:
+        raise HTTPException(status_code=401, detail="Usuário não autenticado.")
+
+    # 1. Administrador global da plataforma tem acesso irrestrito
+    if user.get("plataforma"):
+        return
+
+    email = user.get("email")
+    if not email:
+        raise HTTPException(status_code=401, detail="Identificação de e-mail não encontrada na sessão.")
+
+    # 2. Identifica a IES Coordenadora da rede
+    row_rede = db.execute(
+        sa_text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+        {"r": rede_id},
+    ).fetchone()
+    ies_coord = row_rede[0] if row_rede and row_rede[0] else None
+
+    if not ies_coord:
+        row_diag = db.execute(
+            sa_text("SELECT ies FROM diagnostico_ies WHERE rede_id = :r AND (is_coordenadora = TRUE OR LOWER(papel) = 'coordenadora') LIMIT 1"),
+            {"r": rede_id},
+        ).fetchone()
+        ies_coord = row_diag[0] if row_diag and row_diag[0] else None
+
+    # 3. Identifica o vínculo do usuário na rede
+    membro = db.execute(
+        sa_text("""
+            SELECT dados->>'ies_origem', dados->>'papel', dados->>'ativo'
+            FROM colecoes_documentos
+            WHERE rede_id = :r AND colecao = 'membros' AND LOWER(dados->>'email') = LOWER(:email)
+        """),
+        {"r": rede_id, "email": email},
+    ).fetchone()
+
+    if not membro:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Usuário '{email}' não está cadastrado como membro da rede '{rede_id}'."
+        )
+
+    ies_usuario = (membro[0] or "").strip().upper()
+    papel_usuario = (membro[1] or "").strip().lower()
+    ativo = str(membro[2]).lower() != "false" if membro[2] is not None else True
+
+    if not ativo:
+        raise HTTPException(status_code=403, detail="Usuário desativado na rede.")
+
+    # Gestores gerais ou comitê administrativo da rede possuem prerrogativa executiva
+    if papel_usuario in ("coordenador_geral", "comite_administrativo"):
+        return
+
+    if ies_coord and ies_usuario and ies_usuario == ies_coord.strip().upper():
+        return
+
+    raise HTTPException(
+        status_code=403,
+        detail=(
+            f"Acesso negado: apenas a Instituição Coordenadora ({ies_coord or 'definida no Edital'}) "
+            "tem autorização para salvar ou alterar orçamento nos níveis de Tema e Projeto."
+        ),
+    )
+
+
+def criar_orcamento(
+    db: Session,
+    rede_id: str,
+    dados: OrcamentoCreate,
+    user: Optional[dict] = None,
+) -> Orcamento:
+    """Cria ou atualiza (upsert) uma linha orçamentária mantendo a estabilidade da chave."""
+    # Sincronização anual (trava anual CAPES)
+    ano_ex = dados.ano_exercicio or dados.exercicio
+    ex = dados.exercicio or dados.ano_exercicio or ano_ex
+
+    # Resolução dos 3 níveis mutuamente exclusivos:
+    # Nível 3: Projeto
+    # Nível 2: Tema
+    # Nível 1: Instituição (Comitê Gestor)
+    proj_id = dados.projeto_id
+    t_id = dados.tema_id or dados.tema
+    inst_id = dados.instituicao_id or dados.ies
+
+    if dados.nivel == "projeto" or proj_id:
+        proj_id = proj_id or dados.nome
+        t_id = None
+        inst_id = None
+        nivel_efetivo = "projeto"
+    elif dados.nivel == "tema" or dados.escopo == "tema" or t_id:
+        t_id = t_id or dados.nome
+        proj_id = None
+        inst_id = None
+        nivel_efetivo = "tema"
+    else:
+        inst_id = inst_id or dados.nome or "comite_gestor"
+        t_id = None
+        proj_id = None
+        nivel_efetivo = "comite_gestor"
+
+    # Validação de permissões: apenas a Instituição Coordenadora salva orçamento nos níveis Tema e Projeto
+    if nivel_efetivo in ("tema", "projeto") and user is not None:
+        exigir_instituicao_coordenadora(db=db, user=user, rede_id=rede_id)
+
+    doc_id = gerar_id_orcamento(dados)
+
+    orcamento = db.query(Orcamento).filter(
+        Orcamento.rede_id == rede_id,
+        Orcamento.id == doc_id,
+    ).first()
+
+    if not orcamento:
+        orcamento = Orcamento(
+            id=doc_id,
+            rede_id=rede_id,
+            exercicio=ex,
+            ano_exercicio=ano_ex,
+            rubrica=dados.rubrica,
+            fonte=dados.fonte,
+            fonte_nome=dados.fonte_nome,
+            escopo=dados.escopo,
+            nome=dados.nome,
+            coordenador=dados.coordenador,
+            papel=dados.papel,
+            aprovado=dados.aprovado,
+            executado=dados.executado,
+            solicitado=dados.solicitado,
+            valor_empenhado=dados.valor_empenhado,
+            instrumento_repasse=dados.instrumento_repasse,
+            natureza_despesa=dados.natureza_despesa,
+            nivel=nivel_efetivo,
+            instituicao_id=inst_id,
+            tema_id=t_id,
+            projeto_id=proj_id,
+            tema=t_id,
+            ies=inst_id,
+            missao_parametros=dados.missao_parametros,
+        )
+        db.add(orcamento)
+    else:
+        # Atualização idempotente dos valores
+        orcamento.exercicio = ex
+        orcamento.ano_exercicio = ano_ex
+        orcamento.aprovado = dados.aprovado
+        orcamento.executado = dados.executado
+        orcamento.solicitado = dados.solicitado
+        orcamento.valor_empenhado = dados.valor_empenhado
+        orcamento.nivel = nivel_efetivo
+        orcamento.instituicao_id = inst_id
+        orcamento.tema_id = t_id
+        orcamento.projeto_id = proj_id
+        orcamento.tema = t_id
+        orcamento.ies = inst_id
+        if dados.fonte_nome:
+            orcamento.fonte_nome = dados.fonte_nome
+        if dados.instrumento_repasse:
+            orcamento.instrumento_repasse = dados.instrumento_repasse
+        if dados.missao_parametros:
+            orcamento.missao_parametros = dados.missao_parametros
+
+    db.commit()
+    db.refresh(orcamento)
+    return orcamento
+
+
+def atualizar_orcamento(
+    db: Session,
+    rede_id: str,
+    orcamento_id: str,
+    dados: OrcamentoUpdate,
+    user: Optional[dict] = None,
+) -> Orcamento:
+    """Aplica atualizações parciais nos campos de uma linha orçamentária existente."""
+    orcamento = obter_orcamento(db, rede_id, orcamento_id)
+
+    nivel_efetivo = dados.nivel or orcamento.nivel
+    if not nivel_efetivo:
+        if dados.projeto_id or orcamento.projeto_id:
+            nivel_efetivo = "projeto"
+        elif dados.tema_id or dados.tema or orcamento.tema_id or orcamento.tema:
+            nivel_efetivo = "tema"
+        else:
+            nivel_efetivo = "comite_gestor"
+
+    if nivel_efetivo in ("tema", "projeto") and user is not None:
+        exigir_instituicao_coordenadora(db=db, user=user, rede_id=rede_id)
+
+    update_dict = dados.model_dump(exclude_unset=True)
+
+    if "ano_exercicio" in update_dict and "exercicio" not in update_dict:
+        update_dict["exercicio"] = update_dict["ano_exercicio"]
+    elif "exercicio" in update_dict and "ano_exercicio" not in update_dict:
+        update_dict["ano_exercicio"] = update_dict["exercicio"]
+
+    if any(k in update_dict for k in ("instituicao_id", "tema_id", "projeto_id", "nivel")):
+        proj = update_dict.get("projeto_id", orcamento.projeto_id if nivel_efetivo == "projeto" else None)
+        tema = update_dict.get("tema_id", orcamento.tema_id if nivel_efetivo == "tema" else None)
+        inst = update_dict.get("instituicao_id", orcamento.instituicao_id if nivel_efetivo == "comite_gestor" else None)
+
+        if nivel_efetivo == "projeto":
+            update_dict["projeto_id"] = proj or orcamento.nome
+            update_dict["tema_id"] = None
+            update_dict["instituicao_id"] = None
+        elif nivel_efetivo == "tema":
+            update_dict["tema_id"] = tema or orcamento.nome
+            update_dict["tema"] = update_dict["tema_id"]
+            update_dict["projeto_id"] = None
+            update_dict["instituicao_id"] = None
+        else:
+            update_dict["instituicao_id"] = inst or orcamento.nome or "comite_gestor"
+            update_dict["ies"] = update_dict["instituicao_id"]
+            update_dict["tema_id"] = None
+            update_dict["projeto_id"] = None
+
+    for campo, valor in update_dict.items():
+        if hasattr(orcamento, campo):
+            setattr(orcamento, campo, valor)
+
+    db.commit()
+    db.refresh(orcamento)
+    return orcamento
+
+
+def deletar_orcamento(
+    db: Session,
+    rede_id: str,
+    orcamento_id: str,
+    user: Optional[dict] = None,
+) -> bool:
+    """Exclui permanentemente uma linha orçamentária."""
+    orcamento = obter_orcamento(db, rede_id, orcamento_id)
+    if orcamento.nivel in ("tema", "projeto") and user is not None:
+        exigir_instituicao_coordenadora(db=db, user=user, rede_id=rede_id)
+    db.delete(orcamento)
+    db.commit()
+    return True
+
+
+def obter_resumo_financeiro(
+    db: Session,
+    rede_id: str,
+    exercicio: Optional[int] = None,
+) -> OrcamentoResumo:
+    """Calcula a soma de orçamentos, execução, saldos e detalhamento por rubrica."""
+    orcamentos = listar_orcamentos(db, rede_id, exercicio=exercicio)
+
+    total_solicitado = 0.0
+    total_aprovado = 0.0
+    total_empenhado = 0.0
+    total_executado = 0.0
+
+    por_rubrica: Dict[str, Dict[str, float]] = {}
+    por_exercicio: Dict[str, Dict[str, float]] = {}
+
+    for o in orcamentos:
+        sol = float(o.solicitado or 0.0)
+        apr = float(o.aprovado or 0.0)
+        emp = float(o.valor_empenhado or 0.0)
+        exe = float(o.executado or 0.0)
+
+        total_solicitado += sol
+        total_aprovado += apr
+        total_empenhado += emp
+        total_executado += exe
+
+        # Agrupamento por rubrica
+        rub = o.rubrica or "outros"
+        if rub not in por_rubrica:
+            por_rubrica[rub] = {"aprovado": 0.0, "executado": 0.0, "empenhado": 0.0}
+        por_rubrica[rub]["aprovado"] += apr
+        por_rubrica[rub]["executado"] += exe
+        por_rubrica[rub]["empenhado"] += emp
+
+        # Agrupamento por exercício
+        ex = str(o.exercicio)
+        if ex not in por_exercicio:
+            por_exercicio[ex] = {"aprovado": 0.0, "executado": 0.0, "empenhado": 0.0}
+        por_exercicio[ex]["aprovado"] += apr
+        por_exercicio[ex]["executado"] += exe
+        por_exercicio[ex]["empenhado"] += emp
+
+    saldo_remanescente = total_aprovado - total_executado
+    percentual_executado = (total_executado / total_aprovado * 100) if total_aprovado > 0 else 0.0
+
+    return OrcamentoResumo(
+        total_solicitado=round(total_solicitado, 2),
+        total_aprovado=round(total_aprovado, 2),
+        total_empenhado=round(total_empenhado, 2),
+        total_executado=round(total_executado, 2),
+        saldo_remanescente=round(saldo_remanescente, 2),
+        percentual_executado=round(percentual_executado, 1),
+        por_rubrica=por_rubrica,
+        por_exercicio=por_exercicio,
+    )
+
+
+# ══════════════════════════════════════════════════════════════════
+# registrarRepasse — AUXPE/TED com vigência, parcelas, cronograma
+# ══════════════════════════════════════════════════════════════════
+
+def registrar_repasse(db: Session, rede: str, payload: dict, user: dict) -> Dict[str, Any]:
+    exigir_pode_gerir_rede(db, user, rede)
+
+    tipo = _exigir_um_de(payload.get("tipo_instrumento"), TIPOS_INSTRUMENTO, "tipo_instrumento")
+    processo = _exigir_texto(payload.get("numero_processo"), "numero_processo")
+    if tipo != "convenio" and not RE_PROCESSO_SEI.match(processo):
+        raise HTTPException(400, f'numero_processo deve seguir 99999.999999/9999-99 (recebido: "{processo}").')
+    if tipo == "auxpe" and not str(payload.get("numero_auxpe") or "").strip():
+        raise HTTPException(400, "AUXPE exige numero_auxpe — é a chave da prestação no SIPREC.")
+
+    vig = payload.get("vigencia") or {}
+    inicio = _exigir_data(vig.get("inicio"), "vigencia.inicio")
+    fim = _exigir_data(vig.get("fim"), "vigencia.fim")
+    if inicio > fim:
+        raise HTTPException(400, f"vigencia.inicio ({inicio}) é posterior a vigencia.fim ({fim}).")
+
+    prazo = _exigir_data(payload.get("prazo_prestacao_contas"), "prazo_prestacao_contas")
+    if prazo < inicio:
+        raise HTTPException(400, f"prazo_prestacao_contas ({prazo}) é anterior ao início da vigência ({inicio}).")
+
+    total = _valor_opcional(payload.get("valor_total"), "valor_total")
+
+    parcelas_in = payload.get("parcelas") or []
+    parcelas: List[Dict] = []
+    vistos: set = set()
+    soma_parcelas = 0.0
+    for i, item in enumerate(parcelas_in):
+        numero = int(item.get("numero", 0))
+        if numero <= 0:
+            raise HTTPException(400, f"parcelas[{i}].numero deve ser inteiro positivo.")
+        if numero in vistos:
+            raise HTTPException(400, f"parcelas[{i}]: numero {numero} repetido.")
+        vistos.add(numero)
+        valor = _exigir_valor(item.get("valor"), f"parcelas[{i}].valor")
+        soma_parcelas += valor
+        p: Dict[str, Any] = {"numero": numero, "valor": valor, "liberada": bool(item.get("liberada"))}
+        if item.get("data_recebimento"):
+            p["data_recebimento"] = _exigir_data(item["data_recebimento"], f"parcelas[{i}].data_recebimento")
+        if item.get("extrato_bancario_parcial"):
+            p["extrato_bancario_parcial"] = item["extrato_bancario_parcial"]
+        if item.get("relatorio_execucao"):
+            p["relatorio_execucao"] = item["relatorio_execucao"]
+        parcelas.append(p)
+
+    if total is not None and parcelas and abs(arredondar(soma_parcelas) - total) > 0.01:
+        raise HTTPException(400, f"A soma das parcelas ({arredondar(soma_parcelas)}) não fecha com valor_total ({total}).")
+
+    cronograma_in = payload.get("cronograma_desembolso") or []
+    cronograma: List[Dict] = []
+    anos_vistos: set = set()
+    ano_inicio = int(inicio[:4])
+    ano_fim = int(fim[:4])
+    for i, item in enumerate(cronograma_in):
+        ex = _exigir_exercicio(item.get("exercicio"))
+        if ex in anos_vistos:
+            raise HTTPException(400, f"cronograma_desembolso[{i}]: exercicio {ex} repetido.")
+        anos_vistos.add(ex)
+        if ex < ano_inicio or ex > ano_fim:
+            raise HTTPException(400, f"cronograma_desembolso[{i}]: exercicio {ex} está fora da vigência ({inicio} a {fim}).")
+        c: Dict[str, Any] = {"exercicio": ex, "valor": _exigir_valor(item.get("valor"), f"cronograma_desembolso[{i}].valor")}
+        if isinstance(item.get("quantidade_dias"), (int, float)):
+            c["quantidade_dias"] = int(item["quantidade_dias"])
+        cronograma.append(c)
+
+    doc_id = slug(processo) or slug(payload.get("numero_auxpe"))
+    existente = _obter_doc(db, rede, "repasses", doc_id)
+
+    dados: Dict[str, Any] = {
+        "tipo_instrumento": tipo,
+        "numero_processo": processo,
+        "numero_auxpe": str(payload.get("numero_auxpe") or "").strip() or None,
+        "ies": str(payload.get("ies") or "").strip() or None,
+        "projeto_id": str(payload.get("projeto_id") or "").strip() or None,
+        "fonte": _exigir_um_de(payload.get("fonte"), FONTES, "fonte") if payload.get("fonte") else "capes",
+        "valor_total": total,
+        "vigencia": {"inicio": inicio, "fim": fim},
+        "prazo_prestacao_contas": prazo,
+        "parcelas": parcelas,
+        "cronograma_desembolso": cronograma,
+        "situacao": str(payload.get("situacao") or "").strip() or "em_execucao",
+        "anexos_formalizacao": payload.get("anexos_formalizacao") or [],
+        "atualizado_em": datetime.now(timezone.utc).isoformat(),
+        "atualizado_por": user.get("sub") or user.get("email"),
+    }
+
+    criado = existente is None
+    if criado:
+        dados["criado_em"] = datetime.now(timezone.utc).isoformat()
+        dados["criado_por"] = user.get("sub") or user.get("email")
+        dados["historico"] = [_evento(user, "repasse_registrado", f"{tipo} {processo} · {inicio} a {fim}")]
+    else:
+        vig_antes = existente.get("vigencia") or {}
+        mudou_vigencia = vig_antes.get("inicio") != inicio or vig_antes.get("fim") != fim
+        if mudou_vigencia and not str(payload.get("motivo") or "").strip():
+            raise HTTPException(
+                400,
+                f'A vigência mudaria de ({vig_antes.get("inicio")} a {vig_antes.get("fim")}) para ({inicio} a {fim}). '
+                "Reenvie com `motivo`: despesas já lançadas podem ficar fora da nova janela.",
+            )
+        historico = existente.get("historico") or []
+        historico.append(_evento(
+            user, "repasse_atualizado",
+            (f'vigência: {vig_antes.get("inicio")}..{vig_antes.get("fim")} → {inicio}..{fim}' if mudou_vigencia else "dados atualizados")
+            + (f" — {str(payload['motivo']).strip()}" if payload.get("motivo") else ""),
+            {"valores_anteriores": {"vigencia": vig_antes, "valor_total": existente.get("valor_total")}},
+        ))
+        dados["historico"] = historico
+        dados["criado_em"] = existente.get("criado_em")
+        dados["criado_por"] = existente.get("criado_por")
+
+    _upsert_doc(db, rede, "repasses", doc_id, dados)
+    db.commit()
+
+    return {"ok": True, "rede": rede, "repasse_id": doc_id, "criado": criado, "vigencia": {"inicio": inicio, "fim": fim}}
+
+
+# ══════════════════════════════════════════════════════════════════
+# registrarDespesa — gasto realizado, validação completa
+# ══════════════════════════════════════════════════════════════════
+
+def _apurar_pendencias(valor: float, subtipo: str, tipo_despesa: str,
+                       comprovante_viagem: dict | None,
+                       pesquisa_preco: dict | None,
+                       favorecido: dict,
+                       declaracao: bool | None) -> List[str]:
+    pend: List[str] = []
+    sub = slug(subtipo)
+    if valor > LIMITE_PESQUISA_PRECO and sub != "diarias":
+        if not (pesquisa_preco or {}).get("arquivo") and not (pesquisa_preco or {}).get("justificativa"):
+            pend.append(f"pesquisa_preco: acima de R$ {LIMITE_PESQUISA_PRECO} exige documento ou justificativa")
+    if sub == "passagem" and not (comprovante_viagem or {}).get("arquivo"):
+        pend.append("comprovante_viagem: passagem exige cartão de embarque ou bilhete")
+    if favorecido.get("tipo_documento") == "cpf" and declaracao is not True:
+        pend.append("declaracao_ausencia_parentesco: pessoa física exige a declaração")
+    return pend
+
+
+def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> Dict[str, Any]:
+    exigir_pode_gerir_rede(db, user, rede)
+
+    valor = _exigir_valor(payload.get("valor"), "valor")
+    data_despesa = _exigir_data(payload.get("data_despesa"), "data_despesa")
+    exercicio = _exigir_exercicio(payload.get("exercicio") or int(data_despesa[:4]))
+    tipo_despesa = _exigir_um_de(payload.get("tipo_despesa"), TIPOS_DESPESA, "tipo_despesa")
+    forma_pagamento = _exigir_um_de(payload.get("forma_pagamento"), FORMAS_PAGAMENTO, "forma_pagamento")
+    numero_comprovante = _exigir_texto(payload.get("numero_comprovante"), "numero_comprovante")
+
+    fav_in = payload.get("favorecido") or {}
+    favorecido = {
+        "tipo_documento": _exigir_um_de(fav_in.get("tipo_documento"), TIPOS_DOC_FAVORECIDO, "favorecido.tipo_documento"),
+        "documento": _exigir_texto(fav_in.get("documento"), "favorecido.documento"),
+        "nome": _exigir_texto(fav_in.get("nome"), "favorecido.nome"),
+    }
+
+    comp = payload.get("comprovante_despesa") or {}
+    arquivo_comprovante = str(comp.get("arquivo") or "").strip()
+    if not arquivo_comprovante:
+        raise HTTPException(400, "comprovante_despesa.arquivo é obrigatório.")
+
+    ano_gasto = int(data_despesa[:4])
+    exercicio_divergente = exercicio != ano_gasto
+    if exercicio_divergente and not str(payload.get("justificativa_exercicio") or "").strip():
+        raise HTTPException(
+            400,
+            f"A despesa é de {data_despesa} mas foi enviada no exercício {exercicio}. "
+            "Se o caso é legítimo, reenvie com `justificativa_exercicio`.",
+        )
+
+    repasse_id = _exigir_texto(payload.get("repasse_id"), "repasse_id")
+    repasse = _obter_doc(db, rede, "repasses", repasse_id)
+    if not repasse:
+        raise HTTPException(404, f'Repasse "{repasse_id}" não existe nesta rede.')
+    vig = repasse.get("vigencia") or {}
+    vi, vf = str(vig.get("inicio") or ""), str(vig.get("fim") or "")
+    if not vi or not vf:
+        raise HTTPException(400, f'O repasse "{repasse_id}" está sem vigência.')
+    if data_despesa < vi or data_despesa > vf:
+        raise HTTPException(400, f"Despesa de {data_despesa} está fora da vigência do repasse ({vi} a {vf}).")
+
+    fonte = _exigir_um_de(payload.get("fonte"), FONTES, "fonte") if payload.get("fonte") else "capes"
+    if tipo_despesa == "capital" and fonte == "capes":
+        raise HTTPException(400, "Material permanente (capital) não é financiável com recurso CAPES (item 13.5).")
+
+    orcamento_id = str(payload.get("orcamento_id") or "").strip()
+    if not orcamento_id:
+        orcamento_id = chave_orcamento(
+            exercicio,
+            fonte,
+            _exigir_um_de(payload.get("nivel"), NIVEIS, "nivel"),
+            _exigir_um_de(payload.get("rubrica"), RUBRICAS, "rubrica"),
+            _exigir_um_de(payload.get("escopo"), ESCOPOS, "escopo"),
+            _exigir_texto(payload.get("nome"), "nome (tema ou sigla da IES)"),
+            str(payload.get("ies") or "").strip(),
+        )
+
+    pendencias = _apurar_pendencias(
+        valor, str(payload.get("subtipo_despesa") or ""), tipo_despesa,
+        payload.get("comprovante_viagem"), payload.get("pesquisa_preco"),
+        favorecido, payload.get("declaracao_ausencia_parentesco"),
+    )
+
+    desp_id = id_despesa(numero_comprovante, favorecido["documento"], payload.get("sequencia"))
+
+    existente = _obter_doc(db, rede, "despesas", desp_id)
+    if existente:
+        raise HTTPException(
+            409,
+            f'Já existe lançamento com o comprovante "{numero_comprovante}" para o favorecido '
+            f'{favorecido["documento"]} (id {desp_id}). Use corrigir_lancamento ou informe `sequencia`.',
+        )
+
+    orc = db.query(Orcamento).filter(Orcamento.rede_id == rede, Orcamento.id == orcamento_id).first()
+    if not orc:
+        raise HTTPException(400, f'Não existe linha orçamentária "{orcamento_id}" (exercício {exercicio}).')
+
+    irmas = _listar_despesas_da_linha(db, rede, orcamento_id)
+    atual = _somar_execucao(irmas)
+    aprovado = float(orc.aprovado or 0)
+    depois = arredondar(atual["executado"] + valor_assinado(valor, tipo_despesa))
+    estoura = depois > aprovado
+
+    if estoura and not payload.get("permitir_estouro"):
+        raise HTTPException(
+            400,
+            f'Saldo insuficiente na rubrica "{orc.rubrica}" do exercício {exercicio}: '
+            f"aprovado {aprovado}, executado {atual['executado']}, este lançamento {valor}, resultado {depois}. "
+            "Reenvie com `permitir_estouro: true` e `justificativa_estouro`.",
+        )
+    if estoura and not str(payload.get("justificativa_estouro") or "").strip():
+        raise HTTPException(400, "permitir_estouro exige justificativa_estouro.")
+
+    desp_dados: Dict[str, Any] = {
+        "rede": rede,
+        "orcamento_id": orcamento_id,
+        "repasse_id": repasse_id,
+        "exercicio": exercicio,
+        "fonte": fonte,
+        "rubrica": orc.rubrica,
+        "nivel": orc.nivel,
+        "escopo": orc.escopo,
+        "nome": orc.nome,
+        "valor": valor,
+        "data_despesa": data_despesa,
+        "tipo_despesa": tipo_despesa,
+        "subtipo_despesa": str(payload.get("subtipo_despesa") or "").strip() or None,
+        "natureza_despesa": _exigir_um_de(payload["natureza_despesa"], NATUREZAS, "natureza_despesa") if payload.get("natureza_despesa") else None,
+        "forma_pagamento": forma_pagamento,
+        "numero_comprovante": numero_comprovante,
+        "favorecido": favorecido,
+        "favorecido_documento": favorecido["documento"],
+        "descricao": str(payload.get("descricao") or "").strip() or None,
+        "comprovante_despesa": {"arquivo": arquivo_comprovante, "formato": comp.get("formato") or "pdf"},
+        "comprovante_viagem": payload.get("comprovante_viagem"),
+        "pesquisa_preco": payload.get("pesquisa_preco"),
+        "declaracao_ausencia_parentesco": payload.get("declaracao_ausencia_parentesco") is True,
+        "projeto_id": str(payload.get("projeto_id") or "").strip() or None,
+        "pedido_id": str(payload.get("pedido_id") or "").strip() or None,
+        "cancelada": False,
+        "estoura_saldo": estoura,
+        "justificativa_estouro": str(payload["justificativa_estouro"]).strip() if estoura else None,
+        "exercicio_divergente": exercicio_divergente,
+        "justificativa_exercicio": str(payload["justificativa_exercicio"]).strip() if exercicio_divergente else None,
+        "analise": {"status": "pendente" if pendencias else "aprovado", "justificativa_rejeicao": None},
+        "pendencias": pendencias,
+        "origem": "callable",
+        "criado_em": datetime.now(timezone.utc).isoformat(),
+        "criado_por": user.get("sub") or user.get("email"),
+        "criado_por_nome": user.get("nome") or user.get("email"),
+        "historico": [_evento(
+            user, "despesa_registrada",
+            f"{valor} · {data_despesa} · {favorecido['nome']}" + (" · ESTOURO AUTORIZADO" if estoura else ""),
+        )],
+    }
+
+    _upsert_doc(db, rede, "despesas", desp_id, desp_dados)
+    db.commit()
+
+    from app.core.events import dispatch
+    try:
+        dispatch(db, rede, "despesas", desp_id, None, desp_dados)
+    except Exception as e:
+        logger.error("[orcamento] falha no dispatch de despesa: %s", e)
+
+    return {
+        "ok": True,
+        "rede": rede,
+        "despesa_id": desp_id,
+        "orcamento_id": orcamento_id,
+        "valor": valor,
+        "estoura_saldo": estoura,
+        "saldo_previsto": arredondar(aprovado - depois),
+        "pendencias": pendencias,
+        "executado_previsto": depois,
+    }
+
+
+# ══════════════════════════════════════════════════════════════════
+# corrigirLancamento — correção com motivo, sem apagar
+# ══════════════════════════════════════════════════════════════════
+
+def corrigir_lancamento(db: Session, rede: str, payload: dict, user: dict) -> Dict[str, Any]:
+    exigir_pode_gerir_rede(db, user, rede)
+
+    colecao = _exigir_um_de(payload.get("colecao"), list(CORRIGIVEIS.keys()), "colecao")
+    doc_id = _exigir_texto(payload.get("id"), "id")
+    motivo = _exigir_texto(payload.get("motivo"), "motivo")
+    if len(motivo) < 5:
+        raise HTTPException(400, "motivo precisa dizer alguma coisa — ele é a defesa em auditoria.")
+
+    campos = payload.get("campos") or {}
+    cancelar = payload.get("cancelar") is True
+
+    proibidos = [c for c in campos if c not in CORRIGIVEIS[colecao]]
+    if proibidos:
+        raise HTTPException(400, f"Campo(s) não corrigível(is) em {colecao}: {', '.join(proibidos)}.")
+    if not campos and not cancelar:
+        raise HTTPException(400, "Informe `campos` a corrigir ou `cancelar: true`.")
+    if cancelar and colecao != "despesas":
+        raise HTTPException(400, "Só despesa se cancela.")
+
+    atual = _obter_doc(db, rede, colecao, doc_id)
+    if not atual:
+        raise HTTPException(404, f"{colecao}/{doc_id} não existe na rede {rede}.")
+
+    patch: Dict[str, Any] = {}
+    anteriores: Dict[str, Any] = {}
+    mudancas: List[str] = []
+
+    for campo, valor_novo in campos.items():
+        if json.dumps(atual.get(campo), default=str, sort_keys=True) == json.dumps(valor_novo, default=str, sort_keys=True):
+            continue
+        anteriores[campo] = atual.get(campo)
+        patch[campo] = valor_novo
+        mudancas.append(campo)
+
+    if colecao == "despesas" and not cancelar:
+        valor_final = _exigir_valor(patch["valor"], "campos.valor") if "valor" in patch else float(atual.get("valor") or 0)
+        if "valor" in patch:
+            patch["valor"] = valor_final
+
+        data_final = _exigir_data(patch["data_despesa"], "campos.data_despesa") if "data_despesa" in patch else str(atual.get("data_despesa") or "")
+        if "data_despesa" in patch:
+            patch["data_despesa"] = data_final
+
+        repasse_final = str(patch.get("repasse_id", atual.get("repasse_id")) or "")
+        orc_final = str(patch.get("orcamento_id", atual.get("orcamento_id")) or "")
+
+        if "orcamento_id" in patch:
+            ex_atual = str(atual.get("orcamento_id") or "").split("__")[0]
+            ex_novo = orc_final.split("__")[0]
+            if ex_atual and ex_novo and ex_atual != ex_novo:
+                raise HTTPException(400, f"A nova linha é do exercício {ex_novo} e a atual é de {ex_atual}. Vedado.")
+
+        if repasse_final:
+            rep = _obter_doc(db, rede, "repasses", repasse_final)
+            if rep:
+                rv = rep.get("vigencia") or {}
+                rvi, rvf = str(rv.get("inicio") or ""), str(rv.get("fim") or "")
+                if rvi and rvf and (data_final < rvi or data_final > rvf):
+                    raise HTTPException(400, f"A data corrigida ({data_final}) fica fora da vigência do repasse ({rvi} a {rvf}).")
+
+        mexe_no_saldo = any(k in patch for k in ("valor", "tipo_despesa", "orcamento_id"))
+        if mexe_no_saldo and orc_final:
+            orc = db.query(Orcamento).filter(Orcamento.rede_id == rede, Orcamento.id == orc_final).first()
+            if not orc:
+                raise HTTPException(400, f'Linha orçamentária "{orc_final}" não existe.')
+            irmas = _listar_despesas_da_linha(db, rede, orc_final)
+            outras = [d for d in irmas if d.get("_doc_id") != doc_id]
+            tipo_final = str(patch.get("tipo_despesa", atual.get("tipo_despesa")) or "")
+            depois = arredondar(_somar_execucao(outras)["executado"] + valor_assinado(valor_final, tipo_final))
+            aprovado = float(orc.aprovado or 0)
+            if depois > aprovado and not payload.get("permitir_estouro"):
+                raise HTTPException(400, f"A correção levaria o executado a {depois}, acima do aprovado {aprovado}.")
+            patch["estoura_saldo"] = depois > aprovado
+
+    if colecao == "repasses" and "vigencia" in patch:
+        v = patch["vigencia"] or {}
+        vi = _exigir_data(v.get("inicio"), "campos.vigencia.inicio")
+        vf = _exigir_data(v.get("fim"), "campos.vigencia.fim")
+        if vi > vf:
+            raise HTTPException(400, f"vigencia.inicio ({vi}) é posterior a vigencia.fim ({vf}).")
+        patch["vigencia"] = {"inicio": vi, "fim": vf}
+
+    if colecao == "orcamento" and "aprovado" in patch:
+        patch["aprovado"] = _exigir_valor(patch["aprovado"], "campos.aprovado")
+        executado = float(atual.get("executado") or 0)
+        patch["saldo"] = arredondar(patch["aprovado"] - executado)
+        patch["estourada"] = patch["aprovado"] < executado
+
+    if cancelar:
+        if atual.get("cancelada"):
+            return {"ok": True, "rede": rede, "colecao": colecao, "id": doc_id, "alterado": False, "mudancas": [], "cancelada": True}
+        patch["cancelada"] = True
+        patch["cancelada_em"] = datetime.now(timezone.utc).isoformat()
+        patch["cancelada_por"] = user.get("sub") or user.get("email")
+        patch["motivo_cancelamento"] = motivo
+        mudancas.append("cancelada")
+
+    if not mudancas:
+        return {"ok": True, "rede": rede, "colecao": colecao, "id": doc_id, "alterado": False, "mudancas": [], "cancelada": False}
+
+    historico = atual.get("historico") or []
+    historico.append(_evento(
+        user,
+        "lancamento_cancelado" if cancelar else "lancamento_corrigido",
+        f"{', '.join(mudancas)} — {motivo}",
+        {"valores_anteriores": anteriores},
+    ))
+    patch["historico"] = historico
+    patch["atualizado_em"] = datetime.now(timezone.utc).isoformat()
+    patch["atualizado_por"] = user.get("sub") or user.get("email")
+    patch["corrigido_em"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    merged = {**atual, **patch}
+    _upsert_doc(db, rede, colecao, doc_id, merged)
+    db.commit()
+
+    if colecao == "despesas":
+        from app.core.events import dispatch
+        try:
+            dispatch(db, rede, "despesas", doc_id, atual, merged)
+        except Exception as e:
+            logger.error("[orcamento] falha no dispatch de correção de despesa: %s", e)
+
+    return {"ok": True, "rede": rede, "colecao": colecao, "id": doc_id, "alterado": True, "mudancas": mudancas, "cancelada": cancelar}
+

@@ -36,7 +36,7 @@ O sistema opera 100% conteinerizado em Docker, composto por 3 camadas desacoplad
 
 ## 2. Stack Tecnológica
 
-- **Backend**: Python 3.12, FastAPI, Uvicorn (`automacao.main:app`), SQLAlchemy 2.0, Psycopg 3, APScheduler.
+- **Backend**: Python 3.12, FastAPI, Uvicorn (`app.main:app`), SQLAlchemy 2.0, Psycopg 3, APScheduler.
 - **Banco de Dados**: PostgreSQL 17 (imagem oficial Alpine).
 - **Servidor Web & Proxy Reverso**: Nginx Alpine.
 - **Autenticação**: Google Identity Services + Sessão JWT (PyJWT).
@@ -116,8 +116,8 @@ docker compose logs -f app
 
 ```text
 global/
-├── automacao/              # Backend Python (FastAPI + Clean Architecture)
-│   ├── main.py             # Ponto de entrada Uvicorn (automacao.main:app)
+├── app/                    # Backend Python (FastAPI + Clean Architecture)
+│   ├── main.py             # Ponto de entrada Uvicorn (app.main:app)
 │   ├── core/               # Configuração, banco e segurança
 │   │   ├── config.py       # Pydantic Settings (DATABASE_URL, JWT, etc.)
 │   │   ├── database.py     # SessionLocal, engine, get_db()
