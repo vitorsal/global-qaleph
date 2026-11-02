@@ -81,7 +81,7 @@ flowchart TD
 
 ### Tarefas da Seção 3
 
-- [ ] **Tarefa 3.1 — Sincronizar `init-db.sql` e Automação do Alembic:**
+- [x] **Tarefa 3.1 — Sincronizar `init-db.sql` e Automação do Alembic:**
   - Garantir que o esquema inicial e as migrações do Alembic estejam 100% alinhados (ou carimbados via `alembic stamp` / `alembic upgrade head` no startup da aplicação).
   - Testar subida limpa do banco de dados verificando a tabela `alembic_version`.
 

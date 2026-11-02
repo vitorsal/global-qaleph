@@ -49,6 +49,16 @@ async def lifespan(app: FastAPI):
 
     # Garante migração e inicialização de todas as tabelas relacionais do banco
     try:
+        # 1. Executa migrações do Alembic (fonte única da verdade para versionamento de esquema)
+        try:
+            from alembic.config import Config
+            from alembic import command
+            alembic_cfg = Config("alembic.ini")
+            command.upgrade(alembic_cfg, "head")
+            print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Migrações Alembic sincronizadas com sucesso (head).")
+        except Exception as e_alembic:
+            print(f"[{datetime.now(timezone.utc).isoformat()}] [FastAPI] Aviso ao sincronizar Alembic: {e_alembic}")
+
         Base.metadata.create_all(bind=engine)
         with engine.connect() as conn:
             conn.execute(text("""

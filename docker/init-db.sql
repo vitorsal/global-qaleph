@@ -514,3 +514,16 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO painel_config (rede_id, rede_nome)
 VALUES ('demo', 'Rede Piloto')
 ON CONFLICT (rede_id) DO NOTHING;
+
+-- ------------------------------------------------------------------------------
+-- 7. Carimbo da revisão do Alembic (Evita Schema Drift em ambientes novos)
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS alembic_version (
+    version_num VARCHAR(32) NOT NULL,
+    CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
+);
+
+INSERT INTO alembic_version (version_num)
+VALUES ('3c7ec83772aa')
+ON CONFLICT (version_num) DO NOTHING;
+

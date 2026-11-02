@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: Qualidade, Segurança e Testes
 # ==============================================================================
 
-.PHONY: help install lint format test coverage snyk-auth snyk-deps snyk-container snyk-scan e2e
+.PHONY: help install lint format test coverage migrate migrate-status snyk-auth snyk-deps snyk-container snyk-scan e2e
 
 help:
 	@echo "Comandos disponíveis:"
@@ -10,6 +10,8 @@ help:
 	@echo "  make format          - Formata código com Ruff (compatível Black/isort)"
 	@echo "  make test            - Executa suíte de testes com Pytest"
 	@echo "  make coverage        - Executa testes e gera coverage.xml (SonarQube)"
+	@echo "  make migrate         - Executa migrações pendentes no banco via Alembic"
+	@echo "  make migrate-status  - Exibe revisão atual do banco via Alembic"
 	@echo "  make snyk-auth       - Autentica CLI do Snyk"
 	@echo "  make snyk-deps       - Varredura de vulnerabilidades em dependências Python"
 	@echo "  make snyk-container  - Varredura de vulnerabilidades na imagem Docker"
@@ -28,6 +30,13 @@ test:
 
 coverage:
 	docker compose exec app pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term tests/unit/
+
+# ── Banco de Dados e Migrações (Alembic) ──────────────────────────────────────
+migrate:
+	docker compose exec app alembic upgrade head
+
+migrate-status:
+	docker compose exec app alembic current
 
 # ── Segurança e Vulnerabilidades (Snyk) ───────────────────────────────────────
 snyk-auth:
