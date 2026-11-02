@@ -154,25 +154,27 @@ global/
 │   ├── assets/             # Recursos compartilhados e centralizados
 │   │   ├── css/            # Estilos dos módulos e componentes globais
 │   │   ├── js/             # Scripts do sistema (rotas.js, db.js, nav.js, gate.js...)
+│   │   │   ├── controllers/# Controladores específicos de páginas e telas
 │   │   │   └── i18n/       # Dicionários de internacionalização (en.js, es.js)
 │   │   ├── dados/          # Tabelas e listas oficiais (IBGE, moedas, TopoJSON mundial)
+│   │   ├── hero-globo/     # Dados e áudio do globo 3D interativo da landing page
 │   │   └── img/            # Marcas e identidades visuais neutras do sistema
 │   │
-│   ├── redes/              # Telas e módulos da plataforma
-│   │   ├── painel/         # Dashboard executivo da rede
-│   │   ├── orcamento/      # Execução orçamentária e planejamento financeiro
-│   │   ├── convenios/      # Acordos internacionais e mapa múndi de parcerias
-│   │   ├── capes-pedidos/  # Gestão de diárias, passagens, missões e bolsas
-│   │   ├── beneficiarios/  # Acompanhamento de bolsistas e participantes
-│   │   ├── diagnostico/    # Diagnóstico institucional da rede
-│   │   ├── dimensoes/      # As 7 dimensões de internacionalização (Anexo III)
-│   │   ├── relatorios/     # Relatórios anuais e prestação de contas CAPES
-│   │   └── hero-globo/     # Globo 3D interativo da landing page
+│   ├── institucional/      # Tutoriais, termos, privacidade e acessibilidade (HTML)
+│   │   ├── acessibilidade.html
+│   │   ├── privacidade.html
+│   │   ├── termos.html
+│   │   └── tutorial-assinatura-externa.html
 │   │
-│   ├── tutorial-assinatura-externa.html  # Tutorial público para assinantes externos
-│   ├── acessibilidade.html               # Declaração de acessibilidade
-│   ├── termos.html                       # Termos de uso
-│   └── privacidade.html                  # Política de privacidade
+│   └── redes/              # Telas e módulos da plataforma (100% apenas páginas HTML)
+│       ├── painel/         # Dashboard executivo da rede
+│       ├── orcamento/      # Execução orçamentária e planejamento financeiro
+│       ├── convenios/      # Acordos internacionais e mapa múndi de parcerias
+│       ├── capes-pedidos/  # Gestão de diárias, passagens, missões e bolsas
+│       ├── beneficiarios/  # Acompanhamento de bolsistas e participantes
+│       ├── diagnostico/    # Diagnóstico institucional da rede
+│       ├── dimensoes/      # As 7 dimensões de internacionalização (Anexo III)
+│       └── relatorios/     # Relatórios anuais e prestação de contas CAPES
 │
 ├── .env.example            # Template unificado de variáveis de ambiente
 ├── .gitignore              # Regras unificadas de exclusão do repositório

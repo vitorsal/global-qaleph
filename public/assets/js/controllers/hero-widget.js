@@ -3,7 +3,7 @@
    API pública: window.CapesHeroGlobo.mount(containerEl, opts)
 
    Opções:
-     dataBase:         '/redes/hero-globo/data/'       (onde estão world.json e audio/)
+     dataBase:         '/assets/hero-globo/data/'       (onde estão world.json e audio/)
      logosBase:        '/assets/img/'            (caminho dos logos)
      hideNavbarSelector: '.top-navbar'           (CSS selector; null desabilita)
      audioVolume:      0.35
@@ -32,12 +32,12 @@
 
   const DEFAULTS = {
     worldTopoUrl: '/assets/dados/world-110m.json',
-    dataBase: '/redes/hero-globo/data/',
+    dataBase: '/assets/hero-globo/data/',
     logosBase: '/assets/img/',
     hideNavbarSelector: '.top-navbar',
     audioVolume: 0.35,
     audioEnabled: true,
-    audioSrc: '/redes/hero-globo/data/audio/alvorada.mp3',
+    audioSrc: '/assets/hero-globo/data/audio/alvorada.mp3',
     videoEnabled: true,
     videoId: 'Yrg6n7b0ow0',
     // Os padroes eram os da pagina /gaia de antes da separacao: logos ligadas e

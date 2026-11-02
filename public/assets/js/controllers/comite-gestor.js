@@ -452,7 +452,7 @@
 
     try {
       if (!window.CapesHeroGlobo) {
-        await import('/redes/hero-globo/hero-widget.js');
+        await import('/assets/js/controllers/hero-widget.js');
       }
       window.CapesHeroGlobo.mount(alvo, {
         logos: false,

@@ -237,7 +237,7 @@ window.CGT_GATE_MANUAL = true;
         if (!hero) return;
 
         const s = document.createElement('script');
-        s.src = '/redes/hero-globo/hero-widget.js';
+        s.src = '/assets/js/controllers/hero-widget.js';
         s.onload = function () {
             if (window.CapesHeroGlobo && window.CapesHeroGlobo.mount) {
                 window.CapesHeroGlobo.mount(hero, {
@@ -401,4 +401,3 @@ window.CGT_GATE_MANUAL = true;
         init();
     }
 })();
-

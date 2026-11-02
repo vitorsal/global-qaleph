@@ -92,7 +92,7 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 ### Bloco 5: Inicializador do Módulo da Página (final do `<body>`)
 ```html
 <script>window.CGT_DIM_SLUG = 'governanca';</script>
-<script defer src="/redes/dimensoes/dimensao.js"></script>
+<script defer src="/assets/js/controllers/dimensao.js"></script>
 ```
 
 ---
