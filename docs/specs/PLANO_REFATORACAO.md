@@ -99,8 +99,8 @@ flowchart TD
 - [x] **Tarefa 4.1 — Organizar Páginas Institucionais Soltas em `public/institucional/`:**
   - Mover `acessibilidade.html`, `privacidade.html`, `termos.html` e `tutorial-assinatura-externa.html` para `public/institucional/`.
   - Configurar `try_files` ou `rewrite` no `docker/nginx.conf` para que URLs diretas (`/acessibilidade.html`, `/privacidade.html`, `/termos.html`, `/tutorial-assinatura-externa.html`) continuem funcionando sem quebrar nenhum link existente.
-- [ ] **Tarefa 4.2 — Padronização de Scripts / Avaliar Loader Comum no Frontend:**
-  - Documentar ou consolidar o carregamento base de scripts compartilhados das páginas de módulos em `public/redes/`.
+- [x] **Tarefa 4.2 — Padronização de Scripts / Avaliar Loader Comum no Frontend:**
+  - Documentar ou consolidar o carregamento base de scripts compartilhados das páginas de módulos em `public/redes/` (criado `docs/specs/FRONTEND_SCRIPTS.md`).
 
 ---
 

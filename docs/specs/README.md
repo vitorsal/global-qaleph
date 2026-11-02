@@ -12,6 +12,7 @@ Este diretório centraliza os documentos canônicos de especificação, governan
 | [**SCHEMA.md**](SCHEMA.md) | Modelo e Dicionário de Dados | Dicionário canônico de dados das coleções (`redes/{rede}/...`), detalhamento dos 800+ campos e dispositivos normativos de validação. |
 | [**RELATORIOS.md**](RELATORIOS.md) | Prestação de Contas e Monitoramento | Especificação das peças de monitoramento da CAPES (Relatório Anual, Avaliação Intermediária, Avaliação Final, Indicadores e Prestação de Contas Financeira), formatos (PDF/XLSX/CSV) e dossiê de pedidos. |
 | [**ACESSIBILIDADE.md**](ACESSIBILIDADE.md) | Conformidade e UX Inclusiva | Diretrizes técnicas de atendimento ao e-MAG 3.1 e WCAG 2.1 nível AA, conformidade com a Lei Brasileira de Inclusão (Lei 13.146/2015), VLibras, leitor de tela e alto contraste. |
+| [**FRONTEND_SCRIPTS.md**](FRONTEND_SCRIPTS.md) | Padronização e Dependências Frontend | Ordem canônica de scripts globais (`theme`, `i18n`, `acessibilidade`, `auth`, `tabelas`), matriz de dependências e roadmap de migração MPA para bundler. |
 | [**MULTI-REDE.md**](MULTI-REDE.md) | Registro de Decisão Arquitetural (ADR) | Justificativa técnica do isolamento multi-inquilino estrutural via subárvore (`redes/{rede}/...`) versus particionamento lógico por coluna ou instâncias isoladas. |
 
 ---
