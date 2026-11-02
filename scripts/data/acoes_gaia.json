@@ -1,0 +1,3118 @@
+[
+  {
+    "id": "acao_01_ufg",
+    "numero": 1,
+    "tag": "5.1.1",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "UFG",
+    "titulo": "Impactos das atividades humanas sobre a biodiversidade",
+    "descricao": "Entre os diferentes biomas brasileiros, o Cerrado exemplifica os impactos das ações humanas (p. ex. agropecuária) sobre a biodiversidade. Este bioma abriga milhares de espécies de plantas e animais, muitas delas endêmicas, mas vem sendo transformado pela expansão agrícola, fragmentação de habitats, queimadas e poluição, ameaçando a integridade ecológica e os serviços ambientais que sustentam a vida. Entre os vetores mais críticos estão a conversão de habitats naturais para agricultura e urbanização, a intensificação da pecuária, a exploração mineral, a poluição química, a introdução de espécies exóticas e a mudança do clima global. A fragmentação de habitats, por exemplo, rompe a conectividade entre populações, reduz o fluxo gênico e aumenta a vulnerabilidade de espécies a doenças e eventos climáticos extremos. Desmatamentos e queimadas alteram o microclima, intensificam a emissão de gases de efeito estufa e degradam a qualidade do ar, afetando tanto a biodiversidade quanto a saúde humana. A poluição, especialmente pelo uso intensivo de agrotóxicos e contaminantes emergentes, desencadeia alterações fisiológicas, genéticas e comportamentais em organismos, comprometendo a reprodução, a sobrevivência e a estrutura das cadeias tróficas. Essas substâncias alcançam solos e corpos d’água, comprometendo comunidades aquáticas e reduzindo a resiliência dos ecossistemas. Outro impacto é o declínio de polinizadores e dispersores de sementes, que coloca em risco a regeneração natural de ecossistemas e a segurança alimentar. Diante desse cenário, é urgente implementar estratégias integradas de conservação e restauração ecológica em articulação com universidades, governos e sociedade civil. A restauração de pastagens degradadas, a criação de corredores ecológicos, o fortalecimento das unidades de conservação e a restauração de áreas de preservação permanente são medidas fundamentais para recuperar a conectividade da paisagem e os serviços ecossistêmicos. Ao mesmo tempo, práticas produtivas sustentáveis, como sistemas integrados de produção, agricultura de precisão e redução do uso de insumos químicos, devem ser priorizadas. O monitoramento ambiental apoiado em geotecnologias, sensoriamento remoto e inteligência artificial amplia a capacidade de detectar alterações precoces e subsidiar pesquisas e políticas públicas eficazes. A pesquisa científica tem papel central nesse processo, fornecendo indicadores, modelando cenários futuros e propondo soluções adaptativas frente à mudança do clima. Nesse sentido, a integração de programas de pós-graduação do Centro-Oeste, Sudeste, Sul e Nordeste possibilitará o desenvolvimento de atividades conjuntas que ampliam o alcance deste plano de ação. Entre elas destacam-se: 1. mapeamento e monitoramento dos impactos ambientais das mudanças globais e avaliação das consequências de tais impactos sobre os serviços ecossistêmicos, com foco particular nos serviços ecológicos de polinização e dispersão de sementes, microbiota do solo, organismos aquáticos, fauna silvestre; 2. a integração de dados ecológicos e socioeconômicos para identificar relações entre perda de biodiversidade e comprometimento de serviços ecossistêmicos; 3. estudos de saúde única em interface com biodiversidade, por meio do monitoramento de biomarcadores genotóxicos, mutagênicos e fisiológicos em organismos bioindicadores e populações humanas expostas a contaminantes; 4. projetos de restauração e mitigação, incluindo implantação de corredores ecológicos diferentes regiões do país; 5. inventário de vegetação e monitoramento de longo prazo nas unidades de conservação e remanescentes de Cerrado em zonas rurais e urbanas; 6. estudos de biomassa, carbono e água em áreas de Cerrado florestais e savânicas e 7. a formação de recursos humanos e ações de extensão.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Identificação de variáveis que apontem o efeito da ação humana sobre áreas nativas",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Proposição de novas Unidades de Conservação",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Avaliação de efeitos dos agrotóxicos sobre a biodiversidade",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Transferência e disseminação do conhecimento",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "15",
+        "valor": 0,
+        "meta": 15.0
+      },
+      {
+        "nome": "Proposição e testagem de protocolos para a redução do uso de agrotóxicos em sistemas produtivos",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Consolidação de mecanismos permanentes de diálogo entre ciência e sociedade",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Produção científica com co-autoria internacional",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "10",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Professores visitantes estrangeiros",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Submissão de projetos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      2,
+      12,
+      14,
+      15,
+      13,
+      3
+    ]
+  },
+  {
+    "id": "acao_02_ufg",
+    "numero": 2,
+    "tag": "5.1.2",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "UFG",
+    "titulo": "Efeitos das mudanças climáticas sobre a biodiversidade e processos",
+    "descricao": "As mudanças climáticas globais não são mais um cenário para o futuro. Já detectamos seus efeitos sobre a biodiversidade, sobre os ritmos sazonais, sobre pragas, polinizadores e sobre a própria agricultura, sobre as doenças respiratórias, isso para citar alguns exemplos notáveis. Mesmo assim, os maiores efeitos dessas mudanças ainda demoram a ser totalmente percebidos. Uma visão crítica sobre as consequências das mudanças climáticas sobre nossa sociedade sugere a necessidade de indicar as prioridades espaciais, os elementos mais vulneráveis e integrar planos de adaptação a essas mudanças. No presente plano, seguimos essa lógica, buscando integrar várias abordagens e métodos para gerar uma base de evidências sólidas a ser utilizada nos planos de adaptação desenvolvidos pelos parceiros governamentais desse projeto. Nesse sentido, nossa proposta foi planejada para atender diretamente aos pressupostos e demandas da Política Nacional de Mudanças Climáticas (PNMC) e do Plano Nacional de Adaptação Climática (PNAC). Para identificação de prioridades espaciais considerando os cenários climáticos futuros, buscaremos modelar a distribuição de espécies relacionadas a processos ecológicos específicos e avaliar as prioridades espaciais de conservação ou de ação territorial. A definição desses territórios é essencial porque permite articular os resultados da pesquisa e as ações diretas de gestores públicos componentes. Nesse sentido, é privilegiado o uso de bacias hidrográficas como um território integrador de atividades produtivas e para a análise de seus efeitos. Os alvos desse estudo são espécies polinizadoras, inimigos naturais e pragas da agricultura, insetos, aves, répteis e anfíbios indicadores ambientais ou de processos (e.g. restauração ambiental, impacto de mudança de uso do solo), transmissoras de doenças e espécies ameaçadas de fauna e flora. Essa etapa é totalmente dependente do plano “conhecendo a biodiversidade” já que as lacunas de conhecimento de distribuição existentes precisam ser tratadas para que os cenários gerados sejam mais efetivos. O resultado do desenvolvimento desses modelos será utilizado diretamente na análise de vulnerabilidade dos diversos elementos estudados. O produto final desses modelos deve articular três grandes objetivos: 1. Determinar as prioridades espaciais de ação de diferentes esferas do poder público em relação à biodiversidade; a) Avaliação da efetividade de unidades de conservação do Cerrado em proteger a biodiversidade em relação a mudanças climáticas; b) Determinação dos riscos atuais e futuros para a agricultura relacionados à perda de polinizadores ou aumento de densidade e de tipos de pragas c) Determinação de riscos futuros de aumento de transmissão de doenças relacionadas aos principais vetores no Cerrado d) Construção de uma visão integrada sobre os efeitos de mudanças de uso do solo e das mudanças climáticas, visando o planejamento de paisagens sustentáveis no Cerrado, considerando os diversos atores envolvidos 2. Determinar a sensibilidade dos elementos da biodiversidade e processos ecológicos com efeitos econômicos conhecidos a) Integração das informações existentes sobre aspectos da historia natural com a expectativa dos cenários climáticos para os elementos da biodiversidade envolvidos em processos avaliados no topico anterior b) Identificação de lacunas de conhecimento sobre aspectos a fisiologia, comportamento e demografia das espécies alvo e que impactam nossa capacidade de prever realisticamente os efeitos das mudanças climáticas 3. Planejamento e agenda de pesquisa para adaptação climática a) Utillização dos modelos gerados para criar mapas de áreas prioritárias para inventários de biodiversidade visando reduzir as lacunas de conhecimento da distribuição das espécies. b) Integração dos estudos no sentido de construir uma agenda de pesquisa focando nas informações faltantes que afetam nossa capacidade de planejar adaptação climática de forma mais efetiva",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Integração ciência-política-sociedade por workshop",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Seleção de espécies indicadores de mudanças ambientais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "5",
+        "valor": 0,
+        "meta": 5.0
+      },
+      {
+        "nome": "Transferência e disseminação do conhecimento",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "15",
+        "valor": 0,
+        "meta": 15.0
+      },
+      {
+        "nome": "Mapeamento das mudanças esperadas de riscos para a perda de serviços de polinização na Agricultura",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Mapeamento das mudanças esperadas de riscos para a perda de espécies ameaçadas",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Mapeamento das mudanças de riscos para a Agricultura considerado a re-distribuição de sp pragas",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Produção científica com co-autoria internacional",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "8",
+        "meta_final": "15",
+        "valor": 0,
+        "meta": 15.0
+      },
+      {
+        "nome": "Professores visitantes estrangeiros",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Submissão de Projetos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      13,
+      15,
+      2
+    ]
+  },
+  {
+    "id": "acao_03_ufg",
+    "numero": 3,
+    "tag": "5.1.3",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "UFG",
+    "titulo": "Novas formas de produção, tecnologias sociais e conhecimentos tradicionais",
+    "descricao": "A ocorrência de eventos extremos decorrentes das mudanças climáticas globais afeta de forma ainda mais intensa os grupos historicamente vulnerabilizados, como os Povos e Comunidades Tradicionais. Processos de desertificação e escassez hídrica, além de alterar práticas produtivas exigem que os modos de vidas sejam adaptados. Esses impactos contribuem para agravar os problemas fundiários e os conflitos socioambientais que já afetam os territórios. As comunidades quilombolas, por exemplo, ainda enfrentam o desafio de demarcação de suas áreas – das 3158 comunidades certificadas pela Fundação Palmares, apenas 495 contavam com delimitação oficial em 2022. Além do avanço da produção de commodities sobre suas comunidades restringindo o acesso a áreas destinadas ao extrativismo comunitário. Nas regiões de Cerrado, por exemplo, as mulheres catadoras de babaçu enfrentam cotidianamente o limite ao uso dos territórios e a redução de áreas de babaçuais assim como as artesãs de capim dourado alertam para a redução dessa vegetação e das flores sempre vivas utilizadas nos artesanatos. Situação semelhante é vista nas comunidades de fundo e fecho de pasto no Oeste da Bahia, cujos modos de vida tem uma relação direta com as áreas alagáveis. Tais contextos têm levado a novas formas de lutas e resistências nos territórios tradicionais e na agricultura familiar, com a adoção de tecnologias sociais e a produção agroecológica, destacando o protagonismo das mulheres seja na preservação das sementes, seja no conhecimento das plantas medicinais, no cuidado com a água e outros. Na Chapada dos Veadeiros, estado de Goiás, o Encontro de Raizeiros, Parteiras, Benzedeiras e Pajés dá vida aos saberes tradicionais, proporcionando trocas e valorização dos conhecimentos tradicionais. Nas regiões semiáridas brasileiras, as alternatividades já falam de uma 3ª água, além da água do consumo e de produção, destacando que a água para os cuidados com a natureza e consigo próprio também é uma demanda dos territórios. De forma semelhante, o protagonismo das mulheres em comunidades rurais também é visto em outras localidades do sul global. Nas savanas africanas, como Moçambique, é possível ver práticas similares, cuja resistência das mulheres na província de Inhambane procuram reinventar seus modos de vida, para ações adaptativas e estratégias de gestão de recursos hídricos. No Chile, a Associación Nacional de Mujeres Rurales e Indígenas (ANAMURI) tem se encarregado de fortalecer as práticas produtivas das mulheres indígenas, criar novos mecanismos de luta e reivindicar a participação na gestão das águas e na produção agroecológica. Nesse contexto, tanto os conhecimentos tradicionais quanto a atuação das mulheres nos territórios são (re)descobertos e valorizados, apontando alternatividades para tecnologias sociais de conservação e manejo da água, práticas agroecológicas, cuidados com a natureza e com as pessoas. Assim, neste projeto, estamos propondo quatro grandes linhas de atuação: 1. Mapeamento dos sujeitos sociais, suas organizações, caracterização política e territorial e as redes que participam; 2. Identificação das práticas produtivas ligadas ao manejo da sociobiodiversidade, manejo do solo e o cuidado com a água; e as formas de transmissão do conhecimento ancestral; 3. Classificação de tecnologias sociais e de práticas de cuidados protagonizadas pelas mulheres e suas organizações. 4. Proposta de enriquecimento alimentar avaliando os aspectos nutricionais, funcionais, microbiológicos, viscoamilográficos e de aceitação sensorial do produto, melhorando nutricionalmente os pratos típicos além de melhorar o aproveitamento de recursos vegetais.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": false,
+    "indicadores": [
+      {
+        "nome": "Identificação das práticas produtivas ligadas ao manejo da sociobiodiversidade",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Mapeamento dos sujeitos sociais, organização e redes",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Identificação das práticas produtivas ligadas ao manejo da sociobiodiversidade",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Classificação das tecnologias sociais e de práticas de cuidados protagonizadas por mulheres e orgniz",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Identificação de tubérculos e frutos do Ccerrado com propriedades nutricionais e bioativas",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Transferência e disseminação do conhecimento",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "15",
+        "valor": 0,
+        "meta": 15.0
+      },
+      {
+        "nome": "Produção científica com co-autoria internacional",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "10",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Professores visitantes estrangeiros",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Submissão de projetos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      2,
+      12,
+      15
+    ]
+  },
+  {
+    "id": "acao_04_ufg",
+    "numero": 4,
+    "tag": "5.1.4",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "UFG",
+    "titulo": "Integração Transversal entre os Temas",
+    "descricao": "Este plano de ação visa promover a articulação entre os Temas que estruturam a Rede GAIA, estimulando abordagens interdisciplinares e o compartilhamento de metodologias e resultados. Busca-se fomentar a produção colaborativa, fortalecer sinergias entre equipes e instituições, evitar a fragmentação do conhecimento e ampliar o impacto científico, formativo e internacional da Rede, em consonância com os objetivos do Programa CAPES Global.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Projetos Intertemas (Edital interno com pesquisadores de, no mínimo, 3 dos 4 temas da rede)",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Seminários Conjuntos",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "8",
+        "meta_final": "16",
+        "valor": 0,
+        "meta": 16.0
+      },
+      {
+        "nome": "Produtos científicos interdisciplinares 0 10 20 5.2 SAÚDE ÚNICA",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      2,
+      12,
+      14,
+      15,
+      13,
+      3
+    ]
+  },
+  {
+    "id": "acao_05_ufg",
+    "numero": 5,
+    "tag": "5.2.1",
+    "tema": "Saúde Única",
+    "ies": "UFG",
+    "titulo": "Investigação Integrada dos Agentes Patogênicos e de seus Determinantes no",
+    "descricao": "O enfrentamento eficaz das doenças que afetam a população humana exige uma compreensão integrada de fatores biológicos, sociais, ambientais e comportamentais que influenciam sua ocorrência, transmissão e impacto. Para isso, é essencial construir uma base científica sólida e desenvolver estratégias de prevenção, diagnóstico, tratamento e controle mais eficazes e equitativas. O entendimento dos mecanismos de infecção permite identificar vírus, bactérias, fungos e parasitos, bem como compreender como esses agentes interagem com o organismo hospedeiro e como evadem o sistema imune. Conhecer os fatores de virulência e a resposta do hospedeiro é vital para o desenvolvimento de vacinas, imunoterapias, antivirais, antibióticos e antiparasitários, bem como para orientar medidas terapêuticas e preventivas. A investigação dos processos fisiopatológicos de doenças de alta morbidade e mortalidade também permite identificar novas vias terapêuticas e biomarcadores, o que é especialmente importante no enfrentamento de doenças negligenciadas, raras e crônicas. Fatores como condições de vida, trabalho, saneamento, acesso à saúde e educação influenciam diretamente a saúde. Mapear esses determinantes ajuda a explicar por que certas populações são mais vulneráveis e como o contexto social perpetua desigualdades. Cada fase da vida — da saúde materno-infantil ao envelhecimento — apresenta riscos específicos, exigindo ações sensíveis às suas necessidades. Grupos historicamente marginalizados, como indígenas, negros, migrantes e pessoas com deficiência, enfrentam maiores barreiras de acesso e riscos, sendo essencial reconhecer essas vulnerabilidades para promover a equidade e a justiça social em saúde. Este plano de ação adota uma abordagem transversal e transdisciplinar alinhada ao conceito de Saúde Única. Tem como meta desvendar a complexa rede de interações entre patógenos, vetores, hospedeiros (humanos e animais), o ambiente e fatores sociocomportamentais que determinam a emergência e o impacto das doenças. Integramos investigações de ponta em microbiologia, imunologia e fisiopatologia com estudos epidemiológicos de base populacional e análises aprofundadas dos determinantes sociais da saúde. Esta estrutura nos permite transitar da escala molecular – elucidando mecanismos de infecção e desenvolvendo novas estratégias de controle – até a escala populacional, caracterizando a distribuição de doenças e os fatores de vulnerabilidade em diferentes ciclos da vida. A sinergia entre esses eixos gerará evidências robustas para a formulação de políticas públicas inovadoras e de intervenções eficazes, fortalecendo a resiliência dos sistemas de saúde diante dos desafios sanitários locais e globais.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-30",
+    "prazo": "2031-05-30",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Elucidação de mecanismos moleculares de infecção por agentes causadores de doenças Regular Vias identificadas Alvos validados",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Desenvolvimento de insumos para o controle de doenças infecciosas e negligenciadas",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "1",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Caracterização epidemiológica de doenças transmissíveis e não transmissíveis",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Tradução de achados fisiopatológicos em candidatos a inovações terapêuticas",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Artigos em coautoria internacional",
+        "natureza": "quantitativo",
+        "situacao_atual": "6",
+        "meta_intermediaria": "12",
+        "meta_final": "24",
+        "valor": 0,
+        "meta": 24.0
+      },
+      {
+        "nome": "Mobilidade discente (outgoing)",
+        "natureza": "quantitativo",
+        "situacao_atual": "4",
+        "meta_intermediaria": "14",
+        "meta_final": "24",
+        "valor": 0,
+        "meta": 24.0
+      },
+      {
+        "nome": "Professores visitantes estrangeiros",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "2",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Disciplinas em língua estrangeira",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "4",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Projetos com setor não acadêmico",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "2",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      3,
+      15
+    ]
+  },
+  {
+    "id": "acao_06_ufg",
+    "numero": 6,
+    "tag": "5.2.2",
+    "tema": "Saúde Única",
+    "ies": "UFG",
+    "titulo": "Soluções Inovadoras e Sustentáveis para os Desafios da Saúde Ambiental",
+    "descricao": "O cerrado brasileiro, a savana mais biodiversa do mundo, abriga mais de 12 mil espécies de plantas, muitas com potencial para uso na alimentação, na medicina, no artesanato e no controle de pragas. A transformação desses recursos naturais em produtos de alta qualidade requer a integração de áreas como a fitoquímica e a tecnologia fitofarmacêutica. Esses bioinsumos, geralmente biodegradáveis e seguros, estão alinhados aos princípios da Saúde Única, que considera a interdependência entre a saúde humana, animal e ambiental. Nesse contexto, a Inteligência Artificial (IA) desempenha um papel estratégico. Modelos preditivos, como machine learning e deep learning, têm sido utilizados para identificar compostos com potencial tóxico, otimizando o desenvolvimento de formulações seguras por meio de plataformas integradas (IATA) que combinam testes in silico e in vitro. Modelos como QSAR e QSPR permitem prever propriedades cruciais — como estabilidade, permeação e compatibilidade —, acelerando a inovação e reduzindo custos no desenvolvimento de novos produtos. A intensificação das atividades industriais e agrícolas tem provocado a liberação contínua de contaminantes emergentes, como PFAs, microplásticos, HPAs e agroquímicos. Mesmo em baixas concentrações, esses poluentes podem causar efeitos adversos à saúde e ao meio ambiente. A exposição combinada a diferentes contaminantes gera efeitos sinérgicos ou aditivos, ampliando os riscos, especialmente para organismos não-alvo. Estudos ecotoxicológicos em diferentes níveis tróficos (algas, microcrustáceos, peixes, anelídeos) são essenciais para avaliar tais impactos e fundamentar estratégias de mitigação e remediação ambiental. O uso indiscriminado de inseticidas também afeta negativamente invertebrados benéficos e compromete a qualidade dos ecossistemas aquáticos. Como alternativa, os agentes entomopatogênicos de origem vegetal, mineral ou biológica têm se mostrado promissores por apresentarem menor toxicidade e por reduzirem a resistência dos vetores. No entanto, seu uso eficiente exige o desenvolvimento de formulações que protejam esses agentes contra fatores ambientais, garantindo alta virulência e praticidade de aplicação. Nesse sentido, esta ação propõe enfrentar os desafios ambientais que afetam a saúde humana, animal e ecossistêmica por meio de uma abordagem dupla: prevenção inteligente e avaliação de risco avançada. No eixo da prevenção, o foco está no desenvolvimento de soluções sustentáveis de biocontrole, incluindo a bioprospecção de recursos naturais e de agentes entomopatogênicos para produção de bioinseticidas seguros, e formulações atrativas que reduzam a dependência de agroquímicos convencionais. No eixo da avaliação, a IA será central para prever a toxicidade e a ecotoxicidade de contaminantes emergentes e para acelerar o desenvolvimento de formulações farmacotécnicas seguras. A integração dessas estratégias será consolidada em uma Plataforma Integrada de Avaliação Toxicológica (IATA), uma ferramenta inovadora para a gestão proativa de riscos químicos. A ação se completa com a vigilância de imunobiológicos e a avaliação de tecnologias em saúde, garantindo que as inovações geradas sejam eficazes, seguras, equitativas e integradas aos sistemas de saúde, contribuindo para a resiliência socioambiental e para a promoção da Saúde Única.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-30",
+    "prazo": "2031-05-30",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Implementação de plataforma de Inteligência Artificial para predição de riscos toxicológicos Insuficiente Plataforma teste Plataf. operacional",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Implementação de plataforma de IA para aceleração do desenvolvimento de formulações seguras Insuficiente Plataforma teste Plataf. operacional",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Avaliação da efetividade de intervenções em saúde",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Avaliação do impacto de contaminantes ambientais na saúde populacional",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Avaliação de tecnologias, serviços e processos para a melhoria da qualidade e da segurança em saúde Regular Novas métricas Modelo validado",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Desenvolvimento de soluções sustentáveis para o manejo integrado de vetores e pragas.",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Artigos em coautoria internacional",
+        "natureza": "quantitativo",
+        "situacao_atual": "12",
+        "meta_intermediaria": "24",
+        "meta_final": "36",
+        "valor": 0,
+        "meta": 36.0
+      },
+      {
+        "nome": "Mobilidade discente (outgoing)",
+        "natureza": "quantitativo",
+        "situacao_atual": "7",
+        "meta_intermediaria": "17",
+        "meta_final": "27",
+        "valor": 0,
+        "meta": 27.0
+      },
+      {
+        "nome": "Disciplinas em língua estrangeira",
+        "natureza": "quantitativo",
+        "situacao_atual": "5",
+        "meta_intermediaria": "8",
+        "meta_final": "12",
+        "valor": 0,
+        "meta": 12.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      3,
+      6,
+      13
+    ]
+  },
+  {
+    "id": "acao_07_ufg",
+    "numero": 7,
+    "tag": "5.2.3",
+    "tema": "Saúde Única",
+    "ies": "UFG",
+    "titulo": "Inovação Translacional em Saúde: da Descoberta de Fármacos ao Cuidado",
+    "descricao": "Pesquisas recentes indicam que a exposição crônica a agroquímicos pode contribuir para doenças metabólicas, como obesidade e diabetes tipo 2, ao interferir em processos como a sinalização da insulina, o metabolismo lipídico e a função hepática. No entanto, avaliar o potencial desregulador endócrino desses compostos é um desafio, dada a complexidade do sistema hormonal. Diante disso, propõe-se o desenvolvimento de uma plataforma inovadora baseada em Novas Abordagens Metodológicas (NAMs), combinando triagens in silico, ensaios in vitro e o modelo embrio-larval de zebrafish, com foco na relação entre desreguladores endócrinos e doenças crônicas não transmissíveis. Complementarmente, um teste molecular de baixo custo e rápida execução, baseado na técnica LAMP, pode detectar microRNAs associados à disfunção metabólica, contribuindo para a prevenção do diabetes. Neste sentido, esta ação estruturada em três eixos sinérgicos, integra: (1) Descoberta Inteligente de Fármacos e Bioinsumos, utilizando modelos preditivos de Inteligência Artificial (IA) e ferramentas de bioinformática para identificar novos alvos moleculares e moléculas bioativas contra patógenos de doenças negligenciadas; (2) Desenvolvimento de Tecnologias Protetoras e Terapêuticas, focando na criação de formulações micro e nanoestruturadas, incluindo repelentes seguros para humanos e animais, formulações para proteção cutânea de trabalhadores rurais e sistemas para liberação controlada de bioinsumos e fármacos; e (3) Pesquisa Clínica e em Saúde Populacional, que valida essas inovações e gera evidências para o cuidado em diferentes ciclos da vida, com foco em populações vulneráveis, práticas baseadas em evidências e doenças negligenciadas. Esta abordagem assegura que os avanços tecnológicos sejam eficazes, seguros, equitativos e alinhados às necessidades reais dos sistemas de saúde.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-30",
+    "prazo": "2031-05-30",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Desenvolvimento e validação de formulações inovadoras para proteção e terapia de humanos e animais Regular Protótipos otimiz. Produtos candidatos",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Aplicação de ferramentas de IA para a descoberta acelerada de novos alvos e de moléculas bioativas Fraco Triagens concl. Molécs. Validadas",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Desenvolvimento e validação de módulo para avaliação de desreguladores endócrinos na Plataforma IATA Insuficiente Plataforma teste Plataforma operação",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Evidências para o cuidado em saúde, com foco em doenças negligenciadas e em grupos vulneráveis",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Artigos em coautoria internacional",
+        "natureza": "quantitativo",
+        "situacao_atual": "5",
+        "meta_intermediaria": "15",
+        "meta_final": "25",
+        "valor": 0,
+        "meta": 25.0
+      },
+      {
+        "nome": "Projetos com setor não acadêmico",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "2",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Mobilidade discente (outgoing)",
+        "natureza": "quantitativo",
+        "situacao_atual": "5",
+        "meta_intermediaria": "15",
+        "meta_final": "25",
+        "valor": 0,
+        "meta": 25.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      3,
+      9
+    ]
+  },
+  {
+    "id": "acao_08_ufg",
+    "numero": 8,
+    "tag": "5.2.4",
+    "tema": "Saúde Única",
+    "ies": "UFG",
+    "titulo": "Integração Transversal entre os Temas",
+    "descricao": "Este plano de ação visa promover a articulação entre os Temas que estruturam a Rede GAIA, estimulando abordagens interdisciplinares e o compartilhamento de metodologias e resultados. Busca-se fomentar a produção colaborativa, fortalecer sinergias entre equipes e instituições, evitar a fragmentação do conhecimento e ampliar o impacto científico, formativo e internacional da Rede, em consonância com os objetivos do Programa CAPES Global.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Projetos Intertemas (Edital interno com pesquisadores de, no mínimo, 3 dos 4 temas da rede)",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Seminários Conjuntos",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "8",
+        "meta_final": "16",
+        "valor": 0,
+        "meta": 16.0
+      },
+      {
+        "nome": "Produtos científicos interdisciplinares 0 10 20 5.3 EQUIDADE, DIVERSIDADE E REDUÇÃO DAS DESIGUALDADES",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      3,
+      6,
+      13,
+      14,
+      2,
+      15
+    ]
+  },
+  {
+    "id": "acao_09_ufg",
+    "numero": 9,
+    "tag": "5.3.1",
+    "tema": "Equidade, Diversidade e Redução das Desigualdades",
+    "ies": "UFG",
+    "titulo": "Promoção da Diversidade",
+    "descricao": "A superação das desigualdades no Brasil passa pelo reconhecimento e respeito às diversas culturas que compõem a sociedade. As universidades têm um papel fundamental nesse processo, atuando como espaços de aprendizado, pesquisa e diálogo. Este Plano de Ação reunirá pesquisadores e pesquisadoras dedicadas a investigar os processos de interação cultural que tomam a herança linguística, étnica, filosófica e artística como ferramenta cultural formadora da identidade local, bem como os mecanismos de interação cultural. Reunirá pesquisas que examinem os distintos conjuntos de práticas, valores e identidades que emergem de processos migratórios, experiências de contato, integração e reintegração de entre culturas distintas, com base em uma perspectiva comparativa e ancorada no diálogo com experiências internacionais. Ela poderá se desenvolver em distintos caminhos e abordagens, enfatizando: 1. a investigação sobre intercâmbios culturais, onde elementos de diferentes tradições se mesclam, resultando em novas formas de expressão cultural; 2. análises sobre processos de adaptação de práticas culturais ao novo ambiente, ao mesmo tempo em que influenciam a cultura local; 3. a investigação sobre identidades híbridas, onde elementos de culturas de origem e de acolhimento se combinam; 4. o exame das formas de resistência de Grupos Minorizados como forma de reafirmação de identidades em contextos hostis, com ênfase no ambiente urbano; 5. pesquisas sobre as políticas públicas destinadas à promoção de inclusão e o respeito pela diversidade cultural; 6. a relação crítica com a própria tradição acadêmica, seus processos formativos e as perspectivas que são atualmente apresentadas para uma educação emancipadora, voltada para a redução das desigualdades; 7. pesquisas comparadas entre países sobre os regimes e as condições da implementação e aplicação dos protocolos Comunitários de Consulta e Consentimento Livre Prévio e Informado da Convenção 169 da Organização Internacional do Trabalho, que tratam de temas como o exercício de direitos territoriais, autodeterminação e jusdiversidade.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-10-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Obra Coletiva",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Interação entre as equipes nacionais do Eixo Temático Insuficiente Regular Muito Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Interação com a rede de universidades estrangeiras Insuficiente Boa Muito Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Qualificação dos pesquisadores das universidades nacionais Fraco Regular Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Pós-Doutorado no País",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Projetos submetidos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Disciplinas em língua estrangeira",
+        "natureza": "quantitativo",
+        "situacao_atual": "3",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Pós-Doutorado no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Realização de Doutorado Sanduíche no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Artigos em co-autoria em Periódicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Missões de Pesquisa internacionais in-out",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Doutorados com cotutela/dupla titulação",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Projetos submetidos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "2",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      5,
+      10,
+      16
+    ]
+  },
+  {
+    "id": "acao_10_ufg",
+    "numero": 10,
+    "tag": "5.3.2",
+    "tema": "Equidade, Diversidade e Redução das Desigualdades",
+    "ies": "UFG",
+    "titulo": "Políticas de memória, de inclusão e justiça social",
+    "descricao": "Este Plano de ação está voltado para a ações e iniciativas que envolvam as políticas de memória, de inclusão e justiça social numa perspectiva comparada com vistas ao compartilhamento de experiências acadêmicas. O destaque deste Plano de Ação é a compreensão das práticas culturais como um mecanismo de pressão e reivindicação por justiça social. Trata-se, assim, de examinar, num plano comparativo com experiências internacionais, pesquisas que envolvam distintas abordagens sobre: 1. as distintas práticas de patrimonialização e políticas públicas voltadas para a preservação das memórias coletivas; em suas distintas formas de expressão (artística, coletivos, jurídica etc) 2. as políticas de memória buscam reconhecer e preservar a história de grupos marginalizados, especialmente aqueles que sofreram violações de direitos humanos e de direitos territoriais contribuírem para para a educação e conscientização sobre injustiças passadas, promovendo uma sociedade mais informada e engajada; 3. Estudo das tradições orais, mitos fundadores e narrativas ancestrais, as artes e filosofias autóctones e modos próprios de compreender o mundo, sua relação com o patrimônio cultural e processos educativos, bem como o papel das manifestações religiosas e espirituais na formação cultural e educacional das comunidades; 4. investigações sobre o multilinguismo e bilinguismo, com foco nas tensões e diálogos entre o português e as línguas locais; 5. As políticas de reparação que visam corrigir injustiças históricas e sociais, promovendo igualdade e inclusão, incluindo investigações sobre o empoderamento de Grupos Marginalizados, garantindo que os mesmos tenham voz e participação nas decisões que afetam suas vidas, promovendo um desenvolvimento mais sustentável e equitativo; 6. pesquisas que tematizam desigualdades sociais que envolvem comunidades rurais e urbanas, especialmente no que concerne ao controle e gestão do território. Os pesquisadores e pesquisadoras envolvidas neste Plano de Ação entendem que não é possível contribuir para a emergência do desenvolvimento sustentável em comunidades vulneráveis sem abordar os modelos sem examinar criticamente os modelos sócio-econômicos, jurídicos excludentes e predatórios que atualmente são aplicados aos territórios e às comunidades historicamente marginalizadas em nosso País.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-08-01",
+    "data_fim": "2031-05-01",
+    "prazo": "2031-05-01",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Qualificação dos pesquisadores das universidades nacionais Fraco Regular Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Qualificação de pesquisadores em nível internacional Insuficiente Fraca Regular",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Fortalecimento da Rede de Pesquisa Fraco Regular Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Obra coletiva com parcerias internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Artigos em co-autoria publicados em periódicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "5",
+        "meta_final": "12",
+        "valor": 0,
+        "meta": 12.0
+      },
+      {
+        "nome": "Artigos em coautoria publicados em periódicos nacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "6",
+        "meta_final": "12",
+        "valor": 0,
+        "meta": 12.0
+      },
+      {
+        "nome": "Doutorado Sanduíche no Exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "6",
+        "meta_final": "14",
+        "valor": 0,
+        "meta": 14.0
+      },
+      {
+        "nome": "pós-doutorado no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Pós-Doutorado no País",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "missões de pesquisa curta duração internacionais in-out",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Doutorados com cotutela/dupla titulação",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Disciplinas em língua estrangeira",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      10,
+      16
+    ]
+  },
+  {
+    "id": "acao_11_ufg",
+    "numero": 11,
+    "tag": "5.3.3",
+    "tema": "Equidade, Diversidade e Redução das Desigualdades",
+    "ies": "UFG",
+    "titulo": "A territorialização, defesa de direitos e conflitos polí´tico-econômicos na",
+    "descricao": "As transformações contemporâneas decorrentes do processo de financeirização da economia mundial resultaram em novas formas de acumulação de capital. No que concerne à questão agrária, novos mecanismos estão sendo construídos para a manutenção e aceleração do ritmo de acumulação, dentre os quais se destacam a pressão pela incorporação de novos territórios até então protegidos por marcos regulatórios legais nos diferentes Estados- Nações. Tal processo tem se intensificado nos países do Sul, notadamente na América Latina, o que tem influenciado inclusive as eleições nacionais, tendo em vista os blocos de poder inerentes às classes dominantes que buscam hegemonizar os governos nacionais. Este Plano de Ação concentra sua atenção nos processos sociais e econômicos que se dirigem par a exploração dos “territórios bloqueados” – áreas ocupadas por povos indígenas, comunidades camponesas tradicionais, assentados de reforma agrária e áreas de proteção ambiental que, ao serem reconhecidos e demarcados pelo Estado, estes territórios impedem a livre apropriação dos campos, das águas e das florestas brasileiras. Na disputa por esses territórios, as corporações de commodities buscam influenciar o Estado capitalista, considerando a hegemonia exercida nos parlamentos nacionais, buscando “desbloquear” os territórios por meio da alteração da legislação vigente, flexibilizando o uso destas áreas até então destinadas à proteção ambiental e reprodução social de camponeses e indígenas. Nesse sentido, as pesquisas a serem desenvolvidas poderão dirigir sua atenção para um conjunto de temas como: 1. A análise da apropriação dos territórios bloqueados no Brasil e América Latina, considerando a recente alternância de poder entre a direita e a esquerda no Continente; 2. as medidas legislativas para o desbloqueio territorial e as (Re)Existências construídas pelos povos dos campos, das florestas e das águas nestes países; 3. as estratégias organizativas e de autogestão das comunidades vulneráveis com vista à manutenção dos territórios bloqueados; 4. os marcos regulatórios e existentes nos países da América Latina, que asseguram a proteção dos territórios bloqueados e as alterações promovidas na última década; 5. a relação entre territorialização e proteção do patrimônio natural e imaterial de populações assentadas em territórios bloqueados. Importa ressaltar que são nestes territórios que estão constituídas as formas de (re)produção da vida em consonância com a justiça social e a proteção ambiental, haja vista às inúmeras experiências de produção sustentável de comida a partir da Agroecologia, bem como a manutenção da floresta em pé, que comprovadamente compõe o modo de vida indígena.Deste modo os objetivos deste Plano de Ação, convergem para o ODS 10, Redução das desigualdades, que se propõe a “reduzir as desigualdades no interior dos países e entre países”. Ademais, o Plano de Ação buscará ampliar as análises para outros países latino-americanos com os quais os pesquisadores possuem articulações em redes de pesquisas, com ênfase na internacionalização da produção acadêmica e na formação de novos pesquisadores.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2027-01-31",
+    "data_fim": "2031-04-30",
+    "prazo": "2031-04-30",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Qualificação dos pesquisadores das universidades internacionais Fraco Regular muito bom",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Fortalecimento da Rede de Pesquisa Internacional Insuficiente Regular Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Obra coletiva com parceiros internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Pós-Doutorado no Exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "missões de pesquisas internacionais in-out",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "5",
+        "valor": 0,
+        "meta": 5.0
+      },
+      {
+        "nome": "Doutorados com cotutela/dupla titulação",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Disciplinas em língua estrangeira",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "2",
+        "meta_final": "5",
+        "valor": 0,
+        "meta": 5.0
+      },
+      {
+        "nome": "Artigos poblicado no exterior em co-autoria",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Projetos submetidos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      1,
+      10,
+      16
+    ]
+  },
+  {
+    "id": "acao_12_ufg",
+    "numero": 12,
+    "tag": "5.3.4",
+    "tema": "Equidade, Diversidade e Redução das Desigualdades",
+    "ies": "UFG",
+    "titulo": "Formação docente para a superação das desigualdades",
+    "descricao": "A formação de professores na área de humanidades, especialmente em relação ao Tema 4 da ODS (Objetivos de Desenvolvimento Sustentável) brasileira, envolve diversas abordagens que visam promover a educação de qualidade e contribuir com a formação docente. A integração curricular é uma das mais importantes premissas deste processo na medida em que possibilita o compartilhamento de diferentes campos do saber, como história, geografia, sociologia, letras e artes para ajudar os alunos a entenderem a complexidade do patrimônio cultural e ambiental. Seja ao incluir no currículo de formação de professores temas que abordem a educação patrimonial e a importância de tais disciplinas na formação da identidade cultural e no respeito aos princípios da equidade e justiça social, seja ao estabelecer parcerias com instituições culturais, organismos internacionais, ONGs e comunidades locais para enriquecer o processo de ensino-aprendizagem, promovendo uma cidadania ativa e emancipadora. Assim, conforme destaca os ODS, a formação de professores na área de humanidades deve ser uma prioridade para garantir que os educadores estejam preparados para abordar diversos temas de forma integrada e significativa, enriquecendo o aprendizado dos alunos, mas também contribuindo para a construção de uma sociedade mais consciente e respeitosa com sua cultura e engajada com a melhoria das condições de vida de suas comunidades. Esse Plano de Ação compreende que a descentralização de enquadres teóricos, metodológicos, analíticos e didático-pedagógicos na formação docente, bem como o diálogo interepistêmico crítico possibilita uma formação profissional voltada para a ênfase em grupos invisibilizados e subalternizados pela colonialidade do poder, superando assim o domínio de práticas formativas docentes tradicionais. Ele busca, assim, contribuir para a qualificação de pesquisas que enfatizem uma formação docente emancipadora, com lastro em experiências internacionais de sucesso. Este Plano de Ação poderá comportar distintas abordagens que permitam pensar o ambiente escolar como um espaço de inclusão e formação para a Diversidade, tais como: a) o Desenvolvimento de metodologias inovadoras e inclusivas para a Cartografia Escolar; b) A formação docente para atuação em contextos de educação formal e não forma; c) Os processos de formação da consciência histórica no ambiente escolar por meio de distintas metodologias didáticas; d) lação entre as dinâmicas escolares e a preservação do patrimônio material, imaterial e socioambiental; e) A cultura escolar e processos de inclusão de grupos vulneráveis; f) o desenvolvimento de habilidades necessárias para a aprendizagem da leitura, visando ao desenvolvimento científico e a sua integração às práticas educacionais; g) políticas, teorias e práticas emancipadora em educação e em formação docente. As parcerias nacionais e internacionais que envolvem este Plano de Ação reforçam o caráter interinstitucional e internacional da ação, que articula ensino, pesquisa e extensão em torno da inovação didático- metodológica e da equidade educacional. Dessa forma, contribui para o cumprimento dos objetivos do eixo temático voltado à inovação pedagógica, à inclusão e à redução das desigualdades educacionais, ao propor práticas formativas e materiais didáticos que favoreçam o acesso equitativo ao conhecimento acadêmico, a valorização das diversidades culturais e a melhoria da qualidade da educação no País.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2027-03-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Pós-Doutorado no País",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Qualificação dos pesquisadores das universidades nacionais Insuficiente Regular Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Pós-Doutorado no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Qualificação dos discentes das universidades nacionais Fraco Regular muito boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Publicação de artigos em co-autoria no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Doutorado sanduíche no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Missões de pesquisa internacionais de curta duração in-out",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Publicação de obra coletiva com parcerias internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Disciplinas em língua estrangeira",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Doutorados com cotutela/dupla titulação",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      10
+    ]
+  },
+  {
+    "id": "acao_13_ufg",
+    "numero": 13,
+    "tag": "5.3.5",
+    "tema": "Equidade, Diversidade e Redução das Desigualdades",
+    "ies": "UFG",
+    "titulo": "Integração Transversal entre os Temas",
+    "descricao": "Este plano de ação visa promover a articulação entre os Temas que estruturam a Rede GAIA, estimulando abordagens interdisciplinares e o compartilhamento de metodologias e resultados. Busca-se fomentar a produção colaborativa, fortalecer sinergias entre equipes e instituições, evitar a fragmentação do conhecimento e ampliar o impacto científico, formativo e internacional da Rede, em consonância com os objetivos do Programa CAPES Global.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Projetos Intertemas (Edital interno com pesquisadores de, no mínimo, 3 dos 4 temas da rede)",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Seminários Conjuntos",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "8",
+        "meta_final": "16",
+        "valor": 0,
+        "meta": 16.0
+      },
+      {
+        "nome": "Produtos científicos interdisciplinares",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "10",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "workshops envolvento as organizações não acadêmicas nacionais e internacionais envolvidas 0 2 4 5.4 CIÊNCIA E INOVAÇÃO PARA O DESENVOLVIMENTO SUSTENTÁVEL",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      5,
+      11,
+      1,
+      8,
+      10,
+      4,
+      16
+    ]
+  },
+  {
+    "id": "acao_14_ufg",
+    "numero": 14,
+    "tag": "5.4.1",
+    "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "ies": "UFG",
+    "titulo": "Inovação Tecnológica e Sustentabilidade",
+    "descricao": "A inovação tecnológica desempenha um papel central no enfrentamento dos desafios contemporâneos relacionados à sustentabilidade ambiental, energética e produtiva. O desenvolvimento de soluções inovadoras não se restringe à criação de novos dispositivos ou processos, mas envolve a integração de conhecimento científico avançado, colaboração interdisciplinar e aplicação de tecnologias emergentes para promover a eficiência, a redução de impactos ambientais e a melhoria da qualidade de vida. A sustentabilidade, nesse contexto, não é apenas um objetivo final, mas um princípio orientador que permeia todas as etapas da pesquisa, desde a concepção até a implementação de soluções, estimulando práticas responsáveis, economia circular, conservação de recursos naturais e adaptação às mudanças socioambientais. Ao combinar inovação tecnológica com sustentabilidade, cria-se um potencial transformador, capaz de gerar impacto científico, social e econômico, reforçando o protagonismo das instituições de pesquisa e a formação de recursos humanos altamente qualificados. Neste sentido, o presente plano de ação tem como objetivo fortalecer a cooperação científica internacional e a mobilidade acadêmica, promovendo a integração de pesquisadores e estudantes em redes globais dedicadas à inovação tecnológica sustentável e à preservação ambiental. A proposta adota uma abordagem interdisciplinar, reunindo competências em Química, Física, Matemática, Computação, Geotecnia e Engenharias, e busca consolidar a formação avançada de pesquisadores por meio de intercâmbio científico e cocriação de conhecimento. Este plano tem como objetivo avançar no conhecimento de soluções tecnológicas inovadoras com impacto direto na sustentabilidade ambiental, energética e produtiva dos biomas brasileiros. A proposta está alinhada à missão institucional da UFG e às diretrizes do programa CAPES Global, ao integrar ciência avançada, tecnologia e inovação voltadas à mitigação de impactos ambientais e ao uso racional dos recursos naturais. Entre as ações prioritárias, destacam-se a articulação e expansão de redes globais de colaboração científica dedicadas ao estudo de novos catalisadores sustentáveis, fármacos inovadores, sensores e biossensores para monitoramento em tempo real da qualidade da água, do solo e do ar, ampliando a capacidade de diagnóstico e resposta frente a processos de degradação ambiental, contaminação e mudanças climáticas. Outra frente essencial consiste em fortalecer projetos de pesquisa e desenvolvimento (P&D) cooperativos com o setor produtivo, incluindo o agronegócio, a bioenergia, e as indústrias química e farmacêutica. Essa cooperação visa validar e escalar tecnologias limpas, reduzir a emissão de poluentes e promover processos produtivos mais eficientes e sustentáveis. O modelo de P&D proposto incentiva a inovação aberta e a transferência de tecnologia, com foco em soluções aplicáveis à realidade brasileira e adaptáveis a diferentes contextos regionais. Espera-se, com isso, fortalecer os vínculos entre a academia e o setor empresarial, estimulando a criação de startups de base tecnológica e o registro de patentes resultantes da cooperação científica. Como resultado, pretende-se consolidar uma rede de inovação sustentável, capaz de integrar pesquisa científica de ponta, desenvolvimento tecnológico e aplicação social e ambiental. O impacto esperado inclui: (i) a geração de tecnologias que contribuam para a preservação dos recursos naturais; (ii) a redução de carbono dos processos produtivos; (iii) o aumento da competitividade de cadeias produtivas sustentáveis; e (iv) a formação de recursos humanos altamente qualificados para atuar na interface entre ciência, tecnologia e sustentabilidade.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Redes consolidadas em inovação tecnológica e sustentabilidade, com ampla cooperação científica. Não aplicável Construir Redes Consolidar as Redes",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Projetos de P&D cooperativos com o setor produtivo para validação de tecnologias limpas.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Produção científica internacional envolvendo tecnologias sustentáveis e inovação ambiental.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "15",
+        "meta_final": "30",
+        "valor": 0,
+        "meta": 30.0
+      },
+      {
+        "nome": "Projetos submetidos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Mobilidade discente",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Doutorados com cotutela",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Professores visitantes estrangeiros",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      9,
+      12
+    ]
+  },
+  {
+    "id": "acao_15_ufg",
+    "numero": 15,
+    "tag": "5.4.2",
+    "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "ies": "UFG",
+    "titulo": "Internacionalização e Formação Científica para Inovações Tecnológicas",
+    "descricao": "O presente plano de ação tem como objetivo fortalecer a rede de colaboração científica e tecnológica entre a Universidade Federal de Goiás (UFG), instituições parceiras nacionais e internacionais e centros de excelência dedicados ao estudo de sistemas de alta complexidade, materiais avançados e tecnologias sustentáveis. Essa iniciativa propõe uma abordagem interdisciplinar e integrada para compreender, planejar, modelar e intervir em fenômenos naturais e tecnológicos de grande relevância científica, ambiental e social. A proposta busca consolidar parcerias já estabelecidas e ampliar o intercâmbio acadêmico e tecnológico com instituições estrangeiras reconhecidas pela excelência em pesquisas aplicadas, tais como universidades europeias, norte-americanas, latino-americanas e de países do sul global com tradição em modelagem computacional, ciência de materiais, física, química teórica, biotecnologia e engenharia de sistemas. O fortalecimento dessa rede visa criar condições para o desenvolvimento colaborativo de soluções inovadoras, capazes de enfrentar desafios emergentes nas áreas de energia, meio ambiente, saúde e tecnologia da informação. Entre as ações prioritárias de plano de ação, destaca-se a implantação de programas de mobilidade docente e discente que favoreçam a formação de recursos humanos altamente qualificados e a internacionalização da pesquisa desenvolvida na UFG e em suas parceiras. Pretende-se promover estágios de curta e média duração em laboratórios de excelência, intercâmbio de estudantes de pós-graduação e coorientação de teses e dissertações em regime de cotutela. Essas experiências contribuirão para a consolidação de uma cultura de pesquisa colaborativa e interdisciplinar, além de ampliar a inserção da produção científica. O plano de ação também prevê a realização de workshops, escolas temáticas e simpósios internacionais, voltados à discussão de avanços científicos, metodologias inovadoras e oportunidades de cooperação entre grupos de pesquisa. Essas atividades fortalecerão os laços institucionais, permitirão a formação de novas parcerias estratégicas e contribuirão para o aumento da visibilidade internacional da UFG como centro de referência em ciência e inovação interdisciplinar. Ao final do período de execução, espera-se consolidar uma rede internacional de excelência científica e tecnológica, capaz de gerar conhecimento de fronteira e promover a transferência de tecnologias sustentáveis para setores produtivos e sociais. O impacto esperado inclui o aumento da produção científica qualificada, a criação de soluções tecnológicas inovadoras e o fortalecimento da capacidade institucional de atuar em temas estratégicos globais, contribuindo para o desenvolvimento científico, econômico e ambiental do Brasil. Assim, o fortalecimento dessa rede de colaboração constitui um passo decisivo para posicionar a UFG e suas parcerias nacionais e internacionais como protagonistas na construção de uma agenda científica voltada à inovação, sustentabilidade e compreensão dos sistemas de alta complexidade que definem os desafios do século XXI.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Missões de pesquisa multilaterais e workshops temáticos.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "10",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Estágios de curta e média duração em laboratórios de ponta.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "15",
+        "meta_final": "30",
+        "valor": 0,
+        "meta": 30.0
+      },
+      {
+        "nome": "Produções intelectuais em coautoria internacional produzidas com parceiros da Rede.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "15",
+        "meta_final": "30",
+        "valor": 0,
+        "meta": 30.0
+      },
+      {
+        "nome": "Projetos submetidos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Doutorados com cotutela/dupla titulação",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Mobilidade discente (outgoing)",
+        "natureza": "quantitativo",
+        "situacao_atual": "8",
+        "meta_intermediaria": "15",
+        "meta_final": "30",
+        "valor": 0,
+        "meta": 30.0
+      },
+      {
+        "nome": "Disciplinas em língua estrangeira",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      9
+    ]
+  },
+  {
+    "id": "acao_16_ufg",
+    "numero": 16,
+    "tag": "5.4.3",
+    "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "ies": "UFG",
+    "titulo": "Transformação Digital e Modelagem Computacional Avançada.",
+    "descricao": "A transformação digital e a modelagem computacional avançada têm se mostrado ferramentas estratégicas para enfrentar desafios complexos em áreas como sustentabilidade ambiental, eficiência energética e otimização de processos produtivos. O uso de simulações, inteligência artificial e análise de grandes volumes de dados permite não apenas compreender e prever fenômenos naturais e tecnológicos, mas também gerar soluções inovadoras com impacto científico, social e econômico. Institutos de Ciência e Tecnologia, pesquisadores, e empresas de todo o mundo têm imprimido um grande esforço no desenvolvimento de conhecimento e novas tecnologias para as mais variadas aplicações. Nesse contexto, a internacionalização e a colaboração científica tornam-se essenciais para ampliar a excelência acadêmica, fomentar redes de pesquisa multidisciplinares integrando pesquisadores altamente qualificados capazes de atuar na fronteira do conhecimento. O presente plano de ação tem como objetivo fortalecer a internacionalização e a mobilidade acadêmica, consolidando pesquisadores e estudantes em redes globais dedicadas à transformação digital e à modelagem de sistemas complexos. A proposta integra competências em Física, Química, Matemática e Ciência da Computação, promovendo a produção de conhecimento científico e tecnológico para compreender, prever e otimizar fenômenos naturais e produtivos, com foco em sustentabilidade e inovação. Este plano prioriza a cooperação científica internacional, estimulando a realização de intercâmbios de curta e média duração, coorientações em regime de cotutela, participação em workshops, escolas temáticas e simpósios internacionais. Essas ações visam consolidar redes de pesquisa multidisciplinares, fortalecer a formação avançada de pesquisadores e disseminar metodologias de modelagem, simulação, inteligência artificial e análise de dados aplicadas a desafios ambientais, energéticos e produtivos. A iniciativa prevê ainda o desenvolvimento e o compartilhamento de plataformas digitais colaborativas, ambientes virtuais de aprendizado e ferramentas de análise de dados, promovendo a integração entre grupos nacionais e internacionais, a exploração de grandes conjuntos de dados e a formação de capacidades digitais avançadas. Essa articulação permitirá a criação de uma cultura de inovação aberta e digital, fortalecendo a posição da UFG como polo de referência em modelagem computacional aplicada à sustentabilidade e à transformação digital. Como resultado, espera-se consolidar redes internacionais de excelência, capaz de posicionar a UFG como referência em transformação digital e modelagem de sistemas de alta complexidade. O impacto esperado inclui: (i) maior integração entre ciência e tecnologia digital; (ii) fortalecimento da capacidade preditiva e analítica em temas ambientais e industriais; (iii) ampliação da cooperação internacional; e (iv) geração de soluções sustentáveis baseadas em dados e conhecimentos. Assim, este plano contribui diretamente para a inserção da UFG na vanguarda da pesquisa global em ciência computacional aplicada à sustentabilidade e à inovação tecnológica.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Produção técnica: Softwares para computadores e pedidos de registro de propriedade Intelectual.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Formação de núcleos, centros de excelência, e realização de eventos internacionais.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Formação de pessoal qualificado: Teses e dissertações defendidas.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "10",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Produções intelectuais internacionais: Artigos em Periódicos de alto impacto e Conferências.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "10",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Projetos submetidos a editais internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      9
+    ]
+  },
+  {
+    "id": "acao_17_ufg",
+    "numero": 17,
+    "tag": "5.4.4",
+    "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "ies": "UFG",
+    "titulo": "Tecnologias Avançadas para o Desenvolvimento, Conservação e Reparação",
+    "descricao": "Este plano de ação fundamenta-se em uma perspectiva interdisciplinar que integra ciência dos materiais, biotecnologia, química verde, engenharias, modelagem computacional e transformação digital, buscando soluções inovadoras que conciliem desenvolvimento socioeconômico e equilíbrio ecológico. O objetivo central é criar e consolidar uma base científica e tecnológica capaz de sustentar ações efetivas de mitigação de impactos ambientais e regeneração de ecossistemas, com foco na eficiência no uso de recursos, na redução da poluição e na valorização de resíduos e subprodutos. As iniciativas previstas contemplam desde a pesquisa fundamental até o desenvolvimento de protótipos e a transferência de tecnologia, estimulando a aproximação entre universidades, centros de pesquisa, empresas e órgãos públicos. O plano contempla o uso de tecnologias emergentes aplicadas à previsão, controle e recuperação de sistemas naturais. Essas ferramentas permitirão a criação de soluções mais precisas e sustentáveis para problemas complexos, como a contaminação de solos e águas, a gestão de resíduos, a degradação de habitats e as mudanças climáticas. Além disso, a modelagem e a simulação multiescalar de processos ambientais possibilitarão a compreensão de interações físico-químicas e biológicas em diferentes níveis, contribuindo para políticas públicas e estratégias de manejo baseadas em evidências. A iniciativa também busca fortalecer a infraestrutura científica e tecnológica existente, promovendo a integração de laboratórios, redes de pesquisa e plataformas digitais voltadas à inovação ambiental. Essa estrutura será utilizada para a caracterização de materiais, desenvolvimento de processos limpos, testes de desempenho de novas tecnologias e geração de dados ambientais de alta confiabilidade. A criação de ambientes colaborativos e abertos à inovação — como hubs tecnológicos e plataformas de compartilhamento de dados — fomentará o intercâmbio de conhecimento e o desenvolvimento de soluções conjuntas entre instituições e países parceiros. Em conjunto, essas ações configuram uma estratégia abrangente de inovação científica e tecnológica voltada à conservação e reparação ambiental, capaz de gerar impacto social, econômico e ecológico. O plano visa não apenas desenvolver novas tecnologias, mas também criar condições institucionais para sua transferência e aplicação em escala real, contribuindo para o alcance dos Objetivos de Desenvolvimento Sustentável (ODS) da Agenda 2030 e consolidando a UFG como referência nacional e internacional em ciência e inovação para a sustentabilidade ambiental",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Transferência de Tecnologia das tecnologias desenvolvidas na Rede.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Integração Interdisciplinar e Cooperação em Rede. Insuficiente Bom Muito bom.",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Produção Científica Internacional e Inovadora em Tecnologias Ambientais.",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "10",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Projetos com setor não acadêmico",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Mobilidade discente (outgoing)",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      9,
+      13,
+      15
+    ]
+  },
+  {
+    "id": "acao_18_ufg",
+    "numero": 18,
+    "tag": "5.4.5",
+    "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "ies": "UFG",
+    "titulo": "Integração Transversal entre os Temas",
+    "descricao": "Este plano de ação visa promover a articulação entre os Temas que estruturam a Rede GAIA, estimulando abordagens interdisciplinares e o compartilhamento de metodologias e resultados. Busca-se fomentar a produção colaborativa, fortalecer sinergias entre equipes e instituições, evitar a fragmentação do conhecimento e ampliar o impacto científico, formativo e internacional da Rede, em consonância com os objetivos do Programa CAPES Global.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Projetos Intertemas (Edital interno com pesquisadores de, no mínimo, 3 dos 4 temas da rede)",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Seminários Conjuntos",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "8",
+        "meta_final": "16",
+        "valor": 0,
+        "meta": 16.0
+      },
+      {
+        "nome": "Produtos científicos interdisciplinares 0 10 20 5.1 BIODIVERSIDADE E SUSTENTABILIDADE",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      2,
+      7,
+      11,
+      8,
+      12,
+      13,
+      6,
+      9
+    ]
+  },
+  {
+    "id": "acao_19_if_goiano",
+    "numero": 19,
+    "tag": "5.1.1",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "IF Goiano",
+    "titulo": "Conhecendo a Biodiversidade",
+    "descricao": "As atividades antrópicas têm provocado uma série de impactos (p.ex. perda de habitat, mudanças climáticas e poluição) que alteram de forma significativa a estrutura e a qualidade dos ambientes naturais. Esses efeitos resultam em declínios populacionais e comprometem a persistência de diversas espécies (Oliveira et al., 2021). Mitigar tais impactos sobre a biodiversidade configura um dos maiores desafios do século XXI e exige, com urgência, a formulação de estratégias adequadas de conservação e manejo. No entanto, a eficácia dessas estratégias depende diretamente do acesso a informações consistentes sobre a taxonomia, a distribuição geográfica e a história natural dos organismos-alvo. Essa situação é paradoxal, pois embora a conservação dependa fortemente do conhecimento científico, nosso entendimento sobre a biodiversidade ainda é incipiente e marcado por lacunas significativas (Hortal et al., 2015). Questões fundamentais, como o número real de espécies existentes, sua distribuição espacial e suas respostas às pressões antrópicas, permanecem em aberto. O Brasil, país megadiverso, abriga parcela expressiva da biodiversidade global. Sua vasta extensão territorial compreende seis grandes biomas (p.ex. Amazônia, Caatinga, Cerrado, Mata Atlântica, Pampa e Pantanal), que não recebem o mesmo nível de proteção nem de atenção científica. Essa assimetria implica que alguns biomas sejam historicamente mais negligenciados, resultando em menor proteção legal e maior escassez de informações. Esse é o caso, em especial, das áreas abertas, como o Cerrado, que apresentam baixos índices de proteção, intensos níveis de alteração antrópica e consideráveis lacunas de conhecimento sobre sua biodiversidade. Implementar ações de conservação nessas áreas é uma necessidade urgente, mas depende, sobretudo, do avanço do conhecimento científico. Ampliar o inventário da biodiversidade em regiões pouco ou nunca amostradas pode levar à descrição de novas espécies ou à expansão da distribuição geográfica de espécies já conhecidas. Além disso, estudos de longo prazo em áreas previamente exploradas permitem desvendar aspectos ainda pouco compreendidos da história natural das espécies. As universidades desempenham papel fundamental nesse processo, pois, com seus cursos de graduação e pós-graduação e o suporte de um corpo docente qualificado, essas instituições reúnem recursos humanos capazes de promover o avanço do conhecimento e de propor ações efetivas de conservação. Nesse contexto, o plano de ação aqui proposto visa a articular a formação de mestres e doutores nos PPGs associados com a produção de conhecimento em diferentes dimensões da biodiversidade — taxonomia, sistemática, morfologia, fisiologia, genética e comportamental — com foco nas áreas abertas do Brasil, especialmente o Cerrado, em suas áreas core e disjuntas, contemplando tanto áreas protegidas quanto aquelas sob forte pressão antrópica. Desta forma, considerando as distintas expertises dos pesquisadores envolvidos nesse plano, as nossas amostragens compreenderão distintos grupos taxonômicos (p.ex. vertebrados, invertebrados, flora) encontrados no tempo presente, mas também aquela do passado (p.ex. fósseis). Além disso, é importante destacar que este plano de ação será integrado aos demais planos vinculados à proposta global, em especial àqueles que tratam dos impactos das mudanças climáticas e das atividades antrópicas sobre a biodiversidade. Pretende-se que as informações aqui geradas e disponibilizadas sirvam de subsídio para as ações desenvolvidas nos outros planos, reforçando a relevância dos dados básicos sobre a biodiversidade na formulação de estratégias de conservação e manejo.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Publicações 30 50 80 5.1 BIODIVERSIDADE E SUSTENTABILIDADE",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      15,
+      14
+    ]
+  },
+  {
+    "id": "acao_20_urca",
+    "numero": 20,
+    "tag": "5.1.1",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "URCA",
+    "titulo": "Geotecnologias aplicada ao monitoramento da Biodiversidade",
+    "descricao": "As geotecnologias têm permitido um maior monitoramento das dinâmicas ambientais que ocorrem na superfície terrestre, atmosfera e oceanos contribuindo para análises detalhadas em diferentes escalas temporais e espaciais, onde muitas vezes a falta de equipamentos específicos podem limitar as pesquisas. O advento das geotecnologias proporciona análises mais detalhadas dos processos naturais que ocorrem na superfície terrestre e dos diferentes padrões de crescimento do uso e ocupação do solo. Tem-se como geotecnologias o conjunto de técnicas para coleta, processamento, análise e oferta de informações com referência geográfica. O sensoriamento remoto é um dos exemplos de geotecnologias que podem ser utilizadas para o mapeamento da superfície terrestre. Este plano aborda a utilização das ferramentas das geotecnologias para o monitoramento da biodiversidade nas áreas de estudo (áreas abertas: Cerrado, Caatinga e Pampas), com ênfase na vegetação, incluindo: 1. Mapeamento da cobertura vegetal e suas transformações ao longo dos últimos 40 anos utilizando os satélites da série LANDSAT 5, 8 e 9; 2. Uso da plataforma do MAPBIOMAS integrando os dados sobre queimadas e focos de fogo considerando a série histórica disponível (1985 – até o presente); 3. Uso da plataforma do MAPBIOMAS da série de Mapas Anuais do Estoque de Carbono Orgânico do Solo do Brasil 0-30 cm (1985-até o presente); 3. Uso dos dados do Sentinel-2 (2017-2024, que possui uma resolução espacial melhor do que o LANDSAT) e aplicando os índices espectrais BSI (Bare Soil Index) e SAVI (Soil-Adjusted Vegetation Index) para avaliar a degradação do solo e a cobertura vegetal para fins comparativos com os dados do LANDSAT; Tendo em vista que as mudanças climáticas tendem a impactar a biodiversidade, e o Brasil é um dos países bastante vulnerável às mudanças climáticas atuais e os cenários futuros, conforme os relatórios do IPCC, um aumento dos extremos. Nesse contexto, com utilização de geotecnologias disponíveis gratuitamente, o plano pretende também enfocar: 4. as mudanças climáticas na área de estudo baseadas nas saídas do modelo climático regional Eta-20km do INPE, alinhado ao modelo global HadGEM2-ES, utilizando dois cenários do IPCC (RCP 4.5 e RCP 8.5). 5. o uso de 18 índices de extremos climáticos através do Climdex, disponível on-line, utilizando os dados do Climate Engine de Temperatura e Precipitação do satélite Eras 5ag.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Seminário sobre Geotecnologias",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Mapeamento da Cobertura Vegetal com LANDSAT e Sentinel 2",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Uso do MAPBIOMAS",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Índices Climáticos Extremos",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "4",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Modelos Climáticos",
+        "natureza": "qualitativo",
+        "situacao_atual": "Bom",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Professores Visitantes estrangeiro",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito Bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Produção de artigos",
+        "natureza": "qualitativo",
+        "situacao_atual": "Regular",
+        "meta_intermediaria": "Bom",
+        "meta_final": "Muito bom",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Interação entre as equipes nacionais do eixo temático Insuficiente Regular Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Pós-doutorado no exterior 0 1 3 5.2 SAÚDE ÚNICA",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      15,
+      13
+    ]
+  },
+  {
+    "id": "acao_21_urca",
+    "numero": 21,
+    "tag": "5.2.1",
+    "tema": "Saúde Única",
+    "ies": "URCA",
+    "titulo": "RESISTÊNCIA BACTERIANA À ANTIBÓTICOS: ENFRENTANDO O PROBLEMA",
+    "descricao": "Em consonância com a abordagem da Saúde Única (One Health), este plano tem como objetivo promover ações integradas de pesquisa em rede, por meio da cooperação entre instituições nacionais e internacionais. A proposta visa ao desenvolvimento de novos produtos e à formação de recursos humanos, com ênfase no enfrentamento da resistência a antibióticos. A iniciativa contempla a pesquisa, o isolamento e o desenvolvimento de novas substâncias naturais, sintéticas e semissintéticas com atividade contra cepas multirresistentes (MDR), especialmente aquelas priorizadas pela Organização Mundial da Saúde (OMS). As ações incluem o uso dessas substâncias como potencializadores da atividade antibiótica, visando restaurar a eficácia de antibióticos atualmente ineficazes contra bactérias MDR. Também está prevista a investigação dos mecanismos de ação responsáveis pela potencialização, com foco em resistência mediada por bombas de efluxo e enzimas inativadoras, como as β- lactamases. A introdução dos antibióticos no século XX transformou a medicina moderna, porém o uso inadequado desses fármacos levou ao surgimento e propagação de linhagens bacterianas resistentes, um problema reconhecido como ameaça global à saúde pública. A OMS projeta que, até 2050, infecções por bactérias e fungos MDR poderão causar até 10 milhões de mortes anuais. Entre os principais patógenos estão Staphylococcus aureus, Escherichia coli e Pseudomonas aeruginosa, além de outros microrganismos classificados como ESKAPE (Enterococcus faecium, Staphylococcus aureus, Klebsiella pneumoniae, Acinetobacter baumannii, Pseudomonas aeruginosa e Enterobacter spp.), por sua relevância clínica e alta resistência. A resistência bacteriana pode ocorrer por diferentes mecanismos, incluindo: 1. Alterações nos sítios-alvo dos antibióticos, 2. Redução da permeabilidade da membrana, 3. Produção de enzimas inativadoras (como β-lactamases), 4. Ação de bombas de efluxo, que removem os antibióticos do interior celular. As bombas de efluxo são responsáveis pela resistência a múltiplos fármacos (MDR), podendo ser específicas ou não para determinados antibióticos. Inicialmente descritas em E. coli, hoje são reconhecidas em várias espécies. As principais famílias de bombas em procariontes incluem: ABC, MATE, RND, SMR e MF. No caso das enzimas β-lactamases, elas conferem resistência ao hidrolisar o anel β-lactâmico, inativando antibióticos como as penicilinas. Tais mecanismos tornam as infecções mais difíceis de tratar e agravam o problema da resistência. Os resultados terão aplicação clínica, veterinária e ambiental. A potencialização da atividade antibiótica pode permitir a redução das doses administradas, diminuindo a liberação de resíduos de antibióticos no ambiente, alimentos e animais de consumo, contribuindo com a mitigação da resistência bacteriana de forma ampla. A cooperação internacional será fortalecida por meio de parcerias com instituições que atuam nas áreas de química de produtos naturais e sintéticos, farmacologia, bioquímica e biologia molecular. A articulação entre esses grupos permitirá o intercâmbio de metodologias, o compartilhamento de acervos microbiológicos, e o acesso a infraestruturas avançadas. Está prevista ainda a mobilidade acadêmica por meio de missões de pesquisa (In e Out), doutorados sanduíche e missões técnicas, promovendo a formação de recursos humanos com perfil internacional. Com a implementação deste plano, espera-se consolidar os Programas de Pós-Graduação envolvidos como referências nacionais e internacionais na área de Saúde Única. Os resultados poderão gerar impacto significativo na indústria farmacêutica, nos setores agropecuário e veterinário, e na preservação ambiental, ao contribuir para a redução do uso indiscriminado de antibióticos e para o desenvolvimento de novas estratégias terapêuticas frente à resistência antimicrobiana.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Seleção de produtos Bom Validar produtos CONSOLIDAR IBES/IBLS",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Produção de artigos Muito Bom produção portfólio depósito de patentes 5.3 EQUIDADE, DIVERSIDADE E REDUÇÃO DAS DESIGUALDADES",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      3
+    ]
+  },
+  {
+    "id": "acao_22_urca",
+    "numero": 22,
+    "tag": "5.3.1",
+    "tema": "Equidade, Diversidade e Redução das Desigualdades",
+    "ies": "URCA",
+    "titulo": "Formação para a equidade e cultura antirracista",
+    "descricao": "A defesa dos princípios da Equidade está no cerne deste Plano de Ação. O grupo de pesquisadores e pesquisadoras aqui reunidas têm a expectativa de que, ao promover justiça social, igualdade de oportunidades e a eliminação de desigualdades, seja garantida que todas as pessoas, independentemente de sua origem, raça, religião, gênero, tenham acesso a oportunidades iguais, mas também de eliminação de todas as formas de preconceito contra grupos minorizados. A equidade é entendida, assim, como a necessidade de garantir que as mulheres tenham os mesmos direitos, oportunidades e acesso a recursos que os homens, em especial no que concerne à educação de qualidade. Neste campo, destacam-se as pesquisas que abordam a formação antirracista, profundamente conectadas aos Objetivos de Desenvolvimento Sustentável (ODS) no Brasil, especialmente em termos de promoção da igualdade, inclusão e justiça social. Essa relação justifica-se porque o preconceito racial ainda se manifesta nas mais variadas formas dentro da sociedade brasileira, tornando-se objeto e políticas públicas, hodiernamente, como no caso da Política Nacional para Povos e Comunidades Tradicionais de Terreiros e de Matriz Africana (Decreto nº 12.278, de 29/11/2024). A formação antiracista, especificamente, é crucial para uma educação de qualidade que respeite e valorize a diversidade cultural. Pesquisadores e pesquisadoras nessa área buscam desenvolver currículos que incluam a história e a cultura afro-brasileira, promovendo uma educação inclusiva. A formação antiracista, portanto, não é apenas uma questão educacional, mas uma estratégia abrangente que se alinha com os ODS, promovendo uma sociedade mais justa, equitativa e sustentável. Isso ressalta a importância de integrar essas discussões nas políticas públicas e nas práticas educacionais. Esse plano de ação tem o propósito de reunir pesquisas que toma a promoção da Equidade como o eixo a partir do qual se reunirão pesquisas que tratam de temas como: 1. Estratégias metodológicas para o desenvolvimento de educação antiracista entre criançase adolescentes; 2. Pesquisas sobre conhecimentos e saberes nos/dos territórios negros, em especial, quilombolas, comunidades tradicionais e terreiros e de matriz africana; 3. pesquisas sobre igualdade de gênero e experiências de empoderamento de mulheres e meninas, bem como o protagonismo feminino das artes, nas ciências e na política; 4. pesquisas sobre preconceito racial e racismo estrutural em perspectiva comparada e multidisciplinar; 5. as múltiplas expressões da racialidade e preconceito social na história brasileira e as distintas forma de luta contra o racismo, e o preconceito.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Realização de Doutorado Sanduíche no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Missões de pesquisa internacionais in-out",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Artigos de co-autoria em periódicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Pós-Doutorado no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Pós-Doutorado no país",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Obra coletiva",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "0",
+        "meta_final": "1",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Interação entre as equipes nacionais do eixo temático Insuficiente Regular Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Interação com a rede de universidades estrangeiras Insuficiente Regular Boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Qualificação dos pesquisadores das universidades nacionais Fraco Regular Boa 5.1 BIODIVERSIDADE E SUSTENTABILIDADE",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      10
+    ]
+  },
+  {
+    "id": "acao_23_unifesp",
+    "numero": 23,
+    "tag": "5.1.1",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "UNIFESP",
+    "titulo": "Atuação de professores/pesquisadores estrangeiros nos Programas de Pós-",
+    "descricao": "A ação tem como finalidade consolidar a internacionalização da pós-graduação e potencializar a inserção global da produção científica, tecnológica e formativa das instituições participantes da Rede. No campo acadêmico e científico, a presença de professores e pesquisadores estrangeiros favorece a constituição de equipes multiculturais capazes de oferecer diferentes olhares teóricos e metodológicos sobre problemas prioritários de pesquisa, contribuindo para soluções inovadoras e de impacto global. Além disso, amplia-se a possibilidade de desenvolvimento de projetos colaborativos internacionais, fomentando a produção intelectual de alto impacto, bem como a inserção dos Programas de Pós-graduação (PPG) em circuitos internacionais de excelência. No âmbito formativo, a interação cotidiana entre discentes e docentes com professores/pesquisadores estrangeiros contribui para a formação de competências linguísticas, interculturais, investigativas e acadêmicas, preparando-os para contextos globais de atuação profissional e científica. Trata-se de uma oportunidade de promover experiências formativas diferenciadas, incluindo disciplinas ministradas em outros idiomas, participação em projetos de pesquisa com alcance transnacional, orientação compartilhada de dissertações e teses, criação de oportunidades de cotutelas e duplas titulações, ampliando o escopo e a visibilidade da formação. A execução dessa ação prevê a articulação de diferentes mecanismos institucionais e interinstitucionais, a saber: estabelecimento de convênios internacionais, que permitam a mobilidade de pesquisadores em ambas as direções, garantindo contrapartidas que favoreçam a vinda de professores estrangeiros às instituições da Rede; criação de programas de cátedras e professorados visitantes, voltados à recepção de docentes estrangeiros para períodos curtos, médios ou longos, contemplando atividades de ensino, pesquisa, inovação e orientação de mestres e doutores; oferta de bolsas específicas e apoio institucional para acolhimento de pesquisadores visitantes, incluindo auxílio à instalação, suporte linguístico e cultural, infraestrutura laboratorial e acesso às bibliotecas digitais e físicas; integração dos professores estrangeiros nas atividades estruturantes dos PPG, assegurando a participação em bancas examinadoras, comissões de internacionalização e no planejamento de projetos estratégicos vinculados ao tema; promoção de ambientes de trabalho colaborativo, como laboratórios virtuais, grupos de pesquisa interinstitucionais e redes temáticas. A presença de professores e pesquisadores estrangeiros fortalece a capacidade das instituições da Rede no que tange à redução das assimetrias regionais. Instituições com menor grau de internacionalização poderão se beneficiar diretamente do intercâmbio de conhecimentos e da formação conjunta de recursos humanos altamente qualificados. A distribuição da atuação dos docentes visitantes entre os PPG assegura que os ganhos dessa ação não se concentrem apenas em programas consolidados, mas alcancem também aqueles emergentes, em processo de fortalecimento. A inserção de professores/pesquisadores estrangeiros cria condições para ampliar a participação das instituições em editais internacionais, consórcios de pesquisa multilaterais e programas de cooperação científica financiados por agências estrangeiras e organismos multilaterais. A sustentabilidade dessa ação será garantida por meio da institucionalização das práticas de internacionalização, pela definição de metas de atração de docentes estrangeiros e pelo acompanhamento contínuo dos impactos dessa presença nos indicadores de internacionalização dos PPG. Ao fomentar a atuação de professores e pesquisadores estrangeiros, a Rede cria um círculo virtuoso de cooperação, que fortalece os PPGs e a sua projeção internacional.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2029-12-31",
+    "prazo": "2029-12-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de missões acadêmicas de docentes/pesquisadores estrangeiros nos PPG do tema",
+        "natureza": "quantitativo",
+        "situacao_atual": "12",
+        "meta_intermediaria": "35",
+        "meta_final": "60",
+        "valor": 0,
+        "meta": 60.0
+      },
+      {
+        "nome": "Número de discentes estrangeiros desenvolvendo atividades junto aos PPGs do tema",
+        "natureza": "quantitativo",
+        "situacao_atual": "7",
+        "meta_intermediaria": "15",
+        "meta_final": "23",
+        "valor": 0,
+        "meta": 23.0
+      },
+      {
+        "nome": "Número de disciplinas ministradas por docentes estrangeiros nos PPGs do tema",
+        "natureza": "quantitativo",
+        "situacao_atual": "24",
+        "meta_intermediaria": "30",
+        "meta_final": "32",
+        "valor": 0,
+        "meta": 32.0
+      },
+      {
+        "nome": "Número de professores/pesquisadores estrangeiros com vínculo acadêmico junto aos PPGs do tema",
+        "natureza": "quantitativo",
+        "situacao_atual": "15",
+        "meta_intermediaria": "20",
+        "meta_final": "30",
+        "valor": 0,
+        "meta": 30.0
+      },
+      {
+        "nome": "Número de discentes estrangeiros matriculados nos PPG do tema",
+        "natureza": "quantitativo",
+        "situacao_atual": "8",
+        "meta_intermediaria": "12",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      17
+    ]
+  },
+  {
+    "id": "acao_24_unifesp",
+    "numero": 24,
+    "tag": "5.1.2",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "UNIFESP",
+    "titulo": "Estruturação acadêmica e iniciativas de competências para a",
+    "descricao": "A ação constitui um eixo estratégico voltado ao fortalecimento das bases institucionais necessárias para que os Programas de Pós-Graduação (PPG) vinculados ao tema avancem de forma consistente na agenda global da ciência, da tecnologia e da inovação. Seu propósito central é articular reformas estruturais, práticas pedagógicas e iniciativas formativas que preparem docentes, discentes e técnicos administrativos para atuar em ambientes multiculturais e multilíngues, desenvolvendo competências acadêmicas e habilidades de gestão essenciais para a inserção internacional qualificada. No campo da estruturação acadêmica, a ação abrange a criação, revisão e atualização de planos curriculares que incorporem perspectivas internacionais de formação, incluindo disciplinas ministradas em língua estrangeira, módulos em formato híbrido ou virtual com parceiros internacionais e a institucionalização de mecanismos de dupla titulação, cotutela e programas conjuntos de pesquisa e ensino. Visa, ainda, promover a adequação dos regulamentos internos para facilitar o reconhecimento de créditos cursados no exterior, a mobilidade acadêmica e a flexibilização curricular, de modo a alinhar-se às práticas internacionais de educação superior. Outro aspecto refere-se ao desenvolvimento de competências e habilidades acadêmicas para a internacionalização. Serão incentivadas ações de capacitação linguística em idiomas estratégicos, não apenas para discentes e docentes, mas também para técnicos administrativos que atuam na gestão da pós-graduação e no acolhimento de estrangeiros. Adicionalmente, prevê-se a formação em áreas como redação científica em língua estrangeira, gestão de projetos internacionais, elaboração de propostas competitivas para editais internacionais, práticas de ciência aberta, uso de ferramentas digitais colaborativas e ética em pesquisa em contextos multiculturais. A ação também contempla iniciativas de formação intercultural, que estimulem a compreensão e o respeito às diversidades culturais, políticas e acadêmicas, preparando os membros da comunidade universitária para uma atuação mais efetiva em redes globais. Essas iniciativas incluirão workshops, seminários, ciclos de palestras e programas de mentoring com especialistas estrangeiros, criando espaços de troca que aproximem a comunidade acadêmica local das melhores práticas internacionais. No plano institucional, as atividades de estruturação acadêmica serão articuladas a partir de estratégias integradas, que incluem fortalecimento dos escritórios e setores d internacionalização, com equipes capacitadas e infraestrutura adequada para apoiar PPG e pesquisadores em processos de cooperação internacional; elaboração de planos estratégicos de internacionalização por programa, alinhados ao Plano de Desenvolvimento Institucional (PDI) e às diretrizes nacionais de pós-graduação; estímulo à interdisciplinaridade, promovendo o diálogo entre diferentes áreas de conhecimento e criando condições para a participação dos PPG em agendas globais de pesquisa; criação e fortalecimento de políticas institucionais de acolhimento para discentes e docentes estrangeiros, garantindo suporte acadêmico, cultural e administrativo durante sua permanência; estabelecimento de indicadores de acompanhamento, capazes de medir o progresso em internacionalização curricular, mobilidade, produção científica em coautoria internacional e participação em redes globais. As atividades de estruturação acadêmica e de desenvolvimento de competências acadêmicas para a internacionalização criam as condições para que os PPG vinculados ao tema avancem em qualidade, relevância e impacto global, contribuindo para a inserção efetiva da ciência brasileira nos principais circuitos internacionais de produção e circulação do conhecimento.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2029-12-31",
+    "prazo": "2029-12-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de acordos formais com instituições estrangeiras para dupla titulação (cotutelas)",
+        "natureza": "qualitativo",
+        "situacao_atual": "Bom",
+        "meta_intermediaria": "23",
+        "meta_final": "40",
+        "valor": 0,
+        "meta": 40.0
+      },
+      {
+        "nome": "Número de disciplinas ministradas em língua estrangeira por docentes não estrangeiros dos PPG",
+        "natureza": "quantitativo",
+        "situacao_atual": "3",
+        "meta_intermediaria": "7",
+        "meta_final": "12",
+        "valor": 0,
+        "meta": 12.0
+      },
+      {
+        "nome": "Número de convênios formais com instituições no exterior com benefícios para os PPG",
+        "natureza": "quantitativo",
+        "situacao_atual": "12",
+        "meta_intermediaria": "18",
+        "meta_final": "25",
+        "valor": 0,
+        "meta": 25.0
+      },
+      {
+        "nome": "Número de participações de docentes dos PPG em bancas de julgamento no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "15",
+        "meta_intermediaria": "25",
+        "meta_final": "35",
+        "valor": 0,
+        "meta": 35.0
+      },
+      {
+        "nome": "Número de bancas de defesa de discentes dos PPG com participação de membros do exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "18",
+        "meta_intermediaria": "30",
+        "meta_final": "50",
+        "valor": 0,
+        "meta": 50.0
+      },
+      {
+        "nome": "Número de docentes dos PPG palestrantes em eventos no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "15",
+        "meta_intermediaria": "25",
+        "meta_final": "40",
+        "valor": 0,
+        "meta": 40.0
+      },
+      {
+        "nome": "Número de trabalhos apresentados por docentes dos PPGno exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "40",
+        "meta_intermediaria": "60",
+        "meta_final": "100",
+        "valor": 0,
+        "meta": 100.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      17
+    ]
+  },
+  {
+    "id": "acao_25_unifesp",
+    "numero": 25,
+    "tag": "5.1.3",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "UNIFESP",
+    "titulo": "Produção intelectual e divulgação de conhecimento pelos Programas de",
+    "descricao": "A ação tem como finalidade fortalecer a posição dos programas de pós-graduação nos cenários acadêmicos, científicos e tecnológicos internacionais, ampliando a capacidade das instituições participantes da Rede de produzir, difundir e aplicar conhecimento de alta relevância e visibilidade. Essa ação articula a dimensão da pesquisa avançada, da inovação tecnológica e da comunicação científica em uma perspectiva global. O incremento da produção científica será alcançado por meio da intensificação da cooperação internacional, da constituição de grupos multicêntricos de pesquisa e da realização de projetos colaborativos envolvendo docentes, discentes e pesquisadores estrangeiros. Essa estratégia permitirá a publicação de resultados em periódicos de alto impacto e a participação em conferências científicas globais. A diversidade de abordagens metodológicas e contextos culturais amplia a qualidade da produção e favorece a originalidade e relevância das contribuições. Ainda, romove o fortalecimento de redes de cocriação do conhecimento, fundamentais para enfrentar desafios complexos que transcendem fronteiras nacionais, como mudanças climáticas, saúde global, segurança alimentar, desenvolvimento urbano sustentável e inovação em tecnologias digitais. No campo da produção tecnológica, a ação incentiva a transformação do conhecimento científico em soluções aplicáveis, como novos processos, metodologias, produtos, softwares, patentes e protótipos de interesse social e econômico. O fortalecimento da cultura de inovação nos Programas de Pós-Graduação (PPG) será estimulado por meio de parcerias com centros de pesquisa internacionais, ambientes de inovação, startups e incubadoras. Busca-se não apenas aumentar o número de registros de propriedade intelectual, mas também assegurar a transferência de tecnologia para a sociedade, estimulando práticas de empreendedorismo acadêmico e contribuindo para a geração de impacto socioeconômico positivo. A divulgação científica de impacto global será promovida por meio de ações integradas que visam tanto a comunidade acadêmica quanto à sociedade em geral. Incluem-se nesse escopo a publicação em revistasinternacionais de alto fator de impacto, a organização e participação em conferências globais, a produção de materiais de divulgação em diferentes idiomas e o fortalecimento da presença digital das instituições em plataformas científicas internacionais. Ainda, se prever a criação de estratégias de ciência aberta, garantindo a ampla circulação e o acesso democrático ao conhecimento produzido, e a implementação de programas de comunicação científica que aproximem a produção acadêmica das demandas sociais, favorecendo a popularização da ciência. A execução da ação será sustentada por um conjunto de estratégias estruturantes: estabelecimento de metas de produção científica e tecnológica alinhadas a indicadores internacionais (número de artigos qualificados, patentes, produtos tecnológicos, citações, colaborações internacionais); criação de fundos de incentivo à publicação e à inovação, apoiando a submissão a periódicos de alto impacto, a proteção da propriedade intelectual e a participação em conferências internacionais; capacitação de docentes, discentes e técnicos em redação científica em língua estrangeira, gestão da propriedade intelectual, empreendedorismo e práticas de ciência aberta; promoção de redes temáticas interinstitucionais, com foco em problemas globais, favorecendo a construção de soluções inovadoras de impacto; e adoção de estratégias de comunicação científica multicanal, integrando mídias acadêmicas e sociais para alcançar públicos diversos e dar visibilidade internacional à produção da Rede. Os impactos esperados incluem a elevação da qualidade e da quantidade da produção científica e tecnológica vinculada aos PPG participantes e a modernização das práticas de divulgação científica para a democratização do acesso ao conhecimento relacionado a agendas globais de ciência, tecnologia e inovação.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2029-12-31",
+    "prazo": "2029-12-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de eventos internacionais organizados pelos PPGs",
+        "natureza": "quantitativo",
+        "situacao_atual": "3",
+        "meta_intermediaria": "5",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Número de artigos publicados em coautoria com pesquisadores estrangeiros pelos PPGs",
+        "natureza": "quantitativo",
+        "situacao_atual": "30",
+        "meta_intermediaria": "50",
+        "meta_final": "80",
+        "valor": 0,
+        "meta": 80.0
+      },
+      {
+        "nome": "Número de participações dos PPGs em Redes de Pesquisa Internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "6",
+        "meta_intermediaria": "7",
+        "meta_final": "7",
+        "valor": 0,
+        "meta": 7.0
+      },
+      {
+        "nome": "Número de participações de discentes dos PPGs em eventos científicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "25",
+        "meta_intermediaria": "50",
+        "meta_final": "75",
+        "valor": 0,
+        "meta": 75.0
+      },
+      {
+        "nome": "Número de participações de docentes dos PPGs em eventos científicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "70",
+        "meta_intermediaria": "100",
+        "meta_final": "120",
+        "valor": 0,
+        "meta": 120.0
+      },
+      {
+        "nome": "Número de produtos técnicos e tecnológicos gerados pelos PPGs 5 7 10 5.2 SAÚDE ÚNICA",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      17
+    ]
+  },
+  {
+    "id": "acao_26_unifesp",
+    "numero": 26,
+    "tag": "5.2.1",
+    "tema": "Saúde Única",
+    "ies": "UNIFESP",
+    "titulo": "Estruturação acadêmica e iniciativas de competências para a",
+    "descricao": "A ação constitui um eixo estratégico voltado ao fortalecimento das bases institucionais necessárias para que os Programas de Pós-Graduação (PPG) vinculados ao tema avancem de forma consistente na agenda global da ciência, da tecnologia e da inovação. Seu propósito central é articular reformas estruturais, práticas pedagógicas e iniciativas formativas que preparem docentes, discentes e técnicos administrativos para atuar em ambientes multiculturais e multilíngues, desenvolvendo competências acadêmicas e habilidades de gestão essenciais para a inserção internacional qualificada. No campo da estruturação acadêmica, a ação abrange a criação, revisão e atualização de planos curriculares que incorporem perspectivas internacionais de formação, incluindo disciplinas ministradas em língua estrangeira, módulos em formato híbrido ou virtual com parceiros internacionais e a institucionalização de mecanismos de dupla titulação, cotutela e programas conjuntos de pesquisa e ensino. Visa, ainda, promover a adequação dos regulamentos internos para facilitar o reconhecimento de créditos cursados no exterior, a mobilidade acadêmica e a flexibilização curricular, de modo a alinhar-se às práticas internacionais de educação superior. Outro aspecto refere-se ao desenvolvimento de competências e habilidades acadêmicas para a internacionalização. Serão incentivadas ações de capacitação linguística em idiomas estratégicos, não apenas para discentes e docentes, mas também para técnicos administrativos que atuam na gestão da pós-graduação e no acolhimento de estrangeiros. Adicionalmente, prevê-se a formação em áreas como redação científica em língua estrangeira, gestão de projetos internacionais, elaboração de propostas competitivas para editais internacionais, práticas de ciência aberta, uso de ferramentas digitais colaborativas e ética em pesquisa em contextos multiculturais. A ação também contempla iniciativas de formação intercultural, que estimulem a compreensão e o respeito às diversidades culturais, políticas e acadêmicas, preparando os membros da comunidade universitária para uma atuação mais efetiva em redes globais. Essas iniciativas incluirão workshops, seminários, ciclos de palestras e programas de mentoring com especialistas estrangeiros, criando espaços de troca que aproximem a comunidade acadêmica local das melhores práticas internacionais. No plano institucional, as atividades de estruturação acadêmica serão articuladas a partir de estratégias integradas, que incluem fortalecimento dos escritórios e setores d internacionalização, com equipes capacitadas e infraestrutura adequada para apoiar PPG e pesquisadores em processos de cooperação internacional; elaboração de planos estratégicos de internacionalização por programa, alinhados ao Plano de Desenvolvimento Institucional (PDI) e às diretrizes nacionais de pós-graduação; estímulo à interdisciplinaridade, promovendo o diálogo entre diferentes áreas de conhecimento e criando condições para a participação dos PPG em agendas globais de pesquisa; criação e fortalecimento de políticas institucionais de acolhimento para discentes e docentes estrangeiros, garantindo suporte acadêmico, cultural e administrativo durante sua permanência; estabelecimento de indicadores de acompanhamento, capazes de medir o progresso em internacionalização curricular, mobilidade, produção científica em coautoria internacional e participação em redes globais. As atividades de estruturação acadêmica e de desenvolvimento de competências acadêmicas para a internacionalização criam as condições para que os PPGs vinculados ao tema avancem em qualidade, relevância e impacto global, contribuindo para a inserção efetiva da ciência brasileira nos principais circuitos internacionais de produção e circulação do conhecimento.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2029-12-31",
+    "prazo": "2029-12-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de disciplinas ministradas em língua estrangeira por docentes não estrangeiros dos PPGs",
+        "natureza": "quantitativo",
+        "situacao_atual": "10",
+        "meta_intermediaria": "20",
+        "meta_final": "25",
+        "valor": 0,
+        "meta": 25.0
+      },
+      {
+        "nome": "Número de acordos formais com instituições estrangeiras para dupla titulação (cotutelas)",
+        "natureza": "quantitativo",
+        "situacao_atual": "3",
+        "meta_intermediaria": "8",
+        "meta_final": "15",
+        "valor": 0,
+        "meta": 15.0
+      },
+      {
+        "nome": "Número de convênios formais com instituições no exterior com benefícios para os PPGs",
+        "natureza": "quantitativo",
+        "situacao_atual": "40",
+        "meta_intermediaria": "58",
+        "meta_final": "80",
+        "valor": 0,
+        "meta": 80.0
+      },
+      {
+        "nome": "Número de participações de docentes dos PPGs em bancas de julgamento no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "17",
+        "meta_intermediaria": "30",
+        "meta_final": "40",
+        "valor": 0,
+        "meta": 40.0
+      },
+      {
+        "nome": "Número de bancas de defesa de discentes dos PPGs com participação de membros do exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "12",
+        "meta_intermediaria": "25",
+        "meta_final": "45",
+        "valor": 0,
+        "meta": 45.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      17
+    ]
+  },
+  {
+    "id": "acao_27_unifesp",
+    "numero": 27,
+    "tag": "5.2.2",
+    "tema": "Saúde Única",
+    "ies": "UNIFESP",
+    "titulo": "Capacitação de pessoal de nível superior no exterior",
+    "descricao": "A ação contempla estratégias integradas para ampliar a formação internacional de docentes, discentes e técnicos administrativos, fortalecendo a internacionalização da pós-graduação e a qualificação institucional. Essa ação reconhece que a experiência internacional, em suas diferentes modalidades, é elemento central para o desenvolvimento de competências acadêmicas, científicas, linguísticas, culturais e de gestão, indispensáveis à inserção global das universidades brasileiras. Para os docentes, a capacitação no exterior possibilita a ampliação de parcerias científicas, a atualização em áreas de fronteira do conhecimento e a vivência em ambientes acadêmicos de excelência. A participação como professores visitantes no exterior, em cursos de curta e média duração, missões de trabalho, cátedras internacionais e atividades de docência em instituições estrangeiras fortalece a trajetória individual e a capacidade institucional de internacionalização. Para os discentes, o incremento da formação no exterior visa ampliar oportunidades de desenvolvimento acadêmico por meio de intercâmbios de capacitação, cursos de doutorado sanduíche, cotutelas e participação em projetos internacionais. Tais experiências favorecem o desenvolvimento científico, estimulam a autonomia intelectual, a fluência em outros idiomas e a adaptação a diferentes contextos culturais e acadêmicos. A vivência internacional contribui diretamente para a formação de profissionais preparados para enfrentar desafios globais e para a construção de carreiras em redes internacionais de pesquisa, inovação e docência. A inclusão dos técnicos administrativos nesta ação amplia a noção de internacionalização ao reconhecer a importância da formação de quadros de apoio qualificados, capazes de sustentar os processos de gestão acadêmica, financeira, administrativa e cultural em um contexto global. Capacitações no exterior em áreas como gestão universitária, administração de projetos internacionais, sistemas de informação acadêmica, acolhimento de estrangeiros, políticas linguísticas e comunicação institucional reforçam a infraestrutura de suporte e ampliam a eficiência da gestão dos PPG. A execução desta ação prevê um conjunto de estratégias articuladas: estabelecimento de convênios e acordos de cooperação que assegurem cotas de mobilidade e vagas de capacitação para docentes, discentes e técnicos; oferta de apoio financeiro complementar, de forma equitativa, contemplando programas consolidados e emergentes e reduzindo desigualdades regionais; integração das capacitações no exterior ao planejamento institucional, garantindo que cada experiência internacional resulte em produtos concretos, como novas disciplinas, projetos de pesquisa, processos administrativos otimizados e indicadores de internacionalização; promoção de programas de mobilidade híbrida, combinando períodos presenciais e atividades virtuais, de modo a ampliar o alcance e a viabilidade das ações; acolhimento e reintegração de participantes após o retorno, com ações de socialização de experiências e disseminação das boas práticas adquiridas junto à comunidade acadêmica e administrativa. O impacto esperado inclui: fortalecimento da inserção internacional dos PPG, elevação da qualidade das publicações científicas, expansão da rede de colaborações acadêmicas e científicas, atração de professores estrangeiros em regime de reciprocidade e modernização dos processos de gestão acadêmica. A ação contribui para a consolidação da cultura institucional de internacionalização, que vai além da mobilidade individual e passa a integrar o planejamento estratégico das universidades participantes. Esta ação responde às demandas de qualificação e modernização das atividades dos programas de pós-graduação, promovendo a equidade no acesso às oportunidades internacionais, o fortalecimento da pesquisa e inovação em áreas prioritárias globais e a valorização do capital humano em todas as dimensões da universidade.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2029-12-31",
+    "prazo": "2029-12-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de ações de capacitação de docentes dos PPG como professores visitantes sênior no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "10",
+        "meta_intermediaria": "20",
+        "meta_final": "40",
+        "valor": 0,
+        "meta": 40.0
+      },
+      {
+        "nome": "Número de missões de docentes dos PPG no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "18",
+        "meta_intermediaria": "40",
+        "meta_final": "60",
+        "valor": 0,
+        "meta": 60.0
+      },
+      {
+        "nome": "Número de estágios de doutorado sanduíche no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "49",
+        "meta_intermediaria": "50",
+        "meta_final": "61",
+        "valor": 0,
+        "meta": 61.0
+      },
+      {
+        "nome": "Número de mestres egressos dos PPG realizando doutorado pleno no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "25",
+        "meta_intermediaria": "35",
+        "meta_final": "50",
+        "valor": 0,
+        "meta": 50.0
+      },
+      {
+        "nome": "Número de capacitações (bolsas de curta duração) de docentes dos PPG e servidores no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "15",
+        "meta_intermediaria": "25",
+        "meta_final": "50",
+        "valor": 0,
+        "meta": 50.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      17
+    ]
+  },
+  {
+    "id": "acao_28_unifesp",
+    "numero": 28,
+    "tag": "5.2.3",
+    "tema": "Saúde Única",
+    "ies": "UNIFESP",
+    "titulo": "Produção intelectual e divulgação de conhecimento pelos Programas de",
+    "descricao": "A ação tem como finalidade fortalecer a posição dos programas de pós-graduação nos cenários acadêmicos, científicos e tecnológicos internacionais, ampliando a capacidade das instituições participantes da Rede de produzir, difundir e aplicar conhecimento de alta relevância e visibilidade. Essa ação articula a dimensão da pesquisa avançada, da inovação tecnológica e da comunicação científica em uma perspectiva global. O incremento da produção científica será alcançado por meio da intensificação da cooperação internacional, da constituição de grupos multicêntricos de pesquisa e da realização de projetos colaborativos envolvendo docentes, discentes e pesquisadores estrangeiros. Essa estratégia permitirá a publicação de resultados em periódicos de alto impacto e a participação em conferências científicas globais. A diversidade de abordagens metodológicas e contextos culturais amplia a qualidade da produção e favorece a originalidade e relevância das contribuições. Ainda, promove o fortalecimento de redes de cocriação do conhecimento, fundamentais para enfrentar desafios complexos que transcendem fronteiras nacionais, como mudanças climáticas, saúde global, segurança alimentar, desenvolvimento urbano sustentável e inovação em tecnologias digitais. No campo da produção tecnológica, a ação incentiva a transformação do conhecimento científico em soluções aplicáveis, como novos processos, metodologias, produtos, softwares, patentes e protótipos de interesse social e econômico. O fortalecimento da cultura de inovação nos Programas de Pós-Graduação (PPG) será estimulado por meio de parcerias com centros de pesquisa ternacionais, ambientes de inovação, startups e incubadoras. Busca-se não apenas aumentar o número de registros de propriedade intelectual, mas também assegurar a transferência de tecnologia para a sociedade, estimulando práticas de empreendedorismo acadêmico e contribuindo para a geração de impacto socioeconômico positivo. A divulgação científica de impacto global será promovida por meio de ações integradas que visam tanto a comunidade acadêmica quanto à sociedade em geral. Incluem-se nesse escopo a publicação em revistas internacionais de alto fator de impacto, a organização e participação em conferências globais, a produção de materiais de divulgação em diferentes idiomas e o fortalecimento da presença digital das instituições em plataformas científicas internacionais. Ainda, se prever a criação de estratégias de ciência aberta, garantindo a ampla circulação e o acesso democrático ao conhecimento produzido, e a implementação de programas de comunicação científica que aproximem a produção acadêmica das demandas sociais, favorecendo a popularização da ciência. A execução da ação será sustentada por um conjunto de estratégias estruturantes: estabelecimento de metas de produção científica e tecnológica alinhadas a indicadores internacionais (número de artigos qualificados, patentes, produtos tecnológicos, citações, colaborações internacionais); criação de fundos de incentivo à publicação e à inovação, apoiando a submissão a periódicos de alto impacto, a proteção da propriedade intelectual e a participação em conferências internacionais; capacitação de docentes, discentes e técnicos em redação científica em língua estrangeira, gestão da propriedade intelectual, empreendedorismo e práticas de ciência aberta; promoção de redes temáticas interinstitucionais, com foco em problemas globais, favorecendo a construção de soluções inovadoras de impacto; e adoção de estratégias de comunicação científica multicanal, integrando mídias acadêmicas e sociais para alcançar públicos diversos e dar visibilidade internacional à produção da Rede. Os impactos esperados incluem a elevação da qualidade e da quantidade da produção científica e tecnológica vinculada aos PPG participantes e a modernização das práticas de divulgação científica para a democratização do acesso ao conhecimento relacionado a agendas globais de ciência, tecnologia e inovação.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2029-12-31",
+    "prazo": "2029-12-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de participações dos PPGs em Redes de Pesquisa Internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "20",
+        "meta_intermediaria": "21",
+        "meta_final": "21",
+        "valor": 0,
+        "meta": 21.0
+      },
+      {
+        "nome": "Número de artigos publicados em coautoria com pesquisadores estrangeiros pelos PPGs",
+        "natureza": "quantitativo",
+        "situacao_atual": "120",
+        "meta_intermediaria": "150",
+        "meta_final": "200",
+        "valor": 0,
+        "meta": 200.0
+      },
+      {
+        "nome": "Número de participações de discentes dos PPGs em eventos científicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "50",
+        "meta_intermediaria": "60",
+        "meta_final": "70",
+        "valor": 0,
+        "meta": 70.0
+      },
+      {
+        "nome": "Número de eventos internacionais organizados pelos PPGs",
+        "natureza": "quantitativo",
+        "situacao_atual": "10",
+        "meta_intermediaria": "15",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Número de produtos técnicos e tecnológicos gerados pelos PPGs",
+        "natureza": "quantitativo",
+        "situacao_atual": "15",
+        "meta_intermediaria": "20",
+        "meta_final": "25",
+        "valor": 0,
+        "meta": 25.0
+      },
+      {
+        "nome": "Número de participações de docentes dos PPGs em eventos científicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "100",
+        "meta_intermediaria": "200",
+        "meta_final": "300",
+        "valor": 0,
+        "meta": 300.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      17
+    ]
+  },
+  {
+    "id": "acao_29_unifesp",
+    "numero": 29,
+    "tag": "5.2.4",
+    "tema": "Saúde Única",
+    "ies": "UNIFESP",
+    "titulo": "Captação de recursos internacionais para pesquisa e inovação e para",
+    "descricao": "A ação constitui um eixo estratégico para a consolidação da presença global da pós-graduação brasileira e para a sustentabilidade de iniciativas de cooperação acadêmica e científica a longo prazo. O objetivo central é ampliar a participação das instituições da Rede em programas, editais e mecanismos de financiamento internacional no campo da pesquisa e da inovação e em ações de internacionalização institucional. A ação se insere como resposta às demandas crescentes de diversificação de fontes de fomento, de fortalecimento da autonomia financeira dasuniversidades e de estímulo à inserção em redes globais de ciência, tecnologia e inovação. No plano da pesquisa e da inovação, a captação de recursos internacionais possibilita a realização de projetos colaborativos de maior envergadura, envolvendo universidades, centros de pesquisa, empresas e organismos multilaterais. O acesso a fundos competitivos internacionais potencializa o desenvolvimento de soluções inovadoras para desafios globais e amplia a capacidade das instituições de atuar em consórcios internacionais de alta relevância. A inserção em tais programas eleva a competitividade científica dos Programas de Pós-Graduação (PPGs), gera oportunidades de formação avançada para discentes e docentes e favorece a internacionalização da produção científica e tecnológica. No âmbito da internacionalização, a atração de recursos externos é essencial para viabilizar mobilidade acadêmica, estágios sanduíche, duplas titulações, cotutelas, visitas técnicas, acolhimento de professores estrangeiros e capacitação linguística. Esses recursos ampliam a atratividade das instituições brasileiras como parceiras em cooperação internacional, fortalecem a criação de ambientes institucionais mais preparados para receber e sustentar a circulação de pesquisadores, estudantes e gestores e permitem reduzir desigualdades entre programas consolidados e emergentes, garantindo que o processo de internacionalização alcance todas as instituições participantes da Rede de forma equitativa. A execução desta ação será pautada por estratégias estruturantes, a saber: mapeamento sistemático de editais e oportunidades internacionais, com apoio das Pró- Reitorias de Pós-graduação e dos Escritórios de Internacionalização; capacitação de docentes, discentes e técnicos administrativos em redação de propostas em língua estrangeira, gestão de projetos internacionais, prestação de contas e acompanhamento de indicadores de impacto; estabelecimento de parcerias estratégicas com universidades estrangeiras e organismos multilaterais, de forma a aumentar as chances de sucesso em chamadas conjuntas e consórcios internacionais; integração da captação de recursos ao planejamento institucional, assegurando que os projetos submetidos estejam alinhados às prioridades temáticas da Rede, ao Plano de Desenvolvimento Institucional (PDI) e às políticas nacionais de ciência, tecnologia e inovação; e incentivo à formação de redes interdisciplinares e interinstitucionais que unam programas consolidados e emergentes, garantindo maior capilaridade e representatividade das propostas submetidas. Os impactos esperados incluem: aumento do número de projetos internacionais aprovados; maior volume de recursos captados para pesquisa, inovação e internacionalização; incremento da participação em redes globais de pesquisa; elevação da visibilidade internacional dos PPGs; fortalecimento da capacidade institucional para gerir projetos complexos; e estímulo à transferência de conhecimento e tecnologia para a sociedade. Além disso, a ação contribui para a sustentabilidade financeira da internacionalização, reduzindo a dependência exclusiva de recursos nacionais e ampliando a resiliência das instituições diante de possíveis restrições orçamentárias e de financiamento para a pesquisa e pós\u0002graduação.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2029-12-31",
+    "prazo": "2029-12-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de projetos dos PPG com financiamento nacional para ações de internacionalização",
+        "natureza": "quantitativo",
+        "situacao_atual": "80",
+        "meta_intermediaria": "100",
+        "meta_final": "130",
+        "valor": 0,
+        "meta": 130.0
+      },
+      {
+        "nome": "Número de participação dos PPG (como colaboração) em projetos financiados por agências estrangeiras",
+        "natureza": "quantitativo",
+        "situacao_atual": "15",
+        "meta_intermediaria": "20",
+        "meta_final": "30",
+        "valor": 0,
+        "meta": 30.0
+      },
+      {
+        "nome": "Número de projetos dos PPG (como coordenação) com captação de recursos em agências estrangeiras",
+        "natureza": "quantitativo",
+        "situacao_atual": "30",
+        "meta_intermediaria": "50",
+        "meta_final": "65",
+        "valor": 0,
+        "meta": 65.0
+      },
+      {
+        "nome": "Número de discentes e pós-doutorandos com bolsa de agências internacionais junto aos PPG 6 12 20 5.3 EQUIDADE, DIVERSIDADE E REDUÇÃO DAS DESIGUALDADES",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      17,
+      9
+    ]
+  },
+  {
+    "id": "acao_30_unifesp",
+    "numero": 30,
+    "tag": "5.3.1",
+    "tema": "Equidade, Diversidade e Redução das Desigualdades",
+    "ies": "UNIFESP",
+    "titulo": "Produção de conhecimento para a Interculturalidade",
+    "descricao": "Superar as desigualdades no tecido social brasileiro, depende do mapeamento, do reconhecimento e da valorização das manifestações culturais existentes em nosso país. O conhecimento da cultura e da história dos povos indígenas é extremamente relevante para a superação das desigualdades no Brasil não apenas por auxiliar no combate aos estigmas e preconceitos que perpetuam desigualdades, mas principalmente por produzir maior engajamento no que concerne ao conhecimento sobre as lutas históricas dos povos indígenas em busca de direitos, visando justiça social e a reparação histórica. As expertises dos pesquisadores e pesquisadoras que estarão envolvidas nesse Plano de Ação estão organicamente associadas à defesa da interculturalidade – a interação e o diálogo, a construção de relações que valorizem a colaboração na produção de conhecimentos, de promover a tolerância e o respeito às culturas indígenas, integrando suas histórias e conhecimentos nas escolas e instituições – numa perspectiva crítica, examinando as relações de poder que permeiam essas interações, estruturas sociais, históricas e políticas que afetam a dinâmica entre culturas e geram as desigualdades, questionando as narrativa hegemônicas sobre a sociedade brasileira. As parcerias desenvolvidas desde décadas atrás, por meio da Licenciatura Intercultural, existente em distintas Universidades deste Eixo Temático, onde são formados educadores indígenas para atuação prioritária na Educação Infantil e nos anos iniciais do Ensino Fundamental, viabiliza não apenas a formação acadêmica, como também a produção e da difusão de conhecimentos entre seu público-alvo, de modo a habilitá-lo a frequentar programas de pós-graduação. Tendo em vista essa experiência, este Plano de Ação concentrará pesquisas que explorem a cultura e as realidades contemporâneas dos povos indígenas, respeitando suas vozes e necessidades, promovendo um diálogo mais justo e colaborativo. Ele possui forte potencial de impacto social, está alinhado às Premissas do PNPG 2025-2029, especialmente no que concerne à melhoria da qualidade da formação de mestres e doutores, por meio do incentivo a pesquisas em rede e com forte diálogo com outros centros de excelência nacionais e internacionais, proporcionado pela rede de PPGs envolvidos, e da ênfase na formação de profissionais que estejam fortemente engajados com os princípios da Inclusão e Diversidade. Além disso, as pesquisas estão alinhadas com os ODSs destacados pelo Eixo Temático, na medida em que incidem diretamente sobre grupos sociais em estado de vulnerabilidade. Além disso, é importante destacar que este Plano de Ação será integrado aos demais planos vinculados à proposta global, especialmente no que concerne aos objetivos da presente proposta. Também, importa ressaltar que o forte caráter relacional deste Plano de Ação, na medida em que trabalha de forma integrada com outros Eixos, em especial Biodiversidade, já que direciona sua atenção para a relação entre a história dessas populações com seus respectivos biomas. A relação antrópica a ser destacada, fornecendo subsídios para o desenvolvimento de políticas públicas voltadas para a valorização dos conhecimentos e saberes ancestrais dessas populações. Por outro lado, oportunizará visibilidade a publicidade e, por conseguinte a valorização do patrimônio material e imaterial desses grupos em sua relação com a biodiversidade local.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2029-12-31",
+    "prazo": "2029-12-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Realização de Doutorado Sanduíche no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Missões de pesquisa internacionais in-out",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "8",
+        "meta_final": "16",
+        "valor": 0,
+        "meta": 16.0
+      },
+      {
+        "nome": "Artigos de co-autoria em periódicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "6",
+        "meta_final": "12",
+        "valor": 0,
+        "meta": 12.0
+      },
+      {
+        "nome": "Obras temáticas",
+        "natureza": "quantitativo",
+        "situacao_atual": "2",
+        "meta_intermediaria": "5",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Pós-Doutorado no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Pós-Doutorado no país",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Obra coletiva",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Interação entre as equipes",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Interação com a rede de universidades estrangeiras",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Qualificação dos pesquisadores das universidades nacionais 0 5 10 5.1 BIODIVERSIDADE E SUSTENTABILIDADE",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      4,
+      10
+    ]
+  },
+  {
+    "id": "acao_31_unisc",
+    "numero": 31,
+    "tag": "5.1.1",
+    "tema": "Biodiversidade e Sustentabilidade",
+    "ies": "UNISC",
+    "titulo": "Aproveitamento dos recursos naturais e agropecuários",
+    "descricao": "Em consonância com o Programa Nacional de Bioinsumos, este plano propõe ações de inovação e pesquisa em rede, articuladas pela cooperação internacional e voltadas à formação de recursos humanos. As iniciativas buscam o uso sustentável da biodiversidade para impulsionar o desenvolvimento de bioinsumos aplicados à agropecuária, com ênfase na mitigação de impactos ambientais, na resiliência vegetal e na promoção de sistemas agrícolas sustentáveis. As ações incluem o estudo dos efeitos dos bioinsumos nas plantas e o papel dos metabólitos secundários na indução de resistência e no equilíbrio fisiológico. Serão também explorados extratos vegetais e compostos bioativos com potencial agropecuário e alimentício, visando identificar e caracterizar moléculas capazes de promover o crescimento vegetal, proteger contra estresses bióticos e abióticos, aumentar a produtividade e oferecer benefícios à saúde. A pesquisa parte da premissa de que os biomas brasileiros, pela sua riqueza microbiana, constituem fontes estratégicas para a identificação de linhagens com elevado potencial de uso agropecuário. A prospecção, seleção e caracterização de espécies nativas permitirá ampliar o conhecimento sobre a biodiversidade e gerar soluções tecnológicas de impacto direto, como biofertilizantes, bioestimulantes, bioprotetores, agentes de biocontrole e inoculantes, reduzindo a dependência de insumos químicos sintéticos. Essas espécies também poderão ser aplicadas na recuperação de áreas degradadas e na mitigação de impactos ambientais em sistemas produtivos. A cooperação internacional será estruturada a partir de parcerias com instituições de referência em microbiologia aplicada, bioprocessos e bioinsumos, promovendo a troca de conhecimento, a validação de metodologias e o escalonamento de processos em plantas-piloto. A colaboração com instituições que atuam em diferentes culturas agrícolas agregará qualidade aos produtos desenvolvidos e favorecerá a redução do impacto ambiental tanto na agricultura familiar quanto em grandes empreendimentos. A rede de pesquisa terá papel central na construção de um sistema colaborativo de inovação, com compartilhamento de coleções microbianas, acesso a infraestruturas de ponta e mobilidade acadêmica internacional. Estão previstas missões de pesquisa (In e Out), doutorados sanduíche e missões técnicas, garantindo a formação de pesquisadores com perfil internacional e fortalecendo a atuação dos PPGs em cenários globais. A integração entre pesquisa biotecnológica e avaliação ambiental, utilizando metodologias como a Avaliação do Ciclo de Vida (ACV) e a quantificação de emissões de gases, reforça o compromisso com a sustentabilidade e a mensuração dos impactos ambientais da produção de bioinsumos. Essa abordagem permitirá quantificar a redução da pegada de carbono, otimizar o uso de recursos naturais e evidenciar os benefícios de práticas agrícolas mais sustentáveis. A divulgação dos resultados e a transferência de conhecimento às cadeias produtivas, em diálogo com políticas públicas e demandas do setor agropecuário, contribuirão para consolidar uma bioeconomia de base microbiana, que valorize a biodiversidade e promova inovação tecnológica voltada ao desenvolvimento agropecuário sustentável. A implementação deste plano deverá consolidar os PPGs como referências nacionais em pesquisa aplicada em bioinsumos, contribuindo para reduzir o impacto da produção agropecuária e para a transição a modelos de baixo impacto ambiental. Ao valorizar os biomas brasileiros como fontes de inovação e bioeconomia regional, fortalece-se o papel das comunidades rurais e sua resiliência aos eventos climáticos extremos, em consonância com os Objetivos de Desenvolvimento Sustentável (ODS).",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Valorização e aproveitamento de recursos biológicos nativos Bom Seleção microbiana Bioativos agrícolas",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Desenvolvimento e aplicação de bioinsumos de base natural Bom Ensaios bioativos Validação em campo",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Avaliação ambiental e sustentabilidade do uso de bioinsumos Não aplicável Impacto ambiental Indicador ambiental",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Valorização e aproveitamento de espécies nativas para uso alimentício Bom Análise de Bioativos Aplicação alimentar",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Espécies bioprospectadas e caracterizadas",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "10",
+        "valor": 0,
+        "meta": 10.0
+      },
+      {
+        "nome": "Formulações experimentais de bioinsumos desenvolvidas",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Avaliação ambiental e sustentabilidade dos processos",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Produção científica e tecnológica",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "10",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Transferência e disseminação do conhecimento 0 4 15 5.2 SAÚDE ÚNICA",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      2,
+      12,
+      15
+    ]
+  },
+  {
+    "id": "acao_32_unisc",
+    "numero": 32,
+    "tag": "5.2.1",
+    "tema": "Saúde Única",
+    "ies": "UNISC",
+    "titulo": "Sistemas Inteligentes de Vigilância e Resposta para Doenças Infecciosas e",
+    "descricao": "Este plano consolida e amplia as capacidades de vigilância em saúde por meio de uma abordagem unificada que articula plataformas tecnológicas, dados genômicos e monitoramento ambiental. Integrando as propostas originais de vigilância da dengue e resistência antimicrobiana, criamos um sistema de alerta precoce para ameaças infecciosas sob a perspectiva da Saúde Única. A plataforma digital em desenvolvimento será expandida para incorporar módulos específicos de vigilância da resistência microbiana, conectando dados de hospitais, unidades básicas de saúde e do monitoramento ambiental. A inclusão da vigilância genômica, tanto de arbovírus quanto de microrganismos resistentes, permitirá identificar padrões de dispersão e de emergência de variantes de preocupação. A parceria com a UFG será fundamental para adaptar e validar esta plataforma no contexto do Cerrado, incorporando variáveis ambientais específicas (como queimadas e secas) e testando sua eficácia na detecção de surtos em diferentes biomas. O plano prevê, ainda, a integração com a Rede Latino-Americana de Estudos de Doenças Tropicais, fortalecendo a cooperação internacional e criando um sistema de vigilância fronteiriço. Como resultados, espera-se a redução do tempo de detecção de surtos em pelo menos 30%, a identificação precoce de padrões de resistência antimicrobiana e a criação de um modelo replicável de vigilância integrada ao Sistema Único de Saúde.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Municípios com sistema integrado ativo",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "5",
+        "meta_final": "12",
+        "valor": 0,
+        "meta": 12.0
+      },
+      {
+        "nome": "Plataformas tecnológicas validadas",
+        "natureza": "quantitativo",
+        "situacao_atual": "1",
+        "meta_intermediaria": "2",
+        "meta_final": "3",
+        "valor": 0,
+        "meta": 3.0
+      },
+      {
+        "nome": "Sequências genômicas analisadas (vírus/bactérias)",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "150",
+        "meta_final": "400",
+        "valor": 0,
+        "meta": 400.0
+      },
+      {
+        "nome": "Redução do tempo de detecção de surtos (%)",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "20",
+        "meta_final": "35",
+        "valor": 0,
+        "meta": 35.0
+      },
+      {
+        "nome": "Profissionais de saúde capacitados",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "75",
+        "meta_final": "180",
+        "valor": 0,
+        "meta": 180.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      3,
+      9
+    ]
+  },
+  {
+    "id": "acao_33_unisc",
+    "numero": 33,
+    "tag": "5.2.2",
+    "tema": "Saúde Única",
+    "ies": "UNISC",
+    "titulo": "Resiliência Climática e Vigilância de Doenças Crônicas em Contextos de",
+    "descricao": "Este plano aborda de forma sinérgica os impactos das mudanças climáticas e ambientais na saúde humana, integrando as propostas originais de resiliência a desastres e vigilância de doenças crônicas. Partimos do reconhecimento de que eventos climáticos extremos e degradação ambiental são determinantes cruciais tanto para a saúde mental e física imediata (desastres) quanto para o desenvolvimento de doenças crônicas ao longo da vida. A metodologia de resiliência participativa, originalmente desenvolvida para enchentes no RS, será adaptada e aplicada ao contexto do Cerrado em parceria com a UFG, focando em secas prolongadas e queimadas. Paralelamente, o desenvolvimento do escore global de risco cardiometabólico (Global MetSyn) será expandido para incluir variáveis de exposição ambiental (agrotóxicos, qualidade do ar, estresse térmico), permitindo pela primeira vez quantificar a intersecção entre mudanças climáticas e doenças crônicas na infância e adolescência. A criação do METSYN App incorporará funcionalidades de georreferenciamento para correlacionar dados de risco metabólico com indicadores de vulnerabilidade ambiental. A atuação em redes internacionais (NCD-RisC e WfOH) garantirá a comparabilidade dos dados e a troca de experiências em adaptação climática. Como produtos, teremos protocolos de preparação comunitária para desastres, um aplicativo inédito de avaliação integrada de risco saúde- clima, e evidências científicas para políticas públicas intersetoriais que simultaneamente promovam a saúde cardiometabólica e a adaptação climática em territórios vulneráveis.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Crianças/adolescentes na amostra global",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "60",
+        "meta_final": "120",
+        "valor": 0,
+        "meta": 120.0
+      },
+      {
+        "nome": "Produtos tecnológicos (app, protocolos)",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Comunidades com planos de resiliência",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Publicações internacionais conjuntas 0 3 7 5.3 CIÊNCIA E INOVAÇÃO PARA O DESENVOLVIMENTO SUSTENTÁVEL",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      3,
+      13
+    ]
+  },
+  {
+    "id": "acao_34_unisc",
+    "numero": 34,
+    "tag": "5.3.1",
+    "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "ies": "UNISC",
+    "titulo": "Tecnologias e recursos digitais para agricultura familiar para inovação e",
+    "descricao": "O desenvolvimento de sistemas de monitoramento inteligente, com tecnologias digitais, uso de dispositivos de internet das coisas e Inteligência Artificial, podem apoiar as ações da Agricultura Familiar na produção de alimentos, possibilitando a melhoria de processos, controles de pragas, identificação de anomalias, melhoria de qualidade e desperdícios, dentre outras possibilidades. É preciso mapear processos (explicitar conhecimento), monitorar variáveis e ações (processos de decisão), aderir ao uso de tecnologias digitais de forma organizada, planejada e sustentável. Plataformas Digitais voltadas a diferentes áreas têm sido amplamente estudadas, com evidências de que ferramentas baseadas em técnicas de Inteligência Artificial melhoram a retenção do conhecimento e promovem mudanças comportamentais sustentáveis. O uso da Design Science Research (DSR) conduz rigor metodológico para o desenvolvimento de artefatos, sendo um método estruturado com base teórica para conferir valor científico à pesquisa. Tal metodologia possui as etapas: Identificação do problema; Conscientização do problema e revisão sistemática da literatura; Identificação dos artefatos; Identificação dos artefatos; Explicitação das aprendizagens; Conclusões; Generalização para uma classe de problemas; Comunicação dos Resultados. Esta ação envolve todas as etapas para a construção da Plataforma Digital, que inclui: modelagem; desenvolvimento com integração de tecnologias e recursos digitais para a agricultura familiar, com foco na Educação em Agricultura; simulação de cenários para avaliação da solução desenvolvida e gerenciamento de diferentes situações; validação de usabilidade da plataforma desenvolvida, garantindo que a solução atenda às necessidades dos agricultores familiares e a disseminação de boas práticas de ações. Agricultura de precisão baseia-se na utilização de tecnologias de informação e comunicação em práticas agrícolas, com o objetivo de otimização dos processos envolvidos (produção agrícola, aumento da produção e redução de perdas), com a utilização de meios tecnológicos. Informações importantes referem-se à nutrição do solo, presença de pragas e ervas daninhas, teor de clorofila nas plantas e condições meteorológicas. Assim, por meio de tecnologias como Internet das Coisas, Blockchain, processamento de imagens, Big Data, inteligência artificial, dentre outras, a Agricultura 4.0 encontra uma nova forma de incrementar a produção de alimentos. Este plano de ação demonstra elevada sinergia com as diretrizes do tema Biodiversidade e Sustentabilidade, possibilitando a integração e o alinhamento de ações conjuntas com os planos estabelecidos no Tema 1.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2028-07-01",
+    "data_fim": "2030-07-31",
+    "prazo": "2030-07-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de produtores rurais de agricultura familiar que utilizarão a Plataforma Digital",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "20",
+        "meta_final": "40",
+        "valor": 0,
+        "meta": 40.0
+      },
+      {
+        "nome": "Análise de usabilidade da Plataforma Digital Não aplicável Respostas avaliadas Plataforma Digital",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Produtos/tecnologias desenvolvidas",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Professores visitantes de IES internacionais parceiras",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Projetos com setor não acadêmico",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "1",
+        "valor": 0,
+        "meta": 1.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      2,
+      9,
+      12
+    ]
+  },
+  {
+    "id": "acao_35_unisc",
+    "numero": 35,
+    "tag": "5.3.2",
+    "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "ies": "UNISC",
+    "titulo": "Diagnóstico de necessidades, processos e tecnologias da agricultura para",
+    "descricao": "A descoberta de novos métodos de cultivo, como o uso de fertilizantes e pesticidas mais eficazes, e o investimento em tecnologias como a irrigação de precisão e a agricultura de precisão, contribuem para aumentar a produtividade das lavouras e reduzir perdas. No entanto, apesar desses avanços, ainda existem muitos desafios a serem enfrentados, como a gestão eficiente dos recursos naturais, a redução do desperdício de alimentos e a promoção de sistemas alimentares mais justos e acessíveis para todos. Assim, produtores rurais, organizações e consumidores devem manter-se constantemente evoluindo e melhorando seus processos de produção, consumo e logística para que toda comida produzida seja bem aproveitada, com poucos desperdícios e com um formato de produção mais sustentável. A realização de um levantamento realizado colaborativamente junto a produtores(as) rurais da agricultura familiar, das realidades enfrentadas em diferentes regiões do Brasil e em outros países, será o ponto de partida para entender suas necessidades efetivas (infraestrutura, conhecimento/capacitação, investimentos, quantidade e qualidade da produção), os processos e as tecnologias que já utilizam e as práticas de sustentabilidade que são por eles(as) aplicadas. Esse levantamento será essencial para a definição de requisitos e das tecnologias inovadoras a serem considerados para a produção de soluções computacionais para análise de dados e gerenciamento da produção. Será possível conhecer as diferentes práticas de agricultura familiar de diferentes países e realidades, com troca de experiências e validação de soluções, articulando os saberes dos(as) produtores(as), a pesquisa científica e o desenvolvimento de inovações tecnológicas e sociais. Esta ação pretende fortalecer a cooperação com as comunidades das diferentes regiões onde se situam as IES da Rede, e internacionais, a partir da interação com as parcerias a serem firmadas, bem como por aquelas já existentes. Com o aumento global do consumo de alimentos e, consequentemente, com a necessidade do aumento da eficiência produtiva, pesquisas nesta linha podem consolidar soluções mais efetivas de alta produção e baixo desperdício. Este plano de ação demonstra elevada sinergia com as diretrizes do tema Biodiversidade e Sustentabilidade, possibilitando a integração e o alinhamento de ações conjuntas com os planos estabelecidos no Tema 1.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-07-01",
+    "data_fim": "2028-07-31",
+    "prazo": "2028-07-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Número de produtores rurais para o diagnóstico com interação internacional e mobilidade discente",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "20",
+        "meta_final": "40",
+        "valor": 0,
+        "meta": 40.0
+      },
+      {
+        "nome": "Análise da tabela de diagnóstico necessidades, processos e tecnologias da agricultura familiar Insuficiente Bom Muito bom",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Artigos em coautoria internacional",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Mobilidade discente em instituições internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Disciplina em língua estrangeira 0 1 2 5.1 SAÚDE ÚNICA",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      2,
+      9,
+      12
+    ]
+  },
+  {
+    "id": "acao_36_ufrrj",
+    "numero": 36,
+    "tag": "5.1.1",
+    "tema": "Saúde Única",
+    "ies": "UFRRJ",
+    "titulo": "Saúde Única e Bem-Estar Psicossocial em Contextos de Vulnerabilidade",
+    "descricao": "A ação visa fortalecer a cooperação internacional e interdisciplinar em saúde mental, bem-estar e resiliência psicossocial em territórios afetados por vulnerabilidades socioambientais, alinhando-se ao eixo Saúde Única da Rede GAIA. O PPG em Psicologia da UFRRJ atuará na interface entre saúde humana, saúde ambiental e justiça social, desenvolvendo abordagens que integrem dimensões psicológicas, ecológicas e culturais da saúde.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Oficinas de boas práticas em saúde única",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Missões de pesquisa internacional sobre saúde única. Insuficiente 6 12",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Coorientações internacionais em teses e dissertações",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Mobilidade interna entre PPGs da Rede GAIA Insuficiente Capacitação Publicações 5.2 EQUIDADE, DIVERSIDADE E REDUÇÃO DAS DESIGUALDADES",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      3,
+      10
+    ]
+  },
+  {
+    "id": "acao_37_ufrrj",
+    "numero": 37,
+    "tag": "5.2.1",
+    "tema": "Equidade, Diversidade e Redução das Desigualdades",
+    "ies": "UFRRJ",
+    "titulo": "Patrimônios e meio ambiente",
+    "descricao": "Conceitualmente, o patrimônio cultural é o conjunto de bens, práticas e valores que representam a identidade, a memória e os modos de vida de diferentes grupos sociais ao longo do tempo. Conforme estabelece a Constituição, o Patrimônio Cultural é formado por elementos materiais, imateriais e incluem o patrimônio natural formado por elementos como paisagens naturais consideradas sagradas, territórios com significados históricos relacionados à natureza, e biodiversidade que possuem valor simbólico, cultural e ecológico. No que concerne aos Objetivos do Desenvolvimento Sustentável, a Educação sobre o patrimônio cultural, histórico e ambiental é entendido com um componente-chave para a formação de cidadãos conscientes e socialmente comprometidos com a sustentabilidade (ODS 4). Além disso, a valorização do patrimônio ajuda a promover a inclusão social e a equidade, bem como o reconhecendo a diversidade cultural. Eventos climáticos extremos em curso, como enchentes, secas, queimadas, ondas/massas de calor ou frio, entre outros, que recentemente vêm ocorrendo, a exemplo do que passou no Rio Grande do Sul, na Amazônia, no Pantanal e em cidades do Rio de Janeiro e São Paulo, colocam em risco o patrimônio cultural como sítios históricos, arqueológicos, naturais, modos de vida, tradições culturais, setores econômicos, entre outros, demonstrando a indissociabilidade das dimensões materiais e simbólicas do patrimônio. Assim, diante dos riscos iminentes que o avanço das mudanças climáticas, que aceleram os processos de degradação e provocam perdas físicas e simbólicas ligadas à identidade e à memória coletiva, pesquisas sobre a relação entre Patrimônio se tornam urgentes. Exige ações articuladas com base em estudos e pesquisas, com o devido mapeamento de riscos, utilizando-se de estratégias de monitoramento, adaptação, conservação, preservação e restauração de bens culturais dos diferentes grupos que compõem a sociedade. Portanto, a proteção do patrimônio cultural frente às mudanças climáticas exige soluções articuladas que integrem diferentes campos do conhecimento, tecnologias e níveis de atuação. O grupo de pesquisadores e pesquisadoras envolvidas nesse Plano de Trabalho possui larga experiência internacional, com vínculo de longa data com centros de pesquisa na América Latina e Europa (Colombia, México, Argentina, Espanha e Portugal, especialmente), o que fornece a este Plano, um know how a partir do qual a rede de pesquisa poderá avançar e se consolidar em cenário internacional. Reunidos neste Plano de Ação, este grupo concentrará suas atividades em pesquisas sobre a relação entre o Patrimônio e os eventos climáticos extremos, bem como as estratégias de resiliência e as políticas de preservação cultural em tempos de impactos ambientais, entre as quais se pode mencionar: 1. pesquisas sobre ações no enfrentamento aos efeitos das mudanças climáticas junto aos bens patrimoniais e seus detentores; 2. análises sobre os impactos das mudanças climáticas no patrimônio cultural brasileiro, especificamente quanto aos riscos à memória, à identidade e à preservação das expressões culturais dos segmentos populacionais formadores da sociedade brasileira; 3. a relação entre conhecimento tradicional e resiliência climática; 4. as tensões e repercussões jurídicas e políticas dos processos de patrimonialização; 5. a relação entre patrimonialização e desenvolvimento urbano; 6. Patrimônio biológico e estratégias de desenvolvimento econômico sustentável.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Disciplinas em línguas estrangeiras",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Realização de Doutorado Sanduíche no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "4",
+        "meta_final": "8",
+        "valor": 0,
+        "meta": 8.0
+      },
+      {
+        "nome": "Missões de pesquisa internacionais in-out",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Artigos de co-autoria em periódicos internacionais",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "3",
+        "meta_final": "6",
+        "valor": 0,
+        "meta": 6.0
+      },
+      {
+        "nome": "Obras temáticas",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Pós-Doutorado no exterior",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "2",
+        "meta_final": "4",
+        "valor": 0,
+        "meta": 4.0
+      },
+      {
+        "nome": "Pós-Doutorado no país",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Obra coletiva",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "0",
+        "meta_final": "1",
+        "valor": 0,
+        "meta": 1.0
+      },
+      {
+        "nome": "Interação entre as equipes nacionais do eixo temático Insuficiente Regular Muito boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Interação com a rede de universidades estrangeiras Insuficiente Regular Muito boa",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Qualificação dos pesquisadores das universidades nacionais Fraco Regular Boa 5.3 CIÊNCIA E INOVAÇÃO PARA O DESENVOLVIMENTO SUSTENTÁVEL",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      11,
+      15
+    ]
+  },
+  {
+    "id": "acao_38_ufrrj",
+    "numero": 38,
+    "tag": "5.3.1",
+    "tema": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "ies": "UFRRJ",
+    "titulo": "Integração em processos químicos e modelagem termodinâmica para",
+    "descricao": "A ação busca consolidar a cooperação internacional entre os PPGs em Engenharia Química, Química e Modelagem Matemática e Computacional da UFRRJ e instituições estrangeiras da rede e parceiras, com foco em processos químicos e termodinâmicos sustentáveis aplicados à restauração de ecossistemas degradados, reaproveitamento energético de resíduos e mitigação de impactos ambientais.",
+    "tipo": "pesquisa",
+    "status": "planejado",
+    "data_inicio": "2026-06-01",
+    "data_fim": "2031-05-31",
+    "prazo": "2031-05-31",
+    "reduz_assimetrias": true,
+    "indicadores": [
+      {
+        "nome": "Consolidação de parcerias internacionais em pesquisa aplicada à sustentabilidade química e ambiental Insuficiente Workshops Parcerias consolidad",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Melhoria na formação de discentes com competências técnico-científicas globais. Insuficiente Capacitação Publicações",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Integração efetiva entre laboratórios da UFRRJ e de instituições da rede e estrangeiras. Insuficiente Núcleo de pesquisa Rede formada",
+        "natureza": "qualitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      },
+      {
+        "nome": "Missões de pesquisa bilateral",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "12",
+        "meta_final": "20",
+        "valor": 0,
+        "meta": 20.0
+      },
+      {
+        "nome": "Disciplinas em línguas estrangeiras 0 3 6 ORÇAMENTO CAPES-GLOBAL.EDU 274/304 6. ORÇAMENTO 6.1 RECURSOS DE CUSTEIO PARA AÇÕES INSTITUCIONAIS DO COMITÊ GESTOR IES Participantes Missões Ações Institucionais Bolsas Total UFG - UNIVERSIDADE FEDERAL DE GOIÁS R$ 1.599.999,72 R$ 1.428.104,12 R$ 1.135.853,00 R$ 4.163.956,84 IF GOIANO - INSTITUTO FEDERAL DE EDUCAÇÃO, CIÊNCIA E TECNOLOGIA GOIANO R$ 400.000,00 R$ 169.192,52 R$ -- R$ 569.192,52 URCA - UNIVERSIDADE REGIONAL DO CARIRI R$ 400.000,00 R$ 169.192,52 R$ -- R$ 569.192,52 UFRRJ - UNIVERSIDADE FEDERAL RURAL DO RIO DE JANEIRO R$ 480.000,00 R$ 180.263,32 R$ -- R$ 660.263,32 UNIFESP - UNIVERSIDADE FEDERAL DE SÃO PAULO R$ 400.000,00 R$ 260.263,32 R$ -- R$ 660.263,32 UNISC - UNIVERSIDADE DE SANTA CRUZ DO SUL R$ 400.000,00 R$ 260.263,32 R$ -- R$ 660.263,32 Total R$ 3.679.999,72 R$ 2.467.279,12 R$ 1.135.853,00 R$ 7.283.131,84 6.1.1 UNIVERSIDADE FEDERAL DE GOIÁS 6.1.1.1 MISSÕES Ano Quantidade de Missões Valor Total de Missões 2026 10 R$ 400.000,00 2027 10 R$ 400.000,00 2028 10 R$ 400.000,00 2029 10 R$ 399.999,72 6.1.1.2 AÇÕES INSTITUCIONAIS",
+        "natureza": "quantitativo",
+        "situacao_atual": "0",
+        "meta_intermediaria": "1",
+        "meta_final": "2",
+        "valor": 0,
+        "meta": 2.0
+      }
+    ],
+    "progresso": 0,
+    "ods": [
+      9,
+      12
+    ]
+  }
+]
