@@ -35,7 +35,7 @@
 
   const { esc } = window.CGT;
 
-  const LIMITE_INICIAL = 25;
+  const LIMITE_INICIAL = 10;
 
   // Uma tela chega a ter cinco blocos, e dois deles podem ser da mesma colecao
   // (`curriculo_internacional` aparece tres vezes na Dimensao 3). O contador da
@@ -519,8 +519,8 @@
 
     // `periodo` nasce vazio: sem escolha, a lista mostra tudo. Abrir filtrada
     // esconderia registro de quem nem sabe que ha' filtro.
-    const estado = { termo: '', limite: LIMITE_INICIAL, cadastroAberto: false,
-                     periodo: '' };
+    const estado = { termo: '', pagina: 1, porPagina: LIMITE_INICIAL, acumulado: false,
+                     cadastroAberto: false, periodo: '' };
     const cadastro = cadastroDoBloco(cfg, cfg.sessao);
     const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
 
@@ -541,7 +541,17 @@
         const doPeriodo = !cfg.campoData || !estado.periodo ? todos
             : (estado.periodo === 'sem' ? fatias.sem : fatias[estado.periodo]);
         const visiveis = busca(doPeriodo, estado.termo, colunas);
-        const mostrados = visiveis.slice(0, estado.limite);
+
+        const total = visiveis.length;
+        const totalPaginas = Math.max(1, Math.ceil(total / estado.porPagina));
+        if (estado.pagina > totalPaginas) estado.pagina = totalPaginas;
+        if (estado.pagina < 1) estado.pagina = 1;
+
+        const inicioIdx = estado.acumulado ? 0 : (estado.pagina - 1) * estado.porPagina;
+        const fimIdx = Math.min(estado.acumulado ? (estado.pagina * estado.porPagina) : (inicioIdx + estado.porPagina), total);
+        const mostrados = visiveis.slice(inicioIdx, fimIdx);
+        const numInicio = total === 0 ? 0 : (inicioIdx + 1);
+        const numFim = fimIdx;
 
         // A contagem so' se parte quando ha' o que partir. Numa rede que ainda
         // nao cadastrou nada, ou que so' tem registro de um lado, "12 registros
@@ -575,7 +585,7 @@
               + '</div>'
               + '<div class="tb-cab-acoes">'
                 + filtros
-                + (todos.length > LIMITE_INICIAL
+                + (todos.length > estado.porPagina || estado.termo
                     ? '<input type="search" class="tb-busca" placeholder="Buscar…" '
                       + 'value="' + esc(estado.termo) + '" aria-label="Buscar em ' + esc(cfg.titulo || '') + '">'
                     : '')
@@ -636,6 +646,24 @@
             return;
         }
 
+        const paginacaoHTML = total > estado.porPagina
+            ? '<div class="tb-paginacao" role="navigation" aria-label="Paginação da tabela">'
+                + '<div class="tb-pag-resumo">Mostrando <strong>' + numInicio + '–' + numFim + '</strong> de <strong>' + total + '</strong> registros</div>'
+                + '<div class="tb-pag-botoes">'
+                  + '<button type="button" class="tb-btn tb-btn-pag" data-pag="ant"'
+                    + (estado.pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">'
+                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
+                  + '<span class="tb-pag-info">Página <strong>' + estado.pagina + '</strong> de <strong>' + totalPaginas + '</strong></span>'
+                  + '<button type="button" class="tb-btn tb-btn-pag" data-pag="prox"'
+                    + (estado.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="Próxima página">'
+                    + 'Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
+                  + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-pag="mais10"'
+                    + (fimIdx >= total ? ' disabled' : '') + ' title="Expandir lista e mostrar mais 10 registros">'
+                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Expandir +10</button>'
+                + '</div>'
+              + '</div>'
+            : '';
+
         const temAcao = !!cadastro;
         corpo.innerHTML = ''
             + '<div class="tb-wrap"><table class="tb-tabela">'
@@ -658,11 +686,7 @@
                     + '</tr>').join('')
               + '</tbody>'
             + '</table></div>'
-            + (visiveis.length > mostrados.length
-                ? '<button type="button" class="tb-mais">Mostrar mais '
-                  + Math.min(50, visiveis.length - mostrados.length)
-                  + ' de ' + (visiveis.length - mostrados.length) + ' restantes</button>'
-                : '')
+            + paginacaoHTML
             + (estado.termo && !visiveis.length
                 ? '<p class="tb-nada">Nada encontrado para “' + esc(estado.termo) + '”.</p>' : '');
     }
@@ -789,10 +813,43 @@
         const btnCad = ev.target.closest('[data-cadastro]');
         if (btnCad) { alternarCadastro(btnCad); return; }
 
+        const btnAnt = ev.target.closest('[data-pag="ant"]');
+        if (btnAnt && !btnAnt.disabled) {
+            if (estado.pagina > 1) {
+                estado.pagina--;
+                estado.acumulado = false;
+                desenhar();
+                if (corpo && corpo.scrollIntoView) {
+                    corpo.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            }
+            return;
+        }
+
+        const btnProx = ev.target.closest('[data-pag="prox"]');
+        if (btnProx && !btnProx.disabled) {
+            estado.pagina++;
+            estado.acumulado = false;
+            desenhar();
+            if (corpo && corpo.scrollIntoView) {
+                corpo.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+            return;
+        }
+
+        const btnMais10 = ev.target.closest('[data-pag="mais10"], .tb-mais');
+        if (btnMais10 && !btnMais10.disabled) {
+            estado.pagina++;
+            estado.acumulado = true;
+            desenhar();
+            return;
+        }
+
         const per = ev.target.closest('[data-periodo]');
         if (per) {
             estado.periodo = per.dataset.periodo;
-            estado.limite = LIMITE_INICIAL;
+            estado.pagina = 1;
+            estado.acumulado = false;
             desenhar();
             return;
         }
@@ -804,16 +861,13 @@
             else window.CGT_XLSX.baixar(nome, [{ nome: cfg.colecao || 'dados', linhas: linhasExport() }]);
             return;
         }
-        if (ev.target.closest('.tb-mais')) {
-            estado.limite += 50;
-            desenhar();
-        }
     });
 
     host.addEventListener('input', ev => {
         if (!ev.target.classList.contains('tb-busca')) return;
         estado.termo = ev.target.value;
-        estado.limite = LIMITE_INICIAL;
+        estado.pagina = 1;
+        estado.acumulado = false;
         const foco = ev.target.selectionStart;
         desenhar();
         const nova = host.querySelector('.tb-busca');

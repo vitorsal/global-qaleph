@@ -422,10 +422,13 @@
 
   /* ---------- Lista ---------- */
 
-  // Termo de busca. Zera a cada redesenho: redesenhar quer dizer que a lista
+  // Termo de busca e paginação. Zera a cada redesenho: redesenhar quer dizer que a lista
   // mudou, e filtrar pelo que se procurava antes esconderia quem acabou de
   // entrar nela.
   let termo = '';
+  let pagina = 1;
+  let acumulado = false;
+  const ITENS_POR_PAGINA = 10;
 
   function achatar(v) {
     return (window.CGT_TABELA ? window.CGT_TABELA.achatar(v) : v) || '';
@@ -491,7 +494,18 @@
       return '<p class="tb-nada">Nada encontrado para “' + esc(termo) + '”.</p>';
     }
 
-    const linhas = visiveis.map(m => {
+    const total = visiveis.length;
+    const totalPaginas = Math.max(1, Math.ceil(total / ITENS_POR_PAGINA));
+    if (pagina > totalPaginas) pagina = totalPaginas;
+    if (pagina < 1) pagina = 1;
+
+    const inicioIdx = acumulado ? 0 : (pagina - 1) * ITENS_POR_PAGINA;
+    const fimIdx = Math.min(acumulado ? (pagina * ITENS_POR_PAGINA) : (inicioIdx + ITENS_POR_PAGINA), total);
+    const mostrados = visiveis.slice(inicioIdx, fimIdx);
+    const numInicio = total === 0 ? 0 : (inicioIdx + 1);
+    const numFim = fimIdx;
+
+    const linhas = mostrados.map(m => {
       const escopo = m.tema_id || m.projeto_id || '';
       return '<tr' + (m.ativo === false ? ' class="mb-inativo"' : '') + '>'
         // Nome e e-mail na mesma célula: são a mesma coisa — como se chama e
@@ -519,11 +533,30 @@
         + '</tr>';
     }).join('');
 
+    const paginacaoHTML = total > ITENS_POR_PAGINA ? ''
+      + '<div class="tb-paginacao" role="navigation" aria-label="Paginação de membros">'
+        + '<div class="tb-pag-resumo">Mostrando <strong>' + numInicio + '–' + numFim + '</strong> de <strong>' + total + '</strong> membros</div>'
+        + '<div class="tb-pag-botoes">'
+          + '<button type="button" class="tb-btn tb-btn-pag" data-pag="ant"'
+            + (pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">'
+            + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
+          + '<span class="tb-pag-info">Página <strong>' + pagina + '</strong> de <strong>' + totalPaginas + '</strong></span>'
+          + '<button type="button" class="tb-btn tb-btn-pag" data-pag="prox"'
+            + (pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="Próxima página">'
+            + 'Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
+          + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-pag="mais10"'
+            + (fimIdx >= total ? ' disabled' : '') + ' title="Expandir lista e mostrar mais 10 membros">'
+            + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Expandir +10</button>'
+        + '</div>'
+      + '</div>'
+      : '';
+
     return '<div class="tb-wrap"><table class="tb-tabela mb-tabela">'
       + '<thead><tr><th>Pessoa</th><th>Papel</th><th>Cargo e mandato</th>'
       + (iesFixa ? '' : '<th>IES</th>')
       + '<th><span class="cgt-so-leitor">Ações</span></th></tr></thead>'
-      + '<tbody>' + linhas + '</tbody></table></div>';
+      + '<tbody>' + linhas + '</tbody></table></div>'
+      + paginacaoHTML;
   }
 
   /**
@@ -535,7 +568,7 @@
    * convite" chamava a rotina duas vezes, mandando dois e-mails para a mesma
    * pessoa. Ouvindo na tabela, o listener antigo morre com o elemento antigo.
    */
-  function ligarLista(host, ctx) {
+  function ligarLista(host, ctx, iesFixa) {
     // Os cliques são ouvidos no CONTAINER da lista, e não na tabela nem no
     // host. A tabela é refeita a cada busca; o host sobrevive ao redesenho e
     // acumularia um ouvinte por render — foi assim que "Reenviar convite"
@@ -545,6 +578,38 @@
     if (!lista) return;
 
     lista.addEventListener('click', async (ev) => {
+      const btnAnt = ev.target.closest('[data-pag="ant"]');
+      if (btnAnt && !btnAnt.disabled) {
+        if (pagina > 1) {
+          pagina--;
+          acumulado = false;
+          lista.innerHTML = listaHTML(ctx.membros || [], iesFixa);
+          if (lista && lista.scrollIntoView) {
+            lista.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        }
+        return;
+      }
+
+      const btnProx = ev.target.closest('[data-pag="prox"]');
+      if (btnProx && !btnProx.disabled) {
+        pagina++;
+        acumulado = false;
+        lista.innerHTML = listaHTML(ctx.membros || [], iesFixa);
+        if (lista && lista.scrollIntoView) {
+          lista.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        return;
+      }
+
+      const btnMais10 = ev.target.closest('[data-pag="mais10"]');
+      if (btnMais10 && !btnMais10.disabled) {
+        pagina++;
+        acumulado = true;
+        lista.innerHTML = listaHTML(ctx.membros || [], iesFixa);
+        return;
+      }
+
       // Reenviar não refaz cadastro: manda de novo o mesmo aviso. E-mail que
       // se perde no spam não é motivo para desativar e cadastrar outra vez,
       // o que sujaria o histórico de um problema que é de entrega.
@@ -607,6 +672,8 @@
     if (busca && lista) {
       busca.addEventListener('input', () => {
         termo = busca.value;
+        pagina = 1;
+        acumulado = false;
         lista.innerHTML = listaHTML(membros, iesFixa);
       });
     }
@@ -651,6 +718,8 @@
 
     const membros = ctx.membros || [];
     termo = '';
+    pagina = 1;
+    acumulado = false;
 
     // O que se faz aqui todo dia é olhar quem está na rede; cadastrar é
     // eventual. Os oito campos ocupavam a tela inteira antes da lista, e o
@@ -691,7 +760,7 @@
       + '<div id="mb-lista">' + listaHTML(membros, iesFixa) + '</div>';
 
     ligarFormulario(host, ctx);
-    ligarLista(host, ctx);
+    ligarLista(host, ctx, iesFixa);
     ligarBarra(host, membros, iesFixa);
   }
 

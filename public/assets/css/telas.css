@@ -226,6 +226,87 @@
 .tb-mais:hover { border-color: var(--uc-primary, #2E7D32); color: var(--uc-primary, #2E7D32); }
 .tb-nada { font-size: 12.5px; color: var(--color-text-mid, #888); text-align: center; padding: 12px; }
 
+/* ── Paginação de tabela ───────────────────────────────────────────────────
+   Nas seções com muitos dados, mostra por padrão 10 itens por página com
+   opção de avançar para a próxima página ou expandir +10 registros. */
+.tb-paginacao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--color-bg-card, #fff);
+    border: 1px solid var(--color-border, #e0e0e0);
+    border-radius: 8px;
+    font-size: 12.5px;
+}
+.tb-pag-resumo {
+    color: var(--color-text-mid, #666);
+    font-size: 12px;
+}
+.tb-pag-resumo strong {
+    color: var(--color-text, #222);
+    font-weight: 600;
+}
+.tb-pag-botoes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.tb-btn-pag {
+    height: 30px;
+    padding: 5px 12px;
+    font-size: 12px;
+}
+.tb-btn-pag:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: var(--color-border, #e0e0e0);
+    color: var(--color-text-muted, #999);
+}
+.tb-pag-info {
+    font-size: 12px;
+    color: var(--color-text-mid, #666);
+    padding: 0 4px;
+    white-space: nowrap;
+}
+.tb-pag-info strong {
+    color: var(--color-text, #222);
+    font-weight: 600;
+}
+.tb-pag-mais {
+    border-style: dashed;
+}
+.tb-pag-mais:hover:not(:disabled) {
+    border-style: solid;
+}
+@media (max-width: 640px) {
+    .tb-paginacao {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        gap: 10px;
+    }
+    .tb-pag-botoes {
+        justify-content: center;
+    }
+}
+html.darkmode .tb-paginacao {
+    background: var(--color-surface, #222);
+    border-color: var(--color-border, #333);
+}
+html.darkmode .tb-pag-resumo,
+html.darkmode .tb-pag-info {
+    color: var(--color-text-mid, #aaa);
+}
+html.darkmode .tb-pag-resumo strong,
+html.darkmode .tb-pag-info strong {
+    color: var(--color-text, #eee);
+}
+
 .tb-texto { display: grid; gap: 14px; }
 .tb-texto-item h4 { margin: 0 0 3px; font-size: 12.5px; color: var(--color-text-mid, #555); }
 .tb-texto-item p { margin: 0; font-size: 13.5px; line-height: 1.6; }
