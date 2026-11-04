@@ -1273,6 +1273,95 @@
 
     ligarMascarasData(form);
 
+    // Auto-preenchimento por DOI em producao_cientifica (OpenAlex / Crossref)
+    if (cfg.colecao === 'producao_cientifica') {
+      const inpDoi = form.querySelector('input[name="doi"]');
+      if (inpDoi) {
+        let ultimoDoiBuscado = '';
+        inpDoi.addEventListener('change', async () => {
+          const raw = String(inpDoi.value || '').trim();
+          const m = /(10\.\d{4,9}\/[^\s"<>]+)/i.exec(raw);
+          if (!m) return;
+          const doi = m[1].replace(/[.,;)]+$/, '');
+          if (!doi || doi === ultimoDoiBuscado) return;
+          ultimoDoiBuscado = doi;
+
+          const inpTit = form.querySelector('[name="titulo"]');
+          const inpFonte = form.querySelector('[name="fonte"]');
+          const inpAno = form.querySelector('[name="ano"]');
+          const chkOa = form.querySelector('input[name="acesso_aberto"]');
+          const chkCoaut = form.querySelector('input[name="coautoria_internacional"]');
+
+          if (status) {
+            status.textContent = 'Buscando metadados do DOI…';
+            status.className = 'mb-status';
+          }
+          try {
+            let titulo = '';
+            let periodico = '';
+            let ano = '';
+            let isOa = null;
+            let isIntl = null;
+
+            const rOa = await fetch('https://api.openalex.org/works/doi:' + encodeURIComponent(doi));
+            if (rOa.ok) {
+              const w = await rOa.json();
+              titulo = w.title || w.display_name || '';
+              const loc = w.primary_location || {};
+              const src = loc.source || {};
+              periodico = src.display_name || (w.host_venue && w.host_venue.display_name) || src.host_organization_name || '';
+              ano = w.publication_year ? String(w.publication_year) : '';
+              if (w.open_access && typeof w.open_access.is_oa === 'boolean') isOa = w.open_access.is_oa;
+              const paises = new Set();
+              (w.authorships || []).forEach(a => {
+                (a.institutions || []).forEach(inst => {
+                  if (inst && inst.country_code) paises.add(inst.country_code);
+                });
+              });
+              if (paises.size > 0) {
+                isIntl = Array.from(paises).some(p => p !== 'BR');
+              }
+            } else {
+              const rCr = await fetch('https://api.crossref.org/works/' + encodeURIComponent(doi));
+              if (rCr.ok) {
+                const cr = await rCr.json();
+                const msg = (cr && cr.message) || {};
+                if (Array.isArray(msg.title) && msg.title[0]) {
+                  titulo = String(msg.title[0]).replace(/<[^>]+>/g, '').trim();
+                }
+                if (Array.isArray(msg['container-title']) && msg['container-title'][0]) {
+                  periodico = String(msg['container-title'][0]).trim();
+                }
+                const parts = msg.issued && msg.issued['date-parts'] && msg.issued['date-parts'][0];
+                if (Array.isArray(parts) && parts[0]) ano = String(parts[0]);
+              }
+            }
+
+            if (titulo && inpTit && (!inpTit.value.trim() || inpTit.value.startsWith('Artigo Científico Internacional ('))) {
+              inpTit.value = titulo;
+            }
+            if (periodico && inpFonte && (!inpFonte.value.trim() || inpFonte.value.includes('Periódico Internacional Indexado'))) {
+              inpFonte.value = periodico;
+            }
+            if (ano && inpAno && !inpAno.value.trim()) {
+              inpAno.value = ano;
+            }
+            if (isOa !== null && chkOa) chkOa.checked = isOa;
+            if (isIntl !== null && chkCoaut) chkCoaut.checked = isIntl;
+
+            if (status) {
+              status.textContent = titulo ? 'Metadados preenchidos pelo DOI.' : '';
+              status.className = 'mb-status';
+            }
+          } catch (_) {
+            if (status && status.textContent === 'Buscando metadados do DOI…') {
+              status.textContent = '';
+            }
+          }
+        });
+      }
+    }
+
     form.addEventListener('reset', () => {
       // O evento `reset` dispara ANTES de os campos serem limpos: lido aqui,
       // o valor ainda e' o antigo. A reavaliacao vai para a tarefa seguinte,

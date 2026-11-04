@@ -1,0 +1,110 @@
+"""
+producao_hooks.py — Enriquecimento automático por DOI ao gravar em producao_cientifica.
+
+Quando uma publicação é cadastrada/atualizada com DOI e sem título/veículo reais
+(ou com placeholder genérico), consulta OpenAlex / Crossref e atualiza o documento.
+"""
+
+import json
+import logging
+import re
+
+import requests
+from sqlalchemy import text
+
+from app.core.events import EventContext
+from app.db.session import SessionLocal
+
+
+logger = logging.getLogger(__name__)
+
+OPENALEX_URL = "https://api.openalex.org/works/doi:"
+CROSSREF_URL = "https://api.crossref.org/works/"
+HEADERS = {
+    "User-Agent": "Qaleph-Global/1.0 (mailto:global@qaleph.com)",
+    "Accept": "application/json",
+}
+
+
+def _extrair_doi(raw: str | None) -> str:
+    if not raw:
+        return ""
+    s = str(raw).strip()
+    m = re.search(r"(10\.\d{4,9}/[^\s\"<>]+)", s, re.I)
+    if not m:
+        return ""
+    doi = re.sub(r"\(0123456789.*$", "", m.group(1)).strip().rstrip(".,;)")
+    return doi.lower()
+
+
+def _precisa_enriquecer(dados: dict) -> bool:
+    titulo = str(dados.get("titulo") or "").strip()
+    fonte = str(dados.get("fonte") or dados.get("veiculo") or "").strip()
+    if not titulo or titulo.startswith("Artigo Científico Internacional ("):
+        return True
+    return bool(not fonte or fonte.startswith("Periódico Internacional Indexado"))
+
+
+def on_producao_write(ctx: EventContext) -> None:
+    if not ctx.after:
+        return
+    doi = _extrair_doi(ctx.after.get("doi"))
+    if not doi or not _precisa_enriquecer(ctx.after):
+        return
+
+    patch: dict = {}
+    try:
+        r = requests.get(OPENALEX_URL + doi, headers=HEADERS, timeout=10)
+        if r.status_code == 200:
+            w = r.json()
+            loc = w.get("primary_location") or {}
+            src = loc.get("source") or {}
+            titulo = w.get("title") or w.get("display_name") or ""
+            periodico = (
+                src.get("display_name")
+                or (w.get("host_venue") or {}).get("display_name")
+                or src.get("host_organization_name")
+                or ""
+            )
+            ano = str(w.get("publication_year") or "")
+            if titulo:
+                patch["titulo"] = titulo
+            if periodico:
+                patch["periodico"] = periodico
+                patch["fonte"] = periodico
+                patch["veiculo"] = periodico
+            if ano and not ctx.after.get("ano"):
+                patch["ano"] = ano
+            if w.get("id"):
+                patch["openalex_id"] = str(w["id"]).replace("https://openalex.org/", "")
+        else:
+            rc = requests.get(CROSSREF_URL + doi, headers=HEADERS, timeout=10)
+            if rc.status_code == 200:
+                msg = (rc.json() or {}).get("message") or {}
+                titulos = msg.get("title") or []
+                containers = msg.get("container-title") or []
+                titulo = re.sub(r"<[^>]+>", "", titulos[0]).strip() if titulos else ""
+                periodico = containers[0].strip() if containers else ""
+                if titulo:
+                    patch["titulo"] = titulo
+                if periodico:
+                    patch["periodico"] = periodico
+                    patch["fonte"] = periodico
+                    patch["veiculo"] = periodico
+    except Exception as exc:
+        logger.warning("Falha ao enriquecer DOI %s: %s", doi, exc)
+        return
+
+    if not patch:
+        return
+
+    with SessionLocal() as db:
+        db.execute(
+            text(
+                "UPDATE colecoes_documentos "
+                "SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW() "
+                "WHERE rede_id = :r AND colecao = 'producao_cientifica' AND doc_id = :id"
+            ),
+            {"r": ctx.rede, "id": ctx.doc_id, "patch": json.dumps(patch)},
+        )
+        db.commit()
