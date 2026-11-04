@@ -408,19 +408,45 @@
     }
 
     function renderHeader() {
+        let wrap = el('pn-topbar-info');
+        if (!wrap) {
+            const acoes = document.querySelector('.cgt-topbar-acoes');
+            if (acoes) {
+                wrap = document.createElement('div');
+                wrap.id = 'pn-topbar-info';
+                wrap.className = 'pn-topbar-info';
+                wrap.innerHTML = ''
+                    + '<div class="pn-topbar-meta">'
+                      + '<strong id="pn-periodo">—</strong>'
+                      + '<span id="pn-atualizado"></span>'
+                    + '</div>'
+                    + '<button type="button" class="pn-btn-pdf" id="pn-btn-pdf">'
+                      + '<i class="fi fi-rr-download" style="font-size:11px;" aria-hidden="true"></i> Exportar PDF'
+                    + '</button>'
+                    + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
+                acoes.insertBefore(wrap, acoes.firstChild);
+                bindPdf();
+            }
+        }
+
         const per = el('pn-periodo');
         const atu = el('pn-atualizado');
+        const pdfPer = el('pn-pdf-periodo');
+        const pdfAtu = el('pn-pdf-atualizado');
         const c = estado.config;
-        if (per) {
-            const ini = fmtMesAno(c && c.periodo_inicio);
-            const fim = fmtMesAno(c && c.periodo_fim);
-            per.textContent = ini && fim ? ini + ' — ' + fim : (ini || fim || '—');
-        }
-        if (atu) {
-            const dataRef = (c && c.atualizado_em)
-                || (estado.carregado ? dataMaisRecente() : null);
-            atu.textContent = 'Atualizado em ' + (dataRef ? fmtData(dataRef) : '—');
-        }
+
+        const ini = fmtMesAno(c && c.periodo_inicio);
+        const fim = fmtMesAno(c && c.periodo_fim);
+        const textoPeriodo = ini && fim ? ini + ' — ' + fim : (ini || fim || '—');
+
+        const dataRef = (c && c.atualizado_em)
+            || (estado.carregado ? dataMaisRecente() : null);
+        const textoAtualizado = 'Atualizado em ' + (dataRef ? fmtData(dataRef) : '—');
+
+        if (per) per.textContent = textoPeriodo;
+        if (atu) atu.textContent = textoAtualizado;
+        if (pdfPer) pdfPer.textContent = textoPeriodo;
+        if (pdfAtu) pdfAtu.textContent = textoAtualizado;
     }
 
     /* ============================================================
@@ -1805,7 +1831,8 @@
 
     function bindPdf() {
         const btn = el('pn-btn-pdf');
-        if (!btn) return;
+        if (!btn || btn.dataset.boundPdf) return;
+        btn.dataset.boundPdf = '1';
         btn.addEventListener('click', async () => {
             btn.disabled = true;
             btn.innerHTML = '<i class="fi fi-rr-spinner" style="font-size:11px;animation:spin 1s linear infinite;" aria-hidden="true"></i> Gerando...';

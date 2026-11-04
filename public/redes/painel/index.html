@@ -32,15 +32,17 @@
 <body>
 
 <main id="conteudo" class="pn-main">
-    <header class="pn-header">
-        <div class="pn-header-dir">
-            <strong id="pn-periodo">—</strong>
-            <span id="pn-atualizado"></span>
+    <!-- Cabeçalho exclusivo para geração de PDF (oculto na visualização em tela) -->
+    <div class="pn-pdf-header" style="display:none; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #ddd; padding-bottom:10px;">
+        <div>
+            <h1 style="font-size:18px; margin:0; font-weight:700;">Painel de Acompanhamento · Rede GAIA</h1>
+            <span style="font-size:12px; color:#555;">Edital CAPES Global 13/2025</span>
         </div>
-        <button type="button" class="pn-btn-pdf" id="pn-btn-pdf">
-            <i class="fi fi-rr-download" style="font-size:11px;" aria-hidden="true"></i> Exportar PDF
-        </button>
-    </header>
+        <div style="text-align:right;">
+            <strong id="pn-pdf-periodo" style="font-size:13px; display:block;">—</strong>
+            <span id="pn-pdf-atualizado" style="font-size:11px; color:#666;"></span>
+        </div>
+    </div>
 
     <div id="pn-body">
 
