@@ -176,6 +176,7 @@ def listar_documentos(
     """Retorna documentos de uma coleção semi-estruturada do PostgreSQL (retrocompatibilidade)."""
     _validar_colecao(colecao, db)
 
+    limite_efetivo = min(limite, 500) if colecao == "producao_cientifica" else limite
     rows = db.execute(
         text("""
             SELECT doc_id, dados, atualizado_em FROM colecoes_documentos
@@ -183,7 +184,7 @@ def listar_documentos(
             ORDER BY doc_id
             LIMIT :lim
         """),
-        {"r": rede, "c": colecao, "lim": limite},
+        {"r": rede, "c": colecao, "lim": limite_efetivo},
     ).fetchall()
 
     documentos = []

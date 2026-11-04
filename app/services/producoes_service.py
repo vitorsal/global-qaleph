@@ -5,6 +5,7 @@ Modo de Acompanhamento e Gestão da Execução da Rede Aprovada (registros ilimi
 """
 
 import math
+import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -109,6 +110,7 @@ def criar_producao(
     db.add(producao)
     db.commit()
     db.refresh(producao)
+    invalidar_cache_producoes(rede_id)
     return producao
 
 
@@ -136,6 +138,7 @@ def atualizar_producao(
     p.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(p)
+    invalidar_cache_producoes(rede_id)
     return p
 
 
@@ -144,6 +147,7 @@ def deletar_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> None:
     p = obter_producao(db, rede_id, producao_id)
     db.delete(p)
     db.commit()
+    invalidar_cache_producoes(rede_id)
 
 
 def obter_estatisticas_producoes(db: Session, rede_id: str) -> EstatisticasProducoesResponse:
@@ -209,8 +213,95 @@ def obter_estatisticas_producoes(db: Session, rede_id: str) -> EstatisticasProdu
     )
 
 
+_CACHE_CONSOLIDADO: dict[str, tuple[float, dict]] = {}
+_CACHE_EVOLUCAO: dict[str, tuple[float, dict]] = {}
+_CACHE_RESUMO_PAINEL: dict[str, tuple[float, dict]] = {}
+CACHE_TTL_SEGUNDOS = 3600  # 1 hora em memória para respostas instantâneas (<1ms)
+
+
+def invalidar_cache_producoes(rede_id: str | None = None):
+    """Invalida caches em memória quando há escrita de produção."""
+    if rede_id:
+        _CACHE_CONSOLIDADO.pop(rede_id, None)
+        _CACHE_EVOLUCAO.pop(rede_id, None)
+        _CACHE_RESUMO_PAINEL.pop(rede_id, None)
+    else:
+        _CACHE_CONSOLIDADO.clear()
+        _CACHE_EVOLUCAO.clear()
+        _CACHE_RESUMO_PAINEL.clear()
+
+
+def obter_resumo_painel(db: Session, rede_id: str) -> dict:
+    """Retorna contadores e métricas ultraleves de produção para o Painel Geral (substitui download de 44MB)."""
+    agora = time.time()
+    if rede_id in _CACHE_RESUMO_PAINEL:
+        t, res = _CACHE_RESUMO_PAINEL[rede_id]
+        if agora - t < CACHE_TTL_SEGUNDOS:
+            return res
+
+    query = text("""
+        SELECT
+            COUNT(*) as detectadas,
+            COUNT(*) FILTER (WHERE dados->>'status' = 'validado' OR dados->>'status' IS NULL) as validadas,
+            COUNT(*) FILTER (WHERE dados->>'coautoria_internacional' IN ('true', 't', '1') OR dados->>'coautoria' = 'internacional') as coautoria_intl,
+            COUNT(*) FILTER (WHERE dados->>'cita_capes' IN ('true', 't', '1', 'cita')) as citam_capes,
+            COUNT(*) FILTER (WHERE dados->>'cita_capes' IN ('false', 'f', '0', 'nao_cita')) as sem_citacao,
+            COUNT(*) FILTER (WHERE dados->>'tipo' = 'artigo' OR dados->>'tipo' IS NULL) as tipo_artigo,
+            COUNT(*) FILTER (WHERE dados->>'tipo' = 'livro') as tipo_livro,
+            COUNT(*) FILTER (WHERE dados->>'tipo' = 'capitulo') as tipo_capitulo,
+            COUNT(*) FILTER (WHERE dados->>'tipo' IN ('trabalho_evento', 'anais')) as tipo_trabalho_evento,
+            COUNT(*) FILTER (WHERE dados->>'tipo' = 'tecnica') as tipo_tecnica,
+            COUNT(*) FILTER (WHERE dados->>'tipo' NOT IN ('artigo', 'livro', 'capitulo', 'trabalho_evento', 'anais', 'tecnica') AND dados->>'tipo' IS NOT NULL) as tipo_outro
+        FROM colecoes_documentos
+        WHERE rede_id = :r
+          AND colecao = 'producao_cientifica';
+    """)
+    row = db.execute(query, {"r": rede_id}).fetchone()
+    if not row:
+        res = {
+            "detectadas": 0,
+            "validadas": 0,
+            "coautoria_intl": 0,
+            "citam_capes": 0,
+            "sem_citacao": 0,
+            "tipos": {
+                "artigo": 0,
+                "livro": 0,
+                "capitulo": 0,
+                "trabalho_evento": 0,
+                "tecnica": 0,
+                "outro": 0,
+            },
+        }
+    else:
+        res = {
+            "detectadas": int(row.detectadas or 0),
+            "validadas": int(row.validadas or 0),
+            "coautoria_intl": int(row.coautoria_intl or 0),
+            "citam_capes": int(row.citam_capes or 0),
+            "sem_citacao": int(row.sem_citacao or 0),
+            "tipos": {
+                "artigo": int(row.tipo_artigo or 0),
+                "livro": int(row.tipo_livro or 0),
+                "capitulo": int(row.tipo_capitulo or 0),
+                "trabalho_evento": int(row.tipo_trabalho_evento or 0),
+                "tecnica": int(row.tipo_tecnica or 0),
+                "outro": int(row.tipo_outro or 0),
+            },
+        }
+
+    _CACHE_RESUMO_PAINEL[rede_id] = (agora, res)
+    return res
+
+
 def obter_consolidado_diagnostico(db: Session, rede_id: str) -> dict:
     """Retorna a tabela consolidada de evidências da linha de base (2017-2024) por IES."""
+    agora = time.time()
+    if rede_id in _CACHE_CONSOLIDADO:
+        t, cache_res = _CACHE_CONSOLIDADO[rede_id]
+        if agora - t < CACHE_TTL_SEGUNDOS:
+            return cache_res
+
     query = text("""
         SELECT
             d.sigla as ies,
@@ -280,7 +371,7 @@ def obter_consolidado_diagnostico(db: Session, rede_id: str) -> dict:
     pct_coaut_geral = round((total_coautoria / total_geral * 100.0), 1) if total_geral > 0 else 0.0
     pct_veic_geral = round((total_veiculo / total_geral * 100.0), 1) if total_geral > 0 else 0.0
 
-    return {
+    resultado = {
         "rede_id": rede_id,
         "periodo": "2017 a 2024",
         "total_geral": total_geral,
@@ -290,6 +381,8 @@ def obter_consolidado_diagnostico(db: Session, rede_id: str) -> dict:
         "pct_veiculo_geral": pct_veic_geral,
         "itens": itens,
     }
+    _CACHE_CONSOLIDADO[rede_id] = (agora, resultado)
+    return resultado
 
 
 def listar_artigos_scopus(
@@ -374,6 +467,12 @@ def listar_artigos_scopus(
 
 def obter_evolucao_anual(db: Session, rede_id: str) -> dict:
     """Retorna a evolução anual (2017 a 2024) da produção e indicadores da D6 para a rede e por IES."""
+    agora = time.time()
+    if rede_id in _CACHE_EVOLUCAO:
+        t, cache_res = _CACHE_EVOLUCAO[rede_id]
+        if agora - t < CACHE_TTL_SEGUNDOS:
+            return cache_res
+
     query = text("""
         SELECT
             COALESCE(dados->>'ies', 'Desconhecido') as ies,
@@ -457,10 +556,12 @@ def obter_evolucao_anual(db: Session, rede_id: str) -> dict:
             )
         por_ies_formatado[ies] = lista_ies
 
-    return {
+    resultado = {
         "rede_id": rede_id,
         "periodo": "2017 a 2024",
         "anos": anos_ordenados,
         "rede_geral": rede_geral,
         "por_ies": por_ies_formatado,
     }
+    _CACHE_EVOLUCAO[rede_id] = (agora, resultado)
+    return resultado

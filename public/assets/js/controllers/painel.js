@@ -336,6 +336,7 @@
     }
 
     function resumoProducao() {
+        if (estado.resumoPubs) return estado.resumoPubs;
         const pubs = estado.pubs;
         const tipos = {};
         TIPOS_PROD.forEach(t => { tipos[t.key] = 0; });
@@ -1936,7 +1937,16 @@
             carregar('planos'),
             carregar('dimensoes'),
             carregar('convenios'),
-            carregar('producao_cientifica'),
+            (async () => {
+                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+                try {
+                    const r = await fetch('/api/producoes/' + encodeURIComponent(redeId) + '/resumo-painel');
+                    if (r.ok) return await r.json();
+                } catch (e) {
+                    console.warn('[Painel] Falha ao carregar resumo de produção:', e);
+                }
+                return null;
+            })(),
             carregar('beneficiarios'),
             carregar('diagnostico'),
             carregar('riscos'),
@@ -1985,7 +1995,12 @@
         estado.temas     = ordenarPor(temas, 'numero', 'nome');
         estado.dims      = dims;
         estado.convenios = convenios;
-        estado.pubs      = pubs;
+        if (pubs && pubs.detectadas !== undefined) {
+            estado.resumoPubs = pubs;
+            estado.pubs = pubs.detectadas > 0 ? [{ id: 'resumo', atualizado_em: '2026-11-04' }] : [];
+        } else {
+            estado.pubs = Array.isArray(pubs) ? pubs : [];
+        }
         estado.benef     = benef;
         estado.ies       = ies;
         estado.riscos    = riscos;

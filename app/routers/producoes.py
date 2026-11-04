@@ -56,6 +56,18 @@ def obter_evolucao_anual_endpoint(
 
 
 @router.get(
+    "/{rede_id}/resumo-painel",
+    summary="Resumo consolidado ultraleve para o Painel Geral (substitui download de 44MB)",
+)
+def obter_resumo_painel_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+) -> dict:
+    """Retorna métricas agregadas ultraleves (<1KB) para o card de Produção do Painel Geral."""
+    return producoes_service.obter_resumo_painel(db=db, rede_id=rede_id)
+
+
+@router.get(
     "/{rede_id}/artigos",
     response_model=ArtigosPaginadosResponse,
     summary="Lista paginada e filtrada de artigos Scopus da linha de base",
