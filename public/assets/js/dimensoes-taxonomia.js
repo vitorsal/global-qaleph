@@ -296,7 +296,6 @@
             { campo: 'papel', label: 'Papel' },
             { campo: 'status', label: 'Status', tipo: 'badge' },
             { campo: 'data_envio', label: 'Envio', tipo: 'data' },
-            { campo: 'alinhamento_pdi', label: 'Alinhado ao PDI', tipo: 'sim_nao' },
           ],
         },
         {

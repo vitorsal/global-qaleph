@@ -161,8 +161,7 @@ window.CGT_RELATORIOS = [
         "campos": [
           "ies",
           "status",
-          "data_envio",
-          "alinhamento_pdi"
+          "data_envio"
         ],
         "porque": "PEI de cada IES",
         "herdada_de": null
@@ -669,8 +668,7 @@ window.CGT_RELATORIOS = [
         "campos": [
           "ies",
           "status",
-          "data_envio",
-          "alinhamento_pdi"
+          "data_envio"
         ],
         "porque": "PEI de cada IES",
         "herdada_de": "relatorio_anual"
@@ -1210,8 +1208,7 @@ window.CGT_RELATORIOS = [
         "campos": [
           "ies",
           "status",
-          "data_envio",
-          "alinhamento_pdi"
+          "data_envio"
         ],
         "porque": "PEI de cada IES",
         "herdada_de": "relatorio_anual"
@@ -1716,8 +1713,7 @@ window.CGT_RELATORIOS = [
         "campos": [
           "ies",
           "status",
-          "alinhamento_pdi",
-          "pdi_referencia"
+          "data_envio"
         ],
         "porque": "PEI institucionalizado",
         "herdada_de": null
