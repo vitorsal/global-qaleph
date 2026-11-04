@@ -777,47 +777,28 @@
     }
 
     /* ============================================================
-     * Render: Area 2.5 — Orcamento por tema e IES
+     * Render: Area 2.5 — Dashboard Executivo de Orcamento
      * ============================================================ */
 
-    function barraExec(aprovado, executado) {
-        const p = pct(executado, aprovado);
-        const c = cor(p >= 50 ? '#2E7D32' : p >= 25 ? '#d97706' : '#c0392b');
-        return `<div class="pn-orc-exec-bar">
-            <div class="pn-orc-exec-track"><div class="pn-orc-exec-fill" style="width:${clampPct(p)}%;background:${c}"></div></div>
-            <span class="pn-orc-exec-pct" style="color:${c}">${p}%</span>
-        </div>`;
-    }
+    const RUBRICA_INFO = {
+        bolsas:              { nome: 'Bolsas',                 cor: '#1E88E5' },
+        missoes_trabalho:    { nome: 'Missões de trabalho',    cor: '#2E7D32' },
+        manutencao_projetos: { nome: 'Manutenção de projetos', cor: '#8D6E63' },
+        acoes_institucionais:{ nome: 'Ações institucionais',   cor: '#C8A951' },
+    };
 
-    function linhasOrcamento(lista, subtituloDe) {
-        const totalAprov = soma(lista, 'aprovado');
-        const totalExec  = soma(lista, 'executado');
-        let html = lista.map(o => {
-            const aprovado = n0(o.aprovado);
-            const executado = n0(o.executado);
-            return `<tr>
-                <td class="pn-orc-nome">${esc(o.nome)}<br><span class="pn-orc-coord">${subtituloDe(o, totalAprov)}</span></td>
-                <td>${esc(fmtMoeda(aprovado))}</td>
-                <td>${esc(fmtMoeda(executado))}</td>
-                <td>${esc(fmtMoeda(aprovado - executado))}</td>
-                <td>${barraExec(aprovado, executado)}</td>
-            </tr>`;
-        }).join('');
-        html += `<tr class="pn-orc-total-row">
-            <td>Total</td>
-            <td>${esc(fmtMoeda(totalAprov))}</td>
-            <td>${esc(fmtMoeda(totalExec))}</td>
-            <td>${esc(fmtMoeda(totalAprov - totalExec))}</td>
-            <td>${barraExec(totalAprov, totalExec)}</td>
-        </tr>`;
-        return html;
+    function infoRubrica(r) {
+        const k = String(r || '').trim();
+        if (RUBRICA_INFO[k]) return RUBRICA_INFO[k];
+        return {
+            nome: k ? k.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) : 'Outras',
+            cor: '#607D8B',
+        };
     }
 
     function renderOrcamento() {
-        const resumo   = el('pn-orc-resumo');
-        const grid     = el('pn-orc-grid');
-        const temaBody = el('pn-orc-tema-body');
-        const iesBody  = el('pn-orc-ies-body');
+        const resumo = el('pn-orc-resumo');
+        const grid   = el('pn-orc-grid');
 
         if (!estado.carregado) {
             carregando(resumo, 'Carregando orçamento…');
@@ -827,20 +808,18 @@
 
         if (!estado.orcamento.length) {
             vazio(resumo, 'orcamento', 'uma linha por tema (escopo, nome, aprovado, executado)');
-            if (grid) grid.style.display = 'none';
-            if (temaBody) temaBody.innerHTML = '';
-            if (iesBody) iesBody.innerHTML = '';
+            if (grid) {
+                grid.style.display = 'none';
+                grid.innerHTML = '';
+            }
             return;
         }
         if (grid) grid.style.display = '';
 
-        const porTema = orcDe('tema');
-        const porIes  = orcDe('ies');
-
-        // O total do programa e a soma das linhas — nunca um numero gravado.
         const base = orcBase();
         const totalAprovado  = soma(base, 'aprovado');
         const totalExecutado = soma(base, 'executado');
+        const totalSaldo     = totalAprovado - totalExecutado;
         const pctExec = pct(totalExecutado, totalAprovado);
         const corExec = cor(pctExec >= 50 ? '#2E7D32' : pctExec >= 25 ? '#d97706' : '#c0392b');
 
@@ -848,32 +827,209 @@
             resumo.innerHTML = `
                 <div class="pn-orc-resumo-head">
                     <span>Orçamento total aprovado</span>
-                    <strong>${esc(fmtCurto(totalAprovado))}</strong>
+                    <strong>${esc(fmtMoeda(totalAprovado))} <small class="pn-orc-curto">(${esc(fmtCurto(totalAprovado))})</small></strong>
                 </div>
                 <div class="pn-orc-resumo-bar">
                     <div class="pn-orc-resumo-fill" style="width:${clampPct(pctExec)}%;background:${corExec}"></div>
                 </div>
                 <div class="pn-orc-resumo-labels">
-                    <span>Executado: <strong>${esc(fmtCurto(totalExecutado))}</strong> (${pctExec}%)</span>
-                    <span>Disponível: <strong>${esc(fmtCurto(totalAprovado - totalExecutado))}</strong></span>
+                    <span>Executado: <strong>${esc(fmtMoeda(totalExecutado))}</strong> (${pctExec}%)</span>
+                    <span>Disponível: <strong>${esc(fmtMoeda(totalSaldo))}</strong></span>
                 </div>
             `;
         }
 
-        if (temaBody) {
-            temaBody.innerHTML = porTema.length
-                ? linhasOrcamento(porTema, o => 'Coord.: ' + esc(o.coordenador || '—'))
-                : `<tr><td colspan="5" class="pn-orc-nome">Nenhum tema com orçamento lançado.</td></tr>`;
-        }
+        if (!grid) return;
 
-        if (iesBody) {
-            // Orcamento institucional do Comite Gestor: totais proprios,
-            // separados do total do programa.
-            iesBody.innerHTML = porIes.length
-                ? linhasOrcamento(porIes, (o, totalAprov) =>
-                    esc(o.papel || '—') + ' · ' + pct(o.aprovado, totalAprov) + '% do total')
-                : `<tr><td colspan="5" class="pn-orc-nome">Nenhuma IES com orçamento lançado.</td></tr>`;
-        }
+        // 1. Agregação por Rubrica
+        const mapRub = new Map();
+        base.forEach(o => {
+            const r = String(o.rubrica || 'outros').trim();
+            const cur = mapRub.get(r) || { key: r, aprovado: 0, executado: 0 };
+            cur.aprovado  += n0(o.aprovado);
+            cur.executado += n0(o.executado);
+            mapRub.set(r, cur);
+        });
+        const rubricas = Array.from(mapRub.values()).sort((a, b) => b.aprovado - a.aprovado);
+
+        const barraRubricas = rubricas.map(r => {
+            const p = totalAprovado > 0 ? (r.aprovado / totalAprovado) * 100 : 0;
+            const info = infoRubrica(r.key);
+            if (p <= 0) return '';
+            return `<span class="pn-orc-seg" style="width:${p.toFixed(2)}%;background:${info.cor}" title="${esc(info.nome)}: ${esc(fmtMoeda(r.aprovado))} (${Math.round(p)}%)"></span>`;
+        }).join('');
+
+        const listaRubricas = rubricas.map(r => {
+            const p = pct(r.aprovado, totalAprovado);
+            const info = infoRubrica(r.key);
+            return `
+                <div class="pn-orc-kv-row">
+                    <span class="pn-orc-kv-lbl">
+                        <i class="pn-orc-dot" style="background:${info.cor}"></i>
+                        ${esc(info.nome)}
+                    </span>
+                    <span class="pn-orc-kv-val">
+                        <strong>${esc(fmtCurto(r.aprovado))}</strong>
+                        <small>${p}%</small>
+                    </span>
+                </div>
+            `;
+        }).join('');
+
+        // 2. Agregação por Exercício (Ano)
+        const mapAno = new Map();
+        base.forEach(o => {
+            const ano = Number(o.exercicio || o.ano);
+            const k = Number.isFinite(ano) && ano > 0 ? String(ano) : 'Sem ano';
+            const cur = mapAno.get(k) || { ano: k, aprovado: 0, executado: 0 };
+            cur.aprovado  += n0(o.aprovado);
+            cur.executado += n0(o.executado);
+            mapAno.set(k, cur);
+        });
+        const anos = Array.from(mapAno.values()).sort((a, b) => String(a.ano).localeCompare(String(b.ano)));
+        const maiorAno = Math.max(1, ...anos.map(a => a.aprovado));
+
+        const listaAnos = anos.map(a => {
+            const larg = clampPct((a.aprovado / maiorAno) * 100);
+            const pTotal = pct(a.aprovado, totalAprovado);
+            return `
+                <div class="pn-orc-ano-row">
+                    <span class="pn-orc-ano-lbl">${esc(a.ano)}</span>
+                    <div class="pn-orc-ano-bar-wrap">
+                        <div class="pn-orc-ano-bar" style="width:${larg}%"></div>
+                    </div>
+                    <span class="pn-orc-ano-val">
+                        <strong>${esc(fmtCurto(a.aprovado))}</strong>
+                        <small>${pTotal}%</small>
+                    </span>
+                </div>
+            `;
+        }).join('');
+
+        // 3. Agregação Consolidada por Tema (1 linha expansível por Tema)
+        const coordPorTema = new Map();
+        (estado.temas || []).forEach(t => {
+            if (t && t.nome && t.coordenador) coordPorTema.set(String(t.nome).trim(), String(t.coordenador).trim());
+        });
+
+        const mapTema = new Map();
+        orcDe('tema').forEach(o => {
+            const nome = String(o.tema || o.nome || 'Sem tema').trim();
+            const cur = mapTema.get(nome) || {
+                nome,
+                coordenador: o.coordenador || coordPorTema.get(nome) || '',
+                aprovado: 0,
+                executado: 0,
+                porAno: new Map(),
+                porRub: new Map(),
+            };
+            const ap = n0(o.aprovado);
+            const ex = n0(o.executado);
+            cur.aprovado  += ap;
+            cur.executado += ex;
+            if (!cur.coordenador && o.coordenador) cur.coordenador = o.coordenador;
+
+            const ano = Number(o.exercicio || o.ano);
+            if (Number.isFinite(ano) && ano > 0) {
+                cur.porAno.set(ano, (cur.porAno.get(ano) || 0) + ap);
+            }
+            const r = String(o.rubrica || 'outros').trim();
+            cur.porRub.set(r, (cur.porRub.get(r) || 0) + ap);
+            mapTema.set(nome, cur);
+        });
+
+        const temasConsolidados = Array.from(mapTema.values()).sort((a, b) => b.aprovado - a.aprovado);
+
+        const cardsTemas = temasConsolidados.map(t => {
+            const partPct = pct(t.aprovado, totalAprovado);
+            const execPct = pct(t.executado, t.aprovado);
+            const saldo   = t.aprovado - t.executado;
+
+            const fatiasRub = Array.from(t.porRub.entries())
+                .sort((a, b) => b[1] - a[1])
+                .map(([rKey, val]) => {
+                    const p = t.aprovado > 0 ? (val / t.aprovado) * 100 : 0;
+                    const info = infoRubrica(rKey);
+                    return p > 0
+                        ? `<span class="pn-orc-seg" style="width:${p.toFixed(2)}%;background:${info.cor}" title="${esc(info.nome)}: ${esc(fmtMoeda(val))}"></span>`
+                        : '';
+                }).join('');
+
+            const chipsAnos = Array.from(t.porAno.entries())
+                .sort((a, b) => a[0] - b[0])
+                .map(([ano, val]) => `
+                    <div class="pn-orc-det-chip">
+                        <span class="pn-orc-det-k">${esc(String(ano))}</span>
+                        <strong class="pn-orc-det-v">${esc(fmtMoeda(val))}</strong>
+                    </div>
+                `).join('');
+
+            const chipsRub = Array.from(t.porRub.entries())
+                .sort((a, b) => b[1] - a[1])
+                .map(([rKey, val]) => {
+                    const info = infoRubrica(rKey);
+                    return `
+                        <div class="pn-orc-det-chip">
+                            <span class="pn-orc-det-k"><i class="pn-orc-dot" style="background:${info.cor}"></i>${esc(info.nome)}</span>
+                            <strong class="pn-orc-det-v">${esc(fmtMoeda(val))}</strong>
+                        </div>
+                    `;
+                }).join('');
+
+            return `
+                <details class="pn-orc-tema-card">
+                    <summary class="pn-orc-tema-sum">
+                        <div class="pn-orc-tema-esq">
+                            <div class="pn-orc-tema-tit">${esc(t.nome)}</div>
+                            <div class="pn-orc-tema-sub">
+                                ${t.coordenador ? `Coord.: ${esc(t.coordenador)} · ` : ''}${partPct}% do orçamento · Executado: ${esc(fmtCurto(t.executado))} (${execPct}%)
+                            </div>
+                        </div>
+                        <div class="pn-orc-tema-meio" title="Composição por rubrica">
+                            <div class="pn-orc-stack-bar">${fatiasRub}</div>
+                        </div>
+                        <div class="pn-orc-tema-dir">
+                            <strong class="pn-orc-tema-val">${esc(fmtMoeda(t.aprovado))}</strong>
+                            <span class="pn-orc-tema-saldo">Saldo: ${esc(fmtCurto(saldo))}</span>
+                        </div>
+                        <i class="fi fi-rr-angle-small-down pn-orc-tema-chevron" aria-hidden="true"></i>
+                    </summary>
+                    <div class="pn-orc-tema-body">
+                        <div class="pn-orc-det-grupo">
+                            <div class="pn-orc-det-titulo">Teto por exercício (remanejamento entre anos vedado)</div>
+                            <div class="pn-orc-det-grid">${chipsAnos}</div>
+                        </div>
+                        <div class="pn-orc-det-grupo">
+                            <div class="pn-orc-det-titulo">Distribuição por rubrica no tema</div>
+                            <div class="pn-orc-det-grid">${chipsRub}</div>
+                        </div>
+                    </div>
+                </details>
+            `;
+        }).join('');
+
+        grid.innerHTML = `
+            <div class="pn-orc-dupla">
+                <div class="pn-orc-painel-box">
+                    <h3 class="pn-orc-subtitulo">Por rubrica de despesa</h3>
+                    <div class="pn-orc-stack-bar pn-orc-stack-bar--lg">${barraRubricas}</div>
+                    <div class="pn-orc-kv-list">${listaRubricas}</div>
+                </div>
+                <div class="pn-orc-painel-box">
+                    <h3 class="pn-orc-subtitulo">Teto anual por exercício</h3>
+                    <div class="pn-orc-ano-list">${listaAnos}</div>
+                </div>
+            </div>
+            ${temasConsolidados.length ? `
+                <div class="pn-orc-temas-bloco">
+                    <div class="pn-orc-temas-hdr">
+                        <h3 class="pn-orc-subtitulo" style="margin:0;">Consolidado por tema estratégico (${temasConsolidados.length})</h3>
+                        <span class="pn-orc-dica-clique">Clique em um tema para detalhar anos e rubricas</span>
+                    </div>
+                    <div class="pn-orc-temas-lista">${cardsTemas}</div>
+                </div>
+            ` : ''}
+        `;
     }
 
     /* ============================================================
