@@ -394,7 +394,7 @@
                 + '<i class="fi fi-rr-building" aria-hidden="true"></i>'
                 + '<strong>Nenhuma IES na Rede.</strong>'
                 + '<span>As instituições se cadastram em '
-                + '<a href="../configuracoes/">Configurações</a> — uma por vez, com a sigla.</span>'
+                + '<a href="../configuracoes/">Estrutura da Rede</a> — uma por vez, com a sigla.</span>'
                 + '</div>';
             return;
         }

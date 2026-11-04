@@ -142,7 +142,7 @@
               + '<label class="sp-campo" for="sp-texto">Conte o que houve'
                 + '<textarea id="sp-texto" name="texto" rows="5"'
                   + ' maxlength="' + LIMITE + '" required'
-                  + ' placeholder="Ex.: em Configurações, o botão Cadastrar IES '
+                  + ' placeholder="Ex.: em Estrutura da Rede, o botão Cadastrar IES '
                   + 'abre o formulário vazio."></textarea>'
               + '</label>'
               // Antes do botão, e não depois. Quem manda um chamado tem direito

@@ -39,6 +39,7 @@ window.CGT_DIC.es = {
     'Relatórios': 'Informes',
     'Instrumentos': 'Instrumentos',
     'Configurações': 'Configuración',
+    'Estrutura da Rede': 'Estructura de la Red',
     'Dimensões de avaliação': 'Dimensiones de evaluación',
     'Diagnóstico': 'Diagnóstico',
     'Convênios internacionais': 'Convenios internacionales',

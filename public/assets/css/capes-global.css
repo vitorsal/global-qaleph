@@ -2079,6 +2079,26 @@ body.has-cg-sidebar > main {
     max-width: none;
 }
 
+/* Respiro lateral uniforme em todas as telas: o conteudo nao encosta na
+   sidebar nem na borda direita. Especificidade (0,1,2) vence o `padding`
+   abreviado de cada `.xx-main`, sem precisar mexer tela a tela. */
+body.has-cg-sidebar > main {
+    padding-left: 48px;
+    padding-right: 48px;
+}
+@media (max-width: 1024px) {
+    body.has-cg-sidebar > main {
+        padding-left: 28px;
+        padding-right: 28px;
+    }
+}
+@media (max-width: 640px) {
+    body.has-cg-sidebar > main {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+}
+
 /* Titulo da pagina injetado na topbar (apos as logos + .nav-sep) */
 .cg-topbar-title {
     margin: 0;
