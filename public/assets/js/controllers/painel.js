@@ -346,9 +346,9 @@
         return {
             detectadas: pubs.length,
             validadas: pubs.filter(p => p && p.status === 'validado').length,
-            coautoria_intl: pubs.filter(p => p && p.coautoria === 'internacional').length,
-            citam_capes: pubs.filter(p => p && p.cita_capes === 'cita').length,
-            sem_citacao: pubs.filter(p => p && p.cita_capes === 'nao_cita').length,
+            coautoria_intl: pubs.filter(p => p && (p.coautoria === 'internacional' || p.coautoria === true || p.coautoria_internacional === true)).length,
+            citam_capes: pubs.filter(p => p && (p.cita_capes === 'cita' || p.cita_capes === true)).length,
+            sem_citacao: pubs.filter(p => p && (p.cita_capes === 'nao_cita' || p.cita_capes === false)).length,
             tipos,
         };
     }

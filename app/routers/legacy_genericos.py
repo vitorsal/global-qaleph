@@ -170,7 +170,7 @@ def _validar_colecao(colecao: str, db: Session) -> None:
 def listar_documentos(
     rede: str,
     colecao: str,
-    limite: int = Query(1000, le=5000),
+    limite: int = Query(50000, le=100000),
     db: Session = Depends(get_db),
 ):
     """Retorna documentos de uma coleção semi-estruturada do PostgreSQL (retrocompatibilidade)."""

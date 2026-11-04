@@ -281,7 +281,7 @@
                 if (doc.coautoria_internacional != null) val = doc.coautoria_internacional;
                 else if (doc.references && /coautoria/i.test(doc.references)) val = true;
             }
-            const positivo = val === true || val === 'sim' || val === 'true'
+            const positivo = val === true || val === 'sim' || val === 'true' || val === 'internacional'
                 || (val && typeof val === 'object' && Object.keys(val).length > 0);
             if (val === null || val === undefined || val === '') return '<td>—</td>';
             return '<td>' + (positivo
