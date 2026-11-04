@@ -748,6 +748,11 @@
      * Render: Area 2B — Producao cientifica
      * ============================================================ */
 
+    function fmtMilhar(n) {
+        if (n === null || n === undefined || isNaN(n)) return '0';
+        return Number(n).toLocaleString('pt-BR');
+    }
+
     function renderProducao() {
         const wrap = el('pn-producao');
         if (!wrap) return;
@@ -765,36 +770,36 @@
         const segs = TIPOS_PROD.map(t => {
             const n = p.tipos[t.key];
             if (!n) return '';
-            return `<span class="pn-bar-seg" style="flex:${n};background:${cor(t.cor)}" title="${esc(t.label)}: ${n}"></span>`;
+            return `<span class="pn-bar-seg" style="flex:${n};background:${cor(t.cor)}" title="${esc(t.label)}: ${fmtMilhar(n)}"></span>`;
         }).join('');
 
         const leg = TIPOS_PROD.map(t =>
-            `<span class="pn-leg-item"><i style="background:${cor(t.cor)}"></i>${esc(t.label)} <strong>${p.tipos[t.key]}</strong></span>`
+            `<span class="pn-leg-item"><i style="background:${cor(t.cor)}"></i>${esc(t.label)} <strong>${fmtMilhar(p.tipos[t.key])}</strong></span>`
         ).join('');
 
         wrap.innerHTML = `
             <div class="pn-prod-kpis">
                 <div class="pn-mini">
                     <div class="pn-mini-label">Publicações detectadas</div>
-                    <div class="pn-mini-val">${p.detectadas}</div>
+                    <div class="pn-mini-val">${fmtMilhar(p.detectadas)}</div>
                 </div>
                 <div class="pn-mini">
                     <div class="pn-mini-label">Validadas</div>
-                    <div class="pn-mini-val">${p.validadas} <span class="pn-mini-sub">(${pctVal}%)</span></div>
+                    <div class="pn-mini-val">${fmtMilhar(p.validadas)} <span class="pn-mini-sub">(${pctVal}%)</span></div>
                 </div>
                 <div class="pn-mini">
                     <div class="pn-mini-label">Coautoria internacional</div>
-                    <div class="pn-mini-val">${p.coautoria_intl} <span class="pn-mini-sub">(${pctCoa}%)</span></div>
+                    <div class="pn-mini-val">${fmtMilhar(p.coautoria_intl)} <span class="pn-mini-sub">(${pctCoa}%)</span></div>
                 </div>
                 <div class="pn-mini">
                     <div class="pn-mini-label">Citam a CAPES</div>
-                    <div class="pn-mini-val">${p.citam_capes} <span class="pn-mini-sub pn-mini-sub--danger">· ${p.sem_citacao} sem</span></div>
+                    <div class="pn-mini-val">${fmtMilhar(p.citam_capes)} <span class="pn-mini-sub pn-mini-sub--danger">· ${fmtMilhar(p.sem_citacao)} sem</span></div>
                 </div>
             </div>
             <div class="pn-prod-barra">
                 <div class="pn-prod-barra-head">
                     <span>Publicações por tipo</span>
-                    <span class="pn-prod-barra-total">${totalTipos} total</span>
+                    <span class="pn-prod-barra-total">${fmtMilhar(totalTipos)} total</span>
                 </div>
                 <div class="pn-bar">${segs}</div>
                 <div class="pn-leg">${leg}</div>
