@@ -833,7 +833,7 @@ html.darkmode .pn-b-row--pend { background: rgba(244, 135, 113, 0.06); }
 .pn-orc-dash {
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    gap: 80px;
 }
 .pn-orc-dupla {
     display: grid;
