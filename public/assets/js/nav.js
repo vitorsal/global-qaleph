@@ -68,6 +68,7 @@
     // dizia a ninguem que esta e' a tela que vigia o prazo do 25.3 — o
     // unico que pode suspender a liberacao dos recursos.
     'instrumentos':               { titleId: 'in-titulo', title: 'Termos e comprovação' },
+    'estrutura':                  { titleId: 'cf-titulo', title: 'Estrutura da Rede' },
     'configuracoes':              { titleId: 'cf-titulo', title: 'Estrutura da Rede' },
 
     // Telas secundárias / de apoio:
@@ -204,7 +205,7 @@
     // governanca da rede, mas quem administra o cadastro e o dado nominal e' a
     // instancia administrativa — e e' ela, so' ela, que a callable aceita.
     { id: 'ajustes', titulo: null, separar: true, itens: [
-      { key: 'configuracoes', icon: 'fi-rr-sitemap', label: 'Estrutura da Rede',
+      { key: 'estrutura', icon: 'fi-rr-sitemap', label: 'Estrutura da Rede',
         papeis: ['comite_administrativo'] },
     ] },
   ];

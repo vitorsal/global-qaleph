@@ -32,7 +32,7 @@
     'painel', 'meus-dados', 'dimensoes', 'dimensao', 'diagnostico', 'plano-acao',
     'convenios', 'mobilidade', 'curriculo-internacional', 'producao-cientifica',
     'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
-    'relatorios', 'orcamento', 'instrumentos', 'configuracoes', 'comite-gestor',
+    'relatorios', 'orcamento', 'instrumentos', 'estrutura', 'configuracoes', 'comite-gestor',
 
     // As paginas juridicas e tutoriais publicos (`/privacidade`, `/termos`, `/tutorial-assinatura-externa`, `/acessibilidade`).
     // Sao arquivos estaticos em /institucional/ atendidos transparentemente pelo Nginx.

@@ -14,14 +14,21 @@ import logging
 from sqlalchemy import text
 
 from app.core.database import SessionLocal
-from app.tasks.lib.contexto_db import redes_ativas
-from app.services.notificacao_service import (
-    AlvoNotificacao, Mensagem, notificar, get_rede_info,
-    listar_membros_ativos,
-)
 from app.services.email_templates import (
-    destaque, lista, paragrafo, url_modulo,
+    destaque,
+    lista,
+    paragrafo,
+    url_modulo,
 )
+from app.services.notificacao_service import (
+    AlvoNotificacao,
+    Mensagem,
+    get_rede_info,
+    listar_membros_ativos,
+    notificar,
+)
+from app.tasks.lib.contexto_db import redes_ativas
+
 
 logger = logging.getLogger(__name__)
 
@@ -53,9 +60,18 @@ def executar():
                 membros = listar_membros_ativos(db, rede)
 
                 pendentes = [
-                    (m, falta_no_vinculo({"nome": m.nome, "ies_origem": getattr(m, "ies_origem", None),
-                                          "papel": m.papel, "documento": getattr(m, "documento", None),
-                                          **_dados_membro(db, rede, m.uid)}))
+                    (
+                        m,
+                        falta_no_vinculo(
+                            {
+                                "nome": m.nome,
+                                "ies_origem": getattr(m, "ies_origem", None),
+                                "papel": m.papel,
+                                "documento": getattr(m, "documento", None),
+                                **_dados_membro(db, rede, m.uid),
+                            }
+                        ),
+                    )
                     for m in membros
                 ]
                 pendentes = [(m, falta) for m, falta in pendentes if falta]
@@ -86,7 +102,7 @@ def executar():
                                     "Abra Configurações e complete. Leva menos de um minuto."
                                 )
                             ),
-                            link=url_modulo(rede, "configuracoes"),
+                            link=url_modulo(rede, "estrutura"),
                         ),
                     )
                 logger.info("[cadastros] %s: %d vinculo(s) incompleto(s)", rede, len(pendentes))

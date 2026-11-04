@@ -69,9 +69,9 @@
         documentos: '../instrumentos/',
         reunioes: '../instrumentos/',
 
-        membros: '../configuracoes/',
-        beneficiarios: '../configuracoes/',
-        redes: '../configuracoes/',
+        membros: '../estrutura/',
+        beneficiarios: '../estrutura/',
+        redes: '../estrutura/',
     };
 
     const NIVEL_LABEL = {

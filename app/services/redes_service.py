@@ -39,6 +39,7 @@ SLUGS_RESERVADOS = {
     "relatorios",
     "orcamento",
     "instrumentos",
+    "estrutura",
     "configuracoes",
     "comite-gestor",
     "api",

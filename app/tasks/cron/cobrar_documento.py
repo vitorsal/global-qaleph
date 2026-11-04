@@ -12,26 +12,32 @@ sozinha quando o documento chega.
 
 import json
 import logging
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from sqlalchemy import text
 
 from app.core.database import SessionLocal
-from app.tasks.lib.contexto_db import redes_ativas
-from app.services.notificacao_service import (
-    AlvoNotificacao, Mensagem, enviar_notificacao, Destinatario, get_rede_info,
-)
 from app.services.email_templates import (
-    paragrafo, paragrafo_html, destaque, url_modulo,
+    destaque,
+    paragrafo,
+    paragrafo_html,
+    url_modulo,
 )
+from app.services.notificacao_service import (
+    Destinatario,
+    Mensagem,
+    enviar_notificacao,
+    get_rede_info,
+)
+from app.tasks.lib.contexto_db import redes_ativas
+
 
 logger = logging.getLogger(__name__)
 
 MARCOS = {3, 2, 1, 0}
 
 
-def pendencia_do_documento(m: dict, hoje: str) -> Optional[dict]:
+def pendencia_do_documento(m: dict, hoje: str) -> dict | None:
     """O que fazer com este membro hoje. Função pura e exportada (para testes)."""
     prazo = m.get("documento_prazo")
     if not isinstance(prazo, str) or len(prazo) != 10:
@@ -40,10 +46,9 @@ def pendencia_do_documento(m: dict, hoje: str) -> Optional[dict]:
     if isinstance(doc, dict) and doc.get("arquivo"):
         return None
     try:
-        diff_ms = (
-            datetime.strptime(prazo, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-            - datetime.strptime(hoje, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-        )
+        diff_ms = datetime.strptime(prazo, "%Y-%m-%d").replace(tzinfo=UTC) - datetime.strptime(
+            hoje, "%Y-%m-%d"
+        ).replace(tzinfo=UTC)
         dias = diff_ms.days
     except (ValueError, TypeError):
         return None
@@ -52,6 +57,7 @@ def pendencia_do_documento(m: dict, hoje: str) -> Optional[dict]:
 
 def _hoje_sp() -> str:
     from zoneinfo import ZoneInfo
+
     return datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
 
 
@@ -99,13 +105,13 @@ def executar():
 
                     nome = str(m.get("nome") or m.get("email") or doc_id)
                     email = str(m.get("email") or "").strip()
-                    link = url_modulo(rede, "configuracoes")
+                    link = url_modulo(rede, "estrutura")
 
                     if achado["suspender"] and m.get("ativo") is not False:
                         patch = {
                             "ativo": False,
                             "suspenso_por": "documento",
-                            "suspenso_em": datetime.now(timezone.utc).isoformat(),
+                            "suspenso_em": datetime.now(UTC).isoformat(),
                         }
                         db.execute(
                             text(
@@ -119,32 +125,37 @@ def executar():
                         suspensos += 1
 
                         dests = [Destinatario(uid=doc_id, nome=nome, email=email)]
-                        enviar_notificacao(db, rede, dests, Mensagem(
-                            tipo="membro_suspenso",
-                            titulo=f"Acesso suspenso — falta o documento do seu papel na {sigla}",
-                            assunto=f"Acesso suspenso — falta o documento do seu papel na {sigla}",
-                            resumo="O prazo de tres dias venceu sem o envio da comprovacao.",
-                            corpo_html=(
-                                paragrafo_html(
-                                    f"O seu acesso a rede <strong>{sigla}</strong> esta suspenso porque "
-                                    "o documento que comprova o seu papel nao foi enviado dentro do "
-                                    "prazo de tres dias."
-                                )
-                                + destaque(
-                                    "O acesso volta assim que o documento chegar",
-                                    paragrafo(
-                                        "Nada foi apagado: o vinculo e o historico continuam "
-                                        "onde estavam, e anexar a comprovacao reativa sem recadastrar."
-                                    ),
-                                    "aviso",
-                                )
-                                + paragrafo(
-                                    "Fale com quem administra a rede para anexar a ata, "
-                                    "portaria ou oficio que designou voce."
-                                )
+                        enviar_notificacao(
+                            db,
+                            rede,
+                            dests,
+                            Mensagem(
+                                tipo="membro_suspenso",
+                                titulo=f"Acesso suspenso — falta o documento do seu papel na {sigla}",
+                                assunto=f"Acesso suspenso — falta o documento do seu papel na {sigla}",
+                                resumo="O prazo de tres dias venceu sem o envio da comprovacao.",
+                                corpo_html=(
+                                    paragrafo_html(
+                                        f"O seu acesso a rede <strong>{sigla}</strong> esta suspenso porque "
+                                        "o documento que comprova o seu papel nao foi enviado dentro do "
+                                        "prazo de tres dias."
+                                    )
+                                    + destaque(
+                                        "O acesso volta assim que o documento chegar",
+                                        paragrafo(
+                                            "Nada foi apagado: o vinculo e o historico continuam "
+                                            "onde estavam, e anexar a comprovacao reativa sem recadastrar."
+                                        ),
+                                        "aviso",
+                                    )
+                                    + paragrafo(
+                                        "Fale com quem administra a rede para anexar a ata, "
+                                        "portaria ou oficio que designou voce."
+                                    )
+                                ),
+                                link=link,
                             ),
-                            link=link,
-                        ))
+                        )
                         continue
 
                     if achado["avisar"] and m.get("ativo") is not False:
@@ -156,37 +167,45 @@ def executar():
                             else f"faltam {dias} {'dia' if dias == 1 else 'dias'}"
                         )
                         dests = [Destinatario(uid=doc_id, nome=nome, email=email)]
-                        enviar_notificacao(db, rede, dests, Mensagem(
-                            tipo="membro_documento",
-                            titulo=f"Falta o documento do seu papel na {sigla} — {quanto}",
-                            assunto=f"Falta o documento do seu papel na {sigla} — {quanto}",
-                            resumo="Sem a comprovacao, o acesso e suspenso ao fim do prazo.",
-                            corpo_html=(
-                                paragrafo_html(
-                                    f"Voce foi cadastrado na rede <strong>{sigla}</strong>, e o papel "
-                                    "que voce recebe precisa da comprovacao formal — a ata, a portaria "
-                                    "ou o oficio que designou voce."
-                                )
-                                + destaque(
-                                    f"{quanto[0].upper()}{quanto[1:]}",
-                                    paragrafo(
-                                        "Passado o prazo, o acesso e suspenso ate o documento "
-                                        "chegar. Nada e apagado."
-                                    ),
-                                    "aviso",
-                                )
-                                + paragrafo(
-                                    "Quem administra a rede anexa o documento pela tela de "
-                                    "Configuracoes, em Membros."
-                                )
+                        enviar_notificacao(
+                            db,
+                            rede,
+                            dests,
+                            Mensagem(
+                                tipo="membro_documento",
+                                titulo=f"Falta o documento do seu papel na {sigla} — {quanto}",
+                                assunto=f"Falta o documento do seu papel na {sigla} — {quanto}",
+                                resumo="Sem a comprovacao, o acesso e suspenso ao fim do prazo.",
+                                corpo_html=(
+                                    paragrafo_html(
+                                        f"Voce foi cadastrado na rede <strong>{sigla}</strong>, e o papel "
+                                        "que voce recebe precisa da comprovacao formal — a ata, a portaria "
+                                        "ou o oficio que designou voce."
+                                    )
+                                    + destaque(
+                                        f"{quanto[0].upper()}{quanto[1:]}",
+                                        paragrafo(
+                                            "Passado o prazo, o acesso e suspenso ate o documento "
+                                            "chegar. Nada e apagado."
+                                        ),
+                                        "aviso",
+                                    )
+                                    + paragrafo(
+                                        "Quem administra a rede anexa o documento pela tela de "
+                                        "Configuracoes, em Membros."
+                                    )
+                                ),
+                                link=link,
                             ),
-                            link=link,
-                        ))
+                        )
 
                 if avisados or suspensos:
                     logger.info(
                         "[membro] %s: %d avisado(s), %d suspenso(s) em %s",
-                        rede, avisados, suspensos, hoje,
+                        rede,
+                        avisados,
+                        suspensos,
+                        hoje,
                     )
             except Exception:
                 logger.error("[membro] cobranca de documento falhou em %s", rede, exc_info=True)

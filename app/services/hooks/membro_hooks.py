@@ -9,17 +9,24 @@ Registrado via core/events.on("usuarios", ...).
 
 import json
 import logging
-from typing import Any, Optional
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.services.notificacao_service import (
-    AlvoNotificacao, Mensagem, get_rede_info, notificar,
-)
 from app.services.email_templates import (
-    esc, paragrafo, paragrafo_html, tabela, url_modulo,
+    esc,
+    paragrafo,
+    paragrafo_html,
+    tabela,
+    url_modulo,
 )
+from app.services.notificacao_service import (
+    AlvoNotificacao,
+    Mensagem,
+    get_rede_info,
+    notificar,
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -29,14 +36,15 @@ logger = logging.getLogger(__name__)
 # Complementa notificar_cg (que escuta "usuarios" — modelo antigo).
 # ═══════════════════════════════════════════════════════════════
 
-def avisar_cg_coord_tema_membro(db: Session, rede: str, uid: str,
-                                antes: Optional[dict], depois: Optional[dict]) -> None:
+
+def avisar_cg_coord_tema_membro(
+    db: Session, rede: str, uid: str, antes: dict | None, depois: dict | None
+) -> None:
     if not depois or depois.get("ativo") is False:
         return
 
-    virou_coord_tema = (
-        depois.get("papel") == "coord_tema"
-        and (not antes or antes.get("papel") != "coord_tema" or antes.get("ativo") is False)
+    virou_coord_tema = depois.get("papel") == "coord_tema" and (
+        not antes or antes.get("papel") != "coord_tema" or antes.get("ativo") is False
     )
     if not virou_coord_tema:
         return
@@ -48,17 +56,15 @@ def avisar_cg_coord_tema_membro(db: Session, rede: str, uid: str,
         quem = str(depois.get("nome") or depois.get("email") or uid).strip()
 
         from app.services.email_templates import grade
-        corpo = (
-            paragrafo(
-                "Uma nova Coordenação de Tema foi cadastrada na Rede. O Comitê "
-                "Gestor é avisado porque a designação é dele: se esta indicação "
-                "não corresponde ao que foi deliberado, fale com quem administra "
-                "a rede antes que o vínculo comece a produzir registro."
-            )
-            + grade(
-                ["Pessoa", "Tema", "IES"],
-                [[quem, tema, str(depois.get("ies_origem") or "—")]],
-            )
+
+        corpo = paragrafo(
+            "Uma nova Coordenação de Tema foi cadastrada na Rede. O Comitê "
+            "Gestor é avisado porque a designação é dele: se esta indicação "
+            "não corresponde ao que foi deliberado, fale com quem administra "
+            "a rede antes que o vínculo comece a produzir registro."
+        ) + grade(
+            ["Pessoa", "Tema", "IES"],
+            [[quem, tema, str(depois.get("ies_origem") or "—")]],
         )
 
         notificar(
@@ -70,7 +76,7 @@ def avisar_cg_coord_tema_membro(db: Session, rede: str, uid: str,
                 assunto=f"Nova Coordenação de Tema — {tema} — Rede {sigla}",
                 resumo=f"{quem} passou a coordenar o tema {tema}.",
                 corpo_html=corpo,
-                link=url_modulo(rede, "configuracoes"),
+                link=url_modulo(rede, "estrutura"),
                 meta={"uid": uid, "rede": rede, "tema": tema},
             ),
         )
@@ -124,8 +130,9 @@ def _derivar_authz(vinculos: list[dict]) -> dict[str, list[str]]:
     return {k: sorted(s) for k, s in authz.items()}
 
 
-def on_usuario_vinculos_change(db: Session, _rede: str, uid: str,
-                               antes: Optional[dict], depois: Optional[dict]) -> None:
+def on_usuario_vinculos_change(
+    db: Session, _rede: str, uid: str, antes: dict | None, depois: dict | None
+) -> None:
     if not depois:
         return
 
@@ -146,7 +153,7 @@ def on_usuario_vinculos_change(db: Session, _rede: str, uid: str,
         db.rollback()
 
 
-def _vinculos_novos_de_papel(antes: Optional[dict], depois: dict, papel: str) -> list[dict]:
+def _vinculos_novos_de_papel(antes: dict | None, depois: dict, papel: str) -> list[dict]:
     if not depois:
         return []
     vinc_antes = {
@@ -166,8 +173,9 @@ def _vinculos_novos_de_papel(antes: Optional[dict], depois: dict, papel: str) ->
     return novos
 
 
-def notificar_cg(db: Session, _rede: str, uid: str,
-                 antes: Optional[dict], depois: Optional[dict]) -> None:
+def notificar_cg(
+    db: Session, _rede: str, uid: str, antes: dict | None, depois: dict | None
+) -> None:
     if not depois:
         return
 
@@ -191,8 +199,8 @@ def notificar_cg(db: Session, _rede: str, uid: str,
 
         corpo = (
             paragrafo_html(
-                f'<strong>{esc(nome_ct)}</strong> foi vinculado(a) como '
-                f'<strong>Coordenador(a) de Tema</strong> na rede <strong>{esc(sigla)}</strong>.'
+                f"<strong>{esc(nome_ct)}</strong> foi vinculado(a) como "
+                f"<strong>Coordenador(a) de Tema</strong> na rede <strong>{esc(sigla)}</strong>."
             )
             + tabela([("Tema", tema), ("Rede", sigla)])
             + paragrafo("Se este vínculo foi feito por engano, remova-o pelo módulo de Membros.")
