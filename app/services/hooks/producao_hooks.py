@@ -11,9 +11,7 @@ import re
 
 import requests
 from sqlalchemy import text
-
-from app.core.events import EventContext
-from app.db.session import SessionLocal
+from sqlalchemy.orm import Session
 
 
 logger = logging.getLogger(__name__)
@@ -45,11 +43,17 @@ def _precisa_enriquecer(dados: dict) -> bool:
     return bool(not fonte or fonte.startswith("Periódico Internacional Indexado"))
 
 
-def on_producao_write(ctx: EventContext) -> None:
-    if not ctx.after:
+def on_producao_write(
+    db: Session,
+    rede: str,
+    doc_id: str,
+    antes: dict | None,
+    depois: dict | None,
+) -> None:
+    if not depois:
         return
-    doi = _extrair_doi(ctx.after.get("doi"))
-    if not doi or not _precisa_enriquecer(ctx.after):
+    doi = _extrair_doi(depois.get("doi"))
+    if not doi or not _precisa_enriquecer(depois):
         return
 
     patch: dict = {}
@@ -73,7 +77,7 @@ def on_producao_write(ctx: EventContext) -> None:
                 patch["periodico"] = periodico
                 patch["fonte"] = periodico
                 patch["veiculo"] = periodico
-            if ano and not ctx.after.get("ano"):
+            if ano and not depois.get("ano"):
                 patch["ano"] = ano
             if w.get("id"):
                 patch["openalex_id"] = str(w["id"]).replace("https://openalex.org/", "")
@@ -98,13 +102,16 @@ def on_producao_write(ctx: EventContext) -> None:
     if not patch:
         return
 
-    with SessionLocal() as db:
+    try:
         db.execute(
             text(
                 "UPDATE colecoes_documentos "
                 "SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW() "
                 "WHERE rede_id = :r AND colecao = 'producao_cientifica' AND doc_id = :id"
             ),
-            {"r": ctx.rede, "id": ctx.doc_id, "patch": json.dumps(patch)},
+            {"r": rede, "id": doc_id, "patch": json.dumps(patch)},
         )
         db.commit()
+    except Exception:
+        logger.exception("Erro ao gravar metadados de DOI para %s em %s", doc_id, rede)
+        db.rollback()
