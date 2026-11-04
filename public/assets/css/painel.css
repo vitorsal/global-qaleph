@@ -90,9 +90,10 @@ html.darkmode .pn-topbar-logos .inst-logo-invertible { filter: invert(1); }
 
 /* ---------- Header ---------- */
 .pn-header {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: end;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 16px;
 }
@@ -117,7 +118,7 @@ html.darkmode .pn-topbar-logos .inst-logo-invertible { filter: invert(1); }
     margin: 4px 0 0;
 }
 .pn-header-dir {
-    text-align: right;
+    text-align: left;
     font-size: 11px;
     color: var(--color-text-mid);
     line-height: 1.4;
@@ -127,11 +128,6 @@ html.darkmode .pn-topbar-logos .inst-logo-invertible { filter: invert(1); }
     font-size: 13px;
     color: var(--color-text);
     font-weight: var(--font-w-semibold);
-}
-
-@media (max-width: 680px) {
-    .pn-header { grid-template-columns: 1fr; }
-    .pn-header-dir { text-align: left; }
 }
 
 /* ---------- Pílulas de rede ---------- */
@@ -772,26 +768,6 @@ html.darkmode .pn-b-row--pend { background: rgba(244, 135, 113, 0.06); }
     font-size: 13px;
     color: var(--color-text-mid);
 }
-
-/* ---------- Rodapé ---------- */
-.pn-rodape {
-    margin-top: 32px;
-    padding-top: 16px;
-    border-top: 1px solid var(--color-border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    font-size: 11px;
-    color: var(--color-text-mid);
-    flex-wrap: wrap;
-}
-.pn-rodape a {
-    color: var(--color-info);
-    text-decoration: none;
-    font-weight: var(--font-w-medium);
-}
-.pn-rodape a:hover { text-decoration: underline; }
 
 /* ---------- Área 2.5 — Orçamento detalhado ---------- */
 
