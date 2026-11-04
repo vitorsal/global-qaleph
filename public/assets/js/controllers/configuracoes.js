@@ -1878,6 +1878,9 @@
             aberto: true,
             aoSalvar: function () {
                 estado.salvou = b.colecao;
+                if (b.colecao === 'termos') {
+                    estado.cadastroAberto.delete(b.colecao);
+                }
                 return recarregar();
             },
         });
@@ -2470,6 +2473,70 @@
             + paginacaoHTML;
     }
 
+    const MAPA_TERMOS = {
+        adesao_coordenadora: 'Adesão da coordenadora — Anexo VIII',
+        adesao_associada: 'Adesão da associada — Anexo IX',
+    };
+
+    function urlArquivoTermo(arq) {
+        if (!arq) return '';
+        const s = String(arq).trim();
+        if (!s) return '';
+        if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/')) return s;
+        return '/api/files/' + encodeURIComponent(s);
+    }
+
+    function renderListaTermosHTML(itens, porque) {
+        if (!itens || !itens.length) {
+            return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
+        }
+        return '<div class="tb-wrap cf-termos-tabela-wrap">'
+            + '<table class="tb-tabela cf-termos-tabela">'
+              + '<thead><tr>'
+                + '<th>Espécie do Termo</th>'
+                + '<th>Data de assinatura</th>'
+                + '<th>Documento anexado</th>'
+                + '<th style="width: 110px; text-align: right;">Ações</th>'
+              + '</tr></thead>'
+              + '<tbody>'
+                + itens.map(function (t) {
+                    const id = String(t.id || '');
+                    const rotuloTipo = MAPA_TERMOS[t.tipo] || t.tipo || 'Termo';
+                    const dataFmt = window.CGT.fmtData ? window.CGT.fmtData(t.data_assinatura) : (t.data_assinatura || '—');
+                    const url = urlArquivoTermo(t.arquivo);
+                    const linkHtml = url
+                        ? '<a class="tb-btn tb-btn-link" href="' + esc(url) + '" target="_blank" rel="noopener">'
+                          + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Ver PDF enviado</a>'
+                        : '<span class="tb-contagem">Sem arquivo</span>';
+                    return '<tr>'
+                        + '<td><strong>' + esc(rotuloTipo) + '</strong></td>'
+                        + '<td>' + esc(dataFmt) + '</td>'
+                        + '<td>' + linkHtml + '</td>'
+                        + '<td style="text-align: right;">'
+                          + '<button type="button" class="mb-btn mb-btn-mini tb-btn-danger cf-btn-remover-termo"'
+                            + ' data-termo-id="' + esc(id) + '"'
+                            + ' data-termo-nome="' + esc(rotuloTipo) + '">'
+                            + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                          + '</button>'
+                        + '</td>'
+                      + '</tr>';
+                }).join('')
+              + '</tbody>'
+            + '</table>'
+          + '</div>';
+    }
+
+    async function removerTermoDireto(termoId, termoNome) {
+        const conf = window.confirm('Deseja realmente remover o termo "' + termoNome + '"?');
+        if (!conf) return;
+        try {
+            await excluirDocumento('termos', termoId);
+            await recarregar();
+        } catch (err) {
+            alert(err.message || 'Erro ao remover termo.');
+        }
+    }
+
     const MAPA_RUBRICAS = {
         missoes_trabalho: 'Missões de trabalho',
         acoes_institucionais: 'Ações institucionais',
@@ -2754,6 +2821,12 @@
             removerTemaDireto(btnRemoverTema.dataset.temaId, btnRemoverTema.dataset.temaNome);
             return;
         }
+        const btnRemoverTermo = ev.target.closest && ev.target.closest('.cf-btn-remover-termo');
+        if (btnRemoverTermo) {
+            ev.preventDefault();
+            removerTermoDireto(btnRemoverTermo.dataset.termoId, btnRemoverTermo.dataset.termoNome);
+            return;
+        }
 
         const alvo = ev.target.closest
             && ev.target.closest('[data-cadastro], .cf-sug-add');
@@ -2833,6 +2906,11 @@
                        + '">Completar em ' + esc(b.completa.onde) + '</a>'
                      : '')
                 + '</div></div>'
+                + (estado.salvou === b.colecao
+                    ? '<div class="mb-status mb-ok" style="margin: 8px 0 12px; padding: 8px 12px; border-radius: 7px; background: var(--cgt-ok-bg, #E8F5E9); border: 1px solid var(--cgt-ok-borda, #C8E6C9); color: var(--cgt-ok-fg, #2E7D32); font-weight: 600;">'
+                      + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i> Salvo com sucesso.'
+                      + '</div>'
+                    : '')
                 + (b.colecao === 'diagnostico'
                     ? renderListaIesHTML(itens)
                     : (b.colecao === 'temas'
@@ -2841,19 +2919,22 @@
                             ? '<div class="cf-orc-resumo-host">' + renderResumoOrcamentoHTML(itens) + '</div>'
                             : (b.colecao === 'planos'
                                 ? '<div class="cf-planos-resumo-host">' + renderListaPlanosHTML(itens, b.porque) + '</div>'
-                                : (itens.length
-                                    ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
-                                        const cru = i[b.rotulo];
-                                        const texto = (cru || i.id);
-                                        return '<span class="tb-badge tb-neutro">'
-                                             + esc(texto) + '</span>';
-                                      }).join(' ')
-                                      + (itens.length > 12
-                                          ? ' <span class="cf-implant-mais">e mais '
-                                            + (itens.length - 12) + '</span>'
-                                          : '')
-                                      + '</p>'
-                                    : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                                : (b.colecao === 'termos'
+                                    ? renderListaTermosHTML(itens, b.porque)
+                                    : (itens.length
+                                        ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
+                                            const cru = i[b.rotulo];
+                                            const texto = (cru || i.id);
+                                            return '<span class="tb-badge tb-neutro">'
+                                                 + esc(texto) + '</span>';
+                                          }).join(' ')
+                                          + (itens.length > 12
+                                              ? ' <span class="cf-implant-mais">e mais '
+                                                + (itens.length - 12) + '</span>'
+                                              : '')
+                                          + '</p>'
+                                        : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                                      )
                                   )
                               )
                           )
