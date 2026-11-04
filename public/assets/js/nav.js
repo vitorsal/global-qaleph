@@ -770,6 +770,9 @@
   }
 
   function pintarSino() {
+    if (typeof window.CGT_ABRIR_MODAL_PENDENCIAS === 'function') {
+      return;
+    }
     const naoLidos = sinoAvisos.filter(a => !a.lida).length;
     const cont = document.getElementById('cgt-sino-contador');
     if (cont) {
@@ -811,6 +814,11 @@
 
     btn.addEventListener('click', async (ev) => {
       ev.stopPropagation();
+      if (typeof window.CGT_ABRIR_MODAL_PENDENCIAS === 'function') {
+        fechar();
+        window.CGT_ABRIR_MODAL_PENDENCIAS();
+        return;
+      }
       sinoAberto = !sinoAberto;
       painel.hidden = !sinoAberto;
       btn.setAttribute('aria-expanded', sinoAberto ? 'true' : 'false');

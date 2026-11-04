@@ -1373,6 +1373,101 @@ html.darkmode .pn-pend-ok i { color: #5DCAA5; }
 .pn-pend-erro i,
 html.darkmode .pn-pend-erro i { color: var(--color-warning, #d97706); }
 
+/* ---------- Modal de Pendências de Cadastro ---------- */
+
+.pn-pend-modal {
+    width: min(860px, 92vw);
+    max-height: 85vh;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg, 12px);
+    background: var(--color-surface, #fff);
+    color: var(--color-text);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+}
+
+.pn-pend-modal[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.pn-pend-modal::backdrop {
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(2px);
+}
+
+.pn-pend-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.pn-pend-modal-tit-wrap h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: var(--font-w-semibold, 600);
+    color: var(--color-text);
+}
+
+.pn-pend-modal-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--color-text-mid);
+}
+
+.pn-pend-modal-close {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--color-text-mid);
+    font-size: 22px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm, 6px);
+    cursor: pointer;
+}
+
+.pn-pend-modal-close:hover {
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.pn-pend-modal-body {
+    padding: 18px 22px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.pn-pend-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 22px;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-bg);
+    border-radius: 0 0 var(--radius-lg, 12px) var(--radius-lg, 12px);
+}
+
+.pn-pend-modal-btn {
+    appearance: none;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface, #fff);
+    color: var(--color-text);
+    font-size: 12.5px;
+    font-weight: var(--font-w-medium, 500);
+    padding: 7px 16px;
+    border-radius: var(--radius-md, 8px);
+    cursor: pointer;
+}
+
+.pn-pend-modal-btn:hover {
+    border-color: var(--color-info);
+}
+
 /* ============================================================
    Modo PDF — ativado via body.pn-pdf-mode durante captura
    ============================================================ */

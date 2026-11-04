@@ -1260,6 +1260,9 @@
             }
         }
 
+        atualizarBadgeSinoPendencias(pend.length);
+        tentarAutoAbrirModalPendencias(pend.length);
+
         if (!pend.length) {
             host.innerHTML = '<p class="pn-pend-ok">'
                 + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i>'
@@ -1293,6 +1296,124 @@
                     : 'Cadastrar o que falta'} →</span>
             </a>
         `).join('') + '</div>' + avisoIncerto;
+    }
+
+    const STORAGE_MODAL_PENDENCIAS = 'hasSeenPendenciasModal';
+
+    function abrirModalPendencias() {
+        const modal = el('pn-pend-modal');
+        if (!modal) return;
+        if (typeof modal.showModal === 'function') {
+            if (!modal.open) modal.showModal();
+        } else {
+            modal.setAttribute('open', '');
+        }
+    }
+
+    function fecharModalPendencias() {
+        const modal = el('pn-pend-modal');
+        if (!modal) return;
+        if (typeof modal.close === 'function' && modal.open) {
+            modal.close();
+        } else {
+            modal.removeAttribute('open');
+        }
+    }
+
+    window.CGT_ABRIR_MODAL_PENDENCIAS = abrirModalPendencias;
+
+    function atualizarBadgeSinoPendencias(qtd) {
+        const wrap = document.getElementById('cgt-sino-wrap');
+        const btn  = document.getElementById('cgt-sino');
+        const cont = document.getElementById('cgt-sino-contador');
+        if (wrap) wrap.hidden = false;
+        if (cont) {
+            cont.textContent = qtd > 0 ? String(qtd) : '';
+            cont.hidden = !(qtd > 0);
+        }
+        if (btn) {
+            const label = qtd > 0
+                ? `Pendências de cadastro (${qtd} dimensão${qtd === 1 ? '' : 'ões'} pendente${qtd === 1 ? '' : 's'})`
+                : 'Pendências de cadastro (nenhuma pendência)';
+            btn.title = label;
+            btn.setAttribute('aria-label', label);
+        }
+    }
+
+    function obterSessaoAtual() {
+        if (window.CGT_GATE && window.CGT_GATE.sessao) return window.CGT_GATE.sessao;
+        try {
+            const rawSessao = localStorage.getItem('cgt_sessao');
+            if (rawSessao) return JSON.parse(rawSessao);
+        } catch (_) {}
+        try {
+            const rawUser = localStorage.getItem('cgt_usuario');
+            if (rawUser) return JSON.parse(rawUser);
+        } catch (_) {}
+        return null;
+    }
+
+    function usuarioEhComiteGestorOuAdmin(s) {
+        if (!s) return false;
+        const papel = String(s.papel || s.role || '').toLowerCase();
+        return !!(
+            s.plataforma === true ||
+            s.is_admin === true ||
+            s.admin === true ||
+            papel === 'comite_gestor' ||
+            papel === 'comite_administrativo' ||
+            papel === 'admin' ||
+            papel === 'administrador'
+        );
+    }
+
+    function tentarAutoAbrirModalPendencias(qtdPendentes) {
+        if (!estado.carregado || !(qtdPendentes > 0)) return;
+        try {
+            if (sessionStorage.getItem(STORAGE_MODAL_PENDENCIAS) === 'true') return;
+        } catch (_) {
+            return;
+        }
+
+        const verificarEAbrir = (sessao) => {
+            if (!usuarioEhComiteGestorOuAdmin(sessao)) return;
+            try {
+                if (sessionStorage.getItem(STORAGE_MODAL_PENDENCIAS) === 'true') return;
+                sessionStorage.setItem(STORAGE_MODAL_PENDENCIAS, 'true');
+            } catch (_) {}
+            abrirModalPendencias();
+        };
+
+        const sessao = obterSessaoAtual();
+        if (sessao) {
+            verificarEAbrir(sessao);
+        } else if (window.CGT_GATE && window.CGT_GATE.pronta) {
+            window.CGT_GATE.pronta.then(verificarEAbrir).catch(() => {});
+        }
+    }
+
+    function bindModalPendencias() {
+        const modal = el('pn-pend-modal');
+        if (modal) {
+            modal.querySelectorAll('[data-pend-fechar]').forEach(btn => {
+                btn.addEventListener('click', fecharModalPendencias);
+            });
+            modal.addEventListener('click', (ev) => {
+                if (ev.target === modal) fecharModalPendencias();
+            });
+        }
+
+        const btnSino = document.getElementById('cgt-sino');
+        const wrapSino = document.getElementById('cgt-sino-wrap');
+        if (wrapSino) wrapSino.hidden = false;
+        if (btnSino && !btnSino.dataset.pendBound) {
+            btnSino.dataset.pendBound = 'true';
+            btnSino.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                abrirModalPendencias();
+            }, true);
+        }
     }
 
     /* ============================================================
@@ -1629,7 +1750,6 @@
         // roteiro enquanto ele estiver na tela. Os dois so' voltam quando a
         // implantacao estiver concluida e o roteiro tiver sumido sozinho.
         const implantada = passosDoRoteiro().every(p => p.feito);
-        secao('pn-pendencias-secao', implantada);
         secao('pn-checklist-secao', implantada);
     }
 
@@ -1744,6 +1864,7 @@
         bindTema();
         bindPdf();
         bindRoteiro();
+        bindModalPendencias();
         renderAll(); // estados de carregando
 
         // Falha de rede devolve {} e o chip cai no numero puro, como ja era.
