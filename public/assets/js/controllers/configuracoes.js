@@ -384,11 +384,14 @@
      */
     function comoArquivo(campos, b) {
         if ((b.campos || []).indexOf('arquivo') < 0) return campos;
+        const ehTermos = b.colecao === 'termos';
         return campos.map(c => (c.nome === 'arquivo'
             ? Object.assign({}, c, {
                 tipo: 'arquivo',
                 label: 'PDF assinado',
                 accept: 'application/pdf',
+                maxBytes: ehTermos ? 1 * 1024 * 1024 : undefined,
+                dicaArquivo: ehTermos ? 'PDF, até 1 MB.' : 'PDF, até 10 MB.',
                 obrigatorio: (b.obrigatorios || []).indexOf('arquivo') >= 0,
                 largo: true,
             })

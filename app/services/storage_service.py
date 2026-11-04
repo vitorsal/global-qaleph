@@ -54,6 +54,9 @@ EXTENSOES_PERMITIDAS: dict[str, set[str]] = {
 }
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+MAX_FILE_SIZE_POR_CATEGORIA: dict[str, int] = {
+    "termos": 1 * 1024 * 1024,  # 1 MB para Termo de outorga
+}
 
 
 def sanitizar_segmento(texto: str) -> str:
@@ -120,12 +123,16 @@ async def salvar_arquivo(
         raise HTTPException(status_code=500, detail=f"Erro ao salvar arquivo em disco: {e}")
 
     tamanho_bytes = os.path.getsize(caminho_absoluto)
-    if tamanho_bytes > MAX_FILE_SIZE:
+    limite_bytes = (
+        MAX_FILE_SIZE_POR_CATEGORIA.get(cat_limpa, MAX_FILE_SIZE) if cat_limpa else MAX_FILE_SIZE
+    )
+    if tamanho_bytes > limite_bytes:
         with suppress(OSError):
             os.remove(caminho_absoluto)
+        limite_mb = max(1, round(limite_bytes / (1024 * 1024)))
         raise HTTPException(
             status_code=413,
-            detail="Arquivo excede o limite máximo permitido de 10 MB.",
+            detail=f"Arquivo excede o limite máximo permitido de {limite_mb} MB.",
         )
 
     data_upload = agora_utc()

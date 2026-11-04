@@ -634,9 +634,11 @@
     const saida = {};
     for (const { c, files } of pendentes) {
       const ids = [];
+      const limiteBytes = c.maxBytes || (colecao === 'termos' ? 1 * 1024 * 1024 : ARQ_MAX_BYTES);
+      const limiteMb = Math.round(limiteBytes / (1024 * 1024));
       for (const f of files) {
-        if (f.size >= ARQ_MAX_BYTES) {
-          throw new Error('"' + f.name + '" passa de 10 MB.');
+        if (f.size > limiteBytes) {
+          throw new Error('"' + f.name + '" passa de ' + limiteMb + ' MB.');
         }
         const aceito = (c.accept || 'application/pdf').split(',').map(s => s.trim());
         if (!aceito.some(a => a === '*/*' || (a.endsWith('/*')
