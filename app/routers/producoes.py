@@ -15,6 +15,7 @@ from app.schemas.producoes import (
     ArtigosPaginadosResponse,
     ConsolidadoDiagnosticoResponse,
     EstatisticasProducoesResponse,
+    EvolucaoAnualResponse,
     ProducaoIntelectualCreate,
     ProducaoIntelectualResponse,
     ProducaoIntelectualUpdate,
@@ -39,6 +40,19 @@ def obter_consolidado_diagnostico_endpoint(
 ) -> ConsolidadoDiagnosticoResponse:
     """Retorna dados agregados das 38.522 publicações Scopus por IES e totais gerais da rede."""
     return producoes_service.obter_consolidado_diagnostico(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/{rede_id}/evolucao-anual",
+    response_model=EvolucaoAnualResponse,
+    summary="Série temporal de evolução anual (2017 a 2024) da Rede e por IES",
+)
+def obter_evolucao_anual_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+) -> EvolucaoAnualResponse:
+    """Retorna a evolução ano a ano do volume, coautoria internacional e nota D6."""
+    return producoes_service.obter_evolucao_anual(db=db, rede_id=rede_id)
 
 
 @router.get(

@@ -370,3 +370,97 @@ def listar_artigos_scopus(
         "total_paginas": total_paginas,
         "artigos": artigos,
     }
+
+
+def obter_evolucao_anual(db: Session, rede_id: str) -> dict:
+    """Retorna a evolução anual (2017 a 2024) da produção e indicadores da D6 para a rede e por IES."""
+    query = text("""
+        SELECT
+            COALESCE(dados->>'ies', 'Desconhecido') as ies,
+            dados->>'ano' as ano,
+            COUNT(*) as total,
+            COUNT(*) FILTER (WHERE (dados->>'coautoria_internacional')::boolean = true) as coaut_int,
+            COUNT(*) FILTER (WHERE (dados->>'veiculo_internacional')::boolean = true) as veic_int
+        FROM colecoes_documentos
+        WHERE rede_id = :r
+          AND colecao = 'producao_cientifica'
+          AND (dados->>'ano')::int BETWEEN 2017 AND 2024
+        GROUP BY dados->>'ies', dados->>'ano'
+        ORDER BY (dados->>'ano')::int ASC;
+    """)
+    rows = db.execute(query, {"r": rede_id}).fetchall()
+
+    def calc_nota(total, coaut, veic):
+        if total <= 0:
+            return 0.0, 0.0, 0
+        taxa_v = veic / total
+        taxa_c = coaut / total
+        nota = min(100, round((taxa_v * 40.0) + ((taxa_c / 0.50) * 60.0)))
+        return round(taxa_c * 100.0, 1), round(taxa_v * 100.0, 1), nota
+
+    totais_ano: dict[str, dict] = {}
+    por_ies: dict[str, dict[str, dict]] = {}
+    anos_set = set()
+
+    for r in rows:
+        ano = str(r.ano)
+        ies = str(r.ies)
+        tot = int(r.total)
+        coaut = int(r.coaut_int)
+        veic = int(r.veic_int)
+        anos_set.add(ano)
+
+        if ano not in totais_ano:
+            totais_ano[ano] = {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0}
+        totais_ano[ano]["total"] += tot
+        totais_ano[ano]["coaut_int"] += coaut
+        totais_ano[ano]["veic_int"] += veic
+
+        if ies not in por_ies:
+            por_ies[ies] = {}
+        por_ies[ies][ano] = {"ano": ano, "total": tot, "coaut_int": coaut, "veic_int": veic}
+
+    anos_ordenados = sorted(anos_set, key=lambda x: int(x))
+
+    rede_geral = []
+    for ano in anos_ordenados:
+        d = totais_ano.get(ano, {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0})
+        pct_c, pct_v, nota = calc_nota(d["total"], d["coaut_int"], d["veic_int"])
+        rede_geral.append(
+            {
+                "ano": ano,
+                "total": d["total"],
+                "coautoria_int": d["coaut_int"],
+                "pct_coautoria": pct_c,
+                "veiculo_int": d["veic_int"],
+                "pct_veiculo": pct_v,
+                "nota_d6": nota,
+            }
+        )
+
+    por_ies_formatado = {}
+    for ies, anos_dict in por_ies.items():
+        lista_ies = []
+        for ano in anos_ordenados:
+            d = anos_dict.get(ano, {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0})
+            pct_c, pct_v, nota = calc_nota(d["total"], d["coaut_int"], d["veic_int"])
+            lista_ies.append(
+                {
+                    "ano": ano,
+                    "total": d["total"],
+                    "coautoria_int": d["coaut_int"],
+                    "pct_coautoria": pct_c,
+                    "veiculo_int": d["veic_int"],
+                    "pct_veiculo": pct_v,
+                    "nota_d6": nota,
+                }
+            )
+        por_ies_formatado[ies] = lista_ies
+
+    return {
+        "rede_id": rede_id,
+        "periodo": "2017 a 2024",
+        "anos": anos_ordenados,
+        "rede_geral": rede_geral,
+        "por_ies": por_ies_formatado,
+    }

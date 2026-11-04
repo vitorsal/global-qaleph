@@ -171,3 +171,21 @@ class ArtigosPaginadosResponse(BaseModel):
     limite: int
     total_paginas: int
     artigos: list[ArtigoCientificoItem]
+
+
+class ItemEvolucaoAno(BaseModel):
+    ano: str
+    total: int
+    coautoria_int: int
+    pct_coautoria: float
+    veiculo_int: int
+    pct_veiculo: float
+    nota_d6: int
+
+
+class EvolucaoAnualResponse(BaseModel):
+    rede_id: str
+    periodo: str
+    anos: list[str]
+    rede_geral: list[ItemEvolucaoAno]
+    por_ies: dict[str, list[ItemEvolucaoAno]]
