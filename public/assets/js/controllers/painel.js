@@ -384,6 +384,29 @@
      * chamava.
      * ============================================================ */
 
+    function dataMaisRecente() {
+        let max = '';
+        const listas = [
+            estado.dims, estado.temas, estado.planos, estado.orcamento,
+            estado.convenios, estado.pubs, estado.benef, estado.ies,
+            estado.riscos, estado.termos, estado.reunioes,
+        ];
+        listas.forEach(lista => {
+            (lista || []).forEach(item => {
+                const raw = item && (item.atualizado_em || item.criado_em);
+                if (!raw) return;
+                const d = String(raw).slice(0, 10);
+                if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > max) max = d;
+            });
+        });
+        if (max) return max;
+        const hoje = new Date();
+        const yyyy = hoje.getFullYear();
+        const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+        const dd = String(hoje.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
     function renderHeader() {
         const per = el('pn-periodo');
         const atu = el('pn-atualizado');
@@ -394,11 +417,9 @@
             per.textContent = ini && fim ? ini + ' — ' + fim : (ini || fim || '—');
         }
         if (atu) {
-            // O rótulo sai sempre, com travessão quando não há data. Some-se
-            // ele, e o painel de uma rede que nunca configurou a data de corte
-            // fica indistinguível de um recém-atualizado — dado velho passa a
-            // se ler como fresco, que é o pior jeito de um número mentir.
-            atu.textContent = 'Atualizado em ' + (c && c.atualizado_em ? fmtData(c.atualizado_em) : '—');
+            const dataRef = (c && c.atualizado_em)
+                || (estado.carregado ? dataMaisRecente() : null);
+            atu.textContent = 'Atualizado em ' + (dataRef ? fmtData(dataRef) : '—');
         }
     }
 
@@ -1308,6 +1329,7 @@
      * de acao nem orcamento por tema.
      */
     function passosDoRoteiro() {
+        const base = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
         const temTermo = (estado.termos || []).some(
             t => t && t.tipo === 'outorga_rede' && t.data_assinatura);
         const ata = (estado.reunioes || []).find(
@@ -1320,29 +1342,29 @@
         return [
             { rot: 'Registrar o Termo de Outorga da Rede assinado',
               dica: 'é dele que corre o prazo de 60 dias para iniciar as atividades',
-              feito: temTermo, href: '/redes/instrumentos/' },
+              feito: temTermo, href: base + 'instrumentos/' },
             { rot: 'Enviar a ata da primeira reunião do Comitê Gestor',
               dica: 'é a única comprovação de que a Rede iniciou (Edital 13/2025, 25.3)',
-              feito: !!(ata && ata.data_envio_capes), href: '/redes/instrumentos/' },
+              feito: !!(ata && ata.data_envio_capes), href: base + 'instrumentos/' },
             { rot: 'Cadastrar as IES participantes',
               dica: 'coordenadora e associadas, com o papel de cada uma',
-              feito: (estado.ies || []).length > 0, href: '/redes/configuracoes/' },
+              feito: (estado.ies || []).length > 0, href: base + 'configuracoes/' },
             { rot: 'Cadastrar os temas estratégicos',
               dica: 'os aprovados pela CAPES, na ordem da proposta',
-              feito: (estado.temas || []).length > 0, href: '/redes/configuracoes/' },
+              feito: (estado.temas || []).length > 0, href: base + 'configuracoes/' },
             { rot: 'Lançar as linhas orçamentárias',
               dica: 'o teto aprovado, por exercício e rubrica',
-              feito: (estado.orcamento || []).length > 0, href: '/redes/orcamento/' },
+              feito: (estado.orcamento || []).length > 0, href: base + 'orcamento/' },
             { rot: 'Escrever os planos de ação dos temas',
               dica: temasComPlano
                   ? temasComPlano + ' de ' + (estado.temas || []).length + ' temas já têm plano'
                   : 'um plano por tema, com indicadores e metas',
               feito: (estado.temas || []).length > 0
                   && temasComPlano === (estado.temas || []).length,
-              href: '/redes/plano-acao/' },
+              href: base + 'plano-acao/' },
             { rot: 'Lançar o diagnóstico de 2017 a 2025',
               dica: 'o histórico entra pelas telas de dimensão, com a data real de cada registro',
-              feito: dimComRegistro > 0, href: '/redes/dimensoes/governanca/' },
+              feito: dimComRegistro > 0, href: base + 'dimensoes/governanca/' },
         ];
     }
 

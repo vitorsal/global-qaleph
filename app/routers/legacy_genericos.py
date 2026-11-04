@@ -178,7 +178,7 @@ def listar_documentos(
 
     rows = db.execute(
         text("""
-            SELECT doc_id, dados FROM colecoes_documentos
+            SELECT doc_id, dados, atualizado_em FROM colecoes_documentos
             WHERE rede_id = :r AND colecao = :c
             ORDER BY doc_id
             LIMIT :lim
@@ -186,7 +186,14 @@ def listar_documentos(
         {"r": rede, "c": colecao, "lim": limite},
     ).fetchall()
 
-    documentos = [{"id": r[0], "dados": r[1] if isinstance(r[1], dict) else {}} for r in rows]
+    documentos = []
+    for r in rows:
+        dados = dict(r[1]) if isinstance(r[1], dict) else {}
+        if not dados.get("atualizado_em") and r[2] is not None:
+            dados["atualizado_em"] = (
+                r[2].date().isoformat() if hasattr(r[2], "date") else str(r[2])[:10]
+            )
+        documentos.append({"id": r[0], "dados": dados})
     return {"rede": rede, "colecao": colecao, "total": len(documentos), "documentos": documentos}
 
 
@@ -202,16 +209,47 @@ def obter_documento(
 
     row = db.execute(
         text("""
-            SELECT doc_id, dados FROM colecoes_documentos
+            SELECT doc_id, dados, atualizado_em FROM colecoes_documentos
             WHERE rede_id = :r AND colecao = :c AND doc_id = :id
         """),
         {"r": rede, "c": colecao, "id": doc_id},
     ).fetchone()
 
     if not row:
+        if colecao == "painel" and doc_id == "config":
+            rede_row = db.execute(
+                text("SELECT nome, config, atualizado_em FROM redes WHERE id = :r"),
+                {"r": rede},
+            ).fetchone()
+            if rede_row:
+                r_cfg = rede_row[1] if isinstance(rede_row[1], dict) else {}
+                vig = r_cfg.get("vigencia") if isinstance(r_cfg.get("vigencia"), dict) else {}
+                dt_at = rede_row[2]
+                return {
+                    "id": "config",
+                    "dados": {
+                        "id": "config",
+                        "rede_nome": rede_row[0],
+                        "periodo_inicio": vig.get("inicio") or "",
+                        "periodo_fim": vig.get("fim") or "",
+                        "atualizado_em": (
+                            dt_at.date().isoformat()
+                            if hasattr(dt_at, "date")
+                            else str(dt_at)[:10]
+                            if dt_at
+                            else None
+                        ),
+                    },
+                }
         raise HTTPException(status_code=404, detail=f"Documento '{doc_id}' não encontrado.")
 
-    return {"id": row[0], "dados": row[1] if isinstance(row[1], dict) else {}}
+    dados = dict(row[1]) if isinstance(row[1], dict) else {}
+    if not dados.get("atualizado_em") and row[2] is not None:
+        dados["atualizado_em"] = (
+            row[2].date().isoformat() if hasattr(row[2], "date") else str(row[2])[:10]
+        )
+
+    return {"id": row[0], "dados": dados}
 
 
 @router.post(

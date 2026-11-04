@@ -564,6 +564,7 @@
       case 'arquivo':
         controle = '<input type="file" name="' + c.nome + '" class="fc-arquivo"'
           + ' accept="' + esc(c.accept || 'application/pdf') + '"'
+          + (c.multiplo ? ' multiple' : '')
           + (c.obrigatorio ? ' required' : '') + '>'
           + '<small class="fc-dica-campo">'
           + esc(c.dicaArquivo || 'PDF, até 10 MB.') + '</small>';
@@ -619,38 +620,46 @@
     if (!daVez.length) return {};
 
     const pendentes = daVez
-      .map(c => ({ c, f: form.elements[c.nome] && form.elements[c.nome].files[0] }))
-      .filter(x => x.f);
+      .map(c => {
+        const el = form.elements[c.nome];
+        const files = el && el.files ? Array.from(el.files) : [];
+        return { c, files };
+      })
+      .filter(x => x.files.length > 0);
     if (!pendentes.length) return {};
 
-    const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
-    if (!rede) throw new Error('Sem rede na URL.');
+    const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'default';
 
     const token = localStorage.getItem('cgt_token');
     const saida = {};
-    for (const { c, f } of pendentes) {
-      if (f.size >= ARQ_MAX_BYTES) {
-        throw new Error('"' + f.name + '" passa de 10 MB.');
+    for (const { c, files } of pendentes) {
+      const ids = [];
+      for (const f of files) {
+        if (f.size >= ARQ_MAX_BYTES) {
+          throw new Error('"' + f.name + '" passa de 10 MB.');
+        }
+        const aceito = (c.accept || 'application/pdf').split(',').map(s => s.trim());
+        if (!aceito.some(a => a === '*/*' || (a.endsWith('/*')
+            ? f.type.startsWith(a.slice(0, -1)) : f.type === a))) {
+          throw new Error('"' + f.name + '" não é do tipo aceito.');
+        }
+        const formData = new FormData();
+        formData.append('file', f);
+        formData.append('rede', rede);
+        formData.append('categoria', colecao || 'geral');
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+          body: formData,
+        });
+        if (!res.ok) {
+          const erroJson = await res.json().catch(() => ({}));
+          throw new Error(erroJson.detail || 'Falha ao enviar arquivo.');
+        }
+        const data = await res.json();
+        ids.push(data.id);
       }
-      const aceito = (c.accept || 'application/pdf').split(',').map(s => s.trim());
-      if (!aceito.some(a => a.endsWith('/*')
-          ? f.type.startsWith(a.slice(0, -1)) : f.type === a)) {
-        throw new Error('"' + f.name + '" não é do tipo aceito.');
-      }
-      const formData = new FormData();
-      formData.append('file', f);
-      const res = await fetch(`/api/uploads/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}`, {
-        method: 'POST',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        body: formData,
-      });
-      if (!res.ok) {
-        const erroJson = await res.json().catch(() => ({}));
-        throw new Error(erroJson.detail || 'Falha ao enviar arquivo.');
-      }
-      const data = await res.json();
-      saida[c.nome] = data.url || data.caminho;
-      saida[c.nome + '_nome_original'] = f.name;
+      saida[c.nome] = (c.multiplo || ids.length > 1) ? ids : ids[0];
     }
     return saida;
   }
@@ -994,6 +1003,10 @@
         }
         const el = form.elements[c.nome];
         if (!el) continue;
+        if (c.tipo === 'arquivo') {
+          el.required = false;
+          continue;
+        }
         if (c.tipo === 'booleano') { el.value = v ? 'sim' : 'nao'; continue; }
         // Editando: o banco guarda numero, e o campo mostra dinheiro.
         if (c.tipo === 'moeda') { el.value = window.CGT.numeroParaMoeda(v); continue; }
@@ -1346,6 +1359,7 @@
       // gravou e o dado continua lá.
       if (cfg.id && cfg.valores) {
         for (const c of cfg.campos || []) {
+          if (c.tipo === 'arquivo') continue;
           const tinha = cfg.valores[c.nome];
           const vazio = tinha !== undefined && tinha !== null && tinha !== ''
                      && !(Array.isArray(tinha) && !tinha.length);

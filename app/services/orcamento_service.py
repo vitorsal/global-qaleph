@@ -862,27 +862,38 @@ def registrar_repasse(db: Session, rede: str, payload: dict, user: dict) -> dict
 # ══════════════════════════════════════════════════════════════════
 
 
+def _tem_arquivo_comprovante(val: Any) -> bool:
+    if not val:
+        return False
+    if isinstance(val, str):
+        return bool(val.strip())
+    if isinstance(val, list):
+        return any(bool(str(x).strip()) for x in val if x is not None)
+    if isinstance(val, dict):
+        return bool(str(val.get("arquivo_id") or val.get("arquivo") or val.get("id") or "").strip())
+    return bool(str(val).strip())
+
+
 def _apurar_pendencias(
     valor: float,
     subtipo: str,
     tipo_despesa: str,
-    comprovante_viagem: dict | None,
-    pesquisa_preco: dict | None,
+    comprovante_viagem: Any,
+    pesquisa_preco: Any,
     favorecido: dict,
     declaracao: bool | None,
 ) -> list[str]:
     pend: list[str] = []
     sub = slug(subtipo)
-    if (
-        valor > LIMITE_PESQUISA_PRECO
-        and sub != "diarias"
-        and not (pesquisa_preco or {}).get("arquivo")
-        and not (pesquisa_preco or {}).get("justificativa")
-    ):
+    tem_pesquisa = _tem_arquivo_comprovante(pesquisa_preco) or (
+        isinstance(pesquisa_preco, dict)
+        and bool(str(pesquisa_preco.get("justificativa") or "").strip())
+    )
+    if valor > LIMITE_PESQUISA_PRECO and sub != "diarias" and not tem_pesquisa:
         pend.append(
             f"pesquisa_preco: acima de R$ {LIMITE_PESQUISA_PRECO} exige documento ou justificativa"
         )
-    if sub == "passagem" and not (comprovante_viagem or {}).get("arquivo"):
+    if sub == "passagem" and not _tem_arquivo_comprovante(comprovante_viagem):
         pend.append("comprovante_viagem: passagem exige cartão de embarque ou bilhete")
     if favorecido.get("tipo_documento") == "cpf" and declaracao is not True:
         pend.append("declaracao_ausencia_parentesco: pessoa física exige a declaração")
@@ -910,8 +921,20 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         "nome": _exigir_texto(fav_in.get("nome"), "favorecido.nome"),
     }
 
-    comp = payload.get("comprovante_despesa") or {}
-    arquivo_comprovante = str(comp.get("arquivo") or "").strip()
+    comp_raw = payload.get("comprovante_despesa_id") or payload.get("comprovante_despesa")
+    if isinstance(comp_raw, dict):
+        comp = comp_raw
+        arquivo_comprovante = str(
+            comp.get("arquivo_id") or comp.get("arquivo") or comp.get("id") or ""
+        ).strip()
+    elif isinstance(comp_raw, list):
+        comp = {}
+        arquivo_comprovante = ",".join(
+            str(x).strip() for x in comp_raw if x is not None and str(x).strip()
+        )
+    else:
+        comp = {}
+        arquivo_comprovante = str(comp_raw or "").strip()
     if not arquivo_comprovante:
         raise HTTPException(400, "comprovante_despesa.arquivo é obrigatório.")
 

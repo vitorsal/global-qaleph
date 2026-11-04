@@ -290,8 +290,9 @@
         {
           "nome": "arquivo",
           "label": "Arquivo",
+          "tipo": "arquivo",
           "frente": true,
-          "dica": "nome do arquivo"
+          "dica": "PDF do PEI"
         },
         {
           "nome": "tamanho",
@@ -2875,7 +2876,8 @@
         {
           "nome": "arquivo_edital",
           "label": "Arquivo edital",
-          "dica": "URL do PDF"
+          "tipo": "arquivo",
+          "dica": "PDF do edital"
         },
         {
           "nome": "data_resultado",
@@ -2994,8 +2996,9 @@
         {
           "nome": "arquivo",
           "label": "Arquivo",
+          "tipo": "arquivo",
           "frente": true,
-          "dica": "URL"
+          "dica": "PDF comprobatório"
         },
         {
           "nome": "ies",
@@ -3073,7 +3076,8 @@
         {
           "nome": "arquivo",
           "label": "Arquivo",
-          "dica": "URL"
+          "tipo": "arquivo",
+          "dica": "PDF do relatório"
         },
         {
           "nome": "status",
@@ -3191,8 +3195,9 @@
         {
           "nome": "arquivo_assinado",
           "label": "Arquivo assinado",
+          "tipo": "arquivo",
           "frente": true,
-          "dica": "URL do PDF assinado"
+          "dica": "PDF assinado"
         },
         {
           "nome": "codigo_validacao_capes",
@@ -3436,7 +3441,8 @@
         {
           "nome": "arquivo",
           "label": "Arquivo",
-          "dica": "URL do comprovante"
+          "tipo": "arquivo",
+          "dica": "PDF do comprovante"
         }
       ]
     }
@@ -3565,8 +3571,9 @@
         {
           "nome": "arquivo_ata",
           "label": "Arquivo ata",
+          "tipo": "arquivo",
           "frente": true,
-          "dica": "URL da ata"
+          "dica": "PDF da ata"
         },
         {
           "nome": "data_envio_capes",

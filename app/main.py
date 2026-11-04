@@ -4,6 +4,7 @@ main.py — Entrypoint do Servidor FastAPI do Qaleph Global.
 Arquitetura modularizada em camadas: core, models, schemas, routers, services e jobs.
 """
 
+import os
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 
@@ -51,6 +52,9 @@ async def lifespan(app: FastAPI):
     print(
         f"[{datetime.now(UTC).isoformat()}] [FastAPI] Ambiente: {settings.ENVIRONMENT} | Debug: {settings.DEBUG}"
     )
+
+    # Garante existência da pasta dedicada local de uploads
+    os.makedirs(settings.upload_path, exist_ok=True)
 
     # Garante migração e inicialização de todas as tabelas relacionais do banco
     try:
@@ -101,6 +105,15 @@ async def lifespan(app: FastAPI):
                 ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS descricao_impacto TEXT;
                 ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS parceiro_envolvido VARCHAR(255);
                 CREATE OR REPLACE VIEW producao_cientifica AS SELECT * FROM producoes_intelectuais;
+                CREATE TABLE IF NOT EXISTS arquivos (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    nome_original VARCHAR(500) NOT NULL,
+                    caminho_relativo VARCHAR(500) NOT NULL UNIQUE,
+                    mime_type VARCHAR(255) NOT NULL DEFAULT 'application/octet-stream',
+                    tamanho_bytes BIGINT NOT NULL,
+                    data_upload TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS idx_arquivos_data_upload ON arquivos (data_upload);
             """)
             )
             conn.execute(

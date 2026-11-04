@@ -365,6 +365,7 @@ def _enriquecer_marco_response(marco: MarcoGovernanca) -> MarcoGovernancaRespons
         data_entrega_efetiva=marco.data_entrega_efetiva,
         status_entrega=marco.status_entrega,
         percentual_cumprimento_metas=marco.percentual_cumprimento_metas,
+        arquivo_comprobatorio_id=marco.arquivo_comprobatorio_url,
         arquivo_comprobatorio_url=marco.arquivo_comprobatorio_url,
         observacoes=marco.observacoes,
         dias_restantes=dias_restantes,

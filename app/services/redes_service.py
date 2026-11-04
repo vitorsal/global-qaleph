@@ -3,27 +3,55 @@
 redes_service.py — Regras de negócio para criação e governança de redes.
 """
 
+import contextlib
 import json
+import logging
 import re
-from datetime import datetime, timezone
-from typing import Dict, Any, List
+from datetime import UTC, datetime
+from typing import Any
+
 from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.schemas.redes import CriarRedePayload, DefinirVigenciaPayload
 
+
+logger = logging.getLogger(__name__)
+
+
 SLUGS_RESERVADOS = {
-    "plataforma", "painel", "meus-dados", "dimensoes", "dimensao", "diagnostico",
-    "plano-acao", "convenios", "mobilidade", "curriculo-internacional",
-    "producao-cientifica", "beneficiarios", "comunicacao", "riscos", "capes-pedidos",
-    "relatorios", "orcamento", "instrumentos", "configuracoes", "comite-gestor", "api", "uploads",
+    "plataforma",
+    "painel",
+    "meus-dados",
+    "dimensoes",
+    "dimensao",
+    "diagnostico",
+    "plano-acao",
+    "convenios",
+    "mobilidade",
+    "curriculo-internacional",
+    "producao-cientifica",
+    "beneficiarios",
+    "comunicacao",
+    "riscos",
+    "capes-pedidos",
+    "relatorios",
+    "orcamento",
+    "instrumentos",
+    "configuracoes",
+    "comite-gestor",
+    "api",
+    "uploads",
 }
 
 
 def exigir_plataforma(user: dict):
     if not user.get("plataforma"):
-        raise HTTPException(status_code=403, detail="Apenas administradores da plataforma podem realizar esta operação.")
+        raise HTTPException(
+            status_code=403,
+            detail="Apenas administradores da plataforma podem realizar esta operação.",
+        )
 
 
 def exigir_pode_gerir_rede(db: Session, user: dict, rede: str):
@@ -41,18 +69,26 @@ def exigir_pode_gerir_rede(db: Session, user: dict, rede: str):
     ).fetchone()
     if membro and membro[0] == "comite_administrativo" and str(membro[1]).lower() != "false":
         return
-    raise HTTPException(status_code=403, detail=f"Apenas o Comitê Administrativo da rede '{rede}' pode realizar esta operação.")
+    raise HTTPException(
+        status_code=403,
+        detail=f"Apenas o Comitê Administrativo da rede '{rede}' pode realizar esta operação.",
+    )
 
 
-def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, Any]:
+def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> dict[str, Any]:
     """Cria uma nova rede cliente e o seu primeiro administrador."""
     exigir_plataforma(user)
 
     rede_id = dados.rede_id.strip().lower()
     if not re.match(r"^[a-z0-9][a-z0-9-]{1,38}$", rede_id):
-        raise HTTPException(status_code=400, detail="Identificador de rede inválido (use apenas letras minúsculas, números e hífens).")
+        raise HTTPException(
+            status_code=400,
+            detail="Identificador de rede inválido (use apenas letras minúsculas, números e hífens).",
+        )
     if rede_id in SLUGS_RESERVADOS:
-        raise HTTPException(status_code=400, detail=f"O identificador '{rede_id}' é reservado pelo sistema.")
+        raise HTTPException(
+            status_code=400, detail=f"O identificador '{rede_id}' é reservado pelo sistema."
+        )
 
     nome = dados.nome.strip()
     if not nome:
@@ -60,7 +96,9 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
 
     admin_email = dados.admin.email.strip().lower()
     if not admin_email:
-        raise HTTPException(status_code=400, detail="E-mail do administrador inicial é obrigatório.")
+        raise HTTPException(
+            status_code=400, detail="E-mail do administrador inicial é obrigatório."
+        )
 
     admin_nome = dados.admin.nome or admin_email
     ies_coord = dados.ies_coordenadora or dados.admin.ies_origem or ""
@@ -86,13 +124,34 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
         {"id": rede_id, "nome": nome, "config": json.dumps(config)},
     )
 
+    vig = dados.vigencia or {}
+    painel_doc = {
+        "id": "config",
+        "rede_nome": nome,
+        "periodo_inicio": vig.get("inicio") or "",
+        "periodo_fim": vig.get("fim") or "",
+        "atualizado_em": datetime.now(UTC).date().isoformat(),
+    }
     db.execute(
         text("""
-            INSERT INTO painel_config (rede_id, rede_nome)
-            VALUES (:id, :nome)
+            INSERT INTO painel_config (rede_id, rede_nome, periodo_inicio, periodo_fim, atualizado_em)
+            VALUES (:id, :nome, :ini, :fim, CURRENT_DATE)
             ON CONFLICT (rede_id) DO NOTHING;
         """),
-        {"id": rede_id, "nome": nome},
+        {
+            "id": rede_id,
+            "nome": nome,
+            "ini": vig.get("inicio"),
+            "fim": vig.get("fim"),
+        },
+    )
+    db.execute(
+        text("""
+            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
+            VALUES (:r, 'painel', 'config', CAST(:dados AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id) DO NOTHING;
+        """),
+        {"r": rede_id, "dados": json.dumps(painel_doc)},
     )
 
     db.execute(
@@ -111,13 +170,15 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
         "ies_origem": dados.admin.ies_origem or ies_coord,
         "ativo": True,
         "cadastrado_por": user.get("email"),
-        "cadastrado_em": datetime.now(timezone.utc).isoformat(),
-        "historico": [{
-            "acao": "criacao_rede",
-            "por": user.get("email"),
-            "em": datetime.now(timezone.utc).isoformat(),
-            "detalhe": "Primeiro administrador na fundação da rede",
-        }],
+        "cadastrado_em": datetime.now(UTC).isoformat(),
+        "historico": [
+            {
+                "acao": "criacao_rede",
+                "por": user.get("email"),
+                "em": datetime.now(UTC).isoformat(),
+                "detalhe": "Primeiro administrador na fundação da rede",
+            }
+        ],
     }
     db.execute(
         text("""
@@ -131,15 +192,15 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
 
     # Dispara eventos e e-mail de boas-vindas
     from app.core.events import dispatch
-    try:
+
+    with contextlib.suppress(Exception):
         dispatch(db, rede_id, "membros", admin_email, None, membro_dados)
-    except Exception:
-        pass
 
     convite_enviado = False
     try:
-        from app.services.email_templates import build_convite
         from app.services.email_service import send_email
+        from app.services.email_templates import build_convite
+
         assunto, _tit, corpo_html = build_convite(
             email=admin_email,
             nome=admin_nome,
@@ -163,7 +224,9 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> Dict[str, An
     }
 
 
-def definir_vigencia(db: Session, rede_id: str, dados: DefinirVigenciaPayload, user: dict) -> Dict[str, Any]:
+def definir_vigencia(
+    db: Session, rede_id: str, dados: DefinirVigenciaPayload, user: dict
+) -> dict[str, Any]:
     """Define a vigência do edital da rede."""
     exigir_pode_gerir_rede(db, user, rede_id)
 
@@ -179,19 +242,53 @@ def definir_vigencia(db: Session, rede_id: str, dados: DefinirVigenciaPayload, u
         """),
         {"r": rede_id, "vig": json.dumps({"inicio": inicio, "fim": fim})},
     )
+    hoje_iso = datetime.now(UTC).date().isoformat()
+    db.execute(
+        text("""
+            UPDATE painel_config
+            SET periodo_inicio = :ini,
+                periodo_fim = :fim,
+                atualizado_em = CURRENT_DATE
+            WHERE rede_id = :r;
+        """),
+        {"r": rede_id, "ini": inicio, "fim": fim},
+    )
+    patch_painel = json.dumps(
+        {
+            "id": "config",
+            "periodo_inicio": inicio,
+            "periodo_fim": fim,
+            "atualizado_em": hoje_iso,
+        }
+    )
+    db.execute(
+        text("""
+            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
+            VALUES (:r, 'painel', 'config', CAST(:patch AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id)
+            DO UPDATE SET dados = colecoes_documentos.dados || CAST(:patch AS jsonb),
+                          atualizado_em = NOW();
+        """),
+        {"r": rede_id, "patch": patch_painel},
+    )
     db.commit()
 
     return {"ok": True, "vigencia": {"inicio": inicio, "fim": fim}}
 
 
-def listar_redes(db: Session, user: dict) -> List[Dict[str, Any]]:
+def listar_redes(db: Session, user: dict) -> list[dict[str, Any]]:
     """Lista todas as redes provisionadas com configurações e administradores (exclusivo para plataforma)."""
     exigir_plataforma(user)
 
     rows = db.execute(text("SELECT id, nome, ativa, config FROM redes ORDER BY id ASC")).fetchall()
     resultado = []
     for r in rows:
-        rid, rnome, rativa, rconfig = r[0], r[1], bool(r[2]), (r[3] if isinstance(r[3], dict) else {})
+        rid, rnome, rativa, rconfig = (
+            r[0],
+            r[1],
+            bool(r[2]),
+            (r[3] if isinstance(r[3], dict) else {}),
+        )
         cas_rows = db.execute(
             text("""
                 SELECT doc_id, dados FROM colecoes_documentos
@@ -199,9 +296,13 @@ def listar_redes(db: Session, user: dict) -> List[Dict[str, Any]]:
                   AND dados->>'papel' = 'comite_administrativo'
                   AND COALESCE((dados->>'ativo')::boolean, TRUE) = TRUE
             """),
-            {"r": rid}
+            {"r": rid},
         ).fetchall()
-        cas = [c[1].get("email") or c[1].get("nome") or c[0] for c in cas_rows if isinstance(c[1], dict)]
+        cas = [
+            c[1].get("email") or c[1].get("nome") or c[0]
+            for c in cas_rows
+            if isinstance(c[1], dict)
+        ]
 
         item = {
             "id": rid,
@@ -218,4 +319,3 @@ def listar_redes(db: Session, user: dict) -> List[Dict[str, Any]]:
         resultado.append(item)
 
     return resultado
-

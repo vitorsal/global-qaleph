@@ -104,7 +104,7 @@ Todos os serviços (`qaleph_app`, `qaleph_postgres`, `qaleph_nginx`) devem apres
 - **Tutorial de Assinatura Externa**: [http://localhost/tutorial-assinatura-externa.html](http://localhost/tutorial-assinatura-externa.html)
 - **Healthcheck Geral**: [http://localhost/health](http://localhost/health)
 - **Documentação Interativa da API (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Uploads de Arquivos**: [http://localhost/uploads/{rede}/{categoria}/{arquivo}](http://localhost/uploads/)
+- **Upload e Download de Arquivos**: `POST /api/upload` e `GET /api/files/{id}` (armazenamento físico UUIDv4 em `UPLOAD_DIR` e metadados na tabela `arquivos`)
 
 Para visualizar logs do backend em tempo real:
 

@@ -318,6 +318,7 @@ def main():
         "rede_nome": "Rede GAIA: Rede Global para Ações Integradas em Sustentabilidade e Equidade Social",
         "periodo_inicio": "2026-06",
         "periodo_fim": "2031-05",
+        "atualizado_em": "2026-03-15",
         "data_assinatura_termo_outorga": "2026-03-09",
         "data_ata_primeira_reuniao": "2026-03-15",
         "tecnico_capes": {

@@ -5,28 +5,32 @@ membros_service.py — Regras de negócio para gestão de membros e solicitaçõ
 
 import json
 import logging
+import re
+import threading
+import time
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Dict, Any, List, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.events import dispatch, dispatch_global
-
-logger = logging.getLogger(__name__)
-
+from app.core.events import dispatch
 from app.schemas.membros import (
     PAPEIS_VALIDOS,
-    CadastrarMembroPayload,
     AlterarMembroPayload,
+    CadastrarMembroPayload,
     DesativarMembroPayload,
     SolicitarComiteGestorPayload,
 )
 from app.services.redes_service import exigir_pode_gerir_rede
 
 
-def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> Dict[str, Any]:
+logger = logging.getLogger(__name__)
+
+
+def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> dict[str, Any]:
     """Cadastra ou reativa o vínculo de um membro na rede."""
     rede = dados.rede.strip().lower()
     exigir_pode_gerir_rede(db, user, rede)
@@ -37,15 +41,21 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     if dados.papel not in PAPEIS_VALIDOS:
         raise HTTPException(status_code=400, detail=f"Papel '{dados.papel}' inválido.")
     if dados.papel == "coord_tema" and not dados.tema_id:
-        raise HTTPException(status_code=400, detail="Coordenação de Tema exige o preenchimento do tema.")
+        raise HTTPException(
+            status_code=400, detail="Coordenação de Tema exige o preenchimento do tema."
+        )
     if dados.papel == "coord_projeto" and not dados.projeto_id:
-        raise HTTPException(status_code=400, detail="Coordenação de Projeto exige o preenchimento do projeto.")
+        raise HTTPException(
+            status_code=400, detail="Coordenação de Projeto exige o preenchimento do projeto."
+        )
 
     nome = (dados.nome or "").strip() or email
     doc_id = email
 
     existente = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
         {"r": rede, "id": doc_id},
     ).fetchone()
 
@@ -61,25 +71,44 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
             )
         historico = dados_atuais.get("historico", [])
 
-    historico.append({
-        "acao": "cadastro",
-        "por": user.get("email"),
-        "em": datetime.now(timezone.utc).isoformat(),
-        "papel": dados.papel,
-    })
+    historico.append(
+        {
+            "acao": "cadastro",
+            "por": user.get("email"),
+            "em": datetime.now(UTC).isoformat(),
+            "papel": dados.papel,
+        }
+    )
 
     # Regra dos 3 dias: se o papel exige documento e ele não veio, define prazo
-    exige_doc = (not user.get("plataforma")) and (dados.papel in ("comite_administrativo", "comite_gestor", "coord_tema"))
-    tem_doc = False
-    if dados.documento:
-        if isinstance(dados.documento, dict) and dados.documento.get("arquivo"):
-            tem_doc = True
-        elif isinstance(dados.documento, str) and dados.documento.strip():
-            tem_doc = True
+    exige_doc = (not user.get("plataforma")) and (
+        dados.papel in ("comite_administrativo", "comite_gestor", "coord_tema")
+    )
+    doc_val = dados.documento_id or dados.documento
+    if isinstance(doc_val, uuid.UUID):
+        doc_val = str(doc_val)
+    elif isinstance(doc_val, list):
+        doc_val = [str(x) for x in doc_val if x is not None]
+    tem_doc = bool(
+        doc_val
+        and (
+            (
+                isinstance(doc_val, dict)
+                and (
+                    doc_val.get("id")
+                    or doc_val.get("arquivo_id")
+                    or doc_val.get("arquivo")
+                    or doc_val.get("caminho")
+                )
+            )
+            or (isinstance(doc_val, str) and doc_val.strip())
+            or (isinstance(doc_val, list) and len(doc_val) > 0)
+        )
+    )
 
     documento_prazo = None
     if exige_doc and not tem_doc:
-        documento_prazo = (datetime.now(timezone.utc) + timedelta(days=3)).strftime("%Y-%m-%d")
+        documento_prazo = (datetime.now(UTC) + timedelta(days=3)).strftime("%Y-%m-%d")
 
     membro_dados = {
         "email": email,
@@ -89,11 +118,11 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
         "ies_origem": dados.ies_origem,
         "tema_id": dados.tema_id,
         "projeto_id": dados.projeto_id,
-        "documento": dados.documento,
+        "documento": doc_val,
         "documento_prazo": documento_prazo,
         "ativo": True,
         "cadastrado_por": user.get("email"),
-        "cadastrado_em": datetime.now(timezone.utc).isoformat(),
+        "cadastrado_em": datetime.now(UTC).isoformat(),
         "historico": historico,
     }
 
@@ -125,13 +154,15 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     convite_enviado = False
     # Dispara e-mail de convite de boas-vindas
     try:
-        rede_row = db.execute(text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}).fetchone()
+        rede_row = db.execute(
+            text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}
+        ).fetchone()
         rede_nome = rede_row[0] if rede_row else rede
         config = (rede_row[1] if rede_row and rede_row[1] else {}) if rede_row else {}
         ies_coordenadora = config.get("ies_coordenadora", "")
 
-        from app.services.email_templates import build_convite
         from app.services.email_service import send_email
+        from app.services.email_templates import build_convite
 
         assunto, _tit, corpo_html = build_convite(
             email=email,
@@ -156,7 +187,7 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     }
 
 
-def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict[str, Any]:
+def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict[str, Any]:
     """Altera dados, papel ou escopo de um membro existente."""
     rede = dados.rede.strip().lower()
     exigir_pode_gerir_rede(db, user, rede)
@@ -164,7 +195,9 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict
     doc_id = dados.uid or dados.email.strip().lower()
 
     membro = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
         {"r": rede, "id": doc_id},
     ).fetchone()
     if not membro or not isinstance(membro[0], dict):
@@ -177,26 +210,43 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict
     mudancas = {}
     campos_alteraveis = ["nome", "papel", "cpf", "ies_origem", "tema_id", "projeto_id", "documento"]
     payload_dict = dados.model_dump(exclude_unset=True)
+    if "documento_id" in payload_dict and payload_dict["documento_id"] is not None:
+        payload_dict["documento"] = (
+            str(payload_dict["documento_id"])
+            if isinstance(payload_dict["documento_id"], uuid.UUID)
+            else payload_dict["documento_id"]
+        )
     for k in campos_alteraveis:
         if k in payload_dict and payload_dict[k] is not None:
-            mudancas[k] = payload_dict[k]
-            membro_dados[k] = payload_dict[k]
+            val_k = (
+                str(payload_dict[k]) if isinstance(payload_dict[k], uuid.UUID) else payload_dict[k]
+            )
+            mudancas[k] = val_k
+            membro_dados[k] = val_k
 
     # Se o documento chegou na alteração, remove o prazo de cobrança
     if "documento" in mudancas and mudancas["documento"]:
         membro_dados["documento_prazo"] = None
 
-    historico.append({
-        "acao": "alteracao",
-        "por": user.get("email"),
-        "em": datetime.now(timezone.utc).isoformat(),
-        "mudancas": {k: v for k, v in mudancas.items() if k in ("papel", "tema_id", "projeto_id", "ies_origem")},
-    })
+    historico.append(
+        {
+            "acao": "alteracao",
+            "por": user.get("email"),
+            "em": datetime.now(UTC).isoformat(),
+            "mudancas": {
+                k: v
+                for k, v in mudancas.items()
+                if k in ("papel", "tema_id", "projeto_id", "ies_origem")
+            },
+        }
+    )
     membro_dados["historico"] = historico
-    membro_dados["atualizado_em"] = datetime.now(timezone.utc).isoformat()
+    membro_dados["atualizado_em"] = datetime.now(UTC).isoformat()
 
     db.execute(
-        text("UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        text(
+            "UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
         {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
     )
     db.commit()
@@ -209,7 +259,7 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> Dict
     return {"ok": True, "mensagem": "Membro alterado com sucesso."}
 
 
-def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> Dict[str, Any]:
+def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> dict[str, Any]:
     """Desativa um membro sem apagar o histórico de auditoria."""
     rede = dados.rede.strip().lower()
     exigir_pode_gerir_rede(db, user, rede)
@@ -220,7 +270,9 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
         raise HTTPException(status_code=400, detail="Motivo da desativação é obrigatório.")
 
     membro = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
         {"r": rede, "id": doc_id},
     ).fetchone()
     if not membro:
@@ -229,21 +281,25 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
     membro_dados = membro[0]
     dados_anteriores = json.loads(json.dumps(membro_dados))
     membro_dados["ativo"] = False
-    membro_dados["data_fim"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    membro_dados["data_fim"] = datetime.now(UTC).strftime("%Y-%m-%d")
     membro_dados["motivo_saida"] = motivo
     membro_dados["desativado_por"] = user.get("email")
 
     historico = membro_dados.get("historico", [])
-    historico.append({
-        "acao": "desativacao",
-        "por": user.get("email"),
-        "em": datetime.now(timezone.utc).isoformat(),
-        "motivo": motivo,
-    })
+    historico.append(
+        {
+            "acao": "desativacao",
+            "por": user.get("email"),
+            "em": datetime.now(UTC).isoformat(),
+            "motivo": motivo,
+        }
+    )
     membro_dados["historico"] = historico
 
     db.execute(
-        text("UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        text(
+            "UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
         {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
     )
     db.commit()
@@ -256,11 +312,13 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
     return {"ok": True, "mensagem": "Membro desativado com sucesso."}
 
 
-def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> Dict[str, Any]:
+def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> dict[str, Any]:
     exigir_pode_gerir_rede(db, user, rede)
 
     membro = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"),
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
         {"r": rede, "id": email},
     ).fetchone()
     if not membro or not isinstance(membro[0], dict):
@@ -269,13 +327,15 @@ def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> Dict[str
     if not dados_membro.get("ativo"):
         raise HTTPException(status_code=400, detail=f"Membro {email} está inativo.")
 
-    rede_row = db.execute(text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}).fetchone()
+    rede_row = db.execute(
+        text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}
+    ).fetchone()
     rede_nome = rede_row[0] if rede_row else rede
     config = (rede_row[1] if rede_row and rede_row[1] else {}) if rede_row else {}
     ies_coordenadora = config.get("ies_coordenadora", "")
 
-    from app.services.email_templates import build_convite
     from app.services.email_service import send_email
+    from app.services.email_templates import build_convite
 
     assunto, _titulo, corpo_html = build_convite(
         email=email,
@@ -291,12 +351,15 @@ def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> Dict[str
 
     enviado = send_email(email, assunto, corpo_html)
     if not enviado:
-        raise HTTPException(status_code=502, detail=f"Falha ao enviar e-mail para {email}. Verifique as configurações do Gmail.")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Falha ao enviar e-mail para {email}. Verifique as configurações do Gmail.",
+        )
 
     return {"ok": True, "mensagem": f"Convite reenviado para {email}."}
 
 
-def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) -> Dict[str, Any]:
+def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) -> dict[str, Any]:
     """Formulário público para indicação de membro do Comitê Gestor."""
     rede = dados.rede.strip().lower()
     email = dados.email.strip().lower()
@@ -305,6 +368,9 @@ def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) ->
     if not rede or not email or not nome:
         raise HTTPException(status_code=400, detail="Rede, nome e e-mail são obrigatórios.")
 
+    doc_solic = dados.documento_id or dados.documento
+    if isinstance(doc_solic, uuid.UUID):
+        doc_solic = str(doc_solic)
     doc_id = f"solic_{uuid.uuid4().hex[:12]}"
     solic_dados = {
         "id": doc_id,
@@ -314,9 +380,9 @@ def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) ->
         "ies": dados.ies,
         "cargo": dados.cargo,
         "papel": dados.papel or "comite_gestor",
-        "documento": dados.documento,
+        "documento": doc_solic,
         "status": "pendente",
-        "criado_em": datetime.now(timezone.utc).isoformat(),
+        "criado_em": datetime.now(UTC).isoformat(),
     }
 
     db.execute(
@@ -331,11 +397,15 @@ def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) ->
     return {"ok": True, "id": doc_id, "mensagem": "Solicitação registrada com sucesso."}
 
 
-def descartar_solicitacao_comite_gestor(db: Session, rede: str, solic_id: str, user: dict) -> Dict[str, Any]:
+def descartar_solicitacao_comite_gestor(
+    db: Session, rede: str, solic_id: str, user: dict
+) -> dict[str, Any]:
     exigir_pode_gerir_rede(db, user, rede)
 
     db.execute(
-        text("DELETE FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'solicitacoes_comite_gestor' AND doc_id = :id"),
+        text(
+            "DELETE FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'solicitacoes_comite_gestor' AND doc_id = :id"
+        ),
         {"r": rede, "id": solic_id},
     )
     db.commit()
@@ -345,12 +415,8 @@ def descartar_solicitacao_comite_gestor(db: Session, rede: str, solic_id: str, u
 
 # ── hashCpf — anonimização LGPD com rate limit ───────────────────────────
 
-import re
-import time
-import threading
-
 _rate_lock = threading.Lock()
-_rate_limits: Dict[str, list] = {}
+_rate_limits: dict[str, list] = {}
 _RATE_MAX = 20
 _RATE_WINDOW = 60
 
@@ -381,7 +447,7 @@ def _validar_cpf(cpf_limpo: str) -> bool:
     return True
 
 
-def hash_cpf(cpf: str, user: dict) -> Dict[str, str]:
+def hash_cpf(cpf: str, user: dict) -> dict[str, str]:
     uid = user.get("sub") or user.get("email") or "anon"
     _verificar_rate_limit(uid)
 
@@ -390,13 +456,14 @@ def hash_cpf(cpf: str, user: dict) -> Dict[str, str]:
         raise HTTPException(400, "CPF inválido.")
 
     from app.core.security import gerar_hash_cpf
+
     h = gerar_hash_cpf(limpo)
     ultimos2 = limpo[-2:]
 
     return {"hash": h, "ultimos2": ultimos2}
 
 
-def listar_notificacoes(db: Session, rede: str, uid: str, limite: int = 20) -> List[Dict[str, Any]]:
+def listar_notificacoes(db: Session, rede: str, uid: str, limite: int = 20) -> list[dict[str, Any]]:
     """Retorna as notificações mais recentes de um membro."""
     rede_limpa = rede.strip().lower()
     col = f"membros/{uid}/notificacoes"
@@ -420,12 +487,14 @@ def listar_notificacoes(db: Session, rede: str, uid: str, limite: int = 20) -> L
     return notificacoes
 
 
-def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> Dict[str, Any]:
+def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> dict[str, Any]:
     """Marca uma notificação específica como lida."""
     rede_limpa = rede.strip().lower()
     col = f"membros/{uid}/notificacoes"
     row = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"),
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"
+        ),
         {"r": rede_limpa, "c": col, "id": notif_id},
     ).fetchone()
 
@@ -434,7 +503,7 @@ def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> 
 
     dados = dict(row[0])
     dados["lida"] = True
-    dados["lida_em"] = datetime.now(timezone.utc).isoformat()
+    dados["lida_em"] = datetime.now(UTC).isoformat()
 
     db.execute(
         text("""
@@ -446,4 +515,3 @@ def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> 
     )
     db.commit()
     return {"ok": True, "id": notif_id, "dados": dados}
-

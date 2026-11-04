@@ -86,7 +86,9 @@
     const token = localStorage.getItem('cgt_token');
     const formData = new FormData();
     formData.append('file', arquivo);
-    const res = await fetch(`/api/uploads/${encodeURIComponent(rede)}/membros`, {
+    formData.append('rede', rede || 'default');
+    formData.append('categoria', 'membros');
+    const res = await fetch('/api/upload', {
       method: 'POST',
       headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       body: formData,
@@ -96,7 +98,7 @@
       throw new Error(err.detail || 'Falha ao subir comprovante.');
     }
     const data = await res.json();
-    return data.url || data.filename;
+    return data.id;
   }
 
   // Mensagem que precisa atravessar o redesenho. Cadastrar recarrega a lista,
@@ -392,13 +394,9 @@
           status.className = 'mb-status mb-erro';
           return;
         }
-        dados.documento = {
-          tipo,
-          arquivo: caminho,
-          // O nome que a pessoa enviou, para a tela poder mostrar "ata-cg.pdf"
-          // em vez do nome gerado do bucket.
-          nome_original: arquivo.name,
-        };
+        dados.documento = caminho;
+        dados.documento_id = caminho;
+        dados.documento_tipo = tipo;
         }
       }
 

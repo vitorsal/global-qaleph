@@ -43,3 +43,6 @@ docs/*
 # ── Ambiente virtual Python ─────────────────────────────────────────────
 .venv/
 venv/
+
+# ── Arquivos enviados (Uploads locais) ──────────────────────────────────
+uploads/

@@ -56,7 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_colecoes_dados_gin ON colecoes_documentos USING g
 -- Relaciona a identidade global do usuário aos seus vínculos cadastrados
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE VIEW view_membros_usuarios AS
-SELECT 
+SELECT
     u.id AS usuario_id,
     u.email,
     u.nome,
@@ -72,9 +72,9 @@ SELECT
     r.config->>'ies_coordenadora' AS ies_coordenadora,
     r.config->>'contrato_fim' AS contrato_fim
 FROM usuarios u
-LEFT JOIN colecoes_documentos c 
+LEFT JOIN colecoes_documentos c
     ON c.colecao = 'membros' AND LOWER(c.dados->>'email') = LOWER(u.email)
-LEFT JOIN redes r 
+LEFT JOIN redes r
     ON r.id = c.rede_id;
 
 -- ------------------------------------------------------------------------------
@@ -497,6 +497,17 @@ CREATE TABLE IF NOT EXISTS relatorios_prestacao_contas (
 CREATE INDEX IF NOT EXISTS idx_relatorios_rede_tipo ON relatorios_prestacao_contas (rede_id, tipo_relatorio);
 CREATE INDEX IF NOT EXISTS idx_relatorios_rede_ano ON relatorios_prestacao_contas (rede_id, ano_referencia);
 
+-- Gerenciamento de Arquivos (apenas metadados; binário armazenado em UPLOAD_DIR)
+CREATE TABLE IF NOT EXISTS arquivos (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome_original VARCHAR(500) NOT NULL,
+    caminho_relativo VARCHAR(500) NOT NULL UNIQUE,
+    mime_type VARCHAR(255) NOT NULL DEFAULT 'application/octet-stream',
+    tamanho_bytes BIGINT NOT NULL,
+    data_upload TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_arquivos_data_upload ON arquivos (data_upload);
+
 
 
 -- ------------------------------------------------------------------------------
@@ -524,6 +535,5 @@ CREATE TABLE IF NOT EXISTS alembic_version (
 );
 
 INSERT INTO alembic_version (version_num)
-VALUES ('3c7ec83772aa')
+VALUES ('8f4b9c21d10e')
 ON CONFLICT (version_num) DO NOTHING;
-

@@ -4,75 +4,78 @@ models — Declaração dos modelos relacionais do PostgreSQL via SQLAlchemy 2.0
 Estrutura modularizada por domínio (rede, governanca, cooperacao, curriculo, casa, mobilidade, producao, impacto, indicadores, orcamento, relatorios).
 """
 
+from app.models.arquivo import Arquivo
 from app.models.base import Base
-from app.models.usuario import Usuario
-from app.models.rede import (
-    PainelConfig,
-    DiagnosticoIes,
-    InstituicaoRede,
-    Projeto,
-    Tema,
-    PlanoAcao,
-    TemaPpg,
-)
-from app.models.governanca import (
-    PlanoAcaoPei,
-    GovernancaIes,
-    ComiteRede,
-    Comite,
-    MembroComite,
-    PlanoGovernanca,
-    MarcoGovernanca,
-    Marco,
-    AcaoComunicacao,
-    Comunicacao,
+from app.models.casa import (
+    EventoIaH,
+    PresencaEstrangeiro,
 )
 from app.models.cooperacao import (
-    ProjetoCooperacaoAcademica,
-    ProjetoCooperacao,
     AcordoCooperacao,
-    Parceria,
-    CotutelaDuplaTitulacao,
     Cotutela,
+    CotutelaDuplaTitulacao,
+    Parceria,
     ProducaoDestaque,
+    ProjetoCooperacao,
+    ProjetoCooperacaoAcademica,
 )
 from app.models.curriculo import (
     DisciplinaIoc,
     IniciativaIoc,
 )
-from app.models.casa import (
-    EventoIaH,
-    PresencaEstrangeiro,
-)
-from app.models.mobilidade import (
-    DiagnosticoMobilidade,
-    BolsaMobilidade,
-    Bolsa,
-    MissaoTrabalho,
-    Missao,
-)
-from app.models.producao import (
-    ProducaoIntelectual,
-    ProducaoCientifica,
+from app.models.governanca import (
+    AcaoComunicacao,
+    Comite,
+    ComiteRede,
+    Comunicacao,
+    GovernancaIes,
+    Marco,
+    MarcoGovernanca,
+    MembroComite,
+    PlanoAcaoPei,
+    PlanoGovernanca,
 )
 from app.models.impacto import (
     ParceiroNaoAcademico,
     ParceriaNaoAcademica,
-    ProducaoImpactoSociedade,
     ProducaoImpacto,
+    ProducaoImpactoSociedade,
 )
 from app.models.indicadores import (
-    DimensaoIndicador,
     DimensaoBaseline,
+    DimensaoIndicador,
+)
+from app.models.mobilidade import (
+    Bolsa,
+    BolsaMobilidade,
+    DiagnosticoMobilidade,
+    Missao,
+    MissaoTrabalho,
 )
 from app.models.orcamento import Orcamento
-from app.models.relatorios import (
-    RelatorioPrestacaoContas,
-    Relatorio,
+from app.models.producao import (
+    ProducaoCientifica,
+    ProducaoIntelectual,
 )
+from app.models.rede import (
+    DiagnosticoIes,
+    InstituicaoRede,
+    PainelConfig,
+    PlanoAcao,
+    Projeto,
+    Tema,
+    TemaPpg,
+)
+from app.models.relatorios import (
+    Relatorio,
+    RelatorioPrestacaoContas,
+)
+from app.models.usuario import Usuario
+
 
 __all__ = [
     "Base",
+    "Arquivo",
     "Usuario",
     "PainelConfig",
     "DiagnosticoIes",

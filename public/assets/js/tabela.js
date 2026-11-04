@@ -232,8 +232,16 @@
    * à mão; aqui ela desce para a tabela, que é por onde TODAS as outras telas
    * mostram link vindo do banco.
    */
+  const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
   function urlSegura(v) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      v = v.id || v.arquivo_id || v.arquivo || v.url || v.caminho || '';
+    }
     const s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    if (RE_UUID.test(s)) return '/api/files/' + s;
+    if (/^\/(api\/files|uploads)\//i.test(s)) return s;
     return /^https?:\/\//i.test(s) ? s : '';
   }
 
@@ -285,7 +293,17 @@
             return '<td><span class="tb-badge tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
                  + esc(rotulo(v)) + '</span></td>';
         case 'link': {
-            if (!v) return '<td>—</td>';
+            if (!v || (Array.isArray(v) && !v.length)) return '<td>—</td>';
+            if (Array.isArray(v)) {
+                const links = v.map((item, idx) => {
+                    const u = urlSegura(item);
+                    const rot = v.length > 1 ? 'abrir ' + (idx + 1) : 'abrir';
+                    return u
+                        ? '<a class="tb-link" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(rot) + '</a>'
+                        : esc(String(item).trim());
+                }).filter(Boolean);
+                return '<td>' + (links.length ? links.join(' · ') : '—') + '</td>';
+            }
             // O que não passa por `urlSegura` não some: aparece como texto,
             // escapado. Sumir esconderia de quem cadastrou que o endereço está
             // errado, e o campo continuaria vazio na auditoria seguinte.

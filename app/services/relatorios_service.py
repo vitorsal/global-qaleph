@@ -9,41 +9,34 @@ Três operações do ciclo de vida (fiéis a relatorios.ts):
   registrar_devolucao_relatorio  devolução de recurso ao erário (não muda status)
 """
 
-import io
 import csv
+import io
 import json
 import uuid
-from datetime import date, datetime, timezone, timedelta
-from typing import Dict, Any, List, Optional, Tuple
+from datetime import UTC, date, datetime
+from typing import Any
+
+import openpyxl
 from fastapi import HTTPException
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-import openpyxl
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.utils import get_column_letter
 
 from app.models import (
-    RelatorioPrestacaoContas,
-    PainelConfig,
     MarcoGovernanca,
-    Orcamento,
-    ProducaoIntelectual,
-    DisciplinaIoc,
-    EventoIaH,
-    DiagnosticoMobilidade,
-    BolsaMobilidade,
-    AcordoCooperacao,
-    ParceiroNaoAcademico,
+    RelatorioPrestacaoContas,
 )
 from app.schemas.relatorios import (
-    TipoRelatorioPrestacaoEnum,
-    StatusRelatorioEnum,
     ItemStatusRelatorio,
-    StatusRelatoriosResponse,
-    SalvarRelatorioPayload,
     RelatorioDetalheResponse,
+    SalvarRelatorioPayload,
+    StatusRelatorioEnum,
+    StatusRelatoriosResponse,
+    TipoRelatorioPrestacaoEnum,
 )
 from app.services.redes_service import exigir_pode_gerir_rede
+
 
 # ── Constantes (cronogramaRelatorios.ts) ──────────────────────────────────
 
@@ -58,12 +51,14 @@ RE_DATA = r"^\d{4}-\d{2}-\d{2}$"
 
 # ── Helpers ───────────────────────────────────────────────────────────────
 
+
 def _hoje() -> str:
     return date.today().isoformat()
 
 
 def _eh_data_valida(s: str) -> bool:
     import re
+
     if not re.match(RE_DATA, s):
         return False
     try:
@@ -110,9 +105,11 @@ def _exigir_papel_relatorios(db: Session, user: dict, rede: str):
     )
 
 
-def _obter_relatorio(db: Session, rede: str, rel_id: str) -> Dict[str, Any]:
+def _obter_relatorio(db: Session, rede: str, rel_id: str) -> dict[str, Any]:
     row = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'relatorios' AND doc_id = :id"),
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'relatorios' AND doc_id = :id"
+        ),
         {"r": rede, "id": rel_id},
     ).fetchone()
     if not row:
@@ -136,14 +133,15 @@ def _evento(user: dict, acao: str, detalhe: str) -> dict:
         "acao": acao,
         "por": user.get("sub") or user.get("email"),
         "por_nome": user.get("nome") or user.get("email"),
-        "em": datetime.now(timezone.utc).isoformat(),
+        "em": datetime.now(UTC).isoformat(),
         "detalhe": detalhe,
     }
 
 
 # ── Cronograma (já existia) ──────────────────────────────────────────────
 
-def gerar_cronograma_relatorios(db: Session, rede: str, user: dict) -> Dict[str, Any]:
+
+def gerar_cronograma_relatorios(db: Session, rede: str, user: dict) -> dict[str, Any]:
     """Monta o calendário obrigatório de relatórios anuais (5 anos) + final à CAPES."""
     exigir_pode_gerir_rede(db, user, rede)
 
@@ -152,7 +150,7 @@ def gerar_cronograma_relatorios(db: Session, rede: str, user: dict) -> Dict[str,
     vigencia = config.get("vigencia") or {}
     ano_inicio = int(str(vigencia.get("inicio", "2025"))[:4])
 
-    relatorios_gerados: List[str] = []
+    relatorios_gerados: list[str] = []
     for i in range(1, 6):
         doc_id = f"anual_{ano_inicio + i - 1}"
         rel_dados = {
@@ -176,17 +174,34 @@ def gerar_cronograma_relatorios(db: Session, rede: str, user: dict) -> Dict[str,
     return {"ok": True, "relatorios": relatorios_gerados}
 
 
+def _normalizar_id_anexo(val: Any) -> str:
+    if val is None:
+        return ""
+    if isinstance(val, list):
+        return ",".join(str(x).strip() for x in val if x is not None and str(x).strip())
+    if isinstance(val, dict):
+        return str(val.get("id") or val.get("arquivo_id") or val.get("arquivo") or "").strip()
+    return str(val).strip()
+
+
 # ── registrarEnvioRelatorio ───────────────────────────────────────────────
 
-def registrar_envio_relatorio(db: Session, rede: str, rel_id: str, payload: dict, user: dict) -> Dict[str, Any]:
+
+def registrar_envio_relatorio(
+    db: Session, rede: str, rel_id: str, payload: dict, user: dict
+) -> dict[str, Any]:
     _exigir_papel_relatorios(db, user, rede)
 
     protocolo = (payload.get("protocolo_sei") or "").strip()
-    arquivo = (payload.get("arquivo") or "").strip()
+    arquivo = _normalizar_id_anexo(payload.get("arquivo_id") or payload.get("arquivo"))
     if not protocolo:
-        raise HTTPException(400, "protocolo_sei é obrigatório — é a prova de que a entrega chegou à CAPES.")
+        raise HTTPException(
+            400, "protocolo_sei é obrigatório — é a prova de que a entrega chegou à CAPES."
+        )
     if not arquivo:
-        raise HTTPException(400, "arquivo é obrigatório — sem o documento enviado não há o que auditar.")
+        raise HTTPException(
+            400, "arquivo é obrigatório — sem o documento enviado não há o que auditar."
+        )
 
     data_envio = _data_passada(payload.get("data_envio"), "data_envio")
 
@@ -194,7 +209,9 @@ def registrar_envio_relatorio(db: Session, rede: str, rel_id: str, payload: dict
     if payload.get("percentual_metas_cumpridas") is not None:
         n = float(payload["percentual_metas_cumpridas"])
         if n < 0 or n > 100:
-            raise HTTPException(400, f"percentual_metas_cumpridas deve estar entre 0 e 100 (recebido: {n}).")
+            raise HTTPException(
+                400, f"percentual_metas_cumpridas deve estar entre 0 e 100 (recebido: {n})."
+            )
         percentual = n
     justificativa = (payload.get("justificativa_nao_execucao") or "").strip()
 
@@ -208,7 +225,11 @@ def registrar_envio_relatorio(db: Session, rede: str, rel_id: str, payload: dict
             '"pendente" (1ª vez) ou "com_pendencia" (reenvio).',
         )
 
-    minimo = d.get("meta_minima_percentual") if d.get("meta_minima_percentual") is not None else META_MINIMA_PERCENTUAL
+    minimo = (
+        d.get("meta_minima_percentual")
+        if d.get("meta_minima_percentual") is not None
+        else META_MINIMA_PERCENTUAL
+    )
 
     if d.get("exige_percentual_metas") and percentual is None:
         raise HTTPException(
@@ -217,14 +238,13 @@ def registrar_envio_relatorio(db: Session, rede: str, rel_id: str, payload: dict
             f"o edital exige demonstrar o cumprimento de pelo menos {minimo}% das metas.",
         )
 
-    if percentual is not None and percentual < minimo:
-        if len(justificativa) < MIN_JUSTIFICATIVA:
-            raise HTTPException(
-                400,
-                f"{percentual}% das metas cumpridas está abaixo dos {minimo}% exigidos (Edital 13/2025, item 27.3). "
-                f"Preencha justificativa_nao_execucao com a justificativa fundamentada "
-                f"(mínimo {MIN_JUSTIFICATIVA} caracteres; recebido: {len(justificativa)}).",
-            )
+    if percentual is not None and percentual < minimo and len(justificativa) < MIN_JUSTIFICATIVA:
+        raise HTTPException(
+            400,
+            f"{percentual}% das metas cumpridas está abaixo dos {minimo}% exigidos (Edital 13/2025, item 27.3). "
+            f"Preencha justificativa_nao_execucao com a justificativa fundamentada "
+            f"(mínimo {MIN_JUSTIFICATIVA} caracteres; recebido: {len(justificativa)}).",
+        )
 
     prazo = d.get("prazo") or d.get("prazo_entrega")
     atraso = _diff_dias(prazo, data_envio) if prazo else 0
@@ -246,7 +266,7 @@ def registrar_envio_relatorio(db: Session, rede: str, rel_id: str, payload: dict
         "dias_atraso": atraso if em_atraso else 0,
         "por": user.get("sub") or user.get("email"),
         "por_nome": user.get("nome") or user.get("email"),
-        "em": datetime.now(timezone.utc).isoformat(),
+        "em": datetime.now(UTC).isoformat(),
     }
 
     d["status"] = "enviado"
@@ -260,13 +280,15 @@ def registrar_envio_relatorio(db: Session, rede: str, rel_id: str, payload: dict
     d["data_corte"] = data_envio
     d["envios"] = envios + [novo_envio]
     d.setdefault("historico", [])
-    d["historico"].append(_evento(
-        user,
-        "reenviado" if reenvio else "enviado",
-        f"SEI {protocolo} em {data_envio}"
-        + (f" · metas {percentual}%" if percentual is not None else "")
-        + (f" · {atraso} dia(s) após o prazo" if em_atraso else ""),
-    ))
+    d["historico"].append(
+        _evento(
+            user,
+            "reenviado" if reenvio else "enviado",
+            f"SEI {protocolo} em {data_envio}"
+            + (f" · metas {percentual}%" if percentual is not None else "")
+            + (f" · {atraso} dia(s) após o prazo" if em_atraso else ""),
+        )
+    )
 
     _salvar_relatorio(db, rede, rel_id, d)
 
@@ -285,7 +307,10 @@ def registrar_envio_relatorio(db: Session, rede: str, rel_id: str, payload: dict
 
 # ── registrarParecerRelatorio ─────────────────────────────────────────────
 
-def registrar_parecer_relatorio(db: Session, rede: str, rel_id: str, payload: dict, user: dict) -> Dict[str, Any]:
+
+def registrar_parecer_relatorio(
+    db: Session, rede: str, rel_id: str, payload: dict, user: dict
+) -> dict[str, Any]:
     _exigir_papel_relatorios(db, user, rede)
 
     novo_status = payload.get("resultado", "").strip()
@@ -294,11 +319,16 @@ def registrar_parecer_relatorio(db: Session, rede: str, rel_id: str, payload: di
 
     parecer = (payload.get("parecer_capes") or "").strip()
     if not parecer:
-        raise HTTPException(400, "parecer_capes é obrigatório — transcreva o retorno da CAPES, não só a conclusão.")
+        raise HTTPException(
+            400, "parecer_capes é obrigatório — transcreva o retorno da CAPES, não só a conclusão."
+        )
 
     pendencias = [s.strip() for s in (payload.get("pendencias") or []) if s and s.strip()]
     if novo_status == "com_pendencia" and not pendencias:
-        raise HTTPException(400, "Parecer com pendência exige `pendencias` listadas — sem elas ninguém sabe o que reenviar.")
+        raise HTTPException(
+            400,
+            "Parecer com pendência exige `pendencias` listadas — sem elas ninguém sabe o que reenviar.",
+        )
 
     data_parecer = _data_passada(payload.get("data_parecer"), "data_parecer")
     prazo_resposta: str | None = None
@@ -319,8 +349,10 @@ def registrar_parecer_relatorio(db: Session, rede: str, rel_id: str, payload: di
     decisao = None
     if d.get("decide_continuidade"):
         decisao = (
-            "aprovada" if novo_status == "aprovado"
-            else "condicionada" if novo_status == "com_pendencia"
+            "aprovada"
+            if novo_status == "aprovado"
+            else "condicionada"
+            if novo_status == "com_pendencia"
             else "negada"
         )
 
@@ -332,18 +364,20 @@ def registrar_parecer_relatorio(db: Session, rede: str, rel_id: str, payload: di
     if decisao:
         d["decisao_continuidade"] = decisao
     d.setdefault("historico", [])
-    d["historico"].append(_evento(
-        user,
-        f"parecer_{novo_status}",
-        data_parecer
-        + (f" · {len(pendencias)} pendência(s)" if pendencias else "")
-        + (f" · responder até {prazo_resposta}" if prazo_resposta else "")
-        + (f" · continuidade {decisao}" if decisao else ""),
-    ))
+    d["historico"].append(
+        _evento(
+            user,
+            f"parecer_{novo_status}",
+            data_parecer
+            + (f" · {len(pendencias)} pendência(s)" if pendencias else "")
+            + (f" · responder até {prazo_resposta}" if prazo_resposta else "")
+            + (f" · continuidade {decisao}" if decisao else ""),
+        )
+    )
 
     _salvar_relatorio(db, rede, rel_id, d)
 
-    alertas: List[str] = []
+    alertas: list[str] = []
     if d.get("decide_continuidade") and novo_status != "aprovado":
         alertas.append(
             "Esta é a avaliação que decide a continuidade do financiamento (Edital 13/2025, item 27.6)."
@@ -366,27 +400,36 @@ def registrar_parecer_relatorio(db: Session, rede: str, rel_id: str, payload: di
 
 # ── registrarDevolucaoRelatorio ───────────────────────────────────────────
 
-def registrar_devolucao_relatorio(db: Session, rede: str, rel_id: str, payload: dict, user: dict) -> Dict[str, Any]:
+
+def registrar_devolucao_relatorio(
+    db: Session, rede: str, rel_id: str, payload: dict, user: dict
+) -> dict[str, Any]:
     _exigir_papel_relatorios(db, user, rede)
 
     valor = payload.get("valor")
-    if not isinstance(valor, (int, float)) or valor <= 0:
+    if not isinstance(valor, int | float) or valor <= 0:
         raise HTTPException(400, "valor deve ser um número maior que zero.")
     valor = float(valor)
 
     motivo = (payload.get("motivo") or "").strip()
     if not motivo:
-        raise HTTPException(400, "motivo é obrigatório — a auditoria pergunta por que o dinheiro voltou.")
+        raise HTTPException(
+            400, "motivo é obrigatório — a auditoria pergunta por que o dinheiro voltou."
+        )
 
     data = _data_passada(payload.get("data"), "data")
 
     d = _obter_relatorio(db, rede, rel_id)
 
     if d.get("status") == "cancelado":
-        raise HTTPException(400, "Entrega cancelada não recebe devolução — lance na entrega vigente do período.")
+        raise HTTPException(
+            400, "Entrega cancelada não recebe devolução — lance na entrega vigente do período."
+        )
 
     atuais = d.get("devolucoes") if isinstance(d.get("devolucoes"), list) else []
-    comprovante = (payload.get("comprovante") or "").strip() or None
+    comprovante = (
+        _normalizar_id_anexo(payload.get("comprovante_id") or payload.get("comprovante")) or None
+    )
 
     nova = {
         "seq": len(atuais) + 1,
@@ -398,7 +441,7 @@ def registrar_devolucao_relatorio(db: Session, rede: str, rel_id: str, payload: 
         "comprovado": bool(comprovante),
         "por": user.get("sub") or user.get("email"),
         "por_nome": user.get("nome") or user.get("email"),
-        "em": datetime.now(timezone.utc).isoformat(),
+        "em": datetime.now(UTC).isoformat(),
     }
 
     total = round((d.get("total_devolvido") or 0) + valor, 2)
@@ -406,12 +449,14 @@ def registrar_devolucao_relatorio(db: Session, rede: str, rel_id: str, payload: 
     d["devolucoes"] = atuais + [nova]
     d["total_devolvido"] = total
     d.setdefault("historico", [])
-    d["historico"].append(_evento(
-        user,
-        "devolucao_registrada",
-        f"R$ {valor:.2f} em {data} — {motivo}"
-        + ("" if comprovante else " (sem comprovante ainda)"),
-    ))
+    d["historico"].append(
+        _evento(
+            user,
+            "devolucao_registrada",
+            f"R$ {valor:.2f} em {data} — {motivo}"
+            + ("" if comprovante else " (sem comprovante ainda)"),
+        )
+    )
 
     _salvar_relatorio(db, rede, rel_id, d)
 
@@ -427,24 +472,42 @@ def registrar_devolucao_relatorio(db: Session, rede: str, rel_id: str, payload: 
 
 # ── Mapeamento dos 5 Relatórios de Prestação de Contas (Edital CAPES) ─────────
 
-CAMPOS_OBRIGATORIOS_POR_TIPO: Dict[str, List[Tuple[str, str]]] = {
+CAMPOS_OBRIGATORIOS_POR_TIPO: dict[str, list[tuple[str, str]]] = {
     "PRESTACAO_CONTAS_FINANCEIRA": [
         ("custeio_institucional.comprovantes_ted", "Comprovantes TED (Custeio Institucional)"),
-        ("custeio_institucional.execucao_orcamentaria", "Execução Orçamentária (Custeio Institucional)"),
+        (
+            "custeio_institucional.execucao_orcamentaria",
+            "Execução Orçamentária (Custeio Institucional)",
+        ),
         ("custeio_institucional.notas_fiscais", "Notas Fiscais (Custeio Institucional)"),
         ("custeio_institucional.recibos_eventos", "Recibos de Eventos (Custeio Institucional)"),
-        ("custeio_temas_projetos_auxpe.extratos_bancarios", "Extratos Bancários AUXPE (Temas/Projetos)"),
-        ("custeio_temas_projetos_auxpe.recibos_missoes", "Recibos de Missões: Diárias 7-20 dias, Seguro (Temas/Projetos)"),
+        (
+            "custeio_temas_projetos_auxpe.extratos_bancarios",
+            "Extratos Bancários AUXPE (Temas/Projetos)",
+        ),
+        (
+            "custeio_temas_projetos_auxpe.recibos_missoes",
+            "Recibos de Missões: Diárias 7-20 dias, Seguro (Temas/Projetos)",
+        ),
         ("custeio_temas_projetos_auxpe.nfs_consumo", "NFs de Consumo (Temas/Projetos)"),
         ("bolsas_mobilidade.relatorios_frequencia", "Relatórios de Frequência (Bolsas Mobilidade)"),
         ("bolsas_mobilidade.atividades_individuais", "Atividades Individuais (Bolsas Mobilidade)"),
-        ("bolsas_mobilidade.comprovantes_embarque_homologados", "Comprovantes de Embarque Homologados (Bolsas Mobilidade)"),
+        (
+            "bolsas_mobilidade.comprovantes_embarque_homologados",
+            "Comprovantes de Embarque Homologados (Bolsas Mobilidade)",
+        ),
     ],
     "RELATORIO_ANUAL_MONITORAMENTO": [
         ("andamento_fisico_academico", "Andamento Físico-Acadêmico por Tema/Projeto"),
         ("missoes_eventos_realizados", "Missões e Eventos Realizados no Período"),
-        ("demonstrativo_financeiro_sintetico", "Demonstrativo Financeiro Sintético (Orçado vs. Executado)"),
-        ("atualizacao_producao_intelectual", "Atualização da Produção Intelectual (com Crédito CAPES 001)"),
+        (
+            "demonstrativo_financeiro_sintetico",
+            "Demonstrativo Financeiro Sintético (Orçado vs. Executado)",
+        ),
+        (
+            "atualizacao_producao_intelectual",
+            "Atualização da Produção Intelectual (com Crédito CAPES 001)",
+        ),
     ],
     "AVALIACAO_INTERMEDIARIA": [
         ("relatorio_consolidado_anos_1_2", "Relatório Consolidado de Avanço dos Anos 1 e 2"),
@@ -455,11 +518,17 @@ CAMPOS_OBRIGATORIOS_POR_TIPO: Dict[str, List[Tuple[str, str]]] = {
     "AVALIACAO_FINAL": [
         ("relatorio_final_consolidado", "Relatório Final Consolidado dos 5 Anos"),
         ("balanco_final_metas", "Balanço Final de Atingimento Global de Metas (>= 80%)"),
-        ("destaques_impacto_produtos", "Destaques de Impacto, Produtos, Patentes e Dupla Titulação"),
+        (
+            "destaques_impacto_produtos",
+            "Destaques de Impacto, Produtos, Patentes e Dupla Titulação",
+        ),
         ("relatorio_sustentabilidade", "Relatório de Sustentabilidade Institucional Pós-CAPES"),
     ],
     "INDICADORES_EVOLUCAO": [
-        ("disciplinas_lingua_estrangeira", "Disciplinas em Língua Estrangeira (Linha de Base vs. Execução)"),
+        (
+            "disciplinas_lingua_estrangeira",
+            "Disciplinas em Língua Estrangeira (Linha de Base vs. Execução)",
+        ),
         ("eventos_iah", "Eventos Internacionais no Campus (IaH)"),
         ("mobilidades_continente", "Mobilidades de Entrada e Saída por Continente"),
         ("novos_acordos_cooperacao", "Novos Acordos e Parcerias Internacionais"),
@@ -467,7 +536,7 @@ CAMPOS_OBRIGATORIOS_POR_TIPO: Dict[str, List[Tuple[str, str]]] = {
     ],
 }
 
-TITULOS_RELATORIOS: Dict[str, str] = {
+TITULOS_RELATORIOS: dict[str, str] = {
     "PRESTACAO_CONTAS_FINANCEIRA": "Prestação de Contas Financeira (Anual e Final)",
     "RELATORIO_ANUAL_MONITORAMENTO": "Relatórios Anuais de Monitoramento (Anos 1 e 3)",
     "AVALIACAO_INTERMEDIARIA": "Avaliação Intermediária (Ano 2)",
@@ -493,14 +562,14 @@ def _is_preenchido(valor: Any) -> bool:
         return False
     if isinstance(valor, str):
         return len(valor.strip()) > 0
-    if isinstance(valor, (list, dict)):
+    if isinstance(valor, list | dict):
         return len(valor) > 0
-    if isinstance(valor, (int, float, bool)):
-        return True
-    return False
+    return bool(isinstance(valor, int | float | bool))
 
 
-def calcular_completude_relatorio(tipo_relatorio: str, conteudo: dict) -> Tuple[int, int, float, List[str]]:
+def calcular_completude_relatorio(
+    tipo_relatorio: str, conteudo: dict
+) -> tuple[int, int, float, list[str]]:
     """
     Calcula (campos_preenchidos, campos_totais, percentual_completude, itens_pendentes)
     com base nos requisitos estritos do Edital CAPES.
@@ -512,7 +581,7 @@ def calcular_completude_relatorio(tipo_relatorio: str, conteudo: dict) -> Tuple[
         return 0, 0, 0.0, []
 
     preenchidos = 0
-    pendentes: List[str] = []
+    pendentes: list[str] = []
 
     for caminho, rotulo in campos:
         val = _obter_valor_aninhado(conteudo or {}, caminho)
@@ -525,13 +594,19 @@ def calcular_completude_relatorio(tipo_relatorio: str, conteudo: dict) -> Tuple[
     return preenchidos, total, pct, pendentes
 
 
-def obter_ou_inicializar_relatorio(db: Session, rede_id: str, tipo_relatorio: str) -> RelatorioPrestacaoContas:
+def obter_ou_inicializar_relatorio(
+    db: Session, rede_id: str, tipo_relatorio: str
+) -> RelatorioPrestacaoContas:
     """Recupera ou cria rascunho inicial do relatório na base relacional."""
     tipo_norm = str(tipo_relatorio).upper()
-    relatorio = db.query(RelatorioPrestacaoContas).filter(
-        RelatorioPrestacaoContas.rede_id == rede_id,
-        RelatorioPrestacaoContas.tipo_relatorio == tipo_norm,
-    ).first()
+    relatorio = (
+        db.query(RelatorioPrestacaoContas)
+        .filter(
+            RelatorioPrestacaoContas.rede_id == rede_id,
+            RelatorioPrestacaoContas.tipo_relatorio == tipo_norm,
+        )
+        .first()
+    )
 
     if not relatorio:
         mapa_marcos = {
@@ -543,10 +618,14 @@ def obter_ou_inicializar_relatorio(db: Session, rede_id: str, tipo_relatorio: st
         marco_tipo = mapa_marcos.get(tipo_norm)
         prazo = None
         if marco_tipo:
-            marco = db.query(MarcoGovernanca).filter(
-                MarcoGovernanca.rede_id == rede_id,
-                MarcoGovernanca.tipo_marco == marco_tipo,
-            ).first()
+            marco = (
+                db.query(MarcoGovernanca)
+                .filter(
+                    MarcoGovernanca.rede_id == rede_id,
+                    MarcoGovernanca.tipo_marco == marco_tipo,
+                )
+                .first()
+            )
             if marco:
                 prazo = marco.data_limite_capes
 
@@ -562,8 +641,8 @@ def obter_ou_inicializar_relatorio(db: Session, rede_id: str, tipo_relatorio: st
             campos_preenchidos=campos_p,
             campos_totais=campos_t,
             percentual_completude=pct,
-            criado_em=datetime.now(timezone.utc),
-            atualizado_em=datetime.now(timezone.utc),
+            criado_em=datetime.now(UTC),
+            atualizado_em=datetime.now(UTC),
         )
         db.add(relatorio)
         db.commit()
@@ -577,14 +656,18 @@ def obter_status_relatorios(db: Session, rede_id: str) -> StatusRelatoriosRespon
     Retorna a lista das 5 peças de prestação de contas, prazos e percentual
     de completude para alimentar a barra de progresso da UI.
     """
-    itens: List[ItemStatusRelatorio] = []
+    itens: list[ItemStatusRelatorio] = []
     soma_pct = 0.0
 
     for tipo in TipoRelatorioPrestacaoEnum:
         rel = obter_ou_inicializar_relatorio(db, rede_id, tipo.value)
         preenchidos, total, pct, pendentes = calcular_completude_relatorio(tipo.value, rel.conteudo)
 
-        if rel.percentual_completude != pct or rel.campos_preenchidos != preenchidos or rel.campos_totais != total:
+        if (
+            rel.percentual_completude != pct
+            or rel.campos_preenchidos != preenchidos
+            or rel.campos_totais != total
+        ):
             rel.campos_preenchidos = preenchidos
             rel.campos_totais = total
             rel.percentual_completude = pct
@@ -595,22 +678,33 @@ def obter_status_relatorios(db: Session, rede_id: str) -> StatusRelatoriosRespon
             db.commit()
 
         soma_pct += pct
-        itens.append(ItemStatusRelatorio(
-            tipo_relatorio=tipo,
-            titulo=rel.titulo or TITULOS_RELATORIOS.get(tipo.value, tipo.value),
-            ano_referencia=rel.ano_referencia,
-            prazo_limite=rel.prazo_limite,
-            status=StatusRelatorioEnum(rel.status) if rel.status in StatusRelatorioEnum.__members__ else StatusRelatorioEnum.PENDENTE,
-            campos_preenchidos=preenchidos,
-            campos_totais=total,
-            percentual_completude=pct,
-            itens_pendentes=pendentes,
-        ))
+        itens.append(
+            ItemStatusRelatorio(
+                tipo_relatorio=tipo,
+                titulo=rel.titulo or TITULOS_RELATORIOS.get(tipo.value, tipo.value),
+                ano_referencia=rel.ano_referencia,
+                prazo_limite=rel.prazo_limite,
+                status=StatusRelatorioEnum(rel.status)
+                if rel.status in StatusRelatorioEnum.__members__
+                else StatusRelatorioEnum.PENDENTE,
+                campos_preenchidos=preenchidos,
+                campos_totais=total,
+                percentual_completude=pct,
+                itens_pendentes=pendentes,
+            )
+        )
 
     completude_media = round(soma_pct / len(itens), 1) if itens else 0.0
     concluidos = sum(
-        1 for it in itens
-        if it.percentual_completude >= 100.0 or it.status in (StatusRelatorioEnum.CONCLUIDO, StatusRelatorioEnum.ENVIADO, StatusRelatorioEnum.APROVADO)
+        1
+        for it in itens
+        if it.percentual_completude >= 100.0
+        or it.status
+        in (
+            StatusRelatorioEnum.CONCLUIDO,
+            StatusRelatorioEnum.ENVIADO,
+            StatusRelatorioEnum.APROVADO,
+        )
     )
 
     return StatusRelatoriosResponse(
@@ -622,10 +716,14 @@ def obter_status_relatorios(db: Session, rede_id: str) -> StatusRelatoriosRespon
     )
 
 
-def obter_relatorio_detalhe(db: Session, rede_id: str, tipo_relatorio: str) -> RelatorioDetalheResponse:
+def obter_relatorio_detalhe(
+    db: Session, rede_id: str, tipo_relatorio: str
+) -> RelatorioDetalheResponse:
     """Recupera conteúdo detalhado e estatísticas de completude de um relatório específico."""
     rel = obter_ou_inicializar_relatorio(db, rede_id, tipo_relatorio)
-    preenchidos, total, pct, pendentes = calcular_completude_relatorio(rel.tipo_relatorio, rel.conteudo)
+    preenchidos, total, pct, pendentes = calcular_completude_relatorio(
+        rel.tipo_relatorio, rel.conteudo
+    )
 
     return RelatorioDetalheResponse(
         id=rel.id,
@@ -634,7 +732,9 @@ def obter_relatorio_detalhe(db: Session, rede_id: str, tipo_relatorio: str) -> R
         titulo=rel.titulo,
         ano_referencia=rel.ano_referencia,
         prazo_limite=rel.prazo_limite,
-        status=StatusRelatorioEnum(rel.status) if rel.status in StatusRelatorioEnum.__members__ else StatusRelatorioEnum.PENDENTE,
+        status=StatusRelatorioEnum(rel.status)
+        if rel.status in StatusRelatorioEnum.__members__
+        else StatusRelatorioEnum.PENDENTE,
         conteudo=rel.conteudo,
         percentual_completude=pct,
         campos_preenchidos=preenchidos,
@@ -666,7 +766,9 @@ def salvar_relatorio_conteudo(
     rel = obter_ou_inicializar_relatorio(db, rede_id, tipo_relatorio)
     conteudo_atual = _deep_merge_dict(rel.conteudo or {}, dados.conteudo)
 
-    preenchidos, total, pct, pendentes = calcular_completude_relatorio(rel.tipo_relatorio, conteudo_atual)
+    preenchidos, total, pct, pendentes = calcular_completude_relatorio(
+        rel.tipo_relatorio, conteudo_atual
+    )
 
     rel.conteudo = conteudo_atual
     rel.campos_preenchidos = preenchidos
@@ -685,7 +787,7 @@ def salvar_relatorio_conteudo(
     if dados.prazo_limite is not None:
         rel.prazo_limite = dados.prazo_limite
 
-    rel.atualizado_em = datetime.now(timezone.utc)
+    rel.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(rel)
 
@@ -696,7 +798,9 @@ def salvar_relatorio_conteudo(
         titulo=rel.titulo,
         ano_referencia=rel.ano_referencia,
         prazo_limite=rel.prazo_limite,
-        status=StatusRelatorioEnum(rel.status) if rel.status in StatusRelatorioEnum.__members__ else StatusRelatorioEnum.PENDENTE,
+        status=StatusRelatorioEnum(rel.status)
+        if rel.status in StatusRelatorioEnum.__members__
+        else StatusRelatorioEnum.PENDENTE,
         conteudo=rel.conteudo,
         percentual_completude=rel.percentual_completude,
         campos_preenchidos=rel.campos_preenchidos,
@@ -712,7 +816,7 @@ def exportar_relatorio(
     rede_id: str,
     tipo_relatorio: str,
     formato: str = "json",
-) -> Tuple[Any, str, str]:
+) -> tuple[Any, str, str]:
     """
     Exporta os dados consolidados do relatório no formato solicitado (json, csv, xlsx, pdf).
     Retorna (conteudo, media_type, filename).
@@ -737,7 +841,7 @@ def exportar_relatorio(
             "campos_totais": total,
             "itens_pendentes": pendentes,
             "conteudo": rel.conteudo,
-            "data_extracao": datetime.now(timezone.utc).isoformat(),
+            "data_extracao": datetime.now(UTC).isoformat(),
         }
         return dados_export, "application/json", f"{tipo_norm.lower()}_{rede_id}.json"
 
@@ -752,15 +856,21 @@ def exportar_relatorio(
         writer.writerow(["Status", rel.status])
         writer.writerow(["Completude (%)", f"{pct}%"])
         writer.writerow(["Campos Preenchidos", f"{preenchidos} de {total}"])
-        writer.writerow(["Data de Extração", datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M:%S")])
+        writer.writerow(["Data de Extração", datetime.now(UTC).strftime("%d/%m/%Y %H:%M:%S")])
         writer.writerow([])
-        writer.writerow(["Item / Campo Obrigatório", "Caminho Técnico", "Situação", "Valor / Conteúdo Resumido"])
+        writer.writerow(
+            ["Item / Campo Obrigatório", "Caminho Técnico", "Situação", "Valor / Conteúdo Resumido"]
+        )
 
         campos = CAMPOS_OBRIGATORIOS_POR_TIPO.get(tipo_norm, [])
         for caminho, rotulo in campos:
             val = _obter_valor_aninhado(rel.conteudo, caminho)
             situacao = "PREENCHIDO" if _is_preenchido(val) else "PENDENTE"
-            resumo_val = json.dumps(val, ensure_ascii=False) if isinstance(val, (dict, list)) else str(val or "")
+            resumo_val = (
+                json.dumps(val, ensure_ascii=False)
+                if isinstance(val, dict | list)
+                else str(val or "")
+            )
             if len(resumo_val) > 150:
                 resumo_val = resumo_val[:147] + "..."
             writer.writerow([rotulo, caminho, situacao, resumo_val])
@@ -775,10 +885,8 @@ def exportar_relatorio(
 
         # Estilos
         font_header = Font(name="Calibri", size=14, bold=True, color="FFFFFF")
-        font_sub = Font(name="Calibri", size=11, bold=True, color="333333")
         font_bold = Font(name="Calibri", size=11, bold=True)
         fill_header = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
-        fill_gray = PatternFill(start_color="F2F2F2", end_color="F2F2F2", fill_type="solid")
         fill_ok = PatternFill(start_color="D9EAD3", end_color="D9EAD3", fill_type="solid")
         fill_pend = PatternFill(start_color="FCE5CD", end_color="FCE5CD", fill_type="solid")
 
@@ -796,7 +904,7 @@ def exportar_relatorio(
             ("Status Atual:", rel.status),
             ("Prazo CAPES:", rel.prazo_limite.strftime("%d/%m/%Y") if rel.prazo_limite else "N/A"),
             ("Completude Geral:", f"{pct}% ({preenchidos}/{total} campos obrigatórios)"),
-            ("Data de Emissão:", datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")),
+            ("Data de Emissão:", datetime.now(UTC).strftime("%d/%m/%Y %H:%M UTC")),
         ]
         for row_idx, (rotulo, valor) in enumerate(metas_info, start=3):
             ws_resumo.cell(row=row_idx, column=1, value=rotulo).font = font_bold
@@ -815,14 +923,20 @@ def exportar_relatorio(
         for row_idx, (caminho, rotulo) in enumerate(campos, start=2):
             val = _obter_valor_aninhado(rel.conteudo, caminho)
             preenchido = _is_preenchido(val)
-            resumo_val = json.dumps(val, ensure_ascii=False) if isinstance(val, (dict, list)) else str(val or "")
+            resumo_val = (
+                json.dumps(val, ensure_ascii=False)
+                if isinstance(val, dict | list)
+                else str(val or "")
+            )
 
-            c_num = ws_detalhe.cell(row=row_idx, column=1, value=row_idx - 1)
-            c_rot = ws_detalhe.cell(row=row_idx, column=2, value=rotulo)
-            c_cam = ws_detalhe.cell(row=row_idx, column=3, value=caminho)
-            c_sit = ws_detalhe.cell(row=row_idx, column=4, value="PREENCHIDO" if preenchido else "PENDENTE")
+            ws_detalhe.cell(row=row_idx, column=1, value=row_idx - 1)
+            ws_detalhe.cell(row=row_idx, column=2, value=rotulo)
+            ws_detalhe.cell(row=row_idx, column=3, value=caminho)
+            c_sit = ws_detalhe.cell(
+                row=row_idx, column=4, value="PREENCHIDO" if preenchido else "PENDENTE"
+            )
             c_sit.fill = fill_ok if preenchido else fill_pend
-            c_val = ws_detalhe.cell(row=row_idx, column=5, value=resumo_val)
+            ws_detalhe.cell(row=row_idx, column=5, value=resumo_val)
 
         # Ajuste de largura das colunas
         for sheet in (ws_resumo, ws_detalhe):
@@ -843,17 +957,17 @@ def exportar_relatorio(
     # 4. Exportação PDF / Documento Textual
     elif formato_norm == "pdf":
         doc_linhas = [
-            f"================================================================================",
-            f"CAPES GLOBAL.EDU — RELATÓRIO OFICIAL DE PRESTAÇÃO DE CONTAS",
-            f"================================================================================",
+            "================================================================================",
+            "CAPES GLOBAL.EDU — RELATÓRIO OFICIAL DE PRESTAÇÃO DE CONTAS",
+            "================================================================================",
             f"Rede: {rede_id} | Peça: {tipo_norm}",
             f"Título: {titulo}",
             f"Status: {rel.status} | Prazo Limite: {rel.prazo_limite or 'Não estipulado'}",
             f"Completude dos Requisitos: {pct}% ({preenchidos}/{total} campos obrigatórios)",
-            f"Data da Extração: {datetime.now(timezone.utc).strftime('%d/%m/%Y %H:%M:%S UTC')}",
-            f"--------------------------------------------------------------------------------",
-            f"CHECKLIST DE CONFORMIDADE E ITENS OBRIGATÓRIOS DO EDITAL CAPES:",
-            f"--------------------------------------------------------------------------------",
+            f"Data da Extração: {datetime.now(UTC).strftime('%d/%m/%Y %H:%M:%S UTC')}",
+            "--------------------------------------------------------------------------------",
+            "CHECKLIST DE CONFORMIDADE E ITENS OBRIGATÓRIOS DO EDITAL CAPES:",
+            "--------------------------------------------------------------------------------",
         ]
         campos = CAMPOS_OBRIGATORIOS_POR_TIPO.get(tipo_norm, [])
         for idx, (caminho, rotulo) in enumerate(campos, start=1):
@@ -861,14 +975,20 @@ def exportar_relatorio(
             sit = "[OK - PREENCHIDO]" if _is_preenchido(val) else "[PENDENTE]"
             doc_linhas.append(f"{idx:02d}. {sit} {rotulo} ({caminho})")
             if _is_preenchido(val):
-                resumo_val = json.dumps(val, ensure_ascii=False) if isinstance(val, (dict, list)) else str(val)
+                resumo_val = (
+                    json.dumps(val, ensure_ascii=False)
+                    if isinstance(val, dict | list)
+                    else str(val)
+                )
                 if len(resumo_val) > 200:
                     resumo_val = resumo_val[:197] + "..."
                 doc_linhas.append(f"    Conteúdo: {resumo_val}")
             doc_linhas.append("")
 
         if pendentes:
-            doc_linhas.append("--------------------------------------------------------------------------------")
+            doc_linhas.append(
+                "--------------------------------------------------------------------------------"
+            )
             doc_linhas.append("PENDÊNCIAS PARA ENVIO HOMOLOGADO:")
             for p in pendentes:
                 doc_linhas.append(f" * {p}")
@@ -881,4 +1001,3 @@ def exportar_relatorio(
             status_code=400,
             detail=f"Formato de exportação '{formato}' inválido. Utilize: 'json', 'csv', 'xlsx' ou 'pdf'.",
         )
-

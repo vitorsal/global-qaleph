@@ -46,7 +46,9 @@
                      // O formulário da vigência, quando ela JÁ existe: aí ele é
                      // alteração eventual, e abre por botão. Faltando, ele abre
                      // sozinho e este campo não decide nada.
-                     vigenciaAberta: false };
+                     vigenciaAberta: false,
+                     orcPaginacao: {},
+                     planosPaginacao: { pagina: 1, acumulado: false } };
 
     // As coleções que esta tela lê.
     //
@@ -1196,7 +1198,7 @@
               + '</label>'
               + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
             + '</div>'
-            + '<details class="cf-orc-detalhes"' + (linhas.length ? ' open' : '') + '>'
+            + '<details class="cf-orc-detalhes"' + (linhas.length && linhas.length <= 10 ? ' open' : '') + '>'
               + '<summary class="cf-orc-detalhes-sum">'
                 + '<i class="fi fi-rr-angle-small-right cf-orc-det-arrow" aria-hidden="true"></i>'
                 + '<span>Detalhar orçamento (separar por tema, ano, valor repassado e rubrica)</span>'
@@ -2399,6 +2401,44 @@
             return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
         }
 
+        const total = itens.length;
+        const pag = estado.planosPaginacao || (estado.planosPaginacao = { pagina: 1, acumulado: false });
+        const totalPaginas = Math.max(1, Math.ceil(total / ORC_POR_PAGINA));
+        if (pag.pagina > totalPaginas) pag.pagina = totalPaginas;
+        if (pag.pagina < 1) pag.pagina = 1;
+
+        const inicioIdx = pag.acumulado ? 0 : (pag.pagina - 1) * ORC_POR_PAGINA;
+        const fimIdx = Math.min(
+            pag.acumulado ? (pag.pagina * ORC_POR_PAGINA) : (inicioIdx + ORC_POR_PAGINA),
+            total
+        );
+        const mostrados = itens.slice(inicioIdx, fimIdx);
+        const numInicio = total === 0 ? 0 : (inicioIdx + 1);
+        const numFim = fimIdx;
+
+        const paginacaoHTML = total > ORC_POR_PAGINA
+            ? '<div class="tb-paginacao" role="navigation" aria-label="Paginação do plano de ação">'
+                + '<div class="tb-pag-resumo">Mostrando <strong>' + numInicio + '–' + numFim + '</strong> de <strong>' + total + '</strong> ações</div>'
+                + '<div class="tb-pag-botoes">'
+                  + '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="ant"'
+                    + (pag.pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">'
+                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
+                  + '<span class="tb-pag-info">Página <strong>' + pag.pagina + '</strong> de <strong>' + totalPaginas + '</strong></span>'
+                  + '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="prox"'
+                    + (pag.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="Próxima página">'
+                    + 'Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
+                  + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-planos-pag="mais10"'
+                    + (fimIdx >= total ? ' disabled' : '') + ' title="Expandir lista e mostrar mais 10 ações">'
+                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Expandir +10</button>'
+                  + (pag.acumulado && fimIdx > ORC_POR_PAGINA
+                      ? '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="recolher"'
+                        + ' title="Recolher para as 10 primeiras ações">'
+                        + '<i class="fi fi-rr-minus" aria-hidden="true"></i> Recolher</button>'
+                      : '')
+                + '</div>'
+              + '</div>'
+            : '';
+
         return ''
             + '<div class="tb-wrap cf-planos-tabela-wrap">'
               + '<table class="tb-tabela cf-planos-tabela">'
@@ -2409,7 +2449,7 @@
                   + '<th style="width: 140px; text-align: right;">Status</th>'
                 + '</tr></thead>'
                 + '<tbody>'
-                  + itens.map(p => {
+                  + mostrados.map(p => {
                       const tit = esc(p.titulo || p.nome || 'Ação da Rede');
                       const tema = esc(p.tema_nome || p.tema || 'Geral');
                       const resp = esc(p.responsavel || p.ies || '—');
@@ -2423,7 +2463,8 @@
                   }).join('')
                 + '</tbody>'
               + '</table>'
-            + '</div>';
+            + '</div>'
+            + paginacaoHTML;
     }
 
     const MAPA_RUBRICAS = {
@@ -2444,6 +2485,19 @@
         return fn || f.toUpperCase() || 'CAPES';
     }
 
+    const ORC_POR_PAGINA = 10;
+
+    function obterPaginacaoOrc(idx, total) {
+        if (!estado.orcPaginacao[idx]) {
+            estado.orcPaginacao[idx] = { pagina: 1, acumulado: false };
+        }
+        const pag = estado.orcPaginacao[idx];
+        const totalPaginas = Math.max(1, Math.ceil(total / ORC_POR_PAGINA));
+        if (pag.pagina > totalPaginas) pag.pagina = totalPaginas;
+        if (pag.pagina < 1) pag.pagina = 1;
+        return { pag, totalPaginas };
+    }
+
     /**
      * Renderiza o resumo visual do orçamento cadastrado, com total, agência e
      * tabela com os detalhes de rateio (por tema, ano, valor repassado e rubrica),
@@ -2458,6 +2512,40 @@
             const agNome = labelDaAgencia(env.fonte, env.fonte_nome);
             const totalFmt = window.CGT.fmtMoeda(env.total);
             const linhas = env.linhas || [];
+            const total = linhas.length;
+            const { pag, totalPaginas } = obterPaginacaoOrc(idx, total);
+
+            const inicioIdx = pag.acumulado ? 0 : (pag.pagina - 1) * ORC_POR_PAGINA;
+            const fimIdx = Math.min(
+                pag.acumulado ? (pag.pagina * ORC_POR_PAGINA) : (inicioIdx + ORC_POR_PAGINA),
+                total
+            );
+            const mostradas = linhas.slice(inicioIdx, fimIdx);
+            const numInicio = total === 0 ? 0 : (inicioIdx + 1);
+            const numFim = fimIdx;
+
+            const paginacaoHTML = total > ORC_POR_PAGINA
+                ? '<div class="tb-paginacao" role="navigation" aria-label="Paginação do orçamento">'
+                    + '<div class="tb-pag-resumo">Mostrando <strong>' + numInicio + '–' + numFim + '</strong> de <strong>' + total + '</strong> linhas</div>'
+                    + '<div class="tb-pag-botoes">'
+                      + '<button type="button" class="tb-btn tb-btn-pag" data-orc-pag="ant" data-orc-env="' + idx + '"'
+                        + (pag.pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">'
+                        + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
+                      + '<span class="tb-pag-info">Página <strong>' + pag.pagina + '</strong> de <strong>' + totalPaginas + '</strong></span>'
+                      + '<button type="button" class="tb-btn tb-btn-pag" data-orc-pag="prox" data-orc-env="' + idx + '"'
+                        + (pag.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="Próxima página">'
+                        + 'Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
+                      + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-orc-pag="mais10" data-orc-env="' + idx + '"'
+                        + (fimIdx >= total ? ' disabled' : '') + ' title="Expandir lista e mostrar mais 10 linhas">'
+                        + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Expandir +10</button>'
+                      + (pag.acumulado && fimIdx > ORC_POR_PAGINA
+                          ? '<button type="button" class="tb-btn tb-btn-pag" data-orc-pag="recolher" data-orc-env="' + idx + '"'
+                            + ' title="Recolher para as 10 primeiras linhas">'
+                            + '<i class="fi fi-rr-minus" aria-hidden="true"></i> Recolher</button>'
+                          : '')
+                    + '</div>'
+                  + '</div>'
+                : '';
 
             let corpoDetalhes = '';
             if (linhas.length) {
@@ -2471,7 +2559,8 @@
                         + '<th style="text-align: right; width: 90px;">Ações</th>'
                       + '</tr></thead>'
                       + '<tbody>'
-                      + linhas.map(function (l, lIdx) {
+                      + mostradas.map(function (l, i) {
+                          const lIdx = inicioIdx + i;
                           const anoTexto = esc(l.ano || '—');
                           const valorTexto = window.CGT.fmtMoeda(l.valor);
                           const temaTexto = esc(l.tema || 'Sem tema');
@@ -2492,7 +2581,8 @@
                       }).join('')
                       + '</tbody>'
                     + '</table>'
-                  + '</div>';
+                  + '</div>'
+                  + paginacaoHTML;
             } else {
                 corpoDetalhes = '<div class="cf-orc-resumo-vazio">'
                     + '<p><i class="fi fi-rr-info" aria-hidden="true"></i> Orçamento cadastrado com valor total global. O detalhamento do rateio (por tema, ano e rubrica) ainda não foi informado.</p>'
@@ -2579,6 +2669,58 @@
 
     /** As duas ações do bloco: o botão do cabeçalho e os chips da sugestão. */
     function aoClicarNoBloco(sec, b, escopo, ev) {
+        const btnOrcPag = ev.target.closest && ev.target.closest('[data-orc-pag]');
+        if (btnOrcPag && !btnOrcPag.disabled) {
+            ev.preventDefault();
+            const acao = btnOrcPag.getAttribute('data-orc-pag');
+            const envIdx = parseInt(btnOrcPag.getAttribute('data-orc-env') || '0', 10);
+            if (!estado.orcPaginacao[envIdx]) {
+                estado.orcPaginacao[envIdx] = { pagina: 1, acumulado: false };
+            }
+            const pag = estado.orcPaginacao[envIdx];
+            if (acao === 'ant' && pag.pagina > 1) {
+                pag.pagina--;
+                pag.acumulado = false;
+            } else if (acao === 'prox') {
+                pag.pagina++;
+                pag.acumulado = false;
+            } else if (acao === 'mais10') {
+                pag.pagina++;
+                pag.acumulado = true;
+            } else if (acao === 'recolher') {
+                pag.pagina = 1;
+                pag.acumulado = false;
+            }
+            const hostResumo = sec.querySelector('.cf-orc-resumo-host');
+            if (hostResumo) {
+                hostResumo.innerHTML = renderResumoOrcamentoHTML(estado.dados.orcamento || []);
+            }
+            return;
+        }
+        const btnPlanosPag = ev.target.closest && ev.target.closest('[data-planos-pag]');
+        if (btnPlanosPag && !btnPlanosPag.disabled) {
+            ev.preventDefault();
+            const acao = btnPlanosPag.getAttribute('data-planos-pag');
+            const pag = estado.planosPaginacao || (estado.planosPaginacao = { pagina: 1, acumulado: false });
+            if (acao === 'ant' && pag.pagina > 1) {
+                pag.pagina--;
+                pag.acumulado = false;
+            } else if (acao === 'prox') {
+                pag.pagina++;
+                pag.acumulado = false;
+            } else if (acao === 'mais10') {
+                pag.pagina++;
+                pag.acumulado = true;
+            } else if (acao === 'recolher') {
+                pag.pagina = 1;
+                pag.acumulado = false;
+            }
+            const hostPlanos = sec.querySelector('.cf-planos-resumo-host');
+            if (hostPlanos) {
+                hostPlanos.innerHTML = renderListaPlanosHTML(estado.dados.planos || [], b.porque);
+            }
+            return;
+        }
         const btnEditarDetalhes = ev.target.closest && ev.target.closest('[data-orc-editar-detalhes], .cf-btn-editar-detalhes');
         if (btnEditarDetalhes) {
             ev.preventDefault();
@@ -2693,9 +2835,9 @@
                     : (b.colecao === 'temas'
                         ? renderListaTemasHTML(itens, b.porque)
                         : (b.colecao === 'orcamento'
-                            ? renderResumoOrcamentoHTML(itens)
+                            ? '<div class="cf-orc-resumo-host">' + renderResumoOrcamentoHTML(itens) + '</div>'
                             : (b.colecao === 'planos'
-                                ? renderListaPlanosHTML(itens, b.porque)
+                                ? '<div class="cf-planos-resumo-host">' + renderListaPlanosHTML(itens, b.porque) + '</div>'
                                 : (itens.length
                                     ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
                                         const cru = i[b.rotulo];

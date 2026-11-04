@@ -136,66 +136,6 @@
   }
 
   /* ============================================================
-   * 1. KPIs — o dinheiro da Rede em quatro números
-   * ============================================================ */
-
-  /**
-   * O total do programa são as linhas de escopo `tema`; o envelope do Comitê
-   * Gestor é o escopo `ies`, e ele tem cartão próprio em vez de entrar na
-   * soma. É a mesma separação que a proposta faz entre os itens 6.3.2 e 6.3.3,
-   * e a que o painel já adota nas duas tabelas de orçamento.
-   */
-  function renderKpis(estado) {
-    const alvo = el('pn-vis-kpis');
-    const secao = el('pn-vis-kpis-secao');
-    if (!alvo) return;
-    const orc = estado.orcamento || [];
-    // Rede sem orçamento lançado: a faixa some, em vez de mostrar quatro
-    // cartões zerados que parecem dado e não são.
-    if (!orc.length) { alvo.innerHTML = ''; if (secao) secao.hidden = true; return; }
-    if (secao) secao.hidden = false;
-
-    const porTema = orc.filter(o => o && o.escopo === 'tema');
-    const porIes = orc.filter(o => o && o.escopo === 'ies');
-    const base = porTema.length ? porTema : porIes;
-
-    const aprovado = soma(base, 'aprovado');
-    const executado = soma(base, 'executado');
-    const disponivel = aprovado - executado;
-    const cg = soma(porIes, 'aprovado');
-
-    const anos = Array.from(new Set(orc.map(o => o && o.exercicio).filter(Boolean)))
-      .map(Number).filter(Number.isFinite).sort();
-    const faixa = anos.length ? anos[0] + ' a ' + anos[anos.length - 1] : '';
-
-    const pExec = pct(executado, aprovado);
-    const corExec = pExec >= 50 ? '#2E7D32' : pExec >= 25 ? '#d97706' : '#c0392b';
-
-    const cartoes = [
-      { rot: 'Orçamento total aprovado', val: curto(aprovado),
-        sub: faixa ? 'Exercícios ' + faixa : '', barra: null },
-      { rot: 'Executado', val: curto(executado),
-        sub: pExec + '% do orçamento', barra: { v: pExec, cor: corExec } },
-      { rot: 'Saldo disponível', val: curto(disponivel),
-        sub: (100 - pExec) + '% restante', barra: { v: 100 - pExec, cor: '#1E88E5' } },
-      { rot: 'Comitê Gestor', val: curto(cg),
-        sub: 'Institucional, fora do total dos temas', barra: null },
-    ];
-
-    alvo.innerHTML = cartoes.map(c =>
-      '<div class="pn-kpi">'
-      + '<div class="pn-kpi-rot">' + esc(c.rot) + '</div>'
-      + '<strong class="pn-kpi-val">' + esc(c.val) + '</strong>'
-      + (c.barra
-        ? '<div class="pn-kpi-track"><div class="pn-kpi-fill" style="width:'
-          + clampPct(c.barra.v) + '%;background:' + c.barra.cor + '"></div></div>'
-        : '')
-      + (c.sub ? '<div class="pn-kpi-sub">' + esc(c.sub) + '</div>' : '')
-      + '</div>').join('');
-  }
-
-
-  /* ============================================================
    * 3. Comitê Gestor — a barra de cada IES, partida por rubrica
    * ============================================================ */
 
@@ -338,7 +278,6 @@
 
   function render(estado) {
     if (!estado) return;
-    try { renderKpis(estado); } catch (e) { console.warn('[CGT] KPIs:', e); }
     try { renderComite(estado); } catch (e) { console.warn('[CGT] Comitê Gestor:', e); }
     try { renderTemaAno(estado); } catch (e) { console.warn('[CGT] tema por ano:', e); }
   }

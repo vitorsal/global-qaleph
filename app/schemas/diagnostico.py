@@ -3,146 +3,200 @@
 diagnostico.py — Schemas Pydantic para Diagnóstico por IES e Governança institucional.
 """
 
-from typing import Optional, List, Dict, Any
 from datetime import date
+from typing import Any
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
 
+
 class DiagnosticoIesBase(BaseModel):
     """Atributos do diagnóstico inicial por IES."""
-    papel: Optional[str] = Field(None, description="'coordenadora' ou 'associada'")
-    is_coordenadora: Optional[bool] = Field(False, description="Diferencia a Instituição Coordenadora (True) das Associadas (False)")
-    possui_centro_idiomas: Optional[bool] = Field(False, description="Indica se a instituição possui Centro de Idiomas ativo")
-    possui_unidade_relacoes_internacionais: Optional[bool] = Field(False, description="Indica se a instituição possui Unidade/Secretaria de Relações Internacionais")
-    municipio: Optional[str] = None
-    uf: Optional[str] = Field(None, max_length=2)
-    status: Optional[str] = Field(None, description="'rascunho', 'enviado', 'validado'")
-    base: Optional[List[int]] = Field(None, description="Notas CAPES base dos PPGs")
-    atual: Optional[List[int]] = Field(None, description="Notas CAPES atuais dos PPGs")
-    ppgs: Optional[Dict[str, Any]] = None
-    infraestrutura: Optional[Dict[str, Any]] = None
-    anuencia_proposta: Optional[Dict[str, Any]] = None
-    apoio_fap: Optional[Dict[str, Any]] = None
-    cnpj: Optional[str] = Field(None, max_length=14)
-    contrapartidas: Optional[Dict[str, Any]] = None
-    cotutela_dupla_titulacao: Optional[Dict[str, Any]] = None
-    curriculo_lingua_estrangeira: Optional[Dict[str, Any]] = None
-    dirigente_maximo: Optional[Dict[str, Any]] = None
-    endereco_sede: Optional[str] = None
-    governanca_institucional: Optional[Dict[str, Any]] = None
-    instrumento_repasse: Optional[Dict[str, Any]] = None
-    integracao_sociedade_civil: Optional[Dict[str, Any]] = None
-    nao_possui: Optional[Dict[str, Any]] = None
-    natureza_juridica: Optional[str] = None
-    nome_completo: Optional[str] = None
-    outras_iniciativas: Optional[str] = None
-    outras_redes: Optional[Dict[str, Any]] = None
-    pdi: Optional[Dict[str, Any]] = None
-    periodos_apurados: Optional[List[str]] = None
+
+    papel: str | None = Field(None, description="'coordenadora' ou 'associada'")
+    is_coordenadora: bool | None = Field(
+        False, description="Diferencia a Instituição Coordenadora (True) das Associadas (False)"
+    )
+    possui_centro_idiomas: bool | None = Field(
+        False, description="Indica se a instituição possui Centro de Idiomas ativo"
+    )
+    possui_unidade_relacoes_internacionais: bool | None = Field(
+        False,
+        description="Indica se a instituição possui Unidade/Secretaria de Relações Internacionais",
+    )
+    municipio: str | None = None
+    uf: str | None = Field(None, max_length=2)
+    status: str | None = Field(None, description="'rascunho', 'enviado', 'validado'")
+    base: list[int] | None = Field(None, description="Notas CAPES base dos PPGs")
+    atual: list[int] | None = Field(None, description="Notas CAPES atuais dos PPGs")
+    ppgs: dict[str, Any] | None = None
+    infraestrutura: dict[str, Any] | None = None
+    anuencia_proposta: dict[str, Any] | None = None
+    apoio_fap: dict[str, Any] | None = None
+    cnpj: str | None = Field(None, max_length=14)
+    contrapartidas: dict[str, Any] | None = None
+    cotutela_dupla_titulacao: dict[str, Any] | None = None
+    curriculo_lingua_estrangeira: dict[str, Any] | None = None
+    dirigente_maximo: dict[str, Any] | None = None
+    endereco_sede: str | None = None
+    governanca_institucional: dict[str, Any] | None = None
+    instrumento_repasse: dict[str, Any] | None = None
+    integracao_sociedade_civil: dict[str, Any] | None = None
+    nao_possui: dict[str, Any] | None = None
+    natureza_juridica: str | None = None
+    nome_completo: str | None = None
+    outras_iniciativas: str | None = None
+    outras_redes: dict[str, Any] | None = None
+    pdi: dict[str, Any] | None = None
+    periodos_apurados: list[str] | None = None
 
 
 class DiagnosticoIesCreate(DiagnosticoIesBase):
     """Payload para criação/submissão do diagnóstico de uma IES."""
+
     ies: str = Field(..., description="Sigla da IES (ex: 'UFG')")
 
 
 class DiagnosticoIesUpdate(BaseModel):
     """Campos permitidos para atualização parcial do diagnóstico."""
-    papel: Optional[str] = None
-    is_coordenadora: Optional[bool] = None
-    possui_centro_idiomas: Optional[bool] = None
-    possui_unidade_relacoes_internacionais: Optional[bool] = None
-    status: Optional[str] = None
-    base: Optional[List[int]] = None
-    atual: Optional[List[int]] = None
-    ppgs: Optional[Dict[str, Any]] = None
-    infraestrutura: Optional[Dict[str, Any]] = None
-    anuencia_proposta: Optional[Dict[str, Any]] = None
-    apoio_fap: Optional[Dict[str, Any]] = None
-    contrapartidas: Optional[Dict[str, Any]] = None
-    cotutela_dupla_titulacao: Optional[Dict[str, Any]] = None
-    curriculo_lingua_estrangeira: Optional[Dict[str, Any]] = None
-    dirigente_maximo: Optional[Dict[str, Any]] = None
-    governanca_institucional: Optional[Dict[str, Any]] = None
-    instrumento_repasse: Optional[Dict[str, Any]] = None
-    integracao_sociedade_civil: Optional[Dict[str, Any]] = None
-    outras_redes: Optional[Dict[str, Any]] = None
-    pdi: Optional[Dict[str, Any]] = None
-    periodos_apurados: Optional[List[str]] = None
+
+    papel: str | None = None
+    is_coordenadora: bool | None = None
+    possui_centro_idiomas: bool | None = None
+    possui_unidade_relacoes_internacionais: bool | None = None
+    status: str | None = None
+    base: list[int] | None = None
+    atual: list[int] | None = None
+    ppgs: dict[str, Any] | None = None
+    infraestrutura: dict[str, Any] | None = None
+    anuencia_proposta: dict[str, Any] | None = None
+    apoio_fap: dict[str, Any] | None = None
+    contrapartidas: dict[str, Any] | None = None
+    cotutela_dupla_titulacao: dict[str, Any] | None = None
+    curriculo_lingua_estrangeira: dict[str, Any] | None = None
+    dirigente_maximo: dict[str, Any] | None = None
+    governanca_institucional: dict[str, Any] | None = None
+    instrumento_repasse: dict[str, Any] | None = None
+    integracao_sociedade_civil: dict[str, Any] | None = None
+    outras_redes: dict[str, Any] | None = None
+    pdi: dict[str, Any] | None = None
+    periodos_apurados: list[str] | None = None
 
 
 class DiagnosticoIesResponse(DiagnosticoIesBase):
     """Retorno completo do diagnóstico da IES."""
+
     ies: str
     rede_id: str
-    data_envio: Optional[date] = None
+    data_envio: date | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 # ── Governança IES ─────────────────────────────────────────────────────────
 
+
 class GovernancaIesBase(BaseModel):
     """Atributos de governança e infraestrutura de uma IES por ano."""
+
     ano: int = Field(..., description="Ano de referência")
-    pei_publicado: Optional[str] = None
-    pei_arquivo: Optional[str] = None
-    unidade_ri: Optional[str] = None
-    centro_linguistico: Optional[str] = None
-    recursos: Optional[List[str]] = None
-    recursos_descricao: Optional[str] = None
-    sem_recursos: Optional[bool] = Field(False)
-    ppgs_nota_5: Optional[int] = Field(0)
-    ppgs_nota_6: Optional[int] = Field(0)
-    ppgs_nota_7: Optional[int] = Field(0)
-    observacoes: Optional[str] = None
+    pei_publicado: str | None = None
+    pei_arquivo_id: str | UUID | list[str] | None = None
+    pei_arquivo: str | UUID | list[str] | None = None
+    unidade_ri: str | None = None
+    centro_linguistico: str | None = None
+    recursos: list[str] | None = None
+    recursos_descricao: str | None = None
+    sem_recursos: bool | None = Field(False)
+    ppgs_nota_5: int | None = Field(0)
+    ppgs_nota_6: int | None = Field(0)
+    ppgs_nota_7: int | None = Field(0)
+    observacoes: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_pei_arquivo(cls, data: Any):
+        if isinstance(data, dict):
+            arq = data.get("pei_arquivo_id") or data.get("pei_arquivo")
+            if arq is not None:
+                norm = (
+                    ",".join(str(x).strip() for x in arq if x)
+                    if isinstance(arq, list)
+                    else str(arq).strip()
+                )
+                data["pei_arquivo"] = norm or None
+                data["pei_arquivo_id"] = norm or None
+        return data
 
 
 class GovernancaIesCreate(GovernancaIesBase):
     """Payload para registro da governança de uma IES em um ano."""
+
     ies: str = Field(..., description="Sigla da IES")
-    semeado_de: Optional[str] = Field(None, description="IES de origem quando os dados são semeados")
+    semeado_de: str | None = Field(None, description="IES de origem quando os dados são semeados")
 
 
 class GovernancaIesUpdate(BaseModel):
     """Campos permitidos para atualização parcial da governança."""
-    pei_publicado: Optional[str] = None
-    pei_arquivo: Optional[str] = None
-    unidade_ri: Optional[str] = None
-    centro_linguistico: Optional[str] = None
-    recursos: Optional[List[str]] = None
-    recursos_descricao: Optional[str] = None
-    sem_recursos: Optional[bool] = None
-    ppgs_nota_5: Optional[int] = None
-    ppgs_nota_6: Optional[int] = None
-    ppgs_nota_7: Optional[int] = None
-    observacoes: Optional[str] = None
+
+    pei_publicado: str | None = None
+    pei_arquivo_id: str | UUID | list[str] | None = None
+    pei_arquivo: str | UUID | list[str] | None = None
+    unidade_ri: str | None = None
+    centro_linguistico: str | None = None
+    recursos: list[str] | None = None
+    recursos_descricao: str | None = None
+    sem_recursos: bool | None = None
+    ppgs_nota_5: int | None = None
+    ppgs_nota_6: int | None = None
+    ppgs_nota_7: int | None = None
+    observacoes: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_pei_arquivo_upd(cls, data: Any):
+        if isinstance(data, dict):
+            arq = data.get("pei_arquivo_id") or data.get("pei_arquivo")
+            if arq is not None:
+                norm = (
+                    ",".join(str(x).strip() for x in arq if x)
+                    if isinstance(arq, list)
+                    else str(arq).strip()
+                )
+                data["pei_arquivo"] = norm or None
+                data["pei_arquivo_id"] = norm or None
+        return data
 
 
 class GovernancaIesResponse(GovernancaIesBase):
     """Retorno completo da governança da IES."""
+
     id: UUID
     rede_id: str
     ies: str
-    semeado_de: Optional[str] = None
+    semeado_de: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class SemearGovernancaPayload(BaseModel):
     """Payload para semear a governança de um ano anterior em novas IES."""
+
     ano_origem: int = Field(..., description="Ano cujos dados serão copiados")
     ano_destino: int = Field(..., description="Ano para o qual os dados serão semeados")
-    ies_lista: Optional[List[str]] = Field(None, description="Lista de siglas; se omitida, semeia para todas as IES da rede")
+    ies_lista: list[str] | None = Field(
+        None, description="Lista de siglas; se omitida, semeia para todas as IES da rede"
+    )
 
 
 class SwotPayload(BaseModel):
     """SWOT consolidado da rede (documento único, id 'rede')."""
+
     rede: str
-    dados: Dict[str, Any] = Field(..., description="forcas, fraquezas, oportunidades, ameacas")
+    dados: dict[str, Any] = Field(..., description="forcas, fraquezas, oportunidades, ameacas")
 
 
 # Aliases semânticos para a modelagem institucional da rede
@@ -150,4 +204,3 @@ InstituicaoRedeBase = DiagnosticoIesBase
 InstituicaoRedeCreate = DiagnosticoIesCreate
 InstituicaoRedeUpdate = DiagnosticoIesUpdate
 InstituicaoRedeResponse = DiagnosticoIesResponse
-

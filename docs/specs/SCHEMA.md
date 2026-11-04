@@ -1950,3 +1950,27 @@ no verbete de `membros` e não existe em código.
 7. o resto, em qualquer ordem
 
 O painel só fica completo quando 1-4 existirem: ele agrega os outros módulos.
+
+---
+
+## Gerenciamento de Uploads (`arquivos`)
+
+Os conteúdos binários de anexos (Termos, Atas, Comprovações, Editais, Dossiês de Pedidos, etc.) **nunca** são armazenados dentro do PostgreSQL.
+
+1. **Armazenamento Físico (`UPLOAD_DIR`)**:
+   - Os arquivos são gravados localmente no diretório configurado por `UPLOAD_DIR` (padrão `./uploads/` ou `/app/uploads` no container) com nome único gerado via `UUIDv4` (preservando a extensão segura), evitando colisão de nomes.
+2. **Tabela Relacional `arquivos`**:
+   - Armazena exclusivamente os metadados do arquivo:
+     | coluna | tipo | descrição |
+     |---|---|---|
+     | `id` | `UUID` (PK) | Identificador único do arquivo (`UUIDv4`) |
+     | `nome_original` | `VARCHAR(500)` | Nome original enviado pelo usuário |
+     | `caminho_relativo` | `VARCHAR(500)` | Caminho relativo dentro de `UPLOAD_DIR` |
+     | `mime_type` | `VARCHAR(255)` | Content-Type do arquivo |
+     | `tamanho_bytes` | `BIGINT` | Tamanho em bytes |
+     | `data_upload` | `TIMESTAMPTZ` | Data/hora do envio |
+3. **Endpoints de Upload e Download**:
+   - `POST /api/upload`: recebe `multipart/form-data`, grava o arquivo físico com nome UUIDv4 em `UPLOAD_DIR`, registra os metadados na tabela `arquivos` e retorna o `id` (`UUID`) do arquivo.
+   - `GET /api/files/{id}`: localiza o registro em `arquivos` e serve o arquivo físico via `FileResponse`.
+4. **Referência nos Formulários e Endpoints de Negócio**:
+   - Campos de anexo nos formulários e payloads de negócio enviam e persistem apenas o `id` (ou array de `id`s) retornado pelo `POST /api/upload`.

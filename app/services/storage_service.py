@@ -1,20 +1,49 @@
 # -*- coding: utf-8 -*-
 """
-storage_service.py — Gerenciamento de arquivos locais, validação e sanitização de uploads.
+storage_service.py — Gerenciamento padronizado de arquivos locais e registro de metadados no PostgreSQL.
+Regra de Arquitetura:
+- NUNCA salvar o conteúdo binário do arquivo no PostgreSQL.
+- Gravar o arquivo físico na pasta dedicada (UPLOAD_DIR / ./uploads/) com nome único gerado via UUIDv4.
+- Persistir apenas os metadados (id, nome_original, caminho_relativo, mime_type, tamanho_bytes, data_upload) na tabela `arquivos`.
 """
 
+import mimetypes
 import os
 import re
-import uuid
 import shutil
+import uuid
+from contextlib import suppress
 from pathlib import Path
-from typing import Dict, Any, Set
-from fastapi import UploadFile, HTTPException
+from typing import Any
+
+from fastapi import HTTPException, UploadFile
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.models.arquivo import Arquivo
+from app.models.base import agora_utc
 
-# Extensões aceitas por categoria de documento
-EXTENSOES_PERMITIDAS: Dict[str, Set[str]] = {
+
+# Extensões padrão permitidas no upload geral
+EXTENSOES_PADRAO: set[str] = {
+    ".pdf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".doc",
+    ".docx",
+    ".xls",
+    ".xlsx",
+    ".csv",
+    ".txt",
+    ".odt",
+    ".ods",
+    ".zip",
+}
+
+# Extensões restritas por categoria específica (quando informada)
+EXTENSOES_PERMITIDAS: dict[str, set[str]] = {
     "membros": {".pdf", ".png", ".jpg", ".jpeg"},
     "solicitacoes_comite_gestor": {".pdf", ".png", ".jpg", ".jpeg"},
     "termos": {".pdf"},
@@ -35,65 +64,147 @@ def sanitizar_segmento(texto: str) -> str:
     return limpo
 
 
-async def salvar_arquivo(rede: str, categoria: str, file: UploadFile) -> Dict[str, Any]:
+async def salvar_arquivo(
+    file: UploadFile,
+    db: Session,
+    rede: str | None = None,
+    categoria: str | None = None,
+) -> dict[str, Any]:
     """
-    Valida a extensão, grava o arquivo no volume em disco correspondente
-    e retorna seus metadados públicos.
+    Salva o arquivo físico na pasta configurada em UPLOAD_DIR com nome único UUIDv4
+    e registra seus metadados na tabela `arquivos` do PostgreSQL.
     """
-    rede_limpa = sanitizar_segmento(rede)
-    cat_limpa = sanitizar_segmento(categoria)
+    nome_orig_bruto = file.filename or "arquivo"
+    nome_original = os.path.basename(nome_orig_bruto).strip() or "arquivo"
+    ext = os.path.splitext(nome_original)[1].lower()
 
-    nome_orig = file.filename or "arquivo"
-    ext = os.path.splitext(nome_orig)[1].lower()
+    mime_type = (
+        file.content_type or mimetypes.guess_type(nome_original)[0] or "application/octet-stream"
+    )
 
-    extensoes = EXTENSOES_PERMITIDAS.get(cat_limpa, {".pdf", ".png", ".jpg", ".jpeg"})
-    if ext not in extensoes:
+    if not ext and mime_type != "application/octet-stream":
+        ext_adivinhada = mimetypes.guess_extension(mime_type) or ""
+        ext = ext_adivinhada.lower()
+
+    if categoria:
+        cat_limpa = sanitizar_segmento(categoria)
+        extensoes = EXTENSOES_PERMITIDAS.get(cat_limpa, EXTENSOES_PADRAO)
+    else:
+        cat_limpa = None
+        extensoes = EXTENSOES_PADRAO
+
+    if ext and ext not in extensoes:
         raise HTTPException(
             status_code=400,
-            detail=f"Extensão '{ext}' inválida para '{cat_limpa}'. Aceitas: {', '.join(sorted(extensoes))}"
+            detail=(
+                f"Extensão '{ext}' inválida"
+                + (f" para '{cat_limpa}'" if cat_limpa else "")
+                + f". Aceitas: {', '.join(sorted(extensoes))}"
+            ),
         )
 
-    pasta_destino = os.path.join(settings.upload_path, rede_limpa, cat_limpa)
-    os.makedirs(pasta_destino, exist_ok=True)
+    pasta_base = Path(settings.upload_path).resolve()
+    os.makedirs(pasta_base, exist_ok=True)
 
-    # Nome seguro com prefixo UUID para evitar colisão
-    nome_base = re.sub(r"[^\w\.-]", "_", os.path.basename(nome_orig))
-    nome_seguro = f"{uuid.uuid4().hex[:8]}_{nome_base}"
-    caminho_arquivo = os.path.join(pasta_destino, nome_seguro)
+    # Nome único via UUIDv4 para evitar colisão de nomes em ./uploads/
+    arquivo_uuid = uuid.uuid4()
+    ext_segura = re.sub(r"[^a-z0-9\.]", "", ext) if ext else ""
+    nome_fisico = f"{arquivo_uuid}{ext_segura}"
+    caminho_relativo = nome_fisico
+    caminho_absoluto = pasta_base / caminho_relativo
 
     try:
-        with open(caminho_arquivo, "wb") as buffer:
+        with open(caminho_absoluto, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao salvar arquivo em disco: {e}")
 
-    tamanho = os.path.getsize(caminho_arquivo)
-    if tamanho > MAX_FILE_SIZE:
-        os.remove(caminho_arquivo)
-        raise HTTPException(status_code=413, detail="Arquivo excede o limite máximo permitido de 10 MB.")
+    tamanho_bytes = os.path.getsize(caminho_absoluto)
+    if tamanho_bytes > MAX_FILE_SIZE:
+        with suppress(OSError):
+            os.remove(caminho_absoluto)
+        raise HTTPException(
+            status_code=413,
+            detail="Arquivo excede o limite máximo permitido de 10 MB.",
+        )
 
+    data_upload = agora_utc()
+    registro = Arquivo(
+        id=arquivo_uuid,
+        nome_original=nome_original[:500],
+        caminho_relativo=caminho_relativo,
+        mime_type=mime_type[:255],
+        tamanho_bytes=tamanho_bytes,
+        data_upload=data_upload,
+    )
+
+    try:
+        db.add(registro)
+        db.commit()
+        db.refresh(registro)
+    except Exception as e:
+        db.rollback()
+        with suppress(OSError):
+            os.remove(caminho_absoluto)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Erro ao registrar metadados do arquivo no banco de dados: {e}",
+        )
+
+    url_acesso = f"/api/files/{registro.id}"
     return {
+        "id": registro.id,
+        "nome_original": registro.nome_original,
+        "caminho_relativo": registro.caminho_relativo,
+        "mime_type": registro.mime_type,
+        "tamanho_bytes": registro.tamanho_bytes,
+        "data_upload": registro.data_upload,
         "ok": True,
-        "url": f"/uploads/{rede_limpa}/{cat_limpa}/{nome_seguro}",
-        "filename": nome_seguro,
-        "size": tamanho,
-        "content_type": file.content_type,
+        "url": url_acesso,
+        "filename": registro.caminho_relativo,
+        "size": registro.tamanho_bytes,
+        "content_type": registro.mime_type,
     }
+
+
+def obter_arquivo_por_id(db: Session, arquivo_id: uuid.UUID) -> tuple[Arquivo, str]:
+    """
+    Consulta os metadados do arquivo pelo ID no PostgreSQL e valida a existência
+    do arquivo físico correspondente em UPLOAD_DIR com proteção contra Directory Traversal.
+    """
+    registro = db.query(Arquivo).filter(Arquivo.id == arquivo_id).first()
+    if not registro:
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+
+    pasta_base = Path(settings.upload_path).resolve()
+    caminho_completo = (pasta_base / registro.caminho_relativo).resolve()
+
+    if not str(caminho_completo).startswith(str(pasta_base)):
+        raise HTTPException(status_code=400, detail="Caminho relativo de arquivo inválido.")
+
+    if not caminho_completo.is_file():
+        raise HTTPException(status_code=404, detail="Arquivo físico não encontrado no servidor.")
+
+    return registro, str(caminho_completo)
 
 
 def obter_caminho_arquivo(rede: str, categoria: str, filename: str) -> str:
     """
-    Localiza o arquivo em disco com proteção contra Directory Traversal.
+    Localiza o arquivo em disco com proteção contra Directory Traversal (suporte legado).
     """
-    rede_limpa = sanitizar_segmento(rede)
-    cat_limpa = sanitizar_segmento(categoria)
-
-    # Sanitiza o nome do arquivo para garantir que não haja fuga de diretório
     if "/" in filename or "\\" in filename or ".." in filename:
         raise HTTPException(status_code=400, detail="Nome de arquivo inválido.")
 
-    caminho = os.path.join(settings.upload_path, rede_limpa, cat_limpa, filename)
-    if not os.path.isfile(caminho):
-        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    pasta_base = Path(settings.upload_path).resolve()
+    # Verifica primeiro diretamente em UPLOAD_DIR (padrão UUIDv4)
+    caminho_direto = (pasta_base / filename).resolve()
+    if str(caminho_direto).startswith(str(pasta_base)) and caminho_direto.is_file():
+        return str(caminho_direto)
 
-    return caminho
+    rede_limpa = sanitizar_segmento(rede)
+    cat_limpa = sanitizar_segmento(categoria)
+    caminho_legado = (pasta_base / rede_limpa / cat_limpa / filename).resolve()
+    if str(caminho_legado).startswith(str(pasta_base)) and caminho_legado.is_file():
+        return str(caminho_legado)
+
+    raise HTTPException(status_code=404, detail="Arquivo não encontrado.")

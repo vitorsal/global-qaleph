@@ -252,13 +252,32 @@ class PlanoAcaoPeiBase(BaseModel):
         "pendente", description="'aprovado', 'enviado', 'revisao', 'pendente'"
     )
     data_envio: date | None = Field(None, description="Data de envio da comprovação")
-    arquivo: str | None = Field(None, description="Nome ou caminho do arquivo no storage")
+    arquivo_id: str | UUID | list[str] | None = Field(
+        None, description="ID (ou lista de IDs) do arquivo retornado por /api/upload"
+    )
+    arquivo: str | UUID | list[str] | None = Field(
+        None, description="ID do arquivo retornado pelo upload"
+    )
     tamanho: str | None = Field(None, description="Ex: '2.4 MB'")
     alinhamento_pdi: dict[str, Any] | None = Field(
         None, description="Comprovação de alinhamento ao PDI"
     )
     anuencia: dict[str, Any] | None = Field(None, description="Registro formal de 'De acordo'")
     pdi_referencia: dict[str, Any] | None = Field(None, description="Vigência e link do PDI")
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_arquivo_pei(cls, data: Any):
+        if isinstance(data, dict):
+            arq = data.get("arquivo_id") or data.get("arquivo")
+            if arq is not None:
+                if isinstance(arq, list):
+                    norm = ",".join(str(x).strip() for x in arq if x)
+                else:
+                    norm = str(arq).strip()
+                data["arquivo"] = norm or None
+                data["arquivo_id"] = norm or None
+        return data
 
 
 class PlanoAcaoPeiCreate(PlanoAcaoPeiBase):
@@ -269,11 +288,26 @@ class PlanoAcaoPeiUpdate(BaseModel):
     papel: str | None = None
     status: str | None = None
     data_envio: date | None = None
-    arquivo: str | None = None
+    arquivo_id: str | UUID | list[str] | None = None
+    arquivo: str | UUID | list[str] | None = None
     tamanho: str | None = None
     alinhamento_pdi: dict[str, Any] | None = None
     anuencia: dict[str, Any] | None = None
     pdi_referencia: dict[str, Any] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_arquivo_pei_upd(cls, data: Any):
+        if isinstance(data, dict):
+            arq = data.get("arquivo_id") or data.get("arquivo")
+            if arq is not None:
+                if isinstance(arq, list):
+                    norm = ",".join(str(x).strip() for x in arq if x)
+                else:
+                    norm = str(arq).strip()
+                data["arquivo"] = norm or None
+                data["arquivo_id"] = norm or None
+        return data
 
 
 class PlanoAcaoPeiResponse(PlanoAcaoPeiBase):

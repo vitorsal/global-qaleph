@@ -4,6 +4,7 @@ orcamento.py — Schemas Pydantic para validação e serialização de dados or�
 """
 
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -209,7 +210,7 @@ class RegistrarRepassePayload(BaseModel):
     parcelas: list[ParcelaPayload] | None = None
     cronograma_desembolso: list[ItemCronogramaPayload] | None = None
     situacao: str | None = None
-    anexos_formalizacao: list[dict[str, Any]] | None = None
+    anexos_formalizacao: list[str | UUID | dict[str, Any]] | None = None
     motivo: str | None = None
 
 
@@ -220,8 +221,23 @@ class FavorecidoPayload(BaseModel):
 
 
 class ComprovantePayload(BaseModel):
-    arquivo: str
+    arquivo_id: str | UUID | None = None
+    arquivo: str | UUID | None = None
     formato: str | None = "pdf"
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_arquivo(cls, data: Any):
+        if isinstance(data, str | UUID):
+            s = str(data).strip()
+            return {"arquivo": s, "arquivo_id": s, "formato": "pdf"}
+        if isinstance(data, dict):
+            arq = data.get("arquivo_id") or data.get("id") or data.get("arquivo")
+            if arq is not None:
+                s = str(arq).strip()
+                data["arquivo"] = s
+                data["arquivo_id"] = s
+        return data
 
 
 class RegistrarDespesaPayload(BaseModel):
@@ -244,10 +260,25 @@ class RegistrarDespesaPayload(BaseModel):
     subtipo_despesa: str | None = None
     natureza_despesa: str | None = None
     descricao: str | None = None
-    comprovante_despesa: ComprovantePayload
-    comprovante_viagem: dict[str, Any] | None = None
-    pesquisa_preco: dict[str, Any] | None = None
+    comprovante_despesa: ComprovantePayload | str | UUID | list[str | UUID] | None = None
+    comprovante_despesa_id: str | UUID | list[str | UUID] | None = None
+    comprovante_viagem: dict[str, Any] | str | UUID | list[str | UUID] | None = None
+    pesquisa_preco: dict[str, Any] | str | UUID | list[str | UUID] | None = None
     declaracao_ausencia_parentesco: bool | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_comprovante_despesa(cls, data: Any):
+        if isinstance(data, dict):
+            comp_id = data.get("comprovante_despesa_id")
+            if comp_id is not None and not data.get("comprovante_despesa"):
+                data["comprovante_despesa"] = (
+                    ",".join(str(x).strip() for x in comp_id if x is not None)
+                    if isinstance(comp_id, list)
+                    else str(comp_id).strip()
+                )
+        return data
+
     projeto_id: str | None = None
     pedido_id: str | None = None
     sequencia: str | None = None

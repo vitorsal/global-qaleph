@@ -1394,38 +1394,37 @@
    * Por isso a lista começa no que veio do documento, e não vazia.
    */
   async function subirAnexos(modal, ctx, id) {
-    const { storage, st } = ctx.sdk;
     const anexos = (ctx.anexos || []).slice();
     const inputs = modal.querySelectorAll('.pn-arquivo');
+    const token = localStorage.getItem('cgt_token');
     for (const inp of inputs) {
       if (!inp.files || !inp.files.length) continue;
       const f = inp.files[0];
       if (f.size >= MAX_BYTES) throw new Error('"' + f.name + '" passa de 10 MB.');
       if (!TIPOS_OK.test(f.type)) throw new Error('"' + f.name + '" não é PDF nem imagem.');
       const rotulo = inp.dataset.nome || '';
-      // O arquivo novo APOSENTA o recusado do mesmo rótulo.
-      //
-      // Deixados os dois, a lista do comitê mostrava duas linhas com o mesmo
-      // nome, uma vermelha — e ela não sai mais: "Aprovar todos" só toca no
-      // que está `pendente`, então o recusado ficaria recusado para sempre e o
-      // pedido nunca fecharia.
-      //
-      // Só o RECUSADO sai. O que já foi aprovado fica: substituir arquivo
-      // aprovado sem ninguém decidir seria apagar uma decisão. E a trilha não
-      // se perde — `historico` guarda a recusa, com o motivo e quem recusou.
       for (let k = anexos.length - 1; k >= 0; k--) {
         const a = anexos[k];
         if (a && a.status === 'rejeitado' && (a.label || '') === rotulo) anexos.splice(k, 1);
       }
-      const nome = nomeDoAnexo(rotulo, f);
-      const ref = st.ref(storage, 'redes/' + REDE + '/pedidos/' + id + '/' + nome);
-      await st.uploadBytes(ref, f);
+      const formData = new FormData();
+      formData.append('file', f);
+      formData.append('rede', REDE || 'default');
+      formData.append('categoria', 'pedidos');
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        body: formData,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Falha ao enviar anexo.');
+      }
+      const data = await res.json();
       anexos.push({
-        // `name` é o do bucket (é por ele que se acha o objeto) e
-        // `nome_original` é o que a pessoa enviou, para a tela mostrar.
-        name: nome, nome_original: f.name, label: rotulo,
-        type: f.type, size: f.size,
-        url: await st.getDownloadURL(ref),
+        id: data.id,
+        arquivo_id: data.id,
+        label: rotulo,
       });
     }
     return anexos;
@@ -2271,10 +2270,10 @@
    * vermelha que nunca sai: "aprovar todos" só toca no que está pendente.
    */
   async function subirPrestacao(modal, ctx, p) {
-    const { storage, st } = ctx.sdk;
     const antes = ((p && p.prestacao && p.prestacao.documentos) || [])
       .filter(d => d && d.status !== 'rejeitado');
     const docs = antes.slice();
+    const token = localStorage.getItem('cgt_token');
 
     for (const inp of modal.querySelectorAll('.pn-prest-arquivo')) {
       if (!inp.files || !inp.files.length) continue;
@@ -2282,19 +2281,24 @@
       if (f.size >= MAX_BYTES) throw new Error('"' + f.name + '" passa de 10 MB.');
       if (!TIPOS_OK.test(f.type)) throw new Error('"' + f.name + '" não é PDF nem imagem.');
       const rotulo = inp.dataset.nome || 'Documento';
-      const nome = nomeDoAnexo(rotulo, f);
-      const ref = st.ref(storage,
-        'redes/' + REDE + '/pedidos/' + p.id + '/prestacao/' + nome);
-      await st.uploadBytes(ref, f);
+      const formData = new FormData();
+      formData.append('file', f);
+      formData.append('rede', REDE || 'default');
+      formData.append('categoria', 'prestacao');
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        body: formData,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Falha ao enviar documento da prestação.');
+      }
+      const data = await res.json();
       docs.push({
-        // `nome` é o que a tela do Comitê mostra e o que a trilha procura ao
-        // dizer qual documento foi carimbado. `name` é o objeto no bucket.
+        id: data.id,
+        arquivo_id: data.id,
         nome: rotulo,
-        name: nome,
-        nome_original: f.name,
-        type: f.type,
-        size: f.size,
-        url: await st.getDownloadURL(ref),
         status: 'pendente',
       });
     }

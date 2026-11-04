@@ -82,13 +82,42 @@
    * `?rede=` — que existe para o servidor local, onde nao ha rewrite do Hosting
    * e todo modulo abriria sem rede nenhuma.
    */
+  function salvarRedeAtiva(r) {
+    if (!valida(r)) return;
+    try { sessionStorage.setItem('cgt_rede_ativa', r); } catch (_) {}
+  }
+
   function resolver() {
     if (FIXA) return FIXA;
     try {
       var m = window.location.pathname.match(/^\/([a-z0-9][a-z0-9-]{1,38})(?:\/|$)/);
-      if (m && valida(m[1])) return m[1];
+      if (m && valida(m[1])) {
+        salvarRedeAtiva(m[1]);
+        return m[1];
+      }
       var q = new URLSearchParams(window.location.search).get('rede');
-      if (valida(q)) return q;
+      if (valida(q)) {
+        salvarRedeAtiva(q);
+        return q;
+      }
+      // Se veio de uma rota com rede no mesmo host (ex: clicou em link /redes/... estando em /gaia/painel/)
+      if (document.referrer) {
+        try {
+          var refUrl = new URL(document.referrer);
+          if (refUrl.origin === window.location.origin) {
+            var rm = refUrl.pathname.match(/^\/([a-z0-9][a-z0-9-]{1,38})(?:\/|$)/);
+            if (rm && valida(rm[1])) {
+              salvarRedeAtiva(rm[1]);
+              return rm[1];
+            }
+          }
+        } catch (_) {}
+      }
+      // Rede navegada nesta aba
+      try {
+        var ativa = sessionStorage.getItem('cgt_rede_ativa');
+        if (valida(ativa)) return ativa;
+      } catch (_) {}
       // Fallback para a rede salva na sessão ativa
       var sessaoStr = localStorage.getItem('cgt_sessao');
       if (sessaoStr) {
@@ -169,6 +198,18 @@
   } else {
     corrigirLinksEstaticos();
   }
+
+  // Garante que cliques em links gerados dinamicamente com prefixo /redes/ tambem respeitem a rede ativa
+  document.addEventListener('click', function (ev) {
+    if (!REDE || !ev.target || typeof ev.target.closest !== 'function') return;
+    var a = ev.target.closest('a[href^="' + DIR + '"]');
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    var resto = href.slice(DIR.length);
+    var primeiro = resto.split('/')[0];
+    if (!primeiro || NAO_E_MODULO.indexOf(primeiro) !== -1) return;
+    a.setAttribute('href', (FIXA ? '/' : '/' + REDE + '/') + resto);
+  }, true);
 
   window.CGT_ROTAS = {
     corrigirLinksEstaticos: corrigirLinksEstaticos,

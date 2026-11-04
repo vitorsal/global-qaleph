@@ -983,9 +983,13 @@
         // O valor vem do documento do pedido, e agora ha' caminho legitimo para
         // o AUTOR escrever ali (a entrega da prestacao). O `https://` e' a
         // trava; o que nao passa cai no mesmo "Não enviado" que ja' existia.
-        const linkOk = /^https:\/\//i.test(String(url || ''));
+        const rawUrl = String(url || '').trim();
+        const resolvedUrl = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawUrl)
+            ? '/api/files/' + rawUrl
+            : rawUrl;
+        const linkOk = /^(https?:\/\/|\/api\/files\/|\/uploads\/)/i.test(resolvedUrl);
         const link = linkOk
-            ? `<a class="cp-doc-row-link" href="${esc(url)}" target="_blank" rel="noopener">Visualizar</a>`
+            ? `<a class="cp-doc-row-link" href="${esc(resolvedUrl)}" target="_blank" rel="noopener">Visualizar</a>`
             : '<span class="cp-doc-row-link cp-doc-row-link--disabled">Não enviado</span>';
         const motivo = (key === 'rejeitado' && justificativaRejeicao)
             ? `<div class="cp-doc-row-motivo"><strong>Motivo:</strong> ${esc(justificativaRejeicao)}</div>` : '';
@@ -1663,16 +1667,20 @@
             // "Aguardando aprovacao", um pedido que alguem pegou para analisar
             // aparecia como esperando decisao e nao oferecia botao nenhum.
             const revisar = (p.status === 'enviado' || p.status === 'em_analise') && PODE_APROVAR;
-            const itens = anexos.map((a, i) => ({
-                idx: i,
-                nome: (a && (a.label || a.name)) || '',
-                url: a && a.url,
-                status: (a && a.status) || 'pendente',
-                justificativaRejeicao: a && a.justificativaRejeicao,
-                // Tambem no ja' avaliado — la' o botao e' o de desfazer.
-                showActions: revisar,
-                actionClass: 'cp-att-action',
-            }));
+            const itens = anexos.map((a, i) => {
+                const isStr = typeof a === 'string';
+                const idArq = isStr ? a : (a && (a.id || a.arquivo_id || a.arquivo));
+                const urlArq = (a && a.url) || (idArq ? '/api/files/' + idArq : '');
+                return {
+                    idx: i,
+                    nome: isStr ? ('Anexo ' + (i + 1)) : ((a && (a.label || a.name)) || ('Anexo ' + (i + 1))),
+                    url: urlArq,
+                    status: (a && a.status) || 'pendente',
+                    justificativaRejeicao: a && a.justificativaRejeicao,
+                    showActions: revisar,
+                    actionClass: 'cp-att-action',
+                };
+            });
             const variante = p.status === 'devolvido' ? 'rejeitado'
                 : (p.status === 'aprovado' || (typeof p.status === 'string' && p.status.startsWith('prest_'))) ? 'aprovado'
                 : 'pendente';
@@ -1688,23 +1696,21 @@
 
         if (temPrest) {
             const revisar = p.status === 'prest_em_analise' && PODE_APROVAR;
-            const itens = prestDocs.map((d, i) => ({
-                idx: i,
-                nome: (d && d.nome) || '',
-                url: d && d.url,
-                status: d && d.status,
-                justificativaRejeicao: d && d.justificativaRejeicao,
-                // Sem o filtro por status, de proposito: um documento que
-                // chegou marcado `aprovado` pelo proprio autor ficaria SEM
-                // botao nenhum — nem o de desfazer —, e o Comite nao teria
-                // como recusa-lo. E' a mesma decisao que a lista de anexos do
-                // pedido ja' tomava (`showActions: revisar`, mais acima).
-                showActions: revisar && !!(d && d.url),
-                // Quem carimbou, para a linha nao parecer decisao de quem
-                // entregou.
-                avaliadoPor: d && d.avaliado_nome,
-                actionClass: 'cp-prest-action',
-            }));
+            const itens = prestDocs.map((d, i) => {
+                const isStr = typeof d === 'string';
+                const idArq = isStr ? d : (d && (d.id || d.arquivo_id || d.arquivo));
+                const urlArq = (d && d.url) || (idArq ? '/api/files/' + idArq : '');
+                return {
+                    idx: i,
+                    nome: isStr ? ('Documento ' + (i + 1)) : ((d && d.nome) || ('Documento ' + (i + 1))),
+                    url: urlArq,
+                    status: d && d.status,
+                    justificativaRejeicao: d && d.justificativaRejeicao,
+                    showActions: revisar && !!urlArq,
+                    avaliadoPor: d && d.avaliado_nome,
+                    actionClass: 'cp-prest-action',
+                };
+            });
             html += renderDocList({
                 titulo: 'Documentos da prestação de contas',
                 itens,

@@ -419,15 +419,18 @@
             + '<th>Documento</th><th>Arquivo enviado</th><th>Situação</th><th>Motivo da recusa</th>'
             + '</tr></thead><tbody>'
             + itens.map(d => {
-                const nome = txt(d[campoNome] || d.label || d.name);
-                const sit = SIT_DOC[txt(d.status)] || txt(d.status) || 'sem decisão registrada';
-                const quem = txt(d.avaliado_nome);
-                const rot = d.url
-                    ? '<a href="' + esc(d.url) + '">' + esc(nome) + '</a>'
+                const isStr = typeof d === 'string';
+                const idArq = isStr ? d : (d.id || d.arquivo_id || d.arquivo);
+                const urlArq = (!isStr && d.url) || (idArq ? '/api/files/' + idArq : '');
+                const nome = isStr ? idArq : txt(d[campoNome] || d.label || d.name || idArq);
+                const sit = (!isStr && (SIT_DOC[txt(d.status)] || txt(d.status))) || 'sem decisão registrada';
+                const quem = isStr ? '' : txt(d.avaliado_nome);
+                const rot = urlArq
+                    ? '<a href="' + esc(urlArq) + '">' + esc(nome) + '</a>'
                     : esc(nome);
-                return '<tr><td>' + rot + '</td><td>' + esc(txt(d.nome_original)) + '</td>'
+                return '<tr><td>' + rot + '</td><td>' + esc(isStr ? idArq : txt(d.nome_original || idArq)) + '</td>'
                      + '<td>' + esc(sit + (quem ? ' (por ' + quem + ')' : '')) + '</td>'
-                     + '<td>' + esc(txt(d.justificativaRejeicao)) + '</td></tr>';
+                     + '<td>' + esc(isStr ? '' : txt(d.justificativaRejeicao)) + '</td></tr>';
             }).join('')
             + '</tbody></table>');
     }

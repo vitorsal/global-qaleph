@@ -76,7 +76,9 @@
     const token = localStorage.getItem('cgt_token');
     const formData = new FormData();
     formData.append('file', arquivo);
-    const res = await fetch(`/api/uploads/${encodeURIComponent(REDE)}/solicitacoes_comite_gestor`, {
+    formData.append('rede', REDE || 'default');
+    formData.append('categoria', 'solicitacoes_comite_gestor');
+    const res = await fetch('/api/upload', {
       method: 'POST',
       headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       body: formData,
@@ -86,7 +88,7 @@
       throw new Error(err.detail || 'Falha ao subir arquivo.');
     }
     const data = await res.json();
-    return data.url || data.filename;
+    return data.id;
   }
 
   /* ---------- Telas ---------- */
@@ -326,7 +328,9 @@
         return;
       }
 
-      dados.documento = { tipo, arquivo: caminho, nome_original: arquivo.name };
+      dados.documento = caminho;
+      dados.documento_id = caminho;
+      dados.documento_tipo = tipo;
 
       status.textContent = 'Enviando…';
       const r = await window.CGT_CALL.solicitarComiteGestor(dados);
