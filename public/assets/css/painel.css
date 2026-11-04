@@ -967,7 +967,7 @@ html.darkmode .pn-b-row--pend { background: rgba(244, 135, 113, 0.06); }
 .pn-orc-temas-lista {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 20px;
 }
 .pn-orc-tema-card {
     background: var(--color-bg);

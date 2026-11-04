@@ -1026,7 +1026,7 @@
                         <h3 class="pn-orc-subtitulo" style="margin:0;">Consolidado por tema estratégico (${temasConsolidados.length})</h3>
                         <span class="pn-orc-dica-clique">Clique em um tema para detalhar anos e rubricas</span>
                     </div>
-                    <div class="pn-orc-temas-lista">${cardsTemas}</div>
+                    <div class="pn-orc-temas-lista" style="display:flex;flex-direction:column;gap:20px;">${cardsTemas}</div>
                 </div>
             ` : ''}
         `;
