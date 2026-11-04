@@ -55,7 +55,7 @@
     // Uma lista só, e não duas: `iniciar()` e `recarregar()` liam a mesma
     // coisa em dois lugares, e uma coleção acrescentada num deles apareceria
     // na primeira pintura e sumiria na primeira gravação — ou o contrário.
-    const COLECOES = ['membros', 'beneficiarios', 'temas', 'planos', 'projetos',
+    const COLECOES = ['membros', 'temas', 'planos', 'projetos',
                       'diagnostico', 'orcamento', 'termos', 'reunioes'];
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
@@ -104,35 +104,14 @@
     // nem cadastro tinha, porque `membros` é escrita por callable e está fora
     // do catálogo de campos. O que ela fazia de único — buscar, exportar e
     // mostrar cargo/titularidade/mandato — foi para a lista de cima.
-    const BLOCOS = [
-        {
-            colecao: 'beneficiarios', titulo: 'Beneficiários',
-            // Começa dizendo O QUE é um registro, que é a pergunta do slot; de
-            // onde ele vem entra depois, como oração. Estava só a segunda parte
-            // ("cadastrados na tela de Pedidos, por quem coordena…"), e a frase
-            // saía sem sujeito.
-            vazioDica: 'uma pessoa com bolsa — quem cadastra é quem coordena o '
-                     + 'tema ou o projeto que a banca, na tela de Pedidos',
-            detalhe: '../beneficiarios/',
-            // Aqui se ve e se edita; quem cadastra e' quem faz o pedido.
-            semCadastro: true,
-            colunas: [
-                { campo: 'nome', label: 'Nome' },
-                { campo: 'vinculo', label: 'Vínculo', tipo: 'badge' },
-                { campo: 'ies', label: 'IES' },
-                { campo: 'ppg', label: 'PPG' },
-                { campo: 'email', label: 'E-mail' },
-                { campo: 'lattes_id', label: 'Lattes' },
-                { campo: 'orcid_id', label: 'ORCID' },
-            ],
-        },
-    ];
+    const BLOCOS = [];
 
     function renderNominal() {
         const host = document.getElementById('cf-nominal');
         if (!host) return;
 
         if (!estado.liberado) {
+            host.hidden = false;
             host.innerHTML = ''
                 + '<div class="cf-restrito">'
                   + '<i class="fi fi-rr-lock" aria-hidden="true"></i>'
@@ -144,10 +123,6 @@
                       + 'quem precisa do conjunto pede ao Comitê Administrativo.</p>'
                     + '<p class="cf-restrito-tec">'
                       + (estado.uid
-                         // O nome do orgao, e nao a chave do banco. `<code>`
-                         // dizia a quem le' que aquilo era codigo — e era: a
-                         // frase mostrava `comite_gestor` para quem se conhece
-                         // como Comitê Gestor.
                          ? 'Sessão ativa como ' + esc(window.CGT.papelLabel(estado.papel) || 'sem papel na rede') + '.'
                          : 'Sem sessão nesta página.')
                     + '</p>'
@@ -157,6 +132,11 @@
         }
 
         host.innerHTML = '';
+        if (!BLOCOS.length) {
+            host.hidden = true;
+            return;
+        }
+        host.hidden = false;
         BLOCOS.forEach((b, i) => {
             const sec = document.createElement('section');
             sec.className = 'dm-bloco';
@@ -165,9 +145,6 @@
             window.CGT_TABELA.render(sec, Object.assign({}, b, {
                 docs: estado.dados[b.colecao] || [],
                 sessao: estado.sessao,
-                // `recarregar`, e nao `iniciar`: releem-se os dados e
-                // redesenha-se, sem refazer a resolucao de sessao nem os
-                // avisos de carregamento.
                 aoSalvar: recarregar,
             }));
         });
