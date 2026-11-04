@@ -1487,7 +1487,7 @@
     function passosDoRoteiro() {
         const base = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
         const temTermo = (estado.termos || []).some(
-            t => t && t.tipo === 'outorga_rede' && t.data_assinatura);
+            t => t && (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && t.data_assinatura);
         const ata = (estado.reunioes || []).find(
             r => r && r.primeira_reuniao && r.instancia === 'comite_gestor');
         const temasComPlano = (estado.temas || []).filter(

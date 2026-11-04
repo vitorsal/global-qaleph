@@ -63,7 +63,7 @@
 
     function prazoDoInicio() {
         const termo = (estado.dados.termos || [])
-            .filter(t => t.tipo === 'outorga_rede' && paraData(t.data_assinatura))
+            .filter(t => (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && paraData(t.data_assinatura))
             .sort((a, b) => paraData(a.data_assinatura) - paraData(b.data_assinatura))[0];
 
         // Sem o termo nao ha marco, e sem marco nao ha prazo. Chutar a data de
