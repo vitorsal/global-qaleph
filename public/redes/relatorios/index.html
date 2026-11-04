@@ -36,15 +36,22 @@
         <div class="rl-header">
         </div>
         <div class="rl-gerais">
-            <button class="rl-btn rl-btn-geral" id="btn-situacao" type="button">
-                <i class="fi fi-rr-list-check" aria-hidden="true"></i> Situação das peças (CSV)
-            </button>
-            <button class="rl-btn rl-btn-geral" id="btn-checklist" type="button">
-                <i class="fi fi-rr-checkbox" aria-hidden="true"></i> Checklist geral (CSV)
-            </button>
-            <button class="rl-btn rl-btn-geral" id="btn-base" type="button">
-                <i class="fi fi-rr-download" aria-hidden="true"></i> Base completa (XLSX)
-            </button>
+            <details class="tb-export-menu">
+                <summary class="rl-btn rl-btn-geral tb-export-btn" title="Exportar relatórios">
+                    <i class="fi fi-rr-download" aria-hidden="true"></i> Exportar <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                </summary>
+                <div class="tb-export-lista" role="menu">
+                    <button class="tb-export-item" id="btn-base" type="button" role="menuitem">
+                        <i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel — Base completa (.xlsx)
+                    </button>
+                    <button class="tb-export-item" id="btn-situacao" type="button" role="menuitem">
+                        <i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV — Situação das peças (.csv)
+                    </button>
+                    <button class="tb-export-item" id="btn-checklist" type="button" role="menuitem">
+                        <i class="fi fi-rr-list-check" aria-hidden="true"></i> CSV — Checklist geral (.csv)
+                    </button>
+                </div>
+            </details>
         </div>
     </div>
 
@@ -103,15 +110,22 @@
                     para o mais recente.</p>
             </div>
             <div class="rl-gerais">
-                <button class="rl-btn rl-btn-geral" id="rp-btn-pdf-todos" type="button">
-                    <i class="fi fi-rr-print" aria-hidden="true"></i> Um PDF com todos
-                </button>
-                <button class="rl-btn rl-btn-geral" id="rp-btn-xlsx" type="button">
-                    <i class="fi fi-rr-download" aria-hidden="true"></i> Detalhado (XLSX)
-                </button>
-                <button class="rl-btn rl-btn-geral" id="rp-btn-csv" type="button">
-                    <i class="fi fi-rr-list-check" aria-hidden="true"></i> Resumo (CSV)
-                </button>
+                <details class="tb-export-menu">
+                    <summary class="rl-btn rl-btn-geral tb-export-btn" title="Exportar meus pedidos">
+                        <i class="fi fi-rr-download" aria-hidden="true"></i> Exportar <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                    </summary>
+                    <div class="tb-export-lista" role="menu">
+                        <button class="tb-export-item" id="rp-btn-xlsx" type="button" role="menuitem">
+                            <i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)
+                        </button>
+                        <button class="tb-export-item" id="rp-btn-csv" type="button" role="menuitem">
+                            <i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)
+                        </button>
+                        <button class="tb-export-item" id="rp-btn-pdf-todos" type="button" role="menuitem">
+                            <i class="fi fi-rr-print" aria-hidden="true"></i> PDF com todos (.pdf)
+                        </button>
+                    </div>
+                </details>
             </div>
         </div>
 

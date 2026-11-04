@@ -626,9 +626,23 @@
           + '<td class="rl-td-barra">' + barra(l.aval.pct)
             + '<span class="rl-frac">' + l.aval.atendidos + '/' + l.aval.exigidos + '</span></td>'
           + '<td class="rl-td-acoes">'
-            + '<button class="rl-btn" data-baixar="pdf"  data-i="' + i + '" title="A peça formatada para impressão ou PDF">PDF</button>'
-            + '<button class="rl-btn" data-baixar="xlsx" data-i="' + i + '" title="Os dados que a peça consome, uma aba por seção">XLSX</button>'
-            + '<button class="rl-btn" data-baixar="csv"  data-i="' + i + '" title="Checklist campo a campo: o que está preenchido e o que falta">CSV</button>'
+            + '<details class="tb-export-menu">'
+              + '<summary class="rl-btn tb-export-btn" title="Exportar peça">'
+                + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportar '
+                + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
+              + '</summary>'
+              + '<div class="tb-export-lista" role="menu">'
+                + '<button type="button" class="tb-export-item" data-baixar="pdf"  data-i="' + i + '" role="menuitem" title="A peça formatada para impressão ou PDF">'
+                  + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> PDF (.pdf)'
+                + '</button>'
+                + '<button type="button" class="tb-export-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem" title="Os dados que a peça consome, uma aba por seção">'
+                  + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)'
+                + '</button>'
+                + '<button type="button" class="tb-export-item" data-baixar="csv"  data-i="' + i + '" role="menuitem" title="Checklist campo a campo: o que está preenchido e o que falta">'
+                  + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)'
+                + '</button>'
+              + '</div>'
+            + '</details>'
           + '</td>'
         + '</tr>'
         + (aberta ? detalheHTML(l) : '');
@@ -1254,7 +1268,11 @@
         }
         const liga = (id, fn) => {
             const el = document.getElementById(id);
-            if (el) el.addEventListener('click', fn);
+            if (el) el.addEventListener('click', () => {
+                const menu = el.closest('details.tb-export-menu');
+                if (menu) menu.open = false;
+                fn();
+            });
         };
         liga('rp-btn-pdf-todos', () => imprimirPedidos(estado.pedidos));
         liga('rp-btn-xlsx', baixarPedidosXlsx);
@@ -1287,6 +1305,8 @@
                 const exp = ev.target.closest('[data-chave]');
                 const btn = ev.target.closest('[data-baixar]');
                 if (btn) {
+                    const menu = btn.closest('details.tb-export-menu');
+                    if (menu) menu.open = false;
                     const l = estado.linhas[Number(btn.dataset.i)];
                     if (!l) return;
                     if (btn.dataset.baixar === 'csv') baixarChecklist(l);
@@ -1309,7 +1329,11 @@
 
         const liga = (id, fn2) => {
             const el = document.getElementById(id);
-            if (el) el.addEventListener('click', fn2);
+            if (el) el.addEventListener('click', () => {
+                const menu = el.closest('details.tb-export-menu');
+                if (menu) menu.open = false;
+                fn2();
+            });
         };
         liga('btn-situacao', baixarSituacaoGeral);
         liga('btn-checklist', baixarChecklistGeral);

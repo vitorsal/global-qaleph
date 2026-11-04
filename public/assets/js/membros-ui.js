@@ -661,6 +661,8 @@
     acoes.addEventListener('click', (ev) => {
       const exp = ev.target.closest('[data-exp]');
       if (!exp || !window.CGT_XLSX) return;
+      const menu = exp.closest('details.tb-export-menu');
+      if (menu) menu.open = false;
       const linhas = linhasExport(membros);
       if (exp.dataset.exp === 'csv') window.CGT_XLSX.baixarCsv('membros.csv', linhas);
       else window.CGT_XLSX.baixar('membros.xlsx', [{ nome: 'membros', linhas }]);
@@ -739,8 +741,20 @@
                 + ' aria-label="Buscar entre os membros">'
               : '')
           + (membros.length
-              ? '<button type="button" class="tb-btn" data-exp="csv">CSV</button>'
-                + '<button type="button" class="tb-btn" data-exp="xlsx">XLSX</button>'
+              ? '<details class="tb-export-menu">'
+                  + '<summary class="tb-btn tb-export-btn" title="Exportar lista de membros">'
+                    + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportar '
+                    + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
+                  + '</summary>'
+                  + '<div class="tb-export-lista" role="menu">'
+                    + '<button type="button" class="tb-export-item" data-exp="xlsx" role="menuitem">'
+                      + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)'
+                    + '</button>'
+                    + '<button type="button" class="tb-export-item" data-exp="csv" role="menuitem">'
+                      + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)'
+                    + '</button>'
+                  + '</div>'
+                + '</details>'
               : '')
         + '</div>'
         // O recolhivel mora DENTRO da barra do cabecalho, ao lado de CSV e

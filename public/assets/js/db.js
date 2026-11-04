@@ -803,4 +803,16 @@
     fmtMoeda,
     fmtData,
   };
+
+  // Fecha menus "Exportar ▾" abertos ao clicar fora ou ao abrir outro menu.
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (ev) => {
+      const clicado = ev.target && ev.target.closest
+        ? ev.target.closest('details.tb-export-menu')
+        : null;
+      document.querySelectorAll('details.tb-export-menu[open]').forEach((m) => {
+        if (m !== clicado) m.open = false;
+      });
+    });
+  }
 })();

@@ -608,8 +608,20 @@
                       + 'value="' + esc(estado.termo) + '" aria-label="Buscar em ' + esc(cfg.titulo || '') + '">'
                     : '')
                 + (todos.length
-                    ? '<button type="button" class="tb-btn" data-exp="csv">CSV</button>'
-                      + '<button type="button" class="tb-btn" data-exp="xlsx">XLSX</button>'
+                    ? '<details class="tb-export-menu">'
+                        + '<summary class="tb-btn tb-export-btn" title="Exportar dados">'
+                          + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportar '
+                          + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
+                        + '</summary>'
+                        + '<div class="tb-export-lista" role="menu">'
+                          + '<button type="button" class="tb-export-item" data-exp="xlsx" role="menuitem">'
+                            + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)'
+                          + '</button>'
+                          + '<button type="button" class="tb-export-item" data-exp="csv" role="menuitem">'
+                            + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)'
+                          + '</button>'
+                        + '</div>'
+                      + '</details>'
                     : '')
                 + (cadastro
                     ? '<button type="button" class="tb-btn tb-btn-cadastro" data-cadastro'
@@ -874,6 +886,8 @@
 
         const exp = ev.target.closest('[data-exp]');
         if (exp) {
+            const menu = exp.closest('details.tb-export-menu');
+            if (menu) menu.open = false;
             const nome = (cfg.colecao || 'dados') + (exp.dataset.exp === 'csv' ? '.csv' : '.xlsx');
             if (exp.dataset.exp === 'csv') window.CGT_XLSX.baixarCsv(nome, linhasExport());
             else window.CGT_XLSX.baixar(nome, [{ nome: cfg.colecao || 'dados', linhas: linhasExport() }]);
