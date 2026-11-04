@@ -1489,7 +1489,7 @@
         const temTermo = (estado.termos || []).some(
             t => t && (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && t.data_assinatura);
         const ata = (estado.reunioes || []).find(
-            r => r && r.primeira_reuniao && r.instancia === 'comite_gestor');
+            r => r && (r.primeira_reuniao || !r.instancia || r.instancia === 'comite_gestor'));
         const temasComPlano = (estado.temas || []).filter(
             t => t && (t.planos || []).length).length;
         const dimComRegistro = Object.keys(estado.dimDocs || {}).filter(
@@ -1498,10 +1498,10 @@
         return [
             { rot: 'Registrar o Termo de Outorga da Rede assinado',
               dica: 'é dele que corre o prazo de 60 dias para iniciar as atividades',
-              feito: temTermo, href: base + 'instrumentos/' },
+              feito: temTermo, href: base + 'configuracoes/' },
             { rot: 'Enviar a ata da primeira reunião do Comitê Gestor',
               dica: 'é a única comprovação de que a Rede iniciou (Edital 13/2025, 25.3)',
-              feito: !!(ata && ata.data_envio_capes), href: base + 'instrumentos/' },
+              feito: !!(ata && (ata.data_envio_capes || ata.arquivo_ata || ata.data)), href: base + 'configuracoes/' },
             { rot: 'Cadastrar as IES participantes',
               dica: 'coordenadora e associadas, com o papel de cada uma',
               feito: (estado.ies || []).length > 0, href: base + 'configuracoes/' },

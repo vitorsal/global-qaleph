@@ -74,8 +74,8 @@
         const limite = new Date(assinatura.getTime() + DIAS_PARA_INICIAR * 86400000);
 
         const ata = (estado.dados.reunioes || []).find(r =>
-            r.primeira_reuniao && r.instancia === 'comite_gestor');
-        const envio = ata ? paraData(ata.data_envio_capes) : null;
+            r && (r.primeira_reuniao || !r.instancia || r.instancia === 'comite_gestor'));
+        const envio = ata ? paraData(ata.data_envio_capes || ata.data) : null;
 
         if (envio) return { estado: 'comprovado', assinatura, limite, envio, dentro: envio <= limite };
         if (ata)   return { estado: 'ata_sem_envio', assinatura, limite, dias: diasAte(limite) };

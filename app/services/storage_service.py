@@ -47,6 +47,7 @@ EXTENSOES_PERMITIDAS: dict[str, set[str]] = {
     "membros": {".pdf", ".png", ".jpg", ".jpeg"},
     "solicitacoes_comite_gestor": {".pdf", ".png", ".jpg", ".jpeg"},
     "termos": {".pdf"},
+    "reunioes": {".pdf"},
     "cotutelas": {".pdf"},
     "setor_nao_academico": {".pdf"},
     "governanca_ies": {".pdf"},

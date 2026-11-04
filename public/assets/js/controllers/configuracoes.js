@@ -56,7 +56,7 @@
     // coisa em dois lugares, e uma coleção acrescentada num deles apareceria
     // na primeira pintura e sumiria na primeira gravação — ou o contrário.
     const COLECOES = ['membros', 'beneficiarios', 'temas', 'planos', 'projetos',
-                      'diagnostico', 'orcamento', 'termos'];
+                      'diagnostico', 'orcamento', 'termos', 'reunioes'];
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -339,6 +339,26 @@
             porque: 'A data de assinatura é o que faz o sistema calcular TODOS os '
                   + 'prazos da Rede.',
         },
+        {
+            colecao: 'reunioes', titulo: 'Ata de reunião do Comitê Gestor',
+            singular: 'ata', acao: 'ata', rotulo: 'data',
+            campos: ['data', 'data_envio_capes', 'pauta', 'arquivo_ata'],
+            obrigatorios: ['data', 'arquivo_ata'],
+            labels: {
+                data: 'Data da reunião',
+                data_envio_capes: 'Data de envio à CAPES',
+                pauta: 'Pauta / Resumo das deliberações',
+                arquivo_ata: 'PDF da ata assinada',
+            },
+            dicas: {
+                data: '',
+                data_envio_capes: 'Deixe em branco para usar a própria data da reunião',
+                pauta: 'Principais temas tratados na reunião de instalação do Comitê Gestor',
+            },
+            completa: { onde: 'Instrumentos', href: '../instrumentos/' },
+            porque: 'A ata da primeira reunião do Comitê Gestor comprova o início das '
+                  + 'atividades da Rede (Edital 13/2025, item 25.3).',
+        },
     ];
 
     /** Os campos pedidos, na ordem pedida, com o tipo que o catálogo conhece. */
@@ -383,16 +403,15 @@
      * exatamente o defeito que o comprovante de papel tinha.
      */
     function comoArquivo(campos, b) {
-        if ((b.campos || []).indexOf('arquivo') < 0) return campos;
         const ehTermos = b.colecao === 'termos';
-        return campos.map(c => (c.nome === 'arquivo'
+        return campos.map(c => ((c.nome === 'arquivo' || c.nome === 'arquivo_ata')
             ? Object.assign({}, c, {
                 tipo: 'arquivo',
-                label: 'PDF assinado',
+                label: (b.labels && b.labels[c.nome]) || 'PDF assinado',
                 accept: 'application/pdf',
                 maxBytes: ehTermos ? 1 * 1024 * 1024 : undefined,
                 dicaArquivo: ehTermos ? 'PDF, até 1 MB.' : 'PDF, até 10 MB.',
-                obrigatorio: (b.obrigatorios || []).indexOf('arquivo') >= 0,
+                obrigatorio: (b.obrigatorios || []).indexOf(c.nome) >= 0,
                 largo: true,
             })
             : c));
@@ -520,6 +539,16 @@
                 return {
                     tema_nome: dados.tema || dados.tema_nome,
                     tema: dados.tema || dados.tema_nome,
+                };
+            };
+        }
+        if (b.colecao === 'reunioes') {
+            return (dados) => {
+                if (!dados) return null;
+                return {
+                    instancia: dados.instancia || 'comite_gestor',
+                    primeira_reuniao: dados.primeira_reuniao !== undefined ? dados.primeira_reuniao : true,
+                    data_envio_capes: dados.data_envio_capes || dados.data || '',
                 };
             };
         }
@@ -1878,7 +1907,7 @@
             aberto: true,
             aoSalvar: function () {
                 estado.salvou = b.colecao;
-                if (b.colecao === 'termos') {
+                if (b.colecao === 'termos' || b.colecao === 'reunioes') {
                     estado.cadastroAberto.delete(b.colecao);
                 }
                 return recarregar();
@@ -2537,6 +2566,71 @@
         }
     }
 
+    const MAPA_INSTANCIAS_REUNIAO = {
+        comite_gestor: 'Comitê Gestor',
+        comite_administrativo: 'Comitê Administrativo',
+        coordenacao_tema: 'Coordenação de Tema',
+    };
+
+    function renderListaReunioesHTML(itens, porque) {
+        if (!itens || !itens.length) {
+            return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
+        }
+        return '<div class="tb-wrap cf-reunioes-tabela-wrap">'
+            + '<table class="tb-tabela cf-reunioes-tabela">'
+              + '<thead><tr>'
+                + '<th>Data da reunião</th>'
+                + '<th>Envio à CAPES</th>'
+                + '<th>Pauta / Deliberações</th>'
+                + '<th>Ata anexada</th>'
+                + '<th style="width: 110px; text-align: right;">Ações</th>'
+              + '</tr></thead>'
+              + '<tbody>'
+                + itens.map(function (r) {
+                    const id = String(r.id || '');
+                    const dataFmt = window.CGT.fmtData ? window.CGT.fmtData(r.data) : (r.data || '—');
+                    const envioFmt = r.data_envio_capes
+                        ? (window.CGT.fmtData ? window.CGT.fmtData(r.data_envio_capes) : r.data_envio_capes)
+                        : '—';
+                    const pautaTxt = r.pauta || r.deliberacoes || MAPA_INSTANCIAS_REUNIAO[r.instancia] || 'Reunião do Comitê Gestor';
+                    const badgePrimeira = r.primeira_reuniao
+                        ? ' <span class="tb-badge tb-ok" style="margin-left: 6px;">1ª Reunião</span>'
+                        : '';
+                    const url = urlArquivoTermo(r.arquivo_ata || r.arquivo);
+                    const linkHtml = url
+                        ? '<a class="tb-btn tb-btn-link" href="' + esc(url) + '" target="_blank" rel="noopener">'
+                          + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Ver PDF da ata</a>'
+                        : '<span class="tb-contagem">Sem arquivo</span>';
+                    return '<tr>'
+                        + '<td><strong>' + esc(dataFmt) + '</strong>' + badgePrimeira + '</td>'
+                        + '<td>' + esc(envioFmt) + '</td>'
+                        + '<td>' + esc(pautaTxt) + '</td>'
+                        + '<td>' + linkHtml + '</td>'
+                        + '<td style="text-align: right;">'
+                          + '<button type="button" class="mb-btn mb-btn-mini tb-btn-danger cf-btn-remover-reuniao"'
+                            + ' data-reuniao-id="' + esc(id) + '"'
+                            + ' data-reuniao-data="' + esc(dataFmt) + '">'
+                            + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                          + '</button>'
+                        + '</td>'
+                      + '</tr>';
+                }).join('')
+              + '</tbody>'
+            + '</table>'
+          + '</div>';
+    }
+
+    async function removerReuniaoDireto(reuniaoId, reuniaoData) {
+        const conf = window.confirm('Deseja realmente remover a ata da reunião de "' + reuniaoData + '"?');
+        if (!conf) return;
+        try {
+            await excluirDocumento('reunioes', reuniaoId);
+            await recarregar();
+        } catch (err) {
+            alert(err.message || 'Erro ao remover ata de reunião.');
+        }
+    }
+
     const MAPA_RUBRICAS = {
         missoes_trabalho: 'Missões de trabalho',
         acoes_institucionais: 'Ações institucionais',
@@ -2827,6 +2921,12 @@
             removerTermoDireto(btnRemoverTermo.dataset.termoId, btnRemoverTermo.dataset.termoNome);
             return;
         }
+        const btnRemoverReuniao = ev.target.closest && ev.target.closest('.cf-btn-remover-reuniao');
+        if (btnRemoverReuniao) {
+            ev.preventDefault();
+            removerReuniaoDireto(btnRemoverReuniao.dataset.reuniaoId, btnRemoverReuniao.dataset.reuniaoData);
+            return;
+        }
 
         const alvo = ev.target.closest
             && ev.target.closest('[data-cadastro], .cf-sug-add');
@@ -2921,19 +3021,22 @@
                                 ? '<div class="cf-planos-resumo-host">' + renderListaPlanosHTML(itens, b.porque) + '</div>'
                                 : (b.colecao === 'termos'
                                     ? renderListaTermosHTML(itens, b.porque)
-                                    : (itens.length
-                                        ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
-                                            const cru = i[b.rotulo];
-                                            const texto = (cru || i.id);
-                                            return '<span class="tb-badge tb-neutro">'
-                                                 + esc(texto) + '</span>';
-                                          }).join(' ')
-                                          + (itens.length > 12
-                                              ? ' <span class="cf-implant-mais">e mais '
-                                                + (itens.length - 12) + '</span>'
-                                              : '')
-                                          + '</p>'
-                                        : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                                    : (b.colecao === 'reunioes'
+                                        ? renderListaReunioesHTML(itens, b.porque)
+                                        : (itens.length
+                                            ? '<p class="cf-implant-itens">' + itens.slice(0, 12).map(function (i) {
+                                                const cru = i[b.rotulo];
+                                                const texto = (cru || i.id);
+                                                return '<span class="tb-badge tb-neutro">'
+                                                     + esc(texto) + '</span>';
+                                              }).join(' ')
+                                              + (itens.length > 12
+                                                  ? ' <span class="cf-implant-mais">e mais '
+                                                    + (itens.length - 12) + '</span>'
+                                                  : '')
+                                              + '</p>'
+                                            : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
+                                          )
                                       )
                                   )
                               )
