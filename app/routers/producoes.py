@@ -4,25 +4,70 @@ producoes.py — Router FastAPI para a dimensão: Produção Intelectual e Tecno
 Endpoints em modo de Gestão e Acompanhamento da Execução (registros ilimitados).
 """
 
-from typing import Optional, List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.producoes import (
-    ProducaoIntelectualCreate,
-    ProducaoIntelectualUpdate,
-    ProducaoIntelectualResponse,
+    ArtigosPaginadosResponse,
+    ConsolidadoDiagnosticoResponse,
     EstatisticasProducoesResponse,
+    ProducaoIntelectualCreate,
+    ProducaoIntelectualResponse,
+    ProducaoIntelectualUpdate,
 )
 from app.services import producoes_service
+
 
 router = APIRouter(prefix="/api/producoes", tags=["Produção Intelectual e Tecnológica"])
 
 
-# ── 1. Estatísticas e Auditoria de Conformidade ──────────────────────────────
+# ── 1. Estatísticas, Consolidado e Artigos da Linha de Base ──────────────────
+
+
+@router.get(
+    "/{rede_id}/consolidado-diagnostico",
+    response_model=ConsolidadoDiagnosticoResponse,
+    summary="Tabela consolidada de evidências da linha de base (2017 a 2024)",
+)
+def obter_consolidado_diagnostico_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+) -> ConsolidadoDiagnosticoResponse:
+    """Retorna dados agregados das 38.522 publicações Scopus por IES e totais gerais da rede."""
+    return producoes_service.obter_consolidado_diagnostico(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/{rede_id}/artigos",
+    response_model=ArtigosPaginadosResponse,
+    summary="Lista paginada e filtrada de artigos Scopus da linha de base",
+)
+def listar_artigos_endpoint(
+    rede_id: str,
+    pagina: int = Query(1, ge=1, description="Número da página (1-indexed)"),
+    limite: int = Query(15, ge=1, le=100, description="Quantidade por página (padrão: 15)"),
+    ies: str | None = Query(None, description="Filtrar por sigla da IES"),
+    ano: str | None = Query(None, description="Filtrar por ano (2017 a 2024)"),
+    coautoria_int: bool | None = Query(None, description="Apenas com coautoria internacional"),
+    busca: str | None = Query(None, description="Busca textual por título"),
+    db: Session = Depends(get_db),
+) -> ArtigosPaginadosResponse:
+    """Retorna artigos Scopus da linha de base de forma paginada para performance no frontend."""
+    return producoes_service.listar_artigos_scopus(
+        db=db,
+        rede_id=rede_id,
+        pagina=pagina,
+        limite=limite,
+        ies=ies,
+        ano=ano,
+        coautoria_int=coautoria_int,
+        busca=busca,
+    )
+
 
 @router.get(
     "/{rede_id}/estatisticas",
@@ -43,22 +88,32 @@ def obter_estatisticas(
 
 # ── 2. Gestão de Produções Intelectuais ──────────────────────────────────────
 
+
 @router.get(
     "/{rede_id}",
-    response_model=List[ProducaoIntelectualResponse],
+    response_model=list[ProducaoIntelectualResponse],
     summary="Lista produções intelectuais e tecnológicas",
 )
 def listar_producoes(
     rede_id: str,
-    fase_projeto: Optional[str] = Query(None, description="Filtrar por fase: 'DIAGNOSTICO_2017_2024' ou 'EXECUCAO_VIGENCIA'"),
-    categoria: Optional[str] = Query(None, description="Filtrar por categoria: 'CIENTIFICA', 'TECNOLOGICA', 'IMPACTO_SOCIEDADE', 'DIVULGACAO'"),
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES de origem"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    is_destaque_impacto: Optional[bool] = Query(None, description="Filtrar por destaque de impacto na sociedade"),
-    possui_credito_capes: Optional[bool] = Query(None, description="Filtrar por menção de agradecimento à CAPES"),
+    fase_projeto: str | None = Query(
+        None, description="Filtrar por fase: 'DIAGNOSTICO_2017_2024' ou 'EXECUCAO_VIGENCIA'"
+    ),
+    categoria: str | None = Query(
+        None,
+        description="Filtrar por categoria: 'CIENTIFICA', 'TECNOLOGICA', 'IMPACTO_SOCIEDADE', 'DIVULGACAO'",
+    ),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES de origem"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    is_destaque_impacto: bool | None = Query(
+        None, description="Filtrar por destaque de impacto na sociedade"
+    ),
+    possui_credito_capes: bool | None = Query(
+        None, description="Filtrar por menção de agradecimento à CAPES"
+    ),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[ProducaoIntelectualResponse]:
+) -> list[ProducaoIntelectualResponse]:
     """Lista produções intelectuais da rede com filtros opcionais."""
     return producoes_service.listar_producoes(
         db=db,
@@ -117,7 +172,9 @@ def atualizar_producao(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ProducaoIntelectualResponse:
-    return producoes_service.atualizar_producao(db=db, rede_id=rede_id, producao_id=producao_id, dados=dados)
+    return producoes_service.atualizar_producao(
+        db=db, rede_id=rede_id, producao_id=producao_id, dados=dados
+    )
 
 
 @router.delete(
@@ -132,4 +189,3 @@ def deletar_producao(
     db: Session = Depends(get_db),
 ) -> None:
     producoes_service.deletar_producao(db=db, rede_id=rede_id, producao_id=producao_id)
-

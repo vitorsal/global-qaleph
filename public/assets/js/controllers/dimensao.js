@@ -349,7 +349,9 @@
               + '<h3>Diagnóstico — dimensão ' + DIM.num + '</h3>'
               + '<span class="tb-contagem">' + ies.length + ' IES</span>'
             + '</div>'
-            + '<div class="tb-cab-acoes">' + LINK_DIAGNOSTICO + '</div></div>'
+            + '<div class="tb-cab-acoes">'
+              + (DIM.slug === 'producao' ? '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-explicacao" style="display:inline-flex;align-items:center;gap:6px;margin-right:8px;"><i class="fi fi-rr-calculator" aria-hidden="true"></i> Como a nota é calculada?</button>' : '')
+              + LINK_DIAGNOSTICO + '</div></div>'
             + (semMedicao
                 ? '<p class="cgt-sem-registro">'
                   + '<i class="fi fi-rr-file" aria-hidden="true"></i><span>'
@@ -365,6 +367,102 @@
                 : '');
 
         ligarNotas(host);
+
+        const btnExp = host.querySelector('#dm-btn-explicacao');
+        if (btnExp) {
+            btnExp.addEventListener('click', abrirModalCalculo);
+        }
+    }
+
+    /**
+     * Modal explicativo do cálculo da Nota D6 (Produção).
+     */
+    function abrirModalCalculo() {
+        let modal = document.getElementById('modal-calculo-d6');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'modal-calculo-d6';
+            modal.className = 'cf-modal';
+            modal.style.cssText = 'max-width:680px; width:92vw; border-radius:12px; padding:0; border:1px solid var(--color-border,#cbd5e1); box-shadow:0 20px 45px rgba(0,0,0,0.25); background:var(--color-surface,#fff);';
+            document.body.appendChild(modal);
+        }
+
+        modal.innerHTML = ''
+            + '<div style="padding:20px 24px; border-bottom:1px solid var(--color-border,#e2e8f0); display:flex; justify-content:space-between; align-items:flex-start;">'
+              + '<div>'
+                + '<h3 style="margin:0; font-size:18px; font-weight:700; color:var(--color-text,#0f172a); display:flex; align-items:center; gap:8px;">'
+                  + '<i class="fi fi-rr-calculator" style="color:var(--color-primary,#16a34a);"></i> Metodologia de Cálculo da Dimensão 6'
+                + '</h3>'
+                + '<p style="margin:4px 0 0; font-size:12.5px; color:var(--color-text-muted,#64748b);">'
+                  + 'Produção Intelectual e Tecnológica Internacionalizada · Edital CAPES 13/2025 (Anexo III)'
+                + '</p>'
+              + '</div>'
+              + '<button type="button" class="dm-modal-fechar" style="background:transparent; border:none; font-size:18px; cursor:pointer; color:var(--color-text-muted,#64748b); padding:4px 8px; border-radius:6px;" aria-label="Fechar">'
+                + '<i class="fi fi-rr-cross"></i>'
+              + '</button>'
+            + '</div>'
+            + '<div style="padding:24px; max-height:75vh; overflow-y:auto; font-size:13.5px; line-height:1.6; color:var(--color-text,#334155);">'
+              + '<div style="background:var(--color-bg-alt,#f8fafc); border:1px solid var(--color-border,#e2e8f0); border-radius:8px; padding:16px; margin-bottom:18px; text-align:center;">'
+                + '<div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--color-text-muted,#64748b); margin-bottom:6px;">Fórmula Matemática</div>'
+                + '<div style="font-size:16px; font-weight:700; color:var(--color-primary,#16a34a); font-family:monospace;">'
+                  + 'Nota D6 = min(100, round((Taxa Veículo Int × 40) + ((Taxa Coautoria Int / 0.50) × 60)))'
+                + '</div>'
+              + '</div>'
+
+              + '<h4 style="font-size:14px; font-weight:700; color:var(--color-text,#0f172a); margin:16px 0 8px;">1. Os Dois Componentes da Nota</h4>'
+              + '<ul style="margin:0 0 16px; padding-left:20px;">'
+                + '<li style="margin-bottom:8px;">'
+                  + '<strong>Veículo Internacional (Peso 40%):</strong> Proporção de artigos publicados em periódicos indexados na Scopus em veículos internacionais (ISSN estrangeiro). '
+                  + 'Calculado como: <code>(Artigos em Veículo Internacional / Total de Artigos) × 40</code>.'
+                + '</li>'
+                + '<li style="margin-bottom:8px;">'
+                  + '<strong>Coautoria Internacional (Peso 60%):</strong> Proporção de artigos realizados em colaboração com pesquisadores com afiliação no exterior. '
+                  + 'Normalizado pela meta de excelência de <strong>50%</strong> de coautoria internacional (padrão de referência das universidades de ponta da OCDE): '
+                  + '<code>((Artigos c/ Coautoria Internacional / Total de Artigos) / 0.50) × 60</code>.'
+                + '</li>'
+              + '</ul>'
+
+              + '<h4 style="font-size:14px; font-weight:700; color:var(--color-text,#0f172a); margin:16px 0 8px;">2. Períodos de Avaliação</h4>'
+              + '<div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">'
+                + '<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">'
+                  + '<strong style="color:#166534; font-size:13px;">Coluna BASE (2017 a 2024)</strong>'
+                  + '<p style="margin:4px 0 0; font-size:12px; color:#14532d;">Linha de base histórica comprovada através do extrato de 38.522 publicações Scopus aprovadas na proposta da Rede GAIA.</p>'
+                + '</div>'
+                + '<div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px;">'
+                  + '<strong style="color:#1e40af; font-size:13px;">Coluna ATUAL (2026 em diante)</strong>'
+                  + '<p style="margin:4px 0 0; font-size:12px; color:#1e3a8a;">Acompanhamento da execução e impacto durante a vigência do edital. Inicia no patamar da base (Δ = 0) e evolui com os novos artigos.</p>'
+                + '</div>'
+              + '</div>'
+
+              + '<h4 style="font-size:14px; font-weight:700; color:var(--color-text,#0f172a); margin:16px 0 8px;">3. Exemplos Práticos da Rede</h4>'
+              + '<div style="border-left:3px solid var(--color-primary,#16a34a); padding-left:12px; margin-bottom:12px;">'
+                + '<strong>URCA (Nota 100):</strong><br>'
+                + '<span style="font-size:12.5px; color:var(--color-text-muted);">'
+                  + '98,9% Veículo Int (39,6 pts) + (53,3% / 50% × 60 = 63,9 pts) = 103,5 pts → <em>Limitado ao teto de 100 pontos</em>.'
+                + '</span>'
+              + '</div>'
+              + '<div style="border-left:3px solid #f59e0b; padding-left:12px; margin-bottom:12px;">'
+                + '<strong>UNIFESP (Nota 95):</strong><br>'
+                + '<span style="font-size:12.5px; color:var(--color-text-muted);">'
+                  + '95,6% Veículo Int (38,2 pts) + (47,2% / 50% × 60 = 56,6 pts) = 94,9 pts → <em>Arredondado para 95 pontos</em>.'
+                + '</span>'
+              + '</div>'
+              + '<div style="border-left:3px solid #f59e0b; padding-left:12px;">'
+                + '<strong>IF Goiano (Nota 80):</strong><br>'
+                + '<span style="font-size:12.5px; color:var(--color-text-muted);">'
+                  + '96,3% Veículo Int (38,5 pts) + (34,3% / 50% × 60 = 41,2 pts) = 79,7 pts → <em>Arredondado para 80 pontos</em>.'
+                + '</span>'
+              + '</div>'
+            + '</div>'
+            + '<div style="padding:14px 24px; border-top:1px solid var(--color-border,#e2e8f0); text-align:right; background:var(--color-bg-alt,#f8fafc); border-radius:0 0 12px 12px;">'
+              + '<button type="button" class="tb-btn dm-modal-fechar" style="padding:7px 20px; font-size:13px;">Entendido</button>'
+            + '</div>';
+
+        modal.querySelectorAll('.dm-modal-fechar').forEach(btn => {
+            btn.addEventListener('click', () => modal.close());
+        });
+
+        modal.showModal();
     }
 
     /**
@@ -511,10 +609,313 @@
 
     /* ---------- Blocos de domínio ---------- */
 
+    /**
+     * Renderização especializada da Dimensão 6 (Produção):
+     * 1. Tabela consolidada de evidências da linha de base (2017 a 2024) por IES.
+     * 2. Explorador sob demanda de artigos Scopus (paginação de 15 por página e filtros de IES e Ano).
+     */
+    async function renderBlocoProducaoCientifica(host) {
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+
+        const secaoConsolidada = document.createElement('section');
+        secaoConsolidada.className = 'tl-secao tl-card dm-bloco';
+        secaoConsolidada.id = 'dm-producao-consolidada';
+        secaoConsolidada.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
+            + '<h3>Evidências da Linha de Base — Produção Scopus (2017–2024)</h3>'
+            + '<span class="tb-contagem">6 IES da Rede</span></div></div>'
+            + '<div class="tb-carregando" style="padding:24px;text-align:center;color:var(--color-text-muted);">'
+            + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Carregando consolidação da base...</div>';
+        host.appendChild(secaoConsolidada);
+
+        const secaoArtigos = document.createElement('section');
+        secaoArtigos.className = 'tl-secao tl-card dm-bloco';
+        secaoArtigos.id = 'dm-producao-artigos';
+        host.appendChild(secaoArtigos);
+
+        try {
+            const token = localStorage.getItem('cgt_token');
+            const resp = await fetch('/api/producoes/' + encodeURIComponent(rede) + '/consolidado-diagnostico', {
+                headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            });
+            if (resp.ok) {
+                const dados = await resp.json();
+                renderTabelaConsolidada(secaoConsolidada, dados);
+            } else {
+                secaoConsolidada.innerHTML = '<p class="cgt-sem-registro">Não foi possível carregar o consolidado da base.</p>';
+            }
+        } catch (e) {
+            console.error('[CGT] Erro ao carregar consolidado:', e);
+            secaoConsolidada.innerHTML = '<p class="cgt-sem-registro">Erro ao carregar dados consolidados.</p>';
+        }
+
+        renderInterfaceArtigos(secaoArtigos, rede);
+    }
+
+    function renderTabelaConsolidada(container, dados) {
+        const itens = dados.itens || [];
+        const linhasHtml = itens.map(item => {
+            const pctCoaut = item.pct_coautoria;
+            const pctVeic = item.pct_veiculo;
+            const badgeCoaut = pctCoaut >= 50 ? 'tb-ok' : pctCoaut >= 35 ? 'tb-alerta' : 'tb-neutro';
+            const badgeNota = item.nota_base >= 90 ? 'tb-ok' : item.nota_base >= 75 ? 'tb-alerta' : 'tb-danger';
+
+            return '<tr>'
+                + '<td><strong>' + esc(item.ies) + '</strong>'
+                  + (item.papel ? '<span class="dm-papel" style="margin-left:8px;font-size:11px;padding:2px 6px;border-radius:4px;background:var(--color-bg-alt,#f1f5f9);">' + esc(item.papel) + '</span>' : '')
+                  + '<div style="font-size:11.5px;color:var(--color-text-muted,#64748b);margin-top:2px;">' + esc(item.nome) + '</div>'
+                + '</td>'
+                + '<td class="tb-num" style="font-weight:600;">' + item.total.toLocaleString('pt-BR') + '</td>'
+                + '<td class="tb-num">' + item.coautoria_int.toLocaleString('pt-BR') + '</td>'
+                + '<td class="tb-num"><span class="tb-badge ' + badgeCoaut + '" style="font-weight:600;">' + pctCoaut.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%</span></td>'
+                + '<td class="tb-num">' + item.veiculo_int.toLocaleString('pt-BR') + ' <span style="font-size:11.5px;color:var(--color-text-muted,#64748b);">(' + pctVeic.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%)</span></td>'
+                + '<td class="tb-num"><span class="tb-badge ' + badgeNota + '" style="font-size:13px;font-weight:700;padding:3px 12px;">' + item.nota_base + '</span></td>'
+                + '</tr>';
+        }).join('');
+
+        const totalGeral = dados.total_geral || 0;
+        const totalCoaut = dados.total_coautoria || 0;
+        const pctCoautGeral = dados.pct_coautoria_geral || 0;
+        const totalVeic = dados.total_veiculo || 0;
+        const pctVeicGeral = dados.pct_veiculo_geral || 0;
+
+        container.innerHTML = ''
+            + '<div class="tb-cab">'
+              + '<div class="tb-cab-tit">'
+                + '<h3>Evidências da Linha de Base — Produção Scopus (2017–2024)</h3>'
+                + '<span class="tb-contagem">' + itens.length + ' IES</span>'
+              + '</div>'
+              + '<div class="tb-cab-acoes">'
+                + '<span style="font-size:12px;color:var(--color-text-muted);font-weight:500;">Fórmula: 40% Veículo Int + 60% Coautoria Int</span>'
+              + '</div>'
+            + '</div>'
+            + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px;">'
+              + '<div style="background:var(--color-bg-alt,#f8fafc);border:1px solid var(--color-border,#e2e8f0);border-radius:8px;padding:12px 16px;">'
+                + '<div style="font-size:12px;color:var(--color-text-muted,#64748b);font-weight:600;text-transform:uppercase;">Total de Artigos (Scopus)</div>'
+                + '<div style="font-size:22px;font-weight:700;color:var(--color-text,#0f172a);margin-top:4px;">' + totalGeral.toLocaleString('pt-BR') + '</div>'
+              + '</div>'
+              + '<div style="background:var(--color-bg-alt,#f8fafc);border:1px solid var(--color-border,#e2e8f0);border-radius:8px;padding:12px 16px;">'
+                + '<div style="font-size:12px;color:var(--color-text-muted,#64748b);font-weight:600;text-transform:uppercase;">Coautoria Internacional</div>'
+                + '<div style="font-size:22px;font-weight:700;color:var(--color-primary,#16a34a);margin-top:4px;">' + totalCoaut.toLocaleString('pt-BR') + ' <span style="font-size:13px;font-weight:500;color:var(--color-text-muted);">(' + pctCoautGeral.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%)</span></div>'
+              + '</div>'
+              + '<div style="background:var(--color-bg-alt,#f8fafc);border:1px solid var(--color-border,#e2e8f0);border-radius:8px;padding:12px 16px;">'
+                + '<div style="font-size:12px;color:var(--color-text-muted,#64748b);font-weight:600;text-transform:uppercase;">Em Periódico Internacional</div>'
+                + '<div style="font-size:22px;font-weight:700;color:var(--color-text,#0f172a);margin-top:4px;">' + totalVeic.toLocaleString('pt-BR') + ' <span style="font-size:13px;font-weight:500;color:var(--color-text-muted);">(' + pctVeicGeral.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%)</span></div>'
+              + '</div>'
+              + '<div style="background:var(--color-bg-alt,#f8fafc);border:1px solid var(--color-border,#e2e8f0);border-radius:8px;padding:12px 16px;">'
+                + '<div style="font-size:12px;color:var(--color-text-muted,#64748b);font-weight:600;text-transform:uppercase;">Meta de Excelência (OCDE)</div>'
+                + '<div style="font-size:22px;font-weight:700;color:var(--color-text,#0f172a);margin-top:4px;">50,0% <span style="font-size:12px;font-weight:400;color:var(--color-text-muted);">(benchmark)</span></div>'
+              + '</div>'
+            + '</div>'
+            + '<div class="tb-wrap"><table class="tb-tabela">'
+              + '<thead><tr>'
+                + '<th>IES</th>'
+                + '<th class="tb-num">Total Filtrado</th>'
+                + '<th class="tb-num">Coautoria Int.</th>'
+                + '<th class="tb-num">% Coautoria Int.</th>'
+                + '<th class="tb-num">Revista Int. (Qtd e %)</th>'
+                + '<th class="tb-num">Nota Base D6</th>'
+              + '</tr></thead>'
+              + '<tbody>' + linhasHtml + '</tbody>'
+              + '<tfoot><tr style="font-weight:700;background:var(--color-bg-alt,#f8fafc);border-top:2px solid var(--color-border,#cbd5e1);">'
+                + '<td>Total da Rede GAIA</td>'
+                + '<td class="tb-num">' + totalGeral.toLocaleString('pt-BR') + '</td>'
+                + '<td class="tb-num">' + totalCoaut.toLocaleString('pt-BR') + '</td>'
+                + '<td class="tb-num"><span class="tb-badge tb-ok">' + pctCoautGeral.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%</span></td>'
+                + '<td class="tb-num">' + totalVeic.toLocaleString('pt-BR') + ' (' + pctVeicGeral.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%)</td>'
+                + '<td class="tb-num"><span class="tb-badge tb-ok" style="font-size:13px;padding:3px 12px;">88</span></td>'
+              + '</tr></tfoot>'
+            + '</table></div>';
+    }
+
+    function renderInterfaceArtigos(container, rede) {
+        let paginaAtual = 1;
+        const limite = 15;
+        let carregandoArtigos = false;
+
+        container.innerHTML = ''
+            + '<div class="tb-cab">'
+              + '<div class="tb-cab-tit">'
+                + '<h3>Consulta Detalhada de Artigos da Linha de Base (Scopus)</h3>'
+                + '<span class="tb-contagem" id="dm-artigos-contador">15 por página</span>'
+              + '</div>'
+              + '<div class="tb-cab-acoes">'
+                + '<span style="font-size:12px;color:var(--color-text-muted);">Carregamento sob demanda</span>'
+              + '</div>'
+            + '</div>'
+            + '<div class="dm-filtros-bar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:16px;background:var(--color-bg-alt,#f8fafc);border-radius:8px;margin-bottom:16px;border:1px solid var(--color-border,#e2e8f0);">'
+              + '<div style="display:flex;flex-direction:column;gap:4px;">'
+                + '<label style="font-size:12px;font-weight:600;color:var(--color-text-muted,#475569);">Instituição (IES)</label>'
+                + '<select id="dm-filtro-ies" class="tb-input" style="min-width:170px;padding:7px 10px;font-size:13px;border-radius:6px;border:1px solid var(--color-border,#cbd5e1);background:#fff;">'
+                  + '<option value="">Todas as IES</option>'
+                  + '<option value="UNIFESP">UNIFESP</option>'
+                  + '<option value="UFG">UFG</option>'
+                  + '<option value="UFRRJ">UFRRJ</option>'
+                  + '<option value="URCA">URCA</option>'
+                  + '<option value="IF Goiano">IF Goiano</option>'
+                  + '<option value="UNISC">UNISC</option>'
+                + '</select>'
+              + '</div>'
+              + '<div style="display:flex;flex-direction:column;gap:4px;">'
+                + '<label style="font-size:12px;font-weight:600;color:var(--color-text-muted,#475569);">Ano</label>'
+                + '<select id="dm-filtro-ano" class="tb-input" style="min-width:120px;padding:7px 10px;font-size:13px;border-radius:6px;border:1px solid var(--color-border,#cbd5e1);background:#fff;">'
+                  + '<option value="">Todos os Anos</option>'
+                  + '<option value="2024">2024</option>'
+                  + '<option value="2023">2023</option>'
+                  + '<option value="2022">2022</option>'
+                  + '<option value="2021">2021</option>'
+                  + '<option value="2020">2020</option>'
+                  + '<option value="2019">2019</option>'
+                  + '<option value="2018">2018</option>'
+                  + '<option value="2017">2017</option>'
+                + '</select>'
+              + '</div>'
+              + '<div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:200px;">'
+                + '<label style="font-size:12px;font-weight:600;color:var(--color-text-muted,#475569);">Buscar no Título</label>'
+                + '<input type="text" id="dm-filtro-busca" class="tb-input" placeholder="Digite palavras do título..." style="padding:7px 10px;font-size:13px;border-radius:6px;border:1px solid var(--color-border,#cbd5e1);background:#fff;">'
+              + '</div>'
+              + '<div style="display:flex;align-items:center;gap:8px;padding-bottom:8px;">'
+                + '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;font-weight:500;">'
+                  + '<input type="checkbox" id="dm-filtro-coautoria" value="1"> Apenas coautoria int.'
+                + '</label>'
+              + '</div>'
+              + '<div>'
+                + '<button type="button" class="tb-btn" id="dm-btn-filtrar" style="padding:7px 18px;font-size:13px;display:inline-flex;align-items:center;gap:6px;">'
+                  + '<i class="fi fi-rr-search"></i> Filtrar'
+                + '</button>'
+              + '</div>'
+            + '</div>'
+            + '<div id="dm-artigos-resultado"></div>';
+
+        const resultadoHost = container.querySelector('#dm-artigos-resultado');
+
+        async function carregarPagina(pag) {
+            if (carregandoArtigos) return;
+            carregandoArtigos = true;
+            paginaAtual = pag;
+
+            resultadoHost.innerHTML = '<div style="padding:32px;text-align:center;color:var(--color-text-muted);">'
+                + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Carregando artigos...</div>';
+
+            const ies = (container.querySelector('#dm-filtro-ies').value || '').trim();
+            const ano = (container.querySelector('#dm-filtro-ano').value || '').trim();
+            const busca = (container.querySelector('#dm-filtro-busca').value || '').trim();
+            const coaut = container.querySelector('#dm-filtro-coautoria').checked;
+
+            const params = new URLSearchParams();
+            params.set('pagina', String(paginaAtual));
+            params.set('limite', String(limite));
+            if (ies) params.set('ies', ies);
+            if (ano) params.set('ano', ano);
+            if (busca) params.set('busca', busca);
+            if (coaut) params.set('coautoria_int', 'true');
+
+            try {
+                const token = localStorage.getItem('cgt_token');
+                const resp = await fetch('/api/producoes/' + encodeURIComponent(rede) + '/artigos?' + params.toString(), {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+                });
+                if (!resp.ok) {
+                    resultadoHost.innerHTML = '<p class="cgt-sem-registro">Erro ao buscar artigos.</p>';
+                    carregandoArtigos = false;
+                    return;
+                }
+                const dados = await resp.json();
+                renderTabelaArtigos(resultadoHost, dados, carregarPagina);
+                const contador = container.querySelector('#dm-artigos-contador');
+                if (contador) contador.textContent = (dados.total || 0).toLocaleString('pt-BR') + ' artigos';
+            } catch (e) {
+                console.error('[CGT] Erro ao buscar artigos:', e);
+                resultadoHost.innerHTML = '<p class="cgt-sem-registro">Falha na conexão com o servidor.</p>';
+            } finally {
+                carregandoArtigos = false;
+            }
+        }
+
+        container.querySelector('#dm-btn-filtrar').addEventListener('click', () => carregarPagina(1));
+        container.querySelector('#dm-filtro-busca').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') carregarPagina(1);
+        });
+        container.querySelector('#dm-filtro-ies').addEventListener('change', () => carregarPagina(1));
+        container.querySelector('#dm-filtro-ano').addEventListener('change', () => carregarPagina(1));
+        container.querySelector('#dm-filtro-coautoria').addEventListener('change', () => carregarPagina(1));
+
+        carregarPagina(1);
+    }
+
+    function renderTabelaArtigos(host, dados, onMudarPagina) {
+        const artigos = dados.artigos || [];
+        const total = dados.total || 0;
+        const pagina = dados.pagina || 1;
+        const totalPaginas = dados.total_paginas || 1;
+
+        if (!artigos.length) {
+            host.innerHTML = '<div style="padding:32px;text-align:center;color:var(--color-text-muted);">'
+                + '<i class="fi fi-rr-search-alt" style="font-size:24px;display:block;margin-bottom:8px;opacity:0.6;"></i>'
+                + 'Nenhum artigo encontrado com os filtros aplicados.</div>';
+            return;
+        }
+
+        const linhasHtml = artigos.map(a => {
+            const linkTitulo = a.link
+                ? '<a href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer" style="color:var(--color-primary,#16a34a);text-decoration:none;font-weight:600;">'
+                  + esc(a.titulo)
+                  + ' <i class="fi fi-rr-arrow-up-right" style="font-size:10px;vertical-align:middle;"></i></a>'
+                : '<strong>' + esc(a.titulo) + '</strong>';
+
+            const badgeCoaut = a.coautoria_internacional
+                ? '<span class="tb-badge tb-ok">Sim</span>'
+                : '<span class="tb-badge tb-neutro">Não</span>';
+
+            const badgeVeic = a.veiculo_internacional
+                ? '<span class="tb-badge tb-ok">Sim</span>'
+                : '<span class="tb-badge tb-neutro">Não</span>';
+
+            return '<tr>'
+                + '<td style="max-width:380px;">' + linkTitulo + '</td>'
+                + '<td style="font-size:12.5px;color:var(--color-text-muted);">' + esc(a.veiculo) + '</td>'
+                + '<td><span class="dm-papel" style="font-size:11.5px;padding:2px 6px;border-radius:4px;background:var(--color-bg-alt,#f1f5f9);font-weight:600;">' + esc(a.ies) + '</span></td>'
+                + '<td class="tb-num" style="font-size:12.5px;">' + esc(a.ano) + '</td>'
+                + '<td style="text-align:center;">' + badgeCoaut + '</td>'
+                + '<td style="text-align:center;">' + badgeVeic + '</td>'
+                + '</tr>';
+        }).join('');
+
+        host.innerHTML = ''
+            + '<div class="tb-wrap"><table class="tb-tabela">'
+              + '<thead><tr>'
+                + '<th>Título da Produção</th>'
+                + '<th>Veículo / Periódico</th>'
+                + '<th>IES</th>'
+                + '<th class="tb-num">Ano</th>'
+                + '<th style="text-align:center;">Coautoria Int.</th>'
+                + '<th style="text-align:center;">Veículo Int.</th>'
+              + '</tr></thead>'
+              + '<tbody>' + linhasHtml + '</tbody>'
+            + '</table></div>'
+            + '<div class="dm-paginacao" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--color-border,#e5e7eb);background:var(--color-bg-card,#fff);border-radius:0 0 8px 8px;">'
+              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-ant" ' + (pagina <= 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:12.5px;padding:6px 14px;">« Anterior</button>'
+              + '<span style="font-size:13px;color:var(--color-text-muted,#666);font-weight:500;">Página <strong>' + pagina + '</strong> de <strong>' + totalPaginas + '</strong> (' + total.toLocaleString('pt-BR') + ' artigos)</span>'
+              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-prox" ' + (pagina >= totalPaginas ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:12.5px;padding:6px 14px;">Próxima »</button>'
+            + '</div>';
+
+        const btnAnt = host.querySelector('#dm-btn-ant');
+        const btnProx = host.querySelector('#dm-btn-prox');
+        if (btnAnt && pagina > 1) {
+            btnAnt.addEventListener('click', () => onMudarPagina(pagina - 1));
+        }
+        if (btnProx && pagina < totalPaginas) {
+            btnProx.addEventListener('click', () => onMudarPagina(pagina + 1));
+        }
+    }
+
     function renderBlocos(silencioso) {
         const host = document.getElementById('dm-blocos');
         if (!host) return;
         host.innerHTML = '';
+        if (DIM.slug === 'producao') {
+            renderBlocoProducaoCientifica(host);
+            return;
+        }
         DIM.blocos.forEach((b, i) => {
             const div = document.createElement('section');
             div.className = 'dm-bloco';
@@ -540,7 +941,10 @@
 
     function colecoes() {
         const s = new Set(['dimensoes', 'diagnostico']);
-        DIM.blocos.forEach(b => s.add(b.colecao));
+        DIM.blocos.forEach(b => {
+            if (DIM.slug === 'producao' && b.colecao === 'producao_cientifica') return;
+            s.add(b.colecao);
+        });
         return [...s];
     }
 
