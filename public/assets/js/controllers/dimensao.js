@@ -393,6 +393,60 @@
                   + '</button>'
                 + '</div>'
               + '</details>';
+        } else if (DIM.slug === 'mobilidade') {
+            botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-mob">'
+                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '</summary>'
+                + '<div class="dm-cad-menu-lista" role="menu">'
+                + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
+                    + '<i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> Linha de Base (Agregada)'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
+                    + '<i class="fi fi-rr-document-signed" aria-hidden="true"></i> Edital de Cotas / Seleção'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
+                    + '<i class="fi fi-rr-plane-departure" aria-hidden="true"></i> Afastamento / Concessão'
+                  + '</button>'
+                + '</div>'
+              + '</details>';
+        } else if (DIM.slug === 'setor-nao-academico') {
+            botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-sna">'
+                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '</summary>'
+                + '<div class="dm-cad-menu-lista" role="menu">'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
+                    + '<i class="fi fi-rr-handshake" aria-hidden="true"></i> Parceria Intersetorial Ativa'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
+                    + '<i class="fi fi-rr-lightbulb" aria-hidden="true"></i> Produção / Tecnologia de Impacto Social'
+                  + '</button>'
+                + '</div>'
+              + '</details>';
+        } else if (DIM.slug === 'governanca') {
+            botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-gov">'
+                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '</summary>'
+                + '<div class="dm-cad-menu-lista" role="menu">'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
+                    + '<i class="fi fi-rr-document" aria-hidden="true"></i> Plano Estratégico (PEI / PDI)'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
+                    + '<i class="fi fi-rr-building" aria-hidden="true"></i> Infraestrutura da IES'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
+                    + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Plano de Governança da Rede'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
+                    + '<i class="fi fi-rr-shield-exclamation" aria-hidden="true"></i> Risco Institucional'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
+                    + '<i class="fi fi-rr-bullhorn" aria-hidden="true"></i> Ação de Comunicação'
+                  + '</button>'
+                + '</div>'
+              + '</details>';
         }
 
         wrap.innerHTML = ''
@@ -434,14 +488,18 @@
             });
         }
 
-        const menuCadMulti = wrap.querySelector('#dm-menu-topbar-cad-curriculo, #dm-menu-topbar-cad-casa');
+        const menuCadMulti = wrap.querySelector('#dm-menu-topbar-cad-curriculo, #dm-menu-topbar-cad-casa, #dm-menu-topbar-cad-mob, #dm-menu-topbar-cad-sna, #dm-menu-topbar-cad-gov');
         if (menuCadMulti) {
             menuCadMulti.querySelectorAll('.dm-cad-menu-item').forEach(item => {
                 item.addEventListener('click', (e) => {
                     e.stopPropagation();
                     menuCadMulti.removeAttribute('open');
                     const tabIdx = item.getAttribute('data-cad-tab');
-                    const tabBtn = document.getElementById('ioc-tab-btn-' + tabIdx) || document.getElementById('casa-tab-btn-' + tabIdx);
+                    const tabBtn = document.getElementById('ioc-tab-btn-' + tabIdx)
+                        || document.getElementById('casa-tab-btn-' + tabIdx)
+                        || document.getElementById('mob-tab-btn-' + tabIdx)
+                        || document.getElementById('sna-tab-btn-' + tabIdx)
+                        || document.getElementById('gov-tab-btn-' + tabIdx);
                     if (tabBtn) tabBtn.click();
                     setTimeout(() => {
                         const blocoAlvo = document.getElementById('bloco-' + tabIdx);
@@ -1529,6 +1587,13 @@
         if (DIM && DIM.slug === 'casa') {
             s.add('governanca_ies');
         }
+        if (DIM && DIM.slug === 'mobilidade') {
+            s.add('bolsas');
+            s.add('orcamento');
+        }
+        if (DIM && DIM.slug === 'setor-nao-academico') {
+            s.add('temas');
+        }
         DIM.blocos.forEach(b => {
             if (DIM.slug === 'producao' && b.colecao === 'producao_cientifica') return;
             s.add(b.colecao);
@@ -1558,7 +1623,7 @@
             secaoDiagInit.style.display = 'none';
         }
         renderDiagnostico();
-        const temDashboardProprio = DIM.slug === 'cooperacao' || DIM.slug === 'curriculo' || DIM.slug === 'casa' || DIM.slug === 'producao';
+        const temDashboardProprio = DIM.slug === 'cooperacao' || DIM.slug === 'curriculo' || DIM.slug === 'casa' || DIM.slug === 'producao' || DIM.slug === 'mobilidade' || DIM.slug === 'setor-nao-academico' || DIM.slug === 'governanca';
         if (!temDashboardProprio) {
             carregando(document.getElementById('dm-indicadores'), 'Carregando…');
         } else {
@@ -1617,6 +1682,49 @@
                 presencas_internacionais: estado.dados.presencas_internacionais || [],
                 diagnostico: estado.dados.diagnostico || [],
                 governanca_ies: estado.dados.governanca_ies || [],
+            }, {
+                atualizarBlocos: (porBloco) => {
+                    renderBlocos(false, { porBloco: porBloco });
+                },
+            });
+        }
+
+        if (DIM.slug === 'mobilidade' && typeof window.CGT_ATUALIZAR_MOBILIDADE === 'function') {
+            window.CGT_ATUALIZAR_MOBILIDADE({
+                diagnostico_mobilidade: estado.dados.diagnostico_mobilidade || [],
+                editais_internos: estado.dados.editais_internos || [],
+                afastamentos: estado.dados.afastamentos || [],
+                bolsas: estado.dados.bolsas || [],
+                orcamento: estado.dados.orcamento || [],
+                diagnostico: estado.dados.diagnostico || [],
+            }, {
+                atualizarBlocos: (porBloco) => {
+                    renderBlocos(false, { porBloco: porBloco });
+                },
+            });
+        }
+
+        if (DIM.slug === 'setor-nao-academico' && typeof window.CGT_ATUALIZAR_SETOR_NAO_ACADEMICO === 'function') {
+            window.CGT_ATUALIZAR_SETOR_NAO_ACADEMICO({
+                setor_nao_academico: estado.dados.setor_nao_academico || [],
+                producoes_impacto_sociedade: estado.dados.producoes_impacto_sociedade || [],
+                temas: estado.dados.temas || [],
+                diagnostico: estado.dados.diagnostico || [],
+            }, {
+                atualizarBlocos: (porBloco) => {
+                    renderBlocos(false, { porBloco: porBloco });
+                },
+            });
+        }
+
+        if (DIM.slug === 'governanca' && typeof window.CGT_ATUALIZAR_GOVERNANCA === 'function') {
+            window.CGT_ATUALIZAR_GOVERNANCA({
+                governanca_ies: estado.dados.governanca_ies || [],
+                governanca: estado.dados.governanca || [],
+                plano_acao_pei: estado.dados.plano_acao_pei || [],
+                riscos: estado.dados.riscos || [],
+                comunicacao: estado.dados.comunicacao || [],
+                diagnostico: estado.dados.diagnostico || [],
             }, {
                 atualizarBlocos: (porBloco) => {
                     renderBlocos(false, { porBloco: porBloco });

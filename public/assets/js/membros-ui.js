@@ -482,14 +482,13 @@
         return caixa.innerHTML;
       }
       return '<div class="cgt-vazio"><i class="fi fi-rr-users" aria-hidden="true"></i>'
-        + '<strong>Nenhum membro além de você.</strong>'
-        + '<span>Em <b>Cadastrar membro</b>, acima, entram o Comitê Gestor e os '
-        + 'coordenadores.</span></div>';
+        + '<strong>Nenhum membro registrado.</strong>'
+        + '<span>Utilize a opção <b>Cadastrar membro</b> para incluir integrantes do Comitê Gestor e coordenações.</span></div>';
     }
 
     const visiveis = filtrar(membros);
     if (!visiveis.length) {
-      return '<p class="tb-nada">Nada encontrado para “' + esc(termo) + '”.</p>';
+      return '<p class="tb-nada">Nenhum membro encontrado para "' + esc(termo) + '".</p>';
     }
 
     const total = visiveis.length;

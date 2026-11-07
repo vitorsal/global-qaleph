@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Estrutura da Rede · CAPES Global · teste</title>
+    <title>Estrutura da Rede · CAPES Global</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
     <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
@@ -11,11 +11,13 @@
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
-    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css?v=3">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-    <link rel="stylesheet" href="/assets/css/teste.css">
+    <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
-    <link rel="stylesheet" href="/assets/css/telas.css">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=2">
+    <link rel="stylesheet" href="/assets/css/convenios.css?v=3">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=13">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
@@ -32,16 +34,93 @@
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
-<!-- cf-main: limita largura máxima para formulários em telas ultrawide -->
-<main id="conteudo" class="tl-main cf-main">
-    <!-- Vigência do edital: base de cálculo dos prazos de prestação de contas CAPES -->
-    <div id="cf-rede"></div>
+<!-- cf-main cg-main-amplo: padronização visual responsiva mantendo margens e espaçamento do projeto -->
+<main id="conteudo" class="tl-main cf-main cg-main-amplo">
 
-    <div id="cf-implantacao"></div>
+    <!-- 1. Cabeçalho Sintético da Rede (Banner Superior Estático) -->
+    <section class="tl-secao tl-card cf-banner-card" id="cf-banner-sintetico" aria-label="Resumo da Proposta da Rede">
+        <div class="cf-banner-head">
+            <div class="cf-banner-tit-wrap">
+                <span class="coop-card-tag"><i class="fi fi-rr-settings-sliders" aria-hidden="true"></i> Hub de Parametrização Inicial</span>
+                <h2 class="cf-banner-titulo">Estrutura da Rede GAIA · CAPES-Global.edu</h2>
+                <p class="cf-banner-sub">Gestão e parametrização dos dados mestres da proposta de internacionalização</p>
+            </div>
+            <div class="cf-banner-badge-wrap">
+                <span class="tb-badge tb-ok"><i class="fi fi-rr-check-circle" aria-hidden="true"></i> Proposta Parametrizada</span>
+                <button type="button" class="tb-btn tb-btn-sec cf-btn-toggle-vigencia" id="cf-btn-toggle-vigencia" title="Exibir/ocultar formulário de vigência">
+                    <i class="fi fi-rr-calendar" aria-hidden="true"></i> Ajustar Vigência
+                </button>
+            </div>
+        </div>
+        <div class="cf-banner-kpis">
+            <div class="cf-kpi-item">
+                <span class="cf-kpi-lbl"><i class="fi fi-rr-calendar-clock" aria-hidden="true"></i> Vigência do Edital</span>
+                <strong class="cf-kpi-val" id="cf-kpi-vigencia">06/2026 a 05/2031</strong>
+                <span class="cf-kpi-desc">60 meses contratuais</span>
+            </div>
+            <div class="cf-kpi-item">
+                <span class="cf-kpi-lbl"><i class="fi fi-rr-wallet" aria-hidden="true"></i> Orçamento Total Aprovado</span>
+                <strong class="cf-kpi-val is-orc" id="cf-kpi-orcamento">R$ 55.111.284,44</strong>
+                <span class="cf-kpi-desc">Repasse integral CAPES</span>
+            </div>
+            <div class="cf-kpi-item">
+                <span class="cf-kpi-lbl"><i class="fi fi-rr-school" aria-hidden="true"></i> Quantidade de IES</span>
+                <strong class="cf-kpi-val" id="cf-kpi-ies">6 instituições</strong>
+                <span class="cf-kpi-desc">UFG Coordenadora + 5 Associadas</span>
+            </div>
+            <div class="cf-kpi-item">
+                <span class="cf-kpi-lbl"><i class="fi fi-rr-bookmark" aria-hidden="true"></i> Temas Estratégicos</span>
+                <strong class="cf-kpi-val" id="cf-kpi-temas">4 temas</strong>
+                <span class="cf-kpi-desc">100% com coordenação ativa</span>
+            </div>
+        </div>
+    </section>
 
-    <section class="tl-secao tl-card" id="cf-membros"></section>
+    <!-- Formulário colapsável de Vigência -->
+    <div id="cf-rede" class="cf-rede-collapsible" style="display:none;"></div>
 
-    <section class="tl-secao" id="cf-nominal"></section>
+    <!-- 2. Navegação Central por Abas de Configuração (Tabs) -->
+    <section class="tl-secao ioc-tabs-card cf-tabs-card" id="cf-tabs-secao" aria-label="Módulos de Configuração em Abas">
+        <header class="ioc-tabs-header cf-tabs-header">
+            <div class="ioc-tabs-info">
+                <span class="coop-card-tag"><i class="fi fi-rr-apps" aria-hidden="true"></i> Parametrização Modular</span>
+                <h3 class="ioc-tabs-tit">Módulos de Configuração da Rede</h3>
+                <p class="coop-card-sub">Navegue pelas abas para gerenciar instituições, orçamento, instrumentos e equipe</p>
+            </div>
+            <nav class="ioc-tabs-nav" id="cf-tabs-nav" role="tablist" aria-label="Abas de configuração da estrutura">
+                <button type="button" class="ioc-tab-btn active" data-cf-tab="0" role="tab" aria-selected="true" id="cf-tab-btn-0">
+                    <i class="fi fi-rr-school" aria-hidden="true"></i> Aba 1: Instituições & Temas
+                    <span class="ioc-tab-count" id="cf-tab-count-0">6 IES · 4 Temas</span>
+                </button>
+                <button type="button" class="ioc-tab-btn" data-cf-tab="1" role="tab" aria-selected="false" id="cf-tab-btn-1">
+                    <i class="fi fi-rr-chart-pie-alt" aria-hidden="true"></i> Aba 2: Orçamento & Plano de Ação
+                    <span class="ioc-tab-count" id="cf-tab-count-1">48 Linhas · 38 Ações</span>
+                </button>
+                <button type="button" class="ioc-tab-btn" data-cf-tab="2" role="tab" aria-selected="false" id="cf-tab-btn-2">
+                    <i class="fi fi-rr-document-signed" aria-hidden="true"></i> Aba 3: Instrumentos & Governança
+                    <span class="ioc-tab-count" id="cf-tab-count-2">Termos, Atas & Membros</span>
+                </button>
+            </nav>
+        </header>
+
+        <div class="ioc-tabs-content-wrap">
+            <!-- Aba 1: Instituições & Temas -->
+            <div class="cf-tab-pane" id="cf-tab-pane-0" role="tabpanel" aria-labelledby="cf-tab-btn-0"></div>
+
+            <!-- Aba 2: Orçamento & Plano de Ação -->
+            <div class="cf-tab-pane" id="cf-tab-pane-1" role="tabpanel" aria-labelledby="cf-tab-btn-1" style="display:none;"></div>
+
+            <!-- Aba 3: Instrumentos & Governança -->
+            <div class="cf-tab-pane" id="cf-tab-pane-2" role="tabpanel" aria-labelledby="cf-tab-btn-2" style="display:none;">
+                <div id="cf-pane-inst-termos-reunioes" class="cf-tab-pane"></div>
+                <section class="tl-secao tl-card" id="cf-membros" style="margin-top:16px;"></section>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contêineres de compatibilidade -->
+    <div id="cf-implantacao" style="display:none;"></div>
+    <section class="tl-secao" id="cf-nominal" style="display:none;"></section>
 </main>
 
 <script defer src="/assets/js/controllers/configuracoes.js"></script>

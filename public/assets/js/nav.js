@@ -176,7 +176,6 @@
         papeis: SO_REDE },
       { key: 'orcamento',     icon: 'fi-rr-money-check-edit', label: 'Orçamento',
         papeis: SO_REDE },
-      { key: 'capes-pedidos', icon: 'fi-rr-receipt',        label: 'Pedidos' },
     ] },
     // Prestação de contas é de quem presta — e presta contas quem entrega peça
     // à CAPES e também quem gasta.
@@ -194,8 +193,6 @@
       icone: 'fi-rr-clipboard-list', tom: 'positive', itens: [
       { key: 'relatorios',   icon: 'fi-rr-file-invoice', label: 'Relatórios',
         papeis: QUEM_BAIXA_RELATORIO },
-      { key: 'instrumentos', icon: 'fi-rr-stamp',        label: 'Termos e comprovação',
-        papeis: QUEM_PRESTA_CONTAS },
     ] },
     // `papeis` limita quem ve o item. Configuracoes guarda dado pessoal e o
     // cadastro de membros — quem coordena um tema ou um projeto nao tem o que
@@ -557,21 +554,17 @@
   function casaDoCoordProjeto() {
     const brand = document.querySelector('.cg-nav-brand');
     if (brand) {
-      brand.setAttribute('href', BASE + 'capes-pedidos/');
-      brand.setAttribute('aria-label', 'Ir para os pedidos');
+      brand.setAttribute('href', BASE + 'orcamento/');
+      brand.setAttribute('aria-label', 'Ir para Orçamento e Pedidos');
       const rotulo = brand.querySelector('span');
       const icone = brand.querySelector('i');
-      if (rotulo) rotulo.textContent = 'Pedidos';
-      if (icone) icone.className = 'fi fi-rr-receipt';
-      brand.classList.toggle('active', currentKey === 'capes-pedidos');
+      if (rotulo) rotulo.textContent = 'Orçamento';
+      if (icone) icone.className = 'fi fi-rr-money-check-edit';
+      brand.classList.toggle('active', currentKey === 'orcamento');
     }
-    // O item de Pedidos na lista seria um segundo link para o mesmo lugar —
-    // e, na tela de pedidos, um segundo item marcado como ativo.
     document.querySelectorAll('.cg-nav-link[data-nav-key="capes-pedidos"]')
       .forEach(el => el.remove());
-    // Quem chegou pelo painel — o endereço da rede leva a ele — é levado para
-    // a própria casa. `replace` para o botão voltar não devolver ao painel.
-    if (currentKey === 'painel') window.location.replace(BASE + 'capes-pedidos/');
+    if (currentKey === 'painel') window.location.replace(BASE + 'orcamento/');
   }
 
   /**

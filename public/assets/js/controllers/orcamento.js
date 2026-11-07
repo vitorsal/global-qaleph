@@ -29,7 +29,8 @@
     const COLECOES = ['orcamento', 'pedidos', 'projetos'];
 
     const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', sessao: null,
-                     iesCache: null, iesChave: null, filtroTocado: false };
+                     iesCache: null, iesChave: null, filtroTocado: false,
+                     abaAtiva: 0, pedBusca: '', pedStatus: '' };
 
     /* ---------- KPIs ---------- */
 
@@ -292,10 +293,9 @@
                     'quanto do teto aprovado a rede já comprometeu');
             } else {
                 vazio.innerHTML = '<p class="cgt-sem-registro">'
-                    + '<i class="fi fi-rr-file" aria-hidden="true"></i><span>'
-                    + (ex ? 'Nenhuma linha orçamentária em ' + esc(ex) + '.'
-                          : 'Nenhuma linha orçamentária.')
-                    + ' Aqui entra quanto do teto aprovado a rede já comprometeu.'
+                    + '<i class="fi fi-rr-folder-open" aria-hidden="true"></i><span>'
+                    + (ex ? 'Nenhuma linha orçamentária registrada no exercício ' + esc(ex) + '.'
+                          : 'Nenhuma linha orçamentária registrada.')
                     + '</span></p>';
             }
             return;
@@ -436,16 +436,11 @@
             // que o sistema reserva para o normal; o cartão tracejado foi
             // desenhado para parar quem lê, e parar por isto é alarme falso.
             host.innerHTML = cab
-                + '<p class="cgt-sem-registro"><i class="fi fi-rr-file" aria-hidden="true"></i>'
+                + '<p class="cgt-sem-registro"><i class="fi fi-rr-folder-open" aria-hidden="true"></i>'
                 + '<span>' + (ex
-                    ? 'Nenhuma linha no exercício ' + esc(ex) + '.'
-                    : 'Nenhuma linha orçamentária.')
-                // Mesmo acerto de `CGT.vazio()`: o travessão pendurava um
-                // sintagma nominal sem verbo, e o leitor tinha de adivinhar a
-                // ligação. Aqui a frase é escrita à mão porque nomeia o
-                // exercício, que a rotina compartilhada não conhece.
-                + ' Aqui entra uma linha por rubrica, com aprovado e '
-                + 'executado.</span></p>';
+                    ? 'Nenhuma linha orçamentária registrada no exercício ' + esc(ex) + '.'
+                    : 'Nenhuma linha orçamentária registrada.')
+                + '</span></p>';
             return;
         }
         // NENHUMA linha tem rubrica: o bloco não tem o que dizer.
@@ -915,31 +910,286 @@
         if (host) host.innerHTML = '';
     }
 
+    /* ---------- Central de Pedidos & Validações (Aba 2) ---------- */
+
+    function podeAprovar() {
+        const s = estado.sessao;
+        if (!s) return true; // sem login no ambiente local = permitido para gestão
+        return s.plataforma || s.papel === 'comite_administrativo' || s.papel === 'comite_gestor';
+    }
+
+    function renderCentralPedidos() {
+        const hostAguardando = document.getElementById('orc-ped-aguardando-conteudo');
+        const hostHistorico = document.getElementById('orc-ped-historico-conteudo');
+        const countAba = document.getElementById('orc-tab-count-pedidos');
+        const countAguardando = document.getElementById('orc-ped-aguardando-count');
+        if (!hostAguardando || !hostHistorico) return;
+
+        const todos = estado.dados.pedidos || [];
+        if (countAba) countAba.textContent = todos.length;
+
+        // 1. Bloco Aguardando Aprovação
+        const aguardando = todos.filter(p => {
+            const st = String(p.status || 'enviado').toLowerCase();
+            return st === 'enviado' || st === 'em_analise' || st === 'aguardando_aprovacao';
+        });
+
+        if (countAguardando) countAguardando.textContent = aguardando.length + (aguardando.length === 1 ? ' pendente' : ' pendentes');
+
+        if (!aguardando.length) {
+            hostAguardando.innerHTML = '<div class="orc-ped-vazio">'
+                + '<i class="fi fi-rr-check-circle" style="font-size: 18px;" aria-hidden="true"></i>'
+                + '<span><strong>Nenhum pedido aguardando aprovação.</strong> Todas as solicitações submetidas foram analisadas.</span>'
+                + '</div>';
+        } else {
+            const pode = podeAprovar();
+            const linhasAg = aguardando.map(p => {
+                const valorFmt = fmtMoeda(num(p.valor || p.valor_total));
+                const itemTxt = p.item || p.objeto || 'Solicitação de Recurso';
+                const solicitante = p.solicitante_nome || p.solicitante || '—';
+                const ies = p.ies || 'Rede';
+                const codigo = p.codigo || ('#' + p.id);
+                const acoes = pode
+                    ? '<div style="display: flex; gap: 6px; justify-content: flex-end;">'
+                      + '<button type="button" class="btn-aprovar-ped" data-aprovar="' + esc(p.id) + '" title="Aprovar e liberar recursos"><i class="fi fi-rr-check"></i> Aprovar</button>'
+                      + '<button type="button" class="btn-rejeitar-ped" data-rejeitar="' + esc(p.id) + '" title="Rejeitar ou devolver"><i class="fi fi-rr-cross"></i> Rejeitar</button>'
+                      + '<button type="button" class="btn-detalhes-ped" data-detalhe="' + esc(p.id) + '" title="Ver detalhes"><i class="fi fi-rr-eye"></i></button>'
+                      + '</div>'
+                    : '<div style="display: flex; gap: 6px; justify-content: flex-end;">'
+                      + '<span class="tb-badge tb-alerta">Em análise</span>'
+                      + '<button type="button" class="btn-detalhes-ped" data-detalhe="' + esc(p.id) + '" title="Ver detalhes"><i class="fi fi-rr-eye"></i></button>'
+                      + '</div>';
+
+                return '<tr>'
+                    + '<td><strong style="color: #1d4ed8;">' + esc(codigo) + '</strong></td>'
+                    + '<td><div><strong>' + esc(solicitante) + '</strong><br><span style="font-size: 11.5px; color: #64748b;">' + esc(ies) + (p.projeto_nome ? ' · ' + esc(p.projeto_nome) : '') + '</span></div></td>'
+                    + '<td><div>' + esc(itemTxt) + '<br><span class="tb-badge tb-neutro" style="font-size: 10.5px;">' + esc(p.rubrica || 'outras') + '</span></div></td>'
+                    + '<td style="font-weight: 700; white-space: nowrap; color: #059669;">' + esc(valorFmt) + '</td>'
+                    + '<td style="font-size: 12px; color: #475569; max-width: 250px;">' + esc(p.justificativa || p.destino || '—') + '</td>'
+                    + '<td style="text-align: right;">' + acoes + '</td>'
+                    + '</tr>';
+            }).join('');
+
+            hostAguardando.innerHTML = '<div class="tb-wrap"><table class="tb-tabela" style="width: 100%; border-collapse: collapse;">'
+                + '<thead><tr><th>Código</th><th>Solicitante / IFES</th><th>Item & Rubrica</th><th>Valor</th><th>Justificativa</th><th style="text-align: right;">Ações de Gestão</th></tr></thead>'
+                + '<tbody>' + linhasAg + '</tbody></table></div>';
+        }
+
+        // 2. Bloco Histórico de Pedidos Processados
+        let processados = todos.filter(p => {
+            const st = String(p.status || 'enviado').toLowerCase();
+            return st !== 'enviado' && st !== 'em_analise' && st !== 'aguardando_aprovacao';
+        });
+
+        // Aplicar filtros de busca e status do histórico
+        if (estado.pedStatus) {
+            processados = processados.filter(p => String(p.status || '').toLowerCase() === estado.pedStatus.toLowerCase());
+        }
+        if (estado.pedBusca) {
+            const b = estado.pedBusca.toLowerCase();
+            processados = processados.filter(p =>
+                (p.id && p.id.toLowerCase().includes(b)) ||
+                (p.codigo && p.codigo.toLowerCase().includes(b)) ||
+                (p.solicitante && p.solicitante.toLowerCase().includes(b)) ||
+                (p.solicitante_nome && p.solicitante_nome.toLowerCase().includes(b)) ||
+                (p.item && p.item.toLowerCase().includes(b)) ||
+                (p.ies && p.ies.toLowerCase().includes(b))
+            );
+        }
+
+        if (!processados.length) {
+            hostHistorico.innerHTML = '<div class="orc-ped-vazio" style="background: #f8fafc; border-color: #e2e8f0; color: #64748b;">'
+                + '<i class="fi fi-rr-info" aria-hidden="true"></i>'
+                + '<span>Nenhum pedido processado encontrado com os filtros selecionados.</span>'
+                + '</div>';
+        } else {
+            const badgeDeStatus = (st) => {
+                const s = String(st || '').toLowerCase();
+                if (s === 'aprovado') return '<span class="tb-badge tb-ok"><i class="fi fi-rr-check"></i> Aprovado</span>';
+                if (s === 'em_execucao') return '<span class="tb-badge tb-ok"><i class="fi fi-rr-play"></i> Em execução</span>';
+                if (s === 'prestacao_pendente') return '<span class="tb-badge tb-alerta"><i class="fi fi-rr-clock"></i> Prestação pendente</span>';
+                if (s === 'concluido') return '<span class="tb-badge tb-neutro"><i class="fi fi-rr-check-circle"></i> Concluído</span>';
+                if (s === 'rejeitado' || s === 'recusado' || s === 'devolvido') return '<span class="tb-badge tb-danger"><i class="fi fi-rr-cross"></i> ' + esc(s === 'devolvido' ? 'Devolvido' : 'Rejeitado') + '</span>';
+                return '<span class="tb-badge tb-neutro">' + esc(st || 'Processado') + '</span>';
+            };
+
+            const linhasHist = processados.map(p => {
+                const valorFmt = fmtMoeda(num(p.valor || p.valor_total));
+                const itemTxt = p.item || p.objeto || 'Solicitação de Recurso';
+                const solicitante = p.solicitante_nome || p.solicitante || '—';
+                const ies = p.ies || 'Rede';
+                const codigo = p.codigo || ('#' + p.id);
+                const dataCriacao = p.criadoEm ? p.criadoEm.slice(0, 10).split('-').reverse().join('/') : (p.data_inicio || '—');
+
+                return '<tr>'
+                    + '<td><strong style="color: #334155;">' + esc(codigo) + '</strong></td>'
+                    + '<td>' + esc(dataCriacao) + '</td>'
+                    + '<td><div><strong>' + esc(solicitante) + '</strong><br><span style="font-size: 11.5px; color: #64748b;">' + esc(ies) + '</span></div></td>'
+                    + '<td><div>' + esc(itemTxt) + '<br><span class="tb-badge tb-neutro" style="font-size: 10.5px;">' + esc(p.rubrica || 'outras') + '</span></div></td>'
+                    + '<td style="font-weight: 700; white-space: nowrap;">' + esc(valorFmt) + '</td>'
+                    + '<td>' + badgeDeStatus(p.status) + '</td>'
+                    + '<td style="text-align: right;">'
+                      + '<button type="button" class="btn-detalhes-ped" data-detalhe="' + esc(p.id) + '" title="Ver dossiê do pedido"><i class="fi fi-rr-eye"></i> Detalhes</button>'
+                    + '</td>'
+                    + '</tr>';
+            }).join('');
+
+            hostHistorico.innerHTML = '<div class="tb-wrap"><table class="tb-tabela" style="width: 100%; border-collapse: collapse;">'
+                + '<thead><tr><th>Código</th><th>Data</th><th>Solicitante / IFES</th><th>Item & Rubrica</th><th>Valor</th><th>Status</th><th style="text-align: right;">Dossiê</th></tr></thead>'
+                + '<tbody>' + linhasHist + '</tbody></table></div>';
+        }
+    }
+
+    async function aprovarPedido(id) {
+        if (!confirm('Deseja realmente aprovar este pedido de gasto/cota?')) return;
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const token = localStorage.getItem('cgt_token');
+        const p = (estado.dados.pedidos || []).find(x => x.id === id);
+        if (!p) return;
+
+        const historico = Array.isArray(p.historico) ? p.historico.slice() : [];
+        const nomeAutor = (estado.sessao && (estado.sessao.nome || estado.sessao.email)) || 'Comitê Administrativo';
+        historico.push({
+            acao: 'pedido_aprovado',
+            por: (estado.sessao && estado.sessao.uid) || 'admin',
+            por_nome: nomeAutor,
+            em: new Date().toISOString()
+        });
+
+        const patch = {
+            status: 'aprovado',
+            historico: historico,
+            atualizado_em: new Date().toISOString().slice(0, 10)
+        };
+
+        try {
+            const res = await fetch(`/api/${encodeURIComponent(rede)}/pedidos/${encodeURIComponent(id)}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify(patch)
+            });
+            if (!res.ok) {
+                const errJson = await res.json().catch(() => ({}));
+                throw new Error(errJson.detail || 'Falha ao aprovar pedido.');
+            }
+            await recarregar();
+        } catch (e) {
+            alert('Erro ao aprovar pedido: ' + (e.message || e));
+        }
+    }
+
+    async function rejeitarPedido(id) {
+        const motivo = prompt('Informe o motivo / justificativa da rejeição ou devolução:');
+        if (motivo === null) return;
+        if (!motivo.trim()) {
+            alert('É obrigatório informar uma justificativa para a rejeição.');
+            return;
+        }
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const token = localStorage.getItem('cgt_token');
+        const p = (estado.dados.pedidos || []).find(x => x.id === id);
+        if (!p) return;
+
+        const historico = Array.isArray(p.historico) ? p.historico.slice() : [];
+        const nomeAutor = (estado.sessao && (estado.sessao.nome || estado.sessao.email)) || 'Comitê Administrativo';
+        historico.push({
+            acao: 'pedido_rejeitado',
+            por: (estado.sessao && estado.sessao.uid) || 'admin',
+            por_nome: nomeAutor,
+            motivo: motivo.trim(),
+            em: new Date().toISOString()
+        });
+
+        const patch = {
+            status: 'rejeitado',
+            motivo_rejeicao: motivo.trim(),
+            historico: historico,
+            atualizado_em: new Date().toISOString().slice(0, 10)
+        };
+
+        try {
+            const res = await fetch(`/api/${encodeURIComponent(rede)}/pedidos/${encodeURIComponent(id)}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify(patch)
+            });
+            if (!res.ok) {
+                const errJson = await res.json().catch(() => ({}));
+                throw new Error(errJson.detail || 'Falha ao rejeitar pedido.');
+            }
+            await recarregar();
+        } catch (e) {
+            alert('Erro ao rejeitar pedido: ' + (e.message || e));
+        }
+    }
+
+    function abrirPainelPedido(id) {
+        const p = (estado.dados.pedidos || []).find(x => x.id === id);
+        if (!p) return;
+
+        const painel = document.getElementById('cp-painel');
+        const overlay = document.getElementById('cp-overlay');
+        const header = document.getElementById('painel-header');
+        const body = document.getElementById('painel-body');
+        if (!painel || !overlay) return;
+
+        const valorFmt = fmtMoeda(num(p.valor || p.valor_total));
+        const codigo = p.codigo || ('#' + p.id);
+
+        if (header) {
+            header.innerHTML = '<div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">'
+                + '<div><h3 style="margin: 0; font-size: 16px;">Pedido ' + esc(codigo) + '</h3>'
+                + '<p style="margin: 2px 0 0; font-size: 12px; color: #64748b;">' + esc(p.ies || 'Rede') + ' · ' + esc(p.item || '') + '</p></div>'
+                + '<button type="button" id="btn-fechar-painel" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748b;"><i class="fi fi-rr-cross"></i></button>'
+                + '</div>';
+        }
+
+        if (body) {
+            body.innerHTML = '<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">'
+                + '<div style="background: #f8fafc; border-radius: 8px; padding: 12px; border: 1px solid #e2e8f0;">'
+                + '<span style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 600;">Valor Solicitado</span>'
+                + '<h2 style="margin: 4px 0 0; color: #059669; font-size: 22px;">' + esc(valorFmt) + '</h2>'
+                + '</div>'
+                + '<div><strong>Solicitante:</strong> ' + esc(p.solicitante_nome || p.solicitante || '—') + '</div>'
+                + '<div><strong>Projeto / Tema:</strong> ' + esc(p.projeto_nome || p.projeto_id || '—') + '</div>'
+                + '<div><strong>Rubrica:</strong> ' + esc(p.rubrica || 'outras') + '</div>'
+                + '<div><strong>Justificativa:</strong> <p style="margin: 4px 0 0; font-size: 13px; color: #475569; background: #fff; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">' + esc(p.justificativa || 'Sem justificativa informada.') + '</p></div>'
+                + (p.motivo_rejeicao ? '<div style="color: #b91c1c; background: #fee2e2; padding: 8px; border-radius: 6px; font-size: 12.5px;"><strong>Motivo da Rejeição:</strong> ' + esc(p.motivo_rejeicao) + '</div>' : '')
+                + '</div>';
+        }
+
+        overlay.style.display = 'block';
+        painel.style.display = 'block';
+
+        const btnFechar = document.getElementById('btn-fechar-painel');
+        if (btnFechar) btnFechar.addEventListener('click', fecharPainelPedido);
+    }
+
+    function fecharPainelPedido() {
+        const painel = document.getElementById('cp-painel');
+        const overlay = document.getElementById('cp-overlay');
+        if (painel) painel.style.display = 'none';
+        if (overlay) overlay.style.display = 'none';
+    }
+
     /* ---------- Início ---------- */
 
     /**
      * Le o banco e redesenha. Chamada de novo depois de cada cadastro.
-     *
-     * Separada de `iniciar` por causa do seletor de exercicio: ele e' um
-     * elemento fixo do HTML que `renderFiltro` so' repovoa, entao ligar o
-     * `change` aqui acrescentaria um listener por cadastro, e trocar o
-     * exercicio passaria a redesenhar a tela varias vezes seguidas.
      */
     async function recarregar() {
-        // Os dois cartões avisam que estão carregando: um cartão de borda vazia
-        // no meio da tela não se lê como "espere", se lê como coisa quebrada.
         carregando(document.getElementById('orc-ifes'), 'Carregando…');
         carregando(document.getElementById('orc-rubricas'), 'Carregando…');
         estado.sessao = await window.CGT.sessao();
 
         const res = await Promise.all(COLECOES.map(c => carregar(c).catch(() => [])));
         COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
-        // Linha orcamentaria desativada (`ativa: false`, o que o sistema faz
-        // com linha que tem execucao lancada mas saiu de cena; ver
-        // execucaoFinanceira.ts) nao entra na tela: sem este filtro ela
-        // continuava contando como teto vigente e ate escolhia o exercicio
-        // inicial (os 25 de 2026 da Rede GAIA depois da atualizacao de
-        // 10/2026, que levou os exercicios para 2027-2030).
         estado.dados.orcamento = (estado.dados.orcamento || []).filter(l => l.ativa !== false);
         estado.iesCache = null;
 
@@ -948,9 +1198,92 @@
         renderPorIes();
         renderPorRubrica();
         renderBlocos();
+        renderCentralPedidos();
     }
 
     async function iniciar() {
+        // Abas da página
+        const tab0 = document.getElementById('orc-tab-btn-0');
+        const tab1 = document.getElementById('orc-tab-btn-1');
+        const pane0 = document.getElementById('orc-tab-pane-0');
+        const pane1 = document.getElementById('orc-tab-pane-1');
+
+        function alternarAba(idx) {
+            estado.abaAtiva = idx;
+            if (tab0) {
+                tab0.classList.toggle('active', idx === 0);
+                tab0.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+            }
+            if (tab1) {
+                tab1.classList.toggle('active', idx === 1);
+                tab1.setAttribute('aria-selected', idx === 1 ? 'true' : 'false');
+            }
+            if (pane0) pane0.style.display = idx === 0 ? 'flex' : 'none';
+            if (pane1) pane1.style.display = idx === 1 ? 'flex' : 'none';
+            if (idx === 1) renderCentralPedidos();
+        }
+
+        if (tab0) tab0.addEventListener('click', () => alternarAba(0));
+        if (tab1) tab1.addEventListener('click', () => alternarAba(1));
+
+        // Botão Novo Pedido de Gasto no topo
+        const btnNovo = document.getElementById('btn-novo-pedido');
+        if (btnNovo) {
+            btnNovo.addEventListener('click', () => {
+                if (window.CGT_PEDIDO && typeof window.CGT_PEDIDO.abrir === 'function') {
+                    window.CGT_PEDIDO.abrir({
+                        sessao: estado.sessao,
+                        aoSalvar: async () => {
+                            await recarregar();
+                            alternarAba(1);
+                        }
+                    });
+                } else {
+                    alert('Carregando formulário de pedido... Tente novamente em alguns segundos.');
+                }
+            });
+        }
+
+        // Filtros de busca e status na Central de Pedidos
+        const inputBusca = document.getElementById('orc-ped-busca');
+        if (inputBusca) {
+            inputBusca.addEventListener('input', e => {
+                estado.pedBusca = e.target.value;
+                renderCentralPedidos();
+            });
+        }
+        const selectStatus = document.getElementById('orc-ped-filtro-status');
+        if (selectStatus) {
+            selectStatus.addEventListener('change', e => {
+                estado.pedStatus = e.target.value;
+                renderCentralPedidos();
+            });
+        }
+
+        // Ações delegadas no painel da Aba 2 (Aprovar, Rejeitar, Detalhes)
+        if (pane1) {
+            pane1.addEventListener('click', e => {
+                const btnApr = e.target.closest('[data-aprovar]');
+                if (btnApr) {
+                    aprovarPedido(btnApr.dataset.aprovar);
+                    return;
+                }
+                const btnRej = e.target.closest('[data-rejeitar]');
+                if (btnRej) {
+                    rejeitarPedido(btnRej.dataset.rejeitar);
+                    return;
+                }
+                const btnDet = e.target.closest('[data-detalhe]');
+                if (btnDet) {
+                    abrirPainelPedido(btnDet.dataset.detalhe);
+                    return;
+                }
+            });
+        }
+
+        const overlay = document.getElementById('cp-overlay');
+        if (overlay) overlay.addEventListener('click', fecharPainelPedido);
+
         const sel = document.getElementById('filtro-exercicio');
         if (sel) {
             sel.addEventListener('change', e => {
@@ -962,8 +1295,7 @@
                 renderPorRubrica();
             });
         }
-        // Origem e rubrica redesenham tudo, como o exercicio. O cache por IES
-        // cai junto: a chave dele contem os tres filtros.
+
         ['filtro-fonte', 'filtro-rubrica'].forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
@@ -976,6 +1308,7 @@
                 renderPorRubrica();
             });
         });
+
         await recarregar();
     }
 

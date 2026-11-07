@@ -967,6 +967,24 @@ que envelhece sozinho e passa a mentir.
 
 *Fonte: Edital 13/2025, itens 29.2, 29.3.IV e 29.3.V; Portaria 08/2018, art. 78*
 
+### `producoes_impacto_sociedade` — produções e ativos com impacto direto na sociedade e setor produtivo
+
+Registra os resultados concretos de transferência tecnológica, extensão e inovação gerados pelas parcerias com o setor não acadêmico e governamental (Anexo III, Dimensões 6 e 7).
+
+| campo | tipo | conteúdo |
+|---|---|---|
+| `id` | string | Identificador único (`pis_{instituicao_id}_{slug}`) |
+| `instituicao_id` | string | Sigla da IES responsável (`UFG`, `UNIFESP`, `UFRRJ`, `UNISC`, `IFGOIANO`, `URCA`) |
+| `titulo` | string | Título da tecnologia, patente, software, política pública ou solução aplicada |
+| `tipo_producao` | string | `'patente'` \| `'software'` \| `'politica_publica'` \| `'relatorio_tecnico'` \| `'tecnica'` |
+| `tema_id` | string | Nome do Tema Estratégico associado |
+| `nome_parceiro` | string | Nome do parceiro receptor/coprodutor (órgão público, empresa, cooperativa, ONG) |
+| `ano` | number | Ano de conclusão, depósito ou aplicação da iniciativa |
+| `impacto_gerado` | string | Narrativa e métricas do impacto social, econômico ou produtivo alcançado |
+| `autores` | string | Pesquisadores, inventores e laboratórios participantes |
+
+*Fonte: Edital 13/2025, Anexo III, itens 6.2.6 (Dimensão 7) e 6.2.5 (Dimensão 6)*
+
 ---
 
 ## Comunicação

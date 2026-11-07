@@ -1,0 +1,172 @@
+[
+  {
+    "instituicao_id": "UFG",
+    "titulo": "Sistema de Formulação Nanotecnológica de Bioinseticida à Base de Óleo Essencial do Cerrado",
+    "tipo_producao": "patente",
+    "tema_id": "Biodiversidade e Sustentabilidade",
+    "nome_parceiro": "MDA / Complem",
+    "ano": 2024,
+    "impacto_gerado": "Redução comprovada de 40% no uso de defensivos sintéticos em lavouras de hortaliças; patente verde depositada no INPI com protocolo de licenciamento compartilhado para pequenos produtores.",
+    "autores": "Silva, M. R.; Santos, F. A.; Carvalho, T. L.; Laboratório de Nanotecnologia UFG"
+  },
+  {
+    "instituicao_id": "UFG",
+    "titulo": "Assistente Digital PNAE-Fácil para Compra Pública de Alimentos da Agricultura Familiar",
+    "tipo_producao": "software",
+    "tema_id": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "nome_parceiro": "Ministério do Desenvolvimento Agrário e Agricultura Familiar (MDA)",
+    "ano": 2024,
+    "impacto_gerado": "Adotado em 128 municípios do Centro-Oeste, automatizando editais públicos e aumentando em 65% o volume de compras diretas da merenda escolar fornecida por famílias assentadas.",
+    "autores": "Almeida, C. J.; Ferreira, R. N.; Instituto de Informática UFG"
+  },
+  {
+    "instituicao_id": "UFG",
+    "titulo": "Metodologia de Mediação Judicial Comunitária e Justiça Restaurativa em Meio Aberto",
+    "tipo_producao": "politica_publica",
+    "tema_id": "Equidade, Diversidade e Redução das Desigualdades",
+    "nome_parceiro": "Tribunal de Justiça de Goiás (TJGO) / SSP-GO",
+    "ano": 2023,
+    "impacto_gerado": "Resolução pacífica de mais de 1.400 conflitos comunitários sem judicialização formal contenciosa; reconhecida como boa prática nacional pelo Conselho Nacional de Justiça (CNJ).",
+    "autores": "Oliveira, V. H.; Pires, S. M.; Faculdade de Direito UFG"
+  },
+  {
+    "instituicao_id": "UNIFESP",
+    "titulo": "Plataforma Epidemiológica Geoespacial Arboview para Predição em Tempo Real de Focos de Arboviroses",
+    "tipo_producao": "software",
+    "tema_id": "Saúde Única",
+    "nome_parceiro": "Secretaria Municipal de Saúde de São Paulo (SMS-SP)",
+    "ano": 2024,
+    "impacto_gerado": "Algoritmo de machine learning preditivo de focos de dengue e chikungunya com 88% de assertividade espacial, reduzindo tempo de resposta de equipes epidemiológicas de 14 para 3 dias.",
+    "autores": "Mendonça, D. P.; Costa, B. E.; Centro de Vigilância Epidemiológica UNIFESP"
+  },
+  {
+    "instituicao_id": "UNIFESP",
+    "titulo": "Dispositivo Microfluídico Descartável para Diagnóstico Rápido Point-of-Care de Leishmanioses",
+    "tipo_producao": "patente",
+    "tema_id": "Saúde Única",
+    "nome_parceiro": "Eurofarma Laboratórios S.A.",
+    "ano": 2025,
+    "impacto_gerado": "Teste diagnóstico portátil de baixo custo (inferior a R$ 5,00 a unidade), eliminando necessidade de infraestrutura laboratorial complexa em áreas endêmicas periféricas e rurais.",
+    "autores": "Nakamura, E. T.; Ramos, L. G.; Escola Paulista de Medicina UNIFESP"
+  },
+  {
+    "instituicao_id": "UNIFESP",
+    "titulo": "Protocolo Clínico de Telessaúde e Atenção Básica em Saúde Mental para Populações Vulneráveis",
+    "tipo_producao": "politica_publica",
+    "tema_id": "Saúde Única",
+    "nome_parceiro": "SPDM / Hospital São Paulo",
+    "ano": 2023,
+    "impacto_gerado": "Mais de 12.000 atendimentos clínicos remotos realizados para pacientes de áreas desassistidas da periferia metropolitana, com redução de 42% na fila de espera para psiquiatria e psicologia.",
+    "autores": "Barros, K. F.; Martins, C. A.; Departamento de Psiquiatria UNIFESP"
+  },
+  {
+    "instituicao_id": "UFRRJ",
+    "titulo": "Inoculante Biológico Multifuncional com Cepas Nativas de Bactérias Fixadoras e Promotoras de Crescimento",
+    "tipo_producao": "tecnica",
+    "tema_id": "Biodiversidade e Sustentabilidade",
+    "nome_parceiro": "Embrapa Agrobiologia",
+    "ano": 2023,
+    "impacto_gerado": "Incremento de 18% na produtividade vegetal sem adição de adubação química nitrogenada em mais de 35 mil hectares monitorados de agricultura familiar e agroecológica.",
+    "autores": "Zilli, J. E.; Soares, B. L.; Instituto de Agronomia UFRRJ"
+  },
+  {
+    "instituicao_id": "UFRRJ",
+    "titulo": "Simulador Termo-Energético Aberto para Otimização de Microredes com Geração Fotovoltaica Distribuída",
+    "tipo_producao": "software",
+    "tema_id": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "nome_parceiro": "Centre d'Enseignement et de Recherche en Informatique (CERI)",
+    "ano": 2024,
+    "impacto_gerado": "Ferramenta aberta de simulação energética utilizada por 14 cooperativas e polos agroalimentares, gerando economia média de 22% no custo elétrico operacional.",
+    "autores": "Guedes, M. P.; Bernardes, H. T.; Departamento de Engenharia Elétrica UFRRJ"
+  },
+  {
+    "instituicao_id": "UFRRJ",
+    "titulo": "Protocolo de Avaliação de Impacto Cumulativo de Emissões Industriais em Bacias Hidrográficas Periurbanas",
+    "tipo_producao": "relatorio_tecnico",
+    "tema_id": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "nome_parceiro": "CERTH / Polo de Inovação Agroalimentar RJ",
+    "ano": 2024,
+    "impacto_gerado": "Metodologia incorporada por comitês de bacia hidrográfica da Baixada Fluminense para concessão de outorgas de uso de recursos hídricos e mitigação de risco químico.",
+    "autores": "Fontes, R. C.; Lacerda, A. N.; Instituto de Florestas UFRRJ"
+  },
+  {
+    "instituicao_id": "UNISC",
+    "titulo": "Processo de Reaproveitamento de Cinzas de Biomassa Florestal para Correção de Solos Arenosos",
+    "tipo_producao": "tecnica",
+    "tema_id": "Biodiversidade e Sustentabilidade",
+    "nome_parceiro": "Parque TecnoUnisc / Afubra",
+    "ano": 2024,
+    "impacto_gerado": "Transformação de 3.200 toneladas de passivo térmico industrial em corretivo agrícola alcalinizante certificado, barateando custos de fertilização em 30% para produtores familiares da região.",
+    "autores": "Schneider, A. L.; Wagner, R.; Programa de Pós-Graduação em Tecnologia Ambiental UNISC"
+  },
+  {
+    "instituicao_id": "UNISC",
+    "titulo": "Diretrizes e Diagnóstico Socioeconômico para o Plano Regional de Descarbonização dos Vales",
+    "tipo_producao": "relatorio_tecnico",
+    "tema_id": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "nome_parceiro": "Secretaria Estadual de Inovação, Ciência e Tecnologia do RS (SICT-RS)",
+    "ano": 2025,
+    "impacto_gerado": "Subsídio técnico ao Plano Plurianual do Governo do Estado do RS, estruturando 3 corredores de transição agroindustrial verde no Vale do Rio Pardo.",
+    "autores": "Kist, L. T.; Hermes, P. R.; Observatório do Desenvolvimento Regional UNISC"
+  },
+  {
+    "instituicao_id": "UNISC",
+    "titulo": "Plataforma de Telemetria e Monitoramento de Consumo de Energia em Prédios Públicos Inteligentes",
+    "tipo_producao": "software",
+    "tema_id": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "nome_parceiro": "Imply Tecnologia Eletrônica S.A.",
+    "ano": 2024,
+    "impacto_gerado": "Instalada em 18 prédios municipais e educacionais do RS, proporcionando redução de 19% no consumo global de eletricidade e alarmes preditivos de sobrecarga.",
+    "autores": "Machado, C. A.; Weber, F. G.; Departamento de Computação UNISC"
+  },
+  {
+    "instituicao_id": "IF Goiano",
+    "titulo": "Biofábrica Comunitária Automatizada de Baixo Custo para Multiplicação On-Farm de Biocontrole",
+    "tipo_producao": "tecnica",
+    "tema_id": "Biodiversidade e Sustentabilidade",
+    "nome_parceiro": "Emater-GO / Polo AgroIF",
+    "ano": 2024,
+    "impacto_gerado": "Implantada em 8 polos cooperativos de Goiás, gerando economia anual direta de R$ 1,2 milhão em defensivos e multiplicando bioagentes autorizados pelo MAPA.",
+    "autores": "Carvalho, D. D.; Costa, E. M.; Polo de Inovação AgroIF"
+  },
+  {
+    "instituicao_id": "IF Goiano",
+    "titulo": "Programa de Inclusão Sociotécnica e Arranjo Produtivo de Frutas Nativas do Cerrado para Merenda Escolar",
+    "tipo_producao": "politica_publica",
+    "tema_id": "Equidade, Diversidade e Redução das Desigualdades",
+    "nome_parceiro": "Cooperativa Central dos Produtores Rurais (CCPR)",
+    "ano": 2024,
+    "impacto_gerado": "Beneficiamento de baru, pequi e cajuzinho gerando renda complementar média de 1,8 salário mínimo para 210 famílias assentadas em 14 municípios goianos.",
+    "autores": "Ribeiro, P. S.; Guimarães, T. O.; Pró-Reitoria de Extensão IF Goiano"
+  },
+  {
+    "instituicao_id": "URCA",
+    "titulo": "Protocolo de Monitoramento e Manejo Comunitário de Recursos Hídricos em Aquíferos Cársticos",
+    "tipo_producao": "tecnica",
+    "tema_id": "Biodiversidade e Sustentabilidade",
+    "nome_parceiro": "Consórcio Público do Geopark Araripe UNESCO",
+    "ano": 2024,
+    "impacto_gerado": "Proteção de 42 fontes e nascentes naturais na Chapada do Araripe, garantindo segurança hídrica e monitoramento de potabilidade para mais de 180 mil residentes do Cariri.",
+    "autores": "Pinheiro, M. S.; Tavares, F. C.; Geopark Araripe / URCA"
+  },
+  {
+    "instituicao_id": "URCA",
+    "titulo": "Biofilme Polimérico Flexível Biodegradável a partir de Resíduos de Curtume e Fécula de Mandioca",
+    "tipo_producao": "patente",
+    "tema_id": "Ciência e Inovação para o Desenvolvimento Sustentável",
+    "nome_parceiro": "Sindicato das Indústrias de Calçados de Juazeiro do Norte (Sindindústria)",
+    "ano": 2025,
+    "impacto_gerado": "Substituição de plásticos sintéticos em palmilhas e insumos calçadistas com degradação total em compostagem em 90 dias e reaproveitamento de passivo das indústrias locais.",
+    "autores": "Leite, A. K.; Barbosa, J. R.; Departamento de Química Biológica URCA"
+  },
+  {
+    "instituicao_id": "URCA",
+    "titulo": "Dossiê Técnico para Reconhecimento da Indicação Geográfica do Rendas e Bordados Tradicionais do Cariri",
+    "tipo_producao": "politica_publica",
+    "tema_id": "Equidade, Diversidade e Redução das Desigualdades",
+    "nome_parceiro": "Associação das Rendeiras e Artesãos da Chapada do Araripe / FUNCAP",
+    "ano": 2024,
+    "impacto_gerado": "Salvaguarda jurídica contra falsificação no mercado têxtil, elevando o valor comercial em 45% e beneficiando diretamente 320 mulheres artesãs cooperadas.",
+    "autores": "Correia, A. M.; Nascimento, S. L.; Centro de Humanidades URCA"
+  }
+]

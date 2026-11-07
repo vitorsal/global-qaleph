@@ -46,9 +46,9 @@
     };
 
     const GENERO_BADGE = {
-        feminino:  { simb: '♀', title: 'Feminino'  },
-        masculino: { simb: '♂', title: 'Masculino' },
-        outro:     { simb: '⚧', title: 'Outro'     },
+        feminino:  { simb: 'Fem.',  title: 'Feminino'  },
+        masculino: { simb: 'Masc.', title: 'Masculino' },
+        outro:     { simb: 'Outro', title: 'Outro'     },
     };
 
     const PCD_LABEL = {
@@ -145,7 +145,7 @@
 
         setTexto('kpi-diversidade', total ? pct + '%' : '—');
         setTexto('kpi-diversidade-sub',
-            total ? `${fem}♀ · ${pcdN} PcD · ${de} D-E` : 'feminino + PcD + D-E');
+            total ? `${fem} Fem. · ${pcdN} PcD · ${de} D-E` : 'Feminino + PcD + D-E');
     }
 
     /* ---------- Filtros ---------- */

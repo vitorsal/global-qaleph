@@ -44,11 +44,20 @@ with open(DATA_DIR / "convenios_gaia.json", encoding="utf-8") as f:
 with open(DATA_DIR / "setor_nao_academico_gaia.json", encoding="utf-8") as f:
     SETOR_NAO_ACADEMICO_DATA = json.load(f)
 
+with open(DATA_DIR / "producoes_impacto_sociedade_gaia.json", encoding="utf-8") as f:
+    PRODUCOES_IMPACTO_SOCIEDADE_DATA = json.load(f)
+
 with open(DATA_DIR / "acoes_gaia.json", encoding="utf-8") as f:
     ACOES_DATA = json.load(f)
 
 with open(DATA_DIR / "governanca_ies.json", encoding="utf-8") as f:
     GOVERNANCA_IES_DATA = json.load(f)
+
+with open(DATA_DIR / "governanca_gaia.json", encoding="utf-8") as f:
+    GOVERNANCA_GAIA = json.load(f)
+
+with open(DATA_DIR / "riscos_gaia.json", encoding="utf-8") as f:
+    RISCOS_GAIA = json.load(f)
 
 with open(DATA_DIR / "comunicacao_gaia.json", encoding="utf-8") as f:
     COMUNICACAO_GAIA = json.load(f)
@@ -751,11 +760,26 @@ def main():
             sna_payload,
             f"SNA-{sna['instituicao_id']}-{sna['nome_entidade'][:15]}",
         )
+    for prod in PRODUCOES_IMPACTO_SOCIEDADE_DATA:
+        doc_id_prod = f"pis_{prod['instituicao_id']}_{_slug(prod['titulo'])}"
+        prod_payload = dict(prod)
+        prod_payload["id"] = doc_id_prod
+        put(
+            H,
+            "producoes_impacto_sociedade",
+            doc_id_prod,
+            prod_payload,
+            f"PIS-{prod['instituicao_id']}-{prod['titulo'][:15]}",
+        )
 
     # 15. Ações e Publicações de Comunicação e Divulgação (Governança)
     print("[15/16] Publicações e Ações de Comunicação e Divulgação (comunicacao)...")
     for pub in COMUNICACAO_GAIA:
         put(H, "comunicacao", pub["id"], pub, pub["titulo"][:25])
+    for gov_plano in GOVERNANCA_GAIA:
+        put(H, "governanca", gov_plano["id"], gov_plano, "plano-governanca")
+    for rk in RISCOS_GAIA:
+        put(H, "riscos", rk["id"], rk, f"risco-{rk['id']}")
 
     # 16. Indicadores Oficiais das 7 Dimensões do Anexo III
     print("[16/16] Indicadores Oficiais das 7 Dimensões do Anexo III...")

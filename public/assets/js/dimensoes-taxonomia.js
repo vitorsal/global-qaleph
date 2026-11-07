@@ -138,47 +138,46 @@
       ],
       blocos: [
         {
-          // O FORMULARIO DO 6.2.1, POR IES E POR ANO.
-          //
-          // O Anexo III so' DEFINE a dimensao 1 — nao traz indicador nenhum. O
-          // que a CAPES efetivamente coleta esta' na secao 6.2.1 do Manual do
-          // Sistema Global (paginas 21 a 23): tres perguntas de escolha unica,
-          // um quadro de PPGs por nota e uma lista de recursos e infraestrutura
-          // com oito tipos. Os sete campos de texto do bloco de baixo NAO sao
-          // isso: vem da proposta da Rede, no Anexo II, e respondem a outro
-          // documento.
-          //
-          // POR IES, porque o formulario da CAPES tem coluna "IES Participante"
-          // e a pergunta e' sobre a estrutura de cada instituicao. Uma resposta
-          // unica da Rede diria que todas as associadas tem a mesma unidade de
-          // relacoes internacionais.
-          //
-          // POR ANO, porque a pergunta e' "tem hoje?" e a resposta muda. Sem o
-          // ano, cadastrar de novo em 2027 sobrescreveria 2026 e a serie que
-          // mostra a IES saindo de "em processo de inclusao" para "sim" se
-          // perderia — que e' justamente o que a dimensao 1 quer medir.
-          //
-          // `campoData: 'ano'` liga na mesma regra de todo o resto: ate' 2025
-          // conta no diagnostico, de 2026 em diante no acompanhamento.
+          colecao: 'plano_acao_pei',
+          titulo: 'Planos Estratégicos (PEI / PDI)',
+          colunas: [
+            { campo: 'ies', label: 'IES' },
+            { campo: 'papel', label: 'Papel', tipo: 'badge' },
+            { campo: 'status', label: 'Status do PEI', tipo: 'badge' },
+            { campo: 'data_envio', label: 'Envio / Vigência', tipo: 'data' },
+            { campo: 'arquivo', label: 'Documento', tipo: 'link' },
+          ],
+          cadastro: {
+            titulo: 'plano estratégico de internacionalização (PEI)',
+            campos: ['ies', 'papel', 'status', 'data_envio', 'arquivo'],
+            obrigatorios: ['ies', 'papel', 'status'],
+            ajustes: {
+              ies: { tipo: 'select', label: 'IES da Rede', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
+              papel: { tipo: 'select', label: 'Papel na Rede', opcoes: ['coordenadora', 'associada'], span: 2 },
+              status: { tipo: 'select', label: 'Status de Aprovação', opcoes: ['aprovado', 'em_analise', 'em_atualizacao'], span: 2 },
+              data_envio: { tipo: 'data', label: 'Data de Aprovação / Envio', span: 3 },
+              arquivo: { tipo: 'arquivo', label: 'Arquivo do PEI (PDF)', span: 3 },
+            },
+          },
+        },
+        {
           colecao: 'governanca_ies',
-          titulo: 'Plano estrategico e infraestrutura, por IES',
+          titulo: 'Infraestrutura e Recursos por IES',
           campoData: 'ano',
           colunas: [
             { campo: 'ies', label: 'IES' },
             { campo: 'ano', label: 'Ano' },
             { campo: 'pei_publicado', label: 'PEI no PDI', tipo: 'badge' },
             { campo: 'unidade_ri', label: 'Unidade de RI', tipo: 'badge' },
-            { campo: 'centro_linguistico', label: 'Centro linguistico', tipo: 'badge' },
+            { campo: 'centro_linguistico', label: 'Centro linguístico', tipo: 'badge' },
             { campo: 'recursos', label: 'Recursos' },
           ],
           cadastro: {
-            titulo: 'governanca da IES no ano',
+            titulo: 'governança da IES no ano',
             campos: ['ies', 'ano', 'pei_publicado', 'unidade_ri',
                      'centro_linguistico', 'recursos'],
             obrigatorios: ['ies', 'ano', 'pei_publicado', 'unidade_ri',
                            'centro_linguistico'],
-            // Comprovante, contagem e ressalva atras da dobra: sao dez campos,
-            // e nenhum deles e' a resposta — sao a prova dela.
             gaveta: ['pei_arquivo', 'unidade_ri_arquivo',
                      'centro_linguistico_arquivo', 'recursos_descricao',
                      'recursos_arquivo', 'sem_recursos',
@@ -188,96 +187,86 @@
               ies: {
                 tipo: 'select',
                 label: 'IES da Rede', span: 3,
+                opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'],
                 dica: 'Instituição participante da Rede',
               },
               ano: {
-                tipo: 'numero', label: 'Ano de referencia', span: 3,
-                dica: 'ate 2025 entra no diagnostico; de 2026 em diante, no acompanhamento',
+                tipo: 'numero', label: 'Ano de referência', span: 3,
+                dica: 'até 2025 entra no diagnóstico; de 2026 em diante, no acompanhamento',
               },
-              // As tres perguntas, com as alternativas do formulario da CAPES.
-              // Duas delas NAO sao sim/nao: tem um estado do meio, e e' o
-              // estado do meio que separa quem esta' se estruturando de quem
-              // nao fez nada. Reduzi-las a uma caixa de ticar apagaria isso.
               pei_publicado: {
                 tipo: 'select', label: 'Possui PEI publicado e integrado ao PDI?', span: 6,
                 opcoes: [
                   { valor: 'sim', label: 'Sim' },
-                  { valor: 'nao', label: 'Nao' },
+                  { valor: 'nao', label: 'Não' },
                 ],
               },
               unidade_ri: {
                 tipo: 'select', span: 6,
-                label: 'Possui unidade de relacoes internacionais no organograma da IES?',
+                label: 'Possui unidade de relações internacionais no organograma da IES?',
                 opcoes: [
                   { valor: 'sim', label: 'Sim' },
-                  { valor: 'em_inclusao', label: 'Em processo de inclusao no organograma' },
-                  { valor: 'nao', label: 'Nao possuo unidade de RI' },
+                  { valor: 'em_inclusao', label: 'Em processo de inclusão no organograma' },
+                  { valor: 'nao', label: 'Não possuo unidade de RI' },
                 ],
               },
               centro_linguistico: {
-                tipo: 'select', label: 'Possui centro de capacitacao linguistica?', span: 6,
+                tipo: 'select', label: 'Possui centro de capacitação linguística?', span: 6,
                 opcoes: [
                   { valor: 'sim', label: 'Sim' },
                   { valor: 'parceria_externa',
-                    label: 'Possuo parcerias com instituicoes fora da IES' },
-                  { valor: 'nao', label: 'Nao' },
+                    label: 'Possuo parcerias com instituições fora da IES' },
+                  { valor: 'nao', label: 'Não' },
                 ],
               },
-              // Os oito tipos de estrutura do 6.2.1, na ordem do manual.
               recursos: {
                 tipo: 'checklist', label: 'Recursos e infraestrutura', span: 6,
-                dica: 'marque o que a instituicao tem neste ano',
+                dica: 'marque o que a instituição tem neste ano',
                 itens: [
                   { valor: 'centro_apoio', label: 'Centro de apoio a estrangeiros' },
                   { valor: 'coil', label: 'Collaborative Online International Learning (COIL)' },
-                  { valor: 'plataformas', label: 'Plataformas e ferramentas para intercambio' },
-                  { valor: 'repositorios', label: 'Repositorios e acesso a base de dados internacionais' },
+                  { valor: 'plataformas', label: 'Plataformas e ferramentas para intercâmbio' },
+                  { valor: 'repositorios', label: 'Repositórios e acesso a base de dados internacionais' },
                   { valor: 'prog_mobilidade', label: 'Programas de mobilidade internacional ofertados pela IES/IP' },
-                  { valor: 'delegacoes', label: 'Programas de apoio a delegacoes internacionais' },
-                  { valor: 'imersao', label: 'Atividades de imersao cultural' },
+                  { valor: 'delegacoes', label: 'Programas de apoio a delegações internacionais' },
+                  { valor: 'imersao', label: 'Atividades de imersão cultural' },
                   { valor: 'boas_vindas', label: 'Materiais de boas-vindas e instrucionais para estrangeiros' },
                 ],
               },
-              // PDF onde ha' documento de verdade. Nas oito linhas do checklist
-              // nao ha': "atividades de imersao cultural" nao tem um PDF
-              // canonico, e um campo de arquivo por linha seriam oito seletores
-              // de arquivo numa tela so'.
               pei_arquivo: {
                 tipo: 'arquivo', label: 'PDF do PEI', span: 3,
-                dicaArquivo: 'o plano publicado. PDF, ate 10 MB.',
+                dicaArquivo: 'o plano publicado. PDF, até 10 MB.',
               },
               unidade_ri_arquivo: {
                 tipo: 'arquivo', label: 'PDF do organograma', span: 3,
-                dicaArquivo: 'organograma ou ato de criacao da unidade. PDF, ate 10 MB.',
+                dicaArquivo: 'organograma ou ato de criação da unidade. PDF, até 10 MB.',
               },
               centro_linguistico_arquivo: {
-                tipo: 'arquivo', label: 'PDF do centro linguistico', span: 3,
-                dicaArquivo: 'ato de criacao, ou o termo da parceria externa. PDF, ate 10 MB.',
+                tipo: 'arquivo', label: 'PDF do centro linguístico', span: 3,
+                dicaArquivo: 'ato de criação, ou o termo da parceria externa. PDF, até 10 MB.',
               },
               recursos_arquivo: {
                 tipo: 'arquivo', label: 'PDF dos recursos', span: 3,
-                dicaArquivo: 'regulamento ou material que comprove. PDF, ate 10 MB.',
+                dicaArquivo: 'regulamento ou material que comprove. PDF, até 10 MB.',
               },
               recursos_descricao: {
-                tipo: 'area', label: 'Descricao dos recursos', span: 6,
-                dica: 'o formulario da CAPES pede uma descricao por tipo marcado',
+                tipo: 'area', label: 'Descrição dos recursos', span: 6,
+                dica: 'o formulário da CAPES pede uma descrição por tipo marcado',
               },
-              // Nao e' o mesmo que deixar tudo desmarcado. O formulario da
-              // CAPES tem essa caixa em separado, e a diferenca importa: uma
-              // e' "declaramos que nao ha'", a outra e' "ninguem respondeu".
               sem_recursos: {
                 tipo: 'booleano', span: 6,
-                label: 'A instituicao nao possui recursos e infraestrutura para internacionalizacao',
+                label: 'A instituição não possui recursos e infraestrutura para internacionalização',
               },
               ppgs_nota_5: { tipo: 'numero', label: 'PPGs nota 5', span: 2 },
               ppgs_nota_6: { tipo: 'numero', label: 'PPGs nota 6', span: 2 },
               ppgs_nota_7: { tipo: 'numero', label: 'PPGs nota 7', span: 2 },
-              observacoes: { tipo: 'area', label: 'Observacoes', span: 6 },
+              observacoes: { tipo: 'area', label: 'Observações', span: 6 },
             },
           },
         },
         {
-          colecao: 'governanca', titulo: 'Plano de governança',
+          colecao: 'governanca',
+          titulo: 'Matriz de Governança & Comitês',
           formato: 'texto',
           campos: [
             { campo: 'responsabilidades_comite_gestor', label: 'Responsabilidades do Comitê Gestor' },
@@ -290,17 +279,35 @@
           ],
         },
         {
-          colecao: 'plano_acao_pei', titulo: 'Plano Estratégico de Internacionalização, por IES',
+          colecao: 'riscos',
+          titulo: 'Registro de Riscos e Estratégias de Mitigação',
           colunas: [
-            { campo: 'ies', label: 'IES' },
-            { campo: 'papel', label: 'Papel' },
+            { campo: 'titulo', label: 'Risco Mapeado' },
+            { campo: 'categoria', label: 'Categoria', tipo: 'badge' },
+            { campo: 'probabilidade', label: 'Probabilidade', tipo: 'badge' },
+            { campo: 'impacto', label: 'Impacto', tipo: 'badge' },
+            { campo: 'responsavel', label: 'Responsável' },
             { campo: 'status', label: 'Status', tipo: 'badge' },
-            { campo: 'data_envio', label: 'Envio', tipo: 'data' },
+            { campo: 'mitigacao', label: 'Estratégia de Mitigação' },
           ],
+          cadastro: {
+            titulo: 'risco da governança da Rede',
+            campos: ['titulo', 'categoria', 'probabilidade', 'impacto', 'responsavel', 'status', 'mitigacao'],
+            obrigatorios: ['titulo', 'categoria', 'probabilidade', 'impacto', 'responsavel', 'status'],
+            ajustes: {
+              titulo: { label: 'Descrição do Risco', span: 6 },
+              categoria: { tipo: 'select', label: 'Categoria', opcoes: ['Operacional', 'Financeiro', 'Governança'], span: 2 },
+              probabilidade: { tipo: 'select', label: 'Probabilidade', opcoes: ['baixa', 'media', 'alta'], span: 2 },
+              impacto: { tipo: 'select', label: 'Impacto', opcoes: ['baixo', 'medio', 'alto'], span: 2 },
+              responsavel: { label: 'Órgão / Responsável', span: 3 },
+              status: { tipo: 'select', label: 'Status', opcoes: ['identificado', 'em_monitoramento', 'em_mitigacao', 'mitigado', 'monitorado'], span: 3 },
+              mitigacao: { tipo: 'area', label: 'Ação / Estratégia de Mitigação', span: 6 },
+            },
+          },
         },
         {
           colecao: 'comunicacao',
-          titulo: 'Comunicação e divulgação',
+          titulo: 'Comunicação e Divulgação Multilíngue',
           vazioDica: 'uma publicação ou ação de divulgação da Rede (notícia, matéria, post, podcast, etc.)',
           campoData: 'data',
           colunas: [
@@ -334,7 +341,7 @@
                 ],
               },
               canal: { label: 'Canal (ex: Portal UFG, Instagram, etc.)', span: 2 },
-              ies: { label: 'IES responsável', span: 2 },
+              ies: { label: 'IES responsável', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
               data: { tipo: 'data', label: 'Data de veiculação', span: 2 },
               idioma: {
                 tipo: 'select', label: 'Idioma', span: 2,
@@ -354,16 +361,6 @@
               resumo: { tipo: 'area', label: 'Resumo / descrição da divulgação', span: 6 },
             },
           },
-        },
-        {
-          colecao: 'riscos', titulo: 'Riscos',
-          colunas: [
-            { campo: 'titulo', label: 'Risco' },
-            { campo: 'probabilidade', label: 'Probab.', tipo: 'badge' },
-            { campo: 'impacto', label: 'Impacto', tipo: 'badge' },
-            { campo: 'responsavel', label: 'Responsável' },
-            { campo: 'status', label: 'Status', tipo: 'badge' },
-          ],
         },
       ],
     },
@@ -716,7 +713,7 @@
       blocos: [
         {
           colecao: 'diagnostico_mobilidade',
-          titulo: 'Diagnóstico de Mobilidade (Linha de Base 2017–2024)',
+          titulo: 'Diagnóstico da Linha de Base (2017–2024)',
           campoData: 'ano_referencia',
           vazioDica: 'Preenchimento manual estritamente agregado (sem dados nominais)',
           cadastro: {
@@ -728,7 +725,7 @@
                 tipo: 'select', label: 'Continente', span: 2,
                 opcoes: [
                   { valor: 'AMERICA_NORTE', label: 'América do Norte' },
-                  { valor: 'AMERICA_SUL', label: 'América do Sul' },
+                  { valor: 'AMERICA_LATINA_CARIBE', label: 'América Latina e Caribe' },
                   { valor: 'EUROPA', label: 'Europa' },
                   { valor: 'ASIA', label: 'Ásia' },
                   { valor: 'AFRICA', label: 'África' },
@@ -757,96 +754,46 @@
             },
           },
           colunas: [
-            { campo: 'instituicao_id', label: 'IES' },
-            { campo: 'continente', label: 'Continente', tipo: 'badge' },
+            { campo: 'instituicao_id', label: 'IES', tipo: 'badge' },
             { campo: 'tipo_fluxo', label: 'Fluxo', tipo: 'badge' },
             { campo: 'modalidade', label: 'Modalidade' },
-            { campo: 'qtd_bolsas', label: 'Qtd Bolsas', tipo: 'numero' },
-            { campo: 'ano_referencia', label: 'Ano', tipo: 'ano' },
-          ],
-        },
-        {
-          // EXECUÇÃO DE MOBILIDADE (2026+ - MODELO HÍBRIDO)
-          // 1. Fluxo Automático: puxa e agrega bolsas implementadas vindas do Módulo de Pedidos.
-          // 2. Fluxo Manual / Exceção: permite cadastro manual com dados nominais mínimos e travas de vigência CAPES.
-          colecao: 'bolsas',
-          titulo: 'Execução de Mobilidade (2026+ — Modelo Híbrido)',
-          campoData: 'data_inicio',
-          vazioDica: 'Acompanhamento integrado de bolsas (Módulo de Pedidos + Lançamento Manual Externo)',
-          cadastro: {
-            campos: ['origem_registro', 'beneficiario_nome', 'instituicao_id', 'modalidade', 'duracao_meses', 'tipo_fluxo', 'pais_destino', 'data_inicio', 'status'],
-            obrigatorios: ['origem_registro', 'beneficiario_nome', 'instituicao_id', 'modalidade', 'tipo_fluxo'],
-            ajustes: {
-              origem_registro: {
-                tipo: 'select', label: 'Origem do Registro', span: 2,
-                opcoes: [
-                  { valor: 'MANUAL_EXTERNO', label: 'Manual Externo (implementada fora do sistema)' },
-                  { valor: 'SISTEMA_PEDIDOS', label: 'Sistema de Pedidos (automático)' },
-                ],
-              },
-              beneficiario_nome: {
-                label: 'Nome do Beneficiário', span: 2,
-                dica: 'Nome completo do bolsista (obrigatório na execução nominal)',
-              },
-              instituicao_id: { tipo: 'select', label: 'IES de Origem/Vínculo', span: 2, dica: 'Instituição participante da Rede' },
-              modalidade: {
-                tipo: 'select', label: 'Modalidade', span: 2,
-                opcoes: [
-                  { valor: 'DOUTORADO_SANDUICHE', label: 'Doutorado Sanduíche (4 a 9 meses)' },
-                  { valor: 'PROFESSOR_VISITANTE_OUT', label: 'Professor Visitante OUT (2 a 10 meses)' },
-                  { valor: 'CAPACITACAO_CURTA', label: 'Capacitação Curta (15 dias a 3 meses)' },
-                  { valor: 'PROFESSOR_VISITANTE_IN', label: 'Professor Visitante no Brasil (até 12 meses)' },
-                  { valor: 'JOVEM_TALENTO', label: 'Jovem Talento (mínimo 6 meses)' },
-                  { valor: 'POS_DOC_IN', label: 'Pós-Doutorado IN (mínimo 6 meses)' },
-                ],
-              },
-              duracao_meses: {
-                tipo: 'numero', label: 'Duração (Meses)', span: 2,
-                dica: 'Doutorado: 4-9 | Visitante: 2-10 | Capacitação: 0,5-3 | Visitante IN: até 12 | Pós-Doc: mín 6',
-              },
-              tipo_fluxo: {
-                tipo: 'select', label: 'Sentido do Fluxo', span: 2,
-                opcoes: [
-                  { valor: 'OUT', label: 'OUT — Saída (exterior)' },
-                  { valor: 'IN', label: 'IN — Entrada (Brasil)' },
-                ],
-              },
-              pais_destino: { label: 'País de Destino / Origem', span: 3 },
-              data_inicio: { tipo: 'data', label: 'Início', span: 3 },
-              status: {
-                tipo: 'select', label: 'Situação', span: 2,
-                opcoes: [
-                  { valor: 'planejada', label: 'Planejada' },
-                  { valor: 'em_andamento', label: 'Em andamento' },
-                  { valor: 'concluida', label: 'Concluída' },
-                ],
-              },
-            },
-          },
-          colunas: [
-            { campo: 'beneficiario_nome', label: 'Beneficiário' },
-            { campo: 'modalidade', label: 'Modalidade' },
-            { campo: 'origem_registro', label: 'Origem', tipo: 'badge' },
-            { campo: 'duracao_meses', label: 'Meses', tipo: 'numero' },
-            { campo: 'instituicao_id', label: 'IES' },
-            { campo: 'tipo_fluxo', label: 'Fluxo', tipo: 'badge' },
-            { campo: 'pais_destino', label: 'País' },
-            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
-            { campo: 'status', label: 'Situação', tipo: 'badge' },
+            { campo: 'continente_label', label: 'Continente / Região' },
+            { campo: 'qtd_bolsas', label: 'Bolsas Totais', tipo: 'numero' },
+            { campo: 'qtd_bolsas_capes', label: 'Bolsas CAPES', tipo: 'numero' },
+            { campo: 'qtd_bolsas_nao_capes', label: 'Outras Agências', tipo: 'numero' },
+            { campo: 'ano_referencia', label: 'Período', tipo: 'ano' },
           ],
         },
         {
           // O item 16.1 exige que a seleção de bolsista saia de edital com
           // ampla divulgação, critérios publicados e recurso com resposta.
           // Sem esta lista a concessão não é rastreável até a seleção.
-          colecao: 'editais_internos', titulo: 'Seleções internas de bolsista',
+          colecao: 'editais_internos',
+          titulo: 'Seleções Internas & Editais de Cotas',
           vazioDica: 'um edital interno por processo seletivo',
+          cadastro: {
+            titulo: 'edital interno de cotas',
+            campos: ['numero', 'titulo', 'ies_emissora', 'modalidades', 'vagas', 'data_publicacao', 'data_resultado', 'link'],
+            obrigatorios: ['numero', 'titulo', 'ies_emissora', 'vagas'],
+            ajustes: {
+              numero: { label: 'Número do Edital', span: 2, dica: 'ex.: Edital 01/2026-GAIA/UFG' },
+              titulo: { label: 'Título da Chamada', span: 4, dica: '' },
+              ies_emissora: { tipo: 'select', label: 'IES Emissora', span: 2, dica: 'Instituição responsável' },
+              modalidades: { label: 'Modalidades Contempladas', span: 2, dica: 'ex: Doutorado Sanduíche, Visitante' },
+              vagas: { tipo: 'numero', label: 'Cotas / Vagas', span: 2, dica: 'Número de bolsas ofertadas' },
+              data_publicacao: { tipo: 'data', label: 'Publicação', span: 2 },
+              data_resultado: { tipo: 'data', label: 'Resultado', span: 2 },
+              link: { label: 'Link do Edital', span: 4, dica: 'URL do edital ou portal institucional' },
+            },
+          },
           colunas: [
             { campo: 'numero', label: 'Edital' },
-            { campo: 'titulo', label: 'Título' },
-            { campo: 'ies_emissora', label: 'IES' },
+            { campo: 'titulo', label: 'Título da Chamada' },
+            { campo: 'ies_emissora', label: 'IES', tipo: 'badge' },
             { campo: 'modalidades', label: 'Modalidades' },
-            { campo: 'vagas', label: 'Vagas', tipo: 'numero' },
+            { campo: 'vagas', label: 'Cotas / Vagas', tipo: 'numero' },
+            { campo: 'inscritos', label: 'Candidaturas', tipo: 'numero' },
+            { campo: 'status_label', label: 'Situação', tipo: 'badge' },
             { campo: 'data_publicacao', label: 'Publicação', tipo: 'data' },
             { campo: 'data_resultado', label: 'Resultado', tipo: 'data' },
             { campo: 'link', label: 'Edital', tipo: 'link' },
@@ -856,15 +803,43 @@
           // Os tetos (10 dias por evento, 30 dias/ano pessoal, 6 meses de
           // campo, 180 dias no exterior do coordenador) só são conferíveis
           // com o histórico guardado.
-          colecao: 'afastamentos', titulo: 'Afastamentos',
+          colecao: 'afastamentos',
+          titulo: 'Afastamentos e Concessões Ativas',
           vazioDica: 'um afastamento por pessoa, com o período dele',
+          cadastro: {
+            titulo: 'afastamento / concessão',
+            campos: ['beneficiario', 'ies', 'vinculo_tipo', 'motivo', 'destino', 'data_inicio', 'data_fim', 'autorizacao_capes'],
+            obrigatorios: ['beneficiario', 'ies', 'motivo', 'destino', 'data_inicio'],
+            ajustes: {
+              beneficiario: { label: 'Nome do Beneficiário', span: 3 },
+              ies: { tipo: 'select', label: 'IES de Vínculo', span: 1 },
+              vinculo_tipo: {
+                tipo: 'select', label: 'Vínculo Funcional/Acadêmico', span: 2,
+                opcoes: [
+                  { valor: 'Docente Permanente', label: 'Docente Permanente' },
+                  { valor: 'Pesquisador', label: 'Pesquisador' },
+                  { valor: 'Discente de Doutorado', label: 'Discente de Doutorado' },
+                  { valor: 'Discente de Mestrado', label: 'Discente de Mestrado' },
+                  { valor: 'Técnico Administrativo', label: 'Técnico Administrativo' },
+                ],
+              },
+              motivo: { label: 'Finalidade / Missão', span: 3, dica: 'ex: Doutorado Sanduíche, Professor Visitante, Missão de Pesquisa' },
+              destino: { label: 'Instituição / País de Destino', span: 3 },
+              data_inicio: { tipo: 'data', label: 'Início', span: 2 },
+              data_fim: { tipo: 'data', label: 'Fim', span: 2 },
+              autorizacao_capes: { label: 'Portaria / Autorização CAPES', span: 2 },
+            },
+          },
           colunas: [
+            { campo: 'beneficiario', label: 'Beneficiário' },
+            { campo: 'ies', label: 'IES', tipo: 'badge' },
             { campo: 'vinculo_tipo', label: 'Vínculo', tipo: 'badge' },
-            { campo: 'motivo', label: 'Motivo', tipo: 'badge' },
-            { campo: 'destino', label: 'Destino' },
+            { campo: 'motivo', label: 'Finalidade / Modalidade' },
+            { campo: 'destino', label: 'Destino / País' },
             { campo: 'data_inicio', label: 'Início', tipo: 'data' },
             { campo: 'data_fim', label: 'Fim', tipo: 'data' },
-            { campo: 'autorizacao_capes', label: 'Autorização', tipo: 'badge' },
+            { campo: 'dias_autorizados', label: 'Dias', tipo: 'numero' },
+            { campo: 'autorizacao_capes', label: 'Autorização / Portaria' },
           ],
         },
       ],
@@ -946,7 +921,8 @@
       ],
       blocos: [
         {
-          colecao: 'setor_nao_academico', titulo: 'Parcerias e ações',
+          colecao: 'setor_nao_academico',
+          titulo: 'Parcerias e Acordos Ativos',
           campoData: 'data_inicio',
           colunas: [
             { campo: 'nome_entidade', label: 'Parceiro' },
@@ -994,13 +970,23 @@
             ],
             obrigatorios: ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'justificativa'],
             ajustes: {
-              instituicao_id: { tipo: 'select', label: 'IES da Rede', dica: 'Sigla da IES participante (ex: UFG, USP)', span: 2 },
-              tema_id: { label: 'Tema Estratégico', dica: 'Tema ao qual a parceria se vincula', span: 2 },
+              instituicao_id: { tipo: 'select', label: 'IES da Rede', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
+              tema_id: {
+                tipo: 'select',
+                label: 'Tema Estratégico',
+                opcoes: [
+                  'Biodiversidade e Sustentabilidade',
+                  'Saúde Única',
+                  'Equidade, Diversidade e Redução das Desigualdades',
+                  'Ciência e Inovação para o Desenvolvimento Sustentável'
+                ],
+                span: 2
+              },
               nome_entidade: { label: 'Nome da Entidade', dica: 'Empresa, governo, terceiro setor ou polo', span: 2 },
               tipo_entidade: {
                 tipo: 'select',
                 label: 'Classificação da Entidade',
-                opcoes: ['EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO'],
+                opcoes: ['EMPRESA', 'GOVERNO', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO', 'TERCEIRO_SETOR'],
                 span: 3,
               },
               justificativa: {
@@ -1016,7 +1002,7 @@
         },
         {
           colecao: 'producoes_impacto_sociedade',
-          titulo: 'Produções de impacto na sociedade (Acompanhamento e Gestão)',
+          titulo: 'Produções e Tecnologias de Impacto Social',
           campoData: 'ano',
           colunas: [
             { campo: 'titulo', label: 'Título' },
@@ -1034,7 +1020,7 @@
             ],
             obrigatorios: ['instituicao_id', 'titulo', 'tipo_producao', 'impacto_gerado'],
             ajustes: {
-              instituicao_id: { tipo: 'select', label: 'IES Participante', dica: 'Sigla da IES participante (registros ilimitados)', span: 2 },
+              instituicao_id: { tipo: 'select', label: 'IES Participante', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
               titulo: { label: 'Título da Produção', span: 4 },
               tipo_producao: {
                 tipo: 'select',
@@ -1042,7 +1028,17 @@
                 opcoes: ['patente', 'tecnica', 'artigo', 'software', 'relatorio_tecnico', 'politica_publica', 'outro'],
                 span: 2,
               },
-              tema_id: { label: 'Tema Estratégico', span: 2 },
+              tema_id: {
+                tipo: 'select',
+                label: 'Tema Estratégico',
+                opcoes: [
+                  'Biodiversidade e Sustentabilidade',
+                  'Saúde Única',
+                  'Equidade, Diversidade e Redução das Desigualdades',
+                  'Ciência e Inovação para o Desenvolvimento Sustentável'
+                ],
+                span: 2
+              },
               nome_parceiro: { label: 'Entidade Parceira', span: 2 },
               ano: { tipo: 'numero', label: 'Ano', span: 2 },
               impacto_gerado: {

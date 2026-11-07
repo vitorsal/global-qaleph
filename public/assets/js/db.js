@@ -690,9 +690,8 @@
     // documentos da Rede entram aqui").
     el.innerHTML =
       '<p class="cgt-sem-registro">' +
-        '<i class="fi fi-rr-file" aria-hidden="true"></i>' +
-        '<span>Nada cadastrado ainda.' +
-          (oQue ? ' Aqui entra ' + esc(oQue) + '.' : '') + '</span>' +
+        '<i class="fi fi-rr-folder-open" aria-hidden="true"></i>' +
+        '<span>Nenhum registro cadastrado</span>' +
       '</p>';
   }
 

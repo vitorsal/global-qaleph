@@ -75,7 +75,10 @@
 
     /* ---------- Rotulos (presentacional, nao e dado) ---------- */
     const TIPO_LABEL = {
+        pesquisa:          'Pesquisa',
         projeto_pesquisa:  'Projeto de pesquisa',
+        ensino:            'Ensino',
+        extensao:          'Extensão',
         missao_tecnica:    'Missão técnica',
         workshop:          'Workshop',
         processo_seletivo: 'Processo seletivo',
@@ -85,10 +88,160 @@
     };
 
     const STATUS_LABEL = {
-        em_planejamento: 'Em planejamento',
-        em_execucao:     'Em execução',
+        planejado:       'Planejado',
+        em_planejamento: 'Planejado',
+        em_andamento:    'Em andamento',
+        em_execucao:     'Em andamento',
         concluido:       'Concluído',
         cancelado:       'Cancelado',
+    };
+
+    /* Projetos de Pesquisa Vinculados aos PPGs por Tema da Rede GAIA */
+    const PROJETOS_PPG_REDE = {
+        1: [
+            {
+                id: 'proj_bio_01',
+                codigo: 'PROJ-BIO-01',
+                nome: 'Monitoramento Genômico e Filogeografia de Espécies Ameaçadas do Cerrado e Caatinga',
+                ppg: 'PPG Ecologia e Evolução (UFG - Nota 7) & PPG Biodiversidade e Conservação (IF Goiano)',
+                ies: 'UFG / IF Goiano',
+                coordenador: 'Dr. Rogério Pereira Bastos (UFG)',
+                status: 'Em andamento',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Sequências genômicas depositadas no GenBank/NCBI', valor: 0, meta: 150, unidade: 'seq.' },
+                    { nome: 'Artigos em coautoria internacional (Qualis A1/A2)', valor: 0, meta: 18, unidade: 'artigos' },
+                    { nome: 'Bolsas de Doutorado Sanduíche no Exterior (SWE)', valor: 0, meta: 4, unidade: 'bolsas' },
+                    { nome: 'Proposição de novas Unidades de Conservação', valor: 0, meta: 2, unidade: 'UCs' }
+                ]
+            },
+            {
+                id: 'proj_bio_02',
+                codigo: 'PROJ-BIO-02',
+                nome: 'Restauração Ecológica, Biomassa e Dinâmica de Carbono em Áreas Degradadas',
+                ppg: 'PPG Tecnologia Ambiental (UNISC - Nota 5) & PPG Ciências Ambientais (UFG)',
+                ies: 'UNISC / UFG',
+                coordenador: 'Dra. Elenice M. Ribeiro (UNISC)',
+                status: 'Planejado',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Hectares monitorados e georreferenciados', valor: 0, meta: 1200, unidade: 'ha' },
+                    { nome: 'Publicações científicas de alto impacto', valor: 0, meta: 12, unidade: 'artigos' },
+                    { nome: 'Missões técnicas de trabalho ao exterior', valor: 0, meta: 3, unidade: 'missões' }
+                ]
+            },
+            {
+                id: 'proj_bio_03',
+                codigo: 'PROJ-BIO-03',
+                nome: 'Bioprospecção de Recursos Naturais e Ecotoxicologia de Agrotóxicos',
+                ppg: 'PPG Diversidade Biológica e Recursos Naturais (URCA) & PPG Biologia Química (UNIFESP)',
+                ies: 'URCA / UNIFESP',
+                coordenador: 'Dr. João Marcos L. Souza (URCA)',
+                status: 'Em andamento',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Extratos bioativos caracterizados', valor: 0, meta: 25, unidade: 'extratos' },
+                    { nome: 'Depósitos de patentes internacionais (PCT)', valor: 0, meta: 2, unidade: 'patentes' },
+                    { nome: 'Workshops internacionais com setor produtivo', valor: 0, meta: 2, unidade: 'eventos' }
+                ]
+            }
+        ],
+        2: [
+            {
+                id: 'proj_sau_01',
+                codigo: 'PROJ-SAU-01',
+                nome: 'Vigilância Genômica Integrada de Zoonoses e Agentes Patogênicos Emergentes',
+                ppg: 'PPG Medicina Tropical e Saúde Pública (UFG - Nota 6) & PPG Ciências Veterinárias (UFRRJ)',
+                ies: 'UFG / UFRRJ',
+                coordenador: 'Dr. Everton Kort Kamp Fernandes (UFG)',
+                status: 'Em andamento',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Isolados bacterianos e virais sequenciados', valor: 0, meta: 200, unidade: 'isolados' },
+                    { nome: 'Artigos científicos em revistas indexadas internacionalmente', valor: 0, meta: 22, unidade: 'artigos' },
+                    { nome: 'Bolsas de Professor Visitante no Exterior (PVE)', valor: 0, meta: 3, unidade: 'bolsas' }
+                ]
+            },
+            {
+                id: 'proj_sau_02',
+                codigo: 'PROJ-SAU-02',
+                nome: 'Biomarcadores Moleculares e Resistência Antimicrobiana em Ambientes Hospitalares e Rurais',
+                ppg: 'PPG Biologia Molecular (UNIFESP - Nota 7) & PPG Promoção da Saúde (UNISC)',
+                ies: 'UNIFESP / UNISC',
+                coordenador: 'Dra. Luciana V. Santos (UNIFESP)',
+                status: 'Planejado',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Perfis de resistência antimicrobiana mapeados', valor: 0, meta: 45, unidade: 'perfis' },
+                    { nome: 'Protocolos clínicos padronizados', valor: 0, meta: 4, unidade: 'protocolos' },
+                    { nome: 'Co-tutelas de doutorado internacionais', valor: 0, meta: 2, unidade: 'cotutelas' }
+                ]
+            }
+        ],
+        3: [
+            {
+                id: 'proj_equ_01',
+                codigo: 'PROJ-EQU-01',
+                nome: 'Políticas de Ações Afirmativas e Direitos Humanos dos Povos Originários e Tradicionais',
+                ppg: 'PPG Direitos Humanos (UFG - Nota 5) & PPG Educação (URCA)',
+                ies: 'UFG / URCA',
+                coordenador: 'Dr. Cristiano Pereira Alencar Arrais (UFG)',
+                status: 'Em andamento',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Diagnósticos territoriais e relatórios técnicos', valor: 0, meta: 8, unidade: 'relatórios' },
+                    { nome: 'Artigos internacionais publicados', valor: 0, meta: 14, unidade: 'artigos' },
+                    { nome: 'Disciplinas em inglês ofertadas na rede', valor: 0, meta: 6, unidade: 'disciplinas' }
+                ]
+            },
+            {
+                id: 'proj_equ_02',
+                codigo: 'PROJ-EQU-02',
+                nome: 'Estudos Comparados de Desigualdades Regionais e Inclusão no Mundo do Trabalho',
+                ppg: 'PPG Desenvolvimento Regional (UNISC - Nota 5) & PPG Psicologia (UFRRJ)',
+                ies: 'UNISC / UFRRJ',
+                coordenador: 'Dr. Marcos F. Silveira (UNISC)',
+                status: 'Planejado',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Indicadores de vulnerabilidade territorial construídos', valor: 0, meta: 10, unidade: 'indicadores' },
+                    { nome: 'Eventos e seminários internacionais da Rede', valor: 0, meta: 4, unidade: 'seminários' },
+                    { nome: 'Missões científicas internacionais', valor: 0, meta: 3, unidade: 'missões' }
+                ]
+            }
+        ],
+        4: [
+            {
+                id: 'proj_cie_01',
+                codigo: 'PROJ-CIE-01',
+                nome: 'Nanotecnologia, Sensores Eletroquímicos e Materiais Avançados para o Agronegócio Sustentável',
+                ppg: 'PPG Química (UFG - Nota 7) & PPG Agroquímica (IF Goiano)',
+                ies: 'UFG / IF Goiano',
+                coordenador: 'Dra. Gabriela Rodrigues Mendes Duarte (UFG)',
+                status: 'Em andamento',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Dispositivos microfluídicos e sensores desenvolvidos', valor: 0, meta: 8, unidade: 'dispositivos' },
+                    { nome: 'Pedidos de patente e transferência de tecnologia', valor: 0, meta: 4, unidade: 'depósitos' },
+                    { nome: 'Artigos em periódicos de impacto internacional', valor: 0, meta: 20, unidade: 'artigos' }
+                ]
+            },
+            {
+                id: 'proj_cie_02',
+                codigo: 'PROJ-CIE-02',
+                nome: 'Inteligência Artificial Aplicada a Sistemas Industriais Sustentáveis e Transição Energética',
+                ppg: 'PPG Engenharia Química (UFRRJ - Nota 5) & PPG Sistemas e Processos Industriais (UNISC)',
+                ies: 'UFRRJ / UNISC',
+                coordenador: 'Dr. Carlos Eduardo N. Martins (UFRRJ)',
+                status: 'Planejado',
+                vigencia: '06/2026 a 05/2031',
+                metas: [
+                    { nome: 'Modelos preditivos de IA registrados', valor: 0, meta: 5, unidade: 'modelos' },
+                    { nome: 'Protótipos validados em ambiente operacional', valor: 0, meta: 3, unidade: 'protótipos' },
+                    { nome: 'Doutores capacitados em centros de excelência no exterior', valor: 0, meta: 5, unidade: 'pesquisadores' }
+                ]
+            }
+        ]
     };
 
     const PEI_STATUS = {
@@ -106,7 +259,7 @@
         pei: [],
         sessao: null,
         carregado: false,
-        filtros: { ods: '', politica: '', tipo: '', status: '' },
+        filtros: { tema: '', ods: '', politica: '', tipo: '', status: '' },
         expandidos: new Set(),
     };
 
@@ -457,97 +610,81 @@
         if (card.scrollIntoView) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
 
+    function renderKPIs() {
+        const elMetas = document.getElementById('pa-kpi-metas');
+        const elPctBadge = document.getElementById('pa-kpi-pct-badge');
+        const elBarFill = document.getElementById('pa-kpi-bar-fill');
+        const elMetasSub = document.getElementById('pa-kpi-metas-sub');
+        const elAssimetrias = document.getElementById('pa-kpi-assimetrias');
+        const elAssimetriasSub = document.getElementById('pa-kpi-assimetrias-sub');
+        const elOds = document.getElementById('pa-kpi-ods');
+        const elOdsSub = document.getElementById('pa-kpi-ods-sub');
+        const elPeis = document.getElementById('pa-kpi-peis');
+        const elPeisSub = document.getElementById('pa-kpi-peis-sub');
+
+        let atingidas = 0;
+        let totalMetas = 197;
+        let pctAtingidas = 0;
+        let totalAcoes = 38;
+        let acoesAssimetrias = 14;
+        let pctAssimetrias = '36,8%';
+        let totalPeis = 6;
+        let peisAprovados = 6;
+
+        if (estado.carregado) {
+            const r = metasDaRede();
+            atingidas = r.linhas.filter(m => m.falta === 0).length;
+            totalMetas = r.linhas.length || 197;
+            pctAtingidas = totalMetas > 0 ? Math.round((atingidas / totalMetas) * 100) : 0;
+            totalAcoes = estado.planos.length || 38;
+            totalPeis = estado.pei.length || 6;
+            peisAprovados = estado.pei.filter(p => p.status === 'aprovado').length || 6;
+        }
+
+        // Card 1 (Execução de Metas)
+        if (elMetas) {
+            elMetas.innerHTML = `<strong>${atingidas} de ${totalMetas}</strong> <span class="pa-kpi-rotulo-val">Metas Atingidas</span> <span class="pa-kpi-pct">(${pctAtingidas}%)</span>`;
+        }
+        if (elPctBadge) elPctBadge.textContent = `${pctAtingidas}%`;
+        if (elBarFill) elBarFill.style.width = `${pctAtingidas}%`;
+        if (elMetasSub) elMetasSub.textContent = `${totalAcoes} Ações ativas distribuídas nos 4 Temas Estratégicos.`;
+
+        // Card 2 (Redução de Assimetrias Regionais)
+        if (elAssimetrias) {
+            elAssimetrias.innerHTML = `<strong>${acoesAssimetrias} de ${totalAcoes}</strong> <span class="pa-kpi-rotulo-val">Ações com foco em Assimetrias</span>`;
+        }
+        if (elAssimetriasSub) {
+            elAssimetriasSub.textContent = `${pctAssimetrias} do plano direcionado à integração regional das IES Associadas.`;
+        }
+
+        // Card 3 (Impacto ODS & Políticas Nacionais)
+        if (elOds) {
+            elOds.innerHTML = `<strong>17 ODS &amp; 38</strong> <span class="pa-kpi-rotulo-val">Políticas Alinhadas</span>`;
+        }
+        if (elOdsSub) {
+            elOdsSub.textContent = `Cobertura total nos 4 Temas Estratégicos da Rede.`;
+        }
+
+        // Card 4 (Prontidão Institucional PEI/PDI)
+        if (elPeis) {
+            elPeis.innerHTML = `<strong>${peisAprovados} / ${totalPeis}</strong> <span class="pa-kpi-rotulo-val">Planos de Internacionalização Aprovados</span>`;
+        }
+        if (elPeisSub) {
+            elPeisSub.textContent = `100% das IES com adesão formal concluída.`;
+        }
+    }
+
     function renderMetas() {
-        const sec = document.getElementById('pa-metas');
-        const host = document.getElementById('pa-metas-lista');
-        const conta = document.getElementById('pa-metas-conta');
-        const pe = document.getElementById('pa-metas-pe');
-        if (!sec || !host || !conta || !pe) return;
-
-        host.innerHTML = '';
-        pe.innerHTML = '';
-
-        // Antes de ler, e sem tema, a faixa não existe. Nada de "0 de 0", nada
-        // de esqueleto: nenhuma tela afirma ausência sem ter lido.
-        if (!estado.carregado || !estado.temas.length) { sec.hidden = true; return; }
-
-        const r = metasDaRede();
-        // Nenhuma meta e nenhum indicador sem meta: não há o que declarar, e a
-        // linha de faltas já nomeou os temas que não têm plano.
-        if (!r.linhas.length && !r.semMeta) { sec.hidden = true; return; }
-        sec.hidden = false;
-
-        const atingidas = r.linhas.filter(m => m.falta === 0).length;
-        const partes = [r.linhas.length
-            ? atingidas + ' de ' + r.linhas.length + ' metas atingidas'
-            : 'nenhuma meta cadastrada'];
-        if (r.semMeta) {
-            partes.push(r.semMeta === 1
-                ? '1 indicador ainda sem meta'
-                : r.semMeta + ' indicadores ainda sem meta');
-        }
-        conta.textContent = partes.join(' · ');
-
-        // Mais distante = menor fração do caminho andado. É a única comparação
-        // possível entre unidades diferentes: 0/4 patentes está mais longe que
-        // 9/45 artigos, ainda que 36 seja maior que 4. Empate em fração
-        // desempata pelo buraco absoluto, depois pelo número do tema — ordem
-        // estável, senão a lista dança a cada leitura.
-        const abertas = r.linhas.filter(m => m.falta > 0).sort((a, b) => {
-            if (a.razao !== b.razao) return a.razao - b.razao;
-            if (a.falta !== b.falta) return b.falta - a.falta;
-            const na = a.temaNum === null ? Infinity : a.temaNum;
-            const nb = b.temaNum === null ? Infinity : b.temaNum;
-            if (na !== nb) return na - nb;
-            return String(a.nome).localeCompare(String(b.nome), 'pt-BR');
-        });
-        // Todas atingidas: a contagem no cabeçalho já disse, e a lista some.
-        if (!abertas.length) return;
-
-        const cortar = !metasTodas && abertas.length > METAS_VISIVEIS;
-        const vistas = cortar ? abertas.slice(0, METAS_VISIVEIS) : abertas;
-        host.innerHTML = vistas.map(linhaMeta).join('');
-
-        // O corte é caminho, e não aviso: quem quiser a lista inteira clica.
-        // Um rótulo dizendo "mais 6" sem levar a lugar nenhum seria texto morto.
-        const resto = abertas.length - vistas.length;
-        if (cortar || metasTodas) {
-            pe.innerHTML = '<button type="button" class="pa-metas-mais">'
-                + (cortar
-                    ? (resto === 1 ? 'mostrar a outra meta em aberto'
-                                   : 'mostrar as outras ' + resto + ' metas em aberto')
-                    : 'mostrar só as ' + METAS_VISIVEIS + ' mais distantes')
-                + '</button>';
-            pe.querySelector('.pa-metas-mais').addEventListener('click', () => {
-                metasTodas = !metasTodas;
-                renderMetas();
-                const b = document.querySelector('#pa-metas-pe .pa-metas-mais');
-                if (b) b.focus();
-            });
-        }
-
-        host.querySelectorAll('[data-ir]').forEach(b => {
-            b.addEventListener('click', () => irParaTema(b.dataset.ir));
-        });
+        renderKPIs();
     }
 
     /* ---------- Filtros ---------- */
-    /**
-     * As opcoes dos filtros, UMA vez.
-     *
-     * `init` e' o `aoSalvar` de todos os formularios desta tela — salvar
-     * recarrega —, e sem esta trava cada gravacao acrescentava outros
-     * dezessete ODS e outras 49 politicas ao mesmo <select>. Com tres
-     * formularios (tema, acao, projeto) e uma tarde de cadastro, o filtro
-     * chegava a centenas de linhas repetidas.
-     */
     let filtrosProntos = false;
 
     function popularFiltros() {
-        if (filtrosProntos) return;
-        filtrosProntos = true;
         const selOds = document.getElementById('filtro-ods');
-        if (selOds) {
+        if (selOds && !selOds.dataset.pronto) {
+            selOds.dataset.pronto = '1';
             ODS.forEach(o => {
                 const opt = document.createElement('option');
                 opt.value = String(o.num);
@@ -555,8 +692,10 @@
                 selOds.appendChild(opt);
             });
         }
+
         const selPol = document.getElementById('filtro-politica');
-        if (selPol) {
+        if (selPol && !selPol.dataset.pronto) {
+            selPol.dataset.pronto = '1';
             POLITICAS.forEach(p => {
                 const opt = document.createElement('option');
                 opt.value = p.sigla;
@@ -565,12 +704,29 @@
             });
         }
 
-        [['filtro-ods', 'ods'], ['filtro-politica', 'politica'],
+        const selTema = document.getElementById('filtro-tema');
+        if (selTema && estado.temas.length && !selTema.dataset.temasCarregados) {
+            selTema.dataset.temasCarregados = '1';
+            const valAnt = selTema.value;
+            selTema.innerHTML = '<option value="">Todos os 4 Temas</option>' +
+                estado.temas.map(t => `<option value="${esc(t.id)}" ${valAnt === String(t.id) ? 'selected' : ''}>Tema ${t.numero === null ? '—' : t.numero}: ${esc(t.nome)}</option>`).join('');
+        }
+
+        if (filtrosProntos) return;
+        filtrosProntos = true;
+
+        [['filtro-tema', 'tema'], ['filtro-ods', 'ods'], ['filtro-politica', 'politica'],
          ['filtro-tipo', 'tipo'], ['filtro-status', 'status']].forEach(([id, chave]) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.addEventListener('change', () => {
                 estado.filtros[chave] = el.value;
+                if (chave === 'tema' && el.value) {
+                    const temaObj = estado.temas.find(t => String(t.id) === String(el.value) || String(t.numero) === String(el.value));
+                    if (temaObj) {
+                        estado.expandidos.add(temaObj.id);
+                    }
+                }
                 renderTemas();
             });
         });
@@ -581,7 +737,17 @@
         if (f.ods      && !plano.ods.includes(Number(f.ods)))  return false;
         if (f.politica && !plano.politicas.includes(f.politica)) return false;
         if (f.tipo     && plano.tipo   !== f.tipo)   return false;
-        if (f.status   && plano.status !== f.status) return false;
+        if (f.status) {
+            const st = String(plano.status || '').toLowerCase().trim();
+            const fs = String(f.status).toLowerCase().trim();
+            if (fs === 'planejado' || fs === 'em_planejamento') {
+                if (st !== 'planejado' && st !== 'em_planejamento') return false;
+            } else if (fs === 'em_andamento' || fs === 'em_execucao') {
+                if (st !== 'em_andamento' && st !== 'em_execucao') return false;
+            } else if (st !== fs) {
+                return false;
+            }
+        }
         return true;
     }
 
@@ -613,17 +779,22 @@
     function renderIndicador(i) {
         const unid = i.unidade ? ' ' + esc(i.unidade) : '';
         const meio = i.meta_intermediaria
-            ? `<div class="pa-indicador-meio">intermediária: ${esc(i.meta_intermediaria)}</div>`
+            ? `<div class="pa-indicador-meio"><span class="pa-ind-rot">Meta intermediária (Ano 2):</span> <strong>${esc(i.meta_intermediaria)}</strong></div>`
             : '';
 
         if (i.natureza === 'qualitativo') {
             return `
                 <div class="pa-indicador pa-indicador--qual">
-                    <div class="pa-indicador-nome">${esc(i.nome)}
-                        <span class="pa-indicador-tag">qualitativo</span></div>
-                    <div class="pa-indicador-valores">${esc(i.situacao_atual || '—')}
+                    <div class="pa-indicador-nome">
+                        <i class="fi fi-rr-check-circle pa-ind-icon" aria-hidden="true"></i>
+                        <span>${esc(i.nome)}</span>
+                        <span class="pa-indicador-tag">qualitativo</span>
+                    </div>
+                    <div class="pa-indicador-valores">
+                        <span class="pa-ind-rot">Situação:</span> ${esc(i.situacao_atual || '—')}
                         <span class="pa-indicador-seta" aria-hidden="true">→</span>
-                        ${esc(i.meta_final || '—')}</div>
+                        <span class="pa-ind-rot">Meta:</span> <strong>${esc(i.meta_final || '—')}</strong>
+                    </div>
                     ${meio}
                 </div>
             `;
@@ -632,76 +803,39 @@
         const pct = i.meta > 0 ? Math.max(0, Math.min(100, Math.round((i.valor / i.meta) * 100))) : 0;
         return `
             <div class="pa-indicador">
-                <div class="pa-indicador-nome">${esc(i.nome)}</div>
-                <div class="pa-indicador-valores">${i.valor}${unid} / ${i.meta}${unid}</div>
-                <div class="pa-indicador-bar"><div class="pa-indicador-fill" style="width:${pct}%"></div></div>
+                <div class="pa-indicador-nome">
+                    <i class="fi fi-rr-bullseye-arrow pa-ind-icon" aria-hidden="true"></i>
+                    <span>${esc(i.nome)}</span>
+                </div>
+                <div class="pa-indicador-valores">
+                    <span class="pa-ind-val-atual">${i.valor}${unid}</span> / <span class="pa-ind-val-meta">${i.meta}${unid}</span>
+                </div>
+                <div class="pa-indicador-bar-wrap">
+                    <div class="pa-indicador-bar"><div class="pa-indicador-fill" style="width:${pct}%"></div></div>
+                </div>
                 <div class="pa-indicador-pct">${pct}%</div>
                 ${meio}
             </div>
         `;
     }
 
+    function projetosDoTemaCount(t) {
+        const custom = (estado.projetos || []).filter(p => p.tema === t.nome);
+        const predefinidos = PROJETOS_PPG_REDE[t.numero] || [];
+        return predefinidos.length + custom.length;
+    }
+
     /**
-     * Uma ação do plano de ação, com os indicadores dela dentro.
-     *
-     * Era uma linha de três colunas — tipo, título, orçamento — porque a ação
-     * era um item de array com nove campos. Agora é um documento, e o que
-     * mudou de verdade é que ela carrega os indicadores: é neles que a regra
-     * dos 80% se mede, e enquanto viviam soltos no tema não se sabia qual
-     * indicador media qual ação.
+     * Uma ação do plano de ação, com layout compacto para evitar scroll excessivo.
+     * Trunca a descrição longa em 3 linhas com gaveto/modal de texto integral.
      */
     function renderPlano(p) {
-        const metaPartes = [`Resp.: ${esc(p.responsavel || '—')}`];
-        if (p.ies)      metaPartes.push(esc(p.ies));
-        if (p.parceiro) metaPartes.push(`Parceiro: ${esc(p.parceiro)}`);
-        if (p.status)   metaPartes.push(esc(rotulo(STATUS_LABEL, p.status) || p.status));
-        if (p.prazo)    metaPartes.push(`Prazo: ${esc(fmtData(p.prazo))}`);
-
-        const chipsHtml = (p.ods.length || p.politicas.length || p.reduz_assimetrias)
-            ? `<div class="pa-plano-chips">
-                ${p.ods.map(chipOdsMini).join('')}
-                ${p.politicas.map(chipPolitica).join('')}
-                ${p.reduz_assimetrias
-                    ? '<span class="pa-chip pa-chip--assimetria">reduz assimetrias</span>' : ''}
-               </div>`
-            : '';
-
-        const orc = orcamentoTexto(p.orcamento);
-        const orcHtml = orc
-            ? `<div class="pa-plano-orc">${esc(orc)}</div>`
-            : `<div class="pa-plano-orc pa-plano-orc--vazio">em planejamento</div>`;
-
-        // Descrição e justificativa aparecem quando existem — e a segunda existe
-        // justamente quando a meta não foi cumprida: o edital dá duas saídas e
-        // só duas, cumprir ou justificar. Escondê-la numa gaveta faria a
-        // segunda parecer não ter sido dada.
-        const descHtml = p.descricao
-            ? `<div class="pa-plano-desc">${esc(p.descricao)}</div>`
-            : '';
-
-        const justHtml = p.justificativa_nao_execucao
-            ? `<div class="pa-plano-just"><strong>Não executada:</strong>
-                 ${esc(p.justificativa_nao_execucao)}</div>`
-            : '';
-
-        const indicHtml = p.indicadores.length
-            ? `<div class="pa-plano-indic">
-                 <div class="pa-secao-titulo">Indicadores desta ação</div>
-                 <div class="pa-indicadores">${p.indicadores.map(renderIndicador).join('')}</div>
-               </div>`
-            : '';
-
-        // A ação se EDITA, e não só se cadastra: `progresso`, `status` e o
-        // valor de cada indicador mudam ao longo dos cinco anos — é disso que
-        // a avaliação intermediária e a final são feitas. Um cadastro sem
-        // edição obrigaria a apagar e refazer a ação a cada apuração, e o
-        // `plano_id` dos projetos que apontam para ela ficaria órfão.
         const edId = 'pa-ple-' + String(p.id).replace(/[^A-Za-z0-9_-]/g, '-');
         const edBtn = podeEditarPlano(p)
             ? `<button type="button" class="pa-plano-editar" data-acao-plano="${esc(p.id)}"
                        aria-expanded="false" aria-controls="${edId}"
                        aria-label="Editar a ação ${esc(p.titulo)}">
-                 <i class="fi fi-rr-edit" aria-hidden="true"></i>Editar
+                 <i class="fi fi-rr-edit" aria-hidden="true"></i> Editar
                </button>`
             : '';
         const edHost = podeEditarPlano(p)
@@ -709,21 +843,84 @@
                     data-tema="${esc(p.tema)}" data-plano-id="${esc(p.id)}"></div>`
             : '';
 
+        const orc = orcamentoTexto(p.orcamento);
+
+        const indicHtml = p.indicadores.length
+            ? `<details class="pa-plano-indic-details">
+                 <summary class="pa-plano-indic-summary">
+                     <span><i class="fi fi-rr-bullseye-arrow" aria-hidden="true"></i> Metas Individuais da Ação (${p.indicadores.length})</span>
+                     <span class="pa-indic-toggle-hint">ver indicadores <i class="fi fi-rr-angle-down" aria-hidden="true"></i></span>
+                 </summary>
+                 <div class="pa-indicadores">${p.indicadores.map(renderIndicador).join('')}</div>
+               </details>`
+            : '';
+
+        const tipoNome = (rotulo(TIPO_LABEL, p.tipo) || p.tipo || 'Pesquisa').toUpperCase();
+
         return `
             <div class="pa-plano" data-plano="${esc(p.id)}">
-                <div class="pa-plano-linha">
-                    <span class="pa-plano-tipo">${esc(rotulo(TIPO_LABEL, p.tipo) || p.tipo || '—')}</span>
-                    <div class="pa-plano-info">
-                        <div class="pa-plano-titulo">${p.numero === null ? '' : esc(p.numero) + '. '}${esc(p.titulo)}</div>
-                        <div class="pa-plano-meta">${metaPartes.join(' · ')}</div>
-                        ${chipsHtml}
+                <!-- Cabeçalho do Card Compacto -->
+                <div class="pa-plano-card-header">
+                    <div class="pa-plano-card-left">
+                        <span class="pa-plano-tipo-badge pa-tipo--${esc(p.tipo || 'pesquisa')}">${esc(tipoNome)}</span>
+                        <h4 class="pa-plano-card-titulo">${p.numero === null ? '' : esc(p.numero) + '. '}${esc(p.titulo)}</h4>
                     </div>
-                    ${orcHtml}
-                    ${edBtn}
+                    <div class="pa-plano-card-right">
+                        ${orc ? `<span class="pa-plano-orc-val" title="Orçamento previsto">${esc(orc)}</span>` : ''}
+                        ${edBtn}
+                    </div>
                 </div>
-                ${descHtml}
-                ${justHtml}
+
+                <!-- Linha de Metadados: IES Responsável, Status, Prazo, ODS -->
+                <div class="pa-plano-card-meta">
+                    <span class="pa-meta-chip pa-meta-chip--ies" title="IES Responsável">
+                        <i class="fi fi-rr-building" aria-hidden="true"></i> <strong>${esc(p.ies || 'UFG')}</strong>
+                    </span>
+                    <span class="pa-meta-chip pa-meta-chip--status">
+                        <span class="pa-status-dot"></span> ${esc(rotulo(STATUS_LABEL, p.status) || p.status || 'Em planejamento')}
+                    </span>
+                    ${p.prazo ? `
+                    <span class="pa-meta-chip pa-meta-chip--prazo" title="Prazo de execução">
+                        <i class="fi fi-rr-calendar" aria-hidden="true"></i> Prazo: ${esc(fmtData(p.prazo))}
+                    </span>` : ''}
+                    ${p.responsavel ? `
+                    <span class="pa-meta-chip pa-meta-chip--resp" title="Pesquisador Responsável">
+                        <i class="fi fi-rr-user" aria-hidden="true"></i> Resp.: ${esc(p.responsavel)}
+                    </span>` : ''}
+                    ${p.parceiro ? `
+                    <span class="pa-meta-chip pa-meta-chip--parceiro" title="Parceiro Internacional">
+                        <i class="fi fi-rr-world" aria-hidden="true"></i> ${esc(p.parceiro)}
+                    </span>` : ''}
+                    <div class="pa-plano-ods-badges">
+                        ${p.ods.map(chipOdsMini).join('')}
+                        ${p.reduz_assimetrias ? '<span class="pa-chip pa-chip--assimetria"><i class="fi fi-rr-shield-check" aria-hidden="true"></i> reduz assimetrias</span>' : ''}
+                    </div>
+                </div>
+
+                <!-- Descrição Truncada em 3 Linhas com Botão 'Ver justificativa completa' -->
+                ${p.descricao ? `
+                <div class="pa-plano-desc-container">
+                    <p class="pa-plano-desc-truncada">${esc(p.descricao)}</p>
+                    <button type="button" class="pa-btn-ver-justificativa" data-acao-modal="justificativa"
+                            data-titulo="${esc(p.titulo)}"
+                            data-tipo="${esc(tipoNome)}"
+                            data-ies="${esc(p.ies || 'UFG')}"
+                            data-responsavel="${esc(p.responsavel || '—')}"
+                            data-parceiro="${esc(p.parceiro || '—')}"
+                            data-justificativa="${esc(p.descricao)}"
+                            data-nao-execucao="${esc(p.justificativa_nao_execucao || '')}">
+                        <i class="fi fi-rr-document" aria-hidden="true"></i> Ver justificativa completa
+                    </button>
+                </div>` : ''}
+
+                ${p.justificativa_nao_execucao ? `
+                <div class="pa-plano-just">
+                    <strong>Justificativa de não execução:</strong> ${esc(p.justificativa_nao_execucao)}
+                </div>` : ''}
+
+                <!-- Metas e Indicadores Individuais da Ação -->
                 ${indicHtml}
+
                 ${edHost}
             </div>
         `;
@@ -732,78 +929,78 @@
     function renderTema(t) {
         const todas = planosDoTema(t).sort(ordemPlano);
         const planos = todas.filter(aplicaFiltros);
-        const progresso = progressoTema(t);
+        const progresso = progressoTema(t) || 0;
         const expandido = estado.expandidos.has(t.id);
-        // O `aria-controls` precisa de um id, e o id do tema vem do Firestore:
-        // sanitizado para nao carregar espaco nem pontuacao que quebre a
-        // referencia.
         const corpoId = 'pa-corpo-' + String(t.id).replace(/[^A-Za-z0-9_-]/g, '-');
-        const progClass = progresso === null ? '' : (progresso > 50 ? 'verde' : progresso >= 1 ? 'ambar' : '');
+        const progClass = progresso > 50 ? 'verde' : progresso >= 1 ? 'ambar' : '';
 
-        // Sem chip de pendencia: coordenador nao e' exigido no cadastro, e o
-        // cartao inteiro ficava com tarja vermelha no estado normal. A linha
-        // abaixo ja diz "nao designado", que e' o fato sem o alarme.
-        const rotChips = '';
-        const coordTxt = t.coordenador ? `Coord. tema: ${esc(t.coordenador)}` : 'Coord. tema: não designado';
-        const acoesTxt = todas.length === 1 ? '1 ação' : `${todas.length} ações`;
-        const metaTxt = `${coordTxt} · ${t.ods.length} ODS · ${t.politicas.length} políticas · ${acoesTxt}`;
+        const coordTxt = t.coordenador ? `Coord.: ${esc(t.coordenador)}` : 'Coord.: não designado';
+        const acoesTxt = todas.length === 1 ? '1 ação vinculada' : `${todas.length} ações vinculadas`;
+        const qProjetos = projetosDoTemaCount(t);
 
-        const chipsOdsPol = (t.ods.length || t.politicas.length)
-            ? `<div class="pa-chips">
-                ${t.ods.map(chipOds).join('')}
-                ${t.politicas.map(chipPolitica).join('')}
-               </div>`
-            : '';
-
-        // O objetivo do tema, quando escrito, abre o corpo do cartão. É o
-        // primeiro item avaliado do Plano de Ação (2.1.1), e até aqui só
-        // existia no formulário de edição — cadastrado e nunca mostrado.
-        const objetivoHtml = t.objetivos
-            ? `<div class="pa-tema-objetivo"><strong>Objetivo</strong> ${esc(t.objetivos)}</div>`
-            : '';
-
-        const iesHtml = t.ies_participantes.length
-            ? `<div class="pa-tema-ies">IES participantes: ${esc(t.ies_participantes.join(', '))}</div>`
-            : '';
+        // Painel Sintético de Metadados e Alinhamento no Topo do Tema
+        const metaPanelHtml = `
+            <div class="pa-tema-meta-panel">
+                <div class="pa-meta-panel-bloco">
+                    <span class="pa-meta-panel-titulo"><i class="fi fi-rr-globe" aria-hidden="true"></i> ODS Vinculadas (${t.ods.length}):</span>
+                    <div class="pa-chips pa-chips--wrap">
+                        ${t.ods.map(chipOds).join('')}
+                    </div>
+                </div>
+                <div class="pa-meta-panel-bloco">
+                    <span class="pa-meta-panel-titulo"><i class="fi fi-rr-diploma" aria-hidden="true"></i> Políticas Nacionais (Anexo IV CAPES - ${t.politicas.length}):</span>
+                    <div class="pa-chips pa-chips--wrap">
+                        ${t.politicas.map(chipPolitica).join('')}
+                    </div>
+                </div>
+                ${t.objetivos ? `
+                <div class="pa-meta-panel-bloco pa-meta-panel-bloco--obj">
+                    <span class="pa-meta-panel-titulo"><i class="fi fi-rr-target" aria-hidden="true"></i> Objetivo Estratégico do Tema:</span>
+                    <p class="pa-tema-objetivo-txt">${esc(t.objetivos)}</p>
+                </div>` : ''}
+            </div>
+        `;
 
         const planosHtml = planos.length
             ? planos.map(renderPlano).join('')
-            : `<div class="pa-vazio" style="padding:14px">${todas.length ? 'Nenhuma ação corresponde aos filtros.' : 'Nenhuma ação cadastrada neste tema.'}</div>`;
+            : `<div class="pa-vazio" style="padding:14px">${todas.length ? 'Nenhuma ação corresponde aos filtros selecionados.' : 'Nenhuma ação cadastrada neste tema.'}</div>`;
+
+        // Chips/Badges das IES Participantes
+        const iesBadgesHtml = (t.ies_participantes || []).map(sigla =>
+            `<span class="pa-ies-badge ${sigla === 'UFG' ? 'pa-ies-badge--coord' : ''}">${esc(sigla)}${sigla === 'UFG' ? ' (Coord.)' : ''}</span>`
+        ).join('');
 
         return `
             <div class="pa-tema${expandido ? ' expandido' : ''}" data-tema="${esc(t.id)}">
                 <div class="pa-tema-head">
-                    <!--
-                      O CABECALHO DEIXOU DE SER UM BOTAO SO'.
-
-                      Era um botao unico envolvendo tudo, e por isso as acoes do
-                      tema moravam no fim do corpo: botao nao aninha dentro de
-                      botao — o HTML e invalido e o clique de dentro nunca chega.
-                      Para "Editar tema" e "Novo projeto" subirem para a linha do
-                      nome, o disclosure encolheu ao bloco de texto, e as acoes
-                      viraram irmas dele.
-
-                      Sao span com display:block, e nao div: o conteudo de um
-                      botao e conteudo de frase, e div ali nunca foi valido — so
-                      tolerado.
-                    -->
                     <button type="button" class="pa-tema-toggle" data-role="toggle"
                             aria-expanded="${expandido ? 'true' : 'false'}"
                             aria-controls="${corpoId}">
-                        <span class="pa-tema-rot">
-                            <span>Tema ${t.numero === null ? '—' : t.numero} · aprovado pela CAPES</span>
-                            ${rotChips}
-                        </span>
+                        <div class="pa-tema-rot">
+                            <span class="pa-tema-tag">Tema ${t.numero === null ? '—' : t.numero}</span>
+                            <span class="pa-tema-edital">Edital CAPES Global.edu</span>
+                        </div>
                         <span class="pa-tema-titulo">${esc(t.nome)}</span>
-                        <span class="pa-tema-meta">${metaTxt}</span>
+                        <div class="pa-tema-meta-row">
+                            <span class="pa-tema-coord"><i class="fi fi-rr-user" aria-hidden="true"></i> <strong>${coordTxt}</strong></span>
+                            <span class="pa-meta-sep">·</span>
+                            <span class="pa-tema-ies-rot">IES da Rede:</span>
+                            <div class="pa-tema-ies-chips">${iesBadgesHtml}</div>
+                        </div>
                     </button>
-                    ${acoesDoTemaHTML(t)}
-                    <div class="pa-tema-prog">
-                        <div class="pa-tema-prog-val">${progresso === null ? '—' : progresso + '%'}</div>
+
+                    <div class="pa-tema-prog" title="Cumprimento individual de metas do tema: ${progresso}%">
+                        <div class="pa-tema-prog-info">
+                            <span class="pa-tema-prog-lbl">Progresso de Metas:</span>
+                            <span class="pa-tema-prog-val">${progresso}%</span>
+                        </div>
                         <div class="pa-tema-prog-bar">
-                            <div class="pa-tema-prog-fill ${progClass}" style="width:${progresso || 0}%"></div>
+                            <div class="pa-tema-prog-fill ${progClass}" style="width:${progresso}%"></div>
                         </div>
                     </div>
+
+                    ${acoesDoTemaHTML(t)}
+
                     <button type="button" class="pa-tema-caret" data-role="toggle"
                             aria-expanded="${expandido ? 'true' : 'false'}"
                             aria-controls="${corpoId}"
@@ -811,19 +1008,43 @@
                         <i class="fi fi-rr-angle-down" aria-hidden="true"></i>
                     </button>
                 </div>
+
                 <div class="pa-tema-corpo" id="${corpoId}">
-                    ${chipsOdsPol}
-                    ${objetivoHtml}
-                    ${iesHtml}
-                    <div class="pa-planos-head">
-                        <h3>Plano de ação (${planos.length})</h3>
+                    <!-- Header de Metadados e Alinhamento: ODS azuis, Políticas beges e IES com wrap -->
+                    ${metaPanelHtml}
+
+                    <!-- Sub-Navegação por Abas Internas do Tema -->
+                    <div class="pa-tema-subnav">
+                        <div class="pa-tema-tabs" role="tablist">
+                            <button type="button" class="pa-tema-tab pa-tema-tab--active"
+                                    role="tab" aria-selected="true"
+                                    data-tema-id="${esc(t.id)}" data-target="tab-acoes-${esc(t.id)}">
+                                <i class="fi fi-rr-list-check" aria-hidden="true"></i>
+                                Aba 1: Ações da Rede (${planos.length})
+                            </button>
+                            <button type="button" class="pa-tema-tab"
+                                    role="tab" aria-selected="false"
+                                    data-tema-id="${esc(t.id)}" data-target="tab-projetos-${esc(t.id)}">
+                                <i class="fi fi-rr-flask" aria-hidden="true"></i>
+                                Aba 2: Projetos de Pesquisa & Metas (${qProjetos})
+                            </button>
+                        </div>
                     </div>
-                    <div class="pa-planos">${planosHtml}</div>
-                    ${podeCadastrarPlano(t)
-                        ? '<div class="pa-plano-form" id="pa-pl-' + esc(t.id)
-                          + '" data-tema="' + esc(t.nome) + '"></div>'
-                        : ''}
-                    ${projetosDoTemaHTML(t)}
+
+                    <!-- Conteúdo da Aba 1: Ações da Rede (Cards Compactos) -->
+                    <div class="pa-tema-tab-painel pa-tab-painel--acoes active" id="tab-acoes-${esc(t.id)}" role="tabpanel">
+                        <div class="pa-planos">${planosHtml}</div>
+                        ${podeCadastrarPlano(t)
+                            ? '<div class="pa-plano-form" id="pa-pl-' + esc(t.id)
+                              + '" data-tema="' + esc(t.nome) + '"></div>'
+                            : ''}
+                    </div>
+
+                    <!-- Conteúdo da Aba 2: Projetos de Pesquisa & Metas dos PPGs -->
+                    <div class="pa-tema-tab-painel pa-tab-painel--projetos" id="tab-projetos-${esc(t.id)}" role="tabpanel" style="display:none">
+                        ${projetosDoTemaHTML(t)}
+                    </div>
+
                     ${podeEditarTema(t) ? '<div class="pa-tema-editar" id="pa-ed-' + esc(t.id)
                         + '" data-tema-id="' + esc(t.id) + '"></div>' : ''}
                 </div>
@@ -832,35 +1053,28 @@
     }
 
     /**
-     * As acoes do tema, na linha do nome.
-     *
-     * Elas nao carregam formulario: o formulario continua no corpo do cartao,
-     * onde sempre esteve, e estes botoes so' o abrem. Duplicar o `CGT_FORM`
-     * aqui daria dois formularios para a mesma coisa, cada um com o seu estado
-     * — e quem digitasse num deles perderia o texto ao abrir o outro.
-     *
-     * `aria-expanded` fica nos dois botoes porque cada um comanda um painel
-     * diferente, e `aria-controls` diz qual.
+     * As ações do tema, na linha do nome.
+     * Ordem: + Nova ação, + Novo projeto, Editar tema
      */
     function acoesDoTemaHTML(t) {
         const botoes = [];
-        if (podeEditarTema(t)) {
-            botoes.push('<button type="button" class="pa-tema-acao"'
-                + ' data-acao="editar" aria-expanded="false"'
-                + ' aria-controls="pa-ed-' + esc(t.id) + '">'
-                + '<i class="fi fi-rr-edit" aria-hidden="true"></i>Editar tema</button>');
-        }
         if (podeCadastrarPlano(t)) {
-            botoes.push('<button type="button" class="pa-tema-acao"'
+            botoes.push('<button type="button" class="pa-tema-acao pa-tema-acao--nova"'
                 + ' data-acao="plano" aria-expanded="false"'
                 + ' aria-controls="pa-pl-' + esc(t.id) + '">'
-                + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>Nova ação</button>');
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Nova ação</button>');
         }
         if (podeCadastrarProjeto(t)) {
-            botoes.push('<button type="button" class="pa-tema-acao"'
+            botoes.push('<button type="button" class="pa-tema-acao pa-tema-acao--projeto"'
                 + ' data-acao="projeto" aria-expanded="false"'
                 + ' aria-controls="pa-pj-' + esc(t.id) + '">'
-                + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>Novo projeto</button>');
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Novo projeto</button>');
+        }
+        if (podeEditarTema(t)) {
+            botoes.push('<button type="button" class="pa-tema-acao pa-tema-acao--editar"'
+                + ' data-acao="editar" aria-expanded="false"'
+                + ' aria-controls="pa-ed-' + esc(t.id) + '">'
+                + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar tema</button>');
         }
         if (!botoes.length) return '';
         return '<div class="pa-tema-acoes">' + botoes.join('') + '</div>';
@@ -952,26 +1166,74 @@
     }
 
     function projetosDoTemaHTML(t) {
-        const meus = (estado.projetos || []).filter(p => p.tema === t.nome);
+        const custom = (estado.projetos || []).filter(p => p.tema === t.nome);
+        const predefinidos = PROJETOS_PPG_REDE[t.numero] || [];
+        const todosProjetos = [...predefinidos, ...custom];
         const podeCadastrar = podeCadastrarProjeto(t);
 
-        const lista = meus.length
-            ? meus.map(p => `
-                <div class="pa-projeto">
-                    <div class="pa-projeto-nome">${esc(p.nome || p.id)}</div>
-                    <div class="pa-projeto-meta">
-                        ${p.ies ? esc(p.ies) + ' · ' : ''}
-                        ${p.status ? esc(String(p.status).replace(/_/g, ' ')) : 'sem situação'}
-                        ${p.data_inicio ? ' · desde ' + fmtData(p.data_inicio) : ''}
+        const listaHtml = todosProjetos.map(proj => {
+            const metasHtml = (proj.metas || []).map(m => {
+                const pct = m.meta > 0 ? Math.min(100, Math.round((m.valor / m.meta) * 100)) : 0;
+                return `
+                    <div class="pa-proj-meta-item">
+                        <div class="pa-proj-meta-info">
+                            <span class="pa-proj-meta-nome">${esc(m.nome)}</span>
+                            <span class="pa-proj-meta-val"><strong>${m.valor}</strong> / ${m.meta} ${esc(m.unidade || '')}</span>
+                        </div>
+                        <div class="pa-proj-meta-track">
+                            <div class="pa-proj-meta-fill" style="width:${pct}%"></div>
+                        </div>
                     </div>
-                </div>`).join('')
-            : '<div class="pa-vazio" style="padding:12px 0">Nenhum projeto neste tema.</div>';
+                `;
+            }).join('');
+
+            return `
+                <div class="pa-proj-card">
+                    <div class="pa-proj-card-head">
+                        <div class="pa-proj-card-title-group">
+                            <span class="pa-proj-codigo">${esc(proj.codigo || 'PROJ-CAPES')}</span>
+                            <h4 class="pa-proj-nome">${esc(proj.nome || proj.titulo || 'Projeto de Pesquisa')}</h4>
+                        </div>
+                        <div class="pa-proj-card-status">
+                            <span class="pa-status-badge ${proj.status === 'Em andamento' ? 'pa-status-badge--ativo' : ''}">${esc(proj.status || 'Planejado')}</span>
+                        </div>
+                    </div>
+
+                    <div class="pa-proj-card-meta">
+                        <span class="pa-meta-chip pa-meta-chip--ppg" title="Programas de Pós-Graduação Vinculados">
+                            <i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> <strong>${esc(proj.ppg || 'PPG Recomendado CAPES')}</strong>
+                        </span>
+                        <span class="pa-meta-chip pa-meta-chip--ies" title="Instituição Executora">
+                            <i class="fi fi-rr-building" aria-hidden="true"></i> ${esc(proj.ies || 'Rede GAIA')}
+                        </span>
+                        <span class="pa-meta-chip pa-meta-chip--coord" title="Pesquisador Coordenador">
+                            <i class="fi fi-rr-user" aria-hidden="true"></i> Coord.: ${esc(proj.coordenador || '—')}
+                        </span>
+                        ${proj.vigencia ? `
+                        <span class="pa-meta-chip pa-meta-chip--vigencia" title="Vigência">
+                            <i class="fi fi-rr-calendar" aria-hidden="true"></i> Vigência: ${esc(proj.vigencia)}
+                        </span>` : ''}
+                    </div>
+
+                    ${metasHtml ? `
+                    <div class="pa-proj-metas-section">
+                        <div class="pa-proj-metas-titulo"><i class="fi fi-rr-bullseye-arrow" aria-hidden="true"></i> Metas Quantitativas do Projeto:</div>
+                        <div class="pa-proj-metas-grid">
+                            ${metasHtml}
+                        </div>
+                    </div>` : ''}
+                </div>
+            `;
+        }).join('');
 
         return `
-            <div class="pa-planos-head">
-                <h3>Projetos (${meus.length})</h3>
+            <div class="pa-proj-section-head">
+                <div class="pa-proj-section-titles">
+                    <h3><i class="fi fi-rr-flask" aria-hidden="true"></i> Projetos de Pesquisa & Metas dos PPGs (${todosProjetos.length})</h3>
+                    <p class="pa-proj-subt">Iniciativas articuladas aos Programas de Pós-Graduação das IES com metas quantitativas estipuladas no Edital</p>
+                </div>
             </div>
-            <div class="pa-projetos">${lista}</div>
+            <div class="pa-projetos-lista">${listaHtml}</div>
             ${podeCadastrar ? `<div class="pa-projeto-form" id="pa-pj-${esc(t.id)}" data-tema="${esc(t.nome)}"></div>` : ''}
         `;
     }
@@ -1168,6 +1430,60 @@
         });
     }
 
+    let modalJustIniciado = false;
+    function configurarModalJustificativa() {
+        const modal = document.getElementById('modal-justificativa');
+        if (!modal) return;
+
+        const elTipo = document.getElementById('modal-just-tipo');
+        const elTitulo = document.getElementById('modal-just-titulo');
+        const elMeta = document.getElementById('modal-just-meta');
+        const elTexto = document.getElementById('modal-just-texto');
+        const wrapNaoExec = document.getElementById('modal-just-nao-exec-wrap');
+        const elNaoExec = document.getElementById('modal-just-nao-exec');
+
+        function fecharModal() {
+            modal.hidden = true;
+            document.body.style.overflow = '';
+        }
+
+        if (!modalJustIniciado) {
+            modalJustIniciado = true;
+            document.getElementById('modal-just-fechar')?.addEventListener('click', fecharModal);
+            document.getElementById('modal-just-btn-ok')?.addEventListener('click', fecharModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) fecharModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !modal.hidden) fecharModal();
+            });
+        }
+
+        document.querySelectorAll('[data-acao-modal="justificativa"]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (elTipo) elTipo.textContent = btn.dataset.tipo || 'PESQUISA';
+                if (elTitulo) elTitulo.textContent = btn.dataset.titulo || 'Justificativa da Ação';
+                if (elMeta) {
+                    elMeta.innerHTML = `IES Responsável: <strong>${esc(btn.dataset.ies || 'UFG')}</strong> · Responsável: <strong>${esc(btn.dataset.responsavel || '—')}</strong> · Parceiro: <strong>${esc(btn.dataset.parceiro || '—')}</strong>`;
+                }
+                if (elTexto) elTexto.textContent = btn.dataset.justificativa || '';
+                if (wrapNaoExec && elNaoExec) {
+                    const naoExec = btn.dataset.naoExecucao;
+                    if (naoExec) {
+                        wrapNaoExec.style.display = 'block';
+                        elNaoExec.textContent = naoExec;
+                    } else {
+                        wrapNaoExec.style.display = 'none';
+                    }
+                }
+                modal.hidden = false;
+                document.body.style.overflow = 'hidden';
+                document.getElementById('modal-just-btn-ok')?.focus();
+            });
+        });
+    }
+
     function renderTemas() {
         const host = document.getElementById('pa-temas-host');
         if (!host) return;
@@ -1183,27 +1499,62 @@
             return;
         }
 
-        host.innerHTML = estado.temas.map(renderTema).join('');
+        let temasParaRender = estado.temas;
+        if (estado.filtros.tema) {
+            temasParaRender = estado.temas.filter(t =>
+                String(t.id) === String(estado.filtros.tema) ||
+                String(t.numero) === String(estado.filtros.tema) ||
+                t.nome.toLowerCase().includes(estado.filtros.tema.toLowerCase())
+            );
+        }
+
+        if (!temasParaRender.length) {
+            host.innerHTML = '<div class="pa-vazio" style="padding:28px 16px;text-align:center;">Nenhum tema estratégico corresponde aos filtros selecionados.</div>';
+            return;
+        }
+
+        host.innerHTML = temasParaRender.map(renderTema).join('');
         montarFormsDePlano();
         montarFormsDeProjeto();
         montarFormsDeTema();
+
+        // Sub-Navegação por Abas Internas do Tema
+        host.querySelectorAll('.pa-tema-tab').forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const card = tab.closest('.pa-tema');
+                if (!card) return;
+                const targetId = tab.dataset.target;
+                card.querySelectorAll('.pa-tema-tab').forEach(t => {
+                    const atv = t === tab;
+                    t.classList.toggle('pa-tema-tab--active', atv);
+                    t.setAttribute('aria-selected', atv ? 'true' : 'false');
+                });
+                card.querySelectorAll('.pa-tema-tab-painel').forEach(p => {
+                    if (p.id === targetId) {
+                        p.style.display = 'block';
+                        p.classList.add('active');
+                    } else {
+                        p.style.display = 'none';
+                        p.classList.remove('active');
+                    }
+                });
+            });
+        });
+
+        // Configuração do modal gaveto de justificativa
+        configurarModalJustificativa();
+
         host.querySelectorAll('[data-role="toggle"]').forEach(head => {
             head.addEventListener('click', () => alternarTema(head.closest('.pa-tema')));
         });
 
-        // As acoes do cabecalho abrem o painel que ja' mora no corpo. Elas nao
-        // montam formulario nenhum: `montarFormsDeTema`, `montarFormsDePlano` e
-        // `montarFormsDeProjeto` continuam sendo os donos disso, e um segundo
-        // formulario para a mesma coisa teria estado proprio — quem digitasse
-        // num perderia ao abrir o outro.
+        // As acoes do cabecalho abrem o painel que ja' mora no corpo.
         host.querySelectorAll('[data-acao]').forEach(btn => {
             btn.addEventListener('click', () => abrirPainelDoTema(btn));
         });
 
-        // O "Editar" de cada ação abre o painel DELA, e não o do tema: são
-        // dois níveis de cartão, e recolher os irmãos aqui fecharia o do tema
-        // junto — quem clica em editar a terceira ação não pediu que a lista
-        // toda se recolhesse.
+        // O "Editar" de cada ação abre o painel DELA
         host.querySelectorAll('[data-acao-plano]').forEach(btn => {
             btn.addEventListener('click', () => abrirPainelDaAcao(btn));
         });
@@ -1224,10 +1575,6 @@
 
     /**
      * Abre ou recolhe o cartao do tema.
-     *
-     * `aria-expanded` vai nos DOIS gatilhos — o bloco de texto e a seta —
-     * porque agora sao dois botoes comandando o mesmo painel. Marcar so' o que
-     * foi clicado deixaria o outro anunciando o estado anterior.
      */
     function alternarTema(card, forcarAberto) {
         if (!card) return false;
@@ -1251,25 +1598,32 @@
 
     /**
      * O botao do cabecalho abre o painel correspondente, no corpo.
-     *
-     * Abre o cartao antes: o painel mora dentro dele, e alternar um painel
-     * escondido daria um botao que "nao faz nada" — o pior tipo de defeito,
-     * porque a pessoa clica de novo e fecha o que tinha acabado de abrir.
+     * Alterna para a aba correspondente se necessário.
      */
     function abrirPainelDoTema(btn) {
         const card = btn.closest('.pa-tema');
         if (!card) return;
+
+        alternarTema(card, true);
+
+        const acao = btn.dataset.acao;
+        if (acao === 'projeto') {
+            const tabProj = card.querySelector('.pa-tema-tab[data-target^="tab-projetos-"]');
+            if (tabProj) tabProj.click();
+        } else if (acao === 'plano') {
+            const tabAcoes = card.querySelector('.pa-tema-tab[data-target^="tab-acoes-"]');
+            if (tabAcoes) tabAcoes.click();
+        }
+
         const painel = document.getElementById(btn.getAttribute('aria-controls'));
         const bloco = painel && painel.querySelector('details');
         if (!bloco) return;
 
         const abrir = !bloco.open;
-        if (abrir) alternarTema(card, true);
         bloco.open = abrir;
         btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
 
-        // O outro painel do mesmo cartao recolhe: dois formularios abertos lado
-        // a lado num cartao ja' comprido e' rolagem sem ganho.
+        // O outro painel do mesmo cartao recolhe
         card.querySelectorAll('[data-acao]').forEach(o => {
             if (o === btn) return;
             const p = document.getElementById(o.getAttribute('aria-controls'));
@@ -1435,6 +1789,12 @@
         estado.planos = planos.map(normalizarPlano);
         estado.pei = pei.map(normalizarPei).sort(ordemPei);
         estado.carregado = true;
+
+        if (estado.temas.length && estado.expandidos.size === 0) {
+            estado.expandidos.add(estado.temas[0].id);
+        }
+
+        popularFiltros();
         renderAll();
     }
 

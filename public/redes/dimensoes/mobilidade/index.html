@@ -14,7 +14,9 @@
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
-    <link rel="stylesheet" href="/assets/css/telas.css">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=2">
+    <link rel="stylesheet" href="/assets/css/convenios.css?v=3">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=9">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
@@ -26,17 +28,190 @@
     <script defer src="/assets/js/callables.js"></script>
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
-    <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
+    <script defer src="/assets/js/dimensoes-taxonomia.js?v=3"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 <main id="conteudo" class="tl-main cg-main-amplo">
-    <section class="tl-secao" id="dm-indicadores"></section>
-    <section class="tl-secao tl-card" id="dm-diagnostico"></section>
-    <div id="dm-blocos"></div>
+    <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
+    <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
+
+    <!-- 1. Barra de Filtros do Topo (Mesma Linha) -->
+    <section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar mob-filtros-bar" id="mob-filtros-bar" aria-label="Filtros de Gestão de Mobilidade">
+        <div class="cv-filtros-row mob-filtros-row">
+            <div class="cv-filtro-grupo">
+                <label for="mob-filtro-ies"><i class="fi fi-rr-school" aria-hidden="true"></i> IES da Rede</label>
+                <select id="mob-filtro-ies" class="cv-select">
+                    <option value="">Todas as IES (6)</option>
+                    <option value="UFG">UFG</option>
+                    <option value="UNIFESP">UNIFESP</option>
+                    <option value="UFRRJ">UFRRJ</option>
+                    <option value="UNISC">UNISC</option>
+                    <option value="IF Goiano">IF Goiano</option>
+                    <option value="URCA">URCA</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo">
+                <label for="mob-filtro-fluxo"><i class="fi fi-rr-arrows-repeat" aria-hidden="true"></i> Sentido do Fluxo</label>
+                <select id="mob-filtro-fluxo" class="cv-select">
+                    <option value="">Todos os Fluxos (IN + OUT)</option>
+                    <option value="OUT">OUT — Saída (Brasileiro no Exterior)</option>
+                    <option value="IN">IN — Entrada (Estrangeiro no Brasil)</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo">
+                <label for="mob-filtro-continente"><i class="fi fi-rr-globe" aria-hidden="true"></i> Continente / Bloco</label>
+                <select id="mob-filtro-continente" class="cv-select">
+                    <option value="">Todos os Continentes / Blocos</option>
+                    <option value="EUROPA">Europa</option>
+                    <option value="AMERICA_LATINA_CARIBE">América Latina e Caribe</option>
+                    <option value="AMERICA_NORTE">América do Norte</option>
+                    <option value="AFRICA">África</option>
+                    <option value="OCEANIA">Oceania</option>
+                    <option value="ASIA">Ásia</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo mob-filtro-mod-grupo">
+                <label for="mob-filtro-modalidade"><i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> Modalidade de Bolsa</label>
+                <select id="mob-filtro-modalidade" class="cv-select">
+                    <option value="">Todas as Modalidades</option>
+                    <option value="Doutorado Sanduíche">Doutorado Sanduíche</option>
+                    <option value="Professor Visitante">Professor Visitante</option>
+                    <option value="Capacitação">Capacitação</option>
+                    <option value="Graduação Sanduíche">Graduação Sanduíche</option>
+                    <option value="Doutorado Pleno">Doutorado Pleno</option>
+                    <option value="Pós-Doutorado">Pós-Doutorado</option>
+                    <option value="Cátedra">Cátedra</option>
+                    <option value="Jovem Talento">Jovem Talento</option>
+                </select>
+            </div>
+            <div class="cv-filtros-acoes mob-filtros-acoes">
+                <div class="cv-chips-ativos" id="mob-chips-ativos"></div>
+                <button type="button" class="tb-btn cv-btn-limpar" id="mob-btn-limpar" style="display:none;">
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+                </button>
+                <span class="ioc-resumo-filtro-pill" id="mob-resumo-filtro">Rede GAIA · 3.912 Bolsas (Linha de Base)</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Primeira Linha: Fluxo e Modalidades de Bolsa (50% / 50%) -->
+    <div class="cv-row-2col ioc-row-2col">
+        <!-- Esquerda (50%): Gráfico de Barras — Mobilidade de Saída (OUT) vs Entrada (IN) entre as 6 IES -->
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-fluxo-ies">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-exchange" aria-hidden="true"></i>
+                        Mobilidade de Saída (OUT) vs Entrada (IN) por IES
+                    </h3>
+                    <p class="coop-card-sub" id="mob-fluxo-sub">
+                        Volume acumulado de bolsistas enviados ao exterior (OUT) e acolhidos no Brasil (IN) pelas 6 IES
+                    </p>
+                </div>
+                <div class="ioc-head-controls">
+                    <div class="ioc-metrica-switch" id="mob-fluxo-metrica-toggle" role="group" aria-label="Alternar métrica de fluxo">
+                        <button type="button" class="ioc-switch-btn active" data-metrica="bolsas">Bolsas Totais</button>
+                        <button type="button" class="ioc-switch-btn" data-metrica="capes">Bolsas CAPES</button>
+                        <button type="button" class="ioc-switch-btn" data-metrica="outras">Outras Agências</button>
+                    </div>
+                </div>
+            </div>
+            <div class="cv-chart-body" id="mob-chart-fluxo-ies"></div>
+            <div class="cv-ies-legend" id="mob-legenda-ies"></div>
+        </section>
+
+        <!-- Direita (50%): Gráfico de Rosca — Distribuição por Modalidade de Bolsa -->
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-modalidades">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-chart-pie-alt" aria-hidden="true"></i>
+                        Distribuição por Modalidade de Bolsa
+                    </h3>
+                    <p class="coop-card-sub">
+                        Participação por nível acadêmico e estágio de formação/pesquisa internacional
+                    </p>
+                </div>
+                <span class="cv-badge-meta" id="mob-badge-modalidades">16 modalidades</span>
+            </div>
+            <div class="cv-chart-body" id="mob-chart-modalidades"></div>
+        </section>
+    </div>
+
+    <!-- 3. Segunda Linha: Alcance Regional e Execução 2026+ (50% / 50%) -->
+    <div class="cv-row-2col ioc-row-2col">
+        <!-- Esquerda (50%): Gráfico de Barras Horizontais — Distribuição Geográfica por Continente/Bloco -->
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-regioes">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-earth-americas" aria-hidden="true"></i>
+                        Distribuição Geográfica por Continente / Bloco
+                    </h3>
+                    <p class="coop-card-sub">
+                        Destino e origem da circulação acadêmica da Rede (Europa, América Latina, América do Norte, África, Oceania, Ásia)
+                    </p>
+                </div>
+                <span class="cv-badge-meta" id="mob-badge-regioes">6 regiões globais</span>
+            </div>
+            <div class="cv-chart-body" id="mob-chart-regioes"></div>
+        </section>
+
+        <!-- Direita (50%): Card sintético de Acompanhamento da Execução (2026+) -->
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-execucao">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-badge-check" aria-hidden="true"></i>
+                        Acompanhamento da Execução (2026+) · Cotas e Editais
+                    </h3>
+                    <p class="coop-card-sub">
+                        Monitoramento do uso de cotas CAPES-Global.edu, editais seletivos abertos e concessões ativas
+                    </p>
+                </div>
+                <span class="cv-badge-meta ioc-badge-ok" id="mob-badge-execucao">Vigência Ativa</span>
+            </div>
+            <div class="cv-chart-body" id="mob-chart-execucao"></div>
+        </section>
+    </div>
+
+    <!-- 4. Seção Inferior: Tabela Unificada em Abas (3 Tabs) -->
+    <section class="tl-secao tl-card ioc-tabs-card coop-card" id="mob-secao-tabelas">
+        <div class="ioc-tabs-header">
+            <div class="coop-card-tit ioc-tabs-title-wrap">
+                <h3>
+                    <i class="fi fi-rr-table-list" aria-hidden="true"></i>
+                    Registros de Mobilidade, Editais e Afastamentos
+                </h3>
+                <p class="coop-card-sub" id="mob-tabs-sub">
+                    Navegue entre o diagnóstico histórico da linha de base, as seleções internas de bolsistas e os afastamentos/concessões ativas
+                </p>
+            </div>
+            <div class="ioc-tabs-nav" id="mob-tabs-nav" role="tablist" aria-label="Abas de Mobilidade Acadêmica">
+                <button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-tab="0" id="mob-tab-btn-0">
+                    <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i>
+                    <span>Diagnóstico da Linha de Base (2017–2024)</span>
+                    <span class="ioc-tab-count" id="mob-tab-count-0">210</span>
+                </button>
+                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="1" id="mob-tab-btn-1">
+                    <i class="fi fi-rr-document-signed" aria-hidden="true"></i>
+                    <span>Seleções Internas &amp; Editais de Cotas</span>
+                    <span class="ioc-tab-count" id="mob-tab-count-1">5</span>
+                </button>
+                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="2" id="mob-tab-btn-2">
+                    <i class="fi fi-rr-plane-departure" aria-hidden="true"></i>
+                    <span>Afastamentos e Concessões Ativas</span>
+                    <span class="ioc-tab-count" id="mob-tab-count-2">6</span>
+                </button>
+            </div>
+        </div>
+        <div id="dm-blocos" class="ioc-blocos-tabbed"></div>
+    </section>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'mobilidade';</script>
-<script defer src="/assets/js/controllers/dimensao.js"></script>
+<script defer src="/assets/js/mobilidade-dashboard.js?v=1"></script>
+<script defer src="/assets/js/controllers/dimensao.js?v=3"></script>
 </body>
 </html>

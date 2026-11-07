@@ -25,13 +25,16 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 
 | rota | arquivo | descrição |
 |---|---|---|
-| `/{rede}/painel` | `/redes/painel/index.html` | Painel geral de indicadores, prazos e métricas da rede |
+| `/{rede}/painel` | `/redes/painel/index.html` | Dashboard Executivo Direto (sem cards genéricos de KPI): Grid 50/50 superior com Radar de Maturidade da Internacionalização D1-D7 (média global 99%) à esquerda e Orçamento Consolidado (R$ 55.111.284,44 com rubricas e teto anual) à direita; Navegação por 3 Abas Executivas: Aba 1 (Temas Estratégicos & Orçamento Consolidado), Aba 2 (Cooperação & Produção Científica integrada) e Aba 3 (Checklist de Conformidade Anexo II - 14/26 preenchidos). |
 | `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Consulta individual de beneficiários por magic link |
 | `/{rede}/dimensoes` | `/redes/dimensoes/index.html` | Visão integrada e gráfico Radar das 7 dimensões do edital |
-| `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais das 7 dimensões do Anexo III (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`). Dimensão 2 opera como Dashboard Gerencial focado em visualização geográfica e gráficos (sem cards de KPI no topo): barra de filtros globais (IES, Período/Ano, Status e Tema Estratégico), Mapa de Cooperação Internacional D3 interativo com alternância entre Países e Regiões/Blocos Econômicos (América Latina/Caribe, BRICS, Europa, África, Ásia, América do Norte e Oceania), Evolução Temporal comparando as 6 IES da rede, Distribuição por Tipo de Instrumento (rosca), Painel dedicado a Programas Conjuntos (Dupla Titulação / Cotutela com discentes beneficiados e PPGs envolvidos por IES) e tabela detalhada no rodapé com resposta dinâmica aos filtros. Tabelas suportam edição rápida via hover `.tb-btn-editar` com atualização via PUT `/api/{rede}/{colecao}/{id}`. |
+| `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais das 7 dimensões do Anexo III (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`).<br>• **D1 (Governança)**: Dashboard com Radar de Governança, Matriz de Riscos consolidada, Composição das Instâncias e controle de deliberações.<br>• **D2 (Cooperação)**: Dashboard com mapa D3 interativo (Países vs. Blocos Regionais), evolução temporal por IES, distribuição por instrumento e programas conjuntos de Dupla Titulação / Cotutela.<br>• **D5 (Mobilidade)**: Dashboard com Pirâmide de Mobilidade (In/Out), distribuição por modalidade de bolsa (Doutorado Sanduíche, Professor Visitante, etc.), IES participantes e países parceiros.<br>• **D7 (Setor Não Acadêmico)**: Dashboard com distribuição por setor de parceiros, estágios/desafios tecnológicos e ativos de transferência tecnológica (`producoes_impacto_sociedade`). |
 | `/{rede}/dimensao/{slug}` | `/redes/dimensoes/{slug}/index.html` | Rota retrocompatível no singular para as 7 dimensões |
 | `/{rede}/diagnostico` | `/redes/diagnostico/index.html` | Matriz SWOT e diagnóstico institucional |
-| `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Plano de ação estratégico e metas |
+| `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Painel Estratégico com 4 KPIs CAPES (Execução de Metas 0/197, Redução de Assimetrias 14/38, Impacto ODS 17/38, Prontidão PEI/PDI 6/6), barra de filtros globais centralizada e Accordion dos 4 Temas Estratégicos com sub-abas internas (Ações da Rede vs. Projetos & Metas) e card compacto de ação com truncamento em 3 linhas e modal de justificativa completa. |
+| `/{rede}/estrutura` | `/redes/estrutura/index.html` | Hub de Cadastros Iniciais: Header estático com metadados (Vigência 06/2026-05/2031, Orçamento R$ 55.111.284,44, 6 IES, 4 Temas) e 3 Abas: Aba 1 (Instituições & Temas), Aba 2 (Orçamento & Plano de Ação - 48 linhas de rateio e 38 ações) e Aba 3 (Instrumentos Jurídicos & Governança / Equipe). |
+| `/{rede}/orcamento` | `/redes/orcamento/index.html` | Painel Financeiro Integrado com botão `+ Novo Pedido de Gasto` no topo e 2 Abas: Aba 1 (Painel Executivo & Rubricas - teto aprovado, gráfico de execução por IES e progresso por rubrica) e Aba 2 (Central de Pedidos & Validações - pedidos pendentes com aprovação/rejeição para gestores e histórico processado). Unifica a rota legada `/capes-pedidos/`. |
+| `/{rede}/relatorios` | `/redes/relatorios/index.html` | Dashboard de Compliance e Entregas CAPES: Topo com progresso global (38%) e próximo marco obrigatório; 3 Abas: Aba 1 (Marcos de Avaliação da Rede CAPES - Anuais, Intermediário e Final), Aba 2 (Projetos e Prestações de Contas Financeiras) e Aba 3 (Comprovação de Entregas - pendências com prazo e repositório de comprobatórios unificados da rota legada `/instrumentos/`). |
 | `/{rede}/convenios` | *Redireciona (HTTP 302)* | Unificado na Dimensão 2 (`/{rede}/dimensoes/cooperacao/`) |
 | `/{rede}/curriculo-internacional` | *Redireciona (HTTP 302)* | Unificado na Dimensão 3 (`/{rede}/dimensoes/curriculo/`) |
 | `/{rede}/mobilidade` | *Redireciona (HTTP 302)* | Unificado na Dimensão 5 (`/{rede}/dimensoes/mobilidade/`) |
@@ -39,17 +42,19 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 | `/{rede}/beneficiarios` | `/redes/beneficiarios/index.html` | Cadastro e fichas de bolsistas e participantes |
 | `/{rede}/comunicacao` | `/redes/comunicacao/index.html` | Ações de visibilidade, tradução e sites dos PPGs |
 | `/{rede}/riscos` | *Redireciona (HTTP 302)* | Unificado na Dimensão 1 (`/{rede}/dimensoes/governanca/`) |
-| `/{rede}/capes-pedidos` | `/redes/capes-pedidos/index.html` | Fila de análise e deliberação de pedidos de gasto |
-| `/{rede}/relatorios` | `/redes/relatorios/index.html` | Cronograma e prestação de contas dos relatórios |
-| `/{rede}/orcamento` | `/redes/orcamento/index.html` | Execução orçamentária, repasses e despesas |
-| `/{rede}/instrumentos` | `/redes/instrumentos/index.html` | Repositório de termos e documentos comprobatórios |
+| `/{rede}/capes-pedidos` | *Redireciona (HTTP 302)* | Unificado na Aba 2 da tela de Orçamento (`/{rede}/orcamento/`) |
+| `/{rede}/instrumentos` | *Redireciona (HTTP 302)* | Unificado na Aba 3 de Estrutura da Rede e Aba 3 de Relatórios |
 | `/{rede}/configuracoes` | `/redes/configuracoes/index.html` | Gestão de membros, IES, vigência e PPGs da rede |
 | `/{rede}/comite-gestor` | `/redes/comite-gestor/index.html` | Formulário público de solicitação de indicação |
 | `/plataforma` | `/redes/plataforma/index.html` | Console do operador da plataforma (criação de redes) |
 
 *Nota: na tela de Configurações, o card de revisão de indicações públicas (`solicitacoes_comite_gestor`) foi retirado da interface visual, mantendo-se o cadastro manual via "Cadastrar membro".*
 
-*Nota de UX em Formulários: os campos de data utilizam input de texto com máscara fluida em formato brasileiro `DD/MM/AAAA`, permitindo apagar com Backspace diretamente sem travar nas barras, seleção total (`Ctrl+A`) e botão auxiliar para abertura de calendário nativo, convertendo automaticamente para `AAAA-MM-DD` no envio para a API. Os campos de instituição vinculada (IES) utilizam dropdowns controlados populados com as IES participantes da Rede em todas as telas (Governança, Cooperação, Produção, etc.), e anos de referência são formatados sem separador de milhar.*
+*Diretrizes de UX/UI Corporativo e Gestão Pública:*
+1. **Linguagem Sóbria e Tom Institucional**: Erradicação total de emojis em botões, tabelas, headers, modais e menus laterais. Rótulos diretos e formais (ex.: "Indicadores de Execução", "Central de Pedidos", "Marcos Regulatórios").
+2. **Empty States Padronizados**: Eliminação de mensagens didáticas ou informais (ex.: "Nada cadastrado ainda..."). Substituição por avisos institucionais padronizados ("Nenhum registro cadastrado", "Nenhum pedido pendente") acompanhados apenas dos botões de ação formais aplicáveis.
+3. **Máscaras e Entradas Fluidas**: Os campos de data utilizam input de texto com máscara fluida no formato brasileiro `DD/MM/AAAA` (com suporte total a Backspace sem travar nas barras e atalho de calendário nativo), com conversão transparente para `AAAA-MM-DD`. Dropdowns controlados para seleção de IES e anos formatados numericamente sem separador de milhar.
+4. **Padronização de Botões e Ações**: Cores institucionais sem gradientes excessivos (`.btn-primario`, `.btn-secundario`, `.btn-sucesso`, `.btn-perigo`), alinhamentos uniformes à direita e cabeçalhos fixos com ações rápidas.
 
 ---
 

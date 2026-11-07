@@ -2364,3 +2364,117 @@ html.darkmode .fc-data-btn {
         max-width: 100%;
     }
 }
+
+
+/* ============================================================
+   Padronização Corporativa de Tipografia, Tabelas e Botões
+   Diretrizes de Sobriedade e Alta Densidade Institucional (CAPES)
+   ============================================================ */
+
+/* Cabeçalhos de Tabelas Institucionais */
+table thead th,
+.tb-tabela th,
+.rl-tabela th,
+.cf-orc-tabela th,
+.cf-orc-resumo-tabela th,
+.dg-mat-tabela th,
+.d6-subtabela th {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    color: var(--color-text-secondary, #64748b) !important;
+    padding: 10px 12px !important;
+    background: var(--color-background-secondary, #f8fafc) !important;
+    border-bottom: 1px solid var(--color-border, #e2e8f0) !important;
+    vertical-align: middle !important;
+}
+
+html.darkmode table thead th,
+html.darkmode .tb-tabela th,
+html.darkmode .rl-tabela th,
+html.darkmode .cf-orc-tabela th,
+html.darkmode .cf-orc-resumo-tabela th,
+html.darkmode .dg-mat-tabela th,
+html.darkmode .d6-subtabela th {
+    background: rgba(255, 255, 255, 0.03) !important;
+    color: #94a3b8 !important;
+    border-bottom-color: var(--color-border, #334155) !important;
+}
+
+/* Células de Dados */
+table tbody td,
+.tb-tabela td,
+.rl-tabela td,
+.cf-orc-tabela td,
+.cf-orc-resumo-tabela td {
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    border-bottom: 1px solid var(--color-border, #f1f5f9);
+    vertical-align: middle;
+}
+
+html.darkmode table tbody td,
+html.darkmode .tb-tabela td,
+html.darkmode .rl-tabela td,
+html.darkmode .cf-orc-tabela td,
+html.darkmode .cf-orc-resumo-tabela td {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Botões Institucionais Padronizados */
+.tb-btn,
+.btn-primario,
+.btn-outline,
+.tb-btn-pri,
+.tb-btn-sec,
+.rl-btn,
+.pa-btn-novo,
+.pa-plano-editar {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border-radius: 6px;
+    padding: 6px 14px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+    box-shadow: none;
+}
+
+.tb-btn:focus-visible,
+.btn-primario:focus-visible,
+.tb-btn-pri:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32);
+    outline-offset: 1px;
+}
+
+/* Empty States Corporativos e Sóbrios */
+.cgt-sem-registro,
+.cgt-vazio,
+.tb-nada,
+.rl-vazio,
+.pa-vazio,
+.ci-vazio,
+.ioc-empty-box {
+    padding: 24px 16px;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-text-secondary, #64748b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+}
+.cgt-sem-registro i,
+.ioc-empty-box i {
+    font-size: 14px;
+    color: var(--color-text-secondary, #94a3b8);
+}

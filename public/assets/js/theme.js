@@ -27,7 +27,10 @@
 function _updateThemeIcon() {
     const icon = document.getElementById('theme-icon');
     if (!icon) return;
-    icon.textContent = document.documentElement.classList.contains('darkmode') ? '☀' : '☾';
+    const isDark = document.documentElement.classList.contains('darkmode');
+    icon.innerHTML = isDark
+        ? '<i class="fi fi-rr-sun" aria-hidden="true"></i>'
+        : '<i class="fi fi-rr-moon" aria-hidden="true"></i>';
 }
 
 // ─── Função global chamada pelo botão no header ───────────────────────────────

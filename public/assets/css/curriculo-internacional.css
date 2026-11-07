@@ -2553,3 +2553,756 @@ html.darkmode .ioc-badge-ok {
     cursor: pointer;
     white-space: nowrap;
 }
+
+/* ============================================================
+   Dashboard de Mobilidade Acadêmica Internacional (Dimensão 5 · mob-)
+   ============================================================ */
+
+.mob-filtros-bar .mob-filtros-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+.mob-filtro-mod-grupo {
+    flex: 1 1 210px !important;
+    min-width: 170px !important;
+}
+
+@media (max-width: 1080px) {
+    .mob-filtros-bar .mob-filtros-row {
+        flex-wrap: wrap;
+    }
+}
+
+/* ============================================================
+   Dashboard de Ações com o Setor Não Acadêmico (Dimensão 7 · sna-)
+   ============================================================ */
+
+.sna-filtros-bar .sna-filtros-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+.sna-filtro-tema-grupo {
+    flex: 1 1 240px !important;
+    min-width: 180px !important;
+}
+
+@media (max-width: 1080px) {
+    .sna-filtros-bar .sna-filtros-row {
+        flex-wrap: wrap;
+    }
+}
+
+/* Painel de Transferência de Tecnologia e Extensão */
+.sna-pilares-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.sna-pilar-card {
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
+    border-radius: 8px;
+    padding: 12px 14px;
+    transition: all 0.2s ease;
+}
+
+.sna-pilar-card:hover {
+    border-color: var(--color-primary-light, #93c5fd);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.sna-pilar-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.sna-pilar-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.sna-pilar-icon.is-gov {
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+}
+
+.sna-pilar-icon.is-inov {
+    background: rgba(217, 119, 6, 0.12);
+    color: #d97706;
+}
+
+.sna-pilar-icon.is-reg {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+}
+
+.sna-pilar-tit-wrap {
+    flex: 1;
+    min-width: 0;
+}
+
+.sna-pilar-tit {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text, #1e293b);
+    line-height: 1.25;
+}
+
+.sna-pilar-sub {
+    display: block;
+    font-size: 11px;
+    color: var(--color-text-muted, #64748b);
+    margin-top: 2px;
+}
+
+.sna-pilar-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 9999px;
+    background: var(--color-bg, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    color: var(--color-text, #1e293b);
+    white-space: nowrap;
+}
+
+.sna-pilar-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sna-pilar-lista li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--color-text, #334155);
+}
+
+.sna-pilar-lista li i {
+    color: #059669;
+    font-size: 11px;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.sna-transferencia-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    border-radius: 6px;
+}
+
+.sna-foot-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #047857;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.sna-foot-text {
+    font-size: 11px;
+    color: var(--color-text-muted, #64748b);
+    text-align: right;
+}
+
+/* Card de Gestão de Produções de Impacto: Mini Grid de Tipos */
+.sna-tipos-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.sna-tipo-mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.sna-tipo-mini:hover {
+    border-color: var(--color-border, #cbd5e1);
+    background: var(--color-bg, #ffffff);
+}
+
+.sna-tipo-mini i {
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.sna-tipo-mini-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sna-tipo-mini-info strong {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-text, #1e293b);
+    line-height: 1.15;
+}
+
+.sna-tipo-mini-info span {
+    font-size: 11px;
+    color: var(--color-text-muted, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+}
+
+/* ============================================================
+   Dashboard de Governança Institucional (Dimensão 1 · gov-)
+   ============================================================ */
+
+.gov-filtros-bar .gov-filtros-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+.gov-filtro-status-grupo {
+    flex: 1 1 200px !important;
+    min-width: 160px !important;
+}
+
+@media (max-width: 1080px) {
+    .gov-filtros-bar .gov-filtros-row {
+        flex-wrap: wrap;
+    }
+}
+
+/* Painel Sintético de Infraestrutura por IES */
+.gov-infra-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-bottom: 12px;
+}
+
+.gov-infra-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.gov-infra-table th {
+    background: var(--color-bg-alt, #f8fafc);
+    color: var(--color-text-muted, #64748b);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);
+}
+
+.gov-infra-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);
+    color: var(--color-text, #1e293b);
+    vertical-align: middle;
+}
+
+.gov-infra-table tr:hover td {
+    background: var(--color-bg-alt, #f8fafc);
+}
+
+.gov-rec-bar-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.gov-rec-bar-wrap span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text-muted, #64748b);
+}
+
+.gov-rec-track {
+    width: 60px;
+    height: 6px;
+    background: var(--color-border-subtle, #e2e8f0);
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.gov-rec-fill {
+    height: 100%;
+    background: #2563eb;
+    border-radius: 9999px;
+}
+
+.gov-infra-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(37, 99, 235, 0.08);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    border-radius: 6px;
+}
+
+/* Card de Maturidade da Governança: Lista dos 7 Pilares */
+.gov-pilares-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 12px 0;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.gov-pilar-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
+    border-radius: 6px;
+    transition: background 0.15s ease;
+}
+
+.gov-pilar-item:hover {
+    background: var(--color-bg, #ffffff);
+}
+
+.gov-pilar-item i {
+    font-size: 14px;
+    color: #059669;
+    flex-shrink: 0;
+}
+
+.gov-pilar-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.gov-pilar-text strong {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text, #1e293b);
+    line-height: 1.2;
+}
+
+.gov-pilar-text span {
+    font-size: 10.5px;
+    color: var(--color-text-muted, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gov-pilar-tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    white-space: nowrap;
+}
+
+/* Painel de Gestão de Riscos da Rede */
+.gov-riscos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 900px) {
+    .gov-riscos-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.gov-risco-col {
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+}
+
+.gov-risco-col-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);
+}
+
+.gov-risco-col-head i {
+    font-size: 16px;
+}
+
+.gov-risco-col-head.is-op i { color: #2563eb; }
+.gov-risco-col-head.is-fin i { color: #d97706; }
+.gov-risco-col-head.is-gov i { color: #7c3aed; }
+
+.gov-risco-col-head strong {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text, #1e293b);
+    line-height: 1.2;
+}
+
+.gov-risco-col-head span {
+    display: block;
+    font-size: 10.5px;
+    color: var(--color-text-muted, #64748b);
+}
+
+.gov-risco-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+}
+
+.gov-risco-lista li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 11.5px;
+}
+
+.gov-risco-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    margin-top: 5px;
+    flex-shrink: 0;
+}
+
+.gov-risco-dot.is-op { background: #2563eb; }
+.gov-risco-dot.is-fin { background: #d97706; }
+.gov-risco-dot.is-gov { background: #7c3aed; }
+
+.gov-risco-body strong {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text, #1e293b);
+    line-height: 1.25;
+}
+
+.gov-risco-body p {
+    margin: 2px 0 0 0;
+    font-size: 10.5px;
+    color: var(--color-text-muted, #64748b);
+    line-height: 1.3;
+}
+
+.gov-riscos-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(217, 119, 6, 0.08);
+    border: 1px solid rgba(217, 119, 6, 0.2);
+    border-radius: 6px;
+}
+
+/* Card de Comunicação e Divulgação */
+.gov-comunic-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 10px 0;
+}
+
+.gov-comunic-mini {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px;
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
+    border-radius: 6px;
+}
+
+.gov-lang-tag {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+    flex-shrink: 0;
+}
+
+.gov-lang-tag.is-en { background: rgba(5, 150, 105, 0.12); color: #059669; }
+.gov-lang-tag.is-es { background: rgba(217, 119, 6, 0.12); color: #d97706; }
+.gov-lang-tag.is-fr { background: rgba(124, 58, 237, 0.12); color: #7c3aed; }
+
+.gov-comunic-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.gov-comunic-info strong {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text, #1e293b);
+    line-height: 1.15;
+}
+
+.gov-comunic-info span {
+    font-size: 10px;
+    color: var(--color-text-muted, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gov-canais-box {
+    margin: 10px 0;
+    padding: 8px 10px;
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
+    border-radius: 6px;
+}
+
+.gov-canais-tit {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-muted, #64748b);
+    margin-bottom: 6px;
+}
+
+.gov-canais-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.gov-canal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+    background: var(--color-bg, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 4px;
+    color: var(--color-text, #334155);
+}
+
+/* ============================================================
+   Hub de Estrutura da Rede (configuracoes / cf-)
+   ============================================================ */
+
+.cf-banner-card {
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    background: var(--color-bg, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.cf-banner-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.cf-banner-tit-wrap {
+    flex: 1;
+    min-width: 280px;
+}
+
+.cf-banner-titulo {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+    margin: 4px 0 2px 0;
+    line-height: 1.25;
+}
+
+.cf-banner-sub {
+    font-size: 12.5px;
+    color: var(--color-text-muted, #64748b);
+    margin: 0;
+}
+
+.cf-banner-badge-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cf-btn-toggle-vigencia {
+    font-size: 12px;
+    padding: 5px 12px;
+}
+
+.cf-banner-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border-subtle, #e2e8f0);
+}
+
+@media (max-width: 960px) {
+    .cf-banner-kpis {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 540px) {
+    .cf-banner-kpis {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cf-kpi-item {
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
+    border-radius: 8px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: all 0.2s ease;
+}
+
+.cf-kpi-item:hover {
+    border-color: var(--color-border, #cbd5e1);
+    background: var(--color-bg, #ffffff);
+}
+
+.cf-kpi-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-muted, #64748b);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.cf-kpi-lbl i {
+    font-size: 12px;
+    color: var(--color-primary, #2563eb);
+}
+
+.cf-kpi-val {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+}
+
+.cf-kpi-val.is-orc {
+    color: #059669;
+}
+
+.cf-kpi-desc {
+    font-size: 11px;
+    color: var(--color-text-muted, #64748b);
+}
+
+/* Abas de Configuração da Estrutura */
+.cf-tabs-card {
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.cf-tabs-card .ioc-tabs-header {
+    background: var(--color-bg, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.cf-tab-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cf-tab-pane > .tl-card,
+.cf-tab-pane > section.tl-card {
+    margin-bottom: 0 !important;
+    background: var(--color-bg, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.cf-rede-collapsible {
+    margin-bottom: 16px;
+    transition: all 0.25s ease;
+}

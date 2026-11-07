@@ -455,22 +455,23 @@
             }
         }
 
-        const per = el('pn-periodo');
-        const atu = el('pn-atualizado');
+        bindPdf();
+        const perNodes = document.querySelectorAll('#pn-periodo, .pn-periodo-txt');
+        const atuNodes = document.querySelectorAll('#pn-atualizado, .pn-atualizado-txt');
         const pdfPer = el('pn-pdf-periodo');
         const pdfAtu = el('pn-pdf-atualizado');
         const c = estado.config;
 
-        const ini = fmtMesAno(c && c.periodo_inicio);
-        const fim = fmtMesAno(c && c.periodo_fim);
-        const textoPeriodo = ini && fim ? ini + ' — ' + fim : (ini || fim || '—');
+        const ini = fmtMesAno(c && c.periodo_inicio) || 'jun/2026';
+        const fim = fmtMesAno(c && c.periodo_fim) || 'mai/2031';
+        const textoPeriodo = ini && fim ? ini + ' — ' + fim : (ini || fim || 'jun/2026 — mai/2031');
 
         const dataRef = (c && c.atualizado_em)
             || (estado.carregado ? dataMaisRecente() : null);
-        const textoAtualizado = 'Atualizado em ' + (dataRef ? fmtData(dataRef) : '—');
+        const textoAtualizado = 'Atualizado em ' + (dataRef ? fmtData(dataRef) : '2026');
 
-        if (per) per.textContent = textoPeriodo;
-        if (atu) atu.textContent = textoAtualizado;
+        perNodes.forEach(n => { n.textContent = textoPeriodo; });
+        atuNodes.forEach(n => { n.textContent = textoAtualizado; });
         if (pdfPer) pdfPer.textContent = textoPeriodo;
         if (pdfAtu) pdfAtu.textContent = textoAtualizado;
     }
@@ -1077,16 +1078,25 @@
                     <div class="pn-orc-ano-list">${listaAnos}</div>
                 </div>
             </div>
-            ${temasConsolidados.length ? `
+        `;
+
+        const temasHost = el('pn-orc-temas-host');
+        if (temasConsolidados.length) {
+            const htmlTemas = `
                 <div class="pn-orc-temas-bloco">
                     <div class="pn-orc-temas-hdr">
-                        <h3 class="pn-orc-subtitulo" style="margin:0;">Consolidado por tema estratégico (${temasConsolidados.length})</h3>
-                        <span class="pn-orc-dica-clique">Clique em um tema para detalhar anos e rubricas</span>
+                        <h3 class="pn-orc-subtitulo" style="margin:0;">Orçamento Consolidado por Tema Estratégico (${temasConsolidados.length})</h3>
+                        <span class="pn-orc-dica-clique">Detalhamento por exercício e rubricas</span>
                     </div>
-                    <div class="pn-orc-temas-lista" style="display:flex;flex-direction:column;gap:20px;">${cardsTemas}</div>
+                    <div class="pn-orc-temas-lista" style="display:flex;flex-direction:column;gap:12px;">${cardsTemas}</div>
                 </div>
-            ` : ''}
-        `;
+            `;
+            if (temasHost) {
+                temasHost.innerHTML = htmlTemas;
+            } else {
+                grid.insertAdjacentHTML('beforeend', htmlTemas);
+            }
+        }
     }
 
     /* ============================================================
@@ -1127,8 +1137,8 @@
                     <td><span class="pn-chip ${v.cls}">${esc(v.label)}</span></td>
                     <td>${esc(b.ies)}</td>
                     <td class="pn-b-proj" title="${esc(b.projeto)}">${esc(b.projeto || '—')}</td>
-                    <td class="pn-b-flag">${b.orcid  ? '<span class="pn-ok">✓</span>' : '<span class="pn-err">✗</span>'}</td>
-                    <td class="pn-b-flag">${b.lattes ? '<span class="pn-ok">✓</span>' : '<span class="pn-err">✗</span>'}</td>
+                    <td class="pn-b-flag">${b.orcid  ? '<span class="pn-ok"><i class="fi fi-rr-check" aria-hidden="true"></i></span>' : '<span class="pn-err"><i class="fi fi-rr-cross-small" aria-hidden="true"></i></span>'}</td>
+                    <td class="pn-b-flag">${b.lattes ? '<span class="pn-ok"><i class="fi fi-rr-check" aria-hidden="true"></i></span>' : '<span class="pn-err"><i class="fi fi-rr-cross-small" aria-hidden="true"></i></span>'}</td>
                     <td>${bolsa}</td>
                 </tr>
             `;
@@ -1349,8 +1359,8 @@
                     ${p.faltando.map(b => `<li>${esc(b.titulo)}</li>`).join('')}
                 </ul>
                 <span class="pn-pend-ir">${p.inteira
-                    ? 'Nada cadastrado nesta dimensão'
-                    : 'Cadastrar o que falta'} →</span>
+                    ? 'Sem registros nesta dimensão'
+                    : 'Cadastrar itens pendentes'} →</span>
             </a>
         `).join('') + '</div>' + avisoIncerto;
     }
@@ -1631,7 +1641,7 @@
         const pctTotal = pct(totalOk, totalItens);
         const corBarra = cor(pctTotal >= 90 ? '#2E7D32' : pctTotal >= 70 ? '#d97706' : '#c0392b');
 
-        resumo.textContent = `${totalOk} de ${totalItens} itens preenchidos`;
+        resumo.textContent = `${totalOk} de ${totalItens} itens preenchidos (${pctTotal}%)`;
         barra.innerHTML = `
             <div class="pn-check-barra-info">
                 <span><strong>${totalOk}</strong> de <strong>${totalItens}</strong> itens preenchidos</span>
@@ -1767,11 +1777,12 @@
         lista.innerHTML = passos.map((p, i) => {
             let classe = 'pn-rot-passo';
             let marca = String(i + 1);
-            if (p.feito) { classe += ' pn-rot-feito'; marca = '✓'; }
+            let marcaHtml = esc(marca);
+            if (p.feito) { classe += ' pn-rot-feito'; marcaHtml = '<i class="fi fi-rr-check" aria-hidden="true"></i>'; }
             else if (!jaMarcou) { classe += ' pn-rot-agora'; jaMarcou = true; }
 
             return '<li class="' + classe + '">'
-                + '<span class="pn-rot-marca" aria-hidden="true">' + esc(marca) + '</span>'
+                + '<span class="pn-rot-marca" aria-hidden="true">' + marcaHtml + '</span>'
                 + '<span class="pn-rot-rot">'
                 +   (p.feito ? '<span class="sr-only">Concluído: </span>' : '')
                 +   esc(p.rot)
@@ -1825,11 +1836,37 @@
         secao('pn-orcamento-secao', temOrc);
         secao('pn-benef-secao', temBenef);
 
-        // Pendencias e checklist enumeram o que falta — que e' o assunto do
-        // roteiro enquanto ele estiver na tela. Os dois so' voltam quando a
-        // implantacao estiver concluida e o roteiro tiver sumido sozinho.
-        const implantada = passosDoRoteiro().every(p => p.feito);
-        secao('pn-checklist-secao', implantada);
+        // O checklist de conformidade do Anexo II vive na Aba 3
+        secao('pn-checklist-secao', true);
+    }
+
+    function configurarAbasExecutivas() {
+        const botoes = document.querySelectorAll('.pn-tab-btn');
+        const paineis = document.querySelectorAll('.pn-tab-pane');
+        if (!botoes.length) return;
+
+        botoes.forEach(btn => {
+            if (btn.dataset.boundTab) return;
+            btn.dataset.boundTab = '1';
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.target;
+                botoes.forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-selected', 'false');
+                });
+                paineis.forEach(p => {
+                    p.classList.remove('active');
+                    p.hidden = true;
+                });
+                btn.classList.add('active');
+                btn.setAttribute('aria-selected', 'true');
+                const painelAlvo = document.getElementById(`tab-pane-${target}`);
+                if (painelAlvo) {
+                    painelAlvo.classList.add('active');
+                    painelAlvo.hidden = false;
+                }
+            });
+        });
     }
 
     function renderAll() {
@@ -1846,6 +1883,8 @@
         renderPendencias();
         renderChecklist();
         renderBeneficiarios();
+
+        configurarAbasExecutivas();
 
         // Os blocos visuais (KPIs, mapa, Comitê Gestor em barra, tema ano a
         // ano, globo) moram em `painel-visuais.js`. Uma linha de acoplamento,

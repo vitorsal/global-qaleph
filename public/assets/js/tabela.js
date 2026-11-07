@@ -866,7 +866,7 @@
             + (!visiveis.length
                 ? '<p class="tb-nada">'
                   + (estado.termo
-                      ? 'Nada encontrado para “' + esc(estado.termo) + '”.'
+                      ? 'Nenhum registro encontrado para "' + esc(estado.termo) + '".'
                       : 'Nenhum registro encontrado para os filtros selecionados.')
                   + '</p>'
                 : '');

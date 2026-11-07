@@ -97,10 +97,15 @@ docker compose ps
 
 Todos os serviços (`qaleph_app`, `qaleph_postgres`, `qaleph_nginx`) devem apresentar status `Up` (e `healthy`).
 
-### 4.3 Acessos
+### 4.3 Acessos e Principais Módulos
 
 - **Landing Page Institucional**: [http://localhost/redes/](http://localhost/redes/)
-- **Painel da Rede (Demonstração)**: [http://localhost/demo/painel/](http://localhost/demo/painel/) (ou `http://localhost/{rede}/painel/`)
+- **Painel Executivo da Rede**: [http://localhost/gaia/painel/](http://localhost/gaia/painel/) (Grid 50/50: Radar D1-D7 99% vs. Orçamento R$ 55,1M; 3 Abas Executivas: Temas, Cooperação/Produção e Checklist Anexo II)
+- **Plano de Ação Estratégico**: [http://localhost/gaia/plano-acao/](http://localhost/gaia/plano-acao/) (4 KPIs CAPES, filtros globais, sub-abas Ações vs. Projetos e cards compactos com justificativa em modal)
+- **Orçamento & Central de Pedidos**: [http://localhost/gaia/orcamento/](http://localhost/gaia/orcamento/) (Execução financeira por rubricas e IES + Central de Pedidos de Gasto e validação)
+- **Relatórios & Compliance CAPES**: [http://localhost/gaia/relatorios/](http://localhost/gaia/relatorios/) (Acompanhamento de entregas, marcos anuais/intermediários e comprovação documental)
+- **Estrutura da Rede (Hub de Cadastros)**: [http://localhost/gaia/estrutura/](http://localhost/gaia/estrutura/) (Header sintético da proposta + 3 abas: IES/Temas, Orçamento/Ações e Governança/Equipe)
+- **Dimensões do Anexo III**: [http://localhost/gaia/dimensoes/](http://localhost/gaia/dimensoes/) (Dashboards para Governança/Riscos, Cooperação/Mapa D3, Mobilidade/Pirâmide e Setor Não Acadêmico)
 - **Tutorial de Assinatura Externa**: [http://localhost/tutorial-assinatura-externa.html](http://localhost/tutorial-assinatura-externa.html)
 - **Healthcheck Geral**: [http://localhost/health](http://localhost/health)
 - **Documentação Interativa da API (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
@@ -176,15 +181,16 @@ global/
 │   │   ├── termos.html
 │   │   └── tutorial-assinatura-externa.html
 │   │
-│   └── redes/              # Telas e módulos da plataforma (100% apenas páginas HTML)
-│       ├── painel/         # Dashboard executivo da rede
-│       ├── orcamento/      # Execução orçamentária e planejamento financeiro
-│       ├── convenios/      # Acordos internacionais e mapa múndi de parcerias
-│       ├── capes-pedidos/  # Gestão de diárias, passagens, missões e bolsas
+│   └── redes/              # Telas e módulos da plataforma (100% páginas HTML nativas)
+│       ├── painel/         # Dashboard executivo (Radar 50/50 + 3 Abas Executivas)
+│       ├── plano-acao/     # Plano de ação (4 KPIs CAPES, filtros e sub-abas Ações vs Projetos)
+│       ├── orcamento/      # Execução orçamentária unificada com Central de Pedidos e Validação
+│       ├── relatorios/     # Relatórios anuais, avaliação intermediária e comprovação documental
+│       ├── estrutura/      # Hub de cadastros iniciais (IES/Temas, Orçamento e Governança)
 │       ├── beneficiarios/  # Acompanhamento de bolsistas e participantes
-│       ├── diagnostico/    # Diagnóstico institucional da rede
-│       ├── dimensoes/      # As 7 dimensões de internacionalização (Anexo III)
-│       └── relatorios/     # Relatórios anuais e prestação de contas CAPES
+│       ├── diagnostico/    # Diagnóstico institucional e matriz SWOT
+│       ├── dimensoes/      # As 7 dimensões do Anexo III com dashboards D1, D2, D5 e D7
+│       └── comunicacao/    # Ações de visibilidade, tradução e sites dos PPGs
 │
 ├── .env.example            # Template unificado de variáveis de ambiente
 ├── .gitignore              # Regras unificadas de exclusão do repositório
@@ -200,3 +206,7 @@ global/
 1. **Agnosticismo de Rede**: Nenhum código, script, CSS ou documentação deve conter menções fixas a universidades específicas ou redes exclusivas. O produto é comercializado como SaaS e se adapta dinamicamente via parâmetro `/{rede}/`.
 2. **Centralização de Configurações**: Variáveis de ambiente devem residir estritamente no `.env` da raiz, referenciadas pelo Docker Compose. Subpastas não devem conter arquivos `.env` locais.
 3. **Padrão de Assets**: Recursos estáticos são organizados de forma única em `public/assets/` (`css/`, `js/`, `dados/`, `img/`), evitando duplicações entre módulos.
+4. **Padrão de UX/UI Corporativo e de Gestão Pública**:
+   - **Tom de voz sóbrio e formal**: Erradicação integral de emojis, ícones lúdicos ou textos didáticos informais ("Nada cadastrado ainda...", "Aqui entra...").
+   - **Empty States Institucionais**: Avisos padronizados e diretos ("Nenhum registro cadastrado", "Nenhum pedido pendente") com botões formais de ação quando cabível.
+   - **Entradas e Máscaras Fluídas**: Suporte nativo a formato de data `DD/MM/AAAA` com conversão automática, remoção de separadores de milhar em anos e dropdowns controlados de IES.

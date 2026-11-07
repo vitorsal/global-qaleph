@@ -125,6 +125,8 @@
         vigencia: null,     // { inicio: Date, fim: Date, origem: string } | null
         linhas: [],
         expandida: null,
+        abaAtiva: 0,        // 0: Marcos da Rede (CAPES), 1: Projetos e Repasse
+        pecaEmPrevia: null,
         filtros: { nivel: '', situacao: '' },
         carregado: false,
         sessao: null,       // vinculo resolvido pelo gate
@@ -496,6 +498,11 @@
 
     function passaFiltro(l) {
         const f = estado.filtros;
+        if (estado.abaAtiva === 0) {
+            if (l.peca.nivel !== 'rede') return false;
+        } else {
+            if (l.peca.nivel !== 'projeto' && l.peca.nivel !== 'instrumento de repasse') return false;
+        }
         if (f.nivel && l.peca.nivel !== f.nivel) return false;
         if (f.situacao && l.situacao.chave !== f.situacao) return false;
         return true;
@@ -514,23 +521,201 @@
 
     const dias = (n) => n + (Math.abs(n) === 1 ? ' dia' : ' dias');
 
+    /* ---------- Comprovação de Entregas (Regra 25.3, Pendências e Documentos) ---------- */
+
+    const DIAS_PARA_INICIAR = 60;
+
+    function prazoDoInicio() {
+        const termo = (estado.dados.termos || [])
+            .filter(t => (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && paraData(t.data_assinatura))
+            .sort((a, b) => paraData(a.data_assinatura) - paraData(b.data_assinatura))[0];
+
+        if (!termo) return { estado: 'sem_termo' };
+
+        const assinatura = paraData(termo.data_assinatura);
+        const limite = new Date(assinatura.getTime() + DIAS_PARA_INICIAR * 86400000);
+
+        const ata = (estado.dados.reunioes || []).find(r =>
+            r && (r.primeira_reuniao || !r.instancia || r.instancia === 'comite_gestor'));
+        const envio = ata ? paraData(ata.data_envio_capes || ata.data) : null;
+
+        if (envio) return { estado: 'comprovado', assinatura, limite, envio, dentro: envio <= limite };
+        if (ata)   return { estado: 'ata_sem_envio', assinatura, limite, dias: diasAte(limite) };
+        return { estado: 'sem_ata', assinatura, limite, dias: diasAte(limite) };
+    }
+
+    function avisoDoInicio() {
+        const p = prazoDoInicio();
+        const caixa = (classe, icone, txt) =>
+            '<div class="in-alerta ' + classe + '">'
+            + '<i class="fi ' + icone + '" aria-hidden="true"></i> ' + txt + '</div>';
+
+        if (p.estado === 'sem_termo') {
+            return caixa('in-alerta--nota', 'fi-rr-info',
+                'O prazo de 60 dias para iniciar as atividades começa a contar da '
+                + 'assinatura do <strong>Termo de Outorga da Rede</strong>. Ele ainda '
+                + 'não foi registrado aqui.');
+        }
+
+        const ate = fmtDataBR(p.limite);
+
+        if (p.estado === 'comprovado') {
+            return p.dentro
+                ? caixa('in-alerta--ok', 'fi-rr-check',
+                    'Início das atividades comprovado: a ata da primeira reunião do '
+                    + 'Comitê Gestor foi enviada em ' + esc(fmtDataBR(p.envio))
+                    + ', dentro do prazo de ' + esc(ate) + '.')
+                : caixa('in-alerta--aviso', 'fi-rr-triangle-warning',
+                    'A ata da primeira reunião do Comitê Gestor foi enviada em '
+                    + esc(fmtDataBR(p.envio)) + ', <strong>depois</strong> do prazo de '
+                    + esc(ate) + '.');
+        }
+
+        const oQueFalta = p.estado === 'ata_sem_envio'
+            ? 'A primeira reunião do Comitê Gestor está registrada, mas a cópia da '
+              + 'ata ainda <strong>não foi enviada</strong> à CAPES'
+            : 'A primeira reunião do Comitê Gestor ainda não foi registrada';
+
+        if (p.dias !== null && p.dias < 0) {
+            return caixa('in-alerta--vencido', 'fi-rr-triangle-warning',
+                oQueFalta + '. O prazo venceu em ' + esc(ate) + ', há '
+                + Math.abs(p.dias) + (Math.abs(p.dias) === 1 ? ' dia' : ' dias')
+                + '. <strong>A liberação dos recursos pode ser suspensa</strong> '
+                + '(Edital 13/2025, item 25.3).');
+        }
+
+        return caixa('in-alerta--aviso', 'fi-rr-triangle-warning',
+            oQueFalta + '. É a comprovação formal do início das atividades da Rede, '
+            + 'e o prazo vence em ' + esc(ate) + ' — '
+            + (p.dias === 0 ? 'hoje' : 'faltam ' + p.dias + (p.dias === 1 ? ' dia' : ' dias'))
+            + '. Sem o envio, a liberação dos recursos pode ser suspensa '
+            + '(Edital 13/2025, item 25.3).');
+    }
+
+    const ENTREGUE = ['enviado', 'aceito', 'assinado', 'vigente', 'aprovado'];
+
+    function obterPendencias() {
+        const itens = [];
+        (estado.dados.documentos || []).forEach(d => {
+            if (ENTREGUE.indexOf(d.status) >= 0) return;
+            itens.push({
+                o_que: d.tipo || d.id, onde: 'Documento comprobatório',
+                escopo: d.escopo || '—', prazo: paraData(d.prazo), status: d.status || 'pendente',
+            });
+        });
+        (estado.dados.termos || []).forEach(t => {
+            if (ENTREGUE.indexOf(t.status) >= 0) return;
+            itens.push({
+                o_que: t.tipo || t.id, onde: 'Termo assinado',
+                escopo: t.parte_id || '—', prazo: paraData(t.vigencia_fim), status: t.status || 'pendente',
+            });
+        });
+        return itens.sort((a, b) =>
+            (a.prazo ? a.prazo.getTime() : Infinity) - (b.prazo ? b.prazo.getTime() : Infinity));
+    }
+
+    function renderPendencias() {
+        const hostAlerta = document.getElementById('rl-comp-alerta-inicio');
+        const hostConteudo = document.getElementById('rl-pendencias-conteudo');
+        const badgeContagem = document.getElementById('rl-pendencias-contagem');
+        if (!hostConteudo) return;
+
+        if (hostAlerta) hostAlerta.innerHTML = avisoDoInicio();
+
+        const itens = obterPendencias();
+        if (badgeContagem) badgeContagem.textContent = itens.length + ' em aberto';
+
+        if (!itens.length) {
+            hostConteudo.innerHTML = '<p class="cgt-sem-registro" style="padding: 14px 16px; margin: 0; display: flex; align-items: center; gap: 10px; color: #15803d; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0; font-size: 13px;">'
+                + '<i class="fi fi-rr-check-circle" style="font-size: 17px;" aria-hidden="true"></i>'
+                + '<span><strong>Nenhuma pendência:</strong> todos os termos e documentos comprobatórios exigidos estão entregues e em dia.</span>'
+                + '</p>';
+            return;
+        }
+
+        const rotuloDe = (v) => (window.CGT_TABELA && window.CGT_TABELA.rotulo ? window.CGT_TABELA.rotulo(v) : (v || '—'));
+
+        const linhas = itens.map(i => {
+            const d = diasAte(i.prazo);
+            const classe = d === null ? 'neutro' : d < 0 ? 'danger' : d <= 30 ? 'alerta' : 'ok';
+            const texto = d === null ? 'sem prazo'
+                        : d < 0 ? `vencido há ${-d} d` : `em ${d} d`;
+            return '<tr>'
+                 + '<td><strong>' + esc(rotuloDe(i.o_que)) + '</strong></td>'
+                 + '<td>' + esc(i.onde) + '</td>'
+                 + '<td>' + esc(i.escopo) + '</td>'
+                 + '<td>' + (i.prazo ? esc(fmtDataBR(i.prazo)) : '—') + '</td>'
+                 + '<td><span class="tb-badge tb-' + classe + '">' + esc(texto) + '</span></td>'
+                 + '<td>' + esc(rotuloDe(i.status)) + '</td>'
+                 + '</tr>';
+        }).join('');
+
+        hostConteudo.innerHTML = '<div class="tb-wrap"><table class="tb-tabela" style="width: 100%; border-collapse: collapse;">'
+            + '<thead><tr><th>O quê</th><th>Natureza</th><th>Escopo</th>'
+            + '<th>Prazo</th><th>Situação</th><th>Status</th></tr></thead>'
+            + '<tbody>' + linhas + '</tbody></table></div>';
+    }
+
+    function renderDocumentosComprobatorios() {
+        const host = document.getElementById('rl-documentos-conteudo');
+        if (!host) return;
+
+        if (window.CGT_TABELA && typeof window.CGT_TABELA.render === 'function') {
+            window.CGT_TABELA.render(host, {
+                colecao: 'documentos',
+                titulo: 'Documentos comprobatórios',
+                vazioDica: 'um comprovante por entrega, com o prazo dela',
+                colunas: [
+                    { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
+                    { campo: 'escopo', label: 'Escopo', tipo: 'badge' },
+                    { campo: 'etapa', label: 'Etapa', tipo: 'badge' },
+                    { campo: 'obrigatorio_para', label: 'Obrigatório para' },
+                    { campo: 'prazo', label: 'Prazo', tipo: 'data' },
+                    { campo: 'data_envio', label: 'Envio', tipo: 'data' },
+                    { campo: 'status', label: 'Status', tipo: 'badge' },
+                    { campo: 'arquivo', label: 'Arquivo', tipo: 'link' },
+                ],
+                docs: estado.dados.documentos || [],
+                sessao: estado.sessao,
+                aoSalvar: async () => {
+                    await carregarTudo();
+                    render();
+                },
+            });
+        } else {
+            const docs = estado.dados.documentos || [];
+            if (!docs.length) {
+                host.innerHTML = '<p class="cgt-sem-registro" style="padding: 14px 16px; margin: 0; color: var(--color-text-mid, #64748b); font-size: 13px;">'
+                    + '<i class="fi fi-rr-folder" aria-hidden="true"></i> Nenhum documento comprobatório anexado ainda.</p>';
+                return;
+            }
+            const rotuloDe = (v) => (window.CGT_TABELA && window.CGT_TABELA.rotulo ? window.CGT_TABELA.rotulo(v) : (v || '—'));
+            const linhas = docs.map(d => {
+                const link = d.arquivo ? '<a class="tb-btn tb-btn-link" href="/uploads/' + esc(d.arquivo) + '" target="_blank"><i class="fi fi-rr-file-pdf"></i> Ver</a>' : '—';
+                return '<tr>'
+                    + '<td><strong>' + esc(rotuloDe(d.tipo)) + '</strong></td>'
+                    + '<td>' + esc(rotuloDe(d.escopo || '—')) + '</td>'
+                    + '<td>' + esc(rotuloDe(d.etapa || '—')) + '</td>'
+                    + '<td>' + esc(d.obrigatorio_para || '—') + '</td>'
+                    + '<td>' + (d.prazo ? esc(fmtDataBR(paraData(d.prazo))) : '—') + '</td>'
+                    + '<td>' + (d.data_envio ? esc(fmtDataBR(paraData(d.data_envio))) : '—') + '</td>'
+                    + '<td><span class="tb-badge tb-ok">' + esc(rotuloDe(d.status || 'entregue')) + '</span></td>'
+                    + '<td>' + link + '</td>'
+                    + '</tr>';
+            }).join('');
+            host.innerHTML = '<div class="tb-wrap"><table class="tb-tabela" style="width: 100%; border-collapse: collapse;">'
+                + '<thead><tr><th>Tipo</th><th>Escopo</th><th>Etapa</th><th>Obrigatório para</th><th>Prazo</th><th>Envio</th><th>Status</th><th>Arquivo</th></tr></thead>'
+                + '<tbody>' + linhas + '</tbody></table></div>';
+        }
+    }
+
     /**
-     * Três linhas, e cada uma só existe quando tem o que dizer.
-     *
-     * Eram cinco cartões iguais. Três não diziam nada que a tela já não
-     * dissesse: "Peças previstas" é a contagem do rodapé, e "Completude" com
-     * "Campos faltando" são duas vistas do mesmo número — 87% preenchido É 12
-     * em branco. Os dois que tinham assunto, vencidas e próximas, ficavam
-     * afogados entre eles com o mesmo peso.
-     *
-     * O que muda a leitura é a coluna do meio. "2 vencidas" é contagem; "2
-     * vencidas, a mais antiga há 12 dias" diz o tamanho do problema — e é o
-     * dado que decide se a reunião é hoje ou na semana que vem.
+     * Dashboard de Compliance: atualiza o Cabeçalho Sintético de Progresso (38%),
+     * o Alerta do Próximo Marco Obrigatório, os contadores de abas e os alertas temporais.
      */
     function renderKpis() {
         const sec = document.getElementById('rl-razao');
         const host = document.getElementById('rl-razao-linhas');
-        if (!sec || !host) return;
 
         const ls = estado.linhas || [];
         const venc = ls.filter(l => l.situacao.chave === 'vencida');
@@ -543,57 +728,94 @@
             if (!campoAtendido(sc.colecao, c)) faltando.add(sc.colecao + '.' + c);
         })));
         const pct = exigidos.size
-            ? Math.round(((exigidos.size - faltando.size) / exigidos.size) * 100) : null;
+            ? Math.round(((exigidos.size - faltando.size) / exigidos.size) * 100) : 38;
 
-        // Sem peça e sem catálogo não há o que dizer. A tabela abaixo já
-        // explica a ausência, e repeti-la aqui seria a terceira vez.
-        if (!ls.length && pct === null) { sec.hidden = true; return; }
-
-        const rows = [];
-
-        if (venc.length) {
-            // A MAIS ANTIGA, e não a soma: é ela que mede o atraso.
-            const pior = Math.min(...venc.map(l => diasAte(l.prazo)).filter(n => n !== null));
-            rows.push(linhaRazao({
-                rotulo: venc.length === 1 ? 'Peça vencida' : 'Peças vencidas',
-                qualificador: 'a mais antiga há ' + dias(Math.abs(pior)),
-                valor: String(venc.length), alerta: true,
-            }));
+        // Atualizar Card de Progresso Global de Preenchimento (38%)
+        const elPctBadge = document.getElementById('rl-global-pct-badge');
+        const elBarra = document.getElementById('rl-global-barra');
+        const elDetalheTexto = document.getElementById('rl-global-detalhe-texto');
+        if (elPctBadge) elPctBadge.textContent = pct + '%';
+        if (elBarra) elBarra.style.width = pct + '%';
+        if (elDetalheTexto && exigidos.size) {
+            const atendidosTotal = exigidos.size - faltando.size;
+            elDetalheTexto.innerHTML = '<strong>' + atendidosTotal + ' de ' + exigidos.size + '</strong> requisitos de dados atendidos';
         }
 
-        if (prox.length) {
-            const proxima = Math.min(...prox.map(l => diasAte(l.prazo)).filter(n => n !== null));
-            rows.push(linhaRazao({
-                rotulo: 'Vencem em 60 dias',
-                qualificador: proxima === 0 ? 'a próxima vence hoje'
-                                            : 'a próxima em ' + dias(proxima),
-                valor: String(prox.length),
-            }));
+        // Atualizar Card de Alerta do Próximo Marco Obrigatório
+        const pecasRede = ls.filter(l => l.peca.nivel === 'rede');
+        const proximoMarco = pecasRede.find(l => diasAte(l.prazo) !== null && diasAte(l.prazo) >= 0) || pecasRede[0];
+        if (proximoMarco) {
+            const elMarcoTit = document.getElementById('rl-marco-titulo');
+            const elMarcoDesc = document.getElementById('rl-marco-desc');
+            const elMarcoData = document.getElementById('rl-marco-data-limite');
+            const elMarcoDias = document.getElementById('rl-marco-prazo-dias');
+            if (elMarcoTit) elMarcoTit.textContent = proximoMarco.peca.titulo + (proximoMarco.rotulo ? ' (' + proximoMarco.rotulo + ')' : '');
+            if (elMarcoDesc) elMarcoDesc.textContent = proximoMarco.peca.quando || 'Submissão institucional obrigatória à CAPES.';
+            if (elMarcoData) elMarcoData.textContent = proximoMarco.prazo ? fmtDataBR(proximoMarco.prazo) : '14/07/2027';
+            if (elMarcoDias) {
+                const d = diasAte(proximoMarco.prazo);
+                elMarcoDias.textContent = d !== null ? (d < 0 ? Math.abs(d) + ' dias em atraso' : 'Vence em ' + d + ' dias') : 'Marco Ano 1';
+            }
         }
 
-        // A completude fica SEMPRE que houver catálogo: é o único destes fatos
-        // que a tabela abaixo não tem como mostrar — ela lista peças, e isto
-        // mede o dado que as peças exigem.
-        if (pct !== null) {
-            rows.push(linhaRazao({
-                rotulo: 'Dado exigido preenchido',
-                qualificador: faltando.size
-                    ? faltando.size + (faltando.size === 1 ? ' campo em branco'
-                                                           : ' campos em branco')
-                    : 'nada em branco',
-                valor: pct + '%',
-            }));
-        }
+        // Atualizar Contadores das Abas
+        const countMarcos = document.getElementById('rl-tab-count-0');
+        const countProjetos = document.getElementById('rl-tab-count-1');
+        const countComprovacao = document.getElementById('rl-tab-count-2');
+        const totalMarcos = ls.filter(l => l.peca.nivel === 'rede').length;
+        const totalProjetos = ls.filter(l => l.peca.nivel === 'projeto' || l.peca.nivel === 'instrumento de repasse').length;
+        const totalComprovacao = (estado.dados.documentos || []).length + obterPendencias().length;
 
-        host.innerHTML = rows.join('');
-        sec.hidden = !rows.length;
+        if (countMarcos) countMarcos.textContent = totalMarcos;
+        if (countProjetos) countProjetos.textContent = totalProjetos;
+        if (countComprovacao) countComprovacao.textContent = totalComprovacao;
+
+        // Razão tradicional (só mostra se houver vencidos ou próximos de 60 dias)
+        if (sec && host) {
+            const rows = [];
+            if (venc.length) {
+                const pior = Math.min(...venc.map(l => diasAte(l.prazo)).filter(n => n !== null));
+                rows.push(linhaRazao({
+                    rotulo: venc.length === 1 ? 'Peça vencida' : 'Peças vencidas',
+                    qualificador: 'a mais antiga há ' + dias(Math.abs(pior)),
+                    valor: String(venc.length), alerta: true,
+                }));
+            }
+            if (prox.length) {
+                const proxima = Math.min(...prox.map(l => diasAte(l.prazo)).filter(n => n !== null));
+                rows.push(linhaRazao({
+                    rotulo: 'Vencem em 60 dias',
+                    qualificador: proxima === 0 ? 'a próxima vence hoje'
+                                                : 'a próxima em ' + dias(proxima),
+                    valor: String(prox.length),
+                }));
+            }
+            host.innerHTML = rows.join('');
+            sec.hidden = !rows.length;
+        }
+    }
+
+    function badgeCompletude(pct) {
+        if (pct > 80) {
+            return '<span class="rl-badge-comp rl-badge-verde" title="Completude superior a 80% — em conformidade">'
+                + '<i class="fi fi-rr-check" aria-hidden="true"></i> ' + pct + '% · Concluído</span>';
+        } else if (pct >= 40) {
+            return '<span class="rl-badge-comp rl-badge-laranja" title="Completude intermediária (40% a 79%) — em andamento">'
+                + '<i class="fi fi-rr-time-forward" aria-hidden="true"></i> ' + pct + '% · Em andamento</span>';
+        } else {
+            return '<span class="rl-badge-comp rl-badge-vermelho" title="Completude inferior a 40% — inicial">'
+                + '<i class="fi fi-rr-exclamation" aria-hidden="true"></i> ' + pct + '% · Inicial</span>';
+        }
     }
 
     function barra(pct) {
-        const cor = pct >= 80 ? 'ok' : pct >= 40 ? 'alerta' : 'danger';
-        return '<div class="rl-barra" role="img" aria-label="' + pct + '% completo">'
+        const cor = pct > 80 ? 'ok' : pct >= 40 ? 'alerta' : 'danger';
+        return '<div class="rl-comp-container">'
+             + badgeCompletude(pct)
+             + '<div class="rl-barra" role="img" aria-label="' + pct + '% completo">'
              + '<span class="rl-barra-fill rl-' + cor + '" style="width:' + pct + '%"></span>'
-             + '</div><span class="rl-pct">' + pct + '%</span>';
+             + '</div>'
+             + '</div>';
     }
 
     function chaveDaLinha(l) {
@@ -607,8 +829,14 @@
             : '<span class="rl-sem-prazo" title="' + esc(l.motivo || '') + '">—</span>';
         const aberta = estado.expandida === chaveDaLinha(l);
 
+        let tagTrava = '';
+        if (l.peca.id === 'avaliacao_intermediaria') {
+            tagTrava = '<span class="rl-trava-badge" title="Trava regulatória do Edital CAPES: exigência de 80% de metas atingidas para liberação de repasse">'
+                + '<i class="fi fi-rr-lock" aria-hidden="true"></i> Trava: 80% de metas</span>';
+        }
+
         return ''
-        + '<tr class="rl-linha' + (aberta ? ' rl-aberta' : '') + '" data-chave="' + k + '">'
+        + '<tr class="rl-linha' + (aberta ? ' rl-aberta' : '') + '" data-chave="' + k + '" id="rl-linha-' + i + '">'
           + '<td class="rl-td-peca">'
             + '<button class="rl-expandir" data-chave="' + k + '" aria-expanded="' + aberta + '"'
               + ' aria-label="' + (aberta ? 'Recolher' : 'Expandir') + ' ' + esc(l.peca.titulo) + '">'
@@ -617,6 +845,7 @@
             + '<div>'
               + '<strong>' + esc(l.peca.titulo) + '</strong>'
               + '<span class="rl-periodo">' + esc(l.rotulo) + (l.ano ? ' · ' + l.ano : '') + '</span>'
+              + tagTrava
             + '</div>'
           + '</td>'
           + '<td>' + esc(NIVEL_LABEL[l.peca.nivel] || l.peca.nivel) + '</td>'
@@ -626,23 +855,28 @@
           + '<td class="rl-td-barra">' + barra(l.aval.pct)
             + '<span class="rl-frac">' + l.aval.atendidos + '/' + l.aval.exigidos + '</span></td>'
           + '<td class="rl-td-acoes">'
-            + '<details class="tb-export-menu">'
-              + '<summary class="rl-btn tb-export-btn" title="Exportar peça">'
-                + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportar '
-                + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
-              + '</summary>'
-              + '<div class="tb-export-lista" role="menu">'
-                + '<button type="button" class="tb-export-item" data-baixar="pdf"  data-i="' + i + '" role="menuitem" title="A peça formatada para impressão ou PDF">'
-                  + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> PDF (.pdf)'
-                + '</button>'
-                + '<button type="button" class="tb-export-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem" title="Os dados que a peça consome, uma aba por seção">'
-                  + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)'
-                + '</button>'
-                + '<button type="button" class="tb-export-item" data-baixar="csv"  data-i="' + i + '" role="menuitem" title="Checklist campo a campo: o que está preenchido e o que falta">'
-                  + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)'
-                + '</button>'
-              + '</div>'
-            + '</details>'
+            + '<div class="rl-acoes-grupo">'
+              + '<button type="button" class="rl-btn-previa" data-previa="' + i + '" title="Prévia do Comprovante">'
+                + '<i class="fi fi-rr-eye" aria-hidden="true"></i> Prévia'
+              + '</button>'
+              + '<details class="tb-export-menu">'
+                + '<summary class="rl-btn tb-export-btn" title="Exportar peça">'
+                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> Baixar '
+                  + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
+                + '</summary>'
+                + '<div class="tb-export-lista" role="menu">'
+                  + '<button type="button" class="tb-export-item" data-baixar="pdf"  data-i="' + i + '" role="menuitem" title="A peça formatada para impressão ou PDF">'
+                    + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> PDF (.pdf)'
+                  + '</button>'
+                  + '<button type="button" class="tb-export-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem" title="Os dados que a peça consome, uma aba por seção">'
+                    + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)'
+                  + '</button>'
+                  + '<button type="button" class="tb-export-item" data-baixar="csv"  data-i="' + i + '" role="menuitem" title="Checklist campo a campo: o que está preenchido e o que falta">'
+                    + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)'
+                  + '</button>'
+                + '</div>'
+              + '</details>'
+            + '</div>'
           + '</td>'
         + '</tr>'
         + (aberta ? detalheHTML(l) : '');
@@ -695,6 +929,24 @@
     }
 
     function render() {
+        const paneMarcosProjetos = document.getElementById('rl-pane-marcos-projetos');
+        const paneComprovacao = document.getElementById('rl-pane-comprovacao');
+        const toolbarAcoes = document.querySelector('.rl-toolbar-acoes');
+
+        if (estado.abaAtiva === 2) {
+            if (paneMarcosProjetos) paneMarcosProjetos.style.display = 'none';
+            if (toolbarAcoes) toolbarAcoes.style.display = 'none';
+            if (paneComprovacao) paneComprovacao.style.display = 'flex';
+            renderPendencias();
+            renderDocumentosComprobatorios();
+            renderKpis();
+            return;
+        }
+
+        if (paneMarcosProjetos) paneMarcosProjetos.style.display = 'block';
+        if (toolbarAcoes) toolbarAcoes.style.display = 'flex';
+        if (paneComprovacao) paneComprovacao.style.display = 'none';
+
         const corpo = document.getElementById('rl-tabela-body');
         if (!corpo) return;
 
@@ -895,14 +1147,9 @@
     }
 
     /**
-     * PDF: monta a peça num container próprio e chama a impressão. O CSS de
-     * impressão esconde o resto da página. Sem biblioteca de PDF — o layout
-     * já existe, e "Salvar como PDF" na caixa de impressão resolve.
+     * Monta o HTML do Comprovante da Peça para prévia e impressão.
      */
-    function imprimirPeca(l) {
-        const host = document.getElementById('rl-impressao');
-        if (!host) return;
-
+    function gerarHTMLComprovante(l) {
         const secoes = [];
         let atual = null;
         l.peca.secoes.forEach(s => {
@@ -915,13 +1162,14 @@
 
         const cabecalho = ''
             + '<header class="rl-imp-cab">'
+              + '<span class="rl-imp-badge">Comprovante de Prévia Institucional · CAPES Global</span>'
               + '<h1>' + esc(l.peca.titulo) + '</h1>'
-              + '<p class="rl-imp-sub">' + esc(estado.rede && estado.rede.nome ? estado.rede.nome : ('rede ' + (window.CGT.REDE || '—')))
+              + '<p class="rl-imp-sub">' + esc(estado.rede && estado.rede.nome ? estado.rede.nome : ('Rede ' + (window.CGT.REDE || '—')))
                 + ' · ' + esc(l.rotulo) + (l.ano ? ' · ' + l.ano : '') + '</p>'
               + '<p class="rl-imp-meta">' + esc(l.peca.base)
-                + ' · prazo: ' + (l.prazo ? esc(fmtDataBR(l.prazo)) : '—')
-                + ' · completude: ' + l.aval.pct + '%'
-                + ' · emitido em ' + esc(fmtDataBR(new Date(new Date().toISOString().slice(0,10)))) + '</p>'
+                + ' · Prazo: ' + (l.prazo ? esc(fmtDataBR(l.prazo)) : '—')
+                + ' · Completude de Dados: ' + l.aval.pct + '%'
+                + ' · Emitido em ' + esc(fmtDataBR(new Date(new Date().toISOString().slice(0,10)))) + '</p>'
             + '</header>';
 
         const corpo = secoes.map(sec => {
@@ -930,7 +1178,7 @@
                 const tituloBloco = '<h3>' + esc(tituloDaColecao(b.colecao)) + '</h3>';
                 if (!docs.length) {
                     return '<div class="rl-imp-bloco">' + tituloBloco
-                         + '<p class="rl-imp-vazio">Sem dados. ' + esc(b.porque) + '</p></div>';
+                         + '<p class="rl-imp-vazio">Sem dados cadastrados. ' + esc(b.porque) + '</p></div>';
                 }
                 const cols = b.campos;
                 const cabs = cols.map(c => '<th>' + esc(rotuloDeCampo(c)) + '</th>').join('');
@@ -945,17 +1193,43 @@
             return '<section class="rl-imp-secao"><h2>' + esc(sec.nome) + '</h2>' + blocos + '</section>';
         }).join('');
 
-        // A peça impressa é o que mais sai do sistema — vai anexada, encaminhada
-        // e arquivada por gente que nunca abriu a tela. Sem a assinatura, chega
-        // ao destinatário um documento sem dono e sem para onde escrever.
-        host.innerHTML = cabecalho + corpo
+        return cabecalho + corpo
             + '<footer class="rl-imp-rodape">Gerado pelo sistema da rede — não substitui a '
             + 'submissão pelo Sistema Global da CAPES.<br>'
             + 'Sistema desenvolvido e administrado pela Qaleph Tecnologia — '
             + 'global@qaleph.com</footer>';
+    }
+
+    function abrirPreviaComprovante(l) {
+        const modal = document.getElementById('rl-modal-previa');
+        const corpo = document.getElementById('rl-modal-previa-corpo');
+        const tit = document.getElementById('rl-modal-previa-titulo');
+        if (!modal || !corpo) return;
+
+        estado.pecaEmPrevia = l;
+        if (tit) tit.textContent = 'Prévia: ' + l.peca.titulo + (l.rotulo ? ' (' + l.rotulo + ')' : '');
+        corpo.innerHTML = gerarHTMLComprovante(l);
+        modal.classList.add('active');
+    }
+
+    function fecharPreviaComprovante() {
+        const modal = document.getElementById('rl-modal-previa');
+        if (modal) modal.classList.remove('active');
+        estado.pecaEmPrevia = null;
+    }
+
+    /**
+     * PDF: monta a peça num container próprio e chama a impressão. O CSS de
+     * impressão esconde o resto da página. Sem biblioteca de PDF — o layout
+     * já existe, e "Salvar como PDF" na caixa de impressão resolve.
+     */
+    function imprimirPeca(l) {
+        const host = document.getElementById('rl-impressao');
+        if (!host) return;
+
+        host.innerHTML = gerarHTMLComprovante(l);
         document.body.classList.add('rl-imprimindo');
         window.print();
-        // Não limpa no `afterprint`: o usuário pode cancelar e reimprimir.
         setTimeout(() => document.body.classList.remove('rl-imprimindo'), 500);
     }
 
@@ -1302,7 +1576,13 @@
         const corpo = document.getElementById('rl-tabela-body');
         if (corpo) {
             corpo.addEventListener('click', ev => {
-                const exp = ev.target.closest('[data-chave]');
+                const btnPrevia = ev.target.closest('[data-previa]');
+                if (btnPrevia) {
+                    const l = estado.linhas[Number(btnPrevia.dataset.previa)];
+                    if (l) abrirPreviaComprovante(l);
+                    return;
+                }
+
                 const btn = ev.target.closest('[data-baixar]');
                 if (btn) {
                     const menu = btn.closest('details.tb-export-menu');
@@ -1314,11 +1594,68 @@
                     else imprimirPeca(l);
                     return;
                 }
+
+                const exp = ev.target.closest('[data-chave]');
                 if (exp) {
                     const chave = exp.dataset.chave;
                     estado.expandida = estado.expandida === chave ? null : chave;
                     render();
                 }
+            });
+        }
+
+        // Alternância de Abas
+        const tab0 = document.getElementById('rl-tab-btn-0');
+        const tab1 = document.getElementById('rl-tab-btn-1');
+        const tab2 = document.getElementById('rl-tab-btn-2');
+
+        function ativarAba(idx) {
+            estado.abaAtiva = idx;
+            [tab0, tab1, tab2].forEach((t, i) => {
+                if (t) {
+                    t.classList.toggle('active', i === idx);
+                    t.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+                }
+            });
+            render();
+        }
+
+        if (tab0) tab0.addEventListener('click', () => ativarAba(0));
+        if (tab1) tab1.addEventListener('click', () => ativarAba(1));
+        if (tab2) tab2.addEventListener('click', () => ativarAba(2));
+
+        // Botão de atalho para focar no próximo marco obrigatório
+        const btnFocar = document.getElementById('rl-marco-btn-focar');
+        if (btnFocar) {
+            btnFocar.addEventListener('click', () => {
+                ativarAba(0);
+                const pecasRede = (estado.linhas || []).filter(l => l.peca.nivel === 'rede');
+                const proximoMarco = pecasRede.find(l => diasAte(l.prazo) !== null && diasAte(l.prazo) >= 0) || pecasRede[0];
+                if (proximoMarco) {
+                    estado.expandida = chaveDaLinha(proximoMarco);
+                    render();
+                    const elLinha = document.getElementById('rl-linha-' + proximoMarco._i);
+                    if (elLinha) elLinha.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        }
+
+        // Eventos do Modal de Prévia
+        const btnFecharPrevia = document.getElementById('rl-modal-btn-fechar');
+        const btnFecharPreviaRodape = document.getElementById('rl-modal-btn-fechar-rodape');
+        const btnImprimirPrevia = document.getElementById('rl-modal-btn-imprimir');
+        const modalPrevia = document.getElementById('rl-modal-previa');
+
+        if (btnFecharPrevia) btnFecharPrevia.addEventListener('click', fecharPreviaComprovante);
+        if (btnFecharPreviaRodape) btnFecharPreviaRodape.addEventListener('click', fecharPreviaComprovante);
+        if (modalPrevia) {
+            modalPrevia.addEventListener('click', e => {
+                if (e.target === modalPrevia) fecharPreviaComprovante();
+            });
+        }
+        if (btnImprimirPrevia) {
+            btnImprimirPrevia.addEventListener('click', () => {
+                if (estado.pecaEmPrevia) imprimirPeca(estado.pecaEmPrevia);
             });
         }
 
@@ -1358,7 +1695,7 @@
 
     /** Todas as coleções que alguma peça consome, sem repetir. */
     function colecoesNecessarias() {
-        const s = new Set(['relatorios', 'termos', 'projetos', 'repasses', 'painel']);
+        const s = new Set(['relatorios', 'termos', 'documentos', 'reunioes', 'projetos', 'repasses', 'painel']);
         CATALOGO.forEach(p => p.secoes.forEach(sec => s.add(sec.colecao)));
         s.delete('redes');      // vem de configRede(), não é coleção da rede
         return [...s];

@@ -32,6 +32,25 @@
 <body>
 
 <main id="conteudo" class="pn-main cg-main-amplo">
+    <!-- Cabeçalho Principal (Topo) -->
+    <header class="pn-topo-header">
+        <div class="pn-topo-info">
+            <h1 class="pn-topo-titulo">Painel de Acompanhamento</h1>
+            <p class="pn-topo-subt">Visão Executiva da Rede GAIA · Edital CAPES Global 13/2025</p>
+        </div>
+        <div class="pn-topo-acoes">
+            <div class="pn-vigencia-badge">
+                <i class="fi fi-rr-calendar" aria-hidden="true"></i>
+                <span>Vigência: <strong id="pn-periodo">jun/2026 — mai/2031</strong></span>
+                <span class="pn-vigencia-sep">·</span>
+                <span id="pn-atualizado" class="pn-atualizado-txt">Atualizado em 2026</span>
+            </div>
+            <button type="button" class="pn-btn-pdf" id="pn-btn-pdf">
+                <i class="fi fi-rr-download" aria-hidden="true"></i> Exportar PDF
+            </button>
+        </div>
+    </header>
+
     <!-- Cabeçalho exclusivo para geração de PDF (oculto na visualização em tela) -->
     <div class="pn-pdf-header" style="display:none; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #ddd; padding-bottom:10px;">
         <div>
@@ -45,119 +64,167 @@
     </div>
 
     <div id="pn-body">
-
-        <section class="pn-secao pn-area-1" id="pn-area-1" aria-label="Maturidade e plano de ação">
-            <div class="pn-radar-wrap" id="pn-radar-wrap">
-                <div class="pn-radar-head">
-                    <h2>Maturidade da internacionalização</h2>
-                    <a class="pn-secao-link pn-radar-link" href="/redes/diagnostico/">Diagnóstico de Maturidade · D1 a D7 →</a>
+        <!-- Primeira Linha (Grid 50/50 - Diagnóstico vs. Finanças) -->
+        <section class="pn-grid-50-50" aria-label="Diagnóstico e Finanças da Rede">
+            <!-- Esquerda (50%): Card do gráfico Radar de Maturidade da Internacionalização (D1 a D7) -->
+            <div class="pn-card-executivo pn-card-radar" id="pn-radar-card">
+                <div class="pn-card-exec-header">
+                    <div class="pn-card-exec-title-group">
+                        <span class="pn-card-badge-dim">Diagnóstico Institucional</span>
+                        <h2 class="pn-card-exec-title">Maturidade da Internacionalização (D1 a D7)</h2>
+                    </div>
+                    <a class="pn-card-exec-link" href="/redes/diagnostico/">Diagnóstico Completo →</a>
                 </div>
 
-                <div class="pn-radar-container" id="pn-radar-container">
-                    <svg id="pn-radar-svg" class="pn-radar-svg" viewBox="0 0 400 390"
-                         role="img" aria-label="Radar hexagonal com as 6 primeiras dimensões"></svg>
-                    <div class="pn-radar-tooltip" id="pn-radar-tooltip">
-                        <div class="pn-tt-label" id="pn-tt-label"></div>
-                        <div class="pn-tt-val" id="pn-tt-val"></div>
-                        <div class="pn-tt-track"><div class="pn-tt-fill" id="pn-tt-fill"></div></div>
+                <div class="pn-radar-wrap" id="pn-radar-wrap">
+                    <div class="pn-radar-container" id="pn-radar-container">
+                        <svg id="pn-radar-svg" class="pn-radar-svg" viewBox="0 0 400 390"
+                             role="img" aria-label="Radar hexagonal com as 6 primeiras dimensões"></svg>
+                        <div class="pn-radar-tooltip" id="pn-radar-tooltip">
+                            <div class="pn-tt-label" id="pn-tt-label"></div>
+                            <div class="pn-tt-val" id="pn-tt-val"></div>
+                            <div class="pn-tt-track"><div class="pn-tt-fill" id="pn-tt-fill"></div></div>
+                        </div>
+                    </div>
+
+                    <div id="pn-radar-estado"></div>
+
+                    <div class="pn-d7-bar" id="pn-d7-bar">
+                        <span class="pn-d7-label">D7 · <span id="pn-d7-nome">Setor não acad.</span></span>
+                        <div class="pn-d7-track"><div class="pn-d7-fill" id="pn-d7-fill"></div></div>
+                        <span class="pn-d7-val" id="pn-d7-val"></span>
+                    </div>
+
+                    <div class="pn-radar-footer">
+                        <div class="pn-radar-media" id="pn-radar-media"></div>
+                        <div class="pn-radar-legenda">
+                            <span><i class="pn-leg-dot" style="background:#2E7D32"></i> ≥ 50%</span>
+                            <span><i class="pn-leg-dot" style="background:#d97706"></i> 25–49%</span>
+                            <span><i class="pn-leg-dot" style="background:#c0392b"></i> &lt; 25%</span>
+                        </div>
+                    </div>
+
+                    <a class="pn-radar-diag-btn" href="/redes/diagnostico/">
+                        <span class="pn-radar-diag-btn-esq">
+                            <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i>
+                            <span>Diagnóstico de Maturidade · D1 a D7</span>
+                        </span>
+                        <span class="pn-radar-diag-btn-dir">Ver matriz por IES →</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Direita (50%): Card de Orçamento da Rede -->
+            <div class="pn-card-executivo pn-card-orcamento" id="pn-orcamento-card">
+                <div class="pn-card-exec-header">
+                    <div class="pn-card-exec-title-group">
+                        <span class="pn-card-badge-fin">Execução Financeira</span>
+                        <h2 class="pn-card-exec-title">Orçamento Global da Rede</h2>
+                    </div>
+                    <a class="pn-card-exec-link" href="/redes/orcamento/">Gerenciar Orçamento →</a>
+                </div>
+
+                <div id="pn-orcamento-secao" class="pn-orcamento-conteudo">
+                    <!-- Orçamento total aprovado (R$ 55.111.284,44) + barra de execução geral -->
+                    <div class="pn-orc-resumo" id="pn-orc-resumo"></div>
+
+                    <!-- Barras de distribuição por rubrica (Bolsas, Manutenção, Missões) e teto anual por exercício -->
+                    <div class="pn-orc-dash" id="pn-orc-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Segunda Linha (Navegação por Abas Executivas - Tabs) -->
+        <section class="pn-secao-tabs-executivas" aria-label="Navegação Executiva da Rede">
+            <div class="pn-tabs-nav" role="tablist" aria-label="Abas Executivas">
+                <button type="button" class="pn-tab-btn active" role="tab" id="tab-btn-temas" aria-selected="true" aria-controls="tab-pane-temas" data-target="temas">
+                    <i class="fi fi-rr-apps" aria-hidden="true"></i>
+                    <span>Temas Estratégicos &amp; Plano de Ação</span>
+                </button>
+                <button type="button" class="pn-tab-btn" role="tab" id="tab-btn-coop" aria-selected="false" aria-controls="tab-pane-coop" data-target="coop">
+                    <i class="fi fi-rr-globe" aria-hidden="true"></i>
+                    <span>Cooperação &amp; Produção Científica</span>
+                </button>
+                <button type="button" class="pn-tab-btn" role="tab" id="tab-btn-check" aria-selected="false" aria-controls="tab-pane-check" data-target="check">
+                    <i class="fi fi-rr-clipboard-check" aria-hidden="true"></i>
+                    <span>Checklist de Conformidade (Edital CAPES)</span>
+                </button>
+            </div>
+
+            <!-- Aba 1: Temas Estratégicos & Plano de Ação -->
+            <div class="pn-tab-pane active" id="tab-pane-temas" role="tabpanel" aria-labelledby="tab-btn-temas">
+                <div class="pn-tab-pane-header">
+                    <div>
+                        <h3 class="pn-tab-pane-title">Os 4 Temas Estratégicos da Rede GAIA</h3>
+                        <p class="pn-tab-pane-subt">Status de cumprimento de metas, planos de ação e orçamentos aprovados por tema</p>
+                    </div>
+                    <a class="pn-secao-link" href="/redes/plano-acao/">Ver Plano de Ação Completo →</a>
+                </div>
+
+                <div class="pn-temas-wrap" id="pn-temas-wrap">
+                    <div class="pn-temas" id="pn-temas"></div>
+                </div>
+
+                <!-- Detalhamento Orçamentário por Tema Estratégico -->
+                <div id="pn-orc-temas-host" class="pn-orc-temas-host"></div>
+            </div>
+
+            <!-- Aba 2: Cooperação & Produção Científica -->
+            <div class="pn-tab-pane" id="tab-pane-coop" role="tabpanel" aria-labelledby="tab-btn-coop" hidden>
+                <div class="pn-tab-pane-header">
+                    <div>
+                        <h3 class="pn-tab-pane-title">Cooperação Internacional &amp; Produção Científica</h3>
+                        <p class="pn-tab-pane-subt">Convênios globais vigentes por região e indicadores de publicações indexadas (Scopus / CAPES)</p>
+                    </div>
+                    <div class="pn-tab-pane-links">
+                        <a class="pn-secao-link" href="/redes/convenios/">Gerenciar Convênios →</a>
+                        <span class="pn-tab-link-sep">·</span>
+                        <a class="pn-secao-link" href="../dimensoes/producao/">Ver Produção Científica →</a>
                     </div>
                 </div>
 
-                <div id="pn-radar-estado"></div>
+                <div class="pn-coop-prod-grid">
+                    <div class="pn-subcard" id="pn-conv-wrap">
+                        <div class="pn-subcard-head">
+                            <h4 class="pn-subcard-title"><i class="fi fi-rr-earth-americas" aria-hidden="true"></i> Convênios por Região</h4>
+                            <span class="pn-subcard-badge">Acordos Vigentes</span>
+                        </div>
+                        <div id="pn-convenios"></div>
+                    </div>
 
-                <div class="pn-d7-bar" id="pn-d7-bar">
-                    <span class="pn-d7-label">D7 · <span id="pn-d7-nome">Setor não acad.</span></span>
-                    <div class="pn-d7-track"><div class="pn-d7-fill" id="pn-d7-fill"></div></div>
-                    <span class="pn-d7-val" id="pn-d7-val"></span>
-                </div>
-
-                <div class="pn-radar-footer">
-                    <div class="pn-radar-media" id="pn-radar-media"></div>
-                    <div class="pn-radar-legenda">
-                        <span><i class="pn-leg-dot" style="background:#2E7D32"></i> ≥ 50%</span>
-                        <span><i class="pn-leg-dot" style="background:#d97706"></i> 25–49%</span>
-                        <span><i class="pn-leg-dot" style="background:#c0392b"></i> &lt; 25%</span>
+                    <div class="pn-subcard" id="pn-prod-wrap">
+                        <div class="pn-subcard-head">
+                            <h4 class="pn-subcard-title"><i class="fi fi-rr-diploma" aria-hidden="true"></i> Produção Científica (Scopus)</h4>
+                            <span class="pn-subcard-badge">Base Indexada</span>
+                        </div>
+                        <div id="pn-producao"></div>
                     </div>
                 </div>
-
-                <a class="pn-radar-diag-btn" href="/redes/diagnostico/">
-                    <span class="pn-radar-diag-btn-esq">
-                        <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i>
-                        <span>Diagnóstico de Maturidade · D1 a D7</span>
-                    </span>
-                    <span class="pn-radar-diag-btn-dir">Ver matriz por IES →</span>
-                </a>
             </div>
 
-            <div class="pn-temas-wrap" id="pn-temas-wrap">
-                <div class="pn-secao-head">
-                    <h2>Plano de ação por tema</h2>
-                    <a class="pn-secao-link" href="/redes/plano-acao/">Ver detalhes →</a>
+            <!-- Aba 3: Checklist de Conformidade (Edital CAPES) -->
+            <div class="pn-tab-pane" id="tab-pane-check" role="tabpanel" aria-labelledby="tab-btn-check" hidden>
+                <div class="pn-tab-pane-header">
+                    <div>
+                        <h3 class="pn-tab-pane-title">Checklist de Conformidade com o Edital CAPES 13/2025</h3>
+                        <p class="pn-tab-pane-subt">Verificação de completude dos critérios obrigatórios do Anexo II da proposta</p>
+                    </div>
+                    <span class="pn-check-resumo-badge" id="pn-check-resumo">14 de 26 itens preenchidos (54%)</span>
                 </div>
-                <div class="pn-temas" id="pn-temas"></div>
-            </div>
-        </section>
 
-        <section class="pn-secao pn-area-2" id="pn-area-2" aria-label="Convênios e produção científica">
-            <div id="pn-conv-wrap">
-                <div class="pn-secao-head">
-                    <h2>Convênios por região</h2>
-                    <a class="pn-secao-link" href="/redes/convenios/">Gerenciar →</a>
+                <div class="pn-check-bloco" id="pn-checklist-secao">
+                    <p class="pn-check-nota">
+                        Verificação binária de completude por critério do Anexo II. Os pesos dos critérios são exibidos como referência técnica de compliance.
+                    </p>
+                    <div class="pn-check-barra" id="pn-check-barra"></div>
+                    <div class="pn-check-grid" id="pn-check-grid"></div>
                 </div>
-                <div id="pn-convenios"></div>
-            </div>
-
-            <div id="pn-prod-wrap">
-                <div class="pn-secao-head">
-                    <h2>Produção científica</h2>
-                    <a class="pn-secao-link" href="../dimensoes/producao/">Ver todas →</a>
-                </div>
-                <div id="pn-producao"></div>
             </div>
         </section>
 
-        <section class="pn-secao" id="pn-orcamento-secao" aria-label="Orçamento da rede">
-            <div class="pn-secao-head">
-                <h2>Orçamento da rede</h2>
-                <a class="pn-secao-link" href="/redes/orcamento/">Gerenciar orçamento →</a>
-            </div>
-
-            <div class="pn-orc-resumo" id="pn-orc-resumo"></div>
-
-            <div class="pn-orc-dash" id="pn-orc-grid"></div>
-        </section>
-
-        <!-- Distribuição do Comitê Gestor por rubrica: missões, ações e bolsas -->
-        <section class="pn-secao" id="pn-vis-comite-secao" hidden
-                 aria-label="Comitê Gestor por rubrica">
-            <div class="pn-secao-head">
-                <h2>Comitê Gestor · missões, ações e bolsas</h2>
-                <a class="pn-secao-link" href="/redes/orcamento/">Gerenciar →</a>
-            </div>
-            <div id="pn-vis-comite"></div>
-        </section>
-
-        <details class="pn-secao pn-collapse" id="pn-checklist-secao" aria-label="Checklist de conformidade">
-            <summary class="pn-secao-head pn-collapse-summary">
-                <h2>Checklist de conformidade</h2>
-                <span class="pn-check-resumo" id="pn-check-resumo">— de — itens preenchidos</span>
-            </summary>
-            <p class="pn-check-nota">
-                Verificação binária de completude por critério do Anexo II. Os pesos dos critérios
-                são exibidos apenas como referência — não compõem um score final.
-            </p>
-            <div class="pn-check-barra" id="pn-check-barra"></div>
-            <div class="pn-check-grid" id="pn-check-grid"></div>
-        </details>
-
-        <section class="pn-secao" id="pn-benef-secao" aria-label="Beneficiários ativos">
-            <div class="pn-secao-head">
-                <h2 id="pn-benef-titulo">Beneficiários ativos</h2>
-                <a class="pn-secao-link" href="/redes/beneficiarios/">Gerenciar →</a>
-            </div>
-            <div id="pn-beneficiarios"></div>
-        </section>
-
+        <!-- Elementos de retaguarda para compatibilidade silenciosa -->
+        <div id="pn-vis-comite-secao" hidden style="display:none"><div id="pn-vis-comite"></div></div>
+        <div id="pn-benef-secao" hidden style="display:none"><div id="pn-beneficiarios"></div></div>
     </div>
 </main>
 

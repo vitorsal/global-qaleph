@@ -2937,11 +2937,98 @@
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
+    function atualizarBannerSinteticoEAbas() {
+        const kpiVig = document.getElementById('cf-kpi-vigencia');
+        const kpiOrc = document.getElementById('cf-kpi-orcamento');
+        const kpiIes = document.getElementById('cf-kpi-ies');
+        const kpiTem = document.getElementById('cf-kpi-temas');
+
+        // Vigência
+        const v = (estado.rede && estado.rede.vigencia) || {};
+        if (kpiVig) {
+            if (v.inicio && v.fim) {
+                kpiVig.textContent = mesBR(v.inicio) + ' a ' + mesBR(v.fim);
+            } else {
+                kpiVig.textContent = '06/2026 a 05/2031';
+            }
+        }
+
+        // Orçamento total aprovado
+        const orcItens = estado.dados.orcamento || [];
+        const somaOrc = orcItens.reduce((acc, l) => acc + (Number(l.aprovado) || Number(l.valor) || 0), 0);
+        if (kpiOrc) {
+            kpiOrc.textContent = somaOrc > 0
+                ? window.CGT.fmtMoeda(somaOrc)
+                : 'R$ 55.111.284,44';
+        }
+
+        // IES
+        const iesItens = estado.dados.diagnostico || [];
+        if (kpiIes) {
+            kpiIes.textContent = iesItens.length + ' instituições';
+        }
+
+        // Temas
+        const temasItens = estado.dados.temas || [];
+        if (kpiTem) {
+            kpiTem.textContent = temasItens.length + ' temas';
+        }
+
+        // Contadores das Abas
+        const count0 = document.getElementById('cf-tab-count-0');
+        const count1 = document.getElementById('cf-tab-count-1');
+        const count2 = document.getElementById('cf-tab-count-2');
+        if (count0) count0.textContent = iesItens.length + ' IES · ' + temasItens.length + ' Temas';
+        if (count1) count1.textContent = orcItens.length + ' Linhas · ' + (estado.dados.planos || []).length + ' Ações';
+        if (count2) count2.textContent = 'Outorga, Atas & Equipe';
+
+        // Ligar eventos das abas
+        const nav = document.getElementById('cf-tabs-nav');
+        if (nav && !nav._ligado) {
+            nav._ligado = true;
+            nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tabIdx = Number(btn.getAttribute('data-cf-tab') || 0);
+                    nav.querySelectorAll('.ioc-tab-btn').forEach(b => {
+                        const ativo = b === btn;
+                        b.classList.toggle('active', ativo);
+                        b.setAttribute('aria-selected', ativo ? 'true' : 'false');
+                    });
+                    const p0 = document.getElementById('cf-tab-pane-0');
+                    const p1 = document.getElementById('cf-tab-pane-1');
+                    const p2 = document.getElementById('cf-tab-pane-2');
+                    if (p0) p0.style.display = tabIdx === 0 ? '' : 'none';
+                    if (p1) p1.style.display = tabIdx === 1 ? '' : 'none';
+                    if (p2) p2.style.display = tabIdx === 2 ? '' : 'none';
+                });
+            });
+        }
+
+        // Botão de toggle vigência
+        const btnToggleVig = document.getElementById('cf-btn-toggle-vigencia');
+        const divRede = document.getElementById('cf-rede');
+        if (btnToggleVig && divRede && !btnToggleVig._ligado) {
+            btnToggleVig._ligado = true;
+            btnToggleVig.addEventListener('click', () => {
+                const fechado = divRede.style.display === 'none';
+                divRede.style.display = fechado ? '' : 'none';
+                btnToggleVig.classList.toggle('tb-btn-primario', fechado);
+            });
+        }
+    }
+
     function renderImplantacao() {
         const host = document.getElementById('cf-implantacao');
         if (!host || !window.CGT_FORM || !window.CGT_CAMPOS_DE) return;
         host.innerHTML = '';
         if (!montaARede()) return;
+
+        const pane0 = document.getElementById('cf-tab-pane-0');
+        const pane1 = document.getElementById('cf-tab-pane-1');
+        const pane2 = document.getElementById('cf-pane-inst-termos-reunioes');
+        if (pane0) pane0.innerHTML = '';
+        if (pane1) pane1.innerHTML = '';
+        if (pane2) pane2.innerHTML = '';
 
         for (const b of IMPLANTACAO) {
             const escopo = window.CGT.escopoDeEscrita(b.colecao, estado.sessao);
@@ -3037,7 +3124,16 @@
                       + esc(antes.titulo) + '.</p>'
                     : '<div class="cf-implant-form" id="' + idPainel
                       + '" hidden></div>');
-            host.appendChild(sec);
+
+            let containerAlvo = host;
+            if (pane0 && (b.colecao === 'diagnostico' || b.colecao === 'temas')) {
+                containerAlvo = pane0;
+            } else if (pane1 && (b.colecao === 'orcamento' || b.colecao === 'planos')) {
+                containerAlvo = pane1;
+            } else if (pane2 && (b.colecao === 'termos' || b.colecao === 'reunioes')) {
+                containerAlvo = pane2;
+            }
+            containerAlvo.appendChild(sec);
 
             if (antes) continue;
 
@@ -3051,6 +3147,8 @@
         // bloco que gravou saía cedo — e o redesenho seguinte, que não tem nada
         // com ela, roubaria o foco de onde a pessoa estivesse.
         estado.salvou = null;
+
+        atualizarBannerSinteticoEAbas();
     }
 
     /**

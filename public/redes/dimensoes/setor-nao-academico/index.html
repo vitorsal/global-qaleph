@@ -14,7 +14,9 @@
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
-    <link rel="stylesheet" href="/assets/css/telas.css">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=2">
+    <link rel="stylesheet" href="/assets/css/convenios.css?v=3">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=10">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
@@ -26,17 +28,153 @@
     <script defer src="/assets/js/callables.js"></script>
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
-    <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
+    <script defer src="/assets/js/dimensoes-taxonomia.js?v=4"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 <main id="conteudo" class="tl-main cg-main-amplo">
-    <section class="tl-secao" id="dm-indicadores"></section>
-    <section class="tl-secao tl-card" id="dm-diagnostico"></section>
-    <div id="dm-blocos"></div>
+    <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
+    <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
+
+    <!-- 1. Barra de Filtros do Topo (Mesma Linha) -->
+    <section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar sna-filtros-bar" id="sna-filtros-bar" aria-label="Filtros de Gestão Intersetorial">
+        <div class="cv-filtros-row sna-filtros-row">
+            <div class="cv-filtro-grupo">
+                <label for="sna-filtro-ies"><i class="fi fi-rr-school" aria-hidden="true"></i> IES da Rede</label>
+                <select id="sna-filtro-ies" class="cv-select">
+                    <option value="">Todas as IES (6)</option>
+                    <option value="UFG">UFG</option>
+                    <option value="UNIFESP">UNIFESP</option>
+                    <option value="UFRRJ">UFRRJ</option>
+                    <option value="UNISC">UNISC</option>
+                    <option value="IF Goiano">IF Goiano</option>
+                    <option value="URCA">URCA</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo">
+                <label for="sna-filtro-tipo"><i class="fi fi-rr-apps" aria-hidden="true"></i> Tipo de Parceiro</label>
+                <select id="sna-filtro-tipo" class="cv-select">
+                    <option value="">Todos os Tipos de Ator</option>
+                    <option value="GOVERNO">Governo & Órgãos Públicos</option>
+                    <option value="EMPRESA">Empresas & Setor Produtivo</option>
+                    <option value="SOCIEDADE_CIVIL">Sociedade Civil Organizada</option>
+                    <option value="POLO_INOVACAO">Polos de Inovação & Parques</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo sna-filtro-tema-grupo">
+                <label for="sna-filtro-tema"><i class="fi fi-rr-bookmark" aria-hidden="true"></i> Tema Estratégico</label>
+                <select id="sna-filtro-tema" class="cv-select">
+                    <option value="">Todos os Temas Estratégicos (4)</option>
+                    <option value="Biodiversidade e Sustentabilidade">Biodiversidade e Sustentabilidade</option>
+                    <option value="Saúde Única">Saúde Única</option>
+                    <option value="Equidade, Diversidade e Redução das Desigualdades">Equidade, Diversidade e Redução das Desigualdades</option>
+                    <option value="Ciência e Inovação para o Desenvolvimento Sustentável">Ciência e Inovação para o Desenvolvimento Sustentável</option>
+                </select>
+            </div>
+            <div class="cv-filtros-acoes">
+                <div class="cv-chips-ativos" id="sna-chips-ativos"></div>
+                <button type="button" class="tb-btn cv-btn-limpar" id="sna-btn-limpar" style="display:none;">
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+                </button>
+                <span class="ioc-resumo-filtro-pill" id="sna-resumo-filtro">Rede GAIA · 25 Parcerias Ativas · 17 Produções de Impacto</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Primeira Linha: Perfil das Parcerias e Alinhamento (50% / 50%) -->
+    <div class="cv-row-2col ioc-row-2col">
+        <!-- Esquerda (50%): Gráfico de Rosca — Distribuição por Tipo de Ator Não Acadêmico -->
+        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-tipo-ator">
+            <header class="coop-card-head">
+                <div class="coop-card-tit">
+                    <span class="coop-card-tag"><i class="fi fi-rr-chart-pie-alt" aria-hidden="true"></i> Perfil dos Parceiros</span>
+                    <h3 id="tit-tipo-ator">Distribuição por Tipo de Ator Não Acadêmico</h3>
+                    <p class="coop-card-sub">Composição de parceiros intersetoriais da Rede GAIA vinculados à proposta</p>
+                </div>
+                <span class="tb-badge tb-neutro" id="sna-badge-tipo-ator">4 categorias ativas</span>
+            </header>
+            <div class="ioc-card-body" id="sna-chart-tipo-ator">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando perfil dos atores…</div>
+            </div>
+        </section>
+
+        <!-- Direita (50%): Gráfico de Barras — Parcerias Intersetoriais por Tema Estratégico -->
+        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-parcerias-temas">
+            <header class="coop-card-head">
+                <div class="coop-card-tit">
+                    <span class="coop-card-tag"><i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> Alinhamento Temático</span>
+                    <h3 id="tit-parcerias-temas">Parcerias Intersetoriais por Tema Estratégico</h3>
+                    <p class="coop-card-sub">Distribuição das colaborações nos 4 temas prioritários do Edital CAPES Global.edu</p>
+                </div>
+                <span class="tb-badge tb-neutro" id="sna-badge-temas">4 temas mobilizados</span>
+            </header>
+            <div class="ioc-card-body" id="sna-chart-temas">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando distribuição por tema…</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 3. Segunda Linha: Entregas e Produções de Impacto (50% / 50%) -->
+    <div class="cv-row-2col ioc-row-2col">
+        <!-- Esquerda (50%): Painel de Transferência de Tecnologia e Extensão -->
+        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-transferencia-extensao">
+            <header class="coop-card-head">
+                <div class="coop-card-tit">
+                    <span class="coop-card-tag"><i class="fi fi-rr-share" aria-hidden="true"></i> Difusão e Extensão</span>
+                    <h3 id="tit-transferencia-extensao">Painel de Transferência de Tecnologia e Extensão</h3>
+                    <p class="coop-card-sub">Iniciativas voltadas a políticas públicas, inovação aberta e desenvolvimento regional</p>
+                </div>
+                <span class="tb-badge tb-ok">Políticas & Inovação</span>
+            </header>
+            <div class="ioc-card-body" id="sna-painel-transferencia">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando iniciativas de transferência…</div>
+            </div>
+        </section>
+
+        <!-- Direita (50%): Card de Gestão de Produções de Impacto na Sociedade -->
+        <section class="tl-secao tl-card coop-card ioc-card d6-sintese-card" aria-labelledby="tit-gestao-producoes">
+            <header class="coop-card-head">
+                <div class="coop-card-tit">
+                    <span class="coop-card-tag"><i class="fi fi-rr-lightbulb" aria-hidden="true"></i> Impacto Social & Econômico</span>
+                    <h3 id="tit-gestao-producoes">Card de Gestão de Produções de Impacto na Sociedade</h3>
+                    <p class="coop-card-sub">Acompanhamento e monitoramento de patentes, soluções públicas e tecnologias sociais</p>
+                </div>
+                <span class="tb-badge tb-ok">Anexo III · 6.2.6</span>
+            </header>
+            <div class="ioc-card-body d6-sintese-body" id="sna-card-gestao-producoes">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando gestão de produções…</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 4. Seção Inferior: Tabela Unificada em Abas (Tabs) -->
+    <section class="tl-secao tl-card ioc-tabs-card" id="sna-tabs-secao" aria-label="Detalhamento Unificado em Abas">
+        <header class="ioc-tabs-header">
+            <div class="ioc-tabs-info">
+                <span class="coop-card-tag"><i class="fi fi-rr-list-check" aria-hidden="true"></i> Registros Auditados</span>
+                <h3 class="ioc-tabs-tit">Registros e Entregas com o Setor Não Acadêmico</h3>
+                <p class="coop-card-sub">Histórico discriminado de acordos bilaterais intersetoriais e produtos gerados</p>
+            </div>
+            <nav class="ioc-tabs-nav" id="sna-tabs-nav" role="tablist" aria-label="Abas da dimensão de ações com o setor não acadêmico">
+                <button type="button" class="ioc-tab-btn active" data-tab="0" role="tab" aria-selected="true" id="sna-tab-btn-0">
+                    <i class="fi fi-rr-handshake" aria-hidden="true"></i> Parcerias e Acordos Ativos
+                    <span class="ioc-tab-count" id="sna-tab-count-0">0</span>
+                </button>
+                <button type="button" class="ioc-tab-btn" data-tab="1" role="tab" aria-selected="false" id="sna-tab-btn-1">
+                    <i class="fi fi-rr-lightbulb" aria-hidden="true"></i> Produções e Tecnologias de Impacto Social
+                    <span class="ioc-tab-count" id="sna-tab-count-1">0</span>
+                </button>
+            </nav>
+        </header>
+
+        <div class="ioc-tabs-content-wrap ioc-blocos-tabbed">
+            <div id="dm-blocos"></div>
+        </div>
+    </section>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'setor-nao-academico';</script>
+<script defer src="/assets/js/setor-nao-academico-dashboard.js"></script>
 <script defer src="/assets/js/controllers/dimensao.js"></script>
 </body>
 </html>
