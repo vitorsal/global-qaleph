@@ -1226,8 +1226,20 @@
         if (tab0) tab0.addEventListener('click', () => alternarAba(0));
         if (tab1) tab1.addEventListener('click', () => alternarAba(1));
 
-        // Botão Novo Pedido de Gasto no topo
-        const btnNovo = document.getElementById('btn-novo-pedido');
+        // Botão Novo Pedido de Gasto no topo / cabeçalho
+        let btnNovo = document.getElementById('btn-novo-pedido');
+        if (!btnNovo) {
+            const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
+            if (acoesTopbar) {
+                btnNovo = document.createElement('button');
+                btnNovo.type = 'button';
+                btnNovo.className = 'tb-btn dm-btn-cadastrar-topbar';
+                btnNovo.id = 'btn-novo-pedido';
+                btnNovo.title = 'Cadastrar nova solicitação de recursos ou cota';
+                btnNovo.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Novo Pedido de Gasto';
+                acoesTopbar.insertBefore(btnNovo, acoesTopbar.firstChild);
+            }
+        }
         if (btnNovo) {
             btnNovo.addEventListener('click', () => {
                 if (window.CGT_PEDIDO && typeof window.CGT_PEDIDO.abrir === 'function') {

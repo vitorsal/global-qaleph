@@ -1664,6 +1664,35 @@
         const fs = document.getElementById('filtro-situacao');
         if (fs) fs.addEventListener('change', e => { estado.filtros.situacao = e.target.value; render(); });
 
+        // Menu de Exportações Gerais no cabeçalho
+        let wrapExport = document.getElementById('rl-topbar-export');
+        if (!wrapExport) {
+            const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
+            if (acoesTopbar) {
+                wrapExport = document.createElement('div');
+                wrapExport.id = 'rl-topbar-export';
+                wrapExport.className = 'rl-topbar-export';
+                wrapExport.innerHTML = ''
+                    + '<details class="tb-export-menu dm-cad-menu">'
+                        + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Exportações Gerais">'
+                            + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportações Gerais <i class="fi fi-rr-angle-small-down tb-export-seta" style="font-size:11px;margin-left:2px;" aria-hidden="true"></i>'
+                        + '</summary>'
+                        + '<div class="tb-export-lista dm-cad-menu-lista" role="menu">'
+                            + '<button class="tb-export-item dm-cad-menu-item" id="btn-base" type="button" role="menuitem">'
+                                + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel — Base completa (.xlsx)'
+                            + '</button>'
+                            + '<button class="tb-export-item dm-cad-menu-item" id="btn-situacao" type="button" role="menuitem">'
+                                + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV — Situação das peças (.csv)'
+                            + '</button>'
+                            + '<button class="tb-export-item dm-cad-menu-item" id="btn-checklist" type="button" role="menuitem">'
+                                + '<i class="fi fi-rr-list-check" aria-hidden="true"></i> CSV — Checklist geral (.csv)'
+                            + '</button>'
+                        + '</div>'
+                    + '</details>';
+                acoesTopbar.insertBefore(wrapExport, acoesTopbar.firstChild);
+            }
+        }
+
         const liga = (id, fn2) => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('click', () => {

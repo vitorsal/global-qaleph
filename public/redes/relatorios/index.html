@@ -37,34 +37,6 @@
 <main id="conteudo" class="rl-main cg-main-amplo">
     <!-- Alternância de visibilidade por perfil (Comitê Gestor vs Participante) controlada em relatorios.js -->
     <div id="rl-pecas" hidden>
-        <!-- Topo Sintético: Cabeçalho com Título e Botão de Ação -->
-        <div class="rl-header-row">
-            <div class="rl-header">
-                <h1 style="margin: 0 0 4px; font-size: 22px; font-weight: 700; color: var(--color-text, #0f172a); letter-spacing: -0.01em;">
-                    Relatórios e Prestações de Contas
-                </h1>
-                <p class="subt">Dashboard de Compliance e Acompanhamento de Entregas à CAPES · Edital CAPES-Global.edu</p>
-            </div>
-            <div class="rl-gerais">
-                <details class="tb-export-menu">
-                    <summary class="rl-btn rl-btn-geral tb-export-btn" title="Exportações Gerais">
-                        <i class="fi fi-rr-download" aria-hidden="true"></i> Exportações Gerais <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
-                    </summary>
-                    <div class="tb-export-lista" role="menu">
-                        <button class="tb-export-item" id="btn-base" type="button" role="menuitem">
-                            <i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel — Base completa (.xlsx)
-                        </button>
-                        <button class="tb-export-item" id="btn-situacao" type="button" role="menuitem">
-                            <i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV — Situação das peças (.csv)
-                        </button>
-                        <button class="tb-export-item" id="btn-checklist" type="button" role="menuitem">
-                            <i class="fi fi-rr-list-check" aria-hidden="true"></i> CSV — Checklist geral (.csv)
-                        </button>
-                    </div>
-                </details>
-            </div>
-        </div>
-
         <!-- Cabeçalho Sintético de Progresso (Topo) -->
         <div class="rl-dashboard-header">
             <!-- Card de Progresso Global de Preenchimento (38%) -->
@@ -120,11 +92,11 @@
             <div class="rl-tabs-toolbar">
                 <div class="rl-tabs-nav" role="tablist">
                     <button type="button" class="rl-tab-btn active" id="rl-tab-btn-0" role="tab" aria-selected="true" data-tab="0">
-                        <i class="fi fi-rr-diploma"></i> Marcos de Avaliação da Rede (CAPES)
+                        Marcos de Avaliação da Rede (CAPES)
                         <span class="rl-tab-count" id="rl-tab-count-0">0</span>
                     </button>
                     <button type="button" class="rl-tab-btn" id="rl-tab-btn-1" role="tab" aria-selected="false" data-tab="1">
-                        <i class="fi fi-rr-file-invoice-dollar"></i> Projetos e Prestações de Contas Financeiras
+                        Projetos e Prestações de Contas Financeiras
                         <span class="rl-tab-count" id="rl-tab-count-1">0</span>
                     </button>
                     <button type="button" class="rl-tab-btn" id="rl-tab-btn-2" role="tab" aria-selected="false" data-tab="2">
@@ -287,6 +259,6 @@
 <!-- Container de impressão/PDF da peça (demais elementos ocultos no print) -->
 <div id="rl-impressao" aria-hidden="true"></div>
 
-<script defer src="/assets/js/controllers/relatorios.js"></script>
+<script defer src="/assets/js/controllers/relatorios.js?v=2"></script>
 </body>
 </html>

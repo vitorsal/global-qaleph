@@ -40,7 +40,7 @@
     <section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar gov-filtros-bar" id="gov-filtros-bar" aria-label="Filtros de Governança Institucional">
         <div class="cv-filtros-row gov-filtros-row">
             <div class="cv-filtro-grupo">
-                <label for="gov-filtro-ies"><i class="fi fi-rr-school" aria-hidden="true"></i> IES da Rede</label>
+                <label for="gov-filtro-ies">IES da Rede</label>
                 <select id="gov-filtro-ies" class="cv-select">
                     <option value="">Todas as IES (6)</option>
                     <option value="UFG">UFG (Coordenadora)</option>
@@ -52,7 +52,7 @@
                 </select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="gov-filtro-ano"><i class="fi fi-rr-calendar" aria-hidden="true"></i> Ano de Referência</label>
+                <label for="gov-filtro-ano">Ano de Referência</label>
                 <select id="gov-filtro-ano" class="cv-select">
                     <option value="">Todos os Anos (2024 e 2026)</option>
                     <option value="2026">2026 (Acompanhamento Atual)</option>
@@ -60,7 +60,7 @@
                 </select>
             </div>
             <div class="cv-filtro-grupo gov-filtro-status-grupo">
-                <label for="gov-filtro-status"><i class="fi fi-rr-document" aria-hidden="true"></i> Status do PEI</label>
+                <label for="gov-filtro-status">Status do PEI</label>
                 <select id="gov-filtro-status" class="cv-select">
                     <option value="">Todos os Status de Aprovação</option>
                     <option value="aprovado">Aprovado nos Conselhos</option>
@@ -83,7 +83,7 @@
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-infra-ies">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-infra-ies">Painel Sintético de Infraestrutura Institucional por IES</h3>
+                    <h3 id="tit-infra-ies">Infraestrutura Institucional</h3>
                 </div>
             </header>
             <div class="ioc-card-body" id="gov-painel-infraestrutura">
@@ -95,9 +95,7 @@
         <section class="tl-secao tl-card coop-card ioc-card d6-sintese-card" aria-labelledby="tit-maturidade-rede">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <span class="coop-card-tag"><i class="fi fi-rr-shield-check" aria-hidden="true"></i> Diretrizes e Comitês</span>
-                    <h3 id="tit-maturidade-rede">Card de Maturidade da Governança da Rede</h3>
-                    <p class="coop-card-sub">Percentual de atendimento aos 7 pilares do Plano de Governança e órgãos deliberativos</p>
+                    <h3 id="tit-maturidade-rede">Maturidade da Governança da Rede</h3>
                 </div>
                 <span class="tb-badge tb-ok">Termo Formalizado</span>
             </header>
@@ -113,9 +111,7 @@
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-gestao-riscos">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <span class="coop-card-tag"><i class="fi fi-rr-shield-exclamation" aria-hidden="true"></i> Mitigação Preventiva</span>
-                    <h3 id="tit-gestao-riscos">Painel de Gestão de Riscos da Rede</h3>
-                    <p class="coop-card-sub">Mapeamento por categoria (Operacional, Financeiro, Governança) e estratégias ativas</p>
+                    <h3 id="tit-gestao-riscos">Riscos da Rede</h3>
                 </div>
                 <span class="tb-badge tb-neutro" id="gov-badge-riscos">9 riscos monitorados</span>
             </header>
@@ -128,9 +124,7 @@
         <section class="tl-secao tl-card coop-card ioc-card d6-sintese-card" aria-labelledby="tit-comunicacao-multilingue">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <span class="coop-card-tag"><i class="fi fi-rr-bullhorn" aria-hidden="true"></i> Divulgação e Impacto</span>
-                    <h3 id="tit-comunicacao-multilingue">Card do Plano de Comunicação e Divulgação Multilíngue</h3>
-                    <p class="coop-card-sub">Registro de matérias, mídias e ações de divulgação da Rede para a comunidade externa</p>
+                    <h3 id="tit-comunicacao-multilingue">Comunicação e Divulgação Multilíngue</h3>
                 </div>
                 <span class="tb-badge tb-ok">4 Idiomas Ativos</span>
             </header>
@@ -144,13 +138,11 @@
     <section class="tl-secao tl-card ioc-tabs-card" id="gov-tabs-secao" aria-label="Detalhamento Unificado em Abas">
         <header class="ioc-tabs-header">
             <div class="ioc-tabs-info">
-                <span class="coop-card-tag"><i class="fi fi-rr-list-check" aria-hidden="true"></i> Documentação Formal</span>
                 <h3 class="ioc-tabs-tit">Registros e Instrumentos de Governança Institucional</h3>
-                <p class="coop-card-sub">Detalhamento dos planos estratégicos, relatórios de infraestrutura, comitês e matriz de riscos</p>
             </div>
             <nav class="ioc-tabs-nav" id="gov-tabs-nav" role="tablist" aria-label="Abas de Governança Institucional">
                 <button type="button" class="ioc-tab-btn active" data-tab="0" role="tab" aria-selected="true" id="gov-tab-btn-0">
-                    <i class="fi fi-rr-document" aria-hidden="true"></i> Planos Estratégicos (PEI / PDI)
+                    Planos Estratégicos (PEI / PDI)
                     <span class="ioc-tab-count" id="gov-tab-count-0">6</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" data-tab="1" role="tab" aria-selected="false" id="gov-tab-btn-1">
@@ -158,11 +150,11 @@
                     <span class="ioc-tab-count" id="gov-tab-count-1">12</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" data-tab="2" role="tab" aria-selected="false" id="gov-tab-btn-2">
-                    <i class="fi fi-rr-bank" aria-hidden="true"></i> Matriz de Governança & Comitês
+                    Matriz de Governança & Comitês
                     <span class="ioc-tab-count" id="gov-tab-count-2">7 pilares</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" data-tab="3" role="tab" aria-selected="false" id="gov-tab-btn-3">
-                    <i class="fi fi-rr-shield-check" aria-hidden="true"></i> Registro de Riscos & Comunicação
+                    Registro de Riscos & Comunicação
                     <span class="ioc-tab-count" id="gov-tab-count-3">18</span>
                 </button>
             </nav>

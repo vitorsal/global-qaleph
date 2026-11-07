@@ -46,7 +46,7 @@
                      // O formulário da vigência, quando ela JÁ existe: aí ele é
                      // alteração eventual, e abre por botão. Faltando, ele abre
                      // sozinho e este campo não decide nada.
-                     vigenciaAberta: false,
+                     vigenciaAberta: true,
                      orcPaginacao: {},
                      planosPaginacao: { pagina: 1, acumulado: false } };
 
@@ -836,10 +836,10 @@
             // ofereceria fechar justamente o que trava a rede.
             + (temAmbas
                 ? '<div class="tb-cab-acoes">'
-                  + '<button type="button" class="tb-btn tb-btn-cadastro"'
-                  + ' data-vigencia aria-expanded="' + (aberto ? 'true' : 'false') + '"'
-                  + ' aria-controls="' + idForm + '">'
-                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i>Alterar</button>'
+                  + '<button type="button" class="tb-btn tb-btn-sec cf-btn-toggle-vigencia' + (aberto ? ' tb-btn-primario' : '') + '"'
+                  + ' id="cf-btn-toggle-vigencia" data-vigencia aria-expanded="' + (aberto ? 'true' : 'false') + '"'
+                  + ' aria-controls="' + idForm + '" title="Exibir/ocultar formulário de vigência">'
+                  + '<i class="fi fi-rr-calendar" aria-hidden="true"></i> Ajustar Vigência</button>'
                   + '</div>'
                 : '')
             + '</div>'
@@ -886,6 +886,7 @@
                 estado.vigenciaAberta = !estado.vigenciaAberta;
                 botao.setAttribute('aria-expanded',
                     estado.vigenciaAberta ? 'true' : 'false');
+                botao.classList.toggle('tb-btn-primario', estado.vigenciaAberta);
                 form.hidden = !estado.vigenciaAberta;
                 sec.classList.toggle('cf-vig-so-cabecalho', !estado.vigenciaAberta);
                 if (!estado.vigenciaAberta) return;

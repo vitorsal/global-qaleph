@@ -30,62 +30,6 @@
 <body>
 
 <main id="conteudo" class="pa-main cg-main-amplo">
-    <!-- Topo da Página: Título e Descrição Sintética -->
-    <div class="pa-header-row">
-        <div class="pa-header">
-            <h1 id="pa-titulo">Plano de Ação e Metas da Rede</h1>
-            <p class="subt">Acompanhamento da execução dos 4 Temas Estratégicos, ações planejadas e metas do Edital CAPES-Global.edu</p>
-        </div>
-    </div>
-
-    <!-- Cards de Progresso e Métricas Globais (Topo) -->
-    <section class="pa-kpi-grid tl-kpis" aria-label="Métricas Estratégicas do Edital CAPES-Global.edu">
-        <!-- Card 1 (Execução de Metas) -->
-        <div class="tl-kpi pa-kpi-card pa-kpi-card--metas">
-            <div class="pa-kpi-header">
-                <span class="label"><i class="fi fi-rr-bullseye-arrow" aria-hidden="true"></i> Execução de Metas</span>
-                <span class="pa-kpi-mini-badge" id="pa-kpi-pct-badge">0%</span>
-            </div>
-            <div class="val" id="pa-kpi-metas"><strong>0 de 197</strong> <span class="pa-kpi-rotulo-val">Metas Atingidas</span> <span class="pa-kpi-pct">(0%)</span></div>
-            <div class="pa-kpi-prog-wrap">
-                <div class="pa-kpi-prog-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
-                    <div class="pa-kpi-prog-fill" id="pa-kpi-bar-fill" style="width: 0%;"></div>
-                </div>
-            </div>
-            <div class="sub" id="pa-kpi-metas-sub">38 Ações ativas distribuídas nos 4 Temas Estratégicos.</div>
-        </div>
-
-        <!-- Card 2 (Redução de Assimetrias Regionais) -->
-        <div class="tl-kpi pa-kpi-card pa-kpi-card--assimetrias">
-            <div class="pa-kpi-header">
-                <span class="label"><i class="fi fi-rr-shield-check" aria-hidden="true"></i> Assimetrias Regionais</span>
-                <span class="tb-badge tb-badge--sucesso pa-kpi-tag-diretriz"><i class="fi fi-rr-check" aria-hidden="true"></i> Diretriz do Edital</span>
-            </div>
-            <div class="val" id="pa-kpi-assimetrias"><strong>14 de 38</strong> <span class="pa-kpi-rotulo-val">Ações com foco em Assimetrias</span></div>
-            <div class="sub" id="pa-kpi-assimetrias-sub">36,8% do plano direcionado à integração regional das IES Associadas.</div>
-        </div>
-
-        <!-- Card 3 (Impacto ODS & Políticas Nacionais) -->
-        <div class="tl-kpi pa-kpi-card pa-kpi-card--ods">
-            <div class="pa-kpi-header">
-                <span class="label"><i class="fi fi-rr-globe" aria-hidden="true"></i> ODS & Políticas Nacionais</span>
-                <span class="pa-chip pa-chip--ods pa-kpi-agenda-badge"><i class="fi fi-rr-world" aria-hidden="true"></i> Agenda 2030</span>
-            </div>
-            <div class="val" id="pa-kpi-ods"><strong>17 ODS &amp; 38</strong> <span class="pa-kpi-rotulo-val">Políticas Alinhadas</span></div>
-            <div class="sub" id="pa-kpi-ods-sub">Cobertura total nos 4 Temas Estratégicos da Rede.</div>
-        </div>
-
-        <!-- Card 4 (Prontidão Institucional PEI/PDI) -->
-        <div class="tl-kpi pa-kpi-card pa-kpi-card--peis">
-            <div class="pa-kpi-header">
-                <span class="label"><i class="fi fi-rr-document-signed" aria-hidden="true"></i> Prontidão Institucional PEI/PDI</span>
-                <span class="tb-badge tb-badge--sucesso"><i class="fi fi-rr-check" aria-hidden="true"></i> Aprovado</span>
-            </div>
-            <div class="val" id="pa-kpi-peis"><strong>6 / 6</strong> <span class="pa-kpi-rotulo-val">Planos de Internacionalização Aprovados</span></div>
-            <div class="sub" id="pa-kpi-peis-sub">100% das IES com adesão formal concluída.</div>
-        </div>
-    </section>
-
     <!-- Linha contextual de status / pendências -->
     <div class="pa-faltas" id="pa-faltas"></div>
 
@@ -93,7 +37,7 @@
     <div class="pa-filtros-bar">
         <div class="pa-filtros">
             <div class="pa-filtro-item">
-                <label for="filtro-tema" class="pa-filtro-label"><i class="fi fi-rr-folder" aria-hidden="true"></i> Tema Estratégico</label>
+                <label for="filtro-tema" class="pa-filtro-label">Tema Estratégico</label>
                 <select id="filtro-tema" aria-label="Filtrar por Tema Estratégico">
                     <option value="">Todos os 4 Temas</option>
                     <option value="1">Tema 1: Biodiversidade e Sustentabilidade</option>
@@ -103,19 +47,19 @@
                 </select>
             </div>
             <div class="pa-filtro-item">
-                <label for="filtro-ods" class="pa-filtro-label"><i class="fi fi-rr-globe" aria-hidden="true"></i> ODS</label>
+                <label for="filtro-ods" class="pa-filtro-label">ODS</label>
                 <select id="filtro-ods" aria-label="Filtrar por ODS">
                     <option value="">Todas as ODS</option>
                 </select>
             </div>
             <div class="pa-filtro-item">
-                <label for="filtro-politica" class="pa-filtro-label"><i class="fi fi-rr-diploma" aria-hidden="true"></i> Políticas Nacionais</label>
+                <label for="filtro-politica" class="pa-filtro-label">Políticas Nacionais</label>
                 <select id="filtro-politica" aria-label="Filtrar por política pública">
                     <option value="">Todas as políticas</option>
                 </select>
             </div>
             <div class="pa-filtro-item">
-                <label for="filtro-tipo" class="pa-filtro-label"><i class="fi fi-rr-apps" aria-hidden="true"></i> Tipo de Ação</label>
+                <label for="filtro-tipo" class="pa-filtro-label">Tipo de Ação</label>
                 <select id="filtro-tipo" aria-label="Filtrar por tipo de ação">
                     <option value="">Todos os tipos de ação</option>
                     <option value="projeto_pesquisa">Projeto de pesquisa</option>
@@ -128,7 +72,7 @@
                 </select>
             </div>
             <div class="pa-filtro-item">
-                <label for="filtro-status" class="pa-filtro-label"><i class="fi fi-rr-info" aria-hidden="true"></i> Status</label>
+                <label for="filtro-status" class="pa-filtro-label">Status</label>
                 <select id="filtro-status" aria-label="Filtrar por status">
                     <option value="">Todos os status</option>
                     <option value="planejado">Planejado</option>
