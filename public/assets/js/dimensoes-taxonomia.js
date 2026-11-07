@@ -507,18 +507,21 @@
             { campo: 'idioma', label: 'Idioma' },
             { campo: 'carga_horaria', label: 'CH', tipo: 'numero' },
             { campo: 'discentes_matriculados', label: 'Discentes', tipo: 'numero' },
+            { campo: 'docentes_envolvidos', label: 'Docentes', tipo: 'numero' },
           ],
         },
         {
-          colecao: 'curriculo_internacional', titulo: 'Cursos',
+          colecao: 'curriculo_internacional', titulo: 'Cursos e Iniciativas de Multilinguismo',
           filtro: { campo: 'registro', valor: 'curso' },
           colunas: [
-            { campo: 'nome', label: 'Curso' },
+            { campo: 'nome', label: 'Curso / Iniciativa' },
             { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
             { campo: 'idioma', label: 'Idioma' },
             { campo: 'ies', label: 'IES' },
+            { campo: 'ppg', label: 'PPG' },
+            { campo: 'discentes_matriculados', label: 'Discentes', tipo: 'numero' },
+            { campo: 'docentes_envolvidos', label: 'Docentes', tipo: 'numero' },
             { campo: 'vagas', label: 'Vagas', tipo: 'numero' },
-            { campo: 'inscritos', label: 'Inscritos', tipo: 'numero' },
           ],
         },
       ],
@@ -542,22 +545,10 @@
       ],
       blocos: [
         {
-          colecao: 'curriculo_internacional', titulo: 'Eventos no campus',
+          colecao: 'curriculo_internacional',
+          titulo: 'Eventos no Campus & Atividades Virtuais',
           campoData: 'data_inicio',
           filtro: { campo: 'registro', valor: 'evento' },
-          // O Anexo II lista, para esta dimensao: "seminarios, congressos,
-          // conferencias, REUNIOES DAS REDES, aulas magnas, coloquios,
-          // acolhimento de estrangeiros e promocao de atividades
-          // internacionais no campus".
-          //
-          // O catalogo trazia seis dos sete tipos e nao a reuniao da rede —
-          // que caia em "outro", onde a informacao se perde. O catalogo e'
-          // GERADO da planilha de schema e nao se edita a mao; o valor entra
-          // por `ajustes`, que aqui corrige um campo sem redesenhar os
-          // dezessete daquele formulario.
-          //
-          // A reuniao da Rede vem depois de conferencia e antes de aula magna,
-          // na ordem do proprio edital.
           cadastro: {
             ajustes: {
               tipo: {
@@ -569,126 +560,42 @@
                   { valor: 'aula_magna', label: 'Aula magna' },
                   { valor: 'coloquio', label: 'Colóquio' },
                   { valor: 'workshop', label: 'Workshop' },
+                  { valor: 'simposio', label: 'Simpósio' },
+                  { valor: 'oficina', label: 'Oficina / COIL' },
                   { valor: 'outro', label: 'Outro' },
                 ],
               },
             },
           },
           colunas: [
-            { campo: 'titulo', label: 'Evento' },
+            { campo: 'ies', label: 'IES', tipo: 'badge' },
+            { campo: 'titulo', label: 'Evento / Atividade' },
             { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
-            { campo: 'ies', label: 'IES' },
+            { campo: 'modalidade_label', label: 'Formato', tipo: 'badge' },
+            { campo: 'idiomas', label: 'Idiomas', tipo: 'lista' },
             { campo: 'data_inicio', label: 'Início', tipo: 'data' },
-            { campo: 'publico_estimado', label: 'Público', tipo: 'numero' },
-            { campo: 'publico_internacional', label: 'Internacional', tipo: 'numero' },
-            { campo: 'transmissao_online', label: 'Online', tipo: 'sim_nao' },
+            { campo: 'publico_estimado', label: 'Público Total', tipo: 'numero' },
+            { campo: 'publico_internacional', label: 'Público Int.', tipo: 'numero' },
           ],
-        },
-        {
-          colecao: 'curriculo_internacional',
-          titulo: 'Acolhimento de estrangeiros',
-          campoData: 'data_inicio',
-          filtro: { campo: 'registro', valor: 'acolhimento' },
-          // A variante que faltava, e o proprio catalogo ja' dizia. A dica do
-          // campo `registro` em `cadastro-campos.js` esta' escrita assim:
-          //
-          //   "Falta o tipo de registro 'acolhimento' (acoes de acolhimento de
-          //    estrangeiros no campus: recepcao, moradia, apoio linguistico…)"
-          //
-          // O Anexo II lista o acolhimento na mesma frase dos seminarios, e
-          // ele nao e' evento: um programa de moradia nao tem data de um dia
-          // nem publico estimado, tem periodo e gente atendida.
-          //
-          // A colecao e' a mesma dos eventos, discriminada por `registro` —
-          // como `ies`, `disciplina` e `curso` ja' sao. `fixos` carimba o
-          // valor do filtro, entao o registro nasce marcado.
-          colunas: [
-            { campo: 'titulo', label: 'Ação' },
-            { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
-            { campo: 'ies', label: 'IES' },
-            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
-            { campo: 'atendidos', label: 'Atendidos', tipo: 'numero' },
-          ],
-          cadastro: {
-            titulo: 'ação de acolhimento',
-            campos: ['titulo', 'tipo', 'ies',
-                     'data_inicio', 'data_fim',
-                     'atendidos', 'paises_representados',
-                     'descricao'],
-            obrigatorios: ['titulo', 'tipo', 'ies', 'data_inicio'],
-            ajustes: {
-              titulo: { label: 'Ação', span: 4, dica: '' },
-              tipo: {
-                tipo: 'select', label: 'Tipo', span: 2,
-                // Os quatro que quem usa nomeou, mais a saida para o que nao
-                // couber nos quatro.
-                opcoes: [
-                  { valor: 'recepcao', label: 'Recepção' },
-                  { valor: 'moradia', label: 'Moradia' },
-                  { valor: 'apoio_linguistico', label: 'Apoio linguístico' },
-                  { valor: 'alimentacao', label: 'Alimentação' },
-                  { valor: 'outro', label: 'Outro' },
-                ],
-              },
-              ies: { tipo: 'select', label: 'IES da Rede', span: 2, dica: 'Instituição participante da Rede' },
-              data_inicio: { tipo: 'data', label: 'Data de início', span: 2, dica: '' },
-              data_fim: {
-                tipo: 'data', label: 'Data de fim', span: 2,
-                dica: 'em branco, se for contínua',
-              },
-              // Nao e' `publico_internacional`, que e' plateia de evento.
-              // Somar as duas num relatorio misturaria quem assistiu a uma
-              // conferencia com quem foi alojado — e o edital pergunta coisas
-              // diferentes sobre cada uma.
-              atendidos: {
-                tipo: 'numero', label: 'Estrangeiros atendidos', span: 3,
-                dica: 'quantas pessoas a ação alcançou',
-              },
-              paises_representados: {
-                tipo: 'lista', label: 'Países de origem', span: 3,
-                dica: 'separe por vírgula',
-              },
-              descricao: {
-                tipo: 'area', label: 'Descrição', largo: true,
-                dica: 'o que a ação oferece, em uma ou duas frases',
-              },
-            },
-          },
         },
         {
           colecao: 'presencas_internacionais',
-          titulo: 'Estrangeiros presentes na IES',
+          titulo: 'Estrangeiros Presentes nas IES',
           campoData: 'inicio',
-          // Anexo III 6.2.9, e indicador 2.3.2.g: "presenca de docentes
-          // internacionais, pesquisadores e tecnicos estrangeiros na IES/IP,
-          // EXCETO mobilidade internacional".
-          //
-          // UM REGISTRO POR PESSOA, e nao contagem por ano. A conta que o
-          // edital pede e' de pessoa DISTINTA: quem esteve de 2026 a 2028 conta
-          // uma vez, e nao tres. Contagem anual somaria a mesma pessoa a cada
-          // ano, e nao ha como desfazer isso depois — por isso o registro e' da
-          // presenca, com periodo, e a contagem sai dele.
-          //
-          // `identificador` e' o que sustenta "distinta": a mesma pessoa que sai
-          // e volta gera dois registros, e so' ele os une. Sem nome e sem
-          // documento — o edital pede quantidade, e guardar nome seria coletar
-          // o que ninguem pediu.
-          //
-          // O QUE NAO ENTRA AQUI: quem veio por mobilidade. Isso ja' esta' em
-          // `mobilidade` com `sentido: 'in'` (dimensao 5), e o edital separa os
-          // dois justamente para nao somar. As opcoes de `natureza_vinculo` sao
-          // as que NAO sao mobilidade — quem nao achar a sua provavelmente esta'
-          // diante de um caso da dimensao 5.
           colunas: [
-            { campo: 'identificador', label: 'Identificador' },
-            { campo: 'categoria', label: 'Categoria', tipo: 'badge' },
-            { campo: 'pais', label: 'Origem' },
-            { campo: 'ies', label: 'IES' },
+            { campo: 'ies', label: 'IES', tipo: 'badge' },
+            { campo: 'nome', label: 'Docente / Pesquisador / Coorte' },
+            { campo: 'categoria_label', label: 'Categoria', tipo: 'badge' },
+            { campo: 'pais', label: 'País de Origem' },
+            { campo: 'continente', label: 'Continente' },
+            { campo: 'instituicao_origem', label: 'Instituição de Origem' },
+            { campo: 'ppg', label: 'PPG / Unidade' },
+            { campo: 'qtd_representada', label: 'Efetivo', tipo: 'numero' },
             { campo: 'inicio', label: 'Desde', tipo: 'data' },
           ],
           cadastro: {
             titulo: 'presença',
-            campos: ['identificador', 'categoria', 'pais',
+            campos: ['identificador', 'nome', 'categoria', 'pais',
                      'ies', 'natureza_vinculo',
                      'inicio', 'fim',
                      'observacao'],
@@ -700,9 +607,12 @@
                 dica: 'matrícula ou SIAPE — não é documento, e é o que permite '
                     + 'contar a mesma pessoa uma vez só',
               },
+              nome: {
+                label: 'Nome / Coorte ou Atividade', span: 4,
+                dica: 'identificação acadêmica ou grupo vinculado',
+              },
               categoria: {
                 tipo: 'select', label: 'Categoria', span: 2,
-                // As quatro do edital, na ordem dele.
                 opcoes: [
                   { valor: 'docente', label: 'Docente' },
                   { valor: 'pesquisador', label: 'Pesquisador' },
@@ -730,6 +640,61 @@
                 dica: 'em branco, se ainda está',
               },
               observacao: { tipo: 'area', label: 'Observação', largo: true, dica: '' },
+            },
+          },
+        },
+        {
+          colecao: 'curriculo_internacional',
+          titulo: 'Programas e Ações de Acolhimento',
+          campoData: 'data_inicio',
+          filtro: { campo: 'registro', valor: 'acolhimento' },
+          colunas: [
+            { campo: 'ies', label: 'IES', tipo: 'badge' },
+            { campo: 'titulo', label: 'Programa / Ação de Acolhimento' },
+            { campo: 'tipo_label', label: 'Eixo', tipo: 'badge' },
+            { campo: 'periodicidade', label: 'Periodicidade' },
+            { campo: 'equipe_responsavel', label: 'Unidade Responsável' },
+            { campo: 'atendidos', label: 'Atendidos', tipo: 'numero' },
+            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
+          ],
+          cadastro: {
+            titulo: 'ação de acolhimento',
+            campos: ['titulo', 'tipo', 'ies',
+                     'data_inicio', 'data_fim',
+                     'atendidos', 'paises_representados',
+                     'descricao'],
+            obrigatorios: ['titulo', 'tipo', 'ies', 'data_inicio'],
+            ajustes: {
+              titulo: { label: 'Ação', span: 4, dica: '' },
+              tipo: {
+                tipo: 'select', label: 'Tipo', span: 2,
+                opcoes: [
+                  { valor: 'recepcao', label: 'Recepção' },
+                  { valor: 'moradia', label: 'Moradia' },
+                  { valor: 'apoio_linguistico', label: 'Apoio linguístico' },
+                  { valor: 'integracao_cultural', label: 'Integração cultural' },
+                  { valor: 'alimentacao', label: 'Alimentação' },
+                  { valor: 'outro', label: 'Outro' },
+                ],
+              },
+              ies: { tipo: 'select', label: 'IES da Rede', span: 2, dica: 'Instituição participante da Rede' },
+              data_inicio: { tipo: 'data', label: 'Data de início', span: 2, dica: '' },
+              data_fim: {
+                tipo: 'data', label: 'Data de fim', span: 2,
+                dica: 'em branco, se for contínua',
+              },
+              atendidos: {
+                tipo: 'numero', label: 'Estrangeiros atendidos', span: 3,
+                dica: 'quantas pessoas a ação alcançou',
+              },
+              paises_representados: {
+                tipo: 'lista', label: 'Países de origem', span: 3,
+                dica: 'separe por vírgula',
+              },
+              descricao: {
+                tipo: 'area', label: 'Descrição', largo: true,
+                dica: 'o que a ação oferece, em uma ou duas frases',
+              },
             },
           },
         },

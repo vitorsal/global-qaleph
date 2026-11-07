@@ -401,8 +401,15 @@ def listar_artigos_scopus(
     params: dict[str, Any] = {"r": rede_id, "lim": limite, "off": offset}
 
     if ies and ies.strip() and ies.strip().lower() != "todas":
-        filtros.append("dados->>'ies' = :ies")
-        params["ies"] = ies.strip()
+        ies_parts = [x.strip() for x in ies.split(",") if x.strip()]
+        if len(ies_parts) == 1:
+            filtros.append("dados->>'ies' = :ies")
+            params["ies"] = ies_parts[0]
+        elif len(ies_parts) > 1:
+            placeholders = ", ".join(f":ies_{idx}" for idx in range(len(ies_parts)))
+            filtros.append(f"dados->>'ies' IN ({placeholders})")
+            for idx, val in enumerate(ies_parts):
+                params[f"ies_{idx}"] = val
 
     if ano and ano.strip() and ano.strip().lower() != "todos":
         filtros.append("dados->>'ano' = :ano")

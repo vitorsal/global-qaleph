@@ -547,7 +547,7 @@ html.darkmode .tb-pag-info strong {
 .dm-diag-campos ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.8; }
 .dm-falta { color: var(--cgt-erro-fg, #C62828); }
 
-/* Botões de diagnóstico no cabeçalho (topbar) das páginas de dimensão */
+/* Botões de diagnóstico e cadastro no cabeçalho (topbar) das páginas de dimensão */
 .dm-topbar-diag {
     display: inline-flex;
     align-items: center;
@@ -562,6 +562,68 @@ html.darkmode .tb-pag-info strong {
     background: #1B5E20;
     border-color: #1B5E20;
     color: #fff;
+}
+.dm-btn-cadastrar-topbar {
+    background: var(--uc-primary, #2E7D32);
+    color: #ffffff !important;
+    border-color: var(--uc-primary, #2E7D32);
+    font-weight: 600;
+}
+.dm-btn-cadastrar-topbar:hover {
+    background: #1B5E20;
+    border-color: #1B5E20;
+    color: #ffffff !important;
+}
+details.dm-cad-menu {
+    position: relative;
+    display: inline-block;
+}
+summary.dm-cad-menu-btn {
+    list-style: none;
+    user-select: none;
+}
+summary.dm-cad-menu-btn::-webkit-details-marker {
+    display: none;
+}
+.dm-cad-menu-lista {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 100;
+    min-width: 220px;
+    background: var(--color-bg-card, #fff);
+    border: 1px solid var(--color-border, #ddd);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.dm-cad-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    color: var(--color-text, #222);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.12s, color 0.12s;
+}
+.dm-cad-menu-item i {
+    font-size: 14px;
+    color: var(--uc-primary, #2E7D32);
+}
+.dm-cad-menu-item:hover {
+    background: var(--color-primary-light, rgba(46, 125, 50, 0.1));
+    color: var(--uc-primary, #2E7D32);
 }
 .dm-diag-modal::backdrop {
     background: rgba(15, 23, 42, 0.45);

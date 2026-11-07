@@ -14,7 +14,9 @@
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
-    <link rel="stylesheet" href="/assets/css/telas.css">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=2">
+    <link rel="stylesheet" href="/assets/css/convenios.css?v=3">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=7">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
@@ -26,17 +28,180 @@
     <script defer src="/assets/js/callables.js"></script>
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
-    <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
+    <script defer src="/assets/js/dimensoes-taxonomia.js?v=2"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
 <main id="conteudo" class="tl-main cg-main-amplo">
-    <section class="tl-secao" id="dm-indicadores"></section>
-    <section class="tl-secao tl-card" id="dm-diagnostico"></section>
-    <div id="dm-blocos"></div>
+    <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
+    <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
+
+    <!-- 1. Barra de Filtros Globais (Topo — Mesma Linha) -->
+    <section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar casa-filtros-bar" id="casa-filtros-bar" aria-label="Filtros gerenciais de Internacionalização em Casa">
+        <div class="cv-filtros-row">
+            <div class="cv-filtro-grupo">
+                <label for="casa-filtro-ies"><i class="fi fi-rr-school" aria-hidden="true"></i> IES da Rede</label>
+                <select id="casa-filtro-ies" class="cv-select">
+                    <option value="">Todas as IES (6)</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo ioc-filtro-grupo-ppg">
+                <label for="casa-filtro-categoria"><i class="fi fi-rr-layers" aria-hidden="true"></i> Categoria</label>
+                <select id="casa-filtro-categoria" class="cv-select">
+                    <option value="">Todas as categorias (Evento, Visitante, Acolhimento)</option>
+                    <option value="evento">Eventos no Campus &amp; Virtuais/COIL</option>
+                    <option value="visitante">Visitantes &amp; Estrangeiros Presentes nas IES</option>
+                    <option value="acolhimento">Programas &amp; Ações de Acolhimento</option>
+                    <option value="evento_presencial">↳ Somente Eventos Presenciais</option>
+                    <option value="evento_virtual">↳ Somente Eventos Virtuais / COIL</option>
+                    <option value="visitante_docente">↳ Somente Docentes e Pesquisadores</option>
+                    <option value="visitante_pg">↳ Somente Pós-Graduandos Regulares</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo">
+                <label for="casa-filtro-periodo"><i class="fi fi-rr-calendar" aria-hidden="true"></i> Período</label>
+                <select id="casa-filtro-periodo" class="cv-select">
+                    <option value="">Todos os períodos (2017–2026)</option>
+                    <option value="base">Linha de Base (2017–2024)</option>
+                    <option value="vigencia">Vigência CAPES-Global (2025–2026)</option>
+                    <option value="2025">Ano 2025</option>
+                    <option value="2024">Ano 2024</option>
+                    <option value="2023">Ano 2023</option>
+                </select>
+            </div>
+            <div class="cv-filtros-acoes">
+                <div class="cv-chips-ativos" id="casa-chips-ativos"></div>
+                <button type="button" class="tb-btn cv-btn-limpar" id="casa-btn-limpar" style="display:none;">
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+                </button>
+                <span class="ioc-resumo-filtro-pill" id="casa-resumo-filtro">Rede GAIA · 6 IES · 675 Estrangeiros</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Primeira Linha de Visualização: Engajamento e Presença Externa (50% / 50%) -->
+    <div class="cv-row-2col ioc-row-2col">
+        <!-- Esquerda (50%): Gráfico de Barras — Distribuição de Eventos Internacionais no Campus por IES (Presenciais vs Virtuais/COIL) -->
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-eventos-ies">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-calendar-star" aria-hidden="true"></i>
+                        Distribuição de Eventos Internacionais no Campus por IES
+                    </h3>
+                    <p class="coop-card-sub" id="casa-eventos-sub">
+                        Comparativo entre atividades Presenciais no Campus e Virtuais / COIL por instituição da rede
+                    </p>
+                </div>
+                <div class="ioc-head-controls">
+                    <div class="ioc-metrica-switch" id="casa-eventos-metrica-toggle" role="group" aria-label="Alternar métrica de eventos">
+                        <button type="button" class="ioc-switch-btn active" data-metrica="eventos">Eventos</button>
+                        <button type="button" class="ioc-switch-btn" data-metrica="publico_total">Público Total</button>
+                        <button type="button" class="ioc-switch-btn" data-metrica="publico_int">Público Int.</button>
+                    </div>
+                </div>
+            </div>
+            <div class="cv-chart-body" id="casa-chart-eventos-ies"></div>
+            <div class="cv-ies-legend" id="casa-legenda-ies"></div>
+        </section>
+
+        <!-- Direita (50%): Gráfico Comparativo — Presença de Docentes e Pesquisadores Estrangeiros vinculados às IES -->
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-presenca-ies">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-user-graduate" aria-hidden="true"></i>
+                        Presença de Docentes e Pesquisadores Estrangeiros nas IES
+                    </h3>
+                    <p class="coop-card-sub" id="casa-presenca-sub">
+                        Vínculos institucionais de docentes/pesquisadores, pós-graduandos e técnicos estrangeiros (exceto mobilidade formal de bolsa · Seção 3.2.X.i)
+                    </p>
+                </div>
+                <div class="ioc-head-controls">
+                    <div class="ioc-metrica-switch" id="casa-presenca-metrica-toggle" role="group" aria-label="Alternar recorte de presença internacional">
+                        <button type="button" class="ioc-switch-btn active" data-recorte="todos">Total (675)</button>
+                        <button type="button" class="ioc-switch-btn" data-recorte="docentes">Docentes/Pesq. (360)</button>
+                        <button type="button" class="ioc-switch-btn" data-recorte="pos_graduandos">Pós-Grad. (304)</button>
+                    </div>
+                </div>
+            </div>
+            <div class="cv-chart-body" id="casa-chart-presenca-ies"></div>
+        </section>
+    </div>
+
+    <!-- 3. Segunda Linha: Acolhimento e Alcance de Origem (50% / 50%) -->
+    <div class="cv-row-2col ioc-row-2col">
+        <!-- Esquerda (50%): Painel de Capacidade de Acolhimento Institucional -->
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-acolhimento">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-hand-holding-heart" aria-hidden="true"></i>
+                        Capacidade de Acolhimento Institucional por IES
+                    </h3>
+                    <p class="coop-card-sub">
+                        Status da infraestrutura de recepção, ensino de PLE, moradia, tutoria e suporte ao visitante estrangeiro (Seções 3.2.X.a e 4.2.b)
+                    </p>
+                </div>
+                <span class="cv-badge-meta ioc-badge-ok" id="casa-badge-acolhimento">6 IES estruturadas</span>
+            </div>
+            <div class="cv-chart-body" id="casa-chart-acolhimento"></div>
+        </section>
+
+        <!-- Direita (50%): Gráfico de Rosca — Origem dos Pesquisadores e Visitantes por Continente/País -->
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-origem">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-earth-americas" aria-hidden="true"></i>
+                        Origem dos Pesquisadores e Visitantes por Continente / País
+                    </h3>
+                    <p class="coop-card-sub">
+                        Distribuição geográfica dos docentes visitantes, pesquisadores colaboradores e pós-graduandos estrangeiros nas IES
+                    </p>
+                </div>
+                <span class="cv-badge-meta" id="casa-badge-origem">19 países · 5 regiões</span>
+            </div>
+            <div class="cv-chart-body" id="casa-chart-origem"></div>
+        </section>
+    </div>
+
+    <!-- 4. Seção Inferior: Tabela Unificada em Abas (3 Tabs) -->
+    <section class="tl-secao tl-card ioc-tabs-card coop-card" id="casa-secao-tabelas">
+        <div class="ioc-tabs-header">
+            <div class="coop-card-tit ioc-tabs-title-wrap">
+                <h3>
+                    <i class="fi fi-rr-table-list" aria-hidden="true"></i>
+                    Registros de Acolhimento, Presença Externa e Eventos no Campus
+                </h3>
+                <p class="coop-card-sub" id="casa-tabs-sub">
+                    Navegue entre os eventos internacionais no campus/COIL, o quadro de estrangeiros vinculados às IES e os programas institucionais de acolhimento
+                </p>
+            </div>
+            <div class="ioc-tabs-nav" id="casa-tabs-nav" role="tablist" aria-label="Abas de Internacionalização em Casa">
+                <button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-tab="0" id="casa-tab-btn-0">
+                    <i class="fi fi-rr-calendar-star" aria-hidden="true"></i>
+                    <span>Eventos no Campus &amp; Atividades Virtuais</span>
+                    <span class="ioc-tab-count" id="casa-tab-count-0">18</span>
+                </button>
+                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="1" id="casa-tab-btn-1">
+                    <i class="fi fi-rr-user-graduate" aria-hidden="true"></i>
+                    <span>Estrangeiros Presentes nas IES</span>
+                    <span class="ioc-tab-count" id="casa-tab-count-1">25</span>
+                </button>
+                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="2" id="casa-tab-btn-2">
+                    <i class="fi fi-rr-hand-holding-heart" aria-hidden="true"></i>
+                    <span>Programas e Ações de Acolhimento</span>
+                    <span class="ioc-tab-count" id="casa-tab-count-2">12</span>
+                </button>
+            </div>
+        </div>
+        <div id="dm-blocos" class="ioc-blocos-tabbed"></div>
+    </section>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'casa';</script>
-<script defer src="/assets/js/controllers/dimensao.js"></script>
+<script defer src="/assets/js/casa-dashboard.js?v=1"></script>
+<script defer src="/assets/js/controllers/dimensao.js?v=2"></script>
 </body>
 </html>

@@ -53,6 +53,12 @@ with open(DATA_DIR / "governanca_ies.json", encoding="utf-8") as f:
 with open(DATA_DIR / "comunicacao_gaia.json", encoding="utf-8") as f:
     COMUNICACAO_GAIA = json.load(f)
 
+with open(DATA_DIR / "curriculo_gaia.json", encoding="utf-8") as f:
+    CURRICULO_GAIA = json.load(f)
+
+with open(DATA_DIR / "casa_gaia.json", encoding="utf-8") as f:
+    CASA_GAIA = json.load(f)
+
 CNPJS = {
     "UFG": "01.580.605/0001-52",
     "IF Goiano": "10.743.098/0001-73",
@@ -394,12 +400,32 @@ def main():
                 "dupla_titulacao": dg["dupla"][1],
             },
             "outras_redes": f"Participação da {sigla} em redes temáticas e associações internacionais (AUGM, AUF)",
-            "curriculo_lingua_estrangeira": {"disciplinas_ingles": 8, "disciplinas_espanhol": 4},
-            "periodos_apurados": "2024.1 - 2025.2",
-            "presenca_internacional": {
-                "estudantes_estrangeiros": 15,
-                "pesquisadores_visitantes": 5,
-            },
+            "curriculo_lingua_estrangeira": CURRICULO_GAIA.get("DIAG_CURRICULO", {}).get(
+                sigla,
+                {
+                    "disciplinas_ingles": 8,
+                    "disciplinas_espanhol": 4,
+                    "media_disciplinas_4anos": 4.0,
+                    "media_discentes_4anos": 20.0,
+                },
+            ),
+            "periodos_apurados": CURRICULO_GAIA.get("DIAG_CURRICULO", {})
+            .get(sigla, {})
+            .get("periodos_apurados", "2021.1 - 2024.2 (4 anos)"),
+            "presenca_internacional": CASA_GAIA.get("DIAG_CASA", {}).get(
+                sigla,
+                {
+                    "docentes": 5,
+                    "pos_graduandos": 15,
+                    "tecnicos": 0,
+                    "total": 20,
+                    "estudantes_estrangeiros": 15,
+                    "pesquisadores_visitantes": 5,
+                },
+            ),
+            "infra_acolhimento": CASA_GAIA.get("DIAG_CASA", {})
+            .get(sigla, {})
+            .get("infra_acolhimento", {}),
             "integracao_sociedade_civil": f"Acordos e ações de extensão/pesquisa aplicada da {sigla} com organizações civis e produtivas",
         }
         put(H, "diagnostico", sigla, doc, sigla)
@@ -637,11 +663,22 @@ def main():
                 f"PROD-{sigla}-{doi[:20]}",
             )
 
-    # 13. Páginas dos PPGs em outros idiomas (comunicacao_ppgs)
-    print("[13/15] Páginas dos PPGs em outros idiomas (comunicacao_ppgs)...")
+    # 13. Páginas dos PPGs em outros idiomas (comunicacao_ppgs) e Currículo Internacional (curriculo_internacional)
+    print("[13/16] Páginas dos PPGs em outros idiomas (comunicacao_ppgs) e Currículo (IoC)...")
+    ppgs_frances = {
+        "História da Arte",
+        "História",
+        "HISTÓRIA",
+        "LETRAS E LINGUÍSTICA",
+        "SOCIOLOGIA",
+        "QUÍMICA",
+    }
     for sigla, ppgs in d["PPGS"].items():
         for p in ppgs:
             doc_id_ppg = f"ppg_{sigla}_{_slug(p['codigo'])}"
+            idiomas_ppg = ["Inglês", "Espanhol"]
+            if p["nome"] in ppgs_frances and sigla in ("UNIFESP", "UFG", "UFRRJ"):
+                idiomas_ppg.append("Francês")
             put(
                 H,
                 "comunicacao_ppgs",
@@ -651,12 +688,44 @@ def main():
                     "ppg": p["nome"],
                     "ies": sigla,
                     "nota": p["nota"],
-                    "idiomas": ["Inglês", "Espanhol"],
+                    "idiomas": idiomas_ppg,
                     "link": f"https://pos.{sigla.lower().replace(' ', '')}.br/{p['codigo']}",
                     "traducao_verificada_em": "2026-03-01",
                 },
                 f"PPG-{sigla}-{p['codigo']}",
             )
+    for item_curr in CURRICULO_GAIA.get("REGISTROS", []):
+        put(
+            H,
+            "curriculo_internacional",
+            item_curr["id"],
+            item_curr,
+            f"CURR-{item_curr['ies']}-{item_curr['id'][:18]}",
+        )
+    for item_ev in CASA_GAIA.get("EVENTOS", []):
+        put(
+            H,
+            "curriculo_internacional",
+            item_ev["id"],
+            item_ev,
+            f"CASA-EV-{item_ev['ies']}-{item_ev['id'][:18]}",
+        )
+    for item_ac in CASA_GAIA.get("ACOLHIMENTOS", []):
+        put(
+            H,
+            "curriculo_internacional",
+            item_ac["id"],
+            item_ac,
+            f"CASA-AC-{item_ac['ies']}-{item_ac['id'][:18]}",
+        )
+    for item_pres in CASA_GAIA.get("PRESENCAS", []):
+        put(
+            H,
+            "presencas_internacionais",
+            item_pres["id"],
+            item_pres,
+            f"PRES-{item_pres['ies']}-{item_pres['id'][:18]}",
+        )
 
     # 14. Parcerias Internacionais e Setor Não Acadêmico
     print("[14/15] Convênios Internacionais e Parcerias com Setor Não Acadêmico...")
