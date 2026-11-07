@@ -42,13 +42,13 @@
     // linhas da tabela. E a regua fixa, nao registro — fica no codigo, como os
     // mapas de rotulo abaixo. Os documentos so guardam os valores por posicao.
     const DIMS = [
-        { n: 1, short: 'Governança',      full: 'Governança e compromisso institucional' },
-        { n: 2, short: 'Cooperação',      full: 'Cooperação e visibilidade internacional' },
-        { n: 3, short: 'Currículo',       full: 'Internacionalização do currículo (IoC)' },
-        { n: 4, short: 'Em casa',         full: 'Internacionalização em casa' },
-        { n: 5, short: 'Mobilidade',      full: 'Mobilidade acadêmica internacional' },
-        { n: 6, short: 'Produção',        full: 'Produção intelectual internacionalizada' },
-        { n: 7, short: 'Setor não acad.', full: 'Ações com setor não acadêmico' },
+        { n: 1, slug: 'governanca',          short: 'Governança',      full: 'Governança e compromisso institucional' },
+        { n: 2, slug: 'cooperacao',          short: 'Cooperação',      full: 'Cooperação e visibilidade internacional' },
+        { n: 3, slug: 'curriculo',           short: 'Currículo',       full: 'Internacionalização do currículo (IoC)' },
+        { n: 4, slug: 'casa',                short: 'Em casa',         full: 'Internacionalização em casa' },
+        { n: 5, slug: 'mobilidade',          short: 'Mobilidade',      full: 'Mobilidade acadêmica internacional' },
+        { n: 6, slug: 'producao',            short: 'Produção',        full: 'Produção intelectual internacionalizada' },
+        { n: 7, slug: 'setor-nao-academico', short: 'Setor não acad.', full: 'Ações com setor não acadêmico' },
     ];
 
     // Criterio 3.1.2 do edital.
@@ -1053,9 +1053,134 @@
         body.innerHTML = detalheInfra(infra);
     }
 
+    /* ---------- Matriz Consolidada (D1 a D7 × IES + Rede) ---------- */
+
+    function badgeDeltaMatriz(delta) {
+        if (delta === null) return '<span class="dg-mat-badge dg-mat-badge-zero">—</span>';
+        const cls = delta > 0 ? 'dg-mat-badge-pos' : delta < 0 ? 'dg-mat-badge-neg' : 'dg-mat-badge-zero';
+        return `<span class="dg-mat-badge ${cls}">${fmtDelta(delta)}</span>`;
+    }
+
+    function celulaMatrizIes(b, a, iesId) {
+        const selCls = estado.iesSel === iesId ? ' dg-mat-ies-sel' : '';
+        if (b === null && a === null) {
+            return `<td class="dg-mat-td-ies dg-mat-vazio${selCls}">—</td>`;
+        }
+        if (b !== null && a !== null) {
+            const title = `Base: ${b}% → Atual: ${a}% (${fmtDelta(a - b)})`;
+            if (b !== a) {
+                return `<td class="dg-mat-td-ies${selCls}" title="${esc(title)}">`
+                    + `<span class="dg-mat-base-mini">${b}% →</span> `
+                    + `<strong class="dg-mat-atual-val">${a}%</strong>`
+                    + `</td>`;
+            }
+            return `<td class="dg-mat-td-ies${selCls}" title="${esc(title)}">`
+                + `<strong class="dg-mat-atual-val">${a}%</strong>`
+                + `</td>`;
+        }
+        const val = a !== null ? a : b;
+        return `<td class="dg-mat-td-ies${selCls}"><strong class="dg-mat-atual-val">${val}%</strong></td>`;
+    }
+
+    function renderMatriz() {
+        const thead = el('dg-matriz-head');
+        const tbody = el('dg-matriz-body');
+        const tfoot = el('dg-matriz-foot');
+        if (!thead || !tbody || !tfoot) return;
+
+        const ies = estado.ies || [];
+        const colSpanTotal = 4 + ies.length;
+
+        thead.innerHTML = `
+            <tr>
+                <th>Dimensão</th>
+                ${ies.map(r => {
+                    const papel = papelDe(r);
+                    const sel = estado.iesSel === r.id ? ' dg-mat-ies-sel' : '';
+                    return `<th class="dg-mat-th-ies${sel}" data-ies="${esc(r.id)}" role="button" tabindex="0" title="Filtrar radar por ${esc(siglaDe(r))}">`
+                        + `<span class="dg-mat-ies-sigla">${esc(siglaDe(r))}</span>`
+                        + (papel ? `<span class="dg-mat-ies-papel">${esc(papel === 'Coordenadora' ? 'Coord.' : 'Assoc.')}</span>` : '')
+                        + `</th>`;
+                }).join('')}
+                <th class="dg-mat-th-rede dg-mat-th-rede-ini">Base</th>
+                <th class="dg-mat-th-rede">Atual</th>
+                <th class="dg-mat-th-rede">Evolução Δ</th>
+            </tr>
+        `;
+
+        if (!estado.carregado) {
+            tbody.innerHTML = `<tr><td colspan="${colSpanTotal}" class="dg-vazio">Carregando…</td></tr>`;
+            tfoot.innerHTML = '';
+            return;
+        }
+
+        if (!ies.length) {
+            tbody.innerHTML = `<tr><td colspan="${colSpanTotal}" class="dg-vazio">Sem instituições cadastradas no diagnóstico da Rede.</td></tr>`;
+            tfoot.innerHTML = '';
+            return;
+        }
+
+        const baseRota = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/redes/';
+        const seriesPorIes = ies.map(r => ({
+            id: r.id,
+            b: serieBase(r),
+            a: serieAtual(r),
+        }));
+
+        tbody.innerHTML = DIMS.map((d, i) => {
+            const bMed = mediaDe(seriesPorIes.map(s => s.b[i]));
+            const aMed = mediaDe(seriesPorIes.map(s => s.a[i]));
+            const delta = (bMed === null || aMed === null) ? null : aMed - bMed;
+
+            const celulasIes = seriesPorIes.map(s => celulaMatrizIes(s.b[i], s.a[i], s.id)).join('');
+
+            return `
+                <tr>
+                    <td class="dg-mat-td-dim">
+                        <a class="dg-mat-dim-link" href="${esc(baseRota)}dimensoes/${esc(d.slug)}/">
+                            <div class="dg-dim-nome">D${d.n} · ${esc(d.short)}</div>
+                            <div class="dg-dim-full">${esc(d.full)}</div>
+                        </a>
+                    </td>
+                    ${celulasIes}
+                    <td class="dg-mat-td-rede dg-mat-td-rede-ini">${fmtPct(bMed)}</td>
+                    <td class="dg-mat-td-rede dg-mat-td-rede-atual"><strong>${fmtPct(aMed)}</strong></td>
+                    <td class="dg-mat-td-rede">${badgeDeltaMatriz(delta)}</td>
+                </tr>
+            `;
+        }).join('');
+
+        const celulasMediaIes = seriesPorIes.map(s => {
+            const parIes = emparelhadas(s.b, s.a);
+            const bIes = parIes.base.length ? mediaDe(parIes.base) : mediaDe(s.b);
+            const aIes = parIes.atual.length ? mediaDe(parIes.atual) : mediaDe(s.a);
+            return celulaMatrizIes(bIes, aIes, s.id);
+        }).join('');
+
+        const c = consolidado();
+        const parRede = c ? emparelhadas(c.base, c.atual) : null;
+        const baseGeral = parRede && parRede.base.length ? mediaDe(parRede.base) : (c ? mediaDe(c.base) : null);
+        const atualGeral = parRede && parRede.atual.length ? mediaDe(parRede.atual) : (c ? mediaDe(c.atual) : null);
+        const deltaGeral = (baseGeral === null || atualGeral === null) ? null : atualGeral - baseGeral;
+
+        tfoot.innerHTML = `
+            <tr class="dg-matriz-media-row">
+                <td class="dg-mat-td-dim">
+                    <div class="dg-dim-nome">Média Geral</div>
+                    <div class="dg-dim-full">Consolidado das 7 dimensões</div>
+                </td>
+                ${celulasMediaIes}
+                <td class="dg-mat-td-rede dg-mat-td-rede-ini">${fmtPct(baseGeral)}</td>
+                <td class="dg-mat-td-rede dg-mat-td-rede-atual"><strong>${fmtPct(atualGeral)}</strong></td>
+                <td class="dg-mat-td-rede">${badgeDeltaMatriz(deltaGeral)}</td>
+            </tr>
+        `;
+    }
+
     /* ---------- Render geral ---------- */
 
     function renderAll() {
+        renderMatriz();
         renderKpis();
         renderCards();
         renderSelect();
@@ -1069,6 +1194,7 @@
 
     /** So o que depende da IES escolhida — o SWOT e da rede e nao muda. */
     function renderSelecao() {
+        renderMatriz();
         renderCards();
         renderStatus();
         renderRadar();
@@ -1121,6 +1247,7 @@
     }
 
     function bind() {
+        ligarCards(el('dg-matriz-head'), '.dg-mat-th-ies');
         ligarCards(el('dg-ies-grid'), '.dg-ies-card');
         ligarCards(el('dg-infra-body'), '.dg-infra-card');
 

@@ -200,7 +200,52 @@
     fim: ['data_fim'],
     data_inicio: ['inicio'],
     data_fim: ['fim'],
+    instituicao_id: ['ies'],
+    ies: ['instituicao_id'],
   };
+
+  function dataFimComparavel(v) {
+    if (!v) return '';
+    if (typeof v === 'object') {
+      if (typeof v.toDate === 'function') {
+        const d = v.toDate();
+        return d && isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+      }
+      const sec = v.seconds ?? v._seconds;
+      if (typeof sec === 'number') {
+        return new Date(sec * 1000).toISOString().slice(0, 10);
+      }
+    }
+    const s = String(v).trim();
+    let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    m = /^(\d{4})-(\d{2})$/.exec(s);
+    if (m) return `${m[1]}-${m[2]}-31`;
+    m = /^(\d{4})$/.exec(s);
+    if (m) return `${m[1]}-12-31`;
+    m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    m = /^(\d{2})\/(\d{4})$/.exec(s);
+    if (m) return `${m[2]}-${m[1]}-31`;
+    return '';
+  }
+
+  function ehVigente(doc, campoFim) {
+    if (!doc) return false;
+    if (doc.vigente === false) return false;
+    const st = String(doc.status || '').trim().toLowerCase();
+    if (['encerrado', 'vencido', 'cancelada', 'cancelado', 'suspenso', 'suspensa'].includes(st)) {
+      return false;
+    }
+    if (doc.vigente === true) return true;
+    const rawFim = valorBruto(doc, campoFim || 'fim');
+    const fimIso = dataFimComparavel(rawFim);
+    if (!fimIso) {
+      return st !== 'em_negociacao';
+    }
+    const hojeIso = new Date().toISOString().slice(0, 10);
+    return fimIso >= hojeIso;
+  }
 
   function valorBruto(doc, campo) {
     if (!doc) return undefined;
@@ -538,9 +583,11 @@
     // `periodo` nasce vazio: sem escolha, a lista mostra tudo. Abrir filtrada
     // esconderia registro de quem nem sabe que ha' filtro.
     const estado = { termo: '', pagina: 1, porPagina: LIMITE_INICIAL, acumulado: false,
-                     cadastroAberto: false, periodo: '' };
+                     cadastroAberto: false, periodo: '',
+                     anoInicio: '', ies: '', pais: '', vigente: false };
     const cadastro = cadastroDoBloco(cfg, cfg.sessao);
     const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
+    const fb = cfg.filtrosBarra || null;
 
     // O painel de cadastro fica FORA do que `desenhar()` reescreve. Buscar na
     // tabela redesenha a lista, e o formulario dentro dela seria apagado com o
@@ -552,13 +599,53 @@
     const corpo = host.querySelector('.tb-corpo');
     const painel = host.querySelector('.tb-cadastro');
 
+    function aplicarFiltrosBarra(lista) {
+        if (!fb) return lista;
+        return lista.filter(d => {
+            if (fb.anoInicio && estado.anoInicio) {
+                const ano = anoDe(valorBruto(d, fb.anoInicio));
+                if (String(ano || '') !== String(estado.anoInicio)) return false;
+            }
+            if (fb.ies && estado.ies) {
+                const valIes = String(valorBruto(d, fb.ies) || '').trim();
+                if (valIes !== estado.ies) return false;
+            }
+            if (fb.pais && estado.pais) {
+                const valPais = String(valorBruto(d, fb.pais) || '').trim();
+                if (valPais !== estado.pais) return false;
+            }
+            if (fb.vigente && estado.vigente) {
+                if (!ehVigente(d, fb.vigente)) return false;
+            }
+            return true;
+        });
+    }
+
+    function opcoesUnicas(campo, comoAno) {
+        const set = new Set();
+        todos.forEach(d => {
+            if (comoAno) {
+                const a = anoDe(valorBruto(d, campo));
+                if (a !== null) set.add(String(a));
+            } else {
+                const v = String(valorBruto(d, campo) || '').trim();
+                if (v) set.add(v);
+            }
+        });
+        const arr = Array.from(set);
+        return comoAno
+            ? arr.sort((a, b) => Number(b) - Number(a))
+            : arr.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
+
     function desenhar() {
         // A separacao por periodo vem ANTES da busca: quem filtrou "ate' 2025"
         // e depois digitou na busca espera procurar dentro do que escolheu.
         const fatias = porPeriodo(todos, cfg.campoData);
         const doPeriodo = !cfg.campoData || !estado.periodo ? todos
             : (estado.periodo === 'sem' ? fatias.sem : fatias[estado.periodo]);
-        const visiveis = busca(doPeriodo, estado.termo, colunas);
+        const dosFiltros = aplicarFiltrosBarra(doPeriodo);
+        const visiveis = busca(dosFiltros, estado.termo, colunas);
 
         const total = visiveis.length;
         const totalPaginas = Math.max(1, Math.ceil(total / estado.porPagina));
@@ -577,12 +664,19 @@
         const parte = !!cfg.campoData
             && [fatias.diagnostico, fatias.acompanhamento, fatias.sem]
                  .filter(f => f.length).length > 1;
-        const contagem = parte
-            ? todos.length + ' registro(s) · ' + fatias.diagnostico.length
-              + ' até ' + ANO_CORTE + ' · ' + fatias.acompanhamento.length
-              + ' de ' + (ANO_CORTE + 1)
-              + (fatias.sem.length ? ' · ' + fatias.sem.length + ' sem data' : '')
-            : todos.length + ' registro(s)';
+        const temFiltroExtra = !!(estado.termo || estado.anoInicio || estado.ies || estado.pais || estado.vigente || estado.periodo);
+        const temFiltroExterno = typeof cfg.totalOriginal === 'number' && cfg.totalOriginal !== todos.length;
+        const baseContagem = temFiltroExterno
+            ? todos.length + ' de ' + cfg.totalOriginal + ' registro(s)'
+            : parte
+                ? todos.length + ' registro(s) · ' + fatias.diagnostico.length
+                  + ' até ' + ANO_CORTE + ' · ' + fatias.acompanhamento.length
+                  + ' de ' + (ANO_CORTE + 1)
+                  + (fatias.sem.length ? ' · ' + fatias.sem.length + ' sem data' : '')
+                : todos.length + ' registro(s)';
+        const contagem = temFiltroExtra && total !== todos.length
+            ? total + ' de ' + baseContagem
+            : baseContagem;
 
         // Os botoes so' aparecem com a contagem partida, pelo mesmo motivo.
         const filtros = parte
@@ -595,6 +689,75 @@
                   + '" data-periodo="' + v + '">' + esc(r) + '</button>').join('')
             : '';
 
+        const classeBtnAcao = fb ? 'tb-btn tb-btn-discreto' : 'tb-btn';
+        const exportHTML = todos.length
+            ? '<details class="tb-export-menu">'
+                + '<summary class="' + classeBtnAcao + ' tb-export-btn" title="Exportar dados">'
+                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportar '
+                  + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
+                + '</summary>'
+                + '<div class="tb-export-lista" role="menu">'
+                  + '<button type="button" class="tb-export-item" data-exp="xlsx" role="menuitem">'
+                    + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)'
+                  + '</button>'
+                  + '<button type="button" class="tb-export-item" data-exp="csv" role="menuitem">'
+                    + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)'
+                  + '</button>'
+                + '</div>'
+              + '</details>'
+            : '';
+
+        const cadastroHTML = cadastro
+            ? '<button type="button" class="' + classeBtnAcao + ' tb-btn-cadastro" data-cadastro'
+              + ' aria-expanded="' + (estado.cadastroAberto ? 'true' : 'false') + '"'
+              + ' aria-controls="' + idPainel + '">'
+              + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>Cadastrar</button>'
+            : '';
+
+        const detalheHTML = cfg.detalhe
+            ? '<a class="tb-btn tb-btn-link" href="' + esc(cfg.detalhe) + '">Ver completo</a>'
+            : '';
+
+        let barraPesquisaFiltrosHTML = '';
+        if (fb) {
+            const anosOpcoes = fb.anoInicio ? opcoesUnicas(fb.anoInicio, true) : [];
+            const iesOpcoes  = fb.ies ? opcoesUnicas(fb.ies, false) : [];
+            const paisOpcoes = fb.pais ? opcoesUnicas(fb.pais, false) : [];
+
+            barraPesquisaFiltrosHTML = ''
+                + '<div class="tb-barra-linha">'
+                  + '<input type="search" class="tb-busca" placeholder="Buscar…" '
+                    + 'value="' + esc(estado.termo) + '" aria-label="Buscar em ' + esc(cfg.titulo || '') + '">'
+                  + (fb.anoInicio
+                      ? '<select class="tb-filtro-select" data-filtro="anoInicio" aria-label="Filtrar por ano de início">'
+                          + '<option value="">Ano de início</option>'
+                          + anosOpcoes.map(a => '<option value="' + esc(a) + '"'
+                              + (String(estado.anoInicio) === String(a) ? ' selected' : '') + '>' + esc(a) + '</option>').join('')
+                        + '</select>'
+                      : '')
+                  + (fb.ies
+                      ? '<select class="tb-filtro-select" data-filtro="ies" aria-label="Filtrar por IES">'
+                          + '<option value="">Todas as IES</option>'
+                          + iesOpcoes.map(sigla => '<option value="' + esc(sigla) + '"'
+                              + (estado.ies === sigla ? ' selected' : '') + '>' + esc(sigla) + '</option>').join('')
+                        + '</select>'
+                      : '')
+                  + (fb.pais
+                      ? '<select class="tb-filtro-select" data-filtro="pais" aria-label="Filtrar por país">'
+                          + '<option value="">Todos os países</option>'
+                          + paisOpcoes.map(p => '<option value="' + esc(p) + '"'
+                              + (estado.pais === p ? ' selected' : '') + '>' + esc(p) + '</option>').join('')
+                        + '</select>'
+                      : '')
+                  + (fb.vigente
+                      ? '<label class="tb-filtro-vigente" title="Mostrar apenas registros vigentes">'
+                          + '<input type="checkbox" data-filtro="vigente"' + (estado.vigente ? ' checked' : '') + '>'
+                          + '<span>Vigente</span>'
+                        + '</label>'
+                      : '')
+                + '</div>';
+        }
+
         const cabecalho = ''
             + '<div class="tb-cab">'
               + '<div class="tb-cab-tit">'
@@ -603,41 +766,24 @@
               + '</div>'
               + '<div class="tb-cab-acoes">'
                 + filtros
-                + (todos.length > estado.porPagina || estado.termo
+                + (!fb && (cfg.sempreBusca || todos.length > estado.porPagina || estado.termo)
                     ? '<input type="search" class="tb-busca" placeholder="Buscar…" '
                       + 'value="' + esc(estado.termo) + '" aria-label="Buscar em ' + esc(cfg.titulo || '') + '">'
                     : '')
-                + (todos.length
-                    ? '<details class="tb-export-menu">'
-                        + '<summary class="tb-btn tb-export-btn" title="Exportar dados">'
-                          + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportar '
-                          + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
-                        + '</summary>'
-                        + '<div class="tb-export-lista" role="menu">'
-                          + '<button type="button" class="tb-export-item" data-exp="xlsx" role="menuitem">'
-                            + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)'
-                          + '</button>'
-                          + '<button type="button" class="tb-export-item" data-exp="csv" role="menuitem">'
-                            + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)'
-                          + '</button>'
-                        + '</div>'
-                      + '</details>'
-                    : '')
-                + (cadastro
-                    ? '<button type="button" class="tb-btn tb-btn-cadastro" data-cadastro'
-                      + ' aria-expanded="' + (estado.cadastroAberto ? 'true' : 'false') + '"'
-                      + ' aria-controls="' + idPainel + '">'
-                      + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>Cadastrar</button>'
-                    : '')
-                + (cfg.detalhe
-                    ? '<a class="tb-btn tb-btn-link" href="' + esc(cfg.detalhe) + '">Ver completo</a>'
-                    : '')
+                + exportHTML
+                + cadastroHTML
+                + detalheHTML
               + '</div>'
-            + '</div>';
+            + '</div>'
+            + barraPesquisaFiltrosHTML;
 
         cabHost.innerHTML = cabecalho;
 
         if (!todos.length) {
+            if (typeof cfg.totalOriginal === 'number' && cfg.totalOriginal > 0) {
+                corpo.innerHTML = '<p class="tb-nada">Nenhum registro encontrado para os filtros selecionados no painel.</p>';
+                return;
+            }
             // Pelo `CGT.vazio`, e não por marcação própria: é ele que sabe se
             // a lista veio vazia porque não há registro, porque a coleção não
             // é do papel de quem entrou, ou porque a leitura falhou — e as
@@ -717,13 +863,22 @@
               + '</tbody>'
             + '</table></div>'
             + paginacaoHTML
-            + (estado.termo && !visiveis.length
-                ? '<p class="tb-nada">Nada encontrado para “' + esc(estado.termo) + '”.</p>' : '');
+            + (!visiveis.length
+                ? '<p class="tb-nada">'
+                  + (estado.termo
+                      ? 'Nada encontrado para “' + esc(estado.termo) + '”.'
+                      : 'Nenhum registro encontrado para os filtros selecionados.')
+                  + '</p>'
+                : '');
     }
 
     function linhasExport() {
         const linhas = [colunas.map(c => c.label || c.campo)];
-        busca(todos, estado.termo, colunas).forEach(d => {
+        const fatias = porPeriodo(todos, cfg.campoData);
+        const doPeriodo = !cfg.campoData || !estado.periodo ? todos
+            : (estado.periodo === 'sem' ? fatias.sem : fatias[estado.periodo]);
+        const dosFiltros = aplicarFiltrosBarra(doPeriodo);
+        busca(dosFiltros, estado.termo, colunas).forEach(d => {
             linhas.push(colunas.map(c => {
                 const v = valorBruto(d, c.campo);
                 return c.tipo === 'numero' && isFinite(Number(v)) ? Number(v) : achatar(v);
@@ -893,6 +1048,20 @@
             else window.CGT_XLSX.baixar(nome, [{ nome: cfg.colecao || 'dados', linhas: linhasExport() }]);
             return;
         }
+    });
+
+    host.addEventListener('change', ev => {
+        const elFiltro = ev.target.closest('[data-filtro]');
+        if (!elFiltro) return;
+        const chave = elFiltro.dataset.filtro;
+        if (elFiltro.type === 'checkbox') {
+            estado[chave] = !!elFiltro.checked;
+        } else {
+            estado[chave] = elFiltro.value || '';
+        }
+        estado.pagina = 1;
+        estado.acumulado = false;
+        desenhar();
     });
 
     host.addEventListener('input', ev => {

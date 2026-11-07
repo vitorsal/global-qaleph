@@ -2027,8 +2027,8 @@ html.darkmode .auth-modal-fechar:hover { background: #2d2d2d; color: #fff; }
    .has-cg-sidebar em <body> para abrir espaco a esquerda e no topo.
    ============================================================ */
 :root {
-    --cg-sidebar-width: 220px;
-    --cg-sidebar-width-collapsed: 64px;
+    --cg-sidebar-width: 244px;
+    --cg-sidebar-width-collapsed: 72px;
     --cg-topbar-height: 60px;
 }
 
@@ -2055,8 +2055,8 @@ body.has-cg-sidebar > .top-navbar {
     width: var(--cg-sidebar-width);
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 16px 12px;
+    gap: 6px;
+    padding: 22px 16px;
     background: var(--color-surface, #fff);
     border-right: 1px solid var(--color-border, #e5e5e5);
     overflow-y: auto;
@@ -2097,6 +2097,143 @@ body.has-cg-sidebar > main {
         padding-left: 16px;
         padding-right: 16px;
     }
+}
+
+/* Respiro ampliado: Painel, Dimensoes, Plano de Acao, Orcamento, Pedidos,
+   Relatorios e Instrumentos (`main.cg-main-amplo`).
+   Mais recuo lateral em relacao a sidebar e a borda direita, e mais folga
+   interna nos cartoes e entre as secoes. Especificidade (0,2,2) vence tanto
+   o bloco acima quanto os `.tl-main`/`.pn-main`/`.pa-main`/`.rl-main`/`.cp-main`
+   de cada tela, inclusive nos media queries. */
+body.has-cg-sidebar > main.cg-main-amplo,
+body.has-cg-sidebar > main.cp-main.cg-main-amplo {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    padding-top: 36px;
+    padding-left: 72px;
+    padding-right: 72px;
+}
+main.cg-main-amplo .tl-secao { margin-bottom: 28px; }
+main.cg-main-amplo .tl-card,
+main.cg-main-amplo .dm-bloco {
+    padding: 24px 28px;
+    margin-bottom: 28px;
+}
+/* Plano de Acao e Relatorios: cartoes e secoes equivalentes */
+main.cg-main-amplo .pa-metas,
+main.cg-main-amplo .rl-razao {
+    padding: 24px 28px;
+    margin-bottom: 28px;
+}
+main.cg-main-amplo .pa-temas { gap: 20px; }
+main.cg-main-amplo .pa-tema-head { padding: 20px 28px; }
+main.cg-main-amplo .pa-tema-corpo { padding: 0 28px 24px; }
+main.cg-main-amplo .rl-tabela-wrap,
+main.cg-main-amplo .tl-kpis { margin-bottom: 28px; }
+main.cg-main-amplo #rl-pecas:not([hidden]) ~ .rp-secao {
+    margin-top: 40px;
+    padding-top: 32px;
+}
+main.cg-main-amplo #pn-body > .pn-secao,
+main.cg-main-amplo #pn-body > .pn-secao:nth-child(even) {
+    background: transparent;
+    margin-left: 0;
+    margin-right: 0;
+    padding-top: 40px;
+    padding-bottom: 40px;
+    padding-left: 0;
+    padding-right: 0;
+}
+/* A primeira secao do Painel ja recebe o padding-top do `<main>` (36px),
+   entao zera-se o padding-top dela para nao somar 76px abaixo da topbar. */
+main.cg-main-amplo #pn-body > .pn-secao:first-child {
+    padding-top: 0;
+}
+/* Na secao 2 (Convenios por regiao / Producao cientifica), e na 1 (Radar /
+   Temas), dar moldura de cartao com espacamento interno proprio e afastar
+   as colunas e a tabela para que ocupem melhor a largura da coluna. */
+main.cg-main-amplo .pn-area-1 {
+    gap: 32px;
+}
+main.cg-main-amplo .pn-radar-wrap {
+    padding: 24px;
+}
+main.cg-main-amplo .pn-area-2 {
+    gap: 32px;
+    align-items: stretch;
+}
+main.cg-main-amplo #pn-conv-wrap,
+main.cg-main-amplo #pn-prod-wrap {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg, 12px);
+    padding: 24px 28px;
+}
+main.cg-main-amplo #pn-prod-wrap .pn-mini {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border-light);
+    padding: 14px 16px;
+}
+main.cg-main-amplo .pn-prod-kpis {
+    gap: 12px;
+    margin-bottom: 16px;
+}
+main.cg-main-amplo .pn-prod-barra {
+    padding: 14px 16px;
+}
+main.cg-main-amplo .pn-tabela {
+    width: 100%;
+}
+main.cg-main-amplo .pn-tabela th {
+    padding: 10px 12px;
+}
+main.cg-main-amplo .pn-tabela td {
+    padding: 10px 12px;
+}
+main.cg-main-amplo .pn-lin-total {
+    background: var(--color-bg);
+}
+@media (max-width: 1280px) {
+    body.has-cg-sidebar > main.cg-main-amplo,
+    body.has-cg-sidebar > main.cp-main.cg-main-amplo {
+        padding-left: 52px;
+        padding-right: 52px;
+    }
+}
+@media (max-width: 1024px) {
+    body.has-cg-sidebar > main.cg-main-amplo,
+    body.has-cg-sidebar > main.cp-main.cg-main-amplo {
+        padding-top: 28px;
+        padding-left: 36px;
+        padding-right: 36px;
+    }
+    main.cg-main-amplo #pn-conv-wrap,
+    main.cg-main-amplo #pn-prod-wrap,
+    main.cg-main-amplo .pa-metas,
+    main.cg-main-amplo .rl-razao {
+        padding: 20px 22px;
+    }
+    main.cg-main-amplo .pa-tema-head { padding: 16px 22px; }
+    main.cg-main-amplo .pa-tema-corpo { padding: 0 22px 20px; }
+}
+@media (max-width: 640px) {
+    body.has-cg-sidebar > main.cg-main-amplo,
+    body.has-cg-sidebar > main.cp-main.cg-main-amplo {
+        padding-top: 20px;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+    main.cg-main-amplo .tl-card,
+    main.cg-main-amplo .dm-bloco,
+    main.cg-main-amplo #pn-conv-wrap,
+    main.cg-main-amplo #pn-prod-wrap,
+    main.cg-main-amplo .pa-metas,
+    main.cg-main-amplo .rl-razao {
+        padding: 18px;
+    }
+    main.cg-main-amplo .pa-tema-head { padding: 14px 18px; }
+    main.cg-main-amplo .pa-tema-corpo { padding: 0 18px 18px; }
 }
 
 /* Titulo da pagina injetado na topbar (apos as logos + .nav-sep) */
@@ -2185,7 +2322,7 @@ html.darkmode .cg-topbar-title {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 11px 14px;
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -2295,7 +2432,7 @@ html.darkmode .cg-nav-sep {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 11px 14px;
     font-size: 13px;
     font-weight: 500;
     color: var(--color-text, #333);
@@ -2331,7 +2468,7 @@ html.darkmode .cg-nav-sep {
 .cg-nav-brand.active::before {
     content: '';
     position: absolute;
-    left: -12px;
+    left: -16px;
     top: 6px;
     bottom: 6px;
     width: 3px;

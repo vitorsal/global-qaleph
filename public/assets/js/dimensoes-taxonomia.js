@@ -387,6 +387,7 @@
           colecao: 'convenios',
           titulo: 'Acordos e convênios internacionais',
           campoData: 'inicio',
+          sempreBusca: true,
           colunas: [
             { campo: 'nome_parceiro', label: 'Parceiro' },
             { campo: 'pais', label: 'País' },
@@ -395,6 +396,7 @@
             { campo: 'tipo_parceria', label: 'Tipo', tipo: 'badge' },
             { campo: 'inicio', label: 'Início', tipo: 'data' },
             { campo: 'fim', label: 'Fim', tipo: 'data' },
+            { campo: 'status_vigencia', label: 'Status', tipo: 'badge' },
           ],
           cadastro: {
             titulo: 'acordo / convênio',

@@ -73,6 +73,16 @@ const COR_BORDA_DARK   = '#1A1A1A';
 const PALETA_LIGHT = ['#60A5FA', '#2563EB', '#1D4ED8', '#1E3A8A', '#0F172A'];
 const PALETA_DARK  = ['#1B2A4E', '#2A4474', '#3C6BAE', '#4D8FD7', '#62B0F0'];
 
+const BLOCOS_MAPA = {
+  america_latina_caribe: { nome: 'América Latina/Caribe', cor: '#0D9488', baseLight: '#CCFBF1', baseDark: '#134E4A' },
+  brics:                 { nome: 'BRICS',                 cor: '#D97706', baseLight: '#FEF3C7', baseDark: '#451A03' },
+  europa:                { nome: 'Europa',                cor: '#2563EB', baseLight: '#DBEAFE', baseDark: '#1E3A8A' },
+  africa:                { nome: 'África',                cor: '#7C3AED', baseLight: '#EDE9FE', baseDark: '#3B0764' },
+  asia:                  { nome: 'Ásia',                  cor: '#DC2626', baseLight: '#FEE2E2', baseDark: '#450A0A' },
+  america_norte:         { nome: 'América do Norte',      cor: '#0284C7', baseLight: '#E0F2FE', baseDark: '#0C4A6E' },
+  oceania:               { nome: 'Oceania',               cor: '#16A34A', baseLight: '#DCFCE7', baseDark: '#14532D' },
+};
+
 // Cache em memória dos TopoJSON carregados.
 const topoCache = new Map();
 
@@ -161,7 +171,7 @@ function pintaLegenda(legendaEl) {
 export function criarMapa(opts) {
   const {
     host, vazioEl, legendaEl, btnVoltar, paisAtualEl,
-    paisesByIso = {}, onPaisClick = () => {},
+    paisesByIso = {}, onPaisClick = () => {}, onRegiaoClick = () => {},
   } = opts;
 
   const d3 = window.d3;
@@ -181,9 +191,31 @@ export function criarMapa(opts) {
   let largura = 0, altura = 0;
   let nivel = 'mundo';           // 'mundo' | 'pais'
   let paisAtualIso = null;
+  let modoVisao = 'paises';      // 'paises' | 'regioes'
+  let regiaoAtiva = '';          // '' | chave de BLOCOS_MAPA
   let resizeObs = null;
   let darkObs = null;
   const tip = ensureTip();
+
+  function blocoDoPais(iso) {
+    if (!iso) return null;
+    const meta = paisesByIso[iso] || {};
+    if (regiaoAtiva === 'brics') {
+      return meta.brics ? 'brics' : (meta.regiao || null);
+    }
+    if (regiaoAtiva && regiaoAtiva !== 'brics') {
+      return meta.regiao || null;
+    }
+    if (meta.brics) return 'brics';
+    return meta.regiao || null;
+  }
+
+  function pertenceAoBloco(iso, bloco) {
+    if (!iso || !bloco) return false;
+    const meta = paisesByIso[iso] || {};
+    if (bloco === 'brics') return !!meta.brics;
+    return meta.regiao === bloco;
+  }
 
   function dimensoes() {
     const r = host.getBoundingClientRect();
@@ -215,27 +247,64 @@ export function criarMapa(opts) {
     const neutra = dark ? COR_NEUTRA_DARK : COR_NEUTRA_LIGHT;
     const borda  = dark ? COR_BORDA_DARK  : COR_BORDA_LIGHT;
 
-    // Contagem por país
+    // Contagem por país e por bloco
     const cont = {};
     const porPais = {};
+    const contBloco = {};
+    Object.keys(BLOCOS_MAPA).forEach(k => { contBloco[k] = 0; });
+
     convenios.forEach(c => {
       const iso = c.pais_iso3;
       if (!iso) return;
       cont[iso] = (cont[iso] || 0) + 1;
       (porPais[iso] = porPais[iso] || []).push(c);
+      Object.keys(BLOCOS_MAPA).forEach(k => {
+        if (pertenceAoBloco(iso, k)) contBloco[k]++;
+      });
     });
 
-    gPaises.selectAll('path.cv-mapa-pais')
-      .attr('fill', d => corPorContagem(cont[d._iso] || 0, paleta, neutra))
-      .attr('stroke', borda);
+    if (modoVisao === 'regioes') {
+      gPaises.selectAll('path.cv-mapa-pais')
+        .attr('fill', d => {
+          const iso = d._iso;
+          const b = blocoDoPais(iso);
+          const cfg = b && BLOCOS_MAPA[b];
+          if (!cfg) return neutra;
+          const n = cont[iso] || 0;
+          return n > 0 ? cfg.cor : (dark ? cfg.baseDark : cfg.baseLight);
+        })
+        .attr('stroke', borda)
+        .attr('opacity', d => {
+          if (!regiaoAtiva) return 1;
+          return pertenceAoBloco(d._iso, regiaoAtiva) ? 1 : 0.2;
+        });
+    } else {
+      gPaises.selectAll('path.cv-mapa-pais')
+        .attr('fill', d => corPorContagem(cont[d._iso] || 0, paleta, neutra))
+        .attr('stroke', borda)
+        .attr('opacity', d => {
+          if (nivel === 'pais' && paisAtualIso) {
+            return d._iso === paisAtualIso ? 1 : 0.18;
+          }
+          return 1;
+        });
+    }
 
     if (legendaEl) pintaLegenda(legendaEl);
-    return { cont, porPais };
+    return { cont, porPais, contBloco };
   }
 
-  function tooltipHtml(iso, n, porPais) {
+  function tooltipHtml(iso, n, porPais, contBloco) {
     const meta = paisesByIso[iso] || {};
     const nome = meta.nome || iso;
+    if (modoVisao === 'regioes') {
+      const b = blocoDoPais(iso);
+      const cfg = b && BLOCOS_MAPA[b];
+      const nomeBloco = cfg ? cfg.nome : 'Região';
+      const totalBloco = (b && contBloco && contBloco[b]) || 0;
+      const tagBrics = meta.brics && b !== 'brics' ? ' · BRICS' : '';
+      return `<strong>${nome}</strong><div class="cv-tip-sub">${nomeBloco}${tagBrics} · ${n} acordo${n === 1 ? '' : 's'} no país (${totalBloco} no bloco)</div>`;
+    }
     if (!n) return `<strong>${nome}</strong><div class="cv-tip-sub">Sem convênios</div>`;
     const tipos = {};
     (porPais[iso] || []).forEach(c => {
@@ -247,11 +316,11 @@ export function criarMapa(opts) {
     return `<strong>${nome}</strong><div class="cv-tip-sub">${n} convênio${n > 1 ? 's' : ''}${top ? ' · ' + top : ''}</div>`;
   }
 
-  function bindHover(sel, cont, porPais) {
+  function bindHover(sel, cont, porPais, contBloco) {
     sel
       .on('mousemove', (ev, d) => {
         const n = cont[d._iso] || 0;
-        showTip(tip, tooltipHtml(d._iso, n, porPais), ev);
+        showTip(tip, tooltipHtml(d._iso, n, porPais, contBloco), ev);
       })
       .on('mouseleave', () => hideTip(tip));
   }
@@ -259,9 +328,24 @@ export function criarMapa(opts) {
   function bindClick(sel, cont) {
     sel.on('click', (ev, d) => {
       ev.stopPropagation();
+      if (!d || !d._iso) return;
+      if (modoVisao === 'regioes') {
+        const b = blocoDoPais(d._iso);
+        if (b) onRegiaoClick(b);
+        return;
+      }
+      if (nivel === 'pais' && paisAtualIso === d._iso) {
+        back();
+        onPaisClick(null);
+        return;
+      }
       const n = cont[d._iso] || 0;
-      onPaisClick(d._iso);
-      if (n > 0) drillTo(d._iso, d);
+      if (n > 0) {
+        drillTo(d._iso, d);
+        onPaisClick(d._iso);
+      } else {
+        onPaisClick(d._iso);
+      }
     });
   }
 
@@ -306,12 +390,25 @@ export function criarMapa(opts) {
     const todos = enter.merge(sel);
     todos.attr('d', pathGen);
 
-    const { cont, porPais } = pintar();
-    bindHover(todos, cont, porPais);
+    const { cont, porPais, contBloco } = pintar();
+    bindHover(todos, cont, porPais, contBloco);
     bindClick(todos, cont);
-    if (legendaEl) legendaEl.hidden = false;
+    if (legendaEl) legendaEl.hidden = modoVisao === 'regioes';
 
     iniciarObservers();
+  }
+
+  function setModoVisao(novoModo, novaRegiao) {
+    modoVisao = novoModo === 'regioes' ? 'regioes' : 'paises';
+    regiaoAtiva = novaRegiao || '';
+    if (modoVisao === 'regioes' && nivel === 'pais') {
+      back();
+    }
+    if (!svg || !gPaises) return;
+    const { cont, porPais, contBloco } = pintar();
+    const todos = gPaises.selectAll('path.cv-mapa-pais');
+    bindHover(todos, cont, porPais, contBloco);
+    bindClick(todos, cont);
   }
 
   // ── Drill-down ──────────────────────────────────────────────────────────
@@ -325,8 +422,14 @@ export function criarMapa(opts) {
       const meta = paisesByIso[iso3] || {};
       paisAtualEl.textContent = meta.nome || iso3;
       paisAtualEl.hidden = false;
+      paisAtualEl.style.display = 'inline-flex';
     }
-    if (btnVoltar) btnVoltar.hidden = false;
+    if (btnVoltar) {
+      btnVoltar.hidden = false;
+      btnVoltar.style.display = 'inline-flex';
+    }
+
+    gZoom.selectAll('g.cv-mapa-subdiv').remove();
 
     // Calcula transformação para enquadrar o país
     const [[x0, y0], [x1, y1]] = pathGen.bounds(feature);
@@ -378,8 +481,14 @@ export function criarMapa(opts) {
     if (nivel !== 'pais') return;
     nivel = 'mundo';
     paisAtualIso = null;
-    if (paisAtualEl) paisAtualEl.hidden = true;
-    if (btnVoltar) btnVoltar.hidden = true;
+    if (paisAtualEl) {
+      paisAtualEl.hidden = true;
+      paisAtualEl.style.display = 'none';
+    }
+    if (btnVoltar) {
+      btnVoltar.hidden = true;
+      btnVoltar.style.display = 'none';
+    }
 
     gZoom.transition().duration(TRANSITION_MS)
       .attr('transform', 'translate(0,0) scale(1)')
@@ -430,7 +539,12 @@ export function criarMapa(opts) {
     if (svg) { svg.remove(); svg = null; }
   }
 
-  if (btnVoltar) btnVoltar.addEventListener('click', back);
+  if (btnVoltar) {
+    btnVoltar.addEventListener('click', () => {
+      back();
+      onPaisClick(null);
+    });
+  }
 
-  return { render, back, destroy, drillTo };
+  return { render, back, destroy, drillTo, setModoVisao, getPaisAtual: () => paisAtualIso };
 }

@@ -259,14 +259,25 @@ html.darkmode .pn-topbar-logos .inst-logo-invertible { filter: invert(1); }
    fazia o leitor de tela anunciar uma subsecao que nao existe. O seletor
    acompanha a tag; o tamanho de 11px continua o mesmo, porque nivel de
    cabecalho e estrutura, nao tamanho de letra. */
+.pn-radar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
 .pn-radar-wrap h2 {
     font-size: 11px;
     font-weight: var(--font-w-medium);
     color: var(--color-text-mid);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    margin: 0 0 8px;
-    text-align: center;
+    margin: 0;
+}
+.pn-radar-link {
+    font-size: 11.5px;
+    font-weight: var(--font-w-medium);
 }
 
 .pn-radar-container {
@@ -412,6 +423,41 @@ html.darkmode .pn-topbar-logos .inst-logo-invertible { filter: invert(1); }
     display: flex;
     align-items: center;
     gap: 4px;
+}
+.pn-radar-diag-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border-light);
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: var(--font-w-medium);
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pn-radar-diag-btn:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    text-decoration: none;
+}
+.pn-radar-diag-btn-esq {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.pn-radar-diag-btn-esq i {
+    color: var(--color-primary);
+    font-size: 13px;
+}
+.pn-radar-diag-btn-dir {
+    font-size: 11.5px;
+    color: var(--color-info);
+    white-space: nowrap;
 }
 .pn-leg-dot {
     width: 8px;
@@ -1576,20 +1622,39 @@ body.pn-pdf-mode .pn-check-grid {
     grid-template-columns: 1fr 1fr;
 }
 
-/* ---------- Roteiro de implantação ----------
-   Aparece enquanto houver passo por fazer, e some sozinho quando o último é
-   cumprido — não precisa ser dispensado para sumir. */
+/* ---------- Roteiro de implantação (popup) ----------
+   Abre sozinho uma vez por visita enquanto houver passo por fazer, e some
+   sozinho quando o último é cumprido — não precisa ser dispensado para sumir.
+   O padding fica nos filhos, não no <dialog>: assim um clique cujo alvo é o
+   próprio <dialog> é sempre um clique no fundo escurecido. */
 .pn-roteiro {
-    margin: 0 0 20px; padding: 16px 18px 6px;
+    width: min(640px, 92vw);
+    max-height: 85vh;
+    margin: auto; padding: 0;
     border: 1px solid var(--color-border, #e3e3e3);
-    border-radius: 10px;
+    border-radius: var(--radius-lg, 12px);
     background: var(--color-bg-card, #fff);
+    color: var(--color-text, #1a1a1a);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
 }
-.pn-roteiro[hidden] { display: none; }
+.pn-roteiro[open] { display: flex; flex-direction: column; }
+.pn-roteiro::backdrop {
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(2px);
+}
 
 .pn-rot-head {
     display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 12px 20px; flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--color-border, #e3e3e3);
+}
+.pn-rot-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 22px;
+    border-top: 1px solid var(--color-border, #e3e3e3);
+    background: var(--color-bg);
+    border-radius: 0 0 var(--radius-lg, 12px) var(--radius-lg, 12px);
 }
 .pn-rot-tit {
     margin: 0; font-size: 15px; font-weight: 600;
@@ -1610,7 +1675,7 @@ body.pn-pdf-mode .pn-check-grid {
 .pn-rot-sair:hover { color: var(--color-text, #1a1a1a); border-color: var(--color-text-mid, #6b6b6b); }
 .pn-rot-sair:focus-visible { outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px; }
 
-.pn-rot-passos { list-style: none; margin: 14px 0 0; padding: 0; }
+.pn-rot-passos { list-style: none; margin: 0; padding: 8px 22px; overflow-y: auto; flex: 1; }
 
 /* Uma linha por passo: marca, rótulo, ação. A marca é o estado, e ela nunca
    depende só de cor — feito traz ✓, o de agora traz o número em círculo cheio,
@@ -1673,12 +1738,9 @@ body.pn-pdf-mode .pn-check-grid {
     color: var(--color-text-mid, #6b6b6b);
 }
 
-.pn-rot-voltar { margin: 0 0 18px; font-size: 12.5px; }
-.pn-rot-voltar:empty { display: none; }
-.pn-rot-voltar button {
-    border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px;
-    color: var(--cgt-link, #1565C0); cursor: pointer; text-decoration: underline;
-}
+/* Botão "Implantação x/n" no cabeçalho: herda o visual de .pn-btn-pdf, mas
+   precisa respeitar [hidden] (o display:inline-flex de lá o sobrescreveria). */
+.pn-topbar-info .pn-btn-rot[hidden] { display: none; }
 
 @media (max-width: 620px) {
     .pn-rot-passo { grid-template-columns: 24px minmax(0, 1fr); row-gap: 6px; }

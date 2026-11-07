@@ -16,7 +16,7 @@
 (() => {
     'use strict';
 
-    const { carregar, esc, carregando, fmtMoeda } = window.CGT;
+    const { carregar, esc, carregando } = window.CGT;
 
     /* ---------- Qual dimensão ---------- */
 
@@ -33,8 +33,6 @@
     const base = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
     const LINK_DIAGNOSTICO =
       '<a class="tb-btn tb-btn-link" href="' + base + 'diagnostico/">Abrir Diagnóstico</a>';
-    const LINK_DIMENSOES =
-      '<a class="tb-btn tb-btn-link" href="' + base + 'dimensoes/">Abrir Dimensões</a>';
 
     /* ---------- Estado ---------- */
     const estado = { dados: {}, carregado: false, sessao: null };
@@ -85,95 +83,17 @@
         window.CGT.vazio(host.querySelector('.dm-vazio'), colecao, oQue);
     }
 
-    /* ---------- Indicadores ---------- */
-
-    function isMoeda(d) {
-        if (!d) return false;
-        const u = (d.unidade || '').trim().toLowerCase();
-        if (u === 'r$' || u === 'brl' || u === 'reais') return true;
-        if (d.id === 'dim1-ind3' || d.id === 'dim5-ind3') return true;
-        if (d.nome && /orçamento|investido/i.test(d.nome)) return true;
-        return false;
-    }
-
-    function formatValorInd(num, ind) {
-        if (num === null || num === undefined || isNaN(num)) return '—';
-        const n = Number(num);
-        if (isMoeda(ind)) {
-            const fn = (window.CGT && window.CGT.fmtMoeda) || fmtMoeda;
-            return fn ? fn(n) : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        }
-        if (ind && (ind.unidade === 'sim/não' || ind.unidade === 'sim/nao')) {
-            return n ? 'Sim' : 'Não';
-        }
-        return n.toLocaleString('pt-BR');
-    }
-
-    function formatMetaInd(meta, ind) {
-        if (meta === null || meta === undefined || isNaN(meta)) return '';
-        const n = Number(meta);
-        if (isMoeda(ind)) {
-            const fn = (window.CGT && window.CGT.fmtMoeda) || fmtMoeda;
-            return fn ? fn(n) : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        }
-        return n.toLocaleString('pt-BR');
-    }
-
-    function renderIndicadores() {
+    /* ---------- Indicadores ----------
+     * Os cartões de KPI (resumo "X% da meta da dimensão" e um cartão por
+     * indicador) saíram das páginas das dimensões. A seção `dm-indicadores`
+     * continua existindo porque é nela que moram o aviso de dimensão ainda não
+     * medida e o de dimensão não encontrada; no caminho normal ela é escondida.
+     */
+    function ocultarIndicadores() {
         const host = document.getElementById('dm-indicadores');
         if (!host) return;
-        const meus = (estado.dados.dimensoes || []).filter(d => Number(d.dim) === DIM.num);
-
-        if (!meus.length) {
-            secaoVazia(host,
-                '<div class="tb-cab"><div class="tb-cab-tit"><h3>Indicadores</h3></div>'
-                  + '<div class="tb-cab-acoes">' + LINK_DIMENSOES + '</div></div>',
-                // A meta, e não a linha de base. A linha de base não mora aqui:
-                // ela é `diagnostico.base[dim]`, um número por dimensão em cada
-                // IES — é o que a seção logo abaixo, de Diagnóstico, tabula na
-                // coluna "Base". `dimensoes` guarda o indicador e a META que ele
-                // persegue, e é dela que sai o "X% da meta da dimensão" do
-                // resumo. A frase mandava procurar neste bloco um campo que
-                // está no outro.
-                'dimensoes', 'um indicador desta dimensão, com a meta que ele persegue');
-            return;
-        }
-
-        const comMeta = meus.filter(d => (Number(d.meta) || 0) > 0);
-        const pct = comMeta.length
-            ? Math.round(comMeta.reduce((s, d) => s + Math.min(100, ((Number(d.valor) || 0) / Number(d.meta)) * 100), 0) / comMeta.length)
-            : null;
-
-        const cards = meus.map(d => {
-            const v = Number(d.valor) || 0;
-            const m = Number(d.meta) || 0;
-            const p = m > 0 ? Math.min(100, Math.round((v / m) * 100)) : null;
-            const cor = p === null ? 'neutro' : p >= 80 ? 'ok' : p >= 40 ? 'alerta' : 'danger';
-            return '<div class="dm-ind">'
-                 + '<div class="dm-ind-nome">' + esc(d.nome || d.label || d.id) + '</div>'
-                 + '<div class="dm-ind-val">' + esc(formatValorInd(v, d))
-                   + (m > 0 ? '<span class="dm-ind-meta"> / ' + esc(formatMetaInd(m, d)) + '</span>' : '')
-                 + '</div>'
-                 + (p === null
-                    ? '<div class="dm-ind-semmeta">sem meta definida</div>'
-                    : '<div class="dm-barra"><span class="dm-barra-fill dm-' + cor
-                      + '" style="width:' + p + '%"></span></div>')
-                 + '<div class="dm-ind-pe">'
-                   + (d.ies ? esc(d.ies) + ' · ' : '')
-                   + (d.periodo_referencia ? esc(d.periodo_referencia) : 'sem período de referência')
-                 + '</div>'
-                 + '</div>';
-        }).join('');
-
-        host.innerHTML = ''
-            + '<div class="tb-cab"><div class="tb-cab-tit"><h3>Indicadores</h3></div>'
-              + '<div class="tb-cab-acoes">' + LINK_DIMENSOES + '</div></div>'
-            + '<div class="dm-resumo">'
-              + '<div class="dm-resumo-pct">' + (pct === null ? '—' : pct + '%') + '</div>'
-              + '<div class="dm-resumo-txt">da meta da dimensão<br>'
-                + '<span>' + meus.length + ' indicador(es) medido(s)</span></div>'
-            + '</div>'
-            + '<div class="dm-inds">' + cards + '</div>';
+        host.innerHTML = '';
+        host.style.display = 'none';
     }
 
     /* ---------- A nota desta dimensão ---------- */
@@ -265,77 +185,73 @@
             + ' de ' + sigla + ' nesta dimensão">';
     }
 
-    function renderDiagnostico() {
-        const host = document.getElementById('dm-diagnostico');
-        if (!host) return;
+    function resumoMediaDimensao(ies, i) {
+        const valsBase = [];
+        const valsAtual = [];
+        ies.forEach(d => {
+            const b = Array.isArray(d.base) ? Number(d.base[i]) : NaN;
+            const a = Array.isArray(d.atual) ? Number(d.atual[i]) : NaN;
+            if (isFinite(b)) valsBase.push(b);
+            if (isFinite(a)) valsAtual.push(a);
+        });
+        const mediaBase = valsBase.length
+            ? Math.round(valsBase.reduce((x, y) => x + y, 0) / valsBase.length)
+            : null;
+        const mediaAtual = valsAtual.length
+            ? Math.round(valsAtual.reduce((x, y) => x + y, 0) / valsAtual.length)
+            : null;
+        const deltaMed = (mediaBase !== null && mediaAtual !== null)
+            ? (mediaAtual - mediaBase)
+            : null;
+        return { mediaBase, mediaAtual, deltaMed };
+    }
+
+    function montarConteudoDiagnosticoModal() {
         const ies = estado.dados.diagnostico || [];
-
-        if (!ies.length) {
-            // O caminho continua dito — mas pelo link do cabeçalho, que agora
-            // nomeia a tela de Diagnóstico. Ela é onde cada IES da Rede é
-            // cadastrada, o primeiro passo da implantação, e não está na barra
-            // lateral: sem porta aqui, só se chega digitando a URL.
-            secaoVazia(host,
-                '<div class="tb-cab"><div class="tb-cab-tit">'
-                  + '<h3>Diagnóstico</h3></div>'
-                  + '<div class="tb-cab-acoes">' + LINK_DIAGNOSTICO + '</div></div>',
-                'diagnostico', 'uma instituição da Rede');
-            return;
-        }
-
         const i = DIM.diagIdx;
-
-        // Seis linhas de travessao nao sao uma tabela.
-        //
-        // As IES existem — foram cadastradas na implantacao —, mas nenhuma tem
-        // medicao NESTA dimensao. A tabela desenhava seis linhas com quatro
-        // travessoes cada uma, e isso e' pior que um vazio declarado: tem
-        // cabecalho, tem borda, tem cara de dado. Quem le' passa o olho e
-        // conclui que ha' algo medido ali.
-        //
-        // A contagem fica, porque ela e' a informacao verdadeira desta tela
-        // ("as IES estao cadastradas") e o que falta e' so' a medicao. O link
-        // do cabecalho ja' diz para onde ir.
         const semMedicao = semMedicaoNaDimensao();
 
+        if (!ies.length) {
+            return '<div class="dm-vazio-modal" style="padding:24px;text-align:center;color:var(--color-text-muted);">'
+                + 'Nenhuma instituição cadastrada no diagnóstico da Rede.</div>';
+        }
+
         const linhas = ies.map(d => {
-            const base = Array.isArray(d.base) ? Number(d.base[i]) : NaN;
-            const atual = Array.isArray(d.atual) ? Number(d.atual[i]) : NaN;
-            const temBase = isFinite(base);
-            const temAtual = isFinite(atual);
-            const delta = temBase && temAtual ? atual - base : null;
+            const baseVal = Array.isArray(d.base) ? Number(d.base[i]) : NaN;
+            const atualVal = Array.isArray(d.atual) ? Number(d.atual[i]) : NaN;
+            const temBase = isFinite(baseVal);
+            const temAtual = isFinite(atualVal);
+            const delta = temBase && temAtual ? atualVal - baseVal : null;
             const sinal = delta === null ? '' : delta > 0 ? 'dm-sobe' : delta < 0 ? 'dm-desce' : 'dm-igual';
-            return '<tr>'
+            return '<tr data-row-sigla="' + esc(d.sigla || d.id) + '">'
                  + '<td><strong>' + esc(d.sigla || d.id) + '</strong>'
                    + (d.papel ? '<span class="dm-papel">' + esc(d.papel) + '</span>' : '') + '</td>'
-                 // A nota deixa de ser so' leitura para quem preenche o
-                 // diagnostico. E' o unico dado desta tela que nao se deriva de
-                 // registro nenhum: `base` e `atual` sao a avaliacao que a IES
-                 // faz de si mesma, 0 a 100, e alimentam o radar do painel.
-                 //
-                 // Grava ao SAIR do campo (`change`), e nao a cada tecla: sao
-                 // sete dimensoes por IES e uma chamada por digito seria uma
-                 // rajada de escritas para um numero de dois digitos.
-                 + '<td class="tb-num">' + celulaNota(d, 'base', base, temBase) + '</td>'
-                 + '<td class="tb-num">' + celulaNota(d, 'atual', atual, temAtual) + '</td>'
-                 + '<td class="tb-num ' + sinal + '">'
+                 + '<td class="tb-num">' + celulaNota(d, 'base', baseVal, temBase) + '</td>'
+                 + '<td class="tb-num">' + celulaNota(d, 'atual', atualVal, temAtual) + '</td>'
+                 + '<td class="tb-num dm-cel-delta ' + sinal + '">'
                    + (delta === null ? '—' : (delta > 0 ? '+' : '') + delta) + '</td>'
-                 + '<td>' + (temAtual
+                 + '<td class="dm-cel-barra">' + (temAtual
                      ? '<div class="dm-barra dm-barra-larga"><span class="dm-barra-fill dm-'
-                       + (atual >= 80 ? 'ok' : atual >= 40 ? 'alerta' : 'danger')
-                       + '" style="width:' + Math.max(0, Math.min(100, atual)) + '%"></span></div>'
+                       + (atualVal >= 80 ? 'ok' : atualVal >= 40 ? 'alerta' : 'danger')
+                       + '" style="width:' + Math.max(0, Math.min(100, atualVal)) + '%"></span></div>'
                      : '—') + '</td>'
                  + '</tr>';
         }).join('');
 
-        // Campos do diagnóstico que pertencem a esta dimensão, e não à tabela
-        // de notas: são objetos declaratórios, um por IES.
-        //
-        // Pelo nome que a taxonomia dá a cada um, e não pela chave do banco.
-        // `governanca_institucional` numa lista de leitura não se lê como um
-        // campo do diagnóstico — se lê como texto que ficou por configurar. E
-        // o catálogo de cadastro não tem esses rótulos: ele exclui `object` de
-        // propósito, que é justamente o que todos estes são.
+        const { mediaBase, mediaAtual, deltaMed } = resumoMediaDimensao(ies, i);
+        const sinalMed = deltaMed === null ? '' : deltaMed > 0 ? 'dm-sobe' : deltaMed < 0 ? 'dm-desce' : 'dm-igual';
+        const linhaMedia = '<tr class="dm-diag-media-row" style="font-weight:700;background:var(--color-bg-alt,#f8fafc);border-top:2px solid var(--color-border,#cbd5e1);">'
+            + '<td>Média da Rede (' + ies.length + ' IES)</td>'
+            + '<td class="tb-num">' + (mediaBase !== null ? mediaBase + '%' : '—') + '</td>'
+            + '<td class="tb-num">' + (mediaAtual !== null ? mediaAtual + '%' : '—') + '</td>'
+            + '<td class="tb-num ' + sinalMed + '">' + (deltaMed === null ? '—' : (deltaMed > 0 ? '+' : '') + deltaMed + 'pp') + '</td>'
+            + '<td>' + (mediaAtual !== null
+                ? '<div class="dm-barra dm-barra-larga"><span class="dm-barra-fill dm-'
+                  + (mediaAtual >= 80 ? 'ok' : mediaAtual >= 40 ? 'alerta' : 'danger')
+                  + '" style="width:' + Math.max(0, Math.min(100, mediaAtual)) + '%"></span></div>'
+                : '—') + '</td>'
+            + '</tr>';
+
         const detalhes = DIM.diagCampos.length ? DIM.diagCampos.map(c => {
             const comValor = ies.filter(d => temValor(d[c.campo]));
             return '<li>' + esc(c.label || c.campo) + ' — '
@@ -344,31 +260,117 @@
                     : '<span class="dm-falta">nenhuma IES preencheu</span>') + '</li>';
         }).join('') : '';
 
-        host.innerHTML = ''
-            + '<div class="tb-cab"><div class="tb-cab-tit">'
-              + '<h3>Diagnóstico — dimensão ' + DIM.num + '</h3>'
-              + '<span class="tb-contagem">' + ies.length + ' IES</span>'
-            + '</div>'
-            + '<div class="tb-cab-acoes">'
-              + (DIM.slug === 'producao' ? '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-explicacao" style="display:inline-flex;align-items:center;gap:6px;margin-right:8px;"><i class="fi fi-rr-calculator" aria-hidden="true"></i> Como a nota é calculada?</button>' : '')
-              + LINK_DIAGNOSTICO + '</div></div>'
-            + (semMedicao
-                ? '<p class="cgt-sem-registro">'
-                  + '<i class="fi fi-rr-file" aria-hidden="true"></i><span>'
-                  + 'As ' + ies.length + ' instituições da Rede estão cadastradas, '
-                  + 'e nenhuma tem medição nesta dimensão ainda.</span></p>'
-                : '<div class="tb-wrap"><table class="tb-tabela">'
-                  + '<thead><tr><th>IES</th><th class="tb-num">Base</th><th class="tb-num">Atual</th>'
-                  + '<th class="tb-num">Δ</th><th>Situação</th></tr></thead>'
-                  + '<tbody>' + linhas + '</tbody></table></div>')
+        return (semMedicao && !podeDarNota()
+            ? '<p class="cgt-sem-registro">'
+              + '<i class="fi fi-rr-file" aria-hidden="true"></i><span>'
+              + 'As ' + ies.length + ' instituições da Rede estão cadastradas, '
+              + 'e nenhuma tem medição nesta dimensão ainda.</span></p>'
+            : '<div class="tb-wrap"><table class="tb-tabela">'
+              + '<thead><tr><th>IES</th><th class="tb-num">Base</th><th class="tb-num">Atual</th>'
+              + '<th class="tb-num">Δ</th><th>Situação</th></tr></thead>'
+              + '<tbody>' + linhas + '</tbody>'
+              + '<tfoot>' + linhaMedia + '</tfoot>'
+              + '</table></div>')
             + (detalhes
                 ? '<div class="dm-diag-campos"><h4>Declarações desta dimensão</h4>'
                   + '<ul>' + detalhes + '</ul></div>'
                 : '');
+    }
 
-        ligarNotas(host);
+    function abrirModalDiagnosticoDim() {
+        let modal = document.getElementById('modal-diagnostico-dim');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'modal-diagnostico-dim';
+            modal.className = 'cf-modal dm-diag-modal';
+            modal.style.cssText = 'max-width:760px; width:92vw; border-radius:12px; padding:0; border:1px solid var(--color-border,#cbd5e1); box-shadow:0 20px 45px rgba(0,0,0,0.25); background:var(--color-surface,#fff); color:var(--color-text,#0f172a);';
+            document.body.appendChild(modal);
+            ligarNotas(modal);
+            modal.addEventListener('click', (ev) => {
+                if (ev.target === modal) modal.close();
+            });
+        }
 
-        const btnExp = host.querySelector('#dm-btn-explicacao');
+        const ies = estado.dados.diagnostico || [];
+        modal.innerHTML = ''
+            + '<div style="padding:18px 24px; border-bottom:1px solid var(--color-border,#e2e8f0); display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">'
+              + '<div>'
+                + '<h3 style="margin:0; font-size:17px; font-weight:700; color:var(--color-text,#0f172a); display:flex; align-items:center; gap:8px;">'
+                  + '<i class="fi fi-rr-chart-histogram" style="color:var(--uc-primary,#2E7D32);" aria-hidden="true"></i>'
+                  + 'Diagnóstico — Dimensão ' + DIM.num + ' · ' + esc(DIM.nome)
+                + '</h3>'
+                + '<p style="margin:4px 0 0; font-size:12.5px; color:var(--color-text-mid,#64748b);">'
+                  + ies.length + ' IES da Rede'
+                  + (podeDarNota() ? ' · Edite as notas (0 a 100) diretamente nos campos abaixo' : '')
+                + '</p>'
+              + '</div>'
+              + '<button type="button" class="dm-diag-modal-fechar" style="background:transparent; border:none; font-size:18px; cursor:pointer; color:var(--color-text-mid,#64748b); padding:4px 8px; border-radius:6px;" aria-label="Fechar">'
+                + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
+              + '</button>'
+            + '</div>'
+            + '<div id="dm-diag-modal-corpo" style="padding:20px 24px; max-height:72vh; overflow-y:auto;">'
+              + montarConteudoDiagnosticoModal()
+            + '</div>'
+            + '<div style="padding:14px 24px; border-top:1px solid var(--color-border,#e2e8f0); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--color-bg-alt,#f8fafc); border-radius:0 0 12px 12px;">'
+              + '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
+                + (DIM.slug === 'producao'
+                    ? '<button type="button" class="tb-btn tb-btn-sec" id="dm-modal-btn-explicacao"><i class="fi fi-rr-calculator" aria-hidden="true"></i> Como a nota é calculada?</button>'
+                    : '')
+                + LINK_DIAGNOSTICO
+              + '</div>'
+              + '<button type="button" class="tb-btn dm-diag-modal-fechar" style="padding:6px 18px;">Fechar</button>'
+            + '</div>';
+
+        modal.querySelectorAll('.dm-diag-modal-fechar').forEach(btn => {
+            btn.addEventListener('click', () => modal.close());
+        });
+        const btnExpModal = modal.querySelector('#dm-modal-btn-explicacao');
+        if (btnExpModal) {
+            btnExpModal.addEventListener('click', abrirModalCalculo);
+        }
+
+        if (typeof modal.showModal === 'function') {
+            if (!modal.open) modal.showModal();
+        } else {
+            modal.setAttribute('open', '');
+        }
+    }
+
+    function renderDiagnostico() {
+        const host = document.getElementById('dm-diagnostico');
+        if (host) {
+            host.innerHTML = '';
+            host.style.display = 'none';
+        }
+
+        const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
+        if (!acoesTopbar) return;
+
+        let wrap = document.getElementById('dm-topbar-diag');
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.id = 'dm-topbar-diag';
+            wrap.className = 'dm-topbar-diag';
+            acoesTopbar.insertBefore(wrap, acoesTopbar.firstChild);
+        }
+
+        wrap.innerHTML = ''
+            + (DIM.slug === 'producao'
+                ? '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-explicacao">'
+                  + '<i class="fi fi-rr-calculator" aria-hidden="true"></i> Como a nota é calculada?'
+                  + '</button>'
+                : '')
+            + '<button type="button" class="tb-btn dm-btn-abrir-diag" id="dm-btn-abrir-diag">'
+              + '<i class="fi fi-rr-table-list" aria-hidden="true"></i> Ver diagnóstico desta dimensão'
+            + '</button>'
+            + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
+
+        const btnAbrir = wrap.querySelector('#dm-btn-abrir-diag');
+        if (btnAbrir) {
+            btnAbrir.addEventListener('click', abrirModalDiagnosticoDim);
+        }
+
+        const btnExp = wrap.querySelector('#dm-btn-explicacao');
         if (btnExp) {
             btnExp.addEventListener('click', abrirModalCalculo);
         }
@@ -509,6 +511,7 @@
                 v[DIM.diagIdx] = n;
                 doc[campo.dataset.campo] = v;
             }
+            renderDiagnostico();
             campo.classList.add('dm-nota-ok');
             setTimeout(() => campo.classList.remove('dm-nota-ok'), 1200);
         });
@@ -1129,7 +1132,7 @@
         }
     }
 
-    function renderBlocos(silencioso) {
+    function renderBlocos(silencioso, override) {
         const host = document.getElementById('dm-blocos');
         if (!host) return;
         host.innerHTML = '';
@@ -1142,8 +1145,12 @@
             div.className = 'dm-bloco';
             div.id = 'bloco-' + i;
             host.appendChild(div);
+            const usaOverride = override && override.colecao === b.colecao;
             const cfg = Object.assign({}, b, {
-                docs: estado.dados[b.colecao] || [],
+                docs: usaOverride ? (override.docs || []) : (estado.dados[b.colecao] || []),
+                totalOriginal: usaOverride && typeof override.totalOriginal === 'number'
+                    ? override.totalOriginal
+                    : undefined,
                 detalhe: b.detalhe ? (base + b.detalhe + '/') : null,
                 // A sessao decide se o bloco ganha botao de cadastro: quem nao
                 // pode gravar naquela colecao nao ve o botao.
@@ -1162,6 +1169,10 @@
 
     function colecoes() {
         const s = new Set(['dimensoes', 'diagnostico']);
+        if (DIM && DIM.slug === 'cooperacao') {
+            s.add('temas');
+            s.add('cotutelas_dupla_titulacao');
+        }
         DIM.blocos.forEach(b => {
             if (DIM.slug === 'producao' && b.colecao === 'producao_cientifica') return;
             s.add(b.colecao);
@@ -1185,8 +1196,17 @@
         }
 
         renderCabecalho();
-        ['dm-indicadores', 'dm-diagnostico'].forEach(id =>
-            carregando(document.getElementById(id), 'Carregando…'));
+        const secaoDiagInit = document.getElementById('dm-diagnostico');
+        if (secaoDiagInit) {
+            secaoDiagInit.innerHTML = '';
+            secaoDiagInit.style.display = 'none';
+        }
+        renderDiagnostico();
+        if (DIM.slug !== 'cooperacao') {
+            carregando(document.getElementById('dm-indicadores'), 'Carregando…');
+        } else {
+            ocultarIndicadores();
+        }
 
         estado.sessao = await window.CGT.sessao();
 
@@ -1195,25 +1215,31 @@
         nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
         estado.carregado = true;
 
-        // A secao do diagnostico sai da tela quando nada foi cadastrado — nao
-        // por estar vazia, mas porque o aviso do alto ja' diz o que ela diria e
-        // leva ao mesmo lugar. Ela e' escondida por `display`, e nao esvaziada:
-        // `iniciar()` roda de novo a cada cadastro salvo, e o primeiro registro
-        // precisa devolver a secao inteira.
-        const comeco = tudoPorPreencher();
-        const secaoDiag = document.getElementById('dm-diagnostico');
-        if (secaoDiag) secaoDiag.style.display = comeco ? 'none' : '';
+        const comeco = DIM.slug === 'cooperacao' ? false : tudoPorPreencher();
+        const secaoInd = document.getElementById('dm-indicadores');
+        if (secaoInd && DIM.slug !== 'cooperacao') secaoInd.style.display = '';
 
         if (comeco) {
             renderTudoPorPreencher();
         } else {
-            renderIndicadores();
+            ocultarIndicadores();
             renderDiagnostico();
         }
         renderBlocos(comeco);
 
         if (DIM.slug === 'cooperacao' && typeof window.CGT_ATUALIZAR_MAPA === 'function') {
-            window.CGT_ATUALIZAR_MAPA(estado.dados.convenios || []);
+            window.CGT_ATUALIZAR_MAPA(estado.dados.convenios || [], {
+                diagnostico: estado.dados.diagnostico || [],
+                temas: estado.dados.temas || [],
+                cotutelas: estado.dados.cotutelas_dupla_titulacao || [],
+                atualizarTabela: (docsFiltrados, totalOriginal) => {
+                    renderBlocos(false, {
+                        colecao: 'convenios',
+                        docs: docsFiltrados,
+                        totalOriginal: totalOriginal,
+                    });
+                },
+            });
         }
     }
 

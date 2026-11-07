@@ -343,9 +343,9 @@ html.darkmode .cgt-tema-btn:hover { background: #2D2D2D; }
        proprio container de rolagem, ele esta' sempre a vista, e os itens
        passam por baixo. `inherit` pega a tinta da barra em qualquer tema. */
     position: sticky;
-    bottom: -16px;              /* anula o padding de baixo da .cg-nav */
+    bottom: -22px;              /* anula o padding de baixo da .cg-nav */
     background: inherit;
-    padding-bottom: 16px;
+    padding-bottom: 22px;
 }
 .cg-nav-rodape .cg-nav-sep { margin-bottom: 4px; }
 
@@ -384,7 +384,7 @@ html.darkmode .cgt-idioma .qg-idioma-btn { color: var(--color-text, #e8e8e8); }
     display: flex;
     flex-direction: column;
     gap: 1px;
-    padding: 10px 12px 0;
+    padding: 12px 14px 0;
     font-size: 10.5px;
     line-height: 1.45;
     color: var(--color-text-mid, #6b7280);
@@ -848,8 +848,8 @@ body.cg-sidebar-collapsed .cg-nav-grupo > i:not(.cg-nav-chevron) { display: inli
    ativo tem precedencia sobre o agrupamento. */
 .cg-nav-sublista {
     border-left: 2px solid var(--cg-tom, var(--color-border));
-    margin-left: -12px;
-    padding-left: 12px;
+    margin-left: -16px;
+    padding-left: 16px;
     overflow: hidden;
     max-height: 0;
     transition: max-height 0.25s ease;

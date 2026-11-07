@@ -46,6 +46,179 @@ body { background: var(--color-surface); }
 }
 .cg-topbar-redes .dg-rede-pill { height: 28px; padding: 0 12px; }
 
+/* ── Matriz Consolidada (D1 a D7 × IES + Consolidado da Rede) ── */
+.dg-matriz-secao {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 24px;
+}
+.dg-matriz-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 16px 18px 14px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-light);
+}
+.dg-matriz-titulo {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text);
+    margin: 0;
+    letter-spacing: -0.2px;
+}
+.dg-matriz-sub {
+    font-size: 12px;
+    color: var(--color-text-muted);
+    margin: 3px 0 0;
+}
+.dg-matriz-leg-hint {
+    font-size: 11.5px;
+    color: var(--color-text-mid);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-pill);
+    padding: 3px 10px;
+    white-space: nowrap;
+}
+.dg-matriz-wrap {
+    overflow-x: auto;
+}
+.dg-matriz-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.dg-matriz-tabela thead th {
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-light);
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+}
+.dg-matriz-tabela thead th:first-child {
+    text-align: left;
+    min-width: 210px;
+}
+.dg-mat-th-ies {
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.dg-mat-th-ies:hover {
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+.dg-mat-ies-sigla {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text);
+}
+.dg-mat-ies-papel {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    text-transform: none;
+    letter-spacing: 0;
+    margin-top: 1px;
+}
+.dg-mat-th-rede-ini,
+.dg-mat-td-rede-ini {
+    border-left: 2px solid var(--color-border-light);
+}
+.dg-mat-th-rede,
+.dg-mat-td-rede {
+    background: rgba(46, 125, 50, 0.03);
+}
+html.darkmode .dg-mat-th-rede,
+html.darkmode .dg-mat-td-rede {
+    background: rgba(93, 202, 165, 0.05);
+}
+.dg-matriz-tabela tbody td,
+.dg-matriz-tabela tfoot td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-border-light);
+    color: var(--color-text);
+    vertical-align: middle;
+}
+.dg-matriz-tabela tbody td:not(:first-child),
+.dg-matriz-tabela tfoot td:not(:first-child) {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.dg-matriz-tabela tbody tr:hover td {
+    background: var(--color-surface);
+}
+.dg-mat-dim-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+.dg-mat-dim-link:hover .dg-dim-nome {
+    color: var(--color-primary);
+    text-decoration: underline;
+}
+.dg-mat-base-mini {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    font-weight: 400;
+}
+.dg-mat-atual-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+}
+.dg-mat-ies-sel {
+    background: rgba(46, 125, 50, 0.07) !important;
+}
+.dg-matriz-media-row td {
+    background: var(--color-surface);
+    font-weight: 600;
+    border-top: 2px solid var(--color-border);
+    border-bottom: none;
+}
+.dg-mat-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.dg-mat-badge-pos {
+    background: #E8F5E9;
+    color: #1B5E20;
+}
+.dg-mat-badge-neg {
+    background: #FCEBEB;
+    color: #A32D2D;
+}
+.dg-mat-badge-zero {
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+}
+html.darkmode .dg-mat-badge-pos {
+    background: rgba(46, 125, 50, 0.18);
+    color: #66BB6A;
+}
+html.darkmode .dg-mat-badge-neg {
+    background: rgba(163, 45, 45, 0.22);
+    color: #F09595;
+}
+
 /* ── KPIs (faixa compacta) ── */
 .dg-kpis {
     display: flex;

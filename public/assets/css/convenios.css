@@ -508,3 +508,749 @@ html.darkmode .cv-chip-origem-auto { background: rgba(204,167,0,0.10); color: #C
 /* Botão primário dark mode */
 html.darkmode .cv-btn-primario { background: rgba(78,201,176,0.12); color: #4EC9B0; border-color: rgba(78,201,176,0.30); }
 html.darkmode .cv-btn-primario:hover { background: rgba(78,201,176,0.20); color: #5ED5BC; }
+
+/* ============================================================
+   Dashboard Gerencial — Cooperação e Visibilidade Internacional
+   ============================================================ */
+
+.coop-dashboard-main {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.coop-dashboard-main > .tl-secao {
+    margin-bottom: 0;
+}
+
+/* Barra de Filtros Globais (Topo) */
+.coop-barra-filtros {
+    padding: 14px 18px;
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+.coop-filtros-controles {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.coop-filtro-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 155px;
+    flex: 0 1 190px;
+}
+.coop-filtro-grupo-tema {
+    min-width: 220px;
+    flex: 1 1 260px;
+    max-width: 340px;
+}
+.coop-filtro-grupo label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text-mid, #475569);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.coop-filtro-grupo label i {
+    color: var(--uc-primary, #2E7D32);
+    font-size: 12px;
+}
+.coop-select {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid var(--color-border, #cbd5e1);
+    background: var(--color-bg, #f8fafc);
+    color: var(--color-text, #0f172a);
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+.coop-select:hover,
+.coop-select:focus {
+    border-color: var(--uc-primary, #2E7D32);
+    outline: none;
+    background: var(--color-bg-card, #ffffff);
+}
+
+.coop-filtros-ativos-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+    min-height: 36px;
+}
+.coop-chips-ativos {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.coop-chip-filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.coop-chip-filtro:hover {
+    background: #dbeafe;
+}
+.coop-chip-filtro .coop-chip-x {
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0.75;
+}
+.coop-btn-limpar {
+    height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+/* Primeira Linha: 60% Esquerda (Mapa) / 40% Direita (Evolução Temporal) */
+.coop-grid-linha1 {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+/* Segunda Linha: 50% Esquerda (Rosca Instrumentos) / 50% Direita (Programas Conjuntos — Dupla Titulação / Cotutela) */
+.coop-grid-linha2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+    .coop-grid-linha1 {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 920px) {
+    .coop-grid-linha2 {
+        grid-template-columns: 1fr;
+    }
+    .coop-filtros-ativos-wrap {
+        margin-left: 0;
+        width: 100%;
+    }
+}
+
+/* Cards de Visualização do Dashboard */
+.coop-card {
+    margin-bottom: 0 !important;
+    padding: 18px 20px !important;
+    border-radius: 12px !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #e2e8f0);
+}
+.coop-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+.coop-card-tit h3 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.coop-card-tit h3 i {
+    color: var(--uc-primary, #2E7D32);
+    font-size: 15px;
+}
+.coop-card-sub {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--color-text-mid, #64748b);
+}
+
+/* Alternador de modo no gráfico de evolução */
+.coop-modo-toggle {
+    display: inline-flex;
+    background: var(--color-bg-alt, #f1f5f9);
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+}
+.coop-btn-modo {
+    border: none;
+    background: transparent;
+    color: var(--color-text-mid, #64748b);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.coop-btn-modo.ativo {
+    background: var(--color-bg-card, #ffffff);
+    color: var(--color-text, #0f172a);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.coop-chart-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 270px;
+}
+.coop-chart-vazio {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 13px;
+    color: var(--color-text-mid, #64748b);
+    padding: 32px 16px;
+}
+
+/* Ajuste do mapa dentro do card 60% */
+.coop-card-mapa .cv-mapa-host {
+    min-height: 310px;
+    max-height: 410px;
+    flex: 1;
+}
+.coop-card-mapa .cv-mapa-legenda {
+    margin-top: 10px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-light, #e2e8f0);
+}
+
+/* Legenda das 6 IES (Evolução Temporal) */
+.coop-ies-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border-light, #e2e8f0);
+}
+.coop-ies-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    color: var(--color-text, #1e293b);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.coop-ies-pill:hover {
+    border-color: var(--color-border, #94a3b8);
+    transform: translateY(-1px);
+}
+.coop-ies-pill.ativo {
+    background: #eff6ff;
+    border-color: #2563eb;
+    color: #1d4ed8;
+}
+.coop-ies-pill.inativo {
+    opacity: 0.45;
+}
+.coop-ies-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.coop-ies-qtd {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--color-text-mid, #64748b);
+    background: rgba(148, 163, 184, 0.16);
+    padding: 1px 6px;
+    border-radius: 999px;
+}
+
+/* Gráfico de Rosca / Pizza (Tipo de Instrumento) */
+.coop-donut-layout {
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    gap: 20px;
+    align-items: center;
+    margin: auto 0;
+}
+@media (max-width: 560px) {
+    .coop-donut-layout {
+        grid-template-columns: 1fr;
+        justify-items: center;
+    }
+}
+.coop-donut-svg-wrap {
+    position: relative;
+    width: 190px;
+    height: 190px;
+    margin: 0 auto;
+}
+.coop-donut-svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.coop-donut-fatia {
+    cursor: pointer;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+    transform-origin: center;
+}
+.coop-donut-fatia:hover {
+    transform: scale(1.04);
+}
+.coop-donut-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+.coop-donut-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.coop-donut-item:hover {
+    border-color: var(--color-border, #cbd5e1);
+    background: var(--color-bg-card, #ffffff);
+}
+.coop-donut-item.ativo {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+.coop-donut-item-esq {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+.coop-donut-cor {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+.coop-donut-nome {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text, #1e293b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.coop-donut-item-dir {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.coop-donut-val {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+}
+.coop-donut-pct {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text-mid, #64748b);
+    min-width: 42px;
+    text-align: right;
+}
+
+/* Gráfico de Barras Horizontais (Top Países Parceiros) */
+.coop-paises-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    justify-content: center;
+    margin: auto 0;
+}
+.coop-pais-row {
+    display: grid;
+    grid-template-columns: 135px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+}
+.coop-pais-row:hover {
+    background: var(--color-bg-alt, #f8fafc);
+    border-color: var(--color-border-light, #e2e8f0);
+}
+.coop-pais-row.ativo {
+    background: #eff6ff;
+    border-color: #2563eb;
+}
+.coop-pais-nome {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text, #1e293b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.coop-pais-rank {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-text-mid, #94a3b8);
+    min-width: 18px;
+}
+.coop-pais-barra-trilha {
+    height: 12px;
+    background: var(--color-bg-alt, #f1f5f9);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+}
+.coop-pais-barra-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+.coop-pais-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 82px;
+    justify-content: flex-end;
+}
+.coop-pais-qtd {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+}
+.coop-pais-ativos-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #15803d;
+}
+.coop-pais-ativos-tag.enc {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+/* Barra de Regiões e Blocos Econômicos no Mapa */
+.coop-regioes-barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    border-radius: 8px;
+    align-items: center;
+}
+.coop-regioes-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--color-text-mid, #64748b);
+    margin-right: 4px;
+}
+.coop-regiao-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    color: var(--color-text, #1e293b);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.coop-regiao-pill:hover {
+    border-color: var(--color-text-mid, #64748b);
+    transform: translateY(-1px);
+}
+.coop-regiao-pill.ativo {
+    background: #eff6ff;
+    border-color: #2563eb;
+    color: #1d4ed8;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.12);
+}
+.coop-regiao-pill.vazio {
+    opacity: 0.55;
+}
+.coop-regiao-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.coop-regiao-qtd {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--color-text-mid, #64748b);
+    background: rgba(148, 163, 184, 0.16);
+    padding: 0 5px;
+    border-radius: 999px;
+}
+
+/* Painel de Programas Conjuntos (Dupla Titulação e Cotutela) */
+.coop-cotutelas-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    justify-content: space-between;
+}
+.coop-cotutelas-resumo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.coop-cotutela-metrica {
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+}
+.coop-cotutela-metrica-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--color-text, #0f172a);
+    line-height: 1.15;
+}
+.coop-cotutela-metrica-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--color-text-mid, #64748b);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+.coop-cotutelas-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.coop-cotutela-row {
+    display: grid;
+    grid-template-columns: 78px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: var(--color-bg-alt, #f8fafc);
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.coop-cotutela-row:hover {
+    border-color: var(--color-border, #cbd5e1);
+    background: var(--color-bg-card, #ffffff);
+}
+.coop-cotutela-row.ativo {
+    background: #eff6ff;
+    border-color: #2563eb;
+}
+.coop-cotutela-ies {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+.coop-cotutela-barras {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.coop-cotutela-trilha {
+    height: 10px;
+    background: var(--color-border-light, #e2e8f0);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+}
+.coop-cotutela-seg-cot {
+    background: #0D9488;
+    height: 100%;
+    transition: width 0.3s ease;
+}
+.coop-cotutela-seg-dup {
+    background: #7C3AED;
+    height: 100%;
+    transition: width 0.3s ease;
+}
+.coop-cotutela-detalhe {
+    font-size: 10.5px;
+    color: var(--color-text-mid, #64748b);
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.coop-cotutela-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 82px;
+}
+.coop-cotutela-discentes {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+}
+.coop-cotutela-ppgs {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+}
+.coop-cotutelas-legenda {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border-light, #e2e8f0);
+    font-size: 11px;
+    color: var(--color-text-mid, #64748b);
+}
+.coop-cotutelas-leg-itens {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.coop-cotutelas-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+}
+.coop-cotutelas-leg-sw {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+/* Seção Inferior (Detalhamento) */
+.coop-secao-detalhamento .dm-bloco {
+    margin-bottom: 0;
+    border-radius: 12px;
+}
+
+/* Dark Mode do Dashboard de Cooperação */
+html.darkmode .coop-barra-filtros,
+html.darkmode .coop-card {
+    background: var(--color-surface, #1e1e1e);
+    border-color: var(--color-border, #333);
+}
+html.darkmode .coop-select {
+    background: var(--color-surface-alt, #262626);
+    border-color: var(--color-border, #3a3a3a);
+    color: var(--color-text, #f1f5f9);
+}
+html.darkmode .coop-modo-toggle,
+html.darkmode .coop-regioes-barra,
+html.darkmode .coop-cotutela-metrica,
+html.darkmode .coop-cotutela-row {
+    background: var(--color-surface-alt, #262626);
+    border-color: var(--color-border, #3a3a3a);
+}
+html.darkmode .coop-regiao-pill {
+    background: var(--color-surface, #1e1e1e);
+    border-color: var(--color-border, #3a3a3a);
+    color: var(--color-text, #f1f5f9);
+}
+html.darkmode .coop-btn-modo.ativo {
+    background: var(--color-surface, #1e1e1e);
+    color: var(--color-text, #f1f5f9);
+}
+html.darkmode .coop-ies-pill,
+html.darkmode .coop-donut-item {
+    background: var(--color-surface-alt, #262626);
+    border-color: var(--color-border, #3a3a3a);
+}
+html.darkmode .coop-ies-pill.ativo,
+html.darkmode .coop-donut-item.ativo,
+html.darkmode .coop-pais-row.ativo,
+html.darkmode .coop-regiao-pill.ativo,
+html.darkmode .coop-cotutela-row.ativo,
+html.darkmode .coop-chip-filtro {
+    background: rgba(37, 99, 235, 0.2);
+    border-color: #3b82f6;
+    color: #93c5fd;
+}
+html.darkmode .coop-pais-row:hover,
+html.darkmode .coop-cotutela-row:hover {
+    background: var(--color-surface-alt, #262626);
+}
+html.darkmode .coop-pais-barra-trilha,
+html.darkmode .coop-cotutela-trilha {
+    background: var(--color-surface-alt, #2a2a2a);
+}
+html.darkmode .coop-pais-ativos-tag {
+    background: rgba(22, 163, 74, 0.2);
+    color: #86efac;
+}
+html.darkmode .coop-pais-ativos-tag.enc {
+    background: rgba(148, 163, 184, 0.15);
+    color: #94a3b8;
+}
+html.darkmode .coop-cotutela-ppgs {
+    background: rgba(2, 132, 199, 0.2);
+    color: #7dd3fc;
+}

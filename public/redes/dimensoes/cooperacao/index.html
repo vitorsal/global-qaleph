@@ -10,59 +10,171 @@
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
-    <link rel="stylesheet" href="/assets/css/capes-global.css">
+    <link rel="stylesheet" href="/assets/css/capes-global.css?v=3">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-    <link rel="stylesheet" href="/assets/css/teste.css">
+    <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
-    <link rel="stylesheet" href="/assets/css/telas.css">
-    <link rel="stylesheet" href="/assets/css/convenios.css">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=4">
+    <link rel="stylesheet" href="/assets/css/convenios.css?v=3">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
     <script defer src="/assets/js/xlsx.js"></script>
-    <script defer src="/assets/js/tabela.js"></script>
+    <script defer src="/assets/js/tabela.js?v=4"></script>
     <script defer src="/assets/js/cadastro-campos.js"></script>
     <script defer src="/assets/js/callables.js"></script>
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
     <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
-    <script defer src="/assets/js/mapa-cooperacao.js"></script>
+    <script defer src="/assets/js/mapa-cooperacao.js?v=3"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
-<main id="conteudo" class="tl-main">
-    <section class="tl-secao" id="dm-indicadores"></section>
-    <section class="tl-secao tl-card" id="dm-diagnostico"></section>
-    <div id="dm-blocos"></div>
+<main id="conteudo" class="tl-main cg-main-amplo coop-dashboard-main">
+    <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
+    <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
-    <section class="tl-secao tl-card" id="dm-mapa-secao" style="margin-top: 24px; padding: 20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
-            <h3 style="margin:0; font-size:16px; font-weight:600; display:flex; align-items:center; gap:8px;">
-                <i class="fi fi-rr-globe" aria-hidden="true"></i> Mapa de Cooperação Internacional
-            </h3>
-            <div class="cv-mapa-acoes">
-                <button type="button" class="cv-btn-secundario" id="cv-mapa-voltar" style="display:none;">
-                    <i class="fi fi-rr-arrow-left" style="font-size:11px;" aria-hidden="true"></i> Mapa-múndi
+    <!-- Barra de Filtros Globais (Topo) -->
+    <section class="tl-secao tl-card coop-barra-filtros" id="coop-barra-filtros" aria-label="Filtros Globais de Cooperação">
+        <div class="coop-filtros-controles">
+            <div class="coop-filtro-grupo">
+                <label for="coop-filtro-ies">
+                    <i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> Instituição (IES)
+                </label>
+                <select id="coop-filtro-ies" class="coop-select" aria-label="Filtrar por Instituição (IES)">
+                    <option value="">Todas as IES (6)</option>
+                </select>
+            </div>
+
+            <div class="coop-filtro-grupo">
+                <label for="coop-filtro-ano">
+                    <i class="fi fi-rr-calendar" aria-hidden="true"></i> Período (Ano)
+                </label>
+                <select id="coop-filtro-ano" class="coop-select" aria-label="Filtrar por Período (Ano)">
+                    <option value="">Todos os anos</option>
+                </select>
+            </div>
+
+            <div class="coop-filtro-grupo">
+                <label for="coop-filtro-status">
+                    <i class="fi fi-rr-check-circle" aria-hidden="true"></i> Status
+                </label>
+                <select id="coop-filtro-status" class="coop-select" aria-label="Filtrar por Status (Vigente ou Encerrado)">
+                    <option value="">Todos (Vigente / Encerrado)</option>
+                    <option value="vigente">Vigente</option>
+                    <option value="encerrado">Encerrado</option>
+                </select>
+            </div>
+
+            <div class="coop-filtro-grupo coop-filtro-grupo-tema">
+                <label for="coop-filtro-tema">
+                    <i class="fi fi-rr-bullseye-arrow" aria-hidden="true"></i> Tema Estratégico
+                </label>
+                <select id="coop-filtro-tema" class="coop-select" aria-label="Filtrar por Tema Estratégico da Proposta">
+                    <option value="">Todos os temas estratégicos</option>
+                </select>
+            </div>
+
+            <div class="coop-filtros-ativos-wrap" id="coop-filtros-ativos-wrap">
+                <div class="coop-chips-ativos" id="coop-chips-ativos"></div>
+                <button type="button" class="tb-btn tb-btn-discreto coop-btn-limpar" id="coop-btn-limpar" hidden>
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
                 </button>
-                <span class="cv-mapa-pais-atual" id="cv-mapa-pais-atual" style="display:none;"></span>
             </div>
         </div>
-        <div class="cv-mapa-host" id="cv-mapa-host" role="img" aria-label="Mapa-múndi com os convênios cadastrados">
-            <div class="cv-mapa-vazio" id="cv-mapa-vazio">Carregando mapa-múndi…</div>
-        </div>
-        <div class="cv-mapa-legenda" id="cv-mapa-legenda" style="display:none;">
-            <span class="ll">Convênios por país:</span>
-            <span class="li"><span class="sw" data-n="1"></span>1</span>
-            <span class="li"><span class="sw" data-n="2"></span>2</span>
-            <span class="li"><span class="sw" data-n="3"></span>3-4</span>
-            <span class="li"><span class="sw" data-n="5"></span>5+</span>
-        </div>
     </section>
+
+    <!-- Primeira Linha de Visualização (Destaque Principal: 60% Esquerda / 40% Direita) -->
+    <div class="coop-grid-linha1">
+        <!-- Esquerda (60%): Mapa de Cooperação Internacional interativo -->
+        <section class="tl-secao tl-card coop-card coop-card-mapa" id="dm-mapa-secao">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-globe" aria-hidden="true"></i> Mapa de Cooperação Internacional
+                    </h3>
+                </div>
+                <div class="cv-mapa-acoes">
+                    <div class="coop-modo-toggle" role="group" aria-label="Alternar visualização entre Países e Regiões/Blocos Econômicos">
+                        <button type="button" class="coop-btn-modo ativo" data-modo-mapa="paises" title="Visualizar por Países">Países</button>
+                        <button type="button" class="coop-btn-modo" data-modo-mapa="regioes" title="Visualizar por Regiões e Blocos Econômicos">Regiões / Blocos</button>
+                    </div>
+                    <span class="cv-mapa-pais-atual" id="cv-mapa-pais-atual" hidden style="display:none;"></span>
+                    <button type="button" class="cv-btn-secundario" id="cv-mapa-voltar" hidden style="display:none;">
+                        <i class="fi fi-rr-arrow-left" style="font-size:11px;" aria-hidden="true"></i> Mapa-múndi
+                    </button>
+                </div>
+            </div>
+            <div class="cv-mapa-host" id="cv-mapa-host" role="img" aria-label="Mapa-múndi com os convênios cadastrados">
+                <div class="cv-mapa-vazio" id="cv-mapa-vazio">Carregando mapa-múndi…</div>
+            </div>
+            <div class="coop-regioes-barra" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Região ou Bloco Econômico"></div>
+            <div class="cv-mapa-legenda" id="cv-mapa-legenda" style="display:none;">
+                <span class="ll">Acordos por país:</span>
+                <span class="li"><span class="sw" data-n="1"></span>1</span>
+                <span class="li"><span class="sw" data-n="2"></span>2</span>
+                <span class="li"><span class="sw" data-n="3"></span>3-4</span>
+                <span class="li"><span class="sw" data-n="5"></span>5+</span>
+            </div>
+        </section>
+
+        <!-- Direita (40%): Evolução Temporal de Acordos por Ano (6 IES da rede) -->
+        <section class="tl-secao tl-card coop-card coop-card-evolucao" id="coop-secao-evolucao">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-chart-line-up" aria-hidden="true"></i> Evolução Temporal de Acordos por Ano
+                    </h3>
+                </div>
+                <div class="coop-modo-toggle" role="group" aria-label="Modo de visualização da evolução temporal">
+                    <button type="button" class="coop-btn-modo ativo" data-modo-evol="combo" title="Barras por IES + Linha de tendência">Barras + Linha</button>
+                    <button type="button" class="coop-btn-modo" data-modo-evol="linhas" title="Linhas comparativas por IES">Linhas por IES</button>
+                </div>
+            </div>
+            <div class="coop-chart-body" id="coop-chart-evolucao">
+                <div class="coop-chart-vazio">Carregando evolução temporal…</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Segunda Linha de Visualização (Análise Complementar: 50% Esquerda / 50% Direita) -->
+    <div class="coop-grid-linha2">
+        <!-- Esquerda (50%): Gráfico de Rosca/Pizza - Tipo de Instrumento -->
+        <section class="tl-secao tl-card coop-card coop-card-instrumentos" id="coop-secao-instrumentos">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-chart-pie-alt" aria-hidden="true"></i> Distribuição por Tipo de Instrumento
+                    </h3>
+                </div>
+            </div>
+            <div class="coop-chart-body" id="coop-chart-instrumentos">
+                <div class="coop-chart-vazio">Carregando tipos de instrumento…</div>
+            </div>
+        </section>
+
+        <!-- Direita (50%): Painel de Dupla Titulação e Cotutela (Programas Conjuntos) -->
+        <section class="tl-secao tl-card coop-card coop-card-cotutelas" id="coop-secao-cotutelas">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>
+                        <i class="fi fi-rr-diploma" aria-hidden="true"></i> Programas Conjuntos (Dupla Titulação / Cotutela)
+                    </h3>
+                </div>
+            </div>
+            <div class="coop-chart-body" id="coop-chart-cotutelas">
+                <div class="coop-chart-vazio">Carregando programas conjuntos…</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Seção Inferior (Detalhamento): Tabela de Acordos e Convênios -->
+    <div id="dm-blocos" class="coop-secao-detalhamento"></div>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'cooperacao';</script>
-<script defer src="/assets/js/controllers/dimensao.js"></script>
+<script defer src="/assets/js/controllers/dimensao.js?v=3"></script>
 </body>
 </html>

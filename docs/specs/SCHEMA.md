@@ -413,7 +413,7 @@ nunca entra na fila: quem o alimenta é o sistema, não uma pessoa.
 
 ## Cooperação
 
-*(Os módulos analíticos legados `convenios`, `curriculo-internacional`, `mobilidade` e `producao-cientifica` foram unificados diretamente dentro das 7 Dimensões do Anexo III em `dimensoes/`: `cooperacao`, `curriculo`, `mobilidade` e `producao`. O mapa-múndi D3 está integrado em `dimensoes/cooperacao/` via `assets/js/mapa-cooperacao.js`. As tabelas suportam edição rápida via hover `.tb-btn-editar` com sincronização via PUT `/api/{rede}/{colecao}/{doc_id}`).*
+*(Os módulos analíticos legados `convenios`, `curriculo-internacional`, `mobilidade` e `producao-cientifica` foram unificados diretamente dentro das 7 Dimensões do Anexo III em `dimensoes/`: `cooperacao`, `curriculo`, `mobilidade` e `producao`. O Dashboard Gerencial de Cooperação Internacional em `dimensoes/cooperacao/` integra filtros globais (IES, Ano, Status, Tema Estratégico), mapa-múndi interativo D3 com alternância entre países e blocos econômicos/regiões, gráfico temporal comparativo das 6 IES, gráfico de rosca de instrumentos, painel de programas conjuntos (dupla titulação e cotutela) e tabela inferior de consulta detalhada. As tabelas suportam edição rápida via hover `.tb-btn-editar` com sincronização via PUT `/api/{rede}/{colecao}/{doc_id}`).*
 
 ### `convenios` — um convênio por documento
 

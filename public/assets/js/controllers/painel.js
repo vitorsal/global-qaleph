@@ -278,6 +278,24 @@
             const p = a.pct != null ? a.pct : clampPct(pct(a.v, a.m));
             out.push({ numero: meta.numero, nome_curto: meta.nome_curto, pct: p });
         });
+
+        if (!out.length && Array.isArray(estado.ies) && estado.ies.length) {
+            DIMENSOES.forEach((meta, idx) => {
+                const vals = [];
+                estado.ies.forEach(r => {
+                    const arr = Array.isArray(r && r.atual) && r.atual.length > idx
+                        ? r.atual
+                        : (Array.isArray(r && r.base) ? r.base : []);
+                    const v = Number(arr[idx]);
+                    if (Number.isFinite(v)) vals.push(v);
+                });
+                if (vals.length) {
+                    const media = clampPct(vals.reduce((a, b) => a + b, 0) / vals.length);
+                    out.push({ numero: meta.numero, nome_curto: meta.nome_curto, pct: media });
+                }
+            });
+        }
+
         return out;
     }
 
@@ -421,12 +439,19 @@
                       + '<strong id="pn-periodo">—</strong>'
                       + '<span id="pn-atualizado"></span>'
                     + '</div>'
+                    + '<button type="button" class="pn-btn-pdf pn-btn-rot" id="pn-btn-rot" hidden'
+                      + ' aria-haspopup="dialog" aria-controls="pn-roteiro">'
+                      + '<i class="fi fi-rr-list-check" style="font-size:11px;" aria-hidden="true"></i>'
+                      + ' <span id="pn-btn-rot-txt">Implantação</span>'
+                    + '</button>'
                     + '<button type="button" class="pn-btn-pdf" id="pn-btn-pdf">'
                       + '<i class="fi fi-rr-download" style="font-size:11px;" aria-hidden="true"></i> Exportar PDF'
                     + '</button>'
                     + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
                 acoes.insertBefore(wrap, acoes.firstChild);
                 bindPdf();
+                const rot = el('pn-btn-rot');
+                if (rot) rot.addEventListener('click', abrirRoteiro);
             }
         }
 
@@ -1691,32 +1716,49 @@
         } catch (e) { /* navegador sem storage: o roteiro volta na próxima visita */ }
     }
 
+    // O popup abre sozinho uma única vez por visita; depois disso, só a pedido.
+    let roteiroAutoAberto = false;
+
+    function abrirRoteiro() {
+        const dlg = el('pn-roteiro');
+        if (!dlg || dlg.open) return;
+        if (typeof dlg.showModal === 'function') dlg.showModal();
+        else dlg.setAttribute('open', '');
+    }
+
+    function fecharRoteiro() {
+        const dlg = el('pn-roteiro');
+        if (!dlg || !dlg.open) return;
+        if (typeof dlg.close === 'function') dlg.close();
+        else { dlg.removeAttribute('open'); renderRoteiro(); }
+    }
+
     function renderRoteiro() {
-        const sec = el('pn-roteiro');
+        const dlg = el('pn-roteiro');
         const lista = el('pn-rot-passos');
         const sub = el('pn-rot-sub');
-        const voltar = el('pn-rot-voltar');
-        if (!sec || !lista || !sub || !voltar) return;
+        if (!dlg || !lista || !sub) return;
 
-        voltar.innerHTML = '';
+        const btn = el('pn-btn-rot');
+        const btnTxt = el('pn-btn-rot-txt');
         const passos = passosDoRoteiro();
         const feitos = passos.filter(p => p.feito).length;
 
         // Implantação concluída: o roteiro some sozinho, sem precisar ser
         // dispensado. Um roteiro todo riscado é ruído com aparência de tarefa.
-        if (!estado.carregado || feitos === passos.length) { sec.hidden = true; return; }
-
-        if (roteiroDispensado()) {
-            sec.hidden = true;
-            voltar.innerHTML = '<button type="button" id="pn-rot-mostrar">'
-                + 'Mostrar o roteiro de implantação (' + feitos + ' de '
-                + passos.length + ' passos concluídos)</button>';
-            const b = el('pn-rot-mostrar');
-            if (b) b.addEventListener('click', () => { dispensarRoteiro(false); renderAll(); });
+        if (!estado.carregado || feitos === passos.length) {
+            if (btn) btn.hidden = true;
+            fecharRoteiro();
             return;
         }
 
-        sec.hidden = false;
+        // O botão do cabeçalho é o atalho permanente para (re)abrir o popup.
+        if (btn) {
+            btn.hidden = false;
+            btn.title = feitos + ' de ' + passos.length + ' passos de implantação concluídos';
+        }
+        if (btnTxt) btnTxt.textContent = 'Implantação ' + feitos + '/' + passos.length;
+
         sub.textContent = feitos + ' de ' + passos.length + ' passos concluídos';
 
         // Só o PRIMEIRO passo em aberto é o de agora. É o que faz a lista ter um
@@ -1739,6 +1781,11 @@
                     : '<a class="pn-rot-ir" href="' + esc(p.href) + '">Ir</a>')
                 + '</li>';
         }).join('');
+
+        if (!roteiroAutoAberto && !roteiroDispensado()) {
+            roteiroAutoAberto = true;
+            abrirRoteiro();
+        }
     }
 
     /**
@@ -1786,9 +1833,11 @@
     }
 
     function renderAll() {
+        // O cabeçalho vem antes: é nele que mora o botão "Implantação x/n",
+        // que o roteiro atualiza.
+        renderHeader();
         renderRoteiro();
 
-        renderHeader();
         renderRadar();
         renderTemas();
         renderConvenios();
@@ -1830,9 +1879,18 @@
      * o segundo render faria a dispensa acontecer duas vezes.
      */
     function bindRoteiro() {
-        const b = el('pn-rot-sair');
-        if (!b) return;
-        b.addEventListener('click', () => { dispensarRoteiro(true); renderAll(); });
+        const dlg = el('pn-roteiro');
+        if (!dlg) return;
+        const sair = el('pn-rot-sair');
+        if (sair) sair.addEventListener('click', () => { dispensarRoteiro(true); fecharRoteiro(); });
+        ['pn-rot-fechar', 'pn-rot-depois'].forEach(id => {
+            const b = el(id);
+            if (b) b.addEventListener('click', fecharRoteiro);
+        });
+        // Clique no fundo escurecido fecha o popup.
+        dlg.addEventListener('click', ev => { if (ev.target === dlg) fecharRoteiro(); });
+        // Ao fechar (botões, Esc ou fundo), mantém o botão do cabeçalho em dia.
+        dlg.addEventListener('close', renderRoteiro);
     }
 
     function bindPdf() {
