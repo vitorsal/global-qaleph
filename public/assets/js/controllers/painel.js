@@ -41,16 +41,16 @@
      * Nao sao dado: nenhuma delas vem do banco nem descreve um registro.
      * ============================================================ */
 
-    /* Anexo III — as 7 dimensoes de avaliacao, so o rotulo curto. O valor de
-       cada uma vem de cgt_dimensoes. */
+    /* Anexo III — as 7 dimensoes de avaliacao, com a nomenclatura completa e sigla.
+       O valor de cada uma vem de cgt_dimensoes. */
     const DIMENSOES = [
         { numero: 1, nome_curto: 'Governança' },
         { numero: 2, nome_curto: 'Cooperação' },
-        { numero: 3, nome_curto: 'Currículo' },
-        { numero: 4, nome_curto: 'Em casa' },
+        { numero: 3, nome_curto: 'Internacionalização do currículo' },
+        { numero: 4, nome_curto: 'Internacionalização em casa' },
         { numero: 5, nome_curto: 'Mobilidade' },
-        { numero: 6, nome_curto: 'Produção' },
-        { numero: 7, nome_curto: 'Setor não acad.' },
+        { numero: 6, nome_curto: 'Produção intelectual' },
+        { numero: 7, nome_curto: 'Setor não acadêmico' },
     ];
 
     /* Regioes de cooperacao — mesmas chaves do modulo de convenios. */
@@ -312,14 +312,55 @@
         return s;
     }
 
+    /* Lista oficial de países BRICS (composição vigente com 11 países) */
+    const PAISES_BRICS = new Set([
+        'brasil', 'brazil', 'bra',
+        'russia', 'rússia', 'rus', 'federação russa', 'federacao russa',
+        'india', 'índia', 'ind',
+        'china', 'chn',
+        'africa do sul', 'áfrica do sul', 'zaf', 'south africa',
+        'egito', 'egypt', 'egy',
+        'etiopia', 'etiópia', 'ethiopia', 'eth',
+        'ira', 'irã', 'iran', 'irn',
+        'emirados arabes unidos', 'emirados árabes unidos', 'are', 'united arab emirates', 'eau', 'uae',
+        'arabia saudita', 'arábia saudita', 'sau', 'saudi arabia',
+        'indonesia', 'indonésia', 'idn'
+    ]);
+
+    function isPaisBrics(pais, doc) {
+        if (!pais && !doc) return false;
+        if (doc && (doc.brics === true || doc.brics === 1 || doc._brics === true)) return true;
+        const norm = String(pais || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        return PAISES_BRICS.has(norm);
+    }
+
     /** Tabela de convenios por regiao, montada a partir dos documentos. */
     function conveniosPorRegiao() {
         const mapa = new Map();
-        REGIOES.forEach(r => mapa.set(r.key, { key: r.key, label: r.label, convenios: 0, paises: new Set(), beneficiarios: 0 }));
+        REGIOES.filter(r => r.key !== 'brics').forEach(r => {
+            mapa.set(r.key, { key: r.key, label: r.label, convenios: 0, paises: new Set(), beneficiarios: 0 });
+        });
 
+        const bricsRow = { key: 'brics', label: 'BRICS', convenios: 0, paises: new Set(), beneficiarios: 0 };
         const paisesGerais = new Set();
+
         estado.convenios.forEach(c => {
             if (!c) return;
+            const pais = String(c.pais || '').trim();
+            const benef = n0(c.beneficiarios);
+
+            if (pais) {
+                paisesGerais.add(pais);
+            }
+
+            // Contagem transversal para BRICS
+            if (isPaisBrics(pais, c)) {
+                bricsRow.convenios += 1;
+                bricsRow.beneficiarios += benef;
+                if (pais) bricsRow.paises.add(pais);
+            }
+
+            // Região geográfica
             const regiaoBruta = c.regiao_geografica || c.regiao || c.regiao_geografica_parceiro || '';
             const key = normalizarRegiao(regiaoBruta);
             let alvo = mapa.get(key);
@@ -331,24 +372,36 @@
                 }
             }
             alvo.convenios += 1;
-            alvo.beneficiarios += n0(c.beneficiarios);
-            const pais = String(c.pais || '').trim();
-            if (pais) { alvo.paises.add(pais); paisesGerais.add(pais); }
+            alvo.beneficiarios += benef;
+            if (pais) { alvo.paises.add(pais); }
         });
 
-        const linhas = Array.from(mapa.values())
+        const linhasGeograficas = Array.from(mapa.values())
             .filter(r => r.key !== REGIAO_OUTRA.key || r.convenios > 0)
-            .map(r => ({ label: r.label, convenios: r.convenios, paises: r.paises.size, beneficiarios: r.beneficiarios }))
+            .map(r => ({ key: r.key, label: r.label, convenios: r.convenios, paises: r.paises.size, beneficiarios: r.beneficiarios }))
             .sort((a, b) => (b.convenios - a.convenios) || a.label.localeCompare(b.label, 'pt-BR'));
 
+        const linhaBrics = {
+            key: 'brics',
+            label: 'BRICS',
+            convenios: bricsRow.convenios,
+            paises: bricsRow.paises.size,
+            beneficiarios: bricsRow.beneficiarios,
+            isSeparada: true
+        };
+
+        const totalRegioesGeograficas = linhasGeograficas.length;
+        const cobertasGeograficas = linhasGeograficas.filter(r => r.convenios > 0).length;
+
         return {
-            linhas,
+            linhas: linhasGeograficas,
+            linhaBrics,
             totais: {
                 convenios: estado.convenios.length,
                 paises: paisesGerais.size,
                 beneficiarios: soma(estado.convenios, 'beneficiarios'),
-                cobertas: linhas.filter(r => r.convenios > 0).length,
-                regioes: linhas.length,
+                cobertas: cobertasGeograficas,
+                regioes: totalRegioesGeograficas,
             },
         };
     }
@@ -605,7 +658,7 @@
             // que o Anexo III mede seis, que é uma conclusão errada tirada de
             // um vazio. Fica a barra em zero, dizendo que a nota é que falta.
             d7bar.style.display = '';
-            if (d7nome) d7nome.textContent = 'Setor não acad.';
+            if (d7nome) d7nome.textContent = 'Setor não acadêmico';
             if (d7fill) {
                 d7fill.style.width = '0%';
                 d7fill.style.background = 'transparent';
@@ -634,7 +687,7 @@
                 const e = eixos[+g.dataset.idx];
                 if (!e) return;
                 g.addEventListener('mouseenter', () => {
-                    ttLabel.textContent = 'D' + e.numero + ' · ' + e.nome_curto;
+                    ttLabel.textContent = e.nome_curto;
                     ttVal.textContent = e.pct + '%';
                     ttVal.style.color = cor(faixaCor(e.pct));
                     ttFill.style.width = e.pct + '%';
@@ -732,20 +785,23 @@
             return;
         }
 
-        const { linhas, totais } = conveniosPorRegiao();
+        const { linhas, linhaBrics, totais } = conveniosPorRegiao();
 
-        const html = linhas.map(r => {
+        const formatLinha = (r, extraClass = '') => {
             const vazia = r.convenios === 0;
             const val = v => (vazia ? '—' : String(v));
             return `
-                <tr class="pn-lin${vazia ? ' pn-lin-vazia' : ''}">
+                <tr class="pn-lin${vazia ? ' pn-lin-vazia' : ''}${extraClass}">
                     <td class="pn-lin-regiao">${esc(r.label)}</td>
                     <td class="pn-lin-num">${esc(val(r.convenios))}</td>
                     <td class="pn-lin-num">${esc(val(r.paises))}</td>
                     <td class="pn-lin-num">${esc(val(r.beneficiarios))}</td>
                 </tr>
             `;
-        }).join('');
+        };
+
+        const htmlGeograficas = linhas.map(r => formatLinha(r)).join('');
+        const htmlBrics = linhaBrics ? formatLinha(linhaBrics, ' pn-lin-brics') : '';
 
         wrap.innerHTML = `
             <table class="pn-tabela">
@@ -758,16 +814,17 @@
                     </tr>
                 </thead>
                 <tbody>
-                    ${html}
+                    ${htmlGeograficas}
                     <tr class="pn-lin-total">
                         <td>Total</td>
                         <td>${totais.convenios}</td>
                         <td>${totais.paises}</td>
                         <td>${totais.beneficiarios}</td>
                     </tr>
+                    ${htmlBrics}
                 </tbody>
             </table>
-            <p class="pn-tabela-foot">${totais.cobertas} de ${totais.regioes} regiões cobertas · países BRICS contam também na região geográfica</p>
+            <p class="pn-tabela-foot">${totais.cobertas} de ${totais.regioes} regiões cobertas · contagem BRICS transversal (países contam também na sua região)</p>
         `;
     }
 
@@ -884,8 +941,8 @@
         if (resumo) {
             resumo.innerHTML = `
                 <div class="pn-orc-resumo-head">
-                    <span>Orçamento total aprovado</span>
-                    <strong>${esc(fmtMoeda(totalAprovado))} <small class="pn-orc-curto">(${esc(fmtCurto(totalAprovado))})</small></strong>
+                    <span>Orçamento aprovado</span>
+                    <strong>${esc(fmtMoeda(totalAprovado))}</strong>
                 </div>
                 <div class="pn-orc-resumo-bar">
                     <div class="pn-orc-resumo-fill" style="width:${clampPct(pctExec)}%;background:${corExec}"></div>
@@ -1040,7 +1097,7 @@
                         <div class="pn-orc-tema-esq">
                             <div class="pn-orc-tema-tit">${esc(t.nome)}</div>
                             <div class="pn-orc-tema-sub">
-                                ${t.coordenador ? `Coord.: ${esc(t.coordenador)} · ` : ''}${partPct}% do orçamento · Executado: ${esc(fmtCurto(t.executado))} (${execPct}%)
+                                ${t.coordenador ? `Coord.: ${esc(t.coordenador)} · ` : ''}Executado: ${esc(fmtCurto(t.executado))} (${execPct}%)
                             </div>
                         </div>
                         <div class="pn-orc-tema-meio" title="Composição por rubrica">
@@ -1084,10 +1141,6 @@
         if (temasConsolidados.length) {
             const htmlTemas = `
                 <div class="pn-orc-temas-bloco">
-                    <div class="pn-orc-temas-hdr">
-                        <h3 class="pn-orc-subtitulo" style="margin:0;">Orçamento Consolidado por Tema Estratégico (${temasConsolidados.length})</h3>
-                        <span class="pn-orc-dica-clique">Detalhamento por exercício e rubricas</span>
-                    </div>
                     <div class="pn-orc-temas-lista" style="display:flex;flex-direction:column;gap:12px;">${cardsTemas}</div>
                 </div>
             `;

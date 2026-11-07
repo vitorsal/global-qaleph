@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/assets/css/style-global.css">
     <link rel="stylesheet" href="/assets/css/capes-global.css?v=4">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-    <link rel="stylesheet" href="/assets/css/painel.css?v=6">
+    <link rel="stylesheet" href="/assets/css/painel.css?v=7">
     <link rel="stylesheet" href="/assets/css/painel-visuais.css">
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <script src="/assets/js/rotas.js"></script>
@@ -32,24 +32,6 @@
 <body>
 
 <main id="conteudo" class="pn-main cg-main-amplo">
-    <!-- Cabeçalho Principal (Topo) -->
-    <header class="pn-topo-header">
-        <div class="pn-topo-info">
-            <h1 class="pn-topo-titulo">Painel de Acompanhamento</h1>
-            <p class="pn-topo-subt">Visão Executiva da Rede GAIA · Edital CAPES Global 13/2025</p>
-        </div>
-        <div class="pn-topo-acoes">
-            <div class="pn-vigencia-badge">
-                <i class="fi fi-rr-calendar" aria-hidden="true"></i>
-                <span>Vigência: <strong id="pn-periodo">jun/2026 — mai/2031</strong></span>
-                <span class="pn-vigencia-sep">·</span>
-                <span id="pn-atualizado" class="pn-atualizado-txt">Atualizado em 2026</span>
-            </div>
-            <button type="button" class="pn-btn-pdf" id="pn-btn-pdf">
-                <i class="fi fi-rr-download" aria-hidden="true"></i> Exportar PDF
-            </button>
-        </div>
-    </header>
 
     <!-- Cabeçalho exclusivo para geração de PDF (oculto na visualização em tela) -->
     <div class="pn-pdf-header" style="display:none; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #ddd; padding-bottom:10px;">
@@ -70,13 +52,13 @@
             <div class="pn-card-executivo pn-card-radar" id="pn-radar-card">
                 <div class="pn-card-exec-header">
                     <div class="pn-card-exec-title-group">
-                        <span class="pn-card-badge-dim">Diagnóstico Institucional</span>
-                        <h2 class="pn-card-exec-title">Maturidade da Internacionalização (D1 a D7)</h2>
+                        <h2 class="pn-card-exec-title">Maturidade da Internacionalização</h2>
                     </div>
                     <a class="pn-card-exec-link" href="/redes/diagnostico/">Diagnóstico Completo →</a>
                 </div>
 
                 <div class="pn-radar-wrap" id="pn-radar-wrap">
+                    <div class="pn-radar-media" id="pn-radar-media"></div>
                     <div class="pn-radar-container" id="pn-radar-container">
                         <svg id="pn-radar-svg" class="pn-radar-svg" viewBox="0 0 400 390"
                              role="img" aria-label="Radar hexagonal com as 6 primeiras dimensões"></svg>
@@ -90,27 +72,18 @@
                     <div id="pn-radar-estado"></div>
 
                     <div class="pn-d7-bar" id="pn-d7-bar">
-                        <span class="pn-d7-label">D7 · <span id="pn-d7-nome">Setor não acad.</span></span>
+                        <span class="pn-d7-label"><span id="pn-d7-nome">Setor não acadêmico</span></span>
                         <div class="pn-d7-track"><div class="pn-d7-fill" id="pn-d7-fill"></div></div>
                         <span class="pn-d7-val" id="pn-d7-val"></span>
                     </div>
 
                     <div class="pn-radar-footer">
-                        <div class="pn-radar-media" id="pn-radar-media"></div>
                         <div class="pn-radar-legenda">
                             <span><i class="pn-leg-dot" style="background:#2E7D32"></i> ≥ 50%</span>
                             <span><i class="pn-leg-dot" style="background:#d97706"></i> 25–49%</span>
                             <span><i class="pn-leg-dot" style="background:#c0392b"></i> &lt; 25%</span>
                         </div>
                     </div>
-
-                    <a class="pn-radar-diag-btn" href="/redes/diagnostico/">
-                        <span class="pn-radar-diag-btn-esq">
-                            <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i>
-                            <span>Diagnóstico de Maturidade · D1 a D7</span>
-                        </span>
-                        <span class="pn-radar-diag-btn-dir">Ver matriz por IES →</span>
-                    </a>
                 </div>
             </div>
 
@@ -118,8 +91,7 @@
             <div class="pn-card-executivo pn-card-orcamento" id="pn-orcamento-card">
                 <div class="pn-card-exec-header">
                     <div class="pn-card-exec-title-group">
-                        <span class="pn-card-badge-fin">Execução Financeira</span>
-                        <h2 class="pn-card-exec-title">Orçamento Global da Rede</h2>
+                        <h2 class="pn-card-exec-title">Orçamento da Rede</h2>
                     </div>
                     <a class="pn-card-exec-link" href="/redes/orcamento/">Gerenciar Orçamento →</a>
                 </div>
@@ -138,15 +110,12 @@
         <section class="pn-secao-tabs-executivas" aria-label="Navegação Executiva da Rede">
             <div class="pn-tabs-nav" role="tablist" aria-label="Abas Executivas">
                 <button type="button" class="pn-tab-btn active" role="tab" id="tab-btn-temas" aria-selected="true" aria-controls="tab-pane-temas" data-target="temas">
-                    <i class="fi fi-rr-apps" aria-hidden="true"></i>
                     <span>Temas Estratégicos &amp; Plano de Ação</span>
                 </button>
                 <button type="button" class="pn-tab-btn" role="tab" id="tab-btn-coop" aria-selected="false" aria-controls="tab-pane-coop" data-target="coop">
-                    <i class="fi fi-rr-globe" aria-hidden="true"></i>
                     <span>Cooperação &amp; Produção Científica</span>
                 </button>
                 <button type="button" class="pn-tab-btn" role="tab" id="tab-btn-check" aria-selected="false" aria-controls="tab-pane-check" data-target="check">
-                    <i class="fi fi-rr-clipboard-check" aria-hidden="true"></i>
                     <span>Checklist de Conformidade (Edital CAPES)</span>
                 </button>
             </div>
@@ -156,13 +125,8 @@
                 <div class="pn-tab-pane-header">
                     <div>
                         <h3 class="pn-tab-pane-title">Os 4 Temas Estratégicos da Rede GAIA</h3>
-                        <p class="pn-tab-pane-subt">Status de cumprimento de metas, planos de ação e orçamentos aprovados por tema</p>
                     </div>
                     <a class="pn-secao-link" href="/redes/plano-acao/">Ver Plano de Ação Completo →</a>
-                </div>
-
-                <div class="pn-temas-wrap" id="pn-temas-wrap">
-                    <div class="pn-temas" id="pn-temas"></div>
                 </div>
 
                 <!-- Detalhamento Orçamentário por Tema Estratégico -->
@@ -174,7 +138,6 @@
                 <div class="pn-tab-pane-header">
                     <div>
                         <h3 class="pn-tab-pane-title">Cooperação Internacional &amp; Produção Científica</h3>
-                        <p class="pn-tab-pane-subt">Convênios globais vigentes por região e indicadores de publicações indexadas (Scopus / CAPES)</p>
                     </div>
                     <div class="pn-tab-pane-links">
                         <a class="pn-secao-link" href="/redes/convenios/">Gerenciar Convênios →</a>
@@ -186,7 +149,7 @@
                 <div class="pn-coop-prod-grid">
                     <div class="pn-subcard" id="pn-conv-wrap">
                         <div class="pn-subcard-head">
-                            <h4 class="pn-subcard-title"><i class="fi fi-rr-earth-americas" aria-hidden="true"></i> Convênios por Região</h4>
+                            <h4 class="pn-subcard-title">Convênios por Região</h4>
                             <span class="pn-subcard-badge">Acordos Vigentes</span>
                         </div>
                         <div id="pn-convenios"></div>
@@ -194,7 +157,7 @@
 
                     <div class="pn-subcard" id="pn-prod-wrap">
                         <div class="pn-subcard-head">
-                            <h4 class="pn-subcard-title"><i class="fi fi-rr-diploma" aria-hidden="true"></i> Produção Científica (Scopus)</h4>
+                            <h4 class="pn-subcard-title">Produção Científica</h4>
                             <span class="pn-subcard-badge">Base Indexada</span>
                         </div>
                         <div id="pn-producao"></div>
@@ -207,7 +170,6 @@
                 <div class="pn-tab-pane-header">
                     <div>
                         <h3 class="pn-tab-pane-title">Checklist de Conformidade com o Edital CAPES 13/2025</h3>
-                        <p class="pn-tab-pane-subt">Verificação de completude dos critérios obrigatórios do Anexo II da proposta</p>
                     </div>
                     <span class="pn-check-resumo-badge" id="pn-check-resumo">14 de 26 itens preenchidos (54%)</span>
                 </div>

@@ -697,12 +697,17 @@ html.darkmode .ci-btn-salva:hover {
    do Edital CAPES-Global.edu (Seção 3.2.X.g / 6.2.7).
    ============================================================ */
 
+.cv-filtros-bar,
 .ioc-filtros-bar {
+    position: -webkit-sticky;
+    position: sticky;
+    top: var(--cg-topbar-height, 60px);
+    z-index: 100;
     padding: 14px 18px !important;
     background: var(--color-bg-card, #ffffff);
     border: 1px solid var(--color-border, #e2e8f0);
     border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
     margin-bottom: 18px;
 }
 
