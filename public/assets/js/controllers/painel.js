@@ -489,7 +489,6 @@
                 wrap.className = 'pn-topbar-info';
                 wrap.innerHTML = ''
                     + '<div class="pn-topbar-meta">'
-                      + '<strong id="pn-periodo">—</strong>'
                       + '<span id="pn-atualizado"></span>'
                     + '</div>'
                     + '<button type="button" class="pn-btn-pdf pn-btn-rot" id="pn-btn-rot" hidden'

@@ -475,16 +475,7 @@
         const btnCadCoop = wrap.querySelector('#dm-btn-topbar-cad-coop');
         if (btnCadCoop) {
             btnCadCoop.addEventListener('click', () => {
-                const btnBloco = document.querySelector('#bloco-0 [data-cadastro]');
-                if (btnBloco) {
-                    const painel = document.querySelector('#bloco-0 .tb-cadastro');
-                    const estaAberto = btnBloco.getAttribute('aria-expanded') === 'true';
-                    if (!estaAberto) {
-                        btnBloco.click();
-                    } else if (painel && painel.scrollIntoView) {
-                        painel.scrollIntoView({ block: 'start', behavior: 'smooth' });
-                    }
-                }
+                abrirModalCadastroConvenio(null);
             });
         }
 
@@ -610,6 +601,241 @@
         });
 
         modal.showModal();
+    }
+
+    /**
+     * Modal centralizado e sobreposto para cadastro/edição de convênios da Dimensão 2 (Cooperação).
+     */
+    function abrirModalCadastroConvenio(doc, cadCfg, blocoCfg) {
+        let modal = document.getElementById('cv-modal-cadastro');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'cv-modal-cadastro';
+            modal.className = 'mb-modal cv-modal';
+            modal.setAttribute('aria-labelledby', 'cv-modal-titulo');
+            modal.innerHTML = ''
+                + '<div class="cv-modal-caixa">'
+                + '  <header class="cv-modal-header">'
+                + '    <div class="cv-modal-header-tit">'
+                + '      <i class="fi fi-rr-document-signed" aria-hidden="true"></i>'
+                + '      <h3 id="cv-modal-titulo">Cadastrar Convênio</h3>'
+                + '    </div>'
+                + '    <button type="button" class="cv-modal-fechar" id="cv-modal-btn-fechar" aria-label="Fechar modal">'
+                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                + '    </button>'
+                + '  </header>'
+                + '  <div class="cv-modal-body" id="cv-modal-corpo"></div>'
+                + '</div>';
+            document.body.appendChild(modal);
+        }
+
+        const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos[0]);
+        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
+        if (!cadastro) return;
+
+        const titElem = modal.querySelector('#cv-modal-titulo');
+        if (titElem) {
+            const rotuloSubst = cadastro.titulo ? (cadastro.titulo.charAt(0).toUpperCase() + cadastro.titulo.slice(1)) : 'Convênio';
+            titElem.textContent = (doc ? 'Editar ' : 'Cadastrar ') + rotuloSubst;
+        }
+
+        const corpo = modal.querySelector('#cv-modal-corpo');
+        if (!corpo) return;
+        corpo.innerHTML = '';
+
+        const derivarFn = (bloco && bloco.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES)
+            ? window.CGT_TABELA.DERIVACOES[bloco.derivar] : null;
+
+        window.CGT_FORM.render(corpo, {
+            colecao: (bloco && bloco.colecao) || 'convenios',
+            id: doc ? doc.id : undefined,
+            valores: doc || undefined,
+            titulo: (doc ? 'Editar ' : 'Cadastrar ') + (cadastro.titulo || 'convênio'),
+            campos: cadastro.campos,
+            principais: cadastro.principais,
+            fixos: cadastro.fixos,
+            derivar: derivarFn,
+            aberto: true,
+            ajuda: bloco && bloco.cadastroAjuda,
+            aoSalvar: () => {
+                modal.close();
+                corpo.innerHTML = '';
+                iniciar();
+            },
+            aoCancelar: () => {
+                modal.close();
+                corpo.innerHTML = '';
+            },
+            gravar: bloco && bloco.gravar,
+        });
+
+        const btnFechar = modal.querySelector('#cv-modal-btn-fechar');
+        if (btnFechar && !btnFechar._ligado) {
+            btnFechar._ligado = true;
+            btnFechar.addEventListener('click', () => {
+                modal.close();
+                corpo.innerHTML = '';
+            });
+        }
+        if (!modal._eventosLigados) {
+            modal._eventosLigados = true;
+            modal.addEventListener('click', (ev) => {
+                if (ev.target === modal) {
+                    modal.close();
+                    corpo.innerHTML = '';
+                }
+            });
+            modal.addEventListener('close', () => {
+                corpo.innerHTML = '';
+            });
+        }
+
+        modal.showModal();
+
+        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+    }
+
+    /**
+     * Modal de Visualização de Detalhes do Convênio (somente leitura com ações)
+     */
+    function abrirModalDetalhesConvenio(doc, blocoCfg) {
+        if (!doc) return;
+        let modal = document.getElementById('cv-modal-detalhes');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'cv-modal-detalhes';
+            modal.className = 'mb-modal cv-modal cv-modal-detalhes';
+            modal.setAttribute('aria-labelledby', 'cv-modal-det-titulo');
+            document.body.appendChild(modal);
+        }
+
+        const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos[0]);
+        const parceiro = doc.nome_parceiro || doc.instituicao || 'Parceiro Internacional';
+        const ies = doc.instituicao_id || doc.ies || '—';
+        const pais = doc.pais || '—';
+        const regiao = doc.regiao_geografica || doc.regiao || '—';
+        const tipo = doc.tipo_parceria || doc.tipo || '—';
+        const tema = doc.tema_id || doc.tema || '—';
+        const desc = doc.descricao || doc.objeto || 'Nenhum detalhe ou objeto cadastrado.';
+        const processo = doc.numero_processo || '—';
+        const status = doc.status_vigencia || doc.status || 'Ativo';
+        const inicio = doc.inicio ? window.CGT_TABELA.fmtData(doc.inicio) : '—';
+        const fim = doc.fim ? window.CGT_TABELA.fmtData(doc.fim) : 'Indeterminado';
+
+        modal.innerHTML = ''
+            + '<div class="cv-modal-caixa">'
+            + '  <header class="cv-modal-header">'
+            + '    <div class="cv-modal-header-tit">'
+            + '      <i class="fi fi-rr-eye" aria-hidden="true"></i>'
+            + '      <div>'
+            + '        <h3 id="cv-modal-det-titulo">Detalhes do Convênio</h3>'
+            + '        <span class="cv-modal-subt">' + window.CGT.esc(parceiro) + '</span>'
+            + '      </div>'
+            + '    </div>'
+            + '    <button type="button" class="cv-modal-fechar" id="cv-modal-det-btn-fechar" aria-label="Fechar">'
+            + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
+            + '    </button>'
+            + '  </header>'
+            + '  <div class="cv-modal-body cv-detalhes-body">'
+            + '    <div class="cv-det-chips">'
+            + '      <span class="tb-badge tb-ativo">' + window.CGT.esc(status) + '</span>'
+            + '      <span class="tb-badge tb-neutro">' + window.CGT.esc(tipo) + '</span>'
+            + '    </div>'
+            + '    <div class="cv-det-grid">'
+            + '      <div class="cv-det-item">'
+            + '        <span class="cv-det-rotulo">Instituição Parceira</span>'
+            + '        <span class="cv-det-valor cv-det-destaque">' + window.CGT.esc(parceiro) + '</span>'
+            + '      </div>'
+            + '      <div class="cv-det-item">'
+            + '        <span class="cv-det-rotulo">País</span>'
+            + '        <span class="cv-det-valor">' + window.CGT.esc(pais) + '</span>'
+            + '      </div>'
+            + '      <div class="cv-det-item">'
+            + '        <span class="cv-det-rotulo">IES da Rede</span>'
+            + '        <span class="cv-det-valor">' + window.CGT.esc(ies) + '</span>'
+            + '      </div>'
+            + '      <div class="cv-det-item">'
+            + '        <span class="cv-det-rotulo">Região Geográfica</span>'
+            + '        <span class="cv-det-valor">' + window.CGT.esc(regiao) + '</span>'
+            + '      </div>'
+            + '      <div class="cv-det-item">'
+            + '        <span class="cv-det-rotulo">Vigência</span>'
+            + '        <span class="cv-det-valor">' + window.CGT.esc(inicio) + ' a ' + window.CGT.esc(fim) + '</span>'
+            + '      </div>'
+            + '      <div class="cv-det-item">'
+            + '        <span class="cv-det-rotulo">Processo</span>'
+            + '        <span class="cv-det-valor">' + window.CGT.esc(processo) + '</span>'
+            + '      </div>'
+            + '      <div class="cv-det-item cv-det-item-full">'
+            + '        <span class="cv-det-rotulo">Tema Estratégico</span>'
+            + '        <span class="cv-det-valor">' + window.CGT.esc(tema) + '</span>'
+            + '      </div>'
+            + '      <div class="cv-det-item cv-det-item-full">'
+            + '        <span class="cv-det-rotulo">Objeto / Descrição</span>'
+            + '        <div class="cv-det-desc">' + window.CGT.esc(desc) + '</div>'
+            + '      </div>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="cv-modal-foot">'
+            + '    <button type="button" class="mb-btn mb-btn-danger" id="cv-det-btn-excluir">'
+            + '      <i class="fi fi-rr-trash" aria-hidden="true"></i> Excluir'
+            + '    </button>'
+            + '    <div style="display:flex; gap:8px;">'
+            + '      <button type="button" class="mb-btn mb-btn-secundario" id="cv-det-btn-fechar">Fechar</button>'
+            + '      <button type="button" class="mb-btn mb-btn-primario" id="cv-det-btn-editar">'
+            + '        <i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar'
+            + '      </button>'
+            + '    </div>'
+            + '  </div>'
+            + '</div>';
+
+        modal.querySelector('#cv-modal-det-btn-fechar').addEventListener('click', () => modal.close());
+        modal.querySelector('#cv-det-btn-fechar').addEventListener('click', () => modal.close());
+        modal.querySelector('#cv-det-btn-editar').addEventListener('click', () => {
+            modal.close();
+            abrirModalCadastroConvenio(doc, null, bloco);
+        });
+        modal.querySelector('#cv-det-btn-excluir').addEventListener('click', () => {
+            modal.close();
+            excluirConvenio(doc, bloco);
+        });
+
+        if (!modal._eventosLigados) {
+            modal._eventosLigados = true;
+            modal.addEventListener('click', (ev) => {
+                if (ev.target === modal) modal.close();
+            });
+        }
+
+        modal.showModal();
+    }
+
+    /**
+     * Exclui um convênio do banco de dados após confirmação do usuário.
+     */
+    async function excluirConvenio(doc, blocoCfg) {
+        if (!doc || !doc.id) return;
+        const nome = doc.nome_parceiro || doc.instituicao || 'este convênio';
+        const confirmou = window.confirm('Deseja realmente excluir o convênio com "' + nome + '"?\nEsta ação é permanente e não poderá ser desfeita.');
+        if (!confirmou) return;
+
+        try {
+            const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE);
+            const token = localStorage.getItem('cgt_token');
+            const res = await fetch(`/api/${encodeURIComponent(rede)}/convenios/${encodeURIComponent(doc.id)}`, {
+                method: 'DELETE',
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || 'Falha ao excluir convênio do servidor.');
+            }
+            await iniciar();
+        } catch (err) {
+            console.error('Erro ao excluir convênio:', err);
+            alert('Não foi possível excluir o convênio: ' + (err.message || err));
+        }
     }
 
     /**
@@ -1551,6 +1777,12 @@
                 // cadastrado ainda: aqui o bloco fica so' com o cabecalho.
                 vazioSilencioso: !!silencioso,
             });
+            if (DIM.slug === 'cooperacao') {
+                cfg.menuContexto = true;
+                cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroConvenio(doc, cadCfg, b);
+                cfg.visualizarDetalhes = (doc) => abrirModalDetalhesConvenio(doc, b);
+                cfg.excluirRegistro = (doc) => excluirConvenio(doc, b);
+            }
             if (b.formato === 'texto') window.CGT_TABELA.renderTexto(div, cfg);
             else window.CGT_TABELA.render(div, cfg);
         });

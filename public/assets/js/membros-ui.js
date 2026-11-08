@@ -274,8 +274,9 @@
           + '</label>'
         + '</div>'
       + '</fieldset>'
-      + '<div class="mb-acoes">'
-        + '<button type="submit" class="mb-btn mb-btn-primario">Cadastrar e enviar convite</button>'
+      + '<div class="mb-modal-foot">'
+        + '<button type="button" class="tb-btn tb-btn-sec" id="mb-btn-cancelar-modal">Cancelar</button>'
+        + '<button type="submit" class="tb-btn tb-btn-primario">Cadastrar e enviar convite</button>'
         + '<span class="mb-status" id="mb-status" role="status" aria-live="polite"></span>'
       + '</div>'
     + '</form>';
@@ -292,6 +293,48 @@
    */
   function ligarFormulario(host, ctx) {
     const form = host.querySelector('#mb-form');
+    const modal = host.querySelector('#mb-modal-cadastro');
+    const btnNovo = host.querySelector('#mb-btn-novo-membro');
+    const btnFechar = host.querySelector('#mb-btn-fechar-modal');
+    const btnCancelar = host.querySelector('#mb-btn-cancelar-modal');
+
+    function fecharModal() {
+      if (!modal) return;
+      if (typeof modal.close === 'function') {
+        modal.close();
+      } else {
+        modal.removeAttribute('open');
+      }
+    }
+
+    function abrirModal() {
+      if (!modal) return;
+      if (typeof modal.showModal === 'function') {
+        modal.showModal();
+      } else {
+        modal.setAttribute('open', '');
+      }
+      const primeiro = modal.querySelector('input:not([type="hidden"]), select');
+      if (primeiro) primeiro.focus();
+    }
+
+    if (btnNovo) btnNovo.addEventListener('click', abrirModal);
+    if (btnFechar) btnFechar.addEventListener('click', fecharModal);
+    if (btnCancelar) btnCancelar.addEventListener('click', fecharModal);
+
+    if (modal) {
+      modal.addEventListener('click', (ev) => {
+        const rect = modal.getBoundingClientRect();
+        const isInDialog = (
+          rect.top <= ev.clientY &&
+          ev.clientY <= rect.top + rect.height &&
+          rect.left <= ev.clientX &&
+          ev.clientX <= rect.left + rect.width
+        );
+        if (!isInDialog) fecharModal();
+      });
+    }
+
     if (!form) return;
 
     function ajustar() {
@@ -410,6 +453,7 @@
         recado = { tipo: 'ok', texto: 'Cadastrado. Convite enviado para ' + dados.email + '.' };
         form.reset();
         ajustar();
+        fecharModal();
         if (ctx.aoMudar) ctx.aoMudar();
       } else {
         status.textContent = r.erro;
@@ -483,7 +527,11 @@
       }
       return '<div class="cgt-vazio"><i class="fi fi-rr-users" aria-hidden="true"></i>'
         + '<strong>Nenhum membro registrado.</strong>'
-        + '<span>Utilize a opção <b>Cadastrar membro</b> para incluir integrantes do Comitê Gestor e coordenações.</span></div>';
+        + '<span>Utilize a opção <b>Cadastrar membro</b> para incluir integrantes do Comitê Gestor e coordenações.</span>'
+        + '<button type="button" class="tb-btn tb-btn-primario" id="mb-btn-vazio-cadastrar" style="margin-top: 10px;">'
+          + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar primeiro membro'
+        + '</button>'
+        + '</div>';
     }
 
     const visiveis = filtrar(membros);
@@ -515,18 +563,27 @@
           + '</div></td>'
         + '<td>' + esc(rotulo(m.papel))
             + (escopo ? '<span class="mb-escopo">' + esc(escopo) + '</span>' : '') + '</td>'
-        + '<td>' + fichaHTML(m) + '</td>'
         // Numa lista de uma IES só, a coluna repete a mesma sigla em todas as
         // linhas — o título já diz de quem é a lista.
         + (iesFixa ? '' : '<td>' + esc(m.ies_origem || m.ies || '—') + '</td>')
-        + '<td class="mb-acoes-td">' + (m.ativo === false
+        + '<td class="mb-acoes-td" style="text-align: right;">' + (m.ativo === false
             ? '<span class="mb-saida">' + esc(m.data_fim || '')
               + (m.motivo_saida ? ' · ' + esc(m.motivo_saida) : '') + '</span>'
-            : '<button type="button" class="mb-btn mb-btn-mini" data-reenviar="'
-                + esc(m.id) + '" title="Reenviar o aviso com o endereço da rede'
-                + ' e os primeiros passos">Reenviar convite</button>'
-              + '<button type="button" class="mb-btn mb-btn-mini" data-desativar="'
-                + esc(m.id) + '">Desativar</button>') + '</td>'
+            : '<div class="cf-dropdown-wrap">'
+                + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                  + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                + '</button>'
+                + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                  + '<button type="button" class="cf-dropdown-item" role="menuitem" data-reenviar="'
+                    + esc(m.id) + '" title="Reenviar o aviso com o endereço da rede e os primeiros passos">'
+                    + '<i class="fi fi-rr-envelope" aria-hidden="true"></i> Reenviar convite'
+                  + '</button>'
+                  + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger" role="menuitem" data-desativar="'
+                    + esc(m.id) + '">'
+                    + '<i class="fi fi-rr-user-xmark" aria-hidden="true"></i> Desativar'
+                  + '</button>'
+                + '</div>'
+              + '</div>') + '</td>'
         + '</tr>';
     }).join('');
 
@@ -549,9 +606,9 @@
       : '';
 
     return '<div class="tb-wrap"><table class="tb-tabela mb-tabela">'
-      + '<thead><tr><th>Pessoa</th><th>Papel</th><th>Cargo e mandato</th>'
+      + '<thead><tr><th>Pessoa</th><th>Papel</th>'
       + (iesFixa ? '' : '<th>IES</th>')
-      + '<th><span class="cgt-so-leitor">Ações</span></th></tr></thead>'
+      + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th></tr></thead>'
       + '<tbody>' + linhas + '</tbody></table></div>'
       + paginacaoHTML;
   }
@@ -575,6 +632,13 @@
     if (!lista) return;
 
     lista.addEventListener('click', async (ev) => {
+      const btnVazio = ev.target.closest('#mb-btn-vazio-cadastrar');
+      if (btnVazio) {
+        const modal = host.querySelector('#mb-modal-cadastro');
+        if (modal && typeof modal.showModal === 'function') modal.showModal();
+        return;
+      }
+
       const btnAnt = ev.target.closest('[data-pag="ant"]');
       if (btnAnt && !btnAnt.disabled) {
         if (pagina > 1) {
@@ -755,20 +819,29 @@
                   + '</div>'
                 + '</details>'
               : '')
+          + '<button type="button" class="tb-btn tb-btn-mini tb-btn-primario" id="mb-btn-novo-membro" title="Cadastrar novo membro na rede">'
+            + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar membro'
+          + '</button>'
         + '</div>'
-        // O recolhivel mora DENTRO da barra do cabecalho, ao lado de CSV e
-        // XLSX: fechado, "Cadastrar membro" e' so' mais uma acao da lista e
-        // nao merece uma linha inteira. Aberto, o CSS o faz ocupar a largura
-        // toda e descer — porque ai ele deixou de ser um botao e virou um
-        // formulario de oito campos.
-        + '<details class="fc-bloco mb-novo">'
-          + '<summary>Cadastrar membro</summary>'
-          + formularioHTML(ctx.temas || [], ctx.projetos || [], iesFixa,
-                           ctx.ies || [])
-        + '</details>'
       + '</div>'
       + recadoHTML()
-      + '<div id="mb-lista">' + listaHTML(membros, iesFixa) + '</div>';
+      + '<div id="mb-lista">' + listaHTML(membros, iesFixa) + '</div>'
+      + '<dialog class="mb-modal" id="mb-modal-cadastro" aria-labelledby="mb-modal-titulo">'
+        + '<div class="mb-modal-caixa">'
+          + '<div class="mb-modal-header">'
+            + '<div>'
+              + '<h3 id="mb-modal-titulo">Cadastrar membro</h3>'
+              + '<span class="mb-modal-subt">Incluir integrante do Comitê Gestor ou coordenações</span>'
+            + '</div>'
+            + '<button type="button" class="mb-modal-fechar" id="mb-btn-fechar-modal" aria-label="Fechar modal">'
+              + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
+            + '</button>'
+          + '</div>'
+          + '<div class="mb-modal-body">'
+            + formularioHTML(ctx.temas || [], ctx.projetos || [], iesFixa, ctx.ies || [])
+          + '</div>'
+        + '</div>'
+      + '</dialog>';
 
     ligarFormulario(host, ctx);
     ligarLista(host, ctx, iesFixa);

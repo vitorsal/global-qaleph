@@ -2072,11 +2072,15 @@ body.has-cg-sidebar {
     padding-left: var(--cg-sidebar-width);
 }
 
-/* Em telas grandes (24" / 1920px+), deixar o conteudo das 6 telas do CAPES-
-   Global preencher toda a area util ao lado da sidebar. Override dos
-   max-width: 1200/1280px que cada tela define individualmente. */
+/* Em telas grandes (24" / 1920px+), o conteudo preenche de forma ampla e
+   centralizada a area util ao lado da sidebar, com max-width generoso (1680px)
+   e mx-auto, evitando vazios laterais ou linhas excessivamente esticadas. */
 body.has-cg-sidebar > main {
-    max-width: none;
+    max-width: 1680px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
 }
 
 /* Respiro lateral uniforme em todas as telas: o conteudo nao encosta na
@@ -2100,19 +2104,19 @@ body.has-cg-sidebar > main {
 }
 
 /* Respiro ampliado: Painel, Dimensoes, Plano de Acao, Orcamento, Pedidos,
-   Relatorios e Instrumentos (`main.cg-main-amplo`).
+   Relatorios, Instrumentos e Estrutura da Rede (`main.cg-main-amplo`).
    Mais recuo lateral em relacao a sidebar e a borda direita, e mais folga
-   interna nos cartoes e entre as secoes. Especificidade (0,2,2) vence tanto
-   o bloco acima quanto os `.tl-main`/`.pn-main`/`.pa-main`/`.rl-main`/`.cp-main`
-   de cada tela, inclusive nos media queries. */
+   interna nos cartoes e entre as secoes. */
 body.has-cg-sidebar > main.cg-main-amplo,
 body.has-cg-sidebar > main.cp-main.cg-main-amplo {
-    max-width: none;
-    margin-left: 0;
-    margin-right: 0;
+    max-width: 1600px;
+    width: 96%;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
     padding-top: 36px;
-    padding-left: 72px;
-    padding-right: 72px;
+    padding-left: 32px;
+    padding-right: 32px;
 }
 main.cg-main-amplo .tl-secao { margin-bottom: 28px; }
 main.cg-main-amplo .tl-card,

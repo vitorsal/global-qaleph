@@ -7,7 +7,7 @@
  * compartilhado (assets/tabela.js) e valem em todas.
  * ============================================================ */
 
-.tl-main { padding: 24px 28px 40px; max-width: 1400px; margin: 0 auto; }
+.tl-main { padding: 24px 28px 40px; max-width: 1680px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 
 .tl-header-row {
     display: flex; justify-content: space-between; align-items: flex-start;
@@ -705,12 +705,14 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
 .cf-restrito p { margin: 0 0 6px; font-size: 13px; line-height: 1.6; color: var(--color-text-mid, #555); max-width: 74ch; }
 .cf-restrito-tec { font-size: 11.5px !important; color: var(--color-text-mid, #999) !important; }
 
-/* ── Configurações: largura e ritmo ─────────────────────────────────────
-   `body.has-cg-sidebar > main` zera o max-width para os paineis encherem
-   monitor grande. Numa tela de formulario e ficha isso vira linha de 1700px:
-   o rotulo de um campo fica a um palmo do valor do campo ao lado, e os botoes
-   da tabela a meia tela do nome da pessoa. */
-body.has-cg-sidebar > main.cf-main { max-width: 1180px; }
+/* ── Configurações / Estrutura da Rede: largura fluida e ritmo ────────── */
+body.has-cg-sidebar > main.cf-main {
+    max-width: 1600px;
+    width: 96%;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
 
 /* Identidade da rede: sigla, nome e estado numa linha so'. Antes eram dois
    campos de dicionario com o MESMO conteudo — rede recem-provisionada tem

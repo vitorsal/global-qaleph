@@ -15,14 +15,14 @@
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
     <link rel="stylesheet" href="/assets/css/telas.css?v=4">
-    <link rel="stylesheet" href="/assets/css/convenios.css?v=3">
+    <link rel="stylesheet" href="/assets/css/convenios.css?v=6">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
     <script defer src="/assets/js/xlsx.js"></script>
-    <script defer src="/assets/js/tabela.js?v=4"></script>
+    <script defer src="/assets/js/tabela.js?v=6"></script>
     <script defer src="/assets/js/cadastro-campos.js"></script>
     <script defer src="/assets/js/callables.js"></script>
     <script defer src="/assets/js/listas.js"></script>
@@ -31,13 +31,10 @@
     <script defer src="/assets/js/mapa-cooperacao.js?v=3"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
-<body>
+<body class="coop-body">
 <main id="conteudo" class="tl-main cg-main-amplo coop-dashboard-main">
-    <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
-    <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
-
     <!-- Barra de Filtros Globais (Topo) -->
-    <section class="tl-secao tl-card coop-barra-filtros" id="coop-barra-filtros" aria-label="Filtros Globais de Cooperação">
+    <section class="coop-barra-filtros sticky top-0 z-30 bg-white border-b shadow-sm" id="coop-barra-filtros" aria-label="Filtros Globais de Cooperação">
         <div class="coop-filtros-controles">
             <div class="coop-filtro-grupo">
                 <label for="coop-filtro-ies">
@@ -85,6 +82,9 @@
             </div>
         </div>
     </section>
+
+    <div id="dm-indicadores" style="display:none;" hidden></div>
+    <div id="dm-diagnostico" style="display:none;" hidden></div>
 
     <!-- Primeira Linha de Visualização (Destaque Principal: 60% Esquerda / 40% Direita) -->
     <div class="coop-grid-linha1">
@@ -164,9 +164,55 @@
 
     <!-- Seção Inferior (Detalhamento): Tabela de Acordos e Convênios -->
     <div id="dm-blocos" class="coop-secao-detalhamento"></div>
+
+    <!-- Modal de Cadastro / Edição de Convênio (Centralizado e Sobreposto) -->
+    <dialog class="mb-modal cv-modal" id="cv-modal-cadastro" aria-labelledby="cv-modal-titulo">
+        <div class="cv-modal-caixa">
+            <header class="cv-modal-header">
+                <div class="cv-modal-header-tit">
+                    <i class="fi fi-rr-document-signed" aria-hidden="true"></i>
+                    <h3 id="cv-modal-titulo">Cadastrar Convênio</h3>
+                </div>
+                <button type="button" class="cv-modal-fechar" id="cv-modal-btn-fechar" aria-label="Fechar modal">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="cv-modal-body" id="cv-modal-corpo"></div>
+        </div>
+    </dialog>
+
+    <!-- Modal de Visualização de Detalhes de Convênio -->
+    <dialog class="mb-modal cv-modal cv-modal-detalhes" id="cv-modal-detalhes" aria-labelledby="cv-modal-det-titulo">
+        <div class="cv-modal-caixa">
+            <header class="cv-modal-header">
+                <div class="cv-modal-header-tit">
+                    <i class="fi fi-rr-eye" aria-hidden="true"></i>
+                    <div>
+                        <h3 id="cv-modal-det-titulo">Detalhes do Convênio</h3>
+                        <span class="cv-modal-subt" id="cv-modal-det-subt"></span>
+                    </div>
+                </div>
+                <button type="button" class="cv-modal-fechar" id="cv-modal-det-btn-fechar" aria-label="Fechar modal">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="cv-modal-body cv-detalhes-body" id="cv-modal-det-corpo"></div>
+            <div class="cv-modal-foot" id="cv-modal-det-foot">
+                <button type="button" class="mb-btn mb-btn-danger" id="cv-det-btn-excluir">
+                    <i class="fi fi-rr-trash" aria-hidden="true"></i> Excluir
+                </button>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="mb-btn mb-btn-secundario" id="cv-det-btn-fechar">Fechar</button>
+                    <button type="button" class="mb-btn mb-btn-primario" id="cv-det-btn-editar">
+                        <i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </dialog>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'cooperacao';</script>
-<script defer src="/assets/js/controllers/dimensao.js?v=3"></script>
+<script defer src="/assets/js/controllers/dimensao.js?v=5"></script>
 </body>
 </html>

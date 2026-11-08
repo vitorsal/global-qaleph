@@ -3283,17 +3283,44 @@ html.darkmode .ioc-badge-ok {
     box-shadow: none !important;
 }
 
-.cf-tabs-card .ioc-tabs-header {
-    background: var(--color-bg, #ffffff);
+.cf-tabs-card .ioc-tabs-header,
+.cf-tabs-header {
+    position: -webkit-sticky;
+    position: sticky;
+    top: var(--cg-topbar-height, 60px);
+    z-index: 100;
+    background: var(--color-bg-card, var(--color-bg, #ffffff));
     border: 1px solid var(--color-border, #cbd5e1);
     border-radius: 10px;
     padding: 16px 20px;
     margin-bottom: 16px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.cf-tabs-header .ioc-tabs-info:empty {
+    display: none;
+}
+
+html.darkmode .cf-tabs-card .ioc-tabs-header,
+html.darkmode .cf-tabs-header {
+    background: var(--color-bg-card, var(--color-bg, #1e1e1e));
+    border-color: var(--color-border, #3e3e42);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 .cf-tab-pane {
-    display: flex;
+    display: none !important;
+}
+
+.cf-tab-pane[hidden],
+.cf-tab-pane:not(.active),
+.cf-tab-pane[style*="display: none"],
+.cf-tab-pane[style*="display:none"] {
+    display: none !important;
+}
+
+.cf-tab-pane.active {
+    display: flex !important;
     flex-direction: column;
     gap: 16px;
 }
@@ -3310,4 +3337,1141 @@ html.darkmode .ioc-badge-ok {
 .cf-rede-collapsible {
     margin-bottom: 16px;
     transition: all 0.25s ease;
+}
+
+/* ── Header discreto em linha única para Vigência da Rede ── */
+.cf-vigencia-wrap {
+    margin-bottom: 14px;
+}
+
+.cf-vigencia-linha {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--color-text-secondary, #475569);
+}
+
+.cf-vigencia-texto {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    color: var(--color-text-secondary, #475569);
+    font-size: 13.5px;
+}
+
+.cf-vigencia-texto strong {
+    font-weight: 600;
+    color: var(--color-text, #0f172a);
+}
+
+.cf-vigencia-btn-editar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    height: 24px;
+    font-size: 11.5px;
+    font-weight: 500;
+    font-family: inherit;
+    border-radius: 5px;
+    border: 1px solid var(--color-border, #cbd5e1);
+    background: var(--color-bg-card, #ffffff);
+    color: var(--color-text, #334155);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cf-vigencia-btn-editar:hover {
+    background: var(--color-surface, #f8fafc);
+    border-color: var(--color-primary, #2E7D32);
+    color: var(--color-primary, #2E7D32);
+}
+
+.cf-vigencia-form-wrap {
+    margin-top: 10px;
+    padding: 16px 20px;
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    max-width: 480px;
+}
+
+.cf-vigencia-form-wrap .mb-linha {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.cf-vigencia-form-wrap label {
+    display: block;
+}
+
+.cf-vigencia-form-wrap label > input,
+.cf-vigencia-form-wrap .fc-data-wrap {
+    display: flex;
+    width: 100%;
+    margin-top: 3px;
+}
+
+html.darkmode .cf-vigencia-linha {
+    color: var(--color-text-mid, #cbd5e1);
+}
+
+html.darkmode .cf-vigencia-texto {
+    color: var(--color-text-muted, #94a3b8);
+}
+
+html.darkmode .cf-vigencia-texto strong {
+    color: var(--color-text, #f1f5f9);
+}
+
+html.darkmode .cf-vigencia-btn-editar {
+    background: var(--color-surface, #252526);
+    border-color: var(--color-border, #3e3e42);
+    color: var(--color-text, #f1f5f9);
+}
+
+html.darkmode .cf-vigencia-btn-editar:hover {
+    border-color: var(--color-primary, #4caf50);
+    color: var(--color-primary, #4caf50);
+}
+
+html.darkmode .cf-vigencia-form-wrap {
+    background: var(--color-surface, #252526);
+    border-color: var(--color-border, #3e3e42);
+}
+
+/* ── Aba 1 (Instituições & Temas): Grid 2 Colunas (50% / 50%) ── */
+#cf-tab-pane-0.cf-tab-pane.active {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+#cf-tab-pane-0[hidden],
+#cf-tab-pane-0[style*="display: none"],
+#cf-tab-pane-0[style*="display:none"] {
+    display: none !important;
+}
+
+#cf-tab-pane-0 > .tl-card,
+#cf-tab-pane-0 > section.tl-card {
+    min-width: 0;
+    padding: 16px 18px !important;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+#cf-tab-pane-0 .tb-cab {
+    margin-bottom: 8px;
+}
+
+#cf-tab-pane-0 .tb-cab-tit h3 {
+    font-size: 15px;
+    margin: 0;
+}
+
+/* Tabelas Compactas com Divisores Sutis em Aba 1 */
+#cf-tab-pane-0 .cf-ies-tabela-wrap,
+#cf-tab-pane-0 .cf-temas-tabela-wrap {
+    margin: 10px 0 2px;
+    border: 1px solid var(--color-border-subtle, rgba(226, 232, 240, 0.8));
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-bg-card, #ffffff);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+#cf-tab-pane-0 .tb-tabela th {
+    padding: 7px 10px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    color: var(--color-text-secondary, #64748b) !important;
+    background: var(--color-background-secondary, #f8fafc) !important;
+    border-bottom: 1px solid var(--color-border-light, #e2e8f0) !important;
+    line-height: 1.3 !important;
+    white-space: nowrap !important;
+}
+
+#cf-tab-pane-0 .tb-tabela td {
+    padding: 6px 10px !important;
+    font-size: 12.5px !important;
+    line-height: 1.35 !important;
+    border-bottom: 1px solid var(--color-border-subtle, rgba(241, 245, 249, 0.85)) !important;
+    vertical-align: middle !important;
+}
+
+#cf-tab-pane-0 .tb-tabela tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+#cf-tab-pane-0 .tb-tabela tbody tr:hover {
+    background: var(--color-surface, rgba(248, 250, 252, 0.8));
+}
+
+#cf-tab-pane-0 .cf-ies-sigla {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+#cf-tab-pane-0 .cf-ies-nome {
+    font-size: 11.5px;
+    color: var(--color-text-muted, #64748b);
+}
+
+#cf-tab-pane-0 .cf-tema-nome {
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+#cf-tab-pane-0 .cf-tema-coord {
+    font-size: 10.5px;
+    padding: 1px 6px;
+}
+
+/* ── Dropdown de 3 pontos verticais (Aba 1: IES e Temas) ── */
+.cf-dropdown-wrap {
+    position: relative;
+    display: inline-flex;
+    justify-content: flex-end;
+    vertical-align: middle;
+}
+
+.cf-dropdown-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-muted, #64748b);
+    cursor: pointer;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cf-dropdown-btn:hover,
+.cf-dropdown-btn[aria-expanded="true"] {
+    background: var(--color-surface, #f1f5f9);
+    border-color: var(--color-border-subtle, #e2e8f0);
+    color: var(--color-text, #0f172a);
+}
+
+.cf-dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 100;
+    min-width: 125px;
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cf-dropdown-menu[hidden] {
+    display: none !important;
+}
+
+.cf-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    color: var(--color-text, #1e293b);
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+.cf-dropdown-item:hover {
+    background: var(--color-surface, #f8fafc);
+    color: var(--color-text, #0f172a);
+}
+
+.cf-dropdown-item i {
+    font-size: 13px;
+    width: 14px;
+    text-align: center;
+}
+
+.cf-dropdown-item-danger {
+    color: var(--color-negative, #dc2626);
+}
+
+.cf-dropdown-item-danger:hover {
+    background: rgba(220, 38, 38, 0.08);
+    color: var(--color-negative, #b91c1c);
+}
+
+/* Evitar corte do menu dropdown pela tabela */
+#cf-tab-pane-0 .cf-ies-tabela-wrap,
+#cf-tab-pane-0 .cf-temas-tabela-wrap,
+#cf-tab-pane-1 .cf-orc-resumo-tabela-wrap,
+#cf-tab-pane-2 .cf-termos-tabela-wrap,
+#cf-tab-pane-2 .cf-reunioes-tabela-wrap,
+#cf-tab-pane-2 #cf-membros .tb-wrap,
+.cf-tab-pane .tb-wrap {
+    overflow: visible !important;
+}
+
+.cf-tab-pane .tb-tabela td {
+    position: relative;
+}
+
+/* Modo escuro para Dropdown */
+html.darkmode .cf-dropdown-btn:hover,
+html.darkmode .cf-dropdown-btn[aria-expanded="true"] {
+    background: var(--color-surface-alt, #2d2d2d);
+    border-color: var(--color-border, #3e3e42);
+    color: var(--color-text, #f1f5f9);
+}
+
+html.darkmode .cf-dropdown-menu {
+    background: var(--color-surface, #252526);
+    border-color: var(--color-border, #3e3e42);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+html.darkmode .cf-dropdown-item {
+    color: var(--color-text, #f1f5f9);
+}
+
+html.darkmode .cf-dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+
+html.darkmode .cf-dropdown-item-danger {
+    color: #ef4444;
+}
+
+html.darkmode .cf-dropdown-item-danger:hover {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+}
+
+@media (max-width: 960px) {
+    #cf-tab-pane-0.cf-tab-pane.active {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Modo escuro para Aba 1 */
+html.darkmode #cf-tab-pane-0 .cf-ies-tabela-wrap,
+html.darkmode #cf-tab-pane-0 .cf-temas-tabela-wrap {
+    border-color: var(--color-border, #334155);
+    background: var(--color-surface, #252526);
+}
+
+html.darkmode #cf-tab-pane-0 .tb-tabela th {
+    background: rgba(255, 255, 255, 0.03) !important;
+    color: #94a3b8 !important;
+    border-bottom-color: var(--color-border, #334155) !important;
+}
+
+html.darkmode #cf-tab-pane-0 .tb-tabela td {
+    border-bottom-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+html.darkmode #cf-tab-pane-0 .tb-tabela tbody tr:hover {
+    background: rgba(255, 255, 255, 0.035);
+}
+
+/* ── Aba 3 (Governança e Comitês): Grid 2 Colunas (50% / 50%) ── */
+#cf-tab-pane-2.cf-tab-pane.active {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 20px !important;
+    align-items: start !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+#cf-tab-pane-2[hidden],
+#cf-tab-pane-2[style*="display: none"],
+#cf-tab-pane-2[style*="display:none"] {
+    display: none !important;
+}
+
+#cf-pane-inst-termos-reunioes,
+.cf-col-termos-reunioes {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 18px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+#cf-pane-inst-termos-reunioes > .tl-card,
+#cf-pane-inst-termos-reunioes > section.tl-card,
+#cf-pane-inst-termos-reunioes > .tl-secao {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 16px 18px !important;
+    box-sizing: border-box !important;
+}
+
+#cf-tab-pane-2 #cf-membros,
+#cf-tab-pane-2 #cf-membros.tl-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 16px 18px !important;
+    box-sizing: border-box !important;
+}
+
+#cf-tab-pane-2 .tb-cab {
+    margin-bottom: 8px;
+}
+
+#cf-tab-pane-2 .tb-cab-tit h3 {
+    font-size: 15px;
+    margin: 0;
+}
+
+/* Tabelas Compactas com Divisores Sutis em Aba 3 */
+#cf-tab-pane-2 .cf-termos-tabela-wrap,
+#cf-tab-pane-2 .cf-reunioes-tabela-wrap,
+#cf-tab-pane-2 #cf-membros .tb-wrap {
+    margin: 10px 0 2px;
+    border: 1px solid var(--color-border-subtle, rgba(226, 232, 240, 0.8));
+    border-radius: 8px;
+    overflow: visible !important;
+    background: var(--color-bg-card, #ffffff);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+#cf-tab-pane-2 .tb-tabela {
+    width: 100% !important;
+}
+
+#cf-tab-pane-2 .tb-tabela th {
+    padding: 7px 10px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    color: var(--color-text-secondary, #64748b) !important;
+    background: var(--color-background-secondary, #f8fafc) !important;
+    border-bottom: 1px solid var(--color-border-light, #e2e8f0) !important;
+    line-height: 1.3 !important;
+    white-space: nowrap !important;
+}
+
+#cf-tab-pane-2 .tb-tabela td {
+    padding: 6px 10px !important;
+    font-size: 12.5px !important;
+    line-height: 1.35 !important;
+    border-bottom: 1px solid var(--color-border-subtle, rgba(241, 245, 249, 0.85)) !important;
+    vertical-align: middle !important;
+}
+
+#cf-tab-pane-2 .tb-tabela tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+#cf-tab-pane-2 .tb-tabela tbody tr:hover {
+    background: var(--color-surface, rgba(248, 250, 252, 0.8));
+}
+
+/* Distribuição equilibrada de colunas em Termo de Outorga e Atas de Reunião */
+.cf-termos-tabela th:first-child,
+.cf-termos-tabela td:first-child {
+    width: auto;
+}
+
+.cf-termos-tabela th:nth-child(2),
+.cf-termos-tabela td:nth-child(2) {
+    width: 170px !important;
+    white-space: nowrap !important;
+}
+
+.cf-reunioes-tabela th:first-child,
+.cf-reunioes-tabela td:first-child {
+    width: 125px !important;
+    white-space: nowrap !important;
+}
+
+.cf-reunioes-tabela th:nth-child(2),
+.cf-reunioes-tabela td:nth-child(2) {
+    width: 125px !important;
+    white-space: nowrap !important;
+}
+
+.cf-reunioes-tabela th:nth-child(3),
+.cf-reunioes-tabela td:nth-child(3) {
+    width: auto;
+}
+
+/* Container vertical para Data da Reunião e Badge */
+.cf-reuniao-data-wrap {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    line-height: 1.2;
+}
+
+.cf-reuniao-data-txt {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text, #0f172a);
+}
+
+.cf-reuniao-badge {
+    font-size: 9.5px !important;
+    padding: 1px 6px !important;
+    border-radius: 9px !important;
+    line-height: 1.3 !important;
+    font-weight: 600 !important;
+    margin: 0 !important;
+    display: inline-block;
+}
+
+.cf-termos-tabela th:last-child,
+.cf-termos-tabela td:last-child,
+.cf-reunioes-tabela th:last-child,
+.cf-reunioes-tabela td:last-child {
+    width: 44px !important;
+    text-align: right !important;
+}
+
+/* Distribuição equilibrada de colunas em Membros da Rede */
+#cf-membros .mb-tabela th:first-child,
+#cf-membros .mb-tabela td:first-child {
+    width: auto;
+    min-width: 180px;
+}
+
+#cf-membros .mb-tabela th:nth-child(2),
+#cf-membros .mb-tabela td:nth-child(2) {
+    width: 210px !important;
+}
+
+#cf-membros .mb-tabela th:nth-child(3),
+#cf-membros .mb-tabela td:nth-child(3) {
+    width: 110px !important;
+}
+
+#cf-membros .mb-tabela th:last-child,
+#cf-membros .mb-tabela td:last-child {
+    width: 44px !important;
+    text-align: right !important;
+}
+
+a.cf-dropdown-item {
+    text-decoration: none !important;
+}
+
+@media (max-width: 960px) {
+    #cf-tab-pane-2.cf-tab-pane.active {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Modo escuro para Aba 3 */
+html.darkmode #cf-tab-pane-2 .cf-termos-tabela-wrap,
+html.darkmode #cf-tab-pane-2 .cf-reunioes-tabela-wrap,
+html.darkmode #cf-tab-pane-2 #cf-membros .tb-wrap {
+    border-color: var(--color-border, #334155);
+    background: var(--color-surface, #252526);
+}
+
+html.darkmode #cf-tab-pane-2 .tb-tabela th {
+    background: rgba(255, 255, 255, 0.03) !important;
+    color: #94a3b8 !important;
+    border-bottom-color: var(--color-border, #334155) !important;
+}
+
+html.darkmode #cf-tab-pane-2 .tb-tabela td {
+    border-bottom-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+html.darkmode #cf-tab-pane-2 .tb-tabela tbody tr:hover {
+    background: rgba(255, 255, 255, 0.035);
+}
+
+/* ── Modais Limpos e Centralizados de Cadastro (Overlay sobreposto) ── */
+dialog.mb-modal,
+dialog.cf-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 12px !important;
+    max-width: 600px !important;
+    width: calc(100% - 32px) !important;
+    max-height: calc(100vh - 48px) !important;
+    background: var(--color-bg-card, #ffffff) !important;
+    color: var(--color-text, #1e293b) !important;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25), 0 4px 12px rgba(15, 23, 42, 0.1) !important;
+    z-index: 1000 !important;
+    overflow: hidden !important;
+}
+
+dialog.mb-modal:not([open]),
+dialog.cf-modal:not([open]) {
+    display: none !important;
+}
+
+dialog.mb-modal[open],
+dialog.cf-modal[open] {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+dialog.mb-modal::backdrop,
+dialog.cf-modal::backdrop {
+    background: rgba(15, 23, 42, 0.55) !important;
+    backdrop-filter: blur(2px) !important;
+}
+
+dialog#cf-modal-orcamento {
+    max-width: 840px !important;
+}
+
+dialog#cf-modal-vigencia {
+    max-width: 480px !important;
+}
+
+dialog#cf-modal-vigencia .cf-modal-body {
+    padding: 20px 24px !important;
+}
+
+dialog#cf-modal-vigencia .mb-linha {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 16px !important;
+    margin-bottom: 8px !important;
+}
+
+dialog#cf-modal-vigencia label {
+    display: block !important;
+}
+
+dialog#cf-modal-vigencia label > input,
+dialog#cf-modal-vigencia .fc-data-wrap {
+    display: flex !important;
+    width: 100% !important;
+    margin-top: 5px !important;
+}
+
+.mb-modal-caixa,
+.cf-modal-caixa {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 48px);
+    width: 100%;
+}
+
+.mb-modal-header,
+.cf-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--color-border-light, #e2e8f0);
+    background: var(--color-background-secondary, #f8fafc);
+}
+
+.mb-modal-header h3,
+.cf-modal-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-main, #0f172a);
+}
+
+.mb-modal-subt,
+.cf-modal-subt {
+    display: block;
+    font-size: 12px;
+    color: var(--color-text-muted, #64748b);
+    margin-top: 2px;
+}
+
+.mb-modal-fechar,
+.cf-modal-fechar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 15px;
+    color: var(--color-text-secondary, #64748b);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.mb-modal-fechar:hover,
+.cf-modal-fechar:hover {
+    background: var(--color-border-subtle, #e2e8f0);
+    color: var(--color-text-main, #0f172a);
+}
+
+.mb-modal-body,
+.cf-modal-body {
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.mb-modal-body .cf-implant-form,
+.cf-modal-body .cf-implant-form {
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.mb-modal-body .cf-implant-form .fc-bloco,
+.cf-modal-body .cf-implant-form .fc-bloco {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.mb-modal-body .cf-implant-form .fc-bloco > summary,
+.cf-modal-body .cf-implant-form .fc-bloco > summary {
+    display: none !important;
+}
+
+.mb-modal-body .mb-form,
+.cf-modal-body .mb-form {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    row-gap: 16px !important;
+    margin-bottom: 0 !important;
+}
+
+.mb-modal-body .fc-grade,
+.cf-modal-body .fc-grade {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+    gap: 16px !important;
+    row-gap: 16px !important;
+}
+
+.mb-modal-body .mb-linha,
+.cf-modal-body .mb-linha {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.mb-modal-body .mb-doc,
+.cf-modal-body .mb-doc {
+    margin-top: 4px;
+    padding: 12px 14px;
+}
+
+.mb-modal-body .mb-acoes,
+.cf-modal-body .mb-acoes,
+.mb-modal-foot,
+.cf-modal-foot {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    margin-top: 14px !important;
+    padding-top: 14px !important;
+    border-top: 1px solid var(--color-border-light, #e2e8f0) !important;
+}
+
+/* Modo escuro dos Modais */
+html.darkmode dialog.mb-modal,
+html.darkmode dialog.cf-modal {
+    background: var(--color-bg-card, #1e293b) !important;
+    color: var(--color-text, #f1f5f9) !important;
+    border: 1px solid var(--color-border, #334155) !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.darkmode .mb-modal-header,
+html.darkmode .cf-modal-header {
+    background: #0f172a !important;
+    border-bottom-color: var(--color-border, #334155) !important;
+}
+
+html.darkmode .mb-modal-header h3,
+html.darkmode .cf-modal-header h3 {
+    color: #f8fafc !important;
+}
+
+html.darkmode .mb-modal-subt,
+html.darkmode .cf-modal-subt {
+    color: #94a3b8 !important;
+}
+
+html.darkmode .mb-modal-fechar,
+html.darkmode .cf-modal-fechar {
+    color: #94a3b8 !important;
+}
+
+html.darkmode .mb-modal-fechar:hover,
+html.darkmode .cf-modal-fechar:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+}
+
+html.darkmode .mb-modal-body .mb-acoes,
+html.darkmode .cf-modal-body .mb-acoes,
+html.darkmode .mb-modal-foot,
+html.darkmode .cf-modal-foot {
+    border-top-color: var(--color-border, #334155) !important;
+}
+
+/* ==========================================================================
+   Agrupamento de Linhas (Row Grouping & Accordion) - Rateio Orçamentário
+   ========================================================================== */
+.cf-orc-resumo-tabela tr.cf-orc-grupo-subcab {
+    background: #f8fafc;
+    border-top: 2px solid var(--color-border-light, #e2e8f0);
+    border-bottom: 1px solid var(--color-border-light, #e2e8f0);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+}
+
+.cf-orc-resumo-tabela tr.cf-orc-grupo-subcab:hover {
+    background: #f1f5f9;
+}
+
+.cf-orc-resumo-tabela tr.cf-orc-grupo-subcab:focus-visible {
+    outline: 2px solid var(--color-primary, #0066cc);
+    outline-offset: -2px;
+}
+
+.cf-orc-resumo-tabela tr.cf-orc-grupo-subcab td {
+    padding: 10px 14px !important;
+    font-size: 13px;
+}
+
+.cf-orc-grupo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.cf-orc-grupo-esquerda {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cf-orc-grupo-seta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: var(--color-text-mid, #64748b);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: rotate(-90deg);
+}
+
+.cf-orc-grupo-subcab.recolhido .cf-orc-grupo-seta,
+.cf-orc-grupo-subcab[aria-expanded="false"] .cf-orc-grupo-seta {
+    transform: rotate(-90deg);
+}
+
+.cf-orc-grupo-subcab:not(.recolhido) .cf-orc-grupo-seta,
+.cf-orc-grupo-subcab[aria-expanded="true"] .cf-orc-grupo-seta {
+    transform: rotate(0deg);
+}
+
+.cf-orc-grupo-icone {
+    font-size: 14px;
+    color: var(--color-primary, #0066cc);
+    display: inline-flex;
+    align-items: center;
+}
+
+.cf-orc-grupo-tit {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-text-title, #1e293b);
+    letter-spacing: -0.01em;
+}
+
+.cf-orc-grupo-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: rgba(0, 102, 204, 0.08);
+    color: var(--color-primary, #0066cc);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.cf-orc-grupo-direita {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cf-orc-grupo-subtotal-rotulo {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-mid, #64748b);
+    font-weight: 500;
+}
+
+.cf-orc-grupo-subtotal-valor {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-title, #0f172a);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Linhas subordinadas ao tema */
+.cf-orc-resumo-tabela tr.cf-orc-linha-item td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--color-border-light, #f1f5f9);
+    transition: background-color 0.1s ease;
+}
+
+.cf-orc-resumo-tabela tr.cf-orc-linha-item:hover td {
+    background: rgba(0, 102, 204, 0.02);
+}
+
+.cf-orc-resumo-tabela tr.cf-orc-linha-item td.cf-orc-celula-ano {
+    padding-left: 28px !important;
+    font-weight: 500;
+    color: var(--color-text, #334155);
+}
+
+/* Dark mode */
+html.darkmode .cf-orc-resumo-tabela tr.cf-orc-grupo-subcab {
+    background: #1e293b;
+    border-top-color: var(--color-border, #334155);
+    border-bottom-color: var(--color-border, #334155);
+}
+
+html.darkmode .cf-orc-resumo-tabela tr.cf-orc-grupo-subcab:hover {
+    background: #253346;
+}
+
+html.darkmode .cf-orc-grupo-seta {
+    color: #94a3b8;
+}
+
+html.darkmode .cf-orc-grupo-tit {
+    color: #f1f5f9;
+}
+
+html.darkmode .cf-orc-grupo-icone {
+    color: #38bdf8;
+}
+
+html.darkmode .cf-orc-grupo-badge {
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+}
+
+html.darkmode .cf-orc-grupo-subtotal-rotulo {
+    color: #94a3b8;
+}
+
+html.darkmode .cf-orc-grupo-subtotal-valor {
+    color: #f8fafc;
+}
+
+html.darkmode .cf-orc-resumo-tabela tr.cf-orc-linha-item td {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+
+html.darkmode .cf-orc-resumo-tabela tr.cf-orc-linha-item:hover td {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+html.darkmode .cf-orc-resumo-tabela tr.cf-orc-linha-item td.cf-orc-celula-ano {
+    color: #cbd5e1;
+}
+
+/* ==========================================================================
+   Layout Fluido e Centralizado (Estrutura da Rede & Containers do Sistema)
+   ========================================================================== */
+body.has-cg-sidebar > main.cf-main,
+body.has-cg-sidebar > main.cg-main-amplo,
+main.cf-main,
+.tl-main.cf-main {
+    width: 96% !important;
+    max-width: 1600px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+    padding-left: 32px !important;
+    padding-right: 32px !important;
+}
+
+@media (min-width: 1280px) {
+    body.has-cg-sidebar > main.cf-main,
+    body.has-cg-sidebar > main.cg-main-amplo,
+    main.cf-main,
+    .tl-main.cf-main {
+        padding-left: 64px !important;
+        padding-right: 64px !important;
+    }
+}
+
+@media (min-width: 1600px) {
+    body.has-cg-sidebar > main.cf-main,
+    body.has-cg-sidebar > main.cg-main-amplo,
+    main.cf-main,
+    .tl-main.cf-main {
+        width: 96% !important;
+        max-width: 1600px !important;
+        padding-left: 64px !important;
+        padding-right: 64px !important;
+    }
+}
+
+@media (max-width: 1024px) {
+    body.has-cg-sidebar > main.cf-main,
+    body.has-cg-sidebar > main.cg-main-amplo,
+    main.cf-main,
+    .tl-main.cf-main {
+        width: 98% !important;
+        padding-left: 24px !important;
+        padding-right: 24px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    body.has-cg-sidebar > main.cf-main,
+    body.has-cg-sidebar > main.cg-main-amplo,
+    main.cf-main,
+    .tl-main.cf-main {
+        width: 100% !important;
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+}
+
+/* Classes Utilitárias de Espaçamento Responsivo */
+.w-\[96\%\] {
+    width: 96% !important;
+}
+.max-w-\[1600px\] {
+    max-width: 1600px !important;
+}
+.mx-auto {
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+.px-8 {
+    padding-left: 32px !important;
+    padding-right: 32px !important;
+}
+@media (min-width: 1280px) {
+    .xl\:px-16 {
+        padding-left: 64px !important;
+        padding-right: 64px !important;
+    }
+}
+
+/* Garante expansão 100% fluida do container de abas */
+#cf-tabs-secao,
+.cf-tabs-card,
+.ioc-tabs-content-wrap {
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Aba 1: Crescimento proporcional das colunas de IES da Rede e Temas Estratégicos */
+#cf-tab-pane-0.cf-tab-pane.active {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 24px !important;
+}
+
+#cf-tab-pane-0 > .tl-card,
+#cf-tab-pane-0 > section.tl-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Aba 2: Card e tabela de rateio ocupam 100% da largura útil */
+#cf-tab-pane-1.cf-tab-pane.active,
+#cf-tab-pane-1 .cf-orc-resumo-card,
+#cf-tab-pane-1 .cf-orc-resumo-tabela-wrap,
+#cf-tab-pane-1 .cf-orc-resumo-tabela {
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+#cf-tab-pane-1 .cf-orc-resumo-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 4px 10px;
+    gap: 20px;
+}
+
+#cf-tab-pane-1 .cf-orc-resumo-info {
+    display: flex;
+    align-items: center;
+    gap: 36px !important;
+}
+
+#cf-tab-pane-1 .cf-orc-resumo-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Aba 3: Governança e Comitês com 2 colunas proporcionais (50% / 50%) */
+#cf-tab-pane-2.cf-tab-pane.active {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 24px !important;
+}
+
+#cf-pane-inst-termos-reunioes,
+#cf-tab-pane-2 #cf-membros {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
 }

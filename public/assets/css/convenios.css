@@ -513,27 +513,62 @@ html.darkmode .cv-btn-primario:hover { background: rgba(78,201,176,0.20); color:
    Dashboard Gerencial — Cooperação e Visibilidade Internacional
    ============================================================ */
 
+/* Layout da Página de Cooperação: remove container pai flutuante que sobrepõe conteúdo */
+body.coop-body.has-cg-sidebar,
+body.has-cg-sidebar:has(.coop-dashboard-main) {
+    padding-top: 0;
+}
+
+body.coop-body.has-cg-sidebar > .top-navbar,
+body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
+    position: static;
+    width: 100%;
+}
+
+@media (min-width: 901px) {
+    body.coop-body.has-cg-sidebar .cg-nav,
+    body.has-cg-sidebar:has(.coop-dashboard-main) .cg-nav {
+        top: 0;
+    }
+}
+
 .coop-dashboard-main {
     display: flex;
     flex-direction: column;
     gap: 18px;
+    padding-top: 16px;
 }
 .coop-dashboard-main > .tl-secao {
     margin-bottom: 0;
 }
 
-/* Barra de Filtros Globais (Topo) */
+/* Barra de Filtros Globais (Topo): Sticky no topo da viewport (top-0 z-30),
+   fundo sólido sem transparência, border-b e shadow-sm */
 .coop-barra-filtros {
     position: -webkit-sticky;
     position: sticky;
-    top: var(--cg-topbar-height, 60px);
-    z-index: 100;
-    padding: 14px 18px;
+    top: 0;
+    z-index: 30;
+    padding: 12px 20px;
+    background-color: var(--color-bg-card, #ffffff);
     background: var(--color-bg-card, #ffffff);
-    border: 1px solid var(--color-border, #e2e8f0);
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    opacity: 1;
+    border: none;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 0;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    margin: 0;
+    width: 100%;
+    box-sizing: border-box;
 }
+
+/* Utilitários Tailwind-like explícitos para o card de filtros */
+.sticky { position: -webkit-sticky; position: sticky; }
+.top-0 { top: 0; }
+.z-30 { z-index: 30; }
+.bg-white { background-color: #ffffff; }
+.border-b { border-bottom: 1px solid var(--color-border, #e2e8f0); }
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
 .coop-filtros-controles {
     display: flex;
     align-items: flex-end;
@@ -626,6 +661,14 @@ html.darkmode .cv-btn-primario:hover { background: rgba(78,201,176,0.20); color:
     padding: 0 12px !important;
     font-size: 12px !important;
     font-weight: 600 !important;
+}
+
+/* Conteúdo inferior (mapa, gráficos e tabelas): passa estritamente por baixo da barra de filtros */
+.coop-grid-linha1,
+.coop-grid-linha2,
+.coop-secao-detalhamento {
+    position: relative;
+    z-index: 1;
 }
 
 /* Primeira Linha: 60% Esquerda (Mapa) / 40% Direita (Evolução Temporal) */
@@ -1197,7 +1240,13 @@ html.darkmode .cv-btn-primario:hover { background: rgba(78,201,176,0.20); color:
 }
 
 /* Dark Mode do Dashboard de Cooperação */
-html.darkmode .coop-barra-filtros,
+html.darkmode .coop-barra-filtros {
+    background-color: var(--color-surface, #1e1e1e) !important;
+    background: var(--color-surface, #1e1e1e) !important;
+    border: none !important;
+    border-bottom: 1px solid var(--color-border, #333333) !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.35) !important;
+}
 html.darkmode .coop-card {
     background: var(--color-surface, #1e1e1e);
     border-color: var(--color-border, #333);
@@ -1257,4 +1306,426 @@ html.darkmode .coop-pais-ativos-tag.enc {
 html.darkmode .coop-cotutela-ppgs {
     background: rgba(2, 132, 199, 0.2);
     color: #7dd3fc;
+}
+
+/* ── Modal de Cadastro e Edição de Convênio (Dialog Box Sobreposto e Centralizado) ── */
+dialog.cv-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    padding: 0 !important;
+    border: 1px solid var(--color-border, #cbd5e1) !important;
+    border-radius: 12px !important;
+    max-width: 720px !important;
+    width: calc(100% - 32px) !important;
+    max-height: calc(100vh - 48px) !important;
+    background: var(--color-surface, #ffffff) !important;
+    color: var(--color-text, #1e293b) !important;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35), 0 4px 16px rgba(15, 23, 42, 0.15) !important;
+    z-index: 1000 !important;
+    overflow: hidden !important;
+}
+
+dialog.cv-modal:not([open]) {
+    display: none !important;
+}
+
+dialog.cv-modal[open] {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+dialog.cv-modal::backdrop {
+    background: rgba(15, 23, 42, 0.65) !important;
+    backdrop-filter: blur(2px) !important;
+}
+
+.cv-modal-caixa {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 48px);
+    width: 100%;
+    overflow: hidden;
+}
+
+.cv-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+    background: var(--color-surface-alt, #f8fafc);
+    flex-shrink: 0;
+}
+
+.cv-modal-header-tit {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cv-modal-header-tit i {
+    font-size: 18px;
+    color: var(--color-primary, #2563eb);
+}
+
+.cv-modal-header h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-text, #0f172a);
+}
+
+.cv-modal-fechar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 15px;
+    color: var(--color-text-secondary, #64748b);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.cv-modal-fechar:hover {
+    background: var(--color-border-subtle, #e2e8f0);
+    color: var(--color-text, #0f172a);
+}
+
+.cv-modal-body {
+    padding: 22px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+}
+
+.cv-modal-body .fc-bloco {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+}
+
+.cv-modal-body .fc-bloco > summary {
+    display: none !important;
+}
+
+.cv-modal-body .fc-form {
+    margin: 0 !important;
+}
+
+.cv-modal-body .mb-acoes {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    margin-top: 20px !important;
+    padding-top: 14px !important;
+    border-top: 1px solid var(--color-border, #e2e8f0) !important;
+}
+
+/* Modo escuro para o modal */
+html.darkmode dialog.cv-modal {
+    background: var(--color-surface, #1e1e1e) !important;
+    border-color: var(--color-border, #333333) !important;
+    color: var(--color-text, #f1f5f9) !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+html.darkmode .cv-modal-header {
+    background: var(--color-surface-alt, #262626);
+    border-color: var(--color-border, #333333);
+}
+
+html.darkmode .cv-modal-header h3 {
+    color: #f1f5f9;
+}
+
+html.darkmode .cv-modal-fechar {
+    color: #94a3b8;
+}
+
+html.darkmode .cv-modal-fechar:hover {
+    background: #334155;
+    color: #f8fafc;
+}
+
+html.darkmode .cv-modal-body .mb-acoes {
+    border-top-color: var(--color-border, #333333) !important;
+}
+
+/* ── Container da Tabela com Rolagem Horizontal Garantida em Ecrãs Menores ── */
+.coop-secao-detalhamento {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.coop-secao-detalhamento .dm-bloco {
+    width: 100%;
+    max-width: 100%;
+}
+
+.coop-secao-detalhamento .tb-corpo {
+    width: 100%;
+    max-width: 100%;
+}
+
+.coop-secao-detalhamento .tb-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+.coop-secao-detalhamento .tb-tabela {
+    width: 100%;
+    min-width: 860px;
+}
+
+/* ── Menu de Contexto de 3 Pontinhos Verticais (⋮) na Tabela ── */
+.tb-dropdown-wrap {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.tb-dropdown-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-secondary, #64748b);
+    cursor: pointer;
+    opacity: 0.85;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.tb-dropdown-btn:hover,
+.tb-dropdown-btn[aria-expanded="true"],
+.tb-tabela tr:hover .tb-dropdown-btn {
+    opacity: 1;
+}
+
+.tb-dropdown-btn:hover,
+.tb-dropdown-btn[aria-expanded="true"] {
+    background: var(--color-surface-alt, #f1f5f9);
+    border-color: var(--color-border, #cbd5e1);
+    color: var(--color-text, #0f172a);
+}
+
+.tb-dropdown-menu {
+    position: fixed;
+    z-index: 9999;
+    min-width: 175px;
+    background: var(--color-surface, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tb-dropdown-menu[hidden] {
+    display: none !important;
+}
+
+.tb-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 7px 11px;
+    border: none;
+    background: transparent;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    color: var(--color-text, #1e293b);
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+.tb-dropdown-item:hover {
+    background: var(--color-surface-alt, #f1f5f9);
+    color: var(--color-text, #0f172a);
+}
+
+.tb-dropdown-item i {
+    font-size: 13px;
+    width: 15px;
+    text-align: center;
+    color: var(--color-text-secondary, #64748b);
+}
+
+.tb-dropdown-item:hover i {
+    color: currentColor;
+}
+
+.tb-dropdown-item-danger {
+    color: var(--color-negative, #dc2626) !important;
+}
+
+.tb-dropdown-item-danger i {
+    color: var(--color-negative, #dc2626) !important;
+}
+
+.tb-dropdown-item-danger:hover {
+    background: rgba(220, 38, 38, 0.08) !important;
+    color: var(--color-negative, #b91c1c) !important;
+}
+
+/* ── Modal de Detalhes do Convênio ── */
+.cv-modal-detalhes {
+    max-width: 640px !important;
+}
+
+.cv-det-chips {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.cv-det-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 18px;
+}
+
+.cv-det-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cv-det-item-full {
+    grid-column: 1 / -1;
+}
+
+.cv-det-rotulo {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-secondary, #64748b);
+}
+
+.cv-det-valor {
+    font-size: 13.5px;
+    color: var(--color-text, #0f172a);
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.cv-det-destaque {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--color-primary, #2563eb);
+}
+
+.cv-det-desc {
+    padding: 12px 14px;
+    background: var(--color-surface-alt, #f8fafc);
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--color-text, #334155);
+    white-space: pre-wrap;
+    max-height: 140px;
+    overflow-y: auto;
+}
+
+.cv-modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px;
+    border-top: 1px solid var(--color-border, #e2e8f0);
+    background: var(--color-surface-alt, #f8fafc);
+    flex-shrink: 0;
+}
+
+.cv-modal-subt {
+    display: block;
+    font-size: 12px;
+    color: var(--color-text-secondary, #64748b);
+    margin-top: 2px;
+}
+
+/* Modo escuro para Menu e Modal de Detalhes */
+html.darkmode .tb-dropdown-btn:hover,
+html.darkmode .tb-dropdown-btn[aria-expanded="true"] {
+    background: var(--color-surface-alt, #2d2d2d);
+    border-color: var(--color-border, #3e3e42);
+    color: var(--color-text, #f1f5f9);
+}
+
+html.darkmode .tb-dropdown-menu {
+    background: var(--color-surface, #1e1e1e);
+    border-color: var(--color-border, #3e3e42);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7);
+}
+
+html.darkmode .tb-dropdown-item {
+    color: var(--color-text, #e2e8f0);
+}
+
+html.darkmode .tb-dropdown-item:hover {
+    background: var(--color-surface-alt, #2a2a2a);
+    color: #ffffff;
+}
+
+html.darkmode .tb-dropdown-item i {
+    color: #94a3b8;
+}
+
+html.darkmode .tb-dropdown-item-danger {
+    color: #f87171 !important;
+}
+
+html.darkmode .tb-dropdown-item-danger i {
+    color: #f87171 !important;
+}
+
+html.darkmode .tb-dropdown-item-danger:hover {
+    background: rgba(239, 68, 68, 0.15) !important;
+    color: #fca5a5 !important;
+}
+
+html.darkmode .cv-det-desc {
+    background: var(--color-surface-alt, #262626);
+    border-color: var(--color-border, #333333);
+    color: #e2e8f0;
+}
+
+html.darkmode .cv-modal-foot {
+    background: var(--color-surface-alt, #262626);
+    border-color: var(--color-border, #333333);
+}
+
+html.darkmode .cv-det-rotulo {
+    color: #94a3b8;
+}
+
+html.darkmode .cv-det-valor {
+    color: #f1f5f9;
 }

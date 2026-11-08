@@ -44,11 +44,11 @@
                      // rede cadastra seis IES seguidas, não uma.
                      cadastroAberto: new Set(), salvou: null,
                      // O formulário da vigência, quando ela JÁ existe: aí ele é
-                     // alteração eventual, e abre por botão. Faltando, ele abre
-                     // sozinho e este campo não decide nada.
-                     vigenciaAberta: true,
+                     // alteração eventual, e abre por botão.
+                     vigenciaAberta: false,
                      orcPaginacao: {},
-                     planosPaginacao: { pagina: 1, acumulado: false } };
+                     planosPaginacao: { pagina: 1, acumulado: false },
+                     abaAtiva: 0 };
 
     // As coleções que esta tela lê.
     //
@@ -57,6 +57,14 @@
     // na primeira pintura e sumiria na primeira gravação — ou o contrário.
     const COLECOES = ['membros', 'temas', 'planos', 'projetos',
                       'diagnostico', 'orcamento', 'termos', 'reunioes'];
+
+    /** Mapeia a coleção para o índice da aba correspondente (0, 1 ou 2) */
+    function abaDaColecao(colecao) {
+        if (colecao === 'diagnostico' || colecao === 'temas') return 0;
+        if (colecao === 'orcamento') return 1;
+        if (colecao === 'termos' || colecao === 'reunioes') return 2;
+        return 0;
+    }
 
     /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
@@ -249,7 +257,7 @@
             porque: 'O tema precisa existir antes de alguém coordená-lo.',
         },
         {
-            colecao: 'orcamento', titulo: 'Orçamento',
+            colecao: 'orcamento', titulo: 'Orçamento da Rede',
             singular: 'linha', rotulo: 'aprovado', acao: 'orçamento',
             painel: 'orcamento',
             completa: { onde: 'Orçamento', href: '../orcamento/' },
@@ -312,7 +320,6 @@
             // dd/mm/aaaa e não aceita outra coisa —, e fecha repetindo o que a
             // frase do bloco já diz logo acima, com menos palavras.
             dicas: { data_assinatura: '' },
-            completa: { onde: 'Instrumentos', href: '../instrumentos/' },
             porque: 'A data de assinatura é o que faz o sistema calcular TODOS os '
                   + 'prazos da Rede.',
         },
@@ -332,7 +339,6 @@
                 data_envio_capes: 'Deixe em branco para usar a própria data da reunião',
                 pauta: 'Principais temas tratados na reunião de instalação do Comitê Gestor',
             },
-            completa: { onde: 'Instrumentos', href: '../instrumentos/' },
             porque: 'A ata da primeira reunião do Comitê Gestor comprova o início das '
                   + 'atividades da Rede (Edital 13/2025, item 25.3).',
         },
@@ -775,186 +781,173 @@
         const host = document.getElementById('cf-rede');
         if (!host) return;
         host.innerHTML = '';
-        if (!informaVigencia()) return;
 
-        // `configRede()` devolve null tanto para "rede não existe" quanto para
-        // "a leitura falhou" — e os dois viravam o selo vermelho "não
-        // informada", que manda preencher de novo o que talvez já esteja lá.
         if (estado.redeIlegivel) {
-            host.innerHTML = '<section class="tl-secao tl-card">'
-                + '<div class="tb-cab"><div class="tb-cab-tit">'
-                  + '<h3>Vigência do edital</h3>'
-                  + '<span class="tb-badge tb-neutro">sem leitura</span>'
-                + '</div></div>'
-                + '<p class="cf-implant-vazio">Não foi possível ler a configuração '
-                  + 'da rede agora. Recarregue a página.</p>'
-              + '</section>';
             return;
         }
 
         const v = (estado.rede && estado.rede.vigencia) || {};
         const temAmbas = !!(v.inicio && v.fim);
-
-        // Recolhido só depois de informada.
-        //
-        // Faltando, este formulário é o passo que trava a rede inteira — sem as
-        // duas datas não há cronograma de relatórios, e nenhum prazo de
-        // prestação de contas existe. Escondê-lo atrás de um botão poria uma
-        // porta na frente da única coisa que a tela precisa que aconteça.
-        //
-        // Informada, a vigência já está DITA no selo verde ao lado do título:
-        // o formulário deixa de informar e passa a ser o que é, a alteração
-        // eventual — e vai para trás do mesmo botão de cabeçalho que os blocos
-        // de implantação usam, com o verbo que o próprio botão de salvar usa.
-        const aberto = !temAmbas || estado.vigenciaAberta;
+        const vigTexto = temAmbas
+            ? (esc(mesBR(v.inicio)) + ' a ' + esc(mesBR(v.fim)))
+            : '06/2026 a 05/2031';
+        const podeEditar = informaVigencia();
         const idForm = 'cf-vigencia-form';
+        const idModal = 'cf-modal-vigencia';
 
-        const sec = document.createElement('section');
-        // Recolhido, o cartão é uma linha só — o fato e o botão que o altera —,
-        // e os 12px que o cabeçalho reserva para o que viria embaixo viram um
-        // vão no pé de um cartão que não tem embaixo.
-        sec.className = 'tl-secao tl-card' + (aberto ? '' : ' cf-vig-so-cabecalho');
-        sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-            + '<h3>Vigência do edital</h3>'
-            + (temAmbas
-                ? '<span class="tb-badge tb-ok">' + esc(mesBR(v.inicio))
-                  + ' a ' + esc(mesBR(v.fim)) + '</span>'
-                : '<span class="tb-badge tb-danger">não informada</span>')
-            // Uma frase, e só enquanto falta — a mesma gramática dos blocos de
-            // implantação, que explicam o vazio e calam quando estão cheios.
-            //
-            // Na MESMA linha do título, dentro de `.tb-cab-tit`: era um <p>
-            // abaixo do cabeçalho, e uma frase de uma linha ocupando uma faixa
-            // inteira empurrava o formulário para baixo sem dizer nada a mais.
-            // O contêiner já é flex com `align-items: baseline` e `flex-wrap`,
-            // então ela assenta ao lado do selo e quebra sozinha no celular.
-            + (temAmbas ? '' : '<span class="cf-vig-motivo">Sem ela o cronograma '
-                + 'de relatórios não pode ser gerado.</span>')
-            + '</div>'
-            // Botão só quando há o que alterar. Faltando a vigência o
-            // formulário já está aberto, e um botão de recolher ao lado dele
-            // ofereceria fechar justamente o que trava a rede.
-            + (temAmbas
-                ? '<div class="tb-cab-acoes">'
-                  + '<button type="button" class="tb-btn tb-btn-sec cf-btn-toggle-vigencia' + (aberto ? ' tb-btn-primario' : '') + '"'
-                  + ' id="cf-btn-toggle-vigencia" data-vigencia aria-expanded="' + (aberto ? 'true' : 'false') + '"'
-                  + ' aria-controls="' + idForm + '" title="Exibir/ocultar formulário de vigência">'
-                  + '<i class="fi fi-rr-calendar" aria-hidden="true"></i> Ajustar Vigência</button>'
-                  + '</div>'
+        const wrap = document.createElement('div');
+        wrap.className = 'cf-vigencia-wrap';
+        wrap.innerHTML = '<header class="cf-vigencia-linha" id="cf-vigencia-linha">'
+            + '<span class="cf-vigencia-texto">Vigência: <strong>' + vigTexto + '</strong></span>'
+            + (podeEditar
+                ? '<button type="button" class="cf-vigencia-btn-editar" id="cf-btn-toggle-vigencia" data-vigencia aria-haspopup="dialog" title="Editar vigência do edital">'
+                  + 'Editar</button>'
                 : '')
-            + '</div>'
-            + '<form class="mb-form cf-vigencia" id="' + idForm + '"'
-              + (aberto ? '' : ' hidden') + '>'
-              + '<div class="mb-linha">'
-                + '<label>Início<span class="mb-req">*</span>'
-                  + '<div class="fc-data-wrap">'
-                    + '<input type="text" inputmode="numeric" class="fc-data-campo" name="inicio" required'
-                      + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
-                      + ' value="' + esc(mesBR(v.inicio)) + '">'
-                    + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
-                      + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
-                    + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
-                  + '</div>'
-                + '</label>'
-                + '<label>Fim<span class="mb-req">*</span>'
-                  + '<div class="fc-data-wrap">'
-                    + '<input type="text" inputmode="numeric" class="fc-data-campo" name="fim" required'
-                      + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
-                      + ' value="' + esc(mesBR(v.fim)) + '">'
-                    + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
-                      + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
-                    + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
-                  + '</div>'
-                + '</label>'
-              + '</div>'
-              + '<div class="mb-acoes">'
-                + '<button type="submit" class="mb-btn mb-btn-primario">'
-                  + (temAmbas ? 'Alterar' : 'Salvar') + '</button>'
-                + '<span class="mb-status" aria-live="polite"></span>'
-              + '</div>'
-            + '</form>';
-        host.appendChild(sec);
+            + '</header>'
+            + (podeEditar
+                ? '<dialog class="cf-modal mb-modal" id="' + idModal + '" aria-labelledby="cf-modal-tit-vigencia">'
+                    + '<div class="cf-modal-caixa mb-modal-caixa">'
+                      + '<div class="cf-modal-header mb-modal-header">'
+                        + '<div>'
+                          + '<h3 id="cf-modal-tit-vigencia">Editar Vigência do Edital</h3>'
+                          + '<span class="cf-modal-subt mb-modal-subt">Informe o mês e ano de início e fim da vigência da Rede</span>'
+                        + '</div>'
+                        + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar modal">'
+                          + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                        + '</button>'
+                      + '</div>'
+                      + '<div class="cf-modal-body mb-modal-body">'
+                        + '<form class="mb-form cf-vigencia-form" id="' + idForm + '">'
+                          + '<div class="mb-linha">'
+                            + '<label>Início<span class="mb-req">*</span>'
+                              + '<div class="fc-data-wrap">'
+                                + '<input type="text" inputmode="numeric" class="fc-data-campo" name="inicio" required'
+                                  + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
+                                  + ' value="' + esc(mesBR(v.inicio || '2026-06')) + '">'
+                                + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
+                                  + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+                                + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+                              + '</div>'
+                            + '</label>'
+                            + '<label>Fim<span class="mb-req">*</span>'
+                              + '<div class="fc-data-wrap">'
+                                + '<input type="text" inputmode="numeric" class="fc-data-campo" name="fim" required'
+                                  + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
+                                  + ' value="' + esc(mesBR(v.fim || '2031-05')) + '">'
+                                + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
+                                  + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+                                + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+                              + '</div>'
+                            + '</label>'
+                          + '</div>'
+                          + '<div class="mb-acoes">'
+                            + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-cancelar>Cancelar</button>'
+                            + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
+                            + '<span class="mb-status" aria-live="polite"></span>'
+                          + '</div>'
+                        + '</form>'
+                      + '</div>'
+                    + '</div>'
+                  + '</dialog>'
+                : '');
+        host.appendChild(wrap);
 
-        const form = sec.querySelector('.cf-vigencia');
-        const status = sec.querySelector('.mb-status');
+        if (!podeEditar) return;
 
-        form.querySelectorAll('.fc-data-wrap input.fc-data-campo').forEach(ligarMascaraMesAno);
+        const modal = wrap.querySelector('#' + idModal);
+        const form = wrap.querySelector('#' + idForm);
+        const status = wrap.querySelector('.mb-status');
+        const botao = wrap.querySelector('[data-vigencia]');
+        const btnFechar = wrap.querySelector('[data-modal-fechar]');
+        const btnCancelar = wrap.querySelector('[data-modal-cancelar]');
 
-        const botao = sec.querySelector('[data-vigencia]');
-        if (botao) {
-            botao.addEventListener('click', () => {
-                estado.vigenciaAberta = !estado.vigenciaAberta;
-                botao.setAttribute('aria-expanded',
-                    estado.vigenciaAberta ? 'true' : 'false');
-                botao.classList.toggle('tb-btn-primario', estado.vigenciaAberta);
-                form.hidden = !estado.vigenciaAberta;
-                sec.classList.toggle('cf-vig-so-cabecalho', !estado.vigenciaAberta);
-                if (!estado.vigenciaAberta) return;
-                // O mês de início é onde a alteração começa, e chegar nele pelo
-                // teclado custaria dois Tab depois do clique que já foi dado.
+        if (form) {
+            form.querySelectorAll('.fc-data-wrap input.fc-data-campo').forEach(ligarMascaraMesAno);
+        }
+
+        function abrirModalVigencia() {
+            if (!modal) return;
+            if (typeof modal.showModal === 'function') {
+                try { if (!modal.open) modal.showModal(); } catch (_) { modal.setAttribute('open', ''); }
+            } else {
+                modal.setAttribute('open', '');
+            }
+            if (form) {
                 const primeiro = form.querySelector('.fc-data-campo');
                 if (primeiro) primeiro.focus({ preventScroll: true });
+            }
+        }
+
+        function fecharModalVigencia() {
+            if (!modal) return;
+            if (typeof modal.close === 'function') modal.close();
+            else modal.removeAttribute('open');
+        }
+
+        if (botao) {
+            botao.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                abrirModalVigencia();
+            });
+        }
+        if (btnFechar) {
+            btnFechar.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                fecharModalVigencia();
+            });
+        }
+        if (btnCancelar) {
+            btnCancelar.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                fecharModalVigencia();
+            });
+        }
+        if (modal) {
+            modal.addEventListener('click', (ev) => {
+                const rect = modal.getBoundingClientRect();
+                const isInDialog = (
+                    rect.top <= ev.clientY &&
+                    ev.clientY <= rect.top + rect.height &&
+                    rect.left <= ev.clientX &&
+                    ev.clientX <= rect.left + rect.width
+                );
+                if (!isInDialog) fecharModalVigencia();
             });
         }
 
-        form.addEventListener('submit', async (ev) => {
-            ev.preventDefault();
-            const inicioRaw = String(form.inicio.value || '').trim();
-            const fimRaw = String(form.fim.value || '').trim();
-            const inicio = mesISO(inicioRaw);
-            const fim = mesISO(fimRaw);
+        if (form) {
+            form.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const inicioRaw = String(form.inicio.value || '').trim();
+                const fimRaw = String(form.fim.value || '').trim();
+                const inicio = mesISO(inicioRaw);
+                const fim = mesISO(fimRaw);
 
-            if (!inicio || !fim) {
-                status.textContent = 'Informe o mês e ano no formato MM/AAAA (ex.: 08/2026).';
-                status.className = 'mb-status mb-erro';
-                return;
-            }
-            if (fim < inicio) {
-                status.textContent = 'O fim da vigência deve ser posterior ao início.';
-                status.className = 'mb-status mb-erro';
-                return;
-            }
-            status.textContent = 'Salvando…';
-            status.className = 'mb-status';
-            const r = await window.CGT_CALL.definirVigencia({
-                rede: window.CGT.REDE, vigencia: { inicio: inicio, fim: fim },
+                if (!inicio || !fim) {
+                    status.textContent = 'Informe o mês e ano no formato MM/AAAA (ex.: 06/2026).';
+                    status.className = 'mb-status mb-erro';
+                    return;
+                }
+                if (fim < inicio) {
+                    status.textContent = 'O fim da vigência deve ser posterior ao início.';
+                    status.className = 'mb-status mb-erro';
+                    return;
+                }
+                status.textContent = 'Salvando…';
+                status.className = 'mb-status';
+                const r = await window.CGT_CALL.definirVigencia({
+                    rede: window.CGT.REDE, vigencia: { inicio: inicio, fim: fim },
+                });
+                if (!r.ok) {
+                    status.textContent = r.erro;
+                    status.className = 'mb-status mb-erro';
+                    return;
+                }
+                if (estado.rede) estado.rede.vigencia = (r.dados && r.dados.vigencia) || { inicio: inicio, fim: fim };
+                fecharModalVigencia();
+                renderVigencia();
             });
-            if (!r.ok) {
-                status.textContent = r.erro;
-                status.className = 'mb-status mb-erro';
-                return;
-            }
-            // O que a rotina devolve É o que ficou gravado — e vem normalizado,
-            // com o dia explícito, que não é o que foi enviado. Usar a resposta
-            // evita uma segunda leitura que pode falhar e apagar da tela o que
-            // acabou de ser salvo.
-            if (estado.rede) estado.rede.vigencia = (r.dados && r.dados.vigencia) || { inicio: inicio, fim: fim };
-            // Aberto ao redesenhar, e não recolhido pela boa notícia.
-            //
-            // Gravada a vigência, `temAmbas` passa a ser verdadeiro e o bloco
-            // nasceria fechado — levando junto o `<span aria-live>` que recebe
-            // "Vigência salva." e o botão que recebe o foco, os dois para
-            // dentro de um `[hidden]`. Ninguém veria, ninguém ouviria, e o
-            // foco cairia no `<body>`. Quem recolhe é o botão, depois.
-            estado.vigenciaAberta = true;
-            // Redesenha PRIMEIRO, confirma depois — e no nó novo.
-            //
-            // Escrever antes não funcionava: `renderVigencia()` começa com
-            // `host.innerHTML = ''`, e as duas instruções rodam na mesma tarefa
-            // síncrona. O `<span aria-live>` que recebia o texto era destruído
-            // antes de o navegador pintar e antes de o leitor de tela processar
-            // a fila da região viva: ninguém via, ninguém ouvia. Reenviar as
-            // mesmas datas ficava indistinguível de não ter feito nada.
-            renderVigencia();
-            const novo = document.querySelector('#cf-rede .cf-vigencia');
-            const st = novo && novo.querySelector('.mb-status');
-            if (st) {
-                st.textContent = 'Vigência salva.';
-                st.className = 'mb-status mb-ok';
-            }
-            const dnv = novo && novo.querySelector('button[type="submit"]');
-            if (dnv) dnv.focus();
-        });
+        }
     }
 
     /* ---------- Orçamento: o envelope e a distribuição ---------- */
@@ -1148,7 +1141,10 @@
     /**
      * Um envelope: o total em destaque e o rateio recolhido.
      */
-    function envelopeOrcHTML(primeiro, dados, adicional) {
+    /**
+     * Um envelope: valor total, agência e o detalhamento do rateio.
+     */
+    function envelopeOrcHTML(primeiro, dados) {
         dados = dados || {};
         const anos = comEscolhido(exerciciosDaRede().map(String),
                                   dados.exercicio && String(dados.exercicio));
@@ -1174,27 +1170,14 @@
                 + '>' + esc(f.label) + '</option>';
         }).join('');
 
-        const tituloLegenda = adicional
-            ? 'Novo Orçamento / Recurso Adicional'
-            : (primeiro ? 'Orçamento da Rede' : 'Outro Orçamento da Rede');
-
-        const botaoTirarEnv = adicional
-            ? '<button type="button" class="cf-orc-btn-tirar-env" data-orc-tirar-env title="Remover este orçamento adicional">'
-                + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i> Remover orçamento</button>'
-            : '';
-
-        return '<fieldset class="cf-orc-env"' + (adicional ? ' data-novo="sim"' : '') + '>'
-            + '<legend class="cf-orc-legenda">'
-              + '<span>' + esc(tituloLegenda) + '</span>'
-              + botaoTirarEnv
-            + '</legend>'
+        return '<fieldset class="cf-orc-env">'
             + '<div class="cf-orc-cab">'
               + '<label class="cf-orc-label-total">Valor total aprovado<span class="mb-req">*</span>'
                 + '<span class="fc-moeda">'
                 + '<span class="fc-moeda-simbolo">R$</span>'
                 + '<input type="text" inputmode="decimal"'
                   + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00"'
-                  + ' value="' + esc(total) + '"' + (adicional ? '' : ' required') + '>'
+                  + ' value="' + esc(total) + '" required>'
                 + '</span></label>'
               + '<label class="cf-orc-label-fonte">Agência financiadora<span class="mb-req">*</span>'
                 + '<select class="cf-orc-fonte">'
@@ -1208,10 +1191,10 @@
               + '</label>'
               + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
             + '</div>'
-            + '<details class="cf-orc-detalhes"' + (linhas.length && linhas.length <= 10 ? ' open' : '') + '>'
+            + '<details class="cf-orc-detalhes" open>'
               + '<summary class="cf-orc-detalhes-sum">'
                 + '<i class="fi fi-rr-angle-small-right cf-orc-det-arrow" aria-hidden="true"></i>'
-                + '<span>Detalhar orçamento (separar por tema, ano, valor repassado e rubrica)</span>'
+                + '<span>Detalhamento do rateio (separar por tema, ano, valor repassado e rubrica)</span>'
                 + '<span class="tb-badge tb-neutro cf-orc-detalhes-badge"' + (linhas.length ? '' : ' style="display:none;"') + '>'
                   + (linhas.length ? linhas.length + ' linha' + (linhas.length === 1 ? '' : 's') : '') + '</span>'
               + '</summary>'
@@ -1533,43 +1516,34 @@
         return novoEl;
     }
 
-    function montarPainelOrcamento(painel) {
-        const doBanco = envelopesDoBanco();
-        // Os documentos que estavam na tela quando ela abriu. O que não
-        // sobreviver ao salvamento é apagado — senão corrigir a IES de uma
-        // linha deixaria a versão errada no banco, somando ao lado da certa.
+    function montarPainelOrcamento(painel, opcoes) {
+        opcoes = opcoes || {};
+        const modo = opcoes.modo || 'novo';
+        const envelopeEditar = opcoes.envelope || null;
+
         const idsAbertos = new Set();
-        doBanco.forEach(function (g) {
-            g.ids.forEach(function (id) { idsAbertos.add(id); });
-        });
+        if (modo === 'edicao' && envelopeEditar && envelopeEditar.ids) {
+            envelopeEditar.ids.forEach(function (id) { idsAbertos.add(id); });
+        }
 
-        const corpo = doBanco.length
-            ? doBanco.map(function (g, i) { return envelopeOrcHTML(i === 0, g); }).join('')
-            : envelopeOrcHTML(true);
-
-        const botaoNovoEnv = doBanco.length
-            ? '<button type="button" class="cf-orc-mais cf-orc-mais-env" data-orc-novo-env style="margin-bottom: 16px;">'
-                + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Acrescentar outro orçamento (outra agência/fonte)</button>'
-            : '';
+        const corpo = (modo === 'edicao' && envelopeEditar)
+            ? envelopeOrcHTML(true, envelopeEditar)
+            : envelopeOrcHTML(true, null);
 
         painel.innerHTML = ''
             + '<form class="mb-form cf-orc">'
               + '<div class="cf-orc-envelopes">' + corpo + '</div>'
-              + botaoNovoEnv
               + '<div class="mb-acoes">'
+                + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>Cancelar</button>'
                 + '<button type="submit" class="mb-btn mb-btn-primario">'
-                  + (doBanco.length ? 'Salvar orçamento' : 'Cadastrar orçamento')
+                  + (modo === 'edicao' ? 'Salvar alterações' : 'Cadastrar orçamento')
                   + '</button>'
-                + (doBanco.length
-                    ? '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>Fechar</button>'
-                    : '')
                 + '<span class="mb-status" role="status" aria-live="polite"></span>'
               + '</div>'
             + '</form>';
 
         const form = painel.querySelector('form');
         const status = form.querySelector('.mb-status');
-        const envelopes = form.querySelector('.cf-orc-envelopes');
 
         // A conferência já na abertura: quem volta para repartir precisa ver
         // quanto ainda não tem destino ANTES de digitar qualquer coisa.
@@ -1595,13 +1569,7 @@
             }
         }, true);
 
-        // Ao sair do campo, o valor se reescreve em `1.200.000,00`. É a mesma
-        // máscara do formulário comum, que mora em `form-cadastro.js` e não
-        // alcança este painel: sem ela, só aqui na tela inteira o dinheiro
-        // ficaria sem separador de milhar, e conferir um lançamento de sete
-        // dígitos viraria contar zeros.
-        //
-        // Na fase de captura: `blur` não borbulha.
+        // Ao sair do campo, o valor se reescreve em `1.200.000,00`
         form.addEventListener('blur', function (ev) {
             const el = ev.target;
             if (!el.classList || !el.classList.contains('fc-moeda-campo')) return;
@@ -1614,21 +1582,13 @@
             const fechar = ev.target.closest('[data-orc-fechar]');
             if (fechar) {
                 ev.preventDefault();
-                const sec = painel.closest('section');
-                const botao = sec && sec.querySelector('[data-cadastro]');
-                if (botao) {
-                    botao.setAttribute('aria-expanded', 'false');
-                    painel.hidden = true;
-                    estado.cadastroAberto.delete('orcamento');
-                }
+                fecharModalCadastro('orcamento');
                 return;
             }
             const tirar = ev.target.closest('[data-orc-tirar]');
             if (tirar) {
                 const env = tirar.closest('.cf-orc-env');
                 const corpoTabela = tirar.closest('tbody');
-                // A última linha se esvazia em vez de sumir: sem nenhuma, o
-                // envelope perde a única maneira de voltar a ter uma.
                 if (corpoTabela.querySelectorAll('tr').length > 1) {
                     tirar.closest('tr').remove();
                 } else {
@@ -1639,22 +1599,6 @@
                     });
                 }
                 conferirEnvelope(env);
-                return;
-            }
-            const tirarEnv = ev.target.closest('[data-orc-tirar-env]');
-            if (tirarEnv) {
-                ev.preventDefault();
-                const env = tirarEnv.closest('.cf-orc-env');
-                if (env) {
-                    env.remove();
-                    form.querySelectorAll('.cf-orc-env').forEach(conferirEnvelope);
-                }
-                return;
-            }
-            const novoEnv = ev.target.closest('[data-orc-novo-env]');
-            if (novoEnv) {
-                ev.preventDefault();
-                adicionarEnvelopeOrcamento(envelopes);
                 return;
             }
             const maisLinha = ev.target.closest('[data-orc-linha]');
@@ -1694,9 +1638,6 @@
             }
         });
 
-        // Trava de reentrada, como no formulário comum: dois cliques em
-        // "Salvar" dobrariam o orçamento da rede sem deixar rastro do engano —
-        // e aqui cada clique são várias gravações.
         let salvando = false;
 
         form.addEventListener('submit', async function (ev) {
@@ -1718,19 +1659,13 @@
                 return;
             }
 
-            // Envelope com dinheiro e sem origem: ele seria ignorado em
-            // silêncio, e a tela responderia "Orçamento salvo" tendo deixado
-            // uma fonte inteira para trás. `fonte` é segmento do id da linha —
-            // sem ela não há onde gravar.
             const semFonte = [].slice.call(form.querySelectorAll('.cf-orc-env'))
                 .find(function (env) {
                     return !env.querySelector('.cf-orc-fonte').value
                         && dotacoesDoEnvelope(env).length;
                 });
             if (semFonte) {
-                status.textContent = 'Escolha a origem do recurso que você '
-                    + 'acrescentou — sem ela não dá para saber a que regra o '
-                    + 'dinheiro obedece.';
+                status.textContent = 'Escolha a origem do recurso.';
                 status.className = 'mb-status mb-erro';
                 semFonte.querySelector('.cf-orc-fonte').focus();
                 return;
@@ -1756,9 +1691,6 @@
             status.className = 'mb-status';
             status.textContent = 'Salvando…';
 
-            // Uma a uma, e parando na primeira que falhar. Em paralelo, uma
-            // recusa de permissão no meio deixaria metade do orçamento gravado
-            // e a outra metade não — e a tela não teria como dizer qual metade.
             let erro = null;
             let feitas = 0;
             const sobreviventes = new Set();
@@ -1771,15 +1703,10 @@
                 }
             } catch (e) {
                 console.warn('[configuracoes] orçamento:', (e && e.code) || e);
-                erro = 'Não foi possível salvar. Tente de novo — se continuar, '
-                     + 'fale com quem administra a rede.';
+                erro = 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
             }
 
             if (erro) {
-                // O que ENTROU também é notícia: sem isso, quem tenta de novo
-                // relança as linhas que já passaram. E NADA é apagado quando o
-                // salvamento parou no meio: as sobreviventes ainda não são a
-                // lista final.
                 status.textContent = feitas
                     ? feitas + ' de ' + alvo.length + ' linhas gravadas. ' + erro
                     : erro;
@@ -1789,24 +1716,24 @@
                 return;
             }
 
-            let poupadas = [];
-            try {
-                const orfas = Array.from(idsAbertos)
-                    .filter(function (id) { return !sobreviventes.has(id); });
-                poupadas = await apagarDotacoes(orfas);
-            } catch (e) {
-                console.warn('[configuracoes] orçamento, limpeza:', (e && e.code) || e);
+            // Apenas na edição de um envelope existente limpa as linhas órfãs daquele envelope
+            if (modo === 'edicao' && idsAbertos.size) {
+                let poupadas = [];
+                try {
+                    const orfas = Array.from(idsAbertos)
+                        .filter(function (id) { return !sobreviventes.has(id); });
+                    if (orfas.length) {
+                        poupadas = await apagarDotacoes(orfas);
+                    }
+                } catch (e) {
+                    console.warn('[configuracoes] orçamento, limpeza:', (e && e.code) || e);
+                }
             }
 
-            status.textContent = poupadas.length
-                ? 'Orçamento salvo. ' + poupadas.length + ' linha(s) com gasto '
-                  + 'lançado continuam como estavam — altere-as em Orçamento.'
-                : 'Orçamento salvo.';
+            status.textContent = 'Orçamento salvo com sucesso.';
             status.className = 'mb-status mb-ok';
             estado.salvou = 'orcamento';
-            // `recarregar()` refaz a implantação inteira, e o painel se remonta
-            // a partir do banco — mostrando o rateio que acabou de entrar e o
-            // que ainda ficou sem destino.
+            fecharModalCadastro('orcamento');
             await recarregar();
         });
     }
@@ -1819,32 +1746,76 @@
     }
 
     /**
-     * Monta o formulário do bloco dentro do painel, uma vez só.
-     *
-     * Na primeira abertura, e não no desenho da tela: os cinco blocos somados
-     * passam de vinte campos, e o comum aqui é cadastrar num bloco de cada vez
-     * — montar todos de saída é trabalho para formulário que ninguém abriu.
+     * Metadados (título e subtítulo) para os modais sobrepostos de cadastro.
      */
-    function montarCadastro(sec, b, escopo) {
-        const painel = sec.querySelector('.cf-implant-form');
+    function metaModalCadastro(b) {
+        if (b.colecao === 'diagnostico') {
+            return {
+                titulo: 'Cadastrar IES da Rede',
+                subt: 'Adicione uma instituição de ensino superior associada ou coordenadora',
+            };
+        }
+        if (b.colecao === 'temas') {
+            return {
+                titulo: 'Cadastrar Tema Estratégico',
+                subt: 'Defina um tema estratégico de pesquisa e desenvolvimento da Rede',
+            };
+        }
+        if (b.colecao === 'orcamento') {
+            return {
+                titulo: 'Cadastrar Orçamento',
+                subt: 'Informe o valor total aprovado, a agência e o detalhamento do rateio',
+            };
+        }
+        if (b.colecao === 'termos') {
+            return {
+                titulo: 'Cadastrar Termo de Outorga',
+                subt: 'Informe a data de assinatura e anexe o documento do termo de outorga',
+            };
+        }
+        if (b.colecao === 'reunioes') {
+            return {
+                titulo: 'Cadastrar Ata de Reunião',
+                subt: 'Registre a data da reunião, pauta/deliberações e o arquivo da ata em PDF',
+            };
+        }
+        return {
+            titulo: 'Cadastrar ' + (b.titulo || b.acao || b.singular),
+            subt: b.porque || 'Preencha os dados para salvar na Rede',
+        };
+    }
+
+    /** Fecha o modal de cadastro de uma coleção. */
+    function fecharModalCadastro(colecao) {
+        const modal = document.getElementById('cf-modal-' + colecao);
+        if (modal) {
+            if (typeof modal.close === 'function') modal.close();
+            else modal.removeAttribute('open');
+        }
+        estado.cadastroAberto.delete(colecao);
+    }
+
+    /**
+     * Monta o formulário do bloco dentro do painel do modal.
+     */
+    function montarCadastro(sec, b, escopo, painel) {
+        if (!painel) {
+            const modal = (sec && sec.querySelector('#cf-modal-' + b.colecao)) || document.getElementById('cf-modal-' + b.colecao);
+            painel = (modal && modal.querySelector('.cf-implant-form')) || document.getElementById('cf-cad-' + b.colecao);
+        }
         if (!painel || painel.firstChild) return painel;
 
-        // Bloco com painel proprio monta o seu e sai. O orcamento e o unico
-        // ate' agora: o que ele cadastra e' uma conta — um total e o rateio
-        // dele —, e a grade de campos derivada do catalogo nao sabe somar.
+        // Bloco com painel próprio monta o seu e sai (Orçamento)
         if (b.painel === 'orcamento') {
-            montarPainelOrcamento(painel);
+            montarPainelOrcamento(painel, { modo: 'novo' });
             return painel;
         }
 
         let campos = camposBasicos(b.colecao, b.campos, escopo);
-        // Com um punhado de campos, "opcional" nao existe: cada um que
-        // sobrou e' o minimo para o registro significar alguma coisa.
         const exigidos = new Set(b.obrigatorios || []);
         campos = campos.map(c => (exigidos.has(c.nome)
             ? Object.assign({}, c, { obrigatorio: true })
             : c));
-        // Dicas que o bloco cala, uma a uma e com o motivo dito em `IMPLANTACAO`.
         campos = campos.map(c => ((b.dicas && c.nome in b.dicas)
             ? Object.assign({}, c, { dica: b.dicas[c.nome] })
             : c));
@@ -1855,15 +1826,9 @@
         }
         const opcoes = opcoesDoBloco(b);
         if (opcoes && opcoes.length) {
-            // O campo que a lista substitui é o primeiro do bloco no caso
-            // das IES (`sigla`) e o `tema` no caso dos projetos.
             const alvo = b.lista === 'instituicoes' ? 'sigla' : 'tema';
             campos = comOpcoes(campos, alvo, opcoes, { obrigatorio: true });
         }
-        // Um subconjunto das opções que o catálogo traz. O catálogo é do
-        // edital inteiro; esta tela é a implantação, e mostrar as seis
-        // espécies de termo aqui convida a cadastrar na hora errada o que
-        // só existe meses depois.
         Object.keys(b.tipos || {}).forEach(nome => {
             campos = comOpcoes(campos, nome, b.tipos[nome], { obrigatorio: true });
         });
@@ -1873,21 +1838,16 @@
             colecao: b.colecao,
             titulo: 'Cadastrar ' + (b.acao || b.singular),
             campos: campos,
-              // Colecao com chave natural grava por `setDoc` no id da chave —
-              // e a duplicata deixa de caber.
-              chave: b.chave,
+            chave: b.chave,
             fixos: escopo,
             derivar: derivarDoBloco(b),
-            // Já aberto: quem abre e fecha é o botão do cabeçalho, e o
-            // recolhível que `form-cadastro.js` monta seria um segundo
-            // "Cadastrar IES" a dois dedos do primeiro. A folha esconde o
-            // `<summary>` dele.
             aberto: true,
+            aoCancelar: function () {
+                fecharModalCadastro(b.colecao);
+            },
             aoSalvar: function () {
                 estado.salvou = b.colecao;
-                if (b.colecao === 'termos' || b.colecao === 'reunioes') {
-                    estado.cadastroAberto.delete(b.colecao);
-                }
+                fecharModalCadastro(b.colecao);
                 return recarregar();
             },
         });
@@ -1895,60 +1855,70 @@
     }
 
     /**
-     * Abre ou fecha o painel de cadastro do bloco.
-     *
-     * Devolve o formulário quando fica aberto, e `null` quando fecha — quem
-     * chama costuma querer mexer no que abriu.
+     * Abre ou fecha o modal de cadastro do bloco.
+     * Devolve o formulário quando fica aberto, e `null` quando fecha.
      */
     function alternarCadastro(sec, b, escopo, abrir) {
-        const botao = sec.querySelector('[data-cadastro]');
-        const painel = sec.querySelector('.cf-implant-form');
-        if (!botao || !painel) return null;
+        const modal = (sec && sec.querySelector('#cf-modal-' + b.colecao)) || document.getElementById('cf-modal-' + b.colecao);
+        if (!modal) return null;
+        const painel = modal.querySelector('.cf-implant-form') || document.getElementById('cf-cad-' + b.colecao);
+        if (!painel) return null;
+
+        const estaAberto = modal.hasAttribute('open');
         if (abrir === undefined) {
-            abrir = botao.getAttribute('aria-expanded') !== 'true';
+            abrir = !estaAberto;
         }
-        botao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-        painel.hidden = !abrir;
-        if (abrir) estado.cadastroAberto.add(b.colecao);
-        else estado.cadastroAberto.delete(b.colecao);
-        if (!abrir) return null;
-        montarCadastro(sec, b, escopo);
+
+        if (!abrir) {
+            fecharModalCadastro(b.colecao);
+            return null;
+        }
+
+        montarCadastro(sec, b, escopo, painel);
+
+        if (typeof modal.showModal === 'function') {
+            try {
+                if (!modal.open) modal.showModal();
+            } catch (_) {
+                modal.setAttribute('open', '');
+            }
+        } else {
+            modal.setAttribute('open', '');
+        }
+
         return painel.querySelector('form');
     }
 
-    /** Abre pelo botão do cabeçalho: foco no primeiro campo, painel à vista. */
+    /** Abre pelo botão do cabeçalho: foco no primeiro campo, modal aberto. */
     function abrirPeloBotao(sec, b, escopo) {
-        const form = alternarCadastro(sec, b, escopo);
-        if (!form) return;
         if (b.colecao === 'orcamento') {
-            const doBanco = envelopesDoBanco();
-            if (doBanco.length) {
-                // Usuário já tem orçamento cadastrado e clicou em "Cadastrar orçamento" no cabeçalho
-                // para cadastrar mais orçamento: garante que um novo envelope em branco existe
-                const envelopes = form.querySelector('.cf-orc-envelopes');
-                let novoEnv = envelopes && envelopes.querySelector('.cf-orc-env[data-novo="sim"]');
-                if (!novoEnv && envelopes) {
-                    novoEnv = adicionarEnvelopeOrcamento(envelopes);
-                }
-                if (novoEnv) {
-                    const campo = novoEnv.querySelector('.cf-orc-total') || novoEnv.querySelector('input, select');
-                    if (campo) {
-                        campo.focus({ preventScroll: true });
-                        novoEnv.scrollIntoView({ block: 'nearest', behavior: suavidade() });
-                        return;
-                    }
-                }
+            const modal = (sec && sec.querySelector('#cf-modal-orcamento')) || document.getElementById('cf-modal-orcamento');
+            if (!modal) return;
+            const painel = modal.querySelector('.cf-implant-form') || document.getElementById('cf-cad-orcamento');
+            if (!painel) return;
+
+            const modalTit = modal.querySelector('#cf-modal-tit-orcamento');
+            const modalSubt = modal.querySelector('.cf-modal-subt');
+            if (modalTit) modalTit.textContent = 'Cadastrar Orçamento';
+            if (modalSubt) modalSubt.textContent = 'Informe o valor total, agência financiadora e o detalhamento do rateio';
+
+            montarPainelOrcamento(painel, { modo: 'novo' });
+
+            if (typeof modal.showModal === 'function') {
+                try { if (!modal.open) modal.showModal(); } catch (_) { modal.setAttribute('open', ''); }
             } else {
-                const det = form.querySelector('.cf-orc-detalhes');
-                if (det) det.open = true;
+                modal.setAttribute('open', '');
             }
+
+            const primeiro = painel.querySelector('.cf-orc-total') || painel.querySelector('input, select');
+            if (primeiro) primeiro.focus({ preventScroll: true });
+            return;
         }
-        const primeiro = form.querySelector('input, select, textarea');
+
+        const form = alternarCadastro(sec, b, escopo, true);
+        if (!form) return;
+        const primeiro = form.querySelector('input:not([type="hidden"]):not([disabled]), select, textarea');
         if (primeiro) primeiro.focus({ preventScroll: true });
-        const painel = sec.querySelector('.cf-implant-form');
-        if (painel && painel.scrollIntoView) {
-            painel.scrollIntoView({ block: 'nearest', behavior: suavidade() });
-        }
     }
 
     /**
@@ -2143,8 +2113,8 @@
               + '<table class="tb-tabela cf-ies-tabela">'
                 + '<thead><tr>'
                   + '<th>Nome da Instituição</th>'
-                  + '<th style="width: 150px;">Coordenadora ou Associada</th>'
-                  + '<th style="width: 150px; text-align: right;">Ações</th>'
+                  + '<th style="width: 100px; text-align: center;">Papel</th>'
+                  + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + itens.map(i => {
@@ -2161,17 +2131,20 @@
                             + '<strong class="cf-ies-sigla">' + sigla + '</strong>'
                             + (nomeCompleto ? ' <span class="cf-ies-nome">— ' + nomeCompleto + '</span>' : '')
                           + '</td>'
-                          + '<td>' + badgePapel + '</td>'
+                          + '<td style="text-align: center;">' + badgePapel + '</td>'
                           + '<td style="text-align: right;">'
-                            + '<div class="cf-ies-acoes">'
-                              + '<button type="button" class="mb-btn mb-btn-mini cf-btn-editar-ies"'
-                                + ' data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '"'
-                                + ' title="Editar instituição">'
-                                + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar</button>'
-                              + '<button type="button" class="mb-btn mb-btn-mini tb-btn-danger cf-btn-remover-ies"'
-                                + ' data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '"'
-                                + ' title="Remover instituição da rede">'
-                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover</button>'
+                            + '<div class="cf-dropdown-wrap">'
+                              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                                + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                              + '</button>'
+                              + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                                + '<button type="button" class="cf-dropdown-item cf-btn-editar-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
+                                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar'
+                                + '</button>'
+                                + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
+                                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                                + '</button>'
+                              + '</div>'
                             + '</div>'
                           + '</td>'
                         + '</tr>';
@@ -2377,7 +2350,7 @@
               + '<table class="tb-tabela cf-temas-tabela">'
                 + '<thead><tr>'
                   + '<th>Tema Estratégico</th>'
-                  + '<th style="width: 150px; text-align: right;">Ações</th>'
+                  + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + itens.map(t => {
@@ -2390,15 +2363,18 @@
                             + (coord ? ' <span class="tb-badge tb-neutro cf-tema-coord" style="margin-left: 8px;">Coord.: ' + coord + '</span>' : '')
                           + '</td>'
                           + '<td style="text-align: right;">'
-                            + '<div class="cf-tema-acoes">'
-                              + '<button type="button" class="mb-btn mb-btn-mini cf-btn-editar-tema"'
-                                + ' data-tema-id="' + docId + '" data-tema-nome="' + nome + '"'
-                                + ' title="Editar tema">'
-                                + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar</button>'
-                              + '<button type="button" class="mb-btn mb-btn-mini tb-btn-danger cf-btn-remover-tema"'
-                                + ' data-tema-id="' + docId + '" data-tema-nome="' + nome + '"'
-                                + ' title="Remover tema da rede">'
-                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover</button>'
+                            + '<div class="cf-dropdown-wrap">'
+                              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                                + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                              + '</button>'
+                              + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                                + '<button type="button" class="cf-dropdown-item cf-btn-editar-tema" role="menuitem" data-tema-id="' + docId + '" data-tema-nome="' + nome + '">'
+                                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar'
+                                + '</button>'
+                                + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-tema" role="menuitem" data-tema-id="' + docId + '" data-tema-nome="' + nome + '">'
+                                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                                + '</button>'
+                              + '</div>'
                             + '</div>'
                           + '</td>'
                         + '</tr>';
@@ -2501,9 +2477,8 @@
             + '<table class="tb-tabela cf-termos-tabela">'
               + '<thead><tr>'
                 + '<th>Espécie do Termo</th>'
-                + '<th>Data de assinatura</th>'
-                + '<th>Documento anexado</th>'
-                + '<th style="width: 110px; text-align: right;">Ações</th>'
+                + '<th style="width: 170px;">Data de assinatura</th>'
+                + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
               + '</tr></thead>'
               + '<tbody>'
                 + itens.map(function (t) {
@@ -2511,20 +2486,27 @@
                     const rotuloTipo = MAPA_TERMOS[t.tipo] || t.tipo || 'Termo';
                     const dataFmt = window.CGT.fmtData ? window.CGT.fmtData(t.data_assinatura) : (t.data_assinatura || '—');
                     const url = urlArquivoTermo(t.arquivo);
-                    const linkHtml = url
-                        ? '<a class="tb-btn tb-btn-link" href="' + esc(url) + '" target="_blank" rel="noopener">'
-                          + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Ver PDF enviado</a>'
-                        : '<span class="tb-contagem">Sem arquivo</span>';
                     return '<tr>'
                         + '<td><strong>' + esc(rotuloTipo) + '</strong></td>'
                         + '<td>' + esc(dataFmt) + '</td>'
-                        + '<td>' + linkHtml + '</td>'
                         + '<td style="text-align: right;">'
-                          + '<button type="button" class="mb-btn mb-btn-mini tb-btn-danger cf-btn-remover-termo"'
-                            + ' data-termo-id="' + esc(id) + '"'
-                            + ' data-termo-nome="' + esc(rotuloTipo) + '">'
-                            + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
-                          + '</button>'
+                          + '<div class="cf-dropdown-wrap">'
+                            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                              + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                            + '</button>'
+                            + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                              + (url
+                                  ? '<a class="cf-dropdown-item" href="' + esc(url) + '" target="_blank" rel="noopener" role="menuitem">'
+                                    + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Visualizar anexo'
+                                  + '</a>'
+                                  : '')
+                              + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-termo" role="menuitem"'
+                                + ' data-termo-id="' + esc(id) + '"'
+                                + ' data-termo-nome="' + esc(rotuloTipo) + '">'
+                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                              + '</button>'
+                            + '</div>'
+                          + '</div>'
                         + '</td>'
                       + '</tr>';
                 }).join('')
@@ -2557,11 +2539,10 @@
         return '<div class="tb-wrap cf-reunioes-tabela-wrap">'
             + '<table class="tb-tabela cf-reunioes-tabela">'
               + '<thead><tr>'
-                + '<th>Data da reunião</th>'
-                + '<th>Envio à CAPES</th>'
+                + '<th style="width: 125px;">Data da reunião</th>'
+                + '<th style="width: 125px;">Envio à CAPES</th>'
                 + '<th>Pauta / Deliberações</th>'
-                + '<th>Ata anexada</th>'
-                + '<th style="width: 110px; text-align: right;">Ações</th>'
+                + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
               + '</tr></thead>'
               + '<tbody>'
                 + itens.map(function (r) {
@@ -2572,24 +2553,36 @@
                         : '—';
                     const pautaTxt = r.pauta || r.deliberacoes || MAPA_INSTANCIAS_REUNIAO[r.instancia] || 'Reunião do Comitê Gestor';
                     const badgePrimeira = r.primeira_reuniao
-                        ? ' <span class="tb-badge tb-ok" style="margin-left: 6px;">1ª Reunião</span>'
+                        ? '<span class="tb-badge tb-ok cf-reuniao-badge">1ª Reunião</span>'
                         : '';
                     const url = urlArquivoTermo(r.arquivo_ata || r.arquivo);
-                    const linkHtml = url
-                        ? '<a class="tb-btn tb-btn-link" href="' + esc(url) + '" target="_blank" rel="noopener">'
-                          + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Ver PDF da ata</a>'
-                        : '<span class="tb-contagem">Sem arquivo</span>';
                     return '<tr>'
-                        + '<td><strong>' + esc(dataFmt) + '</strong>' + badgePrimeira + '</td>'
+                        + '<td class="cf-reuniao-data-celula">'
+                          + '<div class="cf-reuniao-data-wrap">'
+                            + '<strong class="cf-reuniao-data-txt">' + esc(dataFmt) + '</strong>'
+                            + badgePrimeira
+                          + '</div>'
+                        + '</td>'
                         + '<td>' + esc(envioFmt) + '</td>'
                         + '<td>' + esc(pautaTxt) + '</td>'
-                        + '<td>' + linkHtml + '</td>'
                         + '<td style="text-align: right;">'
-                          + '<button type="button" class="mb-btn mb-btn-mini tb-btn-danger cf-btn-remover-reuniao"'
-                            + ' data-reuniao-id="' + esc(id) + '"'
-                            + ' data-reuniao-data="' + esc(dataFmt) + '">'
-                            + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
-                          + '</button>'
+                          + '<div class="cf-dropdown-wrap">'
+                            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                              + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                            + '</button>'
+                            + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                              + (url
+                                  ? '<a class="cf-dropdown-item" href="' + esc(url) + '" target="_blank" rel="noopener" role="menuitem">'
+                                    + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Visualizar anexo'
+                                  + '</a>'
+                                  : '')
+                              + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-reuniao" role="menuitem"'
+                                + ' data-reuniao-id="' + esc(id) + '"'
+                                + ' data-reuniao-data="' + esc(dataFmt) + '">'
+                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                              + '</button>'
+                            + '</div>'
+                          + '</div>'
                         + '</td>'
                       + '</tr>';
                 }).join('')
@@ -2654,82 +2647,100 @@
             const agNome = labelDaAgencia(env.fonte, env.fonte_nome);
             const totalFmt = window.CGT.fmtMoeda(env.total);
             const linhas = env.linhas || [];
-            const total = linhas.length;
-            const { pag, totalPaginas } = obterPaginacaoOrc(idx, total);
-
-            const inicioIdx = pag.acumulado ? 0 : (pag.pagina - 1) * ORC_POR_PAGINA;
-            const fimIdx = Math.min(
-                pag.acumulado ? (pag.pagina * ORC_POR_PAGINA) : (inicioIdx + ORC_POR_PAGINA),
-                total
-            );
-            const mostradas = linhas.slice(inicioIdx, fimIdx);
-            const numInicio = total === 0 ? 0 : (inicioIdx + 1);
-            const numFim = fimIdx;
-
-            const paginacaoHTML = total > ORC_POR_PAGINA
-                ? '<div class="tb-paginacao" role="navigation" aria-label="Paginação do orçamento">'
-                    + '<div class="tb-pag-resumo">Mostrando <strong>' + numInicio + '–' + numFim + '</strong> de <strong>' + total + '</strong> linhas</div>'
-                    + '<div class="tb-pag-botoes">'
-                      + '<button type="button" class="tb-btn tb-btn-pag" data-orc-pag="ant" data-orc-env="' + idx + '"'
-                        + (pag.pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">'
-                        + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
-                      + '<span class="tb-pag-info">Página <strong>' + pag.pagina + '</strong> de <strong>' + totalPaginas + '</strong></span>'
-                      + '<button type="button" class="tb-btn tb-btn-pag" data-orc-pag="prox" data-orc-env="' + idx + '"'
-                        + (pag.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="Próxima página">'
-                        + 'Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
-                      + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-orc-pag="mais10" data-orc-env="' + idx + '"'
-                        + (fimIdx >= total ? ' disabled' : '') + ' title="Expandir lista e mostrar mais 10 linhas">'
-                        + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Expandir +10</button>'
-                      + (pag.acumulado && fimIdx > ORC_POR_PAGINA
-                          ? '<button type="button" class="tb-btn tb-btn-pag" data-orc-pag="recolher" data-orc-env="' + idx + '"'
-                            + ' title="Recolher para as 10 primeiras linhas">'
-                            + '<i class="fi fi-rr-minus" aria-hidden="true"></i> Recolher</button>'
-                          : '')
-                    + '</div>'
-                  + '</div>'
-                : '';
 
             let corpoDetalhes = '';
             if (linhas.length) {
+                // Agrupamento por tema (Row Grouping & Accordion)
+                const gruposPorTema = {};
+                const temasOrdenados = [];
+                linhas.forEach(function (l, originalIdx) {
+                    const temaNome = (l.tema || 'Sem tema').trim();
+                    if (!gruposPorTema[temaNome]) {
+                        gruposPorTema[temaNome] = [];
+                        temasOrdenados.push(temaNome);
+                    }
+                    gruposPorTema[temaNome].push({ linha: l, originalIdx: originalIdx });
+                });
+
+                let linhasTabelaHTML = '';
+                temasOrdenados.forEach(function (temaNome, gIdx) {
+                    const itensTema = gruposPorTema[temaNome];
+                    const grupoSlug = 'orc-grupo-' + idx + '-' + gIdx;
+                    const totalTema = itensTema.reduce(function (acc, it) {
+                        return acc + (Number(it.linha.valor) || 0);
+                    }, 0);
+                    const totalTemaFmt = window.CGT.fmtMoeda(totalTema);
+                    const qtdLinhas = itensTema.length;
+                    const temaTexto = esc(temaNome);
+
+                    linhasTabelaHTML += '<tr class="cf-orc-grupo-subcab recolhido" data-cf-toggle-grupo="' + grupoSlug + '" tabindex="0" role="button" aria-expanded="false" title="Clique para expandir/recolher linhas deste tema">'
+                        + '<td colspan="4">'
+                          + '<div class="cf-orc-grupo-header">'
+                            + '<div class="cf-orc-grupo-esquerda">'
+                              + '<span class="cf-orc-grupo-seta" aria-hidden="true">'
+                                + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">'
+                                  + '<path d="M4.646 6.646a.5.5 0 0 1 .708 0L8 9.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z"/>'
+                                + '</svg>'
+                              + '</span>'
+                              + '<i class="fi fi-rr-folder cf-orc-grupo-icone" aria-hidden="true"></i>'
+                              + '<strong class="cf-orc-grupo-tit">' + temaTexto + '</strong>'
+                              + '<span class="cf-orc-grupo-badge">' + qtdLinhas + ' ' + (qtdLinhas === 1 ? 'item' : 'itens') + '</span>'
+                            + '</div>'
+                            + '<div class="cf-orc-grupo-direita">'
+                              + '<span class="cf-orc-grupo-subtotal-rotulo">Subtotal:</span>'
+                              + '<strong class="cf-orc-grupo-subtotal-valor">' + totalTemaFmt + '</strong>'
+                            + '</div>'
+                          + '</div>'
+                        + '</td>'
+                      + '</tr>';
+
+                    itensTema.forEach(function (it) {
+                        const l = it.linha;
+                        const lIdx = it.originalIdx;
+                        const anoTexto = esc(l.ano || '—');
+                        const valorTexto = window.CGT.fmtMoeda(l.valor);
+                        const rubricaTexto = esc(MAPA_RUBRICAS[l.rubrica] || l.rubrica || 'Sem rubrica');
+
+                        linhasTabelaHTML += '<tr class="cf-orc-linha-item" data-cf-grupo-item="' + grupoSlug + '" style="display: none;">'
+                            + '<td class="cf-orc-celula-ano">' + anoTexto + '</td>'
+                            + '<td style="text-align: right; font-variant-numeric: tabular-nums;">' + valorTexto + '</td>'
+                            + '<td>' + rubricaTexto + '</td>'
+                            + '<td style="text-align: right;">'
+                              + '<div class="cf-dropdown-wrap">'
+                                + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                                  + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                                + '</button>'
+                                + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                                  + '<button type="button" class="cf-dropdown-item cf-btn-editar-detalhes" role="menuitem"'
+                                    + ' data-orc-editar-detalhes data-orc-linha-idx="' + lIdx + '" data-orc-env="' + idx + '"'
+                                    + ' title="Editar este detalhe do orçamento">'
+                                    + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar'
+                                  + '</button>'
+                                + '</div>'
+                              + '</div>'
+                            + '</td>'
+                          + '</tr>';
+                    });
+                });
+
                 corpoDetalhes = '<div class="tb-wrap cf-orc-resumo-tabela-wrap">'
                     + '<table class="tb-tabela cf-orc-resumo-tabela">'
                       + '<thead><tr>'
-                        + '<th>Tema</th>'
-                        + '<th style="width: 80px;">Ano</th>'
-                        + '<th style="text-align: right; width: 140px;">Valor repassado</th>'
+                        + '<th style="width: 100px;">Ano</th>'
+                        + '<th style="text-align: right; width: 160px;">Valor repassado</th>'
                         + '<th>Rubrica</th>'
-                        + '<th style="text-align: right; width: 90px;">Ações</th>'
+                        + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
                       + '</tr></thead>'
                       + '<tbody>'
-                      + mostradas.map(function (l, i) {
-                          const lIdx = inicioIdx + i;
-                          const anoTexto = esc(l.ano || '—');
-                          const valorTexto = window.CGT.fmtMoeda(l.valor);
-                          const temaTexto = esc(l.tema || 'Sem tema');
-                          const rubricaTexto = esc(MAPA_RUBRICAS[l.rubrica] || l.rubrica || 'Sem rubrica');
-                          return '<tr>'
-                              + '<td><strong>' + temaTexto + '</strong></td>'
-                              + '<td>' + anoTexto + '</td>'
-                              + '<td style="text-align: right; font-variant-numeric: tabular-nums;">' + valorTexto + '</td>'
-                              + '<td>' + rubricaTexto + '</td>'
-                              + '<td style="text-align: right;">'
-                                + '<button type="button" class="mb-btn mb-btn-mini cf-btn-editar-detalhes"'
-                                  + ' data-orc-editar-detalhes data-orc-linha-idx="' + lIdx + '"'
-                                  + ' title="Editar este detalhe do orçamento">'
-                                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar'
-                                + '</button>'
-                              + '</td>'
-                            + '</tr>';
-                      }).join('')
+                      + linhasTabelaHTML
                       + '</tbody>'
                     + '</table>'
-                  + '</div>'
-                  + paginacaoHTML;
+                  + '</div>';
             } else {
                 corpoDetalhes = '<div class="cf-orc-resumo-vazio">'
                     + '<p><i class="fi fi-rr-info" aria-hidden="true"></i> Orçamento cadastrado com valor total global. O detalhamento do rateio (por tema, ano e rubrica) ainda não foi informado.</p>'
                     + '<button type="button" class="mb-btn mb-btn-mini mb-btn-primario cf-btn-editar-detalhes"'
-                      + ' data-orc-editar-detalhes title="Detalhar orçamento agora">'
+                      + ' data-orc-editar-detalhes data-orc-env="' + idx + '" title="Detalhar orçamento agora">'
                       + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Detalhar orçamento'
                     + '</button>'
                   + '</div>';
@@ -2746,16 +2757,10 @@
                       + '<span class="cf-orc-resumo-rotulo">Agência financiadora</span>'
                       + '<span class="tb-badge tb-primario">' + esc(agNome) + '</span>'
                     + '</div>'
-                    + '<div class="cf-orc-resumo-item">'
-                      + '<span class="cf-orc-resumo-rotulo">Rateio detalhado</span>'
-                      + '<span class="tb-badge ' + (linhas.length ? 'tb-ok' : 'tb-neutro') + '">'
-                        + (linhas.length ? (linhas.length + ' linha' + (linhas.length === 1 ? '' : 's')) : 'Não detalhado')
-                      + '</span>'
-                    + '</div>'
                   + '</div>'
                   + '<div class="cf-orc-resumo-acoes">'
                     + '<button type="button" class="mb-btn mb-btn-mini mb-btn-primario cf-btn-editar-detalhes"'
-                      + ' data-orc-editar-detalhes title="Editar detalhes do orçamento">'
+                      + ' data-orc-editar-detalhes data-orc-env="' + idx + '" title="Editar detalhes do orçamento">'
                       + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar detalhes'
                     + '</button>'
                   + '</div>'
@@ -2766,21 +2771,33 @@
     }
 
     /** Abre a edição do orçamento e expande a seção de detalhamento. */
-    function abrirEdicaoDetalhesOrcamento(sec, b, escopo, linhaIdx) {
-        const form = alternarCadastro(sec, b, escopo, true);
+    function abrirEdicaoDetalhesOrcamento(sec, b, escopo, linhaIdx, envIdx) {
+        const modal = (sec && sec.querySelector('#cf-modal-orcamento')) || document.getElementById('cf-modal-orcamento');
+        if (!modal) return;
+        const painel = modal.querySelector('.cf-implant-form') || document.getElementById('cf-cad-orcamento');
+        if (!painel) return;
+
+        // Atualiza cabeçalho do modal para edição
+        const modalTit = modal.querySelector('#cf-modal-tit-orcamento');
+        const modalSubt = modal.querySelector('.cf-modal-subt');
+        if (modalTit) modalTit.textContent = 'Editar Orçamento da Rede';
+        if (modalSubt) modalSubt.textContent = 'Ajuste os valores aprovados e o detalhamento do rateio';
+
+        // Obtém o envelope a ser editado
+        const doBanco = envelopesDoBanco();
+        const eIdx = parseInt(envIdx || '0', 10);
+        const envParaEditar = doBanco[eIdx] || doBanco[0] || null;
+
+        montarPainelOrcamento(painel, { modo: 'edicao', envelope: envParaEditar });
+
+        if (typeof modal.showModal === 'function') {
+            try { if (!modal.open) modal.showModal(); } catch (_) { modal.setAttribute('open', ''); }
+        } else {
+            modal.setAttribute('open', '');
+        }
+
+        const form = painel.querySelector('form');
         if (!form) return;
-
-        // Se havia um envelope em branco adicional não preenchido, remove para focar na edição do existente
-        const novoVazio = form.querySelector('.cf-orc-env[data-novo="sim"]');
-        if (novoVazio) {
-            const tot = moeda(novoVazio.querySelector('.cf-orc-total'));
-            if (!tot) novoVazio.remove();
-        }
-
-        const det = form.querySelector('.cf-orc-detalhes');
-        if (det) {
-            det.open = true;
-        }
 
         if (linhaIdx !== undefined && linhaIdx !== null && linhaIdx !== '') {
             const linhas = form.querySelectorAll('.cf-orc-linha');
@@ -2796,21 +2813,73 @@
             }
         }
 
-        if (det) {
-            det.scrollIntoView({ block: 'nearest', behavior: suavidade() });
-            const campo = det.querySelector('input, select');
-            if (campo) {
-                campo.focus();
-                return;
-            }
-        }
-
         const primeiro = form.querySelector('.cf-orc-total') || form.querySelector('input, select');
         if (primeiro) primeiro.focus();
     }
 
+    /** Fecha todos os menus dropdown de opções abertos na página. */
+    function fecharTodosDropdowns() {
+        document.querySelectorAll('.cf-dropdown-menu').forEach(m => {
+            m.hidden = true;
+            const tr = m.closest('.cf-dropdown-wrap') && m.closest('.cf-dropdown-wrap').querySelector('[data-cf-dropdown-trigger]');
+            if (tr) tr.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    if (!window._cfDropdownGlobalListener) {
+        window._cfDropdownGlobalListener = true;
+        document.addEventListener('click', (ev) => {
+            const trigger = ev.target.closest && ev.target.closest('[data-cf-dropdown-trigger]');
+            if (trigger) {
+                ev.preventDefault();
+                const wrap = trigger.closest('.cf-dropdown-wrap');
+                const menu = wrap && wrap.querySelector('.cf-dropdown-menu');
+                const estaAberto = menu && !menu.hidden;
+
+                fecharTodosDropdowns();
+
+                if (!estaAberto && menu) {
+                    menu.hidden = false;
+                    trigger.setAttribute('aria-expanded', 'true');
+                }
+                return;
+            }
+
+            if (!ev.target.closest('.cf-dropdown-wrap') || ev.target.closest('.cf-dropdown-item')) {
+                fecharTodosDropdowns();
+            }
+        });
+        document.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Escape') fecharTodosDropdowns();
+            if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.closest && ev.target.closest('[data-cf-toggle-grupo]')) {
+                const tg = ev.target.closest('[data-cf-toggle-grupo]');
+                ev.preventDefault();
+                tg.click();
+            }
+        });
+    }
+
     /** As duas ações do bloco: o botão do cabeçalho e os chips da sugestão. */
     function aoClicarNoBloco(sec, b, escopo, ev) {
+        const btnToggleGrupo = ev.target.closest && ev.target.closest('[data-cf-toggle-grupo]');
+        if (btnToggleGrupo) {
+            ev.preventDefault();
+            const slug = btnToggleGrupo.getAttribute('data-cf-toggle-grupo');
+            const estaExpandido = btnToggleGrupo.getAttribute('aria-expanded') === 'true';
+            const novoEstado = !estaExpandido;
+            btnToggleGrupo.setAttribute('aria-expanded', novoEstado ? 'true' : 'false');
+            btnToggleGrupo.classList.toggle('recolhido', !novoEstado);
+
+            const tabela = btnToggleGrupo.closest('table');
+            if (tabela) {
+                const linhasGrupo = tabela.querySelectorAll('[data-cf-grupo-item="' + slug + '"]');
+                linhasGrupo.forEach(function (tr) {
+                    tr.style.display = novoEstado ? '' : 'none';
+                });
+            }
+            return;
+        }
+
         const btnOrcPag = ev.target.closest && ev.target.closest('[data-orc-pag]');
         if (btnOrcPag && !btnOrcPag.disabled) {
             ev.preventDefault();
@@ -2863,33 +2932,56 @@
             }
             return;
         }
+
+        const triggerDropdown = ev.target.closest && ev.target.closest('[data-cf-dropdown-trigger]');
+        if (triggerDropdown) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const wrap = triggerDropdown.closest('.cf-dropdown-wrap');
+            const menu = wrap && wrap.querySelector('.cf-dropdown-menu');
+            const estaAberto = menu && !menu.hidden;
+
+            fecharTodosDropdowns();
+
+            if (!estaAberto && menu) {
+                menu.hidden = false;
+                triggerDropdown.setAttribute('aria-expanded', 'true');
+            }
+            return;
+        }
+
         const btnEditarDetalhes = ev.target.closest && ev.target.closest('[data-orc-editar-detalhes], .cf-btn-editar-detalhes');
         if (btnEditarDetalhes) {
             ev.preventDefault();
-            abrirEdicaoDetalhesOrcamento(sec, b, escopo, btnEditarDetalhes.dataset.orcLinhaIdx);
+            fecharTodosDropdowns();
+            abrirEdicaoDetalhesOrcamento(sec, b, escopo, btnEditarDetalhes.dataset.orcLinhaIdx, btnEditarDetalhes.dataset.orcEnv);
             return;
         }
         const btnEditar = ev.target.closest && ev.target.closest('.cf-btn-editar-ies');
         if (btnEditar) {
             ev.preventDefault();
+            fecharTodosDropdowns();
             abrirModalEditarIes(btnEditar.dataset.iesId);
             return;
         }
         const btnRemover = ev.target.closest && ev.target.closest('.cf-btn-remover-ies');
         if (btnRemover) {
             ev.preventDefault();
+            fecharTodosDropdowns();
             removerIesDireto(btnRemover.dataset.iesId, btnRemover.dataset.iesSigla);
             return;
         }
         const btnEditarTema = ev.target.closest && ev.target.closest('.cf-btn-editar-tema');
         if (btnEditarTema) {
             ev.preventDefault();
+            fecharTodosDropdowns();
             abrirModalEditarTema(btnEditarTema.dataset.temaId);
             return;
         }
         const btnRemoverTema = ev.target.closest && ev.target.closest('.cf-btn-remover-tema');
         if (btnRemoverTema) {
             ev.preventDefault();
+            fecharTodosDropdowns();
             removerTemaDireto(btnRemoverTema.dataset.temaId, btnRemoverTema.dataset.temaNome);
             return;
         }
@@ -2980,41 +3072,31 @@
         const count1 = document.getElementById('cf-tab-count-1');
         const count2 = document.getElementById('cf-tab-count-2');
         if (count0) count0.textContent = iesItens.length + ' IES · ' + temasItens.length + ' Temas';
-        if (count1) count1.textContent = orcItens.length + ' Linhas · ' + (estado.dados.planos || []).length + ' Ações';
-        if (count2) count2.textContent = 'Outorga, Atas & Equipe';
+        if (count1) count1.textContent = orcItens.length + ' Linhas';
+        if (count2) count2.textContent = 'Governança e Comitês';
 
-        // Ligar eventos das abas
+        // Ligar eventos das abas e sincronizar estado visual dos botões
         const nav = document.getElementById('cf-tabs-nav');
-        if (nav && !nav._ligado) {
-            nav._ligado = true;
-            nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const tabIdx = Number(btn.getAttribute('data-cf-tab') || 0);
-                    nav.querySelectorAll('.ioc-tab-btn').forEach(b => {
-                        const ativo = b === btn;
-                        b.classList.toggle('active', ativo);
-                        b.setAttribute('aria-selected', ativo ? 'true' : 'false');
-                    });
-                    const p0 = document.getElementById('cf-tab-pane-0');
-                    const p1 = document.getElementById('cf-tab-pane-1');
-                    const p2 = document.getElementById('cf-tab-pane-2');
-                    if (p0) p0.style.display = tabIdx === 0 ? '' : 'none';
-                    if (p1) p1.style.display = tabIdx === 1 ? '' : 'none';
-                    if (p2) p2.style.display = tabIdx === 2 ? '' : 'none';
-                });
+        if (nav) {
+            nav.querySelectorAll('.ioc-tab-btn').forEach(b => {
+                const idx = Number(b.getAttribute('data-cf-tab') || 0);
+                const ativo = idx === estado.abaAtiva;
+                b.classList.toggle('active', ativo);
+                b.setAttribute('aria-selected', ativo ? 'true' : 'false');
             });
-        }
 
-        // Botão de toggle vigência
-        const btnToggleVig = document.getElementById('cf-btn-toggle-vigencia');
-        const divRede = document.getElementById('cf-rede');
-        if (btnToggleVig && divRede && !btnToggleVig._ligado) {
-            btnToggleVig._ligado = true;
-            btnToggleVig.addEventListener('click', () => {
-                const fechado = divRede.style.display === 'none';
-                divRede.style.display = fechado ? '' : 'none';
-                btnToggleVig.classList.toggle('tb-btn-primario', fechado);
-            });
+            if (!nav._ligado) {
+                nav._ligado = true;
+                nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const tabIdx = Number(btn.getAttribute('data-cf-tab') || 0);
+                        if (estado.abaAtiva === tabIdx) return;
+                        estado.abaAtiva = tabIdx;
+                        atualizarBannerSinteticoEAbas();
+                        renderImplantacao();
+                    });
+                });
+            }
         }
     }
 
@@ -3026,12 +3108,40 @@
 
         const pane0 = document.getElementById('cf-tab-pane-0');
         const pane1 = document.getElementById('cf-tab-pane-1');
-        const pane2 = document.getElementById('cf-pane-inst-termos-reunioes');
-        if (pane0) pane0.innerHTML = '';
-        if (pane1) pane1.innerHTML = '';
-        if (pane2) pane2.innerHTML = '';
+        const pane2 = document.getElementById('cf-tab-pane-2');
+
+        const panes = [
+            { el: pane0, display: 'grid' },
+            { el: pane1, display: 'flex' },
+            { el: pane2, display: 'grid' }
+        ];
+
+        panes.forEach((p, idx) => {
+            if (!p.el) return;
+            const ativo = (idx === estado.abaAtiva);
+            p.el.classList.toggle('active', ativo);
+            if (ativo) {
+                p.el.removeAttribute('hidden');
+                p.el.style.display = p.display;
+            } else {
+                p.el.setAttribute('hidden', '');
+                p.el.style.display = 'none';
+                p.el.innerHTML = '';
+            }
+        });
+
+        if (estado.abaAtiva === 2 && pane2) {
+            pane2.innerHTML = '<div id="cf-pane-inst-termos-reunioes" class="cf-col-termos-reunioes"></div>'
+                            + '<section class="tl-secao tl-card" id="cf-membros"></section>';
+        }
+
+        const paneInst = document.getElementById('cf-pane-inst-termos-reunioes');
 
         for (const b of IMPLANTACAO) {
+            if (b.colecao === 'planos') continue;
+            // Só renderiza no DOM as coleções da aba selecionada
+            if (abaDaColecao(b.colecao) !== estado.abaAtiva) continue;
+
             const escopo = window.CGT.escopoDeEscrita(b.colecao, estado.sessao);
             if (!escopo) continue;
 
@@ -3044,6 +3154,7 @@
                 : null;
             const idPainel = 'cf-cad-' + b.colecao;
 
+            const meta = metaModalCadastro(b);
             const sec = document.createElement('section');
             sec.className = 'tl-secao tl-card';
             sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
@@ -3051,19 +3162,10 @@
                 + '<span class="tb-contagem">' + itens.length + ' '
                   + esc(b.singular) + (itens.length === 1 ? '' : 's') + '</span>'
                 + '</div><div class="tb-cab-acoes">'
-                  // Cadastrar na MESMA linha do título, e não numa faixa
-                  // própria embaixo. É a `.tb-btn-cadastro` das tabelas e do
-                  // cadastro de membros, na mesma ordem que lá: a ação antes
-                  // do link, porque o link leva embora.
-                  //
-                  // Sem a dependência não há botão: o que se pede não é um
-                  // clique aqui, é cadastrar outra coisa antes. Botão desligado
-                  // diria isso só a quem passasse o mouse por cima — quem diz é
-                  // a frase no corpo do bloco.
+                  // Cadastrar na MESMA linha do título, abrindo modal sobreposto
                   + (antes ? ''
                      : '<button type="button" class="tb-btn tb-btn-cadastro"'
-                       + ' data-cadastro aria-expanded="false"'
-                       + ' aria-controls="' + idPainel + '">'
+                       + ' data-cadastro aria-haspopup="dialog">'
                        + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Cadastrar ' + esc(b.acao || b.singular)
                        + '</button>')
                   + (b.completa
@@ -3108,46 +3210,77 @@
                           )
                       )
                   )
-                // A sugestão do edital vem ANTES do formulário: a pergunta que
-                // ela responde ("quais são as minhas?") vem antes da que o
-                // formulário faz ("qual você quer cadastrar?").
+                // A sugestão do edital vem antes da tabela
                 + (b.lista === 'instituicoes'
                     ? sugestaoHTML(estado.doEdital,
                         new Set(itens.map(i => i.sigla || i.id)))
                     : '')
-                // O botão subiu para o cabeçalho; o PAINEL ficou aqui embaixo,
-                // e não foi esquecimento. É daqui que ele responde à pergunta
-                // anterior — e são os chips logo acima que o preenchem: chip
-                // que preenche um formulário desenhado antes dele preenche o
-                // que a pessoa já passou.
+                // Modal de cadastro sobreposto centralizado (não empurra as tabelas nem o layout)
                 + (antes
                     ? '<p class="cf-implant-vazio">Cadastre antes: '
                       + esc(antes.titulo) + '.</p>'
-                    : '<div class="cf-implant-form" id="' + idPainel
-                      + '" hidden></div>');
+                    : '<dialog class="cf-modal mb-modal" id="cf-modal-' + b.colecao + '" aria-labelledby="cf-modal-tit-' + b.colecao + '">'
+                        + '<div class="cf-modal-caixa mb-modal-caixa">'
+                          + '<div class="cf-modal-header mb-modal-header">'
+                            + '<div>'
+                              + '<h3 id="cf-modal-tit-' + b.colecao + '">' + esc(meta.titulo) + '</h3>'
+                              + '<span class="cf-modal-subt mb-modal-subt">' + esc(meta.subt) + '</span>'
+                            + '</div>'
+                            + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar modal">'
+                              + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                            + '</button>'
+                          + '</div>'
+                          + '<div class="cf-modal-body mb-modal-body">'
+                            + '<div class="cf-implant-form" id="' + idPainel + '"></div>'
+                          + '</div>'
+                        + '</div>'
+                      + '</dialog>');
 
             let containerAlvo = host;
             if (pane0 && (b.colecao === 'diagnostico' || b.colecao === 'temas')) {
                 containerAlvo = pane0;
-            } else if (pane1 && (b.colecao === 'orcamento' || b.colecao === 'planos')) {
+            } else if (pane1 && b.colecao === 'orcamento') {
                 containerAlvo = pane1;
-            } else if (pane2 && (b.colecao === 'termos' || b.colecao === 'reunioes')) {
-                containerAlvo = pane2;
+            } else if (paneInst && (b.colecao === 'termos' || b.colecao === 'reunioes')) {
+                containerAlvo = paneInst;
             }
             containerAlvo.appendChild(sec);
 
             if (antes) continue;
 
+            const modalDialog = sec.querySelector('#cf-modal-' + b.colecao);
+            if (modalDialog) {
+                const btnFechar = modalDialog.querySelector('[data-modal-fechar]');
+                if (btnFechar) {
+                    btnFechar.addEventListener('click', () => fecharModalCadastro(b.colecao));
+                }
+                modalDialog.addEventListener('click', (ev) => {
+                    const rect = modalDialog.getBoundingClientRect();
+                    const isInDialog = (
+                        rect.top <= ev.clientY &&
+                        ev.clientY <= rect.top + rect.height &&
+                        rect.left <= ev.clientX &&
+                        ev.clientX <= rect.left + rect.width
+                    );
+                    if (!isInDialog) fecharModalCadastro(b.colecao);
+                });
+            }
+
             sec.addEventListener('click',
                 (ev) => aoClicarNoBloco(sec, b, escopo, ev));
-
-            reabrirCadastro(sec, b, escopo);
         }
         // Consumido, e depois do laço: o foco volta UMA vez, para quem acabou
         // de gravar. Zerar dentro do laço deixava a marca pendurada quando o
         // bloco que gravou saía cedo — e o redesenho seguinte, que não tem nada
         // com ela, roubaria o foco de onde a pessoa estivesse.
         estado.salvou = null;
+
+        if (estado.abaAtiva === 2) {
+            renderMembros();
+        } else {
+            const hostMembros = document.getElementById('cf-membros');
+            if (hostMembros) hostMembros.innerHTML = '';
+        }
 
         atualizarBannerSinteticoEAbas();
     }
@@ -3179,6 +3312,7 @@
     }
 
     function renderMembros() {
+        if (estado.abaAtiva !== 2) return;
         const host = document.getElementById('cf-membros');
         if (!host || !window.CGT_MEMBROS_UI) return;
         window.CGT_MEMBROS_UI.render(host, {
@@ -3228,7 +3362,7 @@
         renderVigencia();
         renderImplantacao();
         renderNominal();
-        renderMembros();
+        if (estado.abaAtiva === 2) renderMembros();
     }
 
     async function iniciar() {
@@ -3269,7 +3403,7 @@
         renderVigencia();
         renderImplantacao();
         renderNominal();
-        renderMembros();
+        if (estado.abaAtiva === 2) renderMembros();
     }
 
     if (document.readyState === 'loading') {

@@ -586,14 +586,19 @@
                      cadastroAberto: false, periodo: '',
                      anoInicio: '', ies: '', pais: '', vigente: false };
     const cadastro = cadastroDoBloco(cfg, cfg.sessao);
+    if (cadastro) {
+        cadastro.colecao = cfg.colecao;
+    }
     const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
     const fb = cfg.filtrosBarra || null;
 
     // O painel de cadastro fica FORA do que `desenhar()` reescreve. Buscar na
     // tabela redesenha a lista, e o formulario dentro dela seria apagado com o
     // que a pessoa ja tivesse digitado.
+    // Quando `cfg.abrirModal` estiver configurado, o formulário abre exclusivamente
+    // em Modal e o painel inline é omitido do DOM.
     host.innerHTML = '<div class="tb-cabecalho"></div>'
-      + '<div class="tb-cadastro" id="' + idPainel + '" hidden></div>'
+      + (cfg.abrirModal ? '' : '<div class="tb-cadastro" id="' + idPainel + '" hidden></div>')
       + '<div class="tb-corpo"></div>';
     const cabHost = host.querySelector('.tb-cabecalho');
     const corpo = host.querySelector('.tb-corpo');
@@ -709,9 +714,8 @@
 
         const cadastroHTML = cadastro
             ? '<button type="button" class="' + classeBtnAcao + ' tb-btn-cadastro" data-cadastro'
-              + ' aria-expanded="' + (estado.cadastroAberto ? 'true' : 'false') + '"'
-              + ' aria-controls="' + idPainel + '">'
-              + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>Cadastrar</button>'
+              + (cfg.abrirModal ? ' aria-haspopup="dialog"' : ' aria-expanded="' + (estado.cadastroAberto ? 'true' : 'false') + '" aria-controls="' + idPainel + '"')
+              + '><i class="fi fi-rr-plus-small" aria-hidden="true"></i>Cadastrar</button>'
             : '';
 
         const detalheHTML = cfg.detalhe
@@ -840,7 +844,7 @@
               + '</div>'
             : '';
 
-        const temAcao = !!cadastro;
+        const temAcao = !!cadastro || !!cfg.menuContexto;
         corpo.innerHTML = ''
             + '<div class="tb-wrap"><table class="tb-tabela">'
               + '<thead><tr>' + colunas.map(c =>
@@ -853,10 +857,27 @@
                     + colunas.map(c => celulaHTML(d, c)).join('')
                     + (temAcao && d.id
                         ? '<td class="tb-col-acao">'
-                          + '<button type="button" class="tb-btn-editar" data-editar="' + esc(d.id) + '"'
-                          + ' title="Editar este registro" aria-label="Editar registro">'
-                          + '<i class="fi fi-rr-pencil" aria-hidden="true"></i>'
-                          + '</button>'
+                          + (cfg.menuContexto
+                              ? '<div class="tb-dropdown-wrap">'
+                                + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções" aria-label="Ações para este registro">'
+                                  + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                                + '</button>'
+                                + '<div class="tb-dropdown-menu" role="menu" hidden>'
+                                  + '<button type="button" class="tb-dropdown-item" role="menuitem" data-acao-detalhe="' + esc(d.id) + '">'
+                                    + '<i class="fi fi-rr-eye" aria-hidden="true"></i> Visualizar detalhes'
+                                  + '</button>'
+                                  + '<button type="button" class="tb-dropdown-item" role="menuitem" data-editar="' + esc(d.id) + '">'
+                                    + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar'
+                                  + '</button>'
+                                  + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-acao-excluir="' + esc(d.id) + '">'
+                                    + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Excluir'
+                                  + '</button>'
+                                + '</div>'
+                              + '</div>'
+                              : '<button type="button" class="tb-btn-editar" data-editar="' + esc(d.id) + '"'
+                                + ' title="Editar este registro" aria-label="Editar registro">'
+                                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i>'
+                                + '</button>')
                           + '</td>'
                         : (temAcao ? '<td class="tb-col-acao"></td>' : ''))
                     + '</tr>').join('')
@@ -889,6 +910,7 @@
 
     /** Abre ou fecha o formulario, montando-o so' na primeira vez. */
     function alternarCadastro(botao) {
+        if (!painel) return;
         estado.cadastroAberto = !estado.cadastroAberto;
         botao.setAttribute('aria-expanded', estado.cadastroAberto ? 'true' : 'false');
         painel.hidden = !estado.cadastroAberto;
@@ -940,7 +962,7 @@
 
     /** Abre o formulário preenchido para edição de um documento existente. */
     function abrirEdicao(doc) {
-        if (!cadastro || !doc) return;
+        if (!cadastro || !doc || !painel) return;
         estado.cadastroAberto = true;
         const botao = host.querySelector('[data-cadastro]');
         if (botao) botao.setAttribute('aria-expanded', 'true');
@@ -985,18 +1007,93 @@
         }
     }
 
+    function fecharTodosDropdowns() {
+        host.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach(m => {
+            m.hidden = true;
+            const tr = m.closest('.tb-dropdown-wrap') && m.closest('.tb-dropdown-wrap').querySelector('[data-tb-dropdown-trigger]');
+            if (tr) tr.setAttribute('aria-expanded', 'false');
+        });
+    }
+
     host.addEventListener('click', ev => {
+        const triggerDropdown = ev.target.closest('[data-tb-dropdown-trigger]');
+        if (triggerDropdown) {
+            ev.stopPropagation();
+            const wrap = triggerDropdown.closest('.tb-dropdown-wrap');
+            const menu = wrap && wrap.querySelector('.tb-dropdown-menu');
+            if (!menu) return;
+            const abrindo = menu.hidden;
+            fecharTodosDropdowns();
+            if (abrindo) {
+                menu.hidden = false;
+                triggerDropdown.setAttribute('aria-expanded', 'true');
+                const rect = triggerDropdown.getBoundingClientRect();
+                const menuH = 130;
+                const sobraBaixo = window.innerHeight - rect.bottom;
+                menu.style.position = 'fixed';
+                if (sobraBaixo < menuH && rect.top > menuH) {
+                    menu.style.top = 'auto';
+                    menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+                } else {
+                    menu.style.bottom = 'auto';
+                    menu.style.top = (rect.bottom + 4) + 'px';
+                }
+                menu.style.right = (window.innerWidth - rect.right) + 'px';
+                menu.style.left = 'auto';
+                menu.style.zIndex = '9999';
+            }
+            return;
+        }
+
+        const btnDetalhe = ev.target.closest('[data-acao-detalhe]');
+        if (btnDetalhe) {
+            fecharTodosDropdowns();
+            const id = btnDetalhe.dataset.acaoDetalhe;
+            const doc = todos.find(d => String(d.id) === String(id))
+                     || mostrados.find(d => String(d.id) === String(id));
+            if (doc && typeof cfg.visualizarDetalhes === 'function') {
+                cfg.visualizarDetalhes(doc);
+            }
+            return;
+        }
+
+        const btnExcluir = ev.target.closest('[data-acao-excluir]');
+        if (btnExcluir) {
+            fecharTodosDropdowns();
+            const id = btnExcluir.dataset.acaoExcluir;
+            const doc = todos.find(d => String(d.id) === String(id))
+                     || mostrados.find(d => String(d.id) === String(id));
+            if (doc && typeof cfg.excluirRegistro === 'function') {
+                cfg.excluirRegistro(doc);
+            }
+            return;
+        }
+
         const btnEdit = ev.target.closest('[data-editar]');
         if (btnEdit) {
+            fecharTodosDropdowns();
             const id = btnEdit.dataset.editar;
             const doc = todos.find(d => String(d.id) === String(id))
                      || mostrados.find(d => String(d.id) === String(id));
-            if (doc) abrirEdicao(doc);
+            if (doc) {
+                if (typeof cfg.abrirModal === 'function') {
+                    cfg.abrirModal(doc, cadastro);
+                } else {
+                    abrirEdicao(doc);
+                }
+            }
             return;
         }
 
         const btnCad = ev.target.closest('[data-cadastro]');
-        if (btnCad) { alternarCadastro(btnCad); return; }
+        if (btnCad) {
+            if (typeof cfg.abrirModal === 'function') {
+                cfg.abrirModal(null, cadastro);
+            } else {
+                alternarCadastro(btnCad);
+            }
+            return;
+        }
 
         const btnAnt = ev.target.closest('[data-pag="ant"]');
         if (btnAnt && !btnAnt.disabled) {
@@ -1089,6 +1186,18 @@
       const botao = host.querySelector('[data-cadastro]');
       if (botao) alternarCadastro(botao);
     }
+
+    if (!host._dropdownListenersLigados) {
+      host._dropdownListenersLigados = true;
+      document.addEventListener('click', ev => {
+        if (!ev.target.closest('.tb-dropdown-wrap')) fecharTodosDropdowns();
+      });
+      window.addEventListener('scroll', fecharTodosDropdowns, { passive: true });
+      window.addEventListener('resize', fecharTodosDropdowns, { passive: true });
+      document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape') fecharTodosDropdowns();
+      });
+    }
   }
 
   /** Bloco de texto longo — para `governanca`, que é narrativa, não tabela. */
@@ -1161,5 +1270,5 @@
   }
 
   window.CGT_TABELA = { render, renderTexto, achatar, fmtData, fmtNumero, rotulo,
-                        valorBruto, urlSegura };
+                        valorBruto, urlSegura, cadastroDoBloco, DERIVACOES };
 })();
