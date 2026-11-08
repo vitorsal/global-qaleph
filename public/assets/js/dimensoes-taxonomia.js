@@ -385,6 +385,9 @@
           titulo: 'Acordos e convênios internacionais',
           campoData: 'inicio',
           sempreBusca: true,
+          colapsavel: true,
+          colapsadoPadrao: true,
+          derivar: 'convenioCooperacao',
           colunas: [
             { campo: 'nome_parceiro', label: 'Parceiro' },
             { campo: 'pais', label: 'País' },
@@ -397,54 +400,116 @@
           ],
           cadastro: {
             titulo: 'acordo / convênio',
+            exclusivo: true,
             campos: [
-              'instituicao_id', 'nome_parceiro', 'pais',
-              'regiao_geografica', 'tipo_parceria',
+              'instituicao_id',
+              'nome_parceiro',
+              'pais',
+              'numero_processo',
+              'tipo_parceria',
               'tema_id',
-              'inicio', 'fim',
+              'inicio',
+              'fim',
+              'beneficiados_cotutela',
+              'ppgs_envolvidos',
+              'beneficiarios_mobilidade',
               'descricao'
             ],
-            gaveta: [
-              'numero_processo'
-            ],
-            obrigatorios: ['instituicao_id', 'nome_parceiro', 'pais', 'regiao_geografica', 'tipo_parceria'],
+            obrigatorios: ['instituicao_id', 'nome_parceiro', 'pais', 'tipo_parceria', 'inicio'],
             ajustes: {
-              instituicao_id: { tipo: 'select', label: 'IES da Rede', dica: 'Sigla da IES participante (ex: UFG, USP)', span: 2 },
-              nome_parceiro: { label: 'Nome do parceiro internacional', dica: 'Instituição conveniada', span: 3 },
-              pais: CAMPO_PAIS,
-              regiao_geografica: {
+              instituicao_id: {
                 tipo: 'select',
-                label: 'Região geográfica',
-                opcoes: ['AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA', 'BRICS'],
+                label: 'IES da Rede',
+                placeholder: 'Selecione a IES…',
                 span: 2,
-                dica: 'Região do parceiro'
+                dica: 'Sigla da IES participante da rede'
+              },
+              nome_parceiro: {
+                tipo: 'texto',
+                label: 'Nome do parceiro internacional',
+                placeholder: 'Ex: Universidad de Buenos Aires',
+                span: 4,
+                dica: 'Instituição conveniada internacional'
+              },
+              pais: {
+                tipo: 'select',
+                label: 'País',
+                placeholder: 'Selecione o país…',
+                lista: 'paises',
+                span: 3,
+                dica: 'País do parceiro (região e BRICS inferidos automaticamente)'
+              },
+              numero_processo: {
+                tipo: 'texto',
+                label: 'Número do processo',
+                placeholder: 'Ex: 23070.012345/2024-12',
+                span: 3,
+                dica: 'SEI ou processo interno, quando houver'
               },
               tipo_parceria: {
                 tipo: 'select',
                 label: 'Tipo de parceria',
-                opcoes: ['ACADEMICA_CIENTIFICA', 'MULTISSETORIAL_INOVACAO'],
-                span: 2,
-                dica: 'Acadêmica/Científica ou Multissetorial/Inovação'
+                placeholder: 'Selecione o tipo de parceria…',
+                opcoes: [
+                  'Cotutela / Dupla Titulação',
+                  'Mobilidade (Discente / Docente)',
+                  'Pesquisa & Inovação',
+                  'Redes, Grupos & Consórcios',
+                  'Ensino & Desenvolvimento Curricular',
+                  'Outros / Cooperação Institucional Ampla'
+                ],
+                span: 3,
+                dica: 'Categoria do instrumento de cooperação'
               },
               tema_id: {
-                label: 'Tema Estratégico (opcional)',
+                tipo: 'select',
+                label: 'Tema Estratégico',
+                placeholder: 'Selecione o tema estratégico…',
                 span: 3,
-                dica: 'Vínculo opcional para acompanhamento na fase de execução'
+                dica: 'Tema estratégico da rede associado'
               },
-              inicio: CAMPO_INICIO,
-              fim: CAMPO_FIM,
+              inicio: {
+                tipo: 'data',
+                label: 'Data de início',
+                span: 3,
+                dica: 'Início da vigência'
+              },
+              fim: {
+                tipo: 'data',
+                label: 'Data de fim',
+                span: 3,
+                dica: 'Fim da vigência (status inferido automaticamente)'
+              },
+              beneficiados_cotutela: {
+                tipo: 'numero',
+                label: 'Nº de Beneficiários (Cotutela)',
+                span: 3,
+                visivelQuando: { campo: 'tipo_parceria', valor: 'Cotutela / Dupla Titulação' },
+                dica: 'Discentes beneficiados'
+              },
+              ppgs_envolvidos: {
+                tipo: 'texto',
+                label: 'PPGs Envolvidos (separados por vírgula)',
+                placeholder: 'Ex: Biologia, Química, Computação',
+                span: 3,
+                visivelQuando: { campo: 'tipo_parceria', valor: 'Cotutela / Dupla Titulação' },
+                dica: 'Programas de Pós-Graduação participantes'
+              },
+              beneficiarios_mobilidade: {
+                tipo: 'numero',
+                label: 'Nº de Beneficiários (Mobilidade)',
+                span: 6,
+                visivelQuando: { campo: 'tipo_parceria', valor: 'Mobilidade (Discente / Docente)' },
+                dica: 'Total de discentes e docentes em mobilidade'
+              },
               descricao: {
                 tipo: 'area',
                 label: 'Objeto / Descrição resumida',
+                placeholder: 'Descreva resumidamente os objetivos e escopo do acordo de cooperação…',
                 largo: true,
-                dica: 'Descrição do instrumento de cooperação'
-              },
-              numero_processo: {
-                label: 'Número do processo',
-                span: 3,
-                dica: 'SEI ou equivalente, quando houver'
-              },
-            },
+                dica: 'Descrição do objeto do instrumento'
+              }
+            }
           },
         },
       ],

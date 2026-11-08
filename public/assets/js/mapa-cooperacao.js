@@ -34,14 +34,23 @@
         '#0D9488',
     ];
 
+    const CORES_PARCERIAS = {
+        'pesquisa_inovacao': '#2563EB',
+        'mobilidade': '#059669',
+        'cotutela': '#7C3AED',
+        'redes_consorcios': '#D97706',
+        'ensino_curriculo': '#0891B2',
+        'cooperacao_ampla': '#64748B'
+    };
+
     const CORES_INSTRUMENTOS = [
-        '#2563EB', // Convênio
-        '#16A34A', // Acordo de Cooperação
-        '#D97706', // Memorando de Entendimento
-        '#7C3AED', // Acadêmica / Científica
-        '#0891B2', // Multissetorial / Inovação
-        '#DB2777', // Cotutela / Dupla Titulação
-        '#64748B', // Outros
+        '#2563EB',
+        '#059669',
+        '#7C3AED',
+        '#D97706',
+        '#0891B2',
+        '#64748B',
+        '#DB2777',
     ];
 
     const CONTINENTES = [
@@ -90,8 +99,8 @@
         diagnostico: [],
         coresPorIes: {},
         atualizarTabela: null,
-        modoEvolucao: 'combo', // 'combo' | 'linhas'
         modoMapa: 'paises',    // 'paises' | 'regioes'
+        iesOcultasEvol: new Set(),
         filtros: {
             ies: '',
             ano: '',
@@ -106,6 +115,7 @@
             tipoLabel: '',   // rótulo legível do tipo selecionado
         },
     };
+    window.CGT_ESTADO_DASH = estadoDash;
 
     function esc(s) {
         if (window.CGT && typeof window.CGT.esc === 'function') return window.CGT.esc(s);
@@ -219,28 +229,28 @@
     }
 
     function classificarInstrumento(doc) {
-        const bruto = String(doc.tipo_parceria || doc.tipo || 'outro').trim();
-        const k = chaveTexto(bruto);
-        if (k.includes('convenio') || k === 'convênio') {
-            return { chave: 'convenio', label: 'Convênio' };
+        const tipoBruto = String(doc.tipo_parceria || doc.tipo || '').trim();
+        const objBruto = String(doc.objeto || doc.descricao || '').trim();
+        const kTipo = chaveTexto(tipoBruto);
+        const kObj = chaveTexto(objBruto);
+        const combinado = `${kTipo} ${kObj}`;
+
+        if (combinado.includes('cotutela') || combinado.includes('dupla titulacao') || combinado.includes('dupla tit') || combinado.includes('brafitec') || combinado.includes('brafitrans')) {
+            return { chave: 'cotutela', label: 'Cotutela / Dupla Titulação', cor: '#7C3AED' };
         }
-        if (k.includes('cooperacao') || k.includes('cooperação') || k === 'acordo_cooperacao') {
-            return { chave: 'cooperacao', label: 'Acordo de Cooperação' };
+        if (combinado.includes('mobilidade') || combinado.includes('intercambio') || combinado.includes('professor visitante') || combinado.includes('professores visitantes') || combinado.includes('visiting')) {
+            return { chave: 'mobilidade', label: 'Mobilidade (Discente / Docente)', cor: '#059669' };
         }
-        if (k.includes('memorando') || k.includes('mou')) {
-            return { chave: 'memorando', label: 'Memorando de Entendimento' };
+        if (combinado.includes('pesquisa') || combinado.includes('inovacao') || combinado.includes('cientifica') || combinado.includes('biotecnolog') || combinado.includes('polimeros') || combinado.includes('modelagem') || combinado.includes('compostos bioativos') || combinado.includes('biomateriais') || combinado.includes('fertilizantes') || combinado.includes('desenvolvimento sustentavel')) {
+            return { chave: 'pesquisa_inovacao', label: 'Pesquisa & Inovação', cor: '#2563EB' };
         }
-        if (k.includes('academica') || k.includes('cientifica')) {
-            return { chave: 'academica_cientifica', label: 'Cooperação Acadêmica / Científica' };
+        if (combinado.includes('rede') || combinado.includes('redes') || combinado.includes('consorcio') || combinado.includes('grupo de trabalho') || combinado.includes('grupos')) {
+            return { chave: 'redes_consorcios', label: 'Redes, Grupos & Consórcios', cor: '#D97706' };
         }
-        if (k.includes('multissetorial') || k.includes('inovacao')) {
-            return { chave: 'multissetorial_inovacao', label: 'Parceria Multissetorial / Inovação' };
+        if (combinado.includes('ensino') || combinado.includes('curricul') || combinado.includes('pedagogic') || combinado.includes('graduacao') || combinado.includes('pos graduacao')) {
+            return { chave: 'ensino_curriculo', label: 'Ensino & Desenvolvimento Curricular', cor: '#0891B2' };
         }
-        if (k.includes('cotutela') || k.includes('dupla')) {
-            return { chave: 'cotutela', label: 'Cotutela / Dupla Titulação' };
-        }
-        const limpo = bruto.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
-        return { chave: k || 'outro', label: limpo || 'Outro Instrumento' };
+        return { chave: 'cooperacao_ampla', label: 'Outros / Cooperação Institucional Ampla', cor: '#64748B' };
     }
 
     function normalizarDoc(c) {
@@ -271,6 +281,7 @@
             status_vigencia: statusVig,
             _tipoChave: inst.chave,
             _tipoLabel: inst.label,
+            _tipoCor: inst.cor,
             _temaChave: temaChave,
             _temaLabel: temaBruto,
             tipo: esc(inst.label),
@@ -361,16 +372,11 @@
         const selTema = document.getElementById('coop-filtro-tema');
 
         if (selIes) {
-            const contagemPorIes = {};
-            estadoDash.todosDocs.forEach(d => {
-                contagemPorIes[d.instituicao_id] = (contagemPorIes[d.instituicao_id] || 0) + 1;
-            });
             const atual = estadoDash.filtros.ies;
-            selIes.innerHTML = '<option value="">Todas as IES (' + estadoDash.iesRede.length + ')</option>'
+            selIes.innerHTML = '<option value="">Todas as IES</option>'
                 + estadoDash.iesRede.map(sigla => {
-                    const qtd = contagemPorIes[sigla] || 0;
                     return '<option value="' + esc(sigla) + '"' + (atual === sigla ? ' selected' : '') + '>'
-                        + esc(sigla) + ' (' + qtd + ' acordo' + (qtd === 1 ? '' : 's') + ')'
+                        + esc(sigla)
                         + '</option>';
                 }).join('');
         }
@@ -382,7 +388,7 @@
             });
             const anos = Array.from(anosSet).sort((a, b) => Number(b) - Number(a));
             const atual = estadoDash.filtros.ano;
-            selAno.innerHTML = '<option value="">Todos os anos</option>'
+            selAno.innerHTML = '<option value="">Todos</option>'
                 + anos.map(a => '<option value="' + esc(a) + '"' + (String(atual) === String(a) ? ' selected' : '') + '>'
                     + esc(a) + '</option>').join('');
         }
@@ -399,11 +405,11 @@
                 }
             });
             const atual = estadoDash.filtros.tema;
-            selTema.innerHTML = '<option value="">Todos os temas estratégicos (' + estadoDash.temasRede.length + ')</option>'
+            selTema.innerHTML = '<option value="">Todos os temas</option>'
                 + estadoDash.temasRede.map(t => {
                     const qtd = contagemPorTema[t.chave] || 0;
                     return '<option value="' + esc(t.chave) + '" data-tema-nome="' + esc(t.nome) + '"' + (atual === t.chave ? ' selected' : '') + '>'
-                        + esc(t.nome) + ' (' + qtd + ')'
+                        + esc(t.nome) + (qtd ? ' (' + qtd + ')' : '')
                         + '</option>';
                 }).join('');
         }
@@ -452,6 +458,11 @@
 
         if (btnLimpar) {
             btnLimpar.hidden = chips.length === 0;
+        }
+
+        const wrap = document.getElementById('coop-filtros-ativos-wrap');
+        if (wrap) {
+            wrap.style.display = chips.length > 0 ? 'flex' : 'none';
         }
     }
 
@@ -507,6 +518,7 @@
                 estadoDash.filtros.paisLabel = '';
                 estadoDash.filtros.tipo = '';
                 estadoDash.filtros.tipoLabel = '';
+                if (estadoDash.iesOcultasEvol) estadoDash.iesOcultasEvol.clear();
                 if (mapaApi && typeof mapaApi.back === 'function') mapaApi.back();
                 popularSelectsGlobais();
                 atualizarDashboardCompleto();
@@ -538,14 +550,6 @@
             });
         }
 
-        document.querySelectorAll('[data-modo-evol]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('[data-modo-evol]').forEach(b => b.classList.remove('ativo'));
-                btn.classList.add('ativo');
-                estadoDash.modoEvolucao = btn.getAttribute('data-modo-evol') || 'combo';
-                renderGraficoEvolucao();
-            });
-        });
 
         document.querySelectorAll('[data-modo-mapa]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -765,9 +769,10 @@
         const container = document.getElementById('coop-chart-evolucao');
         if (!container) return;
 
+        estadoDash.iesOcultasEvol = estadoDash.iesOcultasEvol || new Set();
+
         const docsBase = filtrarDocs({ ano: true });
         const iesLista = estadoDash.iesRede;
-        const iesFiltro = estadoDash.filtros.ies;
         const anoFiltro = estadoDash.filtros.ano;
 
         const anosSet = new Set();
@@ -804,8 +809,15 @@
             }
         });
 
-        const maxTotalAno = Math.max(1, ...anos.map(a => porAno[a]._total));
-        const maxIesAno = Math.max(1, ...anos.flatMap(a => iesLista.map(s => porAno[a][s] || 0)));
+        // Total visível por ano considerando apenas as IES não ocultas pelo filtro interativo
+        const totalVisivelAno = {};
+        anos.forEach(a => {
+            totalVisivelAno[a] = iesLista
+                .filter(s => !estadoDash.iesOcultasEvol.has(s))
+                .reduce((acc, s) => acc + (porAno[a][s] || 0), 0);
+        });
+
+        const maxTotalAno = Math.max(1, ...anos.map(a => totalVisivelAno[a]));
 
         const W = 440;
         const H = 205;
@@ -823,97 +835,77 @@
 
         let svgInterno = '';
 
-        if (estadoDash.modoEvolucao === 'combo') {
-            const ticksY = Math.min(5, maxTotalAno);
-            for (let i = 0; i <= ticksY; i++) {
-                const val = Math.round((maxTotalAno / ticksY) * i);
-                const y = padT + plotH - (val / maxTotalAno) * plotH;
-                svgInterno += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${corGrade}" stroke-dasharray="${i === 0 ? 'none' : '3,3'}" stroke-width="1"/>`;
-                svgInterno += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${corTexto}">${val}</text>`;
-            }
-
-            const stepX = plotW / anos.length;
-            const barW = Math.min(38, Math.max(16, stepX * 0.52));
-            const pontosLinha = [];
-
-            anos.forEach((ano, idx) => {
-                const cx = padL + idx * stepX + stepX / 2;
-                const x = cx - barW / 2;
-                let yAcum = padT + plotH;
-                const totalAno = porAno[ano]._total;
-                const opacidadeAno = (!anoFiltro || String(anoFiltro) === String(ano)) ? 1 : 0.35;
-
-                iesLista.forEach(sigla => {
-                    const qtd = porAno[ano][sigla] || 0;
-                    if (qtd <= 0) return;
-                    const hSeg = (qtd / maxTotalAno) * plotH;
-                    yAcum -= hSeg;
-                    const cor = estadoDash.coresPorIes[sigla] || '#2563EB';
-                    svgInterno += `<rect class="coop-evol-bar" data-ano="${esc(ano)}" data-ies="${esc(sigla)}" x="${x.toFixed(1)}" y="${yAcum.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, hSeg).toFixed(1)}" rx="2" fill="${cor}" opacity="${opacidadeAno}" style="cursor:pointer;"><title>${esc(ano)} · ${esc(sigla)}: ${qtd} acordo(s)</title></rect>`;
-                });
-
-                const yTopo = padT + plotH - (totalAno / maxTotalAno) * plotH;
-                pontosLinha.push({ cx, y: yTopo, ano, totalAno });
-
-                if (totalAno > 0) {
-                    svgInterno += `<text x="${cx.toFixed(1)}" y="${(yTopo - 6).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${corTextoForte}" opacity="${opacidadeAno}">${totalAno}</text>`;
-                }
-
-                const selecionado = String(anoFiltro) === String(ano);
-                svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#2563EB' : corTexto}" style="cursor:pointer;">${esc(ano)}</text>`;
-            });
-
-            if (pontosLinha.length > 1) {
-                const dPath = pontosLinha.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-                svgInterno += `<path d="${dPath}" fill="none" stroke="${isDark ? '#60A5FA' : '#0F172A'}" stroke-width="2" stroke-dasharray="4,2" opacity="0.65"/>`;
-            }
-            pontosLinha.forEach(p => {
-                svgInterno += `<circle class="coop-evol-pt" data-ano="${esc(p.ano)}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${isDark ? '#60A5FA' : '#0F172A'}" stroke="#fff" stroke-width="1.5" style="cursor:pointer;"><title>${esc(p.ano)}: ${p.totalAno} acordo(s) na rede</title></circle>`;
-            });
-        } else {
-            const ticksY = Math.min(5, maxIesAno);
-            for (let i = 0; i <= ticksY; i++) {
-                const val = Math.round((maxIesAno / ticksY) * i);
-                const y = padT + plotH - (val / maxIesAno) * plotH;
-                svgInterno += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${corGrade}" stroke-dasharray="${i === 0 ? 'none' : '3,3'}" stroke-width="1"/>`;
-                svgInterno += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${corTexto}">${val}</text>`;
-            }
-
-            const stepX = anos.length > 1 ? plotW / (anos.length - 1) : plotW / 2;
-
-            anos.forEach((ano, idx) => {
-                const cx = anos.length > 1 ? (padL + idx * stepX) : (padL + plotW / 2);
-                const selecionado = String(anoFiltro) === String(ano);
-                svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#2563EB' : corTexto}" style="cursor:pointer;">${esc(ano)}</text>`;
-            });
-
-            iesLista.forEach(sigla => {
-                if (iesFiltro && iesFiltro !== sigla) return;
-                const cor = estadoDash.coresPorIes[sigla] || '#2563EB';
-                const pts = anos.map((ano, idx) => {
-                    const cx = anos.length > 1 ? (padL + idx * stepX) : (padL + plotW / 2);
-                    const v = porAno[ano][sigla] || 0;
-                    const y = padT + plotH - (v / maxIesAno) * plotH;
-                    return { cx, y, ano, v };
-                });
-                if (pts.length > 1) {
-                    const dPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-                    svgInterno += `<path d="${dPath}" fill="none" stroke="${cor}" stroke-width="2.4"/>`;
-                }
-                pts.forEach(p => {
-                    svgInterno += `<circle data-ano="${esc(p.ano)}" data-ies="${esc(sigla)}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.v > 0 ? 4.5 : 3}" fill="${cor}" stroke="#fff" stroke-width="1.5" style="cursor:pointer;"><title>${esc(sigla)} (${esc(p.ano)}): ${p.v} acordo(s)</title></circle>`;
-                });
-            });
+        // Linhas de grade e escala do eixo Y
+        const ticksY = Math.min(5, maxTotalAno);
+        for (let i = 0; i <= ticksY; i++) {
+            const val = Math.round((maxTotalAno / ticksY) * i);
+            const y = padT + plotH - (val / maxTotalAno) * plotH;
+            svgInterno += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${corGrade}" stroke-dasharray="${i === 0 ? 'none' : '3,3'}" stroke-width="1"/>`;
+            svgInterno += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${corTexto}">${val}</text>`;
         }
+
+        const stepX = plotW / anos.length;
+        const barW = Math.min(38, Math.max(16, stepX * 0.52));
+        const pontosLinha = [];
+
+        // Barras empilhadas com linha totalizadora
+        anos.forEach((ano, idx) => {
+            const cx = padL + idx * stepX + stepX / 2;
+            const x = cx - barW / 2;
+            let yAcum = padT + plotH;
+            const totalAno = totalVisivelAno[ano];
+            const opacidadeAno = (!anoFiltro || String(anoFiltro) === String(ano)) ? 1 : 0.35;
+
+            // Fatias empilhadas das IES visíveis
+            iesLista.forEach(sigla => {
+                if (estadoDash.iesOcultasEvol.has(sigla)) return;
+                const qtd = porAno[ano][sigla] || 0;
+                if (qtd <= 0) return;
+                const hSeg = (qtd / maxTotalAno) * plotH;
+                yAcum -= hSeg;
+                const cor = estadoDash.coresPorIes[sigla] || '#2563EB';
+                svgInterno += `<rect class="coop-evol-bar" data-ano="${esc(ano)}" data-ies="${esc(sigla)}" x="${x.toFixed(1)}" y="${yAcum.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, hSeg).toFixed(1)}" rx="2" fill="${cor}" opacity="${opacidadeAno}" style="cursor:pointer;"><title>${esc(ano)} · ${esc(sigla)}: ${qtd} acordo(s)</title></rect>`;
+            });
+
+            const yTopo = padT + plotH - (totalAno / maxTotalAno) * plotH;
+            pontosLinha.push({ cx, y: yTopo, ano, totalAno });
+
+            if (totalAno > 0) {
+                svgInterno += `<text x="${cx.toFixed(1)}" y="${(yTopo - 6).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${corTextoForte}" opacity="${opacidadeAno}">${totalAno}</text>`;
+            }
+
+            const selecionado = String(anoFiltro) === String(ano);
+            svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#2563EB' : corTexto}" style="cursor:pointer;">${esc(ano)}</text>`;
+        });
+
+        // Linha totalizadora sobre as barras empilhadas
+        if (pontosLinha.length > 1) {
+            const dPath = pontosLinha.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+            svgInterno += `<path d="${dPath}" fill="none" stroke="${isDark ? '#60A5FA' : '#0F172A'}" stroke-width="2" stroke-dasharray="4,2" opacity="0.65"/>`;
+        }
+        pontosLinha.forEach(p => {
+            svgInterno += `<circle class="coop-evol-pt" data-ano="${esc(p.ano)}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${isDark ? '#60A5FA' : '#0F172A'}" stroke="#fff" stroke-width="1.5" style="cursor:pointer;"><title>${esc(p.ano)}: ${p.totalAno} acordo(s) na rede</title></circle>`;
+        });
+
+        // Legenda inferior por IES com filtro interativo (oculta/exibe a fatia da IES)
+        const qtdVisiveis = iesLista.filter(s => !estadoDash.iesOcultasEvol.has(s)).length;
 
         const legendaIesHtml = iesLista.map(sigla => {
             const cor = estadoDash.coresPorIes[sigla] || '#2563EB';
             const qtd = totalPorIes[sigla] || 0;
-            const isAtivo = iesFiltro === sigla;
-            const isInativo = iesFiltro && iesFiltro !== sigla;
-            return '<button type="button" class="coop-ies-pill' + (isAtivo ? ' ativo' : '') + (isInativo ? ' inativo' : '') + '" data-ies-pill="' + esc(sigla) + '" title="Clique para filtrar por ' + esc(sigla) + '">'
-                + '<span class="coop-ies-dot" style="background:' + cor + ';"></span>'
-                + '<span>' + esc(sigla) + '</span>'
+            const isOculta = estadoDash.iesOcultasEvol.has(sigla);
+            const isUnicaVisivel = !isOculta && qtdVisiveis === 1;
+            const titulo = isOculta
+                ? `Clique para exibir a fatia de ${esc(sigla)} nas barras`
+                : `Clique para ocultar a fatia de ${esc(sigla)} nas barras (ou clique duplo para isolar)`;
+
+            const classes = ['coop-ies-pill'];
+            if (isOculta) classes.push('inativo');
+            else if (isUnicaVisivel) classes.push('ativo');
+
+            return '<button type="button" class="' + classes.join(' ') + '" data-ies-pill="' + esc(sigla) + '" title="' + titulo + '" aria-pressed="' + (!isOculta) + '">'
+                + '<span class="coop-ies-dot" style="background:' + (isOculta ? '#94A3B8' : cor) + ';"></span>'
+                + '<span class="coop-ies-nome">' + esc(sigla) + '</span>'
                 + '<span class="coop-ies-qtd">' + qtd + '</span>'
                 + '</button>';
         }).join('');
@@ -922,10 +914,11 @@
             + '<div style="width:100%;overflow:hidden;">'
               + `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" role="img" aria-label="Gráfico de evolução temporal de acordos por ano e por IES">${svgInterno}</svg>`
             + '</div>'
-            + '<div class="coop-ies-legenda" role="group" aria-label="Comparativo das 6 IES da Rede">'
+            + '<div class="coop-ies-legenda" role="group" aria-label="Comparativo das 6 IES da Rede — Clique para ocultar/exibir nas barras">'
               + legendaIesHtml
             + '</div>';
 
+        // Filtro por ano ao clicar na barra ou rótulo de ano
         container.querySelectorAll('[data-ano]').forEach(el => {
             el.addEventListener('click', () => {
                 const anoClicado = el.getAttribute('data-ano');
@@ -936,13 +929,57 @@
             });
         });
 
+        // Filtro interativo na legenda: clique oculta/exibe a respectiva fatia nas barras
         container.querySelectorAll('[data-ies-pill]').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (ev) => {
                 const sigla = btn.getAttribute('data-ies-pill');
                 if (!sigla) return;
-                estadoDash.filtros.ies = (estadoDash.filtros.ies === sigla) ? '' : sigla;
-                popularSelectsGlobais();
-                atualizarDashboardCompleto();
+
+                // Atalho: Alt/Shift+Clique isola a IES
+                if (ev.altKey || ev.shiftKey) {
+                    const jaIsolada = estadoDash.iesOcultasEvol.size === (iesLista.length - 1) && !estadoDash.iesOcultasEvol.has(sigla);
+                    if (jaIsolada) {
+                        estadoDash.iesOcultasEvol.clear();
+                    } else {
+                        estadoDash.iesOcultasEvol.clear();
+                        iesLista.forEach(s => {
+                            if (s !== sigla) estadoDash.iesOcultasEvol.add(s);
+                        });
+                    }
+                    renderGraficoEvolucao();
+                    return;
+                }
+
+                // Clique normal: alterna ocultar / exibir a respectiva fatia
+                if (estadoDash.iesOcultasEvol.has(sigla)) {
+                    estadoDash.iesOcultasEvol.delete(sigla);
+                } else {
+                    const visiveis = iesLista.filter(s => !estadoDash.iesOcultasEvol.has(s));
+                    if (visiveis.length <= 1 && visiveis.includes(sigla)) {
+                        // Se fosse ocultar a única visível restante, restaura todas
+                        estadoDash.iesOcultasEvol.clear();
+                    } else {
+                        estadoDash.iesOcultasEvol.add(sigla);
+                    }
+                }
+                renderGraficoEvolucao();
+            });
+
+            // Clique duplo: isola a IES ou restaura todas se já isolada
+            btn.addEventListener('dblclick', (ev) => {
+                ev.preventDefault();
+                const sigla = btn.getAttribute('data-ies-pill');
+                if (!sigla) return;
+                const jaIsolada = estadoDash.iesOcultasEvol.size === (iesLista.length - 1) && !estadoDash.iesOcultasEvol.has(sigla);
+                if (jaIsolada) {
+                    estadoDash.iesOcultasEvol.clear();
+                } else {
+                    estadoDash.iesOcultasEvol.clear();
+                    iesLista.forEach(s => {
+                        if (s !== sigla) estadoDash.iesOcultasEvol.add(s);
+                    });
+                }
+                renderGraficoEvolucao();
             });
         });
     }
@@ -955,15 +992,20 @@
 
         const docs = filtrarDocs({ tipo: true });
         if (!docs.length) {
-            container.innerHTML = '<div class="coop-chart-vazio">Nenhum acordo para exibir na distribuição por tipo de instrumento.</div>';
+            container.innerHTML = '<div class="coop-chart-vazio">Nenhum acordo para exibir na distribuição por tipo de parceria.</div>';
             return;
         }
 
         const mapaTipos = {};
         docs.forEach(d => {
-            const ch = d._tipoChave || 'outro';
+            const ch = d._tipoChave || 'cooperacao_ampla';
             if (!mapaTipos[ch]) {
-                mapaTipos[ch] = { chave: ch, label: d._tipoLabel || 'Outro', qtd: 0 };
+                mapaTipos[ch] = {
+                    chave: ch,
+                    label: d._tipoLabel || 'Outros / Cooperação Institucional Ampla',
+                    cor: d._tipoCor || CORES_PARCERIAS[ch] || '#64748B',
+                    qtd: 0
+                };
             }
             mapaTipos[ch].qtd++;
         });
@@ -972,31 +1014,32 @@
         const total = docs.length;
         const tipoAtivo = estadoDash.filtros.tipo;
 
-        const R = 70;
+        const cx = 80;
+        const cy = 80;
+        const R = 56;
         const C = 2 * Math.PI * R;
         let offsetAcum = 0;
 
         const fatiasSvg = itens.map((it, idx) => {
-            const cor = CORES_INSTRUMENTOS[idx % CORES_INSTRUMENTOS.length];
+            const cor = it.cor || CORES_PARCERIAS[it.chave] || CORES_INSTRUMENTOS[idx % CORES_INSTRUMENTOS.length];
             it.cor = cor;
             const frac = it.qtd / total;
             const comp = frac * C;
-            const dashArray = `${Math.max(0, comp - (itens.length > 1 ? 2 : 0)).toFixed(2)} ${C.toFixed(2)}`;
+            const gap = (itens.length > 1 && total > 1) ? 2 : 0;
+            const dashArray = `${Math.max(0, comp - gap).toFixed(2)} ${C.toFixed(2)}`;
             const dashOffset = (-offsetAcum).toFixed(2);
             offsetAcum += comp;
-            const opacidade = (!tipoAtivo || tipoAtivo === it.chave) ? 1 : 0.32;
+            const ativo = tipoAtivo === it.chave;
+            const opacidade = (!tipoAtivo || ativo) ? 1 : 0.28;
+            const strokeWidth = ativo ? 20 : 16;
 
-            return `<circle class="coop-donut-fatia" data-tipo-chave="${esc(it.chave)}" data-tipo-label="${esc(it.label)}" cx="95" cy="95" r="${R}" fill="transparent" stroke="${cor}" stroke-width="${tipoAtivo === it.chave ? 26 : 22}" stroke-dasharray="${dashArray}" stroke-dashoffset="${dashOffset}" transform="rotate(-90 95 95)" opacity="${opacidade}">`
+            return `<circle class="coop-donut-fatia${ativo ? ' ativo' : ''}" data-tipo-chave="${esc(it.chave)}" data-tipo-label="${esc(it.label)}" cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${cor}" stroke-width="${strokeWidth}" stroke-dasharray="${dashArray}" stroke-dashoffset="${dashOffset}" opacity="${opacidade}">`
                 + `<title>${esc(it.label)}: ${it.qtd} (${Math.round(frac * 100)}%)</title></circle>`;
         }).join('');
 
         const itemSelecionado = tipoAtivo ? itens.find(x => x.chave === tipoAtivo) : null;
         const numCentro = itemSelecionado ? itemSelecionado.qtd : total;
-        const txtCentro = itemSelecionado ? itemSelecionado.label : 'Acordos';
-
-        const isDark = document.documentElement.classList.contains('darkmode');
-        const corNum = isDark ? '#F1F5F9' : '#0F172A';
-        const corSub = isDark ? '#94A3B8' : '#64748B';
+        const txtCentro = itemSelecionado ? itemSelecionado.label : (total === 1 ? 'Acordo' : 'Acordos');
 
         const listaHtml = itens.map(it => {
             const pct = ((it.qtd / total) * 100).toFixed(1).replace('.', ',') + '%';
@@ -1014,17 +1057,19 @@
         }).join('');
 
         container.innerHTML = ''
-            + '<div class="coop-donut-layout">'
-              + '<div class="coop-donut-svg-wrap">'
-                + '<svg viewBox="0 0 190 190" role="img" aria-label="Gráfico de rosca por tipo de instrumento">'
+            + '<div class="coop-donut-svg-wrap">'
+              + `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Gráfico de rosca por tipo de parceria">`
+                + `<g transform="rotate(-90 ${cx} ${cy})">`
                   + fatiasSvg
-                  + `<text x="95" y="92" text-anchor="middle" font-size="26" font-weight="700" fill="${corNum}">${numCentro}</text>`
-                  + `<text x="95" y="112" text-anchor="middle" font-size="11" font-weight="600" fill="${corSub}">${esc(txtCentro.length > 18 ? txtCentro.slice(0, 16) + '…' : txtCentro)}</text>`
-                + '</svg>'
+                + '</g>'
+              + '</svg>'
+              + '<div class="coop-donut-centro">'
+                + '<span class="coop-donut-centro-num">' + numCentro + '</span>'
+                + '<span class="coop-donut-centro-lbl">' + esc(txtCentro.length > 18 ? txtCentro.slice(0, 16) + '…' : txtCentro) + '</span>'
               + '</div>'
-              + '<div class="coop-donut-lista">'
-                + listaHtml
-              + '</div>'
+            + '</div>'
+            + '<div class="coop-donut-lista">'
+              + listaHtml
             + '</div>';
 
         container.querySelectorAll('[data-tipo-chave]').forEach(el => {
@@ -1093,19 +1138,27 @@
             // Fallback via diagnóstico se a coleção cotutelas_dupla_titulacao estiver vazia
             (estadoDash.diagnostico || []).forEach(d => {
                 const sigla = String(d.sigla || d.id || '').trim();
-                const cd = d && d.cotutela_dupla_titulacao;
-                if (!sigla || !cd || !porIes[sigla]) return;
-                const cot = Number(cd.cotutelas || 0) || 0;
-                const dup = Number(cd.dupla_titulacao || 0) || 0;
+                const dados = d.dados || d;
+                const cd = dados && dados.cotutela_dupla_titulacao;
+                if (!sigla || !porIes[sigla]) return;
+
+                const cot = Number((dados && dados.cotutela_beneficiados) || (cd && cd.cotutelas) || 0) || 0;
+                const dup = Number((dados && dados.dupla_titulacao_beneficiados) || (cd && cd.dupla_titulacao) || 0) || 0;
+                const cotPpgs = Number((dados && dados.cotutela_ppgs) || 0) || 0;
+                const dupPpgs = Number((dados && dados.dupla_titulacao_ppgs) || 0) || 0;
+
                 porIes[sigla].discentesCotutela += cot;
                 porIes[sigla].discentesDupla += dup;
+                porIes[sigla].ppgsCotutela += cotPpgs;
+                porIes[sigla].ppgsDupla += dupPpgs;
             });
         }
 
         Object.values(porIes).forEach(item => {
             item.discentesTotal = item.discentesCotutela + item.discentesDupla;
-            // Se a IES tem cotutela e dupla titulação nos mesmos PPGs ou distintos, exibe o maior ou soma das frentes
-            item.ppgsTotal = Math.max(item.ppgsCotutela, item.ppgsDupla, item.ppgsCotutela + item.ppgsDupla);
+            // Se a IES tem cotutela e dupla titulação, ppgsTotal é o maior conjunto de PPGs únicos
+            item.ppgsTotal = Math.max(item.ppgsCotutela, item.ppgsDupla);
+            item.programasTotal = item.ppgsCotutela + item.ppgsDupla;
         });
 
         return Object.values(porIes).sort((a, b) =>
@@ -1127,31 +1180,29 @@
             : listaCompleta;
 
         const totalDiscentes = itensParaResumo.reduce((acc, i) => acc + i.discentesTotal, 0);
-        const totalCotutela = itensParaResumo.reduce((acc, i) => acc + i.discentesCotutela, 0);
-        const totalDupla = itensParaResumo.reduce((acc, i) => acc + i.discentesDupla, 0);
         const totalPpgs = itensParaResumo.reduce((acc, i) => acc + i.ppgsTotal, 0);
+        const totalProgramas = itensParaResumo.reduce((acc, i) => acc + (i.programasTotal || 0), 0);
 
         const maxDiscentesIes = Math.max(1, ...listaCompleta.map(i => i.discentesTotal));
 
         const resumoHtml = ''
             + '<div class="coop-cotutelas-resumo">'
               + '<div class="coop-cotutela-metrica">'
-                + '<div class="coop-cotutela-metrica-val" style="color:var(--uc-primary,#2E7D32);">' + totalDiscentes + '</div>'
+                + '<div class="coop-cotutela-metrica-val">' + totalDiscentes + '</div>'
                 + '<div class="coop-cotutela-metrica-lbl">Discentes Beneficiados</div>'
               + '</div>'
               + '<div class="coop-cotutela-metrica">'
-                + '<div class="coop-cotutela-metrica-val" style="color:#0284C7;">' + totalPpgs + '</div>'
+                + '<div class="coop-cotutela-metrica-val">' + totalPpgs + '</div>'
                 + '<div class="coop-cotutela-metrica-lbl">PPGs Envolvidos</div>'
               + '</div>'
               + '<div class="coop-cotutela-metrica">'
-                + '<div class="coop-cotutela-metrica-val">' + totalCotutela + ' <span style="font-size:12px;font-weight:600;color:var(--color-text-mid,#64748b);">/ ' + totalDupla + '</span></div>'
-                + '<div class="coop-cotutela-metrica-lbl">Cotutela / Dupla Tit.</div>'
+                + '<div class="coop-cotutela-metrica-val">' + totalProgramas + '</div>'
+                + '<div class="coop-cotutela-metrica-lbl">Total de Programas</div>'
               + '</div>'
             + '</div>';
 
         const linhasHtml = listaCompleta.map(item => {
             const ativo = iesFiltro === item.sigla;
-            const corIes = estadoDash.coresPorIes[item.sigla] || '#2563EB';
             const wCot = item.discentesTotal > 0
                 ? Math.round((item.discentesCotutela / maxDiscentesIes) * 100)
                 : 0;
@@ -1159,34 +1210,24 @@
                 ? Math.round((item.discentesDupla / maxDiscentesIes) * 100)
                 : 0;
 
-            const partesDetalhe = [];
-            if (item.discentesCotutela > 0) {
-                partesDetalhe.push('Cotutela: ' + item.discentesCotutela + ' disc. (' + item.ppgsCotutela + ' PPGs)');
-            }
-            if (item.discentesDupla > 0) {
-                partesDetalhe.push('Dupla Tit.: ' + item.discentesDupla + ' disc. (' + item.ppgsDupla + ' PPGs)');
-            }
-            if (!partesDetalhe.length) {
-                partesDetalhe.push('Sem registros na linha de base');
-            }
+            const tooltipBarra = item.discentesTotal > 0
+                ? `${item.sigla}: ${item.discentesTotal} discentes (${item.discentesCotutela} em Cotutela · ${item.ppgsCotutela} PPGs | ${item.discentesDupla} em Dupla Titulação · ${item.ppgsDupla} PPGs)`
+                : `${item.sigla}: Sem discentes cadastrados em programas conjuntos`;
+
+            const metricaSintetica = item.discentesTotal > 0
+                ? `<strong>${item.discentesTotal} disc.</strong> · ${item.ppgsTotal} PPG${item.ppgsTotal === 1 ? '' : 's'}`
+                : `<span style="opacity:0.45;">0 disc. · 0 PPGs</span>`;
 
             return '<div class="coop-cotutela-row' + (ativo ? ' ativo' : '') + '" data-cotutela-ies="' + esc(item.sigla) + '" role="button" tabindex="0" title="Clique para filtrar por ' + esc(item.sigla) + '">'
                 + '<div class="coop-cotutela-ies">'
-                  + '<span class="coop-ies-dot" style="background:' + corIes + ';"></span>'
                   + '<span>' + esc(item.sigla) + '</span>'
                 + '</div>'
-                + '<div class="coop-cotutela-barras">'
-                  + '<div class="coop-cotutela-trilha">'
-                    + (wCot > 0 ? '<div class="coop-cotutela-seg-cot" style="width:' + Math.max(6, wCot) + '%;" title="Cotutela: ' + item.discentesCotutela + ' discentes"></div>' : '')
-                    + (wDup > 0 ? '<div class="coop-cotutela-seg-dup" style="width:' + Math.max(6, wDup) + '%;" title="Dupla Titulação: ' + item.discentesDupla + ' discentes"></div>' : '')
-                  + '</div>'
-                  + '<div class="coop-cotutela-detalhe">'
-                    + '<span>' + esc(partesDetalhe.join(' · ')) + '</span>'
-                  + '</div>'
+                + '<div class="coop-cotutela-trilha" title="' + esc(tooltipBarra) + '">'
+                  + (wCot > 0 ? '<div class="coop-cotutela-seg-cot" style="width:' + Math.max(4, wCot) + '%;" title="Cotutela: ' + item.discentesCotutela + ' discente' + (item.discentesCotutela === 1 ? '' : 's') + ' (' + item.ppgsCotutela + ' PPG' + (item.ppgsCotutela === 1 ? '' : 's') + ')"></div>' : '')
+                  + (wDup > 0 ? '<div class="coop-cotutela-seg-dup" style="width:' + Math.max(4, wDup) + '%;" title="Dupla Titulação: ' + item.discentesDupla + ' discente' + (item.discentesDupla === 1 ? '' : 's') + ' (' + item.ppgsDupla + ' PPG' + (item.ppgsDupla === 1 ? '' : 's') + ')"></div>' : '')
                 + '</div>'
-                + '<div class="coop-cotutela-badges">'
-                  + '<span class="coop-cotutela-discentes">' + item.discentesTotal + ' disc.</span>'
-                  + '<span class="coop-cotutela-ppgs">' + item.ppgsTotal + ' PPG' + (item.ppgsTotal === 1 ? '' : 's') + '</span>'
+                + '<div class="coop-cotutela-metrica-sintetica">'
+                  + metricaSintetica
                 + '</div>'
                 + '</div>';
         }).join('');

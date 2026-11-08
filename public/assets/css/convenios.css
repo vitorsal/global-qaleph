@@ -583,7 +583,7 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     position: sticky;
     top: 0;
     z-index: 30;
-    padding: 12px 20px;
+    padding: 8px 20px;
     background-color: var(--color-bg-card, #ffffff);
     background: var(--color-bg-card, #ffffff);
     opacity: 1;
@@ -605,46 +605,69 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
 .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
 .coop-filtros-controles {
     display: flex;
-    align-items: flex-end;
-    gap: 14px;
-    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: start;
+    width: 100%;
+    flex-wrap: nowrap;
 }
 .coop-filtro-grupo {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    min-width: 155px;
-    flex: 0 1 190px;
+    gap: 3px;
+    min-width: 0;
+}
+.coop-filtro-grupo-ies {
+    width: 180px;
+    flex: 0 0 180px;
+    max-width: 180px;
+}
+.coop-filtro-grupo-ano {
+    width: 120px;
+    flex: 0 0 120px;
+    max-width: 120px;
+}
+.coop-filtro-grupo-status {
+    width: 150px;
+    flex: 0 0 150px;
+    max-width: 150px;
 }
 .coop-filtro-grupo-tema {
-    min-width: 220px;
-    flex: 1 1 260px;
-    max-width: 340px;
+    flex: 1 1 0%;
+    min-width: 160px;
 }
 .coop-filtro-grupo label {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--color-text-mid, #475569);
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     text-transform: uppercase;
     letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .coop-filtro-grupo label i {
     color: var(--uc-primary, #2E7D32);
-    font-size: 12px;
+    font-size: 11px;
 }
 .coop-select {
-    height: 36px;
-    padding: 0 12px;
-    font-size: 13px;
+    height: 34px;
+    padding: 0 8px;
+    font-size: 12.5px;
     font-weight: 500;
-    border-radius: 8px;
+    border-radius: 6px;
     border: 1px solid var(--color-border, #cbd5e1);
     background: var(--color-bg, #f8fafc);
     color: var(--color-text, #0f172a);
     cursor: pointer;
+    width: 100%;
+    box-sizing: border-box;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transition: border-color 0.15s, background-color 0.15s;
 }
 .coop-select:hover,
@@ -659,8 +682,7 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-left: auto;
-    min-height: 36px;
+    margin-top: 6px;
 }
 .coop-chips-ativos {
     display: flex;
@@ -733,6 +755,19 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     .coop-filtros-ativos-wrap {
         margin-left: 0;
         width: 100%;
+    }
+}
+@media (max-width: 768px) {
+    .coop-filtros-controles {
+        flex-wrap: wrap;
+    }
+    .coop-filtro-grupo-ies,
+    .coop-filtro-grupo-ano,
+    .coop-filtro-grupo-status,
+    .coop-filtro-grupo-tema {
+        flex: 1 1 calc(50% - 6px);
+        width: auto;
+        max-width: none;
     }
 }
 
@@ -864,6 +899,16 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
 }
 .coop-ies-pill.inativo {
     opacity: 0.45;
+    background: var(--color-bg-alt, #f1f5f9);
+    border-color: var(--color-border, #cbd5e1);
+    color: var(--color-text-mid, #64748b);
+}
+.coop-ies-pill.inativo .coop-ies-nome {
+    text-decoration: line-through;
+}
+.coop-ies-pill.inativo .coop-ies-dot {
+    filter: grayscale(1);
+    opacity: 0.5;
 }
 .coop-ies-dot {
     width: 9px;
@@ -880,101 +925,181 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     border-radius: 999px;
 }
 
-/* Gráfico de Rosca / Pizza (Tipo de Instrumento) */
-.coop-donut-layout {
-    display: grid;
-    grid-template-columns: 190px 1fr;
-    gap: 20px;
-    align-items: center;
-    margin: auto 0;
+/* Card de Distribuição por Tipo de Instrumento / Parceria */
+.coop-card-instrumentos {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    min-height: 0 !important;
 }
-@media (max-width: 560px) {
-    .coop-donut-layout {
-        grid-template-columns: 1fr;
-        justify-items: center;
+
+.coop-card-instrumentos .coop-card-head {
+    margin-bottom: 12px !important;
+    flex-shrink: 0 !important;
+}
+
+/* Estrutura Flex de 2 Colunas no Card Body */
+.coop-card-instrumentos .coop-chart-body,
+#coop-chart-instrumentos {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 20px !important;
+    flex: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: auto 0 !important;
+}
+
+@media (max-width: 640px) {
+    .coop-card-instrumentos .coop-chart-body,
+    #coop-chart-instrumentos {
+        flex-direction: column !important;
+        justify-content: center !important;
+        gap: 14px !important;
     }
 }
+
+/* Container Relativo do Donut (Coluna Esquerda) */
 .coop-donut-svg-wrap {
-    position: relative;
-    width: 190px;
-    height: 190px;
-    margin: 0 auto;
+    position: relative !important;
+    width: 160px !important;
+    height: 160px !important;
+    min-width: 160px !important;
+    min-height: 160px !important;
+    flex-shrink: 0 !important;
+    margin: auto 0 !important;
 }
+
 .coop-donut-svg-wrap svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
+    width: 160px !important;
+    height: 160px !important;
+    display: block !important;
+    overflow: visible !important;
 }
+
 .coop-donut-fatia {
     cursor: pointer;
-    transition: transform 0.18s ease, opacity 0.18s ease;
-    transform-origin: center;
+    transition: stroke-width 0.18s ease, opacity 0.18s ease;
 }
+
 .coop-donut-fatia:hover {
-    transform: scale(1.04);
+    opacity: 1 !important;
 }
+
+/* Texto Centralizado da Rosca */
+.coop-donut-centro {
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    text-align: center !important;
+    pointer-events: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1.1 !important;
+    max-width: 86px !important;
+    z-index: 2;
+}
+
+.coop-donut-centro-num {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--color-text, #0f172a);
+    line-height: 1;
+}
+
+.coop-donut-centro-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-mid, #64748b);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 84px;
+}
+
+/* Container da Legenda (Coluna Direita) */
 .coop-donut-lista {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    width: auto !important;
 }
+
 .coop-donut-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 8px 12px;
+    gap: 8px;
+    padding: 5px 9px;
     border-radius: 8px;
     background: var(--color-bg-alt, #f8fafc);
     border: 1px solid var(--color-border-light, #e2e8f0);
     cursor: pointer;
-    transition: all 0.15s;
+    transition: all 0.15s ease;
 }
+
 .coop-donut-item:hover {
     border-color: var(--color-border, #cbd5e1);
     background: var(--color-bg-card, #ffffff);
 }
+
 .coop-donut-item.ativo {
     border-color: #2563eb;
     background: #eff6ff;
 }
+
 .coop-donut-item-esq {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     min-width: 0;
 }
+
 .coop-donut-cor {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
+    width: 9px;
+    height: 9px;
+    border-radius: 2.5px;
     flex-shrink: 0;
 }
+
 .coop-donut-nome {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--color-text, #1e293b);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
 .coop-donut-item-dir {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
 }
+
 .coop-donut-val {
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 700;
     color: var(--color-text, #0f172a);
 }
+
 .coop-donut-pct {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--color-text-mid, #64748b);
-    min-width: 42px;
+    min-width: 38px;
     text-align: right;
 }
 
@@ -1143,7 +1268,7 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     text-align: center;
 }
 .coop-cotutela-metrica-val {
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 800;
     color: var(--color-text, #0f172a);
     line-height: 1.15;
@@ -1159,15 +1284,15 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
 .coop-cotutelas-lista {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 4px;
 }
 .coop-cotutela-row {
     display: grid;
-    grid-template-columns: 78px 1fr auto;
+    grid-template-columns: 80px 1fr auto;
     align-items: center;
-    gap: 10px;
-    padding: 6px 9px;
-    border-radius: 8px;
+    gap: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
     background: var(--color-bg-alt, #f8fafc);
     border: 1px solid var(--color-border-light, #e2e8f0);
     cursor: pointer;
@@ -1185,22 +1310,18 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     font-size: 12px;
     font-weight: 700;
     color: var(--color-text, #0f172a);
-    display: flex;
-    align-items: center;
-    gap: 6px;
     white-space: nowrap;
-}
-.coop-cotutela-barras {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .coop-cotutela-trilha {
-    height: 10px;
+    height: 8px;
     background: var(--color-border-light, #e2e8f0);
     border-radius: 999px;
     overflow: hidden;
     display: flex;
+    width: 100%;
+    cursor: pointer;
 }
 .coop-cotutela-seg-cot {
     background: #0D9488;
@@ -1212,32 +1333,17 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     height: 100%;
     transition: width 0.3s ease;
 }
-.coop-cotutela-detalhe {
-    font-size: 10.5px;
-    color: var(--color-text-mid, #64748b);
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-.coop-cotutela-badges {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    min-width: 82px;
-}
-.coop-cotutela-discentes {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--color-text, #0f172a);
-}
-.coop-cotutela-ppgs {
-    font-size: 10.5px;
+.coop-cotutela-metrica-sintetica {
+    font-size: 11.5px;
     font-weight: 600;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: #e0f2fe;
-    color: #0369a1;
+    color: var(--color-text-mid, #64748b);
+    white-space: nowrap;
+    text-align: right;
+    min-width: 95px;
+}
+.coop-cotutela-metrica-sintetica strong {
+    color: var(--color-text, #0f172a);
+    font-weight: 700;
 }
 .coop-cotutelas-legenda {
     display: flex;
@@ -1245,7 +1351,7 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
-    padding-top: 8px;
+    padding-top: 6px;
     border-top: 1px solid var(--color-border-light, #e2e8f0);
     font-size: 11px;
     color: var(--color-text-mid, #64748b);
@@ -1311,6 +1417,27 @@ html.darkmode .coop-donut-item {
     background: var(--color-surface-alt, #262626);
     border-color: var(--color-border, #3a3a3a);
 }
+html.darkmode .coop-donut-nome {
+    color: #e2e8f0;
+}
+html.darkmode .coop-donut-val {
+    color: #f1f5f9;
+}
+html.darkmode .coop-donut-pct {
+    color: #94a3b8;
+}
+html.darkmode .coop-donut-centro-num {
+    color: #f1f5f9;
+}
+html.darkmode .coop-donut-centro-lbl {
+    color: #94a3b8;
+}
+html.darkmode .coop-ies-pill.inativo {
+    opacity: 0.4;
+    background: rgba(30, 41, 59, 0.4);
+    border-color: #334155;
+    color: #94a3b8;
+}
 html.darkmode .coop-ies-pill.ativo,
 html.darkmode .coop-donut-item.ativo,
 html.darkmode .coop-pais-row.ativo,
@@ -1337,9 +1464,20 @@ html.darkmode .coop-pais-ativos-tag.enc {
     background: rgba(148, 163, 184, 0.15);
     color: #94a3b8;
 }
-html.darkmode .coop-cotutela-ppgs {
-    background: rgba(2, 132, 199, 0.2);
-    color: #7dd3fc;
+html.darkmode .coop-cotutela-metrica-val {
+    color: #f1f5f9;
+}
+html.darkmode .coop-cotutela-ies {
+    color: #f1f5f9;
+}
+html.darkmode .coop-cotutela-metrica-sintetica {
+    color: #94a3b8;
+}
+html.darkmode .coop-cotutela-metrica-sintetica strong {
+    color: #f1f5f9;
+}
+html.darkmode .coop-cotutelas-legenda {
+    border-top-color: var(--color-border, #3a3a3a);
 }
 
 /* ── Modal de Cadastro e Edição de Convênio (Dialog Box Sobreposto e Centralizado) ── */
@@ -1762,4 +1900,89 @@ html.darkmode .cv-det-rotulo {
 
 html.darkmode .cv-det-valor {
     color: #f1f5f9;
+}
+
+/* ── Acordeão Colapsável do Card de Acordos e Convênios ── */
+.tb-cab-tit-colapsavel {
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    margin-left: -8px;
+    border-radius: 8px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tb-cab-tit-colapsavel:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.tb-cab-tit-colapsavel:focus-visible {
+    outline: 2px solid var(--color-primary, #0284c7);
+    outline-offset: 2px;
+}
+
+.tb-chevron-colapso {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--color-text-mid, #64748b);
+    flex-shrink: 0;
+}
+
+.tb-chevron-colapso i {
+    display: inline-block;
+    font-size: 18px;
+    line-height: 1;
+    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease;
+    transform: rotate(180deg); /* Aberto: aponta para cima (∧) */
+}
+
+.tb-bloco-colapsado .tb-chevron-colapso i {
+    transform: rotate(0deg); /* Recolhido: aponta para baixo (∨) */
+}
+
+.tb-cab-tit-colapsavel:hover .tb-chevron-colapso {
+    color: var(--color-primary, #0284c7);
+}
+
+/* Animação suave de slide para abrir e fechar a tabela */
+.coop-secao-detalhamento .tb-corpo,
+.tb-bloco-colapsavel .tb-corpo {
+    transition: max-height 0.38s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
+    max-height: 3500px;
+    opacity: 1;
+    overflow: hidden;
+}
+
+.coop-secao-detalhamento .dm-bloco.tb-bloco-colapsado .tb-corpo,
+.tb-bloco-colapsavel.tb-bloco-colapsado .tb-corpo {
+    max-height: 0 !important;
+    opacity: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.coop-secao-detalhamento .dm-bloco.tb-bloco-colapsado .tb-cab,
+.tb-bloco-colapsavel.tb-bloco-colapsado .tb-cab {
+    margin-bottom: 0 !important;
+}
+
+/* Dark mode para o acordeão colapsável */
+html.darkmode .tb-cab-tit-colapsavel:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+html.darkmode .tb-chevron-colapso {
+    color: #94a3b8;
+}
+
+html.darkmode .tb-cab-tit-colapsavel:hover .tb-chevron-colapso {
+    color: #38bdf8;
 }

@@ -42,6 +42,7 @@
   // ao painel de cada bloco um id proprio, sem o qual `aria-controls` apontaria
   // todos para o primeiro.
   let seq = 0;
+  const ESTADO_COLAPSO_BLOCO = {};
 
   /* ---------- Formatação de valor ---------- */
 
@@ -152,6 +153,84 @@
       if (!window.CGT_LISTAS || !window.CGT_LISTAS.regiaoDoPais) return {};
       const reg = await window.CGT_LISTAS.regiaoDoPais(dados.pais);
       return reg ? { regiao: reg } : {};
+    },
+    convenioCooperacao: async (dados) => {
+      const saida = {};
+      const paisNome = String((dados && dados.pais) || '').trim();
+
+      // 1. Inferir região, brics, regiao_geografica e iso3 a partir do país
+      if (paisNome) {
+        let paisObj = null;
+        if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
+          try {
+            const listaPaises = await window.CGT_LISTAS.paises();
+            const cp = String(paisNome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            paisObj = (listaPaises || []).find(p => {
+              const np = String(p.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+              const ne = String(p.nome_en || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+              const iso = String(p.iso3 || '').toUpperCase();
+              return np === cp || ne === cp || iso === paisNome.toUpperCase();
+            });
+          } catch (_) {}
+        }
+        if (paisObj) {
+          saida.regiao = paisObj.regiao || '';
+          saida.regiao_geografica = String(paisObj.regiao || '').toUpperCase();
+          saida.brics = !!paisObj.brics;
+          saida.pais_iso3 = paisObj.iso3 || '';
+          saida.pais = paisObj.nome || paisNome;
+        } else if (window.CGT_LISTAS && typeof window.CGT_LISTAS.regiaoDoPais === 'function') {
+          const reg = await window.CGT_LISTAS.regiaoDoPais(paisNome);
+          if (reg) {
+            saida.regiao = reg;
+            saida.regiao_geografica = String(reg).toUpperCase();
+            saida.brics = (reg === 'brics');
+          }
+        }
+      }
+
+      // 2. Inferir status e status_vigencia a partir da data de fim
+      const hojeIso = new Date().toISOString().slice(0, 10);
+      const fimRaw = String((dados && (dados.fim || dados.data_fim)) || '').trim();
+      let fimIso = '';
+      if (fimRaw) {
+        const mIso = /^(\d{4})-(\d{2})-(\d{2})/.exec(fimRaw);
+        const mBr = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(fimRaw);
+        const mAno = /^(\d{4})/.exec(fimRaw);
+        if (mIso) fimIso = `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
+        else if (mBr) fimIso = `${mBr[3]}-${mBr[2]}-${mBr[1]}`;
+        else if (mAno) fimIso = `${mAno[1]}-12-31`;
+      }
+
+      if (fimIso && fimIso < hojeIso) {
+        saida.status = 'encerrado';
+        saida.status_vigencia = 'encerrado';
+        saida.vigente = false;
+      } else {
+        saida.status = 'ativo';
+        saida.status_vigencia = 'vigente';
+        saida.vigente = true;
+      }
+
+      // 3. Compatibilidade e espelhamento de campos
+      if (dados && dados.instituicao_id) {
+        saida.ies = dados.instituicao_id;
+      }
+      if (dados && dados.nome_parceiro) {
+        saida.instituicao = dados.nome_parceiro;
+        saida.titulo = dados.nome_parceiro + (dados.tipo_parceria ? ' — ' + dados.tipo_parceria : '');
+      }
+      if (dados && dados.tema_id) {
+        saida.tema = dados.tema_id;
+      }
+      if (dados && dados.beneficiados_cotutela != null) {
+        saida.beneficiarios_cotutela = Number(dados.beneficiados_cotutela) || 0;
+      }
+      if (dados && dados.beneficiarios_mobilidade != null) {
+        saida.beneficiarios = Number(dados.beneficiarios_mobilidade) || 0;
+      }
+
+      return saida;
     },
   };
 
@@ -520,9 +599,11 @@
       // O primeiro e' o que os trazia de volta a' tona: a marca vem da planilha,
       // que descreve o campo e nao sabe em que tela ele esta' sendo pedido.
       const naFrente = new Set(pedidos);
-      const resto = campos.filter(c => !naFrente.has(c.nome)).map(
-        c => Object.assign({}, c, ajustes[c.nome] || {},
-          { obrigatorio: false, frente: false }));
+      const resto = (cad.exclusivo || cad.semResto)
+        ? []
+        : campos.filter(c => !naFrente.has(c.nome)).map(
+            c => Object.assign({}, c, ajustes[c.nome] || {},
+              { obrigatorio: false, frente: false }));
 
       // GAVETA DECLARADA, para colecao que nao tem catalogo.
       //
@@ -534,7 +615,9 @@
       //
       // `cadastro.gaveta` e' a mesma lista de `cadastro.campos`, do outro lado
       // da dobra. Nunca obrigatorio: o que a tela esconde ela nao pode exigir.
-      const naGaveta = (cad.gaveta || []).filter(n => !(n in fixos) && !naFrente.has(n));
+      const naGaveta = (cad.exclusivo || cad.semResto)
+        ? []
+        : (cad.gaveta || []).filter(n => !(n in fixos) && !naFrente.has(n));
       const guardados = naGaveta.map(nome => Object.assign(
         { nome: nome, label: rotulo(nome) },
         porNome[nome] || {},
@@ -559,7 +642,8 @@
         // que pede nome, IES e endereço está cadastrando o PROGRAMA. "Cadastrar
         // página de PPG" manda procurar uma página onde se digita um programa.
         titulo: cad.titulo || catalogo.titulo,
-        principais: pedidos,
+        principais: (cad.exclusivo || cad.semResto) ? frente.map(c => c.nome) : pedidos,
+        exclusivo: !!(cad.exclusivo || cad.semResto),
       };
     }
 
@@ -580,11 +664,36 @@
     const colunas = cfg.colunas || [];
     const todos = aplicarFiltro(cfg.docs || [], cfg.filtro);
 
+    const isColapsavel = !!cfg.colapsavel;
+    const chaveColapso = (cfg.colecao || '') + '_' + (host.id || '');
+    const colapsadoSalvo = chaveColapso ? ESTADO_COLAPSO_BLOCO[chaveColapso] : undefined;
+    const colapsadoInicial = colapsadoSalvo !== undefined
+        ? colapsadoSalvo
+        : (cfg.colapsadoPadrao !== undefined ? !!cfg.colapsadoPadrao : false);
+
     // `periodo` nasce vazio: sem escolha, a lista mostra tudo. Abrir filtrada
     // esconderia registro de quem nem sabe que ha' filtro.
     const estado = { termo: '', pagina: 1, porPagina: LIMITE_INICIAL, acumulado: false,
                      cadastroAberto: false, periodo: '',
-                     anoInicio: '', ies: '', pais: '', vigente: false };
+                     anoInicio: '', ies: '', pais: '', vigente: false,
+                     colapsado: isColapsavel ? colapsadoInicial : false };
+
+    if (isColapsavel) {
+        host.classList.add('tb-bloco-colapsavel');
+        host.classList.toggle('tb-bloco-colapsado', estado.colapsado);
+    }
+
+    function alternarColapso() {
+        if (!isColapsavel) return;
+        estado.colapsado = !estado.colapsado;
+        if (chaveColapso) ESTADO_COLAPSO_BLOCO[chaveColapso] = estado.colapsado;
+        host.classList.toggle('tb-bloco-colapsado', estado.colapsado);
+        const tit = cabHost.querySelector('[data-tb-colapsar]');
+        if (tit) {
+            tit.setAttribute('aria-expanded', estado.colapsado ? 'false' : 'true');
+            tit.setAttribute('title', estado.colapsado ? 'Clique para expandir a tabela' : 'Clique para recolher a tabela');
+        }
+    }
     const cadastro = cadastroDoBloco(cfg, cfg.sessao);
     if (cadastro) {
         cadastro.colecao = cfg.colecao;
@@ -762,9 +871,21 @@
                 + '</div>';
         }
 
+        const colapsadoAtual = isColapsavel && estado.colapsado;
+        if (isColapsavel) {
+            host.classList.toggle('tb-bloco-colapsado', colapsadoAtual);
+        }
+
+        const chevronHTML = isColapsavel
+            ? '<span class="tb-chevron-colapso" aria-hidden="true"><i class="fi fi-rr-angle-small-down"></i></span>'
+            : '';
+
         const cabecalho = ''
             + '<div class="tb-cab">'
-              + '<div class="tb-cab-tit">'
+              + '<div class="tb-cab-tit' + (isColapsavel ? ' tb-cab-tit-colapsavel' : '') + '"'
+                + (isColapsavel ? ' data-tb-colapsar role="button" tabindex="0" aria-expanded="' + (colapsadoAtual ? 'false' : 'true') + '" title="' + (colapsadoAtual ? 'Clique para expandir a tabela' : 'Clique para recolher a tabela') + '"' : '')
+                + '>'
+                + chevronHTML
                 + '<h3>' + esc(cfg.titulo || cfg.colecao) + '</h3>'
                 + '<span class="tb-contagem">' + esc(contagem) + '</span>'
               + '</div>'
@@ -1045,6 +1166,13 @@
             return;
         }
 
+        const titColapso = ev.target.closest('[data-tb-colapsar]');
+        if (titColapso) {
+            if (ev.target.closest('button, input, select, a, details')) return;
+            alternarColapso();
+            return;
+        }
+
         const btnDetalhe = ev.target.closest('[data-acao-detalhe]');
         if (btnDetalhe) {
             fecharTodosDropdowns();
@@ -1163,6 +1291,11 @@
 
     host.addEventListener('input', ev => {
         if (!ev.target.classList.contains('tb-busca')) return;
+        if (isColapsavel && estado.colapsado && ev.target.value.trim()) {
+            estado.colapsado = false;
+            if (chaveColapso) ESTADO_COLAPSO_BLOCO[chaveColapso] = false;
+            host.classList.remove('tb-bloco-colapsado');
+        }
         estado.termo = ev.target.value;
         estado.pagina = 1;
         estado.acumulado = false;
@@ -1170,6 +1303,16 @@
         desenhar();
         const nova = host.querySelector('.tb-busca');
         if (nova) { nova.focus(); nova.setSelectionRange(foco, foco); }
+    });
+
+    host.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+            const titColapso = ev.target.closest('[data-tb-colapsar]');
+            if (titColapso && (ev.target === titColapso || ev.target.closest('.tb-chevron-colapso'))) {
+                ev.preventDefault();
+                alternarColapso();
+            }
+        }
     });
 
     desenhar();

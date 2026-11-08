@@ -635,25 +635,53 @@
 
         const titElem = modal.querySelector('#cv-modal-titulo');
         if (titElem) {
-            const rotuloSubst = cadastro.titulo ? (cadastro.titulo.charAt(0).toUpperCase() + cadastro.titulo.slice(1)) : 'Convênio';
-            titElem.textContent = (doc ? 'Editar ' : 'Cadastrar ') + rotuloSubst;
+            titElem.textContent = (doc ? 'Editar ' : 'Cadastrar ') + 'Acordo / Convênio';
         }
 
         const corpo = modal.querySelector('#cv-modal-corpo');
         if (!corpo) return;
         corpo.innerHTML = '';
 
-        const derivarFn = (bloco && bloco.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES)
-            ? window.CGT_TABELA.DERIVACOES[bloco.derivar] : null;
+        const derivarFn = (window.CGT_TABELA && window.CGT_TABELA.DERIVACOES && window.CGT_TABELA.DERIVACOES.convenioCooperacao)
+            ? window.CGT_TABELA.DERIVACOES.convenioCooperacao
+            : ((bloco && bloco.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES) ? window.CGT_TABELA.DERIVACOES[bloco.derivar] : null);
+
+        function normalizarTipoParceriaParaForm(v) {
+            if (!v) return '';
+            const s = String(v).toLowerCase().trim();
+            if (s.includes('cotutela') || s.includes('dupla')) return 'Cotutela / Dupla Titulação';
+            if (s.includes('mobilidade')) return 'Mobilidade (Discente / Docente)';
+            if (s.includes('pesquisa') || s.includes('inovacao') || s.includes('inovação') || s.includes('cientifica') || s.includes('científica')) return 'Pesquisa & Inovação';
+            if (s.includes('rede') || s.includes('consorcio') || s.includes('consórcio') || s.includes('grupo')) return 'Redes, Grupos & Consórcios';
+            if (s.includes('ensino') || s.includes('curricul') || s.includes('currícul')) return 'Ensino & Desenvolvimento Curricular';
+            if (s.includes('outro') || s.includes('ampla') || s.includes('institucional') || s.includes('convenio') || s.includes('convênio') || s.includes('cooperacao') || s.includes('cooperação')) return 'Outros / Cooperação Institucional Ampla';
+            return v;
+        }
+
+        const valoresNormalizados = doc ? Object.assign({}, doc, {
+            instituicao_id: doc.instituicao_id || doc.ies || '',
+            nome_parceiro: doc.nome_parceiro || doc.instituicao || doc.titulo || '',
+            pais: doc.pais || '',
+            numero_processo: doc.numero_processo || '',
+            tipo_parceria: normalizarTipoParceriaParaForm(doc.tipo_parceria || doc.tipo),
+            tema_id: doc.tema_id || doc.tema || '',
+            inicio: doc.inicio || doc.data_inicio || '',
+            fim: doc.fim || doc.data_fim || '',
+            beneficiados_cotutela: doc.beneficiados_cotutela != null ? doc.beneficiados_cotutela : (doc.beneficiarios_cotutela || ''),
+            ppgs_envolvidos: doc.ppgs_envolvidos || '',
+            beneficiarios_mobilidade: doc.beneficiarios_mobilidade != null ? doc.beneficiarios_mobilidade : (doc.beneficiarios || ''),
+            descricao: doc.descricao || doc.objeto || '',
+        }) : undefined;
 
         window.CGT_FORM.render(corpo, {
             colecao: (bloco && bloco.colecao) || 'convenios',
             id: doc ? doc.id : undefined,
-            valores: doc || undefined,
-            titulo: (doc ? 'Editar ' : 'Cadastrar ') + (cadastro.titulo || 'convênio'),
+            valores: valoresNormalizados,
+            titulo: (doc ? 'Editar ' : 'Cadastrar ') + 'Acordo / Convênio',
             campos: cadastro.campos,
             principais: cadastro.principais,
             fixos: cadastro.fixos,
+            exclusivo: true,
             derivar: derivarFn,
             aberto: true,
             ajuda: bloco && bloco.cadastroAjuda,
@@ -722,6 +750,31 @@
         const status = doc.status_vigencia || doc.status || 'Ativo';
         const inicio = doc.inicio ? window.CGT_TABELA.fmtData(doc.inicio) : '—';
         const fim = doc.fim ? window.CGT_TABELA.fmtData(doc.fim) : 'Indeterminado';
+        const cotutelaQtd = doc.beneficiados_cotutela != null ? doc.beneficiados_cotutela : (doc.beneficiarios_cotutela || null);
+        const ppgs = doc.ppgs_envolvidos || null;
+        const mobQtd = doc.beneficiarios_mobilidade != null ? doc.beneficiarios_mobilidade : (doc.beneficiarios || null);
+
+        let camposCondicionaisHtml = '';
+        if (cotutelaQtd != null || ppgs) {
+            if (cotutelaQtd != null) {
+                camposCondicionaisHtml += '<div class="cv-det-item">'
+                    + '<span class="cv-det-rotulo">Beneficiários (Cotutela)</span>'
+                    + '<span class="cv-det-valor">' + window.CGT.esc(cotutelaQtd) + '</span>'
+                    + '</div>';
+            }
+            if (ppgs) {
+                camposCondicionaisHtml += '<div class="cv-det-item">'
+                    + '<span class="cv-det-rotulo">PPGs Envolvidos</span>'
+                    + '<span class="cv-det-valor">' + window.CGT.esc(ppgs) + '</span>'
+                    + '</div>';
+            }
+        }
+        if (mobQtd != null) {
+            camposCondicionaisHtml += '<div class="cv-det-item">'
+                + '<span class="cv-det-rotulo">Beneficiários (Mobilidade)</span>'
+                + '<span class="cv-det-valor">' + window.CGT.esc(mobQtd) + '</span>'
+                + '</div>';
+        }
 
         modal.innerHTML = ''
             + '<div class="cv-modal-caixa">'
@@ -767,6 +820,7 @@
             + '        <span class="cv-det-rotulo">Processo</span>'
             + '        <span class="cv-det-valor">' + window.CGT.esc(processo) + '</span>'
             + '      </div>'
+            + camposCondicionaisHtml
             + '      <div class="cv-det-item cv-det-item-full">'
             + '        <span class="cv-det-rotulo">Tema Estratégico</span>'
             + '        <span class="cv-det-valor">' + window.CGT.esc(tema) + '</span>'
@@ -1779,6 +1833,8 @@
             });
             if (DIM.slug === 'cooperacao') {
                 cfg.menuContexto = true;
+                cfg.colapsavel = true;
+                cfg.colapsadoPadrao = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroConvenio(doc, cadCfg, b);
                 cfg.visualizarDetalhes = (doc) => abrirModalDetalhesConvenio(doc, b);
                 cfg.excluirRegistro = (doc) => excluirConvenio(doc, b);

@@ -15,20 +15,20 @@
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
     <link rel="stylesheet" href="/assets/css/telas.css?v=4">
-    <link rel="stylesheet" href="/assets/css/convenios.css?v=6">
+    <link rel="stylesheet" href="/assets/css/convenios.css?v=13">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
     <script defer src="/assets/js/xlsx.js"></script>
-    <script defer src="/assets/js/tabela.js?v=6"></script>
+    <script defer src="/assets/js/tabela.js?v=8"></script>
     <script defer src="/assets/js/cadastro-campos.js"></script>
     <script defer src="/assets/js/callables.js"></script>
     <script defer src="/assets/js/listas.js"></script>
-    <script defer src="/assets/js/form-cadastro.js"></script>
-    <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
-    <script defer src="/assets/js/mapa-cooperacao.js?v=4"></script>
+    <script defer src="/assets/js/form-cadastro.js?v=2"></script>
+    <script defer src="/assets/js/dimensoes-taxonomia.js?v=3"></script>
+    <script defer src="/assets/js/mapa-cooperacao.js?v=13"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body class="coop-body">
@@ -36,30 +36,30 @@
     <!-- Barra de Filtros Globais (Topo) -->
     <section class="coop-barra-filtros sticky top-0 z-30 bg-white border-b shadow-sm" id="coop-barra-filtros" aria-label="Filtros Globais de Cooperação">
         <div class="coop-filtros-controles">
-            <div class="coop-filtro-grupo">
+            <div class="coop-filtro-grupo coop-filtro-grupo-ies">
                 <label for="coop-filtro-ies">
                     Instituição (IES)
                 </label>
                 <select id="coop-filtro-ies" class="coop-select" aria-label="Filtrar por Instituição (IES)">
-                    <option value="">Todas as IES (6)</option>
+                    <option value="">Todas as IES</option>
                 </select>
             </div>
 
-            <div class="coop-filtro-grupo">
+            <div class="coop-filtro-grupo coop-filtro-grupo-ano">
                 <label for="coop-filtro-ano">
                     Período (Ano)
                 </label>
                 <select id="coop-filtro-ano" class="coop-select" aria-label="Filtrar por Período (Ano)">
-                    <option value="">Todos os anos</option>
+                    <option value="">Todos</option>
                 </select>
             </div>
 
-            <div class="coop-filtro-grupo">
+            <div class="coop-filtro-grupo coop-filtro-grupo-status">
                 <label for="coop-filtro-status">
                     Status
                 </label>
                 <select id="coop-filtro-status" class="coop-select" aria-label="Filtrar por Status (Vigente ou Encerrado)">
-                    <option value="">Todos (Vigente / Encerrado)</option>
+                    <option value="">Todos os status</option>
                     <option value="vigente">Vigente</option>
                     <option value="encerrado">Encerrado</option>
                 </select>
@@ -70,16 +70,16 @@
                     Tema Estratégico
                 </label>
                 <select id="coop-filtro-tema" class="coop-select" aria-label="Filtrar por Tema Estratégico da Proposta">
-                    <option value="">Todos os temas estratégicos</option>
+                    <option value="">Todos os temas</option>
                 </select>
             </div>
+        </div>
 
-            <div class="coop-filtros-ativos-wrap" id="coop-filtros-ativos-wrap">
-                <div class="coop-chips-ativos" id="coop-chips-ativos"></div>
-                <button type="button" class="tb-btn tb-btn-discreto coop-btn-limpar" id="coop-btn-limpar" hidden>
-                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
-                </button>
-            </div>
+        <div class="coop-filtros-ativos-wrap" id="coop-filtros-ativos-wrap" style="display: none;">
+            <div class="coop-chips-ativos" id="coop-chips-ativos"></div>
+            <button type="button" class="tb-btn tb-btn-discreto coop-btn-limpar" id="coop-btn-limpar" hidden>
+                <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+            </button>
         </div>
     </section>
 
@@ -126,10 +126,6 @@
                 <div class="coop-card-tit">
                     <h3>Evolução Temporal de Acordos por Ano</h3>
                 </div>
-                <div class="coop-modo-toggle" role="group" aria-label="Modo de visualização da evolução temporal">
-                    <button type="button" class="coop-btn-modo ativo" data-modo-evol="combo" title="Barras por IES + Linha de tendência">Barras + Linha</button>
-                    <button type="button" class="coop-btn-modo" data-modo-evol="linhas" title="Linhas comparativas por IES">Linhas por IES</button>
-                </div>
             </div>
             <div class="coop-chart-body" id="coop-chart-evolucao">
                 <div class="coop-chart-vazio">Carregando evolução temporal…</div>
@@ -173,7 +169,7 @@
             <header class="cv-modal-header">
                 <div class="cv-modal-header-tit">
                     <i class="fi fi-rr-document-signed" aria-hidden="true"></i>
-                    <h3 id="cv-modal-titulo">Cadastrar Convênio</h3>
+                    <h3 id="cv-modal-titulo">Cadastrar Acordo / Convênio</h3>
                 </div>
                 <button type="button" class="cv-modal-fechar" id="cv-modal-btn-fechar" aria-label="Fechar modal">
                     <i class="fi fi-rr-cross" aria-hidden="true"></i>
@@ -215,6 +211,6 @@
 </main>
 
 <script>window.CGT_DIM_SLUG = 'cooperacao';</script>
-<script defer src="/assets/js/controllers/dimensao.js?v=5"></script>
+<script defer src="/assets/js/controllers/dimensao.js?v=7"></script>
 </body>
 </html>

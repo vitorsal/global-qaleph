@@ -84,6 +84,34 @@
     return _iesPromise;
   }
 
+  let _temasPromise = null;
+  function obterTemasDaRede() {
+    if (_temasPromise) return _temasPromise;
+    _temasPromise = Promise.resolve().then(async () => {
+      if (window.CGT_ESTADO_DASH && Array.isArray(window.CGT_ESTADO_DASH.temasRede) && window.CGT_ESTADO_DASH.temasRede.length) {
+        return window.CGT_ESTADO_DASH.temasRede.map(t => ({ valor: t.nome || t.chave, label: t.nome || t.chave }));
+      }
+      if (window.CGT_DB && typeof window.CGT_DB.lerColecao === 'function') {
+        try {
+          const docs = await window.CGT_DB.lerColecao('temas');
+          if (Array.isArray(docs) && docs.length) {
+            return docs.map(d => {
+              const nome = d.nome || d.titulo || d.id;
+              return { valor: nome, label: d.numero ? `Tema ${d.numero} — ${nome}` : nome };
+            });
+          }
+        } catch (_) {}
+      }
+      return [
+        { valor: 'Biodiversidade e Sustentabilidade', label: 'Tema 1 — Biodiversidade e Sustentabilidade' },
+        { valor: 'Saúde Única', label: 'Tema 2 — Saúde Única' },
+        { valor: 'Equidade, Diversidade e Redução das Desigualdades', label: 'Tema 3 — Equidade, Diversidade e Redução das Desigualdades' },
+        { valor: 'Ciência e Inovação para o Desenvolvimento Sustentável', label: 'Tema 4 — Ciência e Inovação para o Desenvolvimento Sustentável' }
+      ];
+    });
+    return _temasPromise;
+  }
+
   function ehCampoIes(nome) {
     return nome === 'ies' || nome === 'instituicao_id' || nome === 'ies_origem' || nome === 'instituicao' || nome === 'ies_responsavel' || nome === 'ies_executora';
   }
@@ -854,7 +882,10 @@
    * ja' sao a resposta de qual campo identifica o registro; o resto continua
    * ali, a um clique, porque tambem e' exigido em algum momento.
    */
-  function separar(campos, principais) {
+  function separar(campos, principais, cfg) {
+    if (cfg && (cfg.exclusivo || cfg.semResto)) {
+      return [campos, []];
+    }
     if (!principais || !principais.length) return [campos, []];
     // `c.frente` vem do catálogo e marca o que a TELA usa para classificar o
     // registro — a chave de escopo (`ies`, `tema`, `projeto_id`), a região que
@@ -872,7 +903,7 @@
   function render(host, cfg) {
     if (!host) return;
 
-    const [frente, resto] = separar(cfg.campos || [], cfg.principais);
+    const [frente, resto] = separar(cfg.campos || [], cfg.principais, cfg);
 
     const temPares = frente.some(c => c.tipo === 'pares' || c.nome === 'instituicoes');
     const classeMais = 'fc-mais' + (temPares ? ' fc-span-3' : ' fc-largo');
@@ -948,6 +979,58 @@
               opcoesHtml += lista.map(o => {
                 const sel = String(o.valor).toUpperCase() === String(valorAtual).toUpperCase() ? ' selected' : '';
                 return '<option value="' + esc(o.valor) + '"' + sel + '>' + esc(o.label) + '</option>';
+              }).join('');
+              select.innerHTML = opcoesHtml;
+              if (valorAtual) select.value = valorAtual;
+            }
+          }
+        });
+      });
+    }
+
+    if ((cfg.campos || []).some(c => c.nome === 'pais' && c.tipo === 'select')) {
+      paises().then(nomes => {
+        if (!nomes || !nomes.length) return;
+        (cfg.campos || []).forEach(c => {
+          if (c.nome === 'pais' && c.tipo === 'select') {
+            const select = form.elements[c.nome];
+            if (select && select.tagName === 'SELECT') {
+              const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
+              const temValor = valorAtual && !nomes.some(n => chave(n) === chave(valorAtual));
+              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o país…') + '</option>';
+              if (temValor) {
+                opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
+              }
+              opcoesHtml += nomes.map(n => {
+                const sel = chave(n) === chave(valorAtual) ? ' selected' : '';
+                return '<option value="' + esc(n) + '"' + sel + '>' + esc(n) + '</option>';
+              }).join('');
+              select.innerHTML = opcoesHtml;
+              if (valorAtual) select.value = valorAtual;
+            }
+          }
+        });
+      });
+    }
+
+    if ((cfg.campos || []).some(c => (c.nome === 'tema_id' || c.nome === 'tema') && c.tipo === 'select' && (!c.opcoes || !c.opcoes.length))) {
+      obterTemasDaRede().then(listaTemas => {
+        if (!listaTemas || !listaTemas.length) return;
+        (cfg.campos || []).forEach(c => {
+          if ((c.nome === 'tema_id' || c.nome === 'tema') && c.tipo === 'select') {
+            const select = form.elements[c.nome];
+            if (select && select.tagName === 'SELECT') {
+              const valorAtual = select.value || (cfg.valores && (cfg.valores[c.nome] || cfg.valores.tema_id || cfg.valores.tema)) || '';
+              const temValor = valorAtual && !listaTemas.some(t => String(t.valor || t.id || t.nome).toLowerCase() === String(valorAtual).toLowerCase());
+              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o tema estratégico…') + '</option>';
+              if (temValor) {
+                opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
+              }
+              opcoesHtml += listaTemas.map(t => {
+                const val = t.valor || t.nome || t.id;
+                const rot = t.label || t.nome || t.titulo || val;
+                const sel = String(val).toLowerCase() === String(valorAtual).toLowerCase() ? ' selected' : '';
+                return '<option value="' + esc(val) + '"' + sel + '>' + esc(rot) + '</option>';
               }).join('');
               select.innerHTML = opcoesHtml;
               if (valorAtual) select.value = valorAtual;
