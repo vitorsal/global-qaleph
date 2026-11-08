@@ -497,6 +497,10 @@
                             abrirModalCadastroCurriculo(null, null, DIM.blocos && DIM.blocos[Number(tabIdx)], Number(tabIdx));
                             return;
                         }
+                        if (DIM && DIM.slug === 'casa') {
+                            abrirModalCadastroCasa(null, null, DIM.blocos && DIM.blocos[Number(tabIdx)], Number(tabIdx));
+                            return;
+                        }
                         const blocoAlvo = document.getElementById('bloco-' + tabIdx);
                         if (blocoAlvo) {
                             const btnBloco = blocoAlvo.querySelector('[data-cadastro]');
@@ -927,6 +931,253 @@
         const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
+
+    /**
+     * Modal dedicado (popup) para cadastro e edição na Dimensão 4 (Internacionalização em Casa).
+     */
+    function abrirModalCadastroCasa(doc, cadCfg, blocoCfg, tabIdx) {
+        let modal = document.getElementById('casa-modal-cadastro');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'casa-modal-cadastro';
+            modal.className = 'cv-modal casa-modal';
+            modal.setAttribute('aria-labelledby', 'casa-modal-titulo');
+            modal.innerHTML = ''
+                + '<div class="cv-modal-caixa">'
+                + '  <header class="cv-modal-header">'
+                + '    <div class="cv-modal-header-tit">'
+                + '      <i id="casa-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
+                + '      <h3 id="casa-modal-titulo">Cadastrar</h3>'
+                + '    </div>'
+                + '    <button type="button" class="cv-modal-fechar" id="casa-modal-btn-fechar" aria-label="Fechar modal">'
+                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                + '    </button>'
+                + '  </header>'
+                + '  <div class="cv-modal-body" id="casa-modal-corpo"></div>'
+                + '</div>';
+            document.body.appendChild(modal);
+        }
+
+        let bloco = blocoCfg;
+        let idx = typeof tabIdx === 'number' ? tabIdx : -1;
+        if (!bloco && DIM && Array.isArray(DIM.blocos)) {
+            if (idx >= 0 && DIM.blocos[idx]) {
+                bloco = DIM.blocos[idx];
+            } else if (doc) {
+                if (doc.registro === 'acolhimento' || (blocoCfg && blocoCfg.filtro && blocoCfg.filtro.valor === 'acolhimento')) {
+                    bloco = DIM.blocos[2];
+                    idx = 2;
+                } else if (doc.identificador || doc.categoria || doc.natureza_vinculo || (blocoCfg && blocoCfg.colecao === 'presencas_internacionais')) {
+                    bloco = DIM.blocos[1];
+                    idx = 1;
+                } else {
+                    bloco = DIM.blocos[0];
+                    idx = 0;
+                }
+            } else {
+                const tabAtiva = typeof window.CGT_CASA_ABA_ATIVA === 'function' ? window.CGT_CASA_ABA_ATIVA() : 0;
+                idx = tabAtiva;
+                bloco = DIM.blocos[tabAtiva] || DIM.blocos[0];
+            }
+        }
+        if (idx < 0 && bloco && DIM && Array.isArray(DIM.blocos)) {
+            idx = DIM.blocos.indexOf(bloco);
+        }
+
+        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
+        if (!cadastro) return;
+
+        // Títulos e ícones dedicados por aba
+        let nomeItem = 'Item';
+        let iconeCls = 'fi-rr-edit';
+        if (idx === 0 || (bloco && bloco.filtro && bloco.filtro.valor === 'evento')) {
+            nomeItem = 'Evento';
+            iconeCls = 'fi-rr-calendar-star';
+        } else if (idx === 1 || (bloco && bloco.colecao === 'presencas_internacionais')) {
+            nomeItem = 'Estrangeiro Presente';
+            iconeCls = 'fi-rr-user-graduate';
+        } else if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'acolhimento')) {
+            nomeItem = 'Ação de Acolhimento';
+            iconeCls = 'fi-rr-hand-holding-heart';
+        }
+
+        const titulo = (doc ? 'Editar ' : 'Cadastrar ') + nomeItem;
+
+        const titElem = modal.querySelector('#casa-modal-titulo');
+        if (titElem) titElem.textContent = titulo;
+
+        const iconeElem = modal.querySelector('#casa-modal-icone');
+        if (iconeElem) iconeElem.className = 'fi ' + iconeCls;
+
+        const corpo = modal.querySelector('#casa-modal-corpo');
+        if (!corpo) return;
+        corpo.innerHTML = '';
+
+        const OPCOES_TIPO_EVENTO = [
+            { valor: 'seminario', label: 'Seminário' },
+            { valor: 'congresso', label: 'Congresso' },
+            { valor: 'conferencia', label: 'Conferência' },
+            { valor: 'reuniao_rede', label: 'Reunião da Rede' },
+            { valor: 'aula_magna', label: 'Aula Magna' },
+            { valor: 'coloquio', label: 'Colóquio' },
+            { valor: 'workshop', label: 'Workshop' },
+            { valor: 'simposio', label: 'Simpósio' },
+            { valor: 'oficina', label: 'Oficina / COIL' },
+            { valor: 'outro', label: 'Outro' },
+        ];
+
+        const OPCOES_MODALIDADE = [
+            { valor: 'presencial', label: 'Presencial no Campus' },
+            { valor: 'virtual', label: 'Virtual / COIL' },
+            { valor: 'hibrido', label: 'Híbrido' },
+        ];
+
+        const OPCOES_CATEGORIA_PRESENCA = [
+            { valor: 'docente', label: 'Docente Estrangeiro' },
+            { valor: 'pesquisador', label: 'Pesquisador Visitante' },
+            { valor: 'pos_graduando', label: 'Pós-Graduando Regular' },
+            { valor: 'tecnico', label: 'Técnico / Especialista' },
+            { valor: 'estudante', label: 'Estudante de Intercâmbio' },
+        ];
+
+        const OPCOES_VINCULO = [
+            { valor: 'visitante', label: 'Visitante' },
+            { valor: 'regular', label: 'Regular / Contratado' },
+            { valor: 'pesquisador_convidado', label: 'Pesquisador Convidado' },
+            { valor: 'bolsista', label: 'Bolsista de Pós-Doutorado' },
+            { valor: 'outro', label: 'Outro' },
+        ];
+
+        const OPCOES_TIPO_ACOLHIMENTO = [
+            { valor: 'moradia', label: 'Apoio à Moradia / Alojamento' },
+            { valor: 'idiomas', label: 'Curso de PLE / Língua Portuguesa' },
+            { valor: 'integracao', label: 'Integração Cultural e Comunitária' },
+            { valor: 'academico', label: 'Tutoria / Mentoria Acadêmica' },
+            { valor: 'documentacao', label: 'Apoio com Visto / Documentação / CPF' },
+            { valor: 'saude', label: 'Assistência à Saúde / Psicológica' },
+            { valor: 'outro', label: 'Outro Apoio Institucional' },
+        ];
+
+        const OPCOES_PERIODICIDADE = [
+            { valor: 'continuo', label: 'Fluxo Contínuo' },
+            { valor: 'semestral', label: 'Semestral' },
+            { valor: 'anual', label: 'Anual' },
+            { valor: 'pontual', label: 'Ação Pontual' },
+        ];
+
+        const camposOrig = (cadastro && cadastro.campos) || [];
+        const camposModal = camposOrig.map(c => {
+            if (c.nome === 'tipo' && idx === 0) {
+                return Object.assign({}, c, {
+                    label: 'Tipo de Evento',
+                    tipo: 'select',
+                    opcoes: OPCOES_TIPO_EVENTO,
+                });
+            }
+            if (c.nome === 'modalidade') {
+                return Object.assign({}, c, {
+                    label: 'Formato / Modalidade',
+                    tipo: 'select',
+                    opcoes: OPCOES_MODALIDADE,
+                });
+            }
+            if (c.nome === 'categoria' && idx === 1) {
+                return Object.assign({}, c, {
+                    label: 'Categoria',
+                    tipo: 'select',
+                    opcoes: OPCOES_CATEGORIA_PRESENCA,
+                });
+            }
+            if (c.nome === 'natureza_vinculo') {
+                return Object.assign({}, c, {
+                    label: 'Natureza do Vínculo',
+                    tipo: 'select',
+                    opcoes: OPCOES_VINCULO,
+                });
+            }
+            if (c.nome === 'tipo' && idx === 2) {
+                return Object.assign({}, c, {
+                    label: 'Tipo / Eixo de Acolhimento',
+                    tipo: 'select',
+                    opcoes: OPCOES_TIPO_ACOLHIMENTO,
+                });
+            }
+            if (c.nome === 'periodicidade' && idx === 2) {
+                return Object.assign({}, c, {
+                    label: 'Periodicidade',
+                    tipo: 'select',
+                    opcoes: OPCOES_PERIODICIDADE,
+                });
+            }
+            if (c.nome === 'paises_representados' || c.nome === 'pais_origem' || c.nome === 'paises') {
+                return Object.assign({}, c, {
+                    placeholder: 'Ex.: França, Alemanha, Portugal',
+                });
+            }
+            return c;
+        });
+
+        const fixos = Object.assign({}, cadastro.fixos || {});
+        if (idx === 0) fixos.registro = 'evento';
+        else if (idx === 2) fixos.registro = 'acolhimento';
+
+        const colecao = (bloco && bloco.colecao) || (idx === 1 ? 'presencas_internacionais' : 'curriculo_internacional');
+
+        window.CGT_FORM.render(corpo, {
+            colecao: colecao,
+            id: doc ? doc.id : undefined,
+            valores: doc ? Object.assign({}, doc) : undefined,
+            titulo: titulo,
+            campos: camposModal,
+            principais: cadastro.principais,
+            fixos: fixos,
+            exclusivo: true,
+            derivar: bloco && bloco.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES ? window.CGT_TABELA.DERIVACOES[bloco.derivar] : null,
+            aberto: true,
+            ajuda: bloco && bloco.cadastroAjuda,
+            aoSalvar: () => {
+                modal.close();
+                corpo.innerHTML = '';
+                iniciar();
+            },
+            aoCancelar: () => {
+                modal.close();
+                corpo.innerHTML = '';
+            },
+            gravar: bloco && bloco.gravar,
+        });
+
+        const btnFechar = modal.querySelector('#casa-modal-btn-fechar');
+        if (btnFechar && !btnFechar._ligado) {
+            btnFechar._ligado = true;
+            btnFechar.addEventListener('click', () => {
+                modal.close();
+                corpo.innerHTML = '';
+            });
+        }
+        if (!modal._eventosLigados) {
+            modal._eventosLigados = true;
+            modal.addEventListener('click', (ev) => {
+                if (ev.target === modal) {
+                    modal.close();
+                    corpo.innerHTML = '';
+                }
+            });
+            modal.addEventListener('close', () => {
+                corpo.innerHTML = '';
+            });
+        }
+
+        modal.showModal();
+
+        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+    }
+
+    window.CGT_CASA_ABRIR_CADASTRO = function (tabIdx) {
+        const idx = (typeof tabIdx === 'number') ? tabIdx : (window.CGT_CASA_ABA_ATIVA ? window.CGT_CASA_ABA_ATIVA() : 0);
+        abrirModalCadastroCasa(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
+    };
 
     /**
      * Modal de Visualização de Detalhes do Convênio (somente leitura com ações)
@@ -2048,6 +2299,12 @@
                 cfg.colapsadoPadrao = true;
                 cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroCurriculo(doc, cadCfg, b, i);
+            }
+            if (DIM.slug === 'casa') {
+                cfg.colapsavel = true;
+                cfg.colapsadoPadrao = true;
+                cfg.sempreBusca = true;
+                cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroCasa(doc, cadCfg, b, i);
             }
             if (b.formato === 'texto') window.CGT_TABELA.renderTexto(div, cfg);
             else window.CGT_TABELA.render(div, cfg);

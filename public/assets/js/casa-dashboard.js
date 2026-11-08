@@ -167,7 +167,7 @@
         filtroContinente: '',
         metricaEventos: 'eventos', // 'eventos' | 'publico_total' | 'publico_int'
         recortePresenca: 'todos',  // 'todos' | 'docentes' | 'pos_graduandos'
-        abaAtiva: 0,
+        abaAtiva: -1,
         inicializado: false,
     };
 
@@ -360,7 +360,7 @@
         const selIES = document.getElementById('casa-filtro-ies');
         if (!selIES) return;
         const valAtual = selIES.value || estado.filtroIES;
-        selIES.innerHTML = '<option value="">Todas as IES (6)</option>'
+        selIES.innerHTML = '<option value="">Todas as IES</option>'
             + IES_ORDEM.map(sigla => {
                 const info = IES_CORES[sigla] || {};
                 return '<option value="' + esc(sigla) + '">' + esc(sigla) + ' — ' + esc(info.Papel || 'Associada') + '</option>';
@@ -368,21 +368,36 @@
         selIES.value = valAtual;
     }
 
-    function ativarAba(idx) {
-        const numIdx = Number(idx) || 0;
+    function ativarAba(idx, forcarAbertura = false) {
+        const numIdx = typeof idx === 'number' ? idx : -1;
         estado.abaAtiva = numIdx;
         const nav = document.getElementById('casa-tabs-nav');
         if (nav) {
             nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                const ativo = Number(btn.getAttribute('data-tab')) === numIdx;
+                const tabIdx = Number(btn.getAttribute('data-tab'));
+                const ativo = (numIdx >= 0 && tabIdx === numIdx);
                 btn.classList.toggle('active', ativo);
                 btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
             });
         }
+        const secaoTabelas = document.getElementById('casa-secao-tabelas');
+        if (secaoTabelas) {
+            secaoTabelas.classList.toggle('casa-tabelas-recolhidas', numIdx < 0);
+        }
         const hostBlocos = document.getElementById('dm-blocos');
         if (hostBlocos) {
+            hostBlocos.classList.toggle('casa-blocos-recolhidos', numIdx < 0);
             hostBlocos.querySelectorAll('.dm-bloco').forEach((sec, i) => {
-                sec.classList.toggle('ioc-bloco-ativo', i === numIdx);
+                const ativo = (numIdx >= 0 && i === numIdx);
+                sec.classList.toggle('ioc-bloco-ativo', ativo);
+                if (ativo && forcarAbertura) {
+                    sec.classList.remove('tb-bloco-colapsado');
+                    const tit = sec.querySelector('[data-tb-colapsar]');
+                    if (tit) {
+                        tit.setAttribute('aria-expanded', 'true');
+                        tit.setAttribute('title', 'Clique para recolher a tabela');
+                    }
+                }
             });
         }
     }
@@ -461,8 +476,118 @@
         if (navTabs) {
             navTabs.querySelectorAll('.ioc-tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    ativarAba(Number(btn.getAttribute('data-tab') || 0));
+                    const tabIdx = Number(btn.getAttribute('data-tab') || 0);
+                    // Alterna recolhimento (accordion): se clicou na aba aberta, fecha; caso contrário, abre
+                    if (estado.abaAtiva === tabIdx) {
+                        ativarAba(-1);
+                    } else {
+                        ativarAba(tabIdx, true);
+                    }
                 });
+            });
+        }
+
+        const titWrap = document.querySelector('#casa-secao-tabelas .ioc-tabs-title-wrap');
+        if (titWrap) {
+            titWrap.style.cursor = 'pointer';
+            titWrap.setAttribute('title', 'Clique para recolher ou expandir as tabelas de detalhamento');
+            titWrap.addEventListener('click', () => {
+                if (estado.abaAtiva >= 0) {
+                    ativarAba(-1);
+                } else {
+                    ativarAba(0, true);
+                }
+            });
+        }
+
+        // 1. Campo de busca fixo no cabeçalho da seção
+        const buscaFixo = document.getElementById('casa-tb-busca');
+        if (buscaFixo && !buscaFixo._ligado) {
+            buscaFixo._ligado = true;
+            buscaFixo.addEventListener('input', ev => {
+                const termo = ev.target.value;
+                if (termo && termo.trim() && estado.abaAtiva < 0) {
+                    ativarAba(0, true);
+                }
+                const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
+                blocos.forEach(bloco => {
+                    const inputInterno = bloco.querySelector('.tb-busca');
+                    if (inputInterno) {
+                        inputInterno.value = termo;
+                        inputInterno.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                });
+            });
+            buscaFixo.addEventListener('keydown', ev => {
+                if (ev.key === 'Escape') {
+                    buscaFixo.value = '';
+                    buscaFixo.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+        }
+
+        // 2. Exportar da aba ativa pelo cabeçalho fixo
+        const menuExport = document.getElementById('casa-export-menu');
+        if (menuExport && !menuExport._ligado) {
+            menuExport._ligado = true;
+            menuExport.querySelectorAll('[data-casa-exp]').forEach(btn => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    menuExport.removeAttribute('open');
+                    const formato = btn.getAttribute('data-casa-exp');
+                    const tabIdx = (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;
+                    const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
+                    const blocoAlvo = blocos[tabIdx] || blocos[0];
+                    if (blocoAlvo) {
+                        const btnExp = blocoAlvo.querySelector(`[data-exp="${formato}"]`);
+                        if (btnExp) {
+                            btnExp.click();
+                        }
+                    }
+                });
+            });
+        }
+
+        // 3. Cadastrar pelo cabeçalho fixo
+        const menuCad = document.getElementById('casa-cad-menu');
+        if (menuCad && !menuCad._ligado) {
+            menuCad._ligado = true;
+            menuCad.querySelectorAll('.dm-cad-menu-item').forEach(btn => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    menuCad.removeAttribute('open');
+                    const tabIdx = Number(btn.getAttribute('data-cad-tab') || 0);
+                    ativarAba(tabIdx, true);
+                    setTimeout(() => {
+                        const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
+                        const blocoAlvo = blocos[tabIdx] || blocos[0];
+                        if (blocoAlvo) {
+                            const btnCad = blocoAlvo.querySelector('.tb-btn-cadastrar, [data-cadastro]');
+                            if (btnCad) {
+                                btnCad.click();
+                                return;
+                            }
+                        }
+                        if (typeof window.CGT_CASA_ABRIR_CADASTRO === 'function') {
+                            window.CGT_CASA_ABRIR_CADASTRO(tabIdx);
+                        }
+                    }, 80);
+                });
+            });
+        }
+
+        // Fecha menus popup ao clicar fora
+        if (!document._casaMenusLigados) {
+            document._casaMenusLigados = true;
+            document.addEventListener('click', (e) => {
+                const exp = document.getElementById('casa-export-menu');
+                if (exp && exp.open && !exp.contains(e.target)) {
+                    exp.removeAttribute('open');
+                }
+                const cad = document.getElementById('casa-cad-menu');
+                if (cad && cad.open && !cad.contains(e.target)) {
+                    cad.removeAttribute('open');
+                }
             });
         }
     }
@@ -593,42 +718,45 @@
 
         host.innerHTML = ''
             + '<div class="casa-ev-legend-top">'
-              + '<div class="casa-ev-leg-items">'
-                + '<span class="casa-ev-leg-item"><span class="casa-ev-dot casa-ev-dot-pres"></span> Presenciais no Campus: <strong>' + fmtInt(somaPres) + '</strong></span>'
-                + '<span class="casa-ev-leg-item"><span class="casa-ev-dot casa-ev-dot-virt"></span> Virtuais / COIL: <strong>' + fmtInt(somaVirt) + '</strong></span>'
-              + '</div>'
               + '<span class="casa-ev-total-pill">Total Rede: <strong>' + fmtInt(somaTotal) + ' ' + esc(sufixoUnid) + '</strong></span>'
             + '</div>'
             + '<div class="ioc-bars-list casa-bars-list">'
               + linhas.map(l => {
-                  const pctPres = Math.max(0, Math.min(100, (l.valPres / maxVal) * 100));
-                  const pctVirt = Math.max(0, Math.min(100, (l.valVirt / maxVal) * 100));
+                  let valPrincipal = l.total;
+                  let txtPrincipal = fmtInt(l.total);
+                  let txtSecundario = fmtInt(l.publicoInt) + ' int.';
+
+                  if (metrica === 'publico_total') {
+                      valPrincipal = l.publicoTotal;
+                      txtPrincipal = fmtInt(l.publicoTotal);
+                      txtSecundario = l.qtdEventos + (l.qtdEventos === 1 ? ' evento' : ' eventos');
+                  } else if (metrica === 'publico_int') {
+                      valPrincipal = l.publicoInt;
+                      txtPrincipal = fmtInt(l.publicoInt);
+                      txtSecundario = l.qtdEventos + (l.qtdEventos === 1 ? ' evento' : ' eventos');
+                  } else {
+                      valPrincipal = l.qtdEventos;
+                      txtPrincipal = fmtInt(l.qtdEventos);
+                      txtSecundario = fmtInt(l.publicoTotal) + ' part.';
+                  }
+
+                  const pct = Math.max(valPrincipal > 0 ? 5 : 0, Math.min(100, Math.round((valPrincipal / maxVal) * 100)));
                   const isSel = estado.filtroIES === l.sigla;
                   const isDimmed = estado.filtroIES && !isSel;
-                  const corIES = (IES_CORES[l.sigla] && IES_CORES[l.sigla].cor) || '#16a34a';
+                  const tooltipRow = `${l.sigla}: ${txtPrincipal} (${txtSecundario}) · Clique para filtrar`;
 
                   return '<div class="ioc-bar-row casa-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
                       + ' data-ies-click="' + esc(l.sigla) + '"'
-                      + ' title="Clique para filtrar por ' + esc(l.sigla) + ' (' + l.qtdEventos + ' eventos · ' + fmtInt(l.publicoTotal) + ' participantes)">'
+                      + ' title="' + esc(tooltipRow) + '">'
                       + '<div class="ioc-bar-label">'
-                        + '<span class="ioc-ies-dot" style="background:' + corIES + ';"></span>'
                         + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + '</strong>'
                       + '</div>'
-                      + '<div class="ioc-bar-track casa-bar-track-stacked">'
-                        + (l.valPres > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-pres" style="width:' + pctPres.toFixed(1) + '%;">'
-                              + '<span class="casa-bar-seg-val">' + fmtInt(l.valPres) + '</span>'
-                              + '</div>'
-                            : '')
-                        + (l.valVirt > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-virt" style="width:' + pctVirt.toFixed(1) + '%;">'
-                              + '<span class="casa-bar-seg-val">' + fmtInt(l.valVirt) + '</span>'
-                              + '</div>'
-                            : '')
+                      + '<div class="ioc-bar-track">'
+                        + '<div class="ioc-bar-fill casa-bar-fill" style="width:' + pct + '%;"></div>'
                       + '</div>'
                       + '<div class="ioc-bar-value">'
-                        + '<strong>' + fmtInt(l.total) + '</strong>'
-                        + '<small>' + fmtInt(l.publicoInt) + ' int.</small>'
+                        + '<strong>' + txtPrincipal + '</strong>'
+                        + '<small>' + txtSecundario + '</small>'
                       + '</div>'
                     + '</div>';
               }).join('')
@@ -645,35 +773,18 @@
         });
 
         if (legHost) {
-            legHost.innerHTML = IES_ORDEM.map(sigla => {
-                const c = IES_CORES[sigla] || { cor: '#16a34a' };
-                const ativo = estado.filtroIES === sigla;
-                return '<button type="button" class="cv-ies-pill' + (ativo ? ' active' : '') + '" data-leg-ies="' + esc(sigla) + '">'
-                    + '<span class="cv-ies-dot" style="background:' + c.cor + ';"></span>'
-                    + '<span>' + esc(sigla) + '</span>'
-                    + '</button>';
-            }).join('');
-
-            legHost.querySelectorAll('[data-leg-ies]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const sigla = btn.getAttribute('data-leg-ies');
-                    estado.filtroIES = (estado.filtroIES === sigla) ? '' : sigla;
-                    const sel = document.getElementById('casa-filtro-ies');
-                    if (sel) sel.value = estado.filtroIES;
-                    atualizarDashboard();
-                });
-            });
+            legHost.innerHTML = '';
         }
     }
 
-    /* ---------- 1ª Linha (Direita): Gráfico Comparativo — Presença de Estrangeiros nas IES ---------- */
+    /* ---------- 1ª Linha (Direita): Tabela Compacta — Presença de Estrangeiros nas IES ---------- */
 
     function renderGraficoPresencaIES(recorte) {
         const host = document.getElementById('casa-chart-presenca-ies');
+        const badge = document.getElementById('casa-badge-presenca');
         if (!host) return;
 
         const temFiltroDinamico = Boolean(estado.filtroPeriodo || estado.filtroContinente || estado.filtroCategoria.startsWith('visitante_'));
-        const recorteModo = estado.recortePresenca; // 'todos' | 'docentes' | 'pos_graduandos'
 
         const linhas = IES_ORDEM.map(sigla => {
             const diag = obterDiagCasaPorIES(sigla);
@@ -694,14 +805,6 @@
                     .reduce((s, p) => s + (p.qtd_representada || 1), 0);
             }
 
-            if (recorteModo === 'docentes') {
-                posGrad = 0;
-                tecnicos = 0;
-            } else if (recorteModo === 'pos_graduandos') {
-                docentes = 0;
-                tecnicos = 0;
-            }
-
             const total = docentes + posGrad + tecnicos;
             const registrosAtivos = recorte.presencasFiltradas.filter(p => p.ies === sigla).length;
 
@@ -720,68 +823,70 @@
         const somaTec = linhas.reduce((s, l) => s + l.tecnicos, 0);
         const somaGeral = somaDoc + somaPG + somaTec;
 
-        // Usa escala raiz quadrada suave para que IES de menor porte (19, 7, 3) tenham barras legíveis ao lado da UFG (539)
-        const maxSqrt = Math.max(1, ...linhas.map(l => Math.sqrt(l.total)));
+        if (badge) {
+            badge.textContent = fmtInt(somaGeral) + ' estrangeiros';
+        }
+
+        const maxTotal = Math.max(1, ...linhas.map(l => l.total));
+
+        const tbodyHTML = linhas.map(l => {
+            const isSel = estado.filtroIES === l.sigla;
+            const isDimmed = estado.filtroIES && !isSel;
+            const pct = l.total > 0 ? Math.max(3, Math.round((l.total / maxTotal) * 100)) : 0;
+            const pctRede = somaGeral > 0 ? ((l.total / somaGeral) * 100).toFixed(1) : '0';
+            const tooltipRow = `${l.sigla}: ${fmtInt(l.total)} estrangeiros (${pctRede}% da Rede) · Clique para filtrar`;
+
+            return '<tr class="casa-tb-row' + (isSel ? ' is-selected' : '') + (isDimmed ? ' is-dimmed' : '') + '"'
+                + ' data-pres-ies="' + esc(l.sigla) + '"'
+                + ' title="' + esc(tooltipRow) + '">'
+                + '<td class="casa-tb-col-ies">'
+                  + '<strong class="casa-tb-ies-sigla">' + esc(l.sigla) + '</strong>'
+                + '</td>'
+                + '<td class="casa-tb-col-num">' + fmtInt(l.docentes) + '</td>'
+                + '<td class="casa-tb-col-num">' + fmtInt(l.posGrad) + '</td>'
+                + '<td class="casa-tb-col-num">' + fmtInt(l.tecnicos) + '</td>'
+                + '<td class="casa-tb-col-total">'
+                  + '<div class="casa-sparkline-cell">'
+                    + '<strong class="casa-sparkline-val">' + fmtInt(l.total) + '</strong>'
+                    + '<div class="casa-sparkline-track" title="' + pctRede + '% do total da Rede GAIA">'
+                      + '<div class="casa-sparkline-bar" style="width:' + pct + '%;"></div>'
+                    + '</div>'
+                  + '</div>'
+                + '</td>'
+              + '</tr>';
+        }).join('');
+
+        const tfootHTML = ''
+            + '<tr class="casa-tb-tfoot-row">'
+              + '<td class="casa-tb-col-ies"><strong>Total Rede</strong></td>'
+              + '<td class="casa-tb-col-num"><strong>' + fmtInt(somaDoc) + '</strong></td>'
+              + '<td class="casa-tb-col-num"><strong>' + fmtInt(somaPG) + '</strong></td>'
+              + '<td class="casa-tb-col-num"><strong>' + fmtInt(somaTec) + '</strong></td>'
+              + '<td class="casa-tb-col-total">'
+                + '<div class="casa-sparkline-cell">'
+                  + '<strong class="casa-sparkline-val">' + fmtInt(somaGeral) + '</strong>'
+                  + '<div class="casa-sparkline-track" title="100% da Rede GAIA">'
+                    + '<div class="casa-sparkline-bar casa-sparkline-bar-full" style="width:100%;"></div>'
+                  + '</div>'
+                + '</div>'
+              + '</td>'
+            + '</tr>';
 
         host.innerHTML = ''
-            + '<div class="casa-pres-summary-strip">'
-              + '<div class="casa-pres-chip casa-pres-chip-doc">'
-                + '<span class="casa-pres-dot" style="background:#2563eb;"></span>'
-                + '<div><strong>' + fmtInt(somaDoc) + '</strong><span>Docentes e Pesquisadores</span></div>'
-              + '</div>'
-              + '<div class="casa-pres-chip casa-pres-chip-pg">'
-                + '<span class="casa-pres-dot" style="background:#0d9488;"></span>'
-                + '<div><strong>' + fmtInt(somaPG) + '</strong><span>Pós-Graduandos Regulares</span></div>'
-              + '</div>'
-              + '<div class="casa-pres-chip casa-pres-chip-tec">'
-                + '<span class="casa-pres-dot" style="background:#d97706;"></span>'
-                + '<div><strong>' + fmtInt(somaTec) + '</strong><span>Técnicos Internacionais</span></div>'
-              + '</div>'
-              + '<div class="casa-pres-chip casa-pres-chip-total">'
-                + '<div><strong>' + fmtInt(somaGeral) + '</strong><span>Total Rede GAIA</span></div>'
-              + '</div>'
-            + '</div>'
-            + '<div class="ioc-bars-list casa-bars-list">'
-              + linhas.map(l => {
-                  const larguraTotalPct = l.total > 0
-                      ? Math.max(12, Math.min(100, (Math.sqrt(l.total) / maxSqrt) * 100))
-                      : 0;
-                  const propDoc = l.total > 0 ? (l.docentes / l.total) * larguraTotalPct : 0;
-                  const propPG  = l.total > 0 ? (l.posGrad / l.total) * larguraTotalPct : 0;
-                  const propTec = l.total > 0 ? (l.tecnicos / l.total) * larguraTotalPct : 0;
-
-                  const isSel = estado.filtroIES === l.sigla;
-                  const isDimmed = estado.filtroIES && !isSel;
-                  const corIES = (IES_CORES[l.sigla] && IES_CORES[l.sigla].cor) || '#2563eb';
-
-                  return '<div class="ioc-bar-row casa-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
-                      + ' data-pres-ies="' + esc(l.sigla) + '"'
-                      + ' title="' + esc(l.sigla) + ': ' + fmtInt(l.docentes) + ' docentes/pesquisadores, ' + fmtInt(l.posGrad) + ' pós-graduandos, ' + fmtInt(l.tecnicos) + ' técnicos">'
-                      + '<div class="ioc-bar-label">'
-                        + '<span class="ioc-ies-dot" style="background:' + corIES + ';"></span>'
-                        + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + '</strong>'
-                      + '</div>'
-                      + '<div class="ioc-bar-track casa-bar-track-stacked">'
-                        + (l.docentes > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-doc" style="width:' + propDoc.toFixed(1) + '%;" title="Docentes e Pesquisadores: ' + fmtInt(l.docentes) + '">'
-                              + (propDoc >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.docentes) + '</span>' : '')
-                              + '</div>'
-                            : '')
-                        + (l.posGrad > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-pg" style="width:' + propPG.toFixed(1) + '%;" title="Pós-Graduandos: ' + fmtInt(l.posGrad) + '">'
-                              + (propPG >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.posGrad) + '</span>' : '')
-                              + '</div>'
-                            : '')
-                        + (l.tecnicos > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-tec" style="width:' + Math.max(3, propTec).toFixed(1) + '%;" title="Técnicos: ' + fmtInt(l.tecnicos) + '"></div>'
-                            : '')
-                      + '</div>'
-                      + '<div class="ioc-bar-value">'
-                        + '<strong>' + fmtInt(l.total) + '</strong>'
-                        + '<small>' + fmtInt(l.docentes) + 'D · ' + fmtInt(l.posGrad) + 'PG' + (l.tecnicos ? ' · ' + l.tecnicos + 'T' : '') + '</small>'
-                      + '</div>'
-                    + '</div>';
-              }).join('')
+            + '<div class="casa-pres-table-wrap">'
+              + '<table class="casa-pres-table">'
+                + '<thead>'
+                  + '<tr>'
+                    + '<th class="casa-tb-col-ies">IES</th>'
+                    + '<th class="casa-tb-col-num">Docentes/Pesq.</th>'
+                    + '<th class="casa-tb-col-num">Pós-Grad.</th>'
+                    + '<th class="casa-tb-col-num">Técnicos</th>'
+                    + '<th class="casa-tb-col-total">Total</th>'
+                  + '</tr>'
+                + '</thead>'
+                + '<tbody>' + tbodyHTML + '</tbody>'
+                + '<tfoot>' + tfootHTML + '</tfoot>'
+              + '</table>'
             + '</div>';
 
         host.querySelectorAll('[data-pres-ies]').forEach(row => {
@@ -794,6 +899,23 @@
             });
         });
     }
+
+    const CAPACIDADE_VAGAS_IES = {
+        'UFG': 1000,
+        'UNIFESP': 200,
+        'UNISC': 150,
+        'UFRRJ': 150,
+        'IF Goiano': 50,
+        'URCA': 50,
+    };
+
+    const SERVICOS_ACOLHIMENTO_LISTA = [
+        { sigla: 'ALJ', nome: 'Alojamento' },
+        { sigla: 'AUX', nome: 'Auxílio Permanência' },
+        { sigla: 'PSI', nome: 'Apoio Psicológico' },
+        { sigla: 'PLE', nome: 'Português p/ Estrangeiros' },
+        { sigla: 'VAM', nome: 'Vistos e Migração' },
+    ];
 
     /* ---------- 2ª Linha (Esquerda): Painel de Capacidade de Acolhimento Institucional ---------- */
 
@@ -816,51 +938,64 @@
             const eixos = inf.eixos || {};
             const acoesIES = recorte.acolhimentosFiltrados.filter(a => a.ies === sigla);
             const atendidosIES = acoesIES.reduce((s, a) => s + (a.atendidos || 0), 0);
+            const vagasInformadas = acoesIES.reduce((s, a) => s + Number(a.vagas || a.vagas_previstas || 0), 0);
+            const vagasIES = vagasInformadas > 0 ? vagasInformadas : (CAPACIDADE_VAGAS_IES[sigla] || Math.max(atendidosIES, 50));
             const corIES = (IES_CORES[sigla] && IES_CORES[sigla].cor) || '#16a34a';
             const score = inf.score || Object.values(eixos).filter(Boolean).length || 6;
             const totalEixos = inf.total_eixos || 6;
 
-            const pillsEixos = EIXOS_META.map(em => {
+            const linhasEixos = EIXOS_META.map(em => {
                 const ativo = Boolean(eixos[em.chave]);
                 const detalhe = inf[em.campoDetalhe] || em.curto;
-                return '<span class="casa-eixo-pill ' + (ativo ? 'is-ok' : 'is-parcial') + '" title="' + esc(detalhe) + '">'
-                    + '<i class="fi ' + (ativo ? 'fi-rr-check-circle' : 'fi-rr-clock') + '" aria-hidden="true"></i>'
-                    + '<span>' + esc(em.curto) + '</span>'
-                    + '</span>';
-            }).join('');
+                return (ativo ? '✓ ' : '○ ') + em.curto + (detalhe && detalhe !== em.curto ? ': ' + detalhe : '');
+            }).join('\n');
+            const tooltipScore = `${sigla} — Capacidade de Acolhimento (${score}/${totalEixos} eixos atendidos):\n\n${linhasEixos}`;
+
+            const pillsHTML = SERVICOS_ACOLHIMENTO_LISTA.map(srv =>
+                '<span class="casa-servico-pill" title="' + esc(srv.sigla + ': ' + srv.nome) + '">' + esc(srv.sigla) + '</span>'
+            ).join('');
 
             return '<div class="casa-acolh-card' + (estado.filtroIES === sigla ? ' is-selected' : '') + '" data-acolh-ies="' + esc(sigla) + '">'
                 + '<div class="casa-acolh-top">'
                   + '<div class="casa-acolh-ies">'
-                    + '<span class="ioc-ies-dot" style="background:' + corIES + ';"></span>'
-                    + '<strong>' + esc(sigla) + '</strong>'
-                    + '<span class="casa-acolh-destaque">' + esc(inf.nucleo_acolhimento || inf.unidade_ri || '') + '</span>'
+                    + '<strong class="casa-acolh-sigla">' + esc(sigla) + '</strong>'
+                    + '<div class="casa-acolh-pills" aria-label="Serviços oferecidos">' + pillsHTML + '</div>'
                   + '</div>'
                   + '<div class="casa-acolh-metrics">'
-                    + '<span class="casa-acolh-atendidos" title="Estrangeiros acolhidos pelos programas registrados">'
-                      + '<strong>' + fmtInt(atendidosIES) + '</strong> acolhidos'
+                    + '<span class="casa-acolh-atendidos" title="Capacidade: ' + fmtInt(atendidosIES) + ' atendidos de ' + fmtInt(vagasIES) + ' vagas previstas">'
+                      + '<strong>' + fmtInt(atendidosIES) + ' / ' + fmtInt(vagasIES) + '</strong> vagas'
                     + '</span>'
-                    + '<span class="casa-acolh-score ' + (score === totalEixos ? 'score-full' : 'score-high') + '">'
+                    + '<span class="casa-acolh-score ' + (score === totalEixos ? 'score-full' : 'score-high') + '"'
+                      + ' title="' + esc(tooltipScore) + '"'
+                      + ' aria-label="' + esc(tooltipScore) + '">'
                       + score + '/' + totalEixos + ' eixos'
                     + '</span>'
                   + '</div>'
                 + '</div>'
-                + '<div class="casa-acolh-eixos-grid">' + pillsEixos + '</div>'
               + '</div>';
         }).join('');
 
+        const legendaHTML = '<div class="casa-acolh-footer-legenda" role="note" aria-label="Legenda dos serviços de acolhimento">'
+            + '<span class="casa-acolh-leg-item"><strong>ALJ:</strong> Alojamento</span>'
+            + '<span class="casa-acolh-leg-sep">|</span>'
+            + '<span class="casa-acolh-leg-item"><strong>AUX:</strong> Auxílio Permanência</span>'
+            + '<span class="casa-acolh-leg-sep">|</span>'
+            + '<span class="casa-acolh-leg-item"><strong>PSI:</strong> Apoio Psicológico</span>'
+            + '<span class="casa-acolh-leg-sep">|</span>'
+            + '<span class="casa-acolh-leg-item"><strong>PLE:</strong> Português p/ Estrangeiros</span>'
+            + '<span class="casa-acolh-leg-sep">|</span>'
+            + '<span class="casa-acolh-leg-item"><strong>VAM:</strong> Vistos e Migração</span>'
+          + '</div>';
+
         host.innerHTML = ''
             + '<div class="casa-acolh-header-kpis">'
-              + '<div class="casa-acolh-kpi">'
+              + '<div class="casa-acolh-kpi casa-acolh-kpi-full">'
                 + '<i class="fi fi-rr-shield-check" aria-hidden="true"></i>'
                 + '<div><strong>100% das IES</strong><span>Com Escritório de RI e Oferta de PLE/Idiomas</span></div>'
               + '</div>'
-              + '<div class="casa-acolh-kpi">'
-                + '<i class="fi fi-rr-hand-holding-heart" aria-hidden="true"></i>'
-                + '<div><strong>' + fmtInt(totalAtendidos) + ' estrangeiros</strong><span>Acolhidos em ' + totalAcoes + ' programas institucionais</span></div>'
-              + '</div>'
             + '</div>'
-            + '<div class="casa-acolh-list">' + linhasHTML + '</div>';
+            + '<div class="casa-acolh-list">' + linhasHTML + '</div>'
+            + legendaHTML;
 
         host.querySelectorAll('[data-acolh-ies]').forEach(card => {
             card.addEventListener('click', () => {
@@ -873,14 +1008,14 @@
         });
     }
 
-    /* ---------- 2ª Linha (Direita): Gráfico de Rosca — Origem por Continente/País ---------- */
+    /* ---------- 2ª Linha (Direita): Origem por Continente/País ---------- */
 
     function renderGraficoOrigem(recorte) {
         const host = document.getElementById('casa-chart-origem');
         const badge = document.getElementById('casa-badge-origem');
         if (!host) return;
 
-        // Usa a lista filtrada por IES/Período/Categoria para montar a rosca de continentes
+        // Usa a lista filtrada por IES/Período/Categoria para montar a lista de continentes
         const basePresencas = (estado.presencas_internacionais || []).map(normalizarPresenca).filter(pr => {
             if (estado.filtroIES && pr.ies !== estado.filtroIES) return false;
             if (!passaFiltroPeriodo(pr)) return false;
@@ -919,38 +1054,6 @@
             return;
         }
 
-        // Constrói SVG Donut
-        const r = 60;
-        const c = 2 * Math.PI * r;
-        let offsetAcum = 0;
-
-        const circlesHTML = fatias.map(f => {
-            const frac = f.total / somaTotal;
-            const comp = frac * c;
-            const dash = comp.toFixed(2) + ' ' + (c - comp).toFixed(2);
-            const offset = (-offsetAcum).toFixed(2);
-            offsetAcum += comp;
-            const cor = (CONTINENTE_CORES[f.continente] && CONTINENTE_CORES[f.continente].cor) || '#64748b';
-            const isSel = estado.filtroContinente === f.continente;
-            const op = (estado.filtroContinente && !isSel) ? '0.32' : '1';
-
-            return '<circle class="ioc-donut-slice" cx="80" cy="80" r="' + r + '"'
-                + ' fill="transparent"'
-                + ' stroke="' + cor + '"'
-                + ' stroke-width="' + (isSel ? '25' : '21') + '"'
-                + ' stroke-dasharray="' + dash + '"'
-                + ' stroke-dashoffset="' + offset + '"'
-                + ' style="opacity:' + op + ';cursor:pointer;transition:all 0.2s ease;"'
-                + ' data-cont-slice="' + esc(f.continente) + '">'
-                + '<title>' + esc(f.continente) + ': ' + fmtInt(f.total) + ' (' + fmtDec(frac * 100, 1) + '%)</title>'
-                + '</circle>';
-        }).join('');
-
-        const centroTitulo = estado.filtroContinente ? estado.filtroContinente.split(' ')[0] : 'Estrangeiros';
-        const centroValor = estado.filtroContinente
-            ? fmtInt((fatias.find(f => f.continente === estado.filtroContinente) || { total: 0 }).total)
-            : fmtInt(somaTotal);
-
         const legendaHTML = fatias.map(f => {
             const pct = (f.total / somaTotal) * 100;
             const metaCor = CONTINENTE_CORES[f.continente] || { cor: '#64748b', bg: '#f8fafc' };
@@ -959,38 +1062,46 @@
                 .map(([p, q]) => p + ' (' + q + ')')
                 .join(', ');
             const ativo = estado.filtroContinente === f.continente;
+            const pctFmt = fmtDec(pct, 1);
+            const totalFmt = fmtInt(f.total);
+            const rotuloVisitantes = f.total === 1 ? 'visitante' : 'visitantes';
 
-            return '<div class="ioc-donut-leg-item casa-origem-leg-item' + (ativo ? ' active' : '') + '" data-cont-leg="' + esc(f.continente) + '">'
-                + '<div class="ioc-donut-leg-top">'
-                  + '<span class="ioc-donut-swatch" style="background:' + metaCor.cor + ';"></span>'
-                  + '<strong class="ioc-donut-lang">' + esc(f.continente) + '</strong>'
-                  + '<span class="ioc-donut-pct">' + fmtDec(pct, 1) + '%</span>'
-                  + '<span class="ioc-donut-val">' + fmtInt(f.total) + '</span>'
+            return '<div class="casa-origem-card casa-origem-leg-item' + (ativo ? ' is-selected active' : '') + '"'
+                + ' data-cont-leg="' + esc(f.continente) + '"'
+                + ' role="listitem"'
+                + ' tabindex="0"'
+                + ' title="' + esc(f.continente) + ': ' + totalFmt + ' ' + rotuloVisitantes + ' (' + pctFmt + '%) — Clique para filtrar">'
+                + '<div class="casa-origem-top">'
+                  + '<div class="casa-origem-info">'
+                    + '<span class="casa-origem-swatch" style="background:' + metaCor.cor + ';"></span>'
+                    + '<strong class="casa-origem-nome">' + esc(f.continente) + '</strong>'
+                  + '</div>'
+                  + '<div class="casa-origem-metrics">'
+                    + '<span class="casa-origem-pct">' + pctFmt + '%</span>'
+                    + '<span class="casa-origem-val"><strong>' + totalFmt + '</strong> <small>' + rotuloVisitantes + '</small></span>'
+                  + '</div>'
                 + '</div>'
-                + '<div class="casa-origem-paises">' + esc(topPaises) + '</div>'
+                + (topPaises ? '<div class="casa-origem-paises" title="Principais países: ' + esc(topPaises) + '">' + esc(topPaises) + '</div>' : '')
+                + '<div class="casa-origem-bar-track" aria-hidden="true">'
+                  + '<div class="casa-origem-bar-fill" style="width:' + Math.min(100, Math.max(1.5, pct)).toFixed(1) + '%; background:' + metaCor.cor + ';"></div>'
+                + '</div>'
               + '</div>';
         }).join('');
 
-        host.innerHTML = ''
-            + '<div class="ioc-donut-layout casa-origem-layout">'
-              + '<div class="ioc-donut-svg-wrap">'
-                + '<svg viewBox="0 0 160 160" class="ioc-donut-svg" role="img" aria-label="Origem dos pesquisadores e visitantes por continente">'
-                  + '<circle cx="80" cy="80" r="' + r + '" fill="transparent" stroke="var(--color-border, #e2e8f0)" stroke-width="21"></circle>'
-                  + '<g transform="rotate(-90 80 80)">' + circlesHTML + '</g>'
-                + '</svg>'
-                + '<div class="ioc-donut-center">'
-                  + '<strong>' + esc(centroValor) + '</strong>'
-                  + '<span>' + esc(centroTitulo) + '</span>'
-                + '</div>'
-              + '</div>'
-              + '<div class="ioc-donut-legend casa-origem-legend">' + legendaHTML + '</div>'
-            + '</div>';
+        host.innerHTML = '<div class="casa-origem-list" role="list">' + legendaHTML + '</div>';
 
-        host.querySelectorAll('[data-cont-slice], [data-cont-leg]').forEach(el => {
-            el.addEventListener('click', () => {
-                const cont = el.getAttribute('data-cont-slice') || el.getAttribute('data-cont-leg');
+        host.querySelectorAll('[data-cont-leg]').forEach(el => {
+            const handleToggle = () => {
+                const cont = el.getAttribute('data-cont-leg');
                 estado.filtroContinente = (estado.filtroContinente === cont) ? '' : cont;
                 atualizarDashboard();
+            };
+            el.addEventListener('click', handleToggle);
+            el.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleToggle();
+                }
             });
         });
     }
@@ -1037,6 +1148,10 @@
     }
 
     /* ---------- API Pública chamada por dimensao.js ---------- */
+
+    window.CGT_CASA_ABA_ATIVA = function () {
+        return (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;
+    };
 
     window.CGT_ATUALIZAR_CASA = function (dados, opcoes) {
         estado.curriculo_internacional = Array.isArray(dados && dados.curriculo_internacional)

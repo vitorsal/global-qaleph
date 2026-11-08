@@ -141,6 +141,97 @@
     return _porChave.get(chave(t)) || t;
   }
 
+  /**
+   * Dicionário canônico de rótulos formatados para opções de <select>.
+   * Garante inicial maiúscula, acentuação correta e elimina slugs como snake_case.
+   */
+  const MAPA_LABELS_SELECT = {
+    'seminario': 'Seminário',
+    'congresso': 'Congresso',
+    'conferencia': 'Conferência',
+    'reuniao_rede': 'Reunião da Rede',
+    'reuniao': 'Reunião',
+    'aula_magna': 'Aula Magna',
+    'coloquio': 'Colóquio',
+    'workshop': 'Workshop',
+    'simposio': 'Simpósio',
+    'oficina': 'Oficina / COIL',
+    'curso': 'Curso de Curta Duração',
+    'palestra': 'Palestra',
+    'outro': 'Outro',
+    'outros': 'Outros',
+    'presencial': 'Presencial no Campus',
+    'virtual': 'Virtual / COIL',
+    'hibrido': 'Híbrido',
+    'hibrida': 'Híbrida',
+    'remota': 'Remota / EAD',
+    'online': 'Online',
+    'docente': 'Docente Visitante',
+    'pesquisador': 'Pesquisador',
+    'pos_graduando': 'Pós-Graduando',
+    'pos_graduando_mestrado': 'Pós-Graduando (Mestrado)',
+    'pos_graduando_doutorado': 'Pós-Graduando (Doutorado)',
+    'tecnico': 'Técnico Administrativo',
+    'estudante': 'Estudante',
+    'discente': 'Discente',
+    'contratado': 'Contratado no Quadro',
+    'pos_doc': 'Pós-Doutorado',
+    'matriculado': 'Matriculado Regular',
+    'cooperacao_sem_bolsa': 'Cooperação sem Bolsa',
+    'bolsista': 'Bolsista',
+    'voluntario': 'Voluntário',
+    'convenio': 'Convênio',
+    'recepcao': 'Recepção e Orientação',
+    'moradia': 'Moradia e Assistência',
+    'apoio_linguistico': 'Apoio Linguístico (PLE)',
+    'integracao_cultural': 'Integração Cultural',
+    'alimentacao': 'Alimentação / RU',
+    'apoio_psicossocial': 'Apoio Psicossocial / Guia',
+    'saude': 'Apoio à Saúde',
+    'continua': 'Contínua',
+    'semestral': 'Semestral',
+    'anual': 'Anual',
+    'pontual': 'Pontual / Eventual',
+    'mensal': 'Mensal',
+    'bimestral': 'Bimestral',
+    'ativo': 'Ativo',
+    'inativo': 'Inativo',
+    'em_andamento': 'Em Andamento',
+    'andamento': 'Em Andamento',
+    'concluido': 'Concluído',
+    'planejado': 'Planejado',
+    'cancelado': 'Cancelado',
+    'vigente': 'Vigente',
+    'expirado': 'Expirado',
+    'suspenso': 'Suspenso',
+    'em_tramitacao': 'Em Tramitação',
+  };
+
+  /**
+   * Formata o rótulo de uma opção de select:
+   * Converte slugs, ajusta acentuação e garante inicial maiúscula.
+   */
+  function formatarLabelOpcao(rotulo, valor) {
+    if (!rotulo && !valor) return '';
+    const texto = String(rotulo || valor || '').trim();
+    if (!texto) return '';
+    const chaveSlug = texto.toLowerCase().replace(/[\s-]+/g, '_');
+    if (MAPA_LABELS_SELECT[chaveSlug]) return MAPA_LABELS_SELECT[chaveSlug];
+    if (valor) {
+      const chaveValor = String(valor).toLowerCase().replace(/[\s-]+/g, '_');
+      if (MAPA_LABELS_SELECT[chaveValor]) return MAPA_LABELS_SELECT[chaveValor];
+    }
+    if (texto.includes('_')) {
+      return texto.split('_')
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    }
+    if (texto === texto.toLowerCase() && texto.length > 0) {
+      return texto.charAt(0).toUpperCase() + texto.slice(1);
+    }
+    return texto;
+  }
+
   /** Uma linha do campo de pares: dois campos e o botão de tirar a linha. */
   function parLinhaHTML(c, a, b) {
     return '<div class="fc-par">'
@@ -462,12 +553,13 @@
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '></textarea>';
         break;
       case 'select': {
-        const ph = c.placeholder || (c.nome === 'status' ? 'Selecione o status...' : (c.nome === 'modalidade' ? 'Selecione a modalidade...' : 'selecione…'));
+        const ph = c.placeholder || (c.nome === 'status' ? 'Selecione o status...' : (c.nome === 'modalidade' ? 'Selecione a modalidade...' : 'Selecione...'));
         controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
           + '<option value="">' + esc(ph) + '</option>'
           + (c.opcoes || []).map(o => {
               const v = typeof o === 'string' ? o : o.valor;
-              const t = typeof o === 'string' ? o : o.label;
+              const bruto = typeof o === 'string' ? o : (o.label !== undefined ? o.label : o.valor);
+              const t = formatarLabelOpcao(bruto, v);
               return '<option value="' + esc(v) + '">' + esc(t) + '</option>';
             }).join('')
           + '</select>';
@@ -477,7 +569,8 @@
         controle = '<select name="' + c.nome + '" multiple size="4">'
           + (c.opcoes || []).map(o => {
               const v = typeof o === 'string' ? o : o.valor;
-              const t = typeof o === 'string' ? o : o.label;
+              const bruto = typeof o === 'string' ? o : (o.label !== undefined ? o.label : o.valor);
+              const t = formatarLabelOpcao(bruto, v);
               return '<option value="' + esc(v) + '">' + esc(t) + '</option>';
             }).join('')
           + '</select>';
@@ -1005,7 +1098,7 @@
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
               const temValor = valorAtual && !lista.some(o => String(o.valor).toUpperCase() === String(valorAtual).toUpperCase());
-              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione a IES…') + '</option>';
+              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione a IES...') + '</option>';
               if (temValor) {
                 opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
               }
@@ -1030,7 +1123,7 @@
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
               const temValor = valorAtual && !nomes.some(n => chave(n) === chave(valorAtual));
-              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o país…') + '</option>';
+              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o país...') + '</option>';
               if (temValor) {
                 opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
               }
@@ -1055,7 +1148,7 @@
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && (cfg.valores[c.nome] || cfg.valores.tema_id || cfg.valores.tema)) || '';
               const temValor = valorAtual && !listaTemas.some(t => String(t.valor || t.id || t.nome).toLowerCase() === String(valorAtual).toLowerCase());
-              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o tema estratégico…') + '</option>';
+              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o tema estratégico...') + '</option>';
               if (temValor) {
                 opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
               }

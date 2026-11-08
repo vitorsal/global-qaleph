@@ -10,13 +10,13 @@
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
-    <link rel="stylesheet" href="/assets/css/capes-global.css?v=3">
+    <link rel="stylesheet" href="/assets/css/capes-global.css?v=4">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
-    <link rel="stylesheet" href="/assets/css/telas.css?v=2">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=3">
     <link rel="stylesheet" href="/assets/css/convenios.css?v=3">
-    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=7">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=30">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
@@ -24,11 +24,11 @@
     <script defer src="/assets/js/db.js"></script>
     <script defer src="/assets/js/xlsx.js"></script>
     <script defer src="/assets/js/tabela.js"></script>
-    <script defer src="/assets/js/cadastro-campos.js"></script>
+    <script defer src="/assets/js/cadastro-campos.js?v=7"></script>
     <script defer src="/assets/js/callables.js"></script>
     <script defer src="/assets/js/listas.js"></script>
-    <script defer src="/assets/js/form-cadastro.js"></script>
-    <script defer src="/assets/js/dimensoes-taxonomia.js?v=2"></script>
+    <script defer src="/assets/js/form-cadastro.js?v=7"></script>
+    <script defer src="/assets/js/dimensoes-taxonomia.js?v=9"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
@@ -42,13 +42,13 @@
             <div class="cv-filtro-grupo">
                 <label for="casa-filtro-ies">IES da Rede</label>
                 <select id="casa-filtro-ies" class="cv-select">
-                    <option value="">Todas as IES (6)</option>
+                    <option value="">Todas as IES</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo ioc-filtro-grupo-ppg">
                 <label for="casa-filtro-categoria">Categoria</label>
                 <select id="casa-filtro-categoria" class="cv-select">
-                    <option value="">Todas as categorias (Evento, Visitante, Acolhimento)</option>
+                    <option value="">Todas as categorias</option>
                     <option value="evento">Eventos no Campus &amp; Virtuais/COIL</option>
                     <option value="visitante">Visitantes &amp; Estrangeiros Presentes nas IES</option>
                     <option value="acolhimento">Programas &amp; Ações de Acolhimento</option>
@@ -61,7 +61,7 @@
             <div class="cv-filtro-grupo">
                 <label for="casa-filtro-periodo">Período</label>
                 <select id="casa-filtro-periodo" class="cv-select">
-                    <option value="">Todos os períodos (2017–2026)</option>
+                    <option value="">Todos os períodos</option>
                     <option value="base">Linha de Base (2017–2024)</option>
                     <option value="vigencia">Vigência CAPES-Global (2025–2026)</option>
                     <option value="2025">Ano 2025</option>
@@ -95,22 +95,15 @@
                 </div>
             </div>
             <div class="cv-chart-body" id="casa-chart-eventos-ies"></div>
-            <div class="cv-ies-legend" id="casa-legenda-ies"></div>
         </section>
 
-        <!-- Direita (50%): Gráfico Comparativo — Presença de Docentes e Pesquisadores Estrangeiros vinculados às IES -->
+        <!-- Direita (50%): Tabela Compacta — Presença de Docentes e Pesquisadores Estrangeiros nas IES -->
         <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-presenca-ies">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
                     <h3>Presença de Docentes e Pesquisadores Estrangeiros nas IES</h3>
                 </div>
-                <div class="ioc-head-controls">
-                    <div class="ioc-metrica-switch" id="casa-presenca-metrica-toggle" role="group" aria-label="Alternar recorte de presença internacional">
-                        <button type="button" class="ioc-switch-btn active" data-recorte="todos">Total (675)</button>
-                        <button type="button" class="ioc-switch-btn" data-recorte="docentes">Docentes/Pesq. (360)</button>
-                        <button type="button" class="ioc-switch-btn" data-recorte="pos_graduandos">Pós-Grad. (304)</button>
-                    </div>
-                </div>
+                <span class="cv-badge-meta ioc-badge-ok" id="casa-badge-presenca">675 estrangeiros</span>
             </div>
             <div class="cv-chart-body" id="casa-chart-presenca-ies"></div>
         </section>
@@ -129,7 +122,7 @@
             <div class="cv-chart-body" id="casa-chart-acolhimento"></div>
         </section>
 
-        <!-- Direita (50%): Gráfico de Rosca — Origem dos Pesquisadores e Visitantes por Continente/País -->
+        <!-- Direita (50%): Origem dos Pesquisadores e Visitantes por Continente / País -->
         <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-origem">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
@@ -142,35 +135,90 @@
     </div>
 
     <!-- 4. Seção Inferior: Tabela Unificada em Abas (3 Tabs) -->
-    <section class="tl-secao tl-card ioc-tabs-card coop-card" id="casa-secao-tabelas">
-        <div class="ioc-tabs-header">
-            <div class="coop-card-tit ioc-tabs-title-wrap">
-                <h3>Registros de Acolhimento, Presença Externa e Eventos no Campus</h3>
+    <section class="tl-secao tl-card ioc-tabs-card coop-card casa-tabelas-recolhidas" id="casa-secao-tabelas">
+        <div class="ioc-tabs-header casa-tabs-header">
+            <div class="casa-tabs-top-bar">
+                <div class="coop-card-tit ioc-tabs-title-wrap" id="casa-tabs-tit-wrap">
+                    <h3>Registros de Acolhimento, Presença Externa e Eventos no Campus</h3>
+                    <span class="casa-tabs-chevron" aria-hidden="true"><i class="fi fi-rr-angle-small-down"></i></span>
+                </div>
+                <div class="casa-tabs-acoes" id="casa-tabs-acoes" role="toolbar" aria-label="Ações das tabelas de internacionalização em casa">
+                    <div class="casa-busca-wrap">
+                        <i class="fi fi-rr-search casa-busca-icon" aria-hidden="true"></i>
+                        <input type="search" id="casa-tb-busca" class="tb-busca casa-tb-busca" placeholder="Buscar registros…" aria-label="Buscar registros nas tabelas">
+                    </div>
+                    <details class="tb-export-menu casa-export-menu" id="casa-export-menu">
+                        <summary class="tb-btn tb-export-btn casa-tb-btn-exportar" title="Exportar dados da tabela ativa">
+                            <i class="fi fi-rr-download" aria-hidden="true"></i>
+                            <span>Exportar</span>
+                            <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                        </summary>
+                        <div class="tb-export-lista" role="menu">
+                            <button type="button" class="tb-export-item" data-casa-exp="xlsx" role="menuitem">
+                                <i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)
+                            </button>
+                            <button type="button" class="tb-export-item" data-casa-exp="csv" role="menuitem">
+                                <i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)
+                            </button>
+                        </div>
+                    </details>
+                    <details class="dm-cad-menu tb-export-menu casa-cad-menu" id="casa-cad-menu">
+                        <summary class="tb-btn tb-btn-cadastrar dm-btn-cadastrar-topbar dm-cad-menu-btn casa-tb-btn-cadastrar" title="Cadastrar novo registro">
+                            <i class="fi fi-rr-plus" aria-hidden="true"></i>
+                            <span>Cadastrar</span>
+                            <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                        </summary>
+                        <div class="dm-cad-menu-lista" role="menu">
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">
+                                <i class="fi fi-rr-calendar-star" aria-hidden="true"></i> Evento no Campus / Virtual
+                            </button>
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">
+                                <i class="fi fi-rr-user-graduate" aria-hidden="true"></i> Estrangeiro Presente na IES
+                            </button>
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">
+                                <i class="fi fi-rr-hand-holding-heart" aria-hidden="true"></i> Programa / Ação de Acolhimento
+                            </button>
+                        </div>
+                    </details>
+                </div>
             </div>
             <div class="ioc-tabs-nav" id="casa-tabs-nav" role="tablist" aria-label="Abas de Internacionalização em Casa">
-                <button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-tab="0" id="casa-tab-btn-0">
-                    <i class="fi fi-rr-calendar-star" aria-hidden="true"></i>
+                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="0" id="casa-tab-btn-0">
                     <span>Eventos no Campus &amp; Atividades Virtuais</span>
                     <span class="ioc-tab-count" id="casa-tab-count-0">18</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="1" id="casa-tab-btn-1">
-                    <i class="fi fi-rr-user-graduate" aria-hidden="true"></i>
                     <span>Estrangeiros Presentes nas IES</span>
                     <span class="ioc-tab-count" id="casa-tab-count-1">25</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="2" id="casa-tab-btn-2">
-                    <i class="fi fi-rr-hand-holding-heart" aria-hidden="true"></i>
                     <span>Programas e Ações de Acolhimento</span>
                     <span class="ioc-tab-count" id="casa-tab-count-2">12</span>
                 </button>
             </div>
         </div>
-        <div id="dm-blocos" class="ioc-blocos-tabbed"></div>
+        <div id="dm-blocos" class="ioc-blocos-tabbed casa-blocos-recolhidos"></div>
     </section>
+
+    <!-- Modal Dedicado de Cadastro / Edição da Dimensão 4 -->
+    <dialog class="mb-modal cv-modal casa-modal" id="casa-modal-cadastro" aria-labelledby="casa-modal-titulo">
+        <div class="cv-modal-caixa">
+            <header class="cv-modal-header">
+                <div class="cv-modal-header-tit">
+                    <i id="casa-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>
+                    <h3 id="casa-modal-titulo">Cadastrar</h3>
+                </div>
+                <button type="button" class="cv-modal-fechar" id="casa-modal-btn-fechar" aria-label="Fechar modal">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="cv-modal-body" id="casa-modal-corpo"></div>
+        </div>
+    </dialog>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'casa';</script>
-<script defer src="/assets/js/casa-dashboard.js?v=1"></script>
-<script defer src="/assets/js/controllers/dimensao.js?v=2"></script>
+<script defer src="/assets/js/casa-dashboard.js?v=24"></script>
+<script defer src="/assets/js/controllers/dimensao.js?v=15"></script>
 </body>
 </html>
