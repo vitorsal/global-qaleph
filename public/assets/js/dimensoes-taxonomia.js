@@ -562,6 +562,34 @@
         {
           colecao: 'curriculo_internacional', titulo: 'Disciplinas em língua estrangeira',
           filtro: { campo: 'registro', valor: 'disciplina' },
+          cadastro: {
+            titulo: 'disciplina em língua estrangeira',
+            ajustes: {
+              idioma: {
+                tipo: 'select',
+                label: 'Idioma',
+                opcoes: [
+                  { valor: 'ingles', label: 'Inglês' },
+                  { valor: 'espanhol', label: 'Espanhol' },
+                  { valor: 'frances', label: 'Francês' },
+                  { valor: 'alemao', label: 'Alemão' },
+                  { valor: 'italiano', label: 'Italiano' },
+                  { valor: 'portugues', label: 'Português (PLE)' },
+                  { valor: 'outro', label: 'Outro idioma' },
+                ],
+              },
+              modalidade: {
+                tipo: 'select',
+                label: 'Modalidade',
+                placeholder: 'Selecione a modalidade...',
+                opcoes: [
+                  { valor: 'presencial', label: 'Presencial' },
+                  { valor: 'hibrida', label: 'Híbrida' },
+                  { valor: 'remota', label: 'Remota / EAD' },
+                ],
+              },
+            },
+          },
           colunas: [
             { campo: 'nome', label: 'Disciplina' },
             { campo: 'ppg', label: 'PPG' },
@@ -575,6 +603,55 @@
         {
           colecao: 'curriculo_internacional', titulo: 'Cursos e Iniciativas de Multilinguismo',
           filtro: { campo: 'registro', valor: 'curso' },
+          cadastro: {
+            titulo: 'curso ou iniciativa de multilinguismo',
+            ajustes: {
+              idioma: {
+                tipo: 'select',
+                label: 'Idioma',
+                opcoes: [
+                  { valor: 'ingles', label: 'Inglês' },
+                  { valor: 'espanhol', label: 'Espanhol' },
+                  { valor: 'frances', label: 'Francês' },
+                  { valor: 'alemao', label: 'Alemão' },
+                  { valor: 'italiano', label: 'Italiano' },
+                  { valor: 'portugues', label: 'Português (PLE)' },
+                  { valor: 'outro', label: 'Outro idioma' },
+                ],
+              },
+              modalidade: {
+                tipo: 'select',
+                label: 'Modalidade',
+                placeholder: 'Selecione a modalidade...',
+                opcoes: [
+                  { valor: 'presencial', label: 'Presencial' },
+                  { valor: 'hibrida', label: 'Híbrida' },
+                  { valor: 'remota', label: 'Remota / EAD' },
+                ],
+              },
+              tipo: {
+                tipo: 'select',
+                label: 'Tipo',
+                dica: 'Tipologias da CAPES:\nIdioma Estrangeiro/IsF: Capacitação em línguas estrangeiras.\nPLE: Português para Estrangeiros (acolhimento).\nPreparatório: Suporte para PDSE / Cotutela.\nIntercultural/COIL: Aprendizagem colaborativa internacional.',
+                opcoes: [
+                  { valor: 'idioma_estrangeiro', label: 'Idioma Estrangeiro / IsF' },
+                  { valor: 'portugues_estrangeiros', label: 'Português para Estrangeiros (PLE)' },
+                  { valor: 'preparatorio', label: 'Preparatório (PDSE / Cotutela)' },
+                  { valor: 'intercultural', label: 'Interculturalidade & COIL' },
+                ],
+              },
+              status: {
+                tipo: 'select',
+                label: 'Status',
+                placeholder: 'Selecione o status...',
+                opcoes: [
+                  { valor: 'em_andamento', label: 'Em andamento' },
+                  { valor: 'concluido', label: 'Concluído' },
+                  { valor: 'planejado', label: 'Planejado' },
+                ],
+              },
+            },
+          },
           colunas: [
             { campo: 'nome', label: 'Curso / Iniciativa' },
             { campo: 'tipo', label: 'Tipo', tipo: 'badge' },

@@ -443,25 +443,28 @@
           + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
           + '</div>';
         break;
-      case 'booleano':
+      case 'booleano': {
         // Tres estados, e nao uma caixa de marcar: "nao respondido" e' diferente
         // de "nao". A checkbox so' sabe dizer marcada ou desmarcada, e gravaria
         // `false` em todo campo que a pessoa nem leu — mentira que depois conta
         // como resposta no relatorio.
-        controle = '<select name="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
-          + '<option value="">não informado</option>'
-          + '<option value="sim">sim</option>'
-          + '<option value="nao">não</option>'
+        const phBool = c.placeholder || 'Não informado';
+        controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
+          + '<option value="">' + esc(phBool) + '</option>'
+          + '<option value="sim">Sim</option>'
+          + '<option value="nao">Não</option>'
           + '</select>';
         break;
+      }
       case 'area':
         controle = '<textarea name="' + c.nome + '" rows="3"'
           + (c.obrigatorio ? ' required' : '')
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '></textarea>';
         break;
-      case 'select':
-        controle = '<select name="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
-          + '<option value="">selecione…</option>'
+      case 'select': {
+        const ph = c.placeholder || (c.nome === 'status' ? 'Selecione o status...' : (c.nome === 'modalidade' ? 'Selecione a modalidade...' : 'selecione…'));
+        controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
+          + '<option value="">' + esc(ph) + '</option>'
           + (c.opcoes || []).map(o => {
               const v = typeof o === 'string' ? o : o.valor;
               const t = typeof o === 'string' ? o : o.label;
@@ -469,6 +472,7 @@
             }).join('')
           + '</select>';
         break;
+      }
       case 'multi':
         controle = '<select name="' + c.nome + '" multiple size="4">'
           + (c.opcoes || []).map(o => {
@@ -624,8 +628,37 @@
     const secaoHTML = c.secao
       ? '<div class="fc-secao-titulo"><span>' + esc(c.secao) + '</span></div>'
       : '';
+    let dicaConteudo = '';
+    if (c.dicaHTML) {
+      dicaConteudo = c.dicaHTML;
+    } else if (c.dica) {
+      const linhas = String(c.dica).split('\n').map(l => l.trim()).filter(Boolean);
+      if (linhas.length > 1) {
+        dicaConteudo = '<span class="fc-tooltip-list">'
+          + linhas.map((linha, idx) => {
+              if (idx === 0) {
+                return '<span class="fc-tooltip-title">' + esc(linha) + '</span>';
+              }
+              const p = linha.indexOf(':');
+              if (p > 0) {
+                return '<span class="fc-tooltip-item"><strong>' + esc(linha.slice(0, p + 1)) + '</strong> ' + esc(linha.slice(p + 1).trim()) + '</span>';
+              }
+              return '<span class="fc-tooltip-item">' + esc(linha) + '</span>';
+            }).join('')
+          + '</span>';
+      } else {
+        dicaConteudo = '<span class="fc-tooltip-item">' + esc(c.dica) + '</span>';
+      }
+    }
+
+    const dicaIcone = (c.dica || c.dicaHTML)
+      ? ' <span class="fc-campo-ajuda" tabindex="0" role="button" aria-label="' + esc(c.dica || 'Ajuda') + '">'
+          + '<i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
+          + '<span class="fc-tooltip" role="tooltip">' + dicaConteudo + '</span>'
+        + '</span>'
+      : '';
     return secaoHTML + '<label class="' + largura + '" data-campo="' + esc(c.nome) + '">'
-      + '<span class="fc-rot">' + esc(c.label) + req + '</span>'
+      + '<span class="fc-rot">' + esc(c.label) + req + dicaIcone + '</span>'
       + controle + '</label>';
   }
 
@@ -1092,11 +1125,31 @@
           el.required = false;
           continue;
         }
-        if (c.tipo === 'booleano') { el.value = v ? 'sim' : 'nao'; continue; }
+        if (c.tipo === 'booleano') {
+          if (v === true || v === 'sim' || v === 'true') el.value = 'sim';
+          else if (v === false || v === 'nao' || v === 'não' || v === 'false') el.value = 'nao';
+          else el.value = '';
+          continue;
+        }
         // Editando: o banco guarda numero, e o campo mostra dinheiro.
         if (c.tipo === 'moeda') { el.value = window.CGT.numeroParaMoeda(v); continue; }
         // Editando: o banco guarda ISO AAAA-MM-DD, e o campo mostra DD/MM/AAAA.
         if (c.tipo === 'data') { el.value = isoParaBr(v); continue; }
+        if (el.tagName === 'SELECT') {
+          const valStr = String(v);
+          el.value = valStr;
+          if (!el.value && valStr) {
+            const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim();
+            const alvo = norm(valStr);
+            for (const opt of el.options) {
+              if (norm(opt.value) === alvo || norm(opt.text) === alvo || (alvo.startsWith('portugu') && opt.value === 'portugues') || (alvo.startsWith('remot') && opt.value === 'remota') || (alvo.startsWith('hibrid') && opt.value === 'hibrida')) {
+                el.value = opt.value;
+                break;
+              }
+            }
+          }
+          continue;
+        }
         el.value = Array.isArray(v) ? v.join(', ') : String(v);
       }
     }

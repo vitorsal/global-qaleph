@@ -26,12 +26,14 @@
     };
 
     const IDIOMA_CORES = {
-        'Inglês':                    '#2563EB',
-        'Espanhol':                  '#D97706',
-        'Francês':                   '#7C3AED',
-        'Português p/ Estrangeiros': '#1B6B3A',
-        'Alemão':                    '#DC2626',
-        'Italiano':                  '#0891B2',
+        'Inglês':                    '#16a34a',
+        'Espanhol':                  '#2563eb',
+        'Português p/ Estrangeiros': '#0d9488',
+        'Português':                 '#0d9488',
+        'PLE':                       '#0d9488',
+        'Francês':                   '#d97706',
+        'Alemão':                    '#64748b',
+        'Italiano':                  '#0284c7',
     };
 
     const TIPO_CURSO_LABEL = {
@@ -173,7 +175,7 @@
 
         if (selIes) {
             const valorAtual = estado.filtros.ies;
-            selIes.innerHTML = '<option value="">Todas as IES (' + IES_ORDEM.length + ')</option>'
+            selIes.innerHTML = '<option value="">Todas as IES</option>'
                 + IES_ORDEM.map(sigla => {
                     const qtdPpgs = estado.ppgs.filter(p => p.ies === sigla).length;
                     return '<option value="' + esc(sigla) + '"' + (sigla === valorAtual ? ' selected' : '') + '>'
@@ -202,7 +204,7 @@
             }
 
             const listaOrdenada = Array.from(mapaPpg.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-            selPpg.innerHTML = '<option value="">Todos os PPGs (' + listaOrdenada.length + ')</option>'
+            selPpg.innerHTML = '<option value="">Todos os PPGs</option>'
                 + listaOrdenada.map(item => {
                     const sel = item.nome.toLowerCase() === estado.filtros.ppg.toLowerCase() ? ' selected' : '';
                     const sufixoIes = !iesFiltro && item.ies ? ' · ' + item.ies : '';
@@ -219,7 +221,7 @@
 
             const listaIdiomas = Array.from(idiomasSet);
             const valorAtual = estado.filtros.idioma;
-            selIdioma.innerHTML = '<option value="">Todos os idiomas (' + listaIdiomas.length + ')</option>'
+            selIdioma.innerHTML = '<option value="">Todos os idiomas</option>'
                 + listaIdiomas.map(id => (
                     '<option value="' + esc(id) + '"' + (id === valorAtual ? ' selected' : '') + '>' + esc(id) + '</option>'
                 )).join('');
@@ -330,33 +332,32 @@
         const barrasHtml = linhasOrdenadas.map(r => {
             let valPrincipal = r.mediaDisc;
             let txtPrincipal = fmtDec(r.mediaDisc, 1) + ' disc./ano';
-            let txtSecundario = fmtDec(r.mediaAlunos, 1) + ' discentes/ano';
+            let txtDetalheTooltip = fmtDec(r.mediaAlunos, 1) + ' discentes/ano';
 
             if (metrica === 'media_disc_alunos') {
                 valPrincipal = r.mediaAlunos;
                 txtPrincipal = fmtDec(r.mediaAlunos, 1) + ' alunos/ano';
-                txtSecundario = 'Média: ' + fmtDec(r.mediaDisc, 1) + ' disc./ano';
+                txtDetalheTooltip = fmtDec(r.mediaDisc, 1) + ' disc./ano';
             } else if (metrica === 'ofertas_catalogo') {
                 valPrincipal = r.qtdCatalogo;
                 txtPrincipal = r.qtdCatalogo + (r.qtdCatalogo === 1 ? ' disciplina' : ' disciplinas');
-                txtSecundario = r.alunosCatalogo + ' discentes matric.';
+                txtDetalheTooltip = r.alunosCatalogo + ' discentes matric.';
             }
 
             const pct = Math.max(valPrincipal > 0 ? 6 : 2, Math.round((valPrincipal / maxVal) * 100));
             const isAtiva = estado.filtros.ies === r.sigla;
             const opacidade = estado.filtros.ies && !isAtiva ? '0.42' : '1';
+            const tooltipRow = `${r.sigla}: ${txtPrincipal} (${txtDetalheTooltip}) · Clique para filtrar`;
 
-            return '<div class="ioc-bar-row' + (isAtiva ? ' is-active' : '') + '" data-ies-bar="' + esc(r.sigla) + '" style="opacity:' + opacidade + ';" title="Clique para filtrar por ' + esc(r.sigla) + '">'
+            return '<div class="ioc-bar-row' + (isAtiva ? ' is-active' : '') + '" data-ies-bar="' + esc(r.sigla) + '" style="opacity:' + opacidade + ';" title="' + esc(tooltipRow) + '">'
                 + '<div class="ioc-bar-ies">'
-                  + '<span class="ioc-bar-dot" style="background:' + r.cor + ';"></span>'
                   + '<span>' + esc(r.sigla) + '</span>'
                 + '</div>'
                 + '<div class="ioc-bar-track">'
-                  + '<div class="ioc-bar-fill" style="width:' + pct + '%;background:' + r.cor + ';"></div>'
+                  + '<div class="ioc-bar-fill" style="width:' + pct + '%;"></div>'
                 + '</div>'
                 + '<div class="ioc-bar-metrics">'
                   + '<strong>' + txtPrincipal + '</strong>'
-                  + '<span>' + txtSecundario + '</span>'
                 + '</div>'
                 + '</div>';
         }).join('');
@@ -373,26 +374,7 @@
         });
 
         if (hostLegenda) {
-            hostLegenda.innerHTML = IES_ORDEM.map(sigla => {
-                const cor = IES_CORES[sigla] || '#1B6B3A';
-                const ativo = estado.filtros.ies === sigla;
-                const base = obterBaselineIes(sigla);
-                return '<button type="button" class="cv-ies-pill' + (ativo ? ' active' : '') + '" data-ies-pill="' + esc(sigla) + '"'
-                    + ' style="--ies-color:' + cor + ';" title="Filtrar por ' + esc(sigla) + '">'
-                    + '<span class="cv-ies-dot" style="background:' + cor + ';"></span>'
-                    + '<span>' + esc(sigla) + '</span>'
-                    + '<span class="cv-ies-cnt">' + fmtDec(base.media_disciplinas_4anos, 1) + '</span>'
-                    + '</button>';
-            }).join('');
-
-            hostLegenda.querySelectorAll('[data-ies-pill]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const sigla = btn.getAttribute('data-ies-pill');
-                    estado.filtros.ies = estado.filtros.ies === sigla ? '' : sigla;
-                    popularFiltrosSelects();
-                    atualizarTudo();
-                });
-            });
+            hostLegenda.innerHTML = '';
         }
     }
 
@@ -479,12 +461,21 @@
 
             const isAtivo = estado.filtros.idioma === it.idioma;
             const opacidade = estado.filtros.idioma && !isAtivo ? '0.35' : '1';
+            const pct = Math.round(fracao * 100);
+
+            const detPartes = [];
+            if (it.disciplinas > 0) detPartes.push(it.disciplinas + (it.disciplinas === 1 ? ' disciplina' : ' disciplinas'));
+            if (it.cursos > 0) detPartes.push(it.cursos + (it.cursos === 1 ? ' curso' : ' cursos'));
+            if (it.ppgs > 0) detPartes.push(it.ppgs + (it.ppgs === 1 ? ' PPG' : ' PPGs'));
+            if (it.discentes > 0) detPartes.push(fmtInt(it.discentes) + ' discentes');
+            const detTexto = detPartes.length ? detPartes.join(' · ') : (val + ' ofertas');
+            const sliceTooltip = `${it.idioma} (${pct}%): ${detTexto}`;
 
             return `<circle class="ioc-donut-slice" cx="100" cy="100" r="${raio}" fill="none"`
                 + ` stroke="${it.cor}" stroke-width="${isAtivo ? 28 : 24}"`
                 + ` stroke-dasharray="${dashArray}" stroke-dashoffset="${dashOffset}"`
                 + ` style="opacity:${opacidade};" data-idioma-slice="${esc(it.idioma)}">`
-                + `<title>${esc(it.idioma)}: ${val} ofertas (${Math.round(fracao * 100)}%)</title>`
+                + `<title>${esc(sliceTooltip)}</title>`
                 + `</circle>`;
         }).join('');
 
@@ -504,21 +495,23 @@
             const pct = Math.round((val / somaTotal) * 100);
             const isAtivo = estado.filtros.idioma === it.idioma;
 
-            return '<div class="ioc-idioma-item' + (isAtivo ? ' is-active' : '') + '" data-idioma-item="' + esc(it.idioma) + '" title="Clique para filtrar pelo idioma ' + esc(it.idioma) + '">'
-                + '<div class="ioc-idioma-left">'
-                  + '<span class="ioc-idioma-swatch" style="background:' + it.cor + ';"></span>'
-                  + '<div>'
-                    + '<div class="ioc-idioma-name">' + esc(it.idioma) + '</div>'
-                    + '<div class="ioc-idioma-det">'
-                      + it.disciplinas + ' disc. · ' + it.cursos + ' cursos · ' + it.ppgs + ' PPGs'
-                    + '</div>'
-                  + '</div>'
-                + '</div>'
-                + '<div class="ioc-idioma-right">'
-                  + '<span class="ioc-idioma-pct">' + pct + '%</span>'
-                  + '<span class="ioc-idioma-cnt">' + fmtInt(it.discentes) + ' discentes</span>'
-                + '</div>'
-                + '</div>';
+            const detPartes = [];
+            if (it.disciplinas > 0) detPartes.push(it.disciplinas + (it.disciplinas === 1 ? ' disciplina' : ' disciplinas'));
+            if (it.cursos > 0) detPartes.push(it.cursos + (it.cursos === 1 ? ' curso' : ' cursos'));
+            if (it.ppgs > 0) detPartes.push(it.ppgs + (it.ppgs === 1 ? ' PPG' : ' PPGs'));
+            if (it.discentes > 0) detPartes.push(fmtInt(it.discentes) + ' discentes');
+            const detTexto = detPartes.length ? detPartes.join(' · ') : (val + ' ofertas');
+            const tooltip = `${it.idioma}: ${detTexto} (${pct}%) · Clique para filtrar`;
+
+            return '<button type="button" class="ioc-idioma-item ioc-idioma-pill' + (isAtivo ? ' is-active' : '') + '"'
+                + ' data-idioma-item="' + esc(it.idioma) + '"'
+                + ' title="' + esc(tooltip) + '"'
+                + ' aria-label="' + esc(tooltip) + '">'
+                + '<span class="ioc-idioma-swatch" style="background:' + it.cor + ';"></span>'
+                + '<span class="ioc-idioma-name">' + esc(it.idioma) + '</span>'
+                + '<span class="ioc-idioma-sep" aria-hidden="true">|</span>'
+                + '<span class="ioc-idioma-pct">' + pct + '%</span>'
+                + '</button>';
         }).join('');
 
         host.innerHTML = ''
@@ -527,8 +520,8 @@
                 + '<svg viewBox="0 0 200 200" role="img" aria-label="Gráfico de rosca de distribuição de idiomas">'
                   + '<circle cx="100" cy="100" r="' + raio + '" fill="none" stroke="var(--color-border-light,#e2e8f0)" stroke-width="24"></circle>'
                   + '<g transform="rotate(-90 100 100)">' + fatiasSvg + '</g>'
-                  + '<text x="100" y="96" text-anchor="middle" style="font-size:24px;font-weight:800;fill:var(--color-text,#0f172a);">' + esc(String(centroValor)) + '</text>'
-                  + '<text x="100" y="116" text-anchor="middle" style="font-size:10.5px;font-weight:600;fill:var(--color-text-muted,#64748b);">' + esc(centroLabel.slice(0, 18)) + '</text>'
+                  + '<text x="100" y="93" text-anchor="middle" dominant-baseline="central" style="font-size:24px;font-weight:800;fill:var(--color-text,#0f172a);">' + esc(String(centroValor)) + '</text>'
+                  + '<text x="100" y="115" text-anchor="middle" dominant-baseline="central" style="font-size:10.5px;font-weight:600;fill:var(--color-text-muted,#64748b);">' + esc(centroLabel.slice(0, 18)) + '</text>'
                 + '</svg>'
               + '</div>'
               + '<div class="ioc-idioma-list">' + legendaHtml + '</div>'
@@ -571,57 +564,22 @@
         const porTipo = {};
         cursosFiltrados.forEach(c => {
             const t = c.tipo || 'idioma_estrangeiro';
-            porTipo[t] = (porTipo[t] || 0) + 1;
+            if (!porTipo[t]) porTipo[t] = { qtd: 0, discentes: 0 };
+            porTipo[t].qtd += 1;
+            porTipo[t].discentes += (Number(c.discentes_matriculados || c.inscritos) || 0);
         });
 
-        const chipsTiposHtml = Object.keys(TIPO_CURSO_LABEL).map(tipoKey => {
-            const qtd = porTipo[tipoKey] || 0;
-            if (!qtd) return '';
-            return '<span class="ioc-cap-tipo-chip">'
-                + '<strong>' + qtd + '</strong> ' + esc(TIPO_CURSO_LABEL[tipoKey])
-                + '</span>';
-        }).join('');
-
-        const listaHtml = cursosFiltrados.length
-            ? cursosFiltrados.map(c => {
-                const corIes = IES_CORES[c.ies] || '#1B6B3A';
-                const discentes = Number(c.discentes_matriculados || c.inscritos) || 0;
-                const docentes = Number(c.docentes_envolvidos) || 0;
-                const tecnicos = Number(c.tecnicos_envolvidos) || 0;
-                const idiomaNorm = normalizarIdioma(c.idioma);
-                const badgeCls = classeBadgeIdioma(idiomaNorm);
-
-                return '<div class="ioc-cap-row">'
-                    + '<div class="ioc-cap-row-main">'
-                      + '<div class="ioc-cap-row-title">' + esc(c.nome) + '</div>'
-                      + '<div class="ioc-cap-row-meta">'
-                        + '<span style="font-weight:700;color:' + corIes + ';">' + esc(c.ies) + '</span>'
-                        + (c.ppg ? '<span>· PPG: ' + esc(c.ppg) + '</span>' : '')
-                        + (idiomaNorm ? '<span class="ci-idioma-badge ' + badgeCls + '">' + esc(idiomaNorm) + '</span>' : '')
-                        + '<span class="ci-cap-tipo-badge ci-cap-tipo-' + esc(c.tipo || 'idioma_estrangeiro') + '">'
-                          + esc(TIPO_CURSO_LABEL[c.tipo] || c.tipo || 'Capacitação')
-                        + '</span>'
-                      + '</div>'
-                    + '</div>'
-                    + '<div class="ioc-cap-row-stats">'
-                      + '<div class="ioc-cap-stat-pill" title="Pós-graduandos envolvidos">'
-                        + '<strong>' + fmtInt(discentes) + '</strong>'
-                        + '<span>Discentes</span>'
-                      + '</div>'
-                      + '<div class="ioc-cap-stat-pill" title="Docentes envolvidos">'
-                        + '<strong>' + fmtInt(docentes) + '</strong>'
-                        + '<span>Docentes</span>'
-                      + '</div>'
-                      + (tecnicos > 0
-                          ? '<div class="ioc-cap-stat-pill" title="Técnicos administrativos envolvidos">'
-                              + '<strong>' + fmtInt(tecnicos) + '</strong>'
-                              + '<span>Técnicos</span>'
-                            + '</div>'
-                          : '')
-                    + '</div>'
-                    + '</div>';
-            }).join('')
-            : '<div class="ci-vazio">Nenhuma iniciativa de capacitação para os filtros aplicados.</div>';
+        const modCardsHtml = Object.keys(TIPO_CURSO_LABEL).map(tipoKey => {
+            const info = porTipo[tipoKey] || { qtd: 0, discentes: 0 };
+            if (!info.qtd) return '';
+            return '<div class="ioc-cap-mod-card">'
+                + '<div class="ioc-cap-mod-head">'
+                  + '<span class="ioc-cap-mod-title">' + esc(TIPO_CURSO_LABEL[tipoKey]) + '</span>'
+                  + '<strong class="ioc-cap-mod-qtd">' + info.qtd + '</strong>'
+                + '</div>'
+                + '<div class="ioc-cap-mod-sub">' + fmtInt(info.discentes) + ' discentes matriculados</div>'
+                + '</div>';
+        }).filter(Boolean).join('');
 
         host.innerHTML = ''
             + '<div class="ioc-cap-kpis">'
@@ -633,7 +591,7 @@
               + '<div class="ioc-cap-kpi-box">'
                 + '<div class="lbl">Discentes Envolvidos</div>'
                 + '<div class="val">' + fmtInt(discentesCursos) + '</div>'
-                + '<div class="sub">+' + fmtInt(discentesDisc) + ' em disciplinas L.E.</div>'
+                + '<div class="sub">+' + fmtInt(discentesDisc) + ' em disc. L.E.</div>'
               + '</div>'
               + '<div class="ioc-cap-kpi-box">'
                 + '<div class="lbl">Docentes Envolvidos</div>'
@@ -646,8 +604,7 @@
                 + '<div class="sub">Suporte administrativo e RI</div>'
               + '</div>'
             + '</div>'
-            + (chipsTiposHtml ? '<div class="ioc-cap-tipos-bar">' + chipsTiposHtml + '</div>' : '')
-            + '<div class="ioc-cap-feed">' + listaHtml + '</div>';
+            + (modCardsHtml ? '<div class="ioc-cap-mod-grid">' + modCardsHtml + '</div>' : '');
     }
 
     /* ---------- 2ª Linha Direita: Card de Cobertura das Páginas dos PPGs ---------- */
@@ -686,13 +643,13 @@
             .map(([id, qtd]) => {
                 const cls = classeBadgeIdioma(id);
                 const pctId = Math.round((qtd / totalUniverso) * 100);
-                return '<span class="ci-idioma-badge ' + cls + '" style="font-size:11px;padding:3px 10px;">'
-                    + esc(id) + ': <strong>' + qtd + ' PPGs</strong> (' + pctId + '%)'
+                return '<span class="ci-idioma-badge ' + cls + ' ioc-cob-pill" title="' + esc(id) + ': ' + qtd + ' de ' + totalUniverso + ' PPGs (' + pctId + '%)">'
+                    + esc(id) + ': <strong>' + qtd + '</strong>'
                     + '</span>';
             }).join('');
 
-        // Anel SVG de progresso
-        const r = 34;
+        // Anel SVG de progresso compacto
+        const r = 16;
         const circ = 2 * Math.PI * r;
         const dash = (pct / 100) * circ;
 
@@ -710,32 +667,29 @@
 
             return '<div class="ioc-cob-ies-card' + (ativo ? ' is-active' : '') + '" data-cob-ies="' + esc(sigla) + '" title="Clique para filtrar os PPGs da ' + esc(sigla) + '">'
                 + '<div class="ioc-cob-ies-top">'
-                  + '<strong><span class="ioc-bar-dot" style="background:' + cor + ';"></span>' + esc(sigla) + '</strong>'
+                  + '<strong>' + esc(sigla) + '</strong>'
                   + '<span>' + qtdIes + '/' + todosIes.length + ' PPGs (' + pctIes + '%)</span>'
                 + '</div>'
                 + '<div class="ioc-cob-bar-bg">'
-                  + '<div class="ioc-cob-bar-fill" style="width:' + pctIes + '%;background:' + cor + ';"></div>'
+                  + '<div class="ioc-cob-bar-fill" style="width:' + pctIes + '%;"></div>'
                 + '</div>'
                 + '</div>';
         }).join('');
 
         host.innerHTML = ''
             + '<div class="ioc-cob-hero">'
-              + '<div class="ioc-cob-ring-wrap">'
-                + '<svg viewBox="0 0 84 84" aria-hidden="true">'
-                  + '<circle cx="42" cy="42" r="' + r + '" fill="none" stroke="var(--color-border-light,#e2e8f0)" stroke-width="8"></circle>'
-                  + '<circle cx="42" cy="42" r="' + r + '" fill="none" stroke="var(--color-primary,#1B6B3A)" stroke-width="8"'
-                    + ' stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ + '" transform="rotate(-90 42 42)"></circle>'
-                  + '<text x="42" y="46" text-anchor="middle" style="font-size:15px;font-weight:800;fill:var(--color-text,#0f172a);">' + pct + '%</text>'
-                + '</svg>'
+              + '<div class="ioc-cob-hero-left">'
+                + '<div class="ioc-cob-ring-wrap">'
+                  + '<svg viewBox="0 0 40 40" aria-hidden="true">'
+                    + '<circle cx="20" cy="20" r="' + r + '" fill="none" stroke="var(--color-border-light,#e2e8f0)" stroke-width="3.5"></circle>'
+                    + '<circle cx="20" cy="20" r="' + r + '" fill="none" stroke="var(--color-primary,#1B6B3A)" stroke-width="3.5"'
+                      + ' stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ + '" transform="rotate(-90 20 20)"></circle>'
+                    + '<text x="20" y="20" text-anchor="middle" dominant-baseline="central" style="font-size:10.5px;font-weight:800;fill:var(--color-primary,#1B6B3A);">' + pct + '%</text>'
+                  + '</svg>'
+                + '</div>'
+                + '<span class="ioc-cob-hero-title">' + qtdVerificados + ' de ' + universoPpgs.length + ' PPGs em L.E.</span>'
               + '</div>'
-              + '<div class="ioc-cob-hero-info">'
-                + '<h3 class="ioc-cob-hero-title">' + qtdVerificados + ' de ' + universoPpgs.length + ' PPGs com páginas verificadas em L.E.</h3>'
-                + '<p class="ioc-cob-hero-desc">'
-                  + 'Meta do Edital CAPES-Global.edu atingida com transparência ativa, links institucionais e verificação registrada.'
-                + '</p>'
-                + '<div class="ioc-cob-lang-pills">' + pillsIdiomasHtml + '</div>'
-              + '</div>'
+              + '<div class="ioc-cob-lang-pills">' + pillsIdiomasHtml + '</div>'
             + '</div>'
             + '<div class="ioc-cob-ies-grid">' + cardsIesHtml + '</div>';
 
@@ -854,11 +808,38 @@
         const tabBtns = document.querySelectorAll('#ioc-tabs-nav .ioc-tab-btn');
         tabBtns.forEach(btn => {
             btn.addEventListener('click', () => {
-                estado.abaAtiva = Number(btn.getAttribute('data-tab')) || 0;
+                const novoIdx = Number(btn.getAttribute('data-tab')) || 0;
+                const eraMesmo = estado.abaAtiva === novoIdx;
+                estado.abaAtiva = novoIdx;
                 aplicarAbaAtivaDom();
+                if (eraMesmo) {
+                    const bloco = document.getElementById('bloco-' + novoIdx);
+                    if (bloco && bloco.classList.contains('tb-bloco-colapsado')) {
+                        const tit = bloco.querySelector('[data-tb-colapsar]');
+                        if (tit) tit.click();
+                    }
+                }
             });
         });
+
+        // Alternar expansão ao clicar no título do card de tabelas
+        const titWrap = document.querySelector('.ioc-tabs-title-wrap');
+        if (titWrap) {
+            titWrap.style.cursor = 'pointer';
+            titWrap.setAttribute('title', 'Clique para recolher ou expandir a tabela ativa');
+            titWrap.addEventListener('click', () => {
+                const blocoAtivo = document.querySelector('#dm-blocos .dm-bloco.ioc-bloco-ativo');
+                if (blocoAtivo) {
+                    const titColapso = blocoAtivo.querySelector('[data-tb-colapsar]');
+                    if (titColapso) titColapso.click();
+                }
+            });
+        }
     }
+
+    window.CGT_CURRICULO_ABA_ATIVA = function () {
+        return typeof estado.abaAtiva === 'number' ? estado.abaAtiva : 0;
+    };
 
     window.CGT_ATUALIZAR_CURRICULO = function (dados, opcoes) {
         const d = dados || {};

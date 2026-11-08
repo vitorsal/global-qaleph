@@ -1305,10 +1305,11 @@
           "nome": "modalidade",
           "label": "Modalidade",
           "tipo": "select",
+          "placeholder": "Selecione a modalidade...",
           "opcoes": [
-            "presencial",
-            "hibrida",
-            "remota"
+            { "valor": "presencial", "label": "Presencial" },
+            { "valor": "hibrida", "label": "Híbrida" },
+            { "valor": "remota", "label": "Remota / EAD" }
           ],
           "frente": true,
           "span": 2
@@ -1319,13 +1320,13 @@
           "secao": "Oferta e Matrícula",
           "tipo": "select",
           "opcoes": [
-            "ingles",
-            "espanhol",
-            "frances",
-            "alemao",
-            "italiano",
-            "portugues",
-            "outro"
+            { "valor": "ingles", "label": "Inglês" },
+            { "valor": "espanhol", "label": "Espanhol" },
+            { "valor": "frances", "label": "Francês" },
+            { "valor": "alemao", "label": "Alemão" },
+            { "valor": "italiano", "label": "Italiano" },
+            { "valor": "portugues", "label": "Português (PLE)" },
+            { "valor": "outro", "label": "Outro idioma" }
           ],
           "frente": true,
           "span": 3
@@ -1335,8 +1336,8 @@
           "label": "Período letivo",
           "frente": true,
           "span": 3,
-          "placeholder": "ex.: 2026-1",
-          "dica": "Ano e semestre (ex.: 2026-1)"
+          "placeholder": "Ex.: 2026/1",
+          "dica": "Ano e semestre (ex.: 2026/1)"
         },
         {
           "nome": "carga_horaria",
@@ -1379,11 +1380,12 @@
           "nome": "tipo",
           "label": "Tipo",
           "tipo": "select",
+          "dica": "Tipologias da CAPES:\nIdioma Estrangeiro/IsF: Capacitação em línguas estrangeiras.\nPLE: Português para Estrangeiros (acolhimento).\nPreparatório: Suporte para PDSE / Cotutela.\nIntercultural/COIL: Aprendizagem colaborativa internacional.",
           "opcoes": [
-            "idioma_estrangeiro",
-            "portugues_estrangeiros",
-            "preparatorio",
-            "intercultural"
+            { "valor": "idioma_estrangeiro", "label": "Idioma Estrangeiro / IsF" },
+            { "valor": "portugues_estrangeiros", "label": "Português para Estrangeiros (PLE)" },
+            { "valor": "preparatorio", "label": "Preparatório (PDSE / Cotutela)" },
+            { "valor": "intercultural", "label": "Interculturalidade & COIL" }
           ],
           "frente": true,
           "span": 3
@@ -1391,9 +1393,18 @@
         {
           "nome": "idioma",
           "label": "Idioma",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "ingles", "label": "Inglês" },
+            { "valor": "espanhol", "label": "Espanhol" },
+            { "valor": "frances", "label": "Francês" },
+            { "valor": "alemao", "label": "Alemão" },
+            { "valor": "italiano", "label": "Italiano" },
+            { "valor": "portugues", "label": "Português (PLE)" },
+            { "valor": "outro", "label": "Outro idioma" }
+          ],
           "frente": true,
-          "span": 3,
-          "placeholder": "Ex.: Inglês, Espanhol"
+          "span": 3
         },
         {
           "nome": "ies",
@@ -1423,16 +1434,18 @@
           "label": "Período letivo",
           "frente": true,
           "span": 3,
-          "placeholder": "ex.: 2026-1"
+          "placeholder": "Ex.: 2026/1",
+          "dica": "Ano e semestre (ex.: 2026/1)"
         },
         {
           "nome": "status",
           "label": "Status",
           "tipo": "select",
+          "placeholder": "Selecione o status...",
           "opcoes": [
-            "em_andamento",
-            "concluido",
-            "planejado"
+            { "valor": "em_andamento", "label": "Em andamento" },
+            { "valor": "concluido", "label": "Concluído" },
+            { "valor": "planejado", "label": "Planejado" }
           ],
           "frente": true,
           "span": 2
