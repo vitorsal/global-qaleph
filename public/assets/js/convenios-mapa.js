@@ -73,14 +73,37 @@ const COR_BORDA_DARK   = '#1A1A1A';
 const PALETA_LIGHT = ['#60A5FA', '#2563EB', '#1D4ED8', '#1E3A8A', '#0F172A'];
 const PALETA_DARK  = ['#1B2A4E', '#2A4474', '#3C6BAE', '#4D8FD7', '#62B0F0'];
 
-const BLOCOS_MAPA = {
+const CONTINENTES = {
   america_latina_caribe: { nome: 'América Latina/Caribe', cor: '#0D9488', baseLight: '#CCFBF1', baseDark: '#134E4A' },
-  brics:                 { nome: 'BRICS',                 cor: '#D97706', baseLight: '#FEF3C7', baseDark: '#451A03' },
+  america_norte:         { nome: 'América do Norte',      cor: '#0284C7', baseLight: '#E0F2FE', baseDark: '#0C4A6E' },
   europa:                { nome: 'Europa',                cor: '#2563EB', baseLight: '#DBEAFE', baseDark: '#1E3A8A' },
   africa:                { nome: 'África',                cor: '#7C3AED', baseLight: '#EDE9FE', baseDark: '#3B0764' },
   asia:                  { nome: 'Ásia',                  cor: '#DC2626', baseLight: '#FEE2E2', baseDark: '#450A0A' },
-  america_norte:         { nome: 'América do Norte',      cor: '#0284C7', baseLight: '#E0F2FE', baseDark: '#0C4A6E' },
   oceania:               { nome: 'Oceania',               cor: '#16A34A', baseLight: '#DCFCE7', baseDark: '#14532D' },
+};
+
+const BLOCOS_ECONOMICOS = {
+  uniao_europeia: {
+    nome: 'União Europeia',
+    cor: '#2563EB',
+    baseLight: '#DBEAFE',
+    baseDark: '#1E3A8A',
+    paises: new Set(['AUT','BEL','BGR','HRV','CYP','CZE','DNK','EST','FIN','FRA','DEU','GRC','HUN','IRL','ITA','LVA','LTU','LUX','MLT','NLD','POL','PRT','ROU','SVK','SVN','ESP','SWE'])
+  },
+  brics: {
+    nome: 'BRICS',
+    cor: '#D97706',
+    baseLight: '#FEF3C7',
+    baseDark: '#451A03',
+    paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN'])
+  },
+  mercosul: {
+    nome: 'Mercosul',
+    cor: '#059669',
+    baseLight: '#D1FAE5',
+    baseDark: '#064E3B',
+    paises: new Set(['BRA','ARG','PRY','URY','BOL','VEN'])
+  },
 };
 
 // Cache em memória dos TopoJSON carregados.
@@ -197,24 +220,34 @@ export function criarMapa(opts) {
   let darkObs = null;
   const tip = ensureTip();
 
-  function blocoDoPais(iso) {
+  function continenteDoPais(iso) {
     if (!iso) return null;
     const meta = paisesByIso[iso] || {};
-    if (regiaoAtiva === 'brics') {
-      return meta.brics ? 'brics' : (meta.regiao || null);
-    }
-    if (regiaoAtiva && regiaoAtiva !== 'brics') {
-      return meta.regiao || null;
-    }
-    if (meta.brics) return 'brics';
     return meta.regiao || null;
   }
 
-  function pertenceAoBloco(iso, bloco) {
-    if (!iso || !bloco) return false;
-    const meta = paisesByIso[iso] || {};
-    if (bloco === 'brics') return !!meta.brics;
-    return meta.regiao === bloco;
+  function blocoDoPais(iso) {
+    if (!iso) return null;
+    if (regiaoAtiva && BLOCOS_ECONOMICOS[regiaoAtiva] && BLOCOS_ECONOMICOS[regiaoAtiva].paises.has(iso)) {
+      return regiaoAtiva;
+    }
+    for (const k of Object.keys(BLOCOS_ECONOMICOS)) {
+      if (BLOCOS_ECONOMICOS[k].paises.has(iso)) return k;
+    }
+    return null;
+  }
+
+  function pertenceAoGrupo(iso, chave) {
+    if (!iso || !chave) return false;
+    if (modoVisao === 'continentes') {
+      const meta = paisesByIso[iso] || {};
+      return meta.regiao === chave;
+    }
+    if (modoVisao === 'blocos') {
+      const b = BLOCOS_ECONOMICOS[chave];
+      return b ? b.paises.has(iso) : false;
+    }
+    return false;
   }
 
   function dimensoes() {
@@ -247,28 +280,21 @@ export function criarMapa(opts) {
     const neutra = dark ? COR_NEUTRA_DARK : COR_NEUTRA_LIGHT;
     const borda  = dark ? COR_BORDA_DARK  : COR_BORDA_LIGHT;
 
-    // Contagem por país e por bloco
     const cont = {};
     const porPais = {};
-    const contBloco = {};
-    Object.keys(BLOCOS_MAPA).forEach(k => { contBloco[k] = 0; });
-
     convenios.forEach(c => {
       const iso = c.pais_iso3;
       if (!iso) return;
       cont[iso] = (cont[iso] || 0) + 1;
       (porPais[iso] = porPais[iso] || []).push(c);
-      Object.keys(BLOCOS_MAPA).forEach(k => {
-        if (pertenceAoBloco(iso, k)) contBloco[k]++;
-      });
     });
 
-    if (modoVisao === 'regioes') {
+    if (modoVisao === 'continentes') {
       gPaises.selectAll('path.cv-mapa-pais')
         .attr('fill', d => {
           const iso = d._iso;
-          const b = blocoDoPais(iso);
-          const cfg = b && BLOCOS_MAPA[b];
+          const reg = continenteDoPais(iso);
+          const cfg = reg && CONTINENTES[reg];
           if (!cfg) return neutra;
           const n = cont[iso] || 0;
           return n > 0 ? cfg.cor : (dark ? cfg.baseDark : cfg.baseLight);
@@ -276,7 +302,22 @@ export function criarMapa(opts) {
         .attr('stroke', borda)
         .attr('opacity', d => {
           if (!regiaoAtiva) return 1;
-          return pertenceAoBloco(d._iso, regiaoAtiva) ? 1 : 0.2;
+          return pertenceAoGrupo(d._iso, regiaoAtiva) ? 1 : 0.2;
+        });
+    } else if (modoVisao === 'blocos') {
+      gPaises.selectAll('path.cv-mapa-pais')
+        .attr('fill', d => {
+          const iso = d._iso;
+          const b = blocoDoPais(iso);
+          const cfg = b && BLOCOS_ECONOMICOS[b];
+          if (!cfg) return neutra;
+          const n = cont[iso] || 0;
+          return n > 0 ? cfg.cor : (dark ? cfg.baseDark : cfg.baseLight);
+        })
+        .attr('stroke', borda)
+        .attr('opacity', d => {
+          if (!regiaoAtiva) return 1;
+          return pertenceAoGrupo(d._iso, regiaoAtiva) ? 1 : 0.18;
         });
     } else {
       gPaises.selectAll('path.cv-mapa-pais')
@@ -291,36 +332,39 @@ export function criarMapa(opts) {
     }
 
     if (legendaEl) pintaLegenda(legendaEl);
-    return { cont, porPais, contBloco };
+    return { cont, porPais };
   }
 
-  function tooltipHtml(iso, n, porPais, contBloco) {
+  function tooltipHtml(iso, n, porPais) {
     const meta = paisesByIso[iso] || {};
     const nome = meta.nome || iso;
-    if (modoVisao === 'regioes') {
-      const b = blocoDoPais(iso);
-      const cfg = b && BLOCOS_MAPA[b];
-      const nomeBloco = cfg ? cfg.nome : 'Região';
-      const totalBloco = (b && contBloco && contBloco[b]) || 0;
-      const tagBrics = meta.brics && b !== 'brics' ? ' · BRICS' : '';
-      return `<strong>${nome}</strong><div class="cv-tip-sub">${nomeBloco}${tagBrics} · ${n} acordo${n === 1 ? '' : 's'} no país (${totalBloco} no bloco)</div>`;
+    if (modoVisao === 'continentes') {
+      const reg = continenteDoPais(iso);
+      const cfg = reg && CONTINENTES[reg];
+      const nomeCont = cfg ? cfg.nome : 'Continente não informado';
+      return `<strong>${nome}</strong><div class="cv-tip-sub">${nomeCont} · ${n} convênio${n === 1 ? '' : 's'}</div>`;
+    }
+    if (modoVisao === 'blocos') {
+      const blocos = Object.keys(BLOCOS_ECONOMICOS).filter(k => BLOCOS_ECONOMICOS[k].paises.has(iso)).map(k => BLOCOS_ECONOMICOS[k].nome);
+      const txtBlocos = blocos.length ? blocos.join(', ') : 'Sem bloco cadastrado';
+      return `<strong>${nome}</strong><div class="cv-tip-sub">${txtBlocos} · ${n} convênio${n === 1 ? '' : 's'}</div>`;
     }
     if (!n) return `<strong>${nome}</strong><div class="cv-tip-sub">Sem convênios</div>`;
     const tipos = {};
     (porPais[iso] || []).forEach(c => {
-      const t = c.tipo || 'outro';
+      const t = c._tipoLabel || c.tipo || 'outro';
       tipos[t] = (tipos[t] || 0) + 1;
     });
     const top = Object.entries(tipos).sort((a, b) => b[1] - a[1]).slice(0, 2)
-      .map(([t]) => t.replace(/_/g, ' ')).join(', ');
-    return `<strong>${nome}</strong><div class="cv-tip-sub">${n} convênio${n > 1 ? 's' : ''}${top ? ' · ' + top : ''}</div>`;
+      .map(([t]) => t).join(', ');
+    return `<strong>${nome}</strong><div class="cv-tip-sub">${n} convênio${n === 1 ? '' : 's'}${top ? ' · ' + top : ''}</div>`;
   }
 
-  function bindHover(sel, cont, porPais, contBloco) {
+  function bindHover(sel, cont, porPais) {
     sel
       .on('mousemove', (ev, d) => {
         const n = cont[d._iso] || 0;
-        showTip(tip, tooltipHtml(d._iso, n, porPais, contBloco), ev);
+        showTip(tip, tooltipHtml(d._iso, n, porPais), ev);
       })
       .on('mouseleave', () => hideTip(tip));
   }
@@ -329,7 +373,12 @@ export function criarMapa(opts) {
     sel.on('click', (ev, d) => {
       ev.stopPropagation();
       if (!d || !d._iso) return;
-      if (modoVisao === 'regioes') {
+      if (modoVisao === 'continentes') {
+        const c = continenteDoPais(d._iso);
+        if (c) onRegiaoClick(c);
+        return;
+      }
+      if (modoVisao === 'blocos') {
         const b = blocoDoPais(d._iso);
         if (b) onRegiaoClick(b);
         return;
@@ -390,25 +439,26 @@ export function criarMapa(opts) {
     const todos = enter.merge(sel);
     todos.attr('d', pathGen);
 
-    const { cont, porPais, contBloco } = pintar();
-    bindHover(todos, cont, porPais, contBloco);
+    const { cont, porPais } = pintar();
+    bindHover(todos, cont, porPais);
     bindClick(todos, cont);
-    if (legendaEl) legendaEl.hidden = modoVisao === 'regioes';
+    if (legendaEl) legendaEl.hidden = modoVisao !== 'paises';
 
     iniciarObservers();
   }
 
   function setModoVisao(novoModo, novaRegiao) {
-    modoVisao = novoModo === 'regioes' ? 'regioes' : 'paises';
+    modoVisao = (novoModo === 'continentes' || novoModo === 'blocos') ? novoModo : 'paises';
     regiaoAtiva = novaRegiao || '';
-    if (modoVisao === 'regioes' && nivel === 'pais') {
+    if ((modoVisao === 'continentes' || modoVisao === 'blocos') && nivel === 'pais') {
       back();
     }
     if (!svg || !gPaises) return;
-    const { cont, porPais, contBloco } = pintar();
+    const { cont, porPais } = pintar();
     const todos = gPaises.selectAll('path.cv-mapa-pais');
-    bindHover(todos, cont, porPais, contBloco);
+    bindHover(todos, cont, porPais);
     bindClick(todos, cont);
+    if (legendaEl) legendaEl.hidden = modoVisao !== 'paises';
   }
 
   // ── Drill-down ──────────────────────────────────────────────────────────

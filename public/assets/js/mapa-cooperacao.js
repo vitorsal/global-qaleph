@@ -44,14 +44,34 @@
         '#64748B', // Outros
     ];
 
-    const BLOCOS_REGIOES = [
+    const CONTINENTES = [
         { chave: 'america_latina_caribe', nome: 'América Latina/Caribe', cor: '#0D9488' },
-        { chave: 'brics',                 nome: 'BRICS',                 cor: '#D97706' },
+        { chave: 'america_norte',         nome: 'América do Norte',      cor: '#0284C7' },
         { chave: 'europa',                nome: 'Europa',                cor: '#2563EB' },
         { chave: 'africa',                nome: 'África',                cor: '#7C3AED' },
         { chave: 'asia',                  nome: 'Ásia',                  cor: '#DC2626' },
-        { chave: 'america_norte',         nome: 'América do Norte',      cor: '#0284C7' },
         { chave: 'oceania',               nome: 'Oceania',               cor: '#16A34A' },
+    ];
+
+    const BLOCOS_ECONOMICOS = [
+        {
+            chave: 'uniao_europeia',
+            nome: 'União Europeia',
+            cor: '#2563EB',
+            paises: new Set(['AUT','BEL','BGR','HRV','CYP','CZE','DNK','EST','FIN','FRA','DEU','GRC','HUN','IRL','ITA','LVA','LTU','LUX','MLT','NLD','POL','PRT','ROU','SVK','SVN','ESP','SWE'])
+        },
+        {
+            chave: 'brics',
+            nome: 'BRICS',
+            cor: '#D97706',
+            paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN'])
+        },
+        {
+            chave: 'mercosul',
+            nome: 'Mercosul',
+            cor: '#059669',
+            paises: new Set(['BRA','ARG','PRY','URY','BOL','VEN'])
+        },
     ];
 
     const paisesByIso  = {};
@@ -257,10 +277,16 @@
         });
     }
 
-    function docPertenceAoBloco(doc, chaveBloco) {
-        if (!doc || !chaveBloco) return true;
-        if (chaveBloco === 'brics') return !!doc._brics;
-        return doc._regiao === chaveBloco;
+    function docPertenceAoGrupo(doc, chave) {
+        if (!doc || !chave) return true;
+        const cont = CONTINENTES.find(c => c.chave === chave);
+        if (cont) return doc._regiao === chave;
+        const bloco = BLOCOS_ECONOMICOS.find(b => b.chave === chave);
+        if (bloco) {
+            const iso = doc.pais_iso3 || (paisesByNome[chaveTexto(doc.pais)] && paisesByNome[chaveTexto(doc.pais)].iso3);
+            return !!(iso && bloco.paises.has(iso));
+        }
+        return false;
     }
 
     function resolverIesDaRede(diagnostico, docs) {
@@ -319,7 +345,7 @@
             if (!ign.ano && f.ano && String(d._ano || '') !== String(f.ano)) return false;
             if (!ign.status && f.status && d.status_vigencia !== f.status) return false;
             if (!ign.tema && f.tema && d._temaChave !== f.tema) return false;
-            if (!ign.regiao && f.regiao && !docPertenceAoBloco(d, f.regiao)) return false;
+            if (!ign.regiao && f.regiao && !docPertenceAoGrupo(d, f.regiao)) return false;
             if (!ign.pais && f.pais && d._chavePais !== f.pais) return false;
             if (!ign.tipo && f.tipo && d._tipoChave !== f.tipo) return false;
             return true;
@@ -407,7 +433,8 @@
             chips.push({ chave: 'tema', label: 'Tema: ' + nomeCurto });
         }
         if (f.regiao) {
-            chips.push({ chave: 'regiao', label: 'Bloco/Região: ' + (f.regiaoLabel || f.regiao) });
+            const ehBloco = BLOCOS_ECONOMICOS.some(b => b.chave === f.regiao);
+            chips.push({ chave: 'regiao', label: (ehBloco ? 'Bloco: ' : 'Continente: ') + (f.regiaoLabel || f.regiao) });
         }
         if (f.pais) {
             chips.push({ chave: 'pais', label: 'País: ' + (f.paisLabel || f.pais) });
@@ -524,12 +551,19 @@
             btn.addEventListener('click', () => {
                 document.querySelectorAll('[data-modo-mapa]').forEach(b => b.classList.remove('ativo'));
                 btn.classList.add('ativo');
-                estadoDash.modoMapa = btn.getAttribute('data-modo-mapa') || 'paises';
-                if (estadoDash.modoMapa === 'regioes' && estadoDash.filtros.pais) {
-                    estadoDash.filtros.pais = '';
-                    estadoDash.filtros.paisLabel = '';
+                const novoModo = btn.getAttribute('data-modo-mapa') || 'paises';
+                if (estadoDash.modoMapa !== novoModo) {
+                    estadoDash.modoMapa = novoModo;
+                    // Limpar seleção de continente/bloco ao trocar de aba
+                    estadoDash.filtros.regiao = '';
+                    estadoDash.filtros.regiaoLabel = '';
+                    if (estadoDash.filtros.pais) {
+                        estadoDash.filtros.pais = '';
+                        estadoDash.filtros.paisLabel = '';
+                        if (mapaApi && typeof mapaApi.back === 'function') mapaApi.back();
+                    }
+                    atualizarDashboardCompleto();
                 }
-                atualizarDashboardCompleto();
             });
         });
     }
@@ -552,15 +586,15 @@
         el.style.pointerEvents = sobreDesenho ? 'none' : '';
     }
 
-    function alternarFiltroRegiao(chaveBloco) {
-        const blocoObj = BLOCOS_REGIOES.find(b => b.chave === chaveBloco);
-        if (!blocoObj) return;
-        if (estadoDash.filtros.regiao === chaveBloco) {
+    function alternarFiltroRegiao(chave) {
+        const itemObj = CONTINENTES.find(c => c.chave === chave) || BLOCOS_ECONOMICOS.find(b => b.chave === chave);
+        if (!itemObj) return;
+        if (estadoDash.filtros.regiao === chave) {
             estadoDash.filtros.regiao = '';
             estadoDash.filtros.regiaoLabel = '';
         } else {
-            estadoDash.filtros.regiao = chaveBloco;
-            estadoDash.filtros.regiaoLabel = blocoObj.nome;
+            estadoDash.filtros.regiao = chave;
+            estadoDash.filtros.regiaoLabel = itemObj.nome;
             if (estadoDash.filtros.pais) {
                 estadoDash.filtros.pais = '';
                 estadoDash.filtros.paisLabel = '';
@@ -572,16 +606,32 @@
 
     function renderBarraRegioesMapa() {
         const barra = document.getElementById('cv-mapa-regioes-barra');
+        const legenda = document.getElementById('cv-mapa-legenda');
         if (!barra) return;
 
-        // Conta acordos por região/bloco considerando filtros globais exceto região e país
+        // Aba Países: Exibe apenas a legenda de intensidades por cor
+        if (estadoDash.modoMapa === 'paises') {
+            barra.style.display = 'none';
+            if (legenda) legenda.style.display = 'flex';
+            return;
+        }
+
+        // Abas Continentes ou Blocos Econômicos: Exibe apenas a barra de pills correspondente
+        if (legenda) legenda.style.display = 'none';
+        barra.style.display = 'flex';
+
+        const ehBlocos = estadoDash.modoMapa === 'blocos';
+        const listaItens = ehBlocos ? BLOCOS_ECONOMICOS : CONTINENTES;
+        const labelBarra = ehBlocos ? 'Blocos Econômicos:' : 'Continentes:';
+
+        // Conta acordos por continente ou bloco considerando filtros globais exceto regiao e pais
         const docsContexto = filtrarDocs({ regiao: true, pais: true });
         const contagem = {};
-        BLOCOS_REGIOES.forEach(b => { contagem[b.chave] = 0; });
+        listaItens.forEach(b => { contagem[b.chave] = 0; });
 
         docsContexto.forEach(d => {
-            BLOCOS_REGIOES.forEach(b => {
-                if (docPertenceAoBloco(d, b.chave)) {
+            listaItens.forEach(b => {
+                if (docPertenceAoGrupo(d, b.chave)) {
                     contagem[b.chave]++;
                 }
             });
@@ -589,7 +639,7 @@
 
         const regiaoAtiva = estadoDash.filtros.regiao;
 
-        const pillsHtml = BLOCOS_REGIOES.map(b => {
+        const pillsHtml = listaItens.map(b => {
             const qtd = contagem[b.chave] || 0;
             const ativo = regiaoAtiva === b.chave;
             const vazio = qtd === 0 && !ativo;
@@ -603,7 +653,7 @@
                 + '</button>';
         }).join('');
 
-        barra.innerHTML = '<span class="coop-regioes-label">Blocos / Regiões:</span>' + pillsHtml;
+        barra.innerHTML = '<span class="coop-regioes-label">' + labelBarra + '</span>' + pillsHtml;
 
         barra.querySelectorAll('[data-regiao-chave]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -618,7 +668,7 @@
         await comPrazo(carregarPaises(), PAISES_URL);
 
         const mod = await comPrazo(
-            import('/assets/js/convenios-mapa.js?v=3'), 'convenios-mapa.js');
+            import('/assets/js/convenios-mapa.js?v=4'), 'convenios-mapa.js');
         return mod.criarMapa({
             host:        document.getElementById('cv-mapa-host'),
             vazioEl:     elVazio(),
@@ -679,8 +729,13 @@
             }
             await api.render(docsParaMapa);
             const legenda = document.getElementById('cv-mapa-legenda');
-            if (legenda) {
-                legenda.style.display = estadoDash.modoMapa === 'regioes' ? 'none' : 'flex';
+            const barra = document.getElementById('cv-mapa-regioes-barra');
+            if (estadoDash.modoMapa === 'paises') {
+                if (legenda) legenda.style.display = 'flex';
+                if (barra) barra.style.display = 'none';
+            } else {
+                if (legenda) legenda.style.display = 'none';
+                if (barra) barra.style.display = 'flex';
             }
 
             if (!docsParaMapa.length) {
