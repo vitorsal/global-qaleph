@@ -75,14 +75,24 @@
                 <label for="mob-filtro-modalidade">Modalidade de Bolsa</label>
                 <select id="mob-filtro-modalidade" class="cv-select">
                     <option value="">Todas as Modalidades</option>
-                    <option value="Doutorado Sanduíche">Doutorado Sanduíche</option>
-                    <option value="Professor Visitante">Professor Visitante</option>
-                    <option value="Capacitação">Capacitação</option>
-                    <option value="Graduação Sanduíche">Graduação Sanduíche</option>
-                    <option value="Doutorado Pleno">Doutorado Pleno</option>
-                    <option value="Pós-Doutorado">Pós-Doutorado</option>
-                    <option value="Cátedra">Cátedra</option>
-                    <option value="Jovem Talento">Jovem Talento</option>
+                    <optgroup label="Bolsas no Exterior (OUT)">
+                        <option value="Doutorado Sanduíche">Doutorado Sanduíche</option>
+                        <option value="Professor Visitante Júnior">Professor Visitante Júnior</option>
+                        <option value="Professor Visitante Sênior">Professor Visitante Sênior</option>
+                        <option value="Capacitação">Capacitação</option>
+                    </optgroup>
+                    <optgroup label="Bolsas no Brasil (IN)">
+                        <option value="Doutorado Sanduíche no Brasil">Doutorado Sanduíche no Brasil</option>
+                        <option value="Professor Visitante no Brasil">Professor Visitante no Brasil</option>
+                        <option value="Pós-Doutorado">Pós-Doutorado</option>
+                        <option value="Jovem Talento">Jovem Talento</option>
+                    </optgroup>
+                    <optgroup label="Outras Modalidades (Linha de Base)">
+                        <option value="Graduação Sanduíche">Graduação Sanduíche</option>
+                        <option value="Doutorado Pleno">Doutorado Pleno</option>
+                        <option value="Mestrado">Mestrado</option>
+                        <option value="Cátedra">Cátedra</option>
+                    </optgroup>
                 </select>
             </div>
             <div class="cv-filtros-acoes mob-filtros-acoes">
@@ -96,13 +106,14 @@
 
     <!-- 2. Primeira Linha: Fluxo e Modalidades de Bolsa (50% / 50%) -->
     <div class="cv-row-2col ioc-row-2col">
-        <!-- Esquerda (50%): Gráfico de Barras — Mobilidade de Saída (OUT) vs Entrada (IN) entre as 6 IES -->
+        <!-- Esquerda (50%): Gráfico de Barras — Distribuição de Mobilidade por IES da Rede -->
         <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-fluxo-ies">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Mobilidade de Saída (OUT) vs Entrada (IN) por IES</h3>
+                    <h3>Distribuição de Mobilidade por IES da Rede</h3>
                 </div>
                 <div class="ioc-head-controls">
+                    <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-fluxo-ies">Total: <strong>0 bolsas</strong></span>
                     <div class="ioc-metrica-switch" id="mob-fluxo-metrica-toggle" role="group" aria-label="Alternar métrica de fluxo">
                         <button type="button" class="ioc-switch-btn active" data-metrica="bolsas">Bolsas Totais</button>
                         <button type="button" class="ioc-switch-btn" data-metrica="capes">Bolsas CAPES</button>
@@ -111,7 +122,7 @@
                 </div>
             </div>
             <div class="cv-chart-body" id="mob-chart-fluxo-ies"></div>
-            <div class="cv-ies-legend" id="mob-legenda-ies"></div>
+            <div class="cv-ies-legend" id="mob-legenda-ies" style="display:none;"></div>
         </section>
 
         <!-- Direita (50%): Gráfico de Rosca — Distribuição por Modalidade de Bolsa -->
@@ -120,7 +131,6 @@
                 <div class="coop-card-tit">
                     <h3>Distribuição por Modalidade de Bolsa</h3>
                 </div>
-                <span class="cv-badge-meta" id="mob-badge-modalidades">16 modalidades</span>
             </div>
             <div class="cv-chart-body" id="mob-chart-modalidades"></div>
         </section>

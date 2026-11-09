@@ -330,7 +330,7 @@ def obter_consolidado_diagnostico(db: Session, rede_id: str) -> dict:
             FROM colecoes_documentos
             WHERE rede_id = :r
               AND colecao = 'producao_cientifica'
-              AND (dados->>'ano')::int BETWEEN 2017 AND 2024
+              AND (dados->>'ano')::int >= 2017
             GROUP BY dados->>'ies'
         ) p ON d.sigla = p.ies
         ORDER BY COALESCE(p.total, 0) DESC;
@@ -373,7 +373,7 @@ def obter_consolidado_diagnostico(db: Session, rede_id: str) -> dict:
 
     resultado = {
         "rede_id": rede_id,
-        "periodo": "2017 a 2024",
+        "periodo": "2017 a 2026+",
         "total_geral": total_geral,
         "total_coautoria": total_coautoria,
         "pct_coautoria_geral": pct_coaut_geral,
@@ -490,7 +490,7 @@ def obter_evolucao_anual(db: Session, rede_id: str) -> dict:
         FROM colecoes_documentos
         WHERE rede_id = :r
           AND colecao = 'producao_cientifica'
-          AND (dados->>'ano')::int BETWEEN 2017 AND 2024
+          AND (dados->>'ano')::int >= 2017
         GROUP BY dados->>'ies', dados->>'ano'
         ORDER BY (dados->>'ano')::int ASC;
     """)
@@ -565,7 +565,7 @@ def obter_evolucao_anual(db: Session, rede_id: str) -> dict:
 
     resultado = {
         "rede_id": rede_id,
-        "periodo": "2017 a 2024",
+        "periodo": "2017 a 2026+",
         "anos": anos_ordenados,
         "rede_geral": rede_geral,
         "por_ies": por_ies_formatado,

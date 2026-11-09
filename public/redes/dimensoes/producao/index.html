@@ -36,6 +36,22 @@
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
     <div id="dm-blocos"></div>
+
+    <!-- Modal Dedicado de Cadastro / Edição da Dimensão 6 (Produção Intelectual) -->
+    <dialog class="mb-modal cv-modal prod-modal" id="prod-modal-cadastro" aria-labelledby="prod-modal-titulo">
+        <div class="cv-modal-caixa">
+            <header class="cv-modal-header">
+                <div class="cv-modal-header-tit">
+                    <i id="prod-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>
+                    <h3 id="prod-modal-titulo">Cadastrar Produção Intelectual em Colaboração Internacional</h3>
+                </div>
+                <button type="button" class="cv-modal-fechar" id="prod-modal-btn-fechar" aria-label="Fechar modal">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="cv-modal-body" id="prod-modal-corpo"></div>
+        </div>
+    </dialog>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'producao';</script>

@@ -477,6 +477,7 @@
 
     function renderGraficoFluxoIES(recorte) {
         const host = document.getElementById('mob-chart-fluxo-ies');
+        const badge = document.getElementById('mob-badge-fluxo-ies');
         const legHost = document.getElementById('mob-legenda-ies');
         if (!host) return;
 
@@ -512,18 +513,15 @@
         const somaIn = linhas.reduce((s, l) => s + l.valIn, 0);
         const somaTotal = somaOut + somaIn;
 
+        if (badge) {
+            badge.innerHTML = 'Total: <strong>' + fmtInt(somaTotal) + ' bolsas</strong>';
+        }
+
         // Escala proporcional com base na raiz quadrada suave para que IES de pequeno porte sejam visíveis
         const maxSqrt = Math.max(1, ...linhas.map(l => Math.sqrt(l.total)));
 
         host.innerHTML = ''
-            + '<div class="casa-ev-legend-top">'
-              + '<div class="casa-ev-leg-items">'
-                + '<span class="casa-ev-leg-item"><span class="casa-ev-dot" style="background:#2563eb;"></span> Saída (OUT): <strong>' + fmtInt(somaOut) + '</strong></span>'
-                + '<span class="casa-ev-leg-item"><span class="casa-ev-dot" style="background:#16a34a;"></span> Entrada (IN): <strong>' + fmtInt(somaIn) + '</strong></span>'
-              + '</div>'
-              + '<span class="casa-ev-total-pill">Total: <strong>' + fmtInt(somaTotal) + ' bolsas</strong></span>'
-            + '</div>'
-            + '<div class="ioc-bars-list casa-bars-list">'
+            + '<div class="ioc-bars-list casa-bars-list mob-ies-bars-list">'
               + linhas.map(l => {
                   const larguraTotalPct = l.total > 0
                       ? Math.max(14, Math.min(100, (Math.sqrt(l.total) / maxSqrt) * 100))
@@ -533,23 +531,21 @@
 
                   const isSel = estado.filtroIES === l.sigla;
                   const isDimmed = estado.filtroIES && !isSel;
-                  const corIES = (IES_CORES[l.sigla] && IES_CORES[l.sigla].cor) || '#2563eb';
 
                   return '<div class="ioc-bar-row casa-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
                       + ' data-mob-ies="' + esc(l.sigla) + '"'
                       + ' title="' + esc(l.sigla) + ': ' + fmtInt(l.valOut) + ' OUT, ' + fmtInt(l.valIn) + ' IN">'
                       + '<div class="ioc-bar-label">'
-                        + '<span class="ioc-ies-dot" style="background:' + corIES + ';"></span>'
                         + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + '</strong>'
                       + '</div>'
-                      + '<div class="ioc-bar-track casa-bar-track-stacked">'
+                      + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
                         + (l.valOut > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-doc" style="width:' + propOut.toFixed(1) + '%;" title="Saída (OUT): ' + fmtInt(l.valOut) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-out" style="width:' + propOut.toFixed(1) + '%;" title="Saída (OUT): ' + fmtInt(l.valOut) + '">'
                               + (propOut >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.valOut) + '</span>' : '')
                               + '</div>'
                             : '')
                         + (l.valIn > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-pres" style="width:' + propIn.toFixed(1) + '%;" title="Entrada (IN): ' + fmtInt(l.valIn) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-in" style="width:' + propIn.toFixed(1) + '%;" title="Entrada (IN): ' + fmtInt(l.valIn) + '">'
                               + (propIn >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.valIn) + '</span>' : '')
                               + '</div>'
                             : '')
@@ -560,6 +556,11 @@
                       + '</div>'
                     + '</div>';
               }).join('')
+            + '</div>'
+            + '<div class="mob-regioes-legenda-footer">'
+              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-out"></span> Saída (OUT)</span>'
+              + '<span class="mob-reg-leg-divider">|</span>'
+              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-in"></span> Entrada (IN)</span>'
             + '</div>';
 
         host.querySelectorAll('[data-mob-ies]').forEach(row => {
@@ -573,24 +574,8 @@
         });
 
         if (legHost) {
-            legHost.innerHTML = IES_ORDEM.map(sigla => {
-                const c = IES_CORES[sigla] || { cor: '#2563eb' };
-                const ativo = estado.filtroIES === sigla;
-                return '<button type="button" class="cv-ies-pill' + (ativo ? ' active' : '') + '" data-leg-mob-ies="' + esc(sigla) + '">'
-                    + '<span class="cv-ies-dot" style="background:' + c.cor + ';"></span>'
-                    + '<span>' + esc(sigla) + '</span>'
-                    + '</button>';
-            }).join('');
-
-            legHost.querySelectorAll('[data-leg-mob-ies]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const sigla = btn.getAttribute('data-leg-mob-ies');
-                    estado.filtroIES = (estado.filtroIES === sigla) ? '' : sigla;
-                    const sel = document.getElementById('mob-filtro-ies');
-                    if (sel) sel.value = estado.filtroIES;
-                    atualizarDashboard();
-                });
-            });
+            legHost.innerHTML = '';
+            legHost.style.display = 'none';
         }
     }
 
@@ -601,47 +586,122 @@
         const badge = document.getElementById('mob-badge-modalidades');
         if (!host) return;
 
-        const mapModOUT = new Map();
-        const mapModIN = new Map();
-        let totalOUT = 0;
-        let totalIN = 0;
+        // Modalidades padronizadas do Edital 13/2025 CAPES-Global.Edu
+        const NORM_OUT = [
+            'Doutorado Sanduíche',
+            'Professor Visitante Júnior',
+            'Professor Visitante Sênior',
+            'Capacitação',
+        ];
+
+        const NORM_IN = [
+            'Doutorado Sanduíche no Brasil',
+            'Professor Visitante no Brasil',
+            'Pós-Doutorado (exp. exterior)',
+            'Jovem Talento (exp. exterior)',
+        ];
+
+        // Mapeador de normalização para o Edital CAPES
+        function classificarModalidade(rawNome, fluxo) {
+            const n = String(rawNome || '').trim();
+            const nLower = n.toLowerCase();
+
+            if (fluxo === 'IN') {
+                if (nLower.includes('doutorado sanduíche') || nLower.includes('doutorado sanduiche')) {
+                    return { padrao: 'Doutorado Sanduíche no Brasil', edital: true };
+                }
+                if (nLower.includes('visitante') || nLower.includes('pvb')) {
+                    return { padrao: 'Professor Visitante no Brasil', edital: true };
+                }
+                if (nLower.includes('pós-doutorado') || nLower.includes('pos-doutorado')) {
+                    return { padrao: 'Pós-Doutorado (exp. exterior)', edital: true };
+                }
+                if (nLower.includes('jovem talento')) {
+                    return { padrao: 'Jovem Talento (exp. exterior)', edital: true };
+                }
+                return { padrao: n, edital: false };
+            } else {
+                if (nLower.includes('doutorado sanduíche') || nLower.includes('doutorado sanduiche')) {
+                    return { padrao: 'Doutorado Sanduíche', edital: true };
+                }
+                if (nLower.includes('júnior') || nLower.includes('junior')) {
+                    return { padrao: 'Professor Visitante Júnior', edital: true };
+                }
+                if (nLower.includes('sênior') || nLower.includes('senior')) {
+                    return { padrao: 'Professor Visitante Sênior', edital: true };
+                }
+                if (nLower.includes('visitante') || nLower.includes('pve')) {
+                    // Sem subdivisão explícita de senioridade na base legada: mapeia para Sênior / Júnior proporcionalmente ou Júnior por padrão
+                    return { padrao: 'Professor Visitante Sênior', edital: true };
+                }
+                if (nLower.includes('capacitação') || nLower.includes('capacitacao')) {
+                    return { padrao: 'Capacitação', edital: true };
+                }
+                return { padrao: n, edital: false };
+            }
+        }
+
+        const outNormMap = new Map();
+        const inNormMap = new Map();
+        const outLegadoMap = new Map();
+        const inLegadoMap = new Map();
+
+        let totalGeral = 0;
 
         recorte.mobFiltradas.forEach(d => {
             const m = d.modalidade || 'Outra';
             const flx = d.tipo_fluxo === 'IN' ? 'IN' : 'OUT';
             const qtd = Number(d.qtd_bolsas || 0);
+            totalGeral += qtd;
+
+            const res = classificarModalidade(m, flx);
 
             if (flx === 'IN') {
-                mapModIN.set(m, (mapModIN.get(m) || 0) + qtd);
-                totalIN += qtd;
+                if (res.edital) {
+                    inNormMap.set(res.padrao, (inNormMap.get(res.padrao) || 0) + qtd);
+                } else {
+                    inLegadoMap.set(res.padrao, (inLegadoMap.get(res.padrao) || 0) + qtd);
+                }
             } else {
-                mapModOUT.set(m, (mapModOUT.get(m) || 0) + qtd);
-                totalOUT += qtd;
+                if (res.edital) {
+                    outNormMap.set(res.padrao, (outNormMap.get(res.padrao) || 0) + qtd);
+                } else {
+                    outLegadoMap.set(res.padrao, (outLegadoMap.get(res.padrao) || 0) + qtd);
+                }
             }
         });
 
-        const fatiasOUT = [...mapModOUT.entries()]
-            .map(([nome, total]) => ({ nome, total, fluxo: 'OUT' }))
-            .sort((a, b) => b.total - a.total);
+        // Garantir exibição de todas as modalidades padrão do Edital, ordenadas pelo catálogo oficial
+        const outItens = NORM_OUT.map(nome => ({
+            nome,
+            total: outNormMap.get(nome) || 0,
+            fluxo: 'OUT',
+            edital: true,
+        }));
 
-        const fatiasIN = [...mapModIN.entries()]
-            .map(([nome, total]) => ({ nome, total, fluxo: 'IN' }))
-            .sort((a, b) => b.total - a.total);
+        const inItens = NORM_IN.map(nome => ({
+            nome,
+            total: inNormMap.get(nome) || 0,
+            fluxo: 'IN',
+            edital: true,
+        }));
 
-        const totalModalidades = fatiasOUT.length + fatiasIN.length;
-        const somaTotal = totalOUT + totalIN;
+        const legadoItens = [
+            ...[...outLegadoMap.entries()].map(([nome, total]) => ({ nome, total, fluxo: 'OUT', edital: false })),
+            ...[...inLegadoMap.entries()].map(([nome, total]) => ({ nome, total, fluxo: 'IN', edital: false })),
+        ].sort((a, b) => b.total - a.total);
 
         if (badge) {
-            badge.textContent = totalModalidades + ' modalidades';
+            badge.style.display = 'none';
         }
 
-        if (totalModalidades === 0 || somaTotal === 0) {
+        if (totalGeral === 0) {
             host.innerHTML = '<div class="ioc-empty-box">Nenhum registro de mobilidade para os filtros selecionados.</div>';
             return;
         }
 
         const renderItem = (f) => {
-            const pct = somaTotal > 0 ? (f.total / somaTotal) * 100 : 0;
+            const pct = totalGeral > 0 ? (f.total / totalGeral) * 100 : 0;
             const isSel = estado.filtroModalidade && f.nome.toLowerCase().includes(estado.filtroModalidade.toLowerCase());
             const isDimmed = estado.filtroModalidade && !isSel;
 
@@ -661,23 +721,29 @@
 
         let html = '<div class="mob-mod-clean-list">';
 
-        if (fatiasOUT.length > 0) {
-            html += '<div class="mob-mod-group">'
-                  + '<div class="mob-mod-group-header">'
-                    + '<span class="mob-mod-group-title">Bolsas no Exterior (OUT)</span>'
-                    + '<span class="mob-mod-group-badge">' + fmtInt(totalOUT) + ' bolsas</span>'
-                  + '</div>'
-                  + fatiasOUT.map(renderItem).join('')
-                + '</div>';
-        }
+        // Grupo 1: BOLSAS NO EXTERIOR (OUT)
+        html += '<div class="mob-mod-group">'
+              + '<div class="mob-mod-group-header">'
+                + '<span class="mob-mod-group-title">BOLSAS NO EXTERIOR (OUT)</span>'
+              + '</div>'
+              + outItens.map(renderItem).join('')
+            + '</div>';
 
-        if (fatiasIN.length > 0) {
-            html += '<div class="mob-mod-group">'
+        // Grupo 2: BOLSAS NO BRASIL (IN)
+        html += '<div class="mob-mod-group">'
+              + '<div class="mob-mod-group-header">'
+                + '<span class="mob-mod-group-title">BOLSAS NO BRASIL (IN)</span>'
+              + '</div>'
+              + inItens.map(renderItem).join('')
+            + '</div>';
+
+        // Grupo 3: Outras Modalidades (Linha de Base) - caso existam
+        if (legadoItens.length > 0) {
+            html += '<div class="mob-mod-group mob-mod-group-legado">'
                   + '<div class="mob-mod-group-header">'
-                    + '<span class="mob-mod-group-title">Bolsas no Brasil (IN)</span>'
-                    + '<span class="mob-mod-group-badge">' + fmtInt(totalIN) + ' bolsas</span>'
+                    + '<span class="mob-mod-group-title">OUTRAS MODALIDADES (LINHA DE BASE)</span>'
                   + '</div>'
-                  + fatiasIN.map(renderItem).join('')
+                  + legadoItens.map(renderItem).join('')
                 + '</div>';
         }
 
@@ -824,10 +890,10 @@
 
         host.innerHTML = ''
             + '<div class="mob-exec-kpi-grid">'
-              // 1. Bloco 1 (Cotas): Destaque '0 / 50' bolsas ativadas + barra sutil de progresso (0% da meta)
+              // 1. Bloco 1: COTAS EM SELEÇÃO
               + '<div class="mob-exec-kpi-card" tabindex="0">'
                 + '<div class="mob-exec-kpi-top">'
-                  + '<span class="mob-exec-kpi-label">Cotas em Seleção</span>'
+                  + '<span class="mob-exec-kpi-label">COTAS EM SELEÇÃO</span>'
                   + '<span class="tb-badge ' + badgeMetaClasse + ' mob-tooltip-trigger"'
                     + ' data-tooltip="Percentual de cotas disponibilizadas perante a meta anual contratual de 50 bolsas."'
                     + ' title="Percentual de cotas disponibilizadas perante a meta anual contratual de 50 bolsas.">'
@@ -846,10 +912,10 @@
                 + '</div>'
               + '</div>'
 
-              // 2. Bloco 2 (Processos Seletivos): Destaque '0' candidatos inscritos + legenda '0 editais ativos'
+              // 2. Bloco 2: DEMANDA SELETIVA
               + '<div class="mob-exec-kpi-card" tabindex="0">'
                 + '<div class="mob-exec-kpi-top">'
-                  + '<span class="mob-exec-kpi-label">Processos Seletivos</span>'
+                  + '<span class="mob-exec-kpi-label">DEMANDA SELETIVA</span>'
                   + '<span class="tb-badge tb-neutro mob-tooltip-trigger"'
                     + ' data-tooltip="Total de editais internos publicados pela Rede com inscrições abertas ou homologadas."'
                     + ' title="Total de editais internos publicados pela Rede com inscrições abertas ou homologadas.">'
@@ -868,10 +934,10 @@
                 + '</div>'
               + '</div>'
 
-              // 3. Bloco 3 (Orçamento Executado): Destaque valor em R$ (ex: R$ 4,3 mi) + rótulo 'Orçamento Aprovado (Ano 1)'
+              // 3. Bloco 3: RUBRICA BOLSAS CAPES
               + '<div class="mob-exec-kpi-card" tabindex="0">'
                 + '<div class="mob-exec-kpi-top">'
-                  + '<span class="mob-exec-kpi-label">Orçamento Executado</span>'
+                  + '<span class="mob-exec-kpi-label">RUBRICA BOLSAS CAPES</span>'
                   + '<span class="tb-badge tb-ok mob-tooltip-trigger"'
                     + ' data-tooltip="Dotação orçamentária aprovada para pagamento de bolsas de mobilidade no Exercício 2026."'
                     + ' title="Dotação orçamentária aprovada para pagamento de bolsas de mobilidade no Exercício 2026.">'

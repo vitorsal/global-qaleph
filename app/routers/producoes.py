@@ -32,7 +32,7 @@ router = APIRouter(prefix="/api/producoes", tags=["Produção Intelectual e Tecn
 @router.get(
     "/{rede_id}/consolidado-diagnostico",
     response_model=ConsolidadoDiagnosticoResponse,
-    summary="Tabela consolidada de evidências da linha de base (2017 a 2024)",
+    summary="Tabela consolidada de evidências da linha de base (2017 a 2026+)",
 )
 def obter_consolidado_diagnostico_endpoint(
     rede_id: str,
@@ -45,7 +45,7 @@ def obter_consolidado_diagnostico_endpoint(
 @router.get(
     "/{rede_id}/evolucao-anual",
     response_model=EvolucaoAnualResponse,
-    summary="Série temporal de evolução anual (2017 a 2024) da Rede e por IES",
+    summary="Série temporal de evolução anual (2017 a 2026+) da Rede e por IES",
 )
 def obter_evolucao_anual_endpoint(
     rede_id: str,
@@ -77,7 +77,7 @@ def listar_artigos_endpoint(
     pagina: int = Query(1, ge=1, description="Número da página (1-indexed)"),
     limite: int = Query(15, ge=1, le=100, description="Quantidade por página (padrão: 15)"),
     ies: str | None = Query(None, description="Filtrar por sigla da IES"),
-    ano: str | None = Query(None, description="Filtrar por ano (2017 a 2024)"),
+    ano: str | None = Query(None, description="Filtrar por ano (2017 a 2026+)"),
     coautoria_int: bool | None = Query(None, description="Apenas com coautoria internacional"),
     busca: str | None = Query(None, description="Busca textual por título"),
     db: Session = Depends(get_db),

@@ -447,6 +447,10 @@
                   + '</button>'
                 + '</div>'
               + '</details>';
+        } else if (DIM.slug === 'producao') {
+            botaoCadHTML = '<button type="button" class="tb-btn dm-btn-cadastrar-topbar" id="dm-btn-topbar-cad-producao" title="Cadastrar Produção Intelectual em Colaboração Internacional">'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar'
+                + '</button>';
         }
 
         wrap.innerHTML = ''
@@ -476,6 +480,13 @@
         if (btnCadCoop) {
             btnCadCoop.addEventListener('click', () => {
                 abrirModalCadastroConvenio(null);
+            });
+        }
+
+        const btnCadProd = wrap.querySelector('#dm-btn-topbar-cad-producao');
+        if (btnCadProd) {
+            btnCadProd.addEventListener('click', () => {
+                abrirModalCadastroProducao(null);
             });
         }
 
@@ -532,85 +543,158 @@
         if (!modal) {
             modal = document.createElement('dialog');
             modal.id = 'modal-calculo-d6';
-            modal.className = 'cf-modal';
-            modal.style.cssText = 'max-width:680px; width:92vw; border-radius:12px; padding:0; border:1px solid var(--color-border,#cbd5e1); box-shadow:0 20px 45px rgba(0,0,0,0.25); background:var(--color-surface,#fff);';
+            modal.className = 'cf-modal d6-calc-modal';
+            modal.setAttribute('aria-labelledby', 'd6-calc-titulo');
             document.body.appendChild(modal);
         }
 
         modal.innerHTML = ''
-            + '<div style="padding:20px 24px; border-bottom:1px solid var(--color-border,#e2e8f0); display:flex; justify-content:space-between; align-items:flex-start;">'
-              + '<div>'
-                + '<h3 style="margin:0; font-size:18px; font-weight:700; color:var(--color-text,#0f172a); display:flex; align-items:center; gap:8px;">'
-                  + '<i class="fi fi-rr-calculator" style="color:var(--color-primary,#16a34a);"></i> Metodologia de Cálculo da Dimensão 6'
+            + '<header class="d6-calc-header">'
+              + '<div class="d6-calc-tit-wrap">'
+                + '<h3 id="d6-calc-titulo">'
+                  + '<i class="fi fi-rr-calculator" aria-hidden="true"></i> Metodologia de Cálculo da Dimensão 6'
                 + '</h3>'
-                + '<p style="margin:4px 0 0; font-size:12.5px; color:var(--color-text-muted,#64748b);">'
+                + '<p>'
                   + 'Produção Intelectual e Tecnológica Internacionalizada · Edital CAPES 13/2025 (Anexo III)'
                 + '</p>'
               + '</div>'
-              + '<button type="button" class="dm-modal-fechar" style="background:transparent; border:none; font-size:18px; cursor:pointer; color:var(--color-text-muted,#64748b); padding:4px 8px; border-radius:6px;" aria-label="Fechar">'
-                + '<i class="fi fi-rr-cross"></i>'
+              + '<button type="button" class="dm-modal-fechar cv-modal-fechar" aria-label="Fechar modal">'
+                + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
               + '</button>'
+            + '</header>'
+
+            + '<div class="d6-calc-body">'
+              // 1. Bloco da Fórmula Matemática (Topo - Caixa Neutra com Verde Institucional)
+              + '<section class="d6-calc-formula-box" aria-label="Fórmula Matemática Oficial">'
+                + '<div class="d6-calc-formula-tag">'
+                  + '<i class="fi fi-rr-function" aria-hidden="true"></i> Fórmula Matemática Oficial (D6)'
+                + '</div>'
+                + '<div>'
+                  + '<code class="d6-calc-formula-expr">'
+                    + 'Nota D6 = min(100, (Taxa Veículo Int × 40) + ((Taxa Coautoria Int / 50%) × 60))'
+                  + '</code>'
+                + '</div>'
+                + '<div class="d6-calc-formula-sub">'
+                  + 'A pontuação varia de 0 a 100 pontos, ponderada entre qualidade do veículo e cooperação internacional.'
+                + '</div>'
+              + '</section>'
+
+              // 2. Os Dois Componentes em Cards Paralelos (Grid 2 Colunas)
+              + '<section class="d6-calc-secao">'
+                + '<h4 class="d6-calc-sec-tit">Componentes da Nota</h4>'
+                + '<div class="d6-calc-grid-2">'
+                  // Bloco 1: Veículo Internacional (Peso 40%)
+                  + '<article class="d6-calc-card">'
+                    + '<header class="d6-calc-card-head">'
+                      + '<strong class="d6-calc-card-tit">Veículo Internacional</strong>'
+                      + '<span class="d6-calc-badge-peso">Peso 40%</span>'
+                    + '</header>'
+                    + '<p class="d6-calc-card-desc">'
+                      + 'Proporção de artigos publicados em periódicos indexados na Scopus com <strong>ISSN internacional</strong> reconhecido.'
+                    + '</p>'
+                    + '<div class="d6-calc-card-calc">'
+                      + '(Artigos em Veículo Internacional / Total) × 40'
+                    + '</div>'
+                  + '</article>'
+
+                  // Bloco 2: Coautoria Internacional (Peso 60%)
+                  + '<article class="d6-calc-card">'
+                    + '<header class="d6-calc-card-head">'
+                      + '<strong class="d6-calc-card-tit">Coautoria Internacional</strong>'
+                      + '<span class="d6-calc-badge-peso">Peso 60%</span>'
+                    + '</header>'
+                    + '<p class="d6-calc-card-desc">'
+                      + 'Proporção de artigos com pesquisadores de instituições estrangeiras, normalizada pela <strong>Meta OCDE de 50,0%</strong>.'
+                    + '</p>'
+                    + '<div class="d6-calc-card-calc">'
+                      + '((Artigos Coautoria Int / Total) / 50%) × 60'
+                    + '</div>'
+                  + '</article>'
+                + '</div>'
+              + '</section>'
+
+              // 3. Períodos de Avaliação: Cards Compactos Lado a Lado
+              + '<section class="d6-calc-secao">'
+                + '<h4 class="d6-calc-sec-tit">Períodos de Avaliação</h4>'
+                + '<div class="d6-calc-periodos-grid">'
+                  + '<article class="d6-calc-periodo-card">'
+                    + '<div class="d6-calc-periodo-tit">'
+                      + '<i class="fi fi-rr-time-past" aria-hidden="true"></i> Linha de Base (2017–2024)'
+                    + '</div>'
+                    + '<p class="d6-calc-periodo-desc">'
+                      + 'Diagnóstico histórico consolidado a partir do extrato de <strong>38.522 artigos Scopus</strong> da proposta da Rede GAIA.'
+                    + '</p>'
+                  + '</article>'
+                  + '<article class="d6-calc-periodo-card">'
+                    + '<div class="d6-calc-periodo-tit">'
+                      + '<i class="fi fi-rr-play-alt" aria-hidden="true"></i> Execução (2026+)'
+                    + '</div>'
+                    + '<p class="d6-calc-periodo-desc">'
+                      + 'Acompanhamento contínuo e dinâmico dos novos artigos gerados durante a vigência do projeto da Rede GAIA.'
+                    + '</p>'
+                  + '</article>'
+                + '</div>'
+              + '</section>'
+
+              // 4. Exemplos Práticos da Rede (Tabela Limpa e Minimalista de 4 Colunas)
+              + '<section class="d6-calc-secao">'
+                + '<h4 class="d6-calc-sec-tit">Exemplos Práticos da Rede GAIA</h4>'
+                + '<div class="d6-calc-tabela-wrap">'
+                  + '<table class="d6-calc-tabela">'
+                    + '<thead>'
+                      + '<tr>'
+                        + '<th>IES</th>'
+                        + '<th class="num">Veículo Int (40 pts)</th>'
+                        + '<th class="num">Coautoria (60 pts)</th>'
+                        + '<th class="num">Nota Final D6</th>'
+                      + '</tr>'
+                    + '</thead>'
+                    + '<tbody>'
+                      + '<tr>'
+                        + '<td><strong>URCA</strong></td>'
+                        + '<td class="num">39,6 pts <span style="font-size:11px;color:var(--color-text-muted);">(98,9%)</span></td>'
+                        + '<td class="num">63,9 pts <span style="font-size:11px;color:var(--color-text-muted);">(53,3%)</span></td>'
+                        + '<td class="num">'
+                          + '<span class="nota-badge">100</span>'
+                          + '<span class="obs-teto">Teto (103,5 pts)</span>'
+                        + '</td>'
+                      + '</tr>'
+                      + '<tr>'
+                        + '<td><strong>UNIFESP</strong></td>'
+                        + '<td class="num">38,2 pts <span style="font-size:11px;color:var(--color-text-muted);">(95,6%)</span></td>'
+                        + '<td class="num">56,6 pts <span style="font-size:11px;color:var(--color-text-muted);">(47,2%)</span></td>'
+                        + '<td class="num">'
+                          + '<span class="nota-badge">95</span>'
+                        + '</td>'
+                      + '</tr>'
+                      + '<tr>'
+                        + '<td><strong>IF Goiano</strong></td>'
+                        + '<td class="num">38,5 pts <span style="font-size:11px;color:var(--color-text-muted);">(96,3%)</span></td>'
+                        + '<td class="num">41,2 pts <span style="font-size:11px;color:var(--color-text-muted);">(34,3%)</span></td>'
+                        + '<td class="num">'
+                          + '<span class="nota-badge">80</span>'
+                        + '</td>'
+                      + '</tr>'
+                    + '</tbody>'
+                  + '</table>'
+                + '</div>'
+              + '</section>'
             + '</div>'
-            + '<div style="padding:24px; max-height:75vh; overflow-y:auto; font-size:13.5px; line-height:1.6; color:var(--color-text,#334155);">'
-              + '<div style="background:var(--color-bg-alt,#f8fafc); border:1px solid var(--color-border,#e2e8f0); border-radius:8px; padding:16px; margin-bottom:18px; text-align:center;">'
-                + '<div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--color-text-muted,#64748b); margin-bottom:6px;">Fórmula Matemática</div>'
-                + '<div style="font-size:16px; font-weight:700; color:var(--color-primary,#16a34a); font-family:monospace;">'
-                  + 'Nota D6 = min(100, round((Taxa Veículo Int × 40) + ((Taxa Coautoria Int / 0.50) × 60)))'
-                + '</div>'
-              + '</div>'
 
-              + '<h4 style="font-size:14px; font-weight:700; color:var(--color-text,#0f172a); margin:16px 0 8px;">1. Os Dois Componentes da Nota</h4>'
-              + '<ul style="margin:0 0 16px; padding-left:20px;">'
-                + '<li style="margin-bottom:8px;">'
-                  + '<strong>Veículo Internacional (Peso 40%):</strong> Proporção de artigos publicados em periódicos indexados na Scopus em veículos internacionais (ISSN estrangeiro). '
-                  + 'Calculado como: <code>(Artigos em Veículo Internacional / Total de Artigos) × 40</code>.'
-                + '</li>'
-                + '<li style="margin-bottom:8px;">'
-                  + '<strong>Coautoria Internacional (Peso 60%):</strong> Proporção de artigos realizados em colaboração com pesquisadores com afiliação no exterior. '
-                  + 'Normalizado pela meta de excelência de <strong>50%</strong> de coautoria internacional (padrão de referência das universidades de ponta da OCDE): '
-                  + '<code>((Artigos c/ Coautoria Internacional / Total de Artigos) / 0.50) × 60</code>.'
-                + '</li>'
-              + '</ul>'
-
-              + '<h4 style="font-size:14px; font-weight:700; color:var(--color-text,#0f172a); margin:16px 0 8px;">2. Períodos de Avaliação</h4>'
-              + '<div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">'
-                + '<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">'
-                  + '<strong style="color:#166534; font-size:13px;">Coluna BASE (2017 a 2024)</strong>'
-                  + '<p style="margin:4px 0 0; font-size:12px; color:#14532d;">Linha de base histórica comprovada através do extrato de 38.522 publicações Scopus aprovadas na proposta da Rede GAIA.</p>'
-                + '</div>'
-                + '<div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px;">'
-                  + '<strong style="color:#1e40af; font-size:13px;">Coluna ATUAL (2026 em diante)</strong>'
-                  + '<p style="margin:4px 0 0; font-size:12px; color:#1e3a8a;">Acompanhamento da execução e impacto durante a vigência do edital. Inicia no patamar da base (Δ = 0) e evolui com os novos artigos.</p>'
-                + '</div>'
-              + '</div>'
-
-              + '<h4 style="font-size:14px; font-weight:700; color:var(--color-text,#0f172a); margin:16px 0 8px;">3. Exemplos Práticos da Rede</h4>'
-              + '<div style="border-left:3px solid var(--color-primary,#16a34a); padding-left:12px; margin-bottom:12px;">'
-                + '<strong>URCA (Nota 100):</strong><br>'
-                + '<span style="font-size:12.5px; color:var(--color-text-muted);">'
-                  + '98,9% Veículo Int (39,6 pts) + (53,3% / 50% × 60 = 63,9 pts) = 103,5 pts → <em>Limitado ao teto de 100 pontos</em>.'
-                + '</span>'
-              + '</div>'
-              + '<div style="border-left:3px solid #f59e0b; padding-left:12px; margin-bottom:12px;">'
-                + '<strong>UNIFESP (Nota 95):</strong><br>'
-                + '<span style="font-size:12.5px; color:var(--color-text-muted);">'
-                  + '95,6% Veículo Int (38,2 pts) + (47,2% / 50% × 60 = 56,6 pts) = 94,9 pts → <em>Arredondado para 95 pontos</em>.'
-                + '</span>'
-              + '</div>'
-              + '<div style="border-left:3px solid #f59e0b; padding-left:12px;">'
-                + '<strong>IF Goiano (Nota 80):</strong><br>'
-                + '<span style="font-size:12.5px; color:var(--color-text-muted);">'
-                  + '96,3% Veículo Int (38,5 pts) + (34,3% / 50% × 60 = 41,2 pts) = 79,7 pts → <em>Arredondado para 80 pontos</em>.'
-                + '</span>'
-              + '</div>'
-            + '</div>'
-            + '<div style="padding:14px 24px; border-top:1px solid var(--color-border,#e2e8f0); text-align:right; background:var(--color-bg-alt,#f8fafc); border-radius:0 0 12px 12px;">'
-              + '<button type="button" class="tb-btn dm-modal-fechar" style="padding:7px 20px; font-size:13px;">Entendido</button>'
-            + '</div>';
+            + '<footer class="d6-calc-footer">'
+              + '<button type="button" class="tb-btn dm-modal-fechar" style="padding:7px 22px; font-size:13px; font-weight:600;">Entendido</button>'
+            + '</footer>';
 
         modal.querySelectorAll('.dm-modal-fechar').forEach(btn => {
             btn.addEventListener('click', () => modal.close());
         });
+
+        if (!modal._eventoBackdrop) {
+            modal._eventoBackdrop = true;
+            modal.addEventListener('click', (ev) => {
+                if (ev.target === modal) modal.close();
+            });
+        }
 
         modal.showModal();
     }
@@ -1324,6 +1408,245 @@
     };
 
     /**
+     * Modal dedicado (popup / overlay) para cadastro de Produção Intelectual em Colaboração Internacional (Dimensão 6).
+     */
+    function abrirModalCadastroProducao(doc, cadCfg, blocoCfg) {
+        let modal = document.getElementById('prod-modal-cadastro');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'prod-modal-cadastro';
+            modal.className = 'mb-modal cv-modal prod-modal';
+            modal.setAttribute('aria-labelledby', 'prod-modal-titulo');
+            modal.innerHTML = ''
+                + '<div class="cv-modal-caixa">'
+                + '  <header class="cv-modal-header">'
+                + '    <div class="cv-modal-header-tit">'
+                + '      <i id="prod-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
+                + '      <h3 id="prod-modal-titulo">Cadastrar Produção Intelectual em Colaboração Internacional</h3>'
+                + '    </div>'
+                + '    <button type="button" class="cv-modal-fechar" id="prod-modal-btn-fechar" aria-label="Fechar modal">'
+                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                + '    </button>'
+                + '  </header>'
+                + '  <div class="cv-modal-body" id="prod-modal-corpo"></div>'
+                + '</div>';
+            document.body.appendChild(modal);
+        }
+
+        const titElem = modal.querySelector('#prod-modal-titulo');
+        if (titElem) {
+            titElem.textContent = (doc ? 'Editar ' : 'Cadastrar ') + 'Produção Intelectual em Colaboração Internacional';
+        }
+
+        const corpo = modal.querySelector('#prod-modal-corpo');
+        if (!corpo) return;
+        corpo.innerHTML = '';
+
+        // Obter lista atualizada de IES participantes da Rede
+        const iesDaRede = (estado.dados && Array.isArray(estado.dados.instituicoes) && estado.dados.instituicoes.length)
+            ? estado.dados.instituicoes.map(i => ({ valor: i.sigla || i.id, label: (i.sigla || i.id) + (i.nome ? ' — ' + i.nome : '') }))
+            : [
+                { valor: 'UNIFESP', label: 'UNIFESP — Universidade Federal de São Paulo' },
+                { valor: 'UFG', label: 'UFG — Universidade Federal de Goiás' },
+                { valor: 'UFRRJ', label: 'UFRRJ — Universidade Federal Rural do Rio de Janeiro' },
+                { valor: 'URCA', label: 'URCA — Universidade Regional do Cariri' },
+                { valor: 'IF Goiano', label: 'IF Goiano — Instituto Federal Goiano' },
+                { valor: 'UNISC', label: 'UNISC — Universidade de Santa Cruz do Sul' }
+            ];
+
+        // Opções de Tema Estratégico (1 a 4)
+        const temasDaRede = (Array.isArray(estado.dados && estado.dados.temas) && estado.dados.temas.length)
+            ? estado.dados.temas.slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0)).map(t => ({
+                valor: String(t.numero || t.id),
+                label: 'Tema ' + (t.numero || t.id) + ' — ' + (t.nome || t.titulo || '')
+            }))
+            : [
+                { valor: '1', label: 'Tema 1 — Biodiversidade e Sustentabilidade' },
+                { valor: '2', label: 'Tema 2 — Saúde Única' },
+                { valor: '3', label: 'Tema 3 — Equidade, Diversidade e Redução das Desigualdades' },
+                { valor: '4', label: 'Tema 4 — Ciência e Inovação para o Desenvolvimento Sustentável' }
+            ];
+
+        // Tipos de Produção normalizados
+        const opcoesTipoProducao = [
+            { valor: 'artigo', label: 'Artigo em Periódico' },
+            { valor: 'livro', label: 'Livro' },
+            { valor: 'capitulo', label: 'Capítulo de Livro' },
+            { valor: 'trabalho_evento', label: 'Evento / Anais (Proceedings)' },
+            { valor: 'tecnica', label: 'Produção Técnica / Tecnológica' },
+            { valor: 'outro', label: 'Outro' }
+        ];
+
+        // Anos de 2017 a 2026+
+        const opcoesAnos = [
+            '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017'
+        ];
+
+        // Definição dos campos em grid de 3 colunas
+        const campos = [
+            {
+                nome: 'ies',
+                label: 'IES de Vínculo',
+                tipo: 'select',
+                opcoes: iesDaRede,
+                obrigatorio: true,
+                span: 1,
+                placeholder: 'Selecione a IES da Rede…',
+                dica: 'Instituição participante da Rede GAIA'
+            },
+            {
+                nome: 'tema_id',
+                label: 'Tema Estratégico da Rede',
+                tipo: 'select',
+                opcoes: temasDaRede,
+                obrigatorio: true,
+                span: 1,
+                placeholder: 'Selecione o Tema (1 a 4)…',
+                dica: 'Tema prioritário associado ao projeto'
+            },
+            {
+                nome: 'tipo',
+                label: 'Tipo de Produção',
+                tipo: 'select',
+                opcoes: opcoesTipoProducao,
+                obrigatorio: true,
+                span: 1,
+                placeholder: 'Selecione o tipo…'
+            },
+            {
+                nome: 'titulo',
+                label: 'Título da Produção',
+                tipo: 'texto',
+                obrigatorio: true,
+                span: 2,
+                placeholder: 'Título completo do artigo, livro, capítulo ou trabalho'
+            },
+            {
+                nome: 'ano',
+                label: 'Ano de Publicação',
+                tipo: 'select',
+                opcoes: opcoesAnos,
+                obrigatorio: true,
+                span: 1,
+                placeholder: 'Selecione o ano…'
+            },
+            {
+                nome: 'fonte',
+                label: 'Veículo / Periódico',
+                tipo: 'texto',
+                span: 1,
+                placeholder: 'Ex.: Nature, Lancet, IEEE Transactions…'
+            },
+            {
+                nome: 'issn_isbn',
+                label: 'ISSN / ISBN',
+                tipo: 'texto',
+                span: 1,
+                placeholder: 'Ex.: 2045-2322 ou 978-3-16-148410-0'
+            },
+            {
+                nome: 'doi',
+                label: 'DOI / URL',
+                tipo: 'texto',
+                span: 1,
+                placeholder: 'Ex.: https://doi.org/10.1038/…'
+            },
+            {
+                nome: 'coautores_internacionais',
+                label: 'Coautores Internacionais',
+                tipo: 'area',
+                linhas: 4,
+                span: 3,
+                largo: true,
+                placeholder: 'Informe os nomes completos dos coautores internacionais, suas respectivas instituições estrangeiras e países de vínculo (ex.: Dr. John Smith, University of Oxford, Reino Unido; Dra. Marie Curie, Sorbonne Université, França).',
+                dica: 'Coautores de instituições estrangeiras com afiliação e país'
+            }
+        ];
+
+        // Bloco configurado para a coleção de produção
+        const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos.find(b => b.colecao === 'producao_cientifica')) || {
+            colecao: 'producao_cientifica',
+            titulo: 'Produção'
+        };
+
+        const valoresPadrao = doc ? Object.assign({}, doc, {
+            ies: doc.ies || doc.instituicao_id || '',
+            tema_id: doc.tema_id ? String(doc.tema_id) : (doc.tema ? String(doc.tema) : ''),
+            tipo: doc.tipo || doc.tipo_producao || 'artigo',
+            titulo: doc.titulo || '',
+            ano: doc.ano ? String(doc.ano) : '2026',
+            fonte: doc.fonte || doc.veiculo || '',
+            issn_isbn: doc.issn_isbn || doc.issn || doc.isbn || '',
+            doi: doc.doi || doc.url || '',
+            coautores_internacionais: doc.coautores_internacionais || doc.autores_internacionais || doc.coautores || ''
+        }) : {
+            ano: '2026',
+            tipo: 'artigo'
+        };
+
+        window.CGT_FORM.render(corpo, {
+            colecao: bloco.colecao || 'producao_cientifica',
+            id: doc ? doc.id : undefined,
+            valores: valoresPadrao,
+            titulo: (doc ? 'Editar ' : 'Cadastrar ') + 'Produção Intelectual em Colaboração Internacional',
+            campos: campos,
+            principais: campos.map(c => c.nome),
+            fixos: { coautoria_internacional: true },
+            exclusivo: true,
+            aberto: true,
+            ajuda: 'Preencha os dados da publicação ou produção gerada no âmbito da cooperação internacional da Rede GAIA.',
+            aoSalvar: () => {
+                modal.close();
+                corpo.innerHTML = '';
+                iniciar();
+            },
+            aoCancelar: () => {
+                modal.close();
+                corpo.innerHTML = '';
+            },
+            gravar: bloco.gravar
+        });
+
+        // Aplicar classe de grid 3 colunas no formulário
+        const gradeEl = corpo.querySelector('.fc-grade');
+        if (gradeEl) {
+            gradeEl.classList.remove('fc-grade-6');
+            gradeEl.classList.add('fc-grade-3');
+        }
+
+        const btnFechar = modal.querySelector('#prod-modal-btn-fechar');
+        if (btnFechar && !btnFechar._ligado) {
+            btnFechar._ligado = true;
+            btnFechar.addEventListener('click', () => {
+                modal.close();
+                corpo.innerHTML = '';
+            });
+        }
+
+        if (!modal._eventosLigados) {
+            modal._eventosLigados = true;
+            modal.addEventListener('click', (ev) => {
+                if (ev.target === modal) {
+                    modal.close();
+                    corpo.innerHTML = '';
+                }
+            });
+            modal.addEventListener('close', () => {
+                corpo.innerHTML = '';
+            });
+        }
+
+        modal.showModal();
+
+        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+    }
+
+    window.CGT_PRODUCAO_ABRIR_CADASTRO = function () {
+        abrirModalCadastroProducao(null);
+    };
+
+    /**
      * Modal de Visualização de Detalhes do Convênio (somente leitura com ações)
      */
     function abrirModalDetalhesConvenio(doc, blocoCfg) {
@@ -1663,6 +1986,7 @@
             iesSelecionada: 'REDE',
             temaSelecionado: '', // '' ou String(numero)
             abaAtiva: 0,         // 0 = Desempenho por IES | 1 = Base de Artigos Scopus
+            modoVisaoEvolucao: 'ambas', // 'ambas' | 'coaut' | 'veic'
             dadosEvolucao: null,
             dadosConsolidado: null,
             recarregarArtigos: null,
@@ -1695,30 +2019,44 @@
               + '</div>'
             + '</section>'
 
-            // 2. Primeira Linha (Grid 70/30)
+            // 2. Primeira Linha: Grid 70/30 (Evolução Anual da Produção e Resumo do Desempenho)
             + '<div class="d6-row-70-30">'
-              // Esquerda (70%): Gráfico principal da Evolução Temporal de Coautoria (%) e Nota D6
+              // Esquerda (70%): Gráfico principal da Evolução Anual da Produção Científica Internacionalizada
               + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-evolucao" id="d6-card-evolucao">'
                 + '<div class="coop-card-head">'
                   + '<div class="coop-card-tit">'
-                    + '<h3>Evolução Temporal de Coautoria (%) e Nota D6</h3>'
+                    + '<h3>Evolução Anual da Produção Científica Internacionalizada</h3>'
                   + '</div>'
-                  + '<div class="d6-chart-legend-pill">'
-                    + '<span class="d6-ocde-dash"></span>'
-                    + '<span>Meta OCDE: <strong>50,0%</strong></span>'
+                  + '<div class="d6-evolucao-controles">'
+                    + '<div class="d6-visao-tabs" role="tablist" aria-label="Modo de visualização dos indicadores">'
+                      + '<button type="button" class="d6-visao-tab-btn" data-d6-visao="coaut" title="Exibir apenas a Coautoria Internacional">'
+                        + '<span class="d6-chart-dot dot-coaut"></span> Coautoria Int. (%)'
+                      + '</button>'
+                      + '<button type="button" class="d6-visao-tab-btn" data-d6-visao="veic" title="Exibir apenas os Periódicos Internacionais">'
+                        + '<span class="d6-chart-dot dot-veic"></span> Periódicos Int. (%)'
+                      + '</button>'
+                      + '<button type="button" class="d6-visao-tab-btn active" data-d6-visao="ambas" title="Exibir ambos os indicadores lado a lado">'
+                        + 'Ambas / Consolidado'
+                      + '</button>'
+                    + '</div>'
+                    + '<div class="d6-chart-legend-pill">'
+                      + '<span class="d6-ocde-dash"></span>'
+                      + '<span>Meta OCDE: <strong>50,0%</strong></span>'
+                    + '</div>'
                   + '</div>'
                 + '</div>'
                 + '<div class="cv-chart-body d6-evolucao-body" id="d6-evolucao-body">'
                   + '<div class="tb-carregando" style="padding:32px;text-align:center;color:var(--color-text-muted);">'
                     + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Carregando série histórica...</div>'
                 + '</div>'
+                + '<div class="d6-chart-footer" id="d6-chart-footer"></div>'
               + '</section>'
 
               // Direita (30%): Card sintético e minimalista com Nota D6 Consolidada, % coautoria e barra OCDE (50%)
               + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-sintese" id="d6-card-sintese">'
                 + '<div class="coop-card-head">'
                   + '<div class="coop-card-tit">'
-                    + '<h3>Síntese Consolidada D6</h3>'
+                    + '<h3>Resumo do Desempenho da Dimensão</h3>'
                   + '</div>'
                 + '</div>'
                 + '<div class="cv-chart-body d6-sintese-body" id="d6-sintese-body">'
@@ -1913,11 +2251,13 @@
         function renderGraficoEvolucao() {
             const body = host.querySelector('#d6-evolucao-body');
             const sub = host.querySelector('#d6-evolucao-sub');
+            const footerEl = host.querySelector('#d6-chart-footer');
             if (!body) return;
 
             const serie = obterSerieEvolucaoRecorte();
             if (!serie.length) {
                 body.innerHTML = '<p class="cgt-sem-registro">Sem dados de evolução anual para a seleção.</p>';
+                if (footerEl) footerEl.innerHTML = '';
                 return;
             }
 
@@ -1926,27 +2266,57 @@
                 const escopo = estadoD6.iesSelecionada !== 'REDE'
                     ? ('Instituição: ' + estadoD6.iesSelecionada)
                     : (temaObj ? ('Tema ' + temaObj.numero + ': ' + temaObj.nome) : 'Consolidado das 6 IES da Rede GAIA');
-                sub.textContent = escopo + ' · Série anual Scopus (2017–2024)';
+                sub.textContent = escopo + ' · Série anual Scopus (2017–2026+)';
             }
+
+            // Atualiza botões ativos da seletora/tab de visualização
+            const modo = estadoD6.modoVisaoEvolucao || 'ambas';
+            const btnTabs = host.querySelectorAll('.d6-visao-tab-btn');
+            btnTabs.forEach(btn => {
+                const v = btn.getAttribute('data-d6-visao');
+                btn.classList.toggle('active', v === modo);
+            });
 
             const colunasHTML = serie.map(item => {
                 const pctCoaut = Number(item.pct_coautoria || 0);
-                const alturaPct = Math.min(100, Math.max(14, Math.round((pctCoaut / 65) * 100)));
-                const corBarra = pctCoaut >= 50
-                    ? 'linear-gradient(180deg, #16a34a, #15803d)'
-                    : pctCoaut >= 40
-                        ? 'linear-gradient(180deg, #2563eb, #1d4ed8)'
-                        : 'linear-gradient(180deg, #d97706, #b45309)';
+                const pctVeic = Number(item.pct_veiculo || 0);
                 const badgeNota = item.nota_d6 >= 90 ? 'tb-ok' : item.nota_d6 >= 75 ? 'tb-alerta' : 'tb-danger';
+
+                // Escala até 100% da altura máxima do track (158px)
+                const altCoaut = Math.min(100, Math.max(10, Math.round(pctCoaut)));
+                const altVeic = Math.min(100, Math.max(10, Math.round(pctVeic)));
+
+                let barrasHTML = '';
+
+                if (modo === 'coaut') {
+                    barrasHTML = ''
+                        + '<div class="d6-col-bar is-coaut" style="width:100%;height:' + altCoaut + '%;" title="Coautoria Internacional: ' + pctCoaut.toFixed(1).replace('.', ',') + '% (Peso 60%)">'
+                          + '<span class="d6-col-bar-pct">' + pctCoaut.toFixed(0) + '%</span>'
+                        + '</div>';
+                } else if (modo === 'veic') {
+                    barrasHTML = ''
+                        + '<div class="d6-col-bar is-veic" style="width:100%;height:' + altVeic + '%;" title="Periódicos Internacionais: ' + pctVeic.toFixed(1).replace('.', ',') + '% (Peso 40%)">'
+                          + '<span class="d6-col-bar-pct">' + pctVeic.toFixed(0) + '%</span>'
+                        + '</div>';
+                } else {
+                    // Ambas lado a lado
+                    barrasHTML = ''
+                        + '<div class="d6-col-bars-dual">'
+                          + '<div class="d6-col-bar is-coaut" style="flex:1;height:' + altCoaut + '%;" title="Coautoria Internacional: ' + pctCoaut.toFixed(1).replace('.', ',') + '% (Peso 60%)">'
+                            + '<span class="d6-col-bar-pct">' + pctCoaut.toFixed(0) + '%</span>'
+                          + '</div>'
+                          + '<div class="d6-col-bar is-veic" style="flex:1;height:' + altVeic + '%;" title="Periódicos Internacionais: ' + pctVeic.toFixed(1).replace('.', ',') + '% (Peso 40%)">'
+                            + '<span class="d6-col-bar-pct">' + pctVeic.toFixed(0) + '%</span>'
+                          + '</div>'
+                        + '</div>';
+                }
 
                 return '<div class="d6-col-ano">'
                     + '<div class="d6-col-ano-lbl">' + esc(item.ano) + '</div>'
                     + '<div class="d6-col-ano-vol">' + Number(item.total || 0).toLocaleString('pt-BR') + ' arts</div>'
                     + '<div class="d6-col-track">'
-                      + '<div class="d6-col-ocde-line" style="bottom:' + Math.round((50 / 65) * 100) + '%;" title="Meta de Excelência OCDE: 50,0%"></div>'
-                      + '<div class="d6-col-bar" style="height:' + alturaPct + '%;background:' + corBarra + ';">'
-                        + '<span class="d6-col-bar-pct">' + pctCoaut.toFixed(1).replace('.', ',') + '%</span>'
-                      + '</div>'
+                      + '<div class="d6-col-ocde-line" style="bottom:50%;" title="Meta de Excelência OCDE: 50,0%"></div>'
+                      + barrasHTML
                     + '</div>'
                     + '<div class="d6-col-nota">'
                       + '<span class="tb-badge ' + badgeNota + '" title="Nota D6 no ano ' + esc(item.ano) + '">' + item.nota_d6 + ' pts</span>'
@@ -1955,6 +2325,25 @@
             }).join('');
 
             body.innerHTML = '<div class="d6-cols-grid">' + colunasHTML + '</div>';
+
+            // Rodapé do Card com Legenda e Pontuação
+            if (footerEl) {
+                footerEl.innerHTML = ''
+                    + '<div class="d6-chart-legenda-itens">'
+                      + '<span class="d6-chart-leg-item">'
+                        + '<span class="d6-chart-dot dot-coaut"></span>'
+                        + '<strong>Coautoria Internacional</strong> (Peso 60%)'
+                      + '</span>'
+                      + '<span class="d6-chart-leg-item">'
+                        + '<span class="d6-chart-dot dot-veic"></span>'
+                        + '<strong>Periódicos Internacionais</strong> (Peso 40%)'
+                      + '</span>'
+                    + '</div>'
+                    + '<div class="d6-chart-leg-meta">'
+                      + '<span class="d6-ocde-dash"></span>'
+                      + '<span>Linha tracejada: Meta OCDE de Coautoria (50,0%)</span>'
+                    + '</div>';
+            }
         }
 
         function renderCardSintese() {
@@ -1968,11 +2357,11 @@
 
             if (escopoEl) {
                 if (estadoD6.iesSelecionada !== 'REDE') {
-                    escopoEl.textContent = estadoD6.iesSelecionada + ' · Linha de Base (2017–2024)';
+                    escopoEl.textContent = estadoD6.iesSelecionada + ' · Acompanhamento Contínuo (2017–2026+)';
                 } else if (temaObj) {
                     escopoEl.textContent = 'Tema ' + temaObj.numero + ' · ' + (temaObj.ies_participantes || []).length + ' IES participantes';
                 } else {
-                    escopoEl.textContent = 'Toda a Rede GAIA · 6 IES (2017–2024)';
+                    escopoEl.textContent = 'Toda a Rede GAIA · 6 IES (2017–2026+)';
                 }
             }
 
@@ -1982,64 +2371,70 @@
             const progressoMetaPct = Math.min(100, Math.round((pctCoaut / 50.0) * 1000) / 10);
             const atingiuMeta = pctCoaut >= 50.0;
 
-            let deltaNotaTxt = 'Média oficial consolidada';
+            let deltaPts = 0;
+            let periodoDelta = '2017–2024';
             if (serie.length >= 2) {
                 const p0 = serie[0];
                 const pF = serie[serie.length - 1];
-                const difNota = pF.nota_d6 - p0.nota_d6;
-                const difCoaut = pF.pct_coautoria - p0.pct_coautoria;
-                deltaNotaTxt = (difNota >= 0 ? '+' : '') + difNota + ' pts e '
-                    + (difCoaut >= 0 ? '+' : '') + difCoaut.toFixed(1).replace('.', ',') + ' p.p. em coautoria (' + p0.ano + '→' + pF.ano + ')';
+                deltaPts = pF.nota_d6 - p0.nota_d6;
+                periodoDelta = p0.ano + '–' + pF.ano;
             }
 
-            const statusBadge = nota >= 90
-                ? '<span class="tb-badge tb-ok">Excelência Internacional</span>'
-                : nota >= 80
-                    ? '<span class="tb-badge tb-ok">Alto Desempenho</span>'
-                    : '<span class="tb-badge tb-alerta">Em Consolidação</span>';
+            const deltaNotaTxt = (deltaPts >= 0 ? '+' : '') + deltaPts + ' pts acumulados (' + periodoDelta + ')';
 
             body.innerHTML = ''
                 + '<div class="d6-sintese-stack">'
-                  // 1. Nota D6 Consolidada
-                  + '<div class="d6-sintese-hero">'
-                    + '<div class="d6-sintese-hero-left">'
-                      + '<span class="d6-sintese-lbl">Nota D6 Consolidada</span>'
-                      + '<div class="d6-sintese-score">'
-                        + '<strong>' + nota + '</strong>'
-                        + '<span>/ 100</span>'
-                      + '</div>'
-                    + '</div>'
-                    + '<div class="d6-sintese-hero-right">'
-                      + statusBadge
-                      + '<small>' + esc(deltaNotaTxt) + '</small>'
-                    + '</div>'
-                  + '</div>'
-
-                  // 2. Coautoria Internacional + Barra de Progresso Meta OCDE (50%)
-                  + '<div class="d6-sintese-progresso-box">'
-                    + '<div class="d6-sintese-prog-head">'
-                      + '<div>'
-                        + '<span class="d6-sintese-lbl">Taxa de Coautoria Internacional</span>'
-                        + '<div class="d6-sintese-coaut-val">'
-                          + '<strong>' + pctCoaut.toFixed(1).replace('.', ',') + '%</strong>'
-                          + '<span>(' + recorte.totalCoaut.toLocaleString('pt-BR') + ' de ' + recorte.totalGeral.toLocaleString('pt-BR') + ' artigos)</span>'
+                  // Bloco 1: Pontuação Geral
+                  + '<div class="d6-sintese-bloco d6-sintese-bloco-1">'
+                    + '<div class="d6-sintese-hero">'
+                      + '<div class="d6-sintese-hero-left">'
+                        + '<span class="d6-sintese-lbl">Pontuação da Dimensão</span>'
+                        + '<div class="d6-sintese-score">'
+                          + '<strong>' + nota + '</strong>'
+                          + '<span>/ 100</span>'
                         + '</div>'
                       + '</div>'
-                      + '<span class="d6-meta-tag">Meta OCDE: 50,0%</span>'
-                    + '</div>'
-                    + '<div class="d6-ocde-bar-track" title="' + progressoMetaPct.toFixed(1).replace('.', ',') + '% da Meta de Excelência OCDE (50%)">'
-                      + '<div class="d6-ocde-bar-fill ' + (atingiuMeta ? 'is-ok' : 'is-prog') + '" style="width:' + progressoMetaPct + '%;"></div>'
-                    + '</div>'
-                    + '<div class="d6-sintese-prog-foot">'
-                      + '<span>Progresso para a Meta OCDE (50%):</span>'
-                      + '<strong>' + (atingiuMeta ? 'Meta superada (' + progressoMetaPct.toFixed(0) + '%)' : progressoMetaPct.toFixed(1).replace('.', ',') + '% atingido') + '</strong>'
+                      + '<div class="d6-sintese-hero-right">'
+                        + '<span class="d6-sintese-delta-pill" title="Evolução acumulada na série histórica">'
+                          + '<i class="fi fi-rr-arrow-trend-up" aria-hidden="true"></i> ' + esc(deltaNotaTxt)
+                        + '</span>'
+                      + '</div>'
                     + '</div>'
                   + '</div>'
 
-                  // 3. Linha complementar minimalista (Veículo Internacional · Peso 40%)
-                  + '<div class="d6-sintese-veic-row">'
-                    + '<span><i class="fi fi-rr-globe" aria-hidden="true"></i> Periódicos Internacionais (Peso 40%)</span>'
-                    + '<strong>' + pctVeic.toFixed(1).replace('.', ',') + '% <small>(' + recorte.totalVeic.toLocaleString('pt-BR') + ')</small></strong>'
+                  // Bloco 2: Coautoria Internacional (Peso 60%)
+                  + '<div class="d6-sintese-bloco d6-sintese-bloco-2">'
+                    + '<div class="d6-sintese-prog-head">'
+                      + '<div>'
+                        + '<span class="d6-sintese-lbl">Taxa de Coautoria Internacional (Peso 60%)</span>'
+                        + '<div class="d6-sintese-coaut-val">'
+                          + '<strong>' + pctCoaut.toFixed(1).replace('.', ',') + '%</strong>'
+                          + '<span>(' + Number(recorte.totalCoaut || 0).toLocaleString('pt-BR') + ' de ' + Number(recorte.totalGeral || 0).toLocaleString('pt-BR') + ' artigos)</span>'
+                        + '</div>'
+                      + '</div>'
+                      + '<span class="d6-meta-tag">Meta: 50,0%</span>'
+                    + '</div>'
+                    + '<div class="d6-ocde-bar-track" title="' + progressoMetaPct.toFixed(1).replace('.', ',') + '% da Meta de Excelência OCDE (50%)">'
+                      + '<div class="d6-ocde-bar-fill" style="width:' + Math.min(100, progressoMetaPct) + '%;"></div>'
+                    + '</div>'
+                    + '<div class="d6-sintese-prog-foot">'
+                      + '<span>Meta OCDE (50%)</span>'
+                      + '<strong>' + (atingiuMeta ? 'Meta atingida (' + progressoMetaPct.toFixed(1).replace('.', ',') + '%)' : progressoMetaPct.toFixed(1).replace('.', ',') + '% da Meta OCDE (50%)') + '</strong>'
+                    + '</div>'
+                  + '</div>'
+
+                  // Bloco 3: Veículos Internacionais (Peso 40%)
+                  + '<div class="d6-sintese-bloco d6-sintese-bloco-3">'
+                    + '<div class="d6-sintese-veic-card">'
+                      + '<div class="d6-sintese-veic-esq">'
+                        + '<span class="d6-sintese-lbl">Periódicos Internacionais</span>'
+                        + '<span class="d6-sintese-veic-sub">ISSN estrangeiro · Peso 40%</span>'
+                      + '</div>'
+                      + '<div class="d6-sintese-veic-dir">'
+                        + '<strong>' + pctVeic.toFixed(1).replace('.', ',') + '%</strong>'
+                        + '<span>(' + Number(recorte.totalVeic || 0).toLocaleString('pt-BR') + ' artigos)</span>'
+                      + '</div>'
+                    + '</div>'
                   + '</div>'
                 + '</div>';
         }
@@ -2160,7 +2555,9 @@
                   + '<div class="d6-art-field">'
                     + '<label for="dm-filtro-ano">Ano</label>'
                     + '<select id="dm-filtro-ano" class="cv-select">'
-                      + '<option value="">Todos (2017–2024)</option>'
+                      + '<option value="">Todos (2017–2026+)</option>'
+                      + '<option value="2026">2026</option>'
+                      + '<option value="2025">2025</option>'
                       + '<option value="2024">2024</option>'
                       + '<option value="2023">2023</option>'
                       + '<option value="2022">2022</option>'
@@ -2269,6 +2666,15 @@
                 estadoD6.recarregarArtigos();
             }
         }
+
+        // Liga eventos da seletora/tab rápida de visualização do gráfico de evolução
+        host.querySelectorAll('.d6-visao-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const modo = btn.getAttribute('data-d6-visao') || 'ambas';
+                estadoD6.modoVisaoEvolucao = modo;
+                renderGraficoEvolucao();
+            });
+        });
 
         // Liga eventos do seletor de Tema Estratégico, botão Limpar e Abas
         const selTema = host.querySelector('#d6-filtro-tema');
