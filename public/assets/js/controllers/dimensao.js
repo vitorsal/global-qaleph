@@ -501,6 +501,10 @@
                             abrirModalCadastroCasa(null, null, DIM.blocos && DIM.blocos[Number(tabIdx)], Number(tabIdx));
                             return;
                         }
+                        if (DIM && DIM.slug === 'mobilidade') {
+                            abrirModalCadastroMobilidade(null, null, DIM.blocos && DIM.blocos[Number(tabIdx)], Number(tabIdx));
+                            return;
+                        }
                         const blocoAlvo = document.getElementById('bloco-' + tabIdx);
                         if (blocoAlvo) {
                             const btnBloco = blocoAlvo.querySelector('[data-cadastro]');
@@ -1177,6 +1181,146 @@
     window.CGT_CASA_ABRIR_CADASTRO = function (tabIdx) {
         const idx = (typeof tabIdx === 'number') ? tabIdx : (window.CGT_CASA_ABA_ATIVA ? window.CGT_CASA_ABA_ATIVA() : 0);
         abrirModalCadastroCasa(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
+    };
+
+    /**
+     * Modal dedicado (popup / overlay) para cadastro e edição na Dimensão 5 (Mobilidade Acadêmica Internacional).
+     */
+    function abrirModalCadastroMobilidade(doc, cadCfg, blocoCfg, tabIdx) {
+        let modal = document.getElementById('mob-modal-cadastro');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'mob-modal-cadastro';
+            modal.className = 'cv-modal mob-modal';
+            modal.setAttribute('aria-labelledby', 'mob-modal-titulo');
+            modal.innerHTML = ''
+                + '<div class="cv-modal-caixa">'
+                + '  <header class="cv-modal-header">'
+                + '    <div class="cv-modal-header-tit">'
+                + '      <i id="mob-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
+                + '      <h3 id="mob-modal-titulo">Cadastrar</h3>'
+                + '    </div>'
+                + '    <button type="button" class="cv-modal-fechar" id="mob-modal-btn-fechar" aria-label="Fechar modal">'
+                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                + '    </button>'
+                + '  </header>'
+                + '  <div class="cv-modal-body" id="mob-modal-corpo"></div>'
+                + '</div>';
+            document.body.appendChild(modal);
+        }
+
+        let bloco = blocoCfg;
+        let idx = typeof tabIdx === 'number' ? tabIdx : -1;
+        if (!bloco && DIM && Array.isArray(DIM.blocos)) {
+            if (idx >= 0 && DIM.blocos[idx]) {
+                bloco = DIM.blocos[idx];
+            } else if (doc) {
+                if (doc.beneficiario || doc.dias_autorizados != null || (blocoCfg && blocoCfg.colecao === 'afastamentos')) {
+                    bloco = DIM.blocos[2];
+                    idx = 2;
+                } else if (doc.vagas != null || doc.numero || (blocoCfg && blocoCfg.colecao === 'editais_internos')) {
+                    bloco = DIM.blocos[1];
+                    idx = 1;
+                } else {
+                    bloco = DIM.blocos[0];
+                    idx = 0;
+                }
+            } else {
+                const tabAtiva = (typeof window.CGT_MOB_ABA_ATIVA === 'function') ? window.CGT_MOB_ABA_ATIVA() : 0;
+                idx = tabAtiva >= 0 ? tabAtiva : 0;
+                bloco = DIM.blocos[idx] || DIM.blocos[0];
+            }
+        }
+        if (idx < 0 && bloco && DIM && Array.isArray(DIM.blocos)) {
+            idx = DIM.blocos.indexOf(bloco);
+        }
+
+        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
+        if (!cadastro) return;
+
+        // Títulos e ícones dedicados por aba
+        let nomeItem = 'Registro de Mobilidade';
+        let iconeCls = 'fi-rr-plane';
+        if (idx === 0) {
+            nomeItem = 'Linha de Base de Mobilidade (2017–2024)';
+            iconeCls = 'fi-rr-chart-histogram';
+        } else if (idx === 1) {
+            nomeItem = 'Edital de Cotas';
+            iconeCls = 'fi-rr-document-signed';
+        } else if (idx === 2) {
+            nomeItem = 'Afastamento / Concessão';
+            iconeCls = 'fi-rr-plane-departure';
+        }
+
+        const acao = doc ? 'Editar ' : (idx === 2 ? 'Registrar ' : 'Cadastrar ');
+        const titulo = acao + nomeItem;
+
+        const titElem = modal.querySelector('#mob-modal-titulo');
+        if (titElem) titElem.textContent = titulo;
+
+        const iconeElem = modal.querySelector('#mob-modal-icone');
+        if (iconeElem) iconeElem.className = 'fi ' + iconeCls;
+
+        const corpo = modal.querySelector('#mob-modal-corpo');
+        if (!corpo) return;
+        corpo.innerHTML = '';
+
+        const fixos = Object.assign({}, cadastro.fixos || {});
+        const colecao = (bloco && bloco.colecao) || (idx === 1 ? 'editais_internos' : (idx === 2 ? 'afastamentos' : 'diagnostico_mobilidade'));
+
+        window.CGT_FORM.render(corpo, {
+            colecao: colecao,
+            id: doc ? doc.id : undefined,
+            valores: doc ? Object.assign({}, doc) : undefined,
+            titulo: titulo,
+            campos: cadastro.campos,
+            principais: cadastro.principais,
+            fixos: fixos,
+            exclusivo: cadastro.exclusivo,
+            aberto: true,
+            ajuda: bloco && bloco.cadastroAjuda,
+            aoSalvar: () => {
+                modal.close();
+                corpo.innerHTML = '';
+                iniciar();
+            },
+            aoCancelar: () => {
+                modal.close();
+                corpo.innerHTML = '';
+            },
+            gravar: bloco && bloco.gravar,
+        });
+
+        const btnFechar = modal.querySelector('#mob-modal-btn-fechar');
+        if (btnFechar && !btnFechar._ligado) {
+            btnFechar._ligado = true;
+            btnFechar.addEventListener('click', () => {
+                modal.close();
+                corpo.innerHTML = '';
+            });
+        }
+        if (!modal._eventosLigados) {
+            modal._eventosLigados = true;
+            modal.addEventListener('click', (ev) => {
+                if (ev.target === modal) {
+                    modal.close();
+                    corpo.innerHTML = '';
+                }
+            });
+            modal.addEventListener('close', () => {
+                corpo.innerHTML = '';
+            });
+        }
+
+        modal.showModal();
+
+        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+    }
+
+    window.CGT_MOBILIDADE_ABRIR_CADASTRO = function (tabIdx) {
+        const idx = (typeof tabIdx === 'number') ? tabIdx : (window.CGT_MOB_ABA_ATIVA ? window.CGT_MOB_ABA_ATIVA() : 0);
+        abrirModalCadastroMobilidade(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
     };
 
     /**
@@ -2305,6 +2449,12 @@
                 cfg.colapsadoPadrao = true;
                 cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroCasa(doc, cadCfg, b, i);
+            }
+            if (DIM.slug === 'mobilidade') {
+                cfg.colapsavel = true;
+                cfg.colapsadoPadrao = true;
+                cfg.sempreBusca = true;
+                cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroMobilidade(doc, cadCfg, b, i);
             }
             if (b.formato === 'texto') window.CGT_TABELA.renderTexto(div, cfg);
             else window.CGT_TABELA.render(div, cfg);

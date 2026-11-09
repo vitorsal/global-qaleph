@@ -58,7 +58,7 @@
         filtroContinente: '',
         filtroModalidade: '',
         metricaFluxo: 'bolsas', // 'bolsas' | 'capes' | 'outras'
-        abaAtiva: 0,
+        abaAtiva: -1, // Inicia recolhido por padrão (accordion colapsado)
         inicializado: false,
     };
 
@@ -116,6 +116,8 @@
         return Object.assign({}, ed, {
             vagas,
             inscritos,
+            tipo_fluxo: ed.tipo_fluxo || 'OUT',
+            publico_alvo: ed.publico_alvo || ed.modalidades || 'Doutorado Sanduíche',
             status_label: statusMap[ed.status] || ed.status || 'Ativo',
         });
     }
@@ -123,6 +125,7 @@
     function normalizarAfastamento(af) {
         const dias = Number(af.dias_autorizados || 0);
         return Object.assign({}, af, {
+            modalidade: af.modalidade || af.motivo || 'Doutorado Sanduíche',
             dias_autorizados: dias,
         });
     }
@@ -177,21 +180,40 @@
         if (selMod) selMod.value = estado.filtroModalidade;
     }
 
-    function ativarAba(idx) {
-        const numIdx = Number(idx) || 0;
+    function ativarAba(idx, forcarAbertura = false) {
+        const numIdx = typeof idx === 'number' ? idx : -1;
         estado.abaAtiva = numIdx;
         const nav = document.getElementById('mob-tabs-nav');
         if (nav) {
             nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                const ativo = Number(btn.getAttribute('data-tab')) === numIdx;
+                const tabIdx = Number(btn.getAttribute('data-tab'));
+                const ativo = (numIdx >= 0 && tabIdx === numIdx);
                 btn.classList.toggle('active', ativo);
                 btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
             });
         }
+        const titWrap = document.getElementById('mob-tabs-tit-wrap');
+        if (titWrap) {
+            titWrap.setAttribute('aria-expanded', numIdx >= 0 ? 'true' : 'false');
+        }
+        const secaoTabelas = document.getElementById('mob-secao-tabelas');
+        if (secaoTabelas) {
+            secaoTabelas.classList.toggle('mob-tabelas-recolhidas', numIdx < 0);
+        }
         const hostBlocos = document.getElementById('dm-blocos');
         if (hostBlocos) {
+            hostBlocos.classList.toggle('mob-blocos-recolhidos', numIdx < 0);
             hostBlocos.querySelectorAll('.dm-bloco').forEach((sec, i) => {
-                sec.classList.toggle('ioc-bloco-ativo', i === numIdx);
+                const ativo = (numIdx >= 0 && i === numIdx);
+                sec.classList.toggle('ioc-bloco-ativo', ativo);
+                if (ativo && forcarAbertura) {
+                    sec.classList.remove('tb-bloco-colapsado');
+                    const tit = sec.querySelector('[data-tb-colapsar]');
+                    if (tit) {
+                        tit.setAttribute('aria-expanded', 'true');
+                        tit.setAttribute('title', 'Clique para recolher a tabela');
+                    }
+                }
             });
         }
     }
@@ -264,8 +286,120 @@
         if (navTabs) {
             navTabs.querySelectorAll('.ioc-tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    ativarAba(Number(btn.getAttribute('data-tab') || 0));
+                    const tabIdx = Number(btn.getAttribute('data-tab') || 0);
+                    // Alterna recolhimento (accordion): se clicou na aba aberta, fecha; caso contrário, abre
+                    if (estado.abaAtiva === tabIdx) {
+                        ativarAba(-1);
+                    } else {
+                        ativarAba(tabIdx, true);
+                    }
                 });
+            });
+        }
+
+        // Título do cabeçalho da seção com comportamento accordion
+        const titWrap = document.getElementById('mob-tabs-tit-wrap');
+        if (titWrap) {
+            const toggleAccordion = () => {
+                if (estado.abaAtiva >= 0) {
+                    ativarAba(-1);
+                } else {
+                    ativarAba(0, true);
+                }
+            };
+            titWrap.addEventListener('click', toggleAccordion);
+            titWrap.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleAccordion();
+                }
+            });
+        }
+
+        // 1. Campo de busca fixo no cabeçalho da seção
+        const buscaFixo = document.getElementById('mob-tb-busca');
+        if (buscaFixo && !buscaFixo._ligado) {
+            buscaFixo._ligado = true;
+            buscaFixo.addEventListener('input', ev => {
+                const termo = ev.target.value;
+                const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
+                blocos.forEach(bloco => {
+                    const inputInterno = bloco.querySelector('.tb-busca');
+                    if (inputInterno) {
+                        inputInterno.value = termo;
+                        inputInterno.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                });
+            });
+            buscaFixo.addEventListener('keydown', ev => {
+                if (ev.key === 'Escape') {
+                    buscaFixo.value = '';
+                    buscaFixo.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+        }
+
+        // 2. Exportar da aba ativa pelo cabeçalho fixo
+        const menuExport = document.getElementById('mob-export-menu');
+        if (menuExport && !menuExport._ligado) {
+            menuExport._ligado = true;
+            menuExport.querySelectorAll('[data-mob-exp]').forEach(btn => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    menuExport.removeAttribute('open');
+                    const formato = btn.getAttribute('data-mob-exp');
+                    const tabIdx = (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;
+                    const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
+                    const blocoAlvo = blocos[tabIdx] || blocos[0];
+                    if (blocoAlvo) {
+                        const btnExp = blocoAlvo.querySelector(`[data-exp="${formato}"]`);
+                        if (btnExp) {
+                            btnExp.click();
+                        }
+                    }
+                });
+            });
+        }
+
+        // 3. Cadastrar pelo cabeçalho fixo (abre diretamente em Modal de Diálogo)
+        const menuCad = document.getElementById('mob-cad-menu');
+        if (menuCad && !menuCad._ligado) {
+            menuCad._ligado = true;
+            menuCad.querySelectorAll('.dm-cad-menu-item').forEach(btn => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    menuCad.removeAttribute('open');
+                    const tabIdx = Number(btn.getAttribute('data-cad-tab') || 0);
+                    ativarAba(tabIdx, true);
+                    setTimeout(() => {
+                        if (typeof window.CGT_MOBILIDADE_ABRIR_CADASTRO === 'function') {
+                            window.CGT_MOBILIDADE_ABRIR_CADASTRO(tabIdx);
+                            return;
+                        }
+                        const blocoAlvo = document.getElementById('bloco-' + tabIdx);
+                        if (blocoAlvo) {
+                            const btnCad = blocoAlvo.querySelector('.tb-btn-cadastrar, [data-cadastro]');
+                            if (btnCad) {
+                                btnCad.click();
+                            }
+                        }
+                    }, 60);
+                });
+            });
+        }
+
+        // Fecha menus popup ao clicar fora
+        if (!document._mobMenusLigados) {
+            document._mobMenusLigados = true;
+            document.addEventListener('click', (e) => {
+                const exp = document.getElementById('mob-export-menu');
+                if (exp && exp.open && !exp.contains(e.target)) {
+                    exp.removeAttribute('open');
+                }
+                const cad = document.getElementById('mob-cad-menu');
+                if (cad && cad.open && !cad.contains(e.target)) {
+                    cad.removeAttribute('open');
+                }
             });
         }
     }
@@ -460,115 +594,112 @@
         }
     }
 
-    /* ---------- 1ª Linha (Direita): Gráfico de Rosca — Distribuição por Modalidade de Bolsa ---------- */
+    /* ---------- 1ª Linha (Direita): Lista Completa — Distribuição por Modalidade de Bolsa (OUT / IN) ---------- */
 
     function renderGraficoModalidades(recorte) {
         const host = document.getElementById('mob-chart-modalidades');
         const badge = document.getElementById('mob-badge-modalidades');
         if (!host) return;
 
-        const mapMod = new Map();
+        const mapModOUT = new Map();
+        const mapModIN = new Map();
+        let totalOUT = 0;
+        let totalIN = 0;
+
         recorte.mobFiltradas.forEach(d => {
             const m = d.modalidade || 'Outra';
-            mapMod.set(m, (mapMod.get(m) || 0) + d.qtd_bolsas);
+            const flx = d.tipo_fluxo === 'IN' ? 'IN' : 'OUT';
+            const qtd = Number(d.qtd_bolsas || 0);
+
+            if (flx === 'IN') {
+                mapModIN.set(m, (mapModIN.get(m) || 0) + qtd);
+                totalIN += qtd;
+            } else {
+                mapModOUT.set(m, (mapModOUT.get(m) || 0) + qtd);
+                totalOUT += qtd;
+            }
         });
 
-        const fatiasTodas = [...mapMod.entries()]
-            .map(([nome, total]) => ({ nome, total }))
+        const fatiasOUT = [...mapModOUT.entries()]
+            .map(([nome, total]) => ({ nome, total, fluxo: 'OUT' }))
             .sort((a, b) => b.total - a.total);
 
-        const somaTotal = fatiasTodas.reduce((s, f) => s + f.total, 0);
+        const fatiasIN = [...mapModIN.entries()]
+            .map(([nome, total]) => ({ nome, total, fluxo: 'IN' }))
+            .sort((a, b) => b.total - a.total);
+
+        const totalModalidades = fatiasOUT.length + fatiasIN.length;
+        const somaTotal = totalOUT + totalIN;
 
         if (badge) {
-            badge.textContent = fatiasTodas.length + ' modalidades';
+            badge.textContent = totalModalidades + ' modalidades';
         }
 
-        if (!fatiasTodas.length || somaTotal === 0) {
+        if (totalModalidades === 0 || somaTotal === 0) {
             host.innerHTML = '<div class="ioc-empty-box">Nenhum registro de mobilidade para os filtros selecionados.</div>';
             return;
         }
 
-        // Agrupa além das top 5 em "Outras" para legibilidade ótima da rosca
-        const top5 = fatiasTodas.slice(0, 5);
-        const resto = fatiasTodas.slice(5);
-        const fatiasAgrupadas = [...top5];
-        if (resto.length) {
-            fatiasAgrupadas.push({
-                nome: 'Outras Modalidades (' + resto.length + ')',
-                total: resto.reduce((s, r) => s + r.total, 0),
-            });
-        }
-
-        const r = 60;
-        const c = 2 * Math.PI * r;
-        let offsetAcum = 0;
-
-        const circlesHTML = fatiasAgrupadas.map(f => {
-            const frac = f.total / somaTotal;
-            const comp = frac * c;
-            const dash = comp.toFixed(2) + ' ' + (c - comp).toFixed(2);
-            const offset = (-offsetAcum).toFixed(2);
-            offsetAcum += comp;
-
-            const cor = MODALIDADE_CORES[f.nome] || MODALIDADE_CORES[f.nome.split(' (')[0]] || '#64748b';
+        const renderItem = (f) => {
+            const pct = somaTotal > 0 ? (f.total / somaTotal) * 100 : 0;
             const isSel = estado.filtroModalidade && f.nome.toLowerCase().includes(estado.filtroModalidade.toLowerCase());
-            const op = (estado.filtroModalidade && !isSel) ? '0.3' : '1';
+            const isDimmed = estado.filtroModalidade && !isSel;
 
-            return '<circle class="ioc-donut-slice" cx="80" cy="80" r="' + r + '"'
-                + ' fill="transparent"'
-                + ' stroke="' + cor + '"'
-                + ' stroke-width="' + (isSel ? '25' : '21') + '"'
-                + ' stroke-dasharray="' + dash + '"'
-                + ' stroke-dashoffset="' + offset + '"'
-                + ' style="opacity:' + op + ';cursor:pointer;transition:all 0.2s ease;"'
-                + ' data-mod-slice="' + esc(f.nome) + '">'
-                + '<title>' + esc(f.nome) + ': ' + fmtInt(f.total) + ' bolsas (' + fmtDec(frac * 100, 1) + '%)</title>'
-                + '</circle>';
-        }).join('');
-
-        const centroTitulo = estado.filtroModalidade ? 'Filtrado' : 'Bolsas';
-        const centroValor = estado.filtroModalidade
-            ? fmtInt(recorte.mobFiltradas.reduce((s, d) => s + d.qtd_bolsas, 0))
-            : fmtInt(somaTotal);
-
-        const legendaHTML = fatiasAgrupadas.map(f => {
-            const pct = (f.total / somaTotal) * 100;
-            const cor = MODALIDADE_CORES[f.nome] || MODALIDADE_CORES[f.nome.split(' (')[0]] || '#64748b';
-            const ativo = estado.filtroModalidade && f.nome.toLowerCase().includes(estado.filtroModalidade.toLowerCase());
-
-            return '<div class="ioc-donut-leg-item casa-origem-leg-item' + (ativo ? ' active' : '') + '" data-mod-leg="' + esc(f.nome) + '" style="cursor:pointer;">'
-                + '<div class="ioc-donut-leg-top">'
-                  + '<span class="ioc-donut-swatch" style="background:' + cor + ';"></span>'
-                  + '<strong class="ioc-donut-lang" style="font-size:12px;">' + esc(f.nome) + '</strong>'
-                  + '<span class="ioc-donut-pct">' + fmtDec(pct, 1) + '%</span>'
-                  + '<span class="ioc-donut-val">' + fmtInt(f.total) + '</span>'
+            return '<div class="mob-mod-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
+                + ' data-mod-item="' + esc(f.nome) + '"'
+                + ' role="button" tabindex="0"'
+                + ' title="' + esc(f.nome) + ' (' + f.fluxo + '): ' + fmtInt(f.total) + ' bolsas (' + fmtDec(pct, 1) + '%)">'
+                + '<div class="mob-mod-info">'
+                  + '<span class="mob-mod-nome">' + esc(f.nome) + '</span>'
+                + '</div>'
+                + '<div class="mob-mod-stats">'
+                  + '<strong class="mob-mod-val">' + fmtInt(f.total) + '</strong>'
+                  + '<span class="mob-mod-pct">' + fmtDec(pct, 1) + '%</span>'
                 + '</div>'
               + '</div>';
-        }).join('');
+        };
 
-        host.innerHTML = ''
-            + '<div class="ioc-donut-layout casa-origem-layout">'
-              + '<div class="ioc-donut-svg-wrap">'
-                + '<svg viewBox="0 0 160 160" class="ioc-donut-svg" role="img" aria-label="Distribuição por Modalidade de Bolsa">'
-                  + '<circle cx="80" cy="80" r="' + r + '" fill="transparent" stroke="var(--color-border, #e2e8f0)" stroke-width="21"></circle>'
-                  + '<g transform="rotate(-90 80 80)">' + circlesHTML + '</g>'
-                + '</svg>'
-                + '<div class="ioc-donut-center">'
-                  + '<strong>' + esc(centroValor) + '</strong>'
-                  + '<span>' + esc(centroTitulo) + '</span>'
-                + '</div>'
-              + '</div>'
-              + '<div class="ioc-donut-legend casa-origem-legend">' + legendaHTML + '</div>'
-            + '</div>';
+        let html = '<div class="mob-mod-clean-list">';
 
-        host.querySelectorAll('[data-mod-slice], [data-mod-leg]').forEach(el => {
-            el.addEventListener('click', () => {
-                const rawMod = el.getAttribute('data-mod-slice') || el.getAttribute('data-mod-leg') || '';
+        if (fatiasOUT.length > 0) {
+            html += '<div class="mob-mod-group">'
+                  + '<div class="mob-mod-group-header">'
+                    + '<span class="mob-mod-group-title">Bolsas no Exterior (OUT)</span>'
+                    + '<span class="mob-mod-group-badge">' + fmtInt(totalOUT) + ' bolsas</span>'
+                  + '</div>'
+                  + fatiasOUT.map(renderItem).join('')
+                + '</div>';
+        }
+
+        if (fatiasIN.length > 0) {
+            html += '<div class="mob-mod-group">'
+                  + '<div class="mob-mod-group-header">'
+                    + '<span class="mob-mod-group-title">Bolsas no Brasil (IN)</span>'
+                    + '<span class="mob-mod-group-badge">' + fmtInt(totalIN) + ' bolsas</span>'
+                  + '</div>'
+                  + fatiasIN.map(renderItem).join('')
+                + '</div>';
+        }
+
+        html += '</div>';
+
+        host.innerHTML = html;
+
+        host.querySelectorAll('[data-mod-item]').forEach(el => {
+            const alternar = () => {
+                const rawMod = el.getAttribute('data-mod-item') || '';
                 const cleanMod = rawMod.split(' (')[0];
                 estado.filtroModalidade = (estado.filtroModalidade === cleanMod) ? '' : cleanMod;
                 const sel = document.getElementById('mob-filtro-modalidade');
                 if (sel) sel.value = estado.filtroModalidade;
                 atualizarDashboard();
+            };
+            el.addEventListener('click', alternar);
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    alternar();
+                }
             });
         });
     }
@@ -602,18 +733,11 @@
         const somaGeral = linhas.reduce((s, l) => s + l.total, 0);
 
         if (badge) {
-            badge.textContent = linhas.filter(l => l.total > 0).length + ' regiões ativas';
+            badge.innerHTML = 'Circulação Global: <strong>' + fmtInt(somaGeral) + ' bolsas</strong>';
         }
 
         host.innerHTML = ''
-            + '<div class="casa-ev-legend-top">'
-              + '<div class="casa-ev-leg-items">'
-                + '<span class="casa-ev-leg-item"><span class="casa-ev-dot" style="background:#2563eb;"></span> Saída OUT</span>'
-                + '<span class="casa-ev-leg-item"><span class="casa-ev-dot" style="background:#16a34a;"></span> Entrada IN</span>'
-              + '</div>'
-              + '<span class="casa-ev-total-pill">Circulação Global: <strong>' + fmtInt(somaGeral) + ' bolsas</strong></span>'
-            + '</div>'
-            + '<div class="ioc-bars-list casa-bars-list">'
+            + '<div class="ioc-bars-list casa-bars-list mob-regioes-bars-list">'
               + linhas.map(l => {
                   const pctLargura = l.total > 0 ? Math.max(8, (l.total / maxTotal) * 100) : 0;
                   const propOut = l.total > 0 ? (l.outTotal / l.total) * pctLargura : 0;
@@ -626,17 +750,16 @@
                       + ' style="grid-template-columns: 140px 1fr 90px;"'
                       + ' title="' + esc(l.label) + ': ' + fmtInt(l.outTotal) + ' OUT, ' + fmtInt(l.inTotal) + ' IN">'
                       + '<div class="ioc-bar-label">'
-                        + '<span class="ioc-ies-dot" style="background:' + l.cor + ';"></span>'
                         + '<strong class="ioc-ies-sigla" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(l.label) + '</strong>'
                       + '</div>'
-                      + '<div class="ioc-bar-track casa-bar-track-stacked">'
+                      + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
                         + (l.outTotal > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-doc" style="width:' + propOut.toFixed(1) + '%;" title="OUT: ' + fmtInt(l.outTotal) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-out" style="width:' + propOut.toFixed(1) + '%;" title="OUT: ' + fmtInt(l.outTotal) + '">'
                               + (propOut >= 12 ? '<span class="casa-bar-seg-val">' + fmtInt(l.outTotal) + '</span>' : '')
                               + '</div>'
                             : '')
                         + (l.inTotal > 0
-                            ? '<div class="casa-bar-seg casa-bar-seg-pres" style="width:' + propIn.toFixed(1) + '%;" title="IN: ' + fmtInt(l.inTotal) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-in" style="width:' + propIn.toFixed(1) + '%;" title="IN: ' + fmtInt(l.inTotal) + '">'
                               + (propIn >= 12 ? '<span class="casa-bar-seg-val">' + fmtInt(l.inTotal) + '</span>' : '')
                               + '</div>'
                             : '')
@@ -647,6 +770,11 @@
                       + '</div>'
                     + '</div>';
               }).join('')
+            + '</div>'
+            + '<div class="mob-regioes-legenda-footer">'
+              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-out"></span> Saída (OUT)</span>'
+              + '<span class="mob-reg-leg-divider">|</span>'
+              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-in"></span> Entrada (IN)</span>'
             + '</div>';
 
         host.querySelectorAll('[data-cont-bar]').forEach(row => {
@@ -685,48 +813,78 @@
             badge.textContent = cotasEmProcesso + ' de ' + metaAnualMobilidade + ' cotas ativadas';
         }
 
+        // Determinação semântica da cor da badge da meta
+        const badgeMetaClasse = progressoCotasPct >= 100
+            ? 'tb-ok'
+            : (progressoCotasPct > 0 ? 'tb-alerta' : 'tb-neutro');
+
+        const valorOrcamentoFormatado = orcBolsas2026 > 0
+            ? 'R$ ' + (orcBolsas2026 / 1000000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi'
+            : 'R$ 4,3 mi';
+
         host.innerHTML = ''
-            + '<div class="d6-sintese-stack">'
-              // 1. Destaque de Cotas e Editais em Andamento
-              + '<div class="d6-sintese-hero">'
-                + '<div class="d6-sintese-hero-left">'
-                  + '<span class="d6-sintese-lbl">Cotas em Seleção / Alocadas (2026)</span>'
-                  + '<div class="d6-sintese-score">'
-                    + '<strong>' + cotasEmProcesso + '</strong>'
-                    + '<span>/ ' + metaAnualMobilidade + ' bolsas anuais</span>'
-                  + '</div>'
+            + '<div class="mob-exec-kpi-grid">'
+              // 1. Bloco 1 (Cotas): Destaque '0 / 50' bolsas ativadas + barra sutil de progresso (0% da meta)
+              + '<div class="mob-exec-kpi-card" tabindex="0">'
+                + '<div class="mob-exec-kpi-top">'
+                  + '<span class="mob-exec-kpi-label">Cotas em Seleção</span>'
+                  + '<span class="tb-badge ' + badgeMetaClasse + ' mob-tooltip-trigger"'
+                    + ' data-tooltip="Percentual de cotas disponibilizadas perante a meta anual contratual de 50 bolsas."'
+                    + ' title="Percentual de cotas disponibilizadas perante a meta anual contratual de 50 bolsas.">'
+                    + progressoCotasPct + '% da meta'
+                  + '</span>'
                 + '</div>'
-                + '<div class="d6-sintese-hero-right">'
-                  + '<span class="tb-badge tb-ok">' + progressoCotasPct + '% da Meta Contratual</span>'
-                  + '<small>' + recorte.editaisFiltrados.length + ' editais seletivos abertos</small>'
+                + '<div class="mob-exec-kpi-score">'
+                  + '<strong class="mob-exec-kpi-num">' + cotasEmProcesso + ' / ' + metaAnualMobilidade + '</strong>'
+                  + '<span class="mob-exec-kpi-target">bolsas ativadas</span>'
                 + '</div>'
-              + '</div>'
-
-              // 2. Progresso de Alocação de Cotas
-              + '<div class="d6-sintese-progresso-box">'
-                + '<div class="d6-sintese-prog-head">'
-                  + '<div>'
-                    + '<span class="d6-sintese-lbl">Demanda Seletiva da Rede</span>'
-                    + '<div class="d6-sintese-coaut-val">'
-                      + '<strong>' + fmtInt(totalInscritos) + ' candidatos</strong>'
-                      + '<span>(' + fmtDec(totalVagasEditais > 0 ? totalInscritos / totalVagasEditais : 0, 1) + ' cand./cota)</span>'
-                    + '</div>'
-                  + '</div>'
-                  + '<span class="d6-meta-tag">' + bolsasEmAndamento + ' afastamentos ativos</span>'
+                + '<div class="mob-exec-kpi-bar-track" title="' + progressoCotasPct + '% da meta anual ativada">'
+                  + '<div class="mob-exec-kpi-bar-fill" style="width:' + Math.max(progressoCotasPct, 0) + '%;"></div>'
                 + '</div>'
-                + '<div class="d6-ocde-bar-track" title="' + progressoCotasPct + '% das cotas de mobilidade ativadas">'
-                  + '<div class="d6-ocde-bar-fill is-prog" style="width:' + progressoCotasPct + '%;"></div>'
-                + '</div>'
-                + '<div class="d6-sintese-prog-foot">'
-                  + '<span>Concessões e afastamentos implementados:</span>'
-                  + '<strong>' + bolsasEmAndamento + ' beneficiários em trânsito</strong>'
+                + '<div class="mob-exec-kpi-meta">'
+                  + '<span>' + progressoCotasPct + '% da meta contratual</span>'
                 + '</div>'
               + '</div>'
 
-              // 3. Orçamento Aprovado em Bolsas CAPES (Exercício 2026)
-              + '<div class="d6-sintese-veic-row">'
-                + '<span><i class="fi fi-rr-wallet" aria-hidden="true"></i> Rubrica Bolsas CAPES (Ano 1 · 2026)</span>'
-                + '<strong>R$ ' + (orcBolsas2026 > 0 ? (orcBolsas2026 / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mil' : '4,84 milhões') + '</strong>'
+              // 2. Bloco 2 (Processos Seletivos): Destaque '0' candidatos inscritos + legenda '0 editais ativos'
+              + '<div class="mob-exec-kpi-card" tabindex="0">'
+                + '<div class="mob-exec-kpi-top">'
+                  + '<span class="mob-exec-kpi-label">Processos Seletivos</span>'
+                  + '<span class="tb-badge tb-neutro mob-tooltip-trigger"'
+                    + ' data-tooltip="Total de editais internos publicados pela Rede com inscrições abertas ou homologadas."'
+                    + ' title="Total de editais internos publicados pela Rede com inscrições abertas ou homologadas.">'
+                    + recorte.editaisFiltrados.length + ' editais ativos'
+                  + '</span>'
+                + '</div>'
+                + '<div class="mob-exec-kpi-score">'
+                  + '<strong class="mob-exec-kpi-num">' + fmtInt(totalInscritos) + '</strong>'
+                  + '<span class="mob-exec-kpi-target">candidatos inscritos</span>'
+                + '</div>'
+                + '<div class="mob-exec-kpi-densidade">'
+                  + 'Relação: <strong>' + fmtDec(totalVagasEditais > 0 ? totalInscritos / totalVagasEditais : 0, 1) + ' cand./cota</strong>'
+                + '</div>'
+                + '<div class="mob-exec-kpi-meta">'
+                  + '<span>' + recorte.editaisFiltrados.length + ' editais ativos</span>'
+                + '</div>'
+              + '</div>'
+
+              // 3. Bloco 3 (Orçamento Executado): Destaque valor em R$ (ex: R$ 4,3 mi) + rótulo 'Orçamento Aprovado (Ano 1)'
+              + '<div class="mob-exec-kpi-card" tabindex="0">'
+                + '<div class="mob-exec-kpi-top">'
+                  + '<span class="mob-exec-kpi-label">Orçamento Executado</span>'
+                  + '<span class="tb-badge tb-ok mob-tooltip-trigger"'
+                    + ' data-tooltip="Dotação orçamentária aprovada para pagamento de bolsas de mobilidade no Exercício 2026."'
+                    + ' title="Dotação orçamentária aprovada para pagamento de bolsas de mobilidade no Exercício 2026.">'
+                    + 'Exercício 2026'
+                  + '</span>'
+                + '</div>'
+                + '<div class="mob-exec-kpi-score">'
+                  + '<strong class="mob-exec-kpi-num mob-exec-kpi-money">' + valorOrcamentoFormatado + '</strong>'
+                + '</div>'
+                + '<div class="mob-exec-kpi-meta mob-exec-kpi-meta-sub">'
+                  + '<i class="fi fi-rr-wallet" aria-hidden="true"></i>'
+                  + '<span>Orçamento Aprovado (Ano 1)</span>'
+                + '</div>'
               + '</div>'
             + '</div>';
     }
@@ -773,6 +931,10 @@
     }
 
     /* ---------- API Pública chamada por dimensao.js ---------- */
+
+    window.CGT_MOB_ABA_ATIVA = function () {
+        return (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;
+    };
 
     window.CGT_ATUALIZAR_MOBILIDADE = function (dados, opcoes) {
         estado.diagnostico_mobilidade = Array.isArray(dados && dados.diagnostico_mobilidade)

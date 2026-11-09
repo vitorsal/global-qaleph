@@ -134,7 +134,7 @@
                 <div class="coop-card-tit">
                     <h3>Distribuição Geográfica por Continente / Bloco</h3>
                 </div>
-                <span class="cv-badge-meta" id="mob-badge-regioes">6 regiões globais</span>
+                <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-regioes">Circulação Global: <strong>0 bolsas</strong></span>
             </div>
             <div class="cv-chart-body" id="mob-chart-regioes"></div>
         </section>
@@ -152,30 +152,69 @@
     </div>
 
     <!-- 4. Seção Inferior: Tabela Unificada em Abas (3 Tabs) -->
-    <section class="tl-secao tl-card ioc-tabs-card coop-card" id="mob-secao-tabelas">
-        <div class="ioc-tabs-header">
-            <div class="coop-card-tit ioc-tabs-title-wrap">
-                <h3>Registros de Mobilidade, Editais e Afastamentos</h3>
+    <section class="tl-secao tl-card ioc-tabs-card coop-card mob-tabelas-recolhidas" id="mob-secao-tabelas">
+        <div class="ioc-tabs-header mob-tabs-header">
+            <div class="mob-tabs-top-bar">
+                <div class="coop-card-tit ioc-tabs-title-wrap" id="mob-tabs-tit-wrap" role="button" tabindex="0" aria-expanded="false" aria-controls="dm-blocos" title="Clique para expandir ou recolher as tabelas de detalhamento">
+                    <h3>Registros de Mobilidade, Editais e Afastamentos</h3>
+                    <span class="mob-tabs-chevron" aria-hidden="true"><i class="fi fi-rr-angle-small-down"></i></span>
+                </div>
+                <div class="mob-tabs-acoes" id="mob-tabs-acoes" role="toolbar" aria-label="Ações das tabelas de mobilidade acadêmica">
+                    <div class="mob-busca-wrap">
+                        <i class="fi fi-rr-search mob-busca-icon" aria-hidden="true"></i>
+                        <input type="search" id="mob-tb-busca" class="tb-busca mob-tb-busca" placeholder="Buscar registros…" aria-label="Buscar registros nas tabelas">
+                    </div>
+                    <details class="tb-export-menu mob-export-menu" id="mob-export-menu">
+                        <summary class="tb-btn tb-export-btn mob-tb-btn-exportar" title="Exportar dados da tabela ativa">
+                            <i class="fi fi-rr-download" aria-hidden="true"></i>
+                            <span>Exportar</span>
+                            <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                        </summary>
+                        <div class="tb-export-lista" role="menu">
+                            <button type="button" class="tb-export-item" data-mob-exp="xlsx" role="menuitem">
+                                <i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)
+                            </button>
+                            <button type="button" class="tb-export-item" data-mob-exp="csv" role="menuitem">
+                                <i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)
+                            </button>
+                        </div>
+                    </details>
+                    <details class="dm-cad-menu tb-export-menu mob-cad-menu" id="mob-cad-menu">
+                        <summary class="tb-btn tb-btn-cadastrar dm-btn-cadastrar-topbar dm-cad-menu-btn mob-tb-btn-cadastrar" title="Cadastrar novo registro">
+                            <i class="fi fi-rr-plus" aria-hidden="true"></i>
+                            <span>Cadastrar</span>
+                            <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                        </summary>
+                        <div class="dm-cad-menu-lista" role="menu">
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">
+                                <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> Linha de Base (Agregada)
+                            </button>
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">
+                                <i class="fi fi-rr-document-signed" aria-hidden="true"></i> Edital de Cotas / Seleção
+                            </button>
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">
+                                <i class="fi fi-rr-plane-departure" aria-hidden="true"></i> Afastamento / Concessão
+                            </button>
+                        </div>
+                    </details>
+                </div>
             </div>
             <div class="ioc-tabs-nav" id="mob-tabs-nav" role="tablist" aria-label="Abas de Mobilidade Acadêmica">
-                <button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-tab="0" id="mob-tab-btn-0">
-                    <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i>
+                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="0" id="mob-tab-btn-0">
                     <span>Diagnóstico da Linha de Base (2017–2024)</span>
                     <span class="ioc-tab-count" id="mob-tab-count-0">210</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="1" id="mob-tab-btn-1">
-                    <i class="fi fi-rr-document-signed" aria-hidden="true"></i>
                     <span>Seleções Internas &amp; Editais de Cotas</span>
                     <span class="ioc-tab-count" id="mob-tab-count-1">5</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="2" id="mob-tab-btn-2">
-                    <i class="fi fi-rr-plane-departure" aria-hidden="true"></i>
                     <span>Afastamentos e Concessões Ativas</span>
                     <span class="ioc-tab-count" id="mob-tab-count-2">6</span>
                 </button>
             </div>
         </div>
-        <div id="dm-blocos" class="ioc-blocos-tabbed"></div>
+        <div id="dm-blocos" class="ioc-blocos-tabbed mob-blocos-recolhidos"></div>
     </section>
 </main>
 
