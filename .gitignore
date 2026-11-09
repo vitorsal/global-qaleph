@@ -23,6 +23,7 @@ var/
 
 # ── Ferramentas e IDEs (.claude, etc.) ──────────────────────────────────
 .claude/
+.agent/
 
 # ── Sistema operacional ─────────────────────────────────────────────────
 Thumbs.db

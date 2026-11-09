@@ -21,26 +21,26 @@
     const IES_LISTA = ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'];
 
     const TIPOS_PARCEIRO = [
-        { cod: 'GOVERNO', label: 'Governo & Órgãos Públicos', cor: '#2563eb', icone: 'fi-rr-landmark' },
-        { cod: 'EMPRESA', label: 'Empresas & Setor Produtivo', cor: '#059669', icone: 'fi-rr-building' },
-        { cod: 'SOCIEDADE_CIVIL', label: 'Sociedade Civil Organizada', cor: '#7c3aed', icone: 'fi-rr-users' },
-        { cod: 'POLO_INOVACAO', label: 'Polos de Inovação & Parques', cor: '#d97706', icone: 'fi-rr-rocket-lunch' },
+        { cod: 'GOVERNO', label: 'Governo & Órgãos Públicos', cor: '#18181B' },
+        { cod: 'EMPRESA', label: 'Empresas & Setor Produtivo', cor: '#3F3F46' },
+        { cod: 'SOCIEDADE_CIVIL', label: 'Sociedade Civil Organizada', cor: '#71717A' },
+        { cod: 'POLO_INOVACAO', label: 'Polos de Inovação & Parques', cor: '#A1A1AA' },
     ];
 
     const TEMAS_LISTA = [
-        { id: 'Biodiversidade e Sustentabilidade', rotulo: 'Biodiversidade e Sustentabilidade', cor: '#10b981', icone: 'fi-rr-leaf' },
-        { id: 'Saúde Única', rotulo: 'Saúde Única', cor: '#06b6d4', icone: 'fi-rr-heart-pulse' },
-        { id: 'Equidade, Diversidade e Redução das Desigualdades', rotulo: 'Equidade, Diversidade e Inclusão', cor: '#8b5cf6', icone: 'fi-rr-scale' },
-        { id: 'Ciência e Inovação para o Desenvolvimento Sustentável', rotulo: 'Ciência, Tecnologia e Inovação', cor: '#3b82f6', icone: 'fi-rr-flask' },
+        { id: 'Biodiversidade e Sustentabilidade', rotulo: 'Biodiversidade e Sustentabilidade' },
+        { id: 'Saúde Única', rotulo: 'Saúde Única' },
+        { id: 'Equidade, Diversidade e Redução das Desigualdades', rotulo: 'Equidade, Diversidade e Inclusão' },
+        { id: 'Ciência e Inovação para o Desenvolvimento Sustentável', rotulo: 'Ciência, Tecnologia e Inovação' },
     ];
 
     const TIPOS_PRODUCAO_MAP = {
-        'patente': { label: 'Patentes & Prop. Intelectual', icone: 'fi-rr-diploma', cor: '#059669' },
-        'software': { label: 'Softwares & Soluções Digitais', icone: 'fi-rr-laptop', cor: '#2563eb' },
-        'tecnica': { label: 'Tecnologias Sociais & Técnicas', icone: 'fi-rr-settings-sliders', cor: '#d97706' },
-        'politica_publica': { label: 'Políticas Públicas & Normas', icone: 'fi-rr-balance-scale', cor: '#7c3aed' },
-        'relatorio_tecnico': { label: 'Relatórios Técnicos & Diretrizes', icone: 'fi-rr-document-signed', cor: '#0284c7' },
-        'outro': { label: 'Outras Produções de Impacto', icone: 'fi-rr-box', cor: '#64748b' },
+        'patente': { label: 'Patentes & Prop. Intelectual' },
+        'software': { label: 'Softwares & Soluções Digitais' },
+        'tecnica': { label: 'Tecnologias Sociais & Técnicas' },
+        'politica_publica': { label: 'Políticas Públicas & Normas' },
+        'relatorio_tecnico': { label: 'Relatórios Técnicos & Diretrizes' },
+        'outro': { label: 'Outras Produções de Impacto' },
     };
 
     const estado = {
@@ -230,6 +230,72 @@
                 });
             });
         }
+
+        // 1. Campo de busca fixo no cabeçalho das tabelas
+        const buscaFixo = document.getElementById('sna-tb-busca');
+        if (buscaFixo && !buscaFixo._ligado) {
+            buscaFixo._ligado = true;
+            buscaFixo.addEventListener('input', ev => {
+                const termo = ev.target.value;
+                const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
+                blocos.forEach(bloco => {
+                    const inputInterno = bloco.querySelector('.tb-busca');
+                    if (inputInterno) {
+                        inputInterno.value = termo;
+                        inputInterno.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                });
+            });
+        }
+
+        // 2. Menu de exportação fixo no cabeçalho das tabelas
+        const menuExport = document.getElementById('sna-export-menu');
+        if (menuExport && !menuExport._ligado) {
+            menuExport._ligado = true;
+            menuExport.querySelectorAll('[data-sna-exp]').forEach(btn => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    menuExport.removeAttribute('open');
+                    const formato = btn.getAttribute('data-sna-exp');
+                    const tabIdx = (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;
+                    const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
+                    const blocoAlvo = blocos[tabIdx] || blocos[0];
+                    if (blocoAlvo) {
+                        const btnExp = blocoAlvo.querySelector('[data-exp="' + formato + '"]');
+                        if (btnExp) btnExp.click();
+                    }
+                });
+            });
+        }
+
+        // 3. Menu e Botão de cadastro no cabeçalho das tabelas
+        const menuCad = document.getElementById('sna-cad-menu');
+        if (menuCad && !menuCad._ligado) {
+            menuCad._ligado = true;
+            menuCad.querySelectorAll('.dm-cad-menu-item').forEach(btn => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    menuCad.removeAttribute('open');
+                    const tab = Number(btn.getAttribute('data-cad-tab') || 0);
+                    if (typeof window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO === 'function') {
+                        window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO(tab);
+                    }
+                });
+            });
+        }
+
+        const btnCadastrarTopo = document.getElementById('sna-btn-cadastrar-topo');
+        if (btnCadastrarTopo && !btnCadastrarTopo._ligado) {
+            btnCadastrarTopo._ligado = true;
+            btnCadastrarTopo.addEventListener('click', (ev) => {
+                // Se não tem submenu ou se foi clique direto no botão
+                if (!menuCad) {
+                    if (typeof window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO === 'function') {
+                        window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO(estado.abaAtiva);
+                    }
+                }
+            });
+        }
     }
 
     /* ---------- Chips de Filtros e Resumo ---------- */
@@ -295,7 +361,7 @@
         }
     }
 
-    /* ---------- 1ª Linha Esquerda: Gráfico de Rosca (Tipos de Parceiro) ---------- */
+    /* ---------- 1ª Linha Esquerda: Distribuição por Tipo de Ator Não Acadêmico ---------- */
 
     function renderGraficoRoscaTipo(recorte) {
         const host = document.getElementById('sna-chart-tipo-ator');
@@ -304,6 +370,7 @@
 
         const totalParcerias = recorte.snaFiltradas.length;
 
+        // Calcula contagens para cada categoria
         const contagens = TIPOS_PARCEIRO.map(t => {
             const qtd = recorte.snaFiltradas.filter(s => s.tipo_entidade === t.cod).length;
             const pct = totalParcerias > 0 ? (qtd / totalParcerias) * 100 : 0;
@@ -314,16 +381,31 @@
             };
         });
 
+        // Ordena por quantidade decrescente (maiores valores primeiro)
+        contagens.sort((a, b) => b.qtd - a.qtd);
+
+        // Paleta acromática calibrada: valores maiores = Grafite/Preto (#18181B, #3F3F46), valores menores = Cinza Neutro (#71717A, #A1A1AA)
+        const PALETA_ACROMATICA = ['#18181B', '#3F3F46', '#71717A', '#A1A1AA'];
+        contagens.forEach((c, idx) => {
+            c.corAcromatica = c.qtd > 0 ? PALETA_ACROMATICA[idx] : '#D4D4D8';
+        });
+
+        const ativasCount = contagens.filter(c => c.qtd > 0).length;
         if (badge) {
-            badge.textContent = contagens.filter(c => c.qtd > 0).length + ' categorias ativas';
+            badge.textContent = ativasCount + ' ' + (ativasCount === 1 ? 'categoria ativa' : 'categorias ativas');
         }
 
         if (totalParcerias === 0) {
-            host.innerHTML = '<div class="ioc-empty-box"><i class="fi fi-rr-search-alt" style="font-size:24px;display:block;margin-bottom:8px;opacity:0.6;"></i>Nenhuma parceria encontrada para os filtros selecionados.</div>';
+            host.innerHTML = ''
+                + '<div class="ioc-empty-box" style="padding: 24px; text-align: center; color: var(--color-text-muted, #71717a); font-size: 13px;">'
+                + '  <span style="display: block; font-weight: 500; margin-bottom: 4px;">Nenhuma parceria encontrada</span>'
+                + '  <span style="font-size: 11.5px; opacity: 0.8;">Ajuste os filtros selecionados para visualizar as categorias.</span>'
+                + '</div>';
             return;
         }
 
-        const r = 60;
+        // Mini-rosca SVG acromática sóbria
+        const r = 44;
         const c = 2 * Math.PI * r;
         let offsetAcum = 0;
 
@@ -336,67 +418,77 @@
             offsetAcum += comp;
 
             const isSel = estado.filtroTipo === t.cod;
-            const op = (estado.filtroTipo && !isSel) ? '0.3' : '1';
+            const op = (estado.filtroTipo && !isSel) ? '0.25' : '1';
 
-            return '<circle class="ioc-donut-slice" cx="80" cy="80" r="' + r + '"'
+            return '<circle class="ioc-donut-slice" cx="56" cy="56" r="' + r + '"'
                 + ' fill="transparent"'
-                + ' stroke="' + t.cor + '"'
-                + ' stroke-width="' + (isSel ? '25' : '21') + '"'
+                + ' stroke="' + t.corAcromatica + '"'
+                + ' stroke-width="' + (isSel ? '15' : '11') + '"'
                 + ' stroke-dasharray="' + dash + '"'
                 + ' stroke-dashoffset="' + offset + '"'
                 + ' opacity="' + op + '"'
-                + ' transform="rotate(-90 80 80)"'
+                + ' transform="rotate(-90 56 56)"'
                 + ' data-tipo-slice="' + esc(t.cod) + '"'
-                + ' style="cursor:pointer;transition:stroke-width .2s, opacity .2s;">'
-                + '<title>' + esc(t.label) + ': ' + t.qtd + ' (' + t.pct.toFixed(1) + '%)</title>'
+                + ' style="cursor:pointer;transition:all .2s ease;">'
+                + '<title>' + esc(t.label) + ': ' + t.qtd + ' (' + t.pct.toFixed(1).replace('.', ',') + '%)</title>'
                 + '</circle>';
         }).join('');
 
-        const legendaHTML = contagens.map(t => {
+        // Lista executiva sóbria: Marcador | Nome da Categoria (em negrito) | Qtd de parcerias | (Percentual em slate-600) | Mini-barra de progresso sóbria à direita (h-2 w-20 rounded-full)
+        const listaHTML = contagens.map(t => {
             const isSel = estado.filtroTipo === t.cod;
             const isDimmed = estado.filtroTipo && !isSel;
+            const maxQtd = contagens[0].qtd || 1;
+            const pctTrack = Math.max(t.qtd > 0 ? 8 : 0, (t.qtd / maxQtd) * 100);
 
-            return '<div class="ioc-donut-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
+            return '<div class="sna-dist-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
                 + ' data-tipo-leg="' + esc(t.cod) + '"'
-                + ' style="cursor:pointer;"'
-                + ' title="Clique para filtrar por ' + esc(t.label) + '">'
-                + '<span class="ioc-donut-dot" style="background:' + t.cor + ';"></span>'
-                + '<div class="ioc-donut-item-body">'
-                  + '<span class="ioc-donut-item-name"><i class="fi ' + t.icone + '" style="font-size:11px;margin-right:4px;"></i>' + esc(t.label) + '</span>'
-                  + '<div class="ioc-donut-item-meta">'
-                    + '<strong class="ioc-donut-item-val" style="color:var(--color-text,#1e293b);">' + fmtInt(t.qtd) + ' parcerias</strong>'
-                    + '<span class="ioc-donut-item-pct">(' + t.pct.toFixed(1) + '%)</span>'
-                  + '</div>'
-                + '</div>'
+                + ' role="button" tabindex="0"'
+                + ' title="Filtrar por ' + esc(t.label) + ': ' + t.qtd + ' parcerias (' + t.pct.toFixed(1).replace('.', ',') + '%)">'
+                + '  <div class="sna-dist-item-info">'
+                + '    <span class="sna-dist-dot" style="background:' + t.corAcromatica + ';"></span>'
+                + '    <strong class="sna-dist-name">' + esc(t.label) + '</strong>'
+                + '    <span class="sna-dist-qtd">' + fmtInt(t.qtd) + ' ' + (t.qtd === 1 ? 'parceria' : 'parcerias') + '</span>'
+                + '    <span class="sna-dist-pct">(' + t.pct.toFixed(1).replace('.', ',') + '%)</span>'
+                + '  </div>'
+                + '  <div class="sna-dist-track" aria-hidden="true">'
+                + '    <div class="sna-dist-fill" style="width:' + pctTrack + '%;background:' + t.corAcromatica + ';"></div>'
+                + '  </div>'
                 + '</div>';
         }).join('');
 
         host.innerHTML = ''
-            + '<div class="ioc-donut-layout">'
-              + '<div class="ioc-donut-chart-wrap">'
-                + '<svg class="ioc-donut-svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Distribuição por tipo de ator não acadêmico">'
-                  + circlesHTML
-                  + '<text x="80" y="74" text-anchor="middle" class="ioc-donut-center-num" fill="currentColor">' + fmtInt(totalParcerias) + '</text>'
-                  + '<text x="80" y="93" text-anchor="middle" class="ioc-donut-center-lbl" fill="currentColor">Parcerias</text>'
-                + '</svg>'
-              + '</div>'
-              + '<div class="ioc-donut-legend">'
-                + legendaHTML
-              + '</div>'
+            + '<div class="sna-dist-layout">'
+            + '  <div class="sna-dist-donut-wrap">'
+            + '    <svg class="sna-dist-svg" viewBox="0 0 112 112" width="112" height="112" role="img" aria-label="Distribuição por tipo de ator não acadêmico">'
+            + circlesHTML
+            + '      <text x="56" y="53" text-anchor="middle" class="ioc-donut-center-num" fill="currentColor" style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;">' + fmtInt(totalParcerias) + '</text>'
+            + '      <text x="56" y="68" text-anchor="middle" class="ioc-donut-center-lbl" fill="currentColor" style="font-size:9.5px;font-weight:600;fill:var(--color-text-muted, #71717a);letter-spacing:0.02em;">TOTAL</text>'
+            + '    </svg>'
+            + '  </div>'
+            + '  <div class="sna-dist-list">'
+            + listaHTML
+            + '  </div>'
             + '</div>';
 
-        // Eventos de clique para filtrar por tipo
+        // Eventos de clique e navegação por teclado acessíveis
         host.querySelectorAll('[data-tipo-slice], [data-tipo-leg]').forEach(el => {
-            el.addEventListener('click', () => {
+            const handleFilter = () => {
                 const cod = el.getAttribute('data-tipo-slice') || el.getAttribute('data-tipo-leg');
                 estado.filtroTipo = (estado.filtroTipo === cod) ? '' : cod;
                 sincronizarInputsFiltro();
                 atualizarDashboard();
+            };
+            el.addEventListener('click', handleFilter);
+            el.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    handleFilter();
+                }
             });
         });
     }
-
-    /* ---------- 1ª Linha Direita: Gráfico de Barras (Parcerias por Tema) ---------- */
+    /* ---------- 1ª Linha Direita: Parcerias Intersetoriais por Tema Estratégico ---------- */
 
     function renderGraficoTemas(recorte) {
         const host = document.getElementById('sna-chart-temas');
@@ -409,152 +501,147 @@
             const parceriasTema = recorte.snaFiltradas.filter(s => s.tema_id === t.id);
             const qtd = parceriasTema.length;
             const pct = totalParcerias > 0 ? (qtd / totalParcerias) * 100 : 0;
-
-            // Coleta IES participantes do tema
             const iesDoTema = [...new Set(parceriasTema.map(s => s.instituicao_id))];
+            const metaAtingida = qtd >= 1;
 
             return {
                 ...t,
                 qtd,
                 pct,
                 iesDoTema,
+                metaAtingida,
             };
         });
 
         const maxQtd = Math.max(1, ...linhas.map(l => l.qtd));
+        const temasAtivos = linhas.filter(l => l.qtd > 0).length;
 
         if (badge) {
-            badge.textContent = linhas.filter(l => l.qtd > 0).length + ' temas mobilizados';
+            badge.textContent = temasAtivos + ' de 4 temas mobilizados';
         }
 
         if (totalParcerias === 0) {
-            host.innerHTML = '<div class="ioc-empty-box"><i class="fi fi-rr-search-alt" style="font-size:24px;display:block;margin-bottom:8px;opacity:0.6;"></i>Nenhuma parceria para os filtros selecionados.</div>';
+            host.innerHTML = ''
+                + '<div class="ioc-empty-box" style="padding: 24px; text-align: center; color: var(--color-text-muted, #71717a); font-size: 13px;">'
+                + '  <span style="display: block; font-weight: 500; margin-bottom: 4px;">Nenhuma parceria para os temas selecionados</span>'
+                + '  <span style="font-size: 11.5px; opacity: 0.8;">Selecione outra IES ou limpe os filtros para visualizar a distribuição.</span>'
+                + '</div>';
             return;
         }
 
-        host.innerHTML = ''
-            + '<div class="casa-ev-legend-top">'
-              + '<div class="casa-ev-leg-items">'
-                + '<span class="casa-ev-leg-item"><i class="fi fi-rr-check-circle" style="color:#059669;margin-right:4px;"></i> 100% dos Temas Cobertos</span>'
-              + '</div>'
-              + '<span class="casa-ev-total-pill">Total Alocado: <strong>' + fmtInt(totalParcerias) + ' parcerias</strong></span>'
-            + '</div>'
-            + '<div class="ioc-bars-list">'
-              + linhas.map(l => {
-                  const pctBarra = l.qtd > 0 ? Math.max(10, (l.qtd / maxQtd) * 100) : 0;
-                  const isSel = estado.filtroTema === l.id;
-                  const isDimmed = estado.filtroTema && !isSel;
+        // Subcabeçalho simplificado: apenas o Total Alocado (a pílula superior já indica '3 de 4 temas mobilizados')
+        const resumoTexto = 'Total Alocado: ' + fmtInt(totalParcerias) + ' ' + (totalParcerias === 1 ? 'parceria' : 'parcerias');
 
-                  return '<div class="ioc-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
-                      + ' data-tema-bar="' + esc(l.id) + '"'
-                      + ' style="grid-template-columns: 180px 1fr 100px;cursor:pointer;"'
-                      + ' title="Clique para filtrar por ' + esc(l.rotulo) + ': ' + l.qtd + ' parcerias">'
-                      + '<div class="ioc-bar-label">'
-                        + '<span class="ioc-ies-dot" style="background:' + l.cor + ';"></span>'
-                        + '<strong class="ioc-ies-sigla" style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'
-                          + '<i class="fi ' + l.icone + '" style="margin-right:4px;font-size:11px;"></i>' + esc(l.rotulo)
-                        + '</strong>'
-                      + '</div>'
-                      + '<div class="ioc-bar-track-wrap">'
-                        + '<div class="ioc-bar-track">'
-                          + '<div class="ioc-bar-fill" style="width:' + pctBarra + '%;background:' + l.cor + ';"></div>'
-                        + '</div>'
-                        + '<span class="ioc-bar-detail-hint" style="font-size:11px;color:var(--color-text-muted);margin-top:2px;display:block;">'
-                          + (l.iesDoTema.length ? l.iesDoTema.join(', ') : 'Sem registros')
-                        + '</span>'
-                      + '</div>'
-                      + '<div class="ioc-bar-vals" style="text-align:right;">'
-                        + '<strong style="font-size:13px;color:var(--color-text,#1e293b);">' + fmtInt(l.qtd) + '</strong>'
-                        + '<span style="font-size:11px;color:var(--color-text-muted);margin-left:4px;">(' + l.pct.toFixed(0) + '%)</span>'
-                      + '</div>'
-                      + '</div>';
-              }).join('')
+        host.innerHTML = ''
+            + '<div class="sna-temas-top-destaque">'
+            + '  <span>' + esc(resumoTexto) + '</span>'
+            + '</div>'
+            + '<div class="sna-temas-list">'
+            +   linhas.map((l, idx) => {
+                    const isUltimo = idx === linhas.length - 1;
+                    const pctBarra = l.qtd > 0 ? Math.max(4, l.pct) : 0;
+                    const isSel = estado.filtroTema === l.id;
+                    const isDimmed = estado.filtroTema && !isSel;
+
+                    // Paleta monocromática sóbria: Grafite #27272A para o preenchimento ativo e bg-slate-100 para o fundo,
+                    // reservando o Verde Institucional GAIA apenas se o tema atingir a meta/cobertura total
+                    const atingiuMeta = l.qtd > 0 && (l.pct >= 100 || l.iesDoTema.length >= 6);
+                    const corBarra = atingiuMeta ? '#047857' : (l.qtd > 0 ? '#27272A' : '#e2e8f0');
+
+                    return '<div class="sna-tema-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
+                        + ' data-tema-bar="' + esc(l.id) + '"'
+                        + ' role="button" tabindex="0"'
+                        + ' style="' + (isUltimo ? 'margin-bottom:4px;' : '') + '"'
+                        + ' title="Filtrar por ' + esc(l.rotulo) + ': ' + l.qtd + ' parcerias">'
+                        + '  <!-- Linha 1 (Topo da barra): Esquerda = Nome do Tema em negrito | Direita = "X parcerias (Y%)" em texto slate-600 -->'
+                        + '  <div class="sna-tema-header">'
+                        + '    <strong class="sna-tema-nome">'
+                        +        esc(l.rotulo)
+                        + '    </strong>'
+                        + '    <span class="sna-tema-metricas">'
+                        +        fmtInt(l.qtd) + ' ' + (l.qtd === 1 ? 'parceria' : 'parcerias') + ' (' + l.pct.toFixed(0) + '%)'
+                        + '    </span>'
+                        + '  </div>'
+                        + '  <!-- Barra de Progresso Discreta e Elegante (h-2 / 8px com rounded-full) -->'
+                        + '  <div class="sna-tema-track-wrap">'
+                        + '    <div class="sna-tema-track" aria-hidden="true">'
+                        + '      <div class="sna-tema-fill" style="width:' + pctBarra + '%;background:' + corBarra + ';"></div>'
+                        + '    </div>'
+                        + '  </div>'
+                        + '  <!-- Linha 2 (Abaixo da barra): Sigla das IES participantes em text-slate-500 text-xs -->'
+                        + '  <div class="sna-tema-footer">'
+                        + '    <span class="sna-tema-ies text-slate-500">'
+                        +        (l.iesDoTema.length ? l.iesDoTema.join(', ') : 'Nenhuma IES vinculada')
+                        + '    </span>'
+                        + '  </div>'
+                        + '</div>';
+                }).join('')
             + '</div>';
 
+        // Eventos de clique e navegação por teclado acessíveis
         host.querySelectorAll('[data-tema-bar]').forEach(el => {
-            el.addEventListener('click', () => {
+            const handleFilter = () => {
                 const tema = el.getAttribute('data-tema-bar');
                 estado.filtroTema = (estado.filtroTema === tema) ? '' : tema;
                 sincronizarInputsFiltro();
                 atualizarDashboard();
+            };
+            el.addEventListener('click', handleFilter);
+            el.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    handleFilter();
+                }
             });
         });
     }
-
-    /* ---------- 2ª Linha Esquerda: Painel de Transferência e Extensão ---------- */
+    /* ---------- 2ª Linha Esquerda: Painel de Transferência de Tecnologia e Extensão ---------- */
 
     function renderPainelTransferencia(recorte) {
         const host = document.getElementById('sna-painel-transferencia');
         if (!host) return;
 
-        const parcerias = recorte.snaFiltradas;
-        const total = parcerias.length;
-
-        // Categoriza em 3 pilares estratégicos
-        const pilarPoliticas = parcerias.filter(s => s.tipo_entidade === 'GOVERNO' || s.justificativa.toLowerCase().includes('públic') || s.justificativa.toLowerCase().includes('public'));
-        const pilarInovacao = parcerias.filter(s => s.tipo_entidade === 'POLO_INOVACAO' || s.tipo_entidade === 'EMPRESA' || s.foco === 'inovacao');
-        const pilarRegional = parcerias.filter(s => s.tipo_entidade === 'SOCIEDADE_CIVIL' || s.foco === 'extensao' || s.justificativa.toLowerCase().includes('regional') || s.justificativa.toLowerCase().includes('comunit'));
-
         host.innerHTML = ''
-            + '<div class="sna-pilares-grid">'
-              // Pilar 1: Políticas Públicas
-              + '<div class="sna-pilar-card">'
-                + '<div class="sna-pilar-head">'
-                  + '<span class="sna-pilar-icon is-gov"><i class="fi fi-rr-landmark" aria-hidden="true"></i></span>'
-                  + '<div class="sna-pilar-tit-wrap">'
-                    + '<strong class="sna-pilar-tit">Políticas Públicas & Gestão Governamental</strong>'
-                    + '<span class="sna-pilar-sub">Governos estaduais, ministérios, secretarias e tribunais</span>'
-                  + '</div>'
-                  + '<span class="sna-pilar-badge">' + pilarPoliticas.length + ' ações</span>'
-                + '</div>'
-                + '<ul class="sna-pilar-lista">'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Assistente PNAE-Fácil e compras públicas da agricultura familiar</li>'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Mediação comunitária e processos de gestão judiciária (TJGO)</li>'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Vigilância genômica e telessaúde metropolitana integrada ao SUS</li>'
-                + '</ul>'
-              + '</div>'
-
-              // Pilar 2: Inovação Aberta & Empresas
-              + '<div class="sna-pilar-card">'
-                + '<div class="sna-pilar-head">'
-                  + '<span class="sna-pilar-icon is-inov"><i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i></span>'
-                  + '<div class="sna-pilar-tit-wrap">'
-                    + '<strong class="sna-pilar-tit">Inovação Aberta & P&D Intersetorial</strong>'
-                    + '<span class="sna-pilar-sub">Parques científicos, deep techs e indústrias parceiras</span>'
-                  + '</div>'
-                  + '<span class="sna-pilar-badge">' + pilarInovacao.length + ' ações</span>'
-                + '</div>'
-                + '<ul class="sna-pilar-lista">'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Parques Tecnológicos Samambaia (PTS) e TecnoUnisc (TIC e Agro)</li>'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Bioinsumos inoculantes de nova geração (Embrapa / CERI França)</li>'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Polímeros biodegradáveis e automação industrial sustentável</li>'
-                + '</ul>'
-              + '</div>'
-
-              // Pilar 3: Desenvolvimento Regional
-              + '<div class="sna-pilar-card">'
-                + '<div class="sna-pilar-head">'
-                  + '<span class="sna-pilar-icon is-reg"><i class="fi fi-rr-leaf" aria-hidden="true"></i></span>'
-                  + '<div class="sna-pilar-tit-wrap">'
-                    + '<strong class="sna-pilar-tit">Desenvolvimento Socioterritorial & Extensão</strong>'
-                    + '<span class="sna-pilar-sub">Comunidades tradicionais, cooperativas e bacias</span>'
-                  + '</div>'
-                  + '<span class="sna-pilar-badge">' + pilarRegional.length + ' ações</span>'
-                + '</div>'
-                + '<ul class="sna-pilar-lista">'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Geopark Araripe UNESCO: geoturismo e segurança hídrica no Cariri</li>'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Biofábricas comunitárias on-farm com assistência técnica Emater-GO</li>'
-                  + '<li><i class="fi fi-rr-check" aria-hidden="true"></i> Indicação Geográfica de rendas tradicionais e valorização cultural</li>'
-                + '</ul>'
-              + '</div>'
-            + '</div>'
-            + '<div class="sna-transferencia-foot">'
-              + '<span class="sna-foot-pill"><i class="fi fi-rr-shield-check" aria-hidden="true"></i> 100% das 6 IES conectadas aos polos regionais</span>'
-              + '<span class="sna-foot-text">Transferência direta de ciência aplicada para políticas públicas e competitividade verde regional.</span>'
+            + '<div class="sna-eixos-stack" style="display:flex;flex-direction:column;gap:14px;">'
+            + '  <!-- Eixo 1: Políticas Públicas -->'
+            + '  <div class="sna-eixo-bloco" style="padding-bottom:12px;border-bottom:1px solid var(--color-border-subtle, #e2e8f0);">'
+            + '    <div class="sna-eixo-head" style="margin-bottom:8px;">'
+            + '      <h4 class="sna-eixo-tit" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#475569;margin:0 0 2px 0;">POLÍTICAS PÚBLICAS & GESTÃO GOVERNAMENTAL</h4>'
+            + '      <span class="sna-eixo-sub" style="font-size:11.5px;color:#64748b;">Governos estaduais, ministérios, secretarias e tribunais</span>'
+            + '    </div>'
+            + '    <ul class="sna-eixo-lista" style="list-style:disc;padding-left:18px;margin:0;display:flex;flex-direction:column;gap:5px;">'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Assistente PNAE-Fácil e compras públicas da agricultura familiar</li>'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Mediação comunitária e processos de gestão judiciária (TJGO)</li>'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Vigilância genômica e telessaúde metropolitana integrada ao SUS</li>'
+            + '    </ul>'
+            + '  </div>'
+            + '  <!-- Eixo 2: Inovação Aberta -->'
+            + '  <div class="sna-eixo-bloco" style="padding-bottom:12px;border-bottom:1px solid var(--color-border-subtle, #e2e8f0);">'
+            + '    <div class="sna-eixo-head" style="margin-bottom:8px;">'
+            + '      <h4 class="sna-eixo-tit" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#475569;margin:0 0 2px 0;">INOVAÇÃO ABERTA & P&D INTERSETORIAL</h4>'
+            + '      <span class="sna-eixo-sub" style="font-size:11.5px;color:#64748b;">Parques científicos, deep techs e indústrias parceiras</span>'
+            + '    </div>'
+            + '    <ul class="sna-eixo-lista" style="list-style:disc;padding-left:18px;margin:0;display:flex;flex-direction:column;gap:5px;">'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Parques Tecnológicos Samambaia (PTS) e TecnoUnisc (TIC e Agro)</li>'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Bioinsumos inoculantes de nova geração (Embrapa / CERI França)</li>'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Polímeros biodegradáveis e automação industrial sustentável</li>'
+            + '    </ul>'
+            + '  </div>'
+            + '  <!-- Eixo 3: Desenvolvimento Socioterritorial -->'
+            + '  <div class="sna-eixo-bloco" style="padding-bottom:4px;border-bottom:none;">'
+            + '    <div class="sna-eixo-head" style="margin-bottom:8px;">'
+            + '      <h4 class="sna-eixo-tit" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#475569;margin:0 0 2px 0;">DESENVOLVIMENTO SOCIOTERRITORIAL & EXTENSÃO</h4>'
+            + '      <span class="sna-eixo-sub" style="font-size:11.5px;color:#64748b;">Comunidades tradicionais, cooperativas e bacias hidrográficas</span>'
+            + '    </div>'
+            + '    <ul class="sna-eixo-lista" style="list-style:disc;padding-left:18px;margin:0;display:flex;flex-direction:column;gap:5px;">'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Geopark Araripe UNESCO: geoturismo e segurança hídrica no Cariri</li>'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Biofábricas comunitárias on-farm com assistência técnica Emater-GO</li>'
+            + '      <li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">Indicação Geográfica de rendas tradicionais e valorização cultural</li>'
+            + '    </ul>'
+            + '  </div>'
             + '</div>';
     }
-
-    /* ---------- 2ª Linha Direita: Card de Gestão de Produções de Impacto ---------- */
+    /* ---------- 2ª Linha Direita: Gestão de Produções de Impacto na Sociedade (Anexo III) ---------- */
 
     function renderCardGestaoProducoes(recorte) {
         const host = document.getElementById('sna-card-gestao-producoes');
@@ -569,87 +656,69 @@
         const contTecnicas = producoes.filter(p => p.tipo_producao === 'tecnica').length;
         const contPoliticas = producoes.filter(p => p.tipo_producao === 'politica_publica' || p.tipo_producao === 'relatorio_tecnico').length;
 
-        const metaEntregas = 15;
-        const progressoPct = Math.min(100, Math.round((total / metaEntregas) * 100));
+        const metaEdital = 15;
+        const progressoPct = Math.min(100, Math.round((total / metaEdital) * 100));
 
         host.innerHTML = ''
-            + '<div class="d6-sintese-content">'
-              // Hero com Score de Produções e Status
-              + '<div class="d6-sintese-hero">'
-                + '<div class="d6-sintese-hero-left">'
-                  + '<span class="d6-sintese-lbl">Artefatos e Tecnologias Monitoradas</span>'
-                  + '<div class="d6-sintese-score">'
-                    + '<strong>' + fmtInt(total) + '</strong>'
-                    + '<span>entregas registradas</span>'
-                  + '</div>'
-                + '</div>'
-                + '<div class="d6-sintese-hero-right">'
-                  + '<span class="tb-badge tb-ok">' + progressoPct + '% Meta CAPES</span>'
-                  + '<small>Cadastradas e auditadas</small>'
-                + '</div>'
-              + '</div>'
-
-              // Barra de Progresso de Entregas da Rede
-              + '<div class="d6-sintese-progresso-box">'
-                + '<div class="d6-sintese-prog-head">'
-                  + '<div>'
-                    + '<span class="d6-sintese-lbl">Cumprimento do Plano de Impacto Social</span>'
-                    + '<div class="d6-sintese-coaut-val">'
-                      + '<strong>' + total + ' soluções entregues</strong>'
-                      + '<span>(Meta do edital: ' + metaEntregas + ')</span>'
-                    + '</div>'
-                  + '</div>'
-                  + '<span class="d6-meta-tag">Excelência Social</span>'
-                + '</div>'
-                + '<div class="d6-ocde-bar-track" title="' + progressoPct + '% da meta de impacto social atingida">'
-                  + '<div class="d6-ocde-bar-fill is-prog" style="width:' + progressoPct + '%;"></div>'
-                + '</div>'
-                + '<div class="d6-sintese-prog-foot">'
-                  + '<span>Abrangência das 6 Universidades da Rede:</span>'
-                  + '<strong>100% com entregas ativas</strong>'
-                + '</div>'
-              + '</div>'
-
-              // Grid de 4 Tipologias de Produções
-              + '<div class="sna-tipos-grid">'
-                + '<div class="sna-tipo-mini">'
-                  + '<i class="fi fi-rr-diploma" style="color:#059669;" aria-hidden="true"></i>'
-                  + '<div class="sna-tipo-mini-info">'
-                    + '<strong>' + contPatentes + '</strong>'
-                    + '<span>Patentes Verdes & PI</span>'
-                  + '</div>'
-                + '</div>'
-                + '<div class="sna-tipo-mini">'
-                  + '<i class="fi fi-rr-laptop" style="color:#2563eb;" aria-hidden="true"></i>'
-                  + '<div class="sna-tipo-mini-info">'
-                    + '<strong>' + contSoftwares + '</strong>'
-                    + '<span>Softwares Públicos</span>'
-                  + '</div>'
-                + '</div>'
-                + '<div class="sna-tipo-mini">'
-                  + '<i class="fi fi-rr-settings-sliders" style="color:#d97706;" aria-hidden="true"></i>'
-                  + '<div class="sna-tipo-mini-info">'
-                    + '<strong>' + contTecnicas + '</strong>'
-                    + '<span>Tecnologias Sociais</span>'
-                  + '</div>'
-                + '</div>'
-                + '<div class="sna-tipo-mini">'
-                  + '<i class="fi fi-rr-balance-scale" style="color:#7c3aed;" aria-hidden="true"></i>'
-                  + '<div class="sna-tipo-mini-info">'
-                    + '<strong>' + contPoliticas + '</strong>'
-                    + '<span>Políticas & Diretrizes</span>'
-                  + '</div>'
-                + '</div>'
-              + '</div>'
-
-              // Rodapé com Destaque
-              + '<div class="d6-sintese-veic-row">'
-                + '<span><i class="fi fi-rr-star" aria-hidden="true"></i> Retorno Comprovado à Sociedade</span>'
-                + '<strong>Alto Impacto Socioeconômico</strong>'
-              + '</div>'
+            + '<div class="sna-gestao-stack">'
+            + '  <!-- Bloco 1: Artefatos e Tecnologias Monitoradas -->'
+            + '  <div class="sna-gestao-bloco sna-gestao-bloco-1">'
+            + '    <div class="sna-gestao-hero">'
+            + '      <div class="sna-gestao-hero-left">'
+            + '        <span class="sna-gestao-lbl">ARTEFATOS E TECNOLOGIAS MONITORADAS</span>'
+            + '        <div class="sna-gestao-score">'
+            + '          <strong>' + fmtInt(total) + '</strong>'
+            + '          <span>' + (total === 1 ? 'entrega registrada' : 'entregas registradas') + '</span>'
+            + '        </div>'
+            + '      </div>'
+            + '      <div class="sna-gestao-hero-right">'
+            + '        <span class="tb-badge ' + (progressoPct >= 100 ? 'tb-ok' : 'tb-neutro') + '">' + progressoPct + '% Meta CAPES</span>'
+            + '      </div>'
+            + '    </div>'
+            + '  </div>'
+            + '  <!-- Bloco 2: Cumprimento do Plano de Impacto Social com Barra Sóbria GAIA -->'
+            + '  <div class="sna-gestao-bloco sna-gestao-bloco-2">'
+            + '    <div class="sna-gestao-prog-head">'
+            + '      <span class="sna-gestao-lbl">CUMPRIMENTO DO PLANO DE IMPACTO SOCIAL</span>'
+            + '      <div class="sna-gestao-prog-val">'
+            + '        <strong>' + total + ' ' + (total === 1 ? 'solução entregue' : 'soluções entregues') + '</strong>'
+            + '        <span class="sna-gestao-sub-muted">(Meta do edital: ' + metaEdital + ')</span>'
+            + '      </div>'
+            + '    </div>'
+            + '    <!-- Barra de Progresso Horizontal Sóbria em Verde Institucional GAIA -->'
+            + '    <div class="sna-prog-track" title="' + progressoPct + '% da meta cumprida">'
+            + '      <div class="sna-prog-fill" style="width:' + progressoPct + '%;"></div>'
+            + '    </div>'
+            + '  </div>'
+            + '  <!-- Bloco 3: Grade 2x2 dos Mini-Cards de Artefatos -->'
+            + '  <div class="sna-tipos-grid">'
+            + '    <div class="sna-tipo-mini">'
+            + '      <div class="sna-tipo-mini-info">'
+            + '        <strong>' + contPatentes + '</strong>'
+            + '        <span>Patentes</span>'
+            + '      </div>'
+            + '    </div>'
+            + '    <div class="sna-tipo-mini">'
+            + '      <div class="sna-tipo-mini-info">'
+            + '        <strong>' + contSoftwares + '</strong>'
+            + '        <span>Softwares Públicos</span>'
+            + '      </div>'
+            + '    </div>'
+            + '    <div class="sna-tipo-mini">'
+            + '      <div class="sna-tipo-mini-info">'
+            + '        <strong>' + contTecnicas + '</strong>'
+            + '        <span>Tecnologias Sociais</span>'
+            + '      </div>'
+            + '    </div>'
+            + '    <div class="sna-tipo-mini">'
+            + '      <div class="sna-tipo-mini-info">'
+            + '        <strong>' + contPoliticas + '</strong>'
+            + '        <span>Políticas & Diretrizes</span>'
+            + '      </div>'
+            + '    </div>'
+            + '  </div>'
             + '</div>';
     }
-
     /* ---------- Seção Inferior: Abas e Sincronização com CGT_TABELA ---------- */
 
     function atualizarTabelasAbas(recorte) {

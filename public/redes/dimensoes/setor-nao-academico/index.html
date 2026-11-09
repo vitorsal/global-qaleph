@@ -14,16 +14,16 @@
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
-    <link rel="stylesheet" href="/assets/css/telas.css?v=2">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=5">
     <link rel="stylesheet" href="/assets/css/convenios.css?v=3">
-    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=10">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=13">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
     <script defer src="/assets/js/xlsx.js"></script>
-    <script defer src="/assets/js/tabela.js"></script>
+    <script defer src="/assets/js/tabela.js?v=9"></script>
     <script defer src="/assets/js/cadastro-campos.js"></script>
     <script defer src="/assets/js/callables.js"></script>
     <script defer src="/assets/js/listas.js"></script>
@@ -83,7 +83,7 @@
     <!-- 2. Primeira Linha: Perfil das Parcerias e Alinhamento (50% / 50%) -->
     <div class="cv-row-2col ioc-row-2col">
         <!-- Esquerda (50%): Gráfico de Rosca — Distribuição por Tipo de Ator Não Acadêmico -->
-        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-tipo-ator">
+        <section class="tl-secao tl-card coop-card ioc-card sna-tipo-ator-card" aria-labelledby="tit-tipo-ator">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
                     <h3 id="tit-tipo-ator">Distribuição por Tipo de Ator Não Acadêmico</h3>
@@ -101,7 +101,7 @@
                 <div class="coop-card-tit">
                     <h3 id="tit-parcerias-temas">Parcerias Intersetoriais por Tema Estratégico</h3>
                 </div>
-                <span class="tb-badge tb-neutro" id="sna-badge-temas">4 temas mobilizados</span>
+                <span class="tb-badge tb-neutro" id="sna-badge-temas">3 de 4 temas mobilizados</span>
             </header>
             <div class="ioc-card-body" id="sna-chart-temas">
                 <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando distribuição por tema…</div>
@@ -117,7 +117,7 @@
                 <div class="coop-card-tit">
                     <h3 id="tit-transferencia-extensao">Painel de Transferência de Tecnologia e Extensão</h3>
                 </div>
-                <span class="tb-badge tb-ok">Políticas & Inovação</span>
+                <span class="tb-badge tb-neutro">Políticas & Inovação</span>
             </header>
             <div class="ioc-card-body" id="sna-painel-transferencia">
                 <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando iniciativas de transferência…</div>
@@ -125,32 +125,70 @@
         </section>
 
         <!-- Direita (50%): Card de Gestão de Produções de Impacto na Sociedade -->
-        <section class="tl-secao tl-card coop-card ioc-card d6-sintese-card" aria-labelledby="tit-gestao-producoes">
+        <section class="tl-secao tl-card coop-card ioc-card sna-gestao-card" aria-labelledby="tit-gestao-producoes">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-gestao-producoes">Card de Gestão de Produções de Impacto na Sociedade</h3>
+                    <h3 id="tit-gestao-producoes">Gestão de Produções de Impacto na Sociedade</h3>
                 </div>
-                <span class="tb-badge tb-ok">Anexo III · 6.2.6</span>
+                <span class="tb-badge tb-neutro">Anexo III · 6.2.6</span>
             </header>
-            <div class="ioc-card-body d6-sintese-body" id="sna-card-gestao-producoes">
+            <div class="ioc-card-body sna-gestao-body" id="sna-card-gestao-producoes">
                 <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando gestão de produções…</div>
             </div>
         </section>
     </div>
 
     <!-- 4. Seção Inferior: Tabela Unificada em Abas (Tabs) -->
-    <section class="tl-secao tl-card ioc-tabs-card" id="sna-tabs-secao" aria-label="Detalhamento Unificado em Abas">
-        <header class="ioc-tabs-header">
-            <div class="ioc-tabs-info">
-                <h3 class="ioc-tabs-tit">Registros e Entregas com o Setor Não Acadêmico</h3>
+    <section class="tl-secao tl-card ioc-tabs-card mt-4" id="sna-tabs-secao" aria-label="Detalhamento Unificado em Abas">
+        <header class="ioc-tabs-header sna-tabs-header">
+            <div class="sna-tabs-top-bar">
+                <div class="ioc-tabs-info">
+                    <h3 class="ioc-tabs-tit">Registros e Entregas com o Setor Não Acadêmico</h3>
+                </div>
+                <div class="sna-tabs-acoes" id="sna-tabs-acoes" role="toolbar" aria-label="Ações das tabelas do setor não acadêmico">
+                    <div class="casa-busca-wrap">
+                        <i class="fi fi-rr-search casa-busca-icon" aria-hidden="true"></i>
+                        <input type="search" id="sna-tb-busca" class="tb-busca casa-tb-busca" placeholder="Buscar registros…" aria-label="Buscar registros nas tabelas">
+                    </div>
+                    <details class="tb-export-menu casa-export-menu" id="sna-export-menu">
+                        <summary class="tb-btn tb-export-btn casa-tb-btn-exportar" title="Exportar dados da tabela ativa">
+                            <i class="fi fi-rr-download" aria-hidden="true"></i>
+                            <span>Exportar</span>
+                            <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                        </summary>
+                        <div class="tb-export-lista" role="menu">
+                            <button type="button" class="tb-export-item" data-sna-exp="xlsx" role="menuitem">
+                                <i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)
+                            </button>
+                            <button type="button" class="tb-export-item" data-sna-exp="csv" role="menuitem">
+                                <i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)
+                            </button>
+                        </div>
+                    </details>
+                    <details class="dm-cad-menu tb-export-menu casa-cad-menu" id="sna-cad-menu">
+                        <summary class="tb-btn tb-btn-cadastrar dm-btn-cadastrar-topbar dm-cad-menu-btn casa-tb-btn-cadastrar" id="sna-btn-cadastrar-topo" title="Cadastrar novo registro">
+                            <i class="fi fi-rr-plus" aria-hidden="true"></i>
+                            <span>Cadastrar</span>
+                            <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                        </summary>
+                        <div class="dm-cad-menu-lista" role="menu">
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">
+                                <i class="fi fi-rr-handshake" aria-hidden="true"></i> Parceria / Acordo Intersetorial
+                            </button>
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">
+                                <i class="fi fi-rr-lightbulb" aria-hidden="true"></i> Produção de Impacto Social
+                            </button>
+                        </div>
+                    </details>
+                </div>
             </div>
-            <nav class="ioc-tabs-nav" id="sna-tabs-nav" role="tablist" aria-label="Abas da dimensão de ações com o setor não acadêmico">
+            <nav class="ioc-tabs-nav mt-4" id="sna-tabs-nav" role="tablist" aria-label="Abas da dimensão de ações com o setor não acadêmico">
                 <button type="button" class="ioc-tab-btn active" data-tab="0" role="tab" aria-selected="true" id="sna-tab-btn-0">
-                    <i class="fi fi-rr-handshake" aria-hidden="true"></i> Parcerias e Acordos Ativos
+                    Parcerias e Acordos Ativos
                     <span class="ioc-tab-count" id="sna-tab-count-0">0</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" data-tab="1" role="tab" aria-selected="false" id="sna-tab-btn-1">
-                    <i class="fi fi-rr-lightbulb" aria-hidden="true"></i> Produções e Tecnologias de Impacto Social
+                    Produções e Tecnologias de Impacto Social
                     <span class="ioc-tab-count" id="sna-tab-count-1">0</span>
                 </button>
             </nav>
@@ -160,6 +198,36 @@
             <div id="dm-blocos"></div>
         </div>
     </section>
+
+    <!-- 1. Modal Dedicado: Cadastrar Parceria / Acordo Intersetorial -->
+    <dialog class="mb-modal cv-modal prod-modal sna-modal" id="sna-modal-parceria" aria-labelledby="sna-modal-parceria-titulo">
+        <div class="cv-modal-caixa">
+            <header class="cv-modal-header">
+                <div class="cv-modal-header-tit">
+                    <h3 id="sna-modal-parceria-titulo">Cadastrar Parceria / Acordo Intersetorial</h3>
+                </div>
+                <button type="button" class="cv-modal-fechar" id="sna-modal-parceria-btn-fechar" aria-label="Fechar modal">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="cv-modal-body" id="sna-modal-parceria-corpo"></div>
+        </div>
+    </dialog>
+
+    <!-- 2. Modal Dedicado: Cadastrar Produção de Impacto Social -->
+    <dialog class="mb-modal cv-modal prod-modal sna-modal" id="sna-modal-producao" aria-labelledby="sna-modal-producao-titulo">
+        <div class="cv-modal-caixa">
+            <header class="cv-modal-header">
+                <div class="cv-modal-header-tit">
+                    <h3 id="sna-modal-producao-titulo">Cadastrar Produção de Impacto Social</h3>
+                </div>
+                <button type="button" class="cv-modal-fechar" id="sna-modal-producao-btn-fechar" aria-label="Fechar modal">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="cv-modal-body" id="sna-modal-producao-corpo"></div>
+        </div>
+    </dialog>
 </main>
 
 <script>window.CGT_DIM_SLUG = 'setor-nao-academico';</script>

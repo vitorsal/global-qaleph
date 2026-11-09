@@ -371,34 +371,35 @@
 
   function celulaHTML(doc, col) {
     const v = valorBruto(doc, col.campo);
+    const attrCampo = ' data-campo="' + esc(col.campo) + '"';
     switch (col.tipo) {
         case 'ano': {
-            if (v === null || v === undefined || v === '') return '<td>—</td>';
+            if (v === null || v === undefined || v === '') return '<td' + attrCampo + '>—</td>';
             const s = String(v).trim();
             const mInt = /^(\d{4})\s*[-–/]\s*(\d{4})$/.exec(s);
-            if (mInt) return '<td class="tb-num">' + esc(mInt[1] + '–' + mInt[2]) + '</td>';
+            if (mInt) return '<td' + attrCampo + ' class="tb-num">' + esc(mInt[1] + '–' + mInt[2]) + '</td>';
             const mConcat = /^(\d{4})(\d{4})$/.exec(s);
-            if (mConcat) return '<td class="tb-num">' + esc(mConcat[1] + '–' + mConcat[2]) + '</td>';
+            if (mConcat) return '<td' + attrCampo + ' class="tb-num">' + esc(mConcat[1] + '–' + mConcat[2]) + '</td>';
             const mDate = /^(\d{4})(?:-\d{2})/.exec(s);
-            if (mDate) return '<td class="tb-num">' + esc(mDate[1]) + '</td>';
-            return '<td class="tb-num">' + esc(s.replace(/\D/g, '') || s) + '</td>';
+            if (mDate) return '<td' + attrCampo + ' class="tb-num">' + esc(mDate[1]) + '</td>';
+            return '<td' + attrCampo + ' class="tb-num">' + esc(s.replace(/\D/g, '') || s) + '</td>';
         }
         case 'numero': {
             if (col.campo === 'ano' || col.campo === 'ano_referencia' || col.campo === 'exercicio') {
-                if (v === null || v === undefined || v === '') return '<td>—</td>';
+                if (v === null || v === undefined || v === '') return '<td' + attrCampo + '>—</td>';
                 const s = String(v).trim();
                 const mInt = /^(\d{4})\s*[-–/]\s*(\d{4})$/.exec(s);
-                if (mInt) return '<td class="tb-num">' + esc(mInt[1] + '–' + mInt[2]) + '</td>';
+                if (mInt) return '<td' + attrCampo + ' class="tb-num">' + esc(mInt[1] + '–' + mInt[2]) + '</td>';
                 const mConcat = /^(\d{4})(\d{4})$/.exec(s);
-                if (mConcat) return '<td class="tb-num">' + esc(mConcat[1] + '–' + mConcat[2]) + '</td>';
+                if (mConcat) return '<td' + attrCampo + ' class="tb-num">' + esc(mConcat[1] + '–' + mConcat[2]) + '</td>';
                 const mDate = /^(\d{4})(?:-\d{2})/.exec(s);
-                if (mDate) return '<td class="tb-num">' + esc(mDate[1]) + '</td>';
-                return '<td class="tb-num">' + esc(s.replace(/\D/g, '') || s) + '</td>';
+                if (mDate) return '<td' + attrCampo + ' class="tb-num">' + esc(mDate[1]) + '</td>';
+                return '<td' + attrCampo + ' class="tb-num">' + esc(s.replace(/\D/g, '') || s) + '</td>';
             }
-            return '<td class="tb-num">' + esc(fmtNumero(v)) + '</td>';
+            return '<td' + attrCampo + ' class="tb-num">' + esc(fmtNumero(v)) + '</td>';
         }
         case 'data':
-            return '<td class="tb-data">' + esc(fmtData(v)) + '</td>';
+            return '<td' + attrCampo + ' class="tb-data">' + esc(fmtData(v)) + '</td>';
         case 'sim_nao': {
             let val = v;
             if ((val === null || val === undefined || val === '') && col.campo === 'coautoria') {
@@ -407,17 +408,17 @@
             }
             const positivo = val === true || val === 'sim' || val === 'true' || val === 'internacional'
                 || (val && typeof val === 'object' && Object.keys(val).length > 0);
-            if (val === null || val === undefined || val === '') return '<td>—</td>';
-            return '<td>' + (positivo
+            if (val === null || val === undefined || val === '') return '<td' + attrCampo + '>—</td>';
+            return '<td' + attrCampo + '>' + (positivo
                 ? '<span class="tb-badge tb-ok">sim</span>'
                 : '<span class="tb-badge tb-neutro">não</span>') + '</td>';
         }
         case 'badge':
-            if (v === null || v === undefined || v === '') return '<td>—</td>';
-            return '<td><span class="tb-badge tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
+            if (v === null || v === undefined || v === '') return '<td' + attrCampo + '>—</td>';
+            return '<td' + attrCampo + ' class="tb-badge-cell"><span class="tb-badge tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
                  + esc(rotulo(v)) + '</span></td>';
         case 'link': {
-            if (!v || (Array.isArray(v) && !v.length)) return '<td>—</td>';
+            if (!v || (Array.isArray(v) && !v.length)) return '<td' + attrCampo + '>—</td>';
             if (Array.isArray(v)) {
                 const links = v.map((item, idx) => {
                     const u = urlSegura(item);
@@ -426,14 +427,14 @@
                         ? '<a class="tb-link" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(rot) + '</a>'
                         : esc(String(item).trim());
                 }).filter(Boolean);
-                return '<td>' + (links.length ? links.join(' · ') : '—') + '</td>';
+                return '<td' + attrCampo + '>' + (links.length ? links.join(' · ') : '—') + '</td>';
             }
             // O que não passa por `urlSegura` não some: aparece como texto,
             // escapado. Sumir esconderia de quem cadastrou que o endereço está
             // errado, e o campo continuaria vazio na auditoria seguinte.
             const url = urlSegura(v);
-            if (!url) return '<td>' + esc(String(v).trim()) + '</td>';
-            return '<td><a class="tb-link" href="' + esc(url) + '" target="_blank" rel="noopener">abrir</a></td>';
+            if (!url) return '<td' + attrCampo + '>' + esc(String(v).trim()) + '</td>';
+            return '<td' + attrCampo + '><a class="tb-link" href="' + esc(url) + '" target="_blank" rel="noopener">abrir</a></td>';
         }
         default: {
             if (col.campo === 'recursos' && Array.isArray(v)) {
@@ -448,10 +449,10 @@
                     boas_vindas: 'Boas-vindas/instrucionais',
                 };
                 const s = v.map(k => MAPA_RECURSOS[k] || rotulo(k)).join(', ');
-                return '<td>' + (s ? esc(s) : '—') + '</td>';
+                return '<td' + attrCampo + '>' + (s ? esc(s) : '—') + '</td>';
             }
             const s = achatar(v);
-            return '<td>' + (s ? esc(s) : '—') + '</td>';
+            return '<td' + attrCampo + '>' + (s ? esc(s) : '—') + '</td>';
         }
     }
   }
@@ -803,11 +804,11 @@
                   + '" data-periodo="' + v + '">' + esc(r) + '</button>').join('')
             : '';
 
-        const classeBtnAcao = fb ? 'tb-btn tb-btn-discreto' : 'tb-btn';
+        const classeBtnAcao = 'tb-btn';
         const exportHTML = todos.length
             ? '<details class="tb-export-menu">'
                 + '<summary class="' + classeBtnAcao + ' tb-export-btn" title="Exportar dados">'
-                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportar '
+                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> <span>Exportar</span> '
                   + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
                 + '</summary>'
                 + '<div class="tb-export-lista" role="menu">'
@@ -822,9 +823,9 @@
             : '';
 
         const cadastroHTML = cadastro
-            ? '<button type="button" class="' + classeBtnAcao + ' tb-btn-cadastro" data-cadastro'
+            ? '<button type="button" class="' + classeBtnAcao + ' tb-btn-cadastrar tb-btn-cadastro" data-cadastro'
               + (cfg.abrirModal ? ' aria-haspopup="dialog"' : ' aria-expanded="' + (estado.cadastroAberto ? 'true' : 'false') + '" aria-controls="' + idPainel + '"')
-              + '><i class="fi fi-rr-plus-small" aria-hidden="true"></i>Cadastrar</button>'
+              + ' title="Cadastrar novo registro"><i class="fi fi-rr-plus" aria-hidden="true"></i> <span>Cadastrar</span></button>'
             : '';
 
         const detalheHTML = cfg.detalhe
@@ -839,8 +840,8 @@
 
             barraPesquisaFiltrosHTML = ''
                 + '<div class="tb-barra-linha">'
-                  + '<input type="search" class="tb-busca" placeholder="Buscar…" '
-                    + 'value="' + esc(estado.termo) + '" aria-label="Buscar em ' + esc(cfg.titulo || '') + '">'
+                  + '<input type="search" class="tb-busca" placeholder="Buscar registros…" '
+                    + 'value="' + esc(estado.termo) + '" aria-label="Buscar registros em ' + esc(cfg.titulo || '') + '">'
                   + (fb.anoInicio
                       ? '<select class="tb-filtro-select" data-filtro="anoInicio" aria-label="Filtrar por ano de início">'
                           + '<option value="">Ano de início</option>'
@@ -892,8 +893,8 @@
               + '<div class="tb-cab-acoes">'
                 + filtros
                 + (!fb && (cfg.sempreBusca || todos.length > estado.porPagina || estado.termo)
-                    ? '<input type="search" class="tb-busca" placeholder="Buscar…" '
-                      + 'value="' + esc(estado.termo) + '" aria-label="Buscar em ' + esc(cfg.titulo || '') + '">'
+                    ? '<input type="search" class="tb-busca" placeholder="Buscar registros…" '
+                      + 'value="' + esc(estado.termo) + '" aria-label="Buscar registros em ' + esc(cfg.titulo || '') + '">'
                     : '')
                 + exportHTML
                 + cadastroHTML
@@ -969,7 +970,7 @@
         corpo.innerHTML = ''
             + '<div class="tb-wrap"><table class="tb-tabela">'
               + '<thead><tr>' + colunas.map(c =>
-                    '<th' + (c.tipo === 'numero' ? ' class="tb-num"' : '') + '>'
+                    '<th data-campo="' + esc(c.campo) + '"' + ((c.tipo === 'numero' || c.tipo === 'ano') ? ' class="tb-num"' : (c.tipo === 'data' ? ' class="tb-data"' : '')) + '>'
                     + esc(c.label || c.campo) + '</th>').join('')
               + (temAcao ? '<th class="tb-col-acao" aria-label="Ações"></th>' : '')
               + '</tr></thead>'

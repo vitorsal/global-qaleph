@@ -1213,10 +1213,12 @@
           // categoria a parceria entra.
           cadastro: {
             titulo: 'parceiro não acadêmico',
+            exclusivo: true,
+            semResto: true,
             campos: [
               'instituicao_id', 'tema_id', 'nome_entidade',
-              'tipo_entidade', 'justificativa',
-              'data_inicio', 'data_fim'
+              'tipo_entidade', 'data_inicio', 'data_fim',
+              'justificativa'
             ],
             obrigatorios: ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'justificativa'],
             ajustes: {
@@ -1237,16 +1239,16 @@
                 tipo: 'select',
                 label: 'Classificação da Entidade',
                 opcoes: ['EMPRESA', 'GOVERNO', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO', 'TERCEIRO_SETOR'],
-                span: 3,
+                span: 2,
               },
+              data_inicio: { tipo: 'data', label: 'Data de Início', span: 2 },
+              data_fim: { tipo: 'data', label: 'Data de Fim', span: 2 },
               justificativa: {
                 tipo: 'area',
-                label: 'Justificativa Estratégica',
+                label: 'Justificativa / Objeto',
                 largo: true,
                 dica: 'Relevância e alinhamento com a internacionalização e metas da Rede (sem anexo de contratos)',
               },
-              data_inicio: { tipo: 'data', label: 'Data de início', span: 3 },
-              data_fim: { tipo: 'data', label: 'Data de fim', span: 3 },
             },
           },
         },
@@ -1259,22 +1261,25 @@
             { campo: 'instituicao_id', label: 'IES' },
             { campo: 'tipo_producao', label: 'Tipo', tipo: 'badge' },
             { campo: 'nome_parceiro', label: 'Parceiro' },
+            { campo: 'ano', label: 'Ano', tipo: 'ano' },
             { campo: 'impacto_gerado', label: 'Impacto Gerado' },
           ],
           cadastro: {
             titulo: 'produção de impacto na sociedade',
+            exclusivo: true,
+            semResto: true,
             campos: [
-              'instituicao_id', 'titulo', 'tipo_producao',
-              'tema_id', 'nome_parceiro', 'ano',
-              'impacto_gerado', 'autores'
+              'instituicao_id', 'tipo_producao', 'tema_id',
+              'titulo', 'ano',
+              'nome_parceiro', 'autores',
+              'impacto_gerado'
             ],
-            obrigatorios: ['instituicao_id', 'titulo', 'tipo_producao', 'impacto_gerado'],
+            obrigatorios: ['instituicao_id', 'tipo_producao', 'tema_id', 'titulo', 'impacto_gerado'],
             ajustes: {
               instituicao_id: { tipo: 'select', label: 'IES Participante', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
-              titulo: { label: 'Título da Produção', span: 4 },
               tipo_producao: {
                 tipo: 'select',
-                label: 'Tipo',
+                label: 'Tipo de Produção',
                 opcoes: ['patente', 'tecnica', 'artigo', 'software', 'relatorio_tecnico', 'politica_publica', 'outro'],
                 span: 2,
               },
@@ -1289,15 +1294,16 @@
                 ],
                 span: 2
               },
-              nome_parceiro: { label: 'Entidade Parceira', span: 2 },
+              titulo: { label: 'Título da Produção', span: 4 },
               ano: { tipo: 'numero', label: 'Ano', span: 2 },
+              nome_parceiro: { label: 'Entidade Parceira', span: 3, largo: false },
+              autores: { label: 'Autores / Inventores', span: 3, largo: false },
               impacto_gerado: {
                 tipo: 'area',
                 label: 'Impacto Gerado na Sociedade/Economia',
                 largo: true,
                 dica: 'Resultados econômicos, sociais ou tecnológicos alcançados ou esperados',
               },
-              autores: { label: 'Autores / Inventores', span: 4 },
             },
           },
         },
