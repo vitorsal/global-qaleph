@@ -2318,9 +2318,10 @@ html.darkmode .casa-tb-row.is-selected .casa-tb-ies-sigla {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 245px;
-    overflow-y: auto;
-    padding-right: 4px;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
 }
 
 .casa-acolh-card {
@@ -2597,9 +2598,10 @@ html.darkmode .casa-acolh-score.score-high {
     flex-direction: column;
     gap: 8px;
     width: 100%;
-    max-height: 330px;
-    overflow-y: auto;
-    padding-right: 4px;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
 }
 
 .casa-origem-card,
@@ -2773,6 +2775,19 @@ html.darkmode .casa-origem-val small {
 
 html.darkmode .casa-origem-bar-track {
     background: rgba(255, 255, 255, 0.08);
+}
+
+/* Garante expansão automática e visibilidade total sem scroll nos cards de Acolhimento e Origem */
+#casa-secao-acolhimento,
+#casa-secao-origem {
+    height: auto !important;
+    overflow: visible !important;
+}
+
+#casa-chart-acolhimento,
+#casa-chart-origem {
+    height: auto !important;
+    overflow: visible !important;
 }
 
 /* ============================================================
