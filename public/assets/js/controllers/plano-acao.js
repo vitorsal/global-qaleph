@@ -830,17 +830,11 @@
      * Trunca a descrição longa em 3 linhas com gaveto/modal de texto integral.
      */
     function renderPlano(p) {
-        const edId = 'pa-ple-' + String(p.id).replace(/[^A-Za-z0-9_-]/g, '-');
         const edBtn = podeEditarPlano(p)
             ? `<button type="button" class="pa-plano-editar" data-acao-plano="${esc(p.id)}"
-                       aria-expanded="false" aria-controls="${edId}"
                        aria-label="Editar a ação ${esc(p.titulo)}">
                  <i class="fi fi-rr-edit" aria-hidden="true"></i> Editar
                </button>`
-            : '';
-        const edHost = podeEditarPlano(p)
-            ? `<div class="pa-plano-form pa-plano-form--edicao" id="${edId}"
-                    data-tema="${esc(p.tema)}" data-plano-id="${esc(p.id)}"></div>`
             : '';
 
         const orc = orcamentoTexto(p.orcamento);
@@ -920,8 +914,6 @@
 
                 <!-- Metas e Indicadores Individuais da Ação -->
                 ${indicHtml}
-
-                ${edHost}
             </div>
         `;
     }
@@ -944,13 +936,13 @@
                 <div class="pa-meta-panel-bloco">
                     <span class="pa-meta-panel-titulo"><i class="fi fi-rr-globe" aria-hidden="true"></i> ODS Vinculadas (${t.ods.length}):</span>
                     <div class="pa-chips pa-chips--wrap">
-                        ${t.ods.map(chipOds).join('')}
+                        ${chipOdsComOverflow(t.ods, 10)}
                     </div>
                 </div>
                 <div class="pa-meta-panel-bloco">
                     <span class="pa-meta-panel-titulo"><i class="fi fi-rr-diploma" aria-hidden="true"></i> Políticas Nacionais (Anexo IV CAPES - ${t.politicas.length}):</span>
                     <div class="pa-chips pa-chips--wrap">
-                        ${t.politicas.map(chipPolitica).join('')}
+                        ${chipPoliticasComOverflow(t.politicas, 5)}
                     </div>
                 </div>
                 ${t.objetivos ? `
@@ -1034,10 +1026,6 @@
                     <!-- Conteúdo da Aba 1: Ações da Rede (Cards Compactos) -->
                     <div class="pa-tema-tab-painel pa-tab-painel--acoes active" id="tab-acoes-${esc(t.id)}" role="tabpanel">
                         <div class="pa-planos">${planosHtml}</div>
-                        ${podeCadastrarPlano(t)
-                            ? '<div class="pa-plano-form" id="pa-pl-' + esc(t.id)
-                              + '" data-tema="' + esc(t.nome) + '"></div>'
-                            : ''}
                     </div>
 
                     <!-- Conteúdo da Aba 2: Projetos de Pesquisa & Metas dos PPGs -->
@@ -1045,39 +1033,98 @@
                         ${projetosDoTemaHTML(t)}
                     </div>
 
-                    ${podeEditarTema(t) ? '<div class="pa-tema-editar" id="pa-ed-' + esc(t.id)
-                        + '" data-tema-id="' + esc(t.id) + '"></div>' : ''}
                 </div>
             </div>
         `;
     }
 
     /**
-     * As ações do tema, na linha do nome.
-     * Ordem: + Nova ação, + Novo projeto, Editar tema
+     * Apenas o botão de menu contextual do tema (ícone compacto).
+     * Os botões de criação (+ Nova ação, + Novo projeto) saíram para o
+     * cabeçalho global da página, onde não se repetem por tema.
      */
     function acoesDoTemaHTML(t) {
-        const botoes = [];
-        if (podeCadastrarPlano(t)) {
-            botoes.push('<button type="button" class="pa-tema-acao pa-tema-acao--nova"'
-                + ' data-acao="plano" aria-expanded="false"'
-                + ' aria-controls="pa-pl-' + esc(t.id) + '">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Nova ação</button>');
+        if (!podeEditarTema(t)) return '';
+        return '<div class="pa-tema-acoes">'
+            + '<button type="button" class="pa-tema-acao-menu" data-acao="editar"'
+            + ' title="Editar tema" aria-label="Editar o tema ' + esc(t.nome) + '">'
+            + '<i class="fi fi-rr-pencil" aria-hidden="true"></i>'
+            + '</button>'
+            + '</div>';
+    }
+
+    /* ---------- Cabeçalho global: botões de criação ---------- */
+
+    function abrirModalFormGlobal(tipo) {
+        const campoTema = {
+            nome: 'tema',
+            label: 'Tema Estratégico',
+            tipo: 'select',
+            obrigatorio: true,
+            placeholder: 'Selecione o tema…',
+            opcoes: estado.temas.map(t => ({
+                valor: t.nome,
+                label: 'Tema ' + (t.numero === null ? '—' : t.numero) + ': ' + t.nome,
+            })),
+        };
+        if (tipo === 'plano') {
+            abrirModalForm('Cadastrar Nova Ação', {
+                colecao: 'planos',
+                titulo: 'Nova ação',
+                campos: [campoTema].concat(camposDePlano()),
+            });
+        } else if (tipo === 'projeto') {
+            const acoes = estado.planos.sort(ordemPlano)
+                .map(pl => ({ valor: pl.id,
+                              label: (pl.numero === null ? '' : pl.numero + '. ')
+                                     + pl.titulo + ' (' + pl.tema + ')' }));
+            abrirModalForm('Cadastrar Novo Projeto', {
+                colecao: 'projetos',
+                titulo: 'Novo projeto',
+                campos: [
+                    campoTema,
+                    { nome: 'nome', label: 'Nome do projeto', obrigatorio: true, largo: true },
+                ].concat(acoes.length ? [{
+                    nome: 'plano_id', label: 'Ação do plano de ação', tipo: 'select',
+                    opcoes: acoes, largo: true,
+                    dica: 'qual ação este projeto executa',
+                }] : []).concat([
+                    { nome: 'ies', label: 'IES executora', tipo: 'select', placeholder: 'Selecione a IES…' },
+                    { nome: 'status', label: 'Situação', tipo: 'select',
+                      opcoes: [
+                        { valor: 'planejado', label: 'Planejado' },
+                        { valor: 'em_andamento', label: 'Em andamento' },
+                        { valor: 'concluido', label: 'Concluído' },
+                      ] },
+                    { nome: 'data_inicio', label: 'Início', tipo: 'data' },
+                    { nome: 'data_fim', label: 'Término previsto', tipo: 'data' },
+                    { nome: 'ppgs', label: 'PPGs vinculados', tipo: 'lista', dica: 'separe por vírgula' },
+                    { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
+                ]),
+            });
         }
-        if (podeCadastrarProjeto(t)) {
-            botoes.push('<button type="button" class="pa-tema-acao pa-tema-acao--projeto"'
-                + ' data-acao="projeto" aria-expanded="false"'
-                + ' aria-controls="pa-pj-' + esc(t.id) + '">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Novo projeto</button>');
+    }
+
+    function renderHeaderAcoes() {
+        const host = document.getElementById('pa-header-acoes');
+        if (!host || host.children.length || !estado.carregado || !estado.temas.length) return;
+
+        if (estado.temas.some(t => podeCadastrarPlano(t))) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pa-tema-acao pa-tema-acao--nova';
+            btn.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Nova ação';
+            btn.addEventListener('click', () => abrirModalFormGlobal('plano'));
+            host.appendChild(btn);
         }
-        if (podeEditarTema(t)) {
-            botoes.push('<button type="button" class="pa-tema-acao pa-tema-acao--editar"'
-                + ' data-acao="editar" aria-expanded="false"'
-                + ' aria-controls="pa-ed-' + esc(t.id) + '">'
-                + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar tema</button>');
+        if (estado.temas.some(t => podeCadastrarProjeto(t))) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pa-tema-acao pa-tema-acao--projeto';
+            btn.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Novo projeto';
+            btn.addEventListener('click', () => abrirModalFormGlobal('projeto'));
+            host.appendChild(btn);
         }
-        if (!botoes.length) return '';
-        return '<div class="pa-tema-acoes">' + botoes.join('') + '</div>';
     }
 
     /**
@@ -1234,7 +1281,6 @@
                 </div>
             </div>
             <div class="pa-projetos-lista">${listaHtml}</div>
-            ${podeCadastrar ? `<div class="pa-projeto-form" id="pa-pj-${esc(t.id)}" data-tema="${esc(t.nome)}"></div>` : ''}
         `;
     }
 
@@ -1296,6 +1342,24 @@
      * comporta o segundo — e sem `natureza` o indicador qualitativo
      * simplesmente não podia ser guardado.
      */
+    function camposDeTema() {
+        return [
+            { nome: 'coordenador', label: 'Coordenador' },
+            { nome: 'ies_participantes', label: 'IES participantes', tipo: 'lista' },
+            { nome: 'objetivos', label: 'Objetivo do tema', tipo: 'area', largo: true },
+            { nome: 'justificativa', label: 'Justificativa', tipo: 'area', largo: true },
+            { nome: 'ods', label: 'ODS', tipo: 'chips', numerico: true, largo: true,
+              chipClasse: 'pa-chip--ods', dica: 'clique para incluir ou retirar',
+              opcoes: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num,
+                                      titulo: o.num + ' — ' + o.nome })) },
+            { nome: 'politicas', label: 'Políticas públicas (Anexo IV)', tipo: 'chips',
+              largo: true, chipClasse: 'pa-chip--politica',
+              dica: 'clique para incluir ou retirar',
+              opcoes: POLITICAS.map(pp => ({ valor: pp.sigla, label: pp.sigla,
+                                             titulo: pp.nome })) },
+        ];
+    }
+
     function camposDePlano() {
         return [
             { nome: 'numero', label: 'Número da ação', tipo: 'numero', placeholder: 'Ex.: 1', span: 2,
@@ -1430,6 +1494,99 @@
         });
     }
 
+    /* ---------- Modal de Formulário ---------- */
+
+    function fecharModalForm() {
+        const overlay = document.getElementById('pa-modal-form');
+        if (overlay) overlay.hidden = true;
+        document.body.style.overflow = '';
+    }
+
+    let modalFormIniciado = false;
+    function setupModalForm() {
+        if (modalFormIniciado) return;
+        modalFormIniciado = true;
+        const overlay = document.getElementById('pa-modal-form');
+        if (!overlay) return;
+
+        document.getElementById('pa-modal-form-fechar')
+            ?.addEventListener('click', fecharModalForm);
+        document.getElementById('pa-modal-form-cancelar')
+            ?.addEventListener('click', fecharModalForm);
+        document.getElementById('pa-modal-form-salvar')
+            ?.addEventListener('click', () => {
+                const form = document.querySelector('#pa-modal-form-body form');
+                if (form) form.requestSubmit();
+            });
+        overlay.addEventListener('click', e => {
+            if (e.target === overlay) fecharModalForm();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !overlay.hidden) fecharModalForm();
+        });
+    }
+
+    function abrirModalForm(titulo, config) {
+        if (!window.CGT_FORM) return;
+        setupModalForm();
+        const overlay = document.getElementById('pa-modal-form');
+        const tituloEl = document.getElementById('pa-modal-form-titulo');
+        const body = document.getElementById('pa-modal-form-body');
+        if (!overlay || !body) return;
+
+        if (tituloEl) tituloEl.textContent = titulo;
+        body.innerHTML = '';
+        const host = document.createElement('div');
+        body.appendChild(host);
+
+        window.CGT_FORM.render(host, Object.assign({}, config, {
+            aoSalvar: () => { fecharModalForm(); init(); },
+        }));
+
+        const details = host.querySelector('.fc-bloco');
+        if (details) details.open = true;
+
+        // Inject search above each chips container with 8+ options
+        host.querySelectorAll('.fc-chips').forEach(chips => {
+            const btns = chips.querySelectorAll('.fc-chip');
+            if (btns.length < 8) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'pa-chips-search-wrap';
+            wrap.innerHTML = '<input type="text" class="pa-chips-search" placeholder="Buscar…" aria-label="Filtrar opções">';
+            chips.parentNode.insertBefore(wrap, chips);
+            wrap.querySelector('input').addEventListener('input', e => {
+                const q = e.target.value.toLowerCase().trim();
+                btns.forEach(b => {
+                    b.style.display = (!q || b.textContent.toLowerCase().includes(q)) ? '' : 'none';
+                });
+            });
+        });
+
+        overlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        const primeiro = host.querySelector('input:not([type=hidden]), select, textarea');
+        if (primeiro) setTimeout(() => primeiro.focus({ preventScroll: true }), 50);
+    }
+
+    /* ---------- Chips de políticas com overflow (+N) ---------- */
+    function chipPoliticasComOverflow(arr, max) {
+        if (!arr.length) return '<span style="font-size:11px;color:var(--color-text-secondary,#64748b)">Nenhuma política vinculada</span>';
+        if (arr.length <= max) return arr.map(chipPolitica).join('');
+        const resto = arr.length - max;
+        const textoResto = arr.slice(max).join(', ');
+        return arr.slice(0, max).map(chipPolitica).join('')
+            + `<span class="pa-chip pa-chip--overflow" title="${esc(textoResto)}">+${resto}</span>`;
+    }
+
+    function chipOdsComOverflow(arr, max) {
+        if (!arr.length) return '<span style="font-size:11px;color:var(--color-text-secondary,#64748b)">Nenhuma ODS vinculada</span>';
+        if (arr.length <= max) return arr.map(chipOds).join('');
+        const resto = arr.length - max;
+        const textoResto = arr.slice(max).map(n => 'ODS ' + n).join(', ');
+        return arr.slice(0, max).map(chipOds).join('')
+            + `<span class="pa-chip pa-chip--overflow" title="${esc(textoResto)}">+${resto}</span>`;
+    }
+
     let modalJustIniciado = false;
     function configurarModalJustificativa() {
         const modal = document.getElementById('modal-justificativa');
@@ -1514,9 +1671,6 @@
         }
 
         host.innerHTML = temasParaRender.map(renderTema).join('');
-        montarFormsDePlano();
-        montarFormsDeProjeto();
-        montarFormsDeTema();
 
         // Sub-Navegação por Abas Internas do Tema
         host.querySelectorAll('.pa-tema-tab').forEach(tab => {
@@ -1561,16 +1715,17 @@
     }
 
     function abrirPainelDaAcao(btn) {
-        const painel = document.getElementById(btn.getAttribute('aria-controls'));
-        const bloco = painel && painel.querySelector('details');
-        if (!bloco) return;
-        const abrir = !bloco.open;
-        bloco.open = abrir;
-        btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-        if (!abrir) return;
-        const primeiro = bloco.querySelector('input, select, textarea');
-        if (primeiro) primeiro.focus({ preventScroll: true });
-        if (bloco.scrollIntoView) bloco.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        const planoId = btn.dataset.acaoPlano;
+        const pl = estado.planos.find(x => x.id === planoId);
+        if (!pl) return;
+        abrirModalForm('Editar Ação do Plano', {
+            colecao: 'planos',
+            id: pl.id,
+            titulo: 'Editar esta ação',
+            fixos: { tema: pl.tema },
+            valores: pl,
+            campos: camposDePlano(),
+        });
     }
 
     /**
@@ -1597,8 +1752,8 @@
     }
 
     /**
-     * O botao do cabecalho abre o painel correspondente, no corpo.
-     * Alterna para a aba correspondente se necessário.
+     * O botao do cabecalho abre o modal correspondente.
+     * Expande o cartão e alterna para a aba correta antes de abrir o modal.
      */
     function abrirPainelDoTema(btn) {
         const card = btn.closest('.pa-tema');
@@ -1607,35 +1762,63 @@
         alternarTema(card, true);
 
         const acao = btn.dataset.acao;
-        if (acao === 'projeto') {
-            const tabProj = card.querySelector('.pa-tema-tab[data-target^="tab-projetos-"]');
-            if (tabProj) tabProj.click();
-        } else if (acao === 'plano') {
+        const temaId = card.dataset.tema;
+        const t = estado.temas.find(x => String(x.id) === String(temaId));
+        if (!t) return;
+
+        if (acao === 'plano') {
             const tabAcoes = card.querySelector('.pa-tema-tab[data-target^="tab-acoes-"]');
             if (tabAcoes) tabAcoes.click();
+            abrirModalForm('Cadastrar Nova Ação', {
+                colecao: 'planos',
+                titulo: 'Nova ação neste tema',
+                fixos: { tema: t.nome },
+                campos: camposDePlano(),
+            });
+        } else if (acao === 'projeto') {
+            const tabProj = card.querySelector('.pa-tema-tab[data-target^="tab-projetos-"]');
+            if (tabProj) tabProj.click();
+            const acoes = estado.planos.filter(pl => pl.tema === t.nome).sort(ordemPlano)
+                .map(pl => ({ valor: pl.id,
+                              label: (pl.numero === null ? '' : pl.numero + '. ') + pl.titulo }));
+            abrirModalForm('Cadastrar Novo Projeto', {
+                colecao: 'projetos',
+                titulo: 'Novo projeto neste tema',
+                fixos: { tema: t.nome },
+                campos: [
+                    { nome: 'nome', label: 'Nome do projeto', obrigatorio: true, largo: true },
+                ].concat(acoes.length ? [{
+                    nome: 'plano_id', label: 'Ação do plano de ação', tipo: 'select',
+                    opcoes: acoes, largo: true,
+                    dica: 'qual ação deste tema o projeto executa',
+                }] : []).concat([
+                    { nome: 'ies', label: 'IES executora', tipo: 'select', placeholder: 'Selecione a IES…' },
+                    { nome: 'status', label: 'Situação', tipo: 'select',
+                      opcoes: [
+                        { valor: 'planejado', label: 'Planejado' },
+                        { valor: 'em_andamento', label: 'Em andamento' },
+                        { valor: 'concluido', label: 'Concluído' },
+                      ] },
+                    { nome: 'data_inicio', label: 'Início', tipo: 'data' },
+                    { nome: 'data_fim', label: 'Término previsto', tipo: 'data' },
+                    { nome: 'ppgs', label: 'PPGs vinculados', tipo: 'lista', dica: 'separe por vírgula' },
+                    { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
+                ]),
+            });
+        } else if (acao === 'editar') {
+            abrirModalForm('Editar Tema Estratégico', {
+                colecao: 'temas',
+                id: t.id,
+                titulo: 'Editar este tema',
+                valores: {
+                    coordenador: t.coordenador, objetivos: t.objetivos,
+                    justificativa: t.justificativa,
+                    ies_participantes: t.ies_participantes,
+                    ods: t.ods, politicas: t.politicas,
+                },
+                campos: camposDeTema(),
+            });
         }
-
-        const painel = document.getElementById(btn.getAttribute('aria-controls'));
-        const bloco = painel && painel.querySelector('details');
-        if (!bloco) return;
-
-        const abrir = !bloco.open;
-        bloco.open = abrir;
-        btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-
-        // O outro painel do mesmo cartao recolhe
-        card.querySelectorAll('[data-acao]').forEach(o => {
-            if (o === btn) return;
-            const p = document.getElementById(o.getAttribute('aria-controls'));
-            const d = p && p.querySelector('details');
-            if (d) d.open = false;
-            o.setAttribute('aria-expanded', 'false');
-        });
-
-        if (!abrir) return;
-        const primeiro = bloco.querySelector('input, select, textarea');
-        if (primeiro) primeiro.focus({ preventScroll: true });
-        if (bloco.scrollIntoView) bloco.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     /* ---------- Render: PEI por IES ---------- */
@@ -1700,6 +1883,7 @@
         renderMetas();
         renderTemas();
         renderPei();
+        renderHeaderAcoes();
     }
 
 
@@ -1752,6 +1936,7 @@
 
     /* ---------- Init ---------- */
     async function init() {
+        setupModalForm();
         // As listas vem ANTES de tudo: `popularFiltros()` monta o <select> de
         // ODS a partir delas, e filtro que nasce vazio nao se corrige sozinho
         // no render seguinte. Falha de rede devolve lista vazia e nunca

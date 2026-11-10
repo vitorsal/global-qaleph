@@ -92,13 +92,23 @@ Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolame
 
 ## Servidor (FastAPI & APScheduler)
 
-### 1. Rotas REST (`automacao/routers/`)
+### 1. Rotas REST (`app/routers/`)
 - `auth.py`: Autenticação Google OAuth2 nativa, fallback para login administrativo/avaliação (`/api/auth/login-admin`), resolução de perfil (`/api/auth/me`), listagem multi-rede (`/api/auth/minhas-redes`) e hash LGPD (`/api/auth/hash-cpf`).
 - `redes.py`: Criação e governança de redes (`/api/redes`), dados cadastrais (`/api/redes/{rede_id}`) e alteração de vigência (`/api/redes/definir-vigencia`).
 - `membros.py`: Cadastro, edição, desativação, reenvio de convites e feed de notificações (`/api/membros/...`).
-- `orcamento.py`: Registro de orçamento (`registrarOrcamento`), repasses e despesas com validações contábeis e amarração estrutural em `painel_config`.
+- `configuracoes.py`: Gestão de configurações de rede, vigência e PPGs.
+- `governanca.py`: Comitês, marcos de avaliação e deliberações.
+- `cooperacao.py`: Convênios, acordos internacionais e projetos de cooperação.
+- `curriculo.py`: Dimensão 3 (IoC) — disciplinas em língua estrangeira e currículos internacionais.
+- `casa.py`: Dimensão 4 (Internacionalização em Casa) — eventos, cursos, acolhimento e presença internacional.
+- `mobilidade.py`: Dimensão 5 — missões, bolsas e movimentações de pessoas.
+- `producoes.py`: Dimensão 6 — produção científica e propriedade intelectual.
+- `impacto.py`: Produções de impacto na sociedade e transferência tecnológica (Dimensão 7).
+- `indicadores.py`: Leitura e atualização dos indicadores das 7 dimensões do Anexo III.
+- `orcamento.py`: Registro de orçamento, repasses e despesas com validações contábeis.
 - `relatorios.py`: Envio de relatórios parciais/finais, pareceres e devoluções com controle da regra dos 80%.
 - `planejamento.py` & `diagnostico.py`: Metas dimensionais, matriz SWOT e diagnósticos.
+- `coletores.py`: Endpoints de disparo e status de coletores automáticos (OpenAlex, Scopus, PTAX, ORCID).
 - `uploads.py`: Upload seguro multipart/form-data e entrega de arquivos (`/api/uploads/{rede}/{categoria}`).
 - `legacy_genericos.py`: CRUD REST unificado para coleções semi-estruturadas (`/api/{rede}/{colecao}`). Valida a existência de coleções conhecidas contra `COLECOES_VALIDAS` e banco de dados, retornando estritamente `404 Not Found` para coleções inexistentes.
 - `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`). Mensagens de erro são tratadas com instruções orientadas ao gestor e opções de retry.

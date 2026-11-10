@@ -188,23 +188,23 @@ html.darkmode .pa-kpi-mini-badge {
 .pa-filtros-bar {
     background: var(--color-bg-card, #fff);
     border: 1px solid var(--color-border, #e2e8f0);
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 22px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    border-radius: 10px;
+    padding: 11px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
 }
 .pa-filtros {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 10px;
     align-items: flex-end;
 }
 .pa-filtro-item {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    flex: 1 1 180px;
-    min-width: 170px;
+    gap: 4px;
+    flex: 1 1 155px;
+    min-width: 140px;
 }
 .pa-filtro-label {
     font-size: 11.5px;
@@ -222,11 +222,11 @@ html.darkmode .pa-kpi-mini-badge {
 }
 .pa-filtros select {
     width: 100%;
-    height: 38px;
+    height: 32px;
     border: 1px solid var(--color-border, #cbd5e1);
-    border-radius: 8px;
-    padding: 0 28px 0 12px;
-    font-size: 12.5px;
+    border-radius: 7px;
+    padding: 0 24px 0 10px;
+    font-size: 12px;
     font-family: inherit;
     background: var(--color-background, #fff);
     color: var(--color-text, #1e293b);
@@ -254,9 +254,10 @@ html.darkmode .pa-kpi-mini-badge {
     border-color: #cbd5e1;
 }
 .pa-tema.expandido {
-    border-color: var(--color-primary, #2E7D32);
-    box-shadow: 0 4px 14px rgba(46,125,50,0.08);
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
 }
+html.darkmode .pa-tema.expandido { border-color: #475569; }
 
 .pa-tema-head {
     display: grid;
@@ -453,8 +454,10 @@ html.darkmode .pa-tema-prog {
     font-size: 11px; padding: 3px 10px; border-radius: 999px;
     font-weight: 500; white-space: nowrap;
 }
-.pa-chip--ods { background: var(--color-background-info, #E3F2FD); color: var(--color-text-info, #1565C0); }
-.pa-chip--politica { background: var(--color-background-warning, #FFF8E1); color: var(--color-text-warning, #6d4c00); }
+.pa-chip--ods { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+.pa-chip--politica { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+html.darkmode .pa-chip--ods { background: rgba(255,255,255,0.06); color: #94a3b8; border-color: rgba(255,255,255,0.08); }
+html.darkmode .pa-chip--politica { background: rgba(255,255,255,0.04); color: #94a3b8; border-color: rgba(255,255,255,0.08); }
 .pa-chip-x {
     display: inline-flex; align-items: center; justify-content: center;
     width: 14px; height: 14px; margin-left: 4px; padding: 0;
@@ -1136,17 +1139,16 @@ html.darkmode .pa-pei-nota { border-top-color: var(--color-border-light); }
 html.darkmode .pa-pei-row-pendente { background: rgba(244,135,113,0.05); }
 html.darkmode .pa-pei-row-pendente:hover { background: rgba(244,135,113,0.10) !important; }
 
-/* No telefone a linha nao comporta os quatro: as acoes descem inteiras, o
-   progresso e a seta ficam com o nome. Empilhar os botoes em coluna daria
-   dois alvos de 30px um sobre o outro — abaixo dos 8px de folga que a regra
-   de toque pede. */
+/* No telefone o cabeçalho do tema tem apenas: título (1fr), progresso (auto),
+   menu do tema (auto) e seta (28px). Com um único botão compacto no menu, a
+   linha cabe sem rearranjo. */
 @media (max-width: 720px) {
     .pa-tema-head {
-        grid-template-columns: 1fr auto 28px;
-        row-gap: 10px;
+        grid-template-columns: 1fr auto auto 28px;
+        gap: 8px;
     }
-    .pa-tema-acoes { grid-column: 1 / -1; }
-    .pa-tema-acao { flex: 1 1 auto; }
+    .pa-page-header-acoes { flex-wrap: wrap; gap: 6px; }
+    .pa-page-header-acoes .pa-tema-acao { flex: 1 1 auto; }
 }
 
 /* ---------- Distância até a meta ----------
@@ -2013,4 +2015,131 @@ html.darkmode .pa-btn-secundario:hover {
         max-width: 95vw;
         max-height: 90vh;
     }
+}
+
+/* ============================================================
+   Cabeçalho Global da Página
+   ============================================================ */
+
+.pa-page-header-acoes {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+/* Botão compacto de menu contextual do tema (ícone, sem texto) */
+.pa-tema-acao-menu {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border: 1px solid var(--color-border, #e2e8f0);
+    background: transparent;
+    color: var(--color-text-secondary, #64748b);
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+    flex-shrink: 0;
+}
+.pa-tema-acao-menu:hover {
+    border-color: var(--color-primary, #2E7D32);
+    color: var(--color-primary, #2E7D32);
+    background: rgba(46,125,50,0.06);
+}
+.pa-tema-acao-menu:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32);
+    outline-offset: 2px;
+}
+html.darkmode .pa-tema-acao-menu {
+    border-color: var(--color-border);
+    color: #94a3b8;
+}
+html.darkmode .pa-tema-acao-menu:hover {
+    border-color: rgba(129,199,132,0.4);
+    color: #81c784;
+    background: rgba(46,125,50,0.1);
+}
+
+/* ============================================================
+   Modal de Formulário (Nova ação / Editar ação / Novo projeto / Editar tema)
+   ============================================================ */
+
+.pa-modal-form-dialog {
+    max-width: 760px;
+}
+
+.pa-modal-form-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--color-border, #e2e8f0);
+    background: var(--color-background-secondary, #f8fafc);
+    flex-shrink: 0;
+}
+html.darkmode .pa-modal-form-footer {
+    background: #182234;
+    border-top-color: #334155;
+}
+
+/* Oculta controles internos do CGT_FORM dentro do modal (substituídos pelo rodapé) */
+#pa-modal-form-body .fc-bloco > summary,
+#pa-modal-form-body [data-fc-cancelar],
+#pa-modal-form-body button[type="submit"] {
+    display: none;
+}
+
+/* Chips container: busca + scroll quando há muitas opções */
+.pa-chips-search-wrap {
+    margin-bottom: 8px;
+}
+.pa-chips-search {
+    width: 100%;
+    height: 32px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border, #ddd);
+    border-radius: 6px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+    background: var(--color-background, #fff);
+    color: var(--color-text);
+    outline: none;
+    transition: border-color .15s;
+}
+.pa-chips-search:focus { border-color: var(--color-primary, #2E7D32); }
+html.darkmode .pa-chips-search {
+    background: var(--color-surface-alt);
+    border-color: var(--color-border);
+    color: #e2e8f0;
+}
+
+/* Chips scrollable when inside modal */
+#pa-modal-form-body .fc-chips {
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 8px;
+    gap: 5px;
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* Overflow badge */
+.pa-chip--overflow {
+    background: var(--color-background-secondary, #f1f5f9);
+    color: var(--color-text-secondary, #475569);
+    border: 1px dashed var(--color-border, #cbd5e1);
+    cursor: default;
+    font-weight: 600;
+}
+html.darkmode .pa-chip--overflow {
+    background: rgba(255,255,255,0.05);
+    color: #94a3b8;
+    border-color: rgba(255,255,255,0.1);
 }

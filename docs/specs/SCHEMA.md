@@ -3,35 +3,21 @@
 Referência de conteúdo das coleções do Qaleph Global (CAPES-Global.edu), em
 `https://global.qaleph.com`.
 
-**Layout multi-rede.** Os dados moram em `redes/{rede}/<coleção>` — uma
-subárvore por rede cliente. Ao longo deste documento, `beneficiarios` significa
-`redes/{rede}/beneficiarios`, com `{rede}` valendo o primeiro segmento do
-endereço (`global.qaleph.com/{rede}/{módulo}`); nenhuma rede é especial, e o
-documento não fixa nenhuma. Quem resolve o caminho é
-`public/assets/js/db.js` no frontend e `automacao/jobs/lib/contexto_db.py` nos
-coletores; nenhum módulo escreve o caminho literal.
+**Layout multi-rede.** Os dados semi-estruturados moram na tabela
+`colecoes_documentos` do PostgreSQL com `rede_id` obrigatório — uma partição
+lógica por cliente. Ao longo deste documento, `beneficiarios` significa a
+coleção `beneficiarios` filtrada pelo `rede_id` corrente, com `{rede}` valendo
+o primeiro segmento do endereço (`global.qaleph.com/{rede}/{módulo}`); nenhuma
+rede é especial, e o documento não fixa nenhuma. Quem resolve o `rede_id` é
+`public/assets/js/db.js` no frontend (via token JWT) e `app/core/security.py`
+no backend (injetado em cada request); nenhum módulo monta o filtro
+diretamente. Ver [MULTI-REDE.md](MULTI-REDE.md) para a justificativa arquitetural.
 
-O layout "plano" (`cgt_<coleção>`) que `contexto.py` ainda sabe montar **nunca
-existiu neste banco**, que nasceu vazio na separação do produto. Nenhuma
-coleção viva carrega o prefixo `cgt_`: em `por_rede` a variável `CGT_PREFIXO`
-serve só para *remover* um `cgt_` passado por engano, e `firestore.rules` não
-autoriza caminho fora de `redes/{rede}/`. Rodar um coletor com `CGT_LAYOUT=plano`
-não é configuração alternativa: deposita dado de cliente na raiz, fora do
-alcance de qualquer regra e invisível para as telas.
-
-*(Dizia aqui que `cgt_` "sobrevive para câmbio, receitas de coleta e ROR". Não
-sobrevive em nenhum dos três: `cambio_ptax.py` chama `col('cambio')`, que em
-`por_rede` grava em `redes/{rede}/cambio`; `instituicoes_ror.py` grava nos
-próprios `convenios` e `setor_nao_academico` da rede; e `receitas_scraping` e
-`plataforma_fila_receitas` são de raiz, escritas sem prefixo direto por
-`_lib/receitas.py` e `ppgs_urls.py` — nem passam por `col()`. Quem lesse aquilo
-iria procurar, ou criar, coleções `cgt_*` na raiz.)*
-
-**Contagem.** 48 verbetes, 816 campos: 42 coleções de rede (`redes/{rede}/…`)
-e 6 de raiz (`redes`, `ies`, `ods`, `politicas_publicas`, `receitas_scraping`,
-`plataforma_fila_receitas`). Todos têm aba na planilha de conferência
-(`docs/capes-global-teste-schema.xlsx`; `docs/` fica fora do versionamento),
-porque a planilha **sai daqui**, e a conferência reprova
+**Contagem.** 48 verbetes, 816 campos: 42 coleções semi-estruturadas em
+`colecoes_documentos` e 6 entidades relacionais próprias (`redes`, `usuarios`,
+`membros`, `arquivos`, `coletores`, `cambio`). Todos têm aba na planilha de
+conferência (`docs/capes-global-teste-schema.xlsx`; `docs/` fica fora do
+versionamento), porque a planilha **sai daqui**, e a conferência reprova
 quando as duas divergem.
 
 Não foi sempre assim, e o modo como falhou vale o registro. A planilha era
@@ -63,11 +49,11 @@ caem no `match /{colecao}/{docId}` genérico, como qualquer outra).
 
 Convenções:
 
-- `id` do documento é livre (auto-id do Firestore), salvo onde indicado
+- `id` do documento é livre (UUID gerado pelo backend), salvo onde indicado
 - campo ausente ≠ erro: os módulos normalizam para `'—'`, `0` ou vazio
 - `ordem` é opcional em quase todas — **exceto em `convenios`**, onde é
-  obrigatória (a leitura usa `orderBy('ordem')` e o Firestore **omite do
-  resultado** documentos sem o campo)
+  obrigatória (a listagem usa `ORDER BY dados->>'ordem'` e documentos sem o
+  campo ficam no fim ou fora do resultado)
 - siglas de IES precisam ser idênticas entre coleções (`UFG`, não `ufg`)
 
 ---

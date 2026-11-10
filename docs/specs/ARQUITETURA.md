@@ -119,12 +119,16 @@ A aplicação FastAPI em `app/` é organizada de acordo com uma arquitetura modu
 ```mermaid
 flowchart TD
     subgraph Apresentacao["Camada de Apresentação (app/routers)"]
+        R_Auth["auth.py & security.py"]
         R_Gov["governanca.py"]
-        R_Coop["cooperacao.py"]
+        R_Coop["cooperacao.py & curriculo.py & casa.py"]
         R_Mob["mobilidade.py"]
         R_Rel["relatorios.py"]
         R_Orc["orcamento.py"]
-        R_Auth["auth.py & security.py"]
+        R_Prod["producoes.py & impacto.py & indicadores.py"]
+        R_Leg["legacy_genericos.py & functions.py"]
+        R_Conf["configuracoes.py & redes.py & membros.py & uploads.py"]
+        R_Cole["coletores.py & planejamento.py & diagnostico.py"]
     end
 
     subgraph Negocio["Camada de Serviços (app/services)"]
@@ -146,16 +150,17 @@ flowchart TD
     subgraph Background["Camada de Background & Tarefas (app/tasks)"]
         Sched["scheduler.py (APScheduler)"]
         Cron["tasks/cron/ (Jobs diários, contratos, prazos)"]
-        Col["tasks/coletores/ (OpenAlex, ROR, ORCID, PTAX)"]
+        Col["tasks/coletores/ (OpenAlex, ROR, ORCID, PTAX, Scopus)"]
         Mon["tasks/monitoring/ (monitoramento_prazos.py)"]
     end
 
     subgraph Dominio["Camada de Modelos e Dados (app/models)"]
         M_Base["base.py"]
         M_Gov["governanca.py (Comites, Marcos, Planos)"]
-        M_Coop["cooperacao.py (Acordos, Cotutelas)"]
+        M_Coop["cooperacao.py & curriculo.py & casa.py"]
         M_Mob["mobilidade.py (Bolsas, Missoes)"]
         M_Rel["relatorios.py (PrestacaoContas)"]
+        M_Prod["producao.py & impacto.py & indicadores.py"]
         M_Rede["rede.py & usuario.py"]
     end
 

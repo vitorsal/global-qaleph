@@ -33,6 +33,15 @@
     <!-- Linha contextual de status / pendências -->
     <div class="pa-faltas" id="pa-faltas"></div>
 
+    <!-- Cabeçalho Global da Página -->
+    <div class="pa-header-row">
+        <div class="pa-header">
+            <h1>Plano de Ação e Metas</h1>
+            <p class="subt">Ações estratégicas, projetos vinculados e indicadores da Rede por Tema</p>
+        </div>
+        <div class="pa-page-header-acoes" id="pa-header-acoes"></div>
+    </div>
+
     <!-- Barra de Filtros Globais Centralizados no Topo -->
     <div class="pa-filtros-bar">
         <div class="pa-filtros">
@@ -121,6 +130,27 @@
             </div>
         </details>
     </section>
+    <!-- Modal de Formulário (Nova ação / Editar ação / Novo projeto / Editar tema) -->
+    <div id="pa-modal-form" class="pa-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pa-modal-form-titulo" hidden>
+        <div class="pa-modal-dialog pa-modal-form-dialog">
+            <div class="pa-modal-header">
+                <div class="pa-modal-title-group">
+                    <h3 id="pa-modal-form-titulo" class="pa-modal-title">Formulário</h3>
+                </div>
+                <button type="button" class="pa-modal-fechar" id="pa-modal-form-fechar" aria-label="Fechar">
+                    <i class="fi fi-rr-cross"></i>
+                </button>
+            </div>
+            <div class="pa-modal-body pa-modal-form-body" id="pa-modal-form-body"></div>
+            <div class="pa-modal-form-footer">
+                <button type="button" class="pa-btn-secundario" id="pa-modal-form-cancelar">Cancelar</button>
+                <button type="button" class="pa-btn-acao primario" id="pa-modal-form-salvar">
+                    <i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Gaveto de Justificativa Completa da Ação -->
     <div class="pa-modal-overlay" id="modal-justificativa" hidden>
         <div class="pa-modal-dialog" role="dialog" aria-labelledby="modal-just-titulo" aria-modal="true">

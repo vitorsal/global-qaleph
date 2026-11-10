@@ -85,8 +85,16 @@
     border: 1px solid var(--color-border, #e6e6e6);
     border-radius: 10px;
     overflow-x: auto;
+    overflow-y: auto;
+    /* max-height define o scroll container vertical — sem ele, overflow-y: auto
+       não limita a altura e o container cresce sem rolar, quebrando position: sticky. */
+    max-height: calc(100vh - 320px);
 }
-.rl-tabela { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+/* border-separate + border-spacing: 0 é semanticamente equivalente ao collapse
+   para borders aplicadas individualmente nas células, mas resolve o bug em que
+   z-index não é respeitado em células sticky de tabelas border-collapse: collapse
+   em alguns motores de renderização (Chrome/Edge). */
+.rl-tabela { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
 .rl-tabela thead th {
     text-align: left;
     padding: 11px 14px;
@@ -98,7 +106,7 @@
     background: var(--color-bg-alt, #fafafa);
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: 3; /* acima das linhas tbody sticky (z-index: 2) */
 }
 .rl-tabela td {
     padding: 11px 14px;
@@ -109,9 +117,23 @@
 /* A linha aberta tinha o mesmo fundo do hover: passado o mouse, nao dava para
    dizer qual das duas estava expandida. Tinta da cor primaria, que e' o que o
    portal ja' usa para "selecionado", e ela e o detalhe abaixo viram um bloco. */
-.rl-linha.rl-aberta { background: var(--color-primary-light, #2E7D3212); }
-.rl-linha.rl-aberta > td { border-bottom-color: transparent; }
-.rl-linha.rl-aberta > td:first-child { box-shadow: inset 3px 0 0 var(--uc-primary, #2E7D32); }
+/* Header do acordeon expandido: cinza neutro médio para sinalizar "selecionado" */
+.rl-linha.rl-aberta { background: #e8e8e8; }
+/* Sticky: a linha do acordeon fica fixada no topo do scroll container (.rl-tabela-wrap).
+   top: ~39px = altura do thead (11px padding × 2 + ~16px linha + 1px border-bottom).
+   Fundo sólido obrigatório: opacidade parcial não cobre conteúdo rolando por baixo. */
+.rl-linha.rl-aberta > td {
+    border-bottom-color: transparent;
+    position: sticky;
+    top: 39px;
+    z-index: 2;
+    background: #e8e8e8;
+    box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.12);
+}
+/* Acento lateral neutro combinado com a sombra de elevação sticky */
+.rl-linha.rl-aberta > td:first-child {
+    box-shadow: inset 3px 0 0 #94a3b8, 0 2px 6px -1px rgba(0, 0, 0, 0.12);
+}
 
 .rl-td-peca { display: flex; align-items: center; gap: 8px; }
 .rl-td-peca strong { display: block; font-weight: 600; }
@@ -149,24 +171,14 @@
 .rl-badge.rl-ok      { background: var(--cgt-ok-bg, #E8F5E9);     color: var(--cgt-ok-fg, #2E7D32); }
 .rl-badge.rl-alerta  { background: var(--cgt-alerta-bg, #FFF4E5); color: var(--cgt-alerta-fg, #B26A00); }
 .rl-badge.rl-danger  { background: var(--cgt-erro-bg, #FDECEA);   color: var(--cgt-erro-fg, #C62828); }
-.rl-badge.rl-neutro  { background: var(--cgt-neutro-bg, #EEF1F4); color: var(--cgt-neutro-fg, #555); }
+.rl-badge.rl-neutro  { background: #F1F5F9; color: #475569; }
 
-.rl-td-barra { min-width: 150px; white-space: nowrap; }
-.rl-barra {
-    display: inline-block;
-    width: 84px;
-    height: 7px;
-    border-radius: 999px;
-    background: var(--color-border, #eaeaea);
-    overflow: hidden;
-    vertical-align: middle;
-}
-.rl-barra-fill { display: block; height: 100%; border-radius: 999px; }
-.rl-barra-fill.rl-ok     { background: var(--color-positive, #2E7D32); }
-.rl-barra-fill.rl-alerta { background: var(--color-warning, #d97706); }
-.rl-barra-fill.rl-danger { background: var(--color-negative, #c0392b); }
-.rl-pct  { font-size: 12.5px; font-weight: 600; margin-left: 7px; }
-.rl-frac { font-size: 11.5px; color: var(--color-text-mid, #888); margin-left: 6px; }
+.rl-td-barra { min-width: 120px; white-space: nowrap; }
+.rl-pct-txt  { font-size: 13px; font-weight: 700; }
+.rl-pct-ok     { color: var(--color-positive, #2E7D32); }
+.rl-pct-alerta { color: var(--color-warning, #b45309); }
+.rl-pct-danger { color: var(--color-negative, #c0392b); }
+.rl-frac { font-size: 12px; color: var(--color-text-mid, #888); }
 
 .rl-td-acoes { white-space: nowrap; }
 .rl-btn {
@@ -199,20 +211,39 @@
 .rl-rodape code { font-size: 11.5px; }
 
 /* ---------- Detalhe expandido ---------- */
-.rl-detalhe > td { background: var(--color-bg-alt, #fbfbfb); padding: 16px 18px 20px; }
+.rl-detalhe > td {
+    background: #ffffff;
+    /* Padding apenas na borda externa — o scroll interno (det-corpo) tem o seu */
+    padding: 20px 22px 0;
+    border-left: 3px solid var(--color-border, #e0e0e0);
+    border-top: 2px solid #d4d4d4;
+}
+
+/* Wrapper com rolagem independente: isola o scroll da sub-tabela do scroll
+   principal, impedindo que a linha sticky do acordeon cubra os títulos dela. */
+.rl-det-corpo {
+    max-height: 48vh;
+    overflow-y: auto;
+    padding-bottom: 24px;
+    /* Permite que thead sticky funcione dentro deste scroll context */
+    position: relative;
+}
+
 .rl-det-cab {
     display: flex;
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
     font-size: 12.5px;
+    line-height: 1.55;
     color: var(--color-text-mid, #555);
-    margin-bottom: 8px;
+    margin-bottom: 12px;
 }
 .rl-det-quando { color: var(--color-text-mid, #777); }
 .rl-nota {
-    margin: 4px 0 10px;
+    margin: 4px 0 12px;
     font-size: 12.5px;
+    line-height: 1.55;
     color: var(--color-text-mid, #666);
     display: flex;
     align-items: baseline;
@@ -225,29 +256,70 @@
     text-transform: uppercase;
     letter-spacing: .04em;
     color: var(--color-text-mid, #888);
-    padding: 6px 10px;
+    padding: 10px 16px;
     border-bottom: 1px solid var(--color-border, #e6e6e6);
+    /* Sticky dentro do .rl-det-corpo — fundo sólido obrigatório */
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #ffffff;
 }
 .rl-det-tabela td {
-    padding: 8px 10px;
+    padding: 24px 16px;
     border-bottom: 1px solid var(--color-border, #f0f0f0);
-    vertical-align: top;
+    vertical-align: middle;
+    line-height: 1.6;
 }
+.rl-det-tabela tbody tr:last-child td { border-bottom: none; }
 .rl-det-num { font-weight: 600; white-space: nowrap; }
 .rl-docs { font-size: 11px; color: var(--color-text-mid, #888); margin-left: 8px; }
-.rl-faltando code {
-    display: inline-block;
-    background: var(--cgt-erro-bg, #FDECEA);
-    color: var(--cgt-erro-fg, #C62828);
-    border-radius: 5px;
-    padding: 1px 6px;
-    margin: 2px 3px 2px 0;
-    font-size: 11.5px;
+/* Chips agrupados com flex + gap para quebra de linha arejada */
+.rl-faltando {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 5px;
+    margin-top: 4px;
 }
-.rl-completo { color: var(--cgt-ok-fg, #2E7D32); font-size: 12px; }
+.rl-chip-campo {
+    display: inline-block;
+    background: #f4f4f5;
+    color: #3f3f46;
+    border: 1px solid #e4e4e7;
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.rl-completo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #047857;
+    font-size: 12px;
+    font-weight: 500;
+}
 .rl-det-onde { white-space: nowrap; }
 .rl-link { color: var(--cgt-link, #1565C0); text-decoration: none; font-weight: 600; }
 .rl-link:hover { text-decoration: underline; }
+.rl-link-onde {
+    color: #64748b;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    transition: color .15s, background .15s, border-color .15s;
+}
+.rl-link-onde:hover {
+    color: var(--uc-primary, #2E7D32);
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
 .rl-sem-tela { color: var(--color-text-mid, #999); font-size: 11.5px; }
 
 /* ---------- Meus pedidos ---------- */
@@ -272,6 +344,17 @@
 .rp-valor { font-weight: 600; white-space: nowrap; }
 /* O período são duas datas, e 26px estoura a caixa do KPI em telefone. */
 .rp-kpi-periodo { font-size: 15px !important; line-height: 1.5; }
+
+.rl-btn-pri {
+    background: #2e7d32;
+    border-color: #2e7d32;
+    color: #ffffff;
+}
+.rl-btn-pri:hover {
+    background: #1b5e20;
+    border-color: #1b5e20;
+    color: #ffffff;
+}
 
 .rl-btn[disabled] {
     opacity: .45;
@@ -553,11 +636,11 @@
 .rl-cp-pct-badge {
     font-size: 24px;
     font-weight: 800;
-    color: #059669;
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    padding: 4px 12px;
-    border-radius: 8px;
+    color: var(--color-text, #0f172a);
+    background: transparent;
+    border: none;
+    padding: 0;
+    border-radius: 0;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
@@ -574,7 +657,7 @@
 
 .rl-cp-barra-fill {
     height: 100%;
-    background: linear-gradient(90deg, #10b981, #059669);
+    background: #94a3b8;
     border-radius: 999px;
     transition: width 0.4s ease;
 }
@@ -591,21 +674,17 @@
 
 .rl-cp-meta-tag {
     font-size: 11.5px;
-    font-weight: 600;
-    color: #047857;
-    background: #ecfdf5;
-    padding: 2px 8px;
-    border-radius: 6px;
+    font-weight: 500;
+    color: var(--color-text-mid, #64748b);
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
     display: inline-flex;
     align-items: center;
     gap: 5px;
 }
 
-/* Card 2: Alerta Próximo Marco */
-.rl-card-marco-alerta {
-    border-left: 4px solid #2563eb;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-}
+/* Card 2: Alerta Próximo Marco — sem acento lateral; borda neutra uniforme herdada da regra base */
 
 .rl-ma-topo {
     display: flex;
@@ -620,8 +699,8 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #1d4ed8;
-    background: #eff6ff;
+    color: #15803d;
+    background: #ecfdf5;
     padding: 3px 9px;
     border-radius: 6px;
     display: inline-flex;
@@ -675,14 +754,14 @@
 }
 
 .rl-ma-data strong {
-    color: #1d4ed8;
+    color: #2e7d32;
     font-weight: 700;
 }
 
 .rl-ma-btn-acao {
-    border: 1px solid #bfdbfe;
+    border: 1px solid #bbf7d0;
     background: #ffffff;
-    color: #1d4ed8;
+    color: #2e7d32;
     font-size: 12px;
     font-weight: 600;
     padding: 5px 12px;
@@ -695,8 +774,8 @@
 }
 
 .rl-ma-btn-acao:hover {
-    background: #eff6ff;
-    border-color: #93c5fd;
+    background: #f0fdf4;
+    border-color: #86efac;
 }
 
 /* Container de Abas */
@@ -711,60 +790,66 @@
 .rl-tabs-toolbar {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-end;
     flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 16px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--color-border-light, #f1f5f9);
+    border-bottom: 1px solid #e2e8f0;
 }
 
 .rl-tabs-nav {
     display: flex;
-    gap: 8px;
+    gap: 0;
     flex-wrap: wrap;
 }
 
 .rl-tab-btn {
-    border: 1px solid var(--color-border, #cbd5e1);
-    background: var(--color-bg, #ffffff);
-    color: var(--color-text-mid, #475569);
-    padding: 8px 14px;
-    border-radius: 8px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #64748b;
+    padding: 10px 16px;
+    margin-bottom: -1px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    transition: all 0.2s ease;
+    transition: color 0.15s, border-color 0.15s;
+    border-radius: 0;
 }
 
 .rl-tab-btn:hover {
-    background: #f8fafc;
-    border-color: #94a3b8;
     color: #1e293b;
+    border-bottom-color: #cbd5e1;
+    background: transparent;
 }
 
 .rl-tab-btn.active {
-    background: #2563eb;
-    border-color: #2563eb;
-    color: #ffffff;
-    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+    color: #2e7d32;
+    font-weight: 700;
+    border-bottom-color: #2e7d32;
+    background: transparent;
+    box-shadow: none;
 }
 
 .rl-tab-count {
-    background: rgba(0, 0, 0, 0.08);
-    color: inherit;
+    background: #f1f5f9;
+    color: #64748b;
     font-size: 11px;
-    font-weight: 700;
-    padding: 2px 7px;
+    font-weight: 600;
+    padding: 1px 6px;
     border-radius: 999px;
 }
 
 .rl-tab-btn.active .rl-tab-count {
-    background: rgba(255, 255, 255, 0.25);
-    color: #ffffff;
+    background: #e8f5e9;
+    color: #2e7d32;
+}
+
+.rl-toolbar-acoes {
+    padding-bottom: 10px;
 }
 
 .rl-toolbar-acoes {
@@ -861,9 +946,9 @@
 }
 
 .rl-btn-previa:hover {
-    background: #eff6ff;
-    border-color: #93c5fd;
-    color: #1d4ed8;
+    background: #f0fdf4;
+    border-color: #86efac;
+    color: #2e7d32;
 }
 
 /* Modal de Prévia */
@@ -927,8 +1012,8 @@
     width: 36px;
     height: 36px;
     border-radius: 8px;
-    background: #eff6ff;
-    color: #2563eb;
+    background: #ecfdf5;
+    color: #2e7d32;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -979,6 +1064,214 @@
     padding: 14px 20px;
     border-top: 1px solid #e2e8f0;
     background: #f8fafc;
+}
+
+/* ---------- Cabeçalho unificado do card "Documentos comprobatórios" ---------- */
+/* Oculta o cabeçalho gerado pelo CGT_TABELA dentro do conteúdo:
+   o cabeçalho do card (rl-docs-cab) já contém título e botão Cadastrar. */
+#rl-documentos-conteudo .tb-cab {
+    display: none;
+}
+
+.rl-docs-cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+.rl-docs-cab-esq {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.rl-docs-cab-icone {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #f0fdf4;
+    color: var(--uc-primary, #2E7D32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+}
+.rl-docs-cab-titulo {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+    line-height: 1.3;
+}
+.rl-docs-cab-sub {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--color-text-mid, #64748b);
+    line-height: 1.4;
+}
+#rl-docs-contador {
+    font-weight: 600;
+    color: var(--color-text-mid, #475569);
+}
+.rl-docs-btn-slot {
+    flex-shrink: 0;
+}
+/* Botão "+ Cadastrar" no cabeçalho do card */
+.rl-btn-cad-docs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    background: var(--uc-primary, #2E7D32);
+    color: #ffffff;
+    border: 1px solid var(--uc-primary-dark, #1b5e20);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, border-color .15s;
+}
+.rl-btn-cad-docs:hover {
+    background: var(--uc-primary-dark, #1b5e20);
+}
+.rl-btn-cad-docs i {
+    font-size: 12px;
+}
+
+/* Modal de Documentos Comprobatórios */
+.rl-modal-docs-card {
+    max-width: 760px;
+}
+.rl-modal-docs-corpo {
+    padding: 20px 24px;
+}
+
+/* Formulário sem borda/padding próprios — o modal já provê o container */
+.rl-modal-docs-corpo .fc-bloco {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+}
+.rl-modal-docs-corpo .fc-bloco > summary {
+    display: none !important;
+}
+.rl-modal-docs-corpo .fc-form {
+    margin: 0 !important;
+}
+
+/* Grid de 2 colunas responsivo para os campos do formulário */
+.rl-modal-docs-corpo .fc-grade {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+    gap: 16px 20px !important;
+}
+
+/* Rótulos legíveis com tamanho e cor definidos */
+.rl-modal-docs-corpo .fc-rot {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-mid, #475569);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    margin-bottom: 5px;
+}
+
+/* Campos com borda neutra e foco na cor institucional */
+.rl-modal-docs-corpo input:not([type="file"]),
+.rl-modal-docs-corpo select,
+.rl-modal-docs-corpo textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 7px;
+    background: var(--color-bg-card, #fff);
+    color: var(--color-text, #1e293b);
+    font-size: 13.5px;
+    line-height: 1.4;
+    transition: border-color .15s, box-shadow .15s;
+    box-sizing: border-box;
+}
+.rl-modal-docs-corpo input:not([type="file"]):focus,
+.rl-modal-docs-corpo select:focus,
+.rl-modal-docs-corpo textarea:focus {
+    outline: none;
+    border-color: var(--uc-primary, #2E7D32);
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.12);
+}
+
+/* Input de arquivo: bordas tracejadas destacando a área de upload */
+.rl-modal-docs-corpo input[type="file"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px dashed var(--color-border, #cbd5e1);
+    border-radius: 7px;
+    background: var(--color-bg-alt, #f8fafc);
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--color-text-mid, #64748b);
+    box-sizing: border-box;
+}
+.rl-modal-docs-corpo input[type="file"]:hover {
+    border-color: var(--uc-primary, #2E7D32);
+    background: #f0fdf4;
+}
+
+/* Ações do formulário alinhadas à direita no rodapé */
+.rl-modal-docs-corpo .mb-acoes {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-top: 20px !important;
+    padding-top: 14px !important;
+    border-top: 1px solid var(--color-border, #e2e8f0) !important;
+}
+
+/* Botão primário — verde institucional */
+.rl-modal-docs-corpo .mb-btn-primario {
+    background: var(--uc-primary, #2E7D32) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--uc-primary-dark, #1b5e20) !important;
+    border-radius: 8px !important;
+    padding: 0 18px !important;
+    height: 36px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    transition: background .15s, border-color .15s !important;
+}
+.rl-modal-docs-corpo .mb-btn-primario:hover {
+    background: var(--uc-primary-dark, #1b5e20) !important;
+}
+
+/* Botão secundário — neutro */
+.rl-modal-docs-corpo .mb-btn-secundario {
+    background: var(--color-bg-card, #fff) !important;
+    color: var(--color-text, #1e293b) !important;
+    border: 1px solid var(--color-border, #cbd5e1) !important;
+    border-radius: 8px !important;
+    padding: 0 16px !important;
+    height: 36px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    transition: border-color .15s, background .15s !important;
+}
+.rl-modal-docs-corpo .mb-btn-secundario:hover {
+    border-color: var(--color-text-mid, #64748b) !important;
+    background: var(--color-bg-alt, #f8fafc) !important;
 }
 
 .rl-imp-badge {
@@ -1167,7 +1460,7 @@
 }
 
 .btn-detalhes-ped:hover {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border-color: #93c5fd;
+    background: #f0fdf4;
+    color: #2e7d32;
+    border-color: #86efac;
 }

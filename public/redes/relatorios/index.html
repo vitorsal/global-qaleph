@@ -43,10 +43,8 @@
             <div class="rl-card-progresso">
                 <div class="rl-cp-topo">
                     <div class="rl-cp-tit-wrap">
-                        <span class="rl-cp-icon"><i class="fi fi-rr-shield-check"></i></span>
                         <div>
                             <h3 class="rl-cp-titulo">Progresso Global de Conformidade</h3>
-                            <p class="rl-cp-sub">Preenchimento dos dados exigidos nas coleções da Rede</p>
                         </div>
                     </div>
                     <div class="rl-cp-pct-badge" id="rl-global-pct-badge">38%</div>
@@ -68,7 +66,6 @@
                 </div>
                 <div class="rl-ma-conteudo">
                     <h3 class="rl-ma-titulo" id="rl-marco-titulo">Relatório Anual de Monitoramento (Ano 1)</h3>
-                    <p class="rl-ma-desc" id="rl-marco-desc">Submissão institucional obrigatória à CAPES ao término do primeiro ano de execução da rede.</p>
                 </div>
                 <div class="rl-ma-rodape">
                     <div class="rl-ma-data">
@@ -161,14 +158,17 @@
 
                 <!-- Bloco: Documentos comprobatórios -->
                 <section class="tl-secao tl-card rl-secao-comprovacao" id="rl-comp-documentos">
-                    <div class="tb-cab">
-                        <div class="tb-cab-tit">
-                            <span class="coop-card-tag"><i class="fi fi-rr-folder-open"></i> Dossiê Documental</span>
-                            <h3 style="margin: 4px 0 0; font-size: 16px; font-weight: 700;">Documentos comprobatórios</h3>
-                            <p style="margin: 2px 0 0; font-size: 12.5px; color: var(--color-text-mid, #64748b);">Registro dos comprovantes oficiais por etapa e entrega da Rede</p>
+                    <div class="rl-docs-cab">
+                        <div class="rl-docs-cab-esq">
+                            <span class="rl-docs-cab-icone"><i class="fi fi-rr-folder-open" aria-hidden="true"></i></span>
+                            <div>
+                                <h3 class="rl-docs-cab-titulo">Documentos comprobatórios</h3>
+                                <p class="rl-docs-cab-sub">Comprovantes oficiais por etapa e entrega da Rede · <span id="rl-docs-contador">0 registros</span></p>
+                            </div>
                         </div>
+                        <div id="rl-docs-btn-slot" class="rl-docs-btn-slot"></div>
                     </div>
-                    <div id="rl-documentos-conteudo" style="margin-top: 12px;"></div>
+                    <div id="rl-documentos-conteudo"></div>
                 </section>
             </div>
         </div>
@@ -258,6 +258,27 @@
 
 <!-- Container de impressão/PDF da peça (demais elementos ocultos no print) -->
 <div id="rl-impressao" aria-hidden="true"></div>
+
+<!-- Modal de Cadastro de Documento Comprobatório -->
+<div id="rl-modal-docs" class="rl-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rl-modal-docs-titulo">
+    <div class="rl-modal-card rl-modal-docs-card">
+        <div class="rl-modal-header">
+            <div class="rl-modal-titulo-wrap">
+                <span class="rl-modal-icon"><i class="fi fi-rr-folder-open"></i></span>
+                <div>
+                    <h3 id="rl-modal-docs-titulo" class="rl-modal-titulo">Cadastrar Documento Comprobatório</h3>
+                    <p class="rl-modal-sub">Registro de comprovante oficial para o dossiê da Rede</p>
+                </div>
+            </div>
+            <button type="button" class="rl-modal-btn-fechar" id="rl-modal-docs-btn-fechar" aria-label="Fechar">
+                <i class="fi fi-rr-cross"></i>
+            </button>
+        </div>
+        <div class="rl-modal-body rl-modal-docs-corpo" id="rl-modal-docs-corpo">
+            <!-- CGT_FORM renderizado aqui -->
+        </div>
+    </div>
+</div>
 
 <script defer src="/assets/js/controllers/relatorios.js?v=2"></script>
 </body>

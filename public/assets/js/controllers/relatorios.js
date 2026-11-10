@@ -656,15 +656,90 @@
             + '<tbody>' + linhas + '</tbody></table></div>';
     }
 
+    // ── Modal de Documentos Comprobatórios ──────────────────────────────────
+
+    // Ordem dos campos no modal: col1 = escopo/tipo/obrigatorio_para/data_envio/ies,
+    // col2 = vinculo_id/etapa/prazo/status/arquivo — conforme layout de 2 colunas.
+    const DOCS_ORDEM_MODAL = ['escopo', 'vinculo_id', 'tipo', 'etapa', 'obrigatorio_para', 'prazo', 'data_envio', 'status', 'ies', 'arquivo'];
+
+    function abrirModalDocumento(doc, cadastro) {
+        const overlay = document.getElementById('rl-modal-docs');
+        const corpo = document.getElementById('rl-modal-docs-corpo');
+        const tit = document.getElementById('rl-modal-docs-titulo');
+        if (!overlay || !corpo) return;
+
+        tit.textContent = doc ? 'Editar Documento Comprobatório' : 'Cadastrar Documento Comprobatório';
+        corpo.innerHTML = '';
+
+        // Reordena campos conforme o layout de 2 colunas especificado.
+        const campos = cadastro.campos ? [...cadastro.campos].sort((a, b) => {
+            const ia = DOCS_ORDEM_MODAL.indexOf(a.nome);
+            const ib = DOCS_ORDEM_MODAL.indexOf(b.nome);
+            if (ia === -1 && ib === -1) return 0;
+            if (ia === -1) return 1;
+            if (ib === -1) return -1;
+            return ia - ib;
+        }) : [];
+
+        window.CGT_FORM.render(corpo, {
+            colecao: cadastro.colecao || 'documentos',
+            id: doc ? doc.id : undefined,
+            valores: doc || undefined,
+            titulo: doc ? 'Editar documento' : 'Salvar Documento',
+            campos,
+            principais: cadastro.principais,
+            fixos: cadastro.fixos,
+            aberto: true,
+            aoSalvar: async () => {
+                fecharModalDocumento();
+                await carregarTudo();
+                render();
+            },
+            aoCancelar: () => fecharModalDocumento(),
+        });
+
+        // Ajusta rótulos dos botões de ação do formulário para o contexto do modal
+        const btnSalvar = corpo.querySelector('.mb-btn-primario[type="submit"]');
+        if (btnSalvar) btnSalvar.textContent = doc ? 'Salvar alterações' : 'Salvar Documento';
+
+        overlay.classList.add('active');
+        overlay.removeAttribute('hidden');
+        document.body.style.overflow = 'hidden';
+
+        const primeiro = corpo.querySelector('input, select, textarea');
+        if (primeiro) setTimeout(() => primeiro.focus({ preventScroll: true }), 60);
+    }
+
+    function fecharModalDocumento() {
+        const overlay = document.getElementById('rl-modal-docs');
+        if (!overlay) return;
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+        // limpa o formulário após a transição de saída
+        setTimeout(() => {
+            const corpo = document.getElementById('rl-modal-docs-corpo');
+            if (corpo) corpo.innerHTML = '';
+        }, 220);
+    }
+
     function renderDocumentosComprobatorios() {
         const host = document.getElementById('rl-documentos-conteudo');
         if (!host) return;
+
+        const docs = estado.dados.documentos || [];
+
+        // Atualiza contador no cabeçalho do card
+        const elContador = document.getElementById('rl-docs-contador');
+        if (elContador) {
+            elContador.textContent = docs.length === 1 ? '1 registro' : docs.length + ' registros';
+        }
 
         if (window.CGT_TABELA && typeof window.CGT_TABELA.render === 'function') {
             window.CGT_TABELA.render(host, {
                 colecao: 'documentos',
                 titulo: 'Documentos comprobatórios',
                 vazioDica: 'um comprovante por entrega, com o prazo dela',
+                abrirModal: abrirModalDocumento,
                 colunas: [
                     { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
                     { campo: 'escopo', label: 'Escopo', tipo: 'badge' },
@@ -675,13 +750,31 @@
                     { campo: 'status', label: 'Status', tipo: 'badge' },
                     { campo: 'arquivo', label: 'Arquivo', tipo: 'link' },
                 ],
-                docs: estado.dados.documentos || [],
+                docs,
                 sessao: estado.sessao,
                 aoSalvar: async () => {
                     await carregarTudo();
                     render();
                 },
             });
+
+            // Injeta botão no slot do cabeçalho do card, delegando ao botão gerado
+            // pelo CGT_TABELA para que a lógica do cadastro (escopo, fixos) seja
+            // resolvida pelo tabela.js e não duplicada aqui.
+            const btnGerado = host.querySelector('[data-cadastro]');
+            const slot = document.getElementById('rl-docs-btn-slot');
+            if (slot && btnGerado) {
+                // Mantém apenas um botão no slot mesmo em re-renders
+                if (!slot.querySelector('.rl-btn-cad-docs')) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'rl-btn-cad-docs';
+                    btn.setAttribute('aria-haspopup', 'dialog');
+                    btn.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar';
+                    btn.addEventListener('click', () => btnGerado.click());
+                    slot.appendChild(btn);
+                }
+            }
         } else {
             const docs = estado.dados.documentos || [];
             if (!docs.length) {
@@ -795,27 +888,10 @@
         }
     }
 
-    function badgeCompletude(pct) {
-        if (pct > 80) {
-            return '<span class="rl-badge-comp rl-badge-verde" title="Completude superior a 80% — em conformidade">'
-                + '<i class="fi fi-rr-check" aria-hidden="true"></i> ' + pct + '% · Concluído</span>';
-        } else if (pct >= 40) {
-            return '<span class="rl-badge-comp rl-badge-laranja" title="Completude intermediária (40% a 79%) — em andamento">'
-                + '<i class="fi fi-rr-time-forward" aria-hidden="true"></i> ' + pct + '% · Em andamento</span>';
-        } else {
-            return '<span class="rl-badge-comp rl-badge-vermelho" title="Completude inferior a 40% — inicial">'
-                + '<i class="fi fi-rr-exclamation" aria-hidden="true"></i> ' + pct + '% · Inicial</span>';
-        }
-    }
-
-    function barra(pct) {
-        const cor = pct > 80 ? 'ok' : pct >= 40 ? 'alerta' : 'danger';
-        return '<div class="rl-comp-container">'
-             + badgeCompletude(pct)
-             + '<div class="rl-barra" role="img" aria-label="' + pct + '% completo">'
-             + '<span class="rl-barra-fill rl-' + cor + '" style="width:' + pct + '%"></span>'
-             + '</div>'
-             + '</div>';
+    function barra(pct, atendidos, exigidos) {
+        const cor = pct > 80 ? 'rl-pct-ok' : pct >= 40 ? 'rl-pct-alerta' : 'rl-pct-danger';
+        return '<span class="rl-pct-txt ' + cor + '">' + pct + '%</span>'
+             + '<span class="rl-frac"> · ' + atendidos + '/' + exigidos + '</span>';
     }
 
     function chaveDaLinha(l) {
@@ -852,8 +928,7 @@
           + '<td class="rl-td-prazo">' + prazo + '</td>'
           + '<td class="rl-td-sit"><span class="rl-badge rl-' + l.situacao.classe + '">'
             + esc(l.situacao.label) + '</span></td>'
-          + '<td class="rl-td-barra">' + barra(l.aval.pct)
-            + '<span class="rl-frac">' + l.aval.atendidos + '/' + l.aval.exigidos + '</span></td>'
+          + '<td class="rl-td-barra">' + barra(l.aval.pct, l.aval.atendidos, l.aval.exigidos) + '</td>'
           + '<td class="rl-td-acoes">'
             + '<div class="rl-acoes-grupo">'
               + '<button type="button" class="rl-btn-previa" data-previa="' + i + '" title="Prévia do Comprovante">'
@@ -882,17 +957,159 @@
         + (aberta ? detalheHTML(l) : '');
     }
 
+    const LABEL_CAMPO = {
+        acesso_aberto: 'Acesso Aberto', afastamentos: 'Afastamentos',
+        afastamentos_coordenador: 'Afastamentos do Coordenador',
+        alocacao_instancia: 'Alocação na Instância', ambito: 'Âmbito',
+        analise: 'Análise', ano: 'Ano', ano_referencia: 'Ano de Referência',
+        aprovado: 'Aprovado', arquivo: 'Arquivo', arquivo_ata: 'Arquivo da Ata',
+        atualizado_em: 'Atualizado em', auxilio: 'Auxílio',
+        beneficiados_cotutela: 'Beneficiados — Cotutela',
+        beneficiados_dupla_titulacao: 'Beneficiados — Dupla Titulação',
+        beneficiarios: 'Beneficiários', beneficios: 'Benefícios',
+        bolsas: 'Bolsas', bolsas_cotas: 'Bolsas — Cotas',
+        canais_divulgacao: 'Canais de Divulgação', canal: 'Canal',
+        carga_horaria: 'Carga Horária', cargo: 'Cargo',
+        cartao_pesquisa: 'Cartão de Pesquisa', cita_capes: 'Cita CAPES',
+        cnpj: 'CNPJ', coautoria: 'Coautoria', comprovacao: 'Comprovação',
+        comprovante_despesa: 'Comprovante de Despesa',
+        comprovante_viagem: 'Comprovante de Viagem',
+        comunicacao: 'Comunicação', comunicacao_ppgs: 'Comunicação com PPGs',
+        contraparte: 'Contraparte', contrapartidas: 'Contrapartidas',
+        controle_monitoramento: 'Controle e Monitoramento',
+        convenios: 'Convênios', coordenador: 'Coordenador',
+        criterios_inelegibilidade: 'Critérios de Inelegibilidade',
+        criterios_merito: 'Critérios de Mérito',
+        cronograma_desembolso: 'Cronograma de Desembolso',
+        curriculo_internacional: 'Currículo Internacional',
+        curriculo_lingua_estrangeira: 'Currículo em Língua Estrangeira',
+        custo: 'Custo', data: 'Data', data_assinatura: 'Data de Assinatura',
+        data_comunicacao_capes: 'Data de Comunicação à CAPES',
+        data_deposito: 'Data de Depósito', data_despesa: 'Data da Despesa',
+        data_envio: 'Data de Envio', data_envio_capes: 'Data de Envio à CAPES',
+        data_fim: 'Data de Fim', data_indicacao: 'Data de Indicação',
+        data_inicio: 'Data de Início', data_publicacao: 'Data de Publicação',
+        data_retorno_brasil: 'Data de Retorno ao Brasil',
+        declaracao_ausencia_parentesco: 'Declaração de Ausência de Parentesco',
+        declaracao_veracidade: 'Declaração de Veracidade',
+        deliberacoes: 'Deliberações', descricao: 'Descrição',
+        despesas: 'Despesas', destaque_impacto: 'Destaque de Impacto',
+        destaque_impacto_sociedade: 'Destaque de Impacto na Sociedade',
+        destino: 'Destino', devolucao_gru: 'Devolução via GRU',
+        dias: 'Dias', diligencias: 'Diligências',
+        dimensoes: 'Dimensões', dimensoes_baseline: 'Dimensões — Linha de Base',
+        discentes_matriculados: 'Discentes Matriculados',
+        documentos: 'Documentos', doi: 'DOI',
+        editais_internos: 'Editais Internos', ementa_resumo: 'Ementa / Resumo',
+        encerramento: 'Encerramento', entregaveis_previstos: 'Entregáveis Previstos',
+        escopo: 'Escopo', estrategias: 'Estratégias', etapa: 'Etapa',
+        evento_coordenacao: 'Evento de Coordenação', evidencia: 'Evidência',
+        executado: 'Executado', exercicio: 'Exercício',
+        faixa_socioeconomica: 'Faixa Socioeconômica', fap: 'FAP', faps: 'FAPs',
+        favorecido: 'Favorecido', fim: 'Fim',
+        finalidade: 'Finalidade', foco: 'Foco', fomento: 'Fomento',
+        fonte: 'Fonte', fonte_recurso: 'Fonte do Recurso',
+        forma_pagamento: 'Forma de Pagamento', formato: 'Formato',
+        genero: 'Gênero', governanca_institucional: 'Governança Institucional',
+        grandes_areas: 'Grandes Áreas',
+        idioma: 'Idioma', idiomas: 'Idiomas', ies: 'IES',
+        ies_anfitria: 'IES Anfitriã', ies_beneficiaria: 'IES Beneficiária',
+        ies_coordenadora: 'IES Coordenadora', ies_emissora: 'IES Emissora',
+        ies_participantes: 'IES Participantes', ies_tema: 'IES do Tema',
+        impacto: 'Impacto', impactos_obtidos_esperados: 'Impactos Obtidos / Esperados',
+        indicadores_evolucao: 'Evolução dos Indicadores',
+        infraestrutura: 'Infraestrutura', inicio: 'Início',
+        instancia: 'Instância', instituicao: 'Instituição',
+        instituicao_destino: 'Instituição de Destino',
+        instrumento_repasse: 'Instrumento de Repasse',
+        integracao_sociedade_civil: 'Integração com a Sociedade Civil',
+        intersticio: 'Interstício', itens_fomentados: 'Itens Fomentados',
+        justificativa: 'Justificativa',
+        justificativa_composicao_rede: 'Justificativa da Composição da Rede',
+        justificativa_nao_execucao: 'Justificativa de Não Execução',
+        lattes_id: 'ID Lattes', licenciamento: 'Licenciamento', link: 'Link',
+        mandato: 'Mandato', meta: 'Meta', mitigacao: 'Mitigação',
+        modalidade: 'Modalidade', moeda: 'Moeda', motivo: 'Motivo',
+        municipio: 'Município', natureza_despesa: 'Natureza da Despesa',
+        natureza_juridica: 'Natureza Jurídica', nivel: 'Nível',
+        nivel_formacao: 'Nível de Formação', nome: 'Nome',
+        nome_completo: 'Nome Completo', nome_organizacao: 'Nome da Organização',
+        numero: 'Número', numero_auxpe: 'Número AUXPE',
+        numero_comprovante: 'Número do Comprovante',
+        numero_deposito: 'Número de Depósito',
+        numero_processo: 'Número do Processo',
+        objetivos: 'Objetivos', ods: 'ODS', orcamento: 'Orçamento',
+        orcid_id: 'ORCID', pais: 'País', pais_destino: 'País de Destino',
+        paises_representados: 'Países Representados',
+        papeis: 'Papéis', papel: 'Papel', parcelas: 'Parcelas',
+        parecer_capes: 'Parecer CAPES', pauta: 'Pauta', pcd: 'PCD', pdi: 'PDI',
+        percentual_metas_cumpridas: 'Percentual de Metas Cumpridas',
+        periodo: 'Período', periodo_fim: 'Fim do Período',
+        periodo_inicio: 'Início do Período',
+        periodo_referencia: 'Período de Referência',
+        periodos_apurados: 'Períodos Apurados',
+        pesquisa_preco: 'Pesquisa de Preço',
+        plano_acao_pei: 'Plano de Ação (PEI)', planos: 'Planos',
+        politicas: 'Políticas', ppg: 'PPG', ppgs: 'PPGs',
+        prazo: 'Prazo', prazo_prestacao: 'Prazo de Prestação',
+        prazo_prestacao_contas: 'Prazo de Prestação de Contas',
+        presenca_internacional: 'Presença Internacional',
+        presenca_permanente: 'Presença Permanente',
+        prestacao: 'Prestação', prestacao_contas: 'Prestação de Contas',
+        prestacao_contas_anual: 'Prestação de Contas Anual',
+        prestacao_contas_final: 'Prestação de Contas Final',
+        primeira_reuniao: 'Primeira Reunião', probabilidade: 'Probabilidade',
+        producao_cientifica: 'Produção Científica', progresso: 'Progresso',
+        projeto: 'Projeto', projetos: 'Projetos',
+        propriedade_intelectual: 'Propriedade Intelectual',
+        prorrogacao: 'Prorrogação', protocolo_sei: 'Protocolo SEI',
+        publico_estimado: 'Público Estimado', publico_internacional: 'Público Internacional',
+        quantidade: 'Quantidade', raca_cor: 'Raça / Cor',
+        recursos: 'Recursos', rede_nome: 'Nome da Rede',
+        reduz_assimetrias: 'Reduz Assimetrias', regiao: 'Região',
+        registro: 'Registro', rendimentos_aplicacao: 'Rendimentos de Aplicação',
+        repasses: 'Repasses',
+        responsabilidades_comite_administrativo: 'Responsabilidades do Comitê Administrativo',
+        responsabilidades_comite_gestor: 'Responsabilidades do Comitê Gestor',
+        responsavel: 'Responsável', resultado: 'Resultado', resultados: 'Resultados',
+        resultados_obtidos_esperados: 'Resultados Obtidos / Esperados',
+        revisado_em: 'Revisado em', riscos: 'Riscos', rubrica: 'Rubrica',
+        sentido: 'Sentido', sigla: 'Sigla', situacao: 'Situação',
+        solicitado: 'Solicitado', status: 'Status', subtipo: 'Subtipo',
+        subtipo_despesa: 'Subtipo de Despesa',
+        tecnico_capes: 'Técnico CAPES', tema: 'Tema', tipo: 'Tipo',
+        tipo_despesa: 'Tipo de Despesa', tipo_instrumento: 'Tipo de Instrumento',
+        tipo_parceiro: 'Tipo de Parceiro', titulares: 'Titulares',
+        titularidade: 'Titularidade', titulo: 'Título', traduzido: 'Traduzido',
+        transmissao_online: 'Transmissão Online', uf: 'UF',
+        unidade_alocacao: 'Unidade de Alocação', valor: 'Valor',
+        valor_empenhado: 'Valor Empenhado', valor_estimado: 'Valor Estimado',
+        valor_executado: 'Valor Executado', valor_mensal: 'Valor Mensal',
+        valor_original_aprovado: 'Valor Original Aprovado',
+        valor_repassado: 'Valor Repassado', valor_total: 'Valor Total',
+        vantagens_auferidas: 'Vantagens Auferidas',
+        veiculo_internacional: 'Veículo Internacional',
+        vigencia: 'Vigência', vigencia_fim: 'Data de Fim da Vigência',
+        vigencia_inicio: 'Data de Início da Vigência',
+        vinculo: 'Vínculo', vinculo_tipo: 'Tipo de Vínculo',
+    };
+
+    function labelCampo(chave) {
+        if (LABEL_CAMPO[chave]) return LABEL_CAMPO[chave];
+        return chave.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+
     function detalheHTML(l) {
         const linhas = [];
         l.aval.porColecao.forEach((c, colecao) => {
             const docs = (estado.dados[colecao] || []).length;
             const mod = MODULO[colecao];
             const onde = mod
-                ? '<a href="' + esc(mod) + '" class="rl-link">abrir</a>'
+                ? '<a href="' + esc(mod) + '" class="rl-link-onde">Ir para preenchimento <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>'
                 : '<span class="rl-sem-tela">sem tela — importe ou cadastre direto</span>';
             const falta = c.faltando.length
-                ? '<div class="rl-faltando">' + c.faltando.map(f => '<code>' + esc(f) + '</code>').join(' ') + '</div>'
-                : '<div class="rl-completo">tudo que a peça exige está preenchido</div>';
+                ? '<div class="rl-faltando">' + c.faltando.map(f => '<span class="rl-chip-campo" title="' + esc(f) + '">' + esc(labelCampo(f)) + '</span>').join(' ') + '</div>'
+                : '<div class="rl-completo"><i class="fi fi-rr-check" aria-hidden="true"></i> ' + c.ok + '/' + c.total + ' — tudo preenchido</div>';
             // O nome da coleção pelo que ela é, não pela chave. As chaves de
             // CAMPO abaixo ficam como estão: ali elas são o endereço exato do
             // que falta preencher, e não há rótulo humano para elas em lugar
@@ -921,10 +1138,14 @@
             + '<div class="rl-det-quando">' + esc(l.peca.quando) + '</div>'
           + '</div>'
           + nota + heranca
-          + '<table class="rl-det-tabela">'
-            + '<thead><tr><th>coleção</th><th>campos</th><th>o que falta</th><th>onde preencher</th></tr></thead>'
-            + '<tbody>' + linhas.join('') + '</tbody>'
-          + '</table>'
+          /* rl-det-corpo isola o scroll da sub-tabela: thead sticky funciona
+             dentro deste container, sem conflitar com a linha sticky principal. */
+          + '<div class="rl-det-corpo">'
+            + '<table class="rl-det-tabela">'
+              + '<thead><tr><th>coleção</th><th>campos</th><th>o que falta</th><th>onde preencher</th></tr></thead>'
+              + '<tbody>' + linhas.join('') + '</tbody>'
+            + '</table>'
+          + '</div>'
         + '</td></tr>';
     }
 
@@ -969,11 +1190,10 @@
         const rodape = document.getElementById('rl-rodape');
         if (rodape) {
             const v = estado.vigencia;
-            rodape.innerHTML = visiveis.length + ' de ' + estado.linhas.length + ' peça(s)'
-                + (v
-                    ? ' · vigência ' + esc(iso(v.inicio)) + (v.fim ? ' a ' + esc(iso(v.fim)) : '')
-                      + ' (de <code>' + esc(v.origem) + '</code>)'
-                    : ' · <strong>sem vigência cadastrada</strong> — os prazos não podem ser calculados');
+            const vigTxt = v
+                ? ' · Vigência da Rede: ' + esc(fmtDataBR(v.inicio)) + (v.fim ? ' a ' + esc(fmtDataBR(v.fim)) : '')
+                : ' · <strong>sem vigência cadastrada</strong> — os prazos não podem ser calculados';
+            rodape.innerHTML = 'Exibindo ' + visiveis.length + ' de ' + estado.linhas.length + ' peças' + vigTxt;
         }
         renderKpis();
     }
@@ -1639,6 +1859,21 @@
                 }
             });
         }
+
+        // Eventos do Modal de Documentos Comprobatórios
+        const btnFecharDocs = document.getElementById('rl-modal-docs-btn-fechar');
+        const modalDocs = document.getElementById('rl-modal-docs');
+        if (btnFecharDocs) btnFecharDocs.addEventListener('click', fecharModalDocumento);
+        if (modalDocs) {
+            modalDocs.addEventListener('click', e => {
+                if (e.target === modalDocs) fecharModalDocumento();
+            });
+        }
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && modalDocs && modalDocs.classList.contains('active')) {
+                fecharModalDocumento();
+            }
+        });
 
         // Eventos do Modal de Prévia
         const btnFecharPrevia = document.getElementById('rl-modal-btn-fechar');

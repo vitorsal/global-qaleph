@@ -117,6 +117,7 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 | `xlsx.js` | Utilitário de exportação de dados tabulares para planilhas `.xlsx`. | Nenhuma | `defer` |
 | `suporte.js` | Botão e modal flutuante de abertura de chamados de suporte técnico. | `db.js`, `gate.js` | `defer` |
 | `aviso-cookies.js` | Banner LGPD de consentimento de cookies essenciais. | Nenhuma | `defer` |
+| `painel-visuais.js` | Componentes de visualização do painel executivo (radar D1-D7, gráficos de orçamento, checklist Anexo II). | `db.js`, `dimensoes-taxonomia.js` | `defer` (controller) |
 
 ---
 

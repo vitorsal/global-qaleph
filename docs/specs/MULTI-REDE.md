@@ -1,137 +1,89 @@
-# Uma subárvore por cliente — registro de decisão
+# Isolamento multi-inquilino por `rede_id` — registro de decisão
 
-**Status: decidido e implementado.** Registro fechado em 2026-08-16, na
-separação da plataforma em repositório próprio.
+**Status: decidido e implementado.** Registro fechado em 2026-08-16 na
+migração para FastAPI + PostgreSQL.
 
-Este arquivo era uma proposta: descrevia a multi-rede como trabalho futuro e
-listava tarefas que hoje estão feitas. Quem o lesse agora sairia procurando
-`db.js` para prefixar caminho, `rede-context.js` para reescrever e um script de
-migração de dados que não tem o que migrar. Ele foi convertido em registro do
-que se decidiu e do que ficou de fato no código.
-
-Ele continua separado do `README.md` porque responde a uma pergunta que o README
-não faz: **por que subárvore por cliente, e não campo `rede` no documento nem um
-projeto Firebase por cliente**. A resposta muda decisões futuras — a de onboarding,
-a de exportação, a de exclusão por fim de contrato — e é a primeira coisa que
-alguém questiona ao chegar.
+Este arquivo responde uma pergunta que o README não faz: **por que isolamento
+por `rede_id` na tabela `colecoes_documentos`, e não banco separado por
+cliente nem schema separado**. A resposta muda decisões futuras — onboarding,
+exportação, exclusão por fim de contrato — e é a primeira coisa que alguém
+questiona ao chegar.
 
 ## A decisão
 
-O dado de cada cliente mora em `redes/{rede}/{colecao}/{doc}`. Nada de cliente
-mora na raiz do banco.
+O dado semi-estruturado de cada cliente mora em `colecoes_documentos` com
+`rede_id` obrigatório. Dados relacionais estruturados (usuários, membros, redes)
+ficam em tabelas próprias do PostgreSQL com `rede_id` como chave de partição
+lógica. Nada de cliente mora sem `rede_id`.
 
 ## As três formas, e por que só uma serve
 
-**1. Campo `rede` no documento** — `beneficiarios/{id}` com `rede: 'cliente1'`. Era
-o que o portal de origem fazia. Simples de implementar e inadequado para vender:
-o isolamento passa a depender de *toda* consulta lembrar do filtro e de *toda*
-regra checar o campo. Um `where` esquecido vaza dado de um cliente para outro.
-E "me manda tudo que é meu" e "apague tudo que é meu" viram varredura das 34
-coleções.
+**1. Sem partição** — todos os documentos numa tabela, filtro por `rede_id`
+opcional. Era o risco do modelo anterior (campo `rede` no documento Firestore).
+O isolamento depende de *toda* consulta lembrar do filtro. Um `WHERE` esquecido
+vaza dado de um cliente para outro.
 
-**2. Um projeto Firebase por cliente** — isolamento máximo, custo operacional
-multiplicado: N deploys, N conjuntos de regras, N credenciais. Só compensa se
-cada cliente for grande e exigir isolamento contratual forte.
+**2. Banco ou schema separado por cliente** — isolamento máximo, custo
+operacional multiplicado: N conexões, N conjuntos de migrações, N secrets.
+Só compensa se cada cliente for grande e exigir isolamento contratual forte de
+infraestrutura.
 
-**3. Subcoleção por rede** — `redes/{rede}/{colecao}/{doc}`. É a escolhida.
+**3. `rede_id` como chave de partição lógica** — é a escolhida.
 
-## Por que a subcoleção
+## Por que `rede_id` na mesma tabela
 
-O isolamento vira **estrutural, não disciplinar**: a regra casa no caminho, e o
-caminho não existe para quem não é membro. Não há consulta mal escrita que
-alcance a subárvore do vizinho, porque não há de onde puxar.
+O isolamento vira **estrutural, não disciplinar**: `rede_id` é coluna NOT NULL
+com restrição em nível de banco e validado pelo `security.py` antes de qualquer
+query. Não há query bem ou mal escrita que alcance dado de outro inquilino sem
+passar pelo token JWT, que carrega o `rede_id` do usuário autenticado.
 
 O resto vem junto:
 
-- **Exportar um cliente** é ler uma subárvore. **Apagar** é deletar uma
-  subárvore — LGPD e fim de contrato resolvidos sem varrer coleção por coleção.
-- **Custo por cliente** é mensurável.
-- Se um dia for preciso agregar entre redes (visão de fornecedor, não de
-  cliente), `collectionGroup` resolve — foi assim que a callable `minhasRedes`
-  descobre em que redes uma pessoa tem vínculo.
+- **Exportar um cliente** é uma query `WHERE rede_id = ?`. **Apagar** é um
+  `DELETE WHERE rede_id = ?` — LGPD e fim de contrato resolvidos sem varrer
+  tabela por tabela.
+- **Custo por cliente** é derivável de `COUNT(*) GROUP BY rede_id`.
+- Consultas transversais (visão de fornecedor) são queries normais com
+  `GROUP BY rede_id`, sem índice especial.
 
-O preço: consulta entre redes exige `collectionGroup` e índice próprio. Está
-pago, e o índice está declarado — ver a última seção, que é a parte perigosa
-deste documento.
+O preço: o schema da tabela `colecoes_documentos` é genérico (JSONB), então
+validação de campos é responsabilidade da camada de serviço em Python, não do
+banco.
 
-## O que foi feito
+## O que ficou no código
 
 | onde | o que ficou |
 |---|---|
-| `automacao/jobs/lib/contexto_db.py` | `col()` e `caminho()` resolvem `redes/{rede}/{colecao}`. `CGT_LAYOUT=por_rede` é o default; nenhum coletor escreve nome de coleção literal |
+| `app/core/security.py` | valida JWT, extrai `rede_id` e injeta no contexto de cada request; nenhum router faz query sem ele |
+| `app/routers/legacy_genericos.py` | CRUD REST unificado para coleções semi-estruturadas; valida coleção contra `COLECOES_VALIDAS` antes de qualquer operação |
 | `public/assets/js/rotas.js` | resolve a rede pelo **primeiro segmento** do caminho: `global.qaleph.com/{rede}/{modulo}`. Sem prefixo, sem `/rede-{nome}` |
-| `public/assets/js/db.js` | único ponto do frontend que sabe onde o dado mora; os módulos continuam pedindo `carregar('beneficiarios')` |
-| `public/assets/js/gate.js` | descobre o vínculo antes de qualquer consulta e mostra a tela certa a quem não tem. A área da rede deixou de ser pública |
-| `firestore.rules` | `match /redes/{rede}/...` com três níveis de autoridade: claim `plataforma`, `comite_administrativo` da rede, demais papéis |
-| `firebase.json` | uma linha de rewrite por módulo, com `/*/` no lugar da rede. Criar uma rede nova não mexe em infra |
-| `criarRede` (callable) | uma rede nasce por chamada da tela `/plataforma`, não por script na máquina de alguém |
-| migração de dados | **não houve, e não havia o que migrar** |
+| `public/assets/js/db.js` | único ponto do frontend que sabe qual `rede_id` usar; módulos pedem `carregar('beneficiarios')` sem saber o caminho |
+| `public/assets/js/gate.js` | descobre o vínculo antes de qualquer query e mostra a tela certa a quem não tem |
+| `app/routers/redes.py` | criação de rede via `/api/redes` pela tela `/plataforma`; nenhuma rede nasce por script |
+| migrações Alembic | `app/db/migrations/versions/` — toda alteração estrutural versionada; `rede_id` é NOT NULL em todas as tabelas de cliente |
 
-Sobre a última linha, porque ela contradiz a versão anterior deste arquivo: a
-proposta previa um script copiando `cgt_x/*` para `redes/{rede}/x/*`. Ele nunca
-foi escrito e não faz falta. Este repositório é um produto separado, com projeto
-Firebase próprio (`global-qaleph`), e o banco **nasceu vazio**. As coleções
-planas `cgt_*` são história do portal de origem; aqui elas nunca existiram.
+## Isolamento por coleção x tabela relacional
 
-Os coletores não precisaram de mudança nenhuma porque nenhum deles escreve o
-nome de uma coleção de cliente: todos passam por `col()`, e `automacao/jobs/lib/contexto_db.py` é
-o único arquivo que sabe onde o dado mora. As duas exceções são deliberadas e
-não são dado de cliente — `receitas_scraping` (`automacao/jobs/lib/receitas.py`) e
-`plataforma_fila_receitas` (`automacao/jobs/coletores/ppgs_urls.py`) são escritas direto na raiz, porque
-como raspar um domínio é conhecimento da plataforma e a receita escrita para um
-cliente serve o próximo.
+O sistema tem dois tipos de dado:
 
-## O que ainda é transição
+**Semi-estruturado** (`colecoes_documentos`): coleções como `beneficiarios`,
+`mobilidade`, `convenios`, `planos` etc. — conteúdo variável por coleção,
+consultado por `rede_id + colecao + doc_id`. O JSONB guarda o documento completo;
+a camada de serviço valida os campos obrigatórios conforme SCHEMA.md.
 
-**Dois modelos de vínculo convivem.** `membroDaRede()` em `firestore.rules`
-aceita o novo (`redes/{rede}/membros/{uid}.ativo`) e o legado
-(`usuarios/{uid}.authz_redes_ca_cg[]`, mantido por trigger). Ligar só o novo
-quebraria telas que ainda leem o modelo antigo. A desativação já vale para os
-dois: `vinculoNovoDesativado()` corta o caminho legado na hora, porque os campos
-`authz_*` são derivados por trigger e demoram a refletir.
+**Relacional** (tabelas próprias): `redes`, `usuarios`, `membros`, `arquivos`,
+`colecoes_documentos` em si. São entidades de plataforma com esquema fixo,
+índices próprios e relacionamentos declarados no Alembic.
 
-**Funções herdadas que avaliam `false` — mas não mais pelo motivo escrito.**
-`isBossOrAdmin()` e `membroLegado()` leem `users/` e `usuarios/`, e vieram
-intactas de propósito: reescrever regra de segurança sem necessidade é risco
-maior do que deixá-las negando.
+A separação é deliberada: juntar tudo em JSONB perderia integridade referencial
+nos relacionamentos de plataforma; juntar tudo em tabelas relacionais exigiria
+migração a cada novo campo de domínio.
 
-O comentário no topo de `firestore.rules` justifica isso dizendo que as duas
-coleções "não existem aqui". Para `users/` continua verdade; para `usuarios/`
-**não é mais**: `criarRede.ts` grava `usuarios/{uid}` como identidade global do
-primeiro administrador de cada rede. O `exists()` das duas funções passa a ser
-verdadeiro, e o que ainda as faz negar é outra coisa — `criarRede` escreve ali
-só `nome`, `email`, `cpf` e `criado_em`. Sem `role`, `isBossOrAdmin()` cai; sem
-`authz_redes_ca_cg`, `membroLegado()` cai.
+## Onboarding de rede
 
-Isso muda o que é perigoso mexer. Acrescentar um campo `role` a `usuarios/{uid}`
-— coisa que parece inofensiva num documento de identidade — ligaria
-`isBossOrAdmin()` para aquela pessoa em **todas** as redes de uma vez, porque
-`membroDaRede()` a inclui como terceira alternativa. Quem podar essas funções
-resolve o problema; quem só povoar o documento o cria.
+`POST /api/redes` cria o registro em `redes` e o primeiro membro com papel
+`comite_administrativo`. As coleções semi-estruturadas nascem no primeiro dado
+real — não há documentos-sentinela nem semeadura prévia.
 
-**Semeadura de coleção não existe, por decisão.** `criarRede` cria o documento
-da rede e o primeiro `comite_administrativo`, e para aí. Coleção vazia não
-existe no Firestore, e criar 34 documentos-sentinela numa transação é
-desperdício: as coleções nascem no primeiro dado real. Onboarding de rede é
-isto mais a carga inicial de metas (sem as quais o cálculo se recusa a
-gravar) e do diagnóstico.
-
-## O índice que não pode ser recriado do zero
-
-`firestore.indexes.json` **nunca esteve vazio**, e é o detalhe deste arquivo que
-mais custa caro se for ignorado.
-
-Hoje ele tem duas partes. Em `indexes`, seis índices compostos de consulta:
-`convenios`, `dimensoes` e `dimensoes_baseline`, cada um por `[ies, ordem]` e
-por `[tema, ordem]`. Em `fieldOverrides`, um override de `membros.uid` que
-inclui o escopo `COLLECTION_GROUP`. É dele que depende a callable `minhasRedes`,
-que responde "em que redes esta pessoa tem vínculo" — a pergunta que a raiz do
-domínio faz para saber para onde mandar quem acabou de entrar. Sem esse escopo o
-`collectionGroup('membros').where('uid', ...)` não tem índice, e sem o campo
-`uid` gravado dentro do documento a consulta nem seria possível: ID de documento
-não é filtrável entre coleções.
-
-Quem recriar o arquivo do zero, ou copiar de um documento que diga "não há
-índices compostos, o arquivo está vazio", derruba a porta de entrada em `/`. Não
-dá erro de deploy: a consulta é que passa a falhar, em produção, para todo mundo
-ao mesmo tempo.
+Carga inicial obrigatória após onboarding: metas dimensionais (sem as quais o
+cálculo de progresso recusa gravar) e o diagnóstico de cada IES.
