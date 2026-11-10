@@ -301,14 +301,20 @@ html.darkmode .pa-tema.expandido .pa-tema-head {
 }
 .pa-tema-tag {
     font-size: 10.5px;
-    font-weight: 700;
-    color: #fff;
-    background: var(--color-primary, #2E7D32);
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
     padding: 2px 7px;
     border-radius: 5px;
     text-transform: uppercase;
     letter-spacing: .05em;
     flex-shrink: 0;
+}
+html.darkmode .pa-tema-tag {
+    background: #1e293b;
+    color: #94a3b8;
+    border-color: #334155;
 }
 .pa-tema-titulo {
     font-size: 15px;
@@ -1316,14 +1322,7 @@ html.darkmode .pa-meta-bar { background: var(--color-border); }
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 18px;
-}
-.pa-tema-ies-rot {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--color-text-secondary, #64748b);
-    font-weight: 600;
+    margin-top: 28px;
 }
 .pa-tema-ies-chips {
     display: inline-flex;
@@ -2319,3 +2318,377 @@ html.darkmode .pa-ppg-tagbox:focus-within { border-color: #81c784; box-shadow: 0
 html.darkmode .pa-ppg-tag { background: rgba(129,199,132,0.15); color: #a5d6a7; }
 html.darkmode .pa-ppg-tag-rm { color: #a5d6a7; }
 html.darkmode .pa-ppg-input { color: #e2e8f0; }
+
+/* ============================================================
+   Refatoração UX — Barra de alinhamento compacta, cards limpos,
+   botão de edição ícone e tabela de indicadores flat.
+   ============================================================ */
+
+/* ---------- Grid de alinhamento — ODS e Políticas ---------- */
+.pa-align-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 24px;
+    background: #f8fafc;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 14px;
+    margin-bottom: 4px;
+}
+@media (max-width: 600px) {
+    .pa-align-grid { grid-template-columns: 1fr; gap: 14px 0; }
+}
+.pa-align-col {
+    display: flex;
+    flex-direction: column;
+}
+.pa-align-col-label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 7px;
+}
+.pa-align-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.pa-align-list-item {
+    font-size: 12px;
+    font-weight: 400;
+    color: #1e293b;
+    padding: 2.5px 0;
+    line-height: 1.55;
+}
+.pa-align-obj-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12px;
+    color: #1e293b;
+    margin-top: 10px;
+    margin-bottom: 14px;
+}
+.pa-align-obj-val {
+    font-size: 12px;
+    color: #334155;
+    line-height: 1.5;
+}
+html.darkmode .pa-align-grid {
+    background: rgba(30, 41, 59, 0.5);
+    border-color: var(--color-border, #334155);
+}
+html.darkmode .pa-align-col-label { color: #94a3b8; }
+html.darkmode .pa-align-list-item { color: #cbd5e1; }
+html.darkmode .pa-align-obj-row,
+html.darkmode .pa-align-obj-val { color: #cbd5e1; }
+
+/* ---------- Actions gap (overridden to 0 for grouped list below) ---------- */
+.pa-planos { gap: 0; }
+
+/* ---------- Botão editar — ícone compacto ---------- */
+.pa-plano-editar--icone {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+}
+
+/* ---------- Tabela flat de indicadores ---------- */
+.pa-indic-table {
+    display: flex;
+    flex-direction: column;
+    margin-top: 8px;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-background-secondary, #f8fafc);
+}
+html.darkmode .pa-indic-table { background: rgba(255,255,255,0.02); border-color: var(--color-border); }
+
+.pa-indic-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--color-border, #edf2f7);
+    font-size: 12px;
+    line-height: 1.45;
+}
+.pa-indic-row:last-child { border-bottom: none; }
+html.darkmode .pa-indic-row { border-bottom-color: rgba(255,255,255,0.06); }
+
+.pa-indic-status-icon {
+    font-size: 11px;
+    color: var(--color-primary, #2E7D32);
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 2px;
+}
+.pa-indic-status-icon--qual { color: var(--color-text-secondary, #94a3b8); }
+
+.pa-indic-nome {
+    font-weight: 500;
+    color: var(--color-text, #0f172a);
+    flex: 1 1 160px;
+    min-width: 0;
+}
+html.darkmode .pa-indic-nome { color: #e2e8f0; }
+
+.pa-indic-natureza {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 1px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    align-self: center;
+}
+.pa-indic-natureza--qual { background: #f1f5f9; color: #64748b; }
+html.darkmode .pa-indic-natureza { background: rgba(14,165,233,0.12); color: #38bdf8; }
+html.darkmode .pa-indic-natureza--qual { background: rgba(255,255,255,0.06); color: #94a3b8; }
+
+.pa-indic-valores {
+    font-size: 12px;
+    color: var(--color-text-secondary, #475569);
+    white-space: nowrap;
+}
+.pa-indic-val-atual { color: var(--color-primary, #2E7D32); font-weight: 700; }
+.pa-indic-seta { color: var(--color-text-secondary, #94a3b8); margin: 0 1px; }
+html.darkmode .pa-indic-valores { color: #94a3b8; }
+html.darkmode .pa-indic-val-atual { color: #81c784; }
+
+.pa-indic-meio {
+    font-size: 10.5px;
+    color: var(--color-text-secondary, #94a3b8);
+    flex-basis: 100%;
+    padding-left: 21px;
+}
+html.darkmode .pa-indic-meio { color: #64748b; }
+
+@media (max-width: 600px) {
+    .pa-indic-row { gap: 4px 8px; }
+    .pa-indic-natureza { align-self: flex-start; margin-top: 1px; }
+}
+
+/* ---------- Tab count label ---------- */
+.pa-tab-count {
+    font-weight: 400;
+    color: var(--color-text-secondary, #94a3b8);
+}
+.pa-tema-tab--active .pa-tab-count { color: inherit; }
+
+/* ---------- Linha minimalista de ação / projeto ---------- */
+.pa-lista-grupo {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.pa-lista-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 14px;
+    text-align: left;
+    background: var(--color-bg-card, #fff);
+    border: none;
+    border-bottom: 1px solid var(--color-border, #edf2f7);
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+.pa-lista-row:last-child { border-bottom: none; }
+.pa-lista-row:hover { background: var(--color-background-secondary, #f8fafc); }
+.pa-lista-row:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32);
+    outline-offset: -2px;
+}
+.pa-lista-row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.pa-lista-titulo {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1e293b;
+    line-height: 1.4;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    flex: 1 1 0;
+    min-width: 0;
+}
+.pa-lista-seta {
+    font-size: 10px;
+    color: #cbd5e1;
+    flex-shrink: 0;
+    transition: transform 0.12s, color 0.12s;
+}
+.pa-lista-row:hover .pa-lista-seta {
+    transform: translateX(2px);
+    color: #94a3b8;
+}
+html.darkmode .pa-lista-titulo { color: #e2e8f0; }
+html.darkmode .pa-lista-seta { color: #334155; }
+html.darkmode .pa-lista-row:hover .pa-lista-seta { color: #475569; }
+/* Grouped list border on the wrapper */
+.pa-planos { border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; overflow: hidden; }
+
+html.darkmode .pa-lista-row { background: var(--color-bg-card, #1e293b); border-bottom-color: var(--color-border); }
+html.darkmode .pa-lista-row:hover { background: var(--color-surface-alt); }
+html.darkmode .pa-planos { border-color: var(--color-border); }
+
+/* ---------- Modal de detalhes ---------- */
+.pa-modal-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.pa-det-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--color-border, #edf2f7);
+    margin-bottom: 2px;
+}
+html.darkmode .pa-det-meta { border-bottom-color: var(--color-border); }
+
+.pa-det-section {
+    margin-top: 16px;
+}
+.pa-det-section-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-secondary, #64748b);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+}
+.pa-det-section-title i { font-size: 12px; color: var(--color-primary, #2E7D32); }
+.pa-det-desc {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--color-text, #334155);
+    margin: 0;
+    white-space: pre-wrap;
+}
+html.darkmode .pa-det-desc { color: #cbd5e1; }
+
+@media (max-width: 540px) {
+    .pa-lista-titulo { font-size: 12.5px; }
+}
+
+/* ---------- Modal de detalhes — full-screen override ---------- */
+.pa-modal-det-dialog {
+    max-width: min(1100px, 94vw);
+    width: 94vw;
+    max-height: 90vh;
+    height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 14px;
+}
+.pa-modal-det-dialog .pa-modal-header {
+    flex-shrink: 0;
+}
+.pa-modal-det-dialog .pa-modal-title {
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+.pa-modal-det-dialog .pa-modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+    padding: 20px 28px 24px;
+}
+.pa-modal-det-dialog .pa-modal-footer {
+    flex-shrink: 0;
+    border-top: 1px solid var(--color-border, #edf2f7);
+    padding: 14px 28px;
+    background: var(--color-bg-card, #fff);
+}
+html.darkmode .pa-modal-det-dialog .pa-modal-footer {
+    border-top-color: var(--color-border);
+    background: var(--color-bg-card);
+}
+
+/* ---------- Chip neutro de metadados no modal de detalhes ---------- */
+.pa-det-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+html.darkmode .pa-det-chip {
+    background: #1e293b;
+    color: #94a3b8;
+    border-color: #334155;
+}
+
+/* ---------- Grid 2 colunas no corpo do modal ---------- */
+.pa-det-body-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 32px;
+    align-items: start;
+    margin-top: 16px;
+}
+@media (max-width: 768px) {
+    .pa-det-body-grid { grid-template-columns: 1fr; }
+}
+.pa-det-col-left,
+.pa-det-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+/* ---------- Estado vazio dentro do modal ---------- */
+.pa-det-vazio {
+    font-size: 12px;
+    color: #94a3b8;
+    margin: 0;
+}
+html.darkmode .pa-det-vazio { color: #64748b; }
+
+@media (max-width: 540px) {
+    .pa-modal-det-dialog {
+        width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        max-width: none;
+        border-radius: 0;
+    }
+}

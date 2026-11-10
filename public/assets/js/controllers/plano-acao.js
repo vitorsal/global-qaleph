@@ -751,46 +751,33 @@
      * como saber contra o quê.
      */
     function renderIndicador(i) {
-        const unid = i.unidade ? ' ' + esc(i.unidade) : '';
-        const meio = i.meta_intermediaria
-            ? `<div class="pa-indicador-meio"><span class="pa-ind-rot">Meta intermediária (Ano 2):</span> <strong>${esc(i.meta_intermediaria)}</strong></div>`
-            : '';
+        const unid = i.unidade ? ' ' + esc(i.unidade) : '';
 
         if (i.natureza === 'qualitativo') {
+            const meio = i.meta_intermediaria
+                ? `<span class="pa-indic-meio">Meta 2º ano: <strong>${esc(i.meta_intermediaria)}</strong></span>`
+                : '';
             return `
-                <div class="pa-indicador pa-indicador--qual">
-                    <div class="pa-indicador-nome">
-                        <i class="fi fi-rr-check-circle pa-ind-icon" aria-hidden="true"></i>
-                        <span>${esc(i.nome)}</span>
-                        <span class="pa-indicador-tag">qualitativo</span>
-                    </div>
-                    <div class="pa-indicador-valores">
-                        <span class="pa-ind-rot">Situação:</span> ${esc(i.situacao_atual || '—')}
-                        <span class="pa-indicador-seta" aria-hidden="true">→</span>
-                        <span class="pa-ind-rot">Meta:</span> <strong>${esc(i.meta_final || '—')}</strong>
-                    </div>
+                <div class="pa-indic-row">
+                    <i class="fi fi-rr-check-circle pa-indic-status-icon pa-indic-status-icon--qual" aria-hidden="true"></i>
+                    <span class="pa-indic-nome">${esc(i.nome)}</span>
+                    <span class="pa-indic-natureza pa-indic-natureza--qual">Qualitativo</span>
+                    <span class="pa-indic-valores">${esc(i.situacao_atual || '—')} <span class="pa-indic-seta" aria-hidden="true">→</span> Meta: <strong>${esc(i.meta_final || '—')}</strong></span>
                     ${meio}
-                </div>
-            `;
+                </div>`;
         }
 
-        const pct = i.meta > 0 ? Math.max(0, Math.min(100, Math.round((i.valor / i.meta) * 100))) : 0;
+        const meio = i.meta_intermediaria
+            ? `<span class="pa-indic-meio">Meta 2º ano: <strong>${esc(i.meta_intermediaria)}</strong></span>`
+            : '';
         return `
-            <div class="pa-indicador">
-                <div class="pa-indicador-nome">
-                    <i class="fi fi-rr-bullseye-arrow pa-ind-icon" aria-hidden="true"></i>
-                    <span>${esc(i.nome)}</span>
-                </div>
-                <div class="pa-indicador-valores">
-                    <span class="pa-ind-val-atual">${i.valor}${unid}</span> / <span class="pa-ind-val-meta">${i.meta}${unid}</span>
-                </div>
-                <div class="pa-indicador-bar-wrap">
-                    <div class="pa-indicador-bar"><div class="pa-indicador-fill" style="width:${pct}%"></div></div>
-                </div>
-                <div class="pa-indicador-pct">${pct}%</div>
+            <div class="pa-indic-row">
+                <i class="fi fi-rr-bullseye-arrow pa-indic-status-icon" aria-hidden="true"></i>
+                <span class="pa-indic-nome">${esc(i.nome)}</span>
+                <span class="pa-indic-natureza">Quantitativo</span>
+                <span class="pa-indic-valores"><strong class="pa-indic-val-atual">${i.valor}${unid}</strong> <span class="pa-indic-seta" aria-hidden="true">→</span> Meta: <strong>${i.meta}${unid}</strong></span>
                 ${meio}
-            </div>
-        `;
+            </div>`;
     }
 
     function projetosDoTemaCount(t) {
@@ -799,97 +786,14 @@
         return predefinidos.length + custom.length;
     }
 
-    /**
-     * Uma ação do plano de ação, com layout compacto para evitar scroll excessivo.
-     * Trunca a descrição longa em 3 linhas com gaveto/modal de texto integral.
-     */
+    /** Linha ultra-minimalista — só título + seta. Detalhes abrem no modal. */
     function renderPlano(p) {
-        const edBtn = podeEditarPlano(p)
-            ? `<button type="button" class="pa-plano-editar" data-acao-plano="${esc(p.id)}"
-                       aria-label="Editar a ação ${esc(p.titulo)}">
-                 <i class="fi fi-rr-edit" aria-hidden="true"></i> Editar
-               </button>`
-            : '';
-
-        const orc = orcamentoTexto(p.orcamento);
-
-        const indicHtml = p.indicadores.length
-            ? `<details class="pa-plano-indic-details">
-                 <summary class="pa-plano-indic-summary">
-                     <span><i class="fi fi-rr-bullseye-arrow" aria-hidden="true"></i> Metas Individuais da Ação (${p.indicadores.length})</span>
-                     <span class="pa-indic-toggle-hint">ver indicadores <i class="fi fi-rr-angle-down" aria-hidden="true"></i></span>
-                 </summary>
-                 <div class="pa-indicadores">${p.indicadores.map(renderIndicador).join('')}</div>
-               </details>`
-            : '';
-
-        const tipoNome = (rotulo(TIPO_LABEL, p.tipo) || p.tipo || 'Pesquisa').toUpperCase();
-
+        const num = p.numero === null ? '' : esc(p.numero) + '. ';
         return `
-            <div class="pa-plano" data-plano="${esc(p.id)}">
-                <!-- Cabeçalho do Card Compacto -->
-                <div class="pa-plano-card-header">
-                    <div class="pa-plano-card-left">
-                        <span class="pa-plano-tipo-badge pa-tipo--${esc(p.tipo || 'pesquisa')}">${esc(tipoNome)}</span>
-                        <h4 class="pa-plano-card-titulo">${p.numero === null ? '' : esc(p.numero) + '. '}${esc(p.titulo)}</h4>
-                    </div>
-                    <div class="pa-plano-card-right">
-                        ${orc ? `<span class="pa-plano-orc-val" title="Orçamento previsto">${esc(orc)}</span>` : ''}
-                        ${edBtn}
-                    </div>
-                </div>
-
-                <!-- Linha de Metadados: IES Responsável, Status, Prazo, ODS -->
-                <div class="pa-plano-card-meta">
-                    <span class="pa-meta-chip pa-meta-chip--ies" title="IES Responsável">
-                        <i class="fi fi-rr-building" aria-hidden="true"></i> <strong>${esc(p.ies || 'UFG')}</strong>
-                    </span>
-                    <span class="pa-meta-chip pa-meta-chip--status">
-                        <span class="pa-status-dot pa-status-dot--${esc(p.status || 'planejado')}"></span> ${esc(rotulo(STATUS_LABEL, p.status) || p.status || 'Em planejamento')}
-                    </span>
-                    ${p.prazo ? `
-                    <span class="pa-meta-chip pa-meta-chip--prazo" title="Prazo de execução">
-                        <i class="fi fi-rr-calendar" aria-hidden="true"></i> Prazo: ${esc(fmtData(p.prazo))}
-                    </span>` : ''}
-                    ${p.responsavel ? `
-                    <span class="pa-meta-chip pa-meta-chip--resp" title="Pesquisador Responsável">
-                        <i class="fi fi-rr-user" aria-hidden="true"></i> Resp.: ${esc(p.responsavel)}
-                    </span>` : ''}
-                    ${p.parceiro ? `
-                    <span class="pa-meta-chip pa-meta-chip--parceiro" title="Parceiro Internacional">
-                        <i class="fi fi-rr-world" aria-hidden="true"></i> ${esc(p.parceiro)}
-                    </span>` : ''}
-                    <div class="pa-plano-ods-badges">
-                        ${p.ods.map(chipOdsMini).join('')}
-                        ${p.reduz_assimetrias ? '<span class="pa-chip pa-chip--assimetria"><i class="fi fi-rr-shield-check" aria-hidden="true"></i> reduz assimetrias</span>' : ''}
-                    </div>
-                </div>
-
-                <!-- Descrição Truncada em 3 Linhas com Botão 'Ver justificativa completa' -->
-                ${p.descricao ? `
-                <div class="pa-plano-desc-container">
-                    <p class="pa-plano-desc-truncada">${esc(p.descricao)}</p>
-                    <button type="button" class="pa-btn-ver-justificativa" data-acao-modal="justificativa"
-                            data-titulo="${esc(p.titulo)}"
-                            data-tipo="${esc(tipoNome)}"
-                            data-ies="${esc(p.ies || 'UFG')}"
-                            data-responsavel="${esc(p.responsavel || '—')}"
-                            data-parceiro="${esc(p.parceiro || '—')}"
-                            data-justificativa="${esc(p.descricao)}"
-                            data-nao-execucao="${esc(p.justificativa_nao_execucao || '')}">
-                        <i class="fi fi-rr-document" aria-hidden="true"></i> Ver justificativa completa
-                    </button>
-                </div>` : ''}
-
-                ${p.justificativa_nao_execucao ? `
-                <div class="pa-plano-just">
-                    <strong>Justificativa de não execução:</strong> ${esc(p.justificativa_nao_execucao)}
-                </div>` : ''}
-
-                <!-- Metas e Indicadores Individuais da Ação -->
-                ${indicHtml}
-            </div>
-        `;
+            <button type="button" class="pa-lista-row" data-detalhe-plano="${esc(p.id)}">
+                <span class="pa-lista-titulo">${num}${esc(p.titulo)}</span>
+                <i class="fi fi-rr-angle-right pa-lista-seta" aria-hidden="true"></i>
+            </button>`;
     }
 
     function renderTema(t) {
@@ -904,28 +808,39 @@
         const acoesTxt = todas.length === 1 ? '1 ação vinculada' : `${todas.length} ações vinculadas`;
         const qProjetos = projetosDoTemaCount(t);
 
-        // Painel Sintético de Metadados e Alinhamento no Topo do Tema
-        const metaPanelHtml = `
-            <div class="pa-tema-meta-panel">
-                <div class="pa-meta-panel-bloco">
-                    <span class="pa-meta-panel-titulo"><i class="fi fi-rr-globe" aria-hidden="true"></i> ODS Vinculadas (${t.ods.length}):</span>
-                    <div class="pa-chips pa-chips--wrap">
-                        ${chipOdsComOverflow(t.ods, 10)}
-                    </div>
-                </div>
-                <div class="pa-meta-panel-bloco">
-                    <span class="pa-meta-panel-titulo"><i class="fi fi-rr-diploma" aria-hidden="true"></i> Políticas Nacionais (Anexo IV CAPES - ${t.politicas.length}):</span>
-                    <div class="pa-chips pa-chips--wrap">
-                        ${chipPoliticasComOverflow(t.politicas, 5)}
-                    </div>
-                </div>
-                ${t.objetivos ? `
-                <div class="pa-meta-panel-bloco pa-meta-panel-bloco--obj">
-                    <span class="pa-meta-panel-titulo"><i class="fi fi-rr-target" aria-hidden="true"></i> Objetivo Estratégico do Tema:</span>
-                    <p class="pa-tema-objetivo-txt">${esc(t.objetivos)}</p>
-                </div>` : ''}
+        const _odsMap = Object.fromEntries(ODS.map(o => [o.num, o.nome]));
+        const odsColHtml = t.ods.length ? `
+            <div class="pa-align-col">
+                <span class="pa-align-col-label">ODS Vinculados (${t.ods.length}):</span>
+                <ul class="pa-align-list">
+                    ${t.ods.map(n => {
+                        const nome = _odsMap[n] ? esc(_odsMap[n]) : '';
+                        return `<li class="pa-align-list-item">ODS ${esc(String(n))}${nome ? ` – ${nome}` : ''}</li>`;
+                    }).join('')}
+                </ul>
+            </div>` : '';
+
+        const polColHtml = t.politicas.length ? `
+            <div class="pa-align-col">
+                <span class="pa-align-col-label">Políticas Nacionais (Anexo IV) (${t.politicas.length}):</span>
+                <ul class="pa-align-list">
+                    ${t.politicas.map(s => `<li class="pa-align-list-item">– ${esc(s)}</li>`).join('')}
+                </ul>
+            </div>` : '';
+
+        const objHtml = t.objetivos ? `
+            <div class="pa-align-obj-row">
+                <span class="pa-align-col-label">Objetivo:</span>
+                <span class="pa-align-obj-val">${esc(t.objetivos)}</span>
+            </div>` : '';
+
+        const metaPanelHtml = (t.ods.length || t.politicas.length || t.objetivos) ? `
+            <div class="pa-align-grid">
+                ${odsColHtml}
+                ${polColHtml}
+                ${!t.ods.length || !t.politicas.length ? '' : ''}
             </div>
-        `;
+            ${objHtml}` : '';
 
         const planosHtml = planos.length
             ? planos.map(renderPlano).join('')
@@ -950,7 +865,6 @@
                             <span class="pa-tema-coord"><i class="fi fi-rr-user" aria-hidden="true"></i> ${coordTxt}</span>
                         </div>
                         <div class="pa-tema-ies-row">
-                            <span class="pa-tema-ies-rot">IES da Rede:</span>
                             <div class="pa-tema-ies-chips">${iesBadgesHtml}</div>
                         </div>
                     </button>
@@ -982,14 +896,12 @@
                             <button type="button" class="pa-tema-tab pa-tema-tab--active"
                                     role="tab" aria-selected="true"
                                     data-tema-id="${esc(t.id)}" data-target="tab-acoes-${esc(t.id)}">
-                                <i class="fi fi-rr-list-check" aria-hidden="true"></i>
-                                Aba 1: Ações da Rede (${planos.length})
+                                Ações da Rede <span class="pa-tab-count">(${planos.length})</span>
                             </button>
                             <button type="button" class="pa-tema-tab"
                                     role="tab" aria-selected="false"
                                     data-tema-id="${esc(t.id)}" data-target="tab-projetos-${esc(t.id)}">
-                                <i class="fi fi-rr-flask" aria-hidden="true"></i>
-                                Aba 2: Projetos de Pesquisa & Metas (${qProjetos})
+                                Projetos de Pesquisa <span class="pa-tab-count">(${qProjetos})</span>
                             </button>
                         </div>
                     </div>
@@ -1196,76 +1108,27 @@
         return podeGravarNoTema('planos', 'tema', pl.tema);
     }
 
+    // Mapa temporário de projetos para lookup no modal de detalhes.
+    // Reconstruído a cada renderTemas().
+    const _projCache = {};
+
     function projetosDoTemaHTML(t) {
         const custom = (estado.projetos || []).filter(p => p.tema === t.nome);
         const predefinidos = PROJETOS_PPG_REDE[t.numero] || [];
         const todosProjetos = [...predefinidos, ...custom];
-        const podeCadastrar = podeCadastrarProjeto(t);
 
-        const listaHtml = todosProjetos.map(proj => {
-            const metasHtml = (proj.metas || []).map(m => {
-                const pct = m.meta > 0 ? Math.min(100, Math.round((m.valor / m.meta) * 100)) : 0;
-                return `
-                    <div class="pa-proj-meta-item">
-                        <div class="pa-proj-meta-info">
-                            <span class="pa-proj-meta-nome">${esc(m.nome)}</span>
-                            <span class="pa-proj-meta-val"><strong>${m.valor}</strong> / ${m.meta} ${esc(m.unidade || '')}</span>
-                        </div>
-                        <div class="pa-proj-meta-track">
-                            <div class="pa-proj-meta-fill" style="width:${pct}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
+        const listaHtml = todosProjetos.map((proj, idx) => {
+            const key = 'proj-' + (t.numero || 0) + '-' + idx;
+            _projCache[key] = proj;
+            const nome = esc(proj.nome || proj.titulo || 'Projeto de Pesquisa');
             return `
-                <div class="pa-proj-card">
-                    <div class="pa-proj-card-head">
-                        <div class="pa-proj-card-title-group">
-                            <span class="pa-proj-codigo">${esc(proj.codigo || 'PROJ-CAPES')}</span>
-                            <h4 class="pa-proj-nome">${esc(proj.nome || proj.titulo || 'Projeto de Pesquisa')}</h4>
-                        </div>
-                        <div class="pa-proj-card-status">
-                            <span class="pa-status-badge ${proj.status === 'Em andamento' || proj.status === 'em_andamento' ? 'pa-status-badge--ativo' : proj.status === 'Concluído' || proj.status === 'concluido' ? 'pa-status-badge--concluido' : proj.status === 'Cancelado' || proj.status === 'cancelado' ? 'pa-status-badge--cancelado' : ''}">${esc(proj.status || 'Planejado')}</span>
-                        </div>
-                    </div>
-
-                    <div class="pa-proj-card-meta">
-                        <span class="pa-meta-chip pa-meta-chip--ppg" title="Programas de Pós-Graduação Vinculados">
-                            <i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> <strong>${esc(proj.ppg || 'PPG Recomendado CAPES')}</strong>
-                        </span>
-                        <span class="pa-meta-chip pa-meta-chip--ies" title="Instituição Executora">
-                            <i class="fi fi-rr-building" aria-hidden="true"></i> ${esc(proj.ies || 'Rede GAIA')}
-                        </span>
-                        <span class="pa-meta-chip pa-meta-chip--coord" title="Pesquisador Coordenador">
-                            <i class="fi fi-rr-user" aria-hidden="true"></i> Coord.: ${esc(proj.coordenador || '—')}
-                        </span>
-                        ${proj.vigencia ? `
-                        <span class="pa-meta-chip pa-meta-chip--vigencia" title="Vigência">
-                            <i class="fi fi-rr-calendar" aria-hidden="true"></i> Vigência: ${esc(proj.vigencia)}
-                        </span>` : ''}
-                    </div>
-
-                    ${metasHtml ? `
-                    <div class="pa-proj-metas-section">
-                        <div class="pa-proj-metas-titulo"><i class="fi fi-rr-bullseye-arrow" aria-hidden="true"></i> Metas Quantitativas do Projeto:</div>
-                        <div class="pa-proj-metas-grid">
-                            ${metasHtml}
-                        </div>
-                    </div>` : ''}
-                </div>
-            `;
+                <button type="button" class="pa-lista-row" data-detalhe-projeto="${key}">
+                    <span class="pa-lista-titulo">${nome}</span>
+                    <i class="fi fi-rr-angle-right pa-lista-seta" aria-hidden="true"></i>
+                </button>`;
         }).join('');
 
-        return `
-            <div class="pa-proj-section-head">
-                <div class="pa-proj-section-titles">
-                    <h3><i class="fi fi-rr-flask" aria-hidden="true"></i> Projetos de Pesquisa & Metas dos PPGs (${todosProjetos.length})</h3>
-                    <p class="pa-proj-subt">Iniciativas articuladas aos Programas de Pós-Graduação das IES com metas quantitativas estipuladas no Edital</p>
-                </div>
-            </div>
-            <div class="pa-projetos-lista">${listaHtml}</div>
-        `;
+        return `<div class="pa-projetos-lista pa-lista-grupo">${todosProjetos.length ? listaHtml : '<div class="pa-vazio" style="padding:14px">Nenhum projeto cadastrado neste tema.</div>'}</div>`;
     }
 
     /** Monta o formulário de projeto de cada tema já expandido na tela. */
@@ -2029,6 +1892,164 @@
             + `<span class="pa-chip pa-chip--overflow" title="${esc(textoResto)}">+${resto}</span>`;
     }
 
+    /* ---------- Modal de detalhes de ação / projeto ---------- */
+    let _detModalIniciado = false;
+
+    function setupModalDetalhe() {
+        if (_detModalIniciado) return;
+        _detModalIniciado = true;
+        const modal = document.getElementById('modal-detalhe');
+        if (!modal) return;
+        function fechar() { modal.hidden = true; document.body.style.overflow = ''; }
+        document.getElementById('modal-det-fechar')?.addEventListener('click', fechar);
+        document.getElementById('modal-det-btn-fechar')?.addEventListener('click', fechar);
+        modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !modal.hidden) fechar();
+        });
+    }
+
+    function _detBodyPlano(p) {
+        const orc = orcamentoTexto(p.orcamento);
+
+        const metaRow = `
+            <div class="pa-det-meta">
+                <span class="pa-det-chip">
+                    <span class="pa-status-dot pa-status-dot--${esc(p.status || 'planejado')}"></span>
+                    ${esc(rotulo(STATUS_LABEL, p.status) || p.status || 'Em planejamento')}
+                </span>
+                <span class="pa-det-chip"><strong>${esc(p.ies || 'UFG')}</strong></span>
+                ${p.prazo ? `<span class="pa-det-chip">${esc(fmtData(p.prazo))}</span>` : ''}
+                ${p.responsavel ? `<span class="pa-det-chip">${esc(p.responsavel)}</span>` : ''}
+                ${p.parceiro ? `<span class="pa-det-chip">${esc(p.parceiro)}</span>` : ''}
+                ${orc ? `<span class="pa-det-chip">${esc(orc)}</span>` : ''}
+                ${p.reduz_assimetrias ? '<span class="pa-det-chip">Reduz assimetrias</span>' : ''}
+            </div>`;
+
+        const descHtml = `
+            <div class="pa-det-section">
+                <h4 class="pa-det-section-title">Descrição & Justificativa</h4>
+                ${p.descricao ? `<p class="pa-det-desc">${esc(p.descricao)}</p>` : '<p class="pa-det-vazio">Nenhuma descrição cadastrada.</p>'}
+                ${p.justificativa_nao_execucao ? `
+                <div class="pa-plano-just" style="margin-top:12px">
+                    <strong>Justificativa de não execução:</strong> ${esc(p.justificativa_nao_execucao)}
+                </div>` : ''}
+            </div>`;
+
+        const alignHtml = (p.ods.length || p.politicas.length) ? `
+            <div class="pa-det-section">
+                <h4 class="pa-det-section-title">Alinhamento Estratégico</h4>
+                ${p.ods.length ? `<div class="pa-chips pa-chips--wrap" style="margin-bottom:8px">${p.ods.map(chipOds).join('')}</div>` : ''}
+                ${p.politicas.length ? `<div class="pa-chips pa-chips--wrap">${p.politicas.map(chipPolitica).join('')}</div>` : ''}
+            </div>` : '';
+
+        const indicHtml = `
+            <div class="pa-det-section">
+                <h4 class="pa-det-section-title">Indicadores & Metas${p.indicadores.length ? ' (' + p.indicadores.length + ')' : ''}</h4>
+                ${p.indicadores.length
+                    ? `<div class="pa-indic-table">${p.indicadores.map(renderIndicador).join('')}</div>`
+                    : '<p class="pa-det-vazio">Nenhum indicador cadastrado.</p>'}
+            </div>`;
+
+        return `
+            ${metaRow}
+            <div class="pa-det-body-grid">
+                <div class="pa-det-col-left">${descHtml}${alignHtml}</div>
+                <div class="pa-det-col-right">${indicHtml}</div>
+            </div>`;
+    }
+
+    function abrirDetalhePlano(planoId) {
+        setupModalDetalhe();
+        const modal = document.getElementById('modal-detalhe');
+        if (!modal) return;
+        const p = estado.planos.find(x => x.id === planoId);
+        if (!p) return;
+        const tipoEl = document.getElementById('modal-det-tipo');
+        if (tipoEl) { tipoEl.textContent = ''; tipoEl.style.display = 'none'; }
+        document.getElementById('modal-det-titulo').textContent = (p.numero === null ? '' : p.numero + '. ') + p.titulo;
+        document.getElementById('modal-det-body').innerHTML = _detBodyPlano(p);
+        const editBtn = document.getElementById('modal-det-editar');
+        if (editBtn) {
+            if (podeEditarPlano(p)) {
+                editBtn.hidden = false;
+                editBtn.onclick = () => { modal.hidden = true; document.body.style.overflow = ''; abrirPainelDaAcao({ dataset: { acaoPlano: planoId } }); };
+            } else {
+                editBtn.hidden = true;
+            }
+        }
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        document.getElementById('modal-det-btn-fechar')?.focus();
+    }
+
+    function _detBodyProjeto(proj) {
+        const metaRow = `
+            <div class="pa-det-meta">
+                ${proj.ies ? `<span class="pa-det-chip"><strong>${esc(proj.ies)}</strong></span>` : ''}
+                ${proj.coordenador ? `<span class="pa-det-chip">Coord.: ${esc(proj.coordenador)}</span>` : ''}
+                ${proj.vigencia ? `<span class="pa-det-chip">${esc(proj.vigencia)}</span>` : ''}
+                ${proj.status ? `<span class="pa-det-chip">${esc(proj.status)}</span>` : ''}
+            </div>`;
+
+        const descHtml = `
+            <div class="pa-det-section">
+                <h4 class="pa-det-section-title">Descrição</h4>
+                ${proj.descricao ? `<p class="pa-det-desc">${esc(proj.descricao)}</p>` : '<p class="pa-det-vazio">Nenhuma descrição cadastrada.</p>'}
+            </div>`;
+
+        const ppgHtml = proj.ppg ? `
+            <div class="pa-det-section">
+                <h4 class="pa-det-section-title">PPGs Vinculados</h4>
+                <p class="pa-det-desc">${esc(proj.ppg)}</p>
+            </div>` : '';
+
+        const metasHtml = (proj.metas || []).length ? `
+            <div class="pa-det-section">
+                <h4 class="pa-det-section-title">Metas Quantitativas (${(proj.metas || []).length})</h4>
+                <div class="pa-indic-table">
+                    ${(proj.metas || []).map(m => `
+                        <div class="pa-indic-row">
+                            <span class="pa-indic-nome">${esc(m.nome)}</span>
+                            <span class="pa-indic-natureza">Quantitativo</span>
+                            <span class="pa-indic-valores">
+                                <strong class="pa-indic-val-atual">${m.valor || 0}${m.unidade ? ' ' + esc(m.unidade) : ''}</strong>
+                                <span class="pa-indic-seta">→</span>
+                                Meta: <strong>${m.meta || 0}${m.unidade ? ' ' + esc(m.unidade) : ''}</strong>
+                            </span>
+                        </div>`).join('')}
+                </div>
+            </div>` : `
+            <div class="pa-det-section">
+                <h4 class="pa-det-section-title">Metas Quantitativas</h4>
+                <p class="pa-det-vazio">Nenhuma meta cadastrada.</p>
+            </div>`;
+
+        return `
+            ${metaRow}
+            <div class="pa-det-body-grid">
+                <div class="pa-det-col-left">${descHtml}${ppgHtml}</div>
+                <div class="pa-det-col-right">${metasHtml}</div>
+            </div>`;
+    }
+
+    function abrirDetalheProjeto(key) {
+        setupModalDetalhe();
+        const modal = document.getElementById('modal-detalhe');
+        if (!modal) return;
+        const proj = _projCache[key];
+        if (!proj) return;
+        const tipoEl = document.getElementById('modal-det-tipo');
+        if (tipoEl) { tipoEl.textContent = ''; tipoEl.style.display = 'none'; }
+        document.getElementById('modal-det-titulo').textContent = proj.nome || proj.titulo || 'Projeto de Pesquisa';
+        document.getElementById('modal-det-body').innerHTML = _detBodyProjeto(proj);
+        const editBtn = document.getElementById('modal-det-editar');
+        if (editBtn) editBtn.hidden = true;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        document.getElementById('modal-det-btn-fechar')?.focus();
+    }
+
     let modalJustIniciado = false;
     function configurarModalJustificativa() {
         const modal = document.getElementById('modal-justificativa');
@@ -2153,6 +2174,16 @@
         // O "Editar" de cada ação abre o painel DELA
         host.querySelectorAll('[data-acao-plano]').forEach(btn => {
             btn.addEventListener('click', () => abrirPainelDaAcao(btn));
+        });
+
+        // Linha de ação → modal de detalhes
+        host.querySelectorAll('[data-detalhe-plano]').forEach(btn => {
+            btn.addEventListener('click', () => abrirDetalhePlano(btn.dataset.detalhePlano));
+        });
+
+        // Linha de projeto → modal de detalhes
+        host.querySelectorAll('[data-detalhe-projeto]').forEach(btn => {
+            btn.addEventListener('click', () => abrirDetalheProjeto(btn.dataset.detalheProjeto));
         });
     }
 

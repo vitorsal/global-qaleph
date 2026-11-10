@@ -110,6 +110,30 @@
         </div>
     </div>
 
+    <!-- Modal de Detalhes de Ação / Projeto -->
+    <div class="pa-modal-overlay" id="modal-detalhe" hidden>
+        <div class="pa-modal-dialog pa-modal-det-dialog" role="dialog" aria-labelledby="modal-det-titulo" aria-modal="true">
+            <div class="pa-modal-header">
+                <div class="pa-modal-title-group">
+                    <span class="pa-modal-tag" id="modal-det-tipo"></span>
+                    <h3 class="pa-modal-title" id="modal-det-titulo"></h3>
+                </div>
+                <div class="pa-modal-header-actions">
+                    <button type="button" class="pa-plano-editar pa-plano-editar--icone" id="modal-det-editar" aria-label="Editar" title="Editar ação" hidden>
+                        <i class="fi fi-rr-edit" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="pa-modal-fechar" id="modal-det-fechar" aria-label="Fechar">
+                        <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="pa-modal-body" id="modal-det-body"></div>
+            <div class="pa-modal-footer">
+                <button type="button" class="tb-btn tb-btn-sec" id="modal-det-btn-fechar">Fechar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Gaveto de Justificativa Completa da Ação -->
     <div class="pa-modal-overlay" id="modal-justificativa" hidden>
         <div class="pa-modal-dialog" role="dialog" aria-labelledby="modal-just-titulo" aria-modal="true">
