@@ -292,34 +292,28 @@ html.darkmode .pa-tema.expandido .pa-tema-head {
 .pa-tema-head:has(.pa-tema-toggle:hover) { background: var(--color-background-secondary, #fafafa); }
 .pa-tema-head:has(.pa-tema-caret:hover)  { background: var(--color-background-secondary, #fafafa); }
 
-.pa-tema-rot {
-    font-size: 11px;
-    color: var(--color-text-secondary, #64748b);
+/* Badge + título na mesma linha */
+.pa-tema-titulo-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 4px;
 }
 .pa-tema-tag {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #fff;
     background: var(--color-primary, #2E7D32);
-    padding: 2px 8px;
-    border-radius: 6px;
+    padding: 2px 7px;
+    border-radius: 5px;
     text-transform: uppercase;
-    letter-spacing: .04em;
-}
-.pa-tema-edital {
-    font-size: 11px;
-    color: var(--color-text-secondary, #64748b);
-    font-weight: 500;
+    letter-spacing: .05em;
+    flex-shrink: 0;
 }
 .pa-tema-titulo {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--color-text, #0f172a);
-    margin-bottom: 3px;
     line-height: 1.3;
 }
 .pa-tema-meta {
@@ -330,50 +324,32 @@ html.darkmode .pa-tema.expandido .pa-tema-head {
 /* Progresso Individual do Tema */
 .pa-tema-prog {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
-    min-width: 145px;
-    padding: 6px 12px;
-    background: var(--color-background-secondary, #f8fafc);
-    border: 1px solid var(--color-border, #e2e8f0);
-    border-radius: 8px;
-}
-html.darkmode .pa-tema-prog {
-    background: rgba(255,255,255,0.03);
-}
-.pa-tema-prog-info {
-    display: flex;
     align-items: center;
-    gap: 8px;
-    width: 100%;
-    justify-content: space-between;
-}
-.pa-tema-prog-lbl {
-    font-size: 11px;
-    color: var(--color-text-secondary, #64748b);
-    font-weight: 500;
+    gap: 6px;
+    flex-shrink: 0;
 }
 .pa-tema-prog-val {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--color-primary, #2E7D32);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-secondary, #64748b);
+    white-space: nowrap;
 }
 .pa-tema-prog-bar {
-    width: 100%;
-    height: 6px;
+    width: 72px;
+    height: 3px;
     border-radius: 999px;
-    background: #e2e8f0;
+    background: var(--color-border, #e2e8f0);
     overflow: hidden;
+    flex-shrink: 0;
 }
 .pa-tema-prog-fill {
     height: 100%;
     border-radius: 999px;
-    background: var(--color-primary, #2E7D32);
+    background: var(--color-text-secondary, #94a3b8);
     transition: width 0.3s ease;
 }
-.pa-tema-prog-fill.verde { background: #2E7D32; }
-.pa-tema-prog-fill.ambar { background: #EF9F27; }
+.pa-tema-prog-fill.verde { background: var(--color-primary, #2E7D32); }
+.pa-tema-prog-fill.ambar { background: #d97706; }
 
 /* Botões de Ação do Tema: + Nova ação, + Novo projeto, Editar tema */
 .pa-tema-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -547,7 +523,7 @@ html.darkmode .pa-chip-x:hover { background: rgba(255,255,255,0.22); }
 }
 .pa-btn-novo:hover { background: var(--color-background-secondary, #fafafa); }
 
-.pa-planos { display: flex; flex-direction: column; gap: 10px; }
+.pa-planos { display: flex; flex-direction: column; gap: 12px; }
 
 .pa-plano {
     display: flex; flex-direction: column; gap: 10px;
@@ -603,11 +579,31 @@ html.darkmode .pa-plano-tipo { background: rgba(255,255,255,0.08); color: #cbd5e
     display: inline-block;
     font-size: 11px;
     font-weight: 600;
-    padding: 2px 7px;
+    padding: 2px 8px;
     border-radius: 4px;
-    background: #e0f2fe;
-    color: #0369a1;
+    background: var(--color-background-secondary, #f1f5f9);
+    color: var(--color-text-secondary, #475569);
+    border: 1px solid var(--color-border, #e2e8f0);
 }
+.pa-status-badge--ativo {
+    background: #f0fdf4;
+    color: #166534;
+    border-color: #bbf7d0;
+}
+.pa-status-badge--concluido {
+    background: #f0fdf4;
+    color: #166534;
+    border-color: #bbf7d0;
+}
+.pa-status-badge--cancelado {
+    background: var(--color-background-secondary, #f1f5f9);
+    color: var(--color-text-secondary, #94a3b8);
+    border-color: var(--color-border, #e2e8f0);
+    opacity: .8;
+}
+html.darkmode .pa-status-badge { background: rgba(255,255,255,0.06); color: #94a3b8; border-color: rgba(255,255,255,0.1); }
+html.darkmode .pa-status-badge--ativo,
+html.darkmode .pa-status-badge--concluido { background: rgba(46,125,50,0.15); color: #81c784; border-color: rgba(46,125,50,0.3); }
 .pa-plano-chips { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
 .pa-plano-chips .pa-chip { font-size: 10px; padding: 2px 7px; }
 .pa-plano-orc {
@@ -1078,7 +1074,8 @@ html.darkmode .pa-filtros select { background: var(--color-surface-alt); border-
 html.darkmode .pa-tema { background: var(--color-surface); border-color: var(--color-border); }
 html.darkmode .pa-tema-head:hover { background: var(--color-surface-alt); }
 html.darkmode .pa-tema-corpo { border-top-color: var(--color-border); }
-html.darkmode .pa-tema-prog-bar { background: var(--color-border); }
+html.darkmode .pa-tema-prog-bar { background: #334155; }
+html.darkmode .pa-tema-prog-val { color: #64748b; }
 
 /* Chips ODS / Política */
 html.darkmode .pa-chip--ods { background: rgba(78,201,176,0.10); color: #4EC9B0; }
@@ -1295,24 +1292,31 @@ html.darkmode .pa-meta-bar { background: var(--color-border); }
    ============================================================ */
 
 /* ---------- Header de Metadados e IES Participantes ---------- */
-.pa-tema-meta-row {
+/* Linha 2: coordenador */
+.pa-tema-coord-row {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 6px;
-    font-size: 12px;
-    color: var(--color-text-secondary, #64748b);
+    margin-top: 4px;
 }
 .pa-tema-coord {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    color: var(--color-text, #1e293b);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--color-text-secondary, #475569);
 }
 .pa-tema-coord i {
     color: var(--color-primary, #2E7D32);
-    font-size: 13px;
+    font-size: 12px;
+}
+/* Linha 3: IES da Rede */
+.pa-tema-ies-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 18px;
 }
 .pa-tema-ies-rot {
     font-size: 11px;
@@ -1325,22 +1329,22 @@ html.darkmode .pa-meta-bar { background: var(--color-border); }
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
 }
 .pa-ies-badge {
     display: inline-flex;
     align-items: center;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
-    padding: 2px 7px;
+    padding: 1px 5px;
     border-radius: 4px;
     background: var(--color-background-secondary, #f1f5f9);
-    color: var(--color-text, #334155);
+    color: var(--color-text-secondary, #64748b);
     border: 1px solid var(--color-border, #e2e8f0);
 }
 .pa-ies-badge--coord {
-    background: #e8f5e9;
-    color: #1b5e20;
+    background: #f0faf0;
+    color: #2a6b2e;
     border-color: #c8e6c9;
 }
 html.darkmode .pa-ies-badge {
@@ -1470,10 +1474,10 @@ html.darkmode .pa-tema-tab--active i {
     background: var(--color-bg-card, #fff);
     border: 1px solid var(--color-border, #e2e8f0);
     border-radius: 10px;
-    padding: 14px 16px;
+    padding: 20px 20px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     transition: box-shadow 0.15s, border-color 0.15s;
     box-shadow: 0 1px 2px rgba(0,0,0,0.03);
 }
@@ -1571,9 +1575,16 @@ html.darkmode .pa-tema-tab--active i {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #3b82f6;
+    background: #94a3b8;
     display: inline-block;
+    flex-shrink: 0;
 }
+.pa-status-dot--planejado,
+.pa-status-dot--em_planejamento { background: #94a3b8; }
+.pa-status-dot--em_andamento,
+.pa-status-dot--em_execucao    { background: #d97706; }
+.pa-status-dot--concluido      { background: #2E7D32; }
+.pa-status-dot--cancelado      { background: #94a3b8; opacity: .5; }
 .pa-meta-chip--prazo i,
 .pa-meta-chip--resp i,
 .pa-meta-chip--parceiro i {
@@ -1590,26 +1601,25 @@ html.darkmode .pa-tema-tab--active i {
 /* Descrição truncada e Botão de Gaveto/Modal */
 .pa-plano-desc-container {
     position: relative;
-    padding: 8px 10px;
-    background: var(--color-background-secondary, #f8fafc);
-    border-radius: 6px;
-    border-left: 3px solid var(--color-primary, #2E7D32);
+    padding: 0 0 0 10px;
+    background: none;
+    border-left: 2px solid var(--color-border, #e2e8f0);
 }
 html.darkmode .pa-plano-desc-container {
-    background: rgba(255, 255, 255, 0.03);
+    border-left-color: rgba(255,255,255,0.1);
 }
 .pa-plano-desc-truncada {
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--color-text-secondary, #475569);
-    margin: 0 0 6px 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--color-text, #334155);
+    margin: 0 0 8px 0;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 html.darkmode .pa-plano-desc-truncada {
-    color: #94a3b8;
+    color: #cbd5e1;
 }
 .pa-btn-ver-justificativa {
     background: transparent;
@@ -1688,17 +1698,17 @@ html.darkmode .pa-plano-desc-truncada {
 .pa-projetos-lista {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 .pa-proj-card {
     background: var(--color-bg-card, #fff);
     border: 1px solid var(--color-border, #e2e8f0);
     border-radius: 10px;
-    padding: 16px;
+    padding: 20px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.03);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 .pa-proj-card-head {
     display: flex;
@@ -2143,3 +2153,169 @@ html.darkmode .pa-chip--overflow {
     color: #94a3b8;
     border-color: rgba(255,255,255,0.1);
 }
+
+/* ============================================================
+   Modal de Ação — Abas (Dados · Alinhamento · Indicadores)
+   ============================================================ */
+
+/* Remove qualquer borda/sombra dupla que CGT_FORM injeta dentro do modal */
+.pa-modal-form-body .fc-bloco,
+.pa-modal-form-body > .pa-mf-host > form,
+.pa-mf-host .fc-bloco {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    background: transparent !important;
+}
+
+/* Barra de abas */
+.pa-mf-tabbar {
+    display: flex;
+    gap: 2px;
+    border-bottom: 2px solid var(--color-border, #e2e8f0);
+    margin-bottom: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.pa-mf-tabbar::-webkit-scrollbar { display: none; }
+
+.pa-mf-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text-secondary, #64748b);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    cursor: pointer;
+    white-space: nowrap;
+    border-radius: 6px 6px 0 0;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.pa-mf-tab i { font-size: 13px; transition: color 0.15s; }
+.pa-mf-tab:hover {
+    color: var(--color-text, #0f172a);
+    background: rgba(0,0,0,0.025);
+}
+.pa-mf-tab--active {
+    color: var(--color-primary, #2E7D32);
+    border-bottom-color: var(--color-primary, #2E7D32);
+}
+.pa-mf-tab--active i { color: var(--color-primary, #2E7D32); }
+.pa-mf-tab:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32);
+    outline-offset: -2px;
+}
+
+/* Painéis */
+.pa-mf-painel { display: block; animation: fadeIn 0.15s ease-in-out; }
+.pa-mf-painel--hidden { display: none !important; }
+
+/* Textarea desabilitada (justificativa_nao_execucao em cadastro) */
+.pa-mf-campo-desabilitado { opacity: 0.6; }
+.pa-mf-campo-desabilitado textarea {
+    background: var(--color-background-secondary, #f8fafc) !important;
+    cursor: not-allowed;
+    resize: none;
+}
+html.darkmode .pa-mf-campo-desabilitado textarea {
+    background: rgba(255,255,255,0.03) !important;
+}
+
+/* Dark mode — tabs */
+html.darkmode .pa-mf-tabbar { border-bottom-color: #334155; }
+html.darkmode .pa-mf-tab { color: #94a3b8; }
+html.darkmode .pa-mf-tab:hover { color: #e2e8f0; background: rgba(255,255,255,0.04); }
+html.darkmode .pa-mf-tab--active { color: #81c784; border-bottom-color: #81c784; }
+html.darkmode .pa-mf-tab--active i { color: #81c784; }
+
+/* Chips ODS/Políticas dentro do modal com melhor scrollbar no painel de alinhamento */
+.pa-mf-painel .pa-chips-search-wrap { margin-bottom: 8px; }
+.pa-mf-painel .fc-chips {
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 8px;
+    gap: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+}
+html.darkmode .pa-mf-painel .fc-chips { border-color: #334155; }
+
+@media (max-width: 540px) {
+    .pa-mf-tab { padding: 8px 10px; font-size: 11.5px; gap: 5px; }
+    .pa-mf-tab i { font-size: 12px; }
+}
+
+/* PPG Tag-Combobox (Cadastrar Novo Projeto — Aba 2) */
+.pa-ppg-tagbox {
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 6px 8px;
+    background: var(--color-background, #fff);
+    cursor: text;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.pa-ppg-tagbox:focus-within {
+    border-color: var(--color-primary, #2E7D32);
+    box-shadow: 0 0 0 2px rgba(46,125,50,0.12);
+}
+.pa-ppg-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+}
+.pa-ppg-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    background: var(--color-primary-light, #e8f5e9);
+    color: var(--color-primary-dark, #1b5e20);
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.pa-ppg-tag-rm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: var(--color-primary-dark, #1b5e20);
+    cursor: pointer;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1;
+    opacity: 0.7;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    transition: opacity 0.15s, background 0.15s;
+}
+.pa-ppg-tag-rm:hover { opacity: 1; background: rgba(0,0,0,0.08); }
+.pa-ppg-input {
+    flex: 1;
+    min-width: 160px;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--color-text, #1e293b);
+    padding: 3px 4px;
+}
+.pa-ppg-input::placeholder { color: var(--color-text-secondary, #94a3b8); }
+
+html.darkmode .pa-ppg-tagbox { background: var(--color-bg-card, #1e293b); border-color: #334155; }
+html.darkmode .pa-ppg-tagbox:focus-within { border-color: #81c784; box-shadow: 0 0 0 2px rgba(129,199,132,0.15); }
+html.darkmode .pa-ppg-tag { background: rgba(129,199,132,0.15); color: #a5d6a7; }
+html.darkmode .pa-ppg-tag-rm { color: #a5d6a7; }
+html.darkmode .pa-ppg-input { color: #e2e8f0; }

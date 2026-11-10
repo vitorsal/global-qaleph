@@ -33,15 +33,6 @@
     <!-- Linha contextual de status / pendências -->
     <div class="pa-faltas" id="pa-faltas"></div>
 
-    <!-- Cabeçalho Global da Página -->
-    <div class="pa-header-row">
-        <div class="pa-header">
-            <h1>Plano de Ação e Metas</h1>
-            <p class="subt">Ações estratégicas, projetos vinculados e indicadores da Rede por Tema</p>
-        </div>
-        <div class="pa-page-header-acoes" id="pa-header-acoes"></div>
-    </div>
-
     <!-- Barra de Filtros Globais Centralizados no Topo -->
     <div class="pa-filtros-bar">
         <div class="pa-filtros">
@@ -98,38 +89,6 @@
         <div class="pa-vazio">Carregando temas…</div>
     </div>
 
-    <!-- Seção PEI (Planos Estratégicos de Internacionalização) -->
-    <section class="pa-pei-secao" id="pa-pei-secao">
-        <details class="pa-pei-details">
-            <summary class="pa-pei-summary">
-                <div class="pa-pei-summary-left">
-                    <i class="fi fi-rr-document-signed" style="font-size:14px;" aria-hidden="true"></i>
-                    <div>
-                        <span class="pa-pei-summary-title">Planos Estratégicos de Internacionalização</span>
-                        <span class="pa-pei-summary-sub">Um documento por IES · Critério 2.2.a do edital</span>
-                    </div>
-                </div>
-                <span class="pa-pei-summary-count" id="pa-pei-count">—</span>
-            </summary>
-            <div class="pa-pei-body">
-                <div class="pa-pei-tabela-wrap">
-                    <table class="pa-pei-tabela" id="pa-pei-tabela">
-                        <thead>
-                            <tr>
-                                <th>IES</th>
-                                <th>Papel na rede</th>
-                                <th>Status do PEI</th>
-                                <th>Data de envio</th>
-                                <th>Documento</th>
-                            </tr>
-                        </thead>
-                        <tbody id="pa-pei-body"></tbody>
-                    </table>
-                </div>
-                <p class="pa-pei-nota">O PEI é um documento institucional que define objetivos, metas e estratégias de internacionalização, articulado com o PDI da IES.</p>
-            </div>
-        </details>
-    </section>
     <!-- Modal de Formulário (Nova ação / Editar ação / Novo projeto / Editar tema) -->
     <div id="pa-modal-form" class="pa-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pa-modal-form-titulo" hidden>
         <div class="pa-modal-dialog pa-modal-form-dialog">

@@ -244,19 +244,11 @@
         ]
     };
 
-    const PEI_STATUS = {
-        aprovado: { label: 'Aprovado',   cls: 'pa-pei-badge-aprovado' },
-        enviado:  { label: 'Enviado',    cls: 'pa-pei-badge-enviado'  },
-        revisao:  { label: 'Em revisão', cls: 'pa-pei-badge-revisao'  },
-        pendente: { label: 'Pendente',   cls: 'pa-pei-badge-pendente' },
-    };
-
     /* ---------- Estado ---------- */
     const estado = {
         temas: [],
         planos: [],
         projetos: [],
-        pei: [],
         sessao: null,
         carregado: false,
         filtros: { tema: '', ods: '', politica: '', tipo: '', status: '' },
@@ -402,18 +394,6 @@
         return a.titulo.localeCompare(b.titulo, 'pt-BR');
     }
 
-    function normalizarPei(d) {
-        return {
-            id: texto(d.id),
-            ies: texto(d.ies),
-            papel: texto(d.papel),
-            status: rotulo(PEI_STATUS, d.status) ? d.status : 'pendente',
-            data_envio: texto(d.data_envio),
-            arquivo: texto(d.arquivo),
-            tamanho: texto(d.tamanho),
-        };
-    }
-
     /* ---------- Helpers ---------- */
     /**
      * Rotulo de um mapa presentacional. Feito com hasOwnProperty porque a
@@ -452,10 +432,6 @@
         const nb = b.numero === null ? Infinity : b.numero;
         if (na !== nb) return na - nb;
         return a.nome.localeCompare(b.nome, 'pt-BR');
-    }
-
-    function ordemPei(a, b) {
-        return a.ies.localeCompare(b.ies, 'pt-BR');
     }
 
     function progressoTema(t) {
@@ -637,8 +613,6 @@
             totalMetas = r.linhas.length || 197;
             pctAtingidas = totalMetas > 0 ? Math.round((atingidas / totalMetas) * 100) : 0;
             totalAcoes = estado.planos.length || 38;
-            totalPeis = estado.pei.length || 6;
-            peisAprovados = estado.pei.filter(p => p.status === 'aprovado').length || 6;
         }
 
         // Card 1 (Execução de Metas)
@@ -871,7 +845,7 @@
                         <i class="fi fi-rr-building" aria-hidden="true"></i> <strong>${esc(p.ies || 'UFG')}</strong>
                     </span>
                     <span class="pa-meta-chip pa-meta-chip--status">
-                        <span class="pa-status-dot"></span> ${esc(rotulo(STATUS_LABEL, p.status) || p.status || 'Em planejamento')}
+                        <span class="pa-status-dot pa-status-dot--${esc(p.status || 'planejado')}"></span> ${esc(rotulo(STATUS_LABEL, p.status) || p.status || 'Em planejamento')}
                     </span>
                     ${p.prazo ? `
                     <span class="pa-meta-chip pa-meta-chip--prazo" title="Prazo de execução">
@@ -968,24 +942,21 @@
                     <button type="button" class="pa-tema-toggle" data-role="toggle"
                             aria-expanded="${expandido ? 'true' : 'false'}"
                             aria-controls="${corpoId}">
-                        <div class="pa-tema-rot">
+                        <div class="pa-tema-titulo-row">
                             <span class="pa-tema-tag">Tema ${t.numero === null ? '—' : t.numero}</span>
-                            <span class="pa-tema-edital">Edital CAPES Global.edu</span>
+                            <span class="pa-tema-titulo">${esc(t.nome)}</span>
                         </div>
-                        <span class="pa-tema-titulo">${esc(t.nome)}</span>
-                        <div class="pa-tema-meta-row">
-                            <span class="pa-tema-coord"><i class="fi fi-rr-user" aria-hidden="true"></i> <strong>${coordTxt}</strong></span>
-                            <span class="pa-meta-sep">·</span>
+                        <div class="pa-tema-coord-row">
+                            <span class="pa-tema-coord"><i class="fi fi-rr-user" aria-hidden="true"></i> ${coordTxt}</span>
+                        </div>
+                        <div class="pa-tema-ies-row">
                             <span class="pa-tema-ies-rot">IES da Rede:</span>
                             <div class="pa-tema-ies-chips">${iesBadgesHtml}</div>
                         </div>
                     </button>
 
-                    <div class="pa-tema-prog" title="Cumprimento individual de metas do tema: ${progresso}%">
-                        <div class="pa-tema-prog-info">
-                            <span class="pa-tema-prog-lbl">Progresso de Metas:</span>
-                            <span class="pa-tema-prog-val">${progresso}%</span>
-                        </div>
+                    <div class="pa-tema-prog" title="Progresso de metas: ${progresso}%">
+                        <span class="pa-tema-prog-val">${progresso}%</span>
                         <div class="pa-tema-prog-bar">
                             <div class="pa-tema-prog-fill ${progClass}" style="width:${progresso}%"></div>
                         </div>
@@ -1068,63 +1039,76 @@
             })),
         };
         if (tipo === 'plano') {
-            abrirModalForm('Cadastrar Nova Ação', {
+            abrirModalFormPlano('Cadastrar Nova Ação', {
                 colecao: 'planos',
                 titulo: 'Nova ação',
-                campos: [campoTema].concat(camposDePlano()),
+                campos: [campoTema].concat(camposDePlanoNovo()),
             });
         } else if (tipo === 'projeto') {
             const acoes = estado.planos.sort(ordemPlano)
                 .map(pl => ({ valor: pl.id,
                               label: (pl.numero === null ? '' : pl.numero + '. ')
                                      + pl.titulo + ' (' + pl.tema + ')' }));
-            abrirModalForm('Cadastrar Novo Projeto', {
+            abrirModalFormProjeto('Cadastrar Novo Projeto', {
                 colecao: 'projetos',
                 titulo: 'Novo projeto',
-                campos: [
-                    campoTema,
-                    { nome: 'nome', label: 'Nome do projeto', obrigatorio: true, largo: true },
-                ].concat(acoes.length ? [{
-                    nome: 'plano_id', label: 'Ação do plano de ação', tipo: 'select',
-                    opcoes: acoes, largo: true,
-                    dica: 'qual ação este projeto executa',
-                }] : []).concat([
-                    { nome: 'ies', label: 'IES executora', tipo: 'select', placeholder: 'Selecione a IES…' },
-                    { nome: 'status', label: 'Situação', tipo: 'select',
-                      opcoes: [
-                        { valor: 'planejado', label: 'Planejado' },
-                        { valor: 'em_andamento', label: 'Em andamento' },
-                        { valor: 'concluido', label: 'Concluído' },
-                      ] },
-                    { nome: 'data_inicio', label: 'Início', tipo: 'data' },
-                    { nome: 'data_fim', label: 'Término previsto', tipo: 'data' },
-                    { nome: 'ppgs', label: 'PPGs vinculados', tipo: 'lista', dica: 'separe por vírgula' },
-                    { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
-                ]),
+                campos: [campoTema].concat(camposDeProjetoNovo(acoes)),
             });
         }
     }
 
-    function renderHeaderAcoes() {
-        const host = document.getElementById('pa-header-acoes');
-        if (!host || host.children.length || !estado.carregado || !estado.temas.length) return;
+    let _paTopbarInjected = false;
 
-        if (estado.temas.some(t => podeCadastrarPlano(t))) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'pa-tema-acao pa-tema-acao--nova';
-            btn.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Nova ação';
-            btn.addEventListener('click', () => abrirModalFormGlobal('plano'));
-            host.appendChild(btn);
-        }
-        if (estado.temas.some(t => podeCadastrarProjeto(t))) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'pa-tema-acao pa-tema-acao--projeto';
-            btn.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Novo projeto';
-            btn.addEventListener('click', () => abrirModalFormGlobal('projeto'));
-            host.appendChild(btn);
-        }
+    function renderHeaderAcoes() {
+        if (_paTopbarInjected || !estado.carregado || !estado.temas.length) return;
+
+        const podePlano   = estado.temas.some(t => podeCadastrarPlano(t));
+        const podeProjeto = estado.temas.some(t => podeCadastrarProjeto(t));
+        if (!podePlano && !podeProjeto) return;
+
+        _paTopbarInjected = true;
+
+        const acoes = document.querySelector('.cgt-topbar-acoes');
+        if (!acoes) return;
+
+        const wrap = document.createElement('details');
+        wrap.className = 'dm-cad-menu';
+        wrap.id = 'pa-topbar-cad-menu';
+        wrap.innerHTML =
+            '<summary class="dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
+            + '<i class="fi fi-rr-plus" aria-hidden="true"></i>'
+            + '<span>Cadastrar</span>'
+            + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
+            + '</summary>'
+            + '<div class="dm-cad-menu-lista" role="menu">'
+            + (podePlano
+                ? '<button type="button" class="dm-cad-menu-item" id="pa-topbar-nova-acao" role="menuitem">'
+                  + '<i class="fi fi-rr-bookmark" aria-hidden="true"></i> Nova Ação'
+                  + '</button>'
+                : '')
+            + (podeProjeto
+                ? '<button type="button" class="dm-cad-menu-item" id="pa-topbar-novo-projeto" role="menuitem">'
+                  + '<i class="fi fi-rr-flask" aria-hidden="true"></i> Novo Projeto de Pesquisa'
+                  + '</button>'
+                : '')
+            + '</div>';
+
+        acoes.insertBefore(wrap, acoes.firstChild);
+
+        wrap.querySelector('#pa-topbar-nova-acao')?.addEventListener('click', e => {
+            e.stopPropagation();
+            wrap.removeAttribute('open');
+            abrirModalFormGlobal('plano');
+        });
+        wrap.querySelector('#pa-topbar-novo-projeto')?.addEventListener('click', e => {
+            e.stopPropagation();
+            wrap.removeAttribute('open');
+            abrirModalFormGlobal('projeto');
+        });
+
+        document.addEventListener('click', e => {
+            if (wrap.open && !wrap.contains(e.target)) wrap.removeAttribute('open');
+        });
     }
 
     /**
@@ -1242,7 +1226,7 @@
                             <h4 class="pa-proj-nome">${esc(proj.nome || proj.titulo || 'Projeto de Pesquisa')}</h4>
                         </div>
                         <div class="pa-proj-card-status">
-                            <span class="pa-status-badge ${proj.status === 'Em andamento' ? 'pa-status-badge--ativo' : ''}">${esc(proj.status || 'Planejado')}</span>
+                            <span class="pa-status-badge ${proj.status === 'Em andamento' || proj.status === 'em_andamento' ? 'pa-status-badge--ativo' : proj.status === 'Concluído' || proj.status === 'concluido' ? 'pa-status-badge--concluido' : proj.status === 'Cancelado' || proj.status === 'cancelado' ? 'pa-status-badge--cancelado' : ''}">${esc(proj.status || 'Planejado')}</span>
                         </div>
                     </div>
 
@@ -1360,68 +1344,87 @@
         ];
     }
 
+    /* Colunas de indicador usadas nos dois formulários (edit adiciona Valor Apurado) */
+    const INDICADOR_COLUNAS_BASE = [
+        { nome: 'nome',               label: 'Indicador',    peso: 2,   identifica: true },
+        { nome: 'natureza',           label: 'Natureza',     tipo: 'select', peso: 1,
+          padrao: 'quantitativo',
+          opcoes: [
+            { valor: 'quantitativo', label: 'Quantitativo' },
+            { valor: 'qualitativo',  label: 'Qualitativo'  },
+          ] },
+        { nome: 'unidade',            label: 'Unidade',       peso: 0.8 },
+        { nome: 'situacao_atual',     label: 'Situação Atual', peso: 1  },
+        { nome: 'meta_intermediaria', label: 'Meta 2º Ano', peso: 1 },
+        { nome: 'meta_final',         label: 'Meta 5º Ano', peso: 1 },
+    ];
+
     function camposDePlano() {
         return [
-            { nome: 'numero', label: 'Número da ação', tipo: 'numero', placeholder: 'Ex.: 1', span: 2,
-              dica: 'Ordena as ações dentro do tema' },
-            { nome: 'titulo', label: 'Título da ação', obrigatorio: true, largo: true },
-            { nome: 'tipo', label: 'Tipo', tipo: 'select',
+            { nome: 'titulo', label: 'Título da Ação', obrigatorio: true, largo: true },
+            { nome: 'tipo', label: 'Tipo de Ação', tipo: 'select',
               opcoes: Object.keys(TIPO_LABEL).map(k => ({ valor: k, label: TIPO_LABEL[k] })) },
             { nome: 'status', label: 'Situação', tipo: 'select',
               opcoes: Object.keys(STATUS_LABEL).map(k => ({ valor: k, label: STATUS_LABEL[k] })) },
-            { nome: 'ies', label: 'IES responsável', tipo: 'select', placeholder: 'Selecione a IES…',
+            { nome: 'ies', label: 'IES Responsável', tipo: 'select', placeholder: 'Selecione a IES…',
               dica: 'quem executa a ação — coordenadora e associadas cadastram no mesmo tema' },
             { nome: 'responsavel', label: 'Responsável' },
-            { nome: 'parceiro', label: 'Parceiro estrangeiro' },
             { nome: 'data_inicio', label: 'Início', tipo: 'data' },
-            { nome: 'data_fim', label: 'Término previsto', tipo: 'data' },
+            { nome: 'data_fim', label: 'Término Previsto', tipo: 'data' },
             { nome: 'prazo', label: 'Prazo', tipo: 'data',
               dica: 'data-limite — é dela que sai o atraso' },
-            { nome: 'orcamento', label: 'Orçamento previsto', tipo: 'moeda' },
+            { nome: 'orcamento', label: 'Orçamento Previsto', tipo: 'moeda' },
             { nome: 'progresso', label: 'Progresso (%)', tipo: 'numero' },
-            { nome: 'reduz_assimetrias', label: 'Reduz assimetrias regionais',
+            { nome: 'reduz_assimetrias', label: 'Redução de Assimetrias Regionais',
               tipo: 'booleano' },
-            { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
-            { nome: 'justificativa_nao_execucao', tipo: 'area', largo: true,
-              label: 'Justificativa de não execução',
+            { nome: 'descricao', label: 'Descrição da Ação', tipo: 'area', largo: true },
+            { nome: 'justificativa_nao_execucao', label: 'Justificativa de Não Execução',
+              tipo: 'area', largo: true,
               dica: 'só quando a meta não for cumprida — o edital dá duas saídas, cumprir ou justificar' },
-            { nome: 'ods', label: 'ODS', tipo: 'chips', numerico: true, largo: true,
+            { nome: 'ods', label: 'ODS Vinculados', tipo: 'chips', numerico: true, largo: true,
               chipClasse: 'pa-chip--ods', dica: 'clique para incluir ou retirar',
               opcoes: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num,
                                       titulo: o.num + ' \u2014 ' + o.nome })) },
-            { nome: 'politicas', label: 'Politicas publicas (Anexo IV)', tipo: 'chips',
-              largo: true, chipClasse: 'pa-chip--politica',
-              dica: 'clique para incluir ou retirar',
+            { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'chips',
+              largo: true, chipClasse: 'pa-chip--politica', dica: 'clique para incluir ou retirar',
               opcoes: POLITICAS.map(pp => ({ valor: pp.sigla, label: pp.sigla,
                                              titulo: pp.nome })) },
-            { nome: 'indicadores', label: 'Indicadores', tipo: 'linhas', largo: true,
-              rotuloMais: 'Acrescentar indicador',
+            { nome: 'indicadores', label: 'Indicadores & Metas', tipo: 'linhas', largo: true,
+              rotuloMais: 'Adicionar Indicador',
               dica: 'é aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta',
-              colunas: [
-                // `identifica`: é o nome que diz o que a linha é, e sem ele a
-                // linha não vira indicador. A coluna ao lado já nasce
-                // escolhida, e sem esta marca a linha que alguém abriu e não
-                // usou sobreviveria só por causa dela — virando um indicador
-                // sem nome na ação, que a tela desenha como barra anônima e o
-                // relatório manda à CAPES.
-                { nome: 'nome', label: 'Indicador', peso: 2, identifica: true },
-                // `padrao`: a coluna abria em "—" e quem não mexia gravava
-                // vazio. Vazio aqui não é resposta: a natureza decide se a
-                // meta é número ou frase, e o leitor tem de adivinhar.
-                // Quantitativo é o caso comum e o único com meta comparável;
-                // quem quiser qualitativo diz.
-                { nome: 'natureza', label: 'Natureza', tipo: 'select', peso: 1.1,
-                  padrao: 'quantitativo',
-                  opcoes: [
-                    { valor: 'quantitativo', label: 'Quantitativo' },
-                    { valor: 'qualitativo', label: 'Qualitativo' },
-                  ] },
-                { nome: 'unidade', label: 'Unidade', peso: 0.8 },
-                { nome: 'situacao_atual', label: 'Situação atual', peso: 1.2 },
-                { nome: 'meta_intermediaria', label: 'Meta intermediária', peso: 1.2 },
-                { nome: 'meta_final', label: 'Meta final', peso: 1.2 },
-                { nome: 'valor', label: 'Valor apurado', tipo: 'numero', peso: 0.9 },
-              ] },
+              colunas: INDICADOR_COLUNAS_BASE.concat([
+                { nome: 'valor', label: 'Valor Apurado', tipo: 'numero', peso: 0.9 },
+              ]) },
+        ];
+    }
+
+    /* Campos para CADASTRO — sem nº autogerado, sem status, sem parceiro, sem orçamento */
+    function camposDePlanoNovo() {
+        return [
+            { nome: 'titulo', label: 'Título da Ação', obrigatorio: true, largo: true },
+            { nome: 'ies', label: 'IES Responsável', tipo: 'select', placeholder: 'Selecione a IES…',
+              dica: 'quem executa — coordenadora e associadas cadastram no mesmo tema' },
+            { nome: 'tipo', label: 'Tipo de Ação', tipo: 'select',
+              opcoes: Object.keys(TIPO_LABEL).map(k => ({ valor: k, label: TIPO_LABEL[k] })) },
+            { nome: 'data_inicio', label: 'Início', tipo: 'data' },
+            { nome: 'data_fim', label: 'Término Previsto', tipo: 'data' },
+            { nome: 'reduz_assimetrias', label: 'Redução de Assimetrias Regionais', tipo: 'booleano' },
+            { nome: 'descricao', label: 'Descrição da Ação', tipo: 'area', largo: true },
+            { nome: 'justificativa_nao_execucao', label: 'Justificativa de Não Execução',
+              tipo: 'area', largo: true,
+              dica: 'Campo para monitoramento — preencher apenas se a meta não for cumprida' },
+            { nome: 'ods', label: 'ODS Vinculados', tipo: 'chips', numerico: true, largo: true,
+              chipClasse: 'pa-chip--ods',
+              opcoes: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num,
+                                      titulo: o.num + ' — ' + o.nome })) },
+            { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'chips',
+              largo: true, chipClasse: 'pa-chip--politica',
+              opcoes: POLITICAS.map(pp => ({ valor: pp.sigla, label: pp.sigla,
+                                             titulo: pp.nome })) },
+            { nome: 'indicadores', label: 'Indicadores & Metas', tipo: 'linhas', largo: true,
+              rotuloMais: 'Adicionar Indicador',
+              dica: 'é aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta',
+              colunas: INDICADOR_COLUNAS_BASE },
         ];
     }
 
@@ -1500,6 +1503,8 @@
         const overlay = document.getElementById('pa-modal-form');
         if (overlay) overlay.hidden = true;
         document.body.style.overflow = '';
+        const btnSalvar = document.getElementById('pa-modal-form-salvar');
+        if (btnSalvar) btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar';
     }
 
     let modalFormIniciado = false;
@@ -1561,6 +1566,443 @@
                 });
             });
         });
+
+        overlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        const primeiro = host.querySelector('input:not([type=hidden]), select, textarea');
+        if (primeiro) setTimeout(() => primeiro.focus({ preventScroll: true }), 50);
+    }
+
+    /* ---------- Modal de ação com 3 abas ---------- */
+
+    // Nomes de campo → aba (0=Dados, 1=Alinhamento, 2=Indicadores)
+    const PA_CAMPO_ABA = {
+        tema: 0, titulo: 0, ies: 0, tipo: 0,
+        data_inicio: 0, data_fim: 0, prazo: 0,
+        reduz_assimetrias: 0, descricao: 0, justificativa_nao_execucao: 0,
+        numero: 0, responsavel: 0, status: 0, orcamento: 0, progresso: 0,
+        ods: 1, politicas: 1,
+        indicadores: 2,
+    };
+
+    const PA_ABAS_PLANO = [
+        { label: 'Dados da Ação',           icon: 'fi-rr-document'      },
+        { label: 'Alinhamento Estratégico',  icon: 'fi-rr-globe'         },
+        { label: 'Indicadores & Metas',      icon: 'fi-rr-bullseye-arrow'},
+    ];
+
+    function abrirModalFormPlano(titulo, config) {
+        if (!window.CGT_FORM) return;
+        setupModalForm();
+        const overlay = document.getElementById('pa-modal-form');
+        const tituloEl = document.getElementById('pa-modal-form-titulo');
+        const body = document.getElementById('pa-modal-form-body');
+        if (!overlay || !body) return;
+
+        if (tituloEl) tituloEl.textContent = titulo;
+        body.innerHTML = '';
+        const host = document.createElement('div');
+        host.className = 'pa-mf-host';
+        body.appendChild(host);
+
+        window.CGT_FORM.render(host, Object.assign({}, config, {
+            aoSalvar: () => { fecharModalForm(); init(); },
+        }));
+
+        const details = host.querySelector('.fc-bloco');
+        if (details) details.open = true;
+
+        // Add chip search for ODS/políticas (8+ options)
+        host.querySelectorAll('.fc-chips').forEach(chips => {
+            const btns = chips.querySelectorAll('.fc-chip');
+            if (btns.length < 8) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'pa-chips-search-wrap';
+            wrap.innerHTML = '<input type="text" class="pa-chips-search" placeholder="Buscar…" aria-label="Filtrar opções">';
+            chips.parentNode.insertBefore(wrap, chips);
+            wrap.querySelector('input').addEventListener('input', e => {
+                const q = e.target.value.toLowerCase().trim();
+                btns.forEach(b => {
+                    b.style.display = (!q || b.textContent.toLowerCase().includes(q)) ? '' : 'none';
+                });
+            });
+        });
+
+        _aplicarAbas(host, PA_ABAS_PLANO, PA_CAMPO_ABA);
+
+        overlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        const primeiro = host.querySelector('input:not([type=hidden]), select, textarea');
+        if (primeiro) setTimeout(() => primeiro.focus({ preventScroll: true }), 50);
+    }
+
+    function _aplicarAbas(root, abasConfig, mapaNomeAba) {
+        const form = root.querySelector('form');
+        if (!form) return;
+
+        // CGT_FORM wraps all fields inside a details.fc-bloco — work inside it
+        const container = form.querySelector('.fc-bloco') || form;
+
+        // Build tab bar
+        const tabBar = document.createElement('div');
+        tabBar.className = 'pa-mf-tabbar';
+        tabBar.setAttribute('role', 'tablist');
+
+        const paineis = abasConfig.map((aba, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pa-mf-tab' + (i === 0 ? ' pa-mf-tab--active' : '');
+            btn.dataset.tab = String(i);
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+            btn.innerHTML = '<i class="fi ' + esc(aba.icon) + '" aria-hidden="true"></i> ' + esc(aba.label);
+            tabBar.appendChild(btn);
+
+            const painel = document.createElement('div');
+            painel.className = 'pa-mf-painel' + (i === 0 ? '' : ' pa-mf-painel--hidden');
+            painel.dataset.painel = String(i);
+            painel.setAttribute('role', 'tabpanel');
+            painel.setAttribute('aria-hidden', i === 0 ? 'false' : 'true');
+            return painel;
+        });
+
+        // Snapshot children before moving them (live NodeList mutates on appendChild)
+        const children = Array.from(container.children);
+        let movidos = 0;
+
+        children.forEach(el => {
+            if (el.tagName === 'SUMMARY') return;
+
+            // Identify by standard named control
+            const ctrl = el.querySelector(
+                'input[name]:not([type="hidden"]), select[name], textarea[name]'
+            );
+            const hiddenCtrl = el.querySelector('input[type="hidden"][name]');
+            const nome = (ctrl || hiddenCtrl) && (ctrl || hiddenCtrl).name;
+
+            if (nome && mapaNomeAba[nome] !== undefined) {
+                paineis[mapaNomeAba[nome]].appendChild(el);
+                movidos++;
+                return;
+            }
+
+            // Chips fields (ODS, políticas) — no standard name input
+            if (el.querySelector('.fc-chips')) {
+                const lbl = el.querySelector('label, .fc-label');
+                const txt = (lbl ? lbl.textContent : '').toLowerCase();
+                if (/\bods\b/.test(txt) || /objetivo.*desenv/i.test(txt)) {
+                    paineis[1].appendChild(el); movidos++; return;
+                }
+                if (/polít|politic|anexo/i.test(txt)) {
+                    paineis[1].appendChild(el); movidos++; return;
+                }
+            }
+
+            // Linhas (indicator table)
+            if (el.querySelector('.fc-linhas, [data-linhas], .fc-linhas-wrap')) {
+                paineis[2].appendChild(el); movidos++; return;
+            }
+        });
+
+        if (movidos === 0) return; // unknown CGT_FORM structure — degrade gracefully
+
+        // Inject tab bar as first item in container (after any summary)
+        const firstContent = Array.from(container.children).find(c => c.tagName !== 'SUMMARY');
+        if (firstContent) {
+            container.insertBefore(tabBar, firstContent);
+        } else {
+            container.appendChild(tabBar);
+        }
+        paineis.forEach(p => container.appendChild(p));
+
+        // Disable justificativa_nao_execucao textarea in new-action mode
+        paineis[0].querySelectorAll('textarea[name="justificativa_nao_execucao"]').forEach(ta => {
+            if (!ta.value) {
+                ta.disabled = true;
+                ta.placeholder = 'Preencher apenas ao monitorar (quando a meta não for cumprida)';
+                ta.closest('label, div')?.classList.add('pa-mf-campo-desabilitado');
+            }
+        });
+
+        // Tab switching
+        tabBar.addEventListener('click', e => {
+            const btn = e.target.closest('.pa-mf-tab');
+            if (!btn) return;
+            const idx = parseInt(btn.dataset.tab, 10);
+            tabBar.querySelectorAll('.pa-mf-tab').forEach((b, j) => {
+                b.classList.toggle('pa-mf-tab--active', j === idx);
+                b.setAttribute('aria-selected', j === idx ? 'true' : 'false');
+            });
+            paineis.forEach((p, j) => {
+                p.classList.toggle('pa-mf-painel--hidden', j !== idx);
+                p.setAttribute('aria-hidden', j !== idx ? 'true' : 'false');
+            });
+        });
+    }
+
+    /* ---------- Modal de projeto com 2 abas ---------- */
+
+    const PA_CAMPO_ABA_PROJETO = {
+        nome: 0, plano_id: 0, ies: 0,
+        data_inicio: 0, data_fim: 0, descricao: 0,
+        ppgs: 1, metas: 1,
+    };
+
+    const PA_ABAS_PROJETO = [
+        { label: 'Dados do Projeto',           icon: 'fi-rr-flask'          },
+        { label: 'PPGs & Metas Quantitativas',  icon: 'fi-rr-graduation-cap' },
+    ];
+
+    const METAS_QUANT_PADRAO = [
+        { nome: 'Bolsas SWE / Doutorado Sanduíche', unidade: 'bolsas',   meta_2ano: 0, meta_5ano: 0 },
+        { nome: 'Publicações Internacionais',        unidade: 'artigos',  meta_2ano: 0, meta_5ano: 0 },
+        { nome: 'Missões Técnicas',                  unidade: 'missões',  meta_2ano: 0, meta_5ano: 0 },
+        { nome: 'Patentes',                          unidade: 'patentes', meta_2ano: 0, meta_5ano: 0 },
+    ];
+
+    function camposDeProjetoNovo(acoes) {
+        return [
+            { nome: 'nome', label: 'Nome do projeto', obrigatorio: true, largo: true },
+        ].concat(acoes.length ? [{
+            nome: 'plano_id', label: 'Ação Vinculada', tipo: 'select',
+            opcoes: acoes, largo: true,
+            dica: 'qual ação este projeto executa',
+        }] : []).concat([
+            { nome: 'ies', label: 'IES Executora', tipo: 'select', placeholder: 'Selecione a IES…' },
+            { nome: 'data_inicio', label: 'Início', tipo: 'data' },
+            { nome: 'data_fim', label: 'Término Previsto', tipo: 'data' },
+            { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
+            { nome: 'ppgs', label: 'PPGs Vinculados', tipo: 'lista',
+              dica: 'programas de pós-graduação participantes' },
+            { nome: 'metas', label: 'Metas Quantitativas', tipo: 'linhas', largo: true,
+              rotuloMais: 'Adicionar Meta',
+              colunas: [
+                { nome: 'nome',      label: 'Indicador',   peso: 2,   identifica: true },
+                { nome: 'unidade',   label: 'Unidade',     peso: 0.8 },
+                { nome: 'meta_2ano', label: 'Meta 2º Ano', tipo: 'numero', peso: 1 },
+                { nome: 'meta_5ano', label: 'Meta 5º Ano', tipo: 'numero', peso: 1 },
+              ] },
+        ]);
+    }
+
+    function abrirModalFormProjeto(titulo, config) {
+        if (!window.CGT_FORM) return;
+        setupModalForm();
+        const overlay = document.getElementById('pa-modal-form');
+        const tituloEl = document.getElementById('pa-modal-form-titulo');
+        const body = document.getElementById('pa-modal-form-body');
+        const btnSalvar = document.getElementById('pa-modal-form-salvar');
+        if (!overlay || !body) return;
+
+        if (tituloEl) tituloEl.textContent = titulo;
+        body.innerHTML = '';
+        const host = document.createElement('div');
+        host.className = 'pa-mf-host';
+        body.appendChild(host);
+
+        if (btnSalvar) {
+            btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar Projeto';
+        }
+
+        const temaAtual = config.fixos && config.fixos.tema;
+
+        // Pre-populate default metas rows for new projects
+        const configFinal = Object.assign({}, config);
+        if (!configFinal.valores || !configFinal.valores.metas) {
+            configFinal.valores = Object.assign({}, configFinal.valores, {
+                metas: METAS_QUANT_PADRAO,
+            });
+        }
+
+        window.CGT_FORM.render(host, Object.assign({}, configFinal, {
+            aoSalvar: () => { fecharModalForm(); init(); },
+        }));
+
+        const details = host.querySelector('.fc-bloco');
+        if (details) details.open = true;
+
+        _aplicarAbas(host, PA_ABAS_PROJETO, PA_CAMPO_ABA_PROJETO);
+
+        // Inject PPG tag-combobox over the lista textarea in Tab 2
+        const painel1 = host.querySelector('.pa-mf-painel[data-painel="1"]');
+        if (painel1) _injetarPpgCombobox(painel1, temaAtual);
+
+        overlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        const primeiro = host.querySelector('input:not([type=hidden]), select, textarea');
+        if (primeiro) setTimeout(() => primeiro.focus({ preventScroll: true }), 50);
+    }
+
+    function _injetarPpgCombobox(painel, temaNome) {
+        const ctrl = painel.querySelector('textarea[name="ppgs"], input[name="ppgs"]');
+        if (!ctrl) return;
+        const sugestoes = [];
+        const temaRef = temaNome ? estado.temas.find(x => x.nome === temaNome) : null;
+        (temaRef ? [temaRef] : estado.temas).forEach(t => {
+            if (Array.isArray(t.ies_participantes)) {
+                t.ies_participantes.forEach(ies => {
+                    if (!sugestoes.includes(ies)) sugestoes.push(ies);
+                });
+            }
+        });
+        _injetarTagCombobox(ctrl, sugestoes, 'PPGs vinculados', 'Buscar ou digitar PPG…');
+    }
+
+    // Generic tag-combobox: hides ctrl (textarea/input), injects a pill-tag input
+    // that syncs selected values back as comma-separated text to ctrl.value.
+    function _injetarTagCombobox(ctrl, sugestoes, ariaLabel, placeholder) {
+        const fieldWrap = ctrl.closest('.fc-campo, .fc-campo-wrap') || ctrl.parentNode;
+        const existentes = ctrl.value
+            ? ctrl.value.split(',').map(s => s.trim()).filter(Boolean)
+            : [];
+
+        ctrl.style.display = 'none';
+
+        const dlId = 'pa-tcb-dl-' + Date.now();
+        const tagBox = document.createElement('div');
+        tagBox.className = 'pa-ppg-tagbox';
+        tagBox.setAttribute('role', 'group');
+        tagBox.setAttribute('aria-label', ariaLabel);
+        tagBox.innerHTML =
+            '<div class="pa-ppg-tags" role="list">'
+            + existentes.map(v =>
+                '<span class="pa-ppg-tag" role="listitem">'
+                + esc(v)
+                + '<button type="button" class="pa-ppg-tag-rm" aria-label="Remover ' + esc(v) + '">×</button>'
+                + '</span>'
+            ).join('')
+            + '<input type="text" class="pa-ppg-input" placeholder="' + esc(placeholder) + '" autocomplete="off" list="' + dlId + '">'
+            + '</div>'
+            + '<datalist id="' + dlId + '">'
+            + sugestoes.map(s => '<option value="' + esc(s) + '">').join('')
+            + '</datalist>';
+
+        fieldWrap.appendChild(tagBox);
+
+        function sync() {
+            const vals = Array.from(tagBox.querySelectorAll('.pa-ppg-tag'))
+                .map(tag => tag.childNodes[0].textContent.trim());
+            ctrl.value = vals.join(', ');
+        }
+
+        function addTag(val) {
+            val = val.trim().replace(/,$/, '');
+            if (!val) return;
+            const existing = Array.from(tagBox.querySelectorAll('.pa-ppg-tag'))
+                .map(tag => tag.childNodes[0].textContent.trim());
+            if (existing.includes(val)) return;
+            const tag = document.createElement('span');
+            tag.className = 'pa-ppg-tag';
+            tag.setAttribute('role', 'listitem');
+            tag.textContent = val;
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'pa-ppg-tag-rm';
+            rm.setAttribute('aria-label', 'Remover ' + val);
+            rm.textContent = '×';
+            tag.appendChild(rm);
+            const inp = tagBox.querySelector('.pa-ppg-input');
+            tagBox.querySelector('.pa-ppg-tags').insertBefore(tag, inp);
+            sync();
+        }
+
+        tagBox.addEventListener('click', e => {
+            const rm = e.target.closest('.pa-ppg-tag-rm');
+            if (rm) { rm.closest('.pa-ppg-tag').remove(); sync(); return; }
+            tagBox.querySelector('.pa-ppg-input')?.focus();
+        });
+
+        const inp = tagBox.querySelector('.pa-ppg-input');
+        if (inp) {
+            inp.addEventListener('keydown', e => {
+                if ((e.key === 'Enter' || e.key === ',') && inp.value.trim()) {
+                    e.preventDefault();
+                    addTag(inp.value);
+                    inp.value = '';
+                } else if (e.key === 'Backspace' && !inp.value) {
+                    const tags = tagBox.querySelectorAll('.pa-ppg-tag');
+                    if (tags.length) { tags[tags.length - 1].remove(); sync(); }
+                }
+            });
+            inp.addEventListener('change', () => {
+                if (inp.value.trim()) { addTag(inp.value); inp.value = ''; }
+            });
+        }
+    }
+
+    /* ---------- Modal de tema com 2 abas ---------- */
+
+    const PA_CAMPO_ABA_TEMA = {
+        coordenador: 0, ies_participantes: 0, objetivos: 0, justificativa: 0,
+        ods: 1, politicas: 1,
+    };
+
+    const PA_ABAS_TEMA = [
+        { label: 'Dados do Tema',           icon: 'fi-rr-document' },
+        { label: 'Alinhamento Estratégico',  icon: 'fi-rr-globe'    },
+    ];
+
+    function abrirModalFormTema(titulo, config) {
+        if (!window.CGT_FORM) return;
+        setupModalForm();
+        const overlay = document.getElementById('pa-modal-form');
+        const tituloEl = document.getElementById('pa-modal-form-titulo');
+        const body = document.getElementById('pa-modal-form-body');
+        const btnSalvar = document.getElementById('pa-modal-form-salvar');
+        if (!overlay || !body) return;
+
+        if (tituloEl) tituloEl.textContent = titulo;
+        body.innerHTML = '';
+        const host = document.createElement('div');
+        host.className = 'pa-mf-host';
+        body.appendChild(host);
+
+        if (btnSalvar) {
+            btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar Tema';
+        }
+
+        window.CGT_FORM.render(host, Object.assign({}, config, {
+            aoSalvar: () => { fecharModalForm(); init(); },
+        }));
+
+        const details = host.querySelector('.fc-bloco');
+        if (details) details.open = true;
+
+        // Inject search above each chips container with 8+ options (ODS, políticas)
+        host.querySelectorAll('.fc-chips').forEach(chips => {
+            const btns = chips.querySelectorAll('.fc-chip');
+            if (btns.length < 8) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'pa-chips-search-wrap';
+            wrap.innerHTML = '<input type="text" class="pa-chips-search" placeholder="Buscar…" aria-label="Filtrar opções">';
+            chips.parentNode.insertBefore(wrap, chips);
+            wrap.querySelector('input').addEventListener('input', e => {
+                const q = e.target.value.toLowerCase().trim();
+                btns.forEach(b => {
+                    b.style.display = (!q || b.textContent.toLowerCase().includes(q)) ? '' : 'none';
+                });
+            });
+        });
+
+        _aplicarAbas(host, PA_ABAS_TEMA, PA_CAMPO_ABA_TEMA);
+
+        // Inject IES tag-combobox in Tab 1 (Dados do Tema)
+        const painel0 = host.querySelector('.pa-mf-painel[data-painel="0"]');
+        if (painel0) {
+            const iesCtrl = painel0.querySelector('textarea[name="ies_participantes"], input[name="ies_participantes"]');
+            if (iesCtrl) {
+                const iesSugestoes = [];
+                estado.temas.forEach(t => {
+                    if (Array.isArray(t.ies_participantes)) {
+                        t.ies_participantes.forEach(s => {
+                            if (!iesSugestoes.includes(s)) iesSugestoes.push(s);
+                        });
+                    }
+                });
+                iesSugestoes.sort();
+                _injetarTagCombobox(iesCtrl, iesSugestoes, 'IES participantes', 'Buscar ou adicionar IES…');
+            }
+        }
 
         overlay.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -1718,7 +2160,7 @@
         const planoId = btn.dataset.acaoPlano;
         const pl = estado.planos.find(x => x.id === planoId);
         if (!pl) return;
-        abrirModalForm('Editar Ação do Plano', {
+        abrirModalFormPlano('Editar Ação do Plano', {
             colecao: 'planos',
             id: pl.id,
             titulo: 'Editar esta ação',
@@ -1769,11 +2211,11 @@
         if (acao === 'plano') {
             const tabAcoes = card.querySelector('.pa-tema-tab[data-target^="tab-acoes-"]');
             if (tabAcoes) tabAcoes.click();
-            abrirModalForm('Cadastrar Nova Ação', {
+            abrirModalFormPlano('Cadastrar Nova Ação', {
                 colecao: 'planos',
                 titulo: 'Nova ação neste tema',
                 fixos: { tema: t.nome },
-                campos: camposDePlano(),
+                campos: camposDePlanoNovo(),
             });
         } else if (acao === 'projeto') {
             const tabProj = card.querySelector('.pa-tema-tab[data-target^="tab-projetos-"]');
@@ -1781,32 +2223,14 @@
             const acoes = estado.planos.filter(pl => pl.tema === t.nome).sort(ordemPlano)
                 .map(pl => ({ valor: pl.id,
                               label: (pl.numero === null ? '' : pl.numero + '. ') + pl.titulo }));
-            abrirModalForm('Cadastrar Novo Projeto', {
+            abrirModalFormProjeto('Cadastrar Novo Projeto', {
                 colecao: 'projetos',
                 titulo: 'Novo projeto neste tema',
                 fixos: { tema: t.nome },
-                campos: [
-                    { nome: 'nome', label: 'Nome do projeto', obrigatorio: true, largo: true },
-                ].concat(acoes.length ? [{
-                    nome: 'plano_id', label: 'Ação do plano de ação', tipo: 'select',
-                    opcoes: acoes, largo: true,
-                    dica: 'qual ação deste tema o projeto executa',
-                }] : []).concat([
-                    { nome: 'ies', label: 'IES executora', tipo: 'select', placeholder: 'Selecione a IES…' },
-                    { nome: 'status', label: 'Situação', tipo: 'select',
-                      opcoes: [
-                        { valor: 'planejado', label: 'Planejado' },
-                        { valor: 'em_andamento', label: 'Em andamento' },
-                        { valor: 'concluido', label: 'Concluído' },
-                      ] },
-                    { nome: 'data_inicio', label: 'Início', tipo: 'data' },
-                    { nome: 'data_fim', label: 'Término previsto', tipo: 'data' },
-                    { nome: 'ppgs', label: 'PPGs vinculados', tipo: 'lista', dica: 'separe por vírgula' },
-                    { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
-                ]),
+                campos: camposDeProjetoNovo(acoes),
             });
         } else if (acao === 'editar') {
-            abrirModalForm('Editar Tema Estratégico', {
+            abrirModalFormTema('Editar Tema Estratégico', {
                 colecao: 'temas',
                 id: t.id,
                 titulo: 'Editar este tema',
@@ -1821,68 +2245,11 @@
         }
     }
 
-    /* ---------- Render: PEI por IES ---------- */
-    function renderPei() {
-        const tbody = document.getElementById('pa-pei-body');
-        const countEl = document.getElementById('pa-pei-count');
-        if (!tbody) return;
-
-        if (!estado.carregado) {
-            if (countEl) countEl.textContent = '—';
-            linhaUnica(tbody, 5, td => carregando(td, 'Carregando PEIs…'));
-            return;
-        }
-
-        const itens = estado.pei;
-        if (!itens.length) {
-            if (countEl) countEl.textContent = '—';
-            linhaUnica(tbody, 5, td => vazio(td, 'plano_acao_pei',
-                'uma IES por plano de internacionalização, com a situação do envio'));
-            return;
-        }
-
-        const enviados  = itens.filter(p => p.status !== 'pendente').length;
-        const aprovados = itens.filter(p => p.status === 'aprovado').length;
-        if (countEl) countEl.textContent = `${enviados}/${itens.length} enviados · ${aprovados} aprovados`;
-
-        tbody.innerHTML = itens.map(p => {
-            const st = rotulo(PEI_STATUS, p.status) || PEI_STATUS.pendente;
-            const rowCls = p.status === 'pendente' ? ' pa-pei-row-pendente' : '';
-            const dataHtml = p.data_envio
-                ? `<span class="pa-pei-data">${esc(fmtData(p.data_envio))}</span>`
-                : `<span class="pa-pei-sem">—</span>`;
-            // O documento nao e servido nesta tela (como no original): o link
-            // apenas nomeia o arquivo, sem URL vinda do banco.
-            const tamanho = p.tamanho
-                ? ` <span style="color:var(--color-text-muted);font-weight:400;">(${esc(p.tamanho)})</span>`
-                : '';
-            const docHtml = p.arquivo
-                ? `<a href="#" class="pa-pei-link" onclick="event.preventDefault()"><i class="fi fi-rr-download" aria-hidden="true"></i> ${esc(p.arquivo)}${tamanho}</a>`
-                : `<span class="pa-pei-sem">Não enviado</span>`;
-
-            return `
-                <tr class="${rowCls}">
-                    <td class="pa-pei-ies-nome">${esc(p.ies)}</td>
-                    <td class="pa-pei-papel">${esc(p.papel)}</td>
-                    <td>
-                        <span class="pa-pei-badge ${st.cls}">
-                            <span class="pa-pei-dot"></span>
-                            ${st.label}
-                        </span>
-                    </td>
-                    <td>${dataHtml}</td>
-                    <td>${docHtml}</td>
-                </tr>
-            `;
-        }).join('');
-    }
-
     /* ---------- Render geral ---------- */
     function renderAll() {
         renderFaltas();
         renderMetas();
         renderTemas();
-        renderPei();
         renderHeaderAcoes();
     }
 
@@ -1958,10 +2325,9 @@
             ? await window.CGT_GATE.pronta.catch(() => null)
             : null;
 
-        const [temas, planos, pei, projetos] = await Promise.all([
+        const [temas, planos, projetos] = await Promise.all([
             carregar('temas'),
             carregar('planos'),
-            carregar('plano_acao_pei'),
             carregar('projetos'),
         ]);
         estado.projetos = projetos;
@@ -1972,12 +2338,7 @@
         // paralelo e atribuir os dois antes do render e' o que impede o cartao
         // de abrir dizendo "nenhuma acao" para um tema que tem.
         estado.planos = planos.map(normalizarPlano);
-        estado.pei = pei.map(normalizarPei).sort(ordemPei);
         estado.carregado = true;
-
-        if (estado.temas.length && estado.expandidos.size === 0) {
-            estado.expandidos.add(estado.temas[0].id);
-        }
 
         popularFiltros();
         renderAll();
