@@ -35,8 +35,8 @@
    * `automacao/carga-proposta/montar.py` (que a grava em `publico/resumo`) e,
    * por ela, da abertura pública: a UFG tem a mesma cor nas duas telas.
    */
-  const PALETA = ['#2E7D32', '#5DCAA5', '#F0997B', '#85B7EB', '#EF9F27', '#AFA9EC',
-                  '#5E35B1', '#00ACC1', '#F4511E', '#43A047'];
+  const PALETA = ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#94a3b8',
+                  '#0f172a', '#1e293b', '#334155', '#475569'];
 
   const RUBRICA_NOME = {
     missoes_trabalho: 'Missões',
@@ -47,10 +47,10 @@
   /** A ordem em que as rubricas se empilham, e as três do Comitê Gestor. */
   const RUBRICAS_CG = ['missoes_trabalho', 'acoes_institucionais', 'bolsas'];
   const COR_RUBRICA = {
-    missoes_trabalho: '#2E7D32',
-    acoes_institucionais: '#C8A951',
-    manutencao_projetos: '#8D6E63',
-    bolsas: '#1E88E5',
+    missoes_trabalho: '#94a3b8',
+    acoes_institucionais: '#64748b',
+    manutencao_projetos: '#475569',
+    bolsas: '#1e293b',
   };
 
   /* ---------- Utilitários ---------- */

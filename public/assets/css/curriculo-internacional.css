@@ -9028,6 +9028,163 @@ html.darkmode .orc-filtros-bar .tl-filtros select {
 }
 
 /* ============================================================
+   SHARED — Barra de Filtros Retrátil (Sistema Universal)
+   Adicionar .cg-filtros-retravel a qualquer barra de filtros para
+   habilitar comportamento colapsável. O botão toggle é injetado no
+   topbar pelo JS de cada dashboard.
+   ============================================================ */
+
+.cg-filtros-retravel {
+    min-height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-bottom: none !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    pointer-events: none !important;
+    transition:
+        max-height 0.3s ease-in-out,
+        opacity 0.25s ease-in-out,
+        padding 0.3s ease-in-out,
+        margin 0.3s ease-in-out !important;
+}
+
+.cg-filtros-retravel.cg-filtros-aberta {
+    min-height: 44px !important;
+    max-height: 72px !important;
+    opacity: 1 !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.8) !important;
+    margin-top: calc(-1 * var(--cg-main-pad-top, 36px)) !important;
+    margin-bottom: 24px !important;
+    pointer-events: auto !important;
+}
+
+/* Botão toggle injetado no topbar — genérico para todos os dashboards */
+.cg-filtros-toggle-btn {
+    height: 32px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-main, 'Inter', 'Roboto', sans-serif);
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        box-shadow 0.15s ease;
+}
+.cg-filtros-toggle-btn:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+.cg-filtros-toggle-btn:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+.cg-filtros-toggle-btn.cg-toggle-ativo {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.cg-filtros-toggle-btn.cg-toggle-ativo:hover {
+    background: #1e293b;
+    border-color: #1e293b;
+}
+
+.cg-filtros-toggle-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.cg-filtros-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+.cg-filtros-badge[hidden] { display: none; }
+
+/* Botão Limpar em modo retrátil — discreto, sem borda */
+.cg-filtros-retravel .cv-btn-limpar,
+.cg-filtros-retravel .tb-btn.cv-btn-limpar,
+.cg-filtros-retravel .coop-btn-limpar,
+.cg-filtros-retravel .tb-btn-discreto.coop-btn-limpar {
+    height: 28px !important;
+    padding: 0 6px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+    color: #64748b !important;
+    text-underline-offset: 2px !important;
+    cursor: pointer !important;
+}
+.cg-filtros-retravel .cv-btn-limpar:hover,
+.cg-filtros-retravel .tb-btn.cv-btn-limpar:hover,
+.cg-filtros-retravel .coop-btn-limpar:hover {
+    color: #0f172a !important;
+    text-decoration: underline !important;
+    background: transparent !important;
+}
+
+/* Dark mode — shared */
+html.darkmode .cg-filtros-retravel.cg-filtros-aberta {
+    background: rgba(15, 23, 42, 0.97) !important;
+    border-bottom-color: var(--color-border, #334155) !important;
+}
+html.darkmode .cg-filtros-toggle-btn {
+    background: rgba(30, 41, 59, 0.9);
+    border-color: #334155;
+    color: #cbd5e1;
+}
+html.darkmode .cg-filtros-toggle-btn:hover {
+    background: rgba(51, 65, 85, 0.9);
+    border-color: #475569;
+    color: #f1f5f9;
+}
+html.darkmode .cg-filtros-toggle-btn.cg-toggle-ativo {
+    background: #f1f5f9;
+    border-color: #f1f5f9;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+html.darkmode .cg-filtros-toggle-btn.cg-toggle-ativo:hover {
+    background: #e2e8f0;
+    border-color: #e2e8f0;
+}
+html.darkmode .cg-filtros-retravel .cv-btn-limpar:hover,
+html.darkmode .cg-filtros-retravel .coop-btn-limpar:hover {
+    color: #f1f5f9 !important;
+}
+
+/* ============================================================
    SNA — Barra de Filtros Retrátil (Collapsible Filter Bar)
    Padrão: recolhida. Abre ao clicar no botão toggle injetado
    no topbar via setor-nao-academico-dashboard.js.

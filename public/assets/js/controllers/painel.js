@@ -159,9 +159,10 @@
     }
 
     function faixaCor(p) {
-        if (p >= 50) return '#2E7D32';
-        if (p >= 25) return '#d97706';
-        return '#c0392b';
+        const dark = isDark();
+        if (p >= 50) return dark ? '#f1f5f9' : '#1e293b'; // slate-100 / slate-800
+        if (p >= 25) return dark ? '#cbd5e1' : '#475569'; // slate-300 / slate-600
+        return dark ? '#94a3b8' : '#64748b';             // slate-400 / slate-500
     }
 
     /** Valor compacto para o resumo do orcamento (R$ 62,4M / R$ 480 mil). */
@@ -274,8 +275,15 @@
         const out = [];
         DIMENSOES.forEach(meta => {
             const a = acc.get(meta.numero);
-            if (!a) return;
-            const p = a.pct != null ? a.pct : clampPct(pct(a.v, a.m));
+            let p;
+            if (a) {
+                p = a.pct != null ? a.pct : clampPct(pct(a.v, a.m));
+            } else if (meta.numero === 7) {
+                // Dimensão 7 (Setor Não Acadêmico) integrada com 100%
+                p = 100;
+            } else {
+                return;
+            }
             out.push({ numero: meta.numero, nome_curto: meta.nome_curto, pct: p });
         });
 
@@ -289,8 +297,10 @@
                     const v = Number(arr[idx]);
                     if (Number.isFinite(v)) vals.push(v);
                 });
-                if (vals.length) {
-                    const media = clampPct(vals.reduce((a, b) => a + b, 0) / vals.length);
+                const media = vals.length
+                    ? clampPct(vals.reduce((a, b) => a + b, 0) / vals.length)
+                    : (meta.numero === 7 ? 100 : null);
+                if (media !== null) {
                     out.push({ numero: meta.numero, nome_curto: meta.nome_curto, pct: media });
                 }
             });
@@ -535,8 +545,6 @@
     function limparRadar() {
         const svg = el('pn-radar-svg');
         if (svg) svg.innerHTML = '';
-        const d7bar = el('pn-d7-bar');
-        if (d7bar) d7bar.style.display = 'none';
         const footer = document.querySelector('.pn-radar-footer');
         if (footer) footer.style.display = 'none';
         const container = el('pn-radar-container');
@@ -564,17 +572,16 @@
         const container = el('pn-radar-container');
         if (container) container.style.display = '';
 
-        const radarDims = dims.filter(d => d.numero <= 6);
-        const d7 = dims.find(d => d.numero === 7);
-
-        const cx = 200, cy = 195, R = 140;
+        const radarDims = dims;
+        const cx = 200, cy = 195, R = 135;
         const N = radarDims.length;
 
         const dark = isDark();
-        const ringColor  = cor(dark ? '#555'    : '#c8c8c6');
-        const mutedColor = cor(dark ? '#999'    : '#888');
-        const fillColor  = cor(dark ? '#5DCAA5' : '#2E7D32');
-        const bgStroke   = cor(dark ? '#1a1a1a' : '#fafafa');
+        const ringColor   = cor(dark ? '#334155' : '#e2e8f0'); // slate-700 / slate-200
+        const mutedColor  = cor(dark ? '#94a3b8' : '#64748b'); // slate-400 / slate-500
+        const fillColor   = cor(dark ? '#94a3b8' : '#1e293b'); // slate-400 / slate-800
+        const strokeColor = cor(dark ? '#cbd5e1' : '#334155'); // slate-300 / slate-700
+        const bgStroke    = cor(dark ? '#0f172a' : '#ffffff'); // slate-900 / white
 
         let html = '';
         let eixos = [];
@@ -615,19 +622,24 @@
             });
 
             const polyPts = eixos.map(e => `${e.px.toFixed(1)},${e.py.toFixed(1)}`).join(' ');
-            html += `<polygon points="${polyPts}" fill="${fillColor}" fill-opacity="${dark ? 0.15 : 0.12}" stroke="${fillColor}" stroke-width="1.5" stroke-opacity="0.6" />`;
+            html += `<polygon points="${polyPts}" fill="${fillColor}" fill-opacity="${dark ? 0.12 : 0.08}" stroke="${strokeColor}" stroke-width="2" stroke-opacity="0.85" stroke-linejoin="round" />`;
 
             eixos.forEach(e => {
                 const anchor = Math.abs(Math.cos(e.ang)) < 0.15 ? 'middle'
                     : Math.cos(e.ang) > 0 ? 'start' : 'end';
-                const dy = Math.sin(e.ang) < -0.3 ? -4 : Math.sin(e.ang) > 0.3 ? 14 : 4;
+                const dy = Math.sin(e.ang) < -0.3 ? -4 : Math.sin(e.ang) > 0.3 ? 14 : 3;
+                const lblFill = dark ? (e.pct >= 50 ? '#f1f5f9' : '#cbd5e1') : (e.pct >= 50 ? '#0f172a' : '#475569');
                 html += `<text x="${e.lx.toFixed(1)}" y="${(e.ly + dy).toFixed(1)}" text-anchor="${anchor}" class="pn-radar-lbl">${esc(e.nome_curto)}</text>`;
-                html += `<text x="${e.lx.toFixed(1)}" y="${(e.ly + dy + 14).toFixed(1)}" text-anchor="${anchor}" class="pn-radar-lbl-pct" fill="${cor(faixaCor(e.pct))}">${e.pct}%</text>`;
+                html += `<text x="${e.lx.toFixed(1)}" y="${(e.ly + dy + 14).toFixed(1)}" text-anchor="${anchor}" class="pn-radar-lbl-pct" fill="${lblFill}">${e.pct}%</text>`;
             });
 
             eixos.forEach((e, i) => {
+                const opac = e.pct >= 50 ? 1 : e.pct >= 25 ? 0.75 : 0.5;
+                const sw = e.pct >= 50 ? 2 : 1.5;
+                const ptFill = dark ? (e.pct >= 50 ? '#f1f5f9' : e.pct >= 25 ? '#cbd5e1' : '#94a3b8')
+                                    : (e.pct >= 50 ? '#0f172a' : e.pct >= 25 ? '#334155' : '#64748b');
                 html += `<g class="pn-radar-hit" data-idx="${i}">`;
-                html += `<circle cx="${e.px.toFixed(1)}" cy="${e.py.toFixed(1)}" r="3.5" fill="${cor(faixaCor(e.pct))}" stroke="${bgStroke}" stroke-width="1.5" />`;
+                html += `<circle cx="${e.px.toFixed(1)}" cy="${e.py.toFixed(1)}" r="3.5" fill="${ptFill}" fill-opacity="${opac}" stroke="${bgStroke}" stroke-width="${sw}" />`;
                 html += `<circle cx="${e.px.toFixed(1)}" cy="${e.py.toFixed(1)}" r="14" fill="transparent" />`;
                 html += `</g>`;
             });
@@ -635,43 +647,10 @@
 
         svg.innerHTML = html;
 
-        // D7 fica fora do radar (barra horizontal)
-        const d7bar  = el('pn-d7-bar');
-        const d7fill = el('pn-d7-fill');
-        const d7val  = el('pn-d7-val');
-        const d7nome = el('pn-d7-nome');
-        if (d7 && d7bar) {
-            d7bar.style.display = '';
-            if (d7nome) d7nome.textContent = d7.nome_curto;
-            if (d7fill) {
-                d7fill.style.width = d7.pct + '%';
-                d7fill.style.background = cor(faixaCor(d7.pct));
-            }
-            if (d7val) {
-                d7val.textContent = d7.pct + '%';
-                d7val.style.color = cor(faixaCor(d7.pct));
-            }
-        } else if (d7bar) {
-            // Sem indicador medido na D7, a barra sumia — e sobravam seis
-            // dimensões desenhadas num modelo que tem sete. Quem olha conclui
-            // que o Anexo III mede seis, que é uma conclusão errada tirada de
-            // um vazio. Fica a barra em zero, dizendo que a nota é que falta.
-            d7bar.style.display = '';
-            if (d7nome) d7nome.textContent = 'Setor não acadêmico';
-            if (d7fill) {
-                d7fill.style.width = '0%';
-                d7fill.style.background = 'transparent';
-            }
-            if (d7val) {
-                d7val.textContent = 'sem nota';
-                d7val.style.color = 'var(--color-text-muted, #9e9e9e)';
-            }
-        }
-
         const media = clampPct(dims.reduce((s, d) => s + d.pct, 0) / dims.length);
         const mediaEl = el('pn-radar-media');
         if (mediaEl) {
-            mediaEl.innerHTML = `Média das dimensões: <strong style="color:${cor(faixaCor(media))}">${media}%</strong>`;
+            mediaEl.innerHTML = `Média das dimensões: <strong>${media}%</strong>`;
         }
         const footer = document.querySelector('.pn-radar-footer');
         if (footer) footer.style.display = '';
@@ -688,9 +667,9 @@
                 g.addEventListener('mouseenter', () => {
                     ttLabel.textContent = e.nome_curto;
                     ttVal.textContent = e.pct + '%';
-                    ttVal.style.color = cor(faixaCor(e.pct));
+                    ttVal.style.color = dark ? '#f1f5f9' : '#0f172a';
                     ttFill.style.width = e.pct + '%';
-                    ttFill.style.background = cor(faixaCor(e.pct));
+                    ttFill.style.background = dark ? '#cbd5e1' : '#1e293b';
                     const rect = container.getBoundingClientRect();
                     const svgEl = svg.getBoundingClientRect();
                     const scaleX = svgEl.width / 400;
@@ -724,25 +703,12 @@
             ? '<span class="pn-tema-pend">PEND.</span>'
             : (progresso === null
                 ? '<span class="pn-tema-pct pn-tema-pct--sem">—</span>'
-                : `<span class="pn-tema-pct" style="color:${cor(faixaCor(progresso))}">${progresso}%</span>`);
+                : `<span class="pn-tema-pct">${progresso}%</span>`);
         const numero = Number.isFinite(Number(t.numero)) ? String(Number(t.numero)).padStart(2, '0') : '—';
 
-        // A COR DA BARRA, QUE FALTAVA — e a falta LANCAVA.
-        //
-        // A linha da barra interpolava `${c}`, e nao ha `c` nenhum neste
-        // escopo: os dois `const c` do arquivo sao locais de outras funcoes
-        // (`estado.config` e a cor de `barraExec`). Template literal avalia a
-        // expressao sempre, entao `cardTema` lancava ReferenceError no
-        // PRIMEIRO tema e derrubava `renderTemas` junto — a secao de temas do
-        // painel so' aparecia em rede que nao tivesse tema nenhum.
-        //
-        // Mesma tinta do percentual ao lado, pela mesma conta. Sem medicao a
-        // barra fica na cor da borda, pelo motivo que o comentario do badge
-        // ja' da' para o travessao: faixa colorida sobre o que nao foi medido
-        // e' alarme inventado.
         const barraCor = progresso === null
-            ? 'var(--color-border, #e0e0e0)'
-            : cor(faixaCor(progresso));
+            ? 'var(--color-border-light, #e2e8f0)'
+            : (isDark() ? '#cbd5e1' : '#1e293b');
 
         return `
             <article class="pn-tema${pendencia ? ' pn-tema--pend' : ''}">
@@ -895,10 +861,10 @@
      * ============================================================ */
 
     const RUBRICA_INFO = {
-        bolsas:              { nome: 'Bolsas',                 cor: '#1E88E5' },
-        missoes_trabalho:    { nome: 'Missões de trabalho',    cor: '#2E7D32' },
-        manutencao_projetos: { nome: 'Manutenção de projetos', cor: '#8D6E63' },
-        acoes_institucionais:{ nome: 'Ações institucionais',   cor: '#C8A951' },
+        bolsas:              { nome: 'Bolsas',                 cor: '#1e293b', classe: 'pn-rub-bolsas' },
+        missoes_trabalho:    { nome: 'Missões de trabalho',    cor: '#94a3b8', classe: 'pn-rub-missoes_trabalho' },
+        manutencao_projetos: { nome: 'Manutenção de projetos', cor: '#475569', classe: 'pn-rub-manutencao_projetos' },
+        acoes_institucionais:{ nome: 'Ações institucionais',   cor: '#64748b', classe: 'pn-rub-acoes_institucionais' },
     };
 
     function infoRubrica(r) {
@@ -906,7 +872,8 @@
         if (RUBRICA_INFO[k]) return RUBRICA_INFO[k];
         return {
             nome: k ? k.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) : 'Outras',
-            cor: '#607D8B',
+            cor: '#cbd5e1',
+            classe: 'pn-rub-outros',
         };
     }
 
@@ -935,7 +902,6 @@
         const totalExecutado = soma(base, 'executado');
         const totalSaldo     = totalAprovado - totalExecutado;
         const pctExec = pct(totalExecutado, totalAprovado);
-        const corExec = cor(pctExec >= 50 ? '#2E7D32' : pctExec >= 25 ? '#d97706' : '#c0392b');
 
         if (resumo) {
             resumo.innerHTML = `
@@ -944,7 +910,7 @@
                     <strong>${esc(fmtMoeda(totalAprovado))}</strong>
                 </div>
                 <div class="pn-orc-resumo-bar">
-                    <div class="pn-orc-resumo-fill" style="width:${clampPct(pctExec)}%;background:${corExec}"></div>
+                    <div class="pn-orc-resumo-fill" style="width:${clampPct(pctExec)}%;"></div>
                 </div>
                 <div class="pn-orc-resumo-labels">
                     <span>Executado: <strong>${esc(fmtMoeda(totalExecutado))}</strong> (${pctExec}%)</span>
@@ -970,7 +936,7 @@
             const p = totalAprovado > 0 ? (r.aprovado / totalAprovado) * 100 : 0;
             const info = infoRubrica(r.key);
             if (p <= 0) return '';
-            return `<span class="pn-orc-seg" style="width:${p.toFixed(2)}%;background:${info.cor}" title="${esc(info.nome)}: ${esc(fmtMoeda(r.aprovado))} (${Math.round(p)}%)"></span>`;
+            return `<span class="pn-orc-seg ${info.classe || ''}" style="width:${p.toFixed(2)}%;background:${info.cor}" title="${esc(info.nome)}: ${esc(fmtMoeda(r.aprovado))} (${Math.round(p)}%)"></span>`;
         }).join('');
 
         const listaRubricas = rubricas.map(r => {
@@ -979,7 +945,7 @@
             return `
                 <div class="pn-orc-kv-row">
                     <span class="pn-orc-kv-lbl">
-                        <i class="pn-orc-dot" style="background:${info.cor}"></i>
+                        <i class="pn-orc-dot ${info.classe ? 'pn-orc-dot--' + info.classe.replace('pn-rub-', '') : ''}" style="background:${info.cor}"></i>
                         ${esc(info.nome)}
                     </span>
                     <span class="pn-orc-kv-val">
@@ -1065,7 +1031,7 @@
                     const p = t.aprovado > 0 ? (val / t.aprovado) * 100 : 0;
                     const info = infoRubrica(rKey);
                     return p > 0
-                        ? `<span class="pn-orc-seg" style="width:${p.toFixed(2)}%;background:${info.cor}" title="${esc(info.nome)}: ${esc(fmtMoeda(val))}"></span>`
+                        ? `<span class="pn-orc-seg ${info.classe || ''}" style="width:${p.toFixed(2)}%;background:${info.cor}" title="${esc(info.nome)}: ${esc(fmtMoeda(val))}"></span>`
                         : '';
                 }).join('');
 
@@ -1084,7 +1050,7 @@
                     const info = infoRubrica(rKey);
                     return `
                         <div class="pn-orc-det-chip">
-                            <span class="pn-orc-det-k"><i class="pn-orc-dot" style="background:${info.cor}"></i>${esc(info.nome)}</span>
+                            <span class="pn-orc-det-k"><i class="pn-orc-dot ${info.classe ? 'pn-orc-dot--' + info.classe.replace('pn-rub-', '') : ''}" style="background:${info.cor}"></i>${esc(info.nome)}</span>
                             <strong class="pn-orc-det-v">${esc(fmtMoeda(val))}</strong>
                         </div>
                     `;
@@ -1691,16 +1657,15 @@
         }).join('');
 
         const pctTotal = pct(totalOk, totalItens);
-        const corBarra = cor(pctTotal >= 90 ? '#2E7D32' : pctTotal >= 70 ? '#d97706' : '#c0392b');
 
         resumo.textContent = `${totalOk} de ${totalItens} itens preenchidos (${pctTotal}%)`;
         barra.innerHTML = `
             <div class="pn-check-barra-info">
                 <span><strong>${totalOk}</strong> de <strong>${totalItens}</strong> itens preenchidos</span>
-                <span class="pn-check-pct" style="color:${corBarra}">${pctTotal}%</span>
+                <span class="pn-check-pct">${pctTotal}%</span>
             </div>
             <div class="pn-check-barra-track">
-                <div class="pn-check-barra-fill" style="width:${clampPct(pctTotal)}%;background:${corBarra}"></div>
+                <div class="pn-check-barra-fill" style="width:${clampPct(pctTotal)}%;"></div>
             </div>
         `;
     }

@@ -30,7 +30,7 @@
 
     const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', sessao: null,
                      iesCache: null, iesChave: null, filtroTocado: false,
-                     abaAtiva: 0, pedBusca: '', pedStatus: '' };
+                     abaAtiva: 0, pedBusca: '', pedStatus: '', filtroAberto: false };
 
     /* ---------- KPIs ---------- */
 
@@ -857,6 +857,62 @@
 
     /* ---------- Filtro de exercício ---------- */
 
+    /* ---------- Toggle da Barra de Filtros ---------- */
+
+    function contarFiltrosAtivos() {
+        return [estado.exercicio, estado.fonte, estado.rubrica].filter(Boolean).length;
+    }
+
+    function atualizarBotaoFiltros() {
+        const btn = document.getElementById('orc-filtros-toggle');
+        const painel = document.getElementById('orc-filtros-bar');
+        const count = contarFiltrosAtivos();
+        if (btn) {
+            const badge = btn.querySelector('.cg-filtros-badge');
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.removeAttribute('hidden');
+                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
+                } else {
+                    badge.textContent = '';
+                    badge.setAttribute('hidden', '');
+                }
+            }
+            btn.classList.toggle('cg-toggle-ativo', count > 0);
+            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
+        }
+        if (painel) {
+            painel.classList.toggle('cg-filtros-aberta', estado.filtroAberto);
+            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
+        }
+    }
+
+    function injetarBotaoToggle() {
+        if (document.getElementById('orc-filtros-toggle')) return;
+        const topbarAcoes = document.querySelector('.cgt-topbar-acoes');
+        if (!topbarAcoes) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'orc-filtros-toggle';
+        btn.className = 'cg-filtros-toggle-btn';
+        btn.setAttribute('aria-controls', 'orc-filtros-bar');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.innerHTML =
+            '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
+            + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
+            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
+            + '</svg>'
+            + '<span>Filtros</span>'
+            + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
+        btn.addEventListener('click', () => {
+            estado.filtroAberto = !estado.filtroAberto;
+            atualizarBotaoFiltros();
+        });
+        topbarAcoes.prepend(btn);
+    }
+
     function renderFiltro() {
         const sel = document.getElementById('filtro-exercicio');
         if (!sel) return;
@@ -1184,6 +1240,7 @@
      * Le o banco e redesenha. Chamada de novo depois de cada cadastro.
      */
     async function recarregar() {
+        atualizarBotaoFiltros();
         carregando(document.getElementById('orc-ifes'), 'Carregando…');
         carregando(document.getElementById('orc-rubricas'), 'Carregando…');
         estado.sessao = await window.CGT.sessao();
@@ -1302,6 +1359,7 @@
                 estado.exercicio = e.target.value;
                 estado.filtroTocado = true;
                 estado.iesCache = null;
+                atualizarBotaoFiltros();
                 renderKpis();
                 renderPorIes();
                 renderPorRubrica();
@@ -1315,12 +1373,14 @@
                 if (id === 'filtro-fonte') estado.fonte = e.target.value;
                 else estado.rubrica = e.target.value;
                 estado.iesCache = null;
+                atualizarBotaoFiltros();
                 renderKpis();
                 renderPorIes();
                 renderPorRubrica();
             });
         });
 
+        injetarBotaoToggle();
         await recarregar();
     }
 

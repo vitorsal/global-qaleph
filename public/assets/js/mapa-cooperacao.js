@@ -114,6 +114,7 @@
             tipo: '',        // chave normalizada do tipo de instrumento
             tipoLabel: '',   // rótulo legível do tipo selecionado
         },
+        filtroAberto: false,
     };
     window.CGT_ESTADO_DASH = estadoDash;
 
@@ -466,9 +467,68 @@
         }
     }
 
+    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
+
+    function contarFiltrosAtivos() {
+        return [estadoDash.filtros.ies, estadoDash.filtros.ano, estadoDash.filtros.status, estadoDash.filtros.tema]
+            .filter(Boolean).length;
+    }
+
+    function atualizarBotaoFiltros() {
+        const btn = document.getElementById('coop-filtros-toggle');
+        const painel = document.getElementById('coop-barra-filtros');
+        const count = contarFiltrosAtivos();
+        if (btn) {
+            const badge = btn.querySelector('.cg-filtros-badge');
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.removeAttribute('hidden');
+                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
+                } else {
+                    badge.textContent = '';
+                    badge.setAttribute('hidden', '');
+                }
+            }
+            btn.classList.toggle('cg-toggle-ativo', count > 0);
+            btn.setAttribute('aria-expanded', estadoDash.filtroAberto ? 'true' : 'false');
+        }
+        if (painel) {
+            painel.classList.toggle('cg-filtros-aberta', estadoDash.filtroAberto);
+            painel.setAttribute('aria-hidden', estadoDash.filtroAberto ? 'false' : 'true');
+        }
+    }
+
+    function injetarBotaoToggle() {
+        if (document.getElementById('coop-filtros-toggle')) return;
+        const topbarAcoes = document.querySelector('.cgt-topbar-acoes');
+        if (!topbarAcoes) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'coop-filtros-toggle';
+        btn.className = 'cg-filtros-toggle-btn';
+        btn.setAttribute('aria-controls', 'coop-barra-filtros');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.innerHTML =
+            '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
+            + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
+            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
+            + '</svg>'
+            + '<span>Filtros</span>'
+            + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
+        btn.addEventListener('click', () => {
+            estadoDash.filtroAberto = !estadoDash.filtroAberto;
+            atualizarBotaoFiltros();
+        });
+        topbarAcoes.prepend(btn);
+    }
+
     function ligarControlesGlobais() {
         if (controlesLigados) return;
         controlesLigados = true;
+
+        injetarBotaoToggle();
 
         const selIes = document.getElementById('coop-filtro-ies');
         const selAno = document.getElementById('coop-filtro-ano');
@@ -1267,6 +1327,7 @@
     }
 
     async function atualizarDashboardCompleto() {
+        atualizarBotaoFiltros();
         renderizarChipsAtivos();
         renderGraficoEvolucao();
         renderGraficoInstrumentos();

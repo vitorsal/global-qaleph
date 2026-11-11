@@ -68,6 +68,7 @@
         metricaOferta: 'media_disc', // 'media_disc' | 'media_disc_alunos' | 'ofertas_catalogo'
         abaAtiva: 0,
         inicializado: false,
+        filtroAberto: false,
     };
 
     function esc(s) {
@@ -226,6 +227,63 @@
                     '<option value="' + esc(id) + '"' + (id === valorAtual ? ' selected' : '') + '>' + esc(id) + '</option>'
                 )).join('');
         }
+    }
+
+    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
+
+    function contarFiltrosAtivos() {
+        return [estado.filtros.ies, estado.filtros.ppg, estado.filtros.idioma]
+            .filter(Boolean).length;
+    }
+
+    function atualizarBotaoFiltros() {
+        const btn = document.getElementById('ioc-filtros-toggle');
+        const painel = document.getElementById('ioc-filtros-bar');
+        const count = contarFiltrosAtivos();
+        if (btn) {
+            const badge = btn.querySelector('.cg-filtros-badge');
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.removeAttribute('hidden');
+                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
+                } else {
+                    badge.textContent = '';
+                    badge.setAttribute('hidden', '');
+                }
+            }
+            btn.classList.toggle('cg-toggle-ativo', count > 0);
+            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
+        }
+        if (painel) {
+            painel.classList.toggle('cg-filtros-aberta', estado.filtroAberto);
+            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
+        }
+    }
+
+    function injetarBotaoToggle() {
+        if (document.getElementById('ioc-filtros-toggle')) return;
+        const topbarAcoes = document.querySelector('.cgt-topbar-acoes');
+        if (!topbarAcoes) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'ioc-filtros-toggle';
+        btn.className = 'cg-filtros-toggle-btn';
+        btn.setAttribute('aria-controls', 'ioc-filtros-bar');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.innerHTML =
+            '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
+            + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
+            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
+            + '</svg>'
+            + '<span>Filtros</span>'
+            + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
+        btn.addEventListener('click', () => {
+            estado.filtroAberto = !estado.filtroAberto;
+            atualizarBotaoFiltros();
+        });
+        topbarAcoes.prepend(btn);
     }
 
     function renderChipsFiltros() {
@@ -730,6 +788,7 @@
     /* ---------- Orquestração ---------- */
 
     function atualizarTudo() {
+        atualizarBotaoFiltros();
         renderChipsFiltros();
         renderOfertaPorIes();
         renderDistribuicaoIdiomas();
@@ -741,6 +800,8 @@
     function vincularEventosDom() {
         if (estado.inicializado) return;
         estado.inicializado = true;
+
+        injetarBotaoToggle();
 
         const selIes = document.getElementById('ioc-filtro-ies');
         const selPpg = document.getElementById('ioc-filtro-ppg');
