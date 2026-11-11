@@ -28,28 +28,35 @@
    para o terceiro filtro cair para baixo. Com `nowrap` mais `min-width: 0`,
    eles encolhem juntos em vez de quebrar. */
 .tl-filtros {
-    display: flex; gap: 10px; flex-wrap: nowrap; align-items: center;
+    display: flex; gap: 20px; flex-wrap: nowrap; align-items: center;
     margin-left: auto;
 }
-/* No estreito a conta se inverte: tres controles espremidos num telefone nao
-   se leem. Ai' quebrar e' o certo. */
 @media (max-width: 760px) {
-    .tl-filtros { flex-wrap: wrap; margin-left: 0; }
+    .tl-filtros { flex-wrap: wrap; gap: 12px; margin-left: 0; }
 }
 .tl-filtros select {
-    padding: 7px 10px; border: 1px solid var(--color-border, #ddd);
-    border-radius: 8px; background: var(--color-bg-card, #fff);
-    color: inherit; font-size: 13px;
-    /* A largura do <select> sem regra e' a da opcao mais longa, e ela cresce
-       com o texto: "CAPES-Global e outras origens" empurrava os tres filtros
-       para tres linhas, um debaixo do outro, ocupando meia tela de altura
-       antes de o primeiro numero aparecer.
-
-       `max-width` fecha isso sem cortar nada — a opcao escolhida aparece
-       inteira porque o proprio controle a elide, e a lista abre na largura
-       que precisar. Mesmo remedio de `.bn-filtros select`, em
-       beneficiarios.css, que teve o mesmo problema. */
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 500;
+    /* max-width evita que a opção mais longa expanda o select além do
+       espaço disponível, causando quebra de linha nos três filtros. */
     flex: 0 1 auto; min-width: 0; max-width: 240px;
+    transition: border-color 0.2s, background-color 0.2s;
+    cursor: pointer;
+}
+.tl-filtros select:hover {
+    border-color: #94a3b8;
+    background: rgba(241, 245, 249, 0.8);
+}
+.tl-filtros select:focus {
+    border-color: #94a3b8;
+    background: #ffffff;
+    outline: none;
 }
 
 .tl-kpis {

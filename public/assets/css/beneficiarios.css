@@ -51,21 +51,34 @@ body { background: var(--color-surface); }
 /* ── Filtros ─────────────────────────────────────────────── */
 .bn-filtros {
     display: flex;
-    gap: 8px;
+    gap: 20px;
     flex-wrap: wrap;
+    align-items: center;
+    min-height: 44px;
     margin-bottom: 12px;
 }
 .bn-filtros select, .bn-filtros .bn-busca {
-    height: 34px;
-    padding: 0 12px;
-    font-size: 13px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg);
-    color: var(--color-text);
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #334155;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+.bn-filtros select:hover, .bn-filtros .bn-busca:hover {
+    border-color: #94a3b8;
+    background: rgba(241, 245, 249, 0.8);
+}
+.bn-filtros select:focus, .bn-filtros .bn-busca:focus {
+    border-color: #94a3b8;
+    background: #ffffff;
+    outline: none;
 }
 .bn-filtros select { min-width: 0; flex: 0 1 auto; max-width: 180px; }
-.bn-filtros .bn-busca { flex: 1 1 200px; min-width: 180px; max-width: 280px; }
+.bn-filtros .bn-busca { flex: 1 1 180px; min-width: 160px; max-width: 280px; }
 
 .bn-acao-row {
     display: flex;
@@ -483,9 +496,9 @@ html.darkmode .bn-bolsa-status.ativa {
 /* Filtros */
 html.darkmode .bn-filtros select,
 html.darkmode .bn-filtros .bn-busca {
-    background: var(--color-surface);
-    border-color: var(--color-border);
-    color: var(--color-text);
+    background: var(--color-surface, #1e293b);
+    border-color: rgba(51, 65, 85, 0.8);
+    color: var(--color-text, #f1f5f9);
 }
 
 /* Modal */

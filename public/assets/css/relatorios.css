@@ -69,14 +69,27 @@
 
 /* ---------- Filtros ---------- */
 .rl-filtros-row { margin-bottom: 12px; }
-.rl-filtros { display: flex; gap: 10px; flex-wrap: wrap; }
+.rl-filtros { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; min-height: 44px; }
 .rl-filtros select {
-    padding: 7px 10px;
-    border: 1px solid var(--color-border, #ddd);
-    border-radius: 8px;
-    background: var(--color-bg-card, #fff);
-    color: inherit;
-    font-size: 13px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 500;
+    transition: border-color 0.2s, background-color 0.2s;
+    cursor: pointer;
+}
+.rl-filtros select:hover {
+    border-color: #94a3b8;
+    background: rgba(241, 245, 249, 0.8);
+}
+.rl-filtros select:focus {
+    border-color: #94a3b8;
+    background: #ffffff;
+    outline: none;
 }
 
 /* ---------- Tabela ---------- */
@@ -860,14 +873,20 @@
 }
 
 .rl-select-sm {
-    padding: 7px 11px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 12.5px;
-    background: #ffffff;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    background: #f8fafc;
     color: #334155;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
     outline: none;
 }
+.rl-select-sm:hover { border-color: #94a3b8; background: rgba(241, 245, 249, 0.8); }
+.rl-select-sm:focus { border-color: #94a3b8; background: #ffffff; }
 
 /* Badges de Completude */
 .rl-comp-container {
