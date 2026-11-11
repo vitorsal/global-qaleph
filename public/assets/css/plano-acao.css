@@ -186,57 +186,89 @@ html.darkmode .pa-kpi-mini-badge {
 
 /* ---------- Barra de Filtros Globais Centralizados ---------- */
 .pa-filtros-bar {
-    background: var(--color-bg-card, #fff);
-    border: 1px solid var(--color-border, #e2e8f0);
-    border-radius: 10px;
-    padding: 11px 16px;
-    margin-bottom: 16px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    position: -webkit-sticky;
+    position: sticky;
+    top: var(--cg-topbar-height, 48px);
+    z-index: 99;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: var(--cg-main-pad, 32px);
+    padding-right: var(--cg-main-pad, 32px);
+    margin-left: calc(-1 * var(--cg-main-pad, 32px));
+    margin-right: calc(-1 * var(--cg-main-pad, 32px));
+    margin-bottom: 24px;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: none;
+    border-bottom: 1px solid var(--color-border-light, #e5e7eb);
+    border-radius: 0;
+    box-shadow: none;
 }
 .pa-filtros {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: flex-end;
+    flex-wrap: nowrap;
+    gap: 6px;
+    align-items: center;
+    min-height: 40px;
+    width: 100%;
 }
 .pa-filtro-item {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1 1 155px;
-    min-width: 140px;
-}
-.pa-filtro-label {
-    font-size: 11.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .03em;
-    color: var(--color-text-secondary, #64748b);
-    display: flex;
+    flex-direction: row;
     align-items: center;
     gap: 5px;
+    flex: 0 0 auto;
+    min-width: auto;
+}
+.pa-filtro-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--color-text-secondary, #64748b);
+    display: inline;
+    white-space: nowrap;
 }
 .pa-filtro-label i {
-    font-size: 12px;
-    color: var(--color-primary, #2E7D32);
+    display: none;
 }
 .pa-filtros select {
-    width: 100%;
-    height: 32px;
+    width: auto;
+    min-width: 90px;
+    max-width: 190px;
+    height: 28px;
     border: 1px solid var(--color-border, #cbd5e1);
-    border-radius: 7px;
-    padding: 0 24px 0 10px;
-    font-size: 12px;
+    border-radius: 6px;
+    padding: 0 8px;
+    font-size: 11.5px;
     font-family: inherit;
     background: var(--color-background, #fff);
     color: var(--color-text, #1e293b);
     cursor: pointer;
-    transition: border-color .15s, box-shadow .15s;
+    transition: border-color .15s;
 }
 .pa-filtros select:focus {
     outline: none;
     border-color: var(--color-primary, #2E7D32);
-    box-shadow: 0 0 0 3px rgba(46,125,50,0.12);
+    box-shadow: 0 0 0 2px rgba(46,125,50,0.1);
+}
+@media (max-width: 768px) {
+    .pa-filtros { flex-wrap: wrap; }
+    .pa-filtro-item { flex: 1 1 auto; min-width: 110px; }
+    .pa-filtros select { max-width: none; width: 100%; }
+}
+html.darkmode .pa-filtros-bar {
+    background: rgba(15, 23, 42, 0.97);
+    border-bottom-color: var(--color-border, #334155);
+}
+html.darkmode .pa-filtros select {
+    background: var(--color-bg, #0f172a);
+    border-color: #334155;
+    color: #f1f5f9;
 }
 
 /* ---------- Lista de temas (Accordion Cards) ---------- */

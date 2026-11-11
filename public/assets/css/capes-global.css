@@ -2109,6 +2109,7 @@ body.has-cg-sidebar > main {
    interna nos cartoes e entre as secoes. */
 body.has-cg-sidebar > main.cg-main-amplo,
 body.has-cg-sidebar > main.cp-main.cg-main-amplo {
+    --cg-main-pad: 32px;
     max-width: 1600px;
     width: 96%;
     margin-left: auto;
