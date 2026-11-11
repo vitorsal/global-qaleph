@@ -1,49 +1,9 @@
-/* ============================================================
- * acessibilidade.js — VLibras, barra de recursos e atalhos, em toda tela.
- *
- * O sistema atende uma universidade federal, e até aqui não tinha nada:
- * nenhum VLibras, nenhum alto contraste, nenhum link de pular para o
- * conteúdo. Isso não é só lacuna de produto — a LBI (Lei 13.146/2015,
- * art. 63) e o Decreto 5.296/2004 (art. 47) obrigam, e o e-MAG 3.1 é o
- * modelo que uma auditoria federal usa para conferir.
- *
- * O QUE ESTE ARQUIVO É, E O QUE NÃO É.
- *
- * Ele entrega a camada que se vê: tradução para Libras, alto contraste,
- * tamanho de fonte, destaque de link, leitura em voz alta e os atalhos do
- * e-MAG. Nada disso atende pessoa cega — quem não enxerga usa leitor de
- * tela próprio (NVDA, JAWS, VoiceOver), e o que serve a ela é rótulo em
- * campo, alt em imagem e HTML semântico, que moram no resto do código e
- * não aqui. A leitura em voz deste arquivo serve a baixa visão, dislexia e
- * baixa escolaridade, que são público diferente e igualmente real.
- *
- * POR QUE ARQUIVO PRÓPRIO, E NÃO DENTRO DO nav.js.
- *
- * O nav.js monta a moldura em dezessete telas. São vinte e duas, e as
- * cinco que faltam incluem a porta pública, a política de privacidade e os
- * termos — justamente as que uma auditoria alcança sem login. Acessibilidade
- * que só existe depois do login não é acessibilidade.
- *
- * ONDE O BOTÃO FICA, E POR QUÊ À ESQUERDA.
- *
- * O rodapé já está lotado: a faixa de cookies é `position: fixed` de
- * largura inteira em `bottom: 16px`, e o botão de suporte disputa o mesmo
- * canto direito. O VLibras ancora à direita por padrão. Sobrou a esquerda,
- * e é onde este botão mora. O recuo acima da faixa de cookies reusa a mesma
- * medida que o suporte.js já faz — dois cálculos diferentes para o mesmo
- * rodapé divergiriam no primeiro ajuste.
- * ============================================================ */
+
 (function () {
     'use strict';
 
     var CHAVE = 'qg-acessibilidade';
 
-    /* ---------- Preferências ----------
-     * Guardadas em chave própria, e não na `daf-theme` do theme.js: alto
-     * contraste e modo escuro são estados diferentes. Quem usa alto
-     * contraste por necessidade não quer perdê-lo ao trocar o tema, e quem
-     * troca o tema não quer ganhar alto contraste sem pedir.
-     */
     function lerPrefs() {
         try {
             return JSON.parse(localStorage.getItem(CHAVE)) || {};
@@ -56,64 +16,34 @@
         try {
             localStorage.setItem(CHAVE, JSON.stringify(p));
         } catch (e) {
-            /* modo privado, cota cheia: a preferência se perde, a página não */
+
         }
     }
 
     var prefs = lerPrefs();
 
-    /* ---------- Aplicação, antes do paint ----------
-     * Roda na hora em que o arquivo é lido, e não no DOMContentLoaded: o
-     * `documentElement` já existe durante o parse, e aplicar depois faria a
-     * página piscar sem contraste antes de ganhá-lo. É o mesmo motivo pelo
-     * qual o theme.js aplica a classe `darkmode` no topo do arquivo.
-     */
     function aplicar() {
         var raiz = document.documentElement;
         raiz.classList.toggle('qg-alto-contraste', !!prefs.contraste);
         raiz.classList.toggle('qg-links-destacados', !!prefs.links);
-        // `zoom` e não `font-size`: o sistema dimensiona em px, então mexer
-        // na raiz não escalaria quase nada. `zoom` aumenta a página inteira,
-        // que é o que quem tem baixa visão pede quando aperta A+.
+
         raiz.style.zoom = prefs.zoom ? String(prefs.zoom) : '';
     }
 
     aplicar();
 
-    /* ---------- Estilos ----------
-     * Injetados por JS, e não num .css: as duas páginas jurídicas não
-     * carregam o style-global.css, e um segundo <link> em vinte e duas
-     * páginas é mais lugar para esquecer do que uma string aqui.
-     *
-     * A classe `.sr-only` NÃO está aqui de propósito — ela mora nos dois
-     * CSS de <head>, porque um `<h1 class="sr-only">` definido só por JS
-     * aparece na tela até o script rodar.
-     */
     var CSS = [
-        /* --- Link de pular, o primeiro foco da página --- */
+
         '.qg-pular{position:absolute;left:8px;top:-100px;z-index:100000;',
         'background:#000;color:#fff;padding:12px 18px;border-radius:0 0 6px 6px;',
         'font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;',
         'transition:top .15s ease}',
         '.qg-pular:focus{top:0;outline:3px solid #ff0;outline-offset:2px}',
 
-        /* --- Botão e painel --- */
         '.qg-raiz{--qg-piso:0px;position:fixed;left:16px;bottom:calc(16px + var(--qg-piso));',
         'z-index:9998;font:400 14px/1.5 system-ui,sans-serif;',
         'transition:left .2s ease}',
-        /* Nas telas com barra lateral, o botao passa a ser ancorado NELA.
-         *
-         * Em `left: 16px` ele caia' exatamente sobre a assinatura no pe' da
-         * barra — 16..64 contra 12..202 — e escondia o comeco de "Qaleph
-         * Tecnologia" e do endereco de suporte. Nao havia como resolver dentro
-         * da barra: o texto vai ate' 202 e ela acaba em 220, dezoito pixels
-         * para um botao de quarenta e oito.
-         *
-         * A conta usa a MESMA variavel que da' largura a barra, entao o botao
-         * segue os tres estados sozinho: 220+16 aberta, 64+16 recolhida, e
-         * 0+16 abaixo de 900px, onde a barra vira faixa horizontal no topo e o
-         * canto inferior esquerdo volta a ser dele. Um numero cravado aqui
-         * erraria em dois desses tres. */
+
         'body.has-cg-sidebar .qg-raiz{left:calc(var(--cg-sidebar-width, 0px) + 16px)}',
         '.qg-botao{width:48px;height:48px;border-radius:50%;border:2px solid #fff;',
         'background:#1a4d8f;color:#fff;cursor:pointer;display:flex;align-items:center;',
@@ -139,13 +69,6 @@
         '.qg-fechar{width:100%;margin-top:10px;padding:7px;border:none;background:#eee;',
         'border-radius:5px;cursor:pointer;font-size:13px;font-family:inherit;color:#333}',
 
-        /* --- Alto contraste ---
-         * Seletor amplo com !important porque dois terços das cores do tema
-         * escuro deste projeto são literais (#hex) dentro de ~460 regras
-         * `html.darkmode`, e não tokens. Redefinir as variáveis de :root
-         * não alcançaria nada disso, e reescrever as 460 é inviável.
-         * É bruto de propósito; as exceções abaixo é que o tornam usável.
-         */
         'html.qg-alto-contraste,html.qg-alto-contraste *{',
         'background-image:none !important;background-color:#000 !important;',
         'color:#fff !important;border-color:#fff !important;',
@@ -156,17 +79,15 @@
         'border:2px solid #fff !important}',
         'html.qg-alto-contraste :focus-visible{outline:3px solid #ff0 !important;',
         'outline-offset:2px !important}',
-        // Exceções: imagem, gráfico e o avatar do VLibras perdem o sentido
-        // pintados de preto. O globo do hero é <canvas> e entra aqui.
+
         'html.qg-alto-contraste img,html.qg-alto-contraste canvas,',
         'html.qg-alto-contraste svg,html.qg-alto-contraste video,',
         'html.qg-alto-contraste [vw],html.qg-alto-contraste [vw] *{',
         'background-color:transparent !important;filter:none !important}',
-        // O próprio painel precisa continuar legível.
+
         'html.qg-alto-contraste .qg-painel,html.qg-alto-contraste .qg-painel *{',
         'background-color:#000 !important;color:#fff !important}',
 
-        /* --- Destaque de links --- */
         'html.qg-links-destacados a{text-decoration:underline !important;',
         'font-weight:700 !important;outline:1px dotted currentColor;outline-offset:2px}'
     ].join('');
@@ -181,18 +102,13 @@
 
     injetarCSS();
 
-    /* ---------- Leitura em voz alta ----------
-     * `speechSynthesis` é nativo do navegador: sem plugin, sem custo e sem
-     * terceiro. O `Permissions-Policy: microphone=()` do firebase.json não
-     * atrapalha — síntese é saída de áudio, não captura.
-     */
     function temVoz() {
         return typeof window.speechSynthesis !== 'undefined'
             && typeof window.SpeechSynthesisUtterance !== 'undefined';
     }
 
     function textoParaLer() {
-        // Preferir a seleção: quem marcou um trecho quer aquele trecho.
+
         var sel = window.getSelection && String(window.getSelection());
         if (sel && sel.trim().length > 1) return sel.trim();
         var alvo = document.getElementById('conteudo') || document.body;
@@ -221,25 +137,11 @@
         if (temVoz()) window.speechSynthesis.cancel();
     }
 
-    // A leitura não deve sobreviver à saída da página.
     window.addEventListener('beforeunload', pararFala);
 
-    /* ---------- VLibras ----------
-     * Widget oficial do gov.br (projeto do LAViD/UFPB). Gratuito e é o que
-     * uma auditoria federal espera encontrar. Carrega sozinho no canto
-     * direito, que é o lado deixado livre de propósito por este arquivo.
-     *
-     * Falha em silêncio: se vlibras.gov.br sair do ar ou mudar o contrato do
-     * script, a página continua inteira e sem erro estourado na cara de quem
-     * está usando o sistema.
-     */
     function montarVLibras() {
         if (document.querySelector('[vw]')) return;
-        // Dentro de um quadro de outro site (a porta de entrada embutida no
-        // site Weby da rede, que já tem o VLibras do gov.br), um segundo
-        // avatar no mesmo canto seria dois botões iguais empilhados. O site
-        // de fora responde por ele; o resto da barra (contraste, texto, voz)
-        // continua, porque age só sobre esta página.
+
         var embutida = false;
         try { embutida = window.self !== window.top; } catch (e) { embutida = true; }
         if (embutida) return;
@@ -266,13 +168,10 @@
         document.body.appendChild(s);
     }
 
-    /* ---------- Painel ---------- */
     function montar() {
         if (document.getElementById('qg-raiz')) return;
         if (!document.body) return;
 
-        /* O link de pular precisa ser o PRIMEIRO foco tabulável da página,
-         * então entra no começo do body. */
         if (!document.getElementById('qg-pular')) {
             var pular = document.createElement('a');
             pular.id = 'qg-pular';
@@ -280,8 +179,7 @@
             pular.href = '#conteudo';
             pular.accessKey = '1';
             pular.textContent = 'Pular para o conteúdo';
-            // Só mudar o hash não basta em vários leitores de tela: o alvo
-            // precisa ser focável para o foco realmente ir parar nele.
+
             pular.addEventListener('click', function () {
                 var alvo = document.getElementById('conteudo');
                 if (!alvo) return;
@@ -345,9 +243,6 @@
         botao.addEventListener('click', function () { abrir(painel.hidden); });
         raiz.querySelector('#qg-fechar').addEventListener('click', function () { abrir(false); });
 
-        // Esc fecha: é o que se espera de qualquer painel, e sem isso quem
-        // navega por teclado escolhe entre tabular o painel inteiro ou pegar
-        // o mouse.
         raiz.addEventListener('keydown', function (ev) {
             if (ev.key === 'Escape' && !painel.hidden) { ev.stopPropagation(); abrir(false); }
         });
@@ -374,9 +269,7 @@
         });
 
         function zoom(valor) {
-            // Teto em 1.6: acima disso as tabelas do sistema quebram em
-            // coluna ilegível, e recurso de acessibilidade que inutiliza a
-            // tela não ajudou ninguém.
+
             prefs.zoom = Math.min(1.6, Math.max(1, valor));
             if (prefs.zoom === 1) delete prefs.zoom;
             gravarPrefs(prefs); aplicar();
@@ -392,8 +285,6 @@
             zoom(1);
         });
 
-        // Navegador sem síntese de voz: o grupo sai, em vez de ficar ali
-        // como botão que não faz nada.
         if (!temVoz()) {
             raiz.querySelector('#qg-grupo-voz').remove();
         } else {
@@ -406,19 +297,6 @@
         montarVLibras();
     }
 
-    /**
-     * Atalhos de teclado do e-MAG: 1 conteúdo, 2 menu, 3 busca, 4 rodapé.
-     *
-     * Atribuídos por JS, e não escritos no HTML, por dois motivos. O menu de
-     * dezessete telas nasce do nav.js DEPOIS destas páginas serem escritas,
-     * então não há onde pôr o atributo à mão. E marcar só o que existe evita
-     * anunciar na página de acessibilidade um atalho que em metade das telas
-     * não levaria a lugar nenhum.
-     *
-     * O alvo ganha `tabindex="-1"` porque landmark não é focável por natureza:
-     * sem isso o accesskey rola a página mas deixa o foco do teclado para
-     * trás, e o Tab seguinte recomeça do início.
-     */
     function atalhos() {
         var pares = [
             ['2', document.querySelector('nav')],
@@ -435,13 +313,6 @@
         }
     }
 
-    /**
-     * O botão sobe enquanto o aviso de armazenamento estiver na tela.
-     *
-     * Mesma situação que o suporte.js já resolve do outro lado do rodapé: a
-     * faixa é `position: fixed` em `bottom: 16px` e ocupa a largura toda em
-     * tela estreita. A medida é a altura dela mais uma folga.
-     */
     function acompanharAviso(raiz) {
         var aviso = document.getElementById('cgt-aviso-cookies');
         if (!aviso || !window.MutationObserver) return;

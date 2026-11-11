@@ -1,10 +1,6 @@
-/**
- * tutorial-assinatura-externa.js
- * Interatividades para a página de tutorial de assinatura como usuário externo no SEI-UFG.
- */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. Toast de notificação para ações na tela
+
   const toast = document.createElement('div');
   toast.className = 'mail-copy-toast';
   toast.setAttribute('role', 'status');
@@ -21,7 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 2500);
   }
 
-  // 2. Facilitador de cópia de e-mail de suporte ao clicar segurando Shift ou clicando duas vezes
   const mailLinks = document.querySelectorAll('.card a.mail');
   mailLinks.forEach((link) => {
     link.setAttribute('title', 'Clique para abrir o cliente de e-mail ou dê dois cliques para copiar');
@@ -38,7 +33,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 3. Botão de impressão do tutorial no topo
   const printBtn = document.getElementById('btn-imprimir-tutorial');
   if (printBtn) {
     printBtn.addEventListener('click', () => {
@@ -46,7 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 4. Marcação de links externos com atributos de segurança e acessibilidade
   const externalLinks = document.querySelectorAll('a[target="_blank"]');
   externalLinks.forEach((a) => {
     if (!a.getAttribute('rel')) {

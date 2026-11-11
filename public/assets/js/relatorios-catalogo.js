@@ -1,12 +1,4 @@
-/**
- * relatorios-catalogo.js — GERADO. Nao edite a mao.
- *
- * Fonte: docs/specs/RELATORIOS.md
- * Gerador: automacao/ferramentas/gerar-schema-xlsx.py --catalogo
- *
- * Cada peca ja vem com a heranca resolvida: a avaliacao final traz as
- * secoes do relatorio anual e da intermediaria, marcadas em herdada_de.
- */
+
 window.CGT_RELATORIOS = [
   {
     "id": "relatorio_anual",

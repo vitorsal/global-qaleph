@@ -1,63 +1,22 @@
-/* ============================================================
- * orcamento.js — Orçamento e execução (CAPES Global · teste)
- *
- * O que a sidebar antiga não tinha: a camada financeira inteira. `pedidos` é
- * o pedido interno, não a execução — quanto foi aprovado, empenhado e gasto
- * por rubrica e por exercício vive aqui.
- *
- * O teto do programa é ANUAL e o remanejamento entre exercícios é vedado, por
- * isso o corte primário é o exercício, não o total: um número consolidado de
- * quatro anos esconde exatamente o que a CAPES cobra.
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, esc, carregando, fmtMoeda } = window.CGT;
 
-    // `pedidos` e `projetos` não têm tabela nesta tela: entram para alimentar o
-    // funil por IFES. O tema do pedido sai do projeto quando ele não o carrega,
-    // e é esse caminho que permite cruzar IFES × tema.
-    // Quatro coleções saíram da tela, e saem também da LEITURA: `despesas`,
-    // `bolsas_cotas`, `repasses` e `contrapartidas` eram carregadas a cada
-    // abertura para alimentar tabelas que não existem mais. Ler o que não se
-    // mostra é cobrança de banco por nada.
-    //
-    // `faps` saiu junto, e por decisão de produto: a adesão de fundação deixou
-    // de ser um cadastro à parte e virou uma LINHA de orçamento com
-    // `fonte: 'fap'` — mesmo lugar, mesmo teto, mesma conta. Dinheiro em duas
-    // tabelas paralelas é dinheiro que ninguém soma.
     const COLECOES = ['orcamento', 'pedidos', 'projetos'];
 
     const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', sessao: null,
                      iesCache: null, iesChave: null, filtroTocado: false,
                      abaAtiva: 0, pedBusca: '', pedStatus: '', filtroAberto: false };
 
-    /* ---------- KPIs ---------- */
-
     function num(v) { return Number(v) || 0; }
 
-    /**
-     * De qual dinheiro este registro é — o do edital, ou de fora dele.
-     *
-     * A rede não vive só do repasse da CAPES: agência estadual, edital próprio
-     * da IES e fundação entram no mesmo orçamento e obedecem a regras
-     * diferentes. Somados num número só, o teto que o Comitê consulta ao
-     * aprovar pedido passa a incluir dinheiro que aquele pedido não pode gastar.
-     *
-     * Linha SEM `fonte` conta como CAPES, e isso não é chute: o campo só passou
-     * a ser pedido agora, e tudo que a rede lançou até aqui é o repasse do
-     * edital. O contrário — tratar o não declarado como "outra" — tiraria da
-     * conta da CAPES o orçamento inteiro que já existe.
-     *
-     * PEDIDO não tem `fonte`, e também é CAPES: a fila de pedidos É o fluxo do
-     * edital. Recurso de outra agência não passa por ela.
-     */
     function ehDaCapes(x) {
         const f = String((x && x.fonte) || 'capes');
         return f === 'capes';
     }
 
-    /** O registro sobrevive aos filtros de origem e de rubrica? */
     function passaFiltros(x) {
         if (estado.fonte === 'capes' && !ehDaCapes(x)) return false;
         if (estado.fonte === 'outras' && ehDaCapes(x)) return false;
@@ -74,25 +33,6 @@
         return todas.filter(l => String(l.exercicio || '') === estado.exercicio);
     }
 
-    /**
-     * O que o pedido aprovado faz com o saldo.
-     *
-     * Aprovado deixa de ser promessa: a partir do "sim" aquele dinheiro tem
-     * dono, e some do que a rede pode comprometer com outra coisa. So' que ele
-     * ainda NAO foi gasto — e a diferenca entre as duas coisas e' o que a CAPES
-     * le no percentual de execucao.
-     *
-     * Por isso tres faixas, e nao duas:
-     *
-     *   reservado   aprovado, uso ainda nao terminou. Dinheiro com dono.
-     *   executado   o uso passou ou a prestacao anda. Dinheiro que saiu.
-     *   sem prestar o uso terminou e a prestacao nao veio. E' executado
-     *               tambem — mas com pendencia, e vale ver separado.
-     *
-     * A classificacao e' a MESMA de `faixaDoPedido`, que o funil por IFES ja'
-     * usava: duas contas do mesmo dinheiro com regras diferentes fariam a
-     * tela discordar de si mesma na mesma pagina.
-     */
     function saldoDosPedidos() {
         const hoje = new Date().toISOString().slice(0, 10);
         const ex = estado.exercicio;
@@ -106,24 +46,16 @@
             const faixa = faixaDoPedido(p, per, hoje);
             if (faixa === 'aprovado') acc.reservado += v;
             else if (faixa === 'sem_prestar') { acc.executado += v; acc.sem_prestar += v; }
-            else acc.executado += v;   // 'executado' e 'prestado'
+            else acc.executado += v;
         });
         return acc;
     }
 
-    /** Dias inteiros entre duas datas 'AAAA-MM-DD'. UTC, como `somarMeses`. */
     function diasEntre(a, b) {
         const u = (t) => Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10));
         return Math.round((u(b) - u(a)) / 86400000);
     }
 
-    /**
-     * Percentual em pt-BR, com duas casas.
-     *
-     * Uma casa transformaria 0,155% em "0,2%" — 29% acima do verdadeiro, e numa
-     * tela cujo assunto é a pequenez do que foi comprometido esse é justamente
-     * o número que não pode ser arredondado para cima.
-     */
     function pctTexto(parte, todo) {
         if (!(todo > 0)) return '';
         const p = (parte / todo) * 100;
@@ -132,20 +64,10 @@
             { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
     }
 
-    /**
-     * As duas proporções que particionam o teto, garantidas a somar 100%.
-     *
-     * Arredondadas em separado, 0,155% e 99,845% viram "0,16%" e "99,85%" — e
-     * quem conferir a soma acha 100,01%, justamente na peça cujo argumento é
-     * que os números fecham. A segunda sai do complemento da PRIMEIRA JÁ
-     * ARREDONDADA, e não de uma divisão própria.
-     */
     function pctPar(parte, todo) {
         if (!(todo > 0)) return ['', ''];
         const p = (parte / todo) * 100;
-        // Abaixo de um centésimo o arredondamento diria "0,00%", que se lê como
-        // zero — e zero é falso: alguém comprometeu dinheiro. O complemento
-        // acompanha, senão a soma volta a furar.
+
         if (p > 0 && p < 0.01) return ['menos de 0,01%', 'mais de 99,99%'];
         if (p < 100 && p > 99.99) return ['mais de 99,99%', 'menos de 0,01%'];
         const n = Math.round(p * 100) / 100;
@@ -154,7 +76,6 @@
         return [fmt(n), fmt(100 - n)];
     }
 
-    /** As rubricas que a rede realmente lancou — nao a lista teorica do edital. */
     function rubricasDoOrcamento() {
         return [...new Set((estado.dados.orcamento || [])
             .map(l => l.rubrica || l.natureza_despesa).filter(Boolean).map(String))].sort();
@@ -165,16 +86,8 @@
             .map(l => l.exercicio).filter(Boolean).map(String))].sort();
     }
 
-    /**
-     * `agregarPorIes()` passou a ter dois clientes: a manchete, que conta quem
-     * deve prestação, e a seção de baixo. Duas varreduras por render seriam a
-     * mesma conta feita duas vezes — e o risco de as duas discordarem no dia em
-     * que alguém mexer numa delas.
-     */
     function porIes() {
-        // A chave do cache tem de conter TODO filtro que muda a agregacao.
-        // Com so' o exercicio, trocar a origem ou a rubrica devolvia o resultado
-        // do filtro anterior — numero errado, sem erro na tela.
+
         const chave = [estado.exercicio, estado.fonte, estado.rubrica].join('|');
         if (estado.iesCache && estado.iesChave === chave) return estado.iesCache;
         estado.iesChave = chave;
@@ -182,24 +95,11 @@
         return estado.iesCache;
     }
 
-    /**
-     * Quem deve prestação, e quantos já estouraram o prazo. `vencido` é um
-     * subconjunto de `sem_prestar` — hoje eles calham de coincidir.
-     */
     function quemDeve() {
         const devem = porIes().filter(a => a.sem_prestar > 0);
         return { casas: devem.length, vencidas: devem.filter(a => a.vencido > 0).length };
     }
 
-    /**
-     * O aviso que sobra: o corte da CAPES sobre o solicitado.
-     *
-     * O ramo de ESTOURO saiu daqui. A manchete passou a dizê-lo, com os mesmos
-     * dois números, e manter a tarja logo abaixo repetindo-os era o defeito de
-     * repetição reaparecendo noutro lugar. Este ramo fica: é fato diferente, a
-     * manchete não o cobre, e é a única linha da tela que manda o comitê
-     * executar um ato específico.
-     */
     function renderAviso(linhas, aprovado) {
         const aviso = document.getElementById('orc-aviso');
         if (!aviso) return;
@@ -215,14 +115,6 @@
         }
     }
 
-    /**
-     * Uma linha da razão.
-     *
-     * Três colunas fixas — rótulo, proporção, valor — porque é a coluna do
-     * valor, alinhada à direita e com algarismo de largura fixa, que faz o
-     * trabalho: ela põe R$ 20.000.000,00 e R$ 2.400,00 na mesma régua, e a
-     * ordem de grandeza vira comprimento de linha.
-     */
     function linhaRazao(o) {
         const cls = ['orc-rz-linha']
             .concat(o.forte ? ['orc-rz-forte'] : [])
@@ -243,21 +135,6 @@
             + '</' + tag + '>';
     }
 
-    /**
-     * A razão do exercício.
-     *
-     * Eram cinco cartões iguais, e o desenho afirmava cinco medidas irmãs. Não
-     * são: o aprovado é o TODO, reservado + executado + disponível o particiona,
-     * e o que falta prestar é uma fatia de DENTRO do executado —
-     * `saldoDosPedidos` soma o mesmo valor nos dois, de propósito.
-     *
-     * A correção anterior disse isso por escrito, em 21px, e trocou um defeito
-     * por outro: virou texto para LER numa tela cujo resto se bate o olho. Aqui
-     * quem carrega a contenção é o RECUO — o que falta prestar nasce dois
-     * níveis abaixo, sob o executado, ligado pelo fio. Ninguém soma um filho
-     * com o pai, e era essa soma (15.600 + 28.600 = 44.200, que não é dinheiro
-     * nenhum) que as cinco caixas convidavam a fazer.
-     */
     function renderKpis() {
         const el = (id) => document.getElementById(id);
         const raiz = el('orc-razao');
@@ -283,8 +160,6 @@
         corpo.innerHTML = ''; if (prazo) prazo.textContent = ''; vazio.innerHTML = ''; sr.textContent = '';
         renderAviso(linhas, aprovado);
 
-        // (A) Nada lançado não é nada lido. Mesma bifurcação de
-        //     `renderPorRubrica`: nenhuma tela afirma ausência sem ter lido.
         if (!linhas.length && !comprometido) {
             el('orc-rz-teto').textContent = '—';
             const cru = window.CGT.motivoDe('orcamento') ? 'orcamento'
@@ -302,13 +177,9 @@
             return;
         }
 
-        // Sem teto não há proporção: devolver "0%" afirmaria uma medida que não
-        // existe, e "Infinity%" nem isso.
         const temTeto = aprovado > 0;
         el('orc-rz-teto').textContent = temTeto ? fmtMoeda(aprovado) : '—';
 
-        // Esconde o cabeçalho antigo (título "Teto aprovado" + número grande)
-        // e substitui pelo Row List Layout gerado abaixo.
         if (topo) topo.hidden = true;
 
         const recorte = el('orc-rz-recorte');
@@ -333,7 +204,6 @@
             ? 'Exercício ' + ex + (estado.fonte !== 'outras' ? ' (CAPES-Global)' : ' (outras origens)')
             : 'Todos os exercícios';
 
-        // Sub-info de comprometido: reservado + executado ± sem prestar
         let comprSub = 'Reservado: ' + fmtMoeda(reservado)
             + ' &middot; Executado: ' + fmtMoeda(executado);
         if (semPrestar > 0) {
@@ -345,15 +215,14 @@
                 + ')</a>';
         }
 
-        // Row List com 4 linhas e divisores finos
         const rzl = '<div class="orc-rzl">'
-            // Linha 1: Orçamento Concedido
+
             + '<div class="orc-rzl-row">'
             +   '<span class="orc-rzl-rot">Orçamento Global Concedido</span>'
             +   '<span class="orc-rzl-mid">' + esc(recorteLbl) + '</span>'
             +   '<b class="orc-rzl-val">' + esc(temTeto ? fmtMoeda(aprovado) : '—') + '</b>'
             + '</div>'
-            // Linha 2: Comprometido Total
+
             + '<div class="orc-rzl-row' + (estouro ? ' orc-rzl-row-neg' : '') + '">'
             +   '<span class="orc-rzl-rot">Comprometido Total</span>'
             +   '<span class="orc-rzl-mid">'
@@ -364,7 +233,7 @@
             +     esc(fmtMoeda(comprometido))
             +   '</b>'
             + '</div>'
-            // Linha 3: Saldo Disponível
+
             + '<div class="orc-rzl-row orc-rzl-row-destaque">'
             +   '<span class="orc-rzl-rot">'
             +     esc(estouro ? 'Acima do Teto' : 'Saldo Disponível')
@@ -377,7 +246,7 @@
             +     esc(fmtMoeda(Math.abs(disponivel)))
             +   '</b>'
             + '</div>'
-            // Linha 4: Vigência Orçamentária
+
             + '<div class="orc-rzl-row orc-rzl-row-prazo">'
             +   '<span class="orc-rzl-rot">Vigência Orçamentária</span>'
             +   '<span class="orc-rzl-mid">' + esc(prazotxt || '—') + '</span>'
@@ -396,13 +265,6 @@
             + (prazotxt || '');
     }
 
-    /**
-     * Quantos dias faltam antes de o teto expirar sem migrar.
-     *
-     * Sozinho, "R$ 19.969.000,00 disponível" é boa notícia. Com o prazo ao lado
-     * é um relógio: o teto é anual, e o que não for comprometido até 31/12 não
-     * passa para o exercício seguinte.
-     */
     function textoDoPrazo(temTeto) {
         const ex = estado.exercicio;
         if (!temTeto) {
@@ -420,35 +282,23 @@
              + '. O teto é anual e não passa para ' + (Number(ex) + 1) + '.';
     }
 
-    /* ---------- Execução por rubrica ---------- */
-
     function renderPorRubrica() {
         const host = document.getElementById('orc-rubricas');
         if (!host) return;
         const linhas = linhasDoExercicio();
         if (!linhas.length) {
-            // O título fica; some só o corpo. Apagar o bloco inteiro deixava
-            // um cartão de borda vazia no meio da tela — que não se lê como
-            // "não há execução neste exercício", se lê como coisa quebrada. E
-            // com exercício escolhido, dizer QUAL exercício está vazio é a
-            // metade útil da informação.
+
             const ex = estado.exercicio;
             const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
                 + '<h3>Execução por rubrica</h3></div></div>';
-            // Leitura que não aconteceu não é orçamento zerado — e num módulo
-            // de dinheiro a diferença entre as duas é a diferença entre "a
-            // rede não lançou nada" e "não consegui ler". `CGT.vazio()` sabe
-            // qual foi, e o cartão à mão nunca perguntou.
+
             if (window.CGT.motivoDe('orcamento')) {
                 host.innerHTML = cab + '<div class="orc-vazio"></div>';
                 window.CGT.vazio(host.querySelector('.orc-vazio'), 'orcamento',
                     'uma linha por rubrica, com aprovado e executado');
                 return;
             }
-            // Vazio de verdade — e vazio de exercício é o curso normal de uma
-            // rede que ainda não lançou aquele ano. A linha discreta é a forma
-            // que o sistema reserva para o normal; o cartão tracejado foi
-            // desenhado para parar quem lê, e parar por isto é alarme falso.
+
             host.innerHTML = cab
                 + '<p class="cgt-sem-registro"><i class="fi fi-rr-folder-open" aria-hidden="true"></i>'
                 + '<span>' + (ex
@@ -457,16 +307,7 @@
                 + '</span></p>';
             return;
         }
-        // NENHUMA linha tem rubrica: o bloco não tem o que dizer.
-        //
-        // Ele desenhava uma barra única chamada "Sem rubrica", em R$ 0,00 de
-        // R$ 20.100.000,00 — que se lê como "a rede não executou nada", quando
-        // o que houve é que ninguém detalhou a rubrica ainda. A linha nasce em
-        // Configurações com valor e origem; rubrica é detalhamento de quem
-        // executa, e vem depois.
-        //
-        // Uma rubrica de verdade ao lado de uma "sem rubrica" continua
-        // aparecendo — ali o balde informa, porque há com o que comparar.
+
         if (!linhas.some(l => l.rubrica || l.natureza_despesa)) {
             host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
                 + '<h3>Execução por rubrica</h3></div></div>'
@@ -486,7 +327,6 @@
             a.executado += num(l.executado);
         });
 
-        // Reservado por rubrica: pedidos aprovados ainda não executados
         const reservadoPorRub = new Map();
         const hojeRub = hojeISO();
         const exRub = estado.exercicio;
@@ -529,19 +369,6 @@
             + '<div class="orc-rubricas">' + itens + '</div>';
     }
 
-    /* ---------- Execução por IFES ─────────────────────────────────────────
-     *
-     * O funil de cada instituição: quanto do orçamento dela virou pedido
-     * aprovado, quanto já está em uso, quanto foi prestado e quanto passou do
-     * período sem prestação.
-     *
-     * As quatro faixas são estados do MESMO dinheiro ao longo do tempo, e não
-     * quatro medidas independentes — por isso uma barra empilhada que soma o
-     * orçamento, e não quatro números lado a lado. O que sobra à direita é o
-     * não comprometido, resposta que a tela não dava.
-     * --------------------------------------------------------------------- */
-
-    /** Antes de aprovado o pedido não conta: enviado e devolvido não são dinheiro. */
     const PEDIDO_VALE = new Set([
         'aprovado', 'prest_pendente', 'prest_em_analise', 'prest_pendencia', 'prest_aprovada',
     ]);
@@ -560,31 +387,18 @@
             + String(d.getDate()).padStart(2, '0');
     }
 
-    /** 'AAAA-MM-DD' mais n meses. Em UTC, para o fuso não empurrar um dia. */
     function somarMeses(iso, meses) {
         const p = iso.split('-').map(Number);
         const inteiros = Math.floor(meses);
         const dt = new Date(Date.UTC(p[0], (p[1] - 1) + inteiros, 1));
-        // 31 de janeiro mais um mês não existe: o `Date` estoura 31/02 para
-        // 03/03 e a bolsa ganharia dias que o mês não tem. Prende no último dia
-        // do mês de destino, que é como se conta mensalidade.
+
         const ultimo = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
         dt.setUTCDate(Math.min(p[2], ultimo));
-        // Meia mensalidade existe: a capacitação de curta duração tem linha de
-        // 0,5 mês para estadas de até 15 dias.
+
         if (meses - inteiros >= 0.5) dt.setUTCDate(dt.getUTCDate() + 15);
         return dt.toISOString().slice(0, 10);
     }
 
-    /**
-     * Quando o dinheiro do pedido pode ser usado.
-     *
-     * Só 20 dos 84 itens do catálogo coletam data: 11 de missão, diária e
-     * passagem (ida → volta) e 7 de bolsa (início + meses). Para os outros 64 o
-     * que existe é o ano de execução, e aí o período é o exercício inteiro — o
-     * que joga a virada para 31 de dezembro. `exato` distingue os dois, para a
-     * tela não apresentar aproximação como se fosse medida.
-     */
     function periodoDeUso(p) {
         if (p.data_ida && p.data_volta) {
             return { inicio: p.data_ida, fim: p.data_volta, exato: true };
@@ -603,28 +417,17 @@
         return { inicio: null, fim: null, exato: false };
     }
 
-    /**
-     * Em que faixa o valor do pedido está hoje. As três regras vivem aqui:
-     * não entra antes de aprovado; fica em "pedido e aprovado" enquanto o
-     * período não chega; cai em "sem prestar contas" depois que ele passou.
-     *
-     * Datas são comparadas como texto 'AAAA-MM-DD', que ordena sozinho — com
-     * `Date` o fuso trocaria o dia da virada.
-     */
     function faixaDoPedido(p, per, hoje) {
         if (p.status === 'prest_aprovada') return 'prestado';
-        // Entregou e está em análise: o dinheiro foi usado e a prestação anda.
+
         if (p.status === 'prest_em_analise') return 'executado';
-        // Sem período conhecido não se pode afirmar que ele chegou. Fica
-        // reservado, em vez de acusar de não prestar contas um recurso que
-        // talvez nem pudesse ter sido gasto ainda.
+
         if (!per.inicio) return p.status === 'aprovado' ? 'aprovado' : 'sem_prestar';
         if (hoje < per.inicio) return 'aprovado';
         if (per.fim && hoje > per.fim) return 'sem_prestar';
         return 'executado';
     }
 
-    /** O filtro de exercício alcança o pedido pelo ano dele. */
     function noExercicio(p, per, ex) {
         const ano = String(p.ano || '').slice(0, 4);
         if (ano) return ano === ex;
@@ -637,37 +440,9 @@
     }
 
     const soma = a => FAIXAS.reduce((s, f) => s + a[f.k], 0);
-    /** Sem linha orçamentária a barra se mede pelo que foi pedido — senão uma
-        IFES com pedido e sem orçamento apareceria vazia, que se lê como "não
-        gastou nada". */
+
     const base = a => (a.orcamento > 0 ? a.orcamento : soma(a));
 
-    /**
-     * Junta orçamento e pedidos por IFES, e por tema dentro de cada uma.
-     *
-     * O tema do pedido vem dele quando está preenchido; quando não, sai do
-     * projeto (`projeto_id` → `projetos.tema`), que é o caminho que sempre
-     * existe: todo pedido nasce de um projeto, e todo projeto está num tema.
-     */
-    /**
-     * O gasto da REDE nao e' de IFES nenhuma.
-     *
-     * As acoes institucionais e as missoes do Comite Gestor saem do envelope da
-     * rede. Como o pedido carrega a `ies` de quem o abriu — e nao a dona do
-     * dinheiro —, sem este desvio o custeio institucional inteiro era lancado
-     * contra a instituicao de origem do membro do CG que clicou: ela aparecia
-     * com dinheiro comprometido que nao e' dela, num bloco chamado "Sem tema",
-     * com o "nao comprometido" dela encolhido e, passada a virada do ano, com o
-     * selo de "a prestar contas".
-     *
-     * E nao era so' tela: `fluxoDoPedido` copia a mesma `ies` para a despesa
-     * que nasce da aprovacao.
-     *
-     * A chave que separa os dois mundos e' `nivel`, que a colecao `orcamento`
-     * sempre teve e que o pedido passou a gravar. Pedido antigo nao o tem, e
-     * cai no caminho de antes — que continua certo para ele, porque ate' agora
-     * so' coordenador abria pedido.
-     */
     const REDE_ENVELOPE = 'Rede — envelope institucional';
     const ehDaRede = (x) => !!x && x.nivel === 'comite_gestor';
     const RUBRICA_NOME = {
@@ -698,14 +473,9 @@
             return a.temas.get(tema);
         };
 
-        // Orçamento: o teto de cada IFES, e o de cada tema dentro dela.
         (estado.dados.orcamento || []).forEach(l => {
             if (ex && String(l.exercicio || '') !== ex) return;
-            // Linha de nivel `comite_gestor` e' teto da REDE: ela nao tem por que
-            // trazer `ies`, e ate' agora o `if (!ies) return` abaixo a jogava
-            // fora — o teto institucional nao aparecia em lugar nenhum desta
-            // tela, enquanto o gasto dele aparecia na IFES errada. Os dois erros
-            // somavam na mesma direcao.
+
             const daRede = ehDaRede(l);
             const ies = daRede ? REDE_ENVELOPE : (l.ies || (l.escopo === 'ies' ? l.nome : ''));
             if (!ies) return;
@@ -713,15 +483,12 @@
             a.orcamento += num(l.aprovado);
             if (daRede) a.papel = 'rede';
             else if (l.papel && !a.papel) a.papel = l.papel;
-            // Dentro do envelope da rede o recorte util e' a RUBRICA — nao ha'
-            // tema. E' o que separa as acoes institucionais das missoes do
-            // proprio comite, que sao os dois potes que ele executa.
+
             const tema = daRede ? nomeRubrica(l.rubrica)
                                 : (l.tema || (l.escopo === 'tema' ? l.nome : ''));
             if (tema) pegaTema(a, tema).orcamento += num(l.aprovado);
         });
 
-        // Pedidos: o dinheiro andando pelas faixas.
         (estado.dados.pedidos || []).forEach(p => {
             if (!PEDIDO_VALE.has(p.status)) return;
             if (!passaFiltros(p)) return;
@@ -749,8 +516,6 @@
         return [...mapa.values()]
             .sort((x, y) => base(y) - base(x) || x.ies.localeCompare(y.ies));
     }
-
-    /* ---------- Desenho ---------- */
 
     function descreve(a) {
         const partes = FAIXAS.filter(f => a[f.k] > 0).map(f => f.rot + ' ' + fmtMoeda(a[f.k]));
@@ -786,7 +551,6 @@
             + '</div>';
     }
 
-    /** Estado da IFES em uma etiqueta — o vencido é o único que alarma. */
     function etiqueta(a) {
         if (a.vencido > 0) {
             return '<span class="tb-badge tb-danger"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> '
@@ -848,9 +612,6 @@
         const linhas = porIes();
         const ex = estado.exercicio;
 
-        // O titulo conta o que a lista TEM. Com o envelope da rede dentro, uma
-        // secao chamada so' "por IFES" traria uma linha que nao e' IFES — e o
-        // leitor a somaria as instituicoes sem perceber.
         const temRede = linhas.some(a => a.ies === REDE_ENVELOPE);
         const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
             + '<h3>Execução por Instituição (IFES/IES)' + (temRede ? ' e pela rede' : '') + '</h3>'
@@ -858,10 +619,7 @@
             + '</div></div>';
 
         if (!linhas.length) {
-            // Mesma regra do bloco de rubricas: o título fica, some só o corpo
-            // — e, como lá, primeiro se pergunta se houve leitura. Este bloco
-            // cruza DUAS coleções, então basta uma delas não ter sido lida
-            // para a lista sair curta sem que isso signifique ausência.
+
             const cru = window.CGT.motivoDe('orcamento') ? 'orcamento'
                       : (window.CGT.motivoDe('pedidos') ? 'pedidos' : null);
             if (cru) {
@@ -880,24 +638,9 @@
             return;
         }
 
-        // A legenda de cores saiu: eram DUAS dizendo a mesma coisa.
-        //
-        // Debaixo de cada barra, `numerosHTML` ja' imprime o mesmo quadradinho
-        // colorido, com o nome da faixa E o valor dela — e so' das faixas que
-        // aquela IFES tem. A legenda de cima repetia os nomes sem valor, e ainda
-        // listava faixas que nao ocorrem ali: na captura que motivou isto, ela
-        // anunciava cinco cores para uma barra que usa tres.
-        //
-        // Legenda existe para nomear cor que o dado nao nomeia. Aqui o dado
-        // nomeia — inclusive o "Nao comprometido" da parte vazia, que entra na
-        // linha de baixo quando existe.
         host.innerHTML = cab
             + '<div class="oi-lista">' + linhas.map(iesHTML).join('') + '</div>';
     }
-
-    /* ---------- Filtro de exercício ---------- */
-
-    /* ---------- Toggle da Barra de Filtros ---------- */
 
     function contarFiltrosAtivos() {
         return [estado.exercicio, estado.fonte, estado.rubrica].filter(Boolean).length;
@@ -928,10 +671,6 @@
         }
     }
 
-    /**
-     * Injeta as abas de navegação (Rubricas / Pedidos) no .navbar-left do topbar,
-     * logo após o título da página. Roda uma só vez: a segunda chamada é no-op.
-     */
     function injetarAbas() {
         if (document.getElementById('orc-tab-btn-0')) return;
         const navLeft = document.querySelector('.navbar-left');
@@ -980,12 +719,7 @@
         const sel = document.getElementById('filtro-exercicio');
         if (!sel) return;
         const anos = anosDoOrcamento();
-        // A tela abria em "todos os exercícios", que é o estado em que ela tem
-        // MENOS a dizer: o teto é anual, o número consolidado mistura exercícios
-        // que não se comunicam, e a linha de prazo — a única que marca hora —
-        // não pode aparecer. Abrir no exercício corrente é abrir no recorte que
-        // a CAPES cobra. Escolher "todos" à mão continua valendo: `filtroTocado`
-        // impede que o próximo `recarregar()` desfaça a escolha.
+
         if (!estado.exercicio && !estado.filtroTocado) {
             const atual = hojeISO().slice(0, 4);
             if (anos.indexOf(atual) >= 0) estado.exercicio = atual;
@@ -995,9 +729,6 @@
         sel.value = estado.exercicio;
         sel.disabled = !anos.length;
 
-        // A rubrica sai do que a rede LANCOU, e nao da lista teorica do edital:
-        // oferecer rubrica sem linha nenhuma e' oferecer um filtro que so' sabe
-        // esvaziar a tela.
         const selR = document.getElementById('filtro-rubrica');
         if (selR) {
             const rubs = rubricasDoOrcamento();
@@ -1009,31 +740,14 @@
         }
     }
 
-    /* ---------- Tabelas ---------- */
-
-    /**
-     * A tabela de linhas orcamentarias saiu da tela.
-     *
-     * Ela era o unico bloco que restava aqui, e mostrava sobretudo travessoes:
-     * a linha nasce em Configuracoes com valor e origem, e exercicio, nivel,
-     * rubrica e escopo so' aparecem se alguem os detalhar depois. Uma tabela de
-     * nove colunas em que sete sao "—" nao informa — ela faz parecer cadastro
-     * pela metade o que e' cadastro completo para a etapa em que a rede esta'.
-     *
-     * O que a tela passa a dizer sobre esse dinheiro sao os numeros de cima e as
-     * duas execucoes, que e' o que se veio ver. Cadastrar continua em
-     * Configuracoes, que e' onde a implantacao mora.
-     */
     function renderBlocos() {
         const host = document.getElementById('orc-blocos');
         if (host) host.innerHTML = '';
     }
 
-    /* ---------- Central de Pedidos & Validações (Aba 2) ---------- */
-
     function podeAprovar() {
         const s = estado.sessao;
-        if (!s) return true; // sem login no ambiente local = permitido para gestão
+        if (!s) return true;
         return s.plataforma || s.papel === 'comite_administrativo' || s.papel === 'comite_gestor';
     }
 
@@ -1066,7 +780,6 @@
         const todos = estado.dados.pedidos || [];
         if (countAba) countAba.textContent = todos.length;
 
-        // 1. Bloco Aguardando Aprovação
         const aguardando = todos.filter(p => {
             const st = String(p.status || 'enviado').toLowerCase();
             return st === 'enviado' || st === 'em_analise' || st === 'aguardando_aprovacao';
@@ -1113,13 +826,11 @@
                 + '<tbody>' + linhasAg + '</tbody></table></div>';
         }
 
-        // 2. Bloco Histórico de Pedidos Processados
         let processados = todos.filter(p => {
             const st = String(p.status || 'enviado').toLowerCase();
             return st !== 'enviado' && st !== 'em_analise' && st !== 'aguardando_aprovacao';
         });
 
-        // Aplicar filtros de busca e status do histórico
         if (estado.pedStatus) {
             processados = processados.filter(p => String(p.status || '').toLowerCase() === estado.pedStatus.toLowerCase());
         }
@@ -1279,31 +990,70 @@
 
         const valorFmt = fmtMoeda(num(p.valor || p.valor_total));
         const codigo = p.codigo || ('#' + p.id);
+        const rubricaLabel = badgeRubrica(p.rubrica);
 
         if (header) {
-            header.innerHTML = '<div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">'
-                + '<div><h3 style="margin: 0; font-size: 16px;">Pedido ' + esc(codigo) + '</h3>'
-                + '<p style="margin: 2px 0 0; font-size: 12px; color: #64748b;">' + esc(p.ies || 'Rede') + ' · ' + esc(p.item || '') + '</p></div>'
-                + '<button type="button" id="btn-fechar-painel" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748b;"><i class="fi fi-rr-cross"></i></button>'
+            header.innerHTML =
+                '<div class="cp-painel-header-top">'
+                + '<div class="cp-painel-header-left">'
+                +   '<h2 class="cp-painel-titulo">Pedido ' + esc(codigo) + '</h2>'
+                +   '<p class="cp-painel-subtitulo">' + esc(p.ies || 'Rede')
+                +     (p.item ? ' · ' + esc(p.item) : '') + '</p>'
+                + '</div>'
+                + '<button type="button" id="btn-fechar-painel" class="cp-painel-close" aria-label="Fechar painel">'
+                +   '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                + '</button>'
                 + '</div>';
         }
 
         if (body) {
-            body.innerHTML = '<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">'
-                + '<div style="background: #f8fafc; border-radius: 8px; padding: 12px; border: 1px solid #e2e8f0;">'
-                + '<span style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 600;">Valor Solicitado</span>'
-                + '<h2 style="margin: 4px 0 0; color: #059669; font-size: 22px;">' + esc(valorFmt) + '</h2>'
+            const statusBadge = (() => {
+                const s = String(p.status || '').toLowerCase();
+                if (s === 'aprovado' || s === 'em_execucao') return '<span class="tb-badge tb-ok">' + esc(p.status) + '</span>';
+                if (s === 'rejeitado' || s === 'recusado' || s === 'devolvido') return '<span class="tb-badge tb-danger">' + esc(p.status) + '</span>';
+                if (s === 'prestacao_pendente' || s === 'enviado') return '<span class="tb-badge tb-alerta">' + esc(p.status) + '</span>';
+                return '<span class="tb-badge tb-neutro">' + esc(p.status || 'enviado') + '</span>';
+            })();
+
+            body.innerHTML =
+                '<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px;">'
+
+                + '<div style="background: #f0fdf4; border-radius: 10px; padding: 14px 18px; border: 1px solid #bbf7d0; display: flex; align-items: baseline; gap: 10px;">'
+                +   '<span style="font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #15803d; font-weight: 700;">Valor Solicitado</span>'
+                +   '<b style="font-size: 24px; font-weight: 800; color: #15803d; font-variant-numeric: tabular-nums; margin-left: auto;">' + esc(valorFmt) + '</b>'
                 + '</div>'
-                + '<div><strong>Solicitante:</strong> ' + esc(p.solicitante_nome || p.solicitante || '—') + '</div>'
-                + '<div><strong>Projeto / Tema:</strong> ' + esc(p.projeto_nome || p.projeto_id || '—') + '</div>'
-                + '<div><strong>Rubrica:</strong> ' + esc(p.rubrica || 'outras') + '</div>'
-                + '<div><strong>Justificativa:</strong> <p style="margin: 4px 0 0; font-size: 13px; color: #475569; background: #fff; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px;">' + esc(p.justificativa || 'Sem justificativa informada.') + '</p></div>'
-                + (p.motivo_rejeicao ? '<div style="color: #b91c1c; background: #fee2e2; padding: 8px; border-radius: 6px; font-size: 12.5px;"><strong>Motivo da Rejeição:</strong> ' + esc(p.motivo_rejeicao) + '</div>' : '')
+
+                + '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px;">'
+                +   '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Solicitante</span>'
+                +     '<p style="margin: 3px 0 0; font-size: 13.5px; font-weight: 600;">' + esc(p.solicitante_nome || p.solicitante || '—') + '</p></div>'
+                +   '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">IFES / Rede</span>'
+                +     '<p style="margin: 3px 0 0; font-size: 13.5px;">' + esc(p.ies || 'Rede') + '</p></div>'
+                +   '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Rubrica</span>'
+                +     '<p style="margin: 3px 0 0;">' + rubricaLabel + '</p></div>'
+                +   '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Status</span>'
+                +     '<p style="margin: 3px 0 0;">' + statusBadge + '</p></div>'
+                +   (p.projeto_nome || p.projeto_id
+                        ? '<div style="grid-column: 1 / -1;"><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Projeto / Tema</span>'
+                          + '<p style="margin: 3px 0 0; font-size: 13.5px;">' + esc(p.projeto_nome || p.projeto_id) + '</p></div>'
+                        : '')
+                + '</div>'
+
+                + (p.justificativa
+                    ? '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Justificativa</span>'
+                      + '<p style="margin: 6px 0 0; font-size: 13px; color: #334155; background: #f8fafc; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 7px; line-height: 1.6;">'
+                      + esc(p.justificativa) + '</p></div>'
+                    : '')
+
+                + (p.motivo_rejeicao
+                    ? '<div style="background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; padding: 12px 14px;">'
+                      + '<span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #b91c1c; font-weight: 700;">Motivo da Rejeição</span>'
+                      + '<p style="margin: 4px 0 0; font-size: 13px; color: #991b1b;">' + esc(p.motivo_rejeicao) + '</p></div>'
+                    : '')
                 + '</div>';
         }
 
-        overlay.style.display = 'block';
-        painel.style.display = 'block';
+        overlay.classList.add('open');
+        painel.classList.add('open');
 
         const btnFechar = document.getElementById('btn-fechar-painel');
         if (btnFechar) btnFechar.addEventListener('click', fecharPainelPedido);
@@ -1312,15 +1062,10 @@
     function fecharPainelPedido() {
         const painel = document.getElementById('cp-painel');
         const overlay = document.getElementById('cp-overlay');
-        if (painel) painel.style.display = 'none';
-        if (overlay) overlay.style.display = 'none';
+        if (painel) painel.classList.remove('open');
+        if (overlay) overlay.classList.remove('open');
     }
 
-    /* ---------- Início ---------- */
-
-    /**
-     * Le o banco e redesenha. Chamada de novo depois de cada cadastro.
-     */
     async function recarregar() {
         atualizarBotaoFiltros();
         carregando(document.getElementById('orc-ifes'), 'Carregando…');
@@ -1341,10 +1086,9 @@
     }
 
     async function iniciar() {
-        // Injeta abas no topbar e botões em .cgt-topbar-acoes
+
         injetarAbas();
 
-        // Abas da página (IDs criados por injetarAbas acima)
         const tab0 = document.getElementById('orc-tab-btn-0');
         const tab1 = document.getElementById('orc-tab-btn-1');
         const pane0 = document.getElementById('orc-tab-pane-0');
@@ -1368,7 +1112,6 @@
         if (tab0) tab0.addEventListener('click', () => alternarAba(0));
         if (tab1) tab1.addEventListener('click', () => alternarAba(1));
 
-        // Botões de ação no topo / cabeçalho
         const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
 
         let btnNovo = document.getElementById('btn-novo-pedido');
@@ -1417,7 +1160,6 @@
             });
         }
 
-        // Filtros de busca e status na Central de Pedidos
         const inputBusca = document.getElementById('orc-ped-busca');
         if (inputBusca) {
             inputBusca.addEventListener('input', e => {
@@ -1433,7 +1175,6 @@
             });
         }
 
-        // Ações delegadas no painel da Aba 2 (Aprovar, Rejeitar, Detalhes)
         if (pane1) {
             pane1.addEventListener('click', e => {
                 const btnApr = e.target.closest('[data-aprovar]');

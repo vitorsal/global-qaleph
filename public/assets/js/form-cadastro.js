@@ -1,47 +1,9 @@
-/**
- * form-cadastro.js — cadastro manual de um documento de coleção.
- *
- * Vinte das trinta e oito coleções não têm tela de entrada. Escrever um
- * formulário à mão para cada uma seria escrever o mesmo bug vinte vezes; e a
- * planilha de referência já descreve cada campo com tipo e explicação, então
- * o formulário é derivável da mesma descrição.
- *
- * Aqui a escrita vai DIRETO ao Firestore, sem callable — e pode: essas
- * coleções são dado da rede, e a regra já decide quem escreve (`membro com
- * papel`, mais a faixa e o escopo). O que exige callable é o que precisa de
- * validação transacional ou de identidade: membro, rede, projeto.
- *
- *     CGT_FORM.render(host, {
- *       colecao: 'temas',
- *       titulo: 'Novo tema estratégico',
- *       campos: [{ nome:'nome', label:'Nome do tema', obrigatorio:true }],
- *       aoSalvar: recarregar,
- *     });
- *
- * Tipos: texto (padrão), numero, moeda, data, url, area, select, multi,
- * lista, chips, checklist, booleano, pares, linhas.
- *
- * `linhas` é o repetidor de N colunas: grava `object[]`, uma chave por
- * coluna, e é o que sustenta os `indicadores[]` do plano de ação — sete
- * colunas por indicador, quantos indicadores a ação tiver. `pares` é o mesmo
- * campo com duas colunas fixas e canonização de país; ficou porque é o único
- * que canoniza, e generalizá-lo pediria um gancho por coluna.
- *
- * `campos` costuma vir de CGT_CAMPOS (assets/cadastro-campos.js), derivado da
- * planilha de schema. `principais` diz quais abrem à vista; os demais ficam
- * numa gaveta — coleção do edital tem até 43 campos manuais, e mostrar todos
- * de uma vez é o mesmo que não mostrar nenhum.
- */
+
 (function () {
   'use strict';
 
   const { esc } = window.CGT;
 
-  /* ---------- Lista de países, para o campo de pares ---------- */
-
-  // Carregada UMA vez e compartilhada por todos os campos que pedem país. A
-  // falha vira lista vazia de propósito: o campo continua sendo texto livre, e
-  // cadastrar um convênio não para porque um JSON de referência não veio.
   let _paises = null;
   function paises() {
     if (_paises) return _paises;
@@ -53,7 +15,6 @@
     return _paises;
   }
 
-  /* ---------- Lista de IES da Rede ---------- */
   let _iesPromise = null;
   function obterIesDaRede() {
     if (_iesPromise) return _iesPromise;
@@ -116,24 +77,12 @@
     return nome === 'ies' || nome === 'instituicao_id' || nome === 'ies_origem' || nome === 'instituicao' || nome === 'ies_responsavel' || nome === 'ies_executora';
   }
 
-  /** Sem acento, sem pontuação, minúsculas — para comparar nome com nome. */
   function chave(x) {
     return String(x || '')
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   }
 
-  /**
-   * "portugal" vira "Portugal".
-   *
-   * O país digitado é conferido contra a lista do IBGE e devolvido na grafia
-   * dela. Não é preciosismo: é dele que se vai derivar depois se a instituição
-   * é do BRICS ou de que região — e "Portugal", "portugal" e "PORTUGAL" seriam
-   * três países diferentes para qualquer casamento por nome.
-   *
-   * Não reconhecido, passa como foi digitado. Recusar seria travar o cadastro
-   * por causa de um território que a lista do IBGE não traz.
-   */
   let _porChave = null;
   function paisCanonico(v) {
     const t = String(v || '').trim();
@@ -141,10 +90,6 @@
     return _porChave.get(chave(t)) || t;
   }
 
-  /**
-   * Dicionário canônico de rótulos formatados para opções de <select>.
-   * Garante inicial maiúscula, acentuação correta e elimina slugs como snake_case.
-   */
   const MAPA_LABELS_SELECT = {
     'seminario': 'Seminário',
     'congresso': 'Congresso',
@@ -207,10 +152,6 @@
     'em_tramitacao': 'Em Tramitação',
   };
 
-  /**
-   * Formata o rótulo de uma opção de select:
-   * Converte slugs, ajusta acentuação e garante inicial maiúscula.
-   */
   function formatarLabelOpcao(rotulo, valor) {
     if (!rotulo && !valor) return '';
     const texto = String(rotulo || valor || '').trim();
@@ -232,7 +173,6 @@
     return texto;
   }
 
-  /** Uma linha do campo de pares: dois campos e o botão de tirar a linha. */
   function parLinhaHTML(c, a, b) {
     return '<div class="fc-par">'
       + '<input type="text" class="fc-par-a" value="' + esc(a || '') + '"'
@@ -246,31 +186,6 @@
       + '</div>';
   }
 
-  /**
-   * Uma linha de um campo `linhas` — o repetidor de N colunas.
-   *
-   * `pares` e' este mesmo campo com duas colunas fixas (instituicao e pais) e
-   * um `datalist` de paises embutido. Ele fica: e' o unico com canonizacao de
-   * pais, e generaliza-lo pediria um gancho por coluna para ganhar uma
-   * duplicacao a menos. Este atende o resto — `indicadores[]` do plano de
-   * acao sao sete colunas, e escrever a oitava variante de par a mao seria a
-   * mesma dupla de <input> pela oitava vez.
-   *
-   * Duas opcoes por COLUNA, e as duas nasceram do mesmo defeito:
-   *
-   *   padrao      valor pre-selecionado num `select`. Sem ele a coluna abre em
-   *               "—" e a pessoa que nao mexe grava vazio; quem le do outro
-   *               lado tem de adivinhar o que vazio quer dizer.
-   *   identifica  a coluna que DIZ o que a linha e'. Ver `valorDe`.
-   */
-  /**
-   * Uma linha do repetidor, do texto dos campos para o objeto que se grava.
-   *
-   * `lerBruto` recebe a coluna e devolve o que o campo dela tem escrito. Sai
-   * daqui, e nao de dentro de `valorDe`, porque e' o que da' para provar sem
-   * navegador: a conversao de tipo e o corte da linha vazia sao a parte que
-   * erra, e o `querySelector` e' a parte que nao erra.
-   */
   function linhaLida(cols, lerBruto) {
     const o = {};
     cols.forEach((col) => {
@@ -285,19 +200,6 @@
     return o;
   }
 
-  /**
-   * A linha entra no documento, ou nao.
-   *
-   * A coluna que IDENTIFICA a linha manda sozinha, quando declarada.
-   * "Alguma coluna preenchida" nao bastava: coluna de `select` com `padrao`
-   * ja' nasce preenchida, e um `0` digitado por engano tambem conta. A linha
-   * que a pessoa abriu e nao usou sobrevivia so' por causa da natureza
-   * escolhida e virava um indicador SEM NOME dentro da acao — que a tela
-   * desenha como barra anonima e o relatorio manda a CAPES.
-   *
-   * Sem `identifica`, vale a regra do `pares`: qualquer coluna preenchida
-   * segura a linha. E' o certo para um repetidor cujas colunas pesam igual.
-   */
   function linhaVale(cols, o) {
     const cheia = (col) => {
       const val = o[col.nome];
@@ -312,9 +214,7 @@
     return '<div class="fc-linha">'
       + cols.map((col) => {
           const temValor = v && v[col.nome] !== undefined && v[col.nome] !== null;
-          // O padrao vale so' na linha NOVA. Numa linha que veio do banco, o
-          // que esta' gravado manda — inclusive o vazio, que pode ter sido
-          // escolhido de proposito.
+
           const bruto = temValor ? String(v[col.nome])
             : (v ? '' : String(col.padrao === undefined ? '' : col.padrao));
           const rot = ' data-col="' + esc(col.nome) + '"'
@@ -342,8 +242,6 @@
         + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
       + '</div>';
   }
-
-  /* ---------- Datas em formato brasileiro (DD/MM/AAAA) ---------- */
 
   function brParaIso(v) {
     if (!v) return '';
@@ -389,11 +287,6 @@
     return true;
   }
 
-  /**
-   * Liga a máscara fluida de data brasileira (DD/MM/AAAA) aos campos date.
-   * Permite apagar tudo direto com Backspace sem travar nas barras,
-   * digitar 8 dígitos contínuos e abrir calendário visual via picker.
-   */
   function ligarMascarasData(container) {
     if (!container) return;
     const campos = container.querySelectorAll('.fc-data-campo');
@@ -405,7 +298,6 @@
       const btn = wrap && wrap.querySelector('.fc-data-btn');
       const picker = wrap && wrap.querySelector('.fc-data-picker');
 
-      // 1. Backspace inteligente: ao chegar na barra '/', apaga a barra e o dígito anterior
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Backspace') {
           const selStart = input.selectionStart;
@@ -423,7 +315,6 @@
         }
       });
 
-      // 2. Máscara contínua ao digitar
       input.addEventListener('input', () => {
         const val = input.value;
         const limpo = val.replace(/\D/g, '').slice(0, 8);
@@ -449,7 +340,6 @@
         }
       });
 
-      // 3. Validação ao sair do campo
       input.addEventListener('blur', () => {
         if (!input.value.trim()) {
           input.setCustomValidity('');
@@ -458,7 +348,6 @@
         validarDataInput(input);
       });
 
-      // 4. Integração com o seletor visual de calendário
       if (btn && picker) {
         btn.addEventListener('click', (ev) => {
           ev.preventDefault();
@@ -504,19 +393,7 @@
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '')
           + ' aria-label="' + esc(c.label || c.nome) + '">';
         break;
-      // Dinheiro nao e' `type="number"`.
-      //
-      // Era, e o campo saia sem separador de milhar e sem R$: para lancar uma
-      // linha de orcamento a pessoa digitava `1200000` e tinha de contar os
-      // zeros na tela para conferir se eram um milhao e duzentos mil ou doze
-      // milhoes. Num campo em que o erro de um zero passa direto pela revisao,
-      // contar zero e' o pior jeito de conferir.
-      //
-      // Agora e' texto com mascara: o `R$` fica colado no campo, e ao sair
-      // dele o valor se reescreve em `1.200.000,00`. Aceita o que a pessoa
-      // digitar — com ponto, com virgula ou so' os digitos —, porque quem
-      // decide o que aquilo vale e' `CGT.moedaParaNumero`, o mesmo parser do
-      // pedido de gasto.
+
       case 'moeda':
         controle = '<span class="fc-moeda"><span class="fc-moeda-simbolo">R$</span>'
           + '<input type="text" inputmode="decimal" class="fc-moeda-campo"'
@@ -535,10 +412,7 @@
           + '</div>';
         break;
       case 'booleano': {
-        // Tres estados, e nao uma caixa de marcar: "nao respondido" e' diferente
-        // de "nao". A checkbox so' sabe dizer marcada ou desmarcada, e gravaria
-        // `false` em todo campo que a pessoa nem leu — mentira que depois conta
-        // como resposta no relatorio.
+
         const phBool = c.placeholder || 'Não informado';
         controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
           + '<option value="">' + esc(phBool) + '</option>'
@@ -576,10 +450,7 @@
           + '</select>';
         break;
       case 'chips':
-        // Escolher tem a mesma forma de ler: o chip aqui e' o mesmo chip que
-        // aparece no cartao do tema depois de salvo. `select multiple` seria
-        // mais curto de escrever e pior de usar — com 17 ODS e 49 politicas,
-        // ninguem acha nada numa caixa de quatro linhas.
+
         controle = '<div class="fc-chips" data-campo="' + c.nome + '" role="group">'
           + (c.opcoes || []).map(o => {
               const v = typeof o === 'string' ? o : o.valor;
@@ -591,38 +462,20 @@
             }).join('')
           + '</div>';
         break;
-      // Lista de pares — uma instituição e o país dela por linha.
-      //
-      // Nasceu do convênio internacional: "às vezes o convênio é com umas 4
-      // universidades, cada uma de um país". Um par `instituicao`/`pais` só
-      // guarda a primeira, e uma lista de nomes separada por vírgula guarda as
-      // quatro e perde de qual país é cada uma — que é justamente o dado de
-      // que a derivação de BRICS e região vai precisar depois.
-      //
-      // Cabeçalho de coluna à vista, e `aria-label` em cada campo: o rótulo
-      // visível serve a quem olha, e o rótulo programático a quem navega por
-      // leitor de tela, onde o cabeçalho de uma coluna não alcança o campo.
+
       case 'pares':
         controle = '<div class="fc-pares" data-campo="' + c.nome + '">'
           + '<div class="fc-par-cab" hidden>'
             + '<span>' + esc(c.rotuloA || 'Instituição') + '</span>'
             + '<span>' + esc(c.rotuloB || 'País') + '</span>'
-            // A terceira coluna do cabecalho fica vaga: e' a do botao de tirar,
-            // que nao tem rotulo. A grade nao precisa de um <span> vazio para
-            // deixa-la em branco — ela ja' fica.
+
           + '</div>'
           + '<button type="button" class="fc-par-mais" data-par-mais>'
             + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
             + esc(c.rotuloMais || 'Acrescentar instituição') + '</button>'
           + '</div>';
         break;
-      // Tabela de objetos: N colunas declaradas, quantas linhas a pessoa
-      // quiser. Grava `object[]`, uma chave por coluna.
-      //
-      // A largura de cada coluna sai de `peso` e entra por variavel CSS, e nao
-      // por classe: sao sete colunas nos indicadores e duas noutro campo, e
-      // uma classe por combinacao encheria a folha de estilo de nomes que so
-      // dizem um numero.
+
       case 'linhas': {
         const cols = c.colunas || [];
         const grade = cols.map((col) => 'minmax(0, ' + (col.peso || 1) + 'fr)')
@@ -639,17 +492,7 @@
           + '</div>';
         break;
       }
-      // Lista de itens fixos para ticar — o inventario, e nao a redacao.
-      //
-      // O que se pergunta aqui e' "a instituicao tem isto?", oito vezes, com a
-      // lista vinda pronta do formulario da CAPES. Escrever oito booleanos na
-      // grade daria oito linhas de rotulo e caixa, cada uma ocupando a largura
-      // de um campo de texto; e um `select multiple` de oito esconde metade
-      // atras de rolagem e nao deixa ver o que NAO foi marcado — que e'
-      // metade da informacao quando se compara um ano com o outro.
-      //
-      // Guarda o vetor das chaves marcadas. E' o formato que faz a comparacao
-      // anual ser uma diferenca de conjuntos, e nao leitura de texto corrido.
+
       case 'checklist':
         controle = '<div class="fc-check" data-campo="' + c.nome + '" role="group"'
           + ' aria-label="' + esc(c.label || c.nome) + '">'
@@ -668,24 +511,13 @@
         controle = '<input type="text" name="' + c.nome + '"'
           + ' placeholder="' + esc(c.placeholder || 'separe por vírgula') + '">';
         break;
-      // Endereço de página, e não um texto que se parece com um.
-      //
-      // `type="url"` cobra o esquema (`https://`) no próprio navegador, e o
-      // recado sai no campo, antes do envio. Quem lê este dado depois não
-      // perdoa a falta: `onLinkPpgCadastrado` tira o domínio com `new URL()`,
-      // e "www.ufg.br/ppgedu" devolve vazio — o link fica gravado, a página
-      // nunca entra na fila de receitas da plataforma, e o erro aparece como
-      // SILÊNCIO meses depois, quando alguém pergunta por que aquele PPG
-      // nunca foi verificado.
+
       case 'url':
         controle = '<input type="url" name="' + c.nome + '"'
           + (c.obrigatorio ? ' required' : '')
           + ' placeholder="' + esc(c.placeholder || 'https://…') + '">';
         break;
-      // Arquivo de verdade, e não um campo de texto pedindo link. O que se
-      // grava no documento é o CAMINHO no bucket, não a URL de download: a
-      // leitura passa pela regra do Storage, que só libera membro ativo da
-      // rede — uma URL com token seria link eterno e sem dono.
+
       case 'arquivo':
         controle = '<input type="file" name="' + c.nome + '" class="fc-arquivo"'
           + ' accept="' + esc(c.accept || 'application/pdf') + '"'
@@ -695,27 +527,13 @@
           + esc(c.dicaArquivo || 'PDF, até 10 MB.') + '</small>';
         break;
       default:
-        // `lista: 'paises'` liga o campo ao mesmo <datalist> do campo de pares.
-        // Continua sendo texto: 193 países num <select> obrigam a rolar até
-        // achar, e o que se quer aqui é digitar "por" e ver Portugal. Quem
-        // digitar um território fora da lista do IBGE grava assim mesmo — a
-        // sugestão ajuda, não tranca.
+
         controle = '<input type="text" name="' + c.nome + '"'
           + (c.lista === 'paises' ? ' list="fc-lista-paises" autocomplete="off"' : '')
           + (c.obrigatorio ? ' required' : '')
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '>';
     }
 
-    // O rótulo e o asterisco vão num filho só. `.fc-grade label` é grid, e
-    // cada filho solto vira uma LINHA: o nome do campo numa, o "*" noutra, a
-    // dica numa terceira — três linhas de texto antes de o campo aparecer, e
-    // um asterisco boiando sozinho debaixo do nome. O sistema já remendou isso
-    // com `display: block` em três telas, uma de cada vez; aqui é na raiz, no
-    // HTML que serve a todas.
-    // `span` e' largura em colunas de uma grade de seis. Sem ele, o campo
-    // ocupa duas — tres por linha, que e' o que `auto-fit` ja' dava. Com ele,
-    // a tela agrupa o que se le' junto: o nome do parceiro ao lado do pais numa
-    // linha, as duas datas e o objeto na seguinte.
     const largura = c.largo ? 'fc-largo'
       : (c.span ? 'fc-span-' + c.span : '');
     const secaoHTML = c.secao
@@ -755,20 +573,8 @@
       + controle + '</label>';
   }
 
-  /** Os mesmos limites da regra de Storage — o navegador só antecipa o "não". */
   const ARQ_MAX_BYTES = 10 * 1024 * 1024;
 
-  /**
-   * Sobe os campos de arquivo e devolve `{ nome: caminho }`.
-   *
-   * O upload vem ANTES da gravação, e não dentro dela: o arquivo vai do
-   * navegador direto para o Storage, sob a regra de `redes/{rede}/{colecao}/`.
-   * Se ele falhar, nada é gravado — uma linha apontando para um caminho que
-   * não existe é pior que linha nenhuma, porque parece completa.
-   *
-   * O SDK de Storage é carregado só quando há arquivo para subir: nenhuma das
-   * outras coleções tem campo de arquivo, e elas não devem pagar por este.
-   */
   async function subirArquivos(form, campos, colecao) {
     const daVez = campos.filter(c => c.tipo === 'arquivo');
     if (!daVez.length) return {};
@@ -820,13 +626,10 @@
     return saida;
   }
 
-  /** Converte o que veio do formulário para o tipo que a coleção espera. */
   function valorDe(form, c) {
-    // Arquivo não sai do `value` do campo: o que se grava é o caminho que
-    // `subirArquivos` devolve depois do upload.
+
     if (c.tipo === 'arquivo') return undefined;
 
-    // Se o campo for condicional e não estiver visível para o gatilho atual, não grava.
     if (c.visivelQuando) {
       const reg = c.visivelQuando;
       const gatilho = form.elements[reg.campo];
@@ -838,9 +641,7 @@
         if (!bateu) return undefined;
       }
     }
-    // Linha em branco não vira registro: a última linha costuma ficar vazia
-    // porque a pessoa clicou em acrescentar e mudou de ideia, e gravá-la poria
-    // uma instituição sem nome na lista do convênio.
+
     if (c.tipo === 'pares') {
       const a = c.campoA || 'instituicao';
       const b = c.campoB || 'pais';
@@ -864,11 +665,7 @@
         }))
         .filter(o => linhaVale(cols, o));
     }
-    // Vetor das marcadas — vazio inclusive. `undefined` faria o campo sumir
-    // do documento, e "nenhum recurso" e' resposta, nao ausencia de resposta:
-    // e' exatamente o que o formulario da CAPES coleta na caixa "a Instituicao
-    // nao possui". Um ano sem o campo e um ano com lista vazia se pareceriam
-    // na comparacao, e sao coisas diferentes.
+
     if (c.tipo === 'checklist') {
       const marcadas = [...form.querySelectorAll(
         '.fc-check[data-campo="' + c.nome + '"] input[type="checkbox"]:checked')];
@@ -896,9 +693,7 @@
       return iso || undefined;
     }
     if (c.tipo === 'moeda') {
-      // `undefined` quando nao da' para ler — e nao zero. Zero e' um valor
-      // plausivel numa linha de orcamento, e gravar zero por causa de um
-      // parser que desistiu poe' na tela um numero que ninguem digitou.
+
       const n = window.CGT.moedaParaNumero(bruto);
       return n === null ? undefined : n;
     }
@@ -906,9 +701,7 @@
       const n = Number(bruto);
       return isFinite(n) ? n : undefined;
     }
-    // A mesma normalização do campo de pares: "portugal" vira "Portugal". É
-    // dela que a derivação de BRICS e região vai depender, e três grafias do
-    // mesmo país seriam três países para qualquer casamento por nome.
+
     if (c.lista === 'paises') return paisCanonico(bruto);
     if (c.tipo === 'lista') {
       return bruto.split(',').map(s => s.trim()).filter(Boolean)
@@ -917,21 +710,6 @@
     return bruto;
   }
 
-  /**
-   * Sem `id`, cria. Com `id`, atualiza o que existe, preservando o resto.
-   *
-   * `apagar` lista os campos que a pessoa esvaziou: com merge, não mandar o
-   * campo significa "não mexa nele", e não "apague" — a diferença tem de ser
-   * dita explicitamente, com deleteField().
-   */
-  /**
-   * O id que sai de um campo — a CHAVE NATURAL da coleção.
-   *
-   * Tem de casar, caractere a caractere, com `idDaSigla` do servidor
-   * (`diagnostico.ts` e `semearGovernanca.ts`): é a mesma coleção, e um
-   * documento gravado por aqui com `UFG` e outro pelo callable com `ufg`
-   * seriam duas instituições para o sistema.
-   */
   function idDaChave(v) {
     return String(v == null ? '' : v)
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -940,24 +718,6 @@
       .replace(/^-+|-+$/g, '');
   }
 
-  /**
-   * Grava — e, havendo chave natural, o id sai dela.
-   *
-   * `addDoc` sorteia um id, e por isso a mesma IES cadastrada duas vezes
-   * virava dois documentos. Não era um descuido de quem clicou: a tela aceita,
-   * responde "Salvo." e a segunda linha aparece igual à primeira.
-   *
-   * Pior que a duplicata, havia DIVERGÊNCIA DE ESCRITORES. `diagnostico` tem
-   * dois: este formulário, com id sorteado, e o callable `salvarDiagnostico`,
-   * com id derivado da sigla. Uma IES cadastrada aqui e depois atualizada por
-   * lá nascia como dois documentos da mesma instituição — e é por sigla que o
-   * vínculo de cada membro, o escopo de leitura e o casamento das coleções se
-   * fazem.
-   *
-   * Com a chave, o segundo cadastro ATUALIZA o primeiro. `merge: true` porque
-   * o formulário manual pede dois campos e o documento tem dezenas: sobrescrever
-   * apagaria o diagnóstico inteiro da IES para corrigir a sigla dela.
-   */
   async function gravar(colecao, dados, id, apagar, chave) {
     const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
@@ -999,30 +759,17 @@
     }
   }
 
-  /**
-   * Separa o que a tela ja' mostra do que ela nao mostra.
-   *
-   * As colecoes do edital tem de 10 a 43 campos manuais. Abrir os 43 de uma vez
-   * transforma "cadastrar um convenio" numa parede, e quem preenche desiste no
-   * meio — ou pior, preenche errado com pressa. As colunas que a tabela exibe
-   * ja' sao a resposta de qual campo identifica o registro; o resto continua
-   * ali, a um clique, porque tambem e' exigido em algum momento.
-   */
   function separar(campos, principais, cfg) {
     if (cfg && (cfg.exclusivo || cfg.semResto)) {
       return [campos, []];
     }
     if (!principais || !principais.length) return [campos, []];
-    // `c.frente` vem do catálogo e marca o que a TELA usa para classificar o
-    // registro — a chave de escopo (`ies`, `tema`, `projeto_id`), a região que
-    // agrupa, o `escopo` que decide em qual tabela a linha entra. Enterrar
-    // esses campos atrás de "Outros campos" produz registro gravado que não
-    // aparece em lugar nenhum, e ninguém entende por quê.
+
     const chave = new Set(principais);
     const naFrente = c => chave.has(c.nome) || c.obrigatorio || c.frente || c.visivelQuando || c.obrigatorioQuando;
     const frente = campos.filter(naFrente);
     const resto = campos.filter(c => !naFrente(c));
-    // Todo campo secundario nao e' separacao, e' so' uma gaveta a mais.
+
     return frente.length ? [frente, resto] : [campos, []];
   }
 
@@ -1046,11 +793,7 @@
       + '<details class="fc-bloco"' + (cfg.aberto ? ' open' : '') + '>'
         + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
         + '<form class="mb-form fc-form">'
-          // A grade de seis so' entra quando algum campo declara `span` ou `secao`. Os
-          // outros formularios do sistema continuam com `auto-fit`, que
-          // acomoda de tres a um campo por linha conforme a largura — trocar
-          // isso em todos por causa de dois seria mexer em vinte telas para
-          // arrumar duas.
+
           + '<div class="fc-grade' + (frente.some(c => c.span || c.secao) ? ' fc-grade-6' : '')
             + '">'
             + frente.map(campoHTML).join('')
@@ -1066,12 +809,6 @@
         + '</form>'
       + '</details>';
 
-    // O `<datalist>` dos países mora no documento, e não no formulário: vários
-    // formulários podem estar montados na mesma tela, e 193 <option> repetidos
-    // por formulário é peso sem uso. Um só, com id fixo, serve a todos.
-    //
-    // Preenchido DEPOIS, e sem travar nada: o campo já funciona como texto
-    // livre enquanto o JSON não chega, e chega para virar autocompletar.
     if ((cfg.campos || []).some(c => c.tipo === 'pares' || c.lista === 'paises')) {
       if (!document.getElementById('fc-lista-paises')) {
         const dl = document.createElement('datalist');
@@ -1174,9 +911,6 @@
       });
     }
 
-    // Edicao: o formulario abre com o que ja esta la. Sem isso a pessoa
-    // reescreveria tudo para mudar uma coisa — e o `merge` esconderia o
-    // engano, deixando o campo antigo intacto sem ela perceber.
     if (cfg.valores) {
       for (const c of cfg.campos || []) {
         const v = cfg.valores[c.nome];
@@ -1224,9 +958,9 @@
           else el.value = '';
           continue;
         }
-        // Editando: o banco guarda numero, e o campo mostra dinheiro.
+
         if (c.tipo === 'moeda') { el.value = window.CGT.numeroParaMoeda(v); continue; }
-        // Editando: o banco guarda ISO AAAA-MM-DD, e o campo mostra DD/MM/AAAA.
+
         if (c.tipo === 'data') { el.value = isoParaBr(v); continue; }
         if (el.tagName === 'SELECT') {
           const valStr = String(v);
@@ -1247,18 +981,6 @@
       }
     }
 
-    /**
-     * A mascara age ao SAIR do campo, e nao a cada tecla.
-     *
-     * Formatar durante a digitacao obriga a mexer no cursor — e quem digita
-     * "1200000" veria o cursor pular a cada milhar, porque o texto cresce por
-     * dentro. Ao sair, o valor se reescreve uma vez e a pessoa CONFERE o que
-     * entendeu: `1.200.000,00` se le' de relance, `1200000` se conta.
-     *
-     * O que nao da' para ler fica como esta'. Reescrever "abc" como "0,00"
-     * transformaria um erro visivel num valor plausivel — e a gravacao ja'
-     * recusa o ilegivel, com o campo em vermelho e o nome dele no aviso.
-     */
     form.addEventListener('input', (ev) => {
       const el = ev.target;
       if (!el || !el.classList || !el.classList.contains('fc-moeda-campo')) return;
@@ -1295,7 +1017,6 @@
       if (n !== null) el.value = window.CGT.numeroParaMoeda(n);
     }, true);
 
-    /** O campo de pares a que este nó pertence, para achar os rótulos dele. */
     function paresDe(no) {
       const caixa = no.closest('.fc-pares');
       if (!caixa) return null;
@@ -1311,9 +1032,7 @@
         const cab = caixa && caixa.querySelector('.fc-par-cab');
         if (cab) cab.hidden = false;
         mais.insertAdjacentHTML('beforebegin', parLinhaHTML(campo, '', ''));
-        // O foco vai para a linha nova. Sem isto, quem acrescenta pelo teclado
-        // apertava o botão e continuava nele, com a linha nova fora de alcance
-        // sem uma volta inteira de Tab.
+
         const nova = mais.previousElementSibling;
         const alvo = nova && nova.querySelector('.fc-par-a');
         if (alvo) alvo.focus();
@@ -1335,8 +1054,7 @@
         const linhas = caixa.querySelectorAll('.fc-par');
         const cab = caixa.querySelector('.fc-par-cab');
         if (!linhas.length && cab) cab.hidden = true;
-        // O foco ia para o `<body>` junto com o botão apagado. Vai para a linha
-        // vizinha ou para o botão de acrescentar.
+
         const seguir = vizinha && vizinha.classList.contains('fc-par')
           ? vizinha.querySelector('.fc-par-a')
           : caixa.querySelector('[data-par-mais]');
@@ -1363,8 +1081,7 @@
         const caixa = linhaTirar.closest('.fc-linhas');
         if (!linha || !caixa) return;
         const todas = [...caixa.querySelectorAll('.fc-linha')];
-        // A ultima esvazia em vez de sumir, pelo mesmo motivo do `pares`: um
-        // campo sem linha nenhuma vira um rotulo com um botao embaixo.
+
         if (todas.length === 1) {
           linha.querySelectorAll('input, select').forEach(i => { i.value = ''; });
           const primeiro = linha.querySelector('.fc-linha-c');
@@ -1389,25 +1106,6 @@
       chip.setAttribute('aria-pressed', marcado ? 'false' : 'true');
     });
 
-    /**
-     * Campo que so' passa a ser obrigatorio depois de uma data.
-     *
-     * Nasceu do resultado da parceria: enquanto ela corre, nao ha resultado a
-     * relatar e cobra-lo seria pedir que se invente um; terminada, ele e' a
-     * coisa que o edital de fato avalia ("serao considerados os resultados
-     * dessas colaboracoes"). O mesmo campo, portanto, e' opcional numa metade
-     * da vida do registro e obrigatorio na outra.
-     *
-     * A cobranca acompanha a data DIGITADA, e nao a gravada: quem cadastra uma
-     * parceria que ja' terminou tem o asterisco na hora, sem precisar salvar
-     * para descobrir que faltava.
-     *
-     * Nao ha' trava equivalente na regra do Firestore, e e' de proposito. A
-     * regra so' saberia comparar com `request.time`, e exigir o resultado la'
-     * impediria de EDITAR qualquer outro campo de uma parceria terminada sem
-     * resultado — que e' exatamente o registro que se quer que alguem abra e
-     * complete. Quem cobra de fora e' o aviso de prazo, que chama pelo nome.
-     */
     function ligarObrigatorioApos() {
       const condicionais = (cfg.campos || []).filter(c => c.obrigatorioApos);
       if (!condicionais.length) return;
@@ -1423,9 +1121,6 @@
           const passou = !!data && data.length === 10 && data <= hoje;
           alvo.required = passou;
 
-          // O asterisco acompanha. Campo que o navegador vai recusar sem
-          // mostrar por que e' o pior dos dois mundos: a pessoa aperta Salvar
-          // e leva um "preencha este campo" de um campo que estava sem marca.
           const rot = alvo.closest('label') && alvo.closest('label').querySelector('.fc-rot');
           if (!rot) continue;
           const marca = rot.querySelector('.mb-req');
@@ -1437,8 +1132,6 @@
         }
       }
 
-      // `change` alcanca o seletor de data do navegador, que nem sempre dispara
-      // `input` a cada clique no calendario.
       const nomes = new Set(condicionais.map(c => c.obrigatorioApos));
       const talvez = (ev) => { if (nomes.has(ev.target.name)) reavaliar(); };
       form.addEventListener('input', talvez);
@@ -1448,10 +1141,6 @@
     }
     const reavaliarObrigatorios = ligarObrigatorioApos();
 
-    /**
-     * Campos com visibilidade ou obrigatoriedade condicional baseada no valor de outro campo.
-     * Exemplo: aluno obrigatório quando objeto for 'cotutela' ou 'dupla_titulacao'.
-     */
     function ligarCondicionais() {
       const condicionais = (cfg.campos || []).filter(c => c.visivelQuando || c.obrigatorioQuando);
       if (!condicionais.length) return null;
@@ -1504,7 +1193,6 @@
 
     ligarMascarasData(form);
 
-    // Auto-preenchimento por DOI em producao_cientifica (OpenAlex / Crossref)
     if (cfg.colecao === 'producao_cientifica') {
       const inpDoi = form.querySelector('input[name="doi"]');
       if (inpDoi) {
@@ -1594,18 +1282,13 @@
     }
 
     form.addEventListener('reset', () => {
-      // O evento `reset` dispara ANTES de os campos serem limpos: lido aqui,
-      // o valor ainda e' o antigo. A reavaliacao vai para a tarefa seguinte,
-      // quando o formulario ja' esta' vazio — senao o asterisco do resultado
-      // ficava pendurado num formulario sem data de fim nenhuma.
+
       if (reavaliarObrigatorios) setTimeout(reavaliarObrigatorios, 0);
       if (reavaliarCondicionais) setTimeout(reavaliarCondicionais, 0);
       setTimeout(() => ligarMascarasData(form), 0);
       form.querySelectorAll('.fc-chip[aria-pressed="true"]')
         .forEach(b => b.setAttribute('aria-pressed', 'false'));
-      // `form.reset()` devolve o valor de cada campo, mas não desfaz linha que
-      // o clique CRIOU: depois de salvar um convênio de quatro instituições, o
-      // formulário seguinte abria com quatro linhas em branco.
+
       form.querySelectorAll('.fc-pares').forEach(caixa => {
         caixa.querySelectorAll('.fc-par').forEach(l => l.remove());
         const cab = caixa.querySelector('.fc-par-cab');
@@ -1619,10 +1302,6 @@
       });
     });
 
-    // Trava de reentrada. Sem ela, dois cliques rapidos em "Salvar" — ou um
-    // Enter enquanto o primeiro envio ainda viaja — gravavam DOIS documentos,
-    // e num lancamento de orcamento isso dobra o KPI sem deixar rastro de que
-    // foi engano.
     let salvando = false;
 
     form.addEventListener('submit', async (ev) => {
@@ -1635,10 +1314,6 @@
         if (v !== undefined && !(Array.isArray(v) && !v.length)) dados[c.nome] = v;
       }
 
-      // `required` não alcança o campo de pares: para o navegador ele é um
-      // punhado de <input> soltos numa <div>, e o envio passaria com a lista
-      // vazia. A conferência é aqui, e diz QUAL campo falta — erro de formulário
-      // que não aponta o campo obriga a pessoa a caçar o que ela errou.
       const faltando = (cfg.campos || []).find(c =>
         (c.tipo === 'pares' || c.tipo === 'linhas')
         && c.obrigatorio && !(dados[c.nome] || []).length);
@@ -1651,32 +1326,15 @@
         if (alvo) alvo.focus();
         return;
       }
-      // Campos que a tela COMPLETA a partir do que foi escolhido, em vez de
-      // pedir. Nasceu do cadastro de IES: escolhida a sigla numa lista fechada,
-      // o nome por extenso vem do próprio catálogo — pedi-lo de novo é pedir
-      // que se digite o que o sistema já sabe, e abre a porta para a segunda
-      // grafia do mesmo nome.
-      //
-      // Roda ANTES dos fixos: fixo é escopo de quem grava e não se negocia.
-      // `await`: a derivacao pode precisar de uma lista que chega da rede —
-      // a regiao do pais sai de `paises.json` cruzado com
-      // `paises-regiao.json`. Sincrona continua funcionando; `await` de um
-      // valor que nao e' promessa devolve o proprio valor.
+
       if (cfg.derivar) Object.assign(dados, (await cfg.derivar(dados)) || {});
 
       if (cfg.colecao === 'comunicacao_ppgs' && !('traduzido' in dados)) {
         dados.traduzido = !!(dados.link || (Array.isArray(dados.idiomas) ? dados.idiomas.length : dados.idiomas));
       }
 
-      // Campos fixos que a tela conhece e o operador não deveria digitar
-      // (o tema de uma linha de orçamento, por exemplo, quando já se sabe).
       Object.assign(dados, cfg.fixos || {});
 
-      // Editando: campo que ESTAVA preenchido e foi esvaziado precisa ser
-      // apagado de verdade. `gravar` usa merge, e merge ignora o que não vem —
-      // então limpar o campo e salvar respondia "Salvo." com o valor antigo
-      // intacto no banco, que é a pior combinação possível: a tela diz que
-      // gravou e o dado continua lá.
       if (cfg.id && cfg.valores) {
         for (const c of cfg.campos || []) {
           if (c.tipo === 'arquivo') continue;
@@ -1694,38 +1352,24 @@
       status.textContent = 'Salvando…';
       status.className = 'mb-status';
       try {
-        // O arquivo sobe primeiro, e o caminho entra no documento. Se o upload
-        // falhar, nada e' gravado: uma linha apontando para um arquivo que nao
-        // existe parece completa, e e' pior que linha nenhuma.
-        //
-        // Depois dos fixos, e nao antes: o caminho e' resultado do envio, nao
-        // escopo de quem grava, e nao deve ser sobrescrito por eles.
+
         const arqs = await subirArquivos(form, cfg.campos || [], cfg.colecao);
         if (Object.keys(arqs).length) {
           status.textContent = 'Enviando arquivo…';
           Object.assign(dados, arqs);
         }
-        // `cfg.gravar` existe para o teste conseguir ver o que iria ao banco.
-        // Sem essa costura, exercitar o formulario ate' o fim exigiria subir o
-        // Firestore — e o que mais importa aqui e' justamente o objeto final,
-        // depois dos fixos e das conversoes de tipo.
+
         await (cfg.gravar || gravar)(cfg.colecao, dados, cfg.id, apagar, cfg.chave);
         status.textContent = 'Salvo.';
         status.className = 'mb-status mb-ok';
-        // Na edicao o formulario continua mostrando o que foi salvo; limpar
-        // apagaria da tela o que a pessoa acabou de gravar.
+
         if (!cfg.id) form.reset();
         if (cfg.aoSalvar) cfg.aoSalvar();
       } catch (e) {
         const codigo = (e && e.code) || '';
-        // O nome da colecao dizia ao usuario onde ele nao pode gravar em termos
-        // de banco. O que ele precisa saber e' o que fazer: falar com quem
-        // administra a rede. O codigo cru vai para o console, nao para a tela.
+
         if (codigo) console.warn('[form-cadastro] falha ao gravar:', codigo, cfg.colecao);
-        // Recusa que o proprio formulario sabe explicar tem preferencia. Sao as
-        // que a pessoa PODE resolver sozinha — e mandar "fale com quem
-        // administra a rede" nelas e' mandar abrir um chamado para trocar uma
-        // palavra no campo que ela tem na frente.
+
         status.textContent = (e && e.usuario) ? e.usuario
           : (/permission-denied/.test(codigo)
             ? 'Você não tem permissão para cadastrar isto. Fale com quem administra a rede.'

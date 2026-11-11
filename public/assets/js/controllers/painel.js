@@ -1,48 +1,9 @@
-/* ============================================================
- * painel.js — Painel de Acompanhamento (CAPES Global · teste)
- *
- * Porte de /assets/js/painel-mock.js. O HTML, as classes e a logica de
- * render sao os mesmos; o que mudou:
- *
- *   - os blocos *_POR_REDE (dados ficticios) sairam. O painel e o dashboard
- *     do sistema: ele NAO tem uma colecao de numeros ja somados, ele LE as
- *     colecoes dos modulos e agrega no render;
- *   - a dimensao "rede" saiu (sistema de rede unica), junto com as pills, o
- *     estado.rede, onRedeClick e o estado vazio "rede sem dados";
- *   - o gate por perfil saiu (aplicarPerfil / __PAINEL_APLICAR_PERFIL):
- *     a pagina de teste e publica e nao tem sessao para consultar. Com ele
- *     saiu todo o ramo coord_tema (filtrarTemas, getKpisFiltrados, ...);
- *   - o recalculo automatico de D3/D4 via window.D3D4 saiu: dependia de
- *     curriculo-internacional-mock.js, que e dado ficticio. As 7 dimensoes
- *     vem inteiras de cgt_dimensoes;
- *   - esc()/cor()/vazio()/carregando() vem de CGT (db.js).
- *
- * COLECOES LIDAS
- *   Proprias do painel (dado que nenhum outro modulo tem):
- *     cgt_orcamento  — uma linha orcamentaria por documento (escopo tema|ies)
- *     cgt_painel     — doc unico 'config': periodo do programa + data de corte
- *   De outros modulos (o painel so LE; o schema pertence ao modulo dono):
- *     cgt_temas, cgt_planos, cgt_dimensoes, cgt_convenios, cgt_producao_cientifica,
- *     cgt_beneficiarios, cgt_diagnostico, cgt_riscos
- *   So para o checklist de conformidade (apenas "ha registros?"):
- *     cgt_mobilidade, cgt_curriculo_internacional, cgt_comunicacao,
- *     cgt_usuarios
- *
- * Tudo o que e contagem, soma, media ou percentual e derivado aqui — nada
- * disso e gravado no banco.
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, carregarDoc, esc, cor, vazio, carregando, fmtMoeda, fmtData } = window.CGT;
 
-    /* ============================================================
-     * Constantes presentacionais (rotulos, paletas, estrutura do Anexo II).
-     * Nao sao dado: nenhuma delas vem do banco nem descreve um registro.
-     * ============================================================ */
-
-    /* Anexo III — as 7 dimensoes de avaliacao, com a nomenclatura completa e sigla.
-       O valor de cada uma vem de cgt_dimensoes. */
     const DIMENSOES = [
         { numero: 1, nome_curto: 'Governança' },
         { numero: 2, nome_curto: 'Cooperação' },
@@ -53,7 +14,6 @@
         { numero: 7, nome_curto: 'Setor não acadêmico' },
     ];
 
-    /* Regioes de cooperacao — mesmas chaves do modulo de convenios. */
     const REGIOES = [
         { key: 'europa',                label: 'Europa' },
         { key: 'america_latina_caribe', label: 'Am. Latina e Caribe' },
@@ -65,7 +25,6 @@
     ];
     const REGIAO_OUTRA = { key: '__outra', label: 'Outra / não classificada' };
 
-    /* Tipos de producao — chaves do modulo de producao cientifica. */
     const TIPOS_PROD = [
         { key: 'artigo',   label: 'Artigos',   cor: '#378ADD' },
         { key: 'capitulo', label: 'Capítulos', cor: '#534AB7' },
@@ -83,7 +42,6 @@
 
     const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-    /* UF -> regiao do pais (fato geografico, usado no criterio 1.5). */
     const UF_REGIAO = (() => {
         const grupos = {
             Norte:        'AC AM AP PA RO RR TO',
@@ -97,53 +55,34 @@
         return m;
     })();
 
-    /* Quantos beneficiarios aparecem na previa do painel (o resto vai para o
-       modulo de beneficiarios). */
     const BENEF_PREVIA = 5;
 
-    /* ============================================================
-     * Estado — so o que veio do banco. Nada aqui e persistido.
-     * ============================================================ */
     const estado = {
         carregado: false,
-        config: null,     // cgt_painel/config
-        orcamento: [],    // cgt_orcamento
-        temas: [],        // cgt_temas
-        planos: [],       // cgt_planos — as acoes, reatadas a cada tema por nome
-        dims: [],         // cgt_dimensoes
-        convenios: [],    // cgt_convenios
-        pubs: [],         // cgt_producao_cientifica
-        benef: [],        // cgt_beneficiarios
-        ies: [],          // cgt_diagnostico (um doc por IES)
-        riscos: [],       // cgt_riscos
-        // Os dois primeiros passos do roteiro: o Termo de Outorga da Rede, de
-        // onde corre o prazo do 25.3, e a ata da primeira reuniao do Comite
-        // Gestor, que e' a unica comprovacao do inicio das atividades.
-        termos: [],       // cgt_termos
-        reunioes: [],     // cgt_reunioes
-        // Uma entrada por colecao que as 7 dimensoes esperam, para a secao de
-        // pendencias. Guarda os DOCUMENTOS, e nao um booleano: a mesma colecao
-        // `curriculo_internacional` serve a D3 e a D4, separada pelo campo
-        // `registro` — sem os documentos nao da' para perguntar por uma sem
-        // responder pela outra.
+        config: null,
+        orcamento: [],
+        temas: [],
+        planos: [],
+        dims: [],
+        convenios: [],
+        pubs: [],
+        benef: [],
+        ies: [],
+        riscos: [],
+
+        termos: [],
+        reunioes: [],
+
         dimDocs: {},
-        // Modulos consultados so para saber se ja tem registro (checklist).
-        // Sem `curriculo`: os dois itens do checklist que o liam passaram a
-        // olhar o campo `registro` em `dimDocs`, porque a colecao e' polimorfica
-        // e um booleano sobre ela nao distingue disciplina de evento.
+
         tem: { mobilidade: false, comunicacao: false, comiteGestor: false },
     };
-
-    /* ============================================================
-     * Helpers
-     * ============================================================ */
 
     function n0(v) {
         const x = Number(v);
         return Number.isFinite(x) ? x : 0;
     }
 
-    /** Percentual seguro: sem divisao por zero, sem NaN na tela. */
     function pct(a, b) {
         const d = n0(b);
         if (d <= 0) return 0;
@@ -160,12 +99,11 @@
 
     function faixaCor(p) {
         const dark = isDark();
-        if (p >= 50) return dark ? '#f1f5f9' : '#1e293b'; // slate-100 / slate-800
-        if (p >= 25) return dark ? '#cbd5e1' : '#475569'; // slate-300 / slate-600
-        return dark ? '#94a3b8' : '#64748b';             // slate-400 / slate-500
+        if (p >= 50) return dark ? '#f1f5f9' : '#1e293b';
+        if (p >= 25) return dark ? '#cbd5e1' : '#475569';
+        return dark ? '#94a3b8' : '#64748b';
     }
 
-    /** Valor compacto para o resumo do orcamento (R$ 62,4M / R$ 480 mil). */
     function fmtCurto(v) {
         const x = n0(v);
         if (x >= 1000000) return 'R$ ' + (x / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'M';
@@ -173,7 +111,6 @@
         return fmtMoeda(x);
     }
 
-    /** 'abr/2026' a partir de '2026-04' ou '2026-04-01'. */
     function fmtMesAno(iso) {
         if (!iso) return null;
         const m = /^(\d{4})-(\d{2})/.exec(String(iso));
@@ -201,38 +138,12 @@
         });
     }
 
-    /* ============================================================
-     * Agregacoes — tudo derivado, nada gravado
-     * ============================================================ */
-
-    /**
-     * Progresso do tema = media do progresso dos seus planos.
-     *
-     * `null` quando nao ha plano, e nao zero. Zero e' uma MEDICAO — diz "foi
-     * medido, e nao andou nada" — e a faixa de cor o pintava de vermelho. Um
-     * tema recem-cadastrado, que ainda nao tem plano nenhum, aparecia com 0%
-     * em vermelho ao lado de "0 PLANOS": a tela acusava de atraso quem estava
-     * no primeiro dia. Ausencia de medicao se escreve com travessao.
-     */
     function temaProgresso(t) {
         const planos = Array.isArray(t && t.planos) ? t.planos : [];
         if (!planos.length) return null;
         return clampPct(soma(planos, 'progresso') / planos.length);
     }
 
-    /**
-     * Tema com pendencia DECLARADA.
-     *
-     * `!coordenador` saiu daqui. Coordenador nao e' exigido no cadastro do tema
-     * — decisao de quem opera a Rede — e o painel pintava de vermelho, com
-     * tarja PEND. e borda, os quatro temas de uma rede recem-aprovada. Alarme
-     * que soa no estado normal do sistema para de ser ouvido, e leva junto a
-     * credibilidade dos que soam por motivo.
-     *
-     * Quem nao tem coordenador continua dizendo isso na linha do proprio tema,
-     * onde e' fato; e o que fazer primeiro passou a ser o roteiro, aqui em
-     * cima, em vez de sete tarjas espalhadas.
-     */
     function temaPendente(t) {
         return t.pendencia === true;
     }
@@ -241,22 +152,11 @@
         return ordenarPor(estado.orcamento.filter(o => o && o.escopo === escopo), 'ordem', 'nome');
     }
 
-    /**
-     * Linhas que respondem pelo total do programa: as por tema. Se so houver
-     * linhas por IES, sao elas — assim as duas tabelas de orcamento e o
-     * resumo acima delas nunca discordam do mesmo total.
-     */
     function orcBase() {
         const porTema = orcDe('tema');
         return porTema.length ? porTema : orcDe('ies');
     }
 
-    /**
-     * Percentual de cada dimensao.
-     * Formato esperado (cgt_dimensoes = um doc por indicador): soma dos
-     * valores sobre soma das metas. Se o modulo tiver gravado o percentual
-     * pronto no documento, ele tem precedencia.
-     */
     function dimensoesComPct() {
         const acc = new Map();
         estado.dims.forEach(d => {
@@ -279,7 +179,7 @@
             if (a) {
                 p = a.pct != null ? a.pct : clampPct(pct(a.v, a.m));
             } else if (meta.numero === 7) {
-                // Dimensão 7 (Setor Não Acadêmico) integrada com 100%
+
                 p = 100;
             } else {
                 return;
@@ -322,7 +222,6 @@
         return s;
     }
 
-    /* Lista oficial de países BRICS (composição vigente com 11 países) */
     const PAISES_BRICS = new Set([
         'brasil', 'brazil', 'bra',
         'russia', 'rússia', 'rus', 'federação russa', 'federacao russa',
@@ -344,7 +243,6 @@
         return PAISES_BRICS.has(norm);
     }
 
-    /** Tabela de convenios por regiao, montada a partir dos documentos. */
     function conveniosPorRegiao() {
         const mapa = new Map();
         REGIOES.filter(r => r.key !== 'brics').forEach(r => {
@@ -363,14 +261,12 @@
                 paisesGerais.add(pais);
             }
 
-            // Contagem transversal para BRICS
             if (isPaisBrics(pais, c)) {
                 bricsRow.convenios += 1;
                 bricsRow.beneficiarios += benef;
                 if (pais) bricsRow.paises.add(pais);
             }
 
-            // Região geográfica
             const regiaoBruta = c.regiao_geografica || c.regiao || c.regiao_geografica_parceiro || '';
             const key = normalizarRegiao(regiaoBruta);
             let alvo = mapa.get(key);
@@ -455,17 +351,6 @@
         return out;
     }
 
-    /* ============================================================
-     * Render: cabecalho
-     *
-     * A faixa de KPIs que vinha aqui saiu: quatro dos seis numeros eram o
-     * censo da rede — IES, PPGs, temas, beneficiarios —, definidos no
-     * provisionamento e parados por quatro anos, e os outros dois ja' sao o
-     * assunto de secoes inteiras abaixo. Painel de acompanhamento responde
-     * como vamos indo, nao quem somos. `totalPpgs` foi junto: so' a faixa
-     * chamava.
-     * ============================================================ */
-
     function dataMaisRecente() {
         let max = '';
         const listas = [
@@ -538,10 +423,6 @@
         if (pdfAtu) pdfAtu.textContent = textoAtualizado;
     }
 
-    /* ============================================================
-     * Render: Area 1A — Radar de maturidade
-     * ============================================================ */
-
     function limparRadar() {
         const svg = el('pn-radar-svg');
         if (svg) svg.innerHTML = '';
@@ -577,11 +458,11 @@
         const N = radarDims.length;
 
         const dark = isDark();
-        const ringColor   = cor(dark ? '#334155' : '#e2e8f0'); // slate-700 / slate-200
-        const mutedColor  = cor(dark ? '#94a3b8' : '#64748b'); // slate-400 / slate-500
-        const fillColor   = cor(dark ? '#94a3b8' : '#1e293b'); // slate-400 / slate-800
-        const strokeColor = cor(dark ? '#cbd5e1' : '#334155'); // slate-300 / slate-700
-        const bgStroke    = cor(dark ? '#0f172a' : '#ffffff'); // slate-900 / white
+        const ringColor   = cor(dark ? '#334155' : '#e2e8f0');
+        const mutedColor  = cor(dark ? '#94a3b8' : '#64748b');
+        const fillColor   = cor(dark ? '#94a3b8' : '#1e293b');
+        const strokeColor = cor(dark ? '#cbd5e1' : '#334155');
+        const bgStroke    = cor(dark ? '#0f172a' : '#ffffff');
 
         let html = '';
         let eixos = [];
@@ -655,7 +536,6 @@
         const footer = document.querySelector('.pn-radar-footer');
         if (footer) footer.style.display = '';
 
-        // Tooltip dos vertices
         const tooltip  = el('pn-radar-tooltip');
         const ttLabel  = el('pn-tt-label');
         const ttVal    = el('pn-tt-val');
@@ -683,10 +563,6 @@
         }
     }
 
-    /* ============================================================
-     * Render: Area 1B — Temas
-     * ============================================================ */
-
     function cardTema(t) {
         const ods = Array.isArray(t.ods) ? t.ods : [];
         const odsChips = ods.slice(0, 2).map(n => NOME_ODS[n]
@@ -697,8 +573,7 @@
         const progresso = temaProgresso(t);
         const pendencia = temaPendente(t);
         const nPlanos = Array.isArray(t.planos) ? t.planos.length : 0;
-        // Sem plano nao ha percentual, e o travessao sai em tinta neutra: cor
-        // de faixa sobre uma medicao que nao existe e' alarme inventado.
+
         const badge = pendencia
             ? '<span class="pn-tema-pend">PEND.</span>'
             : (progresso === null
@@ -736,10 +611,6 @@
         }
         wrap.innerHTML = estado.temas.map(cardTema).join('');
     }
-
-    /* ============================================================
-     * Render: Area 2A — Convenios por regiao
-     * ============================================================ */
 
     function renderConvenios() {
         const wrap = el('pn-convenios');
@@ -792,10 +663,6 @@
             <p class="pn-tabela-foot">${totais.cobertas} de ${totais.regioes} regiões cobertas · contagem BRICS transversal (países contam também na sua região)</p>
         `;
     }
-
-    /* ============================================================
-     * Render: Area 2B — Producao cientifica
-     * ============================================================ */
 
     function fmtMilhar(n) {
         if (n === null || n === undefined || isNaN(n)) return '0';
@@ -855,10 +722,6 @@
             </div>
         `;
     }
-
-    /* ============================================================
-     * Render: Area 2.5 — Dashboard Executivo de Orcamento
-     * ============================================================ */
 
     const RUBRICA_INFO = {
         bolsas:              { nome: 'Bolsas',                 cor: '#1e293b', classe: 'pn-rub-bolsas' },
@@ -921,7 +784,6 @@
 
         if (!grid) return;
 
-        // 1. Agregação por Rubrica
         const mapRub = new Map();
         base.forEach(o => {
             const r = String(o.rubrica || 'outros').trim();
@@ -956,7 +818,6 @@
             `;
         }).join('');
 
-        // 2. Agregação por Exercício (Ano)
         const mapAno = new Map();
         base.forEach(o => {
             const ano = Number(o.exercicio || o.ano);
@@ -986,7 +847,6 @@
             `;
         }).join('');
 
-        // 3. Agregação Consolidada por Tema (1 linha expansível por Tema)
         const coordPorTema = new Map();
         (estado.temas || []).forEach(t => {
             if (t && t.nome && t.coordenador) coordPorTema.set(String(t.nome).trim(), String(t.coordenador).trim());
@@ -1117,10 +977,6 @@
         }
     }
 
-    /* ============================================================
-     * Render: Area 3 — Beneficiarios
-     * ============================================================ */
-
     function renderBeneficiarios() {
         const wrap = el('pn-beneficiarios');
         const titulo = el('pn-benef-titulo');
@@ -1195,47 +1051,14 @@
         `;
     }
 
-    /* ============================================================
-     * Pendências de cadastro
-     *
-     * As sete telas de dimensão pararam de dizer "sem dados" bloco a bloco —
-     * uma dimensão recém-aberta empilhava cinco avisos iguais, e aviso repetido
-     * deixa de ser lido. O que elas deixaram de dizer sete vezes, esta seção diz
-     * uma vez: onde não há NADA cadastrado, e por qual porta se cadastra.
-     *
-     * Ela não substitui o Checklist logo abaixo. As duas perguntas são
-     * diferentes: aqui é "existe registro?", lá é "está completo segundo o
-     * Anexo II". Uma dimensão pode ter registro e continuar reprovando o
-     * critério — e é por isso que as duas convivem, adjacentes.
-     *
-     * O que ela NÃO cobre, de propósito: a ordem da implantação (termo de
-     * outorga, ata da primeira reunião, orçamento aprovado). Isso é assunto do
-     * aviso semanal `lembrarDadosDaRede`, que já percorre a ordem e sabe o que
-     * depende do quê. Repetir a lista aqui criaria uma terceira cópia dela.
-     * ============================================================ */
-
-    /* A taxonomia vem do MESMO arquivo que desenha as telas de dimensão. Uma
-       segunda lista aqui deixaria de cobrar exatamente o bloco novo que só
-       entrasse lá — em silêncio, porque nada quebraria. */
     function dimensoes() { return window.CGT_DIMENSOES || []; }
 
-    /* O que o painel já lê por outro motivo, e que as pendências reaproveitam
-       em vez de pagar a mesma leitura duas vezes na mesma carga.
-
-       As três últimas continuam na onda principal, e não na das dimensões, de
-       propósito: o Checklist do Anexo II depende delas (`estado.tem`). Se
-       viessem da taxonomia, um `dimensoes-taxonomia.js` que não carregasse
-       apagaria cinco itens do checklist em silêncio — a seção nova pode
-       degradar, o checklist não. */
     const PEND_REUSA = {
         convenios: 'convenios',
         riscos: 'riscos',
         producao_cientifica: 'pubs',
     };
 
-    /* Coleções de dimensão que a onda principal já carrega para o Checklist —
-       ver PEND_REUSA. Ficam de fora da onda das pendências pelo mesmo motivo:
-       uma leitura só. */
     const DIM_NA_ONDA_PRINCIPAL = ['mobilidade', 'curriculo_internacional', 'comunicacao'];
 
     function colecoesDasDimensoes() {
@@ -1244,23 +1067,12 @@
         return [...s];
     }
 
-    /** Os documentos de um bloco, já aparado o filtro da coleção polimórfica. */
     function docsDoBloco(b) {
         const todos = estado.dimDocs[b.colecao] || [];
         if (!b.filtro) return todos;
         return todos.filter(d => window.CGT_BLOCO_CASA(d, b.filtro));
     }
 
-    /**
-     * O que falta em cada dimensão.
-     *
-     * `incerto` é o cuidado que a tela de dimensão já toma: coleção negada pela
-     * regra, fora do escopo do papel ou que falhou ao ler volta como lista de
-     * zero itens sem estar vazia. Chamar isso de "falta cadastrar" é a
-     * declaração de ausência falsa que `CGT.motivoDe()` existe para impedir —
-     * e aqui seria pior, porque esta seção é justamente a que se lê para saber
-     * o que ainda não foi feito.
-     */
     function pendenciasDasDimensoes() {
         return dimensoes().map(d => {
             const blocos = (d.blocos || []).map(b => ({
@@ -1292,8 +1104,7 @@
 
         const total = dimensoes().length;
         if (!total) {
-            // A taxonomia não carregou. Dizer "tudo cadastrado" aqui seria
-            // afirmar o contrário do que se sabe, que é nada.
+
             if (resumo) resumo.textContent = '';
             host.innerHTML = '<p class="pn-pend-ok pn-pend-erro">'
                 + '<i class="fi fi-rr-info" aria-hidden="true"></i>'
@@ -1304,20 +1115,8 @@
         const todas = pendenciasDasDimensoes();
         const pend = todas.filter(p => p.faltando.length > 0);
 
-        // Coleção que não deu para ler não é coleção vazia — e a dimensão cujos
-        // blocos são TODOS ilegíveis sai de `pend` sem nada a mostrar. Ela não
-        // pode simplesmente sumir: quem lê "1 de 7 com cadastro pendente"
-        // entende que as outras seis têm registro, e sobre estas não se sabe
-        // nada. A contagem vale nos dois ramos, e não só quando não há
-        // pendência — que era o furo: a proteção existia e ficava desligada
-        // justamente quando havia mais texto na tela para escondê-la.
-        // Toda dimensão com bloco ilegível é nomeada, esteja ela em `pend` ou
-        // não: a que tem bloco faltando E bloco ilegível entra na lista de
-        // pendências e a fração do cartão não denuncia o ilegível, então sem
-        // isto ela apareceria como se o que se vê fosse tudo o que há.
         const incertas = todas.filter(p => p.incertos > 0);
-        // Só as que sumiram da lista entram na conta — as que estão em `pend`
-        // aparecem na tela, ainda que incompletas.
+
         const conferidas = total - incertas.filter(p => !p.faltando.length).length;
         const uma = incertas.length === 1;
         const avisoIncerto = incertas.length
@@ -1331,9 +1130,6 @@
               + 'Pode haver mais cadastro faltando do que o que está acima.</p>'
             : '';
 
-        // O resumo conta o que ele sabe; a ressalva fica no aviso abaixo, que
-        // nomeia as dimensões. Espremer as duas coisas numa linha só produzia
-        // "1 de 7 conferidas com pendência", que não é português nem verdade.
         if (resumo) {
             if (pend.length) {
                 resumo.textContent =
@@ -1359,10 +1155,6 @@
             return;
         }
 
-        // `CGT_ROTAS.base()` porque isto é gerado em runtime: a correção de
-        // links estáticos do rotas.js roda uma vez sobre a marcação do HTML e
-        // não varre o que o JS escreve depois. Um href fixo `/redes/dimensoes/…`
-        // tiraria a pessoa da própria rede no clique.
         const base = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
 
         host.innerHTML = '<div class="pn-pend-grid">' + pend.map(p => `
@@ -1501,20 +1293,6 @@
         }
     }
 
-    /* ============================================================
-     * Checklist de conformidade (Anexo II)
-     *
-     * A estrutura (criterios, pesos, itens) e o proprio Anexo II do Edital —
-     * e apresentacao, nao registro. O que mudou em relacao ao mock: cada
-     * `verificar` era um `r === 'gaia'` codificado; agora consulta o que
-     * realmente esta no banco. Banco vazio = tudo pendente, que e a leitura
-     * correta.
-     *
-     * Alguns itens dependem de modulos que o painel nao renderiza. Para esses
-     * a verificacao e "o modulo ja tem registros", que independe do schema
-     * que o modulo dono escolher.
-     * ============================================================ */
-
     const temTodos = (lista, fn) => lista.length > 0 && lista.every(fn);
     const temAlgum = (lista, fn) => lista.some(fn);
 
@@ -1543,12 +1321,7 @@
                   verificar: s => temAlgum(s.convenios, c => c.status === 'ativo') },
                 { label: 'Mobilidade IN e OUT registrada',         descricao: 'Dados de entrada e saída',                         modulo: 'mobilidade',
                   verificar: s => s.tem.mobilidade },
-                // `curriculo_internacional` guarda ies, disciplina, curso e
-                // evento na mesma coleção. Contá-la inteira acendia ESTE item e
-                // o de eventos, mais abaixo, com o mesmo documento: quatro
-                // disciplinas cadastradas e nenhum evento marcavam "Eventos
-                // internacionais no campus" como preenchido — e a seção de
-                // Pendências, logo acima na mesma tela, dizia o contrário.
+
                 { label: 'Disciplinas em língua estrangeira',      descricao: 'Ao menos 1 disciplina em L.E. cadastrada',         modulo: 'curriculo-internacional',
                   verificar: s => temAlgum(s.dimDocs.curriculo_internacional || [],
                                            c => window.CGT_TIPO_REGISTRO(c) === 'disciplina') },
@@ -1620,8 +1393,7 @@
         grid.innerHTML = CHECKLIST.map(criterio => {
             const resultados = criterio.itens.map(item => {
                 let ok;
-                // O dado vem de colecoes que outros modulos governam: um schema
-                // diferente do esperado vira "pendente", nunca erro na tela.
+
                 try { ok = !!item.verificar(estado); } catch (_) { ok = false; }
                 return { item, ok };
             });
@@ -1670,25 +1442,6 @@
         `;
     }
 
-    /* ============================================================
-     * Render geral
-     * ============================================================ */
-
-    /* ============================================================
-     * Roteiro de implantação
-     * ============================================================ */
-
-    /**
-     * A ordem do que fazer numa rede recém-aprovada.
-     *
-     * Cada passo se da' por feito quando O DADO EXISTE — nenhum deles e'
-     * marcado a mao. E' o que impede o roteiro de ficar desencontrado de quem
-     * ja' cadastrou, e o que dispensa guardar progresso em lugar nenhum.
-     *
-     * A ordem e' de dependencia, e nao de gosto: sem Termo de Outorga nao ha
-     * prazo correndo; sem IES nao ha a quem distribuir; sem tema nao ha plano
-     * de acao nem orcamento por tema.
-     */
     function passosDoRoteiro() {
         const base = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
         const temTermo = (estado.termos || []).some(
@@ -1729,7 +1482,6 @@
         ];
     }
 
-    /** Preferência de leitura, e não estado da rede: mora só neste navegador. */
     function chaveRoteiro() {
         return 'cgt-roteiro-fora:' + (window.CGT.REDE || '');
     }
@@ -1740,10 +1492,9 @@
         try {
             if (sim) localStorage.setItem(chaveRoteiro(), '1');
             else localStorage.removeItem(chaveRoteiro());
-        } catch (e) { /* navegador sem storage: o roteiro volta na próxima visita */ }
+        } catch (e) {  }
     }
 
-    // O popup abre sozinho uma única vez por visita; depois disso, só a pedido.
     let roteiroAutoAberto = false;
 
     function abrirRoteiro() {
@@ -1771,15 +1522,12 @@
         const passos = passosDoRoteiro();
         const feitos = passos.filter(p => p.feito).length;
 
-        // Implantação concluída: o roteiro some sozinho, sem precisar ser
-        // dispensado. Um roteiro todo riscado é ruído com aparência de tarefa.
         if (!estado.carregado || feitos === passos.length) {
             if (btn) btn.hidden = true;
             fecharRoteiro();
             return;
         }
 
-        // O botão do cabeçalho é o atalho permanente para (re)abrir o popup.
         if (btn) {
             btn.hidden = false;
             btn.title = feitos + ' de ' + passos.length + ' passos de implantação concluídos';
@@ -1788,8 +1536,6 @@
 
         sub.textContent = feitos + ' de ' + passos.length + ' passos concluídos';
 
-        // Só o PRIMEIRO passo em aberto é o de agora. É o que faz a lista ter um
-        // assunto em vez de sete, e é a diferença entre roteiro e checklist.
         let jaMarcou = false;
         lista.innerHTML = passos.map((p, i) => {
             let classe = 'pn-rot-passo';
@@ -1816,22 +1562,12 @@
         }
     }
 
-    /**
-     * Mostra a secao so' quando ela tem o que dizer.
-     *
-     * A primeira versao escondia o corpo INTEIRO enquanto a rede estivesse
-     * completamente vazia — e bastava um tema cadastrado para tudo voltar,
-     * inclusive as sete secoes que continuavam sem nada. O corte tem de ser por
-     * secao: cada uma aparece quando tiver conteudo proprio, e a tela cresce na
-     * medida em que a Rede e' preenchida.
-     */
     function secao(id, tem) {
         const n = el(id);
         if (n) n.hidden = !tem;
         return !!tem;
     }
 
-    /** As secoes que so' teriam a dizer que nao ha nada. */
     function calarVazias() {
         const temDim = dimensoesComPct().length > 0;
         const temTema = (estado.temas || []).length > 0;
@@ -1840,8 +1576,6 @@
         const temOrc = (estado.orcamento || []).length > 0;
         const temBenef = (estado.benef || []).length > 0;
 
-        // Dentro da area 1 sao dois blocos: o radar e os temas. Esconder a
-        // area inteira por causa de um deles levaria o outro junto.
         secao('pn-radar-wrap', temDim);
         secao('pn-temas-wrap', temTema);
         secao('pn-area-1', temDim || temTema);
@@ -1853,7 +1587,6 @@
         secao('pn-orcamento-secao', temOrc);
         secao('pn-benef-secao', temBenef);
 
-        // O checklist de conformidade do Anexo II vive na Aba 3
         secao('pn-checklist-secao', true);
     }
 
@@ -1887,8 +1620,7 @@
     }
 
     function renderAll() {
-        // O cabeçalho vem antes: é nele que mora o botão "Implantação x/n",
-        // que o roteiro atualiza.
+
         renderHeader();
         renderRoteiro();
 
@@ -1903,23 +1635,13 @@
 
         configurarAbasExecutivas();
 
-        // Os blocos visuais (KPIs, mapa, Comitê Gestor em barra, tema ano a
-        // ano, globo) moram em `painel-visuais.js`. Uma linha de acoplamento,
-        // e opcional: se o arquivo nao carregar, o painel continua inteiro.
         if (window.CGT_PAINEL_VISUAIS) window.CGT_PAINEL_VISUAIS.render(estado);
 
-        // Depois de todos: as secoes que nao tiverem o que dizer somem. Vem no
-        // fim porque a decisao depende do que cada uma acabou de descobrir.
         if (estado.carregado) calarVazias();
     }
 
-    /* ============================================================
-     * Handlers
-     * ============================================================ */
-
     function bindTema() {
-        // O radar e desenhado em SVG inline, com cores dependentes do tema:
-        // precisa ser redesenhado quando o tema muda.
+
         const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
         if (mq && mq.addEventListener) mq.addEventListener('change', renderRadar);
         new MutationObserver(renderRadar).observe(document.documentElement, {
@@ -1927,13 +1649,6 @@
         });
     }
 
-    /**
-     * O botao de dispensar.
-     *
-     * Ligado UMA vez, aqui, e nao dentro de `renderRoteiro`: aquele desenha a
-     * cada leitura, e um ouvinte por desenho empilharia clique sobre clique —
-     * o segundo render faria a dispensa acontecer duas vezes.
-     */
     function bindRoteiro() {
         const dlg = el('pn-roteiro');
         if (!dlg) return;
@@ -1943,9 +1658,9 @@
             const b = el(id);
             if (b) b.addEventListener('click', fecharRoteiro);
         });
-        // Clique no fundo escurecido fecha o popup.
+
         dlg.addEventListener('click', ev => { if (ev.target === dlg) fecharRoteiro(); });
-        // Ao fechar (botões, Esc ou fundo), mantém o botão do cabeçalho em dia.
+
         dlg.addEventListener('close', renderRoteiro);
     }
 
@@ -1989,7 +1704,7 @@
                 console.error('Erro ao gerar PDF:', e);
                 alert('Erro ao gerar PDF. Tente novamente.');
             } finally {
-                // Restaura o layout mesmo se a geracao falhou no meio.
+
                 body.classList.remove('pn-pdf-mode');
                 expandidos.forEach(d => d.removeAttribute('open'));
                 btn.disabled = false;
@@ -1998,13 +1713,6 @@
         });
     }
 
-    /* ============================================================
-     * Init
-     * ============================================================ */
-
-    /* Numero -> nome da ODS, de `/assets/dados/ods.json` pelo CGT_LISTAS.
-     * O cartao de tema mostrava so "ODS 7". Aqui o espaco e curto — cabem dois
-     * chips e um "+N" —, entao o nome vai no `title`, nao no texto. */
     let NOME_ODS = {};
 
     async function init() {
@@ -2012,20 +1720,12 @@
         bindPdf();
         bindRoteiro();
         bindModalPendencias();
-        renderAll(); // estados de carregando
+        renderAll();
 
-        // Falha de rede devolve {} e o chip cai no numero puro, como ja era.
         if (window.CGT_LISTAS) {
             NOME_ODS = await window.CGT_LISTAS.odsPorNumero();
         }
 
-        // As coleções das dimensões, disparadas ANTES do `await` abaixo para as
-        // duas ondas correrem juntas — são leituras independentes, e esperar
-        // uma para começar a outra dobraria o tempo de tela em branco.
-        //
-        // As que o painel já lê por outro motivo ficam de fora: pagar duas
-        // vezes a leitura de convênios, riscos e produção na mesma carga seria
-        // cobrança de Firestore sem nada em troca.
         const colecoesDim = colecoesDasDimensoes()
             .filter(c => !PEND_REUSA[c] && !DIM_NA_ONDA_PRINCIPAL.includes(c));
         const promDim = Promise.all(colecoesDim.map(
@@ -2039,15 +1739,7 @@
             carregarDoc('painel', 'config'),
             carregar('orcamento'),
             carregar('temas'),
-            // As acoes do plano de acao. Eram um ARRAY dentro do documento do
-            // tema (`plano_acao.planos[]`) e viraram colecao propria quando a
-            // acao ganhou dono: permissao no Firestore e' por documento, e com
-            // as acoes dentro do tema — que e' da rede — nao havia como deixar
-            // uma IES editar a dela sem deixa-la editar as das outras.
-            //
-            // O painel continua agregando POR TEMA, entao ele reata a ligacao
-            // na memoria logo abaixo. Sem esta leitura o cartao de todo tema
-            // dizia "0 planos" e o passo do roteiro nunca fechava.
+
             carregar('planos'),
             carregar('dimensoes'),
             carregar('convenios'),
@@ -2066,37 +1758,19 @@
             carregar('riscos'),
             carregar('termos'),
             carregar('reunioes'),
-            // Contagem para o checklist E documentos para as pendências: e' a
-            // mesma leitura, e ela fica aqui — ver DIM_NA_ONDA_PRINCIPAL.
+
             carregar('mobilidade'),
             carregar('curriculo_internacional'),
             carregar('comunicacao'),
             carregar('comunicacao_ppgs').catch(() => []),
-            // `membros`, nao `usuarios`. Lia-se `redes/{rede}/usuarios`, uma
-            // colecao em que nada no sistema escreve: o item "Comite Gestor
-            // registrado" abaixo consultava uma lista sempre vazia e NUNCA
-            // ficava verde, em rede nenhuma, derrubando a nota de prontidao
-            // para sempre. Pessoa mora em `redes/{rede}/membros`.
-            // `.catch` porque `membros` esta na faixa restrita: a regra apara a
-            // leitura por vinculo e escopo, e um papel que nao alcance a lista
-            // inteira devolveria erro. O painel inteiro nao pode deixar de
-            // carregar por causa de um item do checklist — mesmo cuidado que
-            // configuracoes.js ja' toma.
+
             carregar('membros').catch(() => []),
         ]);
 
         estado.config    = config;
         estado.orcamento = orcamento;
         estado.planos    = planos;
-        // O tema recebe as acoes DELE, por `planos.tema` casando com
-        // `temas.nome` — a mesma ligacao que orcamento, projeto, bolsa e
-        // producao usam. Fica em `planos` para as agregacoes daqui em baixo
-        // (`temaProgresso`, `cardTema`, o checklist e o roteiro) continuarem
-        // lendo `t.planos` sem saber que a coisa mudou de lugar.
-        //
-        // Copia rasa: o objeto do tema e' o do banco, e acrescentar campo nele
-        // e' seguro porque nada aqui grava de volta — o cabecalho do estado
-        // ja' diz que nada nesta tela e' persistido.
+
         const acoesPorTema = {};
         (planos || []).forEach(function (a) {
             const chave = a && a.tema;
@@ -2123,8 +1797,7 @@
 
         const listasDim = await promDim;
         colecoesDim.forEach((c, i) => { estado.dimDocs[c] = listasDim[i] || []; });
-        // As reaproveitadas apontam para a lista que já está no estado — mesma
-        // referência, não uma cópia: quem escreve nelas é a onda de cima.
+
         Object.keys(PEND_REUSA).forEach(c => {
             estado.dimDocs[c] = estado[PEND_REUSA[c]] || [];
         });
@@ -2136,10 +1809,7 @@
             mobilidade:  mobilidade.length > 0,
             comunicacao: comunicacao.length > 0,
             ppgs:        (ppgs || []).length > 0,
-            // O item pergunta se o Comite Gestor esta registrado — entao conta
-            // membro com o papel, nao membro qualquer. Contar todos acenderia
-            // o item assim que a rede tivesse o primeiro Comite Administrativo,
-            // que e' justamente quem ainda vai cadastrar o CG.
+
             comiteGestor: membros.some(m => m.papel === 'comite_gestor' && m.ativo !== false),
         };
         estado.carregado = true;

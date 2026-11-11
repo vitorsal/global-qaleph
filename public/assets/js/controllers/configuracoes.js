@@ -1,64 +1,25 @@
-/* ============================================================
- * configuracoes.js — Configurações da Rede (CAPES Global · teste)
- *
- * Aqui moram os dois cadastros que saíram da sidebar: membros (o antigo
- * módulo Usuários) e beneficiários. Não foi arrumação — foi proteção.
- *
- * `beneficiarios` guarda `raca_cor`, `pcd`, `faixa_socioeconomica`,
- * `licenca_maternidade`, `cpf`, `passaporte` e `adimplencia` (CADIN). Raça e
- * saúde são dado pessoal SENSÍVEL pela LGPD (art. 5º, II). Isso não pode ser
- * uma tela que qualquer integrante da rede abre para olhar.
- *
- * A regra desta tela:
- *   agregado    visível a quem acessa a rede — é o que o relatório precisa
- *               (a análise de inclusão vale 25 dos 100 pontos de mérito)
- *   nominal     só Comitê Administrativo
- *
- * ATENÇÃO — o portão daqui é de INTERFACE. Quem impede de verdade é
- * DAF/firestore.rules. Enquanto a regra de `beneficiarios` for a genérica de
- * membro da rede, esconder na tela não protege nada: basta ler a coleção
- * direto. A restrição por papel precisa descer para a regra.
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, esc, carregando } = window.CGT;
 
-    // A tela inteira e' do Comite Administrativo. O Comite Gestor ja' esteve
-    // aqui, por ser a governanca da rede; saiu porque quem administra cadastro
-    // e dado nominal e' a instancia administrativa — e e' so' ela que a
-    // callable de membros aceita, entao para o CG a tela era metade leitura e
-    // metade botao que responde "permission-denied".
-    //
-    // O corte por IES vem da regra: o CA da coordenadora ve a rede toda, o de
-    // uma associada ve a propria instituicao.
     const PAPEIS_ADMIN = ['comite_administrativo', 'plataforma'];
 
     const estado = { dados: {}, uid: null, papel: null,
                      liberado: false, sessao: null, rede: null,
                      instituicoes: [],
-                     // Quais blocos da implantação estão com o formulário
-                     // aberto, e qual acabou de gravar. Os dois sobrevivem ao
-                     // redesenho de propósito: `recarregar()` refaz a
-                     // implantação inteira a cada gravação, e quem implanta uma
-                     // rede cadastra seis IES seguidas, não uma.
+
                      cadastroAberto: new Set(), salvou: null,
-                     // O formulário da vigência, quando ela JÁ existe: aí ele é
-                     // alteração eventual, e abre por botão.
+
                      vigenciaAberta: false,
                      orcPaginacao: {},
                      planosPaginacao: { pagina: 1, acumulado: false },
                      abaAtiva: 0 };
 
-    // As coleções que esta tela lê.
-    //
-    // Uma lista só, e não duas: `iniciar()` e `recarregar()` liam a mesma
-    // coisa em dois lugares, e uma coleção acrescentada num deles apareceria
-    // na primeira pintura e sumiria na primeira gravação — ou o contrário.
     const COLECOES = ['membros', 'temas', 'planos', 'projetos',
                       'diagnostico', 'orcamento', 'termos', 'reunioes'];
 
-    /** Mapeia a coleção para o índice da aba correspondente (0, 1 ou 2) */
     function abaDaColecao(colecao) {
         if (colecao === 'diagnostico' || colecao === 'temas') return 0;
         if (colecao === 'orcamento') return 1;
@@ -66,21 +27,12 @@
         return 0;
     }
 
-    /** Só o Comitê Administrativo cadastra — a callable exige o mesmo. */
     function podeCadastrar() {
         return estado.papel === 'comite_administrativo' || estado.plataforma === true;
     }
 
-    /* ---------- Sessão ---------- */
-
-    /**
-     * Descobre o papel de quem está olhando. A página de teste não tem fluxo
-     * de login; se houver sessão do portal ela é aproveitada, e se não houver
-     * a tela assume visitante — que é o caso comum e o mais restrito.
-     */
     async function resolverSessao() {
-        // O gate ja resolveu o vinculo; aproveitar evita uma segunda leitura
-        // e mantem as duas telas dizendo a mesma coisa.
+
         const doGate = window.CGT_GATE && await window.CGT_GATE.pronta.catch(() => null);
         if (doGate) {
             estado.sessao = doGate;
@@ -104,14 +56,6 @@
         }
     }
 
-    /* ---------- Nominal ---------- */
-
-    // `membros` saiu daqui. A mesma coleção aparecia duas vezes na tela — em
-    // cima, "Membros da rede", com o vínculo e as ações; embaixo, a ficha, a
-    // busca e a exportação. Não eram telas concorrentes por acaso: a de baixo
-    // nem cadastro tinha, porque `membros` é escrita por callable e está fora
-    // do catálogo de campos. O que ela fazia de único — buscar, exportar e
-    // mostrar cargo/titularidade/mandato — foi para a lista de cima.
     const BLOCOS = [];
 
     function renderNominal() {
@@ -158,16 +102,6 @@
         });
     }
 
-    /* ---------- Portão da tela ---------- */
-
-    /**
-     * O bloqueio é da tela inteira, e não só do bloco nominal.
-     *
-     * Antes só o nominal fechava: quem não era da instância administrativa
-     * entrava, via um formulário de cadastro que a callable ia recusar. Tela
-     * que abre pela metade ensina errado quem pode o quê — e deixa o botão de
-     * cadastrar para quem não cadastra.
-     */
     function renderRestrito() {
         ['cf-rede', 'cf-implantacao', 'cf-membros'].forEach(id => {
             const el = document.getElementById(id);
@@ -189,49 +123,16 @@
             + '</div></div>';
     }
 
-    /**
-     * Implantação da rede: os blocos, na ordem em que dependem uns dos outros.
-     *
-     * Estavam espalhados por cinco telas, e cada uma pedia tudo o que a coleção
-     * aceita — dezenove campos para lançar uma linha de orçamento, quando montar
-     * a rede precisa de cinco. Quem implanta uma rede nova não quer o formulário
-     * completo: quer pôr a estrutura de pé e completar depois.
-     *
-     * Aqui vai só o básico. Cada bloco diz onde se completa o resto, e mostra o
-     * que já existe — a implantação é uma sequência, e saber em que passo se
-     * está vale mais do que qualquer instrução.
-     *
-     * `depende` impede o formulário de aparecer cedo demais: cadastrar projeto
-     * antes de existir tema produz registro órfão que ninguém enxerga depois.
-     */
     const IMPLANTACAO = [
         {
             colecao: 'diagnostico', titulo: 'IES da Rede',
-            // `acao` existe porque o contador e o botão querem palavras
-            // diferentes: "1 instituição" se lê bem, "Cadastrar instituição"
-            // não é como se fala aqui — no edital e na boca de todo mundo é IES.
+
             singular: 'instituição', acao: 'IES', rotulo: 'sigla',
-            // Sigla e papel, e nada mais. A sigla vem da lista fechada das 112
-            // IES do edital (`instituicoes.json`) e o nome por extenso é
-            // COMPLETADO dela — ver `derivar`. Digitá-lo de novo é pedir o que
-            // o sistema já sabe, e a segunda grafia da mesma instituição quebra
-            // o casamento por sigla de que dependem o id do documento e o
-            // vínculo de cada membro.
-            //
-            // UF e município saíram: o edital traz só sigla e nome, o JSON os
-            // guarda nulos, e quem os preenche é a tela de Diagnóstico, com
-            // quem sabe. Aqui eles eram dois campos vazios travando a
-            // implantação.
+
             campos: ['sigla', 'papel'],
-            // A SIGLA E' O ID. Sem isto o cadastro usava `addDoc`, e a mesma
-            // IES entrava quantas vezes se clicasse — "IF Goiano" cinco vezes,
-            // cada uma um documento. E o callable `salvarDiagnostico` ja
-            // gravava com id derivado da sigla: as duas portas escreviam na
-            // mesma colecao com regras de id diferentes, e a mesma instituicao
-            // virava dois registros conforme por onde entrasse.
+
             chave: 'sigla',
-            // Sem papel a IES entra sem se saber se coordena — e e' o papel que
-            // decide quem enxerga a rede inteira.
+
             obrigatorios: ['sigla', 'papel'],
             lista: 'instituicoes',
             labels: {
@@ -284,28 +185,10 @@
         {
             colecao: 'termos', titulo: 'Termo de outorga',
             singular: 'termo', rotulo: 'tipo',
-            // Qual adesão, quando foi assinada, e o PDF. Nada mais.
-            //
-            // O número do processo SEI e a vigência saíram: os dois estão
-            // DENTRO do PDF que se anexa aqui, e quem monta a rede está com o
-            // documento na mão — copiá-los à mão é transcrever o que já
-            // subiu, com a chance de errar um dígito que ninguém confere.
-            // Ficam para Instrumentos, com quem trata do processo.
-            //
-            // A data de assinatura fica porque não é transcrição: é dela que
-            // o sistema calcula TODOS os prazos da rede, e nenhuma outra
-            // coisa nesta tela tem esse alcance.
+
             campos: ['tipo', 'data_assinatura', 'arquivo'],
             obrigatorios: ['tipo', 'data_assinatura', 'arquivo'],
-            // Dos seis tipos do catálogo, só os dois de ADESÃO. Os outros
-            // quatro — outorga de projeto, de bolsista e de rede — são
-            // instrumentos de execução, assinados ao longo do programa por
-            // quem coordena. Aqui é implantação: o que existe é a adesão da
-            // coordenadora (Anexo VIII) e a de cada associada (Anexo IX).
-            //
-            // Com rótulo, e não com a chave crua. `adesao_coordenadora` é o que
-            // vai ao banco; quem assina o termo o conhece pelo anexo do edital,
-            // e é assim que ele está escrito no documento em cima da mesa.
+
             tipos: {
                 tipo: [
                     { valor: 'adesao_coordenadora',
@@ -314,11 +197,7 @@
                       label: 'Adesão da associada — Anexo IX' },
                 ],
             },
-            // O catálogo descreve o campo para quem lê a planilha de schema: a
-            // dica de `data_assinatura` abre dizendo o formato `'AAAA-MM-DD'`,
-            // que num `<input type="date">` é falso — o navegador mostra
-            // dd/mm/aaaa e não aceita outra coisa —, e fecha repetindo o que a
-            // frase do bloco já diz logo acima, com menos palavras.
+
             dicas: { data_assinatura: '' },
             porque: 'A data de assinatura é o que faz o sistema calcular TODOS os '
                   + 'prazos da Rede.',
@@ -344,7 +223,6 @@
         },
     ];
 
-    /** Os campos pedidos, na ordem pedida, com o tipo que o catálogo conhece. */
     function camposBasicos(colecao, nomes, escopo) {
         const cat = window.CGT_CAMPOS_DE && window.CGT_CAMPOS_DE(colecao);
         const porNome = {};
@@ -356,19 +234,6 @@
             });
     }
 
-    /**
-     * Troca um campo de texto por uma lista fechada.
-     *
-     * Devolve uma CÓPIA: os campos vêm do catálogo compartilhado, e mexer neles
-     * no lugar mudaria o formulário de todas as outras telas junto.
-     *
-     * A dica do catálogo cai junto. Ela descreve o que se DIGITA — "sigla da
-     * IES", ou a lista das seis espécies de termo separadas por barra —, e
-     * virou lista fechada: no melhor caso repete o rótulo, e no pior contradiz
-     * o seletor logo abaixo, oferecendo por escrito quatro opções que esta tela
-     * não tem. `extras` vem depois e pode repor uma dica, se houver o que
-     * dizer.
-     */
     function comOpcoes(campos, nome, opcoes, extras) {
         return campos.map(c => (c.nome === nome
             ? Object.assign({}, c, { tipo: 'select', opcoes: opcoes, dica: '' },
@@ -376,15 +241,6 @@
             : c));
     }
 
-    /**
-     * O campo `arquivo` vira seletor de arquivo de verdade.
-     *
-     * Ele não está no catálogo do edital — o catálogo descreve os DADOS do
-     * instrumento, e o PDF é o instrumento. Sem esta linha `camposBasicos` cai
-     * no fallback e desenha uma caixa de texto: a pessoa com o termo assinado
-     * na mão clicaria esperando o seletor e não aconteceria nada. Foi
-     * exatamente o defeito que o comprovante de papel tinha.
-     */
     function comoArquivo(campos, b) {
         const ehTermos = b.colecao === 'termos';
         return campos.map(c => ((c.nome === 'arquivo' || c.nome === 'arquivo_ata')
@@ -400,32 +256,12 @@
             : c));
     }
 
-    /* ---------- Sugestão do edital ---------- */
-
-    /** Sem acento, sem pontuação, minúsculas — para comparar nome com nome. */
     function chave(s) {
         return String(s || '')
             .normalize('NFD').replace(/[̀-ͯ]/g, '')
             .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     }
 
-    /**
-     * Qual das 33 redes do edital é esta.
-     *
-     * O casamento é por SEMELHANÇA, e pode errar — foi decisão consciente: a
-     * sugestão é conferida item a item por quem cadastra, então um palpite
-     * ruim custa um "não é essa" e nada mais. A alternativa era gravar o
-     * número do edital em cada rede, o que resolve com exatidão e cobra um
-     * preenchimento a mais de todo mundo para um problema que a conferência
-     * já cobre.
-     *
-     * Por isso a tela DIZ qual rede casou. Palpite que não se pode conferir
-     * seria outra coisa; este a pessoa vê e recusa.
-     *
-     * Pontua o slug e a sigla como palavra inteira do nome do edital — "gaia"
-     * casa "Rede GAIA: ...", e não casa "Rede GLOBALIS". Empate fica com o
-     * nome mais curto, que é o menos genérico.
-     */
     function redeDoEdital(redes) {
         const alvos = [chave(window.CGT.REDE),
                        chave(estado.rede && estado.rede.sigla),
@@ -438,8 +274,7 @@
             let pontos = 0;
             alvos.forEach((a, i) => {
                 if (!a) return;
-                // Peso maior para o slug e a sigla, que são identificadores;
-                // o nome por extenso da rede casa por palavra.
+
                 if (palavras.indexOf(a) >= 0) pontos += (i < 2 ? 10 : 4);
                 else if (a.length > 3 && chave(r.nome).indexOf(a) >= 0) pontos += 2;
             });
@@ -452,13 +287,6 @@
         return melhor ? melhor.r : null;
     }
 
-    /**
-     * O bloco "o edital diz que esta rede tem estas".
-     *
-     * Some quando todas já estiverem cadastradas: cumprido o seu papel, ele
-     * vira ruído permanente no alto da tela. É a mesma gramática dos outros
-     * blocos da implantação, que explicam o vazio e calam quando estão cheios.
-     */
     function sugestaoHTML(doEdital, jaTem) {
         if (!doEdital || !doEdital.instituicoes) return '';
         const faltam = doEdital.instituicoes.filter(s => !jaTem.has(s));
@@ -474,8 +302,7 @@
                   + doEdital.instituicoes.length + ' instituições.</strong> '
                 + '<span>Confira e cadastre as que faltam.</span>'
               + '</div>'
-              // O nome da rede casada fica à vista, e é o que torna o palpite
-              // conferível: casou errado, a pessoa vê aqui antes de cadastrar.
+
               + '<p class="cf-sugestao-fonte">Rede ' + esc(String(doEdital.numero))
                 + ' — ' + esc(doEdital.nome) + '</p>'
               + '<div class="cf-sugestao-itens">'
@@ -494,13 +321,6 @@
             + '</div>';
     }
 
-    /**
-     * As opções de cada bloco que tem lista, e o que a escolha completa.
-     *
-     * `instituicoes` vem do JSON servido pelo Hosting; `temas`, do que já está
-     * cadastrado na própria rede — a lista de temas não é catálogo externo, é o
-     * que esta rede decidiu.
-     */
     function opcoesDoBloco(b) {
         if (b.lista === 'instituicoes') {
             return (estado.instituicoes || []).map(i => ({
@@ -514,7 +334,6 @@
         return null;
     }
 
-    /** O que a escolha da sigla ou campos completa sozinha, sem perguntar de novo. */
     function derivarDoBloco(b) {
         if (b.colecao === 'planos') {
             return (dados) => {
@@ -540,18 +359,7 @@
             const escolhida = (estado.instituicoes || []).find(
                 i => String(i.sigla) === String(dados.sigla));
             if (!escolhida) return null;
-            // `ies` é a própria sigla, e sem ele a IES nasce invisível para
-            // quem responde por ela.
-            //
-            // A regra compara `doc.ies` com o `ies_origem` de quem lê, e
-            // `casa()` recusa vazio dos dois lados: documento sem `ies` some
-            // para o Comitê Administrativo daquela instituição. Quem monta a
-            // rede é o CA da coordenadora, e para ele `escopoDeEscrita`
-            // devolve `{}` — então nada preenchia o campo, e cada IES
-            // cadastrada aqui ficava legível só para a coordenadora.
-            //
-            // `criarRede` já grava assim a coordenadora (`ies: sigla`); esta
-            // linha faz a tela dizer o mesmo.
+
             const completado = { nome_completo: escolhida.nome, ies: escolhida.sigla };
             if (escolhida.uf) completado.uf = escolhida.uf;
             if (escolhida.municipio) completado.municipio = escolhida.municipio;
@@ -559,26 +367,14 @@
         };
     }
 
-    /**
-     * Montar a rede é de quem responde por ela.
-     *
-     * O Comitê Administrativo de uma associada não cadastra as IES da Rede, os
-     * temas nem o orçamento do conjunto — ele cuida da própria instituição, e
-     * o cadastro de MEMBROS (logo abaixo) continua aberto a ele, que é o passo
-     * em que cada IES cadastra a sua gente.
-     */
     function montaARede() {
         const s = estado.sessao;
         return !!s && (s.plataforma === true
             || (s.papel === 'comite_administrativo' && s.coordenadora === true));
     }
 
-    /* ---------- Vigência do edital ---------- */
-
-    /** A mesma forma que `definirVigencia` exige no servidor. */
     const RE_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-    /** Converte 'AAAA-MM' (ou 'AAAA-MM-DD') para 'MM/AAAA'. Se já for 'MM/AAAA', mantém. */
     function mesBR(v) {
         if (!v) return '';
         const s = String(v).trim();
@@ -589,7 +385,6 @@
         return s;
     }
 
-    /** Converte 'MM/AAAA' (ou 'AAAA-MM') para 'AAAA-MM'. */
     function mesISO(v) {
         if (!v) return '';
         const s = String(v).trim();
@@ -607,7 +402,6 @@
         return '';
     }
 
-    /** Valida o valor digitado no input de mês/ano. */
     function validarMesInput(input) {
         const val = String(input.value || '').trim();
         if (!val) {
@@ -628,10 +422,6 @@
         return true;
     }
 
-    /**
-     * Liga máscara fluida MM/AAAA ao campo de mês/ano com suporte a
-     * backspace inteligente, auto-formatação e integração ao calendário nativo.
-     */
     function ligarMascaraMesAno(input) {
         if (!input || input._mascaraMesLigada) return;
         input._mascaraMesLigada = true;
@@ -640,13 +430,10 @@
         const btn = wrap && wrap.querySelector('.fc-data-btn');
         const picker = wrap && wrap.querySelector('.fc-data-picker');
 
-        // Se o navegador não suportar type="month" nativo (ex.: Firefox no desktop),
-        // alternar o seletor invisível para "date" para que continue abrindo o calendário
         if (picker && picker.type !== 'month') {
             picker.type = 'date';
         }
 
-        // 1. Backspace inteligente: ao chegar na barra '/', apaga a barra e o dígito anterior
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Backspace') {
                 const selStart = input.selectionStart;
@@ -664,14 +451,13 @@
             }
         });
 
-        // 2. Máscara fluida ao digitar / colar
         input.addEventListener('input', () => {
             let val = input.value;
-            // Se colar no formato ISO (AAAA-MM ou AAAA-MM-DD), converter na hora para MM/AAAA
+
             if (/^\d{4}-\d{2}/.test(val)) {
                 val = mesBR(val);
             }
-            // Se o usuário digitou "8/" no começo, auto-completa para "08/"
+
             if (/^\d\//.test(val)) {
                 val = '0' + val;
             }
@@ -696,7 +482,6 @@
             }
         });
 
-        // 3. Validação e autopadding no blur (ex.: 8/2026 -> 08/2026)
         input.addEventListener('blur', () => {
             const val = input.value.trim();
             if (!val) {
@@ -710,7 +495,6 @@
             validarMesInput(input);
         });
 
-        // 4. Integração com o seletor visual de calendário
         if (btn && picker) {
             btn.addEventListener('click', (ev) => {
                 ev.preventDefault();
@@ -745,29 +529,6 @@
         }
     }
 
-    /**
-     * As duas datas de que dependem todos os prazos da rede.
-     *
-     * Não é escrita direta: `firestore.rules` fecha `redes/{rede}` para todos
-     * menos a plataforma, e no mesmo documento moram `plano`, `contrato_fim` e
-     * `ativa` — abrir por causa de duas datas entregaria junto a chave do
-     * contrato. Quem grava é `definirVigencia`, que confere o papel.
-     *
-     * Fica no topo da tela porque é o passo que destrava o resto: sem ele o
-     * cronograma de relatórios não existe, e é dele que saem os prazos das
-     * peças de prestação de contas.
-     */
-    /**
-     * Quem informa a vigência, nesta tela.
-     *
-     * NÃO é `montaARede()`. Aquele exige `coordenadora === true`, que o gate
-     * calcula comparando a IES do vínculo com a da rede — e devolve `false`
-     * quando a rede não tem `ies_coordenadora` gravada, que é o caso das
-     * provisionadas antes de o campo existir. A callable abre esse caso de
-     * propósito (senão a rede fica sem cronograma e sem ninguém que possa
-     * resolver), e a tela escondia justamente ele: o servidor deixava, e não
-     * havia formulário na tela para chegar lá.
-     */
     function informaVigencia() {
         const s = estado.sessao;
         if (!s) return false;
@@ -950,9 +711,6 @@
         }
     }
 
-    /* ---------- Orçamento: o envelope e a distribuição ---------- */
-
-    // As origens do recurso financeiro da rede.
     const FONTES_ORC = [
         { valor: 'capes', label: 'CAPES' },
         { valor: 'cnpq', label: 'CNPq' },
@@ -961,9 +719,6 @@
         { valor: 'outra', label: 'Outro' },
     ];
 
-    // As QUATRO do edital, e não três. `acoes_institucionais` é o pote que o
-    // Comitê Gestor executa fora dos temas; deixá-la de fora daqui tornaria
-    // esse dinheiro inalcançável pela única tela que cadastra orçamento.
     const RUBRICAS_ORC = [
         { valor: 'missoes_trabalho', label: 'Missões de trabalho' },
         { valor: 'acoes_institucionais', label: 'Ações institucionais' },
@@ -971,13 +726,6 @@
         { valor: 'bolsas', label: 'Bolsas' },
     ];
 
-    /**
-     * Os exercícios que esta rede tem.
-     *
-     * Saem da vigência do edital, informada no topo desta mesma tela. O teto é
-     * ANUAL e remanejar entre exercícios é vedado, então o ano não é detalhe de
-     * classificação: é parte da identidade da linha.
-     */
     function exerciciosDaRede() {
         const v = (estado.rede && estado.rede.vigencia) || {};
         const ini = parseInt(String(v.inicio || '').slice(0, 4), 10);
@@ -987,13 +735,11 @@
             for (let a = ini; a <= fim; a++) anos.push(a);
             return anos;
         }
-        // Sem vigência ainda informada: o ano corrente e os três seguintes — o
-        // edital aloca em quatro exercícios.
+
         const hoje = new Date().getFullYear();
         return [hoje, hoje + 1, hoje + 2, hoje + 3];
     }
 
-    /** `<option>`s com um primeiro item que significa "não informado". */
     function opcoesOrcHTML(lista, vazio, escolhido) {
         return '<option value="">' + esc(vazio) + '</option>'
             + lista.map(function (o) {
@@ -1005,35 +751,15 @@
             }).join('');
     }
 
-    /** O valor digitado num campo de moeda, ou 0. */
     function moeda(el) {
         return (el && window.CGT.moedaParaNumero(el.value)) || 0;
     }
 
-    /**
-     * De um pedaço de dinheiro para uma linha orçamentária.
-     *
-     * Três campos opcionais na tela viram seis obrigatórios no banco, e a
-     * tradução é toda aqui — pedir `escopo` e `nivel` a quem implanta a rede
-     * seria pedir vocabulário de banco a quem tem uma planilha na mão.
-     *
-     *   nivel     diz QUEM gasta. Sem IES e sem tema quem gasta é o Comitê
-     *             Gestor: é o envelope da própria rede, e é por `nivel` que a
-     *             tela de Orçamento o separa do dinheiro das instituições
-     *             (`ehDaRede`). Marcar uma linha de IES como `comite_gestor`
-     *             — que é o que o importador faz — some com ela da tabela
-     *             "Execução por IFES", e por isso aqui não se faz;
-     *   escopo    decide em qual das duas tabelas do painel a linha entra;
-     *   nome      é o rótulo dela: o tema, ou a sigla, ou a própria rede.
-     */
     function linhaParaDotacao(d, env) {
         const tema = String(d.tema || '').trim();
         return {
             rede: window.CGT.REDE,
-            // O ano é da LINHA, e o do envelope é só o padrão dela. O teto é
-            // anual e remanejar entre exercícios é vedado, então dividir 62
-            // milhões em quatro anos é a primeira divisão que se faz — antes
-            // mesmo de saber de que tema cada parte é.
+
             exercicio: Number(d.ano) || env.exercicio,
             fonte: env.fonte,
             fonte_nome: env.fonte_nome,
@@ -1047,7 +773,6 @@
         };
     }
 
-    /** A lista, mais o valor que já está gravado quando ele não está nela. */
     function comEscolhido(lista, v) {
         const valores = lista.map(function (o) {
             return typeof o === 'string' ? o : o.valor;
@@ -1055,7 +780,6 @@
         return (v && valores.indexOf(v) < 0) ? lista.concat([v]) : lista;
     }
 
-    /** Uma parte do dinheiro: quanto, de que ano, de que tema, em que rubrica. */
     function linhaOrcHTML(d) {
         d = d || {};
         const temas = comEscolhido((estado.dados.temas || [])
@@ -1064,11 +788,6 @@
         const valor = (d.valor != null && d.valor !== '')
             ? window.CGT.numeroParaMoeda(d.valor) : '';
 
-        // Linha COM gasto lançado não se apaga por aqui. O botão sai e o
-        // documento fica: apagar a dotação deixaria as despesas dela apontando
-        // para uma linha que não existe mais, e o executado da rede mudaria
-        // sem nenhum lançamento ter sido estornado. Quem corrige isso é
-        // `corrigirLancamento`, na tela de Orçamento.
         const travada = Number(d.executado) > 0;
 
         return '<tr class="cf-orc-linha"'
@@ -1097,9 +816,6 @@
             + '</tr>';
     }
 
-    /**
-     * Mapeia a fonte e fonte_nome gravadas no banco para o valor correspondente no select.
-     */
     function resolverFonteSelect(fonte, fonteNome) {
         const f = String(fonte || '').toLowerCase().trim();
         const fn = String(fonteNome || '').toUpperCase().trim();
@@ -1111,9 +827,6 @@
         return 'outra';
     }
 
-    /**
-     * Extrai fonte e fonte_nome normalizadas a partir dos campos do envelope.
-     */
     function extrairFonteEnvelope(env) {
         const select = env.querySelector('.cf-orc-fonte');
         const inputNome = env.querySelector('.cf-orc-fonte-nome');
@@ -1138,12 +851,6 @@
         return { fonte: valSelect || 'capes', fonte_nome: textoNome };
     }
 
-    /**
-     * Um envelope: o total em destaque e o rateio recolhido.
-     */
-    /**
-     * Um envelope: valor total, agência e o detalhamento do rateio.
-     */
     function envelopeOrcHTML(primeiro, dados) {
         dados = dados || {};
         const anos = comEscolhido(exerciciosDaRede().map(String),
@@ -1218,19 +925,6 @@
             + '</fieldset>';
     }
 
-    /**
-     * O que JÁ está cadastrado, agrupado por origem.
-     *
-     * O total de um envelope não é um campo do banco: é a SOMA das linhas dele.
-     * Por isso reabrir a tela e salvar de novo não infla nada — as linhas caem
-     * nos mesmos documentos, e o que não tem destino continua sendo a
-     * diferença.
-     *
-     * Uma linha é do rateio quando diz alguma coisa sobre onde o dinheiro está
-     * (IES, tema ou rubrica). A que não diz nenhuma das três é o "sem destino"
-     * daquela origem — e não vira uma linha da tabela, vira a diferença que a
-     * faixa de conferência mostra.
-     */
     function envelopesDoBanco() {
         const grupos = new Map();
         (estado.dados.orcamento || []).forEach(function (l) {
@@ -1251,21 +945,16 @@
                     rubrica: l.rubrica || '', executado: l.executado,
                 });
             } else if (!g.exercicio) {
-                // O ano do que ainda não tem destino vira o padrão do envelope.
+
                 g.exercicio = l.exercicio;
             }
         });
-        // O repasse do edital primeiro: é o envelope que não se tira.
+
         return Array.from(grupos.values()).sort(function (a, b) {
             return (a.fonte === 'capes' ? 0 : 1) - (b.fonte === 'capes' ? 0 : 1);
         });
     }
 
-    /**
-     * Aplica máscara de moeda brasileira (R$) em tempo real durante a digitação.
-     * Converte os dígitos digitados da direita para a esquerda em centavos e
-     * formata com separador de milhar e duas casas decimais (ex.: 12.000.000,00).
-     */
     function formatarCampoMoeda(el) {
         if (!el || !el.classList || !el.classList.contains('fc-moeda-campo')) return;
         const val = el.value;
@@ -1291,13 +980,6 @@
         }
     }
 
-    /**
-     * A faixa que diz se a conta fecha — e que NÃO impede de salvar.
-     *
-     * Travar o salvamento numa soma transformaria "nada é obrigatório" em
-     * obrigatório por outro nome: quem cadastra costuma saber de algo que o
-     * sistema não sabe, e o número da planilha manda mais que o da tela.
-     */
     function conferirEnvelope(env) {
         const total = moeda(env.querySelector('.cf-orc-total'));
         let soma = 0;
@@ -1335,19 +1017,6 @@
             : 'Distribuído ' + fmt(soma) + ' · tudo com destino.';
     }
 
-    /**
-     * O que este envelope manda gravar, cada uma com o documento de onde veio.
-     *
-     * Cada linha com valor vira uma dotação; o que sobrar do total vira MAIS
-     * uma, sem IES e sem tema. É essa última que faz a soma do banco bater com
-     * o total digitado — sem ela, quem preenche só o total não gravaria nada, e
-     * quem distribui metade perderia a outra metade em silêncio.
-     *
-     * `de` é o id do documento que a linha ocupava quando a tela abriu. Mudar a
-     * IES de uma linha muda a CHAVE dela, e portanto o documento: sem guardar
-     * de onde ela veio, a linha corrigida nasceria ao lado da errada e as duas
-     * somariam no painel.
-     */
     function dotacoesDoEnvelope(env) {
         const fInfo = extrairFonteEnvelope(env);
         const dados = {
@@ -1383,7 +1052,6 @@
         return fora;
     }
 
-    /** Sem acento, sem pontuação, com hífen — um pedaço de id. */
     function pedacoDeId(v) {
         return String(v == null ? '' : v)
             .normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -1391,21 +1059,6 @@
             .replace(/^-+|-+$/g, '').slice(0, 40);
     }
 
-    /**
-     * O id de uma dotação que ainda não tem rubrica.
-     *
-     * Precisa ser ESTÁVEL, e por um motivo concreto: com id sorteado, cadastrar
-     * o mesmo orçamento duas vezes — para repartir o que ficou sem destino, que
-     * é justamente o motivo de voltar a esta tela — deixava dois "não
-     * distribuído" somando o dobro no painel, sem nada dizendo que um deles é
-     * sobra da vez anterior.
-     *
-     * NÃO é `chaveOrcamento`, e não tenta ser. Aquela é um contrato entre o
-     * servidor e o importador, e vale para linha CLASSIFICADA — nela a rubrica
-     * é um dos segmentos, e aqui é justamente ela que falta. `sem-rubrica` no
-     * lugar do segmento nunca colide com uma chave de verdade, porque nenhuma
-     * das quatro rubricas do edital se escreve assim.
-     */
     function idSemRubrica(d) {
         const fonteId = d.fonte_nome ? (d.fonte + '-' + pedacoDeId(d.fonte_nome)) : pedacoDeId(d.fonte);
         return [d.exercicio, fonteId, 'sem-rubrica',
@@ -1414,27 +1067,6 @@
             .join('__');
     }
 
-    /**
-     * Grava uma dotação — e a rubrica decide por qual porta.
-     *
-     * COM rubrica a linha está classificada, e vai pela rotina de servidor: o
-     * id sai da chave (exercício, fonte, nível, rubrica, escopo, nome, IES),
-     * que é o mesmo id que `registrarDespesa` procura na hora de lançar o
-     * gasto. Linha nascida com id sorteado é linha em que ninguém consegue
-     * gastar — o lançamento morre em "não existe linha orçamentária" com ela à
-     * vista na tela ao lado.
-     *
-     * SEM rubrica não há chave possível: duas dotações não classificadas do
-     * mesmo exercício e da mesma origem são indistinguíveis, e cairiam uma em
-     * cima da outra. Ela é gravada como está, sem id derivado — um valor que a
-     * rede tem e ainda não repartiu. Ganha rubrica aqui mesmo, depois, quando
-     * alguém souber qual é.
-     *
-     * Devolve o id GRAVADO, que é como a tela descobre que uma linha mudou de
-     * documento. A rotina o informa de volta; espelhar `chaveOrcamento` no
-     * navegador para adivinhá-lo criaria uma segunda versão da função para
-     * discordar da primeira.
-     */
     async function gravarDotacao(d) {
         if (!d.rubrica) {
             const dados = {};
@@ -1449,16 +1081,6 @@
         return r.ok ? { id: r.dados && r.dados.orcamento_id } : { erro: r.erro };
     }
 
-    /**
-     * Apaga as linhas que a tela deixou de ter — menos as que já têm gasto.
-     *
-     * Apagar uma dotação executada deixaria as despesas dela apontando para um
-     * documento que não existe, e o executado da rede mudaria sem nenhum
-     * lançamento ter sido estornado. Ela fica, e a tela diz que ficou: quem
-     * precisa mexer nela usa `corrigirLancamento`, na tela de Orçamento.
-     *
-     * Devolve as que foram poupadas.
-     */
     async function apagarDotacoes(ids) {
         const porId = {};
         (estado.dados.orcamento || []).forEach(function (l) { porId[l.id] = l; });
@@ -1482,27 +1104,6 @@
         return poupadas;
     }
 
-    /**
-     * Monta o painel de orçamento — que não é um formulário de campos.
-     *
-     * Antes se pedia uma linha por vez: valor, origem, e nada mais. Quem
-     * implanta a rede tem na mão a planilha do termo, com o total e o rateio, e
-     * precisava quebrá-la mentalmente em N cadastros — sem ver, em lugar nenhum
-     * da tela, se o que digitou fecha com o total.
-     *
-     * Aqui a ordem é a da planilha: primeiro quanto a rede tem, depois onde
-     * cada parte está. Nada além do valor é exigido.
-     *
-     * E o painel ABRE COM O QUE JÁ EXISTE. Ele só sabia criar: quem lançou o
-     * total do edital e voltou para repartir encontrava a tela em branco, sem
-     * lugar nenhum para separar o dinheiro por IES, tema e ano. Repartir não é
-     * um cadastro a mais — é o mesmo cadastro, continuado.
-     *
-     * Uma origem, um envelope. Somadas num número só, o teto da rubrica que o
-     * Comitê consulta ao aprovar um pedido passaria a incluir dinheiro que
-     * aquele pedido não pode gastar — agência estadual, contrapartida e repasse
-     * obedecem a regras diferentes.
-     */
     function adicionarEnvelopeOrcamento(container) {
         if (!container) return null;
         const temp = document.createElement('div');
@@ -1545,8 +1146,6 @@
         const form = painel.querySelector('form');
         const status = form.querySelector('.mb-status');
 
-        // A conferência já na abertura: quem volta para repartir precisa ver
-        // quanto ainda não tem destino ANTES de digitar qualquer coisa.
         form.querySelectorAll('.cf-orc-env').forEach(conferirEnvelope);
 
         form.addEventListener('input', function (ev) {
@@ -1569,7 +1168,6 @@
             }
         }, true);
 
-        // Ao sair do campo, o valor se reescreve em `1.200.000,00`
         form.addEventListener('blur', function (ev) {
             const el = ev.target;
             if (!el.classList || !el.classList.contains('fc-moeda-campo')) return;
@@ -1644,7 +1242,6 @@
             ev.preventDefault();
             if (salvando) return;
 
-            // Valida preenchimento do nome da agência se "Outro" ou "Outra FAP" for escolhido
             const semNomeAgencia = [].slice.call(form.querySelectorAll('.cf-orc-env'))
                 .find(function (env) {
                     const sel = env.querySelector('.cf-orc-fonte');
@@ -1716,7 +1313,6 @@
                 return;
             }
 
-            // Apenas na edição de um envelope existente limpa as linhas órfãs daquele envelope
             if (modo === 'edicao' && idsAbertos.size) {
                 let poupadas = [];
                 try {
@@ -1738,16 +1334,12 @@
         });
     }
 
-    /** Rolagem suave, menos para quem pediu ao sistema para reduzir movimento. */
     function suavidade() {
         return (window.matchMedia
             && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
             ? 'auto' : 'smooth';
     }
 
-    /**
-     * Metadados (título e subtítulo) para os modais sobrepostos de cadastro.
-     */
     function metaModalCadastro(b) {
         if (b.colecao === 'diagnostico') {
             return {
@@ -1785,7 +1377,6 @@
         };
     }
 
-    /** Fecha o modal de cadastro de uma coleção. */
     function fecharModalCadastro(colecao) {
         const modal = document.getElementById('cf-modal-' + colecao);
         if (modal) {
@@ -1795,9 +1386,6 @@
         estado.cadastroAberto.delete(colecao);
     }
 
-    /**
-     * Monta o formulário do bloco dentro do painel do modal.
-     */
     function montarCadastro(sec, b, escopo, painel) {
         if (!painel) {
             const modal = (sec && sec.querySelector('#cf-modal-' + b.colecao)) || document.getElementById('cf-modal-' + b.colecao);
@@ -1805,7 +1393,6 @@
         }
         if (!painel || painel.firstChild) return painel;
 
-        // Bloco com painel próprio monta o seu e sai (Orçamento)
         if (b.painel === 'orcamento') {
             montarPainelOrcamento(painel, { modo: 'novo' });
             return painel;
@@ -1854,10 +1441,6 @@
         return painel;
     }
 
-    /**
-     * Abre ou fecha o modal de cadastro do bloco.
-     * Devolve o formulário quando fica aberto, e `null` quando fecha.
-     */
     function alternarCadastro(sec, b, escopo, abrir) {
         const modal = (sec && sec.querySelector('#cf-modal-' + b.colecao)) || document.getElementById('cf-modal-' + b.colecao);
         if (!modal) return null;
@@ -1889,7 +1472,6 @@
         return painel.querySelector('form');
     }
 
-    /** Abre pelo botão do cabeçalho: foco no primeiro campo, modal aberto. */
     function abrirPeloBotao(sec, b, escopo) {
         if (b.colecao === 'orcamento') {
             const modal = (sec && sec.querySelector('#cf-modal-orcamento')) || document.getElementById('cf-modal-orcamento');
@@ -1921,21 +1503,6 @@
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
-    /**
-     * Clicar numa sigla sugerida PREENCHE o formulário — não grava.
-     *
-     * A validação que o operador faz é apertar Cadastrar depois de ver o que
-     * entrou; gravar no clique tiraria dele justamente o ato de conferir, que é
-     * o motivo de a sugestão poder errar sem custo.
-     *
-     * Abrir vem ANTES de preencher: com o painel fechado o formulário não está
-     * na tela, a sigla entrava num campo que ninguém via e o `focus()` no botão
-     * de salvar não ia a lugar nenhum. Clicar numa sigla não fazia nada.
-     *
-     * O papel vem derivado: coordenadora é a que o documento da rede declara, e
-     * o resto é associada. É a mesma conta que o servidor faz, e pedi-la de
-     * novo seria perguntar o que o sistema sabe.
-     */
     function preencherComSugestao(sec, b, escopo, chip) {
         const form = alternarCadastro(sec, b, escopo, true);
         if (!form) return;
@@ -1950,7 +1517,6 @@
         if (submit) submit.focus();
     }
 
-    /** Remove um documento de coleção genérica via DELETE na API. */
     async function excluirDocumento(colecao, docId) {
         const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
         const token = localStorage.getItem('cgt_token');
@@ -1965,7 +1531,6 @@
         return await res.json();
     }
 
-    /** Normaliza string para chave/ID sem acentos e em maiúsculas (ex.: SUSTENTABILIDADE-E-CLIMA). */
     function idDaChave(v) {
         return String(v == null ? '' : v)
             .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1974,7 +1539,6 @@
             .replace(/^-+|-+$/g, '');
     }
 
-    /** Remove uma instituição diretamente pela linha da tabela com confirmação. */
     async function removerIesDireto(iesId, iesSigla) {
         const conf = window.confirm(`Deseja realmente remover a instituição "${iesSigla}" da rede?`);
         if (!conf) return;
@@ -1986,7 +1550,6 @@
         }
     }
 
-    /** Abre modal para editar o papel (ou remover) uma instituição cadastrada. */
     function abrirModalEditarIes(iesId) {
         const doc = (estado.dados.diagnostico || []).find(d => String(d.id || d.sigla) === String(iesId));
         if (!doc) return;
@@ -2101,7 +1664,6 @@
         modal.showModal();
     }
 
-    /** Desenha a tabela com a lista de IES cadastradas, indicando papel e ações de editar/remover. */
     function renderListaIesHTML(itens) {
         if (!itens || !itens.length) return '';
 
@@ -2154,7 +1716,6 @@
             + '</div>';
     }
 
-    /** Remove um tema diretamente com confirmação. */
     async function removerTemaDireto(temaId, temaNome) {
         const projetosVinculados = (estado.dados.projetos || []).filter(p => p.tema === temaNome);
         let msg = `Deseja realmente remover o tema "${temaNome}" da rede?`;
@@ -2171,7 +1732,6 @@
         }
     }
 
-    /** Abre modal para editar o nome de um tema estratégico ou removê-lo da rede. */
     function abrirModalEditarTema(temaId) {
         const doc = (estado.dados.temas || []).find(d => String(d.id || idDaChave(d.nome) || d.nome) === String(temaId));
         if (!doc) return;
@@ -2298,12 +1858,10 @@
                     throw new Error(err.detail || 'Falha ao salvar tema.');
                 }
 
-                // Se a chave/slug mudou, remove o documento antigo para não duplicar
                 if (oldId && oldId !== novoId) {
                     await excluirDocumento('temas', oldId).catch(console.warn);
                 }
 
-                // Se houver projetos apontando para o nome antigo, atualiza a referência
                 if (doc.nome && doc.nome !== novoNome && Array.isArray(estado.dados.projetos)) {
                     const vinculados = estado.dados.projetos.filter(p => p.tema === doc.nome);
                     for (const p of vinculados) {
@@ -2339,7 +1897,6 @@
         }
     }
 
-    /** Desenha a tabela com a lista de Temas Estratégicos cadastrados e ações de editar/remover. */
     function renderListaTemasHTML(itens, porque) {
         if (!itens || !itens.length) {
             return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
@@ -2384,7 +1941,6 @@
             + '</div>';
     }
 
-    /** Desenha a tabela com a lista de Ações do Plano de Ação cadastradas na Rede. */
     function renderListaPlanosHTML(itens, porque) {
         if (!itens || !itens.length) {
             return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
@@ -2633,11 +2189,6 @@
         return { pag, totalPaginas };
     }
 
-    /**
-     * Renderiza o resumo visual do orçamento cadastrado, com total, agência e
-     * tabela com os detalhes de rateio (por tema, ano, valor repassado e rubrica),
-     * permitindo editar qualquer detalhe diretamente.
-     */
     function renderResumoOrcamentoHTML(itens) {
         if (!itens || !itens.length) return '';
         const envelopes = envelopesDoBanco();
@@ -2650,7 +2201,7 @@
 
             let corpoDetalhes = '';
             if (linhas.length) {
-                // Agrupamento por tema (Row Grouping & Accordion)
+
                 const gruposPorTema = {};
                 const temasOrdenados = [];
                 linhas.forEach(function (l, originalIdx) {
@@ -2770,20 +2321,17 @@
         }).join('');
     }
 
-    /** Abre a edição do orçamento e expande a seção de detalhamento. */
     function abrirEdicaoDetalhesOrcamento(sec, b, escopo, linhaIdx, envIdx) {
         const modal = (sec && sec.querySelector('#cf-modal-orcamento')) || document.getElementById('cf-modal-orcamento');
         if (!modal) return;
         const painel = modal.querySelector('.cf-implant-form') || document.getElementById('cf-cad-orcamento');
         if (!painel) return;
 
-        // Atualiza cabeçalho do modal para edição
         const modalTit = modal.querySelector('#cf-modal-tit-orcamento');
         const modalSubt = modal.querySelector('.cf-modal-subt');
         if (modalTit) modalTit.textContent = 'Editar Orçamento da Rede';
         if (modalSubt) modalSubt.textContent = 'Ajuste os valores aprovados e o detalhamento do rateio';
 
-        // Obtém o envelope a ser editado
         const doBanco = envelopesDoBanco();
         const eIdx = parseInt(envIdx || '0', 10);
         const envParaEditar = doBanco[eIdx] || doBanco[0] || null;
@@ -2817,7 +2365,6 @@
         if (primeiro) primeiro.focus();
     }
 
-    /** Fecha todos os menus dropdown de opções abertos na página. */
     function fecharTodosDropdowns() {
         document.querySelectorAll('.cf-dropdown-menu').forEach(m => {
             m.hidden = true;
@@ -2859,7 +2406,6 @@
         });
     }
 
-    /** As duas ações do bloco: o botão do cabeçalho e os chips da sugestão. */
     function aoClicarNoBloco(sec, b, escopo, ev) {
         const btnToggleGrupo = ev.target.closest && ev.target.closest('[data-cf-toggle-grupo]');
         if (btnToggleGrupo) {
@@ -3008,19 +2554,6 @@
         }
     }
 
-    /**
-     * Reabre o painel que estava aberto antes do redesenho.
-     *
-     * `recarregar()` refaz a implantação inteira a cada gravação, e quem
-     * implanta uma rede cadastra seis IES seguidas: fechar o formulário a cada
-     * uma cobrava um clique por instituição só para voltar ao mesmo lugar.
-     *
-     * O foco volta ao primeiro campo de quem acabou de gravar — ele tinha
-     * ficado no botão que o redesenho destruiu, ou seja, de volta ao `<body>`,
-     * e quem cadastra a lista pelo teclado perdia o lugar a cada registro. Só
-     * se ninguém o pegou no caminho: a releitura leva um instante, e tomá-lo de
-     * onde a pessoa já está é pior do que não devolver.
-     */
     function reabrirCadastro(sec, b, escopo) {
         if (!estado.cadastroAberto.has(b.colecao)) return;
         const form = alternarCadastro(sec, b, escopo, true);
@@ -3036,7 +2569,6 @@
         const kpiIes = document.getElementById('cf-kpi-ies');
         const kpiTem = document.getElementById('cf-kpi-temas');
 
-        // Vigência
         const v = (estado.rede && estado.rede.vigencia) || {};
         if (kpiVig) {
             if (v.inicio && v.fim) {
@@ -3046,7 +2578,6 @@
             }
         }
 
-        // Orçamento total aprovado
         const orcItens = estado.dados.orcamento || [];
         const somaOrc = orcItens.reduce((acc, l) => acc + (Number(l.aprovado) || Number(l.valor) || 0), 0);
         if (kpiOrc) {
@@ -3055,19 +2586,16 @@
                 : 'R$ 55.111.284,44';
         }
 
-        // IES
         const iesItens = estado.dados.diagnostico || [];
         if (kpiIes) {
             kpiIes.textContent = iesItens.length + ' instituições';
         }
 
-        // Temas
         const temasItens = estado.dados.temas || [];
         if (kpiTem) {
             kpiTem.textContent = temasItens.length + ' temas';
         }
 
-        // Contadores das Abas
         const count0 = document.getElementById('cf-tab-count-0');
         const count1 = document.getElementById('cf-tab-count-1');
         const count2 = document.getElementById('cf-tab-count-2');
@@ -3075,7 +2603,6 @@
         if (count1) count1.textContent = orcItens.length + ' Linhas';
         if (count2) count2.textContent = 'Governança e Comitês';
 
-        // Ligar eventos das abas e sincronizar estado visual dos botões
         const nav = document.getElementById('cf-tabs-nav');
         if (nav) {
             nav.querySelectorAll('.ioc-tab-btn').forEach(b => {
@@ -3121,6 +2648,7 @@
             const ativo = (idx === estado.abaAtiva);
             p.el.classList.toggle('active', ativo);
             if (ativo) {
+                p.el.innerHTML = '';
                 p.el.removeAttribute('hidden');
                 p.el.style.display = p.display;
             } else {
@@ -3139,16 +2667,14 @@
 
         for (const b of IMPLANTACAO) {
             if (b.colecao === 'planos') continue;
-            // Só renderiza no DOM as coleções da aba selecionada
+
             if (abaDaColecao(b.colecao) !== estado.abaAtiva) continue;
 
             const escopo = window.CGT.escopoDeEscrita(b.colecao, estado.sessao);
             if (!escopo) continue;
 
             const itens = estado.dados[b.colecao] || [];
-            // O bloco de que este depende, quando ele ainda está vazio. Nomeado
-            // pelo que se faz com ele: é o título dele que a frase mostra, e é
-            // a existência dele que decide se há botão de cadastrar.
+
             const antes = (b.depende && !(estado.dados[b.depende] || []).length)
                 ? IMPLANTACAO.find(function (x) { return x.colecao === b.depende; })
                 : null;
@@ -3162,7 +2688,7 @@
                 + '<span class="tb-contagem">' + itens.length + ' '
                   + esc(b.singular) + (itens.length === 1 ? '' : 's') + '</span>'
                 + '</div><div class="tb-cab-acoes">'
-                  // Cadastrar na MESMA linha do título, abrindo modal sobreposto
+
                   + (antes ? ''
                      : '<button type="button" class="tb-btn tb-btn-cadastro"'
                        + ' data-cadastro aria-haspopup="dialog">'
@@ -3210,12 +2736,12 @@
                           )
                       )
                   )
-                // A sugestão do edital vem antes da tabela
+
                 + (b.lista === 'instituicoes'
                     ? sugestaoHTML(estado.doEdital,
                         new Set(itens.map(i => i.sigla || i.id)))
                     : '')
-                // Modal de cadastro sobreposto centralizado (não empurra as tabelas nem o layout)
+
                 + (antes
                     ? '<p class="cf-implant-vazio">Cadastre antes: '
                       + esc(antes.titulo) + '.</p>'
@@ -3269,10 +2795,7 @@
             sec.addEventListener('click',
                 (ev) => aoClicarNoBloco(sec, b, escopo, ev));
         }
-        // Consumido, e depois do laço: o foco volta UMA vez, para quem acabou
-        // de gravar. Zerar dentro do laço deixava a marca pendurada quando o
-        // bloco que gravou saía cedo — e o redesenho seguinte, que não tem nada
-        // com ela, roubaria o foco de onde a pessoa estivesse.
+
         estado.salvou = null;
 
         if (estado.abaAtiva === 2) {
@@ -3285,20 +2808,6 @@
         atualizarBannerSinteticoEAbas();
     }
 
-    /**
-     * As IES que ESTA rede cadastrou — não as 112 do edital.
-     *
-     * A sigla escolhida no cadastro de membro vira o `ies_origem` do vínculo,
-     * e é por ela que a regra do Firestore decide o que a pessoa enxerga
-     * (`doc.ies` contra `ies_origem`). Oferecer o catálogo inteiro deixaria
-     * cadastrar alguém numa instituição que não é da rede: o vínculo nasce, o
-     * convite sai, a pessoa entra e não vê nada — com a mesma cara de um
-     * sistema quebrado.
-     *
-     * A fonte é `diagnostico`, que é onde uma IES existe: é lá que o bloco
-     * "IES da Rede", acima nesta mesma tela, grava cada uma, e é lá que
-     * `criarRede` põe a coordenadora quando a rede nasce.
-     */
     function iesDaRede() {
         const vistas = new Set();
         const lista = [];
@@ -3321,23 +2830,16 @@
             projetos: estado.dados.projetos || [],
             ies: iesDaRede(),
             podeCadastrar: podeCadastrar(),
-            // A lista já vem aparada pela regra; a sessão é o que permite à tela
-            // DIZER de quem ela é, em vez de parecer uma rede com pouca gente.
+
             sessao: estado.sessao,
             aoMudar: recarregar,
         });
     }
 
-    /* ---------- Carga ---------- */
-
     async function recarregar() {
         const res = await Promise.all(COLECOES.map(n => carregar(n).catch(() => [])));
         COLECOES.forEach((n, i) => { estado.dados[n] = res[i] || []; });
-        // O doc da rede não é coleção — vem à parte, e é dele que sai a
-        // vigência do edital.
-        // Estrito: distingue "rede sem doc" de "nao deu para ler". O bloco da
-        // vigencia oferece um formulario, e formulario que nasce vazio por
-        // falha de leitura pede para redigitar o que ja' esta' gravado.
+
         try {
             estado.rede = await window.CGT.configRede({ estrito: true });
             estado.redeIlegivel = false;
@@ -3345,16 +2847,11 @@
             estado.rede = null;
             estado.redeIlegivel = true;
         }
-        // As 112 IES do edital, para o cadastro escolher em vez de digitar.
-        // Falha vira lista vazia: `opcoesDoBloco` devolve nada e o campo
-        // continua sendo o do catálogo — cadastro sem sugestão, mas aberto.
+
         estado.instituicoes = window.CGT_LISTAS
             ? await window.CGT_LISTAS.instituicoes().catch(() => [])
             : [];
 
-        // E as 33 redes aprovadas, para saber quais IES sao as DESTA. O
-        // casamento e por semelhanca e pode errar — a tela diz qual rede
-        // casou, e quem cadastra confere antes de aceitar.
         estado.doEdital = window.CGT_LISTAS
             ? redeDoEdital(await window.CGT_LISTAS.redes().catch(() => []))
             : null;
@@ -3367,17 +2864,12 @@
 
     async function iniciar() {
 
-        // A sessão vem primeiro. Ler as quatro coleções antes do portão gastava
-        // consultas que a regra ia recusar, e pintava a tela por um instante
-        // antes de fechá-la na cara de quem não devia vê-la.
         await resolverSessao();
         if (!estado.liberado) { renderRestrito(); return; }
 
         const res = await Promise.all(COLECOES.map(n => carregar(n).catch(() => [])));
         COLECOES.forEach((n, i) => { estado.dados[n] = res[i] || []; });
-        // Estrito: distingue "rede sem doc" de "nao deu para ler". O bloco da
-        // vigencia oferece um formulario, e formulario que nasce vazio por
-        // falha de leitura pede para redigitar o que ja' esta' gravado.
+
         try {
             estado.rede = await window.CGT.configRede({ estrito: true });
             estado.redeIlegivel = false;
@@ -3386,16 +2878,10 @@
             estado.redeIlegivel = true;
         }
 
-        // As 112 IES do edital, para o cadastro escolher em vez de digitar.
-        // Falha vira lista vazia: `opcoesDoBloco` devolve nada e o campo
-        // continua sendo o do catálogo — cadastro sem sugestão, mas aberto.
         estado.instituicoes = window.CGT_LISTAS
             ? await window.CGT_LISTAS.instituicoes().catch(() => [])
             : [];
 
-        // E as 33 redes aprovadas, para saber quais IES sao as DESTA. O
-        // casamento e por semelhanca e pode errar — a tela diz qual rede
-        // casou, e quem cadastra confere antes de aceitar.
         estado.doEdital = window.CGT_LISTAS
             ? redeDoEdital(await window.CGT_LISTAS.redes().catch(() => []))
             : null;

@@ -1,18 +1,7 @@
-/**
- * es.js — o que a interface diz em espanhol.
- *
- * Ver o cabeçalho de `en.js`: a chave é a frase em português, o português mora
- * no código, e chave ausente degrada para o português.
- *
- * O espanhol é traduzido a partir do inglês já revisado, não do português: o
- * inglês passa primeiro pela revisão e é nele que as ambiguidades do original
- * aparecem — quando uma frase em português admite duas leituras, quem traduz
- * para o inglês pergunta, e a resposta serve para os dois idiomas.
- */
+
 window.CGT_DIC = window.CGT_DIC || {};
 window.CGT_DIC.es = {
 
-  /* Trava contra tradução defasada. Ver o cabeçalho de `en.js`. */
   _base: {
     acessibilidade: '2026-08-19',
   },
@@ -21,10 +10,7 @@ window.CGT_DIC.es = {
   },
 
   texto: {
-    /* ---- Marco del panel: barra lateral y títulos de pantalla (nav.js) ----
-       "Comitê Gestor" y "Comitê Administrativo" NO se traducen cuando son el
-       nombre del órgano: son instancias nombradas en la Convocatoria 13/2025.
-       Aquí no aparecen; cuando aparezcan, esa es la regla. */
+
     'Painel de Acompanhamento': 'Panel de Seguimiento',
     'Governança e compromisso institucional': 'Gobernanza y compromiso institucional',
     'Cooperação e visibilidade internacional': 'Cooperación y visibilidad internacional',
@@ -50,15 +36,12 @@ window.CGT_DIC.es = {
     'Gestão de riscos': 'Gestión de riesgos',
     'Beneficiários': 'Beneficiarios',
 
-    /* Grupos y rótulos cortos de la barra lateral. "Prestação de contas" ya es
-       clave en el bloque de la landing — la misma frase es una sola clave. */
     'Painel': 'Panel',
     'Avaliação · Anexo III': 'Evaluación · Anexo III',
     'Governança': 'Gobernanza',
     'Execução': 'Ejecución',
     'Cooperação': 'Cooperación',
 
-    /* Nombres accesibles de la barra — se leen en voz alta, no se ven. */
     'Navegação CAPES Global': 'Navegación CAPES Global',
     'Ir para o painel': 'Ir al panel',
     'Recolher ou expandir a barra lateral': 'Contraer o expandir la barra lateral',
@@ -69,29 +52,25 @@ window.CGT_DIC.es = {
     'Setor não acadêmico': 'Sector no académico',
     'Orçamento': 'Presupuesto',
 
-    /* ---- Alcance de los datos (solo para quien coordina) ---- */
     'Escopo dos dados': 'Alcance de los datos',
-    // `%{sigla}` es la sigla de la IES y no se traduce — es nombre propio.
+
     'Somente %{sigla}': 'Solo %{sigla}',
     'Toda a rede': 'Toda la red',
-    // Chave numa linha só — ver `en.js`.
+
     'Recorte dos dados nesta tela. O contexto comum da rede — painel, plano de ação, temas e projetos — aparece inteiro nos dois.':
       'Recorte de los datos en esta pantalla. El contexto común de la red — panel, plan de acción, temas y proyectos — aparece entero en las dos opciones.',
 
-    /* ---- Selector de idioma ---- */
     'Idioma: %{idioma}. Escolher outro idioma': 'Idioma: %{idioma}. Elegir otro idioma',
     'Idioma da interface': 'Idioma de la interfaz',
-    // Chave numa linha só — ver `en.js`.
+
     'Trocar de idioma recarrega a página, e o que você digitou e ainda não salvou será perdido. Continuar?':
       'Cambiar de idioma recarga la página, y lo que haya escrito y no haya guardado se perderá. ¿Continuar?',
 
-    /* ---- Aviso de las piezas jurídicas ---- */
     'Esta tradução é oferecida por conveniência. A versão em português é a única juridicamente vinculante; havendo divergência, prevalece o texto em português.':
       'Esta traducción se ofrece por conveniencia. La versión en portugués es la única jurídicamente vinculante; en caso de divergencia, prevalece el texto en portugués.',
     'Esta tradução está desatualizada em relação ao texto em português, que foi revisado depois dela. Por segurança, a página é mostrada no original.':
       'Esta traducción está desactualizada respecto al texto en portugués, que fue revisado después. Por seguridad, la página se muestra en el original.',
 
-    /* ---- Landing ---- */
     'Global.Qaleph — gestão de redes do CAPES-Global.edu':
       'Global.Qaleph — gestión de redes del CAPES-Global.edu',
     'Sistema de gestão para as redes de internacionalização da pós-graduação do programa CAPES-Global.edu: plano de ação, orçamento, bolsas, indicadores e os prazos de prestação de contas.':
@@ -123,16 +102,11 @@ window.CGT_DIC.es = {
     '<strong>O acesso é por convite.</strong> Não há autocadastro: quem entra foi cadastrado por quem administra uma das redes, e recebe o endereço por e-mail. Se você deveria ter acesso e ainda não tem, procure o Comitê Administrativo da sua rede.':
       '<strong>El acceso es por invitación.</strong> No hay autorregistro: quien entra fue registrado por quien administra una de las redes, y recibe la dirección por correo electrónico. Si usted debería tener acceso y aún no lo tiene, contacte al Comité Administrativo (Comitê Administrativo) de su red.',
 
-    /* ---- Pie común de las páginas públicas ---- */
     '<a href="/privacidade">Política de Privacidade</a> · <a href="/termos">Termos de Serviço</a> · <a href="/">Página inicial</a>':
       '<a href="/privacidade">Política de Privacidad</a> · <a href="/termos">Términos de Servicio</a> · <a href="/">Inicio</a>',
     'Global.Qaleph — sistema de gestão para redes do programa CAPES-Global.edu. Desenvolvido e operado por Qaleph Tecnologia Inova Simples I.S. - ME, CNPJ 66.669.846/0001-27. Dúvidas: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.':
       'Global.Qaleph — sistema de gestión para redes del programa CAPES-Global.edu. Desarrollado y operado por Qaleph Tecnologia Inova Simples I.S. - ME, CNPJ 66.669.846/0001-27. Consultas: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.',
 
-    /* ---- Página de accesibilidad ----
-       Los nombres de norma brasileña NO se traducen: e-MAG, LBI, Libras y los
-       números de ley y decreto son la dirección de la norma. La glosa entre
-       paréntesis explica de qué se trata. */
     'Acessibilidade — Global.Qaleph': 'Accesibilidad — Global.Qaleph',
     'Acessibilidade': 'Accesibilidad',
     'Última atualização: 19 de agosto de 2026': 'Última actualización: 19 de agosto de 2026',

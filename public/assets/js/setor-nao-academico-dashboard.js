@@ -1,19 +1,3 @@
-/**
- * setor-nao-academico-dashboard.js
- *
- * Dashboard Gerencial de Transferência de Conhecimento, Inovação e Impacto Social
- * Dimensão 7 · Ações com o Setor Não Acadêmico · CAPES Global
- *
- * Estrutura:
- *   1. Barra de Filtros (Topo): IES (1 das 6 ou 'Todas'), Tipo de Parceiro e Tema Estratégico.
- *   2. Linha 1 (50% / 50%):
- *      - Esquerda: Gráfico de Rosca com Distribuição por Tipo de Ator Não Acadêmico.
- *      - Direita: Gráfico de Barras com Parcerias Intersetoriais por Tema Estratégico.
- *   3. Linha 2 (50% / 50%):
- *      - Esquerda: Painel de Transferência de Tecnologia e Extensão Sociotécnica.
- *      - Direita: Card de Gestão de Produções de Impacto na Sociedade.
- *   4. Seção Inferior: Tabela Unificada em 2 Abas (Parcerias Ativas vs Produções de Impacto).
- */
 
 (function () {
     'use strict';
@@ -87,8 +71,6 @@
         return tema;
     }
 
-    /* ---------- Extração e Filtragem de Dados ---------- */
-
     function extrairRecorte() {
         const d = estado.dadosBrutos || {};
         const todasSNA = (d.setor_nao_academico || []).map(item => {
@@ -134,7 +116,7 @@
         const prodFiltradas = todasProd.filter(p => {
             if (estado.filtroIES && p.instituicao_id !== estado.filtroIES) return false;
             if (estado.filtroTema && p.tema_id !== estado.filtroTema) return false;
-            // Se filtroTipo ativo, filtra produções cujo parceiro corresponde a esse tipo
+
             if (estado.filtroTipo) {
                 const parceiroOrig = todasSNA.find(s =>
                     s.nome_entidade.toLowerCase().includes(p.nome_parceiro.toLowerCase()) ||
@@ -152,8 +134,6 @@
             prodFiltradas,
         };
     }
-
-    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
 
     function contarFiltrosAtivos() {
         return [estado.filtroIES, estado.filtroTipo, estado.filtroTema]
@@ -214,8 +194,6 @@
 
         topbarAcoes.prepend(btn);
     }
-
-    /* ---------- Sincronização dos Filtros da UI ---------- */
 
     function sincronizarInputsFiltro() {
         const selIES = document.getElementById('sna-filtro-ies');
@@ -296,7 +274,6 @@
             });
         }
 
-        // 1. Campo de busca fixo no cabeçalho das tabelas
         const buscaFixo = document.getElementById('sna-tb-busca');
         if (buscaFixo && !buscaFixo._ligado) {
             buscaFixo._ligado = true;
@@ -313,7 +290,6 @@
             });
         }
 
-        // 2. Menu de exportação fixo no cabeçalho das tabelas
         const menuExport = document.getElementById('sna-export-menu');
         if (menuExport && !menuExport._ligado) {
             menuExport._ligado = true;
@@ -333,7 +309,6 @@
             });
         }
 
-        // 3. Menu e Botão de cadastro no cabeçalho das tabelas
         const menuCad = document.getElementById('sna-cad-menu');
         if (menuCad && !menuCad._ligado) {
             menuCad._ligado = true;
@@ -353,7 +328,7 @@
         if (btnCadastrarTopo && !btnCadastrarTopo._ligado) {
             btnCadastrarTopo._ligado = true;
             btnCadastrarTopo.addEventListener('click', (ev) => {
-                // Se não tem submenu ou se foi clique direto no botão
+
                 if (!menuCad) {
                     if (typeof window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO === 'function') {
                         window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO(estado.abaAtiva);
@@ -362,8 +337,6 @@
             });
         }
     }
-
-    /* ---------- Chips de Filtros e Resumo ---------- */
 
     function renderChipsResumo(recorte) {
         const chipsHost = document.getElementById('sna-chips-ativos');
@@ -426,8 +399,6 @@
         }
     }
 
-    /* ---------- 1ª Linha Esquerda: Distribuição por Tipo de Ator Não Acadêmico ---------- */
-
     function renderGraficoRoscaTipo(recorte) {
         const host = document.getElementById('sna-chart-tipo-ator');
         const badge = document.getElementById('sna-badge-tipo-ator');
@@ -435,7 +406,6 @@
 
         const totalParcerias = recorte.snaFiltradas.length;
 
-        // Calcula contagens para cada categoria
         const contagens = TIPOS_PARCEIRO.map(t => {
             const qtd = recorte.snaFiltradas.filter(s => s.tipo_entidade === t.cod).length;
             const pct = totalParcerias > 0 ? (qtd / totalParcerias) * 100 : 0;
@@ -446,10 +416,8 @@
             };
         });
 
-        // Ordena por quantidade decrescente (maiores valores primeiro)
         contagens.sort((a, b) => b.qtd - a.qtd);
 
-        // Paleta acromática slate: maior frequência = slate-800 (#1e293b), menor = slate-200 (#e2e8f0)
         const PALETA_ACROMATICA = ['#1e293b', '#475569', '#94a3b8', '#e2e8f0'];
         contagens.forEach((c, idx) => {
             c.corAcromatica = c.qtd > 0 ? PALETA_ACROMATICA[idx] : '#D4D4D8';
@@ -469,7 +437,6 @@
             return;
         }
 
-        // Mini-rosca SVG acromática sóbria
         const r = 44;
         const c = 2 * Math.PI * r;
         let offsetAcum = 0;
@@ -499,7 +466,6 @@
                 + '</circle>';
         }).join('');
 
-        // Lista executiva sóbria: Marcador | Nome da Categoria (em negrito) | Qtd de parcerias | (Percentual em slate-600) | Mini-barra de progresso sóbria à direita (h-2 w-20 rounded-full)
         const listaHTML = contagens.map(t => {
             const isSel = estado.filtroTipo === t.cod;
             const isDimmed = estado.filtroTipo && !isSel;
@@ -536,7 +502,6 @@
             + '  </div>'
             + '</div>';
 
-        // Eventos de clique e navegação por teclado acessíveis
         host.querySelectorAll('[data-tipo-slice], [data-tipo-leg]').forEach(el => {
             const handleFilter = () => {
                 const cod = el.getAttribute('data-tipo-slice') || el.getAttribute('data-tipo-leg');
@@ -553,7 +518,6 @@
             });
         });
     }
-    /* ---------- 1ª Linha Direita: Parcerias Intersetoriais por Tema Estratégico ---------- */
 
     function renderGraficoTemas(recorte) {
         const host = document.getElementById('sna-chart-temas');
@@ -592,7 +556,6 @@
             return;
         }
 
-        // Subcabeçalho simplificado: apenas o Total Alocado (a pílula superior já indica '3 de 4 temas mobilizados')
         const resumoTexto = 'Total Alocado: ' + fmtInt(totalParcerias) + ' ' + (totalParcerias === 1 ? 'parceria' : 'parcerias');
 
         host.innerHTML = ''
@@ -606,7 +569,6 @@
                     const isSel = estado.filtroTema === l.id;
                     const isDimmed = estado.filtroTema && !isSel;
 
-                    // Paleta executiva: slate-800 (#1e293b) para preenchimento ativo, trilho bg-slate-100
                     const corBarra = l.qtd > 0 ? '#1e293b' : '#e2e8f0';
 
                     return '<div class="sna-tema-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
@@ -639,7 +601,6 @@
                 }).join('')
             + '</div>';
 
-        // Eventos de clique e navegação por teclado acessíveis
         host.querySelectorAll('[data-tema-bar]').forEach(el => {
             const handleFilter = () => {
                 const tema = el.getAttribute('data-tema-bar');
@@ -656,7 +617,6 @@
             });
         });
     }
-    /* ---------- 2ª Linha Esquerda: Painel de Transferência de Tecnologia e Extensão ---------- */
 
     function renderPainelTransferencia(recorte) {
         const host = document.getElementById('sna-painel-transferencia');
@@ -702,7 +662,6 @@
             + '  </div>'
             + '</div>';
     }
-    /* ---------- 2ª Linha Direita: Gestão de Produções de Impacto na Sociedade (Anexo III) ---------- */
 
     function renderCardGestaoProducoes(recorte) {
         const host = document.getElementById('sna-card-gestao-producoes');
@@ -711,7 +670,6 @@
         const producoes = recorte.prodFiltradas;
         const total = producoes.length;
 
-        // Contagens por tipologia
         const contPatentes = producoes.filter(p => p.tipo_producao === 'patente').length;
         const contSoftwares = producoes.filter(p => p.tipo_producao === 'software').length;
         const contTecnicas = producoes.filter(p => p.tipo_producao === 'tecnica').length;
@@ -780,7 +738,6 @@
             + '  </div>'
             + '</div>';
     }
-    /* ---------- Seção Inferior: Abas e Sincronização com CGT_TABELA ---------- */
 
     function atualizarTabelasAbas(recorte) {
         const c0 = document.getElementById('sna-tab-count-0');
@@ -803,8 +760,6 @@
         }
     }
 
-    /* ---------- Atualização Global do Dashboard ---------- */
-
     function atualizarDashboard() {
         const recorte = extrairRecorte();
         renderChipsResumo(recorte);
@@ -816,8 +771,6 @@
         atualizarTabelasAbas(recorte);
         ativarAba(estado.abaAtiva);
     }
-
-    /* ---------- Ponto de Entrada Global ---------- */
 
     window.CGT_ATUALIZAR_SETOR_NAO_ACADEMICO = function (dados, opcoes) {
         estado.dadosBrutos = dados || {};

@@ -18,7 +18,6 @@ const db = getFirestore(app);
 const storage = getStorage(app);
 const functions = getFunctions(app, "us-central1");
 
-// Objeto de compatibilidade auth baseado no JWT emitido pelo backend
 const auth = {
   get currentUser() {
     try {
@@ -30,7 +29,6 @@ const auth = {
   }
 };
 
-// Emuladores locais caso ?emu=1 esteja ativo
 const USE_EMU =
   new URLSearchParams(window.location.search).get("emu") === "1" ||
   localStorage.getItem("CGT_EMU") === "1";

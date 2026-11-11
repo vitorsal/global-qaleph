@@ -1,8 +1,4 @@
-/* ============================================================
- * casa-dashboard.js — Dashboard Gerencial de Acolhimento e
- * Integração no Campus · Dimensão 4 (Internacionalização em Casa)
- * Edital CAPES-Global.edu
- * ============================================================ */
+
 (() => {
     'use strict';
 
@@ -64,7 +60,6 @@
         'Índia': 'Ásia',
     };
 
-    // Baseline oficial extraído das Seções 3.2.X.i, 3.2.X.a e 4.2.b da proposta da Rede GAIA
     const FALLBACK_DIAG_CASA = {
         'UFG': {
             docentes: 297, pos_graduandos: 236, tecnicos: 6, total: 539,
@@ -165,8 +160,8 @@
         filtroCategoria: '',
         filtroPeriodo: '',
         filtroContinente: '',
-        metricaEventos: 'eventos', // 'eventos' | 'publico_total' | 'publico_int'
-        recortePresenca: 'todos',  // 'todos' | 'docentes' | 'pos_graduandos'
+        metricaEventos: 'eventos',
+        recortePresenca: 'todos',
         abaAtiva: -1,
         inicializado: false,
         filtroAberto: false,
@@ -193,13 +188,11 @@
         return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
     }
 
-    /* ---------- Normalização de Registros ---------- */
-
     function ehEventoVirtual(ev) {
         const mod = String(ev.modalidade || '').toLowerCase();
         if (mod === 'virtual' || mod === 'online' || mod === 'coil') return true;
         if (mod === 'presencial') return false;
-        // Se for híbrido ou não informado, olha transmissao_online / título COIL
+
         if (String(ev.titulo || '').toUpperCase().includes('COIL') || String(ev.titulo || '').toUpperCase().includes('VIRTUAL')) {
             return true;
         }
@@ -300,8 +293,6 @@
         };
     }
 
-    /* ---------- Filtragem ---------- */
-
     function passaFiltroPeriodo(item) {
         if (!estado.filtroPeriodo) return true;
         if (estado.filtroPeriodo === 'base') return item.periodo === 'base' || Number(item.ano) <= 2024;
@@ -355,8 +346,6 @@
         };
     }
 
-    /* ---------- Inicialização de Controles e Abas ---------- */
-
     function popularSelects() {
         const selIES = document.getElementById('casa-filtro-ies');
         if (!selIES) return;
@@ -402,8 +391,6 @@
             });
         }
     }
-
-    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
 
     function contarFiltrosAtivos() {
         return [estado.filtroIES, estado.filtroCategoria, estado.filtroPeriodo, estado.filtroContinente]
@@ -537,7 +524,7 @@
             navTabs.querySelectorAll('.ioc-tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const tabIdx = Number(btn.getAttribute('data-tab') || 0);
-                    // Alterna recolhimento (accordion): se clicou na aba aberta, fecha; caso contrário, abre
+
                     if (estado.abaAtiva === tabIdx) {
                         ativarAba(-1);
                     } else {
@@ -560,7 +547,6 @@
             });
         }
 
-        // 1. Campo de busca fixo no cabeçalho da seção
         const buscaFixo = document.getElementById('casa-tb-busca');
         if (buscaFixo && !buscaFixo._ligado) {
             buscaFixo._ligado = true;
@@ -586,7 +572,6 @@
             });
         }
 
-        // 2. Exportar da aba ativa pelo cabeçalho fixo
         const menuExport = document.getElementById('casa-export-menu');
         if (menuExport && !menuExport._ligado) {
             menuExport._ligado = true;
@@ -608,7 +593,6 @@
             });
         }
 
-        // 3. Cadastrar pelo cabeçalho fixo
         const menuCad = document.getElementById('casa-cad-menu');
         if (menuCad && !menuCad._ligado) {
             menuCad._ligado = true;
@@ -636,7 +620,6 @@
             });
         }
 
-        // Fecha menus popup ao clicar fora
         if (!document._casaMenusLigados) {
             document._casaMenusLigados = true;
             document.addEventListener('click', (e) => {
@@ -651,8 +634,6 @@
             });
         }
     }
-
-    /* ---------- Barra de Filtros: Chips e Resumo ---------- */
 
     function renderBarraFiltrosStatus(recorte) {
         const chipsHost = document.getElementById('casa-chips-ativos');
@@ -729,8 +710,6 @@
                 + ' · ' + recorte.acolhimentosFiltrados.length + ' Ações';
         }
     }
-
-    /* ---------- 1ª Linha (Esquerda): Gráfico de Barras — Eventos por IES (Presenciais vs Virtuais/COIL) ---------- */
 
     function renderGraficoEventosIES(recorte) {
         const host = document.getElementById('casa-chart-eventos-ies');
@@ -836,8 +815,6 @@
             legHost.innerHTML = '';
         }
     }
-
-    /* ---------- 1ª Linha (Direita): Tabela Compacta — Presença de Estrangeiros nas IES ---------- */
 
     function renderGraficoPresencaIES(recorte) {
         const host = document.getElementById('casa-chart-presenca-ies');
@@ -977,8 +954,6 @@
         { sigla: 'VAM', nome: 'Vistos e Migração' },
     ];
 
-    /* ---------- 2ª Linha (Esquerda): Painel de Capacidade de Acolhimento Institucional ---------- */
-
     function renderPainelCapacidadeAcolhimento(recorte) {
         const host = document.getElementById('casa-chart-acolhimento');
         const badge = document.getElementById('casa-badge-acolhimento');
@@ -1068,14 +1043,11 @@
         });
     }
 
-    /* ---------- 2ª Linha (Direita): Origem por Continente/País ---------- */
-
     function renderGraficoOrigem(recorte) {
         const host = document.getElementById('casa-chart-origem');
         const badge = document.getElementById('casa-badge-origem');
         if (!host) return;
 
-        // Usa a lista filtrada por IES/Período/Categoria para montar a lista de continentes
         const basePresencas = (estado.presencas_internacionais || []).map(normalizarPresenca).filter(pr => {
             if (estado.filtroIES && pr.ies !== estado.filtroIES) return false;
             if (!passaFiltroPeriodo(pr)) return false;
@@ -1166,8 +1138,6 @@
         });
     }
 
-    /* ---------- 4ª Seção: Tabela Unificada em Abas ---------- */
-
     function atualizarTabelasAbas(recorte) {
         const c0 = document.getElementById('casa-tab-count-0');
         const c1 = document.getElementById('casa-tab-count-1');
@@ -1207,8 +1177,6 @@
         renderGraficoOrigem(recorte);
         atualizarTabelasAbas(recorte);
     }
-
-    /* ---------- API Pública chamada por dimensao.js ---------- */
 
     window.CGT_CASA_ABA_ATIVA = function () {
         return (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;

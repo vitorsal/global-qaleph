@@ -1,44 +1,10 @@
-/* ============================================================
- * dimensoes.js — Dimensões de avaliação (CAPES Global · teste)
- *
- * Porte de /assets/js/dimensoes-mock.js. O render e o mesmo (radar, grid das
- * 7 dimensoes, painel de indicadores, fila de pendencias, comparativo com o
- * diagnostico). O que mudou:
- *
- *   - os blocos INDICADORES_POR_REDE e BASELINES_POR_REDE (dados ficticios)
- *     sairam. Os indicadores vem de `cgt_dimensoes` (um doc por indicador) e
- *     o diagnostico de `cgt_dimensoes_baseline` (um doc por IES);
- *   - a dimensao "rede" saiu (sistema de rede unica), junto com as pills, o
- *     estado.rede e o handler onRedeClick;
- *   - o gate por perfil (window.__DIMENSOES_APLICAR_PERFIL) saiu: a pagina de
- *     teste e publica e nao tem sessao para consultar;
- *   - esc()/cor()/vazio()/carregando()/fmtMoeda()/fmtData() vem do CGT (db.js),
- *     que centraliza o que cada mock redefinia por conta propria;
- *   - D3 e D4: /assets/js/d3d4-calc.js continua sendo o calculo (reaproveitado
- *     por caminho absoluto, sem copia), mas os registros que ele consome via
- *     window.CI_* passam a vir de `cgt_curriculo_internacional` em vez do
- *     curriculo-internacional-mock.js. Sem esses registros, D3/D4 caem no
- *     calculo padrao por indicadores, como no original.
- *
- * O que NAO existe no ambiente de teste: gravacao. O formulario inline de
- * atualizacao continua na tela (faz parte do frontend portado), mas altera so
- * o estado desta sessao — nada e escrito no Firestore.
- *
- * Colecoes lidas:
- *   cgt_dimensoes             um doc por indicador (dim 1..7)
- *   cgt_dimensoes_baseline    um doc por IES com os 7 valores do diagnostico
- *   cgt_curriculo_internacional  registros do modulo Curriculo (D3/D4)
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, esc, cor, vazio, carregando, fmtMoeda, fmtData } = window.CGT;
 
-    /* d3d4-calc.js filtra os registros por `rede`. Como aqui a rede nao existe,
-       carimbamos os documentos com esta sentinela e consultamos por ela. */
     const REDE = '_cg';
-
-    /* ---------- Constantes presentacionais (nao sao dado) ---------- */
 
     const DIMENSOES = [
         { numero: 1, nome: 'Governança e compromisso institucional com a internacionalização', nome_curto: 'Governança',      cor: '#1565C0' },
@@ -52,8 +18,6 @@
 
     const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
-    /* ---------- Estado ---------- */
-
     const estado = {
         indicadores: [],
         baselines: [],
@@ -65,8 +29,6 @@
         showBaseline: true,
         baselineIes: 'consolidado',
     };
-
-    /* ---------- Coerções defensivas (o dado do banco nao e confiavel) ---------- */
 
     function num(v, fallback) {
         const n = Number(v);
@@ -81,7 +43,6 @@
         return Math.max(0, Math.min(100, Math.round(num(n))));
     }
 
-    /** Aceita 'YYYY-MM-DD', Date e Timestamp do Firestore. Devolve '' se nao der. */
     function dataISO(v) {
         if (!v) return '';
         if (typeof v === 'object') {
@@ -92,8 +53,6 @@
         const s = String(v).trim();
         return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
     }
-
-    /* ---------- Normalização dos documentos ---------- */
 
     function normalizarIndicador(d) {
         const dim = Math.trunc(num(d.dim, 0));
@@ -126,8 +85,6 @@
         };
     }
 
-    /* ---------- Helpers ---------- */
-
     function hojeISO() {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -141,7 +98,6 @@
         return mes ? `${m[3]}/${mes}/${m[1]}` : fmtData(iso);
     }
 
-    /** null quando alguma das datas nao e utilizavel — evita "há NaN meses". */
     function mesesEntre(isoA, isoB) {
         if (!isoA || !isoB) return null;
         const [a1, m1] = String(isoA).split('-').map(n => parseInt(n, 10));
@@ -197,8 +153,6 @@
         return cor('#c0392b');
     }
 
-    /* ---------- D3/D4 operacionais (via /assets/js/d3d4-calc.js) ---------- */
-
     function calcD3D4(n) {
         if (!window.D3D4) return null;
         try {
@@ -224,8 +178,6 @@
         return r ? clampPct(r.score) : null;
     }
 
-    /* ---------- Percentuais ---------- */
-
     function pctDim(n) {
         const op = scoreOperacional(n);
         if (op !== null) return op;
@@ -239,7 +191,7 @@
             return { v: acc.v + v, m: acc.m + m };
         }, { v: 0, m: 0 });
 
-        if (!(soma.m > 0)) return 0;          // banco vazio ou metas zeradas: nada de NaN
+        if (!(soma.m > 0)) return 0;
         return clampPct(soma.v * 100 / soma.m);
     }
 
@@ -260,8 +212,6 @@
         return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     }
 
-    /* ---------- Baseline (diagnóstico) ---------- */
-
     function consolidado() {
         const n = estado.baselines.length;
         if (!n) return null;
@@ -277,8 +227,6 @@
         const b = estado.baselines.find(x => x.id === estado.baselineIes);
         return b ? b.vals : null;
     }
-
-    /* ---------- Render: header meta ---------- */
 
     function renderMeta() {
         const subt = document.getElementById('dm-subt');
@@ -298,8 +246,6 @@
             + `${total} indicador${total === 1 ? '' : 'es'} · `
             + (ultima ? 'última atualização: ' + formatISO(ultima) : 'sem atualizações ainda');
     }
-
-    /* ---------- Render: Radar SVG ---------- */
 
     function renderRadar() {
         const svg = document.getElementById('dm-radar-svg');
@@ -340,7 +286,6 @@
             html += `<line x1="${cx}" y1="${cy}" x2="${e.x}" y2="${e.y}" stroke="${ringColor}" stroke-width="1" />`;
         });
 
-        // ── Baseline (polígono tracejado, se ativo) ──
         const baseline = getBaseline();
         if (baseline) {
             const basePts = baseline.slice(0, 6).map((v, i) => {
@@ -387,8 +332,6 @@
               + `<span>7. ${esc(dimDe(7).nome_curto)}: <strong style="color:${faixaCor(pct7)}">${pct7}%</strong></span>`;
         }
     }
-
-    /* ---------- Render: Grid de dimensões ---------- */
 
     function cardDim(n, baseline) {
         const dim = dimDe(n);
@@ -466,8 +409,6 @@
         grid.innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => cardDim(n, baseline)).join('');
     }
 
-    /* ---------- Render: Área 2 — indicadores da dimensão selecionada ---------- */
-
     function chipTipo(i) {
         if (i.tipo === 'auto') return '<span class="dm-chip dm-chip--auto">AUTO</span>';
         if (isPendente(i))     return '<span class="dm-chip dm-chip--pendente">PENDENTE</span>';
@@ -495,7 +436,7 @@
     function miniBar(i) {
         if (i.unidade === 'sim/não') return '';
         if (i.valor === null) return '';
-        if (!(i.meta > 0)) return '';                 // meta zerada nao vira barra NaN
+        if (!(i.meta > 0)) return '';
         const pct = clampPct(i.valor / i.meta * 100);
         return `<div class="dm-ind-bar"><span style="width:${pct}%;background:${faixaCor(pct)}"></span></div>`;
     }
@@ -615,8 +556,6 @@
         `;
     }
 
-    /* ---------- Render: Fila de pendências ---------- */
-
     function linhaPendencia(i) {
         const m = mesesEntre(i.proxima, hojeISO());
         const aux = !i.atualizado_em
@@ -662,8 +601,6 @@
         wrap.innerHTML = lista.map(linhaPendencia).join('');
     }
 
-    /* ---------- Render: Baseline UI (legenda, evolução, seletor) ---------- */
-
     function popularSelectBaseline() {
         const sel = document.getElementById('dm-baseline-select');
         if (!sel || sel.dataset.populado === '1' || !estado.carregado) return;
@@ -672,7 +609,7 @@
         estado.baselines.forEach(b => {
             const opt = document.createElement('option');
             opt.value = b.id;
-            opt.textContent = b.label;          // textContent: sem innerHTML, sem injecao
+            opt.textContent = b.label;
             sel.appendChild(opt);
         });
         sel.value = estado.baselineIes;
@@ -686,7 +623,6 @@
 
         popularSelectBaseline();
 
-        // Sem diagnostico no banco nao ha o que comparar: o bloco todo some.
         const temBaselines = estado.baselines.length > 0;
         if (controles) controles.style.display = (estado.carregado && !temBaselines) ? 'none' : '';
 
@@ -706,8 +642,6 @@
         evolEl.innerHTML = `Evolução desde o diagnóstico: <strong style="color:${c}">${sign}${delta}pp</strong>`;
     }
 
-    /* ---------- Render geral ---------- */
-
     function renderAll() {
         renderMeta();
         renderRadar();
@@ -716,10 +650,6 @@
         renderPendencias();
         renderBaselineUI();
     }
-
-    /* ---------- Edição inline ----------
-     * Mantida do original, mas sem persistencia: o ambiente de teste e publico
-     * e nao escreve no Firestore. A alteracao vive so nesta sessao. */
 
     function elementoPorId(seletor, id) {
         return Array.prototype.find.call(
@@ -797,8 +727,6 @@
         renderAll();
     }
 
-    /* ---------- Event handlers ---------- */
-
     function onGridClick(e) {
         const card = e.target.closest('.dm-dim-card');
         if (!card) return;
@@ -843,8 +771,6 @@
         });
     }
 
-    /* ---------- Binding ---------- */
-
     function bind() {
         const grid = document.getElementById('dm-grid');
         if (grid) grid.addEventListener('click', onGridClick);
@@ -877,11 +803,6 @@
         }
     }
 
-    /* ---------- Currículo Internacional → window.CI_* (insumo do d3d4-calc) ---------- */
-
-    /** O discriminador e `registro`; `tipo` ja e usado pelos proprios cursos e
-     *  eventos (tipo do curso / tipo do evento). Se o campo faltar, infere-se
-     *  pela forma do documento. */
     function tipoRegistro(d) {
         const r = texto(d.registro).trim().toLowerCase();
         if (r) return r;
@@ -910,29 +831,12 @@
         window.CI_CURSOS_CAPACITACAO = cursos;
         window.CI_EVENTOS_CAMPUS     = eventos;
 
-        // Denominadores de d3_4 (% de PPGs com disciplina em L.E.) e d4_7
-        // (% de IES com evento). Vem do cadastro de IES da rede; sem ele,
-        // cai para o universo observado nos proprios registros.
         estado.totalIES = ies.length
             || distintos(disciplinas.concat(cursos, eventos), 'ies');
         estado.totalPPGs = ies.reduce((s, d) => s + (Array.isArray(d.ppgs) ? d.ppgs.length : 0), 0)
             || distintos(disciplinas, 'ppg');
     }
 
-    /* ---------- Init ---------- */
-
-    /**
-     * Cadastro do indicador medido e da linha de base.
-     *
-     * Sao duas colecoes que a tela sempre soube LER e nunca ofereceu escrever:
-     * `dimensoes` (o valor medido contra a meta) e `dimensoes_baseline` (o
-     * ponto de partida de cada IES). O roteiro de implantacao manda lancar a
-     * linha de base, e o passo nao tinha tela — o dado so' existia se alguem
-     * o criasse por fora do sistema.
-     *
-     * A linha de base e' a mais critica das duas: sem o ponto de partida nao
-     * ha como medir evolucao, que e' exatamente o que a CAPES avalia.
-     */
     function renderCadastro() {
         const host = document.getElementById('dm-cadastro');
         if (!host || !window.CGT_FORM || !window.CGT_CAMPOS_DE) return;

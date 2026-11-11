@@ -1,29 +1,3 @@
-/* ======================================================================
-   CAPES global.edu — Hero Globo (widget integrável)
-   API pública: window.CapesHeroGlobo.mount(containerEl, opts)
-
-   Opções:
-     dataBase:         '/assets/hero-globo/data/'       (onde estão world.json e audio/)
-     logosBase:        '/assets/img/'            (caminho dos logos)
-     hideNavbarSelector: '.top-navbar'           (CSS selector; null desabilita)
-     audioVolume:      0.35
-     audioEnabled:     true
-     logos:            false                     (true traz a barra institucional)
-     assinatura:       'Qaleph Tecnologia · global@qaleph.com' (o rodapé do hero)
-     acao:             null                      ({ rotulo, id }: botão no fim do texto)
-
-   As três últimas existem porque este hero deixou de ser de uma página só. A
-   barra de logos é gov.br + CAPES + UFG + PRPG + SRI — as três últimas de UMA
-   universidade, e cada rede que usa o sistema é de outra; a assinatura diz o
-   setor que fez a página, que também não é o mesmo em toda parte. Quem monta
-   o hero é que sabe de quem ele é. Os padrões são os da página /gaia, então
-   quem já chamava `mount` sem essas opções continua vendo o que via.
-
-   Requisitos:
-     - Three.js r128 e topojson-client 3.x carregados automaticamente se ausentes.
-
-   Retorno: { destroy() } pra desmontar e liberar recursos.
-   ====================================================================== */
 
 (function () {
   'use strict';
@@ -40,20 +14,13 @@
     audioSrc: '/assets/hero-globo/data/audio/alvorada.mp3',
     videoEnabled: true,
     videoId: 'Yrg6n7b0ow0',
-    // Os padroes eram os da pagina /gaia de antes da separacao: logos ligadas e
-    // assinatura da DAF/PRPG. Isso virou armadilha — o unico chamador de hoje
-    // passa `logos:false` e a assinatura da Qaleph, e quem esquecesse de passar
-    // veria a marca de UMA universidade na porta de entrada do cliente, mais
-    // cinco arquivos de logo que nem estao neste repositorio. O padrao agora e'
-    // o que vale em toda parte: quem fez e administra o sistema, e o endereco
-    // para onde escrever. O mesmo par do rodape dos e-mails e da sidebar.
+
     logos: false,
     assinatura: 'Qaleph Tecnologia &middot; '
       + '<a href="mailto:global@qaleph.com" style="color:inherit;">global@qaleph.com</a>',
     acao: null
   };
 
-  // Logos: mapa lógico → nome real do arquivo em logosBase
   const LOGO_FILES = {
     gov:             'Gov.br_logo.png',
     capes:           'logo-original-preta.svg',
@@ -67,9 +34,6 @@
   const THREE_CDN     = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
   const TOPOJSON_CDN  = 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js';
 
-  // =====================================================================
-  // CSS: todos os seletores prefixados com .hgo-root pra evitar conflitos
-  // =====================================================================
   const CSS = `
 .hgo-root {
   --bg-deep:        #050d1f;
@@ -944,9 +908,6 @@
 }
 `;
 
-  // =====================================================================
-  // Utilidades: carregar script externo se ausente
-  // =====================================================================
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       const s = document.createElement('script');
@@ -960,31 +921,10 @@
 
   async function ensureDependencies() {
     if (!window.THREE) await loadScript(THREE_CDN);
-    // A pagina destino ja usa topojson 3.0.2 — reaproveita se existir
+
     if (!window.topojson) await loadScript(TOPOJSON_CDN);
   }
 
-  // =====================================================================
-  // Template HTML
-  // =====================================================================
-  /**
-   * A barra institucional.
-   *
-   * `opts.logos` aceita tres formas, e a do meio e' a que importa:
-   *
-   *   false            sem barra (o padrao, e o certo para quem nao declarou)
-   *   true             as cinco, na ordem canonica
-   *   ['gov','ufg']    so' as nomeadas, nessa ordem
-   *
-   * O array existe porque estas logos sao de UMA universidade. Enquanto o
-   * unico chamador era a pagina dela, um booleano bastava; num sistema
-   * multi-inquilino, cada rede declara as suas — e `true` passou a significar
-   * "as cinco da composicao original", nao "as logos do sistema".
-   *
-   * Nome desconhecido e' ignorado em silencio: a barra e' enfeite
-   * institucional, e derrubar a abertura inteira por causa de uma chave
-   * errada seria desproporcional.
-   */
   const LOGOS_ORDEM = ['gov', 'capes', 'ufg', 'prpg', 'sri'];
   const LOGO_ALT = {
     gov:   'gov.br',
@@ -1059,11 +999,7 @@
           '</div>' +
         '</div>'
       ) : '') +
-      // A ação mora no alto, à esquerda dos controles do player: é a mesma
-      // faixa de comandos da tela, e o canto onde a pessoa já procura botão.
-      // O `right` dela sai de `--hgo-acao-right`, calculado no mount conforme
-      // quantos controles existem — som e vídeo são opcionais, e um número
-      // cravado aqui deixaria buraco ou sobreposição quando um deles sai.
+
       (opts.acao ? (
         '<button type="button" class="hgo-cta" id="' + opts.acao.id + '">' +
           opts.acao.rotulo +
@@ -1095,9 +1031,6 @@
     );
   }
 
-  // =====================================================================
-  // Injeta o CSS uma única vez no <head>
-  // =====================================================================
   function injectCSS() {
     if (document.getElementById('hgo-styles')) return;
     const st = document.createElement('style');
@@ -1106,9 +1039,6 @@
     document.head.appendChild(st);
   }
 
-  // =====================================================================
-  // Inicializa o globo Three.js dentro do container
-  // =====================================================================
   function initGlobe(root, opts) {
     const THREE = window.THREE;
     const canvas = root.querySelector('canvas.hgo-canvas');
@@ -1161,7 +1091,6 @@
       globe.add(ring); pulseRings.push(ring);
     }
 
-    // World
     const worldUrl = opts.worldTopoUrl || '/assets/dados/world-110m.json';
     fetch(worldUrl)
       .then(function (r) {
@@ -1451,7 +1380,6 @@
       transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
     })));
 
-    // Redes nacionais
     const networks = [
       { name: 'GAIA', color: 0x2eaa62, travelColor: 0xb9e6ca, unis: [
         { lat: -7.234,  lng: -39.411 }, { lat: -16.679, lng: -49.253 },
@@ -1519,7 +1447,6 @@
       travStates.push({ edgeIdx: 0, t: Math.random(), speed: 0.028, pathCurves: pathCurves, travDot: travDot, travGlow: travGlow });
     });
 
-    // Interação
     let isDragging = false, prevX = 0, prevY = 0, velX = 0, velY = 0;
     let autoRotate = true, autoTimer = null, userInteracted = false;
 
@@ -1576,21 +1503,18 @@
     globe.rotation.y = -Math.atan2(goias.x, goias.z);
     globe.rotation.x = Math.atan2(goias.y, gHyp);
 
-    // ---------------------------------------------------------------------
-    // Tour cinematográfico de câmera — paradas e interpolação suave
-    // ---------------------------------------------------------------------
     function rotForLatLng(lat, lng) {
       const p = ll3(lat, lng, 1);
       const hyp = Math.sqrt(p.x * p.x + p.z * p.z);
       return { rx: Math.atan2(p.y, hyp), ry: -Math.atan2(p.x, p.z) };
     }
     const tourTargets = [
-      rotForLatLng(-16.68, -49.25),  // Brasil (Goiás)
-      rotForLatLng(  40,   -100),    // América do Norte
-      rotForLatLng(  35,    100),    // Ásia
-      rotForLatLng(  18,     20)     // África com pedacinho de Europa
+      rotForLatLng(-16.68, -49.25),
+      rotForLatLng(  40,   -100),
+      rotForLatLng(  35,    100),
+      rotForLatLng(  18,     20)
     ];
-    const TOUR_LEG_DURATION = 8.0; // segundos por trecho
+    const TOUR_LEG_DURATION = 8.0;
     let tourIdx = 0;
     let tourT   = 0;
     function lerpAngle(a, b, t) {
@@ -1617,7 +1541,7 @@
           globe.rotation.x = Math.max(-1.2, Math.min(1.2, globe.rotation.x));
           velX *= 0.95; velY *= 0.95;
         } else if (autoRotate) {
-          // Avança o tour a velocidade fixa (constante)
+
           tourT += 0.016 / TOUR_LEG_DURATION;
           if (tourT >= 1) {
             tourT = 0;
@@ -1702,9 +1626,6 @@
     };
   }
 
-  // =====================================================================
-  // Áudio (play/pause via botão)
-  // =====================================================================
   function initAudio(root, opts) {
     const audio = root.querySelector('audio.hgo-audio');
     const btn   = root.querySelector('.hgo-audio-toggle');
@@ -1715,7 +1636,7 @@
     function onClick() {
       if (audio.paused) {
         audio.play().then(function () { btn.classList.add('hgo-playing'); })
-                    .catch(function () { /* bloqueado pelo navegador */ });
+                    .catch(function () {  });
       } else {
         audio.pause();
         btn.classList.remove('hgo-playing');
@@ -1738,9 +1659,6 @@
     };
   }
 
-  // =====================================================================
-  // Botão de vídeo + modal com iframe do YouTube
-  // =====================================================================
   function initVideo(root, opts) {
     const btn   = root.querySelector('.hgo-video-toggle');
     const modal = root.querySelector('.hgo-video-modal');
@@ -1755,7 +1673,7 @@
 
     function open() {
       if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
-      // (re)cria iframe a cada abertura — garante reinício limpo do vídeo
+
       frame.innerHTML = '';
       const iframe = document.createElement('iframe');
       iframe.src = 'https://www.youtube.com/embed/' + encodeURIComponent(opts.videoId) + '?autoplay=1&rel=0&modestbranding=1';
@@ -1779,7 +1697,7 @@
       btn.classList.remove('hgo-video-playing');
       btn.setAttribute('aria-label', 'Assistir vídeo de apresentação');
       btn.setAttribute('title', 'Assistir vídeo');
-      // remove o iframe DEPOIS da transição, para não cortar visualmente
+
       if (closeTimer) clearTimeout(closeTimer);
       closeTimer = setTimeout(function () {
         if (!modal.classList.contains('hgo-video-open')) frame.innerHTML = '';
@@ -1810,9 +1728,6 @@
     };
   }
 
-  // =====================================================================
-  // Oculta a navbar do destino enquanto o hero estiver em vista
-  // =====================================================================
   function initNavbarSwap(root, opts) {
     if (!opts.hideNavbarSelector) return { destroy: function () {} };
     const navbar = document.querySelector(opts.hideNavbarSelector);
@@ -1827,10 +1742,7 @@
 
     const observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        // Enquanto > 45% do hero estiver visível:
-        //   - navbar do destino: oculta
-        //   - logos-bar + botão de áudio + botão de vídeo: visíveis
-        // Quando o hero ficar <= 45% visível: inverte (crossfade).
+
         const heroVisible = entry.isIntersecting && entry.intersectionRatio > 0.45;
         if (heroVisible) {
           navbar.classList.add('hgo-navbar-hidden');
@@ -1862,23 +1774,15 @@
     };
   }
 
-  // =====================================================================
-  // API PÚBLICA: mount
-  // =====================================================================
   function mount(container, userOpts) {
     if (!container) { console.error('[CapesHeroGlobo] container inválido'); return null; }
     const opts = Object.assign({}, DEFAULTS, userOpts || {});
 
     injectCSS();
 
-    // Torna o próprio container o .hgo-root (em vez de wrapper adicional)
     container.classList.add('hgo-root');
     if (!opts.logos) container.classList.add('hgo-sem-logos');
 
-    // Onde a ação para, à esquerda dos controles: um passo por controle que
-    // exista. São 52px no desktop (botão de 40 + 12 de folga) e 40px no
-    // telefone (32 + 8), as mesmas medidas com que som e vídeo se afastam um
-    // do outro. Com os dois desligados, a ação encosta na margem.
     if (opts.acao) {
       const controles = (opts.audioEnabled ? 1 : 0) + (opts.videoEnabled ? 1 : 0);
       container.style.setProperty('--hgo-acao-right', (20 + 52 * controles) + 'px');
@@ -1908,20 +1812,9 @@
       }
     };
   }
-  /**
-   * As logos entram DEPOIS do mount, pela porta aberta aqui.
-   *
-   * A abertura pública de uma rede monta o hero na hora, para quem chega ver o
-   * globo e não uma tela preta esperando o Firebase, e só depois sabe quais
-   * logos a rede declarou (`publico/resumo.hero_logos`). Remontar o hero por
-   * causa de cinco imagens seria carregar o Three.js duas vezes. Então a barra
-   * é posta (ou trocada) no hero já montado, com a mesma marcação do mount.
-   *
-   * Devolve a barra, para quem chamou decidir quando escondê-la: nesta página
-   * não há barra superior para o observador do mount vigiar.
-   */
+
   function logos(containerEl, lista) {
-    // O mount faz do próprio container o .hgo-root (sem wrapper).
+
     const root = containerEl && containerEl.classList && containerEl.classList.contains('hgo-root')
       ? containerEl : null;
     if (!root) return null;
@@ -1930,29 +1823,13 @@
     if (antiga) antiga.remove();
     const html = logosBarHTML({ logos: lista, logosBase: DEFAULTS.logosBase });
     if (!html) return null;
-    // No mesmo lugar em que o mount a põe: logo antes do conteúdo.
+
     const conteudo = root.querySelector('.hgo-content');
     if (conteudo) conteudo.insertAdjacentHTML('beforebegin', html);
     else root.insertAdjacentHTML('afterbegin', html);
     return root.querySelector('.hgo-logos-bar');
   }
 
-
-  /**
-   * O nome da rede entra DEPOIS do mount, pela mesma porta das logos.
-   *
-   * A porta de entrada de uma rede é a página DELA, mas o hero nasce com a
-   * marca do programa (CAPES Global), porque sobe antes de o Firebase dizer
-   * que rede é. Quando o doc da rede chega, o nome vai acima da marca, como
-   * título da página, e a marca encolhe (classe hgo-com-rede). `dados` é
-   * { nome, nome_completo }: o nome vira o h1 ("Rede GAIA"); a marca deixa
-   * de ser h1 (vira <p>, com a mesma imagem e o mesmo alt); o nome por
-   * extenso, se houver, fica numa linha abaixo do nome. Chamar de novo
-   * troca o bloco; sem nome, não faz nada. Devolve o bloco.
-   */
-  /* O widget só remede o globo no resize da janela, e rede() e fatos()
-     mudam a grade depois do mount: três avisos cobrem a transição de 0,6s
-     que o CSS põe no teto do canvas. */
   function avisarRedimensionamento() {
     [0, 350, 700].forEach(function (ms) {
       setTimeout(function () { window.dispatchEvent(new Event('resize')); }, ms);
@@ -1968,8 +1845,7 @@
     if (!texto || !marca) return null;
     const antigo = root.querySelector('.hgo-rede');
     if (antigo) {
-      // A folha mora dentro do bloco (o lockup, abaixo): sai antes de o
-      // bloco ir embora, ou a segunda chamada a perderia.
+
       const folhaAntiga = antigo.querySelector('.hgo-project-logo');
       if (folhaAntiga) texto.insertBefore(folhaAntiga, antigo);
       antigo.remove();
@@ -1988,7 +1864,6 @@
       bloco.appendChild(completo);
     }
 
-    // A marca deixa de ser o h1 da página: o nome da rede é.
     let alvo = marca;
     if (marca.tagName === 'H1') {
       alvo = document.createElement('p');
@@ -1997,9 +1872,7 @@
       marca.replaceWith(alvo);
     }
     texto.insertBefore(bloco, alvo);
-    // O lockup: a folha (o ícone do programa, que encabeçava a coluna e lia
-    // antes do nome da rede) vai para o lado do nome, dentro do bloco; o
-    // CSS de .hgo-com-rede monta a grade.
+
     const folha = root.querySelector('.hgo-project-logo');
     if (folha && folha.parentNode !== bloco) bloco.insertBefore(folha, nome);
     root.classList.add('hgo-com-rede');
@@ -2007,16 +1880,6 @@
     return bloco;
   }
 
-  /**
-   * A Rede em números: uma fileira de fatos no fim do bloco de texto, pela
-   * mesma porta das logos e do nome. `dados` = { titulo, itens }: o título
-   * é a cabeça da fileira ("A Rede em números · 2026 a 2030") e o nome
-   * acessível do grupo; cada item é { pre, num, pos, posTitulo, rotulo },
-   * um número grande com afixos menores (R$, mi) e o rótulo. Quem monta os
-   * itens é quem tem os dados; o widget só desenha. Chamar de novo troca a fileira; sem itens, tira-a. A
-   * fileira some abaixo de 900px e com o vídeo aberto (CSS). Devolve o
-   * bloco.
-   */
   function fatos(containerEl, dados) {
     const root = containerEl && containerEl.classList && containerEl.classList.contains('hgo-root')
       ? containerEl : null;

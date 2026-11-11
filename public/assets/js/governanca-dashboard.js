@@ -1,23 +1,3 @@
-/**
- * governanca-dashboard.js
- *
- * Dashboard de Maturidade Institucional e Governança da Rede
- * Dimensão 1 · Governança e Compromisso Institucional · CAPES Global
- *
- * Estrutura:
- *   1. Barra de Filtros (Topo): IES (1 das 6 ou 'Todas'), Ano de Referência (2024 / 2026) e Status do PEI.
- *   2. Linha 1 (50% / 50%):
- *      - Esquerda: Painel Sintético de Infraestrutura Institucional por IES (PEI no PDI, Unidade RI, Centro Linguístico).
- *      - Direita: Card de Maturidade da Governança da Rede (7 pilares do Plano de Governança).
- *   3. Linha 2 (50% / 50%):
- *      - Esquerda: Painel de Gestão de Riscos da Rede (Operacional, Financeiro, Governança).
- *      - Direita: Card do Plano de Comunicação e Divulgação Multilíngue.
- *   4. Seção Inferior: Tabela Unificada em 4 Abas (Tabs):
- *      - Aba 1: Planos Estratégicos (PEI / PDI)
- *      - Aba 2: Infraestrutura e Recursos por IES
- *      - Aba 3: Matriz de Governança & Comitês
- *      - Aba 4: Registro de Riscos & Comunicação
- */
 
 (function () {
     'use strict';
@@ -68,8 +48,6 @@
     function fmtInt(n) {
         return (Number(n) || 0).toLocaleString('pt-BR');
     }
-
-    /* ---------- Extração e Filtragem de Dados ---------- */
 
     function extrairRecorte() {
         const d = estado.dadosBrutos || {};
@@ -143,7 +121,6 @@
             ? (d.governanca[0].dados || d.governanca[0])
             : (d.governanca || {});
 
-        // Filtros cruzados
         const govIESFiltrados = todosGovIES.filter(g => {
             if (estado.filtroIES && g.ies !== estado.filtroIES) return false;
             if (estado.filtroAno && String(g.ano) !== String(estado.filtroAno)) return false;
@@ -184,8 +161,6 @@
             comunicFiltradas,
         };
     }
-
-    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
 
     function contarFiltrosAtivos() {
         return [estado.filtroIES, estado.filtroAno, estado.filtroStatusPEI]
@@ -242,8 +217,6 @@
         topbarAcoes.prepend(btn);
     }
 
-    /* ---------- Sincronização dos Filtros da UI ---------- */
-
     function sincronizarInputsFiltro() {
         const selIES = document.getElementById('gov-filtro-ies');
         if (selIES) selIES.value = estado.filtroIES;
@@ -267,11 +240,7 @@
         const hostBlocos = document.getElementById('dm-blocos');
         if (hostBlocos) {
             hostBlocos.querySelectorAll('.dm-bloco').forEach((sec, i) => {
-                // Aba 0: bloco-0 (plano_acao_pei)
-                // Aba 1: bloco-1 (governanca_ies)
-                // Aba 2: bloco-2 (governanca)
-                // Aba 3: bloco-3 (riscos)
-                // Aba 4: bloco-4 (comunicacao)
+
                 let ativo = false;
                 if (numIdx === 0 && i === 0) ativo = true;
                 else if (numIdx === 1 && i === 1) ativo = true;
@@ -335,8 +304,6 @@
         }
     }
 
-    /* ---------- Chips de Filtros e Resumo ---------- */
-
     function renderChipsResumo(recorte) {
         const chipsHost = document.getElementById('gov-chips-ativos');
         const btnLimpar = document.getElementById('gov-btn-limpar');
@@ -397,8 +364,6 @@
             resumoPill.textContent = iesTxt + ' · ' + anoTxt + ' · 100% Prontidão Institucional';
         }
     }
-
-    /* ---------- 1ª Linha Esquerda: Painel Sintético de Infraestrutura ---------- */
 
     function renderPainelInfraestrutura(recorte) {
         const host = document.getElementById('gov-painel-infraestrutura');
@@ -471,15 +436,12 @@
             + '</div>';
     }
 
-    /* ---------- 1ª Linha Direita: Card de Maturidade da Governança ---------- */
-
     function renderCardMaturidade(recorte) {
         const host = document.getElementById('gov-card-maturidade');
         if (!host) return;
 
         const docGov = recorte.docGovernanca || {};
 
-        // Avalia preenchimento dos 7 pilares
         const pilaresAvaliados = PILARES_GOVERNANCA.map(p => {
             const val = docGov[p.campo];
             const preenchido = Boolean(val && String(val).trim().length > 20);
@@ -496,7 +458,6 @@
         host.innerHTML = ''
             + '<div class="d6-sintese-content">'
 
-              // Lista Sintética dos 7 Pilares
               + '<div class="gov-pilares-list">'
                 + pilaresAvaliados.map(p =>
                     '<div class="gov-pilar-item">'
@@ -509,14 +470,11 @@
                 ).join('')
               + '</div>'
 
-              // Rodapé integrado
               + '<div class="gov-pilar-foot">'
                 + 'Decisões paritárias no Comitê Gestor · 6 IES representadas'
               + '</div>'
             + '</div>';
     }
-
-    /* ---------- 2ª Linha Esquerda: Painel de Gestão de Riscos ---------- */
 
     function renderPainelRiscos(recorte) {
         const host = document.getElementById('gov-painel-riscos');
@@ -572,8 +530,6 @@
             + '</div>';
     }
 
-    /* ---------- 2ª Linha Direita: Card de Comunicação e Divulgação ---------- */
-
     function renderCardComunicacao(recorte) {
         const host = document.getElementById('gov-card-comunicacao');
         if (!host) return;
@@ -581,7 +537,6 @@
         const acoes = recorte.comunicFiltradas;
         const total = acoes.length;
 
-        // Contagens por idioma
         const contPT = acoes.filter(a => a.idioma === 'portugues').length;
         const contEN = acoes.filter(a => a.idioma === 'ingles').length;
         const contES = acoes.filter(a => a.idioma === 'espanhol').length;
@@ -593,7 +548,7 @@
 
         host.innerHTML = ''
             + '<div class="d6-sintese-content">'
-              // Cabeçalho sintético
+
               + '<div class="gov-maturidade-head">'
                 + '<span class="gov-maturidade-tit">Ações de Comunicação Registradas</span>'
                 + '<span class="gov-maturidade-sub">'
@@ -601,7 +556,6 @@
                 + '</span>'
               + '</div>'
 
-              // Grid de Idiomas — sem classes de cor
               + '<div class="gov-comunic-grid">'
                 + '<div class="gov-comunic-mini">'
                   + '<span class="gov-lang-tag">PT</span>'
@@ -633,7 +587,6 @@
                 + '</div>'
               + '</div>'
 
-              // Canais de Divulgação
               + '<div class="gov-canais-box">'
                 + '<span class="gov-canais-tit">Canais e veículos ativos:</span>'
                 + '<div class="gov-canais-tags">'
@@ -644,14 +597,11 @@
                 + '</div>'
               + '</div>'
 
-              // Rodapé
               + '<div class="gov-infra-foot-neutral">'
                 + '<span class="gov-infra-foot-text">Divulgação e transparência multilíngue · Comunicação ativa da rede</span>'
               + '</div>'
             + '</div>';
     }
-
-    /* ---------- Seção Inferior: Abas e Sincronização com CGT_TABELA ---------- */
 
     function atualizarTabelasAbas(recorte) {
         const c0 = document.getElementById('gov-tab-count-0');
@@ -668,27 +618,27 @@
 
         if (typeof estado.atualizarBlocos === 'function') {
             estado.atualizarBlocos([
-                // Bloco 0: plano_acao_pei (Aba 1)
+
                 {
                     docs: recorte.peiFiltrados.map(p => p._original),
                     totalOriginal: recorte.todosPEI.length,
                 },
-                // Bloco 1: governanca_ies (Aba 2)
+
                 {
                     docs: recorte.govIESFiltrados.map(g => g._original),
                     totalOriginal: recorte.todosGovIES.length,
                 },
-                // Bloco 2: governanca (Aba 3)
+
                 {
                     docs: [recorte.docGovernanca],
                     totalOriginal: 1,
                 },
-                // Bloco 3: riscos (Aba 4)
+
                 {
                     docs: recorte.riscosFiltrados.map(r => r._original),
                     totalOriginal: recorte.todosRiscos.length,
                 },
-                // Bloco 4: comunicacao (Aba 4)
+
                 {
                     docs: recorte.comunicFiltradas.map(c => c._original),
                     totalOriginal: recorte.todasComunic.length,
@@ -696,8 +646,6 @@
             ]);
         }
     }
-
-    /* ---------- Atualização Global do Dashboard ---------- */
 
     function atualizarDashboard() {
         const recorte = extrairRecorte();
@@ -710,8 +658,6 @@
         atualizarTabelasAbas(recorte);
         ativarAba(estado.abaAtiva);
     }
-
-    /* ---------- Ponto de Entrada Global ---------- */
 
     window.CGT_ATUALIZAR_GOVERNANCA = function (dados, opcoes) {
         estado.dadosBrutos = dados || {};

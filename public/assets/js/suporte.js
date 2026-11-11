@@ -1,34 +1,7 @@
-/* ============================================================
- * suporte.js — o botão de suporte, no canto de toda tela.
- *
- * Quem usa o sistema encontra defeito e tem ideia; até aqui não havia onde
- * dizer. O que existia era o caminho de fora — achar o e-mail de alguém, e
- * descrever de memória em que tela estava —, e por esse caminho a maior parte
- * do que se percebe nunca chega.
- *
- * O chamado vai para `/chamados`, coleção de TOPO, e não para dentro de
- * `redes/{rede}/`. Chamado não é dado do cliente: é sobre o produto. De topo,
- * a plataforma lê tudo com uma consulta só — dentro da rede seria
- * `collectionGroup`, com índice próprio e uma regra a mais para dizer o que
- * uma linha já diz aqui.
- *
- * A escrita vai DIRETO ao Firestore, sem callable. O que uma callable
- * protegeria — a identidade de quem escreve — a regra já prende:
- * `request.resource.data.uid == request.auth.uid`. Ninguém abre chamado em
- * nome de outro.
- *
- * O QUE VAI JUNTO, e por quê: a tela pede duas coisas (o tipo e o texto) e
- * grava dez. As outras oito — quem, papel, rede, IES, URL, navegador, tamanho
- * da janela, hora — são o que faz um chamado ser triável, e são exatamente as
- * que ninguém lembra de escrever. A pessoa é avisada de que elas vão; o painel
- * diz isso antes do botão de enviar, e não depois.
- * ============================================================ */
+
 (function () {
     'use strict';
 
-    // `esc` próprio: este arquivo é carregado em dezoito telas, e uma delas —
-    // a área do beneficiário — não é do sistema de gestão. Depender do `CGT`
-    // de outro arquivo faria o botão sumir em silêncio onde ele não estivesse.
     function esc(s) {
         return String(s == null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -37,10 +10,6 @@
 
     const LIMITE = 2000;
 
-    // Três, e não uma caixa de assunto livre. A escolha é o que separa "o
-    // sistema está quebrado" de "seria bom se" na hora de quem atende olhar a
-    // fila — e são três porque a quarta opção sempre vira o balaio onde todo
-    // mundo joga o que não quis classificar.
     const TIPOS = [
         { valor: 'erro', label: 'Erro', icone: 'fi-rr-triangle-warning' },
         { valor: 'sugestao', label: 'Sugestão', icone: 'fi-rr-star' },
@@ -49,20 +18,6 @@
 
     const estado = { sessao: null, aberto: false, enviando: false };
 
-    /* ---------- Quem está falando ---------- */
-
-    /**
-     * A identidade, pela via mais barata que a tela oferecer.
-     *
-     * Nas dezessete telas do sistema de gestão o `gate.js` já resolveu o
-     * vínculo: aproveitá-lo evita uma segunda leitura e traz o PAPEL, que é o
-     * que torna o chamado triável ("o Comitê Gestor não consegue X" é outro
-     * problema que "o beneficiário não consegue X").
-     *
-     * A área do beneficiário não tem gate — aquele portão procura vínculo em
-     * `membros` e recusaria justamente quem ela atende. Lá sobra a conta, que
-     * é o suficiente: a regra só exige que o `uid` seja o de quem escreve.
-     */
     async function quemSou() {
         if (window.CGT_GATE && window.CGT_GATE.pronta) {
             const s = await window.CGT_GATE.pronta.catch(() => null);
@@ -78,23 +33,11 @@
         }
     }
 
-    /**
-     * O botão só aparece para quem tem conta.
-     *
-     * Sem sessão a regra recusaria a escrita, e um botão que abre um formulário
-     * para dizer "não deu" no fim é pior que botão nenhum. Na área do
-     * beneficiário a entrada é por link de e-mail e acontece com a página já
-     * aberta — por isso é assinatura, e não uma pergunta só: o botão aparece
-     * quando a conta chega.
-     */
     async function acompanharConta(mostrar) {
         const s = await quemSou();
         estado.sessao = s;
         mostrar(!!s);
-        // Onde há gate, ele já é a assinatura: quem perde a sessão perde a
-        // tela inteira, e não só este botão. Onde não há — a área do
-        // beneficiário —, a conta vai e vem com a página aberta, nos dois
-        // sentidos: entra pelo link do e-mail e sai pelo fim da sessão.
+
         if (window.CGT_GATE && window.CGT_GATE.pronta) {
             document.addEventListener('cgt-sessao', ev => {
                 estado.sessao = ev.detail;
@@ -104,15 +47,6 @@
         }
     }
 
-    /* ---------- O que a tela sabe sem perguntar ---------- */
-
-    /**
-     * O contexto do chamado.
-     *
-     * `pathname` e não `href`: a URL completa carrega a query string, e nela
-     * podem viajar identificadores que não têm por que ficar guardados num
-     * chamado. O caminho já diz a tela, que é o que quem atende precisa.
-     */
     function contexto() {
         const s = estado.sessao || {};
         const ctx = {
@@ -127,8 +61,6 @@
         if (s.ies_origem) ctx.ies = s.ies_origem;
         return ctx;
     }
-
-    /* ---------- Marcação ---------- */
 
     function painelHTML() {
         return ''
@@ -145,9 +77,7 @@
                   + ' placeholder="Ex.: em Estrutura da Rede, o botão Cadastrar IES '
                   + 'abre o formulário vazio."></textarea>'
               + '</label>'
-              // Antes do botão, e não depois. Quem manda um chamado tem direito
-              // de saber o que vai junto ANTES de mandar — dito no fim, isso
-              // deixa de ser aviso e vira nota de rodapé.
+
               + '<p class="sp-contexto">Vão junto: a tela em que você está, o seu '
                 + 'nome e o seu papel na rede. Não escreva senha nem dado de '
                 + 'terceiros.</p>'
@@ -170,28 +100,19 @@
             + '</div>'
             + '<div class="sp-recibo">'
               + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i>'
-              // O número é o que a pessoa tem para se referir ao chamado depois.
-              // Sem ele, "abri um chamado semana passada" não localiza nada.
+
               + '<p>O chamado está na fila da plataforma.</p>'
-              // E dizer que a resposta VOLTA. Este era um caminho de mão única:
-              // o chamado saía daqui e quem o escreveu nunca mais ouvia falar
-              // dele, nem quando era atendido. Quem relata duas vezes no vazio
-              // para de relatar — e aí o botão de suporte vira enfeite. O
-              // aviso sai do gatilho `onChamadoResolvido`.
+
               + '<p class="sp-volta">' + (email
                   ? 'Quando ele for atendido, o aviso chega em <strong>'
                     + esc(email) + '</strong>.'
-                  // Sem endereço não há volta possível, e prometer o aviso do
-                  // mesmo jeito seria deixar a pessoa esperando um e-mail que
-                  // ninguém tem para onde mandar.
+
                   : 'Guarde o protocolo: é por ele que se pergunta em que pé '
                     + 'está o chamado.') + '</p>'
               + '<p class="sp-protocolo">Protocolo <code>' + esc(id) + '</code></p>'
               + '<button type="button" class="sp-outro" data-outro>Abrir outro</button>'
             + '</div>';
     }
-
-    /* ---------- Envio ---------- */
 
     async function gravar(dados) {
         const token = localStorage.getItem('cgt_token');
@@ -210,8 +131,6 @@
         const data = await res.json();
         return data.id;
     }
-
-    /* ---------- Montagem ---------- */
 
     function montar() {
         if (document.getElementById('sp-raiz')) return;
@@ -236,8 +155,7 @@
             painel.hidden = !sim;
             botao.setAttribute('aria-expanded', sim ? 'true' : 'false');
             if (!sim) { botao.focus(); return; }
-            // Monta na primeira abertura, e não no carregamento: o painel é
-            // uma tela inteira de marcação que a maioria das visitas nunca vê.
+
             if (!painel.firstChild) painel.innerHTML = painelHTML();
             const campo = painel.querySelector('#sp-texto');
             if (campo) campo.focus();
@@ -245,16 +163,10 @@
 
         botao.addEventListener('click', () => abrir(!estado.aberto));
 
-        // Esc fecha e o texto FICA: o painel só some de vista, e reabrir
-        // devolve o que estava escrito. Fechar apagando seria punir quem
-        // apertou a tecla errada no meio de um relato de dez linhas.
         document.addEventListener('keydown', (ev) => {
             if (ev.key !== 'Escape' || !estado.aberto) return;
             abrir(false);
         });
-
-        // Clicar fora NÃO fecha, pela mesma razão: o painel tem um campo de
-        // texto longo, e um clique errado na página levaria embora o relato.
 
         painel.addEventListener('click', (ev) => {
             if (ev.target.closest('[data-fechar]')) { abrir(false); return; }
@@ -295,9 +207,7 @@
                 const id = await gravar(Object.assign({
                     tipo: (form.tipo && form.tipo.value) || 'suporte',
                     texto: texto.slice(0, LIMITE),
-                    // Nasce aberto, sempre. A situação é de quem atende, e
-                    // deixá-la vir da tela seria deixar o chamado nascer
-                    // resolvido — a regra também não aceita outra coisa.
+
                     situacao: 'aberto',
                     uid: s.uid,
                     email: s.email || '',
@@ -325,17 +235,6 @@
         acompanharConta((tem) => { botao.hidden = !tem; });
     }
 
-    /**
-     * O botão sobe enquanto o aviso de armazenamento estiver na tela.
-     *
-     * Os dois moram no mesmo rodapé: a faixa é `position: fixed` em
-     * `bottom: 16px`, e em tela estreita ela ocupa a largura toda — o botão
-     * ficaria debaixo dela na primeira visita de cada pessoa, que é justamente
-     * a visita em que ela mais precisaria dele.
-     *
-     * A faixa se remove sozinha no clique de "Entendi", num instante que este
-     * arquivo não controla; daí o observador, que desliga assim que ela sai.
-     */
     function acompanharAviso(raiz) {
         const aviso = document.getElementById('cgt-aviso-cookies');
         if (!aviso || !window.MutationObserver) return;

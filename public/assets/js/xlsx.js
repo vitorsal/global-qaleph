@@ -1,29 +1,9 @@
-/**
- * xlsx.js — Escritor mínimo de .xlsx, sem dependência externa.
- *
- * A tela de Relatórios precisa entregar planilha de verdade, e esta página
- * não carrega biblioteca de fora (a política de conteúdo bloqueia CDN e o
- * módulo é servido junto com o resto). Um .xlsx é um ZIP com cinco XMLs —
- * escrevê-lo à mão custa menos que a dependência.
- *
- * O ZIP sai com os arquivos ARMAZENADOS (compressão 0). Deflate exigiria
- * implementar o compressor; "stored" é válido pela especificação e o Excel
- * abre sem reclamar. Planilha de relatório tem dezenas de milhares de células
- * no pior caso — o arquivo fica maior, não fica quebrado.
- *
- *     CGT_XLSX.baixar('relatorio.xlsx', [
- *       { nome: 'Bolsas', linhas: [['coluna'], ['valor']] },
- *     ]);
- *
- * Números viram célula numérica; o resto vira texto embutido (inlineStr), que
- * dispensa a tabela de strings compartilhadas.
- */
+
 (function () {
   'use strict';
 
   const enc = new TextEncoder();
 
-  // ── CRC32 ────────────────────────────────────────────────────────────
   const TABELA = (function () {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -40,7 +20,6 @@
     return (c ^ 0xFFFFFFFF) >>> 0;
   }
 
-  // ── ZIP ──────────────────────────────────────────────────────────────
   function horaDos(d) {
     return ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF;
   }
@@ -64,8 +43,8 @@
       const local = new DataView(new ArrayBuffer(30));
       local.setUint32(0, 0x04034b50, true);
       local.setUint16(4, 20, true);
-      local.setUint16(6, 0x0800, true);   // nome em UTF-8
-      local.setUint16(8, 0, true);        // armazenado
+      local.setUint16(6, 0x0800, true);
+      local.setUint16(8, 0, true);
       local.setUint16(10, hora, true);
       local.setUint16(12, data, true);
       local.setUint32(14, crc, true);
@@ -105,13 +84,11 @@
                     { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
 
-  // ── XLSX ─────────────────────────────────────────────────────────────
   function xml(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
-      // Caractere de controle quebra o parser do Excel — o arquivo abre como
-      // "conteudo ilegivel". Fora tabulacao e quebra de linha, some com eles.
+
       .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
   }
 
@@ -121,7 +98,6 @@
     return s;
   }
 
-  /** Nome de aba aceito pelo Excel: 31 chars e sem : \ / ? * [ ] */
   function nomeAba(nome, i) {
     const limpo = String(nome || ('Planilha' + (i + 1))).replace(/[:\\/?*[\]]/g, '-');
     return limpo.slice(0, 31) || ('Planilha' + (i + 1));
@@ -202,7 +178,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    // Revogar na hora cancela o download em alguns navegadores.
+
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
@@ -210,7 +186,7 @@
     montar,
     baixar: function (nome, abas) { baixarBlob(montar(abas), nome); },
     baixarBlob,
-    /** CSV com BOM e ';' — é o que o Excel em pt-BR abre sem assistente. */
+
     baixarCsv: function (nome, linhas) {
       const texto = linhas.map(l => (l || []).map(v => {
         const s = v === null || v === undefined ? '' : String(v);

@@ -1,14 +1,4 @@
-/* ============================================================
- * instrumentos.js — Instrumentos e comprovação (CAPES Global · teste)
- *
- * Termos assinados, documentos com prazo e atas de reunião. É a camada que
- * prova que a Rede existe formalmente: a data de assinatura do termo é o marco
- * dos prazos de 60 dias para início das atividades, e a ata da primeira
- * reunião do Comitê Gestor é o ÚNICO meio de comprovar esse início.
- *
- * Por isso a tela abre por prazo, não por lista: o que vence primeiro aparece
- * primeiro, e o que já venceu aparece em vermelho.
- * ============================================================ */
+
 (() => {
     'use strict';
 
@@ -29,36 +19,6 @@
         return d ? Math.round((d.getTime() - Date.now()) / 86400000) : null;
     }
 
-    /* ---------- A regra 25.3: 60 dias para iniciar ---------- */
-
-    /**
-     * O prazo que da razao de existir a esta tela — e que ela nao calculava.
-     *
-     * Edital 13/2025, item 25.3, com todas as letras:
-     *
-     *   "O prazo de inicio das atividades da Rede e' de ate 60 (sessenta) dias,
-     *    a contar da data de assinatura e envio do Termo de Outorga pelo Comite
-     *    Gestor, cuja comprovacao se dara' pelo envio de copia da ata da
-     *    primeira reuniao do Comite Gestor. Caso nao ocorra o envio, a
-     *    liberacao dos recursos podera' ser suspensa."
-     *
-     * O cabecalho deste arquivo ja dizia que a data de assinatura e' o marco
-     * desse prazo. Nada no sistema o contava: a tela vigiava a vigencia dos
-     * termos e ignorava o unico relogio que pode suspender o dinheiro.
-     *
-     * Tres precisoes que o texto do edital exige e que a versao anterior nao
-     * fazia:
-     *
-     *   o marco e' o Termo de Outorga DA REDE (`outorga_rede`), e nao um termo
-     *   qualquer — adesao de IES e outorga de bolsista tem outro papel;
-     *
-     *   a comprovacao e' o ENVIO da copia, e nao a reuniao ter acontecido. Uma
-     *   ata guardada na gaveta nao comprova nada, e a tela dava por resolvido
-     *   quem so' tinha marcado `primeira_reuniao`;
-     *
-     *   a reuniao e' do COMITE GESTOR. Primeira reuniao de outra instancia nao
-     *   serve.
-     */
     const DIAS_PARA_INICIAR = 60;
 
     function prazoDoInicio() {
@@ -66,8 +26,6 @@
             .filter(t => (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && paraData(t.data_assinatura))
             .sort((a, b) => paraData(a.data_assinatura) - paraData(b.data_assinatura))[0];
 
-        // Sem o termo nao ha marco, e sem marco nao ha prazo. Chutar a data de
-        // hoje daria um relogio inventado numa tela que cobra dinheiro.
         if (!termo) return { estado: 'sem_termo' };
 
         const assinatura = paraData(termo.data_assinatura);
@@ -82,23 +40,12 @@
         return { estado: 'sem_ata', assinatura, limite, dias: diasAte(limite) };
     }
 
-    /** O nome da coleção como quem usa a chama. */
     const ONDE = { termos: 'Termo assinado', documentos: 'Documento comprobatório' };
 
-    /** Data em pt-BR, ou vazio. */
     function dataBR(d) {
         return d ? d.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '';
     }
 
-    /**
-     * O aviso do inicio das atividades.
-     *
-     * Cinco estados, e nenhum deles inventa alarme. O anterior tinha um so':
-     * "nao ha reuniao marcada como primeira_reuniao" — que soava igual para a
-     * Rede que ainda nem assinou o termo (e portanto nao tem prazo correndo) e
-     * para a que passou dos 60 dias (e pode ter o recurso suspenso). Alarme que
-     * nao distingue os dois nao ajuda em nenhum.
-     */
     function avisoDoInicio() {
         const p = prazoDoInicio();
         const caixa = (classe, icone, txt) =>
@@ -106,9 +53,7 @@
             + '<i class="fi ' + icone + '" aria-hidden="true"></i> ' + txt + '</div>';
 
         if (p.estado === 'sem_termo') {
-            // Nao e' pendencia: e' o estado de quem ainda nao chegou la'. O
-            // relogio do 25.3 so' comeca a andar com o Termo de Outorga da Rede
-            // assinado, e cobrar antes disso seria cobrar o que nao venceu.
+
             return caixa('in-alerta--nota', 'fi-rr-info',
                 'O prazo de 60 dias para iniciar as atividades começa a contar da '
                 + 'assinatura do <strong>Termo de Outorga da Rede</strong>. Ele ainda '
@@ -129,9 +74,6 @@
                     + esc(ate) + '.');
         }
 
-        // Falta o envio. O edital e' explicito: o que comprova e' o ENVIO da
-        // copia, e nao a reuniao ter ocorrido — por isso a ata guardada sem
-        // envio continua sendo pendencia, e a frase diz exatamente o que falta.
         const oQueFalta = p.estado === 'ata_sem_envio'
             ? 'A primeira reunião do Comitê Gestor está registrada, mas a cópia da '
               + 'ata ainda <strong>não foi enviada</strong> à CAPES'
@@ -152,8 +94,6 @@
             + '. Sem o envio, a liberação dos recursos pode ser suspensa '
             + '(Edital 13/2025, item 25.3).');
     }
-
-    /* ---------- Pendências com prazo ---------- */
 
     const ENTREGUE = ['enviado', 'aceito', 'assinado', 'vigente', 'aprovado'];
 
@@ -188,10 +128,6 @@
             const cab = alerta + '<div class="tb-cab"><div class="tb-cab-tit">'
                 + '<h3>Pendências com prazo</h3></div></div>';
 
-            // Leitura que não aconteceu não é lista limpa. "Nenhuma pendência"
-            // é notícia BOA, e dá-la a quem simplesmente não conseguiu ler é o
-            // pior erro possível numa tela de prazo: a pessoa fecha tranquila
-            // com um termo vencendo do outro lado.
             const cru = window.CGT.motivoDe('documentos') ? 'documentos'
                       : (window.CGT.motivoDe('termos') ? 'termos' : null);
             if (cru) {
@@ -201,12 +137,6 @@
                 return;
             }
 
-            // Os dois estados que o texto antigo tentava separar mostrando o
-            // CAMINHO das coleções no Firestore — `redes/gaia/documentos` na
-            // tela de quem usa. Isso é instrução de programador, e nem
-            // respondia a pergunta: quem lê quer saber se pode ficar tranquilo.
-            //
-            // Quem responde é a contagem, que a tela já tem na mão.
             const nada = !(estado.dados.documentos || []).length
                       && !(estado.dados.termos || []).length;
             host.innerHTML = cab
@@ -245,8 +175,6 @@
               + '<th>Prazo</th><th>Situação</th><th>Status</th></tr></thead>'
               + '<tbody>' + linhas + '</tbody></table></div>';
     }
-
-    /* ---------- Blocos ---------- */
 
     const BLOCOS = [
         {

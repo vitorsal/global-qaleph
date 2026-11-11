@@ -1,43 +1,11 @@
-/* ============================================================
- * beneficiarios.js — Beneficiários (CAPES Global · teste)
- *
- * Porte de /assets/js/beneficiarios-mock.js. A logica de render e a mesma;
- * o que mudou:
- *   - o bloco BENEFICIARIOS (dados ficticios) e a lista fixa de IES sairam:
- *     os registros vem da colecao Firestore `cgt_beneficiarios`, um documento
- *     por pessoa, e as opcoes do filtro de IES sao derivadas do que voltou;
- *   - o objeto KPIS ({ total: 42, ... }) saiu: numero fixo que nao batia com a
- *     lista. Todos os KPIs agora sao contados sobre os documentos carregados;
- *   - a dimensao "rede" saiu (sistema de rede unica), junto com o
- *     CapesNav.setRedesAcessiveis(['gaia']);
- *   - o gate por perfil saiu (aplicarPerfil / PROJETOS_POR_TEMA /
- *     __BENEFICIARIOS_APLICAR_PERFIL / __CAPES_PERFIL): a pagina de teste e
- *     publica e nao tem sessao para consultar. Com ele saiu tambem o badge
- *     #bn-papel-ativo, que so o perfil preenchia;
- *   - o botao "Novo beneficiário", o <dialog> do modal e a coluna "Ações"
- *     sairam: dependiam do perfil e de modal-beneficiario.js (que a pagina
- *     original nem carregava). A tabela ficou com 8 colunas, so leitura;
- *   - esc() agora vem de CGT (db.js), que centraliza o que cada mock
- *     redefinia por conta propria.
- *
- * Schema de cgt_beneficiarios/{id}:
- *   nome, vinculo ('docente'|'discente'|'tecnico'|'externo'), ies (sigla),
- *   projeto (string|null), orcid (bool), lattes (bool),
- *   bolsa (string|null — modalidade), bolsa_status ('ativa'|'expirada'|'sem'),
- *   genero ('masculino'|'feminino'|'outro'|'nao_informado'),
- *   pcd (null|'fisica'|'visual'|'auditiva'|'intelectual'|'multipla'),
- *   faixa_socioeconomica ('A'|'B'|'C'|'D-E'),
- *   licenca_maternidade (null | { inicio: 'AAAA-MM-DD', fim: 'AAAA-MM-DD' })
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, esc, cor, vazio, carregando, fmtData } = window.CGT;
 
-    /** Colunas da tabela — usado nos colspan das linhas de estado. */
     const COLUNAS = 8;
 
-    /* ---------- Rotulos e cores (presentacional, nao e dado) ---------- */
     const VINCULO_LABEL = {
         docente:  { label: 'Docente',  cls: 'bn-chip--vinculo-docente'  },
         discente: { label: 'Discente', cls: 'bn-chip--vinculo-discente' },
@@ -61,16 +29,12 @@
 
     const AVATAR_PALETA = ['#378ADD', '#534AB7', '#1D9E75', '#D85A30', '#8A4B0A', '#A63333', '#0F6E56', '#AD5400'];
 
-    /* ---------- Estado ---------- */
     const estado = {
         itens: [],
         carregado: false,
         filtros: { busca: '', vinculo: '', ies: '', bolsa: '', pendencia: '', genero: '', pcd: '' },
     };
 
-    /* ---------- Helpers ---------- */
-
-    /** Todo campo vindo do banco pode faltar ou nao ser string. */
     function txt(v) {
         return (v === null || v === undefined) ? '' : String(v);
     }
@@ -92,13 +56,11 @@
         return AVATAR_PALETA[h % AVATAR_PALETA.length];
     }
 
-    /** Normaliza o status da bolsa: qualquer coisa fora da escala vira 'sem'. */
     function statusBolsa(b) {
         const s = txt(b.bolsa_status).toLowerCase();
         return (s === 'ativa' || s === 'expirada') ? s : 'sem';
     }
 
-    /** Documento sem genero conta como 'nao_informado' (e filtra por ele). */
     function generoDe(b) {
         return txt(b.genero).toLowerCase() || 'nao_informado';
     }
@@ -116,7 +78,6 @@
         return inicio <= hoje && hoje <= fim;
     }
 
-    /* ---------- KPIs ---------- */
     function renderKpis() {
         const base = estado.itens;
         const total = base.length;
@@ -133,7 +94,6 @@
         const pendWrap = document.getElementById('kpi-pend-wrap');
         if (pendWrap) pendWrap.classList.toggle('bn-kpi--alerta', total > 0 && pendencias > 0);
 
-        // KPI de diversidade
         const fem  = base.filter(b => generoDe(b) === 'feminino').length;
         const pcdN = base.filter(b => !!b.pcd).length;
         const de   = base.filter(b => faixaDe(b) === 'D-E').length;
@@ -148,12 +108,6 @@
             total ? `${fem} Fem. · ${pcdN} PcD · ${de} D-E` : 'Feminino + PcD + D-E');
     }
 
-    /* ---------- Filtros ---------- */
-
-    /**
-     * As IES do <select> vem dos documentos carregados — no mock era uma
-     * constante com as siglas ficticias.
-     */
     function popularSelectIes() {
         const sel = document.getElementById('filtro-ies');
         if (!sel) return;
@@ -161,13 +115,12 @@
         const lista = Array.from(new Set(estado.itens.map(b => txt(b.ies).trim()).filter(Boolean)))
             .sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
-        // Preserva so a primeira opcao ("Todas as IES"), que vem do HTML.
         while (sel.options.length > 1) sel.remove(1);
 
         lista.forEach(nome => {
             const opt = document.createElement('option');
             opt.value = nome;
-            opt.textContent = nome;   // textContent: nao passa por innerHTML
+            opt.textContent = nome;
             sel.appendChild(opt);
         });
 
@@ -218,7 +171,6 @@
         return true;
     }
 
-    /* ---------- Render tabela ---------- */
     function renderDiversidade(b) {
         const out = [];
 
@@ -268,7 +220,6 @@
         `;
     }
 
-    /** Uma linha unica ocupando a tabela inteira, montada por um callback. */
     function linhaEstado(body, preencher) {
         const td = document.createElement('td');
         td.colSpan = COLUNAS;
@@ -289,8 +240,7 @@
         }
 
         if (!estado.itens.length) {
-            // Estado vazio do CGT: diz qual colecao popular, em vez do texto
-            // "nenhum beneficiário" do original.
+
             linhaEstado(body, td => vazio(td, 'beneficiarios',
                 'uma pessoa com bolsa, com o vínculo e a IES dela'));
             return;
@@ -305,20 +255,17 @@
         body.innerHTML = lista.map(renderLinha).join('');
     }
 
-    /* ---------- Render geral ---------- */
     function renderAll() {
         renderKpis();
         renderTabela();
     }
 
-    /* ---------- Init ---------- */
     async function init() {
         bindFiltros();
         renderAll();
 
         const itens = await carregar('beneficiarios');
-        // Ordenacao no cliente: orderBy('nome') no Firestore descartaria
-        // documentos sem o campo.
+
         itens.sort((a, b) => txt(a.nome).localeCompare(txt(b.nome), 'pt-BR'));
 
         estado.itens = itens;

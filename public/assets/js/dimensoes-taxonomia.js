@@ -1,52 +1,7 @@
-/**
- * dimensoes-taxonomia.js — As 7 dimensões do Anexo III e o que cada uma mostra.
- *
- * Taxonomia, não dado: as sete dimensões vêm do Edital 13/2025 e não mudam por
- * rede. É o mesmo critério pelo qual as constantes do Anexo IV e as tabelas de
- * diária ficaram no código — pertencem ao programa, não ao cliente.
- *
- * Cada dimensão declara:
- *   num, slug, nome, resumo   identidade e o texto do Anexo III, condensado
- *   diagIdx                   posição em `diagnostico.base[]` / `atual[]`,
- *                             que são number[7], um valor por dimensão
- *   diagCampos                campos de `diagnostico` que são desta dimensão,
- *                             cada um com o nome pelo qual a tela o chama —
- *                             a chave sozinha (`governanca_institucional`) na
- *                             tela parece variável não substituída, e nenhum
- *                             deles está no catálogo de cadastro: são objetos,
- *                             que o catálogo exclui de propósito
- *   blocos                    coleções de domínio, com as colunas a exibir
- *
- * `filtro` num bloco existe por causa de `curriculo_internacional`, que é
- * polimórfica: disciplina e curso são Dimensão 3, evento é Dimensão 4.
- *
- * `detalhe` aponta o módulo antigo, que continua existindo como segundo nível
- * — a dimensão dá a leitura, o módulo dá a operação.
- */
+
 (function () {
   'use strict';
 
-  /**
-   * O que uma parceria pede, e o que ela so' oferece.
-   *
-   * As duas telas de parceria — o convenio internacional (dimensao 2) e a acao
-   * com o setor nao academico (dimensao 7) — pediam o catalogo inteiro: dezoito
-   * campos a' vista num caso, sete no outro, com regiao, BRICS, presenca
-   * permanente e quantidade de beneficiados cobrados de quem so' queria
-   * registrar que existe um acordo com Coimbra.
-   *
-   * O que se pergunta agora e' o que quem cadastra tem na mao ao abrir a tela:
-   * com quem, de onde, de quando a quando, e para que. O resto continua no
-   * formulario, em "Outros campos", e sem asterisco.
-   *
-   * Regiao e BRICS saem da COBRANCA, e nao do modelo: os dois se derivam do
-   * pais, e derivar e' o passo seguinte — por ora esperam na gaveta, em vez de
-   * serem perguntados a quem ja' informou o pais na linha de cima.
-   */
-
-  // A instituicao com o pais dela, uma por linha. Nasceu de uma frase de quem
-  // usa: "as vezes o convenio e' com umas 4 universidades, cada uma de um
-  // pais". Um par instituicao/pais guarda a primeira e perde as outras tres.
   const CAMPO_INSTITUICOES = {
     tipo: 'pares',
     label: 'Instituições parceiras',
@@ -59,35 +14,8 @@
     dica: '',
   };
 
-  // As larguras montam as linhas: quem (4+2), quando e para que (2+2+2), e
-  // com quem mais (a linha inteira). O nome do parceiro e' o campo que mais
-  // recebe texto — 'Universidade de Santiago de Compostela' nao cabe em 1/3 de
-  // painel —, e o pais, com a lista sugerindo, cabe em menos.
   const CAMPO_PAIS = { label: 'País', lista: 'paises', dica: '', span: 2 };
 
-  // ── Dimensao 2, e o corte de 2025 ───────────────────────────────────
-  //
-  // O Anexo III conta, para 6.2.2, 6.2.3 e 6.2.4, o que foi firmado "nos
-  // ultimos 8 anos (2017 a 2024)" — a Rede estendeu ate' 2025.
-  //
-  // NAO ha' formulario separado para esse passivo, e e' o ponto do desenho: a
-  // DATA classifica. Cadastra-se a parceria com a data real dela, e um convenio
-  // assinado em 2019 entra pela mesma tela e conta no diagnostico; um de 2026
-  // conta no acompanhamento. `campoData`, em cada bloco, diz qual data decide;
-  // `ANO_CORTE`, em `tabela.js`, diz onde e' a virada.
-  //
-  // O ganho nao e' de formulario: e' que as contagens do edital passam a ser
-  // APURADAS em vez de declaradas — a diferenca entre um numero que se confere
-  // e um que se acredita.
-  //
-  // TRES secoes, e nao uma com filtro. As contagens do edital sao de unidades
-  // diferentes — acordos (6.2.2), PROGRAMAS e beneficiados (6.2.3), projetos
-  // (6.2.4) —, e as relacoes entre elas sao n:n: uma parceria rende varias
-  // cotutelas, um projeto se apoia em varias parcerias, uma parceria abriga
-  // varios projetos. Nenhuma contagem sai da outra por conta, e por isso cada
-  // uma tem o seu cadastro. Sem vinculo entre elas: o edital nunca pergunta
-  // quantos projetos por acordo, e exigir o vinculo impediria de registrar a
-  // cotutela cujo acordo guarda-chuva ninguem cadastrou.
   const OBJETO_COTUTELA = [
     { valor: 'cotutela', label: 'Cotutela de tese' },
     { valor: 'dupla_titulacao', label: 'Dupla titulação' },
@@ -102,8 +30,6 @@
   const CAMPO_INICIO = { tipo: 'data', label: 'Data de início', dica: '', span: 2 };
   const CAMPO_FIM = { tipo: 'data', label: 'Data de fim', dica: '', span: 2 };
 
-  // Os objetos de acordo de cooperação internacional. A lista unifica cotutelas,
-  // dupla titulação, projetos e redes sob o instrumento jurídico de convênio/acordo.
   const OBJETO_CONVENIO = [
     { valor: 'cotutela',            label: 'Cotutela de tese de doutorado' },
     { valor: 'dupla_titulacao',     label: 'Dupla titulação' },
@@ -529,12 +455,7 @@
         { campo: 'periodos_apurados',            label: 'Períodos letivos apurados' },
       ],
       blocos: [
-        // Veio da dimensao 2, onde estava por causa da palavra "visibilidade"
-        // no nome dela. A pagina do PPG em outro idioma e' MULTILINGUISMO, e o
-        // Anexo III o poe em 6.2.7 — "Internacionalizacao do Curriculo e
-        // promocao do multilinguismo" —, que e' esta dimensao. O texto do
-        // Anexo II para a 2 fala de acordos, projetos, redes, bancas e
-        // eventos; site nao aparece nele.
+
         {
           colecao: 'comunicacao_ppgs', titulo: 'Páginas dos PPGs em língua estrangeira',
           colunas: [
@@ -677,10 +598,7 @@
       diagIdx: 3,
       diagCampos: [
         { campo: 'presenca_internacional',      label: 'Estrangeiros presentes na IES' },
-        // `integracao_sociedade_civil` saiu daqui. E' o item 6.2.6, que e' a
-        // dimensao 7 — e ele continua declarado la'. Nesta tela era sobra: a
-        // secao "Declaracoes desta dimensao" mostrava, na 4, uma declaracao
-        // que a 4 nao avalia.
+
       ],
       blocos: [
         {
@@ -953,9 +871,7 @@
           ],
         },
         {
-          // O item 16.1 exige que a seleção de bolsista saia de edital com
-          // ampla divulgação, critérios publicados e recurso com resposta.
-          // Sem esta lista a concessão não é rastreável até a seleção.
+
           colecao: 'editais_internos',
           titulo: 'Seleções Internas & Editais de Cotas',
           vazioDica: 'um edital interno por processo seletivo',
@@ -1019,9 +935,7 @@
           ],
         },
         {
-          // Os tetos (10 dias por evento, 30 dias/ano pessoal, 6 meses de
-          // campo, 180 dias no exterior do coordenador) só são conferíveis
-          // com o histórico guardado.
+
           colecao: 'afastamentos',
           titulo: 'Afastamentos e Concessões Ativas',
           vazioDica: 'um afastamento por pessoa, com o período dele',
@@ -1183,34 +1097,7 @@
             { campo: 'data_fim', label: 'Fim', tipo: 'data' },
             { campo: 'justificativa', label: 'Justificativa / Objeto' },
           ],
-          // ESTA tela nao e' a de convenios, e a primeira versao dela foi feita
-          // como se fosse. O Anexo III, 6.2.6, pede outra coisa:
-          //
-          //   "Informe as INICIATIVAS ESTRATEGICAS que envolvam a
-          //    internacionalizacao da Rede com setores nao academicos, setores
-          //    economicos e sociais, governos, representacoes da sociedade
-          //    civil organizada e polos de desenvolvimento DO BRASIL. Serao
-          //    considerados os RESULTADOS dessas colaboracoes (...)"
-          //
-          // Tres consequencias, e as tres estavam erradas:
-          //
-          //   o parceiro pode ser brasileiro   nao e' uma tela de acordo com
-          //         instituicao estrangeira. O que precisa ser internacional e'
-          //         a ACAO, nao o parceiro.
-          //
-          //   nao e' so' convenio   "iniciativa estrategica" nao exige
-          //         instrumento assinado. Por isso a lista de instituicoes saiu:
-          //         ela e' a forma do convenio com quatro universidades, e nao
-          //         a de uma parceria com uma prefeitura.
-          //
-          //   o resultado E' o que se avalia   estava na gaveta. Volta para a
-          //         frente, e cobrado — depois que a parceria termina.
-          //
-          // `tipo_parceiro` volta junto: as opcoes dele (empresa, governo,
-          // orgao publico, sociedade civil, polo de desenvolvimento,
-          // instituicao cultural, organismo internacional) sao a lista do
-          // edital quase palavra por palavra, e e' ela que diz em qual
-          // categoria a parceria entra.
+
           cadastro: {
             titulo: 'parceiro não acadêmico',
             exclusivo: true,
@@ -1311,25 +1198,10 @@
     },
   ];
 
-  /** Dimensão pelo slug da URL, ou null. */
   window.CGT_DIMENSAO_POR_SLUG = function (slug) {
     return window.CGT_DIMENSOES.find(d => d.slug === slug) || null;
   };
 
-  /**
-   * Que variante é este documento de `curriculo_internacional`.
-   *
-   * `registro` manda; sem ele, o formato decide — assim um seed incompleto não
-   * some da tela. A heurística já existia duas vezes, em `dimensoes.js` e em
-   * `curriculo-internacional.js`, e agora que o Painel e a tela de dimensão
-   * também perguntam "esta variante tem registro?" ela precisa morar onde o
-   * `filtro` é DECLARADO. Três leitores respondendo diferente sobre o mesmo
-   * documento é o defeito que o `filtro` existe para evitar.
-   *
-   * O documento gravado pelo formulário sempre traz `registro` — `fixos` o
-   * carimba a partir do próprio `filtro` do bloco. Quem chega sem ele é seed e
-   * importação, que é justamente o dado que ninguém conferiu.
-   */
   window.CGT_TIPO_REGISTRO = function (d) {
     if (!d) return '';
     const r = String(d.registro == null ? '' : d.registro).trim().toLowerCase();
@@ -1341,12 +1213,6 @@
     return '';
   };
 
-  /**
-   * O documento cabe no filtro do bloco?
-   *
-   * Só `registro` passa pela inferência acima; qualquer outro campo é
-   * comparado como está. Quem chama sem filtro recebe `true`.
-   */
   window.CGT_BLOCO_CASA = function (d, filtro) {
     if (!filtro) return true;
     if (filtro.campo === 'registro') {

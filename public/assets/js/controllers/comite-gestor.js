@@ -1,14 +1,4 @@
-/**
- * comite-gestor.js — formulário público de indicação/atualização do Comitê
- * Gestor OU do Comitê Administrativo, em `/{rede}/comite-gestor`. Sem login.
- *
- * Os dois são papéis "de rede inteira" (ver gerirMembros.ts): quem os tem
- * enxerga e escreve dado de TODAS as IES da rede. Por isso este formulário
- * NÃO cadastra ninguém, para nenhum dos dois — sobe o documento, chama
- * `solicitarComiteGestor` com o papel escolhido, que grava uma solicitação
- * pendente e avisa o Comitê Administrativo. É ele quem confere e cadastra de
- * verdade, em Configurações → Membros da rede.
- */
+
 (function () {
   'use strict';
 
@@ -28,9 +18,6 @@
     { id: 'outro', label: 'Outro documento' },
   ];
 
-  // NENHUM PAPEL VEM PRE-ESCOLHIDO — mesma decisão de `membros-ui.js`: os
-  // dois decidem pela rede inteira, e nenhum pode entrar por descuido de
-  // quem preenche o formulário.
   const PAPEIS = [
     { id: 'comite_gestor', sigla: 'Comitê Gestor',
       desc: 'Governança da rede inteira: todas as instituições.' },
@@ -38,10 +25,6 @@
       desc: 'Cadastra membros e responde pela própria instituição.' },
   ];
 
-  // As duas funções que o Anexo III do edital exige por instituição — 1
-  // Pró-Reitoria de Pesquisa e Pós-Graduação + 1 responsável pelas Relações
-  // Internacionais. `outro` cobre quem não se encaixa nas duas (ex.: técnico
-  // designado, outra unidade).
   const CARGOS = [
     { id: 'pro_reitor_ppg', sigla: 'PRPG', nome: 'Pró-Reitoria de Pesquisa e Pós-Graduação',
       desc: 'Pró-Reitoria de Pesquisa e Pós-Graduação' },
@@ -54,13 +37,6 @@
   const MAX_BYTES = 10 * 1024 * 1024;
   const TIPOS_OK = /^(application\/pdf|image\/)/;
 
-
-  /**
-   * Nome do objeto no bucket. Sem o e-mail de quem envia — o mesmo motivo de
-   * `membros-ui.js`: o vínculo entre arquivo e pessoa fica no documento do
-   * Firestore, que é onde ele pertence, atrás da regra que só o Comitê
-   * Administrativo lê.
-   */
   function nomeDoArquivo(arquivo) {
     const ext = (/\.[a-z0-9]+$/i.exec(arquivo.name) || [''])[0].toLowerCase();
     return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + ext;
@@ -90,8 +66,6 @@
     const data = await res.json();
     return data.id;
   }
-
-  /* ---------- Telas ---------- */
 
   function pintar(html) { conteudo.innerHTML = html; }
 
@@ -135,16 +109,8 @@
       + TIPOS_DOC.map(t => '<option value="' + t.id + '">' + esc(t.label) + '</option>').join('');
   }
 
-  /**
-   * Grupo de cartões de rádio — usado para "Comitê" e para "Cargo". Cartão
-   * porque a escolha é pequena (2 ou 3 itens) e cada um merece ser lido
-   * antes de escolhido, ao contrário de um <select> que esconde as opções
-   * até o clique.
-   */
   function cartoesHTML(campo, opcoes, legenda) {
-    // <fieldset>/<legend>, não <div>/<p>: é o que associa a pergunta ao
-    // grupo de rádios para quem usa leitor de tela — o mesmo padrão que o
-    // fieldset do documento, logo abaixo, já usa.
+
     return '<fieldset class="cgp-escolha">'
       + '<legend class="cgp-escolha-legenda">' + esc(legenda) + '<span class="mb-req">*</span></legend>'
       + '<div class="cgp-cartoes" data-grupo="' + campo + '">'
@@ -161,37 +127,18 @@
     + '</fieldset>';
   }
 
-  /**
-   * "rede X" sem repetir a palavra quando o nome já a carrega — mesma regra
-   * de `comRede()` em `functions/src/lib/notificar.ts`, portada aqui para o
-   * título ler como frase ("Indicação para o Comitê da Rede GAIA"), e não
-   * como rótulo solto grudado em cima do título.
-   */
   function comRede(nome) {
     const limpo = String(nome || '').trim();
     if (!limpo) return 'rede';
     return /^redes?\b/i.test(limpo) ? limpo : ('rede ' + limpo);
   }
 
-  /**
-   * Mesma regra de `comRede()`, com "Rede" maiúsculo — para rótulo solto
-   * (marca do cabeçalho), não para o meio de uma frase. `redes/gaia.nome`
-   * é só "GAIA"; sem isso o cabeçalho leria "CAPES Global · GAIA" em vez
-   * de "CAPES Global · Rede GAIA".
-   */
   function nomeDeExibicao(nome) {
     const limpo = String(nome || '').trim();
     if (!limpo) return '';
     return /^redes?\b/i.test(limpo) ? limpo : ('Rede ' + limpo);
   }
 
-  /**
-   * Assina o formulário por quem responde por ele. `redes/{rede}` pode
-   * declarar `contato_nome`/`contato_email` próprios (ex.: "Rede GAIA" ·
-   * capesglobal.prpg@ufg.br) — sem eles, cai na Qaleph, que opera o sistema.
-   * O rodapé institucional (links legais, razão social) é outro, fixo no
-   * fim da página — ver `<footer class="lp-rodape">` em index.html.
-   */
   function rodapeHTML(rede) {
     const nomeContato = (rede && rede.contato_nome) || 'Qaleph Tecnologia';
     const emailContato = (rede && rede.contato_email) || 'global@qaleph.com';
@@ -202,9 +149,7 @@
   function telaFormulario(rede) {
     const nome = (rede && rede.nome) || REDE.toUpperCase();
     const descricao = rede && rede.descricao;
-    // O <h1> já está no fonte (index.html), para existir antes do JS; aqui
-    // ele só ganha o nome da rede. textContent, não innerHTML: `nome` vem do
-    // banco e não precisa de esc().
+
     const titulo = document.getElementById('cgp-titulo');
     if (titulo) titulo.textContent = 'Indicação para o Comitê da ' + comRede(nome);
     pintar(''
@@ -258,12 +203,6 @@
     ligarFormulario(nome);
   }
 
-  /**
-   * Marca visualmente o cartão escolhido em cada grupo — reforço via JS do
-   * que `:has(input:checked)` já faz em CSS, para o navegador sem suporte a
-   * `:has()` não deixar a escolha sem nenhum sinal visual (a marca nativa do
-   * rádio está escondida de propósito, ver `.cgp-cartao input` no CSS).
-   */
   function ligarCartoes(form) {
     form.querySelectorAll('.cgp-cartoes').forEach(grupo => {
       grupo.addEventListener('change', () => {
@@ -345,8 +284,6 @@
     });
   }
 
-  /* ---------- Barra institucional ---------- */
-
   const LOGOS = [
     { classe: 'cgp-l-gov', src: '/assets/img/Gov.br_logo.png', alt: 'gov.br' },
     { classe: 'cgp-l-capes', src: '/assets/img/logo-original-preta.svg', alt: 'CAPES' },
@@ -357,14 +294,6 @@
       alt: 'SRI: Secretaria de Relações Internacionais' },
   ];
 
-  /**
-   * Só monta a barra quando a rede é coordenada pela UFG — os cinco
-   * arquivos são de UMA universidade (o mesmo "logos: false" por padrão que
-   * `hero-widget.js` adotou depois de aprender isso da pior forma: antes
-   * disso, qualquer rede nova via a marca da UFG na própria porta de
-   * entrada). Aqui o dado que decide é o mesmo que a rede já declara —
-   * `ies_coordenadora` —, não um `if (REDE === 'gaia')` preso a um slug.
-   */
   function logosInstitucionaisHTML(rede) {
     const coordenadora = String((rede && rede.ies_coordenadora) || '').trim().toUpperCase();
     if (coordenadora !== 'UFG') return '';
@@ -380,12 +309,6 @@
     host.hidden = false;
   }
 
-  /**
-   * Troca "Qaleph Tecnologia" pelo nome da rede na marca do cabeçalho, e
-   * mostra o nome por extenso (`nome_completo`) numa linha abaixo, quando a
-   * rede declara um — mesma queda para o operador da plataforma que
-   * `rodapeHTML` já faz para `contato_nome`.
-   */
   function montarMarca(rede) {
     const nomeRede = nomeDeExibicao(rede && rede.nome) || 'Qaleph Tecnologia';
     const spanRede = document.getElementById('cgp-marca-rede');
@@ -399,13 +322,6 @@
     }
   }
 
-  /* ---------- Instituições da rede ----------
-   *
-   * Lista fechada: só existe arquivo local para as siglas abaixo. Uma rede
-   * que declare uma associada sem entrada aqui simplesmente não a mostra —
-   * a mesma queda silenciosa de `logosInstitucionaisHTML`, em vez de um
-   * <img> quebrado.
-   */
   const INSTITUICOES_LOGO = {
     UFG: '/assets/img/UFG_preto_1.svg',
     UFRRJ: '/assets/img/UFRRJ.png',
@@ -433,19 +349,6 @@
     coluna.hidden = false;
   }
 
-  /* ---------- Globo ----------
-   *
-   * O mesmo widget da porta de entrada (`hero-globo/hero-widget.js`), como
-   * companhia visual ao lado do formulário — não é rede-específico (o mapa é
-   * do mundo inteiro), então monta em qualquer rede, ao contrário da barra
-   * de logos. Sem áudio, vídeo, CTA nem a barra de logos dele: `mount()`
-   * simplesmente não desenha o que as opções desligam, então nada disso
-   * pesa no carregamento.
-   *
-   * Só em telas largas. Three.js + topojson + world.json são uns 700 KB
-   * pra quem está só tentando preencher um formulário — no celular isso não
-   * se paga, e o container fica `hidden` desde o HTML.
-   */
   const GLOBO_LARGURA_MINIMA = 960;
 
   async function montarGlobo() {
@@ -467,21 +370,16 @@
       });
       coluna.hidden = false;
     } catch (e) {
-      // Decorativo — sem ele o formulário continua inteiro. Só registra.
+
       console.warn('[CGT] globo não carregou:', e);
     }
   }
-
-  /* ---------- Início ---------- */
 
   async function iniciar() {
     if (!REDE) { telaSemRede(); return; }
 
     telaCarregando();
 
-    // Leitura pública do doc da rede — mesma regra que `gate.js` já usa em
-    // `redeExiste()` (`allow read: if true` em `redes/{rede}`), só que sem
-    // Auth nenhuma envolvida: aqui ninguém faz login.
     let rede = null;
     try {
       const res = await fetch(`/api/redes/${encodeURIComponent(REDE)}`);
@@ -495,7 +393,7 @@
     montarLogos(rede);
     montarInstituicoes(rede);
     telaFormulario(rede);
-    montarGlobo(); // decorativo, não bloqueia o formulário
+    montarGlobo();
   }
 
   if (document.readyState === 'loading') {

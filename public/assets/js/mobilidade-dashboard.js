@@ -1,8 +1,4 @@
-/* ============================================================
- * mobilidade-dashboard.js — Dashboard de Gestão de Fluxos e
- * Cotas de Mobilidade (IN/OUT) · Dimensão 5 (Mobilidade Acadêmica)
- * Edital CAPES-Global.edu
- * ============================================================ */
+
 (() => {
     'use strict';
 
@@ -57,8 +53,8 @@
         filtroFluxo: '',
         filtroContinente: '',
         filtroModalidade: '',
-        metricaFluxo: 'bolsas', // 'bolsas' | 'capes' | 'outras'
-        abaAtiva: -1, // Inicia recolhido por padrão (accordion colapsado)
+        metricaFluxo: 'bolsas',
+        abaAtiva: -1,
         inicializado: false,
         filtroAberto: false,
     };
@@ -83,8 +79,6 @@
         if (!isFinite(v)) return '0,0';
         return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
     }
-
-    /* ---------- Normalização ---------- */
 
     function normalizarMobilidade(d) {
         const cRaw = String(d.continente || '').trim().toUpperCase();
@@ -131,8 +125,6 @@
         });
     }
 
-    /* ---------- Filtragem ---------- */
-
     function obterDadosFiltrados() {
         const todasMob = (estado.diagnostico_mobilidade || []).map(normalizarMobilidade);
         const todosEditais = (estado.editais_internos || []).map(normalizarEdital);
@@ -167,8 +159,6 @@
             afastamentosFiltrados,
         };
     }
-
-    /* ---------- Inicialização de UI ---------- */
 
     function popularSelects() {
         const selIES = document.getElementById('mob-filtro-ies');
@@ -218,8 +208,6 @@
             });
         }
     }
-
-    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
 
     function contarFiltrosAtivos() {
         return [estado.filtroIES, estado.filtroFluxo, estado.filtroContinente, estado.filtroModalidade]
@@ -347,7 +335,7 @@
             navTabs.querySelectorAll('.ioc-tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const tabIdx = Number(btn.getAttribute('data-tab') || 0);
-                    // Alterna recolhimento (accordion): se clicou na aba aberta, fecha; caso contrário, abre
+
                     if (estado.abaAtiva === tabIdx) {
                         ativarAba(-1);
                     } else {
@@ -357,7 +345,6 @@
             });
         }
 
-        // Título do cabeçalho da seção com comportamento accordion
         const titWrap = document.getElementById('mob-tabs-tit-wrap');
         if (titWrap) {
             const toggleAccordion = () => {
@@ -376,7 +363,6 @@
             });
         }
 
-        // 1. Campo de busca fixo no cabeçalho da seção
         const buscaFixo = document.getElementById('mob-tb-busca');
         if (buscaFixo && !buscaFixo._ligado) {
             buscaFixo._ligado = true;
@@ -399,7 +385,6 @@
             });
         }
 
-        // 2. Exportar da aba ativa pelo cabeçalho fixo
         const menuExport = document.getElementById('mob-export-menu');
         if (menuExport && !menuExport._ligado) {
             menuExport._ligado = true;
@@ -421,7 +406,6 @@
             });
         }
 
-        // 3. Cadastrar pelo cabeçalho fixo (abre diretamente em Modal de Diálogo)
         const menuCad = document.getElementById('mob-cad-menu');
         if (menuCad && !menuCad._ligado) {
             menuCad._ligado = true;
@@ -448,7 +432,6 @@
             });
         }
 
-        // Fecha menus popup ao clicar fora
         if (!document._mobMenusLigados) {
             document._mobMenusLigados = true;
             document.addEventListener('click', (e) => {
@@ -463,8 +446,6 @@
             });
         }
     }
-
-    /* ---------- Barra de Filtros: Status e Chips ---------- */
 
     function renderBarraFiltrosStatus(recorte) {
         const chipsHost = document.getElementById('mob-chips-ativos');
@@ -533,15 +514,13 @@
         }
     }
 
-    /* ---------- 1ª Linha (Esquerda): Gráfico de Barras — Mobilidade OUT vs IN por IES ---------- */
-
     function renderGraficoFluxoIES(recorte) {
         const host = document.getElementById('mob-chart-fluxo-ies');
         const badge = document.getElementById('mob-badge-fluxo-ies');
         const legHost = document.getElementById('mob-legenda-ies');
         if (!host) return;
 
-        const metrica = estado.metricaFluxo; // 'bolsas' | 'capes' | 'outras'
+        const metrica = estado.metricaFluxo;
         const linhas = IES_ORDEM.map(sigla => {
             const docsIES = recorte.mobFiltradas.filter(d => d.instituicao_id === sigla);
             const outDocs = docsIES.filter(d => d.tipo_fluxo === 'OUT');
@@ -577,7 +556,6 @@
             badge.innerHTML = 'Total: <strong>' + fmtInt(somaTotal) + ' bolsas</strong>';
         }
 
-        // Escala proporcional com base na raiz quadrada suave para que IES de pequeno porte sejam visíveis
         const maxSqrt = Math.max(1, ...linhas.map(l => Math.sqrt(l.total)));
 
         host.innerHTML = ''
@@ -639,14 +617,11 @@
         }
     }
 
-    /* ---------- 1ª Linha (Direita): Lista Completa — Distribuição por Modalidade de Bolsa (OUT / IN) ---------- */
-
     function renderGraficoModalidades(recorte) {
         const host = document.getElementById('mob-chart-modalidades');
         const badge = document.getElementById('mob-badge-modalidades');
         if (!host) return;
 
-        // Modalidades padronizadas do Edital 13/2025 CAPES-Global.Edu
         const NORM_OUT = [
             'Doutorado Sanduíche',
             'Professor Visitante Júnior',
@@ -661,7 +636,6 @@
             'Jovem Talento (exp. exterior)',
         ];
 
-        // Mapeador de normalização para o Edital CAPES
         function classificarModalidade(rawNome, fluxo) {
             const n = String(rawNome || '').trim();
             const nLower = n.toLowerCase();
@@ -691,7 +665,7 @@
                     return { padrao: 'Professor Visitante Sênior', edital: true };
                 }
                 if (nLower.includes('visitante') || nLower.includes('pve')) {
-                    // Sem subdivisão explícita de senioridade na base legada: mapeia para Sênior / Júnior proporcionalmente ou Júnior por padrão
+
                     return { padrao: 'Professor Visitante Sênior', edital: true };
                 }
                 if (nLower.includes('capacitação') || nLower.includes('capacitacao')) {
@@ -731,7 +705,6 @@
             }
         });
 
-        // Garantir exibição de todas as modalidades padrão do Edital, ordenadas pelo catálogo oficial
         const outItens = NORM_OUT.map(nome => ({
             nome,
             total: outNormMap.get(nome) || 0,
@@ -781,7 +754,6 @@
 
         let html = '<div class="mob-mod-clean-list">';
 
-        // Grupo 1: BOLSAS NO EXTERIOR (OUT)
         html += '<div class="mob-mod-group">'
               + '<div class="mob-mod-group-header">'
                 + '<span class="mob-mod-group-title">BOLSAS NO EXTERIOR (OUT)</span>'
@@ -789,7 +761,6 @@
               + outItens.map(renderItem).join('')
             + '</div>';
 
-        // Grupo 2: BOLSAS NO BRASIL (IN)
         html += '<div class="mob-mod-group">'
               + '<div class="mob-mod-group-header">'
                 + '<span class="mob-mod-group-title">BOLSAS NO BRASIL (IN)</span>'
@@ -797,7 +768,6 @@
               + inItens.map(renderItem).join('')
             + '</div>';
 
-        // Grupo 3: Outras Modalidades (Linha de Base) - caso existam
         if (legadoItens.length > 0) {
             html += '<div class="mob-mod-group mob-mod-group-legado">'
                   + '<div class="mob-mod-group-header">'
@@ -829,8 +799,6 @@
             });
         });
     }
-
-    /* ---------- 2ª Linha (Esquerda): Gráfico de Barras Horizontais — Distribuição Geográfica por Continente/Bloco ---------- */
 
     function renderGraficoRegioes(recorte) {
         const host = document.getElementById('mob-chart-regioes');
@@ -914,8 +882,6 @@
         });
     }
 
-    /* ---------- 2ª Linha (Direita): Card sintético de Acompanhamento da Execução (2026+) ---------- */
-
     function renderCardExecucao(recorte) {
         const host = document.getElementById('mob-chart-execucao');
         const badge = document.getElementById('mob-badge-execucao');
@@ -925,12 +891,10 @@
         const totalInscritos = recorte.editaisFiltrados.reduce((s, ed) => s + (ed.inscritos || 0), 0);
         const bolsasEmAndamento = recorte.afastamentosFiltrados.length;
 
-        // Meta anual contratual de mobilidades da dimensão 5
         const metaAnualMobilidade = 50;
         const cotasEmProcesso = totalVagasEditais;
         const progressoCotasPct = Math.min(100, Math.round((cotasEmProcesso / metaAnualMobilidade) * 100));
 
-        // Orçamento estimado executado da rubrica bolsas
         const orcBolsas2026 = (estado.orcamento || [])
             .filter(o => o.rubrica === 'bolsas' && String(o.exercicio) === '2026')
             .reduce((s, o) => s + Number(o.aprovado || 0), 0);
@@ -939,7 +903,6 @@
             badge.textContent = cotasEmProcesso + ' de ' + metaAnualMobilidade + ' cotas ativadas';
         }
 
-        // Determinação semântica da cor da badge da meta
         const badgeMetaClasse = progressoCotasPct >= 100
             ? 'tb-ok'
             : (progressoCotasPct > 0 ? 'tb-alerta' : 'tb-neutro');
@@ -950,7 +913,7 @@
 
         host.innerHTML = ''
             + '<div class="mob-exec-kpi-grid">'
-              // 1. Bloco 1: COTAS EM SELEÇÃO
+
               + '<div class="mob-exec-kpi-card" tabindex="0">'
                 + '<div class="mob-exec-kpi-top">'
                   + '<span class="mob-exec-kpi-label">COTAS EM SELEÇÃO</span>'
@@ -972,7 +935,6 @@
                 + '</div>'
               + '</div>'
 
-              // 2. Bloco 2: DEMANDA SELETIVA
               + '<div class="mob-exec-kpi-card" tabindex="0">'
                 + '<div class="mob-exec-kpi-top">'
                   + '<span class="mob-exec-kpi-label">DEMANDA SELETIVA</span>'
@@ -994,7 +956,6 @@
                 + '</div>'
               + '</div>'
 
-              // 3. Bloco 3: RUBRICA BOLSAS CAPES
               + '<div class="mob-exec-kpi-card" tabindex="0">'
                 + '<div class="mob-exec-kpi-top">'
                   + '<span class="mob-exec-kpi-label">RUBRICA BOLSAS CAPES</span>'
@@ -1014,8 +975,6 @@
               + '</div>'
             + '</div>';
     }
-
-    /* ---------- 4ª Seção: Abas e Sincronização com CGT_TABELA ---------- */
 
     function atualizarTabelasAbas(recorte) {
         const c0 = document.getElementById('mob-tab-count-0');
@@ -1056,8 +1015,6 @@
         renderCardExecucao(recorte);
         atualizarTabelasAbas(recorte);
     }
-
-    /* ---------- API Pública chamada por dimensao.js ---------- */
 
     window.CGT_MOB_ABA_ATIVA = function () {
         return (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;

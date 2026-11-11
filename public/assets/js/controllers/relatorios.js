@@ -1,42 +1,14 @@
-/* ============================================================
- * relatorios.js — Relatórios (CAPES Global · teste)
- *
- * Módulo novo: não é porte de mock nenhum. Existe porque as peças que a rede
- * deve à CAPES (Edital 13/2025, itens 27.3 e 27.4; Portaria 08/2018) não
- * tinham onde ser acompanhadas, e porque são elas que dizem quais dos 686
- * campos do schema importam primeiro.
- *
- * Uma peça = um período. `relatorio_anual` de 2026 é uma linha; o de 2028 é
- * outra. A estrutura é herdada: a avaliação final traz as seções do relatório
- * anual e da intermediária, marcadas com `herdada_de` — quem define isso é
- * RELATORIOS.md, e o catálogo aqui é gerado dele.
- *
- * Três números por linha, e o terceiro é o que faz a tela valer:
- *   prazo        calculado sobre a vigência (termos / redes / painel)
- *   completude   campos distintos preenchidos sobre campos exigidos
- *   o que falta  a lista, com link para o módulo onde se preenche
- *
- * Somente leitura. Gerar arquivo não escreve nada no Firestore; a trilha das
- * entregas mora em `relatorios`, e quem a preenche é a tela de cadastro.
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, carregarDoc, configRede, esc, carregando } = window.CGT;
     const CATALOGO = window.CGT_RELATORIOS || [];
 
-    /* ---------- Presentacional ---------- */
-
-    // Coleções que são documento único — `carregar()` devolveria lista vazia.
     const DOC_UNICO = { painel: 'config', diagnostico_swot: 'rede' };
 
-    // Onde se preenche cada coleção. Coleção sem tela ainda é o caso mais
-    // comum (20 das 38), e dizer isso é mais honesto que um link quebrado.
     const MODULO = {
-        // Caminho relativo a /{base}/relatorios/. A sidebar passou a ser
-        // organizada pelas 7 dimensões do Anexo III, então "onde preencher"
-        // aponta para a dimensão a que a coleção pertence — e não mais para
-        // um módulo por coleção.
+
         governanca: '../dimensoes/governanca/',
         plano_acao_pei: '../dimensoes/governanca/',
         riscos: '../dimensoes/governanca/',
@@ -80,36 +52,9 @@
         'instrumento de repasse': 'Repasse',
     };
 
-    /* ---------- Quem vê o quê ----------
-     *
-     * A tela tem duas metades, e quase ninguém vê as duas.
-     *
-     *   peças    as oito peças que a Rede entrega à CAPES. Leitura de 38
-     *            coleções, quase todas de escrita administrativa: para um
-     *            coordenador a tela inteira voltaria vazia, e não por estar
-     *            vazia — `firestore.rules` apara por tema e por projeto, e
-     *            nenhuma dessas coleções carrega um ou outro.
-     *
-     *   pedidos  o dossiê dos pedidos que a pessoa fez. Existe porque era a
-     *            peça que faltava: o pedido só vivia dentro do painel lateral
-     *            de `capes-pedidos`, que fecha junto com a aba.
-     *
-     * As listas espelham `QUEM_PRESTA_CONTAS` e `QUEM_PEDE` em `nav.js`, e
-     * precisam continuar espelhando: a barra decide se o item aparece, e esta
-     * tela decide o que ele abre. Divergirem produz o pior par possível — item
-     * no menu que leva a uma tela em branco, ou tela útil sem porta.
-     */
     const QUEM_PRESTA_CONTAS = ['comite_administrativo', 'comite_gestor'];
     const QUEM_PEDE = ['comite_gestor', 'coord_tema', 'coord_projeto'];
 
-    /**
-     * Sem sessão devolve `true`, como todo o resto do módulo faz.
-     *
-     * Não é concessão de acesso: a regra do Firestore nega de qualquer jeito, e
-     * quem chegou aqui sem vínculo já foi parado pelo gate. É só para o
-     * servidor local, onde não há login, continuar mostrando a tela que sempre
-     * mostrou em vez de abrir num aviso.
-     */
     function prestaContas(s) {
         return !s || s.plataforma || QUEM_PRESTA_CONTAS.indexOf(s.papel) >= 0;
     }
@@ -118,43 +63,29 @@
         return !!s && !s.plataforma && QUEM_PEDE.indexOf(s.papel) >= 0;
     }
 
-    /* ---------- Estado ---------- */
     const estado = {
-        dados: {},          // colecao -> array de documentos
+        dados: {},
         rede: null,
-        vigencia: null,     // { inicio: Date, fim: Date, origem: string } | null
+        vigencia: null,
         linhas: [],
         expandida: null,
-        abaAtiva: 0,        // 0: Marcos da Rede (CAPES), 1: Projetos e Repasse
+        abaAtiva: 0,
         pecaEmPrevia: null,
         filtros: { nivel: '', situacao: '' },
         carregado: false,
-        sessao: null,       // vinculo resolvido pelo gate
-        pedidos: [],        // os MEUS, do mais antigo para o mais recente
-        projetos: [],       // para traduzir `projeto_id` no nome do projeto
+        sessao: null,
+        pedidos: [],
+        projetos: [],
         pedidosCarregados: false,
     };
 
-    /* ---------- Datas ---------- */
-
-    /**
-     * 'AAAA-MM-DD' ou 'AAAA-MM' -> Date (UTC, para não deslizar um dia).
-     *
-     * `fim: true` muda o que o mês sem dia significa: o ÚLTIMO dia dele, e não
-     * o primeiro. Mês sem dia numa data de encerramento é o mês inteiro — ler
-     * '2028-02' como 01/02 corta 28 dias de vigência. É a mesma regra de
-     * `normalizarVigencia` no servidor (cronogramaRelatorios.ts), e as duas
-     * pontas precisam concordar: era o mesmo dado significando dois meses
-     * diferentes conforme a tela que o lia.
-     */
     function paraData(v, fim) {
         if (!v) return null;
         if (v && typeof v.toDate === 'function') return v.toDate();
         const s = String(v).trim();
         const m = s.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
         if (!m) return null;
-        // Dia 0 do mês SEGUINTE é o último dia deste — o próprio Date resolve
-        // fevereiro e ano bissexto.
+
         const d = m[3]
             ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
             : (fim ? new Date(Date.UTC(+m[1], +m[2], 0))
@@ -178,11 +109,6 @@
         return d ? d.toISOString().slice(0, 10) : '';
     }
 
-    /**
-     * Formata a partir das partes UTC. `CGT.fmtData` faz `new Date(iso)` e
-     * imprime no fuso local — em UTC-3 isso mostra 13/04 para uma data que é
-     * 14/04, e prazo exibido um dia antes do real não é detalhe.
-     */
     function fmtDataBR(d) {
         if (!d) return '—';
         const p = n => String(n).padStart(2, '0');
@@ -194,14 +120,6 @@
         return Math.round((d.getTime() - Date.now()) / 86400000);
     }
 
-    /* ---------- Vigência ---------- */
-
-    /**
-     * A vigência da rede é o marco de todos os prazos. Três fontes, nesta
-     * ordem: o termo de outorga (o documento que de fato inicia a contagem),
-     * o contrato da rede, e o cabeçalho do painel. Sem nenhuma, a tela mostra
-     * as peças sem prazo e diz o que preencher — melhor que inventar data.
-     */
     function resolverVigencia() {
         const termos = estado.dados.termos || [];
         const outorga = termos.find(t => t.tipo === 'outorga_rede')
@@ -230,9 +148,6 @@
         return null;
     }
 
-    /* ---------- Períodos: uma peça = um período ---------- */
-
-    /** Fim do enésimo ano de vigência (ano 1 = um ano após o início). */
     function fimDoAno(n) {
         const v = estado.vigencia;
         return v && v.inicio ? somaDias(somaAnos(v.inicio, n), -1) : null;
@@ -279,8 +194,7 @@
                 }];
 
             case 'indicadores_evolucao':
-                // Contínuo por definição (item 27.4): não tem data-limite, tem
-                // atualização. O "prazo" aqui seria ficção.
+
                 return [{ rotulo: 'contínuo', ano: null, prazo: null,
                           motivo: 'entrega contínua — sem data-limite' }];
 
@@ -324,7 +238,7 @@
                             semPrazo('sem `repasses.vigencia`')));
                         return;
                     }
-                    // Um exercício por ano de vigência, prazo 60 dias depois.
+
                     for (let n = 1; somaAnos(ini, n - 1) < fim && n <= 10; n++) {
                         const fimAno = somaDias(somaAnos(ini, n), -1);
                         linhas.push({
@@ -364,8 +278,6 @@
         }
     }
 
-    /* ---------- Completude ---------- */
-
     function temConteudo(v) {
         if (v === null || v === undefined || v === '') return false;
         if (Array.isArray(v)) return v.length > 0;
@@ -376,13 +288,6 @@
         return true;
     }
 
-    /**
-     * Resolve `indicadores[].meta_final` dentro de um documento: desce por
-     * `indicadores`, e se o segmento termina em `[]` basta um elemento do
-     * array atender.
-     * Objeto vazio e array vazio contam como não preenchido — o campo existir
-     * não é o que o relatório precisa.
-     */
     function preenchido(doc, caminho) {
         const partes = String(caminho).split('.');
 
@@ -404,14 +309,6 @@
         return desce(doc, 0);
     }
 
-    /**
-     * Um campo está atendido quando ao menos um documento da coleção o traz
-     * preenchido. Não é média: para gerar a peça o que importa é o dado
-     * existir; a conferência linha a linha é a própria peça.
-     *
-     * Memoizado: são ~1.000 pares (coleção, campo) e a resposta é recalculada
-     * a cada filtro. O cache morre junto com a carga dos dados.
-     */
     const memoCampo = new Map();
     function campoAtendido(colecao, campo) {
         const chave = colecao + '.' + campo;
@@ -431,7 +328,7 @@
         peca.secoes.forEach(sec => {
             sec.campos.forEach(campo => {
                 const chave = sec.colecao + '.' + campo;
-                if (vistos.has(chave)) return;     // mesmo campo em duas seções
+                if (vistos.has(chave)) return;
                 vistos.add(chave);
                 exigidos++;
                 const ok = campoAtendido(sec.colecao, campo);
@@ -454,8 +351,6 @@
         };
     }
 
-    /* ---------- Montagem das linhas ---------- */
-
     function situacaoDe(linha) {
         const dias = diasAte(linha.prazo);
         if (linha.entrega && ['enviado', 'aprovado', 'em_analise'].indexOf(linha.entrega.status) >= 0) {
@@ -474,7 +369,7 @@
         CATALOGO.forEach(peca => {
             const aval = avaliarPeca(peca);
             periodosDaPeca(peca).forEach(per => {
-                // A trilha da entrega, quando já existe, mora em `relatorios`.
+
                 const entrega = entregas.find(e =>
                     e.tipo === peca.id
                     && (per.ano == null || Number(e.ano_referencia) === per.ano)
@@ -494,8 +389,6 @@
         estado.linhas = linhas;
     }
 
-    /* ---------- Render ---------- */
-
     function passaFiltro(l) {
         const f = estado.filtros;
         if (estado.abaAtiva === 0) {
@@ -508,7 +401,6 @@
         return true;
     }
 
-    /** Uma linha da razão: rótulo, qualificador e número. */
     function linhaRazao(o) {
         return '<div class="rl-rz-linha' + (o.alerta ? ' rl-rz-alerta' : '') + '">'
             + '<span class="rl-rz-rot">'
@@ -520,8 +412,6 @@
     }
 
     const dias = (n) => n + (Math.abs(n) === 1 ? ' dia' : ' dias');
-
-    /* ---------- Comprovação de Entregas (Regra 25.3, Pendências e Documentos) ---------- */
 
     const DIAS_PARA_INICIAR = 60;
 
@@ -656,10 +546,6 @@
             + '<tbody>' + linhas + '</tbody></table></div>';
     }
 
-    // ── Modal de Documentos Comprobatórios ──────────────────────────────────
-
-    // Ordem dos campos no modal: col1 = escopo/tipo/obrigatorio_para/data_envio/ies,
-    // col2 = vinculo_id/etapa/prazo/status/arquivo — conforme layout de 2 colunas.
     const DOCS_ORDEM_MODAL = ['escopo', 'vinculo_id', 'tipo', 'etapa', 'obrigatorio_para', 'prazo', 'data_envio', 'status', 'ies', 'arquivo'];
 
     function abrirModalDocumento(doc, cadastro) {
@@ -671,7 +557,6 @@
         tit.textContent = doc ? 'Editar Documento Comprobatório' : 'Cadastrar Documento Comprobatório';
         corpo.innerHTML = '';
 
-        // Reordena campos conforme o layout de 2 colunas especificado.
         const campos = cadastro.campos ? [...cadastro.campos].sort((a, b) => {
             const ia = DOCS_ORDEM_MODAL.indexOf(a.nome);
             const ib = DOCS_ORDEM_MODAL.indexOf(b.nome);
@@ -698,7 +583,6 @@
             aoCancelar: () => fecharModalDocumento(),
         });
 
-        // Ajusta rótulos dos botões de ação do formulário para o contexto do modal
         const btnSalvar = corpo.querySelector('.mb-btn-primario[type="submit"]');
         if (btnSalvar) btnSalvar.textContent = doc ? 'Salvar alterações' : 'Salvar Documento';
 
@@ -715,7 +599,7 @@
         if (!overlay) return;
         overlay.classList.remove('active');
         document.body.style.overflow = '';
-        // limpa o formulário após a transição de saída
+
         setTimeout(() => {
             const corpo = document.getElementById('rl-modal-docs-corpo');
             if (corpo) corpo.innerHTML = '';
@@ -728,7 +612,6 @@
 
         const docs = estado.dados.documentos || [];
 
-        // Atualiza contador no cabeçalho do card
         const elContador = document.getElementById('rl-docs-contador');
         if (elContador) {
             elContador.textContent = docs.length === 1 ? '1 registro' : docs.length + ' registros';
@@ -758,13 +641,10 @@
                 },
             });
 
-            // Injeta botão no slot do cabeçalho do card, delegando ao botão gerado
-            // pelo CGT_TABELA para que a lógica do cadastro (escopo, fixos) seja
-            // resolvida pelo tabela.js e não duplicada aqui.
             const btnGerado = host.querySelector('[data-cadastro]');
             const slot = document.getElementById('rl-docs-btn-slot');
             if (slot && btnGerado) {
-                // Mantém apenas um botão no slot mesmo em re-renders
+
                 if (!slot.querySelector('.rl-btn-cad-docs')) {
                     const btn = document.createElement('button');
                     btn.type = 'button';
@@ -802,10 +682,6 @@
         }
     }
 
-    /**
-     * Dashboard de Compliance: atualiza o Cabeçalho Sintético de Progresso (38%),
-     * o Alerta do Próximo Marco Obrigatório, os contadores de abas e os alertas temporais.
-     */
     function renderKpis() {
         const sec = document.getElementById('rl-razao');
         const host = document.getElementById('rl-razao-linhas');
@@ -823,7 +699,6 @@
         const pct = exigidos.size
             ? Math.round(((exigidos.size - faltando.size) / exigidos.size) * 100) : 38;
 
-        // Atualizar Card de Progresso Global de Preenchimento (38%)
         const elPctBadge = document.getElementById('rl-global-pct-badge');
         const elBarra = document.getElementById('rl-global-barra');
         const elDetalheTexto = document.getElementById('rl-global-detalhe-texto');
@@ -834,7 +709,6 @@
             elDetalheTexto.innerHTML = '<strong>' + atendidosTotal + ' de ' + exigidos.size + '</strong> requisitos de dados atendidos';
         }
 
-        // Atualizar Card de Alerta do Próximo Marco Obrigatório
         const pecasRede = ls.filter(l => l.peca.nivel === 'rede');
         const proximoMarco = pecasRede.find(l => diasAte(l.prazo) !== null && diasAte(l.prazo) >= 0) || pecasRede[0];
         if (proximoMarco) {
@@ -851,7 +725,6 @@
             }
         }
 
-        // Atualizar Contadores das Abas
         const countMarcos = document.getElementById('rl-tab-count-0');
         const countProjetos = document.getElementById('rl-tab-count-1');
         const countComprovacao = document.getElementById('rl-tab-count-2');
@@ -863,7 +736,6 @@
         if (countProjetos) countProjetos.textContent = totalProjetos;
         if (countComprovacao) countComprovacao.textContent = totalComprovacao;
 
-        // Razão tradicional (só mostra se houver vencidos ou próximos de 60 dias)
         if (sec && host) {
             const rows = [];
             if (venc.length) {
@@ -1110,10 +982,7 @@
             const falta = c.faltando.length
                 ? '<div class="rl-faltando">' + c.faltando.map(f => '<span class="rl-chip-campo" title="' + esc(f) + '">' + esc(labelCampo(f)) + '</span>').join(' ') + '</div>'
                 : '<div class="rl-completo"><i class="fi fi-rr-check" aria-hidden="true"></i> ' + c.ok + '/' + c.total + ' — tudo preenchido</div>';
-            // O nome da coleção pelo que ela é, não pela chave. As chaves de
-            // CAMPO abaixo ficam como estão: ali elas são o endereço exato do
-            // que falta preencher, e não há rótulo humano para elas em lugar
-            // nenhum do sistema.
+
             linhas.push(''
                 + '<tr class="rl-det-linha">'
                   + '<td>' + esc(tituloDaColecao(colecao))
@@ -1138,8 +1007,7 @@
             + '<div class="rl-det-quando">' + esc(l.peca.quando) + '</div>'
           + '</div>'
           + nota + heranca
-          /* rl-det-corpo isola o scroll da sub-tabela: thead sticky funciona
-             dentro deste container, sem conflitar com a linha sticky principal. */
+
           + '<div class="rl-det-corpo">'
             + '<table class="rl-det-tabela">'
               + '<thead><tr><th>coleção</th><th>campos</th><th>o que falta</th><th>onde preencher</th></tr></thead>'
@@ -1198,8 +1066,6 @@
         renderKpis();
     }
 
-    /* ---------- Saídas ---------- */
-
     function nomeArquivo(l, ext) {
         const base = (l.peca.id + '-' + l.rotulo)
             .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -1207,7 +1073,6 @@
         return base + (l.ano ? '-' + l.ano : '') + '.' + ext;
     }
 
-    /** CSV da linha: o checklist campo a campo. É plano, então cabe em CSV. */
     function baixarChecklist(l) {
         const linhas = [['peça', 'seção', 'coleção', 'campo', 'preenchido', 'para quê']];
         const vistos = new Set();
@@ -1221,7 +1086,6 @@
         window.CGT_XLSX.baixarCsv(nomeArquivo(l, 'csv'), linhas);
     }
 
-    /** XLSX da linha: os dados, uma aba por coleção que a peça consome. */
     function baixarDados(l) {
         const abas = [];
         const resumo = [['peça', l.peca.titulo], ['período', l.rotulo],
@@ -1254,21 +1118,6 @@
         window.CGT_XLSX.baixar(nomeArquivo(l, 'xlsx'), abas);
     }
 
-    /* ---------- Vocabulário da peça impressa ----------
-     *
-     * A peça sai daqui para a CAPES, e saía com o nome da COLEÇÃO como título
-     * de cada bloco — `plano_acao_pei`, `producao_cientifica` — e com a chave
-     * de cada campo como cabeçalho de coluna. Num documento entregue, chave de
-     * banco não se lê como nome de coisa: se lê como página que não terminou
-     * de ser feita. E o bloco vazio era o pior deles, porque o título cru era
-     * a única coisa que sobrava nele.
-     *
-     * O catálogo (`relatorios-catalogo.js`) é GERADO e não carrega esses
-     * nomes; os títulos abaixo vêm dos cabeçalhos de SCHEMA.md, que é onde o
-     * nome de cada coleção está escrito por extenso. Coleção nova sem entrada
-     * aqui cai no rótulo derivado da chave — feio, mas legível, e nunca em
-     * branco.
-     */
     const TITULO_COLECAO = {
         afastamentos: 'Afastamentos',
         beneficiarios: 'Beneficiários',
@@ -1307,8 +1156,6 @@
         termos: 'Termos e instrumentos',
     };
 
-    /* Siglas que a regra geral estragaria: `ies_coordenadora` viraria "Ies
-     * coordenadora". São as do próprio domínio, e são poucas. */
     const SIGLAS = {
         ies: 'IES', ppg: 'PPG', ppgs: 'PPGs', pei: 'PEI', pdi: 'PDI',
         cnpj: 'CNPJ', idh: 'IDH', orcid: 'ORCID', doi: 'DOI', uf: 'UF',
@@ -1320,11 +1167,6 @@
         return TITULO_COLECAO[colecao] || rotuloDeCampo(colecao);
     }
 
-    /**
-     * Chave de campo virando cabeçalho de coluna. `data_envio` → "Data envio";
-     * `ies_coordenadora` → "IES coordenadora". O caminho com ponto ou `[]`
-     * (`ppgs[].nome`) fica com a última parte, que é o que a coluna mostra.
-     */
     function rotuloDeCampo(campo) {
         const ultima = String(campo).split('.').pop().replace(/\[\]$/, '');
         const partes = ultima.split('_').filter(Boolean);
@@ -1334,7 +1176,6 @@
         }).join(' ');
     }
 
-    /** Valor de um caminho, achatado para caber numa célula. */
     function valorPlano(doc, caminho) {
         const partes = String(caminho).split('.');
         let atual = doc;
@@ -1366,9 +1207,6 @@
         return String(v);
     }
 
-    /**
-     * Monta o HTML do Comprovante da Peça para prévia e impressão.
-     */
     function gerarHTMLComprovante(l) {
         const secoes = [];
         let atual = null;
@@ -1438,11 +1276,6 @@
         estado.pecaEmPrevia = null;
     }
 
-    /**
-     * PDF: monta a peça num container próprio e chama a impressão. O CSS de
-     * impressão esconde o resto da página. Sem biblioteca de PDF — o layout
-     * já existe, e "Salvar como PDF" na caixa de impressão resolve.
-     */
     function imprimirPeca(l) {
         const host = document.getElementById('rl-impressao');
         if (!host) return;
@@ -1452,8 +1285,6 @@
         window.print();
         setTimeout(() => document.body.classList.remove('rl-imprimindo'), 500);
     }
-
-    /* ---------- Saídas gerais ---------- */
 
     function baixarSituacaoGeral() {
         const linhas = [['peça', 'nível', 'período', 'ano', 'prazo', 'situação',
@@ -1501,42 +1332,12 @@
         window.CGT_XLSX.baixar('capes-global-base.xlsx', abas);
     }
 
-    /* ============================================================
-     * Meus pedidos
-     *
-     * A outra metade da tela. Não tem nada a ver com as peças acima — não
-     * compartilha catálogo, prazo, completude nem coleção — e por isso vive
-     * num bloco próprio, com prefixo `rp-` na marcação e no CSS.
-     *
-     * O que ela é: a saída do pedido para fora do sistema. Três formatos, e a
-     * escolha entre eles não é enfeite —
-     *
-     *   PDF de um       o que se anexa a um processo, a um pedido de
-     *                   reembolso, a uma resposta de auditoria. Um pedido, um
-     *                   arquivo, com a documentação inteira dele.
-     *   PDF de todos    o que se arquiva de uma vez, no fim do exercício ou
-     *                   quando o vínculo com a rede acaba. Vem com folha de
-     *                   rosto, porque quem recebe precisa saber se está
-     *                   completo sem contar à mão.
-     *   XLSX e CSV      o que se soma, filtra e cruza. O CSV é uma linha por
-     *                   pedido; o XLSX abre em seis abas, porque a conta, o
-     *                   formulário, os anexos e a trilha não cabem numa linha.
-     *
-     * A montagem do documento em si NÃO mora aqui: mora em
-     * `assets/pedido-dossie.js`, em funções puras, para que a mesma peça possa
-     * sair de dentro de Pedidos amanhã sem as duas telas discordarem sobre o
-     * que é "o pedido".
-     * ============================================================ */
-
-    /** Estados a partir dos quais o pedido virou dinheiro comprometido. */
     const PEDIDO_VALE = new Set([
         'aprovado', 'prest_pendente', 'prest_em_analise', 'prest_pendencia', 'prest_aprovada',
     ]);
 
-    /** Estados em que o pedido está parado na mesa do Comitê Administrativo. */
     const PEDIDO_NA_FILA = new Set(['enviado', 'em_analise']);
 
-    /** Tinta da etiqueta de situação. Presentacional, não é dado. */
     const TOM_SITUACAO = {
         enviado: 'rl-neutro', em_analise: 'rl-neutro',
         aprovado: 'rl-ok', prest_aprovada: 'rl-ok',
@@ -1545,12 +1346,10 @@
         prest_pendencia: 'rl-alerta',
     };
 
-    /** O dossiê. Ausente só se a tag do arquivo cair do HTML. */
     function dossie() {
         return window.CGT_PEDIDO_DOSSIE || null;
     }
 
-    /** O que o dossiê precisa saber que não está dentro do pedido. */
     function contexto() {
         const s = estado.sessao || {};
         return {
@@ -1560,21 +1359,6 @@
         };
     }
 
-    /**
-     * Os meus pedidos — e "meus" aqui é `criadoPor`, não o escopo da consulta.
-     *
-     * A regra já entrega ao Coord. de Projeto os pedidos do projeto dele, que
-     * inclui os dos colegas: um projeto tem mais de um coordenador ao longo da
-     * vigência, e o Comitê Gestor lê a rede inteira. Um relatório chamado
-     * "Meus pedidos" que trouxesse os dos outros seria uma declaração falsa
-     * com aparência de extrato.
-     *
-     * Rascunho fica de fora. Não é pedido: é um formulário guardado no meio,
-     * sem número, sem data de envio e sem nada a documentar — imprimir um
-     * daria um dossiê que parece pedido e não é. O rodapé da tabela diz isso
-     * em voz alta, senão quem tem três rascunhos abertos conta quatro pedidos
-     * na tela de Pedidos e três aqui, e conclui que o relatório perdeu um.
-     */
     function meusPedidos(lista) {
         const uid = (estado.sessao && estado.sessao.uid) || '';
         if (!uid) return [];
@@ -1587,8 +1371,6 @@
         if (!corpo) return;
         const D = dossie();
 
-        // Botão que não tem o que baixar nasce desligado e só liga quando há
-        // lista: clicar e não acontecer nada é indistinguível de defeito.
         habilitarBotoesPedidos(!!D && estado.pedidosCarregados && estado.pedidos.length > 0);
         renderKpisPedidos();
 
@@ -1644,8 +1426,7 @@
             if (el) el.textContent = v;
         };
         if (!D || !lista.length) {
-            // Antes de a carga responder, travessão: um "0" ali afirmaria que
-            // a pessoa não tem pedido nenhum, o que ainda não se sabe.
+
             const nada = estado.pedidosCarregados ? '0' : '—';
             por('rp-kpi-n', nada);
             por('rp-kpi-valor', estado.pedidosCarregados ? window.CGT.fmtMoeda(0) : '—');
@@ -1659,12 +1440,11 @@
             lista.reduce((s, p) => s + D.totalDoPedido(p), 0)));
         por('rp-kpi-aprovados', String(lista.filter(p => PEDIDO_VALE.has(String(p.status))).length));
         por('rp-kpi-fila', String(lista.filter(p => PEDIDO_NA_FILA.has(String(p.status))).length));
-        // A lista já vem ordenada por `criadoEm`: as pontas são o período.
+
         por('rp-kpi-periodo', D.dataCurta(lista[0].criadoEm) + ' – '
             + D.dataCurta(lista[lista.length - 1].criadoEm));
     }
 
-    /** Botão que não tem o que baixar fica desligado, e não some. */
     function habilitarBotoesPedidos(ligado) {
         ['rp-btn-pdf-todos', 'rp-btn-xlsx', 'rp-btn-csv'].forEach(id => {
             const el = document.getElementById(id);
@@ -1672,7 +1452,6 @@
         });
     }
 
-    /** O título da aba enquanto ele está emprestado à caixa de impressão. */
     let tituloDaAba = null;
     function devolverTitulo() {
         if (tituloDaAba === null) return;
@@ -1680,59 +1459,32 @@
         tituloDaAba = null;
     }
 
-    /**
-     * PDF sem biblioteca de PDF: monta o documento no container de impressão e
-     * chama a caixa do navegador, onde "Salvar como PDF" resolve. Mesmo
-     * mecanismo da peça da CAPES, logo acima — e mesmo motivo: o layout já
-     * existe em CSS, e uma biblioteca de PDF seria a terceira folha de estilo
-     * para o mesmo documento.
-     */
     function imprimirPedidos(lista) {
         const host = document.getElementById('rl-impressao');
         const D = dossie();
         if (!host || !D || !lista.length) return;
 
         const ctx = contexto();
-        // Folha de rosto só no lote: num pedido só ela repetiria, em página
-        // própria, o que o cabeçalho da página seguinte já diz.
+
         host.innerHTML = lista.length > 1
             ? D.capa(lista, ctx) + lista.map(p => D.html(p, ctx)).join('')
             : D.html(lista[0], ctx);
 
-        // O nome que "Salvar como PDF" sugere sai do `<title>` da página — e
-        // ele diz "Relatórios · CAPES Global · teste". Salvos assim, dez
-        // pedidos viram dez arquivos com o mesmo nome e um número entre
-        // parênteses atrás, o que derrota o objetivo de baixar um por pedido.
-        // Trocado durante a impressão e devolvido depois: uma aba que continua
-        // chamada como um arquivo é o defeito que isto não pode criar.
-        //
-        // `tituloDaAba` guarda o título ORIGINAL, e só a primeira troca o
-        // grava: uma segunda impressão antes de a primeira devolver — dois
-        // cliques rápidos, ou um navegador que não dispara `afterprint` —
-        // salvaria como "original" o nome de arquivo da anterior, e a aba
-        // ficaria chamada assim para sempre.
         if (tituloDaAba === null) tituloDaAba = document.title;
         const nome = lista.length > 1 ? nomePedidos('pdf') : D.nomeArquivo(lista[0], 'pdf');
         document.title = nome.replace(/\.pdf$/, '');
         if (window.addEventListener) {
             window.addEventListener('afterprint', devolverTitulo, { once: true });
         }
-        // Rede de segurança para o navegador que não dispara `afterprint`.
+
         setTimeout(devolverTitulo, 3000);
 
         document.body.classList.add('rl-imprimindo');
         window.print();
-        // Não limpa o conteúdo no `afterprint`: o usuário pode cancelar e
-        // reimprimir, e remontar o lote inteiro a cada tentativa seria caro.
+
         setTimeout(() => document.body.classList.remove('rl-imprimindo'), 500);
     }
 
-    /**
-     * Nome do arquivo de planilha.
-     *
-     * Leva a rede e o dia. Quem baixa isto todo mês acaba com doze arquivos na
-     * mesma pasta, e `pedidos.xlsx (3)` não diz qual é de quando.
-     */
     function nomePedidos(ext) {
         const rede = (window.CGT.REDE || 'rede').toLowerCase().replace(/[^a-z0-9]+/g, '-');
         return 'meus-pedidos-' + rede + '-' + iso(new Date()) + '.' + ext;
@@ -1775,9 +1527,7 @@
 
     async function carregarPedidos() {
         const D = dossie();
-        // `projetos` está na faixa da rede — todo membro lê. `pedidos` vem
-        // aparado pela regra (o projeto do coordenador, o tema, ou a rede
-        // inteira para o Comitê Gestor); `meusPedidos` aperta até o autor.
+
         const [rede, projetos, pedidos] = await Promise.all([
             redeUmaVez(),
             carregar('projetos').catch(() => []),
@@ -1789,8 +1539,6 @@
         estado.pedidos = D ? D.ordenar(meus) : meus;
         estado.pedidosCarregados = true;
     }
-
-    /* ---------- Eventos ---------- */
 
     function ligarEventos() {
         const corpo = document.getElementById('rl-tabela-body');
@@ -1824,7 +1572,6 @@
             });
         }
 
-        // Alternância de Abas
         const tab0 = document.getElementById('rl-tab-btn-0');
         const tab1 = document.getElementById('rl-tab-btn-1');
         const tab2 = document.getElementById('rl-tab-btn-2');
@@ -1844,7 +1591,6 @@
         if (tab1) tab1.addEventListener('click', () => ativarAba(1));
         if (tab2) tab2.addEventListener('click', () => ativarAba(2));
 
-        // Botão de atalho para focar no próximo marco obrigatório
         const btnFocar = document.getElementById('rl-marco-btn-focar');
         if (btnFocar) {
             btnFocar.addEventListener('click', () => {
@@ -1860,7 +1606,6 @@
             });
         }
 
-        // Eventos do Modal de Documentos Comprobatórios
         const btnFecharDocs = document.getElementById('rl-modal-docs-btn-fechar');
         const modalDocs = document.getElementById('rl-modal-docs');
         if (btnFecharDocs) btnFecharDocs.addEventListener('click', fecharModalDocumento);
@@ -1875,7 +1620,6 @@
             }
         });
 
-        // Eventos do Modal de Prévia
         const btnFecharPrevia = document.getElementById('rl-modal-btn-fechar');
         const btnFecharPreviaRodape = document.getElementById('rl-modal-btn-fechar-rodape');
         const btnImprimirPrevia = document.getElementById('rl-modal-btn-imprimir');
@@ -1899,7 +1643,6 @@
         const fs = document.getElementById('filtro-situacao');
         if (fs) fs.addEventListener('change', e => { estado.filtros.situacao = e.target.value; render(); });
 
-        // Menu de Exportações Gerais no cabeçalho
         let wrapExport = document.getElementById('rl-topbar-export');
         if (!wrapExport) {
             const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
@@ -1941,27 +1684,16 @@
         liga('btn-base', baixarBaseCompleta);
     }
 
-    /* ---------- Carga ---------- */
-
-    /**
-     * O documento da rede, lido uma vez só.
-     *
-     * As duas metades da tela precisam dele — as peças para a vigência, o
-     * dossiê para o nome da rede no cabeçalho impresso — e para o Comitê
-     * Gestor, que vê as duas, elas carregam em paralelo. Sem esta memória
-     * seriam duas leituras do mesmo documento na mesma carga.
-     */
     let redePronta = null;
     function redeUmaVez() {
         if (!redePronta) redePronta = configRede().catch(() => null);
         return redePronta;
     }
 
-    /** Todas as coleções que alguma peça consome, sem repetir. */
     function colecoesNecessarias() {
         const s = new Set(['relatorios', 'termos', 'documentos', 'reunioes', 'projetos', 'repasses', 'painel']);
         CATALOGO.forEach(p => p.secoes.forEach(sec => s.add(sec.colecao)));
-        s.delete('redes');      // vem de configRede(), não é coleção da rede
+        s.delete('redes');
         return [...s];
     }
 
@@ -1982,14 +1714,12 @@
         memoCampo.clear();
         estado.rede = rede;
         nomes.forEach((n, i) => { estado.dados[n] = resultados[i] || []; });
-        // `redes` é documento, não coleção: entra como lista de um para que a
-        // avaliação de campo funcione igual para todas.
+
         estado.dados.redes = rede ? [rede] : [];
         estado.vigencia = resolverVigencia();
         estado.carregado = true;
     }
 
-    /** Mostra ou esconde uma das metades. As duas nascem escondidas no HTML. */
     function mostrar(id, sim) {
         const el = document.getElementById(id);
         if (el) el.hidden = !sim;
@@ -2018,14 +1748,6 @@
         renderPedidos();
     }
 
-    /**
-     * Uma tela para quem não tem nenhuma das duas metades.
-     *
-     * Nenhum papel do menu cai aqui — `nav.js` só põe Relatórios na barra de
-     * quem presta contas ou de quem pede. Cai quem digitou o endereço, ou quem
-     * chegou por um link antigo com um vínculo que mudou desde então. Uma tela
-     * em branco faria essa pessoa concluir que o sistema perdeu os dados dela.
-     */
     function semMetade() {
         const main = document.querySelector('.rl-main');
         if (!main) return;
@@ -2045,9 +1767,6 @@
         ligarEventos();
         ligarEventosPedidos();
 
-        // O vínculo ANTES de qualquer leitura, e não depois: é ele que decide
-        // quais das 38 coleções vale a pena pedir. Sem isso, um coordenador
-        // dispararia 38 consultas para receber 38 negativas da regra.
         estado.sessao = window.CGT_GATE
             ? await window.CGT_GATE.pronta.catch(() => null)
             : null;
@@ -2062,8 +1781,6 @@
             return;
         }
 
-        // Em paralelo, para o Comitê Gestor: as 38 coleções das peças levam
-        // segundos, e a lista de pedidos dele não tem por que esperar por elas.
         await Promise.all([
             pecas ? iniciarPecas() : null,
             pedidos ? iniciarPedidos() : null,

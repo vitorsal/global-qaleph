@@ -20,18 +20,18 @@ O sistema opera 100% conteinerizado em Docker com 3 serviços desacoplados:
          ▼
 ┌──────────────────┐      ┌─────────────────────────────┐
 │  FastAPI (App)   │ ───► │  PostgreSQL 17              │
-│  (Porta 8000)    │      │  - Tabelas relacionais      │
+│  (Porta 8000)    │      │  - 36 tabelas relacionais   │
 └────────┬─────────┘      │  - Coleções em JSONB        │
          │                └─────────────────────────────┘
          ▼
 ┌──────────────────┐
-│   APScheduler    │ ───► Coletores automáticos (OpenAlex, Scopus, PTAX, ORCID)
+│   APScheduler    │ ───► Coletores (OpenAlex, ORCID, PTAX, ROR, Sucupira)
 └──────────────────┘
 ```
 
-- **Multi-inquilino por `rede_id`**: isolamento lógico por `rede_id` em todas as tabelas; o primeiro segmento da URL identifica o cliente: `/{rede}/{modulo}`.
+- **Multi-inquilino por `rede_id`**: isolamento lógico em todas as tabelas; o primeiro segmento da URL identifica o cliente: `/{rede}/{modulo}`.
 - **Autenticação**: Google OAuth 2.0 via Google Identity Services + sessão JWT própria emitida pelo FastAPI.
-- **Migrações**: Alembic com `upgrade head` automático no startup.
+- **Migrações**: Alembic com `upgrade head` automático no startup. Migration inicial `c0ffee0001ab` cria o schema completo.
 
 ---
 
@@ -39,7 +39,7 @@ O sistema opera 100% conteinerizado em Docker com 3 serviços desacoplados:
 
 | Camada | Tecnologia |
 |---|---|
-| Backend | Python 3.12, FastAPI, Uvicorn, SQLAlchemy 2.0, Psycopg 3, APScheduler |
+| Backend | Python 3.12, FastAPI, Uvicorn, SQLAlchemy 2.0, Psycopg 3, Alembic, APScheduler |
 | Banco | PostgreSQL 17 (Alpine) |
 | Proxy | Nginx Alpine |
 | Frontend | Vanilla JS ES Modules, HTML5, CSS3 — MPA estática, sem build step |
@@ -87,11 +87,14 @@ docker compose up --build -d
 docker compose ps   # todos devem estar Up / healthy
 ```
 
+O banco é inicializado automaticamente:
+1. `docker/init-db.sql` instala as extensões PostgreSQL e insere a rede `demo`
+2. O FastAPI executa `alembic upgrade head` no startup e cria todas as tabelas
+
 ### URLs principais
 
 | URL | Descrição |
 |---|---|
-| `http://localhost/redes/` | Landing page |
 | `http://localhost/gaia/painel/` | Painel executivo (Radar D1-D7 + Orçamento) |
 | `http://localhost/gaia/plano-acao/` | Plano de ação (4 KPIs CAPES) |
 | `http://localhost/gaia/orcamento/` | Execução financeira + Central de Pedidos |
@@ -110,60 +113,91 @@ docker compose logs -f app   # logs do backend em tempo real
 docker exec qaleph_app pytest tests/ -v
 ```
 
+### Migrações de schema
+
+```bash
+# Gerar migration a partir de mudanças nos models
+alembic revision --autogenerate -m "descricao"
+
+# Aplicar migrações pendentes
+make migrate
+
+# Ver revisão atual do banco
+make migrate-status
+```
+
 ---
 
 ## 5. Estrutura de diretórios
 
 ```
-capes-global/
-├── app/                        # Backend Python (FastAPI + Clean Architecture)
-│   ├── main.py                 # Ponto de entrada Uvicorn; lifespan faz upgrade Alembic
-│   ├── core/                   # Configuração, banco e segurança
-│   │   ├── config.py           # Pydantic Settings
-│   │   ├── database.py         # SessionLocal, engine, get_db()
-│   │   └── security.py        # JWT, hashing, injeção de rede_id
-│   ├── db/migrations/          # Revisões Alembic versionadas
-│   ├── models/                 # SQLAlchemy: ColecaoDocumento, Usuario, Rede, etc.
-│   ├── schemas/                # Pydantic v2: DTOs de request e response
-│   ├── services/               # Regras de negócio por domínio
-│   ├── routers/                # APIRouters por domínio (auth, governanca, cooperacao, etc.)
-│   ├── tasks/                  # Monitoramento proativo de prazos
-│   ├── templates/              # Templates de e-mail HTML
-│   └── jobs/                   # Coletores e agendador APScheduler
+global/
+├── app/                            # Backend Python (FastAPI + Clean Architecture)
+│   ├── main.py                     # Ponto de entrada Uvicorn; lifespan faz upgrade Alembic
+│   ├── core/
+│   │   ├── config.py               # Pydantic Settings
+│   │   ├── database.py             # SessionLocal, engine, get_db()
+│   │   ├── events.py               # Dispatcher de lifecycle hooks
+│   │   └── security.py             # JWT, hashing, injeção de rede_id
+│   ├── db/migrations/
+│   │   └── versions/
+│   │       └── c0ffee0001ab_initial_schema.py   # Schema completo (36 tabelas)
+│   ├── models/                     # SQLAlchemy por domínio
+│   │   ├── arquivo.py, base.py, casa.py, cooperacao.py
+│   │   ├── curriculo.py, governanca.py, impacto.py
+│   │   ├── indicadores.py, mobilidade.py, orcamento.py
+│   │   └── producao.py, rede.py, relatorios.py, usuario.py
+│   ├── schemas/                    # Pydantic v2 — DTOs de request/response
+│   ├── services/                   # Regras de negócio por domínio
+│   │   └── hooks/                  # Event hooks pós-escrita (pedido, membro, etc.)
+│   ├── routers/                    # APIRouters por domínio
+│   │   └── auth, governanca, cooperacao, curriculo, casa,
+│   │       mobilidade, producoes, impacto, indicadores,
+│   │       orcamento, relatorios, membros, redes, uploads, ...
+│   └── tasks/                      # Background jobs (APScheduler)
 │       ├── scheduler.py
-│       ├── diario.py
-│       ├── lib/                # contexto_db, coletor, web, receitas
-│       └── coletores/          # OpenAlex, Scopus, PTAX, ORCID, ROR, PPGs
+│       ├── cron/                   # Jobs diários: prazos, contratos, bolsas, resumos
+│       ├── coletores/              # OpenAlex, ORCID, PTAX, ROR, Sucupira
+│       ├── lib/                    # contexto_db, coletor, web, receitas
+│       └── monitoring/             # monitoramento_prazos.py
 │
-├── docs/specs/                 # Especificações técnicas e normativas
-│   ├── README.md               # Índice das specs
-│   ├── ARQUITETURA.md          # C4 Model, diagramas e fluxo de requisições
-│   ├── ESPECIFICACAO.md        # Telas, rotas, estados de pedidos e coleções
-│   ├── SCHEMA.md               # Dicionário de dados (800+ campos)
-│   ├── RELATORIOS.md           # Peças de prestação de contas CAPES
-│   ├── ACESSIBILIDADE.md       # e-MAG 3.1 / WCAG 2.1 AA
-│   ├── FRONTEND_SCRIPTS.md     # Ordem canônica de scripts e dependências
-│   └── MULTI-REDE.md          # ADR: isolamento multi-inquilino por rede_id
+├── docs/specs/                     # Especificações técnicas e normativas
+│   ├── README.md                   # Índice das specs
+│   ├── ARQUITETURA.md              # C4 Model, diagramas e governança de banco
+│   ├── ESPECIFICACAO.md            # Telas, rotas, estados de pedidos e coleções
+│   ├── SCHEMA.md                   # Dicionário de dados (800+ campos)
+│   ├── RELATORIOS.md               # Peças de prestação de contas CAPES
+│   ├── ACESSIBILIDADE.md           # e-MAG 3.1 / WCAG 2.1 AA
+│   ├── FRONTEND_SCRIPTS.md         # Ordem canônica de scripts e dependências
+│   └── MULTI-REDE.md               # ADR: isolamento multi-inquilino por rede_id
 │
 ├── docker/
-│   ├── init-db.sql             # DDL inicial e alembic_version seed
-│   └── nginx.conf              # Proxy reverso e rewrites de SPA
+│   ├── init-db.sql                 # Bootstrap: extensões + seed demo + carimbo Alembic
+│   └── nginx.conf                  # Proxy reverso e rewrites de rota
 │
-├── public/                     # Frontend estático (MPA)
+├── public/                         # Frontend estático (MPA)
 │   ├── assets/
-│   │   ├── css/                # Estilos globais e por módulo
-│   │   ├── js/                 # Scripts globais (rotas, db, gate, nav, etc.)
-│   │   │   ├── controllers/    # Controladores por tela
-│   │   │   └── i18n/           # Dicionários PT/EN/ES
-│   │   ├── dados/              # Listas IBGE, moedas, TopoJSON
+│   │   ├── css/                    # Estilos globais e por módulo
+│   │   ├── js/                     # Scripts globais (rotas, db, gate, nav, etc.)
+│   │   │   ├── controllers/        # Controladores por tela
+│   │   │   └── i18n/               # Dicionários PT/EN/ES
+│   │   ├── dados/                  # Listas IBGE, moedas, TopoJSON
 │   │   └── img/
-│   ├── institucional/          # Páginas jurídicas e tutoriais
-│   └── redes/                  # Módulos da plataforma (uma pasta por tela)
+│   ├── institucional/              # Páginas jurídicas (privacidade, termos)
+│   └── redes/                      # Módulos da plataforma (uma pasta por tela)
 │
+├── tests/
+│   ├── unit/                       # Testes unitários Python (pytest)
+│   └── e2e/                        # Testes end-to-end Playwright
+│
+├── uploads/                        # Volume de arquivos enviados (apenas .gitkeep)
 ├── .env.example
 ├── .gitignore
+├── alembic.ini
 ├── Dockerfile
 ├── docker-compose.yml
+├── Makefile
+├── pyproject.toml
 └── requirements.txt
 ```
 
@@ -175,6 +209,6 @@ capes-global/
 2. **Variáveis de ambiente**: residem estritamente no `.env` da raiz; subpastas não têm `.env` locais.
 3. **Assets centralizados**: tudo em `public/assets/`; nenhuma duplicação entre módulos.
 4. **UX institucional**: tom sóbrio, sem emojis, empty states formais ("Nenhum registro cadastrado"), máscaras de data `DD/MM/AAAA` com conversão automática.
-5. **Migrações**: toda alteração estrutural vai para `app/db/migrations/`; nunca altere DDL diretamente no banco.
+5. **Schema via Alembic**: toda alteração estrutural vai para `app/db/migrations/versions/`; nunca altere DDL diretamente no banco. Use `alembic revision --autogenerate` após modificar os models.
 
 Especificações detalhadas em [`docs/specs/`](docs/specs/).

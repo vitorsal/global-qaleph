@@ -6,7 +6,7 @@
     <title>Estrutura da Rede · CAPES Global</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
+
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <script src="/assets/js/acessibilidade.js"></script>
@@ -26,7 +26,7 @@
     <script defer src="/assets/js/xlsx.js"></script>
     <script defer src="/assets/js/tabela.js"></script>
     <script defer src="/assets/js/cadastro-campos.js"></script>
-    <!-- Listas normativas de referência (IES, UF, municípios, países) para selects -->
+
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
     <script defer src="/assets/js/callables.js"></script>
@@ -34,13 +34,11 @@
     <script defer src="/assets/js/suporte.js"></script>
 </head>
 <body>
-<!-- cf-main cg-main-amplo: padronização visual responsiva mantendo margens e espaçamento do projeto -->
+
 <main id="conteudo" class="tl-main cf-main cg-main-amplo max-w-[1600px] mx-auto w-[96%] px-8 xl:px-16">
 
-    <!-- Formulário e Seção de Vigência do Edital -->
     <div id="cf-rede"></div>
 
-    <!-- 2. Navegação Central por Abas de Configuração (Tabs) -->
     <section class="tl-secao ioc-tabs-card cf-tabs-card" id="cf-tabs-secao" aria-label="Módulos de Configuração em Abas">
         <header class="ioc-tabs-header cf-tabs-header">
             <div class="ioc-tabs-info"></div>
@@ -58,13 +56,11 @@
         </header>
 
         <div class="ioc-tabs-content-wrap">
-            <!-- Aba 1: Instituições & Temas -->
+
             <div class="cf-tab-pane active" id="cf-tab-pane-0" role="tabpanel" aria-labelledby="cf-tab-btn-0"></div>
 
-            <!-- Aba 2: Rateio Orçamentário -->
             <div class="cf-tab-pane" id="cf-tab-pane-1" role="tabpanel" aria-labelledby="cf-tab-btn-1" hidden style="display:none;"></div>
 
-            <!-- Aba 3: Governança e Comitês -->
             <div class="cf-tab-pane" id="cf-tab-pane-2" role="tabpanel" aria-labelledby="cf-tab-btn-2" hidden style="display:none;">
                 <div id="cf-pane-inst-termos-reunioes" class="cf-col-termos-reunioes"></div>
                 <section class="tl-secao tl-card" id="cf-membros"></section>
@@ -72,7 +68,6 @@
         </div>
     </section>
 
-    <!-- Contêineres de compatibilidade -->
     <div id="cf-implantacao" style="display:none;"></div>
     <section class="tl-secao" id="cf-nominal" style="display:none;"></section>
 </main>

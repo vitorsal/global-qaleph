@@ -1,23 +1,4 @@
-/* ============================================================
- * meus-dados.js — a área do beneficiário.
- *
- * O bolsista existe no sistema como REGISTRO, não como usuário: ele não tem
- * vínculo em `membros`, não aparece em `usuarios` e não coordena nada. A única
- * identidade que carrega é o e-mail em que foi cadastrado — pelo coordenador,
- * ao fazer o pedido que o cita.
- *
- * Por isso o portão daqui é outro. `gate.js` procura vínculo em `membros` e
- * recusa quem não tem; aqui a entrada é o link mágico no e-mail, e o que
- * autoriza é a própria regra do Firestore, comparando o e-mail do token com o
- * do documento. Nenhuma lista de permissão no cliente: se ele lê, é dele.
- *
- * O que ele faz:
- *   - completa a própria ficha. Os campos sensíveis — raça/cor, deficiência,
- *     situação socioeconômica — passam a ser declarados por quem é titular
- *     deles, e não por um terceiro que os digitou de ouvido;
- *   - acompanha os pedidos que o citam. Só acompanha: pedir é do coordenador,
- *     e aprovar é do Comitê Administrativo.
- * ============================================================ */
+
 (() => {
     'use strict';
 
@@ -30,8 +11,6 @@
 
     function pintar(html) { conteudo().innerHTML = html; }
 
-    /* ---------- SDK ---------- */
-
     async function sdk() {
         if (estado.sdk) return estado.sdk;
         const [{ auth, db }, fbStore] = await Promise.all([
@@ -42,17 +21,6 @@
         return estado.sdk;
     }
 
-    /* ---------- Entrada ---------- */
-
-    /**
-     * A entrada explica a sessão que ACABOU, quando foi o relógio que a
-     * fechou — mesma decisão do `gate.js`, e pelo mesmo motivo: sem a linha,
-     * quem volta de uma hora parada encontra o pedido de e-mail de novo e
-     * conclui que o link de acesso não valeu.
-     *
-     * Neutro, não vermelho: `md-erro` é do que deu errado (link vencido, link
-     * já usado), e expirar por inatividade é o sistema cumprindo o combinado.
-     */
     function telaDeEntrada(erro) {
         const ocioso = window.CGT_INATIVIDADE ? window.CGT_INATIVIDADE.recado() : '';
         pintar(''
@@ -99,14 +67,12 @@
         });
     }
 
-    /** Volta do link mágico, se for o caso. Devolve o e-mail ou null. */
     async function concluirLink(ctx) {
         const { isSignInWithEmailLink, signInWithEmailLink } = ctx.fbAuth;
         if (!isSignInWithEmailLink(ctx.auth, window.location.href)) return null;
         let email = null;
         try { email = localStorage.getItem(CHAVE_EMAIL); } catch (_) {}
-        // Abriu noutro dispositivo: o e-mail não está guardado aqui, e pedi-lo
-        // de volta é o que o Firebase espera — sem ele o link não se completa.
+
         if (!email) email = window.prompt('Confirme o e-mail que recebeu o link:');
         if (!email) return null;
         await signInWithEmailLink(ctx.auth, email.trim().toLowerCase(),
@@ -115,15 +81,6 @@
         return email.trim().toLowerCase();
     }
 
-    /* ---------- Carga ---------- */
-
-    /**
-     * A ficha da pessoa, procurada pelo e-mail.
-     *
-     * A consulta leva `where('email','==',...)` porque a regra não filtra: sem
-     * o filtro compatível ela negaria a leitura inteira em vez de devolver só
-     * o documento dele.
-     */
     async function carregarFicha(ctx, email) {
         const { collection, query, where, getDocs } = ctx.fbStore;
         const q = query(collection(ctx.db, 'redes', REDE, 'beneficiarios'),
@@ -146,8 +103,6 @@
             return [];
         }
     }
-
-    /* ---------- Render ---------- */
 
     const ROTULO_STATUS = {
         rascunho: 'Rascunho', enviado: 'Enviado', em_analise: 'Em análise',
@@ -182,15 +137,6 @@
                + 'o seu tema ou projeto; aprovar é do Comitê Administrativo.</p>';
     }
 
-    /**
-     * Os campos que o próprio titular declara.
-     *
-     * Nome, e-mail, IES e vínculo NÃO entram: vieram do pedido, e são o que
-     * liga a ficha a quem a criou. O resto é dele — e os sensíveis (raça/cor,
-     * deficiência, situação socioeconômica) são justamente os que a LGPD
-     * prefere ver declarados pelo titular, e não digitados de ouvido por um
-     * terceiro.
-     */
     const NAO_EDITAVEIS = new Set([
         'nome', 'email', 'ies', 'vinculo', 'ordem', 'cadastro_completo',
         'origem', 'criado_em', 'criado_por_pedido', 'tema', 'projeto_id',
@@ -250,8 +196,6 @@
         renderFicha();
     }
 
-    /* ---------- Início ---------- */
-
     async function iniciar() {
         if (!REDE) {
             pintar('<div class="cgt-vazio"><i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
@@ -283,9 +227,7 @@
         const ficha = await carregarFicha(ctx, estado.email).catch(() => null);
 
         if (!ficha) {
-            // Entrou, mas não há ficha com este e-mail. Não é erro do sistema
-            // nem culpa dela: ninguém a cadastrou ainda, e quem cadastra é quem
-            // faz o pedido. Dizer isso evita o chamado de "meus dados sumiram".
+
             pintar('<div class="cgt-vazio"><i class="fi fi-rr-user" aria-hidden="true"></i>'
                  + '<strong>Nenhum cadastro com ' + esc(estado.email) + '.</strong>'
                  + '<span>Sua ficha é criada quando quem coordena o seu tema ou '

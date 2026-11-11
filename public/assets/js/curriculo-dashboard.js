@@ -1,16 +1,4 @@
-/* ============================================================
- * curriculo-dashboard.js — Dashboard de Análise Curricular (IoC)
- * Dimensão 3 · Edital CAPES-Global.edu (Anexo III, Seção 6.2.7 / 3.2.X.g)
- *
- * Integra:
- *  - Filtros Globais (IES, PPG, Idioma)
- *  - Linha 1 (50%/50%): Barras de Média 4 anos de Disciplinas em L.E. por IES
- *                       + Rosca de Distribuição de Idiomas de Ensino
- *  - Linha 2 (50%/50%): Painel de Capacitação Linguística e Diversificação
- *                       + Cobertura das Páginas dos 46 PPGs em Língua Estrangeira
- *  - Seção Inferior: Tabela Unificada com 3 Abas (Páginas dos PPGs,
- *                    Disciplinas em L.E., Cursos e Iniciativas de Multilinguismo)
- * ============================================================ */
+
 (() => {
     'use strict';
 
@@ -43,7 +31,6 @@
         'preparatorio':           'Preparatório PDSE / Cotutela',
     };
 
-    /* Linha de base oficial extraída do PDF da Proposta Rede GAIA (Seção 3.2.X.g) */
     const BASELINE_OFERTA_4ANOS = {
         'UFRRJ':     { media_disciplinas_4anos: 11.3, media_discentes_4anos: 19.1, periodos: '2021.1 - 2024.2' },
         'UNIFESP':   { media_disciplinas_4anos: 10.0, media_discentes_4anos: 98.0, periodos: '2021.1 - 2024.2' },
@@ -65,7 +52,7 @@
             ppg: '',
             idioma: '',
         },
-        metricaOferta: 'media_disc', // 'media_disc' | 'media_disc_alunos' | 'ofertas_catalogo'
+        metricaOferta: 'media_disc',
         abaAtiva: 0,
         inicializado: false,
         filtroAberto: false,
@@ -153,8 +140,6 @@
         };
     }
 
-    /* ---------- Filtragem ---------- */
-
     function docPassaFiltros(doc, opcoes = {}) {
         const f = estado.filtros;
         const iesDoc = String(doc.ies || doc.instituicao_id || '').trim();
@@ -166,8 +151,6 @@
         if (!opcoes.ignorarIdioma && f.idioma && !idiomasDoc.includes(f.idioma)) return false;
         return true;
     }
-
-    /* ---------- População dos Selects e Chips de Filtro ---------- */
 
     function popularFiltrosSelects() {
         const selIes = document.getElementById('ioc-filtro-ies');
@@ -199,7 +182,6 @@
                 }
             });
 
-            // Se o PPG selecionado não pertence à IES recém-filtrada, limpa o PPG
             if (estado.filtros.ppg && !Array.from(mapaPpg.keys()).some(k => k.toLowerCase() === estado.filtros.ppg.toLowerCase())) {
                 estado.filtros.ppg = '';
             }
@@ -228,8 +210,6 @@
                 )).join('');
         }
     }
-
-    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
 
     function contarFiltrosAtivos() {
         return [estado.filtros.ies, estado.filtros.ppg, estado.filtros.idioma]
@@ -333,8 +313,6 @@
         }
     }
 
-    /* ---------- 1ª Linha Esquerda: Gráfico de Barras — Oferta em L.E. por IES ---------- */
-
     function renderOfertaPorIes() {
         const host = document.getElementById('ioc-chart-oferta-ies');
         const hostLegenda = document.getElementById('ioc-legenda-ies');
@@ -343,7 +321,6 @@
         const iesVisiveis = estado.filtros.ies ? [estado.filtros.ies] : IES_ORDEM;
         const temFiltroCatalogo = !!(estado.filtros.ppg || estado.filtros.idioma);
 
-        // Calcula métricas para cada IES
         const linhasIes = IES_ORDEM.map(sigla => {
             const base = obterBaselineIes(sigla);
             const discCat = estado.disciplinas.filter(d => d.ies === sigla && docPassaFiltros(d, { ignorarIes: true }));
@@ -367,7 +344,6 @@
         const discFiltradas = estado.disciplinas.filter(d => docPassaFiltros(d));
         const somaAlunosCat = discFiltradas.reduce((a, d) => a + (Number(d.discentes_matriculados) || 0), 0);
 
-        // Ordena do maior para o menor conforme a métrica ativa
         const metrica = temFiltroCatalogo && estado.metricaOferta === 'media_disc'
             ? estado.metricaOferta
             : estado.metricaOferta;
@@ -436,15 +412,11 @@
         }
     }
 
-    /* ---------- 1ª Linha Direita: Gráfico de Rosca — Distribuição de Idiomas ---------- */
-
     function renderDistribuicaoIdiomas() {
         const host = document.getElementById('ioc-chart-idiomas');
         const badge = document.getElementById('ioc-badge-idiomas');
         if (!host) return;
 
-        // Filtra apenas por IES e PPG para mostrar a distribuição de idiomas do recorte;
-        // destaca a fatia se houver filtro de idioma ativo.
         const discRecorte = estado.disciplinas.filter(d => docPassaFiltros(d, { ignorarIdioma: true }));
         const cursosRecorte = estado.cursos.filter(d => docPassaFiltros(d, { ignorarIdioma: true }));
         const ppgsRecorte = estado.ppgs.filter(d => docPassaFiltros(d, { ignorarIdioma: true }));
@@ -481,7 +453,7 @@
 
         const itens = Array.from(mapa.values())
             .map(it => {
-                // Peso principal: ofertas formativas (disciplinas + cursos); se zero, usa páginas de PPGs
+
                 const ofertasEnsino = it.disciplinas + it.cursos;
                 return Object.assign(it, {
                     ofertasEnsino,
@@ -504,7 +476,6 @@
             return;
         }
 
-        // Constrói fatias do SVG Donut (r=68, circunferência = 2 * PI * 68 ≈ 427.2566)
         const raio = 68;
         const circ = 2 * Math.PI * raio;
         let offsetAcumulado = 0;
@@ -595,8 +566,6 @@
         });
     }
 
-    /* ---------- 2ª Linha Esquerda: Painel de Capacitação Linguística e Diversificação ---------- */
-
     function renderPainelCapacitacao() {
         const host = document.getElementById('ioc-chart-capacitacao');
         const badge = document.getElementById('ioc-badge-capacitacao');
@@ -605,7 +574,6 @@
         const cursosFiltrados = estado.cursos.filter(d => docPassaFiltros(d));
         const discFiltradas = estado.disciplinas.filter(d => docPassaFiltros(d));
 
-        // Totalizadores das iniciativas de capacitação e diversificação
         const totalIniciativas = cursosFiltrados.length;
         const discentesCursos = cursosFiltrados.reduce((a, c) => a + (Number(c.discentes_matriculados || c.inscritos) || 0), 0);
         const docentesCursos = cursosFiltrados.reduce((a, c) => a + (Number(c.docentes_envolvidos) || 0), 0);
@@ -618,7 +586,6 @@
             badge.textContent = totalIniciativas + (totalIniciativas === 1 ? ' iniciativa ativa' : ' iniciativas ativas');
         }
 
-        // Contagem por eixo/modalidade de capacitação
         const porTipo = {};
         cursosFiltrados.forEach(c => {
             const t = c.tipo || 'idioma_estrangeiro';
@@ -665,14 +632,11 @@
             + (modCardsHtml ? '<div class="ioc-cap-mod-grid">' + modCardsHtml + '</div>' : '');
     }
 
-    /* ---------- 2ª Linha Direita: Card de Cobertura das Páginas dos PPGs ---------- */
-
     function renderCoberturaPpgs() {
         const host = document.getElementById('ioc-chart-cobertura-ppgs');
         const badge = document.getElementById('ioc-badge-cobertura-ppgs');
         if (!host) return;
 
-        // Universo de referência (filtrado por IES e PPG, mas sem idioma para calcular a cobertura percentual)
         const universoPpgs = estado.ppgs.filter(d => docPassaFiltros(d, { ignorarIdioma: true }));
         const ppgsVerificados = estado.ppgs.filter(d => {
             if (!docPassaFiltros(d)) return false;
@@ -688,7 +652,6 @@
             badge.textContent = qtdVerificados + ' de ' + universoPpgs.length + ' PPGs (' + pct + '%)';
         }
 
-        // Cobertura por idioma dentro do universo
         const contIdiomaPpg = { 'Inglês': 0, 'Espanhol': 0, 'Francês': 0 };
         universoPpgs.forEach(p => {
             extrairIdiomasDoc(p).forEach(id => {
@@ -705,7 +668,6 @@
                     + '</span>';
             }).join('');
 
-        // Cobertura detalhada pelas 6 IES
         const cardsIesHtml = IES_ORDEM.map(sigla => {
             const todosIes = estado.ppgs.filter(p => p.ies === sigla);
             const filtradosIes = ppgsVerificados.filter(p => p.ies === sigla);
@@ -743,8 +705,6 @@
             });
         });
     }
-
-    /* ---------- Seção Inferior: Tabela Unificada com 3 Abas ---------- */
 
     function aplicarAbaAtivaDom() {
         const idx = estado.abaAtiva;
@@ -784,8 +744,6 @@
 
         aplicarAbaAtivaDom();
     }
-
-    /* ---------- Orquestração ---------- */
 
     function atualizarTudo() {
         atualizarBotaoFiltros();
@@ -837,7 +795,6 @@
             });
         }
 
-        // Alternador de métrica do gráfico de barras (Linha 1 Esquerda)
         const switchBtns = document.querySelectorAll('#ioc-oferta-metrica-toggle .ioc-switch-btn');
         switchBtns.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -848,7 +805,6 @@
             });
         });
 
-        // Abas da Tabela Unificada (Seção Inferior)
         const tabBtns = document.querySelectorAll('#ioc-tabs-nav .ioc-tab-btn');
         tabBtns.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -866,7 +822,6 @@
             });
         });
 
-        // Alternar expansão ao clicar no título do card de tabelas
         const titWrap = document.querySelector('.ioc-tabs-title-wrap');
         if (titWrap) {
             titWrap.style.cursor = 'pointer';

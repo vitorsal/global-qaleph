@@ -1,34 +1,4 @@
-/* ============================================================
- * diagnostico.js — Diagnóstico das 7 dimensões (CAPES Global · teste)
- *
- * Porte de /assets/js/diagnostico-mock.js. A logica de render e a mesma;
- * o que mudou:
- *   - os blocos IES_POR_REDE e SWOT_POR_REDE (dados ficticios) sairam. As IES
- *     vem da colecao `cgt_diagnostico`, um documento por IES; a analise
- *     qualitativa vem do documento unico `cgt_diagnostico_swot/rede`;
- *   - a dimensao "rede" saiu (sistema de rede unica), junto com as pills,
- *     o `estado.rede`, o handler onRedeClick e o indice por rede — os
- *     documentos sao a lista direta de IES;
- *   - o gate por perfil (aplicarPerfil / __DIAGNOSTICO_APLICAR_PERFIL) saiu:
- *     a pagina de teste e publica e nao tem sessao para consultar;
- *   - esc() agora vem de CGT (db.js), que centraliza o que cada mock
- *     redefinia por conta propria;
- *   - tudo que o mock assumia existir (base/atual com 7 posicoes, ppgs,
- *     infraestrutura) passou a ser defensivo: o banco pode estar vazio ou
- *     ter documentos incompletos.
- *
- * Schema de cgt_diagnostico/{id}:
- *   sigla, papel ('coordenadora'|'associada'), municipio, uf,
- *   status ('enviado'|'pendente'), data_envio (ISO),
- *   base (number[7], 0-100), atual (number[7], 0-100),
- *   ppgs (object[]: nome, nota, area, municipio, uf, idh_m),
- *   infraestrutura (object: unidade_ri, pei, capacitacao_linguistica,
- *                   parcerias_consolidadas),
- *   ordem (number, opcional)
- *
- * Schema de cgt_diagnostico_swot/rede:
- *   forcas, fraquezas, oportunidades, ameacas
- * ============================================================ */
+
 (() => {
     'use strict';
 
@@ -36,11 +6,6 @@
 
     const SWOT_DOC = 'rede';
 
-    /* ---------- Constantes presentacionais (nao sao dado) ---------- */
-
-    // As 7 dimensoes de avaliacao do programa: rotulo dos eixos do radar e das
-    // linhas da tabela. E a regua fixa, nao registro — fica no codigo, como os
-    // mapas de rotulo abaixo. Os documentos so guardam os valores por posicao.
     const DIMS = [
         { n: 1, slug: 'governanca',          short: 'Governança',      full: 'Governança e compromisso institucional' },
         { n: 2, slug: 'cooperacao',          short: 'Cooperação',      full: 'Cooperação e visibilidade internacional' },
@@ -51,7 +16,6 @@
         { n: 7, slug: 'setor-nao-academico', short: 'Setor não acad.', full: 'Ações com setor não acadêmico' },
     ];
 
-    // Criterio 3.1.2 do edital.
     const IDH_LIMITE = 0.699;
 
     const PAPEL_LABEL = { coordenadora: 'Coordenadora', associada: 'Associada' };
@@ -72,7 +36,6 @@
         tecnicos: 'Técnicos',
     };
 
-    /* ---------- Estado ---------- */
     const estado = {
         ies: [],
         swot: null,
@@ -80,8 +43,6 @@
         iesSel: 'consolidado',
         sessao: null,
     };
-
-    /* ---------- Helpers ---------- */
 
     function el(id) {
         return document.getElementById(id);
@@ -92,21 +53,12 @@
         return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     }
 
-    /**
-     * Numero utilizavel, ou null.
-     *
-     * O banco nao garante tipo: o mesmo campo chega como numero, como string,
-     * como '' ou ausente. Null aqui vira '—' na tela; devolver 0 no lugar
-     * transformaria lacuna em nota, que e' o erro mais caro desta tela.
-     */
     function num(v) {
         if (v === null || v === undefined) return null;
         if (typeof v === 'string') {
             const t = v.trim();
             if (!t) return null;
-            // "0,671" e' numero digitado em portugues. Sem isto, o PPG cuja
-            // nota de IDH veio com virgula some da contagem do criterio 3.1.2
-            // em vez de aparecer como prioridade — e some calado.
+
             const x = Number(/^-?\d+,\d+$/.test(t) ? t.replace(',', '.') : t);
             return Number.isFinite(x) ? x : null;
         }
@@ -114,22 +66,11 @@
         return Number.isFinite(x) ? x : null;
     }
 
-    /**
-     * Rotulo do mapa, ou '' quando a chave nao esta la.
-     *
-     * `MAPA[chave]` com chave vinda do banco nao alcanca so' o que o mapa tem:
-     * alcanca tambem o que todo objeto herda. Um documento com
-     * `papel: 'toString'` devolvia a funcao herdada — que entra na tela como
-     * codigo-fonte — e um idioma 'constructor' derrubava a pagina no
-     * `.toLowerCase()` de calcInfra(), deixando a infraestrutura em
-     * "Carregando…" para sempre.
-     */
     function rotulo(mapa, chave) {
         const k = String(chave == null ? '' : chave);
         return Object.prototype.hasOwnProperty.call(mapa, k) ? mapa[k] : '';
     }
 
-    /** Texto utilizavel do banco. Lista vira frase — ha campo gravado dos dois jeitos. */
     function texto(v) {
         if (Array.isArray(v)) {
             return v.map(x => String(x == null ? '' : x).trim()).filter(Boolean).join(' · ');
@@ -137,7 +78,6 @@
         return String(v == null ? '' : v).trim();
     }
 
-    /** As 7 posicoes da serie, cada uma 0-100 ou null (ausente). */
     function serie(v) {
         const arr = Array.isArray(v) ? v : [];
         return DIMS.map((_, i) => {
@@ -150,29 +90,12 @@
         return s.some(v => v !== null);
     }
 
-    /** Media do que existe; null quando nao existe nada para medir. */
     function mediaDe(valores) {
         const vs = valores.filter(v => v !== null && v !== undefined);
         if (!vs.length) return null;
         return Math.round(vs.reduce((a, b) => a + b, 0) / vs.length);
     }
 
-    /**
-     * As duas series aparadas ao que existe DOS DOIS LADOS.
-     *
-     * O `atual` e' alimentado pelos modulos do sistema e chega parcial: uma
-     * rede com diagnostico completo (7 dimensoes) e so' a D1 realimentada
-     * comparava a media de sete contra a media de uma, e o cartao anunciava um
-     * salto que uma dimensao sozinha produziu. Delta so' quer dizer alguma
-     * coisa entre as mesmas dimensoes.
-     *
-     * A base e o atual mostrados saem daqui tambem, e nao das series inteiras:
-     * senao os tres numeros do cartao — "41% → 44%, +3pp" — nao fecham entre
-     * si, e o leitor tem de descobrir sozinho que cada um mede um conjunto.
-     * O preco e' que a maturidade exibida cobre so' o que ja' foi remedido; a
-     * tabela ao lado continua mostrando dimensao por dimensao, inclusive as
-     * que so' tem um dos lados.
-     */
     function emparelhadas(base, atual) {
         const b = [];
         const a = [];
@@ -203,21 +126,10 @@
             : v.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     }
 
-    /**
-     * O link do organograma e o do PEI sao digitados por quem preenche o
-     * diagnostico. esc() impede que quebrem o atributo, mas nao impede um
-     * `javascript:` — so http(s) e caminho interno viram href.
-     *
-     * `//host` e `/\host` comecam com barra mas nao sao caminho interno: o
-     * navegador os le como endereco externo, herdando so' o protocolo. Ficam
-     * de fora — quem quer apontar para fora escreve o https:// inteiro.
-     */
     function urlSegura(v) {
         const s = String(v == null ? '' : v).trim();
         return /^(?:https?:\/\/|\/(?![/\\]))/i.test(s) ? s : '';
     }
-
-    /* ---------- Leitura de uma IES ---------- */
 
     function siglaDe(r) {
         return String((r && (r.sigla || r.nome_completo || r.id)) || 'IES');
@@ -235,14 +147,6 @@
         return serie(r && r.atual);
     }
 
-    /**
-     * O que decide se a IES enviou o diagnostico e o dado, nao o rotulo: um
-     * documento criado em Configuracoes nasce so com sigla, papel e local, sem
-     * `status`. Exigir `status === 'enviado'` deixaria de fora toda IES cujo
-     * diagnostico ja esta preenchido mas cujo campo nunca foi escrito — e a
-     * media da rede sairia menor do que e. `status: 'pendente'` explicito ainda
-     * segura: ai e declaracao de quem preenche, e vale mais que a inferencia.
-     */
     function enviada(r) {
         return String((r && r.status) || '') !== 'pendente' && temSerie(serieBase(r));
     }
@@ -252,7 +156,6 @@
         return lista.filter(p => p && typeof p === 'object');
     }
 
-    /** Todos os PPGs da rede, cada um sabendo de que IES veio. */
     function ppgsDaRede() {
         const out = [];
         estado.ies.forEach(r => ppgsDe(r).forEach(p => out.push({ ppg: p, ies: r })));
@@ -264,18 +167,11 @@
         return idh !== null && idh <= IDH_LIMITE;
     }
 
-    /* ---------- Selecao ---------- */
-
     function iesSelecionada() {
         if (estado.iesSel === 'consolidado') return null;
         return estado.ies.find(r => r.id === estado.iesSel) || null;
     }
 
-    /**
-     * Media da rede, dimensao a dimensao. Cada posicao e a media das IES que
-     * TEM aquela posicao preenchida: uma IES que respondeu seis dimensoes
-     * entra nas seis, em vez de puxar a setima para baixo com um zero.
-     */
     function consolidado() {
         const enviadas = estado.ies.filter(enviada);
         if (!enviadas.length) return null;
@@ -295,13 +191,10 @@
         }
         const base = serieBase(r);
         const atual = serieAtual(r);
-        // `atual` e alimentado pelos modulos do sistema: pode haver evolucao
-        // registrada antes de o diagnostico inicial ter sido enviado.
+
         if (!temSerie(base) && !temSerie(atual)) return null;
         return { base, atual, ies: r };
     }
-
-    /* ---------- KPIs ---------- */
 
     function renderKpis() {
         const c = consolidado();
@@ -325,11 +218,8 @@
         if (kIdh) kIdh.textContent = total ? String(destaques) : '—';
     }
 
-    /* ---------- Grid de cards das IES ---------- */
-
     function cardIes(r) {
-        // Mesmo emparelhamento do cartao da rede: o "Diagnóstico: X%" e o
-        // delta abaixo dele falam do mesmo conjunto de dimensoes.
+
         const par = emparelhadas(serieBase(r), serieAtual(r));
         const baseMed = par.base.length ? mediaDe(par.base) : mediaDe(serieBase(r));
         const atualMed = par.atual.length ? mediaDe(par.atual) : null;
@@ -375,21 +265,12 @@
         if (!estado.carregado) { carregando(host, 'Carregando IES…'); return; }
 
         if (!estado.ies.length) {
-            // Antes de afirmar a ausência, perguntar se houve leitura.
-            //
-            // O cartão escrito à mão dizia "Nenhuma IES na Rede" em QUALQUER
-            // caso — inclusive quando a regra negou a consulta ou a conexão
-            // caiu. É uma frase forte: quem a lê numa rede com quinze IES
-            // cadastradas conclui que o sistema perdeu os dados, e é dela que
-            // sai uma ausência declarada à CAPES que não existe. `CGT.vazio()`
-            // guarda o motivo da última leitura e sabe dizer qual foi.
+
             if (window.CGT.motivoDe('diagnostico')) {
                 window.CGT.vazio(host, 'diagnostico', 'uma instituição da Rede');
                 return;
             }
-            // Vazio de verdade. Aqui o cartão fica: é o único da tela, e
-            // carrega a porta para onde a instituição entra no sistema —
-            // informação que a linha discreta não tem onde pôr.
+
             host.innerHTML = '<div class="cgt-vazio">'
                 + '<i class="fi fi-rr-building" aria-hidden="true"></i>'
                 + '<strong>Nenhuma IES na Rede.</strong>'
@@ -401,8 +282,6 @@
         host.innerHTML = estado.ies.map(cardIes).join('');
     }
 
-    /* ---------- Dropdown de IES ---------- */
-
     function renderSelect() {
         const sel = el('dg-ies-select');
         if (!sel) return;
@@ -412,13 +291,11 @@
             opts.push(`<option value="${esc(r.id)}">${esc(siglaDe(r))}${papel ? ' · ' + esc(papel) : ''}</option>`);
         });
         sel.innerHTML = opts.join('');
-        // A IES escolhida pode ter sumido do banco entre uma carga e outra.
+
         if (!iesSelecionada()) estado.iesSel = 'consolidado';
         sel.value = estado.iesSel;
         sel.disabled = !estado.ies.length;
     }
-
-    /* ---------- Badge de status ---------- */
 
     function renderStatus() {
         const host = el('dg-status');
@@ -447,8 +324,6 @@
         host.textContent = 'Diagnóstico pendente';
     }
 
-    /* ---------- Radar SVG ---------- */
-
     function renderRadar() {
         const svg = el('dg-radar-svg');
         if (!svg) return;
@@ -467,7 +342,7 @@
             return;
         }
 
-        const radarDims = DIMS.slice(0, 6); // D1–D6 no radar hexagonal; D7 fica na tabela
+        const radarDims = DIMS.slice(0, 6);
         const cx = 130, cy = 130, R = 85;
         const N = radarDims.length;
         const step = (Math.PI * 2) / N;
@@ -477,9 +352,6 @@
         const baselineColor = dark ? '#888' : '#999';
         const bgStroke = dark ? '#1a1a1a' : '#fafafa';
 
-        // Dimensao sem valor encolhe o vertice ate o centro: o poligono precisa
-        // de um ponto por eixo, e 0 e o unico que nao inventa nota. A tabela
-        // logo ao lado e quem distingue "zero" de "nao respondeu", com '—'.
         const eixos = radarDims.map((d, i) => {
             const ang = -Math.PI / 2 + i * step;
             const rb = R * (data.base[i] || 0) / 100;
@@ -500,7 +372,6 @@
 
         let html = '';
 
-        // Aneis de escala (25/50/75/100%)
         [25, 50, 75, 100].forEach(k => {
             const r = R * k / 100;
             const pts = Array.from({ length: N }, (_, i) => {
@@ -514,7 +385,6 @@
             html += `<line x1="${cx}" y1="${cy}" x2="${e.ex.toFixed(1)}" y2="${e.ey.toFixed(1)}" stroke="${ringColor}" stroke-width="0.8" />`;
         });
 
-        // Diagnostico: tracejado. Atual: solido.
         const basePts = eixos.map(e => `${e.bx.toFixed(1)},${e.by.toFixed(1)}`).join(' ');
         html += `<polygon points="${basePts}" fill="${baselineColor}" fill-opacity="0.08" stroke="${baselineColor}" stroke-width="1.3" stroke-dasharray="3 3" stroke-opacity="0.85" />`;
 
@@ -537,8 +407,6 @@
 
         svg.innerHTML = html;
     }
-
-    /* ---------- Tabela das 7 dimensoes ---------- */
 
     function renderTabela() {
         const body = el('dg-tabela-body');
@@ -577,10 +445,6 @@
             `;
         }).join('');
 
-        // A linha de média fecha com o cartão do topo: mesmas dimensões dos
-        // dois lados. As linhas acima continuam mostrando cada dimensão como
-        // ela está, inclusive as que só têm um lado — é a tabela que mostra
-        // QUAIS entraram na conta.
         const par = emparelhadas(data.base, data.atual);
         const baseMed = mediaDe(par.base);
         const atualMed = mediaDe(par.atual);
@@ -595,8 +459,6 @@
             </tr>
         `;
     }
-
-    /* ---------- Tabela de PPGs por IDH-M ---------- */
 
     function ppgsVisiveis() {
         const r = iesSelecionada();
@@ -619,8 +481,6 @@
             return;
         }
 
-        // Sem IDH ordena para o fim: o topo da tabela e o criterio 3.1.2, e o
-        // que nao foi informado nao pode ocupar o lugar de quem se qualifica.
         const lista = ppgsVisiveis().slice().sort((x, y) => {
             const a = num(x.ppg.idh_m);
             const b = num(y.ppg.idh_m);
@@ -668,9 +528,6 @@
         }).join('');
     }
 
-    /* ---------- SWOT (documento unico da rede) ---------- */
-
-    // Os quatro quadrantes eram quatro blocos de HTML quase iguais no mock.
     const SWOT_CARDS = [
         { campo: 'forcas', cls: 'dg-swot-forca', icone: 'S', titulo: 'Pontos fortes' },
         { campo: 'fraquezas', cls: 'dg-swot-fraqueza', icone: 'W', titulo: 'Pontos fracos' },
@@ -721,34 +578,11 @@
         `;
     }
 
-    /* ---------- Infraestrutura de internacionalizacao ---------- */
-
-    /**
-     * Infraestrutura declarada, ou null.
-     *
-     * Objeto ausente e `existe: false` sao coisas diferentes: um e "nao
-     * respondeu", o outro e "respondeu que nao tem". Pintar cinco X vermelhos
-     * para quem nunca preencheu seria acusar a IES de uma falta que ela nao
-     * declarou — por isso o card sem registro tem score '—', e nao 0.
-     */
     function infraDe(r) {
         const i = r && r.infraestrutura;
         return (i && typeof i === 'object' && Object.keys(i).length) ? i : null;
     }
 
-    /**
-     * O mesmo campo, gravado de dois jeitos.
-     *
-     * O mock trazia cada item como objeto rico (`unidade_ri: { existe,
-     * no_organograma, equipe_servidores… }`) porque era dado inventado para a
-     * tela. O banco de hoje guarda QUATRO BOOLEANOS — `SCHEMA.md` diz isso com
-     * todas as letras na linha de `governanca_institucional`, que existe
-     * justamente para propor a versão rica. Lido só como objeto, `true` não
-     * tem `existe`, e toda IES equipada pontuava zero: a tela acusaria de
-     * "Sem unidade de RI" quem declarou ter uma.
-     *
-     * Aceita os dois: o booleano de hoje e o objeto de amanhã.
-     */
     function itemInfraDe(v) {
         if (v && typeof v === 'object') return v;
         return { existe: !!v, simples: true };
@@ -758,14 +592,12 @@
         let score = 0;
         const itens = [];
 
-        // 1. Unidade de RI no organograma
         const ri = itemInfraDe(infra.unidade_ri);
         if (ri.existe && ri.no_organograma) {
             score += 1;
             itens.push({ tipo: 'ok', txt: 'Unidade de RI no organograma' });
         } else if (ri.existe && ri.simples) {
-            // Declarada, e a declaração é tudo o que se tem: nota cheia exige
-            // o registro no organograma, que a forma simples não guarda.
+
             score += 0.5;
             itens.push({ tipo: 'parcial', txt: 'Unidade de RI declarada' });
         } else if (ri.existe) {
@@ -775,7 +607,6 @@
             itens.push({ tipo: 'falta', txt: 'Sem unidade de RI' });
         }
 
-        // 2. PEI integrado ao PDI
         const pei = itemInfraDe(infra.pei);
         if (pei.existe && pei.integrado_pdi) {
             score += 1;
@@ -790,7 +621,6 @@
             itens.push({ tipo: 'falta', txt: 'PEI não elaborado' });
         }
 
-        // 3. Centro de capacitacao linguistica
         const cap = itemInfraDe(infra.capacitacao_linguistica);
         const idiomas = Array.isArray(cap.idiomas_ofertados) ? cap.idiomas_ofertados : [];
         if (cap.existe && idiomas.length >= 2) {
@@ -809,20 +639,16 @@
             itens.push({ tipo: 'falta', txt: 'Sem centro de capacitação linguística' });
         }
 
-        // 4. Compartilhavel com a rede
         if (cap.compartilhavel_rede) {
             score += 1;
             itens.push({ tipo: 'ok', txt: 'Compartilhável com a rede' });
         } else if (cap.simples) {
-            // Não é "não compartilha": é que a forma simples não tem onde
-            // dizer. Acusar de falta o que ninguém foi perguntado é inventar
-            // pendência — some do placar, e o texto diz que falta declarar.
+
             itens.push({ tipo: 'falta', txt: 'Compartilhamento com a rede não declarado' });
         } else {
             itens.push({ tipo: 'falta', txt: 'Não compartilhável com a rede' });
         }
 
-        // 5. Parcerias consolidadas
         const parc = itemInfraDe(infra.parcerias_consolidadas);
         const qtd = num(parc.quantidade);
         if (qtd !== null && qtd >= 5) {
@@ -921,7 +747,6 @@
         const cap = infra.capacitacao_linguistica || {};
         const parc = infra.parcerias_consolidadas || {};
 
-        /* Unidade de RI */
         const riStatus = ri.existe && ri.no_organograma
             ? { cls: 'ok', txt: 'Presente no organograma' }
             : ri.existe
@@ -945,7 +770,6 @@
                   : '')
             : campoInfra('', 'IES sem unidade de relações internacionais registrada.', 'dg-infra-desc'));
 
-        /* PEI */
         const peiStatus = pei.existe && pei.integrado_pdi
             ? { cls: 'ok', txt: 'Integrado ao PDI' }
             : pei.existe
@@ -964,7 +788,6 @@
                   : '')
             : campoInfra('', 'IES ainda não elaborou um Plano Estratégico de Internacionalização.', 'dg-infra-desc'));
 
-        /* Capacitacao linguistica */
         const capStatus = cap.existe && cap.compartilhavel_rede
             ? { cls: 'ok', txt: 'Disponível · Compartilhável' }
             : cap.existe
@@ -987,7 +810,6 @@
               + (cap.descricao ? campoInfra('Descrição', cap.descricao, 'dg-infra-desc') : '')
             : campoInfra('', 'IES sem centro próprio de capacitação linguística.', 'dg-infra-desc'));
 
-        /* Parcerias */
         const qtd = num(parc.quantidade) || 0;
         const continentes = num(parc.continentes);
         const resumo = [
@@ -1004,7 +826,6 @@
         return `<div class="dg-infra-detalhe">${bloco1}${bloco2}${bloco3}${bloco4}</div>`;
     }
 
-    /** Media dos scores, so entre as IES que registraram infraestrutura. */
     function mediaScore(registradas) {
         if (!registradas.length) return null;
         return registradas.reduce((s, r) => s + calcInfra(infraDe(r)).score, 0) / registradas.length;
@@ -1052,8 +873,6 @@
         if (contador) contador.textContent = `${fmtScore(calcInfra(infra).score)} / 5`;
         body.innerHTML = detalheInfra(infra);
     }
-
-    /* ---------- Matriz Consolidada (D1 a D7 × IES + Rede) ---------- */
 
     function badgeDeltaMatriz(delta) {
         if (delta === null) return '<span class="dg-mat-badge dg-mat-badge-zero">—</span>';
@@ -1177,8 +996,6 @@
         `;
     }
 
-    /* ---------- Render geral ---------- */
-
     function renderAll() {
         renderMatriz();
         renderKpis();
@@ -1192,7 +1009,6 @@
         renderInfra();
     }
 
-    /** So o que depende da IES escolhida — o SWOT e da rede e nao muda. */
     function renderSelecao() {
         renderMatriz();
         renderCards();
@@ -1205,14 +1021,10 @@
         if (sel) sel.value = estado.iesSel;
     }
 
-    /* ---------- Ordenacao ---------- */
-
     function ordenarIes(ies) {
         const lista = (Array.isArray(ies) ? ies : []).filter(r => r && typeof r === 'object');
         return lista.sort((a, b) => {
-            // Documento sem `ordem` vai para o fim, em ordem alfabetica, em vez
-            // de sumir (era isso que um orderBy no Firestore faria) ou de subir
-            // ao topo por causa de um NaN.
+
             const oa = num(a.ordem);
             const ob = num(b.ordem);
             if (oa !== ob) {
@@ -1223,8 +1035,6 @@
             return siglaDe(a).localeCompare(siglaDe(b), 'pt-BR');
         });
     }
-
-    /* ---------- Handlers ---------- */
 
     function selecionarIes(card) {
         const id = card && card.dataset ? card.dataset.ies : '';
@@ -1259,8 +1069,6 @@
             });
         }
 
-        // O radar e SVG inline com cor resolvida em JS: sem isto ele fica com a
-        // paleta do tema anterior ate o proximo render.
         const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
         if (mq && mq.addEventListener) mq.addEventListener('change', renderRadar);
         new MutationObserver(renderRadar).observe(document.documentElement, {
@@ -1270,11 +1078,8 @@
 
     async function init() {
         bind();
-        renderAll(); // estado de carregando
+        renderAll();
 
-        // Sem `ordenarPor`: um orderBy no Firestore descarta em silencio os
-        // documentos que nao tem o campo. A ordenacao e feita aqui, e o
-        // documento sem `ordem` vai para o fim em vez de sumir.
         const [ies, swot] = await Promise.all([
             carregar('diagnostico'),
             carregarDoc('diagnostico_swot', SWOT_DOC),

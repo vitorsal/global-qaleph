@@ -1,53 +1,16 @@
-/**
- * en.js — o que a interface diz em inglês.
- *
- * A CHAVE É A FRASE EM PORTUGUÊS. Não há `pt-BR.js`: o português mora no
- * código, e este arquivo é a camada por cima. Chave que não estiver aqui
- * aparece em português, que é um degradar aceitável — ao contrário de uma
- * chave crua tipo `riscos.distrib.titulo` vazando para a tela.
- *
- * Consequência prática ao editar: se alguém mudar a frase em português no
- * código, a entrada correspondente aqui deixa de casar e o texto volta ao
- * português sozinho. Não quebra nada, mas some sem avisar — é para isso que
- * serve o conferidor de cobertura.
- *
- * `%{nome}` é parâmetro e tem de sobreviver à tradução. A ordem das palavras
- * ao redor dele pode mudar à vontade; o `%{nome}` em si, não.
- *
- * NÃO TRADUZIR: nome próprio (Global.Qaleph, Qaleph Tecnologia,
- * CAPES-Global.edu), razão social, CNPJ, e-mail, e o texto normativo do Edital
- * 13/2025, que tem trilha própria.
- */
+
 window.CGT_DIC = window.CGT_DIC || {};
 window.CGT_DIC.en = {
 
-  /* A TRAVA CONTRA TRADUÇÃO DEFASADA.
-   *
-   * Para cada documento, a data do texto em português que esta tradução de
-   * fato traduziu. A página declara a sua em `data-doc-data`. Divergindo, o
-   * i18n.js NÃO traduz e avisa por quê.
-   *
-   * Isso não é zelo excessivo: tradução atrasada de política de privacidade é
-   * pior que tradução nenhuma — ela afirma, em inglês e com cara de oficial,
-   * um compromisso que a empresa já mudou. Quem revisar o português tem de
-   * mexer aqui, e é essa fricção que impede o dicionário de apodrecer.
-   */
   _base: {
     acessibilidade: '2026-08-19',
   },
 
-  /* Rótulos de enum, por domínio. Substituem os `const *_LABEL` das telas. */
   enum: {
   },
 
-  /* Frases da interface. */
   texto: {
-    /* ---- Moldura do painel: barra lateral e títulos de tela (nav.js) ----
-       "Comitê Gestor" e "Comitê Administrativo" NÃO se traduzem quando são o
-       nome do órgão: são instâncias nomeadas no Edital 13/2025, e traduzi-las
-       torna o sistema impesquisável contra a norma e cria dois vocabulários
-       para a mesma coisa em reunião bilíngue. Aqui não aparecem; quando
-       aparecerem, é essa a regra. */
+
     'Painel de Acompanhamento': 'Monitoring Dashboard',
     'Governança e compromisso institucional': 'Governance and institutional commitment',
     'Cooperação e visibilidade internacional': 'International cooperation and visibility',
@@ -73,16 +36,12 @@ window.CGT_DIC.en = {
     'Gestão de riscos': 'Risk management',
     'Beneficiários': 'Beneficiaries',
 
-    /* Grupos e rótulos curtos da barra lateral.
-       "Prestação de contas" não está aqui: já é chave no bloco da landing, e a
-       mesma frase é uma chave só. Repetida, a segunda vence em silêncio. */
     'Painel': 'Dashboard',
     'Avaliação · Anexo III': 'Assessment · Annex III',
     'Governança': 'Governance',
     'Execução': 'Execution',
     'Cooperação': 'Cooperation',
 
-    /* Nomes acessíveis da barra — lidos em voz alta, nunca vistos. */
     'Navegação CAPES Global': 'CAPES Global navigation',
     'Ir para o painel': 'Go to the dashboard',
     'Recolher ou expandir a barra lateral': 'Collapse or expand the sidebar',
@@ -93,30 +52,25 @@ window.CGT_DIC.en = {
     'Setor não acadêmico': 'Non-academic sector',
     'Orçamento': 'Budget',
 
-    /* ---- Escopo dos dados (só para quem coordena) ---- */
     'Escopo dos dados': 'Data scope',
-    // `%{sigla}` é a sigla da IES e não se traduz — é nome próprio.
+
     'Somente %{sigla}': '%{sigla} only',
     'Toda a rede': 'The whole network',
-    // A chave é a frase INTEIRA, numa linha só — ver a nota do seletor de idioma.
+
     'Recorte dos dados nesta tela. O contexto comum da rede — painel, plano de ação, temas e projetos — aparece inteiro nos dois.':
       'How the data on this screen is narrowed. Shared network context — dashboard, action plan, themes and projects — appears in full under either option.',
 
-    /* ---- Seletor de idioma ---- */
     'Idioma: %{idioma}. Escolher outro idioma': 'Language: %{idioma}. Choose another language',
     'Idioma da interface': 'Interface language',
-    // A chave é a frase INTEIRA, numa linha só. Concatenação vale no valor,
-    // mas não na chave: `'a' + 'b':` é erro de sintaxe em objeto literal.
+
     'Trocar de idioma recarrega a página, e o que você digitou e ainda não salvou será perdido. Continuar?':
       'Switching language reloads the page, and anything you typed but did not save will be lost. Continue?',
 
-    /* ---- Aviso das peças jurídicas ---- */
     'Esta tradução é oferecida por conveniência. A versão em português é a única juridicamente vinculante; havendo divergência, prevalece o texto em português.':
       'This translation is provided for convenience. The Brazilian Portuguese version is the only legally binding one; in case of divergence, the Portuguese text prevails.',
     'Esta tradução está desatualizada em relação ao texto em português, que foi revisado depois dela. Por segurança, a página é mostrada no original.':
       'This translation is out of date: the Portuguese text was revised after it. For safety, the page is shown in the original language.',
 
-    /* ---- Landing (public/redes/index.html) ---- */
     'Global.Qaleph — gestão de redes do CAPES-Global.edu':
       'Global.Qaleph — network management for CAPES-Global.edu',
     'Sistema de gestão para as redes de internacionalização da pós-graduação do programa CAPES-Global.edu: plano de ação, orçamento, bolsas, indicadores e os prazos de prestação de contas.':
@@ -148,16 +102,11 @@ window.CGT_DIC.en = {
     '<strong>O acesso é por convite.</strong> Não há autocadastro: quem entra foi cadastrado por quem administra uma das redes, e recebe o endereço por e-mail. Se você deveria ter acesso e ainda não tem, procure o Comitê Administrativo da sua rede.':
       '<strong>Access is by invitation.</strong> There is no self-registration: whoever gets in was registered by someone who administers one of the networks, and receives the address by e-mail. If you should have access and do not yet, contact your network\'s Administrative Committee (Comitê Administrativo).',
 
-    /* ---- Rodapé comum às páginas públicas ---- */
     '<a href="/privacidade">Política de Privacidade</a> · <a href="/termos">Termos de Serviço</a> · <a href="/">Página inicial</a>':
       '<a href="/privacidade">Privacy Policy</a> · <a href="/termos">Terms of Service</a> · <a href="/">Home</a>',
     'Global.Qaleph — sistema de gestão para redes do programa CAPES-Global.edu. Desenvolvido e operado por Qaleph Tecnologia Inova Simples I.S. - ME, CNPJ 66.669.846/0001-27. Dúvidas: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.':
       'Global.Qaleph — management system for networks of the CAPES-Global.edu programme. Developed and operated by Qaleph Tecnologia Inova Simples I.S. - ME, CNPJ 66.669.846/0001-27. Questions: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.',
 
-    /* ---- Página de acessibilidade ----
-       Os nomes de norma brasileira NÃO se traduzem: e-MAG, LBI, Libras e os
-       números de lei e decreto são o endereço da norma. Traduzi-los tornaria a
-       página impesquisável contra a fonte. A glosa entre parênteses explica. */
     'Acessibilidade — Global.Qaleph': 'Accessibility — Global.Qaleph',
     'Acessibilidade': 'Accessibility',
     'Última atualização: 19 de agosto de 2026': 'Last updated: 19 August 2026',

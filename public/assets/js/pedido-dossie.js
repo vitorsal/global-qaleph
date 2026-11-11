@@ -1,55 +1,14 @@
-/**
- * pedido-dossie.js — o pedido inteiro, em papel e em planilha.
- *
- * O sistema mostrava o pedido em UM lugar só: o painel lateral de
- * `capes-pedidos`, que existe enquanto a aba está aberta e some com ela. Quem
- * pediu não tinha como levar o pedido para fora — nem para anexar a uma
- * prestação de contas na instituição, nem para arquivar, nem para responder a
- * uma auditoria dois anos depois, quando o vínculo com a rede já acabou e a
- * tela não abre mais.
- *
- * Este arquivo é a saída. Três formatos, do mesmo documento:
- *
- *     html(p, ctx)        o dossiê de um pedido, para a caixa de impressão
- *     linhasCsv(lista)    uma linha por pedido — o resumo que se abre no Excel
- *     abasXlsx(lista)     seis abas: pedido, conta, formulário, documentos,
- *                         prestação e histórico, cada uma com uma linha por
- *                         registro
- *
- * FUNÇÕES PURAS. Não toca no DOM, não lê sessão, não vai ao Firestore: recebe
- * o documento do pedido como ele está gravado e devolve texto. É o que permite
- * a mesma peça sair de Relatórios hoje e de dentro de Pedidos amanhã sem que
- * as duas telas discordem sobre o que é "o pedido".
- *
- * O QUE ENTRA NO DOSSIÊ
- *
- * Tudo que o documento carrega, e não um resumo dele. Um pedido de gasto
- * público é peça de prestação de contas: o que se corta na hora de imprimir é
- * exatamente o que a glosa vem cobrar depois. Entram, então, também a memória
- * de cálculo aberta parcela por parcela, a norma do item como ela estava no
- * dia do pedido, a situação de cada anexo e a trilha inteira do histórico —
- * inclusive as linhas de recusa, que são as que explicam por que o pedido
- * demorou.
- *
- * A norma do item depende de `pedido-catalogo.js` + `pedido-itens.js`. Quando
- * eles não estiverem na página, a seção simplesmente não sai — o resto do
- * dossiê não pode depender de um catálogo de 183 KB para existir.
- */
+
 (() => {
     'use strict';
 
     const esc = (s) => window.CGT.esc(s);
     const fmtMoeda = (v) => window.CGT.fmtMoeda(v);
 
-    /* ---------- Leitura defensiva ----------
-     * Mesmas guardas de `capes-pedidos.js`: o documento pode vir incompleto,
-     * com o tipo errado, ou de uma versão do formulário que não existe mais.
-     * Nenhum pedido pode derrubar a geração do lote inteiro. */
     const arr = (v) => (Array.isArray(v) ? v : []);
     const txt = (v) => (v === null || v === undefined ? '' : String(v));
     const norm = (s) => txt(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-    /** Milissegundos de um campo de data (Timestamp, {seconds} ou ISO). */
     function ms(v) {
         if (!v) return 0;
         if (typeof v.toDate === 'function') { const d = v.toDate(); return isNaN(d) ? 0 : d.getTime(); }
@@ -58,7 +17,6 @@
         return isNaN(d) ? 0 : d.getTime();
     }
 
-    /** Dia e hora, no fuso de Brasília — o carimbo que a auditoria lê. */
     function dataHora(v) {
         const t = ms(v);
         if (!t) return '—';
@@ -74,7 +32,6 @@
         return t ? new Date(t).toLocaleDateString('pt-BR') : '—';
     }
 
-    /** ISO puro (`AAAA-MM-DD`) para célula de planilha: ordena e filtra. */
     function dataIso(v) {
         const t = ms(v);
         if (!t) return '';
@@ -83,33 +40,16 @@
              + '-' + String(d.getDate()).padStart(2, '0');
     }
 
-    /** Data ISO na tela: 2026-07-01 -> 01/07/2026. O resto passa intacto. */
     function dataBR(v) {
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v).trim());
         return m ? m[3] + '/' + m[2] + '/' + m[1] : txt(v);
     }
 
-    /**
-     * O código do pedido — que É o id do documento.
-     *
-     * `RASC-…` não é código: rascunho só ganha número ao ser enviado, e
-     * imprimir o id interno ensinaria como código um texto que o pedido nunca
-     * vai carregar. Mesma decisão de `capes-pedidos.js`.
-     */
     function codigo(p) {
         const id = (p && p.id) || '';
         return /^RASC-/.test(id) ? '(sem número — rascunho)' : id;
     }
 
-    /**
-     * A situação, escrita para um DOCUMENTO — e por isso diferente da tela.
-     *
-     * `capes-pedidos.js` funde `enviado` e `em_analise` no mesmo rótulo de
-     * propósito: para quem espera, os dois são a mesma espera. Aqui não podem
-     * fundir. O dossiê é o registro do que aconteceu, e "entrou na fila" e
-     * "alguém pegou para analisar" são dois fatos distintos — é justamente a
-     * diferença entre eles que explica uma demora quando alguém for perguntar.
-     */
     const SITUACAO = {
         rascunho:         'Rascunho — não enviado',
         enviado:          'Enviado — aguardando análise',
@@ -127,12 +67,10 @@
         return SITUACAO[txt(p && p.status)] || txt(p && p.status) || '—';
     }
 
-    /** Nome da rubrica por extenso, quando o catálogo está na página. */
     function rotuloRubrica(r) {
         return (window.CGT_PEDIDO_RUBRICAS || {})[txt(r)] || txt(r).replace(/_/g, ' ');
     }
 
-    /** `beneficiario_email` -> `Beneficiario email`. Último recurso de rótulo. */
     function rotuloCampo(n) {
         return txt(n).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
     }
@@ -153,14 +91,6 @@
         return /valor|diaria|passag|seguro|mensal|adicional|auxilio|instalac|total|bolsa/.test(norm(nome));
     }
 
-    /**
-     * O total do pedido.
-     *
-     * Cópia deliberada de `somarValores` em `capes-pedidos.js`, e tem de
-     * continuar sendo a mesma conta: é o número que a lista mostra, que os
-     * KPIs somam e que o painel imprime como Total. Um dossiê que dissesse
-     * outro valor para o mesmo pedido seria pior do que dossiê nenhum.
-     */
     function totalDoPedido(p) {
         let total = 0;
         arr(p && p.campos_valores).forEach(c => {
@@ -173,7 +103,6 @@
         return total || Number(p && p.valor) || 0;
     }
 
-    /** O projeto pelo id, com o nome que a pessoa reconhece. */
     function nomeProjeto(p, ctx) {
         const id = txt(p && p.projeto_id);
         if (!id) return '';
@@ -182,15 +111,11 @@
         return nome ? txt(nome) : id;
     }
 
-    /* ---------- Montagem do HTML ---------- */
-
-    /** Seção que some quando não há corpo: bloco vazio com título é ruído. */
     function secao(titulo, corpo) {
         if (!corpo) return '';
         return '<section class="pd-secao"><h2>' + esc(titulo) + '</h2>' + corpo + '</section>';
     }
 
-    /** Tabela rótulo/valor. Pares com valor vazio caem fora. */
     function pares(lista) {
         const linhas = lista.filter(l => l && l[1] !== '' && l[1] !== null && l[1] !== undefined);
         if (!linhas.length) return '';
@@ -253,14 +178,6 @@
         return secao('O que foi pedido', corpo);
     }
 
-    /**
-     * O destino e o período, fora do despejo de `campos_valores`.
-     *
-     * Estes seis campos subiram para a raiz do documento porque outras coisas
-     * os leem (o funil do Orçamento, o prazo de prestação). No papel eles
-     * merecem o mesmo destaque: é o que responde "quando e para onde", que é a
-     * primeira pergunta de quem confere uma missão.
-     */
     function destino(p) {
         return secao('Destino e período', pares([
             ['País', txt(p.destino_pais)],
@@ -274,16 +191,6 @@
         ]));
     }
 
-    /**
-     * O formulário como foi preenchido.
-     *
-     * Sai INTEIRO, e não só os campos que a tela mostra: o painel lateral
-     * filtra os zeros e os objetos porque está respondendo "quanto é". O
-     * dossiê responde "o que foi declarado", e um campo deixado em zero é
-     * declaração igual aos outros. Só os objetos ficam de fora — `String()`
-     * neles imprime `[object Object]`, e o único que existe hoje
-     * (`memoria_calculo`) tem seção própria logo acima.
-     */
     function formulario(p) {
         const linhas = arr(p.campos_valores)
             .filter(c => c && typeof c.valor !== 'object' && txt(c.nome) !== 'rubrica')
@@ -305,15 +212,6 @@
         return secao('Formulário preenchido', tabela(['Campo', 'Valor'], linhas, 'pd-tabela-campos'));
     }
 
-    /**
-     * A conta aberta, parcela por parcela.
-     *
-     * É a seção que a prestação de contas cobra: meses depois, quem confere o
-     * comprovante não é quem montou o pedido, e "R$ 12.480,00" sem a conta
-     * atrás não se confere contra nada. O câmbio sai com a PROCEDÊNCIA pelo
-     * mesmo motivo — taxa do Banco Central e premissa do edital são dois
-     * números diferentes com a mesma cara.
-     */
     function memoria(p) {
         const m = p && p.memoria_calculo;
         if (!m || typeof m !== 'object') return '';
@@ -349,17 +247,6 @@
         return secao('Memória de cálculo', html);
     }
 
-    /**
-     * A norma do item, para quem for conferir o pedido depois.
-     *
-     * Sai do catálogo do edital, que é arquivo estático desta aplicação —
-     * então o que se imprime hoje é a redação de hoje, e não necessariamente a
-     * do dia do pedido. A ressalva vai escrita no rodapé da seção, porque a
-     * diferença importa numa retificação. O que É do dia do pedido são as
-     * `obrigacoes`, que `pedido-novo.js` copia para dentro do documento no
-     * momento do envio — e por isso elas têm seção própria e não dependem do
-     * catálogo.
-     */
     function norma(p) {
         const cat = window.CGT_PEDIDO_CATALOGO;
         if (!cat) return '';
@@ -392,7 +279,6 @@
             + 'quando ele foi feito.</p>');
     }
 
-    /** O que o beneficiário se comprometeu a guardar, copiado no envio. */
     function obrigacoes(p) {
         const lista = arr(p.obrigacoes).map(txt).filter(Boolean);
         if (!lista.length) return '';
@@ -402,16 +288,6 @@
             + 'e não a de hoje, que vale para este pedido.</p>');
     }
 
-    /**
-     * Os anexos, com o link.
-     *
-     * O endereço do arquivo entra como link e não como texto: colado por
-     * extenso, um endereço do Storage ocupa três linhas de papel e não se
-     * digita. Quem imprimir em papel perde o clique — mas o nome, o rótulo e a
-     * situação de cada documento, que é o que a conferência precisa, ficam. O
-     * endereço por extenso existe na aba `Documentos` do XLSX, para quem
-     * precisar dele em texto.
-     */
     function docs(titulo, lista, campoNome) {
         const itens = arr(lista).filter(Boolean);
         if (!itens.length) return '';
@@ -455,13 +331,6 @@
         ]));
     }
 
-    /**
-     * A trilha inteira, em ordem cronológica.
-     *
-     * Ao contrário da tela, que inverte para mostrar primeiro o que acabou de
-     * acontecer: num documento arquivado a pergunta não é "e agora?" e sim
-     * "como chegou aqui" — que se lê do começo.
-     */
     const ACAO = {
         pedido_enviado: 'Pedido enviado',
         pedido_reenviado: 'Pedido corrigido e reenviado',
@@ -480,13 +349,9 @@
         doc_rejeitado: 'Documento de prestação recusado',
     };
 
-    /** Quem agiu numa linha da trilha. Ver `quemAgiu` em `capes-pedidos.js`. */
     function quemAgiu(h) {
         const nome = txt(h && (h.por_nome || h.por)).trim();
-        // 'teste' é o marcador do porte, gravado enquanto a tela não tinha
-        // sessão. Escrever "teste" ao lado de uma decisão sobre dinheiro é
-        // pior do que deixar em branco: quem audita leria como se houvesse um
-        // usuário chamado teste decidindo.
+
         return !nome || nome === 'teste' ? '' : nome;
     }
 
@@ -500,7 +365,6 @@
         return secao('Histórico', tabela(['Quando', 'O que aconteceu', 'Quem', 'Detalhe'], linhas));
     }
 
-    /** O dossiê de UM pedido. */
     function html(p, ctx) {
         if (!p) return '';
         return '<article class="pd-doc">'
@@ -523,13 +387,6 @@
             + '</article>';
     }
 
-    /**
-     * A folha de rosto do lote.
-     *
-     * Um PDF com trinta pedidos dentro precisa dizer, na primeira página, de
-     * quem é, quantos são, que período cobre e quanto soma — senão quem recebe
-     * o arquivo tem de contar à mão para saber se está completo.
-     */
     function capa(lista, ctx) {
         const itens = arr(lista);
         const rede = (ctx && ctx.rede) || {};
@@ -572,18 +429,6 @@
             + '</article>';
     }
 
-    /* ---------- Planilha ---------- */
-
-    /**
-     * As colunas do resumo — uma linha por pedido.
-     *
-     * É a mesma lista para o CSV e para a primeira aba do XLSX: quem baixa os
-     * dois formatos não deve receber recortes diferentes do mesmo dado.
-     *
-     * Data em ISO (`AAAA-MM-DD`) e não em 01/07/2026: é a única forma que o
-     * Excel ordena e filtra sem depender da configuração regional de quem
-     * abriu o arquivo.
-     */
     const COLUNAS = [
         ['Código',                  (p) => codigo(p)],
         ['Aberto em',               (p) => dataIso(p.criadoEm)],
@@ -625,15 +470,6 @@
         return linhas;
     }
 
-    /**
-     * As abas do XLSX.
-     *
-     * Uma linha por pedido não comporta o que o pedido tem: a conta tem N
-     * parcelas, o formulário tem N campos, os anexos são N arquivos e o
-     * histórico é N eventos. Achatar isso numa célula com separadores
-     * devolveria um dado que ninguém filtra nem soma. Por isso cada lista vira
-     * uma aba própria, e o `Código` é a coluna que costura todas de volta.
-     */
     function abasXlsx(lista, ctx) {
         const itens = arr(lista);
         const abas = [{ nome: 'Pedidos', linhas: linhasCsv(itens, ctx) }];
@@ -671,24 +507,12 @@
             ]));
         });
 
-        // Aba com só o cabeçalho é aba vazia: some, para a planilha não
-        // prometer uma lista que nenhum dos pedidos tem.
         [['Memória de cálculo', conta], ['Formulário', campos], ['Documentos', anexos],
          ['Prestação de contas', prest], ['Histórico', trilha]]
             .forEach(par => { if (par[1].length > 1) abas.push({ nome: par[0], linhas: par[1] }); });
         return abas;
     }
 
-    /* ---------- Utilidades de saída ---------- */
-
-    /**
-     * Do mais antigo para o mais recente.
-     *
-     * O contrário da lista de Pedidos, que abre no que acabou de chegar. Aqui
-     * o documento é histórico: quem arquiva e quem presta contas lê na ordem
-     * em que as coisas aconteceram. Pedido sem `criadoEm` vai para o fim — não
-     * some, que é o que um `orderBy` no servidor faria com ele.
-     */
     function ordenar(lista) {
         return arr(lista).slice().sort((a, b) => {
             const ta = ms(a && a.criadoEm);
@@ -700,7 +524,6 @@
         });
     }
 
-    /** `P00000007` -> `pedido-p00000007.pdf`. Rascunho cai no id do documento. */
     function nomeArquivo(p, ext) {
         const base = txt(p && p.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         return 'pedido-' + (base || 'sem-codigo') + '.' + ext;
@@ -708,9 +531,7 @@
 
     window.CGT_PEDIDO_DOSSIE = {
         html, capa, linhasCsv, abasXlsx, ordenar, nomeArquivo,
-        // Expostos porque a tela que LISTA os pedidos precisa dizer o mesmo
-        // que o dossiê diz. Dois vocabulários para o mesmo pedido, na mesma
-        // página, é exatamente como as etiquetas divergem.
+
         codigo, situacao, totalDoPedido, rotuloRubrica, dataCurta, ms,
     };
 })();

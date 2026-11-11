@@ -1,38 +1,8 @@
-/* ============================================================
- * comunicacao.js — Comunicação e divulgação (CAPES Global · teste)
- *
- * Porte de /assets/js/comunicacao-mock.js. A logica de render e a mesma;
- * o que mudou:
- *   - os blocos PUBLICACOES e PPGS_PAGINAS (dados ficticios) sairam; os
- *     registros vem de duas colecoes Firestore, um documento por registro:
- *       cgt_comunicacao       -> publicacoes / acoes de divulgacao
- *       cgt_comunicacao_ppgs  -> paginas de PPG em lingua estrangeira
- *   - a dimensao "rede" saiu (sistema de rede unica), junto com as pills,
- *     o filtro `rede`, o handler onRedeClick e o mapa IES_POR_REDE — a
- *     lista de IES agora e derivada dos proprios documentos;
- *   - esc() agora vem de CGT (db.js), que centraliza o que cada mock
- *     redefinia por conta propria;
- *   - hrefs vindos do banco passam por urlSegura() e sufixos de classe CSS
- *     por classeDe(): o dado e nao confiavel.
- *
- * O modal "Nova publicacao" foi mantido com o mesmo comportamento do
- * prototipo: a publicacao entra na lista em memoria e some ao recarregar.
- * Nao ha caminho de escrita no Firestore nesta pagina publica — por isso o
- * subtitulo do modal diz isso em voz alta.
- *
- * Schema de cgt_comunicacao/{id}:
- *   titulo, tipo, idioma, canal, canal_nome, ies, data (YYYY-MM-DD),
- *   link, resumo, autor, destaque (boolean)
- *
- * Schema de cgt_comunicacao_ppgs/{id}:
- *   ppg, ies, nota (number), traduzido (boolean), idiomas (string[]), link
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, esc, vazio, carregando, fmtData } = window.CGT;
-
-    /* ---------- Dicionarios (presentacional, nao e dado) ---------- */
 
     const TIPOS = {
         noticia:     'Notícia',
@@ -57,21 +27,15 @@
 
     const MESES_ABR = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-    /* ---------- Estado ---------- */
-
     const estado = {
         publicacoes: [],
         ppgs: [],
-        // As IES participantes da Rede, de `diagnostico` — uma por documento.
-        // Servem a uma coisa so: saber QUAIS ainda nao publicaram nada.
+
         ies: [],
         carregado: false,
         filtros: { tipo: '', idioma: '', ies: '', canal: '' },
     };
 
-    /* ---------- Helpers ---------- */
-
-    /** Data ISO -> "10 mai 2026". Cai no fmtData do CGT se o formato fugir. */
     function formatarData(iso) {
         if (!iso) return '—';
         const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
@@ -81,17 +45,12 @@
         return `${parseInt(m[3], 10)} ${mes} ${m[1]}`;
     }
 
-    /**
-     * Href vindo do banco: so http(s). esc() impede quebrar o atributo, mas
-     * nao neutraliza `javascript:` — por isso a validacao de esquema aqui.
-     */
     function urlSegura(v) {
         if (typeof v !== 'string') return '';
         const s = v.trim();
-        return /^https?:\/\//i.test(s) ? s : '';
+        return /^https?:\/\
     }
 
-    /** Valor do banco que vira sufixo de classe CSS. */
     function classeDe(v) {
         return String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9_-]/g, '');
     }
@@ -118,7 +77,6 @@
         }));
     }
 
-    /** Siglas distintas presentes numa lista de documentos, em ordem alfabetica. */
     function siglasIes(...listas) {
         const set = new Set();
         listas.forEach(lista => lista.forEach(d => {
@@ -127,9 +85,6 @@
         return [...set].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     }
 
-    /* ---------- Render: KPIs ---------- */
-
-    /** Uma linha da razão: rótulo, qualificador e número. */
     function linhaRazao(o) {
         return '<div class="cm-rz-linha' + (o.alerta ? ' cm-rz-alerta' : '') + '">'
             + '<span class="cm-rz-rot">'
@@ -140,18 +95,6 @@
             + '</div>';
     }
 
-    /**
-     * As IES da Rede que ainda não publicaram nada.
-     *
-     * NOMEADAS, e não contadas. O programa tem como objetivo declarado reduzir
-     * a assimetria entre instituições, e "3 IES ativas" é boa notícia sem
-     * endereço — quem lê não fica sabendo de quem cobrar. Com poucas IES por
-     * rede os nomes cabem, e é o que transforma o número em tarefa.
-     *
-     * A lista das participantes vem de `diagnostico`, uma IES por documento —
-     * e não do catálogo `ies`, que é global e público. O SCHEMA avisa: "não
-     * confundir com o campo `ies` das coleções de rede".
-     */
     function iesSemPublicacao() {
         const daRede = (estado.ies || [])
             .map(d => String((d && d.sigla) || '').trim())
@@ -162,20 +105,11 @@
             .sort((a, b) => a.localeCompare(b, 'pt-BR'));
     }
 
-    /** "A, B e C" — a vírgula até o penúltimo, e "e" antes do último. */
     function emLista(nomes) {
         if (nomes.length < 2) return nomes[0] || '';
         return nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1];
     }
 
-    /**
-     * Duas linhas, e cada uma só existe quando tem o que dizer.
-     *
-     * Eram cinco cartões iguais, e quatro não diziam nada que a tela já não
-     * dissesse. O mais teimoso era "PPGs traduzidos", repetido TRÊS VEZES na
-     * mesma página — aqui, na contagem do bloco de PPGs e na barra de progresso
-     * dele, que já escreve "X de Y — NN%".
-     */
     function renderKpis() {
         const sec = document.getElementById('cm-razao');
         const host = document.getElementById('cm-razao-linhas');
@@ -208,12 +142,6 @@
         sec.hidden = !rows.length;
     }
 
-    /* ---------- Render: filtro de IES ---------- */
-
-    /**
-     * As opcoes saem das proprias publicacoes (no original vinham do mapa
-     * IES_POR_REDE). Se a IES selecionada sumir do conjunto, o filtro zera.
-     */
     function renderFiltroIes() {
         const sel = document.getElementById('filtro-ies');
         if (!sel) return;
@@ -229,8 +157,6 @@
             sel.value = '';
         }
     }
-
-    /* ---------- Render: feed ---------- */
 
     function renderCard(p) {
         const badges = [];
@@ -288,13 +214,11 @@
             : '<div class="cm-vazio">Nenhuma publicação corresponde aos filtros atuais.</div>';
     }
 
-    /* ---------- Render: PPGs ---------- */
-
     function renderProgresso(trad, total) {
         const host = document.getElementById('cm-ppg-progresso');
         if (!host) return;
         if (!total) {
-            // Sem PPGs a barra nao diz nada; o estado vazio fica na tabela.
+
             host.innerHTML = '';
             host.style.display = 'none';
             return;
@@ -312,7 +236,6 @@
         `;
     }
 
-    /** Linha unica de colspan 6 usada nos estados carregando / vazio. */
     function linhaAviso(tbody, preencher) {
         const td = document.createElement('td');
         td.colSpan = 6;
@@ -376,8 +299,6 @@
         renderTabelaPpgs();
     }
 
-    /* ---------- Render geral ---------- */
-
     function renderAll() {
         renderFiltroIes();
         renderKpis();
@@ -385,13 +306,10 @@
         renderPpgs();
     }
 
-    /* ---------- Modal: nova publicacao ---------- */
-
     function preencherIesModal() {
         const sel = document.getElementById('np-ies');
         if (!sel) return;
-        // No modal valem todas as IES conhecidas — inclusive as que so
-        // aparecem na tabela de PPGs e ainda nao publicaram nada.
+
         sel.innerHTML = ['<option value="">Selecione…</option>']
             .concat(siglasIes(estado.publicacoes, estado.ppgs)
                 .map(i => `<option value="${esc(i)}">${esc(i)}</option>`))
@@ -405,7 +323,7 @@
         form.reset();
         form.querySelectorAll('.erro').forEach(e => e.classList.remove('visible'));
         preencherIesModal();
-        // data default = hoje
+
         const hoje = new Date();
         const diaBr = `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
         document.getElementById('np-data').value = diaBr;
@@ -444,10 +362,6 @@
         return el ? String(el.value || '').trim() : '';
     }
 
-    /**
-     * Mesmo comportamento do prototipo: a publicacao entra so na lista em
-     * memoria. Nao ha escrita no Firestore — a pagina de teste e de leitura.
-     */
     function onSubmit(e) {
         e.preventDefault();
         if (!validarForm()) return;
@@ -469,8 +383,6 @@
         fecharModal();
         renderAll();
     }
-
-    /* ---------- Binding ---------- */
 
     function bind() {
         const selects = {
@@ -496,15 +408,13 @@
             modal.querySelectorAll('[data-close="cm-modal"]').forEach(el => {
                 el.addEventListener('click', fecharModal);
             });
-            // Fechar ao clicar no backdrop
+
             modal.addEventListener('click', e => { if (e.target === modal) fecharModal(); });
         }
 
         const form = document.getElementById('cm-form-nova');
         if (form) form.addEventListener('submit', onSubmit);
     }
-
-    /* ---------- Init ---------- */
 
     async function init() {
         bind();
@@ -513,15 +423,13 @@
         const [pubs, ppgs, ies] = await Promise.all([
             carregar('comunicacao'),
             carregar('comunicacao_ppgs'),
-            // As IES participantes, para saber QUAIS ainda não publicaram. Uma
-            // leitura a mais, a mesma que o painel já faz — e sem ela a linha
-            // de assimetria não teria como existir.
+
             carregar('diagnostico').catch(() => []),
         ]);
 
         estado.publicacoes = pubs;
         estado.ies = ies || [];
-        // Sem campo de ordem: a tabela agrupa por IES e ordena o PPG dentro dela.
+
         estado.ppgs = ppgs.slice().sort((a, b) =>
             String(a.ies || '').localeCompare(String(b.ies || ''), 'pt-BR') ||
             String(a.ppg || '').localeCompare(String(b.ppg || ''), 'pt-BR')

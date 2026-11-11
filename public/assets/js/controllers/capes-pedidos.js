@@ -1,105 +1,21 @@
-/* ============================================================
- * capes-pedidos.js — Pedidos (CAPES Global · teste)
- *
- * Porte do controlador que vivia inline em
- * /privado/projetos/capes-global/capes-pedidos/index.html (o unico modulo
- * que ja lia Firestore de verdade) somado ao render do prototipo
- * /assets/js/capes-pedidos-mock.js. A lista, os KPIs e o painel lateral sao
- * os mesmos; o que mudou:
- *
- *   - a colecao e `redes/{rede}/pedidos`. A colecao de producao `pedidos_capes`
- *     NAO e lida nem escrita por esta pagina, em nenhum caminho de codigo;
- *   - o bloco PEDIDOS (dados ficticios do mock) saiu;
- *   - a dimensao "rede" saiu (sistema de rede unica): o grupo Rede da sidebar,
- *     o mapa REDES, a tag cp-rede-tag e o where('rede','in',...) da query. Como
- *     o titulo do painel era o nome da rede, ele passou a ser a IES;
- *   - o gate por perfil saiu (aplicarPerfil / __PEDIDOS_APLICAR_PERFIL /
- *     PAPEIS_PERMITIDOS / onAuthStateChanged): a pagina de teste e publica e
- *     nao tem sessao para consultar. Com isso a UI de revisao (aprovar,
- *     devolver, aprovar/rejeitar documento) fica sempre visivel — ver
- *     PODE_APROVAR abaixo;
- *   - esc() vem de CGT (db.js) e passou a cobrir tambem os trechos que o
- *     original montava sem escapar (pais/cidade no detalhe de valores,
- *     status de documento usado como classe CSS, data-id do card);
- *   - a ordenacao por criadoEm e feita no cliente: com orderBy no servidor,
- *     documento sem o campo sumiria da lista silenciosamente.
- *
- * Schema de redes/{rede}/pedidos/{id} — ver o retorno do porte para a lista
- * completa.
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, esc, vazio, carregando, fmtMoeda, fmtData, REDE } = window.CGT;
 
-    const KEY = 'pedidos';            // carregar() resolve: redes/{REDE}/pedidos
+    const KEY = 'pedidos';
 
-    // No original isto vinha do perfil (admin_sistema / comite_administrativo).
-    // Aqui nao ha login: a UI de revisao fica visivel mas a escrita e barrada.
-    // Vinha fixo em `true` porque a tela portada nao tinha sessao: sem saber
-    // quem olhava, ela mostrava a revisao para todos. Agora ha vinculo, e
-    // aprovar e' de quem administra a rede — o Coord. de Projeto que abre
-    // esta tela vinha recebendo os botoes de aprovar e devolver os pedidos
-    // dos outros.
     let PODE_APROVAR = false;
-    // Ligada por `PAPEIS_QUE_ACOMPANHAM` — ver o comentario delas abaixo.
+
     let PODE_ACOMPANHAR = false;
 
-    /**
-     * Quem DECIDE o pedido. So' o Comite Administrativo.
-     *
-     * O Comite Gestor saiu daqui. Ele delibera sobre a rede e executa as
-     * rubricas institucionais — inclusive PEDINDO nelas —, e deixa-lo tambem
-     * aprovar punha o pedido e a decisao sobre ele na mesma instancia.
-     *
-     * Aprovar o pedido e aprovar os DOCUMENTOS dele sao a mesma decisao, e
-     * saem juntos: carimbar o comprovante de um pedido que nao se pode aprovar
-     * nao e' meia autoridade, e' autoridade pela porta dos fundos.
-     */
     const PAPEIS_QUE_APROVAM = ['comite_administrativo'];
 
-    /**
-     * Quem ACOMPANHA a fila — que nao e' a mesma pergunta.
-     *
-     * O Comite Gestor perdeu os botoes, e nao devia perder a vista: ele
-     * responde pelo teto das rubricas da rede, e a faixa de KPIs, o saldo da
-     * rubrica e o historico do beneficiario sao leitura de governanca, nao
-     * poder de decisao. Fundir as duas coisas numa constante so' teria
-     * apagado da tela dele tudo que nao fosse a lista crua — bem mais do que
-     * "tirar a aprovacao".
-     *
-     * A trilha de auditoria (quem aprovou, quando, com que motivo) nunca
-     * dependeu de nenhuma das duas: ela aparece para todo mundo que ve o
-     * pedido, e e' assim que tem de continuar.
-     */
     const PAPEIS_QUE_ACOMPANHAM = ['comite_administrativo', 'comite_gestor'];
 
-    /**
-     * A partir de quantos dias a fila deixa de ser rotina.
-     *
-     * Nao e' SLA pactuado, e o rotulo nao promete que seja: diz "demora", nao
-     * "atrasado". Quinze dias e' meio mes — tempo em que um pedido de missao
-     * ja' compromete a compra da passagem. Se a rede pactuar outro numero,
-     * muda-se aqui, num lugar so'.
-     */
     const DIAS_DEMORA = 15;
-    /**
-     * Quem esta' agindo, para a trilha de auditoria.
-     *
-     * Era `const AUTOR = 'teste'` — marcador do porte, que nunca foi ligado a'
-     * sessao. TODA linha do historico foi gravada com "teste" no lugar de quem
-     * decidiu, desde que esta tela existe.
-     *
-     * E' funcao, e nao constante, de proposito: a sessao chega depois do
-     * carregamento do arquivo. Uma constante avaliada no topo pegaria `null` e
-     * o defeito voltaria por outra porta.
-     *
-     * Grava os DOIS: o uid, que nao muda e e' o que uma auditoria persegue, e o
-     * nome, que e' o que se le' na tela. Guardar so' o uid faria a linha do
-     * tempo mostrar `KYjCnN4K...` — o mesmo defeito que o campo Projeto tinha.
-     * Guardar so' o nome deixaria a trilha sem ancora quando a pessoa trocar de
-     * nome, ou quando duas se chamarem igual.
-     */
+
     function autorDaAcao() {
         const s = estado.sessao || {};
         return {
@@ -108,50 +24,17 @@
         };
     }
 
-    /**
-     * O nome de quem agiu numa linha do historico.
-     *
-     * `'teste'` volta como vazio: e' o marcador antigo, e escrever "teste" ao
-     * lado de uma aprovacao de dinheiro e' pior do que nao escrever nada — quem
-     * audita leria como se houvesse um usuario chamado teste decidindo.
-     */
     function quemAgiu(item) {
         const nome = String((item && (item.por_nome || item.por)) || '').trim();
         if (!nome || nome === 'teste') return '';
         return nome;
     }
 
-    /* ---------- Rotulos e cores (presentacional, nao e dado) ---------- */
-    /* ---------- Rotulos e cores (presentacional, nao e dado) ----------
-     *
-     * `tb` e' a variante de `.tb-badge` em telas.css, que pinta com os tokens
-     * `--cgt-*`. Antes era `b: 'badge-blue'` e companhia, servidas por um
-     * `injetaBadgeCss()` que criava `.badge-*` no `<head>` a cada carga — a
-     * TERCEIRA encarnacao da etiqueta no portal, e a unica com hex cravado dos
-     * dois temas. Com o token, o escuro vem de graca e a cor e' a mesma que o
-     * resto do sistema usa para dizer a mesma coisa.
-     */
     const SC = {
-        // O rascunho FALTAVA, e `SC[p.status] || SC.enviado` fazia ele cair no
-        // rótulo do enviado: um pedido que ninguém mandou aparecia como
-        // "Aguardando aprovação" — para quem o escreveu e para o Comitê
-        // Administrativo, que via na fila dele um rascunho alheio pela metade.
-        // O botão de aprovar não aparecia (`p.status === 'enviado'` barrava),
-        // então a etiqueta prometia uma decisão que a tela não oferecia.
+
         rascunho:         { tb: 'tb-neutro', t: 'Rascunho — não enviado', css: '' },
         enviado:          { tb: 'tb-neutro', t: 'Aguardando aprovação',  css: '' },
-        // `em_analise` mostra o MESMO rotulo de `enviado`, de proposito.
-        //
-        // Os dois sao o mesmo momento visto de dois lugares: o pedido esta'
-        // na fila esperando decisao. A diferenca — alguem do comite ja' o
-        // pegou para analisar — e' de quem opera a fila, e para quem pede ela
-        // nao muda nada: continua esperando, e continua sem poder mexer.
-        // Duas etiquetas para uma espera so' faziam a pessoa perguntar qual
-        // das duas e' pior.
-        //
-        // O VALOR continua distinto no banco: e' ele que dispara o e-mail
-        // "seu pedido entrou em analise" e que a fila usa para saber o que ja'
-        // foi pego. So' o rotulo funde.
+
         em_analise:       { tb: 'tb-neutro', t: 'Aguardando aprovação',  css: '' },
         aprovado:         { tb: 'tb-ok',     t: 'Aprovado',              css: 'cp-status-badge--green' },
         devolvido:        { tb: 'tb-danger', t: 'Devolvido',             css: 'cp-status-badge--red' },
@@ -180,13 +63,11 @@
 
     const ACAO_LABEL = {
         pedido_enviado:        'Pedido enviado',
-        // O reenvio de um pedido devolvido. Merece linha propria: na trilha,
-        // "enviado" duas vezes esconde que houve uma correcao no meio.
+
         pedido_reenviado:      'Pedido corrigido e reenviado',
         rascunho_criado:       'Rascunho criado',
         rascunho_salvo:        'Rascunho salvo',
-        // Escrito por `pedido-novo.js` antes de os nomes se alinharem a este
-        // mapa. Fica para as linhas ja' gravadas nao virarem 'enviado' cru.
+
         enviado:               'Pedido enviado',
         formulario_preenchido: 'Formulário preenchido',
         pedido_aprovado:       'Pedido aprovado',
@@ -199,8 +80,6 @@
         doc_rejeitado:         'Documento de prestação rejeitado',
     };
 
-    // Tabelas de referencia regulamentar (Portarias CAPES). Sao constantes de
-    // calculo/apresentacao — nenhum registro de pedido vem daqui.
     const MOEDA_PAIS = {
         'alemanha': 'EUR', 'angola': 'USD', 'argentina': 'USD', 'australia': 'AUD',
         'austria': 'EUR', 'belgica': 'EUR', 'canada': 'CAD', 'chile': 'USD',
@@ -219,146 +98,60 @@
 
     const DOC_ICON = '<i class="fi fi-rr-document cp-doc-row-icon" aria-hidden="true"></i>';
 
-    /* ---------- Estado ---------- */
     const estado = {
         pedidos: [],
         carregado: false,
-        status: '',      // filtro da sidebar
+        status: '',
         busca: '',
-        sessao: null,    // vinculo resolvido pelo gate
-        papelResolvido: false,  // ate' o gate responder, a tela nao sabe de quem e'
-        rede: null,      // doc da rede: sigla e vigencia, para o modal de pedido
-        projetos: [],    // para traduzir `projeto_id` no nome do projeto
-        orcamento: [],   // para dizer, na aprovação, se ainda cabe no exercício
+        sessao: null,
+        papelResolvido: false,
+        rede: null,
+        projetos: [],
+        orcamento: [],
     };
 
-    /**
-     * A partir de que estado o pedido vira dinheiro comprometido.
-     *
-     * A MESMA lista de `orcamento.js` (`PEDIDO_VALE`), e tem de continuar
-     * sendo: enviado e devolvido não são dinheiro, aprovado é. Se as duas
-     * telas contarem diferente, o Orçamento e a aprovação passam a dizer
-     * saldos diferentes sobre a mesma rubrica — e quem aprova acredita no
-     * número que está na frente dele.
-     */
     const PEDIDO_COMPROMETE = new Set([
         'aprovado', 'prest_pendente', 'prest_em_analise', 'prest_pendencia', 'prest_aprovada',
     ]);
 
-    /**
-     * Nome da rubrica por extenso.
-     *
-     * `CGT_TABELA.rotulo` não serve aqui: `tabela.js` não é carregado nesta
-     * página. A fonte certa é a mesma do formulário de pedido — o
-     * levantamento do edital —, e não uma transformação do nome do campo.
-     */
     function rotuloRubrica(r) {
         return (window.CGT_PEDIDO_RUBRICAS || {})[txt(r)] || txt(r).replace(/_/g, ' ');
     }
 
-    /** `beneficiario_email` -> `Beneficiario email`. Último recurso de rótulo. */
     function rotuloCampo(n) {
         return txt(n).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
     }
 
-    /** Data ISO na tela: 2026-07-01 -> 01/07/2026. O resto passa intacto. */
     function dataBR(v) {
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v).trim());
         return m ? m[3] + '/' + m[2] + '/' + m[1] : txt(v);
     }
 
-    /**
-     * Rascunho MEU, que eu posso continuar.
-     *
-     * Rascunho não é pedido: é um formulário guardado no meio. Quem o escreveu
-     * precisa voltar nele; qualquer outra pessoa não tem por que abri-lo — nem
-     * o Comitê Administrativo, que não decide sobre o que ainda não foi
-     * enviado. A regra do Firestore já entrega ao Coord. de Projeto só os
-     * pedidos do projeto dele; aqui se aperta mais, até o autor.
-     *
-     * `criadoPor` é gravado por `pedido-novo.js` com o uid de quem montou.
-     */
     function meuRascunho(p) {
         const s = estado.sessao;
         return !!p && p.status === 'rascunho' && !!s && !!s.uid && p.criadoPor === s.uid;
     }
 
-    /**
-     * O que EU ainda posso mexer — que nao e' a mesma pergunta que "isto e'
-     * rascunho?".
-     *
-     * Sao duas perguntas e precisam continuar sendo duas funcoes.
-     * `meuRascunho` responde "isto e' rascunho meu?", e e' dela que `soVisiveis`
-     * depende para esconder rascunho ALHEIO; alarga-la faria o devolvido de
-     * outro projeto reaparecer onde nao devia.
-     *
-     * Esta responde "eu posso reabrir isto?", e o devolvido cabe: ele voltou
-     * PARA CORRECAO. Ate agora nao cabia em lugar nenhum — o botao so' nascia
-     * sob `meuRascunho`, e `continuarRascunho` conferia a mesma coisa de novo.
-     * Resultado: o pedido voltava com "corrija tal documento" e o solicitante
-     * nao tinha, em tela nenhuma, onde anexar o documento novo. Lia o motivo e
-     * parava ali.
-     *
-     * O resto da pilha ja' estava pronto para isto: `firestore.rules` ja' lista
-     * 'devolvido' entre os estados que o autor altera, `storage.rules` ja'
-     * aceita anexo novo, e `gravar` ja' sabe nao renumerar quem tem codigo.
-     * Faltava so' a porta.
-     */
     function meuEEditavel(p) {
         const s = estado.sessao;
         if (!p || !s || !s.uid || p.criadoPor !== s.uid) return false;
         return p.status === 'rascunho' || p.status === 'devolvido';
     }
 
-    /** O que o botao diz, que nao e' a mesma acao nos dois casos. */
     function rotuloReabrir(p) {
         return p && p.status === 'devolvido' ? 'Corrigir' : 'Continuar';
     }
 
-    /**
-     * Eu tenho prestacao de contas a entregar neste pedido?
-     *
-     * A entrega e' de quem PEDIU — `criadoPor` —, que e' quem a regra do banco
-     * autoriza e quem esta' nesta lista. Tres estados de partida:
-     *
-     *   aprovado          entregar antes do prazo e' virtude, nao erro
-     *   prest_pendente    o prazo dos cinco dias venceu
-     *   prest_pendencia   o Comite recusou documento e pediu outro
-     *
-     * `prest_em_analise` fica de fora: ja' esta' na mao de quem confere, e
-     * reenviar por cima apagaria o que ele esta' avaliando.
-     */
     function minhaPrestacao(p) {
         const s = estado.sessao;
         if (!p || !s || !s.uid || p.criadoPor !== s.uid) return false;
         return ['aprovado', 'prest_pendente', 'prest_pendencia'].indexOf(p.status) >= 0;
     }
 
-    /**
-     * O que esta tela mostra: tudo, menos rascunho dos outros.
-     *
-     * Rascunho nao e' pedido — e' um formulario guardado no meio, e nao ha' o
-     * que decidir sobre ele. Aparecendo na lista do Comite Administrativo, do
-     * Comite Gestor ou do Coord. de Tema, ele so' faz duas coisas, as duas
-     * ruins: ocupa a fila de quem procura o que decidir, e expoe trabalho pela
-     * metade — texto rascunhado, valor que ainda vai mudar, beneficiario que
-     * talvez nem seja aquele.
-     *
-     * O corte e' na ENTRADA, e nao no desenho da lista, porque os KPIs e a
-     * soma "em aberto" leem `estado.pedidos` direto: filtrar so' na lista
-     * deixaria a faixa de cima contando o que a lista de baixo nao mostra.
-     *
-     * ATENCAO — isto e' portao de INTERFACE. A regra de `redes/{rede}/pedidos`
-     * continua entregando o rascunho a quem le' a colecao, e quem quiser ler
-     * pelo SDK le'. Fechar de verdade exige a consulta partida em duas (o que
-     * nao e' rascunho, mais os meus rascunhos), porque regra do Firestore nao
-     * filtra consulta: ela autoriza ou nega inteira.
-     */
     function soVisiveis(itens) {
         return (itens || []).filter(p => p && (p.status !== 'rascunho' || meuRascunho(p)));
     }
 
-    /** Dias de uma viagem, contando ida e volta. Zero quando falta data. */
     function diasDeViagem(p) {
         const ida = txt(p && p.data_ida), volta = txt(p && p.data_volta);
         if (!ida || !volta) return 0;
@@ -366,20 +159,6 @@
         return d > 0 ? d : 0;
     }
 
-    /**
-     * O nome do projeto de quem está olhando.
-     *
-     * `sessao.projeto_id` é o ID DO DOCUMENTO no Firestore — vinte caracteres
-     * como `KYjCnN4Kzu8Sn4YAC2pV`, gerados pelo banco. A tela mostrava isso
-     * cru, ao lado do título e dentro do modal de pedido, e quem lia não tinha
-     * como saber que aquilo era o projeto dele: parecia sujeira ou erro.
-     *
-     * O `tema_id` do mesmo vínculo nunca teve esse problema porque tema é
-     * escolhido pelo NOME (`temas.nome`) — só o projeto guarda id.
-     *
-     * `projetos` está na faixa da rede: qualquer membro lê a coleção inteira,
-     * então esta tradução não depende de permissão nova.
-     */
     function nomeDoProjeto() {
         const id = estado.sessao && estado.sessao.projeto_id;
         if (!id) return '';
@@ -387,14 +166,10 @@
         return (p && p.nome) || '';
     }
 
-    /* ---------- Helpers de leitura defensiva ---------- */
-    // Tudo abaixo assume que o documento pode vir incompleto ou com o tipo
-    // errado: a pagina nao pode quebrar com a colecao vazia nem com lixo.
     const arr = (v) => (Array.isArray(v) ? v : []);
     const txt = (v) => (v === null || v === undefined ? '' : String(v));
     const norm = (s) => txt(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-    /** Milissegundos de um campo de data (Timestamp, {seconds} ou ISO). */
     function ms(v) {
         if (!v) return 0;
         if (typeof v.toDate === 'function') { const d = v.toDate(); return isNaN(d) ? 0 : d.getTime(); }
@@ -409,21 +184,6 @@
         return v ? fmtData(v) : '—';
     }
 
-    /**
-     * O codigo que se diz em voz alta: `P00000007`.
-     *
-     * Ele E' o id do documento — nao ha' campo separado, e por isso nao ha'
-     * como um divergir do outro. Tres formas de id convivem na lista, e cada
-     * uma sai daqui de um jeito:
-     *
-     *   `P00000007`   pedido numerado. Aparece.
-     *   `RASC-…`      rascunho, que so' ganha numero ao ser enviado. NAO
-     *                 aparece: mostrar seria ensinar como codigo um texto que
-     *                 o pedido nunca vai carregar.
-     *   `PED-…`       pedido aberto antes da numeracao existir. Aparece como
-     *                 esta': feio, mas e' o que consta na conversa de quem o
-     *                 abriu, e reescrever aqui nao mudaria o banco.
-     */
     function codigo(p) {
         const id = (p && p.id) || '';
         return /^RASC-/.test(id) ? '' : id;
@@ -445,7 +205,6 @@
         return partes.map(p => p[0]).slice(0, 2).join('').toUpperCase();
     }
 
-    /** Primeiro campo de `campos_valores` cujo nome contem um dos termos. */
     function getCv(p, ...nomes) {
         const cv = arr(p && p.campos_valores);
         for (const n of nomes) {
@@ -468,7 +227,6 @@
         return 'identificacao';
     }
 
-    /** Soma os campos monetarios do pedido; cai em `valor` quando nao ha nenhum. */
     function somarValores(p) {
         let total = 0;
         arr(p && p.campos_valores).forEach(c => {
@@ -481,16 +239,10 @@
         return total || Number(p && p.valor) || 0;
     }
 
-
-    /**
-     * Erro cuja mensagem ja explica a causa para quem esta na tela — vale
-     * mostrar como veio, em vez do texto generico da acao.
-     */
     function explicavel(e) {
         return !!e && (e.code === 'permission-denied' || e.code === 'sem-rede');
     }
 
-    /** Firestore rejeita `undefined`; os patches sao limpos antes de subir. */
     function limpar(obj) {
         if (Array.isArray(obj)) return obj.map(limpar);
         if (obj && typeof obj === 'object' && !(obj instanceof Date)) {
@@ -501,21 +253,6 @@
         return obj;
     }
 
-    /**
-     * Grava um patch no pedido.
-     *
-     * ATENCAO: /teste e uma pagina publica, sem login, e as regras do Firestore
-     * exigem vinculo com a rede para escrever em redes/{REDE}/... (escrita
-     * anonima seria um vetor de abuso obvio). Na pratica, aqui esta acao SEMPRE
-     * falha com permission-denied — a menos que o navegador tenha uma sessao de
-     * admin de outra aba do portal. A UI de revisao foi mantida para o porte
-     * ficar fiel; o erro e traduzido para dizer a causa real em vez de um
-     * "erro" generico.
-     *
-     * O destino tem de ser o mesmo de onde a tela leu. Enquanto isto apontou
-     * para a colecao plana `cgt_pedidos`, herdada de antes da migracao para o
-     * layout multi-rede, aprovar um pedido nao mexia no documento exibido.
-     */
     async function gravar(id, patch) {
         if (!REDE) {
             const err = new Error('Sem rede na URL: abra por /{nome}/capes-pedidos para revisar pedidos.');
@@ -548,40 +285,10 @@
         }
     }
 
-    /* ---------- KPIs ---------- */
-    /**
-     * KPIs no cartão do sistema (`.tl-kpi`), e só de leitura.
-     *
-     * Eram uma faixa própria — herói à esquerda, quatro pastilhas clicáveis à
-     * direita, dinheiro em monoespaçada e abreviado ("R$ 12k"). Duas coisas
-     * mudaram. A forma: `.tl-kpi` é o cartão que orçamento e relatórios usam,
-     * com rótulo em versalete, valor grande e uma linha de apoio. E a função:
-     * a pastilha filtrava o mesmo campo que a barra lateral, uma cancelando a
-     * outra — quem clicasse numa não descobria por que a outra desmarcou.
-     * Filtrar é do `<select>`; aqui é painel.
-     *
-     * E é painel de quem lê a rede inteira. Quem faz pedido tem os seus —
-     * quatro, cinco —, todos visíveis sem rolar, cada um com o status em
-     * pastilha e o valor na própria linha: as cinco pastilhas repetiam, em
-     * mais altura do que a lista inteira ocupa, o que ela já dizia, e três
-     * delas ficariam em zero na maior parte do tempo. Parede de zeros não se
-     * lê como "você tem poucos pedidos", se lê como sistema vazio. Para ele
-     * sobra o que os olhos não fazem sozinhos — somar dinheiro —, na linha ao
-     * lado do título da lista (`textoDaContagem`).
-     */
     function renderKpis() {
         const host = document.getElementById('cp-kpis');
         if (!host) return;
 
-        // Vazio, e não escondido: `.tl-kpis:empty` tira a faixa e a margem
-        // dela junto, sem um segundo lugar para dessincronizar. Antes de o
-        // papel chegar também fica vazio: pintar o esqueleto de cinco cartões
-        // para depois recolhê-lo é a mesma faixa aparecendo e sumindo na cara
-        // de quem pede.
-        // `PODE_ACOMPANHAR`, e não `!podeFazerPedido()`. A faixa fala de fila de
-        // decisão, e quem só acompanha a rede não decide nada — para essa
-        // pessoa "o mais antigo há 23 dias" é acusação sobre trabalho alheio.
-        // Ela recebe, três linhas abaixo, o aviso de que aprovar é do Comitê.
         if (!estado.papelResolvido || !PODE_ACOMPANHAR) {
             host.innerHTML = '';
             return;
@@ -597,26 +304,12 @@
 
         const cartoes = [];
 
-        // ── 1. A fila de decisão, em dinheiro e em tempo ──
-        //
-        // Os dois primeiros cartões da versão anterior eram o MESMO conjunto
-        // impresso duas vezes, com valor e apoio trocados de lugar: 20% da
-        // faixa por zero informação. A contagem desce para a linha de apoio, e
-        // o espaço que sobra vai para o que ninguém tinha — o relógio.
         cartoes.push({
             rot: 'Aguardando o Comitê',
             val: traco ? '—' : fmtMoeda(soma(aguardando)),
             sub: traco ? '—' : contagemComIdade(aguardando, 'aguardando'),
         });
 
-        // ── 2. O que voltou ──
-        //
-        // `devolvido` é escrito por ESTA tela e não aparecia em cartão nenhum:
-        // quem devolveu de manhã não tinha onde ver o que voltou, e o filtro
-        // que alcançaria só aparece acima de 8 pedidos.
-        //
-        // Só entra quando há: a grade é `auto-fit` e fecha sozinha, então o
-        // cartão nunca vira um zero mudo dizendo "sistema vazio".
         if (devolvidos.length) {
             cartoes.push({
                 rot: 'Devolvidos, esperando correção',
@@ -625,13 +318,6 @@
             });
         }
 
-        // ── 3. A prestação de contas ──
-        //
-        // O prazo é 5 dias depois do fim da missão ou da bolsa, gravado pelo
-        // servidor em `prazo_prestacao` (fluxoDoPedido.ts). Pedido sem data de
-        // uso não tem prazo — e são 64 dos 84 itens do catálogo —, então o
-        // apoio conta quantos VENCEM, não quantos existem: anunciar "0 vencem"
-        // sobre uma pilha sem prazo seria dizer que está tudo em dia.
         if (aPrestar.length) {
             const venc = aVencer(aPrestar, 15);
             cartoes.push({
@@ -649,25 +335,11 @@
         host.innerHTML = cartoes.map(c => '<div class="tl-kpi cp-kpi">'
             + '<div class="label">' + esc(c.rot) + '</div>'
             + '<div class="val">' + esc(c.val) + '</div>'
-            // `sub` pode trazer a etiqueta de atraso, que é marcação. Cada
-            // pedaço de texto já entrou por `esc()` na função que o montou.
+
             + '<div class="sub">' + c.sub + '</div>'
             + '</div>').join('');
     }
 
-    /* ---------- Tempo ---------- */
-
-    /**
-     * Há quantos dias o pedido mais antigo do lote está aberto.
-     *
-     * `ms()` devolve 0 para campo ausente, e existem pedidos sem `criadoEm` —
-     * o próprio arquivo registra isso na ordenação. Sem filtrar o zero antes
-     * de tirar o mínimo, a conta parte de 1970 e a manchete vira "aberto há
-     * 20.700 dias". O filtro é a linha mais importante desta função.
-     *
-     * Devolve `null` quando nenhum pedido do lote tem data utilizável.
-     */
-    /** Dias desde uma data. `null` quando o campo não é utilizável. */
     function diasDesde(v) {
         const t = ms(v);
         if (!t) return null;
@@ -680,20 +352,12 @@
         return Math.floor((Date.now() - Math.min.apply(null, tempos)) / 86400000);
     }
 
-    /** "há N dias" — ou nada, quando não há data em que confiar. */
     function idadeDoMaisAntigo(lista) {
         const d = diasDoMaisAntigo(lista);
         if (d === null) return '';
         return 'o mais antigo há ' + d + ' dia' + (d !== 1 ? 's' : '');
     }
 
-    /**
-     * "12 pedidos · o mais antigo aberto há 23 dias".
-     *
-     * "Aberto há", e não "esperando há": `criadoEm` conta desde a criação, e
-     * devolver e reenviar não zera o relógio. A palavra tem de dizer o que o
-     * número mede.
-     */
     function contagemComIdade(lista, tom) {
         const n = lista.length;
         const txt = n + ' pedido' + (n !== 1 ? 's' : '');
@@ -703,28 +367,17 @@
             + (tom === 'aguardando' && d >= DIAS_DEMORA ? badge('demora') : '');
     }
 
-    /**
-     * Etiqueta, e não recoloração do número.
-     *
-     * Medi `--cgt-alerta-fg` (#B26A00) sobre o branco do cartão: 4,24:1, abaixo
-     * dos 4,5 exigidos para texto de 11,5px. A `.tb-badge` tem fundo e borda
-     * próprios, já passa, e não comunica só por cor — esta tela já a usa nove
-     * vezes nas pastilhas de status.
-     */
     function badge(texto) {
         return ' <span class="tb-badge tb-alerta">' + esc(texto) + '</span>';
     }
 
-    /** Prestações vencidas e a vencer, por `prazo_prestacao` (AAAA-MM-DD). */
     function aVencer(lista, dias) {
         const hoje = new Date().toISOString().slice(0, 10);
         const limite = new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
         let vencidos = 0, proximos = 0;
         lista.forEach(p => {
             const pz = p.prazo_prestacao;
-            // Sem prazo não entra em nenhuma das duas contas: 64 dos 84 itens
-            // do catálogo não coletam data, e contá-los como "em dia" diria
-            // que estão em dia.
+
             if (typeof pz !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(pz)) return;
             if (pz < hoje) vencidos++;
             else if (pz <= limite) proximos++;
@@ -732,29 +385,11 @@
         return { vencidos, proximos };
     }
 
-    /**
-     * As opções do filtro saem de SC, não de uma lista à parte.
-     *
-     * `SIDEBAR_STATUS` tinha sete dos nove status: `em_analise` e
-     * `prest_pendencia` ficaram de fora, e são gravados pela própria tela ao
-     * avaliar documento — um pedido nesses estados não era alcançável por
-     * filtro nenhum. Lendo de SC, quem acrescentar um status ganha a opção de
-     * graça.
-     */
-    /** O rotulo visivel de um status — e' por ele que a tela agrupa. */
     function rotuloStatus(st) {
         const sc = SC[st];
         return sc ? sc.t : '';
     }
 
-    /**
-     * Uma opcao por ROTULO, e nao por status.
-     *
-     * `enviado` e `em_analise` mostram o mesmo "Aguardando aprovacao" desde que
-     * a espera deixou de ser contada em dois tempos para quem pede. Uma opcao
-     * por status poria a mesma palavra duas vezes na lista, e escolher uma
-     * delas esconderia metade da fila sem dizer por que.
-     */
     function montarFiltroStatus() {
         const sel = document.getElementById('filtro-status');
         if (!sel || sel.dataset.pronto) return;
@@ -770,11 +405,8 @@
         sel.insertAdjacentHTML('beforeend', opcoes.join(''));
     }
 
-    /* ---------- Lista ---------- */
     function aplicaFiltros(p) {
-        // Compara pelo ROTULO: escolher "Aguardando aprovacao" tem de trazer o
-        // que esta' `enviado` e o que ja' esta' `em_analise` — sao a mesma
-        // espera, e a lista promete isso na etiqueta de cada linha.
+
         if (estado.status && rotuloStatus(p.status) !== rotuloStatus(estado.status)) return false;
 
         if (estado.busca) {
@@ -788,44 +420,15 @@
         return true;
     }
 
-    /**
-     * "p7", "007", "P00000007" — tudo isso e' o pedido `P00000007`.
-     *
-     * Quem procura digita o numero que leu num e-mail ou ouviu no telefone, e
-     * ninguem repete oito zeros. Sem isto a busca so' acharia quem colasse o
-     * codigo inteiro — que e' justamente o caso em que a pessoa NAO precisava
-     * procurar, porque ja' o tinha na mao.
-     *
-     * Devolve '' quando o texto nao tem cara de codigo, e ai' a busca segue so'
-     * pelo texto. O casamento e' somado ao de sempre, nunca no lugar dele:
-     * digitar "2026" continua achando o que fala de 2026, e de quebra acha o
-     * pedido P00002026 se ele existir.
-     */
     function comoCodigo(q) {
         const m = /^p?0*(\d{1,8})$/i.exec(String(q || '').trim());
         return m ? 'p' + m[1].padStart(8, '0') : '';
     }
 
-    /**
-     * A ordem da lista depende do que se está fazendo com ela.
-     *
-     * O padrão é o mais recente primeiro, que é o certo para acompanhar. Mas
-     * quando o filtro é uma fila de decisão — "Aguardando aprovação" ou "Em
-     * análise" —, a pergunta muda: quem espera há mais tempo? Nessa hora o
-     * mais recente primeiro empurra o caso pior para a última linha, fora da
-     * tela, justamente enquanto o cartão do topo anuncia que ele existe.
-     *
-     * A faixa denunciava o atraso e a lista escondia onde ele estava.
-     *
-     * Só inverte para quem aprova: quem acompanha os próprios pedidos quer o
-     * que acabou de mandar.
-     */
     function ordenar(lista) {
         const filaDeDecisao = PODE_ACOMPANHAR
             && PILL_STATUSES.aguardando.indexOf(estado.status) >= 0;
-        // Pedido sem `criadoEm` tem ms()=0. No ramo crescente ele iria para o
-        // topo fingindo ser o mais antigo do mundo — vai para o fim, junto com
-        // os demais sem data.
+
         if (filaDeDecisao) {
             return lista.slice().sort((a, b) => {
                 const ta = ms(a.criadoEm), tb = ms(b.criadoEm);
@@ -868,10 +471,7 @@
             const iesLabel = getCv(p, 'ppg', 'ies') || p.ies || '—';
             const iesNome  = getCv(p, 'universidade', 'ies') || p.ies || '';
             const ppgNome  = getCv(p, 'programa', 'ppg') || '';
-            // A idade entra ao lado da data, e só para quem aprova e só na
-            // fila de decisão: a data diz QUANDO chegou, e quem decide precisa
-            // de HÁ QUANTO TEMPO. Fora da fila é ruído — num pedido concluído
-            // ninguém está esperando nada.
+
             const emFila = PODE_ACOMPANHAR
                 && PILL_STATUSES.aguardando.indexOf(p.status) >= 0;
             const dias = emFila ? diasDesde(p.criadoEm) : null;
@@ -900,24 +500,6 @@
         }).join('');
     }
 
-    /**
-     * A linha ao lado do título da lista.
-     *
-     * Para quem aprova ela conta o que o filtro achou. Para quem pede ela é o
-     * que sobrou dos KPIs: dos cinco cartões, o único número que a lista não
-     * dá de graça é a soma em dinheiro — ninguém soma quatro valores de
-     * cabeça, e é contra o orçamento do projeto que ele precisa lê-los.
-     *
-     * "Aprovado" é tudo que passou pelo sim, e não só o status `aprovado`:
-     * pedido em prestação ou concluído também teve o dinheiro liberado, e
-     * somar só um dos três diria a ele que o projeto gastou menos do que
-     * gastou. Devolvido e rejeitado não entram em nenhum dos dois — não estão
-     * esperando decisão nem foram autorizados —, e continuam ditos onde
-     * sempre estiveram: na pastilha da própria linha.
-     *
-     * Com busca ou filtro ativo volta a contagem: somar "em aberto" sobre uma
-     * lista aparada anunciaria um total que não é o dele.
-     */
     function textoDaContagem(lista) {
         const n = lista.length;
         const s = n !== 1 ? 's' : '';
@@ -934,16 +516,6 @@
             + ' · ' + fmtMoeda(soma(liberado)) + ' aprovado';
     }
 
-    /**
-     * O filtro de status aparece quando há o que filtrar.
-     *
-     * Nove estados num `<select>` para uma lista de quatro linhas é maquinário
-     * sem trabalho: a pastilha de cada linha já diz o estado, e todas cabem na
-     * tela. O critério é o tamanho da lista, não o papel — a mesma tela vazia
-     * de uma rede que começou agora também não tem o que filtrar, e o
-     * coordenador que juntar pedidos ao longo do projeto recebe o filtro de
-     * volta sozinho, sem ninguém ter de lembrar de devolvê-lo.
-     */
     const MIN_PARA_FILTRAR = 8;
 
     function ajustarFiltro() {
@@ -958,31 +530,15 @@
         renderLista();
     }
 
-    /* ---------- Painel: blocos de documento ---------- */
     function renderDocRow({ idx, nome, url, status, justificativaRejeicao, showActions,
                            actionClass, avaliadoPor }) {
         const key = status || 'pendente';
-        // "Aprovado" e "Aprovado por Fulano" nao dizem a mesma coisa. Sem o
-        // nome, um documento que veio marcado no proprio envio parece decisao
-        // do Comite — e nesta lista o `status` chega pelo mesmo mapa que quem
-        // entrega escreve.
+
         const porQuem = avaliadoPor ? ' por ' + esc(avaliadoPor) : '';
         const badge = key === 'aprovado'  ? '<span class="tb-badge tb-ok">Aprovado' + porQuem + '</span>'
                     : key === 'rejeitado' ? '<span class="tb-badge tb-danger">Rejeitado' + porQuem + '</span>'
                     : '<span class="tb-badge tb-alerta">Pendente</span>';
-        // Escapar HTML NAO e' validar URL, e este href e' o botao que o Comite
-        // aperta para conferir.
-        //
-        // `esc()` troca `& < > " '` — e `javascript:fetch('...'+document.cookie)`
-        // nao tem nenhum desses caracteres. Saia intacto no atributo, e
-        // `target="_blank" rel="noopener"` nao protege: o esquema `javascript:`
-        // ignora o target e roda no documento atual, com a sessao de quem
-        // clicou. Quem clica aqui e' o Comite Administrativo — a unica
-        // credencial que aprova pedido e que le a faixa restrita.
-        //
-        // O valor vem do documento do pedido, e agora ha' caminho legitimo para
-        // o AUTOR escrever ali (a entrega da prestacao). O `https://` e' a
-        // trava; o que nao passa cai no mesmo "Não enviado" que ja' existia.
+
         const rawUrl = String(url || '').trim();
         const resolvedUrl = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawUrl)
             ? '/api/files/' + rawUrl
@@ -993,13 +549,7 @@
             : '<span class="cp-doc-row-link cp-doc-row-link--disabled">Não enviado</span>';
         const motivo = (key === 'rejeitado' && justificativaRejeicao)
             ? `<div class="cp-doc-row-motivo"><strong>Motivo:</strong> ${esc(justificativaRejeicao)}</div>` : '';
-        // Avaliado, some o par aprovar/rejeitar e entra o DESFAZER.
-        //
-        // Antes o documento aprovado perdia os botoes e nao ganhava nada no
-        // lugar: quem clicasse no certo por engano — os dois ficam colados —
-        // nao tinha caminho nenhum de volta pela tela. Nao ha' contagem de
-        // tempo aqui: o que fecha a janela e' a DECISAO do pedido, e enquanto
-        // ela nao sai, mudar de ideia sobre um anexo e' parte de revisar.
+
         const acoes = !showActions ? ''
             : (key === 'pendente' ? `
             <button class="cp-doc-btn cp-doc-btn--aprovar ${actionClass || ''}" data-idx="${idx}" title="Aprovar"><i class="fi fi-rr-check" aria-hidden="true"></i></button>
@@ -1051,35 +601,12 @@
             </details>`;
     }
 
-    /**
-     * O que ainda está em aberto na documentação do pedido.
-     *
-     * Aprovar o pedido é o carimbo final, e ele vinha saindo por cima de anexo
-     * que ninguém conferiu — ou, pior, de anexo RECUSADO. Os dois pares de
-     * botões eram decisões independentes na tela: dava para rejeitar a nota
-     * fiscal e aprovar o pedido no mesmo minuto, e é o pedido aprovado que
-     * autoriza o gasto. Documentação em aberto embaixo de um "aprovado" é
-     * glosa esperando data.
-     *
-     * Pendente e recusado vêm contados em separado porque a saída de cada um é
-     * outra: o pendente se decide aqui mesmo, no par de botões da lista; o
-     * recusado não tem como virar aprovado sem arquivo novo, e arquivo novo só
-     * entra pela devolução do pedido — é `subirAnexos` (pedido-novo.js) quem
-     * aposenta o anexo recusado quando o autor reenvia.
-     *
-     * Pedido SEM anexo nenhum não trava: há item do edital que não exige
-     * documento, e inventar exigência onde ela não existe pararia a fila.
-     *
-     * @returns `null` quando não há o que esperar.
-     */
     function pendenciaDeDocumentos(p) {
         const anexos = arr(p && p.attachments);
         if (!anexos.length) return null;
         let pendentes = 0, recusados = 0;
         anexos.forEach(a => {
-            // Ausente é pendente: o autor grava o anexo sem `status`, e é a
-            // revisão que carimba. Qualquer valor que não seja `aprovado`
-            // segura o pedido — inclusive um que este código não conheça.
+
             const st = norm((a && a.status) || 'pendente');
             if (st === 'aprovado') return;
             if (st === 'rejeitado' || st === 'recusado' || st === 'devolvido') recusados++;
@@ -1100,7 +627,6 @@
         };
     }
 
-    /** A trava de aprovação deste pedido, ou `null` — só para quem decide. */
     function travaDeAprovacao(p) {
         if (!p || p.status !== 'enviado' || !PODE_APROVAR) return null;
         return pendenciaDeDocumentos(p);
@@ -1115,41 +641,11 @@
         return '';
     }
 
-    /**
-     * Ainda cabe na rubrica deste exercício?
-     *
-     * O teto do programa é ANUAL e o remanejamento entre exercícios é vedado —
-     * então a conta que importa na aprovação é rubrica × exercício, não o
-     * total da rede. Aprovado já conta como comprometido: é a mesma régua de
-     * `orcamento.js`, e é a régua certa, porque a partir dali o dinheiro tem
-     * dono.
-     *
-     * Devolve `null` quando NÃO HÁ linha de orçamento para aquela rubrica e
-     * exercício. Zero e ausência são coisas diferentes: mostrar "saldo R$
-     * 0,00" para uma rubrica que ninguém lançou faria o Comitê recusar um
-     * pedido legítimo por causa de um cadastro que falta.
-     */
     function saldoDaRubrica(p) {
         const ex = txt(p.ano);
         const rub = norm(p.rubrica);
         if (!rub) return null;
 
-        /**
-         * O corte por NÍVEL, que faltava.
-         *
-         * `missoes_trabalho` tem duas coisas dentro: a missão institucional do
-         * Comitê Gestor e a missão da equipe do tema ou do projeto. Elas saem
-         * de envelopes diferentes — é o que `orcamento.nivel` diz —, e sem este
-         * corte comiam o saldo uma da outra: o "sobra depois deste" e o alerta
-         * de estouro apontavam o pote errado nos dois sentidos.
-         *
-         * Pedido e linha SEM `nivel` continuam no comportamento de antes, e não
-         * são resíduo a limpar: até o Comitê Gestor ganhar o botão, todo pedido
-         * era de coordenador, e a rede pode ter lançado a linha sem o campo.
-         * Quando um dos dois lados cala, a comparação não acontece — é a
-         * escolha honesta, porque afirmar nível onde ele não foi declarado
-         * inventaria uma separação que o cadastro não fez.
-         */
         const nivel = txt(p.nivel);
         const mesmoNivel = (x) => !nivel || !txt(x && x.nivel) || txt(x.nivel) === nivel;
 
@@ -1160,8 +656,7 @@
         if (!linhas.length) return null;
 
         const aprovado = linhas.reduce((s, l) => s + (Number(l.aprovado) || 0), 0);
-        // O próprio pedido fica de fora da soma: ele é o que está sendo
-        // decidido, e somá-lo ao comprometido o contaria duas vezes.
+
         const comprometido = arr(estado.pedidos)
             .filter(q => q && q.id !== p.id && PEDIDO_COMPROMETE.has(q.status)
                 && norm(q.rubrica) === rub && txt(q.ano) === ex && mesmoNivel(q))
@@ -1198,19 +693,6 @@
         return html + '</div>';
     }
 
-    /**
-     * O que esta pessoa já consumiu — com a ressalva escrita.
-     *
-     * O edital limita missão por pessoa (uma por ano, exceto o coordenador) e
-     * dá ao coordenador um teto de 180 dias na vigência inteira do projeto.
-     * Quem aprova não tem como somar isso de cabeça.
-     *
-     * A RESSALVA não é rodapé: esta soma só enxerga o que passou por este
-     * sistema. Missão aprovada por fora — ou antes de a rede entrar aqui — não
-     * aparece. Um número que parece completo e não é, num campo de
-     * conformidade, é pior que número nenhum; então ele vem dito como o que é,
-     * na mesma caixa, e não em letra miúda embaixo.
-     */
     function historicoHTML(p) {
         const email = txt(p.beneficiario_email).toLowerCase();
         const nome = norm(p.beneficiario);
@@ -1246,27 +728,9 @@
         return html + '</div>';
     }
 
-    /**
-     * A regra do item, para quem aprova.
-     *
-     * Quem PEDE via a norma inteira ao escolher o item: quem pode receber, o
-     * que a rubrica paga, o teto, o prazo, a ressalva, e a lista do que aquela
-     * rubrica NÃO paga. Quem APROVA não via nada disso — decidia de memória,
-     * ou abrindo o edital em outra aba.
-     *
-     * É a assimetria mais cara desta tela: o pedido chega aqui com um número e
-     * três anexos, e a pergunta que o Comitê Administrativo tem de responder é
-     * justamente a normativa. Devolver custa uma semana de ida e volta.
-     *
-     * A fonte é a MESMA de `pedido-novo.js` (`CGT_PEDIDO_ITENS` e
-     * `CGT_PEDIDO_VEDADOS`, levantados do Edital 13/2025) — as duas pontas
-     * leem o mesmo levantamento, então não há como a tela de pedir e a de
-     * aprovar discordarem na próxima retificação.
-     */
     function regraHTML(p) {
         const rubrica = txt(p.rubrica);
-        // Casa por `item_id` e cai no título para os pedidos gravados antes
-        // desse campo. Ver o cabeçalho de `pedido-catalogo.js`.
+
         const it = window.CGT_PEDIDO_CATALOGO.achar(rubrica, p);
         const vedados = (window.CGT_PEDIDO_VEDADOS || {})[rubrica] || [];
         if (!it && !vedados.length) return '';
@@ -1285,10 +749,7 @@
                 html += '<div class="cp-regra-alerta"><i class="fi fi-rr-triangle-warning" aria-hidden="true"></i>'
                      + '<span>' + esc(it.alerta) + '</span></div>';
             }
-            // O que o edital manda anexar PARA ESTE ITEM, conferido contra o
-            // que veio. Aprovar sem um documento que o edital exige é o
-            // caminho mais curto para a glosa — e quem aprova não tem como
-            // saber a lista de cor: são 84 itens, cada um com a sua.
+
             const exigidos = arr(it.docs);
             if (exigidos.length) {
                 const anexados = arr(p.attachments).map(a => norm((a && (a.label || a.name)) || ''));
@@ -1316,32 +777,12 @@
         return html + '</div>';
     }
 
-    /**
-     * A memória de cálculo, que era `[object Object]`.
-     *
-     * `campos_valores` é uma lista de `{nome, valor}` despejada na tela, e o
-     * despejo passava qualquer coisa por `String()`. Objeto virava
-     * `[object Object]` — e o objeto em questão é justamente a peça mais útil
-     * para quem aprova: quantas diárias, de que grupo de país, a que câmbio,
-     * de que dia.
-     *
-     * Pior: logo abaixo há uma heurística que tenta ADIVINHAR o grupo da
-     * diária a partir do valor, testando cotações até uma bater. Ela nasceu
-     * quando o pedido não trazia a conta. Agora traz — e a tela destruía o
-     * dado explícito enquanto reconstituía o mesmo dado por tentativa.
-     */
-    /** As parcelas da conta, ou lista vazia quando o pedido nao traz memoria. */
     function parcelasDaConta(p) {
         const m = p && p.memoria_calculo;
         if (!m || typeof m !== 'object') return [];
         return arr(m.linhas).filter(l => l && (l.rotulo || l.valor));
     }
 
-    /**
-     * @param p       o pedido
-     * @param nu      `true` devolve so' a tabela, sem a moldura de secao — e'
-     *                a forma que entra recolhida dentro do Total.
-     */
     function memoriaHTML(p, nu) {
         const m = p && p.memoria_calculo;
         if (!m || typeof m !== 'object') return '';
@@ -1368,9 +809,6 @@
         }
         html += '</tbody></table>';
 
-        // O câmbio com a PROCEDÊNCIA. "R$ 5,20" tanto pode ser o fechamento do
-        // Banco Central de um dia quanto um número que alguém teclou, e quem
-        // aprova precisa saber qual dos dois está assinando.
         const cambio = Number(m.cambio) || Number(p.cambio) || 0;
         if (cambio) {
             const taxa = cambio.toLocaleString('pt-BR',
@@ -1390,29 +828,23 @@
         return html + (nu ? '' : '</div>');
     }
 
-    /* ---------- Painel: coluna esquerda (dados do pedido) ---------- */
     function colunaEsquerda(p, valorTotal) {
         let html = '';
         const cv = arr(p.campos_valores).filter(c =>
             c && c.valor !== undefined && c.valor !== null && c.valor !== '' && c.valor !== 0 && c.nome !== 'Rubrica'
-            // Objeto e lista NUNCA vão para a tela por `String()`: o resultado
-            // é `[object Object]`, que não informa nada e ainda parece defeito
-            // do sistema. Quem tem forma própria — `memoria_calculo` — ganha
-            // seção própria; o que não tiver fica de fora até ganhar uma.
+
             && typeof c.valor !== 'object');
 
         const fmtVal = (c) => {
             const v = c.valor;
             if (typeof v === 'number') {
-                // O original so olhava o nome do campo, entao uma contagem
-                // ("Diárias: 10") saia formatada como R$ 10,00. Aqui o campo
-                // tambem precisa ter caido no grupo "valores".
+
                 if (isCampoMonetario(c.nome) && classificarCampo(c.nome, v) === 'valores') {
                     return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
                 }
                 return v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 !== 0 ? 2 : 0 });
             }
-            // Data ISO é formato de banco. Quem aprova lê 01/07/2026.
+
             return dataBR(v);
         };
         const linha = (label, valor, money) =>
@@ -1423,7 +855,6 @@
             const grupos = { identificacao: [], viagem: [], valores: [] };
             cv.forEach(c => grupos[classificarCampo(c.nome, c.valor)].push(c));
 
-            // ── Identificação ──
             if (grupos.identificacao.length) {
                 html += '<div class="cp-dl-section"><div class="cp-dl-section-label">Identificação</div>';
                 const campos = grupos.identificacao;
@@ -1458,18 +889,13 @@
                 html += '</div>';
             }
 
-            // ── Viagem / Evento ──
             if (grupos.viagem.length) {
                 html += '<div class="cp-dl-separator"></div>';
                 html += '<div class="cp-dl-section"><div class="cp-dl-section-label">Viagem / Evento</div>';
                 const campos = grupos.viagem;
                 const acha = (kw) => campos.find(c => norm(c.nome).includes(kw));
                 const pais = acha('pais'), cidade = acha('cidade');
-                // `data_ida`/`data_volta` são os nomes que o formulário grava;
-                // `saida`/`retorno` são os da vitrine, que ainda podem estar em
-                // pedido antigo. Os dois pares caem na mesma linha de Período —
-                // sem isto, as datas escorriam para o rodapé genérico e saíam
-                // como `data_ida  2026-07-01`, rótulo e formato de banco.
+
                 const saida = acha('data_ida') || acha('saida');
                 const retorno = acha('data_volta') || acha('retorno');
                 const diarias = acha('diaria');
@@ -1480,9 +906,7 @@
                 }
                 if (saida && retorno) {
                     let v = fmtVal(saida) + ' — ' + fmtVal(retorno);
-                    // Quantos dias, contando ida e volta. É o número contra o
-                    // qual o prazo do edital se confere, e ninguém o faz de
-                    // cabeça a partir de duas datas.
+
                     const d = diasDeViagem({ data_ida: saida.valor, data_volta: retorno.valor });
                     if (d) v += ' · ' + d + (d === 1 ? ' dia' : ' dias');
                     if (diarias) { v += ' (' + fmtVal(diarias) + ' diárias)'; feitos.add(diarias.nome); }
@@ -1497,7 +921,6 @@
                 html += '</div>';
             }
 
-            // ── Valores ──
             if (grupos.valores.length) {
                 html += '<div class="cp-dl-separator"></div>';
                 html += '<div class="cp-dl-section"><div class="cp-dl-section-label">Valores</div>';
@@ -1511,8 +934,6 @@
                 const cotUSD    = Number(cotacoes.USD) || COTACAO_USD_PADRAO;
                 const moedaPais = paisNorm ? (MOEDA_PAIS[paisNorm] || 'USD') : null;
 
-                // Tenta reconstituir o grupo de diaria da Portaria a partir do
-                // valor informado. So roda com destino exterior e diarias > 0.
                 let grupoPais = null;
                 if (paisNorm && paisNorm !== 'brasil' && nDiarias > 0) {
                     const campoDiaria = cv.find(x => /valor.*diaria|diaria.*valor/.test(norm(x.nome)));
@@ -1566,21 +987,7 @@
                 });
 
                 if (valorTotal > 0) {
-                    // O total ABRE a conta quando ele e' soma de varias
-                    // parcelas — deslocamento, diarias, seguro, instalacao.
-                    //
-                    // Recolhido de proposito: a pergunta de quem aprova comeca
-                    // em "quanto e'", e o detalhamento so' interessa a quem
-                    // desconfiou do numero. Aberto sempre, empurra a norma e os
-                    // documentos para baixo da dobra em todo pedido.
-                    //
-                    // `<details>` e nao um botao com script: o teclado, o Enter
-                    // e o leitor de tela ja' sabem lidar com ele, e o estado
-                    // aberto sobrevive a impressao da pagina.
-                    //
-                    // Uma parcela so' NAO ganha o "+": abrir para ver a mesma
-                    // linha que ja' esta' na frente e' promessa que nao se
-                    // cumpre.
+
                     const parcelas = parcelasDaConta(p);
                     if (parcelas.length > 1) {
                         html += `<details class="cp-total-det" id="cp-total-det">
@@ -1603,23 +1010,14 @@
             }
         }
 
-        // A ordem é a das perguntas de quem aprova, e não a do documento no
-        // banco: o que é → quanto dá e como → posso pagar isto → cabe no
-        // orçamento → esta pessoa já usou quanto.
-        // A memoria so' vira secao propria quando NAO coube no Total — pedido
-        // sem bloco de Valores, ou com uma parcela so'. Duas copias da mesma
-        // tabela na mesma tela seria a terceira vez que este arquivo faz isso.
         if (parcelasDaConta(p).length <= 1 || !cv.length) html += memoriaHTML(p);
         html += regraHTML(p);
-        // Saldo e histórico são de quem decide. Para quem só acompanha o
-        // próprio pedido, o saldo da rubrica da rede inteira não é assunto —
-        // e `orcamento` nem chega a ser lido.
+
         if (PODE_ACOMPANHAR) {
             html += saldoHTML(p);
             html += historicoHTML(p);
         }
 
-        // Solicitante
         html += '<div class="cp-dl-separator"></div>';
         html += `<div class="cp-solicitante">
                 <div class="cp-solicitante-avatar">${esc(getIniciais(p.clientName))}</div>
@@ -1640,14 +1038,9 @@
         return html;
     }
 
-    /* ---------- Painel: coluna direita (documentos, motivo, historico) ---------- */
     function colunaDireita(p) {
         let html = '';
 
-        // A trava vem ANTES das listas, e não depois: é a resposta para "por
-        // que o botão Aprovar está apagado", e quem a procura olha para os
-        // documentos. Embaixo de uma lista de dez anexos ela ficaria fora da
-        // tela — que é o mesmo que não existir.
         const trava = travaDeAprovacao(p);
         if (trava) {
             html += '<div class="cp-regra-alerta" id="cp-trava-aprovar">'
@@ -1663,9 +1056,7 @@
             ['prest_em_analise', 'prest_pendencia', 'prest_pendente', 'prest_aprovada'].includes(p.status);
 
         if (anexos.length) {
-            // `em_analise` entra junto: desde que as duas etiquetas viraram
-            // "Aguardando aprovacao", um pedido que alguem pegou para analisar
-            // aparecia como esperando decisao e nao oferecia botao nenhum.
+
             const revisar = (p.status === 'enviado' || p.status === 'em_analise') && PODE_APROVAR;
             const itens = anexos.map((a, i) => {
                 const isStr = typeof a === 'string';
@@ -1751,19 +1142,12 @@
                 }
                 return raw;
             };
-            // A trilha e' gravada com push: a linha mais nova cai no FIM do
-            // array. Quem abre o pedido quer saber o que acabou de acontecer,
-            // e lia primeiro o cadastro de meses atras. Inverte-se so' aqui, na
-            // exibicao: `p.historico` continua em ordem cronologica, que e' o
-            // que toda gravacao com `concat` mais adiante pressupoe.
+
             const linhas = historico.slice().reverse();
             html += '<h4>Histórico</h4><div class="cp-timeline-v2">';
             linhas.forEach((h, i) => {
                 const item = h || {};
-                // Mostrava o SOLICITANTE em toda linha: testava `item.por` e
-                // imprimia `p.clientName`. Aprovacao, devolucao e recusa
-                // apareciam assinadas por quem tinha pedido — exatamente o
-                // contrario do que a trilha existe para dizer.
+
                 const quem = quemAgiu(item);
                 const acao = ACAO_LABEL[item.acao] || txt(item.acao).replace(/_/g, ' ');
                 const doc = rotuloDoc(item.doc, item.acao);
@@ -1786,7 +1170,6 @@
         return html;
     }
 
-    /* ---------- Painel lateral ---------- */
     function fecharPainel() {
         const overlay = document.getElementById('cp-overlay');
         const painel = document.getElementById('cp-painel');
@@ -1805,10 +1188,9 @@
 
         const sc = SC[p.status] || SC.enviado;
         const valorTotal = somarValores(p);
-        // O original usava o nome da rede como titulo; sem rede, entra a IES.
+
         const titulo = getCv(p, 'universidade', 'ies') || p.ies || 'Pedido';
-        // O cabeçalho e a coluna da direita leem a MESMA trava: o botão fica
-        // apagado exatamente quando o aviso está escrito lá embaixo.
+
         const trava = travaDeAprovacao(p);
 
         header.innerHTML = `
@@ -1861,25 +1243,13 @@
         painel.classList.add('open');
     }
 
-    /* ---------- Painel: acoes de revisao (escrevem no pedido da rede) ------- */
     function ligarAcoesPainel(p) {
         const close = document.getElementById('painel-close');
         if (close) close.addEventListener('click', fecharPainel);
 
-        // O botao do AUTOR, no mesmo lugar em que ele acabou de ler o motivo
-        // da devolucao. Sem ele, corrigir exigia fechar o painel e procurar o
-        // botao na linha da lista — com o motivo ja' fora da vista.
         const corrigir = document.getElementById('btn-corrigir');
         if (corrigir) corrigir.addEventListener('click', () => reabrirParaAutor(p.id));
 
-        // O total do cabecalho abre a memoria que ja' existe no corpo.
-        //
-        // A tabela NAO e' repetida aqui. Ela mora recolhida dentro do bloco de
-        // Valores, e o comentario daquele trecho ja' avisa que duas copias da
-        // mesma tabela na mesma tela seria a terceira vez que este arquivo faz
-        // isso. O que faltava era a porta: o total do cabecalho e' o numero que
-        // quem aprova olha primeiro, e ele nao dizia que havia detalhe atras —
-        // a memoria ficava a uma rolagem de distancia, sem nada anuncia-la.
         const detalhar = document.getElementById('cp-detalhar');
         if (detalhar) detalhar.addEventListener('click', () => {
             const det = document.getElementById('cp-total-det');
@@ -1930,7 +1300,6 @@
         });
     }
 
-    /** Aprovar/rejeitar por documento: o rejeitar abre a caixa de justificativa. */
     function ligarRevisaoDocs({ seletorLista, areaId, avaliar }) {
         let rejeitando = null;
 
@@ -1987,15 +1356,11 @@
         const antes = anexos[idx].status || 'pendente';
         anexos[idx].status = status;
         if (justificativa) anexos[idx].justificativaRejeicao = justificativa;
-        // Voltando a pendente, o motivo da rejeicao sai junto: ele explicava
-        // uma decisao que deixou de existir, e deixado ali reapareceria na
-        // proxima rejeicao como se fosse o motivo dela.
+
         if (status === 'pendente') delete anexos[idx].justificativaRejeicao;
 
         const historico = arr(p.historico).slice();
-        // Desfazer NAO apaga a avaliacao anterior da trilha — acrescenta uma
-        // linha. Quem audita precisa ver que houve um aprovado e um recuo, e
-        // nao uma tela onde nada aconteceu.
+
         const entrada = {
             acao: status === 'pendente' ? 'doc_pedido_avaliacao_desfeita' : `doc_pedido_${status}`,
             doc: anexos[idx].label || anexos[idx].name || '',
@@ -2067,14 +1432,7 @@
         const quem = autorDaAcao();
         docs[idx].status = status;
         if (justificativa) docs[idx].justificativaRejeicao = justificativa;
-        // O CARIMBO de quem avaliou — e' ele que distingue decisao de string.
-        //
-        // O `status` de cada documento chega no mesmo mapa `prestacao` que o
-        // AUTOR grava ao entregar, e a regra do Firestore nao consegue olhar
-        // dentro de um array: `affectedKeys()` e' de primeiro nivel. Sem
-        // carimbo, um autor que gravasse os proprios documentos como
-        // `aprovado` fechava a prestacao — o Comite via linhas verdes, e
-        // `todosAprovados` contava o carimbo de quem entregou.
+
         if (status === 'pendente') {
             delete docs[idx].avaliado_por;
             delete docs[idx].avaliado_em;
@@ -2084,8 +1442,6 @@
             docs[idx].avaliado_em = new Date().toISOString();
         }
 
-        // `avaliado_por`, e nao `status === 'aprovado'`: so' fecha a prestacao
-        // o que ALGUEM do Comite carimbou.
         const todosAprovados = docs.every(d => d.status === 'aprovado' && !!d.avaliado_por);
         const temRejeitado = docs.some(d => d.status === 'rejeitado');
         let novoStatus, novoPrest;
@@ -2124,16 +1480,11 @@
     async function aprovar(id) {
         const p = estado.pedidos.find(x => x.id === id);
         if (!p) return;
-        // A trava aqui, e não só no `disabled` do botão: avaliar um documento
-        // redesenha o painel, e entre o clique e o redesenho o botão antigo
-        // ainda está na tela com o ouvinte ligado. É também o único ponto por
-        // onde a aprovação passa — o `disabled` é o aviso, isto é a regra.
+
         const trava = pendenciaDeDocumentos(p);
         if (trava) {
             mostrarStatus(trava.motivo, true);
-            // Redesenha para a trava aparecer POR ESCRITO ao lado dos
-            // documentos: a faixa de status mora no <main>, atrás do véu do
-            // painel, e ninguém com o painel aberto a lê.
+
             abrirPainel(id);
             return;
         }
@@ -2190,15 +1541,6 @@
         setTimeout(() => { el.className = 'cp-status'; }, 4000);
     }
 
-    /* ---------- Handlers ---------- */
-    /**
-     * Um controle de status, e um só.
-     *
-     * Eram dois: a barra lateral e as pastilhas de KPI, sobre o mesmo campo,
-     * cada uma zerando a outra — `estado.pill` vencia `estado.status` no
-     * filtro, então clicar na barra depois da pastilha parecia não fazer nada.
-     * Sobra o `<select>`, que é onde o resto do sistema põe filtro.
-     */
     function bindFiltroStatus() {
         const sel = document.getElementById('filtro-status');
         if (!sel) return;
@@ -2217,26 +1559,6 @@
         });
     }
 
-    /**
-     * Reabre o rascunho no MESMO formulário em que ele foi escrito.
-     *
-     * Não é uma tela de edição nova: é `CGT_PEDIDO.abrir` recebendo o
-     * documento. O caminho de gravação já sabia atualizar — `gravar` usa
-     * `setDoc(..., { merge: true })` sobre `ctx.id` —, o que faltava era o
-     * caminho de volta.
-     */
-    /**
-     * Reabre o formulario do AUTOR — rascunho ou devolvido.
-     *
-     * `fecharPainel()` antes de abrir, e nao por elegancia: o painel lateral e'
-     * `z-index: 501` sobre um veu de 500, e o modal do pedido e' 301 sobre 300.
-     * Os dois sao filhos de `body`, no mesmo contexto de empilhamento — aberto
-     * de dentro do painel, o modal nascia ATRAS dele. A pessoa via o painel de
-     * sempre, o primeiro clique caia no veu (que fecha o painel) e so' o
-     * segundo revelava o formulario, com o foco ja' perdido num campo que ela
-     * nao enxergava.
-     */
-    /** Mesma tela, mesmo modal — o pedido recolhido e os comprovantes abertos. */
     function prestarContas(id) {
         const p = estado.pedidos.find(x => x && x.id === id);
         if (!p || !minhaPrestacao(p) || !window.CGT_PEDIDO) return;
@@ -2268,10 +1590,7 @@
         const lista = document.getElementById('cp-lista');
         if (lista) {
             lista.addEventListener('click', e => {
-                // "Continuar" vem ANTES do card, e para o clique ali: o botão
-                // vive dentro da linha, que é clicável inteira. Sem isto, o
-                // clique abriria o painel de leitura por cima do formulário
-                // que ele acabou de pedir.
+
                 const cont = e.target.closest('[data-continuar]');
                 if (cont) {
                     e.stopPropagation();
@@ -2298,7 +1617,6 @@
         document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharPainel(); });
     }
 
-    /* ---------- Init ---------- */
     async function init() {
         montarFiltroStatus();
         bindFiltroStatus();
@@ -2311,31 +1629,23 @@
             : null;
         const s = estado.sessao;
         PODE_APROVAR = !s || s.plataforma || PAPEIS_QUE_APROVAM.indexOf(s.papel) >= 0;
-        // Quem decide tambem acompanha; o contrario nao vale.
+
         PODE_ACOMPANHAR = PODE_APROVAR
             || (!!s && PAPEIS_QUE_ACOMPANHAM.indexOf(s.papel) >= 0);
-        // Com o papel na mão a tela já sabe o que mostrar, e os pedidos ainda
-        // vêm a caminho: quem aprova ganha aqui o esqueleto dos KPIs, quem
-        // pede segue sem faixa nenhuma.
+
         estado.papelResolvido = true;
         render();
-        // A sigla e a vigência da rede alimentam o cabeçalho e o seletor de ano
-        // do pedido. Falhar aqui não impede pedir: o modal cai no ano corrente.
+
         estado.rede = await window.CGT.configRede().catch(() => null);
-        // Antes do cabeçalho: é dela que sai o nome do projeto que o cabeçalho
-        // mostra. Falhar aqui não impede nada — cai no nome do tema.
+
         estado.projetos = await carregar('projetos').catch(() => []);
-        // O orçamento entra para a aprovação poder dizer se o pedido ainda
-        // cabe na rubrica do exercício. Quem só acompanha não lê a coleção —
-        // e o bloco do saldo simplesmente não aparece para ele.
+
         if (PODE_ACOMPANHAR) {
             estado.orcamento = await carregar('orcamento').catch(() => []);
         }
         avisoDeAcompanhamento();
         cabecalhoDoCoordenador();
 
-        // Ordenacao no cliente: com orderBy('criadoEm') no servidor, pedido sem
-        // o campo seria descartado pelo Firestore sem aviso.
         const itens = await carregar(KEY);
         itens.sort((a, b) => ms(b.criadoEm) - ms(a.criadoEm));
         estado.pedidos = soVisiveis(itens);
@@ -2344,26 +1654,6 @@
         abrirPedidoDoEndereco();
     }
 
-    /**
-     * `?pedido=P00000007` abre AQUELE pedido.
-     *
-     * Todo aviso de pedido — o da fila, o da decisao, o do prazo de prestacao —
-     * manda link com este parametro (`urlModulo(rede, 'capes-pedidos',
-     * { pedido: id })`, em `notificarPedido.ts` e `notificarPrazos.ts`). A tela
-     * nunca o leu: a pessoa era cobrada por e-mail, clicava, e caia numa lista
-     * sem indicacao de qual dos pedidos era o do aviso.
-     *
-     * Passou a doer agora porque o e-mail deixou de ser so' informativo — ele
-     * manda ABRIR o pedido e clicar em "Prestar contas". Um link que nao chega
-     * la' transforma a instrucao em caca ao tesouro.
-     *
-     * DEPOIS de `render()`, e nao antes: `abrirPainel` procura o pedido em
-     * `estado.pedidos`, que so' existe depois da carga.
-     *
-     * Nao achar nao e' erro de tela: o id pode ser de pedido que esta' fora do
-     * escopo de quem abriu o link — encaminhado por outra pessoa, ou de um
-     * vinculo que mudou. A lista fica como esta', e a linha de status explica.
-     */
     function abrirPedidoDoEndereco() {
         let alvo = '';
         try {
@@ -2381,112 +1671,50 @@
         }
     }
 
-    /**
-     * Para quem nao aprova, esta tela e' de acompanhamento — e precisa dizer
-     * isso, senao a pessoa procura o botao de aprovar e conclui que quebrou.
-     *
-     * O Coord. de Projeto tem cabecalho proprio (`cabecalhoDoCoordenador`),
-     * com o botao de pedir: para ele o aviso seria redundante.
-     */
     function avisoDeAcompanhamento() {
-        // `listaEhMeuEscopo`, e nao `podeFazerPedido`: o Comite Gestor passou a
-        // ter o botao e continua sendo o unico publico desta faixa. Amarrada ao
-        // botao, ela sumiria justamente de quem precisa dela — quem ve a fila
-        // inteira, com os indicadores de fila, e nao tem os botoes de decidir.
+
         if (PODE_APROVAR || listaEhMeuEscopo()) return;
         const main = document.querySelector('.cp-main') || document.body;
         if (document.getElementById('cp-aviso-papel')) return;
         const el = document.createElement('div');
         el.id = 'cp-aviso-papel';
         el.className = 'cgt-aviso';
-        // "a rede inteira", e nao "o seu escopo": o unico papel que le esta
-        // faixa e' o Comite Gestor, e o escopo dele e' a rede toda.
+
         el.innerHTML = '<i class="fi fi-rr-info" aria-hidden="true"></i> <span>Você acompanha aqui os pedidos '
             + 'da rede inteira, e abre os do envelope institucional. '
             + 'Aprovar e devolver é do Comitê Administrativo.</span>';
         main.insertBefore(el, main.firstChild);
     }
 
-    /**
-      * Quem faz pedido: quem coordena um tema ou um projeto.
-      *
-      * Era so' o de projeto. A regra do banco sempre aceitou os dois — para o
-      * Coord. de Tema ela devolve o escopo `{tema}` —, entao o que faltava era
-      * o botao. Quem coordena um tema tambem gasta: missao, evento, material.
-      */
     function podeFazerPedido() {
         const s = estado.sessao;
         return !!s && !s.plataforma
             && (s.papel === 'coord_projeto' || s.papel === 'coord_tema'
-                // O Comite Gestor executa as acoes institucionais e as missoes
-                // do proprio comite — 29 itens do catalogo carregam o nome
-                // dele, a rubrica `acoes_institucionais` inteira entre eles. Sem
-                // o botao, esses itens nao tinham requerente em tela nenhuma: o
-                // filtro do modal os escondia de quem tinha o botao, e quem
-                // eles nomeiam nao tinha como abrir o modal.
-                //
-                // Ele NAO decide: aprovar continua sendo do Comite
-                // Administrativo. Pedir e decidir voltaram a ser duas maos.
+
                 || s.papel === 'comite_gestor');
     }
 
-    /**
-     * A lista desta tela e' o MEU escopo?
-     *
-     * Nao e' a mesma pergunta que "tenho o botao de pedir", e por um tempo foi:
-     * o unico jeito de ter o botao era ser coordenador, e coordenador so' le o
-     * proprio projeto ou tema. O Comite Gestor quebrou o par — ele pede, e ao
-     * mesmo tempo le a fila da rede inteira.
-     *
-     * Tres textos dependem DESTA pergunta, e nao da outra: o titulo "Meus
-     * pedidos", a linha de contagem com o proprio gasto, e a faixa que explica
-     * a quem nao decide por que ele nao decide. Amarrados ao botao, o titulo
-     * passaria a chamar de "meus" os pedidos de todos os coordenadores da rede.
-     */
     function listaEhMeuEscopo() {
         const s = estado.sessao;
         return !!s && !s.plataforma
             && (s.papel === 'coord_projeto' || s.papel === 'coord_tema');
     }
 
-    /**
-     * A tela do Coordenador de Projeto é outra: aqui ele não revisa pedido de
-     * ninguém, ele faz o dele e acompanha. São duas ações — "Fazer pedido" e
-     * "Meus pedidos" —, as mesmas da vitrine, e é assim que ela se chama.
-     *
-     * As duas vivem no cabeçalho da página, não numa barra abaixo dele. A
-     * barra própria repetia o que o topbar já fazia — dizer em que tela se
-     * está — e o resultado eram dois títulos em cima um do outro, "Pedidos" e
-     * "Meus pedidos", com a ação da tela ainda mais abaixo. Nenhuma outra tela
-     * do sistema abre o `<main>` com título próprio; esta agora também não.
-     *
-     * A lista abaixo já vem aparada pela regra: `pedidos` entrou na faixa por
-     * projeto, então o que ele lê é o do projeto dele. O título diz isso, para
-     * a lista curta não parecer sistema vazio — e o escopo vai ao lado dele,
-     * onde antes ficava, para não se perder na mudança.
-     */
     function cabecalhoDoCoordenador() {
         if (!podeFazerPedido()) return;
         if (document.getElementById('cp-pedir')) return;
 
-        // O topbar é montado por `nav.js`, script `defer` que roda antes deste
-        // e insere na hora; aqui, depois do vínculo chegar, ele já existe.
         const titulo = listaEhMeuEscopo() ? document.querySelector('.cg-topbar-title') : null;
         if (titulo) {
             titulo.textContent = 'Meus pedidos';
-            // Nome do projeto, ou o do tema — nunca o id. Esta marca fica
-            // solta ao lado do título, sem rótulo nenhum que a explique: uma
-            // sequência de vinte caracteres ali não informa, assusta. Sem o
-            // cadastro do projeto (apagado, ou ainda não criado), o tema é o
-            // escopo verdadeiro mais próximo, e é o que o vínculo garante ter.
+
             const escopo = nomeDoProjeto() || estado.sessao.tema_id || '';
             if (escopo && !document.getElementById('cp-escopo')) {
                 const marca = document.createElement('span');
                 marca.id = 'cp-escopo';
                 marca.className = 'cp-escopo';
                 marca.textContent = escopo;
-                // O id fica ao alcance de quem precisa dele para dar suporte,
-                // sem ocupar a tela de quem não precisa.
+
                 if (estado.sessao.projeto_id) marca.title = estado.sessao.projeto_id;
                 titulo.insertAdjacentElement('afterend', marca);
             }
@@ -2496,14 +1724,11 @@
         btn.type = 'button';
         btn.id = 'cp-pedir';
         btn.className = 'cp-btn-pedir';
-        // No telefone o rotulo sai e fica so' o icone: o nome da acao tem de
-        // continuar dito em algum lugar.
+
         btn.setAttribute('aria-label', 'Fazer pedido');
         btn.innerHTML = '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
             + '<span class="cp-btn-pedir-txt">Fazer pedido</span>';
-        // Antes do avatar, que é o canto da conta, não da tela. Sem o topbar
-        // — servidor local sem `nav.js` — o botão cai na linha de filtros, que
-        // é do próprio HTML: melhor deslocado que ausente.
+
         const acoes = document.querySelector('.cgt-topbar-acoes');
         if (acoes) acoes.insertBefore(btn, acoes.firstChild);
         else (document.querySelector('.tl-header-row') || document.body).appendChild(btn);
@@ -2513,11 +1738,9 @@
             window.CGT_PEDIDO.abrir({
                 sessao: estado.sessao,
                 rede: estado.rede,
-                // O modal repete "de onde sai o pedido"; sem o nome, ele
-                // repetia o id do banco no lugar do projeto.
+
                 projeto_nome: nomeDoProjeto(),
-                // Pedido novo entra na lista sem recarregar a página: quem
-                // acabou de enviar quer ver o próprio pedido ali.
+
                 aoGravar: recarregar,
             });
         });

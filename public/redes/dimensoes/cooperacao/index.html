@@ -34,7 +34,7 @@
 </head>
 <body class="coop-body">
 <main id="conteudo" class="tl-main cg-main-amplo coop-dashboard-main">
-    <!-- Barra de Filtros Globais (Topo) -->
+
     <section class="coop-barra-filtros cg-filtros-retravel" id="coop-barra-filtros" role="search" aria-label="Filtros Globais de Cooperação" aria-hidden="true">
         <div class="coop-filtros-controles">
             <div class="coop-filtro-grupo coop-filtro-grupo-ies">
@@ -87,9 +87,8 @@
     <div id="dm-indicadores" style="display:none;" hidden></div>
     <div id="dm-diagnostico" style="display:none;" hidden></div>
 
-    <!-- Primeira Linha de Visualização (Destaque Principal: 60% Esquerda / 40% Direita) -->
     <div class="coop-grid-linha1">
-        <!-- Esquerda (60%): Mapa de Cooperação Internacional interativo -->
+
         <section class="tl-secao tl-card coop-card coop-card-mapa" id="dm-mapa-secao">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
@@ -110,7 +109,7 @@
             <div class="cv-mapa-host" id="cv-mapa-host" role="img" aria-label="Mapa-múndi com os convênios cadastrados">
                 <div class="cv-mapa-vazio" id="cv-mapa-vazio">Carregando mapa-múndi…</div>
             </div>
-            <!-- Rodapé Dinâmico: Alterna entre Legenda de Intensidade (Países) e Barra de Pills (Continentes / Blocos Econômicos) -->
+
             <div class="cv-mapa-legenda" id="cv-mapa-legenda">
                 <span class="ll">Acordos por país:</span>
                 <span class="li"><span class="sw" data-n="1"></span>1</span>
@@ -121,7 +120,6 @@
             <div class="coop-regioes-barra" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" style="display:none;"></div>
         </section>
 
-        <!-- Direita (40%): Evolução Temporal de Acordos por Ano (6 IES da rede) -->
         <section class="tl-secao tl-card coop-card coop-card-evolucao" id="coop-secao-evolucao">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
@@ -134,9 +132,8 @@
         </section>
     </div>
 
-    <!-- Segunda Linha de Visualização (Análise Complementar: 50% Esquerda / 50% Direita) -->
     <div class="coop-grid-linha2">
-        <!-- Esquerda (50%): Gráfico de Rosca/Pizza - Tipo de Instrumento -->
+
         <section class="tl-secao tl-card coop-card coop-card-instrumentos" id="coop-secao-instrumentos">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
@@ -148,7 +145,6 @@
             </div>
         </section>
 
-        <!-- Direita (50%): Painel de Dupla Titulação e Cotutela (Programas Conjuntos) -->
         <section class="tl-secao tl-card coop-card coop-card-cotutelas" id="coop-secao-cotutelas">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
@@ -161,10 +157,8 @@
         </section>
     </div>
 
-    <!-- Seção Inferior (Detalhamento): Tabela de Acordos e Convênios -->
     <div id="dm-blocos" class="coop-secao-detalhamento"></div>
 
-    <!-- Modal de Cadastro / Edição de Convênio (Centralizado e Sobreposto) -->
     <dialog class="mb-modal cv-modal" id="cv-modal-cadastro" aria-labelledby="cv-modal-titulo">
         <div class="cv-modal-caixa">
             <header class="cv-modal-header">
@@ -180,7 +174,6 @@
         </div>
     </dialog>
 
-    <!-- Modal de Visualização de Detalhes de Convênio -->
     <dialog class="mb-modal cv-modal cv-modal-detalhes" id="cv-modal-detalhes" aria-labelledby="cv-modal-det-titulo">
         <div class="cv-modal-caixa">
             <header class="cv-modal-header">

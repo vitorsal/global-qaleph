@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Indicação para o Comitê · Qaleph Global</title>
     <meta name="robots" content="noindex, nofollow">
-    <!-- Página pública: sem autenticação ou gate.js; submissão via backend/callables.js -->
-    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
+
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/acessibilidade.js"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css">
@@ -19,11 +18,10 @@
 </head>
 <body class="cgp-body">
 
-<!-- Seletor de idioma fora do header para evitar corte por overflow:hidden -->
 <div class="cgp-idioma" data-qg-idioma></div>
 
 <header class="cgp-topo">
-  <!-- Rotas de colaboração 2D puramente decorativas (aria-hidden) -->
+
   <svg class="cgp-rotas" viewBox="0 0 1400 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <path d="M504,112 Q792,20 1036,72 T1354,44" fill="none" stroke="#7DCFFF" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
     <path d="M582,128 Q914,64 1222,100" fill="none" stroke="#7DCFFF" stroke-width="1" stroke-linecap="round" opacity=".35"/>
@@ -35,26 +33,24 @@
     <circle cx="478" cy="58" r="2" fill="#42A5F5" opacity=".8"/>
   </svg>
   <div class="cgp-topo-interno">
-    <!-- Logos institucionais carregados dinamicamente apenas quando coordenada pela UFG -->
+
     <div class="cgp-logos" id="cgp-logos" hidden></div>
-    <!-- Marca padrão substituída pelo nome da rede via montarMarca -->
+
     <p class="cgp-marca">CAPES Global <span class="cgp-marca-sep">·</span> <span id="cgp-marca-rede">Qaleph Tecnologia</span></p>
     <p class="cgp-marca-completo" id="cgp-marca-completo" hidden></p>
   </div>
 </header>
 
 <main class="cgp-layout" id="conteudo">
-  <!-- Logos das instituições associadas carregados via JS para telas grandes -->
+
   <div class="cgp-instituicoes-col" id="cgp-instituicoes-col" hidden>
     <div class="cgp-instituicoes" id="cgp-instituicoes"></div>
   </div>
 
-  <!-- Globo 3D decorativo (WebGL/Three.js) restrito a telas largas -->
   <div class="cgp-globo-col" id="cgp-globo-col" hidden>
     <div class="cgp-globo-embed" id="cgp-globo"></div>
   </div>
 
-  <!-- h1 estático no fonte para conformidade de acessibilidade pré-JS -->
   <section class="tl-card cgp-card">
     <h1 class="cgp-titulo" id="cgp-titulo">Indicação para o Comitê</h1>
     <div id="cgp-conteudo" tabindex="-1" aria-live="polite"></div>

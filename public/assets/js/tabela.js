@@ -1,35 +1,4 @@
-/**
- * tabela.js — Tabela de coleção, uma vez só.
- *
- * As telas novas (as 7 dimensões, orçamento, instrumentos, configurações)
- * mostram a mesma coisa com dados diferentes: cabeçalho, linhas, busca, e
- * export. Escrever isso quatro vezes seria escrever o mesmo bug quatro vezes.
- *
- *     CGT_TABELA.render(host, {
- *       colecao: 'convenios',
- *       titulo:  'Convênios internacionais',
- *       docs:    [...],
- *       colunas: [{ campo: 'titulo', label: 'Convênio', tipo: 'texto' }],
- *       detalhe: 'convenios',        // módulo com a visão completa, opcional
- *       // O que seria um registro ali, em portugues de quem usa a tela.
- *       // NAO a lista de campos do schema: 'documento', 'cita_capes' e
- *       // 'campos_valores' sao vocabulario de quem escreveu o banco.
- *       vazioDica: 'um convênio por parceiro, com o país e o objeto',
- *       vazioSilencioso: true,       // a tela já avisou no alto, opcional
- *     });
- *
- * Tipos de coluna: texto (padrão), numero, data, badge, sim_nao, lista, link.
- * Todo valor passa por CGT.esc() antes de virar HTML — quem escreve na coleção
- * é um conjunto diferente de quem lê.
- *
- * Cadastro: passando `sessao`, cada bloco ganha um botão discreto "Cadastrar",
- * ao lado de CSV/XLSX e com a mesma classe. `cadastroAberto: true` faz o
- * painel já nascer aberto — é o que a tela pede quando ela acabou de gravar e
- * está redesenhando o bloco (ver adiante). Os campos saem de CGT_CAMPOS —
- * derivado da planilha de schema, só com o que é digitado à mão. O botão só
- * aparece quando a coleção tem campos digitáveis E quem está olhando pode
- * gravar nela; `aoSalvar` recarrega a tela.
- */
+
 (function () {
   'use strict';
 
@@ -37,14 +6,8 @@
 
   const LIMITE_INICIAL = 10;
 
-  // Uma tela chega a ter cinco blocos, e dois deles podem ser da mesma colecao
-  // (`curriculo_internacional` aparece tres vezes na Dimensao 3). O contador da
-  // ao painel de cada bloco um id proprio, sem o qual `aria-controls` apontaria
-  // todos para o primeiro.
   let seq = 0;
   const ESTADO_COLAPSO_BLOCO = {};
-
-  /* ---------- Formatação de valor ---------- */
 
   function fmtData(v) {
     if (!v) return '—';
@@ -60,37 +23,8 @@
     return isFinite(n) ? n.toLocaleString('pt-br') : String(v);
   }
 
-  /** Rótulo legível de um enum em snake_case. */
-  /* ---------- Diagnostico e acompanhamento, pela data ---------- */
-
-  /**
-   * O ultimo ano que conta como diagnostico.
-   *
-   * O Anexo III pede o passivo "dos ultimos 8 anos (2017 a 2024)"; a Rede
-   * estendeu ate' 2025. De 2026 em diante e' acompanhamento — o que ela faz
-   * durante o programa.
-   *
-   * NAO ha formulario separado para o diagnostico, e e' o ponto do desenho:
-   * cadastra-se a parceria, a cotutela, a mobilidade com a DATA REAL delas, e
-   * a data classifica. Uma parceria assinada em 2019 entra pela mesma tela e
-   * conta no historico. Assim as contagens que o edital pede sao APURADAS, e
-   * nao declaradas — que e' a diferenca entre um numero que se confere e um
-   * que se acredita.
-   */
   const ANO_CORTE = 2025;
 
-  /**
-   * O ano de um valor de data: 'AAAA-MM-DD', 'AAAA-MM', 'AAAA' ou o ano cru.
-   *
-   * A expressao exige a FORMA inteira, e nao os quatro primeiros digitos. Com
-   * `/^(\d{4})/` solto, `999999` virava o ano 9999 e caia no acompanhamento —
-   * qualquer numero comprido no campo errado viraria uma data plausivel, e o
-   * registro mudava de lado da contagem sem ninguem ver.
-   *
-   * `toDate` cobre o Timestamp do Firestore. As colecoes daqui guardam data
-   * como texto, mas uma que guarde objeto cairia inteira em "sem data" — e
-   * "sem data" e' o balde que existe para o caso raro, nao para uma colecao.
-   */
   function anoDe(v) {
     if (v === null || v === undefined || v === '') return null;
     if (typeof v === 'object' && typeof v.toDate === 'function') {
@@ -98,7 +32,7 @@
       return d && isFinite(d.getTime()) ? d.getFullYear() : null;
     }
     const t = String(v).trim();
-    // Intervalos de anos: '2017-2024', '2017–2024', '2017/2024'
+
     const mIntervalo = /^(\d{4})\s*[-–/]\s*(\d{4})$/.exec(t);
     if (mIntervalo) {
       const fim = Number(mIntervalo[2]);
@@ -106,7 +40,7 @@
       const ini = Number(mIntervalo[1]);
       if (isFinite(ini) && ini >= 1900 && ini <= 2200) return ini;
     }
-    // Caso de 8 dígitos concatenados: '20172024'
+
     const mConcat = /^(\d{4})(\d{4})$/.exec(t);
     if (mConcat) {
       const fim = Number(mConcat[2]);
@@ -117,17 +51,6 @@
     return (isFinite(n) && n >= 1900 && n <= 2200) ? n : null;
   }
 
-  /**
-   * Separa os documentos pela data que o bloco declarou em `campoData`.
-   *
-   * Sem `campoData`, nao ha separacao: a colecao nao e' das que o Anexo III
-   * conta por periodo, e inventar um corte nela seria dividir o que ninguem
-   * pediu para dividir.
-   *
-   * Documento SEM data cai em `sem` — nao no acompanhamento. Chutar o lado de
-   * um registro sem data e' escolher por ele, e o numero sai errado sem que
-   * ninguem veja; separado, ele aparece e alguem completa.
-   */
   function porPeriodo(docs, campoData) {
     const saida = { diagnostico: [], acompanhamento: [], sem: [] };
     if (!campoData) return saida;
@@ -140,14 +63,6 @@
     return saida;
   }
 
-  /**
-   * As derivacoes que um bloco pode pedir, por nome.
-   *
-   * `regiaoDoPais` tira a regiao — e o balde BRICS — do pais ja' informado.
-   * Devolver `{}` quando nao se reconhece o pais e' de proposito: melhor
-   * gravar sem regiao, e alguem ver o vazio, do que gravar uma regiao chutada
-   * que ninguem confere.
-   */
   const DERIVACOES = {
     regiaoDoPais: async (dados) => {
       if (!window.CGT_LISTAS || !window.CGT_LISTAS.regiaoDoPais) return {};
@@ -158,7 +73,6 @@
       const saida = {};
       const paisNome = String((dados && dados.pais) || '').trim();
 
-      // 1. Inferir região, brics, regiao_geografica e iso3 a partir do país
       if (paisNome) {
         let paisObj = null;
         if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
@@ -189,7 +103,6 @@
         }
       }
 
-      // 2. Inferir status e status_vigencia a partir da data de fim
       const hojeIso = new Date().toISOString().slice(0, 10);
       const fimRaw = String((dados && (dados.fim || dados.data_fim)) || '').trim();
       let fimIso = '';
@@ -212,7 +125,6 @@
         saida.vigente = true;
       }
 
-      // 3. Compatibilidade e espelhamento de campos
       if (dados && dados.instituicao_id) {
         saida.ies = dados.instituicao_id;
       }
@@ -238,10 +150,6 @@
     return String(v).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
   }
 
-  /**
-   * Objeto e array viram texto curto. A tabela é panorama: quem precisa do
-   * conteúdo inteiro abre o módulo de detalhe ou baixa a planilha.
-   */
   function achatar(v) {
     if (v === null || v === undefined) return '';
     if (Array.isArray(v)) return v.map(achatar).filter(Boolean).join(', ');
@@ -346,16 +254,6 @@
     return v;
   }
 
-  /**
-   * O endereço que pode virar `href`, ou vazio.
-   *
-   * Só http(s). Quem escreve nestas coleções é membro da rede, e não a
-   * plataforma: um `javascript:` gravado num campo de link viraria código
-   * rodando na origem da tela para quem clicasse em "abrir". A mesma trava já
-   * existia em `urlSegura()` na tela de Comunicação, que desenha os links dela
-   * à mão; aqui ela desce para a tabela, que é por onde TODAS as outras telas
-   * mostram link vindo do banco.
-   */
   const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   function urlSegura(v) {
@@ -365,8 +263,8 @@
     const s = String(v == null ? '' : v).trim();
     if (!s) return '';
     if (RE_UUID.test(s)) return '/api/files/' + s;
-    if (/^\/(api\/files|uploads)\//i.test(s)) return s;
-    return /^https?:\/\//i.test(s) ? s : '';
+    if (/^\/(api\/files|uploads)\//.test(s)) return s;
+    return /^https?:\/\//.test(s) ? s : '';
   }
 
   function celulaHTML(doc, col) {
@@ -429,9 +327,7 @@
                 }).filter(Boolean);
                 return '<td' + attrCampo + '>' + (links.length ? links.join(' · ') : '—') + '</td>';
             }
-            // O que não passa por `urlSegura` não some: aparece como texto,
-            // escapado. Sumir esconderia de quem cadastrou que o endereço está
-            // errado, e o campo continuaria vazio na auditoria seguinte.
+
             const url = urlSegura(v);
             if (!url) return '<td' + attrCampo + '>' + esc(String(v).trim()) + '</td>';
             return '<td' + attrCampo + '><a class="tb-link" href="' + esc(url) + '" target="_blank" rel="noopener">abrir</a></td>';
@@ -457,17 +353,6 @@
     }
   }
 
-  /* ---------- Render ---------- */
-
-  /**
-   * O recorte do bloco.
-   *
-   * Quando a taxonomia está carregada, quem decide é ela: `registro` ausente é
-   * inferido pelo formato do documento, e um evento importado sem o campo
-   * continua aparecendo na Dimensão 4 em vez de sumir de todas as sete. Sem a
-   * taxonomia (Orçamento, Instrumentos, Configurações também usam esta tabela)
-   * a comparação é a literal de sempre.
-   */
   function aplicarFiltro(docs, filtro) {
     if (!filtro) return docs;
     if (window.CGT_BLOCO_CASA) {
@@ -483,41 +368,14 @@
         achatar(valorBruto(d, c.campo)).toLowerCase().indexOf(t) >= 0));
   }
 
-  /* ---------- Cadastro manual ---------- */
-
-  /**
-   * Descreve o botao de cadastro deste bloco, ou null quando nao cabe um.
-   *
-   * Tres coisas precisam ser verdade ao mesmo tempo: a colecao tem campos
-   * digitaveis no catalogo (o que exclui `membros`, `projetos` e o que so' vem
-   * de API), a pessoa pode gravar nela, e — quando a tabela filtra por um
-   * campo — o registro novo nasce com aquele filtro fixado, senao ele some da
-   * lista onde acabou de ser criado.
-   */
   function cadastroDoBloco(cfg, sessao) {
     if (!window.CGT_FORM || !window.CGT_CAMPOS_DE || !cfg.colecao) return null;
-    // A tela pode dizer que ali nao se cadastra, mesmo podendo. E' o caso de
-    // `beneficiarios` em Configuracoes: a pessoa entra no sistema pela tela de
-    // Pedidos, cadastrada por quem coordena o tema ou o projeto que a banca.
-    // Dois caminhos de entrada para a mesma pessoa produziriam duas fichas.
+
     if (cfg.semCadastro) return null;
 
-    // `curriculo_internacional` guarda ies, disciplina, curso e evento na mesma
-    // colecao, com campos diferentes por variante — e' o `registro` do filtro
-    // que diz qual delas esta sendo criada.
     const variante = cfg.filtro && cfg.filtro.campo === 'registro'
       ? cfg.filtro.valor : null;
-    // Sem catalogo, o bloco pode se declarar inteiro.
-    //
-    // `cadastro-campos.js` e' GERADO da planilha de schema, entao colecao nova
-    // nasce fora dele — e nascia sem formulario nenhum, porque este `return`
-    // desistia antes de olhar o que o bloco pediu. Era o que faltava para
-    // `cotutelas` e `projetos_cooperacao` existirem: as duas sao do Anexo III e
-    // nao da planilha, que descreve o que ja' havia.
-    //
-    // `titulo` cai para o do bloco quando nao ha catalogo: quem poe o verbo e'
-    // quem chama ("Cadastrar" + o substantivo), e sem catalogo o substantivo
-    // so' pode vir da taxonomia.
+
     const catalogo = window.CGT_CAMPOS_DE(cfg.colecao, variante)
       || (cfg.cadastro && cfg.cadastro.campos
           ? { titulo: cfg.cadastro.titulo || cfg.titulo || cfg.colecao, campos: [] }
@@ -530,48 +388,16 @@
     const fixos = Object.assign({}, escopo);
     if (cfg.filtro) fixos[cfg.filtro.campo] = cfg.filtro.valor;
 
-    // `ordem` e' chave de exibicao, nao dado: ninguem deveria digitar em que
-    // posicao da lista o registro entra. E nao e' opcional — `convenios`,
-    // `riscos`, `dimensoes` e `dimensoes_baseline` sao lidas com
-    // orderBy('ordem'), e o Firestore descarta em silencio o documento que nao
-    // tenha o campo ordenado. Sem isto o registro seria gravado com sucesso e
-    // sumiria da tela onde acabou de ser criado.
     if (catalogo.campos.some(c => c.nome === 'ordem')) {
       const maior = (cfg.docs || []).reduce(
         (m, d) => Math.max(m, Number(d.ordem) || 0), 0);
       fixos.ordem = maior + 1;
     }
 
-    // Campo decidido pelo vinculo ou pelo filtro nao se digita: ou a pessoa
-    // repetiria o que a tela ja sabe, ou escreveria outra coisa e a regra
-    // negaria a gravacao sem ela entender por que.
     const campos = catalogo.campos.filter(c => !(c.nome in fixos));
 
-    // ── O bloco pode dizer o que se pede, e o que so' fica disponivel ──
-    //
-    // Sem `cfg.cadastro`, a frente do formulario e' o catalogo inteiro: tudo o
-    // que a planilha marcou `frente`, mais tudo o que a tabela mostra. Numa
-    // colecao como `convenios` isso da' DEZOITO campos a' vista para cadastrar
-    // um convenio, e o formulario deixa de ser formulario e vira parede.
-    //
-    // Com ele, o bloco declara os poucos que a tela cobra, na ordem em que se
-    // pergunta. O resto NAO some: desce para "Outros campos" e perde a
-    // obrigatoriedade. "Nao cobrar" e "nao existir" sao coisas diferentes —
-    // `tema`, por exemplo, e' a chave de escopo do convenio, e um convenio sem
-    // ele fica invisivel para quem coordena aquele tema.
-    //
-    // `ajustes` reescreve rotulo, tipo e opcoes de um campo, e tambem CRIA o
-    // que o catalogo nao tem: a planilha exclui `object[]` de proposito, e e'
-    // essa a forma de que a lista de instituicoes precisa.
     const cad = cfg.cadastro;
 
-    // `ajustes` SEM `campos`: o bloco corrige um campo e nao redesenha o resto.
-    //
-    // Nasceu do tipo de evento no campus, a que faltava "reuniao das redes" —
-    // o Anexo II a nomeia junto com seminario e congresso. Acrescentar um valor
-    // ao enum nao e' motivo para declarar os dezessete campos daquele
-    // formulario, e o catalogo nao pode ser editado a mao: e' gerado da
-    // planilha de schema.
     if (cad && cad.ajustes && !cad.campos) {
       return {
         campos: campos.map(c => Object.assign({}, c, cad.ajustes[c.nome] || {})),
@@ -586,8 +412,7 @@
       campos.forEach(c => { porNome[c.nome] = c; });
       const ajustes = cad.ajustes || {};
       const exigidos = new Set(cad.obrigatorios || []);
-      // Campo ja' decidido pelo vinculo sai da lista: pedir de novo o que
-      // `fixos` carimba e' pedir o que a tela sabe, e a resposta seria ignorada.
+
       const pedidos = cad.campos.filter(n => !(n in fixos));
 
       const frente = pedidos.map(nome => Object.assign(
@@ -596,9 +421,6 @@
         ajustes[nome] || {},
         { obrigatorio: exigidos.has(nome) }));
 
-      // Sem `frente` e sem `obrigatorio`, para `separar()` os deixar na gaveta.
-      // O primeiro e' o que os trazia de volta a' tona: a marca vem da planilha,
-      // que descreve o campo e nao sabe em que tela ele esta' sendo pedido.
       const naFrente = new Set(pedidos);
       const resto = (cad.exclusivo || cad.semResto)
         ? []
@@ -606,16 +428,6 @@
             c => Object.assign({}, c, ajustes[c.nome] || {},
               { obrigatorio: false, frente: false }));
 
-      // GAVETA DECLARADA, para colecao que nao tem catalogo.
-      //
-      // A gaveta acima se monta do que sobra do catalogo gerado — e colecao
-      // nova nao tem catalogo, entao ela nascia vazia e TUDO ia para a frente.
-      // O formulario de governanca pede dezesseis campos; treze deles sao
-      // comprovante, contagem e ressalva, e por' os dezesseis a' vista repete
-      // exatamente a queixa que enxugou a tela de movimentacoes.
-      //
-      // `cadastro.gaveta` e' a mesma lista de `cadastro.campos`, do outro lado
-      // da dobra. Nunca obrigatorio: o que a tela esconde ela nao pode exigir.
       const naGaveta = (cad.exclusivo || cad.semResto)
         ? []
         : (cad.gaveta || []).filter(n => !(n in fixos) && !naFrente.has(n));
@@ -625,23 +437,12 @@
         ajustes[nome] || {},
         { obrigatorio: false, frente: false }));
 
-      // O guarda de "nao sobrou o que perguntar" mora aqui embaixo, e nao
-      // antes do bloco: colecao NOVA nao tem catalogo, entao `campos` nasce
-      // vazio e o guarda antigo matava o cadastro justo no caso que este
-      // caminho existe para atender. Foi o que aconteceu com `cotutelas` e
-      // `projetos_cooperacao`: o bloco declarava nove campos e a tela nao
-      // mostrava botao nenhum.
       if (!frente.length) return null;
 
       return {
         campos: frente.concat(resto).concat(guardados),
         fixos: fixos,
-        // O bloco pode dizer COMO SE CHAMA o que ele cadastra, e o catálogo
-        // fica de reserva. O catálogo nomeia a coleção pelo que ela guarda no
-        // conjunto do sistema — `comunicacao_ppgs` é "página de PPG", porque é
-        // o inventário de páginas traduzidas do Item 12.1.12.b —, e um bloco
-        // que pede nome, IES e endereço está cadastrando o PROGRAMA. "Cadastrar
-        // página de PPG" manda procurar uma página onde se digita um programa.
+
         titulo: cad.titulo || catalogo.titulo,
         principais: (cad.exclusivo || cad.semResto) ? frente.map(c => c.nome) : pedidos,
         exclusivo: !!(cad.exclusivo || cad.semResto),
@@ -653,8 +454,7 @@
     return {
       campos: campos,
       fixos: fixos,
-      // So' o substantivo. Quem poe o verbo e' quem chama — na tabela e'
-      // "Cadastrar", no bloco de texto e' "Editar" ou "Preencher".
+
       titulo: catalogo.titulo,
       principais: (cfg.colunas || []).map(c => c.campo),
     };
@@ -672,8 +472,6 @@
         ? colapsadoSalvo
         : (cfg.colapsadoPadrao !== undefined ? !!cfg.colapsadoPadrao : false);
 
-    // `periodo` nasce vazio: sem escolha, a lista mostra tudo. Abrir filtrada
-    // esconderia registro de quem nem sabe que ha' filtro.
     const estado = { termo: '', pagina: 1, porPagina: LIMITE_INICIAL, acumulado: false,
                      cadastroAberto: false, periodo: '',
                      anoInicio: '', ies: '', pais: '', vigente: false,
@@ -702,11 +500,6 @@
     const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
     const fb = cfg.filtrosBarra || null;
 
-    // O painel de cadastro fica FORA do que `desenhar()` reescreve. Buscar na
-    // tabela redesenha a lista, e o formulario dentro dela seria apagado com o
-    // que a pessoa ja tivesse digitado.
-    // Quando `cfg.abrirModal` estiver configurado, o formulário abre exclusivamente
-    // em Modal e o painel inline é omitido do DOM.
     host.innerHTML = '<div class="tb-cabecalho"></div>'
       + (cfg.abrirModal ? '' : '<div class="tb-cadastro" id="' + idPainel + '" hidden></div>')
       + '<div class="tb-corpo"></div>';
@@ -754,8 +547,7 @@
     }
 
     function desenhar() {
-        // A separacao por periodo vem ANTES da busca: quem filtrou "ate' 2025"
-        // e depois digitou na busca espera procurar dentro do que escolheu.
+
         const fatias = porPeriodo(todos, cfg.campoData);
         const doPeriodo = !cfg.campoData || !estado.periodo ? todos
             : (estado.periodo === 'sem' ? fatias.sem : fatias[estado.periodo]);
@@ -773,9 +565,6 @@
         const numInicio = total === 0 ? 0 : (inicioIdx + 1);
         const numFim = fimIdx;
 
-        // A contagem so' se parte quando ha' o que partir. Numa rede que ainda
-        // nao cadastrou nada, ou que so' tem registro de um lado, "12 registros
-        // - 0 no diagnostico" e' aritmetica na cara de quem nao perguntou.
         const parte = !!cfg.campoData
             && [fatias.diagnostico, fatias.acompanhamento, fatias.sem]
                  .filter(f => f.length).length > 1;
@@ -793,7 +582,6 @@
             ? total + ' de ' + baseContagem
             : baseContagem;
 
-        // Os botoes so' aparecem com a contagem partida, pelo mesmo motivo.
         const filtros = parte
             ? [['', 'Todos'],
                ['diagnostico', 'Até ' + ANO_CORTE],
@@ -910,36 +698,12 @@
                 corpo.innerHTML = '<p class="tb-nada">Nenhum registro encontrado para os filtros selecionados no painel.</p>';
                 return;
             }
-            // Pelo `CGT.vazio`, e não por marcação própria: é ele que sabe se
-            // a lista veio vazia porque não há registro, porque a coleção não
-            // é do papel de quem entrou, ou porque a leitura falhou — e as
-            // três diziam a mesma frase enquanto cada tela escrevia a sua.
-            //
-            // A dica de o que é um registro vai para todo mundo, e não só
-            // para quem pode gravar: ela diz o que FALTA ali, não promete um
-            // botão, e quem não cadastra é justamente quem precisa saber o
-            // que cobrar.
-            //
-            // `vazioSilencioso` cala esta linha, e só ela. Quem pede isso é a
-            // tela que já disse, uma vez e no alto, que não há nada cadastrado
-            // ainda — repetir bloco a bloco é o que se quis evitar. O cabeçalho
-            // fica, com a contagem em zero e o botão de cadastrar.
-            //
-            // O motivo que NÃO é ausência de dado continua passando: coleção
-            // fora do papel, negada pela regra ou que falhou ao ler não se cala
-            // por decisão de layout.
+
             if (cfg.vazioSilencioso && !window.CGT.motivoDe(cfg.colecao)) {
                 corpo.innerHTML = '';
                 return;
             }
-            // Com o formulario aberto logo acima, "Nada cadastrado ainda" e'
-            // a terceira coisa dizendo o mesmo na mesma secao — a contagem em
-            // zero no cabecalho ja' disse, e o formulario aberto e' a resposta.
-            // Quem esta' cadastrando nao precisa ser informado de que ainda
-            // nao cadastrou.
-            //
-            // So' o vazio NORMAL cala: colecao negada pela regra ou que falhou
-            // ao ler continua falando, formulario aberto ou nao.
+
             if (estado.cadastroAberto && !window.CGT.motivoDe(cfg.colecao)) {
                 corpo.innerHTML = '';
                 return;
@@ -1030,16 +794,12 @@
         return linhas;
     }
 
-    /** Abre ou fecha o formulario, montando-o so' na primeira vez. */
     function alternarCadastro(botao) {
         if (!painel) return;
         estado.cadastroAberto = !estado.cadastroAberto;
         botao.setAttribute('aria-expanded', estado.cadastroAberto ? 'true' : 'false');
         painel.hidden = !estado.cadastroAberto;
-        // O corpo se redesenha porque ele MUDA com o painel: com o formulario
-        // aberto, a linha "Nada cadastrado ainda" cala. `desenhar()` reescreve
-        // cabecalho e corpo, e nao o painel — que mora fora dos dois, de
-        // proposito, para a busca nao apagar o que ja' foi digitado.
+
         desenhar();
         if (!estado.cadastroAberto) {
             painel.innerHTML = '';
@@ -1052,10 +812,7 @@
             campos: cadastro.campos,
             principais: cadastro.principais,
             fixos: cadastro.fixos,
-            // O bloco pede a derivacao pelo NOME, e nao passa funcao: a
-            // taxonomia e' dado, e uma funcao dentro dela nao sobreviveria a
-            // ser lida por outro processo — o teste que compara a taxonomia do
-            // frontend com a do servidor a avalia num sandbox.
+
             derivar: DERIVACOES[cfg.derivar] || null,
             aberto: true,
             ajuda: cfg.cadastroAjuda,
@@ -1082,7 +839,6 @@
         }
     }
 
-    /** Abre o formulário preenchido para edição de um documento existente. */
     function abrirEdicao(doc) {
         if (!cadastro || !doc || !painel) return;
         estado.cadastroAberto = true;
@@ -1318,14 +1074,6 @@
 
     desenhar();
 
-    // O bloco pode nascer com o formulário ABERTO, e quem pede isso é a tela
-    // que acabou de gravar: `aoSalvar` relê a coleção e manda desenhar de
-    // novo, e o painel — que vive dentro do que se redesenha — fechava a cada
-    // registro. Quem cadastra os trinta e um PPGs de uma IES pagava um clique
-    // por programa só para voltar ao mesmo lugar.
-    //
-    // Pelo mesmo caminho do botão, e não por um atalho: assim o `aria-expanded`
-    // do cabeçalho, o foco no primeiro campo e a rolagem são os de sempre.
     if (cfg.cadastroAberto && cadastro) {
       const botao = host.querySelector('[data-cadastro]');
       if (botao) alternarCadastro(botao);
@@ -1344,23 +1092,15 @@
     }
   }
 
-  /** Bloco de texto longo — para `governanca`, que é narrativa, não tabela. */
   function renderTexto(host, cfg) {
     if (!host) return;
     const doc = (cfg.docs || [])[0] || {};
-    // Mesma decisão da tabela: quando a tela já avisou no alto que a dimensão
-    // inteira está por preencher, os sete "Não preenchido" deste bloco são a
-    // repetição que se quis tirar. Sobra o cabeçalho, com o botão que preenche.
+
     const silenciar = cfg.vazioSilencioso && !doc.id
         && !window.CGT.motivoDe(cfg.colecao);
     const blocos = silenciar ? '' : (cfg.campos || []).map(c => {
         const v = achatar(valorBruto(doc, c.campo));
-        // "Não preenchido", e só. Vinha com o endereço do campo no banco
-        // (`governanca.responsabilidades_comite_gestor`) em monoespaçada — sete
-        // deles seguidos na tela de Governança, que é a que mais tem campos de
-        // texto. Isso não se lê como "falta preencher": se lê como texto que
-        // ficou por configurar. Quem vai preencher usa o botão do cabeçalho
-        // deste mesmo bloco, e não o nome do campo.
+
         return '<div class="tb-texto-item">'
              + '<h4>' + esc(c.label) + '</h4>'
              + (v ? '<p>' + esc(v) + '</p>'
@@ -1368,9 +1108,6 @@
              + '</div>';
     }).join('');
 
-    // Aqui o botao edita, e nao cria: a governanca da rede e' um documento so'.
-    // Um segundo nao daria erro — daria duas versoes da mesma narrativa, e a
-    // tela mostra sempre a primeira.
     const cadastro = cadastroDoBloco(cfg, cfg.sessao);
     const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
     const rotulo = doc.id ? 'Editar' : 'Preencher';

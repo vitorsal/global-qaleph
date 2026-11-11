@@ -6,7 +6,7 @@
     <title>Painel de Acompanhamento · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
+
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <script src="/assets/js/acessibilidade.js"></script>
@@ -21,19 +21,18 @@
     <script defer src="/assets/js/gate.js"></script>
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
-    <!-- Listas de ODS e políticas carregadas via CGT_LISTAS (/assets/dados/) -->
+
     <script defer src="/assets/js/listas.js"></script>
-    <!-- Taxonomia unificada das 7 dimensões para cálculo de pendências -->
+
     <script defer src="/assets/js/dimensoes-taxonomia.js"></script>
     <script defer src="/assets/js/suporte.js"></script>
-    <!-- Observabilidade Microsoft Clarity (produção) -->
+
     <script defer src="/assets/js/clarity.js"></script>
 </head>
 <body>
 
 <main id="conteudo" class="pn-main cg-main-amplo">
 
-    <!-- Cabeçalho exclusivo para geração de PDF (oculto na visualização em tela) -->
     <div class="pn-pdf-header" style="display:none; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #ddd; padding-bottom:10px;">
         <div>
             <h1 style="font-size:18px; margin:0; font-weight:700;">Painel de Acompanhamento · Rede GAIA</h1>
@@ -46,9 +45,9 @@
     </div>
 
     <div id="pn-body">
-        <!-- Primeira Linha (Grid 50/50 - Diagnóstico vs. Finanças) -->
+
         <section class="pn-grid-50-50" aria-label="Diagnóstico e Finanças da Rede">
-            <!-- Esquerda (50%): Card do gráfico Radar de Maturidade da Internacionalização (D1 a D7) -->
+
             <div class="pn-card-executivo pn-card-radar" id="pn-radar-card">
                 <div class="pn-card-exec-header">
                     <div class="pn-card-exec-title-group">
@@ -81,7 +80,6 @@
                 </div>
             </div>
 
-            <!-- Direita (50%): Card de Orçamento da Rede -->
             <div class="pn-card-executivo pn-card-orcamento" id="pn-orcamento-card">
                 <div class="pn-card-exec-header">
                     <div class="pn-card-exec-title-group">
@@ -91,16 +89,14 @@
                 </div>
 
                 <div id="pn-orcamento-secao" class="pn-orcamento-conteudo">
-                    <!-- Orçamento total aprovado (R$ 55.111.284,44) + barra de execução geral -->
+
                     <div class="pn-orc-resumo" id="pn-orc-resumo"></div>
 
-                    <!-- Barras de distribuição por rubrica (Bolsas, Manutenção, Missões) e teto anual por exercício -->
                     <div class="pn-orc-dash" id="pn-orc-grid"></div>
                 </div>
             </div>
         </section>
 
-        <!-- Segunda Linha (Navegação por Abas Executivas - Tabs) -->
         <section class="pn-secao-tabs-executivas" aria-label="Navegação Executiva da Rede">
             <div class="pn-tabs-nav" role="tablist" aria-label="Abas Executivas">
                 <button type="button" class="pn-tab-btn active" role="tab" id="tab-btn-temas" aria-selected="true" aria-controls="tab-pane-temas" data-target="temas">
@@ -114,7 +110,6 @@
                 </button>
             </div>
 
-            <!-- Aba 1: Temas Estratégicos & Plano de Ação -->
             <div class="pn-tab-pane active" id="tab-pane-temas" role="tabpanel" aria-labelledby="tab-btn-temas">
                 <div class="pn-tab-pane-header">
                     <div>
@@ -123,11 +118,9 @@
                     <a class="pn-secao-link" href="/redes/plano-acao/">Ver Plano de Ação Completo →</a>
                 </div>
 
-                <!-- Detalhamento Orçamentário por Tema Estratégico -->
                 <div id="pn-orc-temas-host" class="pn-orc-temas-host"></div>
             </div>
 
-            <!-- Aba 2: Cooperação & Produção Científica -->
             <div class="pn-tab-pane" id="tab-pane-coop" role="tabpanel" aria-labelledby="tab-btn-coop" hidden>
                 <div class="pn-tab-pane-header">
                     <div>
@@ -159,7 +152,6 @@
                 </div>
             </div>
 
-            <!-- Aba 3: Checklist de Conformidade (Edital CAPES) -->
             <div class="pn-tab-pane" id="tab-pane-check" role="tabpanel" aria-labelledby="tab-btn-check" hidden>
                 <div class="pn-tab-pane-header">
                     <div>
@@ -178,13 +170,11 @@
             </div>
         </section>
 
-        <!-- Elementos de retaguarda para compatibilidade silenciosa -->
         <div id="pn-vis-comite-secao" hidden style="display:none"><div id="pn-vis-comite"></div></div>
         <div id="pn-benef-secao" hidden style="display:none"><div id="pn-beneficiarios"></div></div>
     </div>
 </main>
 
-<!-- Roteiro de implantação guiado (popup): passos automáticos baseados na existência de dados -->
 <dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">
     <div class="pn-rot-head">
         <div>
@@ -200,7 +190,6 @@
     </div>
 </dialog>
 
-<!-- Modal de Pendências de Cadastro das 7 dimensões -->
 <dialog class="pn-pend-modal" id="pn-pend-modal" aria-labelledby="pn-pend-modal-tit">
     <div class="pn-pend-modal-head">
         <div class="pn-pend-modal-tit-wrap">
@@ -215,7 +204,6 @@
     </div>
 </dialog>
 
-<!-- Executa antes de painel.js (chamado no término de renderAll) -->
 <script defer src="/assets/js/controllers/painel-visuais.js"></script>
 <script defer src="/assets/js/controllers/painel.js?v=2"></script>
 </body>

@@ -6,7 +6,7 @@
     <title>Orçamento e Execução Financeira · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
+
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <script src="/assets/js/acessibilidade.js"></script>
@@ -117,10 +117,9 @@
 <body>
 <main id="conteudo" class="tl-main cg-main-amplo">
 
-    <!-- Barra de Filtros Retrátil (Exercício, Rubrica, Fonte) -->
     <div class="tl-header-row orc-filtros-bar cg-filtros-retravel" id="orc-filtros-bar" aria-hidden="true">
         <div class="tl-filtros">
-            <!-- Filtro por fonte de recursos para segregação de regras e tetos -->
+
             <select id="filtro-fonte" aria-label="Filtrar por origem do recurso">
                 <option value="">CAPES-Global e outras origens</option>
                 <option value="capes">Só CAPES-Global</option>
@@ -135,9 +134,8 @@
         </div>
     </div>
 
-    <!-- Aba 1: Rubricas -->
     <div class="orc-tab-pane" id="orc-tab-pane-0" role="tabpanel">
-        <!-- Resumo financeiro do exercício: teto aprovado, reservado e executado -->
+
         <section class="tl-secao tl-card orc-razao" id="orc-razao" aria-labelledby="orc-rz-tit">
             <p class="sr-only" id="orc-rz-sr" role="status" aria-live="polite"></p>
 
@@ -155,18 +153,15 @@
 
         <div class="tl-aviso" id="orc-aviso" hidden></div>
 
-        <!-- Distribuição orçamentária por IES (gráfico de execução por IFES) -->
         <section class="tl-secao tl-card" id="orc-ifes" tabindex="-1"></section>
 
-        <!-- Progresso por rubrica (Bolsas, Manutenção de Projetos, Missões de Trabalho) -->
         <section class="tl-secao tl-card" id="orc-rubricas"></section>
 
         <div id="orc-blocos"></div>
     </div>
 
-    <!-- Aba 2: Pedidos -->
     <div class="orc-tab-pane" id="orc-tab-pane-1" role="tabpanel" style="display: none;">
-        <!-- Bloco Aguardando Aprovação -->
+
         <section class="tl-secao tl-card orc-ped-secao" id="orc-ped-aguardando-secao">
             <div class="tb-cab">
                 <div class="tb-cab-tit">
@@ -181,7 +176,6 @@
             <div id="orc-ped-aguardando-conteudo" style="margin-top: 14px;"></div>
         </section>
 
-        <!-- Bloco Histórico de Pedidos Processados -->
         <section class="tl-secao tl-card orc-ped-secao" id="orc-ped-historico-secao">
             <div class="tb-cab">
                 <div class="tb-cab-tit">
@@ -207,9 +201,8 @@
 
 </main>
 
-<!-- Painel lateral de detalhes do pedido -->
-<div class="cp-overlay" id="cp-overlay" style="display:none;"></div>
-<div class="cp-painel" id="cp-painel" style="display:none;">
+<div class="cp-overlay" id="cp-overlay"></div>
+<div class="cp-painel" id="cp-painel">
     <div class="cp-painel-header" id="painel-header"></div>
     <div class="cp-painel-body" id="painel-body"></div>
 </div>

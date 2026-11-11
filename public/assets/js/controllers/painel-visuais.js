@@ -1,40 +1,9 @@
-/* ======================================================================
-   painel-visuais.js — os blocos visuais do painel.
 
-   Quatro blocos de leitura rápida:
-
-     1. KPIs            o dinheiro da Rede em quatro números
-     2. Mapa            onde estão as instituições, e de que tamanho
-     3. Comitê Gestor   a barra de cada IES, partida por rubrica
-     4. Tema ano a ano  o que cada tema tem em cada exercício
-
-   Mora fora de `painel.js` de propósito. Aquele arquivo é a leitura das
-   coleções, o radar das sete dimensões e as tabelas; estes blocos são
-   apresentação, dependem de SVG próprio e de um mapa baixado, e misturá-los
-   dobraria o tamanho de um arquivo que já tem 1.600 linhas. O acoplamento é
-   uma linha só: `renderAll()` chama `window.CGT_PAINEL_VISUAIS.render(estado)`
-   depois de montar o resto.
-
-   O globo NÃO está aqui. Esteve, em faixa e depois em janela inteira, até a
-   abertura pública da rede (`/{rede}`, em /redes/index.html) assumir esse
-   papel — é lá que o hero com as logos da rede vive. O painel é a tela de
-   trabalho de quem já entrou, e abre direto no que interessa.
-   ====================================================================== */
 (function () {
   'use strict';
 
   const { esc, fmtMoeda } = window.CGT;
 
-  /**
-   * Cor de cada instituição, por posição.
-   *
-   * Por POSIÇÃO e não por sigla: cada rede cliente tem outras instituições, e
-   * uma tabela de siglas só serviria a esta. A ordem vem de `diagnostico.ordem`
-   * — a mesma que ordena as IES em todas as telas —, então a cor de cada uma
-   * não muda de uma visita para a outra. É a MESMA paleta de
-   * `automacao/carga-proposta/montar.py` (que a grava em `publico/resumo`) e,
-   * por ela, da abertura pública: a UFG tem a mesma cor nas duas telas.
-   */
   const PALETA = ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#94a3b8',
                   '#0f172a', '#1e293b', '#334155', '#475569'];
 
@@ -44,7 +13,7 @@
     manutencao_projetos: 'Manutenção de projetos',
     bolsas: 'Bolsas',
   };
-  /** A ordem em que as rubricas se empilham, e as três do Comitê Gestor. */
+
   const RUBRICAS_CG = ['missoes_trabalho', 'acoes_institucionais', 'bolsas'];
   const COR_RUBRICA = {
     missoes_trabalho: '#94a3b8',
@@ -52,8 +21,6 @@
     manutencao_projetos: '#475569',
     bolsas: '#1e293b',
   };
-
-  /* ---------- Utilitários ---------- */
 
   function el(id) { return document.getElementById(id); }
 
@@ -75,7 +42,6 @@
     return Math.max(0, Math.min(100, num(v)));
   }
 
-  /** `R$ 62,39 mi` — o número que cabe num cartão, não o extenso. */
   function curto(v) {
     const n = num(v);
     if (Math.abs(n) >= 1e6) return 'R$ ' + (n / 1e6).toFixed(2).replace('.', ',') + ' mi';
@@ -83,34 +49,10 @@
     return fmtMoeda ? fmtMoeda(n) : 'R$ ' + n.toFixed(2).replace('.', ',');
   }
 
-  /**
-   * O tema escuro, lido do mesmo lugar que o resto do sistema.
-   *
-   * A marca é a CLASSE `darkmode` no <html>, posta por `theme.js` — não um
-   * atributo `data-theme`, que este sistema não usa em lugar nenhum. É a
-   * mesma função que `painel.js` tem como `isDark()`, palavra por palavra:
-   * duas respostas diferentes para "está escuro?" na mesma tela dariam um
-   * radar escuro ao lado de um mapa claro.
-   *
-   * (O cabeçalho de `theme.js` ainda fala em `filter: invert(90%)`. Não é o
-   * que acontece: `style-global.css` redefine os tokens de cor inteiros sob
-   * `html.darkmode`. O comentário envelheceu; o código é que vale.)
-   */
-  /**
-   * O tema é SÓ a classe `darkmode` no <html> (theme.js). Sem consultar
-   * `prefers-color-scheme`: sistema operacional escuro com site claro
-   * receberia as cores do tema errado em tudo o que é pintado por JS.
-   */
   function escuro() {
     return document.documentElement.classList.contains('darkmode');
   }
 
-  /**
-   * As IES da rede, na ordem e com a cor de cada uma.
-   *
-   * Sai de `diagnostico`, que é onde uma instituição existe — a mesma lista que
-   * o resto do painel usa. PPG conta o que está em `ppgs[]`.
-   */
   function instituicoes(estado) {
     const lista = (estado.ies || []).slice().sort((a, b) => {
       const oa = a && a.ordem != null ? Number(a.ordem) : 99;
@@ -124,20 +66,13 @@
       uf: String(d.uf || '').trim().toUpperCase(),
       municipio: String(d.municipio || '').trim(),
       ppgs: Array.isArray(d.ppgs) ? d.ppgs.length : 0,
-      // `nota` é número de 3 a 7; o conceito da Quadrienal pode ser 'A', que
-      // não cabe num campo numérico e por isso mora em `conceito_quadrienal`
-      // (ver SCHEMA.md). Lendo só `nota`, o PPG conceito A sumia da contagem
-      // e a soma das notas não fechava com o total de PPGs da legenda.
+
       notas: Array.isArray(d.ppgs)
         ? d.ppgs.map(p => (p && (p.nota != null && p.nota !== '' ? p.nota : p.conceito_quadrienal)))
         : [],
       cor: PALETA[i % PALETA.length],
     })).filter(x => x.sigla);
   }
-
-  /* ============================================================
-   * 3. Comitê Gestor — a barra de cada IES, partida por rubrica
-   * ============================================================ */
 
   function renderComite(estado) {
     const alvo = el('pn-vis-comite');
@@ -201,18 +136,6 @@
       + '<div class="pn-cg-barras">' + barras + '</div>';
   }
 
-  /* ============================================================
-   * 4. Tema ano a ano
-   * ============================================================ */
-
-  /**
-   * O que cada tema tem em cada exercício.
-   *
-   * A tabela de orçamento do painel já diz quanto cada tema tem no total; o que
-   * ela não diz é COMO isso se distribui no tempo — e o teto é anual, o
-   * remanejamento entre exercícios é vedado, então é o ano que decide o que dá
-   * para gastar. Daí o bloco.
-   */
   function renderTemaAno(estado) {
     const alvo = el('pn-vis-tema-ano');
     const secao = el('pn-vis-tema-ano-secao');
@@ -271,10 +194,6 @@
       });
     });
   }
-
-  /* ============================================================
-   * Fachada
-   * ============================================================ */
 
   function render(estado) {
     if (!estado) return;

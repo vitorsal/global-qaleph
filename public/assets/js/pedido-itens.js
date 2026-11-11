@@ -1,56 +1,4 @@
-/**
- * pedido-itens.js — o que pode ser pedido, por rubrica.
- *
- * GERADO. Não editar à mão: sai de automacao/dados/itens-pedido.json, que foi
- * levantado do Edital 13/2025 e seus anexos com a citação da norma em cada
- * item. Regenerar com automacao/ferramentas/gerar-itens-pedido-js.py.
- *
- * ATENÇÃO — a fonte NÃO veio na separação do produto: nem
- * `automacao/dados/itens-pedido.json` nem o gerador existem neste
- * repositório. Na prática este arquivo É a fonte aqui, e não há como
- * regenerá-lo. Uma correção foi feita nele à mão e precisa subir para o
- * repositório de origem junto com a próxima retificação do edital:
- *
- *   As cinco bolsas NO BRASIL do Anexo VII tinham `calculo: ""`. Escolhidas
- *   no formulário, não abriam campo nenhum: nem o tempo da bolsa, nem valor.
- *   Ganharam `calculo: "bolsa_brasil"` e `tabela_meses`, com a tabela do
- *   próprio campo `valor` transcrita em número. Ela NÃO é linear — o
- *   Professor Visitante salta R$ 19.450,00 de 10 para 11 meses, contra
- *   R$ 14.400,00 nos degraus anteriores —, e por isso o valor sai da tabela
- *   e nunca de mensalidade × meses, que erraria justamente nas pontas.
- *
- *   "Missão de trabalho internacional — CUSTEIO, não é bolsa (fronteira de
- *   rubrica)" tinha `calculo: ""`. Escolhido no formulário, ele não abria
- *   campo nenhum — nem data de ida e volta, nem país, nem câmbio —, quando o
- *   próprio item descreve o pacote da missão (deslocamento, diárias e seguro)
- *   e manda seguir a Portaria 132/2016 para as diárias. Passou a
- *   `calculo: "missao"`, que é a mesma conta dos outros cinco itens de missão
- *   desta rubrica.
- *
- * ACRÉSCIMO À MÃO — `id` em cada um dos 105 itens (84 aqui, 21 em
- * `CGT_PEDIDO_VEDADOS`). Até então a chave de junção era o próprio `item`, o
- * título em português: `pedido-novo.js` e `capes-pedidos.js` casam o pedido
- * gravado com o catálogo por comparação de string, e é o título que vai para o
- * Firestore. Isso significa que renomear um item — numa retificação do edital,
- * ou ao traduzir a tela — desliga do catálogo TODO pedido já feito: o painel de
- * guia normativa fica vazio e as obrigações deixam de ser derivadas. O `id` foi
- * gerado a partir do título de hoje e está congelado aqui; é ele que passa a
- * ser gravado, em `item_id`, ao lado do título. O título continua indo junto
- * porque os pedidos antigos só têm ele.
- *
- * Os `id` precisam subir para o repositório de origem junto com a próxima
- * retificação, e o gerador precisa passar a emiti-los — se a regeneração os
- * derrubar, a junção volta a depender do título.
- *
- * O mesmo arquivo alimenta a tabela do manual de implantação. Se o formulário
- * tivesse a lista própria, a tela e o documento passariam a dizer coisas
- * diferentes na primeira retificação do edital — e quem preenche não teria
- * como saber qual dos dois está velho.
- *
- * `vedados` é a metade que evita retrabalho: o que não está na lista a pessoa
- * não pede, mas o que é PROIBIDO ela pede, tem o pedido devolvido, e ninguém
- * explica por quê. Aparece como aviso ao escolher a rubrica.
- */
+
 (function () {
   'use strict';
 
@@ -61,22 +9,6 @@
   "bolsas": "Bolsas"
 };
 
-  // CORRECAO A MAO — "Missao de trabalho internacional — CUSTEIO, nao e' bolsa
-  // (fronteira de rubrica)", em `missoes_trabalho`: `quem_pede` estava como
-  // "coordenacao" e passou a "todos".
-  //
-  // O texto do proprio item o desmente: `quem` abre com "Para missoes do Comite
-  // Gestor: exclusivamente membros formalmente vinculados ao Comite Gestor e ao
-  // Comite Administrativo da Rede", e o primeiro documento obrigatorio e'
-  // "Comprovacao de vinculo formal ao Comite Gestor ou Comite Administrativo".
-  // Etiquetado como "coordenacao", ele ficava escondido justamente de quem ele
-  // descreve — o que so' passou a doer quando o Comite Gestor ganhou a tela.
-  //
-  // "todos", e nao "comite_gestor": o `quem` esta' TRUNCADO na geracao (termina
-  // em reticencias), entao nao da' para ler se ha' um segundo caso, de
-  // coordenacao, na parte que falta. "todos" e' a unica troca que nao esconde o
-  // item de ninguem — e este e' o unico item da rubrica que carrega o alerta de
-  // fronteira rigida entre bolsa e custeio, que ninguem pode deixar de ler.
   window.CGT_PEDIDO_ITENS = {
     "missoes_trabalho": [
       {

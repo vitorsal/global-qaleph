@@ -1,30 +1,9 @@
-/**
- * convenios-mapa.js — Mapa-múndi D3 com drill-down por país
- * para a tela /privado/projetos/capes-global/convenios/.
- *
- * Premissas:
- *  - D3 v7 e topojson-client v3 já carregados via CDN (window.d3, window.topojson).
- *  - Topologia mundial em /assets/dados/world-110m.json (Natural Earth, M49 ids).
- *  - Topologia de subdivisões via datamaps@0.5.10 — cobertura parcial; quando
- *    falta (404 ou timeout), o drill-down ainda funciona usando o contorno do
- *    país no atlas mundial.
- *
- * API:
- *   const mapa = criarMapa({ host, vazioEl, legendaEl, btnVoltar,
- *                            paisAtualEl, paisesByIso, onPaisClick });
- *   mapa.render(convenios);   // re-render quando dados mudarem
- *   mapa.back();              // volta ao mapa-múndi (zoom-out animado)
- *   mapa.destroy();
- */
 
 const WORLD_TOPO_URL = '/assets/dados/world-110m.json';
 const SUBDIV_TOPO_URL = (iso3) => `https://cdn.jsdelivr.net/npm/datamaps@0.5.10/src/js/data/${iso3.toLowerCase()}.topo.json`;
 const SUBDIV_FETCH_TIMEOUT_MS = 5000;
 const TRANSITION_MS = 750;
 
-// M49 (numeric, padded a 3 dígitos) → ISO3, derivado de world-110m.json.
-// Países sem ISO3 conhecido (territórios sem soberania reconhecida ou sem
-// entrada em paises.json) são propositalmente omitidos.
 const M49_TO_ISO3 = {
   '004': 'AFG', '008': 'ALB', '010': null,  '012': 'DZA', '024': 'AGO',
   '031': 'AZE', '032': 'ARG', '036': 'AUS', '040': 'AUT', '044': 'BHS',
@@ -63,9 +42,6 @@ const M49_TO_ISO3 = {
   '860': 'UZB', '862': 'VEN', '887': 'YEM', '894': 'ZMB',
 };
 
-// Paleta sequencial com alto contraste para modo claro e escuro.
-// No modo claro: terra neutra em branco puro (#FFFFFF) sobre oceano azul suave (#E3EDF7),
-// bordas nítidas em cinza ardósia (#94A3B8) e paleta de convênios em tons vivos de azul.
 const COR_NEUTRA_LIGHT = '#FFFFFF';
 const COR_NEUTRA_DARK  = '#2A2A2A';
 const COR_BORDA_LIGHT  = '#94A3B8';
@@ -106,12 +82,7 @@ const BLOCOS_ECONOMICOS = {
   },
 };
 
-// Cache em memória dos TopoJSON carregados.
 const topoCache = new Map();
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
 
 function isDark() {
   return document.documentElement.classList.contains('darkmode');
@@ -168,7 +139,6 @@ async function carregarTopo(url) {
   return json;
 }
 
-// Escala quantizada: 0 = neutro; 1 = paleta[0]; 2 = [1]; 3-4 = [2]; 5-9 = [3]; 10+ = [4].
 function corPorContagem(n, paleta, neutra) {
   if (!n) return neutra;
   if (n === 1) return paleta[0];
@@ -187,10 +157,6 @@ function pintaLegenda(legendaEl) {
   });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Factory
-// ─────────────────────────────────────────────────────────────────────────────
-
 export function criarMapa(opts) {
   const {
     host, vazioEl, legendaEl, btnVoltar, paisAtualEl,
@@ -204,18 +170,18 @@ export function criarMapa(opts) {
   }
 
   let convenios = [];
-  let countriesGeo = null;       // GeoJSON FeatureCollection
-  let countryFeatById = {};      // { iso3: feature }
+  let countriesGeo = null;
+  let countryFeatById = {};
   let svg = null;
-  let gPaises = null;            // <g> de países (mundo)
-  let gZoom = null;              // <g> wrapper de zoom (mundo + drill)
+  let gPaises = null;
+  let gZoom = null;
   let projection = null;
   let pathGen = null;
   let largura = 0, altura = 0;
-  let nivel = 'mundo';           // 'mundo' | 'pais'
+  let nivel = 'mundo';
   let paisAtualIso = null;
-  let modoVisao = 'paises';      // 'paises' | 'regioes'
-  let regiaoAtiva = '';          // '' | chave de BLOCOS_MAPA
+  let modoVisao = 'paises';
+  let regiaoAtiva = '';
   let resizeObs = null;
   let darkObs = null;
   const tip = ensureTip();
@@ -398,7 +364,6 @@ export function criarMapa(opts) {
     });
   }
 
-  // ── Render principal ─────────────────────────────────────────────────────
   async function render(novosConvenios) {
     convenios = Array.isArray(novosConvenios) ? novosConvenios : [];
 
@@ -407,7 +372,7 @@ export function criarMapa(opts) {
         if (vazioEl) vazioEl.style.display = 'flex';
         const topo = await carregarTopo(WORLD_TOPO_URL);
         const fc = topojson.feature(topo, topo.objects.countries);
-        // Anota cada feature com seu ISO3.
+
         fc.features.forEach(f => {
           const id = String(f.id || '').padStart(3, '0');
           f._iso = M49_TO_ISO3[id] || null;
@@ -461,7 +426,6 @@ export function criarMapa(opts) {
     if (legendaEl) legendaEl.hidden = modoVisao !== 'paises';
   }
 
-  // ── Drill-down ──────────────────────────────────────────────────────────
   async function drillTo(iso3, feature) {
     if (!feature) feature = countryFeatById[iso3];
     if (!feature) return;
@@ -481,7 +445,6 @@ export function criarMapa(opts) {
 
     gZoom.selectAll('g.cv-mapa-subdiv').remove();
 
-    // Calcula transformação para enquadrar o país
     const [[x0, y0], [x1, y1]] = pathGen.bounds(feature);
     const dx = x1 - x0;
     const dy = y1 - y0;
@@ -489,23 +452,19 @@ export function criarMapa(opts) {
     const tx = (largura - k * (x0 + x1)) / 2;
     const ty = (altura  - k * (y0 + y1)) / 2;
 
-    // Anima transform do <g> de zoom
     gZoom.transition().duration(TRANSITION_MS)
       .attr('transform', `translate(${tx},${ty}) scale(${k})`)
       .attr('stroke-width', 1 / k);
 
-    // Atenua países diferentes do alvo
     gPaises.selectAll('path.cv-mapa-pais')
       .transition().duration(TRANSITION_MS)
       .attr('opacity', d => d._iso === iso3 ? 1 : 0.18);
 
-    // Tenta carregar subdivisões em paralelo (não bloqueia o zoom)
     try {
       const topo = await carregarTopo(SUBDIV_TOPO_URL(iso3));
       const objKey = Object.keys(topo.objects)[0];
       const subFc = topojson.feature(topo, topo.objects[objKey]);
 
-      // Projeção dedicada ao país (encaixa subdivisões nas mesmas coordenadas)
       const subProj = d3.geoMercator().fitExtent([[x0, y0], [x1, y1]], subFc);
       const subPath = d3.geoPath(subProj);
 
@@ -519,8 +478,7 @@ export function criarMapa(opts) {
         .transition().duration(400).delay(TRANSITION_MS / 2)
         .attr('opacity', 0.85);
     } catch (err) {
-      // 404 ou timeout: drill sem subdivisões. Não emite ruído de erro
-      // porque a cobertura do datamaps@0.5.10 é incompleta por design.
+
       if (err && err.status !== 404 && err.name !== 'AbortError') {
         console.warn('[convenios-mapa] subdiv', iso3, err);
       }
@@ -548,7 +506,6 @@ export function criarMapa(opts) {
       .transition().duration(TRANSITION_MS)
       .attr('opacity', 1);
 
-    // Remove subdivisões ao final da transição
     gZoom.selectAll('g.cv-mapa-subdiv')
       .transition().duration(TRANSITION_MS).attr('opacity', 0)
       .remove();
@@ -563,7 +520,7 @@ export function criarMapa(opts) {
         if (svg) svg.attr('viewBox', `0 0 ${largura} ${altura}`);
         rebuildProjection();
         gPaises.selectAll('path.cv-mapa-pais').attr('d', pathGen);
-        // Se está em drill, refaz a transformação
+
         if (nivel === 'pais' && paisAtualIso) {
           const f = countryFeatById[paisAtualIso];
           if (f) {

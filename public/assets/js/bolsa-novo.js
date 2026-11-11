@@ -1,7 +1,4 @@
-/* ============================================================
- * bolsa-novo.js — Modal "Indicação de Bolsa (Brasil / Exterior)"
- * Expõe window.CGT_BOLSA.abrir(opcoes)
- * ============================================================ */
+
 (function () {
   'use strict';
 
@@ -39,8 +36,6 @@
     { nome: 'Termo de Outorga e Aceite para Estrangeiro/Visitante - Anexo XII (PDF)', obrigatorio: true  },
     { nome: 'Cópia do Passaporte e Visto de Entrada (PDF)',                    obrigatorio: false },
   ];
-
-  /* ── Helpers ── */
 
   function sec(num, titulo, corpo) {
     return '<div class="pn-sec">'
@@ -98,8 +93,6 @@
     return '<div class="srv-form-group">' + rot + inp + '</div>';
   }
 
-  /* ── esqueleto ── */
-
   function esqueleto(ctx) {
     const anoAtual = new Date().getFullYear();
     const fixos = '<div class="pn-fixos pn-perfil-novo">'
@@ -108,7 +101,6 @@
       + '<div><dt>Exercício Orçamentário</dt><dd>' + anoAtual + '</dd></div>'
       + '</div>';
 
-    // Seção 1: Vínculo Acadêmico
     const temasOpts = (ctx.temas || [])
       .map(t => '<option value="' + esc(t.nome || t.id) + '">' + esc(t.titulo || t.nome || t.id) + '</option>')
       .join('');
@@ -125,7 +117,6 @@
         + '</select>'
       + '</div>';
 
-    // Seção 2: Configuração da Bolsa
     const localidadeCards = '<div class="srv-form-group pn-rub-grupo">'
       + '<span class="srv-form-label pn-rub-titulo">Localidade da Bolsa <span class="pdc-req">*</span></span>'
       + '<select id="bn-localidade" hidden required>'
@@ -183,7 +174,6 @@
               '<input type="url" class="srv-form-input" id="bn-bolsista_lattes" placeholder="http://lattes.cnpq.br/…">', false)
       + '</div>';
 
-    // Seção 3: Documentos condicionais
     const corpoS3 = '<div id="bn-anexos">'
       + '<div id="bn-docs-exterior" hidden>'
           + DOCS_EXTERIOR.map((d, i) => uploadInput(i, d.nome, d.obrigatorio, ctx.anexos)).join('')
@@ -194,7 +184,6 @@
       + '<p class="pn-docs-aviso" id="bn-docs-aviso">Escolha a localidade da bolsa para ver os documentos exigidos.</p>'
     + '</div>';
 
-    // Seção 4: Justificativa
     const corpoS4 = '<div class="srv-form-group">'
       + '<label class="srv-form-label" for="bn-justificativa">Justificativa da Indicação <span class="pdc-req">*</span></label>'
       + '<textarea class="srv-form-input srv-form-textarea" id="bn-justificativa" required '
@@ -236,8 +225,6 @@
       + '</div>';
   }
 
-  /* ── coletar ── */
-
   function coletar(modal) {
     const v = id => { const el = modal.querySelector('#' + id); return el ? String(el.value || '').trim() : ''; };
     return {
@@ -270,8 +257,6 @@
     return obrigatorios.filter(([k]) => !dados[k]).map(([, l]) => l);
   }
 
-  /* ── gravar ── */
-
   async function gravar(modal, ctx, status) {
     const statusEl = modal.querySelector('#bn-status');
     const dados = coletar(modal);
@@ -303,7 +288,6 @@
         updated_at:   new Date().toISOString(),
       }, escopo);
 
-      // Remove undefined
       Object.keys(doc).forEach(k => doc[k] === undefined && delete doc[k]);
 
       const sdk = window.CGT_SDK || window.firebase;
@@ -320,7 +304,6 @@
         ctx.id = ref.id;
       }
 
-      // Uploads pendentes
       const storage = sdk.storage();
       const inputs  = Array.from(modal.querySelectorAll('input[type="file"].pn-arquivo'));
       for (const inp of inputs) {
@@ -355,16 +338,12 @@
     }
   }
 
-  /* ── fechar ── */
-
   function fechar(modal) {
     const overlay = document.getElementById('bn-overlay');
     if (overlay) overlay.remove();
     if (modal)   modal.remove();
     document.body.style.overflow = '';
   }
-
-  /* ── abrir ── */
 
   async function abrir(opcoes) {
     const o = opcoes || {};
@@ -385,7 +364,6 @@
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-label', 'Indicação de bolsa');
 
-    // Carrega temas e planos
     const [temasDocs, planosDocs] = await Promise.all([
       window.CGT.carregar('temas').catch(() => []),
       window.CGT.carregar('planos').catch(() => []),
@@ -406,17 +384,14 @@
     document.body.appendChild(modal);
     document.body.style.overflow = 'hidden';
 
-    // Fechar
     const fnFechar = () => fechar(modal);
     modal.querySelector('#bn-fechar')?.addEventListener('click', fnFechar);
     modal.querySelector('#bn-cancelar')?.addEventListener('click', fnFechar);
     overlay.addEventListener('click', fnFechar);
 
-    // Botões gravar
     modal.querySelector('#bn-enviar')?.addEventListener('click',   () => gravar(modal, ctx, 'enviado'));
     modal.querySelector('#bn-rascunho')?.addEventListener('click', () => gravar(modal, ctx, 'rascunho'));
 
-    // Botão Substituir arquivo (delegado)
     modal.addEventListener('click', ev => {
       const b = ev.target.closest('[data-trocar]');
       if (!b) return;
@@ -424,7 +399,6 @@
       if (campo) { campo.hidden = false; campo.focus(); }
     });
 
-    // Tema → Plano de Ação
     (function () {
       const selTema  = modal.querySelector('#bn-tema');
       const selPlano = modal.querySelector('#bn-plano_acao');
@@ -446,7 +420,6 @@
       if (selTema.value) popularPlanos(selTema.value);
     })();
 
-    // Localidade radio → select oculto + blocos condicionais
     (function () {
       const selLoc  = modal.querySelector('#bn-localidade');
       const modGrupo = modal.querySelector('#bn-modalidade-grupo');
@@ -460,7 +433,6 @@
         const eExt = val === 'exterior';
         const eBr  = val === 'brasil';
 
-        // Modalidades dinâmicas
         if (modGrupo) modGrupo.hidden = !val;
         if (selMod && val) {
           const opts = (MODALIDADES[val] || []);
@@ -468,7 +440,6 @@
             + opts.map(o => '<option value="' + esc(o.valor) + '">' + esc(o.label) + '</option>').join('');
         }
 
-        // Documentos
         if (dExt)   dExt.hidden   = !eExt;
         if (dBr)    dBr.hidden    = !eBr;
         if (dAviso) dAviso.hidden = !!(eExt || eBr);
@@ -485,11 +456,9 @@
         atualizar(selLoc.value);
       });
 
-      // Restaura rascunho
       if (selLoc.value) atualizar(selLoc.value);
     })();
 
-    // Preenche rascunho
     if (rascunho) {
       const puts = {
         'bn-tema': rascunho.tema, 'bn-plano_acao': rascunho.plano_acao,
@@ -503,7 +472,7 @@
         const el = modal.querySelector('#' + id);
         if (el && val) el.value = val;
       });
-      // Dispara change para restaurar estado visual
+
       ['#bn-tema', '#bn-localidade'].forEach(sel => {
         const el = modal.querySelector(sel);
         if (el && el.value) el.dispatchEvent(new Event('change', { bubbles: true }));

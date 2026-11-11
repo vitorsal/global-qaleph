@@ -1,23 +1,7 @@
-/* ============================================================
- * d3d4-calc.js
- * Cálculo operacional das Dimensões 3 (IoC) e 4 (Internacionalização em Casa)
- * a partir dos dados do módulo curriculo-internacional/.
- *
- * Consome:
- *   window.CI_DISCIPLINAS
- *   window.CI_CURSOS_CAPACITACAO
- *   window.CI_EVENTOS_CAMPUS
- *
- * Expõe:
- *   window.D3D4 = { calcularD3, calcularD4, INDICADORES_D3, INDICADORES_D4,
- *                   totalPPGsRede, totalIESRede, temDadosCI }
- *
- * Compartilhado por dimensoes-mock.js e painel-mock.js.
- * ============================================================ */
+
 (() => {
     'use strict';
 
-    // Totais padrão por rede (customizáveis dinamicamente via window.TOTAL_IES_POR_REDE/PPGS)
     const TOTAL_IES_POR_REDE = Object.assign({
         demo: 5
     }, window.TOTAL_IES_POR_REDE || {});
@@ -70,7 +54,6 @@
         const { disciplinas, cursos } = getDados(rede, opts.ies);
         const totalPPGs = opts.totalPPGs != null ? opts.totalPPGs : (TOTAL_PPGS_POR_REDE[rede] || 0);
 
-        // d3_1 e d3_2: média por período (FAQ Q26: divide sempre por 4)
         const periodos = [...new Set(disciplinas.map(d => d.periodo))].sort().slice(-4);
         const somaDisc = periodos.reduce((s, p) => s + disciplinas.filter(d => d.periodo === p).length, 0);
         const somaAlunos = periodos.reduce((s, p) =>

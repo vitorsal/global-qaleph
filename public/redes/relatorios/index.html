@@ -6,7 +6,7 @@
     <title>Relatórios · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
     <script src="/assets/js/theme.js"></script>
-    <!-- Sem defer: define lang na raiz antes do render para acessibilidade -->
+
     <script src="/assets/js/i18n.js"></script>
     <script src="/assets/js/aviso-cookies.js" defer></script>
     <script src="/assets/js/acessibilidade.js"></script>
@@ -27,7 +27,7 @@
     <script defer src="/assets/js/cadastro-campos.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
     <script defer src="/assets/js/relatorios-catalogo.js"></script>
-    <!-- Catálogo do edital: dados normativos para conferência do dossiê do pedido -->
+
     <script defer src="/assets/js/pedido-itens.js"></script>
     <script defer src="/assets/js/pedido-catalogo.js"></script>
     <script defer src="/assets/js/pedido-dossie.js"></script>
@@ -35,11 +35,11 @@
 </head>
 <body>
 <main id="conteudo" class="rl-main cg-main-amplo">
-    <!-- Alternância de visibilidade por perfil (Comitê Gestor vs Participante) controlada em relatorios.js -->
+
     <div id="rl-pecas" hidden>
-        <!-- Cabeçalho Sintético de Progresso (Topo) -->
+
         <div class="rl-dashboard-header">
-            <!-- Card de Progresso Global de Preenchimento (38%) -->
+
             <div class="rl-card-progresso">
                 <div class="rl-cp-topo">
                     <div class="rl-cp-tit-wrap">
@@ -58,7 +58,6 @@
                 </div>
             </div>
 
-            <!-- Card de Alerta do Próximo Marco Obrigatório -->
             <div class="rl-card-marco-alerta" id="rl-card-marco-alerta">
                 <div class="rl-ma-topo">
                     <span class="rl-ma-tag"><i class="fi fi-rr-bell"></i> Próximo Marco Obrigatório</span>
@@ -78,13 +77,11 @@
             </div>
         </div>
 
-        <!-- Resumo executivo de prazos e pendências adicionais com qualificadores temporais -->
         <section class="rl-razao" id="rl-razao" hidden aria-labelledby="rl-razao-tit">
             <h2 class="rl-razao-tit" id="rl-razao-tit">Entregas à CAPES · Alertas de Prazos</h2>
             <div class="rl-razao-linhas" id="rl-razao-linhas"></div>
         </section>
 
-        <!-- Navegação Central por Abas (Tabs) -->
         <div class="rl-tabs-card">
             <div class="rl-tabs-toolbar">
                 <div class="rl-tabs-nav" role="tablist">
@@ -114,7 +111,6 @@
                 </div>
             </div>
 
-            <!-- Abas 1 e 2: Marcos de Avaliação e Projetos/Repasse -->
             <div id="rl-pane-marcos-projetos">
                 <div class="rl-tabela-wrap">
                     <table class="rl-tabela" id="rl-tabela">
@@ -136,12 +132,10 @@
                 <div class="rl-rodape" id="rl-rodape"></div>
             </div>
 
-            <!-- Aba 3: Comprovação de Entregas (Pendências com prazo e Documentos comprobatórios) -->
             <div id="rl-pane-comprovacao" class="rl-comprovacao-pane" style="display: none;">
-                <!-- Aviso de início das atividades (Regra 25.3 do Edital) -->
+
                 <div id="rl-comp-alerta-inicio"></div>
 
-                <!-- Bloco: Pendências com prazo -->
                 <section class="tl-secao tl-card rl-secao-comprovacao" id="rl-comp-pendencias">
                     <div class="tb-cab">
                         <div class="tb-cab-tit">
@@ -156,7 +150,6 @@
                     <div id="rl-pendencias-conteudo" style="margin-top: 12px;"></div>
                 </section>
 
-                <!-- Bloco: Documentos comprobatórios -->
                 <section class="tl-secao tl-card rl-secao-comprovacao" id="rl-comp-documentos">
                     <div class="rl-docs-cab">
                         <div class="rl-docs-cab-esq">
@@ -229,7 +222,6 @@
     </section>
 </main>
 
-<!-- Modal de Prévia do Comprovante -->
 <div id="rl-modal-previa" class="rl-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rl-modal-previa-titulo">
     <div class="rl-modal-card">
         <div class="rl-modal-header">
@@ -245,7 +237,7 @@
             </button>
         </div>
         <div class="rl-modal-body" id="rl-modal-previa-corpo">
-            <!-- Conteúdo formatado da peça -->
+
         </div>
         <div class="rl-modal-footer">
             <button type="button" class="rl-btn rl-btn-sec" id="rl-modal-btn-fechar-rodape">Fechar</button>
@@ -256,10 +248,8 @@
     </div>
 </div>
 
-<!-- Container de impressão/PDF da peça (demais elementos ocultos no print) -->
 <div id="rl-impressao" aria-hidden="true"></div>
 
-<!-- Modal de Cadastro de Documento Comprobatório -->
 <div id="rl-modal-docs" class="rl-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rl-modal-docs-titulo">
     <div class="rl-modal-card rl-modal-docs-card">
         <div class="rl-modal-header">
@@ -275,7 +265,7 @@
             </button>
         </div>
         <div class="rl-modal-body rl-modal-docs-corpo" id="rl-modal-docs-corpo">
-            <!-- CGT_FORM renderizado aqui -->
+
         </div>
     </div>
 </div>

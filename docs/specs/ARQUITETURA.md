@@ -219,10 +219,15 @@ sequenceDiagram
 
 1. **Alembic como Fonte Única da Verdade**:
    - Todas as modificações estruturais de tabelas, índices e restrições são versionadas em `app/db/migrations/versions/`.
-   - Na inicialização do FastAPI (`lifespan` em `app/main.py`), a aplicação executa automaticamente `command.upgrade(alembic_cfg, "head")`, garantindo que o banco de dados esteja sempre sincronizado.
-2. **Ambientes Limpos sem Divergência (*No Schema Drift*)**:
-   - O arquivo `docker/init-db.sql` registra o carimbo inicial na tabela `alembic_version`, alinhando contêineres recém-criados com as revisões existentes.
-3. **Atalhos Operacionais**:
+   - A migration inicial `c0ffee0001ab` (`initial_schema`) cria o esquema completo — 36 tabelas, 9 views e todos os índices — com `down_revision = None`.
+   - Na inicialização do FastAPI (`lifespan` em `app/main.py`), a aplicação executa automaticamente `command.upgrade(alembic_cfg, "head")`, garantindo que o banco esteja sempre sincronizado.
+2. **`docker/init-db.sql` — Apenas Bootstrap**:
+   - O arquivo contém exclusivamente: instalação de extensões PostgreSQL (`uuid-ossp`, `pgcrypto`), seed mínimo de desenvolvimento (rede `demo`) e o carimbo Alembic (`c0ffee0001ab`).
+   - Ele **não cria tabelas**. Em ambientes novos, o Docker executa `init-db.sql` antes do app subir; quando o app inicia, o `alembic upgrade head` detecta o carimbo e não re-executa a migration inicial.
+3. **Workflow de Alteração de Schema**:
+   - Altere o model Python → `alembic revision --autogenerate -m "descricao"` → revise o arquivo gerado → `alembic upgrade head`.
+   - `alembic check` no CI detecta drift entre models e banco e bloqueia merge.
+4. **Atalhos Operacionais**:
    - `make migrate` executa migrações pendentes no contêiner.
    - `make migrate-status` exibe a revisão ativa do banco.
 

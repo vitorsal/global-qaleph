@@ -1,24 +1,8 @@
-/* ============================================================
- * dimensao.js — Uma das 7 dimensões do Anexo III (CAPES Global · teste)
- *
- * Uma tela, sete endereços. Qual dimensão renderizar vem do último segmento
- * da URL (/{rede}/dimensao/{slug}); a taxonomia está em
- * assets/dimensoes-taxonomia.js.
- *
- * Por que uma só: as sete têm a mesma anatomia — indicadores medidos contra
- * meta, a fatia do diagnóstico daquela dimensão, e as coleções de domínio.
- * Sete arquivos seriam sete cópias do mesmo bug.
- *
- * O diagnóstico entra aqui, e não em tela própria, porque `diagnostico.base`
- * e `diagnostico.atual` já são `number[7]` — um valor por dimensão. Fatiar
- * por `diagIdx` é ler o campo como ele foi desenhado.
- * ============================================================ */
+
 (() => {
     'use strict';
 
     const { carregar, esc, carregando } = window.CGT;
-
-    /* ---------- Qual dimensão ---------- */
 
     function slugDaUrl() {
         if (window.CGT_DIM_SLUG) return window.CGT_DIM_SLUG;
@@ -34,14 +18,8 @@
     const LINK_DIAGNOSTICO =
       '<a class="tb-btn tb-btn-link" href="' + base + 'diagnostico/">Abrir Diagnóstico</a>';
 
-    /* ---------- Estado ---------- */
     const estado = { dados: {}, carregado: false, sessao: null };
 
-    /* ---------- Cabeçalho ---------- */
-
-    // O numero e o nome saiam num cartao no topo do conteudo, repetindo o que a
-    // topbar ja' diz. Ficou so' a topbar: o `nav.js` escreve o nome em
-    // `dm-titulo`, e aqui garantimos o mesmo para a aba do navegador.
     function renderCabecalho() {
         if (!DIM) return;
         const titulo = document.getElementById('dm-titulo');
@@ -49,46 +27,11 @@
         document.title = DIM.nome + ' · CAPES Global · teste';
     }
 
-    /**
-     * Seção vazia: o cabeçalho, e abaixo dele o que `CGT.vazio()` decidir.
-     *
-     * Estas duas seções — Indicadores e Diagnóstico — eram as últimas da tela
-     * fora da disciplina do vazio, e o preço vinha em duas contas.
-     *
-     * A PRIMEIRA já estava paga: quem lê por escopo. Um Coord. de Tema faz
-     * `carregar('diagnostico')` com `where('tema','==',…)` injetado; a coleção
-     * não tem campo `tema`, a consulta é válida, volta com zero linhas e grava
-     * motivo NULO. Ele lia "Sem diagnóstico das IES" numa rede com quinze IES
-     * cadastradas — e é dessa leitura que sai uma ausência declarada à CAPES
-     * que não existe. Delegar ao motivo resolveu isso.
-     *
-     * A SEGUNDA sobrou, e é a que ficava à vista. Sem motivo — coleção vazia de
-     * verdade — elas montavam à mão o CARTÃO TRACEJADO. Só que `db.js` reserva
-     * esse cartão para os quatro motivos anormais, "desenhado para parar quem
-     * lê"; coleção genuinamente vazia é o curso normal de uma rede em
-     * implantação, e ganha uma linha discreta. As duas seções levantavam alarme
-     * pelo estado esperado, ao lado de blocos que, no mesmo estado, sussurram.
-     *
-     * E o texto do cartão apontava para lugar nenhum: "É lá que o indicador e a
-     * linha de base são cadastrados" — com o "lá" sem antecedente, porque o
-     * único link da seção dizia "Ver completo" e não nomeava destino. Duas
-     * frases soltas no meio da tela, uma delas um pronome órfão.
-     *
-     * Agora quem responde é `CGT.vazio()`, sempre — cartão quando houve motivo,
-     * linha quando não houve —, e quem nomeia o caminho é o link do cabeçalho,
-     * que passou a dizer para onde vai.
-     */
     function secaoVazia(host, cabecalho, colecao, oQue) {
         host.innerHTML = cabecalho + '<div class="dm-vazio"></div>';
         window.CGT.vazio(host.querySelector('.dm-vazio'), colecao, oQue);
     }
 
-    /* ---------- Indicadores ----------
-     * Os cartões de KPI (resumo "X% da meta da dimensão" e um cartão por
-     * indicador) saíram das páginas das dimensões. A seção `dm-indicadores`
-     * continua existindo porque é nela que moram o aviso de dimensão ainda não
-     * medida e o de dimensão não encontrada; no caminho normal ela é escondida.
-     */
     function ocultarIndicadores() {
         const host = document.getElementById('dm-indicadores');
         if (!host) return;
@@ -96,15 +39,6 @@
         host.style.display = 'none';
     }
 
-    /* ---------- A nota desta dimensão ---------- */
-
-    /**
-     * Quem preenche o diagnóstico. Mesma regra do servidor
-     * (`PAPEIS_QUE_PREENCHEM`, em functions/src/diagnostico.ts): Comitê
-     * Administrativo e Comitê Gestor. O CA de uma associada só edita a própria
-     * IES, e disso quem cuida é a callable — a tela mostra o campo e o servidor
-     * recusa com mensagem, que é melhor do que a tela adivinhar o vínculo.
-     */
     function podeDarNota() {
         const s = estado.sessao;
         return !!s && (s.plataforma === true
@@ -112,19 +46,6 @@
             || s.papel === 'comite_gestor');
     }
 
-    /**
-     * Grava a nota de UMA dimensão sem perder as outras seis.
-     *
-     * `base` e `atual` são `number[7]` — um valor por dimensão —, e a callable
-     * recebe o vetor inteiro. Então o caminho é ler o que está lá, trocar a
-     * posição desta dimensão e devolver o vetor completo.
-     *
-     * RISCO CONHECIDO: duas pessoas editando dimensões diferentes da MESMA IES
-     * ao mesmo tempo se sobrescrevem — a última leva, e a nota da outra volta
-     * ao que era. Resolver isso de verdade é a callable aceitar posição em vez
-     * de vetor, e isso é mudança de servidor. Numa tela que uma ou duas pessoas
-     * por IES usam, o risco é pequeno; fica escrito para quando não for.
-     */
     async function salvarNota(sigla, campo, valor) {
         const doc = (estado.dados.diagnostico || []).find(
             d => (d.sigla || d.id) === sigla);
@@ -140,27 +61,12 @@
         });
     }
 
-    /* ---------- Diagnóstico, fatiado por dimensão ---------- */
-
-    /** Campo preenchido — vale para texto, lista e objeto declaratório. */
     function temValor(v) {
         return v !== null && v !== undefined && v !== ''
             && !(Array.isArray(v) && !v.length)
             && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
     }
 
-    /**
-     * Esta dimensão foi medida por alguém?
-     *
-     * Duas formas de medir, e as duas contam: a NOTA (`base`/`atual` no índice
-     * desta dimensão) e a DECLARAÇÃO (os campos que a taxonomia lista em
-     * `diagCampos` — "Integração com a sociedade civil", na 7). Uma IES que
-     * escreveu a declaração registrou algo aqui, ainda que sem número, e
-     * chamar isso de dimensão vazia seria apagar o trabalho dela da tela.
-     *
-     * Mora fora do `render` porque duas perguntas dependem dela: se a tabela
-     * de notas vale a pena, e se a tela inteira deve falar uma vez só.
-     */
     function semMedicaoNaDimensao() {
         const ies = estado.dados.diagnostico || [];
         const i = DIM.diagIdx;
@@ -174,7 +80,6 @@
             c => ies.every(d => !temValor(d[c.campo])));
     }
 
-    /** A célula da nota: campo para quem preenche, número para quem só lê. */
     function celulaNota(d, campo, valor, tem) {
         const sigla = esc(String(d.sigla || d.id));
         if (!podeDarNota()) return tem ? String(valor) : '—';
@@ -475,7 +380,6 @@
             btnExp.addEventListener('click', abrirModalCalculo);
         }
 
-        // Ações do botão de cadastro no cabeçalho
         const btnCadCoop = wrap.querySelector('#dm-btn-topbar-cad-coop');
         if (btnCadCoop) {
             btnCadCoop.addEventListener('click', () => {
@@ -543,9 +447,6 @@
         }
     }
 
-    /**
-     * Modal explicativo do cálculo da Nota D6 (Produção).
-     */
     function abrirModalCalculo() {
         let modal = document.getElementById('modal-calculo-d6');
         if (!modal) {
@@ -572,7 +473,7 @@
             + '</header>'
 
             + '<div class="d6-calc-body">'
-              // 1. Bloco da Fórmula Matemática (Topo - Caixa Neutra com Verde Institucional)
+
               + '<section class="d6-calc-formula-box" aria-label="Fórmula Matemática Oficial">'
                 + '<div class="d6-calc-formula-tag">'
                   + '<i class="fi fi-rr-function" aria-hidden="true"></i> Fórmula Matemática Oficial (D6)'
@@ -587,11 +488,10 @@
                 + '</div>'
               + '</section>'
 
-              // 2. Os Dois Componentes em Cards Paralelos (Grid 2 Colunas)
               + '<section class="d6-calc-secao">'
                 + '<h4 class="d6-calc-sec-tit">Componentes da Nota</h4>'
                 + '<div class="d6-calc-grid-2">'
-                  // Bloco 1: Veículo Internacional (Peso 40%)
+
                   + '<article class="d6-calc-card">'
                     + '<header class="d6-calc-card-head">'
                       + '<strong class="d6-calc-card-tit">Veículo Internacional</strong>'
@@ -605,7 +505,6 @@
                     + '</div>'
                   + '</article>'
 
-                  // Bloco 2: Coautoria Internacional (Peso 60%)
                   + '<article class="d6-calc-card">'
                     + '<header class="d6-calc-card-head">'
                       + '<strong class="d6-calc-card-tit">Coautoria Internacional</strong>'
@@ -621,7 +520,6 @@
                 + '</div>'
               + '</section>'
 
-              // 3. Períodos de Avaliação: Cards Compactos Lado a Lado
               + '<section class="d6-calc-secao">'
                 + '<h4 class="d6-calc-sec-tit">Períodos de Avaliação</h4>'
                 + '<div class="d6-calc-periodos-grid">'
@@ -644,7 +542,6 @@
                 + '</div>'
               + '</section>'
 
-              // 4. Exemplos Práticos da Rede (Tabela Limpa e Minimalista de 4 Colunas)
               + '<section class="d6-calc-secao">'
                 + '<h4 class="d6-calc-sec-tit">Exemplos Práticos da Rede GAIA</h4>'
                 + '<div class="d6-calc-tabela-wrap">'
@@ -707,9 +604,6 @@
         modal.showModal();
     }
 
-    /**
-     * Modal centralizado e sobreposto para cadastro/edição de convênios da Dimensão 2 (Cooperação).
-     */
     function abrirModalCadastroConvenio(doc, cadCfg, blocoCfg) {
         let modal = document.getElementById('cv-modal-cadastro');
         if (!modal) {
@@ -828,9 +722,6 @@
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
-    /**
-     * Modal dedicado (popup) para cadastro e edição na Dimensão 3 (Internacionalização do Currículo - IoC).
-     */
     function abrirModalCadastroCurriculo(doc, cadCfg, blocoCfg, tabIdx) {
         let modal = document.getElementById('ioc-modal-cadastro');
         if (!modal) {
@@ -883,7 +774,6 @@
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
         if (!cadastro) return;
 
-        // Títulos e ícones dedicados específicos solicitados
         let nomeItem = 'Item';
         let iconeCls = 'fi-rr-edit';
         if (idx === 0 || (bloco && bloco.colecao === 'comunicacao_ppgs')) {
@@ -1028,9 +918,6 @@
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
-    /**
-     * Modal dedicado (popup) para cadastro e edição na Dimensão 4 (Internacionalização em Casa).
-     */
     function abrirModalCadastroCasa(doc, cadCfg, blocoCfg, tabIdx) {
         let modal = document.getElementById('casa-modal-cadastro');
         if (!modal) {
@@ -1083,7 +970,6 @@
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
         if (!cadastro) return;
 
-        // Títulos e ícones dedicados por aba
         let nomeItem = 'Item';
         let iconeCls = 'fi-rr-edit';
         if (idx === 0 || (bloco && bloco.filtro && bloco.filtro.valor === 'evento')) {
@@ -1275,9 +1161,6 @@
         abrirModalCadastroCasa(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
     };
 
-    /**
-     * Modal dedicado (popup / overlay) para cadastro e edição na Dimensão 5 (Mobilidade Acadêmica Internacional).
-     */
     function abrirModalCadastroMobilidade(doc, cadCfg, blocoCfg, tabIdx) {
         let modal = document.getElementById('mob-modal-cadastro');
         if (!modal) {
@@ -1330,7 +1213,6 @@
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
         if (!cadastro) return;
 
-        // Títulos e ícones dedicados por aba
         let nomeItem = 'Registro de Mobilidade';
         let iconeCls = 'fi-rr-plane';
         if (idx === 0) {
@@ -1415,9 +1297,6 @@
         abrirModalCadastroMobilidade(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
     };
 
-    /**
-     * Modal dedicado 1: Cadastrar / Editar Parceria ou Acordo Intersetorial (Dimensão 7)
-     */
     function abrirModalCadastroParceria(doc, cadCfg, blocoCfg) {
         let modal = document.getElementById('sna-modal-parceria');
         if (!modal) {
@@ -1478,10 +1357,6 @@
             { valor: 'TERCEIRO_SETOR', label: 'Terceiro Setor & Fundações' }
         ];
 
-        // Ordem estrita de linhas:
-        // Linha 1: IES da Rede (1/3), Tema Estratégico (1/3), Nome da Entidade (1/3)
-        // Linha 2: Classificação da Entidade (1/3), Data de Início (1/3), Data de Fim (1/3)
-        // Linha 3: Justificativa / Objeto (largura total / 100%)
         const ordemParceria = ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'data_inicio', 'data_fim', 'justificativa'];
         const camposPermitidos = new Set(ordemParceria);
         const camposOrig = ((cadastro && cadastro.campos) || []).filter(c => camposPermitidos.has(c.nome));
@@ -1601,9 +1476,6 @@
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
-    /**
-     * Modal dedicado 2: Cadastrar / Editar Produção de Impacto Social (Dimensão 7)
-     */
     function abrirModalCadastroProducaoImpacto(doc, cadCfg, blocoCfg) {
         let modal = document.getElementById('sna-modal-producao');
         if (!modal) {
@@ -1666,11 +1538,6 @@
             { valor: 'outro', label: 'Outra Produção de Impacto' }
         ];
 
-        // Ordem estrita de linhas:
-        // Linha 1: IES Participante (1/3), Tipo de Produção (1/3), Tema Estratégico (1/3)
-        // Linha 2: Título da Produção (2/3), Ano (1/3)
-        // Linha 3: Entidade Parceira (1/2), Autores / Inventores (1/2)
-        // Linha 4: Impacto Gerado na Sociedade/Economia (largura total / 100%)
         const ordemProducao = ['instituicao_id', 'tipo_producao', 'tema_id', 'titulo', 'ano', 'nome_parceiro', 'autores', 'impacto_gerado'];
         const camposPermitidos = new Set(ordemProducao);
         const camposOrig = ((cadastro && cadastro.campos) || []).filter(c => camposPermitidos.has(c.nome));
@@ -1802,9 +1669,6 @@
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
-    /**
-     * Roteador de abertura de cadastro na Dimensão 7 (Ações com o Setor Não Acadêmico).
-     */
     function abrirModalCadastroSetorNaoAcademico(doc, cadCfg, blocoCfg, tabIdx) {
         let idx = typeof tabIdx === 'number' ? tabIdx : -1;
         if (idx < 0) {
@@ -1830,7 +1694,6 @@
         abrirModalCadastroSetorNaoAcademico(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
     };
 
-    // ── Governança: mapeamento campo → aba interna do modal tela-cheia ──────────
     var GOV_MODAL_TABS = {
         plano_acao_pei: [
             { label: 'Dados Gerais',          campos: ['ies', 'papel', 'status'] },
@@ -1861,29 +1724,24 @@
         var fcMais  = corpo.querySelector('.fc-mais');
         if (!grade) return;
 
-        // Mapa campo → índice de aba
         var campoTab = {};
         grupos.forEach(function (g, i) {
             if (Array.isArray(g.campos)) g.campos.forEach(function (c) { campoTab[c] = i; });
         });
 
-        // Marca cada label com data-gov-tab
         grade.querySelectorAll('label[data-campo]').forEach(function (lbl) {
             var t = campoTab[lbl.getAttribute('data-campo')];
             if (t !== undefined) lbl.setAttribute('data-gov-tab', String(t));
         });
 
-        // Marca (e esconde) a gaveta
         var gavataIdx = grupos.findIndex(function (g) { return g.campos === 'gaveta'; });
         if (fcMais && gavataIdx >= 0) {
             fcMais.setAttribute('data-gov-tab', String(gavataIdx));
             fcMais.hidden = true;
         }
 
-        // Ativa aba 0
         grade.setAttribute('data-gov-active-tab', '0');
 
-        // Renderiza botões de aba
         navEl.innerHTML = '';
         grupos.forEach(function (g, i) {
             var btn = document.createElement('button');
@@ -1901,7 +1759,7 @@
                 });
                 grade.setAttribute('data-gov-active-tab', String(i));
                 if (fcMais && gavataIdx >= 0) fcMais.hidden = (i !== gavataIdx);
-                // Scroll para o topo do corpo ao trocar aba
+
                 var corpoEl = navEl.closest('.gov-modal-layout');
                 var scrollEl = corpoEl && corpoEl.querySelector('.gov-modal-corpo');
                 if (scrollEl) scrollEl.scrollTop = 0;
@@ -1910,11 +1768,6 @@
         });
     }
 
-    /**
-     * Modal tela-cheia para cadastro/edição na Dimensão 1 (Governança).
-     * Cobre os 4 blocos com formulário: PEI/PDI, Infraestrutura da IES, Riscos e Comunicação.
-     * Bloco 2 (Matriz de Governança, formato='texto') rola até o bloco inline.
-     */
     function abrirModalCadastroGovernanca(doc, cadCfg, blocoCfg, tabIdx) {
         var idx = typeof tabIdx === 'number' ? tabIdx : -1;
 
@@ -1932,7 +1785,6 @@
             idx = DIM.blocos.indexOf(blocoCfg);
         }
 
-        // Bloco 2 (Matriz de Governança) é formato='texto' — sem modal de cadastro padrão
         if (blocoCfg && blocoCfg.formato === 'texto') {
             var blocoEl = document.getElementById('bloco-' + idx);
             if (blocoEl && blocoEl.scrollIntoView) blocoEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -1987,7 +1839,6 @@
                 + '</div>';
             document.body.appendChild(modal);
 
-            // Listeners registrados uma única vez
             modal.querySelector('#gov-modal-btn-fechar').addEventListener('click', function () { modal.close(); });
             modal.addEventListener('click', function (ev) { if (ev.target === modal) modal.close(); });
             modal.addEventListener('close', function () {
@@ -2006,7 +1857,6 @@
             });
         }
 
-        // Atualiza cabeçalho
         var titEl = modal.querySelector('#gov-modal-titulo');
         if (titEl) titEl.textContent = doc ? 'Editar registro' : 'Novo registro';
         var subtEl = modal.querySelector('#gov-modal-subtit');
@@ -2014,7 +1864,6 @@
         var iconeEl = modal.querySelector('#gov-modal-icone');
         if (iconeEl) iconeEl.className = 'fi ' + meta.icone;
 
-        // Renderiza formulário
         var corpo = modal.querySelector('#gov-modal-corpo');
         corpo.innerHTML = '';
 
@@ -2036,7 +1885,6 @@
             gravar:     blocoCfg && blocoCfg.gravar,
         });
 
-        // Aplica abas internas com base na coleção do bloco
         var colecao = (blocoCfg && blocoCfg.colecao) || '';
         var navEl   = modal.querySelector('#gov-modal-tabs-nav');
         govModalAplicarTabs(corpo, navEl, colecao);
@@ -2052,9 +1900,6 @@
         abrirModalCadastroGovernanca(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
     };
 
-    /**
-     * Modal dedicado (popup / overlay) para cadastro de Produção Intelectual em Colaboração Internacional (Dimensão 6).
-     */
     function abrirModalCadastroProducao(doc, cadCfg, blocoCfg) {
         let modal = document.getElementById('prod-modal-cadastro');
         if (!modal) {
@@ -2087,7 +1932,6 @@
         if (!corpo) return;
         corpo.innerHTML = '';
 
-        // Obter lista atualizada de IES participantes da Rede
         const iesDaRede = (estado.dados && Array.isArray(estado.dados.instituicoes) && estado.dados.instituicoes.length)
             ? estado.dados.instituicoes.map(i => ({ valor: i.sigla || i.id, label: (i.sigla || i.id) + (i.nome ? ' — ' + i.nome : '') }))
             : [
@@ -2099,7 +1943,6 @@
                 { valor: 'UNISC', label: 'UNISC — Universidade de Santa Cruz do Sul' }
             ];
 
-        // Opções de Tema Estratégico (1 a 4)
         const temasDaRede = (Array.isArray(estado.dados && estado.dados.temas) && estado.dados.temas.length)
             ? estado.dados.temas.slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0)).map(t => ({
                 valor: String(t.numero || t.id),
@@ -2112,7 +1955,6 @@
                 { valor: '4', label: 'Tema 4 — Ciência e Inovação para o Desenvolvimento Sustentável' }
             ];
 
-        // Tipos de Produção normalizados
         const opcoesTipoProducao = [
             { valor: 'artigo', label: 'Artigo em Periódico' },
             { valor: 'livro', label: 'Livro' },
@@ -2122,12 +1964,10 @@
             { valor: 'outro', label: 'Outro' }
         ];
 
-        // Anos de 2017 a 2026+
         const opcoesAnos = [
             '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017'
         ];
 
-        // Definição dos campos em grid de 3 colunas
         const campos = [
             {
                 nome: 'ies',
@@ -2208,7 +2048,6 @@
             }
         ];
 
-        // Bloco configurado para a coleção de produção
         const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos.find(b => b.colecao === 'producao_cientifica')) || {
             colecao: 'producao_cientifica',
             titulo: 'Produção'
@@ -2252,7 +2091,6 @@
             gravar: bloco.gravar
         });
 
-        // Aplicar classe de grid 3 colunas no formulário
         const gradeEl = corpo.querySelector('.fc-grade');
         if (gradeEl) {
             gradeEl.classList.remove('fc-grade-6');
@@ -2291,9 +2129,6 @@
         abrirModalCadastroProducao(null);
     };
 
-    /**
-     * Modal de Visualização de Detalhes do Convênio (somente leitura com ações)
-     */
     function abrirModalDetalhesConvenio(doc, blocoCfg) {
         if (!doc) return;
         let modal = document.getElementById('cv-modal-detalhes');
@@ -2432,9 +2267,6 @@
         modal.showModal();
     }
 
-    /**
-     * Exclui um convênio do banco de dados após confirmação do usuário.
-     */
     async function excluirConvenio(doc, blocoCfg) {
         if (!doc || !doc.id) return;
         const nome = doc.nome_parceiro || doc.instituicao || 'este convênio';
@@ -2459,13 +2291,6 @@
         }
     }
 
-    /**
-     * Salva a nota ao sair do campo, e diz o que aconteceu na própria célula.
-     *
-     * Sem retorno visual, gravar um número num campo solto é indistinguível de
-     * não gravar — e quem digita sete notas não vai recarregar a página para
-     * conferir cada uma.
-     */
     function ligarNotas(host) {
         if (!podeDarNota()) return;
         host.addEventListener('change', async (ev) => {
@@ -2491,9 +2316,7 @@
                 return;
             }
             campo.title = '';
-            // Atualiza o que está em memória para o próximo desenho não
-            // ressuscitar o valor antigo — e o radar do painel, que lê a mesma
-            // coleção, passa a bater na próxima visita.
+
             const doc = (estado.dados.diagnostico || []).find(
                 d => (d.sigla || d.id) === campo.dataset.sigla);
             if (doc) {
@@ -2509,79 +2332,20 @@
         });
     }
 
-    /* ---------- A dimensão inteira por preencher ---------- */
-
-    /**
-     * Nada cadastrado nesta dimensão — e isso é o começo, não um defeito.
-     *
-     * A tela tem até cinco lugares que podem estar vazios ao mesmo tempo:
-     * indicadores, diagnóstico e um a três blocos de domínio. No primeiro dia
-     * de uma rede os cinco estão, e cada um dizia isso por conta própria. Cinco
-     * avisos empilhados não informam cinco vezes mais — informam uma vez e
-     * atrapalham quatro.
-     *
-     * Só quando o vazio é vazio mesmo. Coleção fora do papel de quem entrou,
-     * negada pela regra ou que falhou ao ler também chega aqui como lista de
-     * zero itens, e essas a tela tem de dizer uma a uma: resumi-las em "ainda
-     * não tem nada cadastrado" é exatamente a declaração de ausência falsa que
-     * `CGT.motivoDe()` existe para impedir.
-     *
-     * E `motivoDe()` não basta. Ele só acusa a coleção que a leitura recusou;
-     * a leitura APARADA por escopo é aceita, volta com zero linhas e registra
-     * motivo nulo. Para um Coord. de Tema, `carregar()` injeta
-     * `where('tema','==',…)`, e `dimensoes`, `diagnostico` e
-     * `curriculo_internacional` não têm campo `tema` — a consulta é válida e
-     * nunca casa. Sem a trava abaixo, ele abriria uma dimensão de uma rede com
-     * quinze IES e todos os indicadores medidos e leria "esta dimensão ainda
-     * não tem nada cadastrado".
-     *
-     * Por isso o aviso único é de quem enxerga a rede inteira. Para os demais
-     * a tela continua dizendo bloco a bloco, que é uma afirmação menor e do
-     * tamanho do que aquela pessoa realmente vê.
-     */
     function tudoPorPreencher() {
         if (!window.CGT.veTudo(estado.sessao)) return false;
         const semIndicador = !(estado.dados.dimensoes || [])
             .some(d => Number(d.dim) === DIM.num);
-        // Era `!(estado.dados.diagnostico || []).length` — "a REDE nao tem IES".
-        // Numa rede com as seis IES cadastradas e nada medido, a condicao dizia
-        // que havia algo, e a tela devolvia quatro avisos separados a dizer que
-        // nao havia: um por indicador, um por nota, um por declaracao e um por
-        // parceria. A pergunta certa nunca foi sobre a rede, e sim sobre ESTA
-        // dimensao.
+
         if (!semIndicador || !semMedicaoNaDimensao()) return false;
-        // `semBloco` saiu da conta. Ele fazia o aviso unico depender das
-        // colecoes de dominio: bastava UMA parceria cadastrada para os tres
-        // vazios da avaliacao voltarem a falar cada um por si. O aviso cobre a
-        // metade que ele de fato substitui — indicador e diagnostico —, e os
-        // blocos continuam falando por si quando tem conteudo.
+
         return colecoes().every(n => !window.CGT.motivoDe(n));
     }
 
-    // `docsDoBloco()` saiu daqui com o `semBloco`, que era seu unico chamador.
-    // O recorte polimorfico de `curriculo_internacional` que ela fazia continua
-    // vivo nos tres lugares que de fato contam: `aplicarFiltro()` em
-    // `tabela.js`, o homonimo no painel, e o `where()` do aviso semanal.
-
-    /**
-     * O aviso único, e por onde se começa.
-     *
-     * Ele carrega os dois links que os blocos vazios levavam cada um por si —
-     * e isso não é enfeite: Diagnóstico e Dimensões não estão na barra lateral,
-     * e sem porta aqui o primeiro passo da implantação (cadastrar as IES) só
-     * seria alcançável digitando a URL no navegador.
-     */
     function renderTudoPorPreencher() {
         const host = document.getElementById('dm-indicadores');
         if (!host) return;
-        // Quem lê esta tela é mestre ou doutor administrando uma rede. Não
-        // precisa que se explique o que é um indicador, nem ouvir quatro vezes
-        // que não há nada: precisa saber que esta dimensão está no dia zero e
-        // por onde se entra. Duas linhas, e os dois caminhos.
-        //
-        // A frase muda com o que existe: dizer "começa pelo diagnóstico, onde
-        // cada IES entra" para quem já cadastrou as seis é mandar fazer o que
-        // já está feito.
+
         const n = (estado.dados.diagnostico || []).length;
         const contexto = n
             ? (n === 1 ? 'A IES da Rede está cadastrada' : 'As ' + n + ' IES da Rede estão cadastradas')
@@ -2594,26 +2358,13 @@
               + '<strong>Esta dimensão ainda não foi medida.</strong>'
               + '<span>' + contexto + '</span>'
               + '<div class="dm-comeco-acoes">'
-                // O mesmo rótulo dos cabeçalhos das seções que este aviso
-                // substitui: a ação não muda de nome no meio do caminho.
+
                 + '<a class="tb-btn" href="../../diagnostico/">Abrir Diagnóstico</a>'
                 + '<a class="tb-btn" href="../../dimensoes/">Abrir Dimensões</a>'
               + '</div>'
             + '</div>';
     }
 
-    /* ---------- Blocos de domínio ---------- */
-
-    /**
-     * Renderização minimalista da Dimensão 6 (Produção Intelectual Internacionalizada):
-     * 1. Topo (Barra de Seleção Simples): Seletores da Rede/IES + Filtro por Tema Estratégico na mesma linha.
-     * 2. Primeira Linha (Grid 70/30):
-     *    - Esquerda (70%): Gráfico principal da 'Evolução Temporal de Coautoria (%) e Nota D6' (sem cards duplicados).
-     *    - Direita (30%): Card sintético e minimalista com Nota D6 Consolidada, % de coautoria e barra de progresso em direção à Meta OCDE (50%).
-     * 3. Segunda Linha (Seção Inferior Unificada com 2 Abas):
-     *    - Aba 1: Desempenho por IES (tabela comparativa minimalista das 6 IES).
-     *    - Aba 2: Base de Artigos Scopus (buscador sob demanda para os 38.545 registros).
-     */
     const TEMAS_FALLBACK_D6 = [
         { numero: 1, nome: 'Biodiversidade e Sustentabilidade', ies_participantes: ['UFG', 'IF Goiano', 'URCA', 'UNIFESP', 'UNISC'] },
         { numero: 2, nome: 'Saúde Única', ies_participantes: ['UFG', 'URCA', 'UFRRJ', 'UNIFESP', 'UNISC'] },
@@ -2629,9 +2380,9 @@
 
         const estadoD6 = {
             iesSelecionada: 'REDE',
-            temaSelecionado: '', // '' ou String(numero)
-            abaAtiva: 0,         // 0 = Desempenho por IES | 1 = Base de Artigos Scopus
-            modoVisaoEvolucao: 'ambas', // 'ambas' | 'coaut' | 'veic'
+            temaSelecionado: '',
+            abaAtiva: 0,
+            modoVisaoEvolucao: 'ambas',
             dadosEvolucao: null,
             dadosConsolidado: null,
             recarregarArtigos: null,
@@ -2639,7 +2390,7 @@
         };
 
         host.innerHTML = ''
-            // 1. Topo (Barra de Seleção Simples)
+
             + '<section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar d6-filtros-bar cg-filtros-retravel" id="d6-filtros-bar" aria-label="Filtros de Produção Intelectual" aria-hidden="true">'
               + '<div class="cv-filtros-row d6-filtros-row">'
                 + '<div class="d6-filtro-ies-wrap">'
@@ -2665,9 +2416,8 @@
               + '</div>'
             + '</section>'
 
-            // 2. Primeira Linha: Grid 70/30 (Evolução Anual da Produção e Resumo do Desempenho)
             + '<div class="d6-row-70-30">'
-              // Esquerda (70%): Gráfico principal da Evolução Anual da Produção Científica Internacionalizada
+
               + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-evolucao" id="d6-card-evolucao">'
                 + '<div class="coop-card-head">'
                   + '<div class="coop-card-tit">'
@@ -2694,7 +2444,6 @@
                 + '<div class="d6-chart-footer" id="d6-chart-footer"></div>'
               + '</section>'
 
-              // Direita (30%): Card sintético e minimalista com Nota D6 Consolidada, % coautoria e barra OCDE (50%)
               + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-sintese" id="d6-card-sintese">'
                 + '<div class="coop-card-head">'
                   + '<div class="coop-card-tit">'
@@ -2708,7 +2457,6 @@
               + '</section>'
             + '</div>'
 
-            // 3. Segunda Linha: Seção Inferior Unificada com 2 Abas
             + '<section class="tl-secao tl-card ioc-tabs-card coop-card d6-tabs-card" id="d6-secao-tabelas">'
               + '<div class="ioc-tabs-header">'
                 + '<div class="coop-card-tit ioc-tabs-title-wrap">'
@@ -2759,12 +2507,10 @@
             const ev = estadoD6.dadosEvolucao;
             if (!ev || !Array.isArray(ev.anos) || !ev.anos.length) return [];
 
-            // Caso 1: IES específica selecionada
             if (estadoD6.iesSelecionada !== 'REDE') {
                 return (ev.por_ies && ev.por_ies[estadoD6.iesSelecionada]) || [];
             }
 
-            // Caso 2: Tema Estratégico selecionado -> agrega apenas as IES participantes do tema
             const iesDoTema = obterIESParticipantesAtivas();
             if (iesDoTema && ev.por_ies) {
                 return ev.anos.map(ano => {
@@ -2793,7 +2539,6 @@
                 });
             }
 
-            // Caso 3: Toda a Rede GAIA
             return ev.rede_geral || [];
         }
 
@@ -2910,7 +2655,6 @@
                 sub.textContent = escopo + ' · Série anual Scopus (2017–2026+)';
             }
 
-            // Atualiza botões ativos da seletora/tab de visualização
             const modo = estadoD6.modoVisaoEvolucao || 'ambas';
             const btnTabs = host.querySelectorAll('.d6-visao-tab-btn');
             btnTabs.forEach(btn => {
@@ -2923,7 +2667,6 @@
                 const pctVeic = Number(item.pct_veiculo || 0);
                 const badgeNota = item.nota_d6 >= 90 ? 'tb-ok' : item.nota_d6 >= 75 ? 'tb-alerta' : 'tb-danger';
 
-                // Escala com teto vertical a 120% (100% da métrica corresponde a 83.3% da altura do track, garantindo respiro de 35px–45px no topo)
                 const altCoaut = Math.min(83.3, Math.max(8, Math.round((pctCoaut / 120) * 100 * 10) / 10));
                 const altVeic = Math.min(83.3, Math.max(8, Math.round((pctVeic / 120) * 100 * 10) / 10));
 
@@ -2940,7 +2683,7 @@
                           + '<span class="d6-col-bar-pct">' + pctVeic.toFixed(0) + '%</span>'
                         + '</div>';
                 } else {
-                    // Ambas lado a lado
+
                     barrasHTML = ''
                         + '<div class="d6-col-bars-dual">'
                           + '<div class="d6-col-bar is-coaut" style="flex:1;height:' + altCoaut + '%;" title="Coautoria Internacional: ' + pctCoaut.toFixed(1).replace('.', ',') + '% (Peso 60%)">'
@@ -2971,7 +2714,6 @@
 
             body.innerHTML = '<div class="d6-cols-grid">' + colunasHTML + '</div>';
 
-            // Rodapé do Card com Legenda e Indicadores Unificados
             if (footerEl) {
                 const exibeMetaOCDE = (modo === 'coaut' || modo === 'ambas');
                 footerEl.innerHTML = ''
@@ -3030,7 +2772,7 @@
 
             body.innerHTML = ''
                 + '<div class="d6-sintese-stack">'
-                  // Bloco 1: Pontuação Geral
+
                   + '<div class="d6-sintese-bloco d6-sintese-bloco-1">'
                     + '<div class="d6-sintese-hero">'
                       + '<div class="d6-sintese-hero-left">'
@@ -3048,7 +2790,6 @@
                     + '</div>'
                   + '</div>'
 
-                  // Bloco 2: Coautoria Internacional (Peso 60%)
                   + '<div class="d6-sintese-bloco d6-sintese-bloco-2">'
                     + '<div class="d6-sintese-prog-head">'
                       + '<div class="d6-sintese-head-text">'
@@ -3067,7 +2808,6 @@
                     + '</div>'
                   + '</div>'
 
-                  // Bloco 3: Veículos Internacionais (Peso 40%)
                   + '<div class="d6-sintese-bloco d6-sintese-bloco-3">'
                     + '<div class="d6-sintese-veic-card">'
                       + '<div class="d6-sintese-veic-esq">'
@@ -3358,7 +3098,6 @@
 
         injetarBotaoToggleD6();
 
-        // Liga eventos da seletora/tab rápida de visualização do gráfico de evolução
         host.querySelectorAll('.d6-visao-tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const modo = btn.getAttribute('data-d6-visao') || 'ambas';
@@ -3367,7 +3106,6 @@
             });
         });
 
-        // Liga eventos do seletor de Tema Estratégico, botão Limpar e Abas
         const selTema = host.querySelector('#d6-filtro-tema');
         if (selTema) {
             selTema.addEventListener('change', () => {
@@ -3519,12 +3257,10 @@
                 docs: docsBloco,
                 totalOriginal: totalOrigBloco,
                 detalhe: b.detalhe ? (base + b.detalhe + '/') : null,
-                // A sessao decide se o bloco ganha botao de cadastro: quem nao
-                // pode gravar naquela colecao nao ve o botao.
+
                 sessao: estado.sessao,
                 aoSalvar: iniciar,
-                // O aviso do alto ja' disse, por todos, que nao ha nada
-                // cadastrado ainda: aqui o bloco fica so' com o cabecalho.
+
                 vazioSilencioso: !!silencioso,
             });
             if (DIM.slug === 'cooperacao') {
@@ -3568,8 +3304,6 @@
         });
     }
 
-    /* ---------- Carga ---------- */
-
     function colecoes() {
         const s = new Set(['dimensoes', 'diagnostico']);
         if (DIM && DIM.slug === 'cooperacao') {
@@ -3598,10 +3332,7 @@
 
     async function iniciar() {
         if (!DIM) {
-            // O cartao de cabecalho nao existe mais: o aviso vai para a primeira
-            // secao do conteudo. A lista de enderecos validos saiu junto — quem
-            // erra a URL nao se orienta por slug, e a navegacao lateral leva
-            // para as sete dimensoes.
+
             const host = document.getElementById('dm-indicadores');
             if (host) {
                 host.innerHTML = '<div class="cgt-vazio"><i class="fi fi-rr-interrogation" aria-hidden="true"></i>'

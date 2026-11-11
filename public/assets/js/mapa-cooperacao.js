@@ -1,19 +1,4 @@
-/**
- * mapa-cooperacao.js — Dashboard Gerencial da Dimensão 2 (Cooperação e Visibilidade Internacional)
- *
- * Estrutura do Dashboard Gerencial (sem cards de KPI no topo):
- * 1. Barra de Filtros Globais (Topo): IES (6 universidades da rede ou 'Todas'), Período (Ano),
- *    Status (Vigente/Encerrado) e Tema Estratégico da Proposta.
- * 2. Primeira Linha (60% / 40%):
- *    - Esquerda (60%): Mapa de Cooperação Internacional interativo (D3.js, alternando entre Países e
- *      Regiões/Blocos Econômicos: América Latina/Caribe, BRICS, Europa, África, Ásia, América do Norte e Oceania).
- *    - Direita (40%): Evolução Temporal de Acordos por Ano (comparando o crescimento das 6 IES da rede).
- * 3. Segunda Linha (Análise Complementar + Programas Conjuntos):
- *    - Distribuição por Tipo de Instrumento (Gráfico de Rosca/Pizza).
- *    - Top Países Parceiros (Gráfico de Barras Horizontais).
- *    - Programas Conjuntos — Dupla Titulação e Cotutela (Discentes beneficiados e PPGs envolvidos por IES).
- * 4. Seção Inferior (Detalhamento): Tabela de Acordos e Convênios no rodapé respondendo dinamicamente aos filtros.
- */
+
 (function () {
     'use strict';
 
@@ -24,14 +9,14 @@
 
     const IES_PADRAO_REDE = ['UFG', 'UNIFESP', 'UFRRJ', 'URCA', 'IF Goiano', 'UNISC'];
     const CORES_IES = [
-        '#1e293b', // slate-800 (UFG / 1ª IES)
-        '#334155', // slate-700 (UNIFESP / 2ª IES)
-        '#475569', // slate-600 (UFRRJ / 3ª IES)
-        '#64748b', // slate-500 (URCA / 4ª IES)
-        '#94a3b8', // slate-400 (IF Goiano / 5ª IES)
-        '#0f172a', // slate-950 (UNISC / 6ª IES)
-        '#7c8ea6', // custom muted (7ª IES)
-        '#b8c4d0', // custom pale (8ª IES)
+        '#1e293b',
+        '#334155',
+        '#475569',
+        '#64748b',
+        '#94a3b8',
+        '#0f172a',
+        '#7c8ea6',
+        '#b8c4d0',
     ];
 
     const CORES_PARCERIAS = {
@@ -99,20 +84,20 @@
         diagnostico: [],
         coresPorIes: {},
         atualizarTabela: null,
-        modoMapa: 'paises',    // 'paises' | 'regioes'
+        modoMapa: 'paises',
         iesOcultasEvol: new Set(),
         filtros: {
             ies: '',
             ano: '',
             status: '',
-            tema: '',        // chave normalizada do tema estratégico
-            temaLabel: '',   // nome legível do tema estratégico
-            regiao: '',      // chave de BLOCOS_REGIOES
-            regiaoLabel: '', // nome legível do bloco/região
-            pais: '',        // chave de país (ISO3 ou nome normalizado)
-            paisLabel: '',   // nome legível do país selecionado
-            tipo: '',        // chave normalizada do tipo de instrumento
-            tipoLabel: '',   // rótulo legível do tipo selecionado
+            tema: '',
+            temaLabel: '',
+            regiao: '',
+            regiaoLabel: '',
+            pais: '',
+            paisLabel: '',
+            tipo: '',
+            tipoLabel: '',
         },
         filtroAberto: false,
     };
@@ -347,8 +332,6 @@
         estadoDash.temasRede = Array.from(mapa.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     }
 
-    /* ---------- Filtragem Cruzada ---------- */
-
     function filtrarDocs(opcoesIgnorar) {
         const ign = opcoesIgnorar || {};
         const f = estadoDash.filtros;
@@ -363,8 +346,6 @@
             return true;
         });
     }
-
-    /* ---------- Barra de Filtros Globais (Topo) ---------- */
 
     function popularSelectsGlobais() {
         const selIes = document.getElementById('coop-filtro-ies');
@@ -466,8 +447,6 @@
             wrap.style.display = chips.length > 0 ? 'flex' : 'none';
         }
     }
-
-    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
 
     function contarFiltrosAtivos() {
         return [estadoDash.filtros.ies, estadoDash.filtros.ano, estadoDash.filtros.status, estadoDash.filtros.tema]
@@ -610,7 +589,6 @@
             });
         }
 
-
         document.querySelectorAll('[data-modo-mapa]').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('[data-modo-mapa]').forEach(b => b.classList.remove('ativo'));
@@ -618,7 +596,7 @@
                 const novoModo = btn.getAttribute('data-modo-mapa') || 'paises';
                 if (estadoDash.modoMapa !== novoModo) {
                     estadoDash.modoMapa = novoModo;
-                    // Limpar seleção de continente/bloco ao trocar de aba
+
                     estadoDash.filtros.regiao = '';
                     estadoDash.filtros.regiaoLabel = '';
                     if (estadoDash.filtros.pais) {
@@ -631,8 +609,6 @@
             });
         });
     }
-
-    /* ---------- 1. Mapa de Cooperação Internacional (60% Esquerda) ---------- */
 
     function elVazio() {
         return document.getElementById('cv-mapa-vazio');
@@ -673,14 +649,12 @@
         const legenda = document.getElementById('cv-mapa-legenda');
         if (!barra) return;
 
-        // Aba Países: Exibe apenas a legenda de intensidades por cor
         if (estadoDash.modoMapa === 'paises') {
             barra.style.display = 'none';
             if (legenda) legenda.style.display = 'flex';
             return;
         }
 
-        // Abas Continentes ou Blocos Econômicos: Exibe apenas a barra de pills correspondente
         if (legenda) legenda.style.display = 'none';
         barra.style.display = 'flex';
 
@@ -688,7 +662,6 @@
         const listaItens = ehBlocos ? BLOCOS_ECONOMICOS : CONTINENTES;
         const labelBarra = ehBlocos ? 'Blocos Econômicos:' : 'Continentes:';
 
-        // Conta acordos por continente ou bloco considerando filtros globais exceto regiao e pais
         const docsContexto = filtrarDocs({ regiao: true, pais: true });
         const contagem = {};
         listaItens.forEach(b => { contagem[b.chave] = 0; });
@@ -823,8 +796,6 @@
         }
     }
 
-    /* ---------- 2. Evolução Temporal de Acordos por Ano (40% Direita) ---------- */
-
     function renderGraficoEvolucao() {
         const container = document.getElementById('coop-chart-evolucao');
         if (!container) return;
@@ -869,7 +840,6 @@
             }
         });
 
-        // Total visível por ano considerando apenas as IES não ocultas pelo filtro interativo
         const totalVisivelAno = {};
         anos.forEach(a => {
             totalVisivelAno[a] = iesLista
@@ -895,7 +865,6 @@
 
         let svgInterno = '';
 
-        // Linhas de grade e escala do eixo Y
         const ticksY = Math.min(5, maxTotalAno);
         for (let i = 0; i <= ticksY; i++) {
             const val = Math.round((maxTotalAno / ticksY) * i);
@@ -908,7 +877,6 @@
         const barW = Math.min(38, Math.max(16, stepX * 0.52));
         const pontosLinha = [];
 
-        // Barras empilhadas com linha totalizadora
         anos.forEach((ano, idx) => {
             const cx = padL + idx * stepX + stepX / 2;
             const x = cx - barW / 2;
@@ -916,7 +884,6 @@
             const totalAno = totalVisivelAno[ano];
             const opacidadeAno = (!anoFiltro || String(anoFiltro) === String(ano)) ? 1 : 0.35;
 
-            // Fatias empilhadas das IES visíveis
             iesLista.forEach(sigla => {
                 if (estadoDash.iesOcultasEvol.has(sigla)) return;
                 const qtd = porAno[ano][sigla] || 0;
@@ -938,7 +905,6 @@
             svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#334155' : corTexto}" style="cursor:pointer;">${esc(ano)}</text>`;
         });
 
-        // Linha totalizadora sobre as barras empilhadas
         if (pontosLinha.length > 1) {
             const dPath = pontosLinha.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
             svgInterno += `<path d="${dPath}" fill="none" stroke="${isDark ? '#94A3B8' : '#1e293b'}" stroke-width="2" stroke-dasharray="4,2" opacity="0.65"/>`;
@@ -947,7 +913,6 @@
             svgInterno += `<circle class="coop-evol-pt" data-ano="${esc(p.ano)}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${isDark ? '#94A3B8' : '#1e293b'}" stroke="#fff" stroke-width="1.5" style="cursor:pointer;"><title>${esc(p.ano)}: ${p.totalAno} acordo(s) na rede</title></circle>`;
         });
 
-        // Legenda inferior por IES com filtro interativo (oculta/exibe a fatia da IES)
         const qtdVisiveis = iesLista.filter(s => !estadoDash.iesOcultasEvol.has(s)).length;
 
         const legendaIesHtml = iesLista.map(sigla => {
@@ -978,7 +943,6 @@
               + legendaIesHtml
             + '</div>';
 
-        // Filtro por ano ao clicar na barra ou rótulo de ano
         container.querySelectorAll('[data-ano]').forEach(el => {
             el.addEventListener('click', () => {
                 const anoClicado = el.getAttribute('data-ano');
@@ -989,13 +953,11 @@
             });
         });
 
-        // Filtro interativo na legenda: clique oculta/exibe a respectiva fatia nas barras
         container.querySelectorAll('[data-ies-pill]').forEach(btn => {
             btn.addEventListener('click', (ev) => {
                 const sigla = btn.getAttribute('data-ies-pill');
                 if (!sigla) return;
 
-                // Atalho: Alt/Shift+Clique isola a IES
                 if (ev.altKey || ev.shiftKey) {
                     const jaIsolada = estadoDash.iesOcultasEvol.size === (iesLista.length - 1) && !estadoDash.iesOcultasEvol.has(sigla);
                     if (jaIsolada) {
@@ -1010,13 +972,12 @@
                     return;
                 }
 
-                // Clique normal: alterna ocultar / exibir a respectiva fatia
                 if (estadoDash.iesOcultasEvol.has(sigla)) {
                     estadoDash.iesOcultasEvol.delete(sigla);
                 } else {
                     const visiveis = iesLista.filter(s => !estadoDash.iesOcultasEvol.has(s));
                     if (visiveis.length <= 1 && visiveis.includes(sigla)) {
-                        // Se fosse ocultar a única visível restante, restaura todas
+
                         estadoDash.iesOcultasEvol.clear();
                     } else {
                         estadoDash.iesOcultasEvol.add(sigla);
@@ -1025,7 +986,6 @@
                 renderGraficoEvolucao();
             });
 
-            // Clique duplo: isola a IES ou restaura todas se já isolada
             btn.addEventListener('dblclick', (ev) => {
                 ev.preventDefault();
                 const sigla = btn.getAttribute('data-ies-pill');
@@ -1043,8 +1003,6 @@
             });
         });
     }
-
-    /* ---------- 3. Gráfico de Rosca — Tipo de Instrumento ---------- */
 
     function renderGraficoInstrumentos() {
         const container = document.getElementById('coop-chart-instrumentos');
@@ -1149,8 +1107,6 @@
         });
     }
 
-    /* ---------- 4. Painel de Dupla Titulação e Cotutela (Segunda Linha — 50% Direita) ---------- */
-
     function consolidarCotutelasPorIes() {
         const iesLista = estadoDash.iesRede;
         const porIes = {};
@@ -1195,7 +1151,7 @@
                 }
             });
         } else {
-            // Fallback via diagnóstico se a coleção cotutelas_dupla_titulacao estiver vazia
+
             (estadoDash.diagnostico || []).forEach(d => {
                 const sigla = String(d.sigla || d.id || '').trim();
                 const dados = d.dados || d;
@@ -1216,7 +1172,7 @@
 
         Object.values(porIes).forEach(item => {
             item.discentesTotal = item.discentesCotutela + item.discentesDupla;
-            // Se a IES tem cotutela e dupla titulação, ppgsTotal é o maior conjunto de PPGs únicos
+
             item.ppgsTotal = Math.max(item.ppgsCotutela, item.ppgsDupla);
             item.programasTotal = item.ppgsCotutela + item.ppgsDupla;
         });
@@ -1317,8 +1273,6 @@
             });
         });
     }
-
-    /* ---------- 6. Seção Inferior — Tabela Detalhada ---------- */
 
     function atualizarTabelaDetalhada() {
         if (typeof estadoDash.atualizarTabela !== 'function') return;

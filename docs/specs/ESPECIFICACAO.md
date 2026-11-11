@@ -60,7 +60,7 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 
 ## Coleções e Governança de Dados
 
-Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolamento por `rede_id`. O controle de acesso é validado pelo token JWT Bearer e serviços de autorização em Python (`automacao/core/security.py`).
+Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolamento por `rede_id`. O controle de acesso é validado pelo token JWT Bearer e serviços de autorização em Python (`app/core/security.py`).
 
 **Faixa da rede** — todo membro ativo lê (11):
 `redes`, `painel`, `governanca`, `temas`, `planos`, `riscos`, `projetos`, `gestores`, `cotutelas`, `projetos_cooperacao`, `governanca_ies`
@@ -113,8 +113,8 @@ Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolame
 - `legacy_genericos.py`: CRUD REST unificado para coleções semi-estruturadas (`/api/{rede}/{colecao}`). Valida a existência de coleções conhecidas contra `COLECOES_VALIDAS` e banco de dados, retornando estritamente `404 Not Found` para coleções inexistentes.
 - `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`). Mensagens de erro são tratadas com instruções orientadas ao gestor e opções de retry.
 
-### 2. Event Hooks pós-escrita (`automacao/services/*_hooks.py`)
-Disparados automaticamente no ciclo de gravação (`automacao/core/events.py`):
+### 2. Event Hooks pós-escrita (`app/services/hooks/`)
+Disparados automaticamente no ciclo de gravação (`app/core/events.py`):
 - `chamados`: Notifica quando um chamado de suporte é resolvido.
 - `despesas`: Repercute lançamentos na execução financeira.
 - `pedidos`: Valida fluxo de aprovação e solicitações de compra/diárias/bolsas.
@@ -122,7 +122,7 @@ Disparados automaticamente no ciclo de gravação (`automacao/core/events.py`):
 - `comunicacao_ppgs`: Monitora cadastro de links traduzidos das IES.
 - `beneficiarios`: Verifica preenchimento de identificadores acadêmicos (Lattes/ORCID).
 
-### 3. Agendamentos em Segundo Plano (`automacao/jobs/`)
+### 3. Agendamentos em Segundo Plano (`app/tasks/`)
 Executados via APScheduler integrado à aplicação:
 - `cobrar_documento`: Verifica prazos expirados de documentos de membros.
 - `prestacao_pendente`: Monitora pedidos aprovados sem prestação de contas no prazo.

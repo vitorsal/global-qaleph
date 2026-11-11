@@ -60,7 +60,7 @@ banco.
 | `public/assets/js/db.js` | único ponto do frontend que sabe qual `rede_id` usar; módulos pedem `carregar('beneficiarios')` sem saber o caminho |
 | `public/assets/js/gate.js` | descobre o vínculo antes de qualquer query e mostra a tela certa a quem não tem |
 | `app/routers/redes.py` | criação de rede via `/api/redes` pela tela `/plataforma`; nenhuma rede nasce por script |
-| migrações Alembic | `app/db/migrations/versions/` — toda alteração estrutural versionada; `rede_id` é NOT NULL em todas as tabelas de cliente |
+| migrações Alembic | `app/db/migrations/versions/` — migration inicial `c0ffee0001ab` cria o esquema completo; toda nova alteração versionada em sequência; `rede_id` é NOT NULL em todas as tabelas de cliente |
 
 ## Isolamento por coleção x tabela relacional
 

@@ -1,9 +1,4 @@
-/**
- * callables.js — Rotinas de servidor executadas pela API Python local.
- *
- * Substitui os httpsCallable do Firebase Functions por chamadas REST diretas
- * em `/api/functions/${nome}`, enviando o JWT no cabeçalho Authorization: Bearer.
- */
+
 (function () {
   'use strict';
 

@@ -1,15 +1,4 @@
-/**
- * gate.js — Quem está olhando, e com que vínculo.
- *
- * Autenticação com Google OAuth Nativo (Google Identity Services) e sessão JWT
- * gerenciada pelo backend FastAPI / PostgreSQL.
- *
- * Removeu completamente o Firebase Auth:
- * - O botão oficial do Google Identity Services captura o ID Token ("credential").
- * - O frontend envia para /api/auth/google.
- * - O backend valida o token, sincroniza na tabela `usuarios` e emite um JWT próprio.
- * - O token JWT é armazenado em localStorage ('cgt_token') e enviado em Authorization: Bearer.
- */
+
 (function () {
   'use strict';
 
@@ -23,7 +12,6 @@
     ));
   }
 
-  // ── Camada visual ────────────────────────────────────────────────────
   function overlay() {
     let el = document.getElementById('cgt-gate');
     if (!el) {
@@ -80,7 +68,6 @@
     );
   }
 
-  // ── Google Identity Services (GIS) ───────────────────────────────────
   let _gsiPromise = null;
   function carregarGSI() {
     if (window.google && window.google.accounts && window.google.accounts.id) {
@@ -273,7 +260,6 @@
     }
   }
 
-  // ── Validação e Processamento de Vínculo ───────────────────────────────
   function contratoVencido(fim) {
     if (!fim) return false;
     const data = fim.toDate ? fim.toDate() : new Date(fim);
@@ -313,7 +299,7 @@
     const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
 
     if (!redeAlvo) {
-      // Entrada em / ou rota sem rede resolvida
+
       window.CGT_GATE.sessao = sessao;
       window.CGT_GATE.sair = sair;
       fechar();
@@ -325,7 +311,6 @@
       return;
     }
 
-    // Administrador da plataforma tem acesso irrestrito a qualquer rede do sistema
     if (sessao.plataforma) {
       sessao.papel = sessao.papel || 'plataforma';
       sessao.ativo = true;
@@ -392,7 +377,6 @@
     window.location.replace(porta);
   }
 
-  // ── Ciclo de Inicialização ───────────────────────────────────────────
   let resolverPronta;
   const pronta = new Promise(r => { resolverPronta = r; });
   let pedidoDeLogin = false;
@@ -419,7 +403,7 @@
           processarSessao(data.sessao);
           return;
         } else {
-          // Token expirou ou assinatura inválida
+
           localStorage.removeItem('cgt_token');
           localStorage.removeItem('cgt_usuario');
         }
@@ -428,7 +412,6 @@
       }
     }
 
-    // Sem sessão ativa
     if (!MANUAL || pedidoDeLogin) {
       abrirLogin();
     } else {

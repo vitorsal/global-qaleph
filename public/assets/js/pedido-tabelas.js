@@ -1,18 +1,4 @@
-/**
- * pedido-tabelas.js — as tabelas de dinheiro do formulário de pedido.
- *
- * GERADO. Não editar à mão: sai de automacao/dados/tabelas-pedido.json.
- * Regenerar com automacao/ferramentas/gerar-tabelas-pedido.py.
- *
- * Os 193 países vêm da tabela do Anexo da Portaria 132/2016, lida do PDF — o
- * grupo do país decide a diária, e uma linha copiada errado vira um orçamento
- * errado que só aparece na prestação de contas.
- *
- * `cambio_custeio` é PREMISSA DE ORÇAMENTO (R$ 6,00/US$, Anexo V), não taxa de
- * pagamento: a CAPES paga pela taxa do Banco Central do dia. A tela diz isso
- * em voz alta, porque a diferença entre as duas é a diferença entre o pedido
- * aprovado e a glosa.
- */
+
 (function () {
   'use strict';
 

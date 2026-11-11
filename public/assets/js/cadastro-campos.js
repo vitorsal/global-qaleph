@@ -1,27 +1,4 @@
-/**
- * cadastro-campos.js — o que cada coleção pede no cadastro manual.
- *
- * GERADO. Não editar à mão: sai de docs/capes-global-teste-schema.xlsx (nome,
- * tipo e explicação de cada campo) cruzado com docs/capes-global-origem-dados
- * .xlsx (de onde o campo vem). Regenerar com scratchpad/gerar-campos.py.
- *
- * O que NÃO está aqui, e por quê:
- *
- *   campo automatizável   tem API, base aberta ou scraping — digitar à mão
- *                         seria criar divergência com a fonte;
- *   campo derivado        sai de conta sobre outros campos;
- *   object / object[]     `seguro_saude`, `renovacoes[]` e afins não cabem num
- *                         <input>: precisam de editor próprio, e um campo de
- *                         texto solto ali gravaria lixo;
- *   membros, redes        escrita por callable, que valida identidade;
- *   projetos, planos      vivem dentro do tema, na tela de Plano de Ação, e
- *                         declaram os próprios campos lá — `planos` tem um
- *                         array de indicadores que nenhum <input> comporta;
- *   pedidos               tem fluxo próprio, com numeração.
- *
- * `variantes` existe por causa de `curriculo_internacional`, que guarda ies,
- * disciplina, curso e evento na mesma coleção, com campos diferentes.
- */
+
 (function () {
   'use strict';
 
@@ -3659,13 +3636,6 @@
   }
 };
 
-  /**
-   * Campos de uma coleção, opcionalmente de uma variante.
-   *
-   * Sem variante, devolve os campos comuns (chave '') mais os da variante
-   * pedida — em `curriculo_internacional` nada é comum, então a chamada sem
-   * variante devolve vazio e a tela tem de dizer qual registro está criando.
-   */
   window.CGT_CAMPOS_DE = function (colecao, variante) {
     const info = window.CGT_CAMPOS[colecao];
     if (!info) return null;

@@ -1,13 +1,9 @@
-/* ==========================================================================
-   index.js — Porta de entrada e roteamento inicial de redes (Global.Qaleph)
-   ========================================================================== */
 
 window.CGT_GATE_MANUAL = true;
 
 (function () {
     'use strict';
 
-    // Obtém a rede atual a partir da rota; null indica acesso pela raiz (/redes/)
     const BASE = (function () {
         if (!window.CGT_ROTAS || !window.CGT_ROTAS.rede) return null;
         const r = window.CGT_ROTAS.rede();
@@ -20,7 +16,6 @@ window.CGT_GATE_MANUAL = true;
     let autenticou = false;
     let focoAnterior = null;
 
-    /** Informações de desvio caso o usuário venha de URL inválida ou sem permissão */
     const RECUSADO = (function () {
         try {
             const cru = sessionStorage.getItem('cgt-endereco-recusado');
@@ -33,12 +28,10 @@ window.CGT_GATE_MANUAL = true;
         }
     })();
 
-    /** A página está dentro de um iframe de outro site institucional */
     const EMBUTIDA = (function () {
         try { return window.self !== window.top; } catch (_) { return true; }
     })();
 
-    /** URL de destino pós-autenticação */
     const DESTINO = window.location.origin + (BASE ? BASE + 'painel/' : '/');
 
     function esc(s) {
@@ -65,16 +58,14 @@ window.CGT_GATE_MANUAL = true;
         }
     }
 
-    // Redireciona para o painel da rede após autenticação confirmada
     function entrou() {
         if (!BASE) return;
         if (EMBUTIDA) {
-            try { window.top.location.replace(DESTINO); return; } catch (_) { /* segue no quadro */ }
+            try { window.top.location.replace(DESTINO); return; } catch (_) {  }
         }
         window.location.replace(BASE + 'painel/');
     }
 
-    // Feedback visual caso o gate falhe ao carregar
     function loginIndisponivel(heroEl) {
         let p = document.getElementById('lp-falha');
         if (!p) {
@@ -180,7 +171,6 @@ window.CGT_GATE_MANUAL = true;
         if (b) b.addEventListener('click', () => window.CGT_GATE && window.CGT_GATE.sair && window.CGT_GATE.sair());
     }
 
-    // Exibe orientação para usuário sem vínculo a redes cadastradas
     function semCadastro(quem) {
         const desvio = motivoDoDesvio();
         window.CGT_GATE.aviso(
@@ -194,7 +184,6 @@ window.CGT_GATE_MANUAL = true;
         ligarSair();
     }
 
-    // Tratamento de falha na consulta de redes do usuário
     function naoDeuParaSaber(quem, r) {
         const desvio = motivoDoDesvio();
         window.CGT_GATE.aviso(
@@ -210,7 +199,6 @@ window.CGT_GATE_MANUAL = true;
         ligarSair();
     }
 
-    // Seleção quando o usuário participa de múltiplas redes
     function escolher(redes) {
         const desvio = motivoDoDesvio();
         window.CGT_GATE.pintar(
@@ -231,7 +219,6 @@ window.CGT_GATE_MANUAL = true;
         ligarSair();
     }
 
-    // Inicialização do hero e dos eventos
     function init() {
         const hero = document.getElementById('hero');
         if (!hero) return;
@@ -248,7 +235,6 @@ window.CGT_GATE_MANUAL = true;
                 });
             }
 
-            // Oculta o seletor de idioma quando o hero sai da viewport
             const slotIdioma = document.getElementById('lp-idioma-hero');
             if (slotIdioma && 'IntersectionObserver' in window) {
                 new IntersectionObserver(function (entradas) {
@@ -268,7 +254,6 @@ window.CGT_GATE_MANUAL = true;
         };
         document.body.appendChild(s);
 
-        // Controles do modal de login administrativo
         const fecharBtn = document.getElementById('login-admin-fechar');
         if (fecharBtn) fecharBtn.addEventListener('click', fecharLoginAdmin);
 
@@ -312,14 +297,12 @@ window.CGT_GATE_MANUAL = true;
                         throw new Error(data.detail || 'Usuário ou senha inválidos.');
                     }
 
-                    // Salva a sessão no localStorage
                     localStorage.setItem('cgt_token', data.token);
                     localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
                     if (data.sessao) {
                         localStorage.setItem('cgt_sessao', JSON.stringify(data.sessao));
                     }
 
-                    // Redireciona de acordo com as redes disponíveis
                     try {
                         const resRedes = await fetch('/api/auth/minhas-redes', {
                             headers: { 'Authorization': `Bearer ${data.token}` }
@@ -353,7 +336,6 @@ window.CGT_GATE_MANUAL = true;
             });
         }
 
-        // Listeners de sessão e fechamento de modal
         document.addEventListener('cgt-sessao', entrou);
         if (window.CGT_GATE && window.CGT_GATE.sessao) entrou();
 
@@ -365,7 +347,6 @@ window.CGT_GATE_MANUAL = true;
             if (ev.target && ev.target.id === 'cgt-gate') fecharLogin();
         });
 
-        // Evento disparado após login autenticado com sucesso
         document.addEventListener('cgt-autenticado', async function (ev) {
             autenticou = true;
             fecharPopupDesvio();
