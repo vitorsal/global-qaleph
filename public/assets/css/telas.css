@@ -2116,6 +2116,125 @@ html.darkmode .fc-data-btn:hover {
     .orc-rz-teto { margin-left: 0; }
 }
 
+/* ---------- Orçamento: Row List Layout (Resumo Financeiro) ---------- */
+.orc-rzl { margin: 0; }
+
+.orc-rzl-row {
+    display: grid;
+    grid-template-columns: minmax(170px, 1fr) minmax(0, 1.6fr) minmax(9em, auto);
+    align-items: baseline;
+    gap: 4px 16px;
+    padding: 11px 0;
+    font-size: 13.5px;
+}
+.orc-rzl-row + .orc-rzl-row {
+    border-top: 1px solid var(--color-border-soft, #f0f0f0);
+}
+.orc-rzl-rot {
+    font-weight: 600;
+    color: var(--color-text, #1a1a1a);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+.orc-rzl-mid {
+    font-size: 12.5px;
+    color: var(--color-text-mid, #6b6b6b);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.orc-rzl-detalhe {
+    font-size: 11.5px;
+    color: var(--color-text-muted, #94a3b8);
+}
+.orc-rzl-val {
+    text-align: right;
+    font-weight: 700;
+    font-size: 14.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text, #1a1a1a);
+    white-space: nowrap;
+}
+.orc-rzl-nota {
+    text-align: right;
+    font-size: 11.5px;
+    color: var(--color-text-muted, #94a3b8);
+    white-space: nowrap;
+    font-style: italic;
+}
+.orc-rzl-tag-verde {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+html.darkmode .orc-rzl-tag-verde { background: #14532d; color: #86efac; }
+.orc-rzl-val-verde { color: #15803d; }
+html.darkmode .orc-rzl-val-verde { color: #86efac; }
+.orc-rzl-val-neg,
+.orc-rzl-row-neg .orc-rzl-val { color: var(--color-negative, #c0392b); }
+.orc-rzl-row-neg .orc-rzl-mid { color: var(--color-negative, #c0392b); }
+
+@media (max-width: 620px) {
+    .orc-rzl-row {
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto auto;
+    }
+    .orc-rzl-mid {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    .orc-rzl-val, .orc-rzl-nota {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+    }
+}
+
+/* ---------- Orçamento: Barra tricolor por rubrica ---------- */
+.orc-rb-barra {
+    display: flex;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    min-width: 90px;
+}
+.orc-rb-seg { display: block; height: 100%; min-width: 2px; }
+.orc-rb-seg:first-child { border-radius: 5px 0 0 5px; }
+.orc-rb-seg:last-child  { border-radius: 0 5px 5px 0; }
+.orc-rb-exec { background: #22c55e; }
+.orc-rb-res  { background: #60a5fa; }
+.orc-rb-disp { background: transparent; }
+
+/* ---------- Orçamento: Badge de rubrica (Pedidos) ---------- */
+.orc-badge-rubrica {
+    font-size: 11px !important;
+    font-weight: 600;
+    padding: 2px 7px !important;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+
+/* ---------- Orçamento: Botões de ação com sombra suave ---------- */
+.btn-aprovar-ped,
+.btn-rejeitar-ped,
+.btn-detalhes-ped {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
+}
+.btn-aprovar-ped:hover  { box-shadow: 0 3px 8px rgba(16, 185, 129, 0.28); }
+.btn-rejeitar-ped:hover { box-shadow: 0 3px 8px rgba(239, 68, 68, 0.22); }
+.btn-detalhes-ped:hover { box-shadow: 0 3px 8px rgba(46, 125, 50, 0.22); }
+
 /* ---------- Configurações · painel de orçamento ----------
    Um envelope por origem: o total em cima, o rateio embaixo, e a faixa que
    diz quanto ainda não tem destino. Ver `montarPainelOrcamento`. */

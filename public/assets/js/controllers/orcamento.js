@@ -277,9 +277,10 @@
 
         const corpo = el('orc-rz-linhas'), prazo = el('orc-rz-prazo');
         const sr = el('orc-rz-sr'), vazio = el('orc-rz-vazio');
+        const topo = el('orc-rz-topo');
 
         el('orc-rz-recorte').textContent = ex ? 'exercício ' + ex : 'todos os exercícios';
-        corpo.innerHTML = ''; prazo.textContent = ''; vazio.innerHTML = ''; sr.textContent = '';
+        corpo.innerHTML = ''; if (prazo) prazo.textContent = ''; vazio.innerHTML = ''; sr.textContent = '';
         renderAviso(linhas, aprovado);
 
         // (A) Nada lançado não é nada lido. Mesma bifurcação de
@@ -306,80 +307,93 @@
         const temTeto = aprovado > 0;
         el('orc-rz-teto').textContent = temTeto ? fmtMoeda(aprovado) : '—';
 
-        // O teto ABERTO por origem, quando há mais de uma.
-        //
-        // Sem isto o número grande soma o repasse do edital com o de agência
-        // estadual, fundação e edital próprio — dinheiros que obedecem a regras
-        // diferentes e não se somam para efeito de teto. O filtro de origem
-        // permite separá-los, mas exige saber que a mistura existe: quem abre a
-        // tela e lê "R$ 20.100.000,00" não tem por que desconfiar dos cem mil
-        // que vieram de outro lugar.
-        //
-        // Só aparece quando há as duas coisas. Numa rede que só tem o repasse
-        // da CAPES — que são quase todas, hoje — a linha seria ruído dizendo
-        // que 100% do dinheiro é do único lugar de onde ele vem.
+        // Esconde o cabeçalho antigo (título "Teto aprovado" + número grande)
+        // e substitui pelo Row List Layout gerado abaixo.
+        if (topo) topo.hidden = true;
+
         const recorte = el('orc-rz-recorte');
         if (recorte) {
             const daCapes = linhas.filter(ehDaCapes)
                 .reduce((s2, l) => s2 + num(l.aprovado), 0);
             const deFora = aprovado - daCapes;
-            const base = ex ? 'exercício ' + ex : 'todos os exercícios';
+            const baseRec = ex ? 'exercício ' + ex : 'todos os exercícios';
             recorte.textContent = (temTeto && daCapes > 0 && deFora > 0)
-                ? base + ' · ' + fmtMoeda(daCapes) + ' CAPES-Global e '
+                ? baseRec + ' · ' + fmtMoeda(daCapes) + ' CAPES-Global e '
                   + fmtMoeda(deFora) + ' de outras origens'
-                : base;
+                : baseRec;
         }
 
-        // As duas do par saem juntas: separadas, elas não somam 100.
-        const par = temTeto ? pctPar(comprometido, aprovado) : ['', ''];
-
-        const rows = [];
-        rows.push(linhaRazao({
-            rotulo: 'Comprometido', forte: true, neg: estouro,
-            pct: estouro ? pctTexto(comprometido, aprovado) : par[0],
-            valor: fmtMoeda(comprometido),
-        }));
-        rows.push(linhaRazao({ rotulo: 'reservado', nivel: 1, valor: fmtMoeda(reservado) }));
-        rows.push(linhaRazao({ rotulo: 'executado', nivel: 1, valor: fmtMoeda(executado) }));
-
-        // Dois níveis abaixo, sob o executado. Um nível só o poria ao lado do
-        // reservado, e a soma voltaria a parecer possível.
-        if (semPrestar > 0) {
-            const q = quemDeve();
-            rows.push(linhaRazao({
-                rotulo: 'sem prestar contas — ' + q.casas
-                      + (q.casas > 1 ? ' instituições, ' : ' instituição, ')
-                      + (q.vencidas ? 'prazo vencido' : 'prazo ainda não vencido'),
-                nivel: 2, icone: 'fi-rr-exclamation', href: '#orc-ifes',
-                pct: executado > 0
-                    ? Math.round((semPrestar / executado) * 100) + '% do executado' : '',
-                valor: fmtMoeda(semPrestar),
-            }));
-        }
-
-        if (temTeto) {
-            rows.push(linhaRazao({
-                rotulo: estouro ? 'Acima do teto' : 'Disponível',
-                forte: true, neg: estouro,
-                // No estouro não há partição a fechar: o comprometido passou do
-                // teto, e o excesso não é uma fatia dele.
-                pct: estouro ? pctTexto(-disponivel, aprovado) + ' do teto' : par[1],
-                valor: fmtMoeda(Math.abs(disponivel)),
-            }));
-        }
-        corpo.innerHTML = rows.join('');
-
-        // A linha de prazo só existe quando há hora a marcar. Em "todos os
-        // exercícios" não há data de corte, e meia verdade é pior que silêncio.
-        prazo.textContent = estouro
-            ? 'O comprometido passa o teto em ' + fmtMoeda(-disponivel)
+        const par = temTeto ? pctPar(comprometido, aprovado) : ['0,00%', '100,00%'];
+        const prazotxt = estouro
+            ? 'O comprometido ultrapassa o teto em ' + fmtMoeda(-disponivel)
               + '. O teto é anual e o remanejamento entre exercícios é vedado.'
             : textoDoPrazo(temTeto);
 
-        sr.textContent = 'Teto aprovado '
+        const recorteLbl = ex
+            ? 'Exercício ' + ex + (estado.fonte !== 'outras' ? ' (CAPES-Global)' : ' (outras origens)')
+            : 'Todos os exercícios';
+
+        // Sub-info de comprometido: reservado + executado ± sem prestar
+        let comprSub = 'Reservado: ' + fmtMoeda(reservado)
+            + ' &middot; Executado: ' + fmtMoeda(executado);
+        if (semPrestar > 0) {
+            const q = quemDeve();
+            comprSub += ' &middot; <a class="orc-rz-alerta" href="#orc-ifes">'
+                + '<i class="fi fi-rr-exclamation orc-rz-ic" aria-hidden="true"></i>'
+                + esc(fmtMoeda(semPrestar)) + ' a prestar ('
+                + q.casas + (q.casas > 1 ? ' inst.' : ' inst.')
+                + ')</a>';
+        }
+
+        // Row List com 4 linhas e divisores finos
+        const rzl = '<div class="orc-rzl">'
+            // Linha 1: Orçamento Concedido
+            + '<div class="orc-rzl-row">'
+            +   '<span class="orc-rzl-rot">Orçamento Global Concedido</span>'
+            +   '<span class="orc-rzl-mid">' + esc(recorteLbl) + '</span>'
+            +   '<b class="orc-rzl-val">' + esc(temTeto ? fmtMoeda(aprovado) : '—') + '</b>'
+            + '</div>'
+            // Linha 2: Comprometido Total
+            + '<div class="orc-rzl-row' + (estouro ? ' orc-rzl-row-neg' : '') + '">'
+            +   '<span class="orc-rzl-rot">Comprometido Total</span>'
+            +   '<span class="orc-rzl-mid">'
+            +     esc(estouro ? pctTexto(comprometido, aprovado) : par[0])
+            +     '<span class="orc-rzl-detalhe">' + comprSub + '</span>'
+            +   '</span>'
+            +   '<b class="orc-rzl-val' + (estouro ? ' orc-rzl-val-neg' : '') + '">'
+            +     esc(fmtMoeda(comprometido))
+            +   '</b>'
+            + '</div>'
+            // Linha 3: Saldo Disponível
+            + '<div class="orc-rzl-row orc-rzl-row-destaque">'
+            +   '<span class="orc-rzl-rot">'
+            +     esc(estouro ? 'Acima do Teto' : 'Saldo Disponível')
+            +     (!estouro ? ' <span class="orc-rzl-tag-verde">Disponível</span>' : '')
+            +   '</span>'
+            +   '<span class="orc-rzl-mid">'
+            +     esc(estouro ? pctTexto(-disponivel, aprovado) + ' do teto' : par[1])
+            +   '</span>'
+            +   '<b class="orc-rzl-val' + (estouro ? ' orc-rzl-val-neg' : ' orc-rzl-val-verde') + '">'
+            +     esc(fmtMoeda(Math.abs(disponivel)))
+            +   '</b>'
+            + '</div>'
+            // Linha 4: Vigência Orçamentária
+            + '<div class="orc-rzl-row orc-rzl-row-prazo">'
+            +   '<span class="orc-rzl-rot">Vigência Orçamentária</span>'
+            +   '<span class="orc-rzl-mid">' + esc(prazotxt || '—') + '</span>'
+            +   '<span class="orc-rzl-nota">Recurso anual não cumulativo</span>'
+            + '</div>'
+            + '</div>';
+
+        corpo.innerHTML = rzl;
+        if (prazo) prazo.textContent = '';
+
+        sr.textContent = 'Orçamento global concedido '
             + (temTeto ? fmtMoeda(aprovado) : 'não lançado') + ', '
-            + (ex ? 'exercício ' + ex : 'todos os exercícios') + '. '
-            + corpo.textContent.replace(/\s+/g, ' ').trim() + ' ' + prazo.textContent;
+            + recorteLbl + '. '
+            + 'Comprometido ' + fmtMoeda(comprometido) + ' (' + par[0] + '). '
+            + 'Saldo disponível ' + fmtMoeda(Math.abs(disponivel)) + ' (' + par[1] + '). '
+            + (prazotxt || '');
     }
 
     /**
@@ -472,14 +486,40 @@
             a.executado += num(l.executado);
         });
 
+        // Reservado por rubrica: pedidos aprovados ainda não executados
+        const reservadoPorRub = new Map();
+        const hojeRub = hojeISO();
+        const exRub = estado.exercicio;
+        (estado.dados.pedidos || []).forEach(p => {
+            if (!PEDIDO_VALE.has(p.status)) return;
+            if (!passaFiltros(p)) return;
+            const per = periodoDeUso(p);
+            if (exRub && !noExercicio(p, per, exRub)) return;
+            if (faixaDoPedido(p, per, hojeRub) !== 'aprovado') return;
+            const r = p.rubrica || p.natureza_despesa || 'sem rubrica';
+            reservadoPorRub.set(r, (reservadoPorRub.get(r) || 0) + num(p.valor));
+        });
+
         const itens = [...porRubrica.entries()].map(([r, a]) => {
-            const p = a.aprovado > 0 ? Math.min(100, Math.round((a.executado / a.aprovado) * 100)) : 0;
+            const res = reservadoPorRub.get(r) || 0;
+            const exec = a.executado;
+            const total = a.aprovado || (exec + res) || 1;
+            const pctExec = Math.min(100, (exec / total) * 100);
+            const pctRes  = Math.min(100 - pctExec, (res / total) * 100);
+            const pctDisp = Math.max(0, 100 - pctExec - pctRes);
+            const ariaLbl = esc(nomeRubrica(r))
+                + ': executado ' + esc(fmtMoeda(exec))
+                + ', reservado ' + esc(fmtMoeda(res))
+                + ', disponível ' + esc(fmtMoeda(Math.max(0, a.aprovado - exec - res)));
+
             return '<div class="orc-rubrica">'
-                 + '<div class="orc-rubrica-nome">' + esc(window.CGT_TABELA.rotulo(r)) + '</div>'
-                 + '<div class="dm-barra dm-barra-larga"><span class="dm-barra-fill dm-'
-                   + (p >= 80 ? 'ok' : p >= 40 ? 'alerta' : 'danger')
-                   + '" style="width:' + p + '%"></span></div>'
-                 + '<div class="orc-rubrica-val">' + esc(fmtMoeda(a.executado))
+                 + '<div class="orc-rubrica-nome">' + esc(nomeRubrica(r)) + '</div>'
+                 + '<div class="orc-rb-barra" role="img" aria-label="' + ariaLbl + '">'
+                 + (pctExec > 0 ? '<span class="orc-rb-seg orc-rb-exec" style="width:' + pctExec.toFixed(2) + '%" title="Executado — ' + esc(fmtMoeda(exec)) + '"></span>' : '')
+                 + (pctRes > 0  ? '<span class="orc-rb-seg orc-rb-res"  style="width:' + pctRes.toFixed(2)  + '%" title="Reservado — ' + esc(fmtMoeda(res))  + '"></span>' : '')
+                 + (pctDisp > 0 ? '<span class="orc-rb-seg orc-rb-disp" style="width:' + pctDisp.toFixed(2) + '%"></span>' : '')
+                 + '</div>'
+                 + '<div class="orc-rubrica-val">' + esc(fmtMoeda(exec))
                    + ' <span>de ' + esc(fmtMoeda(a.aprovado)) + '</span></div>'
                  + '</div>';
         }).join('');
@@ -631,9 +671,9 @@
     const REDE_ENVELOPE = 'Rede — envelope institucional';
     const ehDaRede = (x) => !!x && x.nivel === 'comite_gestor';
     const RUBRICA_NOME = {
-        missoes_trabalho: 'Missões de trabalho',
-        acoes_institucionais: 'Ações institucionais',
-        manutencao_projetos: 'Manutenção de projetos',
+        missoes_trabalho: 'Missões de Trabalho',
+        acoes_institucionais: 'Ações Institucionais',
+        manutencao_projetos: 'Manutenção de Projetos',
         bolsas: 'Bolsas',
     };
     const nomeRubrica = (r) => RUBRICA_NOME[String(r || '')]
@@ -813,7 +853,7 @@
         // leitor a somaria as instituicoes sem perceber.
         const temRede = linhas.some(a => a.ies === REDE_ENVELOPE);
         const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
-            + '<h3>Execução por IFES' + (temRede ? ' e pela rede' : '') + '</h3>'
+            + '<h3>Execução por Instituição (IFES/IES)' + (temRede ? ' e pela rede' : '') + '</h3>'
             + (linhas.length ? '<span class="tb-contagem">' + linhas.length + '</span>' : '')
             + '</div></div>';
 
@@ -997,6 +1037,25 @@
         return s.plataforma || s.papel === 'comite_administrativo' || s.papel === 'comite_gestor';
     }
 
+    const LABEL_RUBRICA_DISPLAY = {
+        missoes: 'Missões de Trabalho',
+        missoes_trabalho: 'Missões de Trabalho',
+        bolsas: 'Bolsas',
+        bolsa: 'Bolsas',
+        custeio: 'Manutenção de Projetos',
+        manutencao_projetos: 'Manutenção de Projetos',
+        manutencao: 'Manutenção de Projetos',
+        acoes_institucionais: 'Ações Institucionais',
+        passagens: 'Passagens',
+        diarias: 'Diárias',
+        outras: 'Outras',
+    };
+    function badgeRubrica(raw) {
+        const key = String(raw || '').toLowerCase().replace(/[\s-]+/g, '_');
+        const label = LABEL_RUBRICA_DISPLAY[key] || nomeRubrica(raw) || (raw ? esc(raw) : 'Outras');
+        return '<span class="tb-badge tb-neutro orc-badge-rubrica">' + esc(label) + '</span>';
+    }
+
     function renderCentralPedidos() {
         const hostAguardando = document.getElementById('orc-ped-aguardando-conteudo');
         const hostHistorico = document.getElementById('orc-ped-historico-conteudo');
@@ -1042,7 +1101,7 @@
                 return '<tr>'
                     + '<td><strong style="color: #1d4ed8;">' + esc(codigo) + '</strong></td>'
                     + '<td><div><strong>' + esc(solicitante) + '</strong><br><span style="font-size: 11.5px; color: #64748b;">' + esc(ies) + (p.projeto_nome ? ' · ' + esc(p.projeto_nome) : '') + '</span></div></td>'
-                    + '<td><div>' + esc(itemTxt) + '<br><span class="tb-badge tb-neutro" style="font-size: 10.5px;">' + esc(p.rubrica || 'outras') + '</span></div></td>'
+                    + '<td><div>' + esc(itemTxt) + '<br>' + badgeRubrica(p.rubrica) + '</div></td>'
                     + '<td style="font-weight: 700; white-space: nowrap; color: #059669;">' + esc(valorFmt) + '</td>'
                     + '<td style="font-size: 12px; color: #475569; max-width: 250px;">' + esc(p.justificativa || p.destino || '—') + '</td>'
                     + '<td style="text-align: right;">' + acoes + '</td>'
@@ -1104,7 +1163,7 @@
                     + '<td><strong style="color: #334155;">' + esc(codigo) + '</strong></td>'
                     + '<td>' + esc(dataCriacao) + '</td>'
                     + '<td><div><strong>' + esc(solicitante) + '</strong><br><span style="font-size: 11.5px; color: #64748b;">' + esc(ies) + '</span></div></td>'
-                    + '<td><div>' + esc(itemTxt) + '<br><span class="tb-badge tb-neutro" style="font-size: 10.5px;">' + esc(p.rubrica || 'outras') + '</span></div></td>'
+                    + '<td><div>' + esc(itemTxt) + '<br>' + badgeRubrica(p.rubrica) + '</div></td>'
                     + '<td style="font-weight: 700; white-space: nowrap;">' + esc(valorFmt) + '</td>'
                     + '<td>' + badgeDeStatus(p.status) + '</td>'
                     + '<td style="text-align: right;">'
