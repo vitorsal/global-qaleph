@@ -35,6 +35,8 @@
   // conforme SCHEMA.md — não é derivado do rótulo, para o rótulo poder mudar
   // sem renomear campo no banco.
   const CAMPOS = [
+    { chave: 'tema', label: 'Tema Estratégico', tipo: 'texto', obrigatorio: true },
+    { chave: 'plano_acao', label: 'Plano de Ação', tipo: 'texto', obrigatorio: true },
     // A rubrica mostrava o nome do campo no banco — `missoes_trabalho` — e o
     // que se podia pedir dentro dela não estava em lugar nenhum. Quem pedia
     // descobria o que é financiável tentando: pedia, tinha o pedido devolvido,
@@ -42,11 +44,21 @@
     { chave: 'rubrica', label: 'Rubrica', tipo: 'select', obrigatorio: true,
       opcoes: Object.keys(window.CGT_PEDIDO_RUBRICAS || {}),
       rotulos: window.CGT_PEDIDO_RUBRICAS || {} },
-    { chave: 'item', label: 'O que está pedindo', tipo: 'select', obrigatorio: true,
+    // Campos específicos de Missões de Trabalho
+    { chave: 'nome_viajante', label: 'Nome do Viajante', tipo: 'texto', obrigatorio: false },
+    { chave: 'pais_destino', label: 'País de Destino', tipo: 'texto', obrigatorio: false },
+    { chave: 'cidade_destino', label: 'Cidade', tipo: 'texto', obrigatorio: false },
+    { chave: 'data_ida', label: 'Data de Ida', tipo: 'data', obrigatorio: false },
+    { chave: 'data_volta', label: 'Data de Volta', tipo: 'data', obrigatorio: false },
+    { chave: 'passagem_valor', label: 'Passagem Aérea', tipo: 'moeda', obrigatorio: false },
+    { chave: 'diarias_total', label: 'Total de Diárias', tipo: 'moeda', obrigatorio: false },
+    { chave: 'seguro_saude', label: 'Seguro Saúde', tipo: 'moeda', obrigatorio: false },
+    // Campos específicos de Manutenção de Projetos
+    { chave: 'item', label: 'Categoria de Custeio', tipo: 'select', obrigatorio: false,
       opcoes: [], dependeDe: 'rubrica' },
     { chave: 'ano', label: 'Ano de execução', tipo: 'select', obrigatorio: true, opcoes: [] },
-    { chave: 'valor', label: 'Valor', tipo: 'moeda', obrigatorio: true },
-    { chave: 'descricao', label: 'Descrição', tipo: 'textarea', obrigatorio: true },
+    { chave: 'valor', label: 'Valor Total Solicitado', tipo: 'moeda', obrigatorio: true },
+    { chave: 'descricao', label: 'Descrição Específica do Item / Serviço', tipo: 'textarea', obrigatorio: true },
     // O beneficiário era um campo de texto: o nome viajava como string dentro
     // do pedido e a coleção `beneficiarios` não recebia nada. Como esta tela é
     // a única porta de entrada da pessoa no sistema, a coleção ficava sem porta
@@ -1180,83 +1192,232 @@
     // Painel esquerdo: a regra do item, reescrita a cada escolha.
     const L = '<div id="pn-guia">' + guiaHTML('', null) + '</div>';
 
-    // O que o vínculo já decidiu aparece, mas como fato, não como campo.
-    // O projeto entra pelo NOME. `sessao.projeto_id` é o id do documento no
-    // Firestore — vinte caracteres gerados pelo banco —, e era ele que
-    // aparecia aqui: um campo rotulado "Projeto" com uma sequência que não
-    // quer dizer nada para quem coordena o projeto. Quem resolve o nome é a
-    // tela que abre o modal, que já lê a coleção `projetos`.
-    //
-    // Sem o nome, o id fica: é o caso em que o cadastro do projeto sumiu, e
-    // dizer "—" ali afirmaria que o pedido não tem projeto, quando tem.
-    const projeto = ctx.projeto_nome || ctx.sessao.projeto_id || '';
-    // O Comite Gestor nao tem tema nem projeto, e isso nao e' falta de
-    // cadastro: o envelope dele e' a REDE. Mostrar "Tema —" e "Projeto —"
-    // debaixo da frase "tema e projeto vem do seu vinculo" afirmava um vinculo
-    // que ele nao tem, e parecia ficha pela metade.
-    const daRede = (ctx.sessao.papel === 'comite_gestor');
+    const anoAtual = new Date().getFullYear();
+    const anosOpts = anos.length
+      ? anos.map(a => '<option value="' + esc(String(a)) + '"' + (String(a) === String(anoAtual) ? ' selected' : '') + '>' + esc(String(a)) + '</option>').join('')
+      : '<option value="' + anoAtual + '" selected>' + anoAtual + '</option>';
     const fixos = ''
-      + '<div class="pn-fixos">'
+      + '<div class="pn-fixos pn-perfil-novo">'
+        + '<div><dt>Solicitante</dt><dd>' + esc(ctx.sessao.nome || ctx.sessao.uid || '—') + '</dd></div>'
         + '<div><dt>Instituição</dt><dd>' + esc(ctx.sessao.ies_origem || '—') + '</dd></div>'
-        + (daRede
-           ? '<div><dt>Envelope</dt><dd>Rede — ações institucionais</dd></div>'
-           : '<div><dt>Tema</dt><dd>' + esc(ctx.sessao.tema_id || '—') + '</dd></div>'
-             + '<div><dt>Projeto</dt><dd'
-               + (ctx.sessao.projeto_id ? ' title="' + esc(ctx.sessao.projeto_id) + '"' : '')
-               + '>' + esc(projeto || '—') + '</dd></div>')
+        + '<div class="pn-fixos-exercicio"><dt>Exercício</dt><dd>'
+            + '<select id="pn-ano" class="pn-ano-select" aria-label="Exercício">' + anosOpts + '</select>'
+        + '</dd></div>'
       + '</div>';
 
+    // Campos separados por seção no painel direito
+    const fRubrica = campos.find(c => c.chave === 'rubrica');
+    const fItem    = campos.find(c => c.chave === 'item');
+    const fDesc    = campos.find(c => c.chave === 'descricao');
+    const fValor   = campos.find(c => c.chave === 'valor');
+    const fTema    = campos.find(c => c.chave === 'tema');
+    const fPlano   = campos.find(c => c.chave === 'plano_acao');
+    const MISSAO_CHAVES = ['nome_viajante','pais_destino','cidade_destino','data_ida','data_volta','passagem_valor','diarias_total','seguro_saude'];
+    const BENEF_CHAVES  = ['beneficiario','beneficiario_email','beneficiario_vinculo'];
+    const fMissao  = campos.filter(c => MISSAO_CHAVES.includes(c.chave));
+    const fBenef   = campos.filter(c => BENEF_CHAVES.includes(c.chave));
+    const fOthers  = campos.filter(c => !['rubrica','item','ano','valor','descricao','tema','plano_acao',...MISSAO_CHAVES,...BENEF_CHAVES].includes(c.chave));
+
+    const sec = (num, titulo, corpo) =>
+        '<div class="pn-sec">'
+        + '<div class="pn-sec-label"><span class="pn-sec-num">' + num + '</span>' + titulo + '</div>'
+        + '<div class="pn-sec-corpo">' + corpo + '</div>'
+        + '</div>';
+
+    const campo = (id, label, tipo, placeholder, opcoes, obrigatorio) => {
+      const req = obrigatorio ? ' <span class="pdc-req">*</span>' : '';
+      const cls = 'srv-form-input' + (tipo === 'textarea' ? ' srv-form-textarea' : '');
+      let inp;
+      if (tipo === 'select') {
+        inp = '<select class="' + cls + '" id="' + id + '">'
+            + '<option value="">Selecione a categoria…</option>'
+            + (opcoes || []).map(o => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join('')
+            + '</select>';
+      } else if (tipo === 'textarea') {
+        inp = '<textarea class="' + cls + '" id="' + id + '" placeholder="' + esc(placeholder || '') + '"></textarea>';
+      } else {
+        inp = '<input type="' + (tipo === 'data' ? 'date' : tipo === 'moeda' ? 'text' : 'text') + '" class="' + cls + '" id="' + id + '"'
+            + (placeholder ? ' placeholder="' + esc(placeholder) + '"' : '')
+            + '>';
+      }
+      return '<div class="srv-form-group">'
+           + '<label class="srv-form-label" for="' + id + '">' + esc(label) + req + '</label>'
+           + inp
+           + '</div>';
+    };
+
+    const RUB_DESC = {
+      missoes_trabalho:    'Viagens, passagens e diárias no exterior',
+      manutencao_projetos: 'Custeio, serviços e material de consumo',
+      bolsas:              'Indicação e acompanhamento de bolsistas',
+      acoes_institucionais:'Eventos, workshops e ações da rede',
+    };
+
+    // Radio cards de rubrica + select oculto (JS lê o select)
+    // Bolsas e ações institucionais não aparecem neste formulário.
+    const rubOpcoes = ((fRubrica && fRubrica.opcoes) || [])
+      .filter(o => o !== 'bolsas' && o !== 'acoes_institucionais');
+    const rubRotulos = (fRubrica && fRubrica.rotulos) || {};
+    const rubricaBloco = '<div class="srv-form-group pn-rub-grupo">'
+      + '<select id="pn-rubrica" hidden' + (fRubrica && fRubrica.obrigatorio ? ' required' : '') + '>'
+          + '<option value="">Selecione…</option>'
+          + rubOpcoes.map(o => '<option value="' + esc(o) + '">' + esc(rubRotulos[o] || o) + '</option>').join('')
+      + '</select>'
+      + '<div class="pn-rub-cards" role="radiogroup">'
+          + rubOpcoes.map(o =>
+              '<label class="pn-rub-card">'
+              + '<input type="radio" class="pn-rub-radio" name="pn-rub-radio" value="' + esc(o) + '" aria-label="' + esc(rubRotulos[o] || o) + '">'
+              + '<div class="pn-rub-card-body">'
+                  + '<div class="pn-rub-text">'
+                      + '<div class="pn-rub-name">' + esc(rubRotulos[o] || o) + '</div>'
+                      + (RUB_DESC[o] ? '<div class="pn-rub-desc">' + esc(RUB_DESC[o]) + '</div>' : '')
+                  + '</div>'
+                  + '<div class="pn-rub-dot" aria-hidden="true"></div>'
+              + '</div>'
+              + '</label>'
+          ).join('')
+      + '</div>'
+    + '</div>';
+
+    // Bloco condicional: Missões de Trabalho
+    const blocoMissao = '<div id="pn-bloco-missao" hidden>'
+      + campo('pn-nome_viajante', 'Nome do Viajante', 'texto', 'Nome completo do viajante', null, true)
+      + '<div class="pn-par">'
+          + campo('pn-pais_destino', 'País de Destino', 'texto', 'Ex: Portugal, Alemanha…', null, true)
+          + campo('pn-cidade_destino', 'Cidade', 'texto', 'Cidade de destino', null, true)
+      + '</div>'
+      + '<div class="pn-par">'
+          + campo('pn-data_ida', 'Data de Ida', 'data', '', null, true)
+          + campo('pn-data_volta', 'Data de Volta', 'data', '', null, true)
+      + '</div>'
+      + '<div class="pn-par">'
+          + campo('pn-passagem_valor', 'Passagem Aérea (R$)', 'moeda', 'R$ 0,00', null, false)
+          + campo('pn-diarias_total', 'Total de Diárias (R$)', 'moeda', 'R$ 0,00', null, false)
+          + campo('pn-seguro_saude', 'Seguro Saúde (R$)', 'moeda', 'R$', null, false)
+      + '</div>'
+      + '<div id="pn-calculo" hidden></div>'
+    + '</div>';
+
+    // Bloco condicional: Manutenção de Projetos
+    const blocoManutencao = '<div id="pn-bloco-manutencao" hidden>'
+      + '<div class="srv-form-group">'
+          + '<label class="srv-form-label" for="pn-item">Categoria de Custeio <span class="pdc-req">*</span></label>'
+          + '<select class="srv-form-input" id="pn-item"><option value="">Selecione a categoria…</option></select>'
+      + '</div>'
+      + campo('pn-descricao', 'Descrição Específica do Item / Serviço', 'textarea', 'Descreva o item, serviço ou evento…', null, true)
+      + campo('pn-valor', 'Valor Total Solicitado', 'moeda', 'R$ 0,00', null, true)
+    + '</div>';
+
+    // Seção 1: Tema e Plano de Ação — selects com dados cadastrados
+    const temasOpts = (ctx.temas || [])
+      .map(t => '<option value="' + esc(t.nome || t.id) + '">' + esc(t.titulo || t.nome || t.id) + '</option>')
+      .join('');
+    const corpoS1 = '<div class="srv-form-group">'
+        + '<label class="srv-form-label" for="pn-tema">Tema Estratégico <span class="pdc-req">*</span></label>'
+        + '<select class="srv-form-input" id="pn-tema" required>'
+            + '<option value="">Selecione o tema…</option>'
+            + temasOpts
+        + '</select>'
+      + '</div>'
+      + '<div class="srv-form-group">'
+        + '<label class="srv-form-label" for="pn-plano_acao">Plano de Ação <span class="pdc-req">*</span></label>'
+        + '<select class="srv-form-input" id="pn-plano_acao" required>'
+            + '<option value="">Selecione primeiro o tema…</option>'
+        + '</select>'
+      + '</div>';
+
+    // Seção 2: Rubrica + campos condicionais
+    const corpoS2 = rubricaBloco + blocoMissao + blocoManutencao;
+
+    // Seção 3: Documentos condicionais por rubrica
+    const uploadInput = (idx, nome, obrigatorio) => {
+      const ja  = (ctx.anexos || []).find(a => a && (a.label || '') === nome && a.status !== 'rejeitado');
+      const rej = (ctx.anexos || []).find(a => a && (a.label || '') === nome && a.status === 'rejeitado');
+      const rot = '<label class="srv-form-label">' + esc(nome)
+        + (obrigatorio ? ' <span class="pdc-req">*</span>' : '') + '</label>';
+      const inp = '<input type="file" class="srv-form-input pn-arquivo"'
+        + ' id="pn-doc-' + idx + '" data-nome="' + esc(nome) + '"'
+        + (obrigatorio && !ja ? ' data-obrigatorio="1"' : '')
+        + (ja ? ' hidden' : '') + ' accept="application/pdf,image/*">';
+      if (ja) {
+        const ok = ja.status === 'aprovado';
+        return '<div class="srv-form-group pn-doc-feito">' + rot
+          + '<p class="pn-doc-ja"><i class="fi ' + (ok ? 'fi-rr-check' : 'fi-rr-hourglass-end') + ' pn-doc-ic" aria-hidden="true"></i>'
+          + '<span class="pn-doc-arq">' + esc(ja.nome_original || ja.name || 'arquivo enviado') + '</span>'
+          + '<span class="pn-doc-sit">' + (ok ? 'aprovado pelo comitê' : 'entregue, em análise') + '</span>'
+          + '<button type="button" class="pn-doc-trocar" data-trocar="pn-doc-' + idx + '">Substituir</button>'
+          + '</p>' + inp + '</div>';
+      }
+      if (rej) {
+        return '<div class="srv-form-group pn-doc-recusado">' + rot
+          + '<p class="pn-doc-ja pn-doc-ja--recusa"><i class="fi fi-rr-cross-circle pn-doc-ic" aria-hidden="true"></i>'
+          + '<span class="pn-doc-arq">' + esc(rej.nome_original || rej.name || 'arquivo') + '</span>'
+          + '<span class="pn-doc-sit">recusado' + (rej.justificativaRejeicao ? ': ' + esc(rej.justificativaRejeicao) : '') + ' — envie outro</span>'
+          + '</p>' + inp + '</div>';
+      }
+      return '<div class="srv-form-group">' + rot + inp + '</div>';
+    };
+
+    const docsMissao = [
+      { nome: 'Plano de Trabalho da Missão (PDF)',               obrigatorio: true  },
+      { nome: 'Cotação / Orçamento de Passagem Aérea (PDF)',     obrigatorio: true  },
+      { nome: 'Carta de Convite ou Aceite da IES no Exterior (PDF)', obrigatorio: false },
+    ];
+    const docsManutencao = [
+      { nome: 'Cotações / Propostas Comerciais (PDF)',           obrigatorio: true  },
+      { nome: 'Termo de Referência ou Justificativa Técnica (PDF)', obrigatorio: true  },
+    ];
+
+    const corpo2 = '<div id="pn-anexos">'
+      + '<div id="pn-docs-missao" hidden>'
+          + docsMissao.map((d, i) => uploadInput(i, d.nome, d.obrigatorio)).join('')
+      + '</div>'
+      + '<div id="pn-docs-manutencao" hidden>'
+          + docsManutencao.map((d, i) => uploadInput(docsMissao.length + i, d.nome, d.obrigatorio)).join('')
+      + '</div>'
+      + '<p class="pn-docs-aviso" id="pn-docs-aviso">Escolha a rubrica para ver os documentos exigidos.</p>'
+    + '</div>';
+
+    // Seção 4: Justificativa + outros campos
+    const corpo3 = fOthers.map(c => campoHTML(c)).join('');
+    const corpo5 = fBenef.map(c => campoHTML(c)).join('');
+
     return ''
-      + '<div class="srv-modal-header">'
-        + '<h3>Pedido de gasto — ' + esc((ctx.rede && ctx.rede.sigla) || REDE || '') + '</h3>'
-        + '<div class="srv-modal-actions">'
-          // Mesmas classes do cabecalho da vitrine: `dash-btn-cancelar` para os
-          // dois secundarios e `dash-btn-nova` para a acao principal. Sao as
-          // unicas duas que a folha define — inventar `dash-btn-salvar` dava
-          // botao sem estilo nenhum.
-          + '<button type="button" class="dash-btn-cancelar" id="pn-cancelar">Cancelar</button>'
-          // "Salvar rascunho" some quando o pedido JÁ TEM código.
-          //
-          // Não é enfeite: o botão grava `status: 'rascunho'`, e a regra
-          // aceita isso vindo de um pedido devolvido. Um clique rebaixaria
-          // `P00000007` a rascunho — e rascunho some da lista de todo mundo
-          // menos do autor, não dispara aviso nenhum, e a própria regra passa
-          // a permitir que o autor o APAGUE, com os anexos junto. O pedido
-          // sumiria da fila do Comitê sem que ninguém soubesse.
-          //
-          // Quem está corrigindo um pedido devolvido tem duas saídas honestas:
-          // enviar, ou cancelar e voltar depois.
-          + (temCodigo(ctx && ctx.id) ? ''
-             : '<button type="button" class="dash-btn-cancelar pn-btn-rascunho" id="pn-rascunho">'
-               + '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar rascunho</button>')
-          + '<button type="button" class="dash-btn-nova" id="pn-enviar">'
-            + '<i class="fi fi-rr-paper-plane" aria-hidden="true"></i> '
-            + (ctx && ctx.statusAnterior === 'devolvido'
-               ? 'Reenviar para análise' : 'Enviar pedido') + '</button>'
-        + '</div>'
-        + '<button type="button" class="srv-modal-close" id="pn-fechar" title="Fechar" aria-label="Fechar">'
-          + '<i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
+      + '<div class="srv-modal-header pn-header-novo">'
+          + '<div class="pn-header-esq">'
+              + '<div class="pn-header-icon" aria-hidden="true">'
+                  + '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+                  + '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>'
+                  + '</svg>'
+              + '</div>'
+              + '<h3>Solicitação de Custeio (Missões e Manutenção)</h3>'
+          + '</div>'
+          + '<div class="srv-modal-actions">'
+              + '<button type="button" class="dash-btn-cancelar" id="pn-cancelar">Cancelar</button>'
+              + (temCodigo(ctx && ctx.id) ? ''
+                 : '<button type="button" class="dash-btn-cancelar pn-btn-rascunho" id="pn-rascunho">'
+                   + '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar rascunho</button>')
+              + '<button type="button" class="dash-btn-nova" id="pn-enviar">'
+              + '<i class="fi fi-rr-paper-plane" aria-hidden="true"></i> '
+              + (ctx && ctx.statusAnterior === 'devolvido' ? 'Reenviar para análise' : 'Enviar pedido')
+              + '</button>'
+          + '</div>'
+          + '<button type="button" class="srv-modal-close" id="pn-fechar" title="Fechar" aria-label="Fechar">'
+              + '<i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
       + '</div>'
       + '<div class="srv-modal-body">'
-        + '<div class="srv-panel-left">' + L + '</div>'
-        + '<div class="srv-panel-right"><div class="srv-panel-right-inner">'
-          + fixos
-          + '<form id="pn-form">'
-            // A conta entra logo depois do item, e antes do Valor: é ela que
-            // preenche o Valor, e um campo que se preenche sozinho precisa
-            // vir DEPOIS do que o preenche para a pessoa ver acontecer.
-            // O bloco já nasce dizendo o que falta. Vazio, ele era um buraco
-            // entre o item e o Valor, e não havia como adivinhar que ali
-            // apareceria alguma coisa depois de escolher o item.
-            + campos.map(c => campoHTML(c)
-                + (c.chave === 'item'
-                    ? '<div id="pn-calculo">' + calculoHTML(null) + '</div>'
-                    : '')).join('')
-            + '<h4 class="pn-secao">Documentos</h4>'
-            + '<div id="pn-anexos">' + documentosHTML(null, ctx.anexos) + '</div>'
-          + '</form>'
-          + '<p class="pn-status" id="pn-status" role="status"></p>'
-        + '</div></div>'
+          + '<div class="srv-panel-left">' + L + '</div>'
+          + '<div class="srv-panel-right"><div class="srv-panel-right-inner">'
+              + fixos
+              + '<form id="pn-form">'
+                  + sec(1, 'Escolha o Tema e o Plano de Ação', corpoS1)
+                  + sec(2, 'Escolha entre Missões ou Manutenção', corpoS2)
+                  + sec(3, 'Documentação e Comprovantes', corpo2)
+                  + sec(4, 'Justificativa', corpo3)
+                  + '<div id="pn-sec-beneficiario" hidden>' + sec(5, 'Beneficiário', corpo5) + '</div>'
+              + '</form>'
+              + '<p class="pn-status" id="pn-status" role="status"></p>'
+          + '</div></div>'
       + '</div>';
   }
 
@@ -1877,8 +2038,8 @@
       const guia = modal.querySelector('#pn-guia');
       if (guia) guia.innerHTML = guiaHTML(rub.value, i, escondidosEm(rub.value),
                                           procedimentosDe(rub.value), donoDosEscondidos());
-      const anexos = modal.querySelector('#pn-anexos');
-      if (anexos) anexos.innerHTML = documentosHTML(i, ctx.anexos);
+      // Os uploads são condicionais por rubrica (pn-docs-missao / pn-docs-manutencao)
+      // e não dependem do item — não sobrescrever aqui.
       const calc = modal.querySelector('#pn-calculo');
       if (calc) {
         calc.innerHTML = calculoHTML(i);
@@ -2387,7 +2548,7 @@
 
     const modal = document.createElement('div');
     modal.id = 'pn-modal';
-    modal.className = 'srv-modal open';
+    modal.className = 'srv-modal open gaia-form-modal';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-label', 'Fazer pedido');
@@ -2412,6 +2573,12 @@
       REF.estados = es || [];
     }
 
+    // Carrega temas e planos cadastrados para os selects da seção 1.
+    const [temasDocs, planosDocs] = await Promise.all([
+      window.CGT.carregar('temas').catch(() => []),
+      window.CGT.carregar('planos').catch(() => []),
+    ]);
+
     // Continuando um rascunho, o id vem dele: `gravar` grava com
     // `{ merge: true }` sobre `ctx.id`, então o mesmo documento é atualizado
     // em vez de nascer um segundo pedido a cada "Salvar rascunho".
@@ -2419,6 +2586,8 @@
     const ctx = { sessao, rede: o.rede || null, sdk: null,
                   id: rascunho ? rascunho.id : null,
                   anexos: (rascunho && rascunho.attachments) || [],
+                  temas: temasDocs || [],
+                  planos: planosDocs || [],
                   // A trilha e o estado de onde ele veio. `gravar` precisa dos
                   // dois: da trilha para acrescentar em vez de substituir, e do
                   // estado para saber se isto é um envio ou um REENVIO — e um
@@ -2462,6 +2631,75 @@
     }
 
     ligarRubrica(modal, ctx);
+
+    // Sincroniza radio cards visuais ↔ select#pn-rubrica que o JS usa.
+    // Radio → select: propaga change para ligarRubrica ouvir.
+    // Select → radio: restaura estado visual ao preencher um rascunho.
+    (function() {
+      const sel    = modal.querySelector('#pn-rubrica');
+      const bMiss  = modal.querySelector('#pn-bloco-missao');
+      const bManu  = modal.querySelector('#pn-bloco-manutencao');
+      const dMiss  = modal.querySelector('#pn-docs-missao');
+      const dManu  = modal.querySelector('#pn-docs-manutencao');
+      const dAviso = modal.querySelector('#pn-docs-aviso');
+      const sBenef = modal.querySelector('#pn-sec-beneficiario');
+      if (!sel) return;
+
+      function atualizarBlocos(val) {
+        const eMissao = val === 'missoes_trabalho';
+        const eManut  = val === 'manutencao_projetos';
+        if (bMiss)  bMiss.hidden  = !eMissao;
+        if (bManu)  bManu.hidden  = !eManut;
+        if (dMiss)  dMiss.hidden  = !eMissao;
+        if (dManu)  dManu.hidden  = !eManut;
+        if (dAviso) dAviso.hidden = !!(eMissao || eManut);
+        if (sBenef) sBenef.hidden = !eMissao;
+      }
+
+      modal.querySelectorAll('.pn-rub-radio').forEach(function(r) {
+        r.addEventListener('change', function() {
+          sel.value = r.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          atualizarBlocos(r.value);
+        });
+      });
+      sel.addEventListener('change', function() {
+        modal.querySelectorAll('.pn-rub-radio').forEach(function(r) {
+          r.checked = (r.value === sel.value);
+        });
+        atualizarBlocos(sel.value);
+      });
+    })();
+
+    // Filtro Tema → Plano de Ação: ao trocar o tema, recarrega as opções de plano.
+    (function() {
+      const selTema  = modal.querySelector('#pn-tema');
+      const selPlano = modal.querySelector('#pn-plano_acao');
+      if (!selTema || !selPlano) return;
+      const todosPlanos = ctx.planos || [];
+
+      function popularPlanos(temaNome) {
+        const filtrados = temaNome
+          ? todosPlanos.filter(function(p) { return p.tema === temaNome; })
+          : [];
+        selPlano.innerHTML = filtrados.length
+          ? '<option value="">Selecione o plano…</option>'
+            + filtrados.map(function(p) {
+                return '<option value="' + esc(p.id || p.nome || '') + '">'
+                  + esc(p.titulo || p.nome || p.id || '') + '</option>';
+              }).join('')
+          : '<option value="">Selecione primeiro o tema…</option>';
+      }
+
+      selTema.addEventListener('change', function() {
+        popularPlanos(selTema.value);
+        selPlano.value = '';
+      });
+
+      // Restaura ao abrir rascunho (preencher() atualiza o select antes disso).
+      if (selTema.value) popularPlanos(selTema.value);
+    })();
+
 
     if (rascunho) {
       const cab = modal.querySelector('.srv-modal-header h3');

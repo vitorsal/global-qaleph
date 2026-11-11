@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="/assets/css/relatorios.css">
     <link rel="stylesheet" href="/assets/css/telas.css">
     <link rel="stylesheet" href="/assets/css/capes-pedidos.css">
+    <link rel="stylesheet" href="/assets/css/style-coordenador.css">
+    <link rel="stylesheet" href="/assets/css/pedido-novo-redesign.css">
     <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=14">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
@@ -32,11 +34,90 @@
     <script defer src="/assets/js/pedido-catalogo.js"></script>
     <script defer src="/assets/js/pedido-tabelas.js"></script>
     <script defer src="/assets/js/pedido-novo.js"></script>
+    <script defer src="/assets/js/bolsa-novo.js"></script>
     <script defer src="/assets/js/suporte.js"></script>
+    <style>
+        /* ── Abas injetadas no .navbar-left do topbar ── */
+        .orc-topbar-tabs {
+            display: flex;
+            align-items: stretch;
+            height: 48px; /* igual ao --cg-topbar-height */
+            gap: 0;
+            margin-left: 6px;
+        }
+        .orc-topbar-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 13px;
+            border: none;
+            background: none;
+            font-family: var(--font-main);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--color-text-muted, #94a3b8);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+            transition: color 150ms, border-color 150ms;
+        }
+        .orc-topbar-tab:hover {
+            color: var(--color-text, #e2e8f0);
+        }
+        .orc-topbar-tab.active {
+            color: var(--color-text, #f1f5f9);
+            font-weight: 600;
+            border-bottom-color: var(--color-primary, #1B6B3A);
+        }
+        .orc-topbar-tab-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 5px;
+            background: var(--color-primary, #1B6B3A);
+            color: #fff;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .orc-topbar-tab:not(.active) .orc-topbar-tab-badge {
+            background: var(--color-surface, #334155);
+            color: var(--color-text-muted, #94a3b8);
+        }
+        /* Variante primária (verde) para o botão de custeio no topbar */
+        .orc-btn-primario.dm-btn-cadastrar-topbar,
+        .orc-btn-primario.tb-btn {
+            background: var(--color-primary, #1B6B3A);
+            color: #fff;
+            border-color: var(--color-primary, #1B6B3A);
+        }
+        .orc-btn-primario.dm-btn-cadastrar-topbar:hover,
+        .orc-btn-primario.tb-btn:hover {
+            background: #145430;
+            border-color: #145430;
+            color: #fff;
+        }
+        html.darkmode .orc-btn-primario.dm-btn-cadastrar-topbar,
+        html.darkmode .orc-btn-primario.tb-btn {
+            background: #1B6B3A;
+            color: #fff;
+            border-color: #1B6B3A;
+        }
+        /* Tab panes direto no main (sem card wrapper) */
+        .orc-tab-pane {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+    </style>
 </head>
 <body>
 <main id="conteudo" class="tl-main cg-main-amplo">
-    <!-- Barra de Filtros por Exercício/Ano e Rubrica -->
+
+    <!-- Barra de Filtros Retrátil (Exercício, Rubrica, Fonte) -->
     <div class="tl-header-row orc-filtros-bar cg-filtros-retravel" id="orc-filtros-bar" aria-hidden="true">
         <div class="tl-filtros">
             <!-- Filtro por fonte de recursos para segregação de regras e tetos -->
@@ -54,90 +135,76 @@
         </div>
     </div>
 
-    <!-- Navegação Central por Abas (Tabs) -->
-    <div class="ioc-tabs-card orc-tabs-container">
-        <div class="ioc-tabs-header">
-            <div class="ioc-tabs-nav" id="orc-tabs-nav" role="tablist">
-                <button type="button" class="ioc-tab-btn active" id="orc-tab-btn-0" role="tab" aria-selected="true" data-tab="0">
-                    Aba 1: Painel Executivo & Rubricas
-                </button>
-                <button type="button" class="ioc-tab-btn" id="orc-tab-btn-1" role="tab" aria-selected="false" data-tab="1">
-                    Aba 2: Central de Pedidos & Validações
-                    <span class="ioc-tab-count" id="orc-tab-count-pedidos">0</span>
-                </button>
+    <!-- Aba 1: Rubricas -->
+    <div class="orc-tab-pane" id="orc-tab-pane-0" role="tabpanel">
+        <!-- Resumo financeiro do exercício: teto aprovado, reservado e executado -->
+        <section class="tl-secao tl-card orc-razao" id="orc-razao" aria-labelledby="orc-rz-tit">
+            <p class="sr-only" id="orc-rz-sr" role="status" aria-live="polite"></p>
+
+            <div class="orc-rz-topo">
+                <h2 class="orc-rz-tit" id="orc-rz-tit">Teto aprovado</h2>
+                <span class="orc-rz-recorte" id="orc-rz-recorte"></span>
+                <b class="orc-rz-teto" id="orc-rz-teto"></b>
             </div>
-        </div>
 
-        <!-- Aba 1: Painel Executivo & Rubricas -->
-        <div class="orc-tab-pane" id="orc-tab-pane-0" role="tabpanel">
-            <!-- Resumo financeiro do exercício: teto aprovado (R$ 11.591.167,36), reservado e executado -->
-            <section class="tl-secao tl-card orc-razao" id="orc-razao" aria-labelledby="orc-rz-tit">
-                <p class="sr-only" id="orc-rz-sr" role="status" aria-live="polite"></p>
+            <div class="orc-rz-linhas" id="orc-rz-linhas"></div>
 
-                <div class="orc-rz-topo">
-                    <h2 class="orc-rz-tit" id="orc-rz-tit">Teto aprovado</h2>
-                    <span class="orc-rz-recorte" id="orc-rz-recorte"></span>
-                    <b class="orc-rz-teto" id="orc-rz-teto"></b>
-                </div>
+            <p class="orc-rz-prazo" id="orc-rz-prazo"></p>
+            <div class="orc-rz-vazio" id="orc-rz-vazio"></div>
+        </section>
 
-                <div class="orc-rz-linhas" id="orc-rz-linhas"></div>
+        <div class="tl-aviso" id="orc-aviso" hidden></div>
 
-                <p class="orc-rz-prazo" id="orc-rz-prazo"></p>
-                <div class="orc-rz-vazio" id="orc-rz-vazio"></div>
-            </section>
+        <!-- Distribuição orçamentária por IES (gráfico de execução por IFES) -->
+        <section class="tl-secao tl-card" id="orc-ifes" tabindex="-1"></section>
 
-            <div class="tl-aviso" id="orc-aviso" hidden></div>
+        <!-- Progresso por rubrica (Bolsas, Manutenção de Projetos, Missões de Trabalho) -->
+        <section class="tl-secao tl-card" id="orc-rubricas"></section>
 
-            <!-- Distribuição orçamentária por IES (gráfico de execução por IFES) -->
-            <section class="tl-secao tl-card" id="orc-ifes" tabindex="-1"></section>
-
-            <!-- Progresso por rubrica (Bolsas, Manutenção de Projetos, Missões de Trabalho) -->
-            <section class="tl-secao tl-card" id="orc-rubricas"></section>
-
-            <div id="orc-blocos"></div>
-        </div>
-
-        <!-- Aba 2: Central de Pedidos & Validações -->
-        <div class="orc-tab-pane" id="orc-tab-pane-1" role="tabpanel" style="display: none;">
-            <!-- Bloco Aguardando Aprovação -->
-            <section class="tl-secao tl-card orc-ped-secao" id="orc-ped-aguardando-secao">
-                <div class="tb-cab">
-                    <div class="tb-cab-tit">
-                        <span class="coop-card-tag" style="background:#fef3c7; color:#b45309;"><i class="fi fi-rr-time-forward"></i> Deliberação Pendente</span>
-                        <h3 style="margin: 4px 0 0; font-size: 16px; font-weight: 700;">Aguardando Aprovação</h3>
-                        <p style="margin: 2px 0 0; font-size: 12.5px; color: var(--color-text-mid, #64748b);">Solicitações submetidas que exigem validação e liberação de recursos/cotas</p>
-                    </div>
-                    <div class="tb-cab-acoes">
-                        <span class="tb-contagem" id="orc-ped-aguardando-count">0 pendentes</span>
-                    </div>
-                </div>
-                <div id="orc-ped-aguardando-conteudo" style="margin-top: 14px;"></div>
-            </section>
-
-            <!-- Bloco Histórico de Pedidos Processados -->
-            <section class="tl-secao tl-card orc-ped-secao" id="orc-ped-historico-secao" style="margin-top: 18px;">
-                <div class="tb-cab">
-                    <div class="tb-cab-tit">
-                        <span class="coop-card-tag"><i class="fi fi-rr-list-check"></i> Histórico Consolidado</span>
-                        <h3 style="margin: 4px 0 0; font-size: 16px; font-weight: 700;">Histórico de Pedidos Processados</h3>
-                        <p style="margin: 2px 0 0; font-size: 12.5px; color: var(--color-text-mid, #64748b);">Registro completo de solicitações aprovadas, executadas e arquivadas</p>
-                    </div>
-                    <div class="tb-cab-acoes" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                        <select id="orc-ped-filtro-status" aria-label="Filtrar por status" class="rl-select-sm">
-                            <option value="">Todos os status</option>
-                            <option value="aprovado">Aprovado</option>
-                            <option value="em_execucao">Em execução</option>
-                            <option value="prestacao_pendente">Prestação pendente</option>
-                            <option value="concluido">Concluído</option>
-                            <option value="rejeitado">Rejeitado / Devolvido</option>
-                        </select>
-                        <input type="search" class="tb-busca" id="orc-ped-busca" placeholder="Buscar pedidos…" aria-label="Buscar pedidos">
-                    </div>
-                </div>
-                <div id="orc-ped-historico-conteudo" style="margin-top: 14px;"></div>
-            </section>
-        </div>
+        <div id="orc-blocos"></div>
     </div>
+
+    <!-- Aba 2: Pedidos -->
+    <div class="orc-tab-pane" id="orc-tab-pane-1" role="tabpanel" style="display: none;">
+        <!-- Bloco Aguardando Aprovação -->
+        <section class="tl-secao tl-card orc-ped-secao" id="orc-ped-aguardando-secao">
+            <div class="tb-cab">
+                <div class="tb-cab-tit">
+                    <span class="coop-card-tag" style="background:#fef3c7; color:#b45309;"><i class="fi fi-rr-time-forward"></i> Deliberação Pendente</span>
+                    <h3 style="margin: 4px 0 0; font-size: 16px; font-weight: 700;">Aguardando Aprovação</h3>
+                    <p style="margin: 2px 0 0; font-size: 12.5px; color: var(--color-text-mid, #64748b);">Solicitações submetidas que exigem validação e liberação de recursos/cotas</p>
+                </div>
+                <div class="tb-cab-acoes">
+                    <span class="tb-contagem" id="orc-ped-aguardando-count">0 pendentes</span>
+                </div>
+            </div>
+            <div id="orc-ped-aguardando-conteudo" style="margin-top: 14px;"></div>
+        </section>
+
+        <!-- Bloco Histórico de Pedidos Processados -->
+        <section class="tl-secao tl-card orc-ped-secao" id="orc-ped-historico-secao">
+            <div class="tb-cab">
+                <div class="tb-cab-tit">
+                    <span class="coop-card-tag"><i class="fi fi-rr-list-check"></i> Histórico Consolidado</span>
+                    <h3 style="margin: 4px 0 0; font-size: 16px; font-weight: 700;">Histórico de Pedidos Processados</h3>
+                    <p style="margin: 2px 0 0; font-size: 12.5px; color: var(--color-text-mid, #64748b);">Registro completo de solicitações aprovadas, executadas e arquivadas</p>
+                </div>
+                <div class="tb-cab-acoes" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <select id="orc-ped-filtro-status" aria-label="Filtrar por status" class="rl-select-sm">
+                        <option value="">Todos os status</option>
+                        <option value="aprovado">Aprovado</option>
+                        <option value="em_execucao">Em execução</option>
+                        <option value="prestacao_pendente">Prestação pendente</option>
+                        <option value="concluido">Concluído</option>
+                        <option value="rejeitado">Rejeitado / Devolvido</option>
+                    </select>
+                    <input type="search" class="tb-busca" id="orc-ped-busca" placeholder="Buscar pedidos…" aria-label="Buscar pedidos">
+                </div>
+            </div>
+            <div id="orc-ped-historico-conteudo" style="margin-top: 14px;"></div>
+        </section>
+    </div>
+
 </main>
 
 <!-- Painel lateral de detalhes do pedido -->

@@ -888,6 +888,29 @@
         }
     }
 
+    /**
+     * Injeta as abas de navegação (Rubricas / Pedidos) no .navbar-left do topbar,
+     * logo após o título da página. Roda uma só vez: a segunda chamada é no-op.
+     */
+    function injetarAbas() {
+        if (document.getElementById('orc-tab-btn-0')) return;
+        const navLeft = document.querySelector('.navbar-left');
+        if (!navLeft) return;
+
+        const nav = document.createElement('nav');
+        nav.className = 'orc-topbar-tabs';
+        nav.id = 'orc-tabs-nav';
+        nav.setAttribute('role', 'tablist');
+        nav.innerHTML =
+            '<button type="button" class="orc-topbar-tab active" id="orc-tab-btn-0"'
+            + ' role="tab" aria-selected="true" data-tab="0">Rubricas</button>'
+            + '<button type="button" class="orc-topbar-tab" id="orc-tab-btn-1"'
+            + ' role="tab" aria-selected="false" data-tab="1">'
+            + 'Pedidos <span class="orc-topbar-tab-badge" id="orc-tab-count-pedidos">0</span>'
+            + '</button>';
+        navLeft.appendChild(nav);
+    }
+
     function injetarBotaoToggle() {
         if (document.getElementById('orc-filtros-toggle')) return;
         const topbarAcoes = document.querySelector('.cgt-topbar-acoes');
@@ -1259,7 +1282,10 @@
     }
 
     async function iniciar() {
-        // Abas da página
+        // Injeta abas no topbar e botões em .cgt-topbar-acoes
+        injetarAbas();
+
+        // Abas da página (IDs criados por injetarAbas acima)
         const tab0 = document.getElementById('orc-tab-btn-0');
         const tab1 = document.getElementById('orc-tab-btn-1');
         const pane0 = document.getElementById('orc-tab-pane-0');
@@ -1275,40 +1301,59 @@
                 tab1.classList.toggle('active', idx === 1);
                 tab1.setAttribute('aria-selected', idx === 1 ? 'true' : 'false');
             }
-            if (pane0) pane0.style.display = idx === 0 ? 'flex' : 'none';
-            if (pane1) pane1.style.display = idx === 1 ? 'flex' : 'none';
+            if (pane0) pane0.style.display = idx === 0 ? '' : 'none';
+            if (pane1) pane1.style.display = idx === 1 ? '' : 'none';
             if (idx === 1) renderCentralPedidos();
         }
 
         if (tab0) tab0.addEventListener('click', () => alternarAba(0));
         if (tab1) tab1.addEventListener('click', () => alternarAba(1));
 
-        // Botão Novo Pedido de Gasto no topo / cabeçalho
+        // Botões de ação no topo / cabeçalho
+        const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
+
         let btnNovo = document.getElementById('btn-novo-pedido');
-        if (!btnNovo) {
-            const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
-            if (acoesTopbar) {
-                btnNovo = document.createElement('button');
-                btnNovo.type = 'button';
-                btnNovo.className = 'tb-btn dm-btn-cadastrar-topbar';
-                btnNovo.id = 'btn-novo-pedido';
-                btnNovo.title = 'Cadastrar nova solicitação de recursos ou cota';
-                btnNovo.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Novo Pedido de Gasto';
-                acoesTopbar.insertBefore(btnNovo, acoesTopbar.firstChild);
-            }
+        if (!btnNovo && acoesTopbar) {
+            btnNovo = document.createElement('button');
+            btnNovo.type      = 'button';
+            btnNovo.className = 'tb-btn dm-btn-cadastrar-topbar orc-btn-primario';
+            btnNovo.id        = 'btn-novo-pedido';
+            btnNovo.title     = 'Cadastrar nova solicitação de custeio (missões ou manutenção)';
+            btnNovo.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Solicitação de Custeio';
+            acoesTopbar.insertBefore(btnNovo, acoesTopbar.firstChild);
         }
         if (btnNovo) {
             btnNovo.addEventListener('click', () => {
                 if (window.CGT_PEDIDO && typeof window.CGT_PEDIDO.abrir === 'function') {
                     window.CGT_PEDIDO.abrir({
                         sessao: estado.sessao,
-                        aoSalvar: async () => {
-                            await recarregar();
-                            alternarAba(1);
-                        }
+                        aoSalvar: async () => { await recarregar(); alternarAba(1); }
                     });
                 } else {
                     alert('Carregando formulário de pedido... Tente novamente em alguns segundos.');
+                }
+            });
+        }
+
+        let btnBolsa = document.getElementById('btn-nova-bolsa');
+        if (!btnBolsa && acoesTopbar) {
+            btnBolsa = document.createElement('button');
+            btnBolsa.type      = 'button';
+            btnBolsa.className = 'tb-btn dm-btn-cadastrar-topbar';
+            btnBolsa.id        = 'btn-nova-bolsa';
+            btnBolsa.title     = 'Indicar bolsista (Brasil ou Exterior)';
+            btnBolsa.innerHTML = '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> Indicação de Bolsa';
+            acoesTopbar.insertBefore(btnBolsa, acoesTopbar.firstChild);
+        }
+        if (btnBolsa) {
+            btnBolsa.addEventListener('click', () => {
+                if (window.CGT_BOLSA && typeof window.CGT_BOLSA.abrir === 'function') {
+                    window.CGT_BOLSA.abrir({
+                        sessao: estado.sessao,
+                        aoSalvar: async () => { await recarregar(); alternarAba(1); }
+                    });
+                } else {
+                    alert('Carregando formulário de bolsa... Tente novamente em alguns segundos.');
                 }
             });
         }
