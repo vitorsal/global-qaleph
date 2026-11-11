@@ -197,6 +197,7 @@ html.darkmode .pa-kpi-mini-badge {
     padding-bottom: 0;
     padding-left: var(--cg-main-pad, 32px);
     padding-right: var(--cg-main-pad, 32px);
+    margin-top: calc(-1 * var(--cg-main-pad-top, 36px));
     margin-left: calc(-1 * var(--cg-main-pad, 32px));
     margin-right: calc(-1 * var(--cg-main-pad, 32px));
     margin-bottom: 24px;

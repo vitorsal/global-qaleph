@@ -710,6 +710,7 @@ html.darkmode .ci-btn-salva:hover {
     padding-bottom: 0 !important;
     padding-left: var(--cg-main-pad, 32px) !important;
     padding-right: var(--cg-main-pad, 32px) !important;
+    margin-top: calc(-1 * var(--cg-main-pad-top, 36px)) !important;
     margin-left: calc(-1 * var(--cg-main-pad, 32px)) !important;
     margin-right: calc(-1 * var(--cg-main-pad, 32px)) !important;
     margin-bottom: 24px !important;
@@ -8965,6 +8966,7 @@ html.darkmode .d6-sintese-veic-row {
     min-height: 40px;
     padding-left: var(--cg-main-pad, 32px) !important;
     padding-right: var(--cg-main-pad, 32px) !important;
+    margin-top: calc(-1 * var(--cg-main-pad-top, 36px)) !important;
     margin-left: calc(-1 * var(--cg-main-pad, 32px)) !important;
     margin-right: calc(-1 * var(--cg-main-pad, 32px)) !important;
     margin-bottom: 24px !important;
