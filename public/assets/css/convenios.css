@@ -547,24 +547,7 @@ html.darkmode .cv-btn-primario:hover { background: rgba(78,201,176,0.20); color:
    Dashboard Gerencial — Cooperação e Visibilidade Internacional
    ============================================================ */
 
-/* Layout da Página de Cooperação: remove container pai flutuante que sobrepõe conteúdo */
-body.coop-body.has-cg-sidebar,
-body.has-cg-sidebar:has(.coop-dashboard-main) {
-    padding-top: 0;
-}
 
-body.coop-body.has-cg-sidebar > .top-navbar,
-body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
-    position: static;
-    width: 100%;
-}
-
-@media (min-width: 901px) {
-    body.coop-body.has-cg-sidebar .cg-nav,
-    body.has-cg-sidebar:has(.coop-dashboard-main) .cg-nav {
-        top: 0;
-    }
-}
 
 .coop-dashboard-main {
     display: flex;

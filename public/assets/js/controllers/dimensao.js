@@ -2635,11 +2635,12 @@
             dadosEvolucao: null,
             dadosConsolidado: null,
             recarregarArtigos: null,
+            filtroAberto: false,
         };
 
         host.innerHTML = ''
             // 1. Topo (Barra de Seleção Simples)
-            + '<section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar d6-filtros-bar" id="d6-filtros-bar" aria-label="Filtros de Produção Intelectual">'
+            + '<section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar d6-filtros-bar cg-filtros-retravel" id="d6-filtros-bar" aria-label="Filtros de Produção Intelectual" aria-hidden="true">'
               + '<div class="cv-filtros-row d6-filtros-row">'
                 + '<div class="d6-filtro-ies-wrap">'
                   + '<label class="d6-filtro-label">Rede / Instituição (IES)</label>'
@@ -3298,7 +3299,64 @@
             if (sincronizarArtigos && typeof estadoD6.recarregarArtigos === 'function') {
                 estadoD6.recarregarArtigos();
             }
+            atualizarBotaoFiltrosD6();
         }
+
+        function contarFiltrosAtivosD6() {
+            return [estadoD6.iesSelecionada !== 'REDE' ? estadoD6.iesSelecionada : '', estadoD6.temaSelecionado].filter(Boolean).length;
+        }
+
+        function atualizarBotaoFiltrosD6() {
+            const btn = document.getElementById('d6-filtros-toggle');
+            const bar = document.getElementById('d6-filtros-bar');
+            if (!btn) return;
+            const n = contarFiltrosAtivosD6();
+            const badge = btn.querySelector('.cg-filtros-badge');
+            if (badge) {
+                badge.textContent = n;
+                badge.hidden = n === 0;
+            }
+            if (n > 0) {
+                btn.classList.add('cg-toggle-ativo');
+            } else {
+                btn.classList.remove('cg-toggle-ativo');
+            }
+            btn.setAttribute('aria-expanded', estadoD6.filtroAberto ? 'true' : 'false');
+            if (bar) {
+                if (estadoD6.filtroAberto) {
+                    bar.classList.add('cg-filtros-aberta');
+                    bar.setAttribute('aria-hidden', 'false');
+                } else {
+                    bar.classList.remove('cg-filtros-aberta');
+                    bar.setAttribute('aria-hidden', 'true');
+                }
+            }
+        }
+
+        function injetarBotaoToggleD6() {
+            if (document.getElementById('d6-filtros-toggle')) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'd6-filtros-toggle';
+            btn.className = 'cg-filtros-toggle-btn';
+            btn.setAttribute('aria-expanded', 'false');
+            btn.setAttribute('aria-controls', 'd6-filtros-bar');
+            btn.innerHTML =
+                '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
+                + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
+                + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
+                + '</svg>'
+                + '<span>Filtros</span>'
+                + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
+            btn.addEventListener('click', () => {
+                estadoD6.filtroAberto = !estadoD6.filtroAberto;
+                atualizarBotaoFiltrosD6();
+            });
+            const acoes = document.querySelector('.cgt-topbar-acoes');
+            if (acoes) acoes.prepend(btn);
+        }
+
+        injetarBotaoToggleD6();
 
         // Liga eventos da seletora/tab rápida de visualização do gráfico de evolução
         host.querySelectorAll('.d6-visao-tab-btn').forEach(btn => {
