@@ -51,6 +51,7 @@
         abaAtiva: 0,
         atualizarBlocos: null,
         inicializado: false,
+        filtroAberto: false,
     };
 
     function esc(v) {
@@ -152,6 +153,68 @@
         };
     }
 
+    /* ---------- Contagem e Toggle da Barra de Filtros ---------- */
+
+    function contarFiltrosAtivos() {
+        return [estado.filtroIES, estado.filtroTipo, estado.filtroTema]
+            .filter(Boolean).length;
+    }
+
+    function atualizarBotaoFiltros() {
+        const btn = document.getElementById('sna-filtros-toggle');
+        const painel = document.getElementById('sna-filtros-bar');
+        const count = contarFiltrosAtivos();
+
+        if (btn) {
+            const badge = btn.querySelector('.sna-filtros-badge');
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.removeAttribute('hidden');
+                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
+                } else {
+                    badge.textContent = '';
+                    badge.setAttribute('hidden', '');
+                }
+            }
+            btn.classList.toggle('sna-toggle-ativo', count > 0);
+            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
+        }
+
+        if (painel) {
+            painel.classList.toggle('sna-filtros-aberta', estado.filtroAberto);
+            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
+        }
+    }
+
+    function injetarBotaoToggle() {
+        if (document.getElementById('sna-filtros-toggle')) return;
+        const topbarAcoes = document.querySelector('.cgt-topbar-acoes');
+        if (!topbarAcoes) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'sna-filtros-toggle';
+        btn.className = 'sna-filtros-toggle-btn';
+        btn.setAttribute('aria-controls', 'sna-filtros-bar');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.innerHTML =
+            '<svg class="sna-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
+            + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
+            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
+            + '</svg>'
+            + '<span>Filtros</span>'
+            + '<span class="sna-filtros-badge" hidden role="status" aria-atomic="true"></span>';
+
+        btn.addEventListener('click', () => {
+            estado.filtroAberto = !estado.filtroAberto;
+            atualizarBotaoFiltros();
+        });
+
+        topbarAcoes.prepend(btn);
+    }
+
     /* ---------- Sincronização dos Filtros da UI ---------- */
 
     function sincronizarInputsFiltro() {
@@ -185,6 +248,8 @@
     function ligarEventosUI() {
         if (estado.inicializado) return;
         estado.inicializado = true;
+
+        injetarBotaoToggle();
 
         const selIES = document.getElementById('sna-filtro-ies');
         const selTipo = document.getElementById('sna-filtro-tipo');
@@ -384,8 +449,8 @@
         // Ordena por quantidade decrescente (maiores valores primeiro)
         contagens.sort((a, b) => b.qtd - a.qtd);
 
-        // Paleta acromática calibrada: valores maiores = Grafite/Preto (#18181B, #3F3F46), valores menores = Cinza Neutro (#71717A, #A1A1AA)
-        const PALETA_ACROMATICA = ['#18181B', '#3F3F46', '#71717A', '#A1A1AA'];
+        // Paleta acromática slate: maior frequência = slate-800 (#1e293b), menor = slate-200 (#e2e8f0)
+        const PALETA_ACROMATICA = ['#1e293b', '#475569', '#94a3b8', '#e2e8f0'];
         contagens.forEach((c, idx) => {
             c.corAcromatica = c.qtd > 0 ? PALETA_ACROMATICA[idx] : '#D4D4D8';
         });
@@ -502,14 +567,12 @@
             const qtd = parceriasTema.length;
             const pct = totalParcerias > 0 ? (qtd / totalParcerias) * 100 : 0;
             const iesDoTema = [...new Set(parceriasTema.map(s => s.instituicao_id))];
-            const metaAtingida = qtd >= 1;
 
             return {
                 ...t,
                 qtd,
                 pct,
                 iesDoTema,
-                metaAtingida,
             };
         });
 
@@ -543,10 +606,8 @@
                     const isSel = estado.filtroTema === l.id;
                     const isDimmed = estado.filtroTema && !isSel;
 
-                    // Paleta monocromática sóbria: Grafite #27272A para o preenchimento ativo e bg-slate-100 para o fundo,
-                    // reservando o Verde Institucional GAIA apenas se o tema atingir a meta/cobertura total
-                    const atingiuMeta = l.qtd > 0 && (l.pct >= 100 || l.iesDoTema.length >= 6);
-                    const corBarra = atingiuMeta ? '#047857' : (l.qtd > 0 ? '#27272A' : '#e2e8f0');
+                    // Paleta executiva: slate-800 (#1e293b) para preenchimento ativo, trilho bg-slate-100
+                    const corBarra = l.qtd > 0 ? '#1e293b' : '#e2e8f0';
 
                     return '<div class="sna-tema-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
                         + ' data-tema-bar="' + esc(l.id) + '"'
@@ -672,7 +733,7 @@
             + '        </div>'
             + '      </div>'
             + '      <div class="sna-gestao-hero-right">'
-            + '        <span class="tb-badge ' + (progressoPct >= 100 ? 'tb-ok' : 'tb-neutro') + '">' + progressoPct + '% Meta CAPES</span>'
+            + '        <span class="tb-badge sna-badge-exec">' + progressoPct + '% Meta CAPES</span>'
             + '      </div>'
             + '    </div>'
             + '  </div>'
@@ -747,6 +808,7 @@
     function atualizarDashboard() {
         const recorte = extrairRecorte();
         renderChipsResumo(recorte);
+        atualizarBotaoFiltros();
         renderGraficoRoscaTipo(recorte);
         renderGraficoTemas(recorte);
         renderPainelTransferencia(recorte);

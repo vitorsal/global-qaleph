@@ -3878,6 +3878,27 @@ html.darkmode .d6-art-btn-filtrar:hover {
     flex: 1 1 auto !important;
 }
 
+/* Badges executivos: slate-100 / slate-700 / border slate-200 (bloco superior + meta CAPES) */
+#sna-badge-tipo-ator,
+#sna-badge-temas,
+.sna-badge-exec {
+    background: #f1f5f9 !important;      /* bg-slate-100 */
+    color: #334155 !important;            /* text-slate-700 */
+    font-size: 12px !important;           /* text-xs */
+    font-weight: 500 !important;          /* font-medium */
+    border: 1px solid #e2e8f0 !important; /* border-slate-200 */
+    padding: 2px 10px !important;         /* px-2.5 py-1 */
+    border-radius: 999px !important;
+}
+
+html.darkmode #sna-badge-tipo-ator,
+html.darkmode #sna-badge-temas,
+html.darkmode .sna-badge-exec {
+    background: #1e293b !important;
+    color: #cbd5e1 !important;
+    border-color: #334155 !important;
+}
+
 .sna-dist-layout {
     display: grid !important;
     grid-template-columns: auto minmax(0, 1fr) !important;
@@ -4054,9 +4075,9 @@ html.darkmode .d6-art-btn-filtrar:hover {
 }
 
 .sna-tema-metricas {
-    font-size: 12.5px !important;
-    font-weight: 500 !important;
-    color: #475569 !important; /* texto slate-600 */
+    font-size: 12px !important;      /* text-xs */
+    font-weight: 600 !important;     /* font-semibold */
+    color: #334155 !important;       /* text-slate-700 */
     white-space: nowrap !important;
     font-variant-numeric: tabular-nums !important;
 }
@@ -4108,7 +4129,7 @@ html.darkmode .sna-tema-nome {
 }
 
 html.darkmode .sna-tema-metricas {
-    color: #94a3b8 !important;
+    color: #cbd5e1 !important; /* slate-300 — legível sobre fundo escuro */
 }
 
 html.darkmode .sna-tema-track {
@@ -4201,7 +4222,7 @@ html.darkmode .sna-tema-item.selected {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #475569; /* text-slate-600 */
+    color: #64748b; /* text-slate-500 */
     margin: 0;
     line-height: 1.35;
 }
@@ -4366,11 +4387,11 @@ html.darkmode .sna-tema-item.selected {
     color: var(--color-text-muted, #64748b) !important;
 }
 
-/* Barra de Progresso Horizontal Sóbria em Verde Institucional GAIA (bg-emerald-700 / fundo bg-slate-100 h-2 rounded-full) */
+/* Barra de Progresso Horizontal — trilho bg-slate-100 / preenchimento bg-slate-800 */
 .sna-prog-track {
     margin-top: 8px !important;
     height: 8px !important; /* h-2 */
-    background: #f1f5f9 !important; /* fundo bg-slate-100 */
+    background: #f1f5f9 !important; /* bg-slate-100 */
     border-radius: 9999px !important; /* rounded-full */
     overflow: hidden !important;
     border: 1px solid #e2e8f0 !important;
@@ -4378,12 +4399,12 @@ html.darkmode .sna-tema-item.selected {
 
 .sna-prog-fill {
     height: 100% !important;
-    background: #047857 !important; /* verde institucional GAIA bg-emerald-700 */
+    background: #1e293b !important; /* bg-slate-800 */
     border-radius: 9999px !important;
     transition: width 0.35s ease !important;
 }
 
-/* Grade 2x2 dos Mini-Cards de Artefatos: background bg-slate-50, border border-slate-200/60, p-4 */
+/* Grade 2x2 dos Mini-Cards de Artefatos: bg-white / border-slate-200/80 / rounded-lg / p-3 */
 .sna-gestao-stack .sna-tipos-grid {
     display: grid !important;
     grid-template-columns: repeat(2, 1fr) !important;
@@ -4396,17 +4417,17 @@ html.darkmode .sna-tema-item.selected {
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
-    background: #f8fafc !important; /* bg-slate-50 */
-    border: 1px solid rgba(226, 232, 240, 0.6) !important; /* border border-slate-200/60 */
-    border-radius: 8px !important;
-    padding: 16px !important; /* p-4 */
-    transition: all 0.2s ease !important;
+    background: #ffffff !important; /* bg-white */
+    border: 1px solid rgba(226, 232, 240, 0.8) !important; /* border-slate-200/80 */
+    border-radius: 8px !important; /* rounded-lg */
+    padding: 12px !important; /* p-3 */
+    transition: background 0.15s ease, border-color 0.15s ease !important;
 }
 
 .sna-gestao-stack .sna-tipo-mini:hover {
-    border-color: #cbd5e1 !important;
-    background: #ffffff !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    border-color: #e2e8f0 !important;
+    background: rgba(248, 250, 252, 0.5) !important; /* hover:bg-slate-50/50 */
+    box-shadow: none !important;
 }
 
 .sna-gestao-stack .sna-tipo-mini-info {
@@ -4416,9 +4437,9 @@ html.darkmode .sna-tema-item.selected {
 }
 
 .sna-gestao-stack .sna-tipo-mini-info strong {
-    font-size: 20px !important;
-    font-weight: 800 !important;
-    color: var(--color-text, #18181b) !important;
+    font-size: 18px !important; /* text-lg */
+    font-weight: 700 !important; /* font-bold */
+    color: #0f172a !important;   /* text-slate-900 */
     line-height: 1 !important;
     font-variant-numeric: tabular-nums !important;
 }
@@ -4450,17 +4471,21 @@ html.darkmode .sna-prog-track {
 }
 
 html.darkmode .sna-prog-fill {
-    background: #047857 !important;
+    background: #94a3b8 !important; /* slate-400 — legível sobre dark track */
 }
 
 html.darkmode .sna-gestao-stack .sna-tipo-mini {
     background: #0f172a !important;
-    border-color: #334155 !important;
+    border-color: rgba(51, 65, 85, 0.8) !important;
 }
 
 html.darkmode .sna-gestao-stack .sna-tipo-mini:hover {
-    background: #1e293b !important;
+    background: rgba(30, 41, 59, 0.5) !important; /* dark hover:bg-slate-50/50 equiv */
     border-color: #475569 !important;
+}
+
+html.darkmode .sna-gestao-stack .sna-tipo-mini-info strong {
+    color: #f8fafc !important; /* slate-50 sobre fundo escuro */
 }
 
 /* ── Refinamento da Barra de Filtros (Dimensão 7) ── */
@@ -9000,4 +9025,168 @@ html.darkmode .orc-filtros-bar .tl-filtros select {
     background: var(--color-bg, #0f172a);
     border-color: #334155;
     color: #f1f5f9;
+}
+
+/* ============================================================
+   SNA — Barra de Filtros Retrátil (Collapsible Filter Bar)
+   Padrão: recolhida. Abre ao clicar no botão toggle injetado
+   no topbar via setor-nao-academico-dashboard.js.
+   ============================================================ */
+
+/* Painel colapsável: reescrita da herança cv-filtros-bar */
+.sna-filtros-bar {
+    min-height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-bottom: none !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    pointer-events: none !important;
+    transition:
+        max-height 0.3s ease-in-out,
+        opacity 0.25s ease-in-out,
+        padding 0.3s ease-in-out,
+        margin 0.3s ease-in-out !important;
+}
+
+.sna-filtros-bar.sna-filtros-aberta {
+    min-height: 44px !important;
+    max-height: 64px !important;
+    opacity: 1 !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.8) !important;
+    margin-top: calc(-1 * var(--cg-main-pad-top, 36px)) !important;
+    margin-bottom: 24px !important;
+    pointer-events: auto !important;
+}
+
+/* Botão "Limpar Filtros" redefinido como link discreto */
+.sna-filtros-bar .cv-btn-limpar,
+.sna-filtros-bar .tb-btn.cv-btn-limpar {
+    height: 28px !important;
+    padding: 0 6px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+    color: #64748b !important;
+    text-underline-offset: 2px !important;
+    cursor: pointer !important;
+}
+.sna-filtros-bar .cv-btn-limpar:hover,
+.sna-filtros-bar .tb-btn.cv-btn-limpar:hover {
+    color: #0f172a !important;
+    text-decoration: underline !important;
+    background: transparent !important;
+}
+
+/* ── Botão Toggle injetado no topbar ── */
+.sna-filtros-toggle-btn {
+    height: 32px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-main, 'Inter', 'Roboto', sans-serif);
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        box-shadow 0.15s ease;
+}
+.sna-filtros-toggle-btn:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+.sna-filtros-toggle-btn:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
+/* Estado: tem filtros ativos */
+.sna-filtros-toggle-btn.sna-toggle-ativo {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.sna-filtros-toggle-btn.sna-toggle-ativo:hover {
+    background: #1e293b;
+    border-color: #1e293b;
+}
+
+/* Ícone SVG inline */
+.sna-toggle-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+/* Badge de contagem */
+.sna-filtros-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+.sna-filtros-badge[hidden] { display: none; }
+
+/* ── Dark mode ── */
+html.darkmode .sna-filtros-bar.sna-filtros-aberta {
+    background: rgba(15, 23, 42, 0.97) !important;
+    border-bottom-color: var(--color-border, #334155) !important;
+}
+html.darkmode .sna-filtros-bar.sna-filtros-aberta .cv-select {
+    background: var(--color-bg, #0f172a) !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+html.darkmode .sna-filtros-bar .cv-btn-limpar:hover,
+html.darkmode .sna-filtros-bar .tb-btn.cv-btn-limpar:hover {
+    color: #f1f5f9 !important;
+}
+
+html.darkmode .sna-filtros-toggle-btn {
+    background: rgba(30, 41, 59, 0.9);
+    border-color: #334155;
+    color: #cbd5e1;
+}
+html.darkmode .sna-filtros-toggle-btn:hover {
+    background: rgba(51, 65, 85, 0.9);
+    border-color: #475569;
+    color: #f1f5f9;
+}
+html.darkmode .sna-filtros-toggle-btn.sna-toggle-ativo {
+    background: #f1f5f9;
+    border-color: #f1f5f9;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+html.darkmode .sna-filtros-toggle-btn.sna-toggle-ativo:hover {
+    background: #e2e8f0;
+    border-color: #e2e8f0;
 }
