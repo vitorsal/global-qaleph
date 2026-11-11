@@ -1324,12 +1324,12 @@ body.has-cg-sidebar:has(.coop-dashboard-main) > .top-navbar {
     cursor: pointer;
 }
 .coop-cotutela-seg-cot {
-    background: #0D9488;
+    background: #334155;
     height: 100%;
     transition: width 0.3s ease;
 }
 .coop-cotutela-seg-dup {
-    background: #7C3AED;
+    background: #94a3b8;
     height: 100%;
     transition: width 0.3s ease;
 }

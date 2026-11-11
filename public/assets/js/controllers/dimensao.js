@@ -442,7 +442,7 @@
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
                     + '<i class="fi fi-rr-shield-exclamation" aria-hidden="true"></i> Risco Institucional'
                   + '</button>'
-                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="4" role="menuitem">'
                     + '<i class="fi fi-rr-bullhorn" aria-hidden="true"></i> Ação de Comunicação'
                   + '</button>'
                 + '</div>'
@@ -518,6 +518,10 @@
                         }
                         if (DIM && DIM.slug === 'setor-nao-academico') {
                             abrirModalCadastroSetorNaoAcademico(null, null, DIM.blocos && DIM.blocos[Number(tabIdx)], Number(tabIdx));
+                            return;
+                        }
+                        if (DIM && DIM.slug === 'governanca') {
+                            abrirModalCadastroGovernanca(null, null, DIM.blocos && DIM.blocos[Number(tabIdx)], Number(tabIdx));
                             return;
                         }
                         const blocoAlvo = document.getElementById('bloco-' + tabIdx);
@@ -1824,6 +1828,228 @@
     window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO = function (tabIdx) {
         const idx = (typeof tabIdx === 'number') ? tabIdx : 0;
         abrirModalCadastroSetorNaoAcademico(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
+    };
+
+    // ── Governança: mapeamento campo → aba interna do modal tela-cheia ──────────
+    var GOV_MODAL_TABS = {
+        plano_acao_pei: [
+            { label: 'Dados Gerais',          campos: ['ies', 'papel', 'status'] },
+            { label: 'Vigência e Documento',   campos: ['data_envio', 'arquivo'] },
+        ],
+        governanca_ies: [
+            { label: 'Identificação',          campos: ['ies', 'ano'] },
+            { label: 'Infraestrutura',         campos: ['pei_publicado', 'unidade_ri', 'centro_linguistico', 'recursos'] },
+            { label: 'Dados Complementares',   campos: 'gaveta' },
+        ],
+        riscos: [
+            { label: 'Identificação do Risco', campos: ['titulo', 'categoria', 'probabilidade', 'impacto'] },
+            { label: 'Mitigação e Controle',   campos: ['responsavel', 'status', 'mitigacao'] },
+        ],
+        comunicacao: [
+            { label: 'Dados Gerais',           campos: ['titulo', 'tipo', 'canal', 'ies', 'data', 'idioma'] },
+            { label: 'Publicação',             campos: ['link', 'cita_capes'] },
+            { label: 'Mais Detalhes',          campos: 'gaveta' },
+        ],
+    };
+
+    function govModalAplicarTabs(corpo, navEl, colecao) {
+        var grupos = GOV_MODAL_TABS[colecao];
+        if (!grupos || grupos.length <= 1) { navEl.style.display = 'none'; return; }
+        navEl.style.display = '';
+
+        var grade   = corpo.querySelector('.fc-grade');
+        var fcMais  = corpo.querySelector('.fc-mais');
+        if (!grade) return;
+
+        // Mapa campo → índice de aba
+        var campoTab = {};
+        grupos.forEach(function (g, i) {
+            if (Array.isArray(g.campos)) g.campos.forEach(function (c) { campoTab[c] = i; });
+        });
+
+        // Marca cada label com data-gov-tab
+        grade.querySelectorAll('label[data-campo]').forEach(function (lbl) {
+            var t = campoTab[lbl.getAttribute('data-campo')];
+            if (t !== undefined) lbl.setAttribute('data-gov-tab', String(t));
+        });
+
+        // Marca (e esconde) a gaveta
+        var gavataIdx = grupos.findIndex(function (g) { return g.campos === 'gaveta'; });
+        if (fcMais && gavataIdx >= 0) {
+            fcMais.setAttribute('data-gov-tab', String(gavataIdx));
+            fcMais.hidden = true;
+        }
+
+        // Ativa aba 0
+        grade.setAttribute('data-gov-active-tab', '0');
+
+        // Renderiza botões de aba
+        navEl.innerHTML = '';
+        grupos.forEach(function (g, i) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gov-modal-tab-btn' + (i === 0 ? ' active' : '');
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+            btn.setAttribute('data-gov-tab', String(i));
+            btn.textContent = g.label;
+            btn.addEventListener('click', function () {
+                navEl.querySelectorAll('.gov-modal-tab-btn').forEach(function (b) {
+                    var ativo = b.getAttribute('data-gov-tab') === String(i);
+                    b.classList.toggle('active', ativo);
+                    b.setAttribute('aria-selected', ativo ? 'true' : 'false');
+                });
+                grade.setAttribute('data-gov-active-tab', String(i));
+                if (fcMais && gavataIdx >= 0) fcMais.hidden = (i !== gavataIdx);
+                // Scroll para o topo do corpo ao trocar aba
+                var corpoEl = navEl.closest('.gov-modal-layout');
+                var scrollEl = corpoEl && corpoEl.querySelector('.gov-modal-corpo');
+                if (scrollEl) scrollEl.scrollTop = 0;
+            });
+            navEl.appendChild(btn);
+        });
+    }
+
+    /**
+     * Modal tela-cheia para cadastro/edição na Dimensão 1 (Governança).
+     * Cobre os 4 blocos com formulário: PEI/PDI, Infraestrutura da IES, Riscos e Comunicação.
+     * Bloco 2 (Matriz de Governança, formato='texto') rola até o bloco inline.
+     */
+    function abrirModalCadastroGovernanca(doc, cadCfg, blocoCfg, tabIdx) {
+        var idx = typeof tabIdx === 'number' ? tabIdx : -1;
+
+        if (!blocoCfg && DIM && Array.isArray(DIM.blocos)) {
+            if (idx >= 0 && DIM.blocos[idx]) {
+                blocoCfg = DIM.blocos[idx];
+            } else {
+                var navTabs = document.getElementById('gov-tabs-nav');
+                var btnAtivo = navTabs ? navTabs.querySelector('.ioc-tab-btn.active') : null;
+                idx = btnAtivo ? Number(btnAtivo.getAttribute('data-tab') || 0) : 0;
+                blocoCfg = DIM.blocos[idx] || DIM.blocos[0];
+            }
+        }
+        if (idx < 0 && blocoCfg && DIM && Array.isArray(DIM.blocos)) {
+            idx = DIM.blocos.indexOf(blocoCfg);
+        }
+
+        // Bloco 2 (Matriz de Governança) é formato='texto' — sem modal de cadastro padrão
+        if (blocoCfg && blocoCfg.formato === 'texto') {
+            var blocoEl = document.getElementById('bloco-' + idx);
+            if (blocoEl && blocoEl.scrollIntoView) blocoEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            return;
+        }
+
+        var cadastro = cadCfg || (blocoCfg && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco
+            && window.CGT_TABELA.cadastroDoBloco(blocoCfg, estado.sessao));
+        if (!cadastro) return;
+
+        var META = [
+            { nome: 'Plano Estratégico de Internacionalização (PEI / PDI)', icone: 'fi-rr-document'           },
+            { nome: 'Infraestrutura Institucional da IES',                   icone: 'fi-rr-building'           },
+            { nome: 'Plano de Governança da Rede',                           icone: 'fi-rr-edit'               },
+            { nome: 'Risco Institucional',                                    icone: 'fi-rr-shield-exclamation' },
+            { nome: 'Ação de Comunicação e Divulgação',                      icone: 'fi-rr-bullhorn'           },
+        ];
+        var meta   = META[idx] || META[0];
+        var titulo = (doc ? 'Editar ' : 'Novo registro — ') + meta.nome;
+
+        var modal = document.getElementById('gov-modal-cadastro');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'gov-modal-cadastro';
+            modal.className = 'gov-modal-tela-cheia';
+            modal.setAttribute('aria-labelledby', 'gov-modal-titulo');
+            modal.innerHTML = ''
+                + '<div class="gov-modal-layout">'
+                + '  <header class="gov-modal-header">'
+                + '    <div class="gov-modal-header-tit">'
+                + '      <i id="gov-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
+                + '      <div>'
+                + '        <h2 id="gov-modal-titulo" class="gov-modal-titulo">Novo registro</h2>'
+                + '        <p  id="gov-modal-subtit"  class="gov-modal-subtit"></p>'
+                + '      </div>'
+                + '    </div>'
+                + '    <button type="button" class="gov-modal-fechar" id="gov-modal-btn-fechar" aria-label="Fechar modal">'
+                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                + '    </button>'
+                + '  </header>'
+                + '  <nav class="gov-modal-tabs-nav" id="gov-modal-tabs-nav" role="tablist" aria-label="Seções do formulário" style="display:none;"></nav>'
+                + '  <div class="gov-modal-corpo" id="gov-modal-corpo" role="tabpanel"></div>'
+                + '  <footer class="gov-modal-footer">'
+                + '    <span class="gov-modal-obrig">* Campos obrigatórios</span>'
+                + '    <div class="gov-modal-footer-acoes">'
+                + '      <button type="button" class="gov-modal-btn-cancelar" id="gov-modal-btn-cancelar">Cancelar</button>'
+                + '      <button type="button" class="gov-modal-btn-salvar"   id="gov-modal-btn-salvar">'
+                + '        <i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar'
+                + '      </button>'
+                + '    </div>'
+                + '  </footer>'
+                + '</div>';
+            document.body.appendChild(modal);
+
+            // Listeners registrados uma única vez
+            modal.querySelector('#gov-modal-btn-fechar').addEventListener('click', function () { modal.close(); });
+            modal.addEventListener('click', function (ev) { if (ev.target === modal) modal.close(); });
+            modal.addEventListener('close', function () {
+                var c = modal.querySelector('#gov-modal-corpo');
+                if (c) c.innerHTML = '';
+                var n = modal.querySelector('#gov-modal-tabs-nav');
+                if (n) { n.innerHTML = ''; n.style.display = 'none'; }
+            });
+            modal.querySelector('#gov-modal-btn-salvar').addEventListener('click', function () {
+                var btn = modal.querySelector('#gov-modal-corpo .mb-btn-primario[type="submit"]');
+                if (btn) btn.click();
+            });
+            modal.querySelector('#gov-modal-btn-cancelar').addEventListener('click', function () {
+                var btn = modal.querySelector('#gov-modal-corpo [data-fc-cancelar]');
+                if (btn) btn.click(); else modal.close();
+            });
+        }
+
+        // Atualiza cabeçalho
+        var titEl = modal.querySelector('#gov-modal-titulo');
+        if (titEl) titEl.textContent = doc ? 'Editar registro' : 'Novo registro';
+        var subtEl = modal.querySelector('#gov-modal-subtit');
+        if (subtEl) subtEl.textContent = meta.nome;
+        var iconeEl = modal.querySelector('#gov-modal-icone');
+        if (iconeEl) iconeEl.className = 'fi ' + meta.icone;
+
+        // Renderiza formulário
+        var corpo = modal.querySelector('#gov-modal-corpo');
+        corpo.innerHTML = '';
+
+        window.CGT_FORM.render(corpo, {
+            colecao:    (blocoCfg && blocoCfg.colecao) || 'plano_acao_pei',
+            id:         doc ? doc.id : undefined,
+            valores:    doc ? Object.assign({}, doc) : undefined,
+            titulo:     titulo,
+            campos:     cadastro.campos,
+            principais: cadastro.principais,
+            fixos:      cadastro.fixos,
+            exclusivo:  true,
+            derivar:    blocoCfg && blocoCfg.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES
+                            ? window.CGT_TABELA.DERIVACOES[blocoCfg.derivar] : null,
+            aberto:     true,
+            ajuda:      blocoCfg && blocoCfg.cadastroAjuda,
+            aoSalvar: function () { modal.close(); iniciar(); },
+            aoCancelar: function () { modal.close(); },
+            gravar:     blocoCfg && blocoCfg.gravar,
+        });
+
+        // Aplica abas internas com base na coleção do bloco
+        var colecao = (blocoCfg && blocoCfg.colecao) || '';
+        var navEl   = modal.querySelector('#gov-modal-tabs-nav');
+        govModalAplicarTabs(corpo, navEl, colecao);
+
+        modal.showModal();
+
+        var primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
+        if (primeiro) primeiro.focus({ preventScroll: true });
+    }
+
+    window.CGT_GOVERNANCA_ABRIR_CADASTRO = function (tabIdx) {
+        const idx = (typeof tabIdx === 'number') ? tabIdx : 0;
+        abrirModalCadastroGovernanca(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
     };
 
     /**
@@ -3274,6 +3500,10 @@
                 cfg.colapsadoPadrao = true;
                 cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroSetorNaoAcademico(doc, cadCfg, b, i);
+            }
+            if (DIM.slug === 'governanca' && b.formato !== 'texto') {
+                cfg.sempreBusca = true;
+                cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroGovernanca(doc, cadCfg, b, i);
             }
             if (b.formato === 'texto') window.CGT_TABELA.renderTexto(div, cfg);
             else window.CGT_TABELA.render(div, cfg);

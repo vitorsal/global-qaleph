@@ -107,9 +107,9 @@ html.darkmode {
 .cgt-topbar-acoes {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     margin-left: auto;
-    padding-right: 16px;
+    padding-right: 12px;
 }
 
 /* O lado esquerdo do topbar nao encolhe por padrao — `.navbar-left` e'
@@ -131,7 +131,7 @@ html.darkmode {
     min-width: 0;
 }
 .cgt-rede-sigla {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: .02em;
     text-transform: uppercase;
@@ -139,12 +139,12 @@ html.darkmode {
     white-space: nowrap;
 }
 .cgt-rede-nome {
-    font-size: 12.5px;
+    font-size: 11px;
     color: var(--color-text-muted, #6b6b6b);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 34ch;
+    max-width: 30ch;
 }
 /* Em tela estreita o titulo da pagina e' que tem de sobrar. */
 @media (max-width: 860px) {
@@ -161,11 +161,11 @@ html.darkmode {
 .cgt-escopo {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
-    height: 30px;
-    margin-left: 10px;
-    padding: 0 6px 0 10px;
+    height: 26px;
+    margin-left: 8px;
+    padding: 0 6px 0 8px;
     border: 1px solid var(--color-border, #dcdcdc);
     border-radius: var(--radius-pill, 999px);
     color: var(--color-text-muted, #6b6b6b);
@@ -179,7 +179,7 @@ html.darkmode {
     border: none;
     background: transparent;
     font: inherit;
-    font-size: 12px;
+    font-size: 11px;
     color: var(--color-text, #1a1a1a);
     cursor: pointer;
     max-width: 20ch;
@@ -206,10 +206,10 @@ html.darkmode .cgt-escopo-sel option { background: #252526; color: #e8e8e8; }
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 16px;
+    font-size: 14px;
     line-height: 1;
-    padding: 7px 8px;
-    border-radius: 8px;
+    padding: 5px 6px;
+    border-radius: 6px;
     color: var(--color-text-mid, #666);
 }
 .cgt-tema-btn:hover { background: var(--color-bg-alt, #f1f1f1); }
@@ -237,14 +237,14 @@ html.darkmode .cgt-tema-btn:hover { background: #2D2D2D; }
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     border: none;
     border-radius: 50%;
     background: none;
     color: inherit;
     cursor: pointer;
-    font-size: 16px;
+    font-size: 14px;
     line-height: 1;
 }
 .cgt-sino:hover { background: rgba(127, 127, 127, .16); }
@@ -337,15 +337,10 @@ html.darkmode .cgt-tema-btn:hover { background: #2D2D2D; }
    prende no pe' da barra, que ja' e' coluna flex. */
 .cg-nav-rodape {
     margin-top: auto;
-    /* A lista de itens e' mais alta que a tela em janela baixa, e ai' o
-       `margin-top: auto` nao tem folga para empurrar nada: o botao ia parar
-       abaixo da dobra da barra, so' alcancavel rolando. Grudado no pe' do
-       proprio container de rolagem, ele esta' sempre a vista, e os itens
-       passam por baixo. `inherit` pega a tinta da barra em qualquer tema. */
     position: sticky;
-    bottom: -22px;              /* anula o padding de baixo da .cg-nav */
+    bottom: -16px;              /* anula o padding de baixo da .cg-nav */
     background: inherit;
-    padding-bottom: 22px;
+    padding-bottom: 16px;
 }
 .cg-nav-rodape .cg-nav-sep { margin-bottom: 4px; }
 
@@ -354,14 +349,14 @@ html.darkmode .cgt-tema-btn:hover { background: #2D2D2D; }
    sistema: no topo o verde é a cor de "você está aqui" da navegação, e um botão
    verde ao lado do sino leria como estado, não como controle. */
 .cgt-idioma .qg-idioma-btn {
-    height: 34px;
-    gap: 7px;
-    padding: 0 11px;
+    height: 26px;
+    gap: 5px;
+    padding: 0 8px;
     color: var(--color-text, #1a1a1a);
     background: transparent;
     border: 1px solid var(--color-border, #dcdcdc);
     border-radius: var(--radius-pill, 999px);
-    font-size: 12px;
+    font-size: 11px;
 }
 .cgt-idioma .qg-idioma-btn:hover {
     background: var(--color-surface-alt, rgba(127, 127, 127, 0.1));
@@ -384,10 +379,10 @@ html.darkmode .cgt-idioma .qg-idioma-btn { color: var(--color-text, #e8e8e8); }
     display: flex;
     flex-direction: column;
     gap: 1px;
-    padding: 12px 14px 0;
-    font-size: 10.5px;
+    padding: 8px 10px 0;
+    font-size: 10px;
     line-height: 1.45;
-    color: var(--color-text-mid, #6b7280);
+    color: var(--color-text-muted, #9ca3af);
 }
 .cg-nav-assinatura a {
     color: inherit;
@@ -808,7 +803,7 @@ html.darkmode .pc-kw-item { background: #2D2D2D; }
 .cg-nav-grupo {
     display: flex;
     align-items: center;
-    gap: var(--space-sm, 8px);
+    gap: var(--space-xs, 6px);
     width: 100%;
     background: none;
     border: none;
@@ -817,10 +812,10 @@ html.darkmode .pc-kw-item { background: #2D2D2D; }
     font-family: inherit;
     font-size: 10px;
     text-transform: uppercase;
-    letter-spacing: .07em;
+    letter-spacing: .08em;
     font-weight: var(--font-w-bold, 700);
-    color: var(--cg-tom, var(--color-text-muted));
-    padding: var(--space-sm, 8px) 12px var(--space-xs, 4px);
+    color: var(--color-text-muted, #9ca3af);
+    padding: 4px 8px 2px;
     border-radius: var(--radius-sm, 4px);
 }
 .cg-nav-grupo:hover { background: var(--color-surface, #f3f3f1); }
@@ -848,8 +843,8 @@ body.cg-sidebar-collapsed .cg-nav-grupo > i:not(.cg-nav-chevron) { display: inli
    ativo tem precedencia sobre o agrupamento. */
 .cg-nav-sublista {
     border-left: 2px solid var(--cg-tom, var(--color-border));
-    margin-left: -16px;
-    padding-left: 16px;
+    margin-left: -12px;
+    padding-left: 12px;
     overflow: hidden;
     max-height: 0;
     transition: max-height 0.25s ease;
@@ -878,7 +873,7 @@ body.cg-sidebar-collapsed .cg-nav-assinatura {
 }
 body.cg-sidebar-collapsed .cg-nav-grupo {
     justify-content: center;
-    padding: var(--space-sm, 8px) 0 var(--space-xs, 4px);
+    padding: 6px 0 2px;
 }
 body.cg-sidebar-collapsed .cg-nav-sublista {
     max-height: none;

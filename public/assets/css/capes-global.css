@@ -2027,9 +2027,9 @@ html.darkmode .auth-modal-fechar:hover { background: #2d2d2d; color: #fff; }
    .has-cg-sidebar em <body> para abrir espaco a esquerda e no topo.
    ============================================================ */
 :root {
-    --cg-sidebar-width: 244px;
-    --cg-sidebar-width-collapsed: 72px;
-    --cg-topbar-height: 60px;
+    --cg-sidebar-width: 214px;
+    --cg-sidebar-width-collapsed: 60px;
+    --cg-topbar-height: 48px;
 }
 
 body.cg-sidebar-collapsed {
@@ -2055,8 +2055,8 @@ body.has-cg-sidebar > .top-navbar {
     width: var(--cg-sidebar-width);
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 22px 16px;
+    gap: 4px;
+    padding: 16px 12px;
     background: var(--color-surface, #fff);
     border-right: 1px solid var(--color-border, #e5e5e5);
     overflow-y: auto;
@@ -2244,7 +2244,7 @@ main.cg-main-amplo .pn-lin-total {
 .cg-topbar-title {
     margin: 0;
     font-family: var(--font-main);
-    font-size: 15px;
+    font-size: 13px;
     font-weight: var(--font-w-semibold, 600);
     color: var(--color-text, #222);
     letter-spacing: 0.01em;
@@ -2274,8 +2274,9 @@ html.darkmode .cg-topbar-title {
 /* Ajuste visual das pills .pn-rede-pill dentro do topbar
    (reseta o margin do container .pn-redes original) */
 .cg-topbar-redes .pn-rede-pill {
-    height: 28px;
-    padding: 0 12px;
+    height: 24px;
+    padding: 0 9px;
+    font-size: 11px;
 }
 
 /* Quando o elemento da pagina (ex.: #dm-redes, #pa-rede-host) e MOVIDO para
@@ -2290,8 +2291,9 @@ html.darkmode .cg-topbar-title {
    do topbar */
 .cg-topbar-redes .dm-rede-pill,
 .cg-topbar-redes .pc-rede-pill {
-    height: 28px;
-    padding: 0 12px;
+    height: 24px;
+    padding: 0 9px;
+    font-size: 11px;
 }
 
 /* rede-selector.js (usado em plano-acao, convenios, beneficiarios) monta
@@ -2319,15 +2321,15 @@ html.darkmode .cg-topbar-title {
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .cg-nav-brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 11px 14px;
-    font-size: 14px;
+    gap: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--color-text, #333);
@@ -2339,7 +2341,7 @@ html.darkmode .cg-topbar-title {
 }
 
 .cg-nav-brand i {
-    font-size: 18px;
+    font-size: 14px;
     color: var(--color-primary, #1565c0);
     line-height: 1;
 }
@@ -2426,7 +2428,7 @@ body.cg-sidebar-collapsed .cg-nav-toggle i {
 .cg-nav-sep {
     border: none;
     border-top: 1px solid var(--color-border-light, #e0e0e0);
-    margin: 8px 0;
+    margin: 6px 0;
 }
 html.darkmode .cg-nav-sep {
     border-top-color: var(--color-border-dark, #444);
@@ -2435,9 +2437,9 @@ html.darkmode .cg-nav-sep {
 .cg-nav-link {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 11px 14px;
-    font-size: 13px;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--color-text, #333);
     text-decoration: none;
@@ -2446,7 +2448,7 @@ html.darkmode .cg-nav-sep {
 }
 
 .cg-nav-link i {
-    font-size: 15px;
+    font-size: 13px;
     color: var(--color-text-muted, #888);
     line-height: 1;
     flex-shrink: 0;
@@ -2472,23 +2474,24 @@ html.darkmode .cg-nav-sep {
 .cg-nav-brand.active::before {
     content: '';
     position: absolute;
-    left: -16px;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    background: var(--color-primary, #1565c0);
-    border-radius: 0 3px 3px 0;
+    left: -12px;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background: var(--color-text, #1a1a1a);
+    border-radius: 0 2px 2px 0;
 }
 
 .cg-nav-link.active,
 .cg-nav-brand.active {
-    background: var(--color-primary, #1565c0);
-    color: #fff;
+    background: rgba(0, 0, 0, 0.06);
+    color: var(--color-text, #1a1a1a);
+    font-weight: 600;
 }
 
 .cg-nav-link.active i,
 .cg-nav-brand.active i {
-    color: #fff;
+    color: var(--color-text, #1a1a1a);
 }
 
 /* Badge "novo" para módulos recém-lançados (T4/T5) */
@@ -2536,7 +2539,7 @@ body.cg-sidebar-collapsed .cg-nav-link span {
 body.cg-sidebar-collapsed .cg-nav-brand,
 body.cg-sidebar-collapsed .cg-nav-link {
     justify-content: center;
-    padding: 10px 0;
+    padding: 8px 0;
     gap: 0;
 }
 
@@ -2588,8 +2591,9 @@ html.darkmode .cg-nav-link:focus-visible {
 
 html.darkmode .cg-nav-link.active,
 html.darkmode .cg-nav-brand.active {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.09);
     color: #e4e4e4;
+    font-weight: 600;
 }
 html.darkmode .cg-nav-link.active i,
 html.darkmode .cg-nav-brand.active i {
@@ -2597,7 +2601,7 @@ html.darkmode .cg-nav-brand.active i {
 }
 html.darkmode .cg-nav-link.active::before,
 html.darkmode .cg-nav-brand.active::before {
-    background: #5DCAA5;
+    background: #9ca3af;
 }
 html.darkmode .cg-nav-link.active .cg-nav-badge-novo {
     background: rgba(255, 255, 255, 0.12);

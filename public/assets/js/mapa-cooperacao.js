@@ -24,61 +24,61 @@
 
     const IES_PADRAO_REDE = ['UFG', 'UNIFESP', 'UFRRJ', 'URCA', 'IF Goiano', 'UNISC'];
     const CORES_IES = [
-        '#2563EB', // Azul (UFG / 1ª IES)
-        '#16A34A', // Verde (UNIFESP / 2ª IES)
-        '#D97706', // Âmbar (UFRRJ / 3ª IES)
-        '#7C3AED', // Roxo (URCA / 4ª IES)
-        '#0891B2', // Ciano (IF Goiano / 5ª IES)
-        '#DC2626', // Vermelho (UNISC / 6ª IES)
-        '#4F46E5',
-        '#0D9488',
+        '#1e293b', // slate-800 (UFG / 1ª IES)
+        '#334155', // slate-700 (UNIFESP / 2ª IES)
+        '#475569', // slate-600 (UFRRJ / 3ª IES)
+        '#64748b', // slate-500 (URCA / 4ª IES)
+        '#94a3b8', // slate-400 (IF Goiano / 5ª IES)
+        '#0f172a', // slate-950 (UNISC / 6ª IES)
+        '#7c8ea6', // custom muted (7ª IES)
+        '#b8c4d0', // custom pale (8ª IES)
     ];
 
     const CORES_PARCERIAS = {
-        'pesquisa_inovacao': '#2563EB',
-        'mobilidade': '#059669',
-        'cotutela': '#7C3AED',
-        'redes_consorcios': '#D97706',
-        'ensino_curriculo': '#0891B2',
-        'cooperacao_ampla': '#64748B'
+        'pesquisa_inovacao': '#1e293b',
+        'mobilidade':        '#475569',
+        'cotutela':          '#334155',
+        'redes_consorcios':  '#64748b',
+        'ensino_curriculo':  '#94a3b8',
+        'cooperacao_ampla':  '#cbd5e1'
     };
 
     const CORES_INSTRUMENTOS = [
-        '#2563EB',
-        '#059669',
-        '#7C3AED',
-        '#D97706',
-        '#0891B2',
-        '#64748B',
-        '#DB2777',
+        '#1e293b',
+        '#334155',
+        '#475569',
+        '#64748b',
+        '#94a3b8',
+        '#cbd5e1',
+        '#0f172a',
     ];
 
     const CONTINENTES = [
-        { chave: 'america_latina_caribe', nome: 'América Latina/Caribe', cor: '#0D9488' },
-        { chave: 'america_norte',         nome: 'América do Norte',      cor: '#0284C7' },
-        { chave: 'europa',                nome: 'Europa',                cor: '#2563EB' },
-        { chave: 'africa',                nome: 'África',                cor: '#7C3AED' },
-        { chave: 'asia',                  nome: 'Ásia',                  cor: '#DC2626' },
-        { chave: 'oceania',               nome: 'Oceania',               cor: '#16A34A' },
+        { chave: 'america_latina_caribe', nome: 'América Latina/Caribe', cor: '#475569' },
+        { chave: 'america_norte',         nome: 'América do Norte',      cor: '#334155' },
+        { chave: 'europa',                nome: 'Europa',                cor: '#1e293b' },
+        { chave: 'africa',                nome: 'África',                cor: '#64748b' },
+        { chave: 'asia',                  nome: 'Ásia',                  cor: '#0f172a' },
+        { chave: 'oceania',               nome: 'Oceania',               cor: '#94a3b8' },
     ];
 
     const BLOCOS_ECONOMICOS = [
         {
             chave: 'uniao_europeia',
             nome: 'União Europeia',
-            cor: '#2563EB',
+            cor: '#1e293b',
             paises: new Set(['AUT','BEL','BGR','HRV','CYP','CZE','DNK','EST','FIN','FRA','DEU','GRC','HUN','IRL','ITA','LVA','LTU','LUX','MLT','NLD','POL','PRT','ROU','SVK','SVN','ESP','SWE'])
         },
         {
             chave: 'brics',
             nome: 'BRICS',
-            cor: '#D97706',
+            cor: '#475569',
             paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN'])
         },
         {
             chave: 'mercosul',
             nome: 'Mercosul',
-            cor: '#059669',
+            cor: '#334155',
             paises: new Set(['BRA','ARG','PRY','URY','BOL','VEN'])
         },
     ];
@@ -236,21 +236,21 @@
         const combinado = `${kTipo} ${kObj}`;
 
         if (combinado.includes('cotutela') || combinado.includes('dupla titulacao') || combinado.includes('dupla tit') || combinado.includes('brafitec') || combinado.includes('brafitrans')) {
-            return { chave: 'cotutela', label: 'Cotutela / Dupla Titulação', cor: '#7C3AED' };
+            return { chave: 'cotutela', label: 'Cotutela / Dupla Titulação', cor: '#334155' };
         }
         if (combinado.includes('mobilidade') || combinado.includes('intercambio') || combinado.includes('professor visitante') || combinado.includes('professores visitantes') || combinado.includes('visiting')) {
-            return { chave: 'mobilidade', label: 'Mobilidade (Discente / Docente)', cor: '#059669' };
+            return { chave: 'mobilidade', label: 'Mobilidade (Discente / Docente)', cor: '#475569' };
         }
         if (combinado.includes('pesquisa') || combinado.includes('inovacao') || combinado.includes('cientifica') || combinado.includes('biotecnolog') || combinado.includes('polimeros') || combinado.includes('modelagem') || combinado.includes('compostos bioativos') || combinado.includes('biomateriais') || combinado.includes('fertilizantes') || combinado.includes('desenvolvimento sustentavel')) {
-            return { chave: 'pesquisa_inovacao', label: 'Pesquisa & Inovação', cor: '#2563EB' };
+            return { chave: 'pesquisa_inovacao', label: 'Pesquisa & Inovação', cor: '#1e293b' };
         }
         if (combinado.includes('rede') || combinado.includes('redes') || combinado.includes('consorcio') || combinado.includes('grupo de trabalho') || combinado.includes('grupos')) {
-            return { chave: 'redes_consorcios', label: 'Redes, Grupos & Consórcios', cor: '#D97706' };
+            return { chave: 'redes_consorcios', label: 'Redes, Grupos & Consórcios', cor: '#64748b' };
         }
         if (combinado.includes('ensino') || combinado.includes('curricul') || combinado.includes('pedagogic') || combinado.includes('graduacao') || combinado.includes('pos graduacao')) {
-            return { chave: 'ensino_curriculo', label: 'Ensino & Desenvolvimento Curricular', cor: '#0891B2' };
+            return { chave: 'ensino_curriculo', label: 'Ensino & Desenvolvimento Curricular', cor: '#94a3b8' };
         }
-        return { chave: 'cooperacao_ampla', label: 'Outros / Cooperação Institucional Ampla', cor: '#64748B' };
+        return { chave: 'cooperacao_ampla', label: 'Outros / Cooperação Institucional Ampla', cor: '#cbd5e1' };
     }
 
     function normalizarDoc(c) {
@@ -875,16 +875,16 @@
             }
 
             const selecionado = String(anoFiltro) === String(ano);
-            svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#2563EB' : corTexto}" style="cursor:pointer;">${esc(ano)}</text>`;
+            svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#334155' : corTexto}" style="cursor:pointer;">${esc(ano)}</text>`;
         });
 
         // Linha totalizadora sobre as barras empilhadas
         if (pontosLinha.length > 1) {
             const dPath = pontosLinha.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-            svgInterno += `<path d="${dPath}" fill="none" stroke="${isDark ? '#60A5FA' : '#0F172A'}" stroke-width="2" stroke-dasharray="4,2" opacity="0.65"/>`;
+            svgInterno += `<path d="${dPath}" fill="none" stroke="${isDark ? '#94A3B8' : '#1e293b'}" stroke-width="2" stroke-dasharray="4,2" opacity="0.65"/>`;
         }
         pontosLinha.forEach(p => {
-            svgInterno += `<circle class="coop-evol-pt" data-ano="${esc(p.ano)}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${isDark ? '#60A5FA' : '#0F172A'}" stroke="#fff" stroke-width="1.5" style="cursor:pointer;"><title>${esc(p.ano)}: ${p.totalAno} acordo(s) na rede</title></circle>`;
+            svgInterno += `<circle class="coop-evol-pt" data-ano="${esc(p.ano)}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${isDark ? '#94A3B8' : '#1e293b'}" stroke="#fff" stroke-width="1.5" style="cursor:pointer;"><title>${esc(p.ano)}: ${p.totalAno} acordo(s) na rede</title></circle>`;
         });
 
         // Legenda inferior por IES com filtro interativo (oculta/exibe a fatia da IES)
@@ -1235,8 +1235,8 @@
         const legendaHtml = ''
             + '<div class="coop-cotutelas-legenda">'
               + '<div class="coop-cotutelas-leg-itens">'
-                + '<span class="coop-cotutelas-leg-item"><span class="coop-cotutelas-leg-sw" style="background:#0D9488;"></span>Cotutela</span>'
-                + '<span class="coop-cotutelas-leg-item"><span class="coop-cotutelas-leg-sw" style="background:#7C3AED;"></span>Dupla Titulação</span>'
+                + '<span class="coop-cotutelas-leg-item"><span class="coop-cotutelas-leg-sw" style="background:#334155;"></span>Cotutela</span>'
+                + '<span class="coop-cotutelas-leg-item"><span class="coop-cotutelas-leg-sw" style="background:#94a3b8;"></span>Dupla Titulação</span>'
               + '</div>'
               + '<span>Clique na IES para filtrar</span>'
             + '</div>';

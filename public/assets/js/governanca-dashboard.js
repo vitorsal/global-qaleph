@@ -212,12 +212,14 @@
                 // Aba 0: bloco-0 (plano_acao_pei)
                 // Aba 1: bloco-1 (governanca_ies)
                 // Aba 2: bloco-2 (governanca)
-                // Aba 3: bloco-3 (riscos) e bloco-4 (comunicacao)
+                // Aba 3: bloco-3 (riscos)
+                // Aba 4: bloco-4 (comunicacao)
                 let ativo = false;
                 if (numIdx === 0 && i === 0) ativo = true;
                 else if (numIdx === 1 && i === 1) ativo = true;
                 else if (numIdx === 2 && i === 2) ativo = true;
-                else if (numIdx === 3 && (i === 3 || i === 4)) ativo = true;
+                else if (numIdx === 3 && i === 3) ativo = true;
+                else if (numIdx === 4 && i === 4) ativo = true;
                 sec.classList.toggle('ioc-bloco-ativo', ativo);
             });
         }
@@ -346,7 +348,6 @@
         const listaIES = estado.filtroIES ? [estado.filtroIES] : IES_LISTA;
         const anoRef = estado.filtroAno ? Number(estado.filtroAno) : 2026;
 
-        // Mapeia o registro mais relevante para cada IES
         const rows = listaIES.map(sigla => {
             const regAno = recorte.govIESFiltrados.find(g => g.ies === sigla && g.ano === anoRef)
                 || recorte.todosGovIES.find(g => g.ies === sigla && g.ano === 2026)
@@ -354,32 +355,24 @@
                 || { ies: sigla, pei_publicado: 'sim', unidade_ri: 'sim', centro_linguistico: 'sim', recursos: [] };
 
             const peiBadge = regAno.pei_publicado === 'sim'
-                ? '<span class="tb-badge tb-ok" title="PEI publicado e integrado ao PDI"><i class="fi fi-rr-check"></i> Sim</span>'
-                : '<span class="tb-badge tb-aviso" title="Em processo de inclusão">Em processo</span>';
+                ? '<span class="tb-badge tb-neutro">Sim</span>'
+                : '<span class="tb-badge tb-aviso">Em processo</span>';
 
             const riBadge = regAno.unidade_ri === 'sim'
-                ? '<span class="tb-badge tb-ok" title="Unidade no organograma oficial"><i class="fi fi-rr-check"></i> Oficial</span>'
+                ? '<span class="tb-badge tb-neutro">Oficial</span>'
                 : (regAno.unidade_ri === 'em_inclusao'
-                    ? '<span class="tb-badge tb-aviso" title="Em processo de inclusão">Em inclusão</span>'
+                    ? '<span class="tb-badge tb-aviso">Em inclusão</span>'
                     : '<span class="tb-badge tb-neutro">Não possui</span>');
 
             const lingBadge = regAno.centro_linguistico === 'sim'
-                ? '<span class="tb-badge tb-ok" title="Centro linguístico próprio ativo"><i class="fi fi-rr-check"></i> Próprio</span>'
+                ? '<span class="tb-badge tb-neutro">Próprio</span>'
                 : (regAno.centro_linguistico === 'parceria_externa'
-                    ? '<span class="tb-badge tb-info" title="Parceria institucional externa">Parceria Ext.</span>'
+                    ? '<span class="tb-badge tb-neutro">Parceria Ext.</span>'
                     : '<span class="tb-badge tb-neutro">Não possui</span>');
 
             const totalRecursos = regAno.recursos.length;
-            const pctRecursos = Math.round((totalRecursos / 8) * 100);
 
-            return {
-                sigla,
-                peiBadge,
-                riBadge,
-                lingBadge,
-                totalRecursos,
-                pctRecursos,
-            };
+            return { sigla, peiBadge, riBadge, lingBadge, totalRecursos };
         });
 
         if (badge) {
@@ -401,27 +394,20 @@
                 + '<tbody>'
                   + rows.map(r =>
                       '<tr>'
-                        + '<td>'
-                          + '<span class="ioc-ies-dot" style="background:#2563eb;"></span>'
-                          + '<strong>' + esc(r.sigla) + '</strong>'
-                        + '</td>'
+                        + '<td><strong>' + esc(r.sigla) + '</strong></td>'
                         + '<td style="text-align:center;">' + r.peiBadge + '</td>'
                         + '<td style="text-align:center;">' + r.riBadge + '</td>'
                         + '<td style="text-align:center;">' + r.lingBadge + '</td>'
-                        + '<td style="text-align:right;">'
-                          + '<div class="gov-rec-bar-wrap" title="' + r.totalRecursos + ' de 8 recursos disponíveis">'
-                            + '<span>' + r.totalRecursos + '/8</span>'
-                            + '<div class="gov-rec-track"><div class="gov-rec-fill" style="width:' + r.pctRecursos + '%;"></div></div>'
-                          + '</div>'
+                        + '<td style="text-align:right; font-size:12px; font-weight:500; color:#475569;">'
+                          + r.totalRecursos + '<span style="font-weight:400; color:#cbd5e1;">/8</span>'
                         + '</td>'
                       + '</tr>'
                   ).join('')
                 + '</tbody>'
               + '</table>'
             + '</div>'
-            + '<div class="gov-infra-foot">'
-              + '<span class="sna-foot-pill"><i class="fi fi-rr-badge-check"></i> 100% de Prontidão Institucional (2026)</span>'
-              + '<span class="sna-foot-text">Todas as 6 universidades possuem plano estratégico formalizado e suporte ao visitante.</span>'
+            + '<div class="gov-infra-foot-neutral">'
+              + '<span class="gov-infra-foot-text">Todas as 6 IES possuem plano estratégico formalizado e suporte ao visitante internacional.</span>'
             + '</div>';
     }
 
@@ -449,43 +435,11 @@
 
         host.innerHTML = ''
             + '<div class="d6-sintese-content">'
-              // Hero com Score de Maturidade
-              + '<div class="d6-sintese-hero">'
-                + '<div class="d6-sintese-hero-left">'
-                  + '<span class="d6-sintese-lbl">Índice de Maturidade da Governança</span>'
-                  + '<div class="d6-sintese-score">'
-                    + '<strong>' + pctMaturidade + '%</strong>'
-                    + '<span>Grau Máximo de Maturidade</span>'
-                  + '</div>'
-                + '</div>'
-                + '<div class="d6-sintese-hero-right">'
-                  + '<span class="tb-badge tb-ok">' + totalPreenchidos + ' de ' + totalPilares + ' Pilares Ativos</span>'
-                  + '<small>Termo de Governança Formalizado</small>'
-                + '</div>'
-              + '</div>'
-
-              // Barra de Progresso dos 7 Pilares
-              + '<div class="d6-sintese-progresso-box">'
-                + '<div class="d6-sintese-prog-head">'
-                  + '<div>'
-                    + '<span class="d6-sintese-lbl">Execução do Plano de Governança da Rede</span>'
-                    + '<div class="d6-sintese-coaut-val">'
-                      + '<strong>7 Dimensões do Edital CAPES</strong>'
-                      + '<span>(Comitês, Recursos e Mitigações)</span>'
-                    + '</div>'
-                  + '</div>'
-                  + '<span class="d6-meta-tag">Conformidade 100%</span>'
-                + '</div>'
-                + '<div class="d6-ocde-bar-track" title="100% dos pilares de governança implementados">'
-                  + '<div class="d6-ocde-bar-fill is-prog" style="width:' + pctMaturidade + '%;"></div>'
-                + '</div>'
-              + '</div>'
 
               // Lista Sintética dos 7 Pilares
               + '<div class="gov-pilares-list">'
                 + pilaresAvaliados.map(p =>
-                    '<div class="gov-pilar-item' + (p.preenchido ? ' is-ok' : '') + '">'
-                      + '<i class="fi ' + (p.preenchido ? 'fi-rr-check-circle' : 'fi-rr-circle') + '" aria-hidden="true"></i>'
+                    '<div class="gov-pilar-item">'
                       + '<div class="gov-pilar-text">'
                         + '<strong>' + esc(p.rotulo) + '</strong>'
                         + '<span>' + esc(p.desc) + '</span>'
@@ -495,10 +449,9 @@
                 ).join('')
               + '</div>'
 
-              // Rodapé com Tags de Operação
-              + '<div class="d6-sintese-veic-row">'
-                + '<span><i class="fi fi-rr-bank" aria-hidden="true"></i> Decisões Paritárias no Comitê Gestor</span>'
-                + '<strong>Votação Paritária · 6 IES</strong>'
+              // Rodapé integrado
+              + '<div class="gov-pilar-foot">'
+                + 'Decisões paritárias no Comitê Gestor · 6 IES representadas'
               + '</div>'
             + '</div>';
     }
@@ -524,77 +477,38 @@
             badge.textContent = total + ' riscos monitorados';
         }
 
+        const renderColRisco = (titulo, lista) =>
+            '<div class="gov-risco-col">'
+              + '<div class="gov-risco-col-head">'
+                + '<div>'
+                  + '<strong>' + titulo + '</strong>'
+                  + '<span>' + lista.length + ' mapeados</span>'
+                + '</div>'
+              + '</div>'
+              + '<ul class="gov-risco-lista">'
+                + lista.map(r =>
+                    '<li>'
+                      + '<span class="gov-risco-dot"></span>'
+                      + '<div class="gov-risco-body">'
+                        + '<strong>' + esc(r.titulo) + '</strong>'
+                        + '<p>' + esc(r.mitigacao) + '</p>'
+                      + '</div>'
+                    + '</li>'
+                ).join('')
+              + '</ul>'
+            + '</div>';
+
         host.innerHTML = ''
             + '<div class="gov-riscos-grid">'
-              // Categoria 1: Operacional
-              + '<div class="gov-risco-col">'
-                + '<div class="gov-risco-col-head is-op">'
-                  + '<i class="fi fi-rr-settings" aria-hidden="true"></i>'
-                  + '<div>'
-                    + '<strong>Risco Operacional</strong>'
-                    + '<span>' + catOperacional.length + ' mapeados</span>'
-                  + '</div>'
-                + '</div>'
-                + '<ul class="gov-risco-lista">'
-                  + catOperacional.map(r =>
-                      '<li>'
-                        + '<span class="gov-risco-dot is-op"></span>'
-                        + '<div class="gov-risco-body">'
-                          + '<strong>' + esc(r.titulo) + '</strong>'
-                          + '<p><i class="fi fi-rr-shield" style="font-size:10px;margin-right:3px;"></i>' + esc(r.mitigacao) + '</p>'
-                        + '</div>'
-                      + '</li>'
-                  ).join('')
-                + '</ul>'
-              + '</div>'
-
-              // Categoria 2: Financeiro
-              + '<div class="gov-risco-col">'
-                + '<div class="gov-risco-col-head is-fin">'
-                  + '<i class="fi fi-rr-wallet" aria-hidden="true"></i>'
-                  + '<div>'
-                    + '<strong>Risco Financeiro</strong>'
-                    + '<span>' + catFinanceiro.length + ' mapeados</span>'
-                  + '</div>'
-                + '</div>'
-                + '<ul class="gov-risco-lista">'
-                  + catFinanceiro.map(r =>
-                      '<li>'
-                        + '<span class="gov-risco-dot is-fin"></span>'
-                        + '<div class="gov-risco-body">'
-                          + '<strong>' + esc(r.titulo) + '</strong>'
-                          + '<p><i class="fi fi-rr-shield" style="font-size:10px;margin-right:3px;"></i>' + esc(r.mitigacao) + '</p>'
-                        + '</div>'
-                      + '</li>'
-                  ).join('')
-                + '</ul>'
-              + '</div>'
-
-              // Categoria 3: Governança
-              + '<div class="gov-risco-col">'
-                + '<div class="gov-risco-col-head is-gov">'
-                  + '<i class="fi fi-rr-balance-scale" aria-hidden="true"></i>'
-                  + '<div>'
-                    + '<strong>Risco de Governança</strong>'
-                    + '<span>' + catGovernanca.length + ' mapeados</span>'
-                  + '</div>'
-                + '</div>'
-                + '<ul class="gov-risco-lista">'
-                  + catGovernanca.map(r =>
-                      '<li>'
-                        + '<span class="gov-risco-dot is-gov"></span>'
-                        + '<div class="gov-risco-body">'
-                          + '<strong>' + esc(r.titulo) + '</strong>'
-                          + '<p><i class="fi fi-rr-shield" style="font-size:10px;margin-right:3px;"></i>' + esc(r.mitigacao) + '</p>'
-                        + '</div>'
-                      + '</li>'
-                  ).join('')
-                + '</ul>'
-              + '</div>'
+              + renderColRisco('Risco Operacional', catOperacional)
+              + renderColRisco('Risco Financeiro', catFinanceiro)
+              + renderColRisco('Risco de Governança', catGovernanca)
             + '</div>'
-            + '<div class="gov-riscos-foot">'
-              + '<span class="sna-foot-pill"><i class="fi fi-rr-shield-check"></i> ' + totalMitigados + ' Mitigados · ' + totalEmAcao + ' em Monitoramento</span>'
-              + '<span class="sna-foot-text">Planos de contingência parametrizados no Anexo II do projeto.</span>'
+            + '<div class="gov-infra-foot-neutral">'
+              + '<span class="gov-infra-foot-text">'
+                + totalMitigados + ' mitigados · ' + totalEmAcao + ' em monitoramento'
+                + ' · Planos de contingência parametrizados no Anexo II do projeto.'
+              + '</span>'
             + '</div>';
     }
 
@@ -619,22 +533,15 @@
 
         host.innerHTML = ''
             + '<div class="d6-sintese-content">'
-              // Hero de Divulgação
-              + '<div class="d6-sintese-hero">'
-                + '<div class="d6-sintese-hero-left">'
-                  + '<span class="d6-sintese-lbl">Ações de Comunicação Registradas</span>'
-                  + '<div class="d6-sintese-score">'
-                    + '<strong>' + fmtInt(total) + '</strong>'
-                    + '<span>publicações e mídias</span>'
-                  + '</div>'
-                + '</div>'
-                + '<div class="d6-sintese-hero-right">'
-                  + '<span class="tb-badge tb-ok">' + pctCAPES + '% Citação CAPES</span>'
-                  + '<small>Alcance Nacional & Global</small>'
-                + '</div>'
+              // Cabeçalho sintético
+              + '<div class="gov-maturidade-head">'
+                + '<span class="gov-maturidade-tit">Ações de Comunicação Registradas</span>'
+                + '<span class="gov-maturidade-sub">'
+                  + fmtInt(total) + ' publicações e mídias · ' + pctCAPES + '% citam a CAPES'
+                + '</span>'
               + '</div>'
 
-              // Grid de Idiomas
+              // Grid de Idiomas — sem classes de cor
               + '<div class="gov-comunic-grid">'
                 + '<div class="gov-comunic-mini">'
                   + '<span class="gov-lang-tag">PT</span>'
@@ -644,21 +551,21 @@
                   + '</div>'
                 + '</div>'
                 + '<div class="gov-comunic-mini">'
-                  + '<span class="gov-lang-tag is-en">EN</span>'
+                  + '<span class="gov-lang-tag">EN</span>'
                   + '<div class="gov-comunic-info">'
                     + '<strong>' + contEN + ' ações</strong>'
                     + '<span>Inglês</span>'
                   + '</div>'
                 + '</div>'
                 + '<div class="gov-comunic-mini">'
-                  + '<span class="gov-lang-tag is-es">ES</span>'
+                  + '<span class="gov-lang-tag">ES</span>'
                   + '<div class="gov-comunic-info">'
                     + '<strong>' + contES + ' ações</strong>'
                     + '<span>Espanhol</span>'
                   + '</div>'
                 + '</div>'
                 + '<div class="gov-comunic-mini">'
-                  + '<span class="gov-lang-tag is-fr">FR</span>'
+                  + '<span class="gov-lang-tag">FR</span>'
                   + '<div class="gov-comunic-info">'
                     + '<strong>' + (contFR + contBi) + ' ações</strong>'
                     + '<span>Francês / Bilíngue</span>'
@@ -666,21 +573,20 @@
                 + '</div>'
               + '</div>'
 
-              // Canais de Divulgação em Destaque
+              // Canais de Divulgação
               + '<div class="gov-canais-box">'
-                + '<span class="gov-canais-tit"><i class="fi fi-rr-broadcast-tower"></i> Canais e Veículos Ativos:</span>'
+                + '<span class="gov-canais-tit">Canais e veículos ativos:</span>'
                 + '<div class="gov-canais-tags">'
-                  + '<span class="gov-canal-chip"><i class="fi fi-rr-browser"></i> Portais Web (UFG, UNIFESP, URCA)</span>'
-                  + '<span class="gov-canal-chip"><i class="fi fi-rr-headphones"></i> Podcast Ciência Global</span>'
-                  + '<span class="gov-canal-chip"><i class="fi fi-rr-play-alt"></i> Vídeos YouTube</span>'
-                  + '<span class="gov-canal-chip"><i class="fi fi-rr-envelope"></i> Newsletter GAIA Global</span>'
+                  + '<span class="gov-canal-chip">Portais Web (UFG, UNIFESP, URCA)</span>'
+                  + '<span class="gov-canal-chip">Podcast Ciência Global</span>'
+                  + '<span class="gov-canal-chip">Vídeos YouTube</span>'
+                  + '<span class="gov-canal-chip">Newsletter GAIA Global</span>'
                 + '</div>'
               + '</div>'
 
-              // Rodapé de Transparência
-              + '<div class="d6-sintese-veic-row">'
-                + '<span><i class="fi fi-rr-globe" aria-hidden="true"></i> Divulgação e Transparência Multilíngue</span>'
-                + '<strong>Comunicação Ativa da Rede</strong>'
+              // Rodapé
+              + '<div class="gov-infra-foot-neutral">'
+                + '<span class="gov-infra-foot-text">Divulgação e transparência multilíngue · Comunicação ativa da rede</span>'
               + '</div>'
             + '</div>';
     }
@@ -692,11 +598,13 @@
         const c1 = document.getElementById('gov-tab-count-1');
         const c2 = document.getElementById('gov-tab-count-2');
         const c3 = document.getElementById('gov-tab-count-3');
+        const c4 = document.getElementById('gov-tab-count-4');
 
         if (c0) c0.textContent = String(recorte.peiFiltrados.length);
         if (c1) c1.textContent = String(recorte.govIESFiltrados.length);
         if (c2) c2.textContent = '7 pilares';
-        if (c3) c3.textContent = String(recorte.riscosFiltrados.length + recorte.comunicFiltradas.length);
+        if (c3) c3.textContent = String(recorte.riscosFiltrados.length);
+        if (c4) c4.textContent = String(recorte.comunicFiltradas.length);
 
         if (typeof estado.atualizarBlocos === 'function') {
             estado.atualizarBlocos([

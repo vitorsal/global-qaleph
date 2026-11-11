@@ -70,38 +70,38 @@ const COR_NEUTRA_LIGHT = '#FFFFFF';
 const COR_NEUTRA_DARK  = '#2A2A2A';
 const COR_BORDA_LIGHT  = '#94A3B8';
 const COR_BORDA_DARK   = '#1A1A1A';
-const PALETA_LIGHT = ['#60A5FA', '#2563EB', '#1D4ED8', '#1E3A8A', '#0F172A'];
-const PALETA_DARK  = ['#1B2A4E', '#2A4474', '#3C6BAE', '#4D8FD7', '#62B0F0'];
+const PALETA_LIGHT = ['#cbd5e1', '#94a3b8', '#64748b', '#334155', '#0f172a'];
+const PALETA_DARK  = ['#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1'];
 
 const CONTINENTES = {
-  america_latina_caribe: { nome: 'América Latina/Caribe', cor: '#0D9488', baseLight: '#CCFBF1', baseDark: '#134E4A' },
-  america_norte:         { nome: 'América do Norte',      cor: '#0284C7', baseLight: '#E0F2FE', baseDark: '#0C4A6E' },
-  europa:                { nome: 'Europa',                cor: '#2563EB', baseLight: '#DBEAFE', baseDark: '#1E3A8A' },
-  africa:                { nome: 'África',                cor: '#7C3AED', baseLight: '#EDE9FE', baseDark: '#3B0764' },
-  asia:                  { nome: 'Ásia',                  cor: '#DC2626', baseLight: '#FEE2E2', baseDark: '#450A0A' },
-  oceania:               { nome: 'Oceania',               cor: '#16A34A', baseLight: '#DCFCE7', baseDark: '#14532D' },
+  america_latina_caribe: { nome: 'América Latina/Caribe', cor: '#475569', baseLight: '#f1f5f9', baseDark: '#1e293b' },
+  america_norte:         { nome: 'América do Norte',      cor: '#334155', baseLight: '#f8fafc', baseDark: '#1e293b' },
+  europa:                { nome: 'Europa',                cor: '#1e293b', baseLight: '#e2e8f0', baseDark: '#0f172a' },
+  africa:                { nome: 'África',                cor: '#64748b', baseLight: '#f1f5f9', baseDark: '#1e293b' },
+  asia:                  { nome: 'Ásia',                  cor: '#0f172a', baseLight: '#e2e8f0', baseDark: '#0f172a' },
+  oceania:               { nome: 'Oceania',               cor: '#94a3b8', baseLight: '#f8fafc', baseDark: '#334155' },
 };
 
 const BLOCOS_ECONOMICOS = {
   uniao_europeia: {
     nome: 'União Europeia',
-    cor: '#2563EB',
-    baseLight: '#DBEAFE',
-    baseDark: '#1E3A8A',
+    cor: '#1e293b',
+    baseLight: '#e2e8f0',
+    baseDark: '#0f172a',
     paises: new Set(['AUT','BEL','BGR','HRV','CYP','CZE','DNK','EST','FIN','FRA','DEU','GRC','HUN','IRL','ITA','LVA','LTU','LUX','MLT','NLD','POL','PRT','ROU','SVK','SVN','ESP','SWE'])
   },
   brics: {
     nome: 'BRICS',
-    cor: '#D97706',
-    baseLight: '#FEF3C7',
-    baseDark: '#451A03',
+    cor: '#475569',
+    baseLight: '#f1f5f9',
+    baseDark: '#1e293b',
     paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN'])
   },
   mercosul: {
     nome: 'Mercosul',
-    cor: '#059669',
-    baseLight: '#D1FAE5',
-    baseDark: '#064E3B',
+    cor: '#334155',
+    baseLight: '#e2e8f0',
+    baseDark: '#0f172a',
     paises: new Set(['BRA','ARG','PRY','URY','BOL','VEN'])
   },
 };

@@ -561,36 +561,35 @@ html.darkmode .tb-pag-info strong {
     gap: 8px;
 }
 .dm-btn-abrir-diag {
-    background: var(--uc-primary, #2E7D32);
-    color: #fff;
-    border-color: var(--uc-primary, #2E7D32);
+    background: transparent;
+    color: var(--color-text-mid, #334155);
+    border: 1px solid var(--color-border, #cbd5e1);
 }
 .dm-btn-abrir-diag:hover {
-    background: #1B5E20;
-    border-color: #1B5E20;
-    color: #fff;
+    background: var(--color-surface, #f8fafc);
+    border-color: var(--color-text-muted, #94a3b8);
+    color: var(--color-text, #1a1a1a);
 }
 .dm-btn-cadastrar-topbar {
-    background: #047857 !important;
+    background: var(--color-text, #1a1a1a) !important;
     color: #ffffff !important;
-    border: 1px solid #047857 !important;
-    border-radius: 9999px !important;
-    height: 34px !important;
-    padding: 0 16px !important;
-    font-size: 13px !important;
-    font-weight: 500 !important;
+    border: 1px solid var(--color-text, #1a1a1a) !important;
+    border-radius: 6px !important;
+    height: 28px !important;
+    padding: 0 12px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 6px !important;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
-    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease !important;
+    gap: 5px !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 .dm-btn-cadastrar-topbar:hover {
-    background: #065f46 !important;
-    border-color: #065f46 !important;
+    background: #374151 !important;
+    border-color: #374151 !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25) !important;
-    transform: translateY(-1px) !important;
+    box-shadow: none !important;
 }
 details.dm-cad-menu {
     position: relative;
@@ -1455,32 +1454,31 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 /* ── Botão '+ Cadastrar' Padrão GAIA: Pílula (rounded-full), Verde Institucional (bg-emerald-700 / hover:bg-emerald-800), Texto em Branco ── */
 .tb-btn-cadastrar,
 .tb-btn-cadastro {
-    height: 34px !important;
-    padding: 0 16px !important;
-    border-radius: 9999px !important;
-    background: #047857 !important;
-    border: 1px solid #047857 !important;
+    height: 28px !important;
+    padding: 0 12px !important;
+    border-radius: 6px !important;
+    background: var(--color-text, #1a1a1a) !important;
+    border: 1px solid var(--color-text, #1a1a1a) !important;
     color: #ffffff !important;
-    font-size: 13px !important;
-    font-weight: 500 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 6px !important;
+    gap: 5px !important;
     cursor: pointer !important;
     text-decoration: none !important;
     user-select: none !important;
     white-space: nowrap !important;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
-    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 
 .tb-btn-cadastrar:hover,
 .tb-btn-cadastro:hover {
-    background: #065f46 !important;
-    border-color: #065f46 !important;
+    background: #374151 !important;
+    border-color: #374151 !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25) !important;
-    transform: translateY(-1px) !important;
+    box-shadow: none !important;
 }
 
 .tb-btn-cadastrar i,
@@ -1497,17 +1495,17 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 
 .tb-export-btn,
 summary.tb-export-btn {
-    height: 34px !important;
-    padding: 0 14px !important;
-    font-size: 13px !important;
+    height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
     font-weight: 500 !important;
-    border-radius: 9999px !important;
+    border-radius: 6px !important;
     border: 1px solid var(--color-border, #cbd5e1) !important;
     background: var(--color-background, #ffffff) !important;
     color: var(--color-text-mid, #334155) !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 6px !important;
+    gap: 5px !important;
     cursor: pointer !important;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
     user-select: none !important;

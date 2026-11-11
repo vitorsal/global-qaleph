@@ -17,23 +17,23 @@
     const IES_ORDEM = ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'];
 
     const IES_CORES = {
-        'UFG':       '#1B6B3A',
-        'UNIFESP':   '#2563EB',
-        'UFRRJ':     '#D97706',
-        'UNISC':     '#7C3AED',
-        'IF Goiano': '#0891B2',
-        'URCA':      '#DC2626',
+        'UFG':       '#1e293b',
+        'UNIFESP':   '#334155',
+        'UFRRJ':     '#475569',
+        'UNISC':     '#64748b',
+        'IF Goiano': '#94a3b8',
+        'URCA':      '#0f172a',
     };
 
     const IDIOMA_CORES = {
-        'Inglês':                    '#16a34a',
-        'Espanhol':                  '#2563eb',
-        'Português p/ Estrangeiros': '#0d9488',
-        'Português':                 '#0d9488',
-        'PLE':                       '#0d9488',
-        'Francês':                   '#d97706',
-        'Alemão':                    '#64748b',
-        'Italiano':                  '#0284c7',
+        'Inglês':                    '#0f172a',
+        'Espanhol':                  '#334155',
+        'Português p/ Estrangeiros': '#64748b',
+        'Português':                 '#64748b',
+        'PLE':                       '#64748b',
+        'Francês':                   '#cbd5e1',
+        'Alemão':                    '#94a3b8',
+        'Italiano':                  '#475569',
     };
 
     const TIPO_CURSO_LABEL = {
@@ -641,17 +641,11 @@
         const pillsIdiomasHtml = Object.entries(contIdiomaPpg)
             .filter(([, qtd]) => qtd > 0)
             .map(([id, qtd]) => {
-                const cls = classeBadgeIdioma(id);
                 const pctId = Math.round((qtd / totalUniverso) * 100);
-                return '<span class="ci-idioma-badge ' + cls + ' ioc-cob-pill" title="' + esc(id) + ': ' + qtd + ' de ' + totalUniverso + ' PPGs (' + pctId + '%)">'
+                return '<span class="ci-idioma-badge ioc-cob-pill" title="' + esc(id) + ': ' + qtd + ' de ' + totalUniverso + ' PPGs (' + pctId + '%)">'
                     + esc(id) + ': <strong>' + qtd + '</strong>'
                     + '</span>';
             }).join('');
-
-        // Anel SVG de progresso compacto
-        const r = 16;
-        const circ = 2 * Math.PI * r;
-        const dash = (pct / 100) * circ;
 
         // Cobertura detalhada pelas 6 IES
         const cardsIesHtml = IES_ORDEM.map(sigla => {
@@ -662,7 +656,6 @@
                 ? todosIes.filter(p => !estado.filtros.idioma || extrairIdiomasDoc(p).includes(estado.filtros.idioma)).length
                 : filtradosIes.length;
             const pctIes = Math.round((qtdIes / totIes) * 100);
-            const cor = IES_CORES[sigla] || '#1B6B3A';
             const ativo = estado.filtros.ies === sigla;
 
             return '<div class="ioc-cob-ies-card' + (ativo ? ' is-active' : '') + '" data-cob-ies="' + esc(sigla) + '" title="Clique para filtrar os PPGs da ' + esc(sigla) + '">'
@@ -678,17 +671,7 @@
 
         host.innerHTML = ''
             + '<div class="ioc-cob-hero">'
-              + '<div class="ioc-cob-hero-left">'
-                + '<div class="ioc-cob-ring-wrap">'
-                  + '<svg viewBox="0 0 40 40" aria-hidden="true">'
-                    + '<circle cx="20" cy="20" r="' + r + '" fill="none" stroke="var(--color-border-light,#e2e8f0)" stroke-width="3.5"></circle>'
-                    + '<circle cx="20" cy="20" r="' + r + '" fill="none" stroke="var(--color-primary,#1B6B3A)" stroke-width="3.5"'
-                      + ' stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ + '" transform="rotate(-90 20 20)"></circle>'
-                    + '<text x="20" y="20" text-anchor="middle" dominant-baseline="central" style="font-size:10.5px;font-weight:800;fill:var(--color-primary,#1B6B3A);">' + pct + '%</text>'
-                  + '</svg>'
-                + '</div>'
-                + '<span class="ioc-cob-hero-title">' + qtdVerificados + ' de ' + universoPpgs.length + ' PPGs em L.E.</span>'
-              + '</div>'
+              + '<span class="ioc-cob-hero-title">' + qtdVerificados + ' de ' + universoPpgs.length + ' PPGs com cobertura L.E.</span>'
               + '<div class="ioc-cob-lang-pills">' + pillsIdiomasHtml + '</div>'
             + '</div>'
             + '<div class="ioc-cob-ies-grid">' + cardsIesHtml + '</div>';

@@ -1026,21 +1026,28 @@ html.darkmode .ci-btn-salva:hover {
 }
 
 .ioc-switch-btn.active {
-    background: var(--color-bg, #ffffff);
-    color: var(--color-primary, #1B6B3A);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+html.darkmode .ioc-switch-btn.active {
+    background: rgba(148, 163, 184, 0.15);
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.25);
 }
 
 .ioc-badge-ok {
-    background: rgba(22, 163, 74, 0.12) !important;
-    color: #15803d !important;
-    border-color: rgba(22, 163, 74, 0.28) !important;
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border-color: #e2e8f0 !important;
 }
 
 html.darkmode .ioc-badge-ok {
-    background: rgba(74, 222, 128, 0.14) !important;
-    color: #4ade80 !important;
-    border-color: rgba(74, 222, 128, 0.3) !important;
+    background: rgba(148, 163, 184, 0.12) !important;
+    color: #94a3b8 !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
 }
 
 /* ── Row 1 Left: Gráfico de Barras de Oferta por IES ── */
@@ -1104,8 +1111,8 @@ html.darkmode .ioc-badge-ok {
 }
 
 .ioc-bar-row.is-active {
-    background: rgba(27, 107, 58, 0.08);
-    outline: 1px solid rgba(27, 107, 58, 0.28);
+    background: rgba(51, 65, 85, 0.08);
+    outline: 1px solid rgba(51, 65, 85, 0.28);
 }
 
 .ioc-bar-ies {
@@ -1136,7 +1143,7 @@ html.darkmode .ioc-badge-ok {
 .ioc-bar-fill {
     height: 100%;
     border-radius: 5px;
-    background: var(--color-primary, #1B6B3A);
+    background: #334155;
     transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
     display: flex;
     align-items: center;
@@ -1147,7 +1154,7 @@ html.darkmode .ioc-badge-ok {
 
 .ioc-bar-row:hover .ioc-bar-fill,
 .ioc-bar-row.is-active .ioc-bar-fill {
-    background: #15803d;
+    background: #1e293b;
 }
 
 .ioc-bar-metrics {
@@ -1169,7 +1176,7 @@ html.darkmode .ioc-badge-ok {
 
 .ioc-bar-row:hover .ioc-bar-metrics strong,
 .ioc-bar-row.is-active .ioc-bar-metrics strong {
-    color: var(--color-primary, #1B6B3A);
+    color: #334155;
 }
 
 /* ── Row 1 Right: Gráfico de Rosca de Idiomas ── */
@@ -1251,7 +1258,7 @@ html.darkmode .ioc-badge-ok {
 
 .ioc-idioma-item:hover,
 .ioc-idioma-pill:hover {
-    border-color: var(--color-primary, #1B6B3A);
+    border-color: #64748b;
     background: var(--color-bg-card, #ffffff);
     transform: translateY(-1px);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
@@ -1259,10 +1266,10 @@ html.darkmode .ioc-badge-ok {
 
 .ioc-idioma-item.is-active,
 .ioc-idioma-pill.is-active {
-    background: rgba(27, 107, 58, 0.09);
-    border-color: var(--color-primary, #1B6B3A);
-    color: var(--color-primary, #1B6B3A);
-    box-shadow: 0 0 0 1px var(--color-primary, #1B6B3A);
+    background: rgba(51, 65, 85, 0.09);
+    border-color: #334155;
+    color: #334155;
+    box-shadow: 0 0 0 1px #334155;
 }
 
 .ioc-idioma-swatch {
@@ -1307,9 +1314,9 @@ html.darkmode .ioc-idioma-pill:hover {
 
 html.darkmode .ioc-idioma-item.is-active,
 html.darkmode .ioc-idioma-pill.is-active {
-    background: rgba(34, 197, 94, 0.15);
-    border-color: var(--color-primary, #22c55e);
-    color: var(--color-primary, #22c55e);
+    background: rgba(148, 163, 184, 0.15);
+    border-color: #94a3b8;
+    color: #94a3b8;
 }
 
 /* ── Row 2 Left: Painel de Capacitação Linguística e Diversificação ── */
@@ -1452,40 +1459,20 @@ html.darkmode .ioc-idioma-pill.is-active {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 8px 12px;
-    background: var(--color-surface, #f8fafc);
-    border: 1px solid var(--color-border-light, #e2e8f0);
-    border-radius: 9px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border: 1px solid rgba(226, 232, 240, 0.7);
+    border-radius: 8px;
     margin-bottom: 12px;
     flex-wrap: wrap;
 }
 
-.ioc-cob-hero-left {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.ioc-cob-ring-wrap {
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    position: relative;
-}
-
-.ioc-cob-ring-wrap svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
 .ioc-cob-hero-title {
     font-size: 13px;
-    font-weight: 700;
-    color: var(--color-text, #0f172a);
+    font-weight: 600;
+    color: #1e293b;
     margin: 0;
-    line-height: 1.2;
+    line-height: 1.3;
     white-space: nowrap;
 }
 
@@ -1498,10 +1485,14 @@ html.darkmode .ioc-idioma-pill.is-active {
 
 .ioc-cob-pill {
     font-size: 11px !important;
-    padding: 3px 8px !important;
+    padding: 3px 10px !important;
     border-radius: 999px !important;
     white-space: nowrap;
     line-height: 1.2;
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border: 1px solid #e2e8f0 !important;
+    font-weight: 500 !important;
 }
 
 .ioc-cob-ies-grid {
@@ -1518,24 +1509,24 @@ html.darkmode .ioc-idioma-pill.is-active {
 
 .ioc-cob-ies-card {
     padding: 10px 14px;
-    border-radius: 9px;
-    background: var(--color-surface, #f8fafc);
-    border: 1px solid var(--color-border-light, #e2e8f0);
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid rgba(226, 232, 240, 0.8);
     cursor: pointer;
     transition: border-color 0.15s, background 0.15s, transform 0.12s;
 }
 
 .ioc-cob-ies-card:hover {
-    border-color: var(--color-primary, #1B6B3A);
-    background: var(--color-bg-card, #ffffff);
+    border-color: #94a3b8;
+    background: rgba(248, 250, 252, 0.5);
     transform: translateY(-1px);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
 .ioc-cob-ies-card.is-active {
-    background: rgba(27, 107, 58, 0.08);
-    border-color: var(--color-primary, #1B6B3A);
-    box-shadow: 0 0 0 1px var(--color-primary, #1B6B3A);
+    background: rgba(51, 65, 85, 0.06);
+    border-color: #334155;
+    box-shadow: 0 0 0 1px #334155;
 }
 
 .ioc-cob-ies-top {
@@ -1555,16 +1546,16 @@ html.darkmode .ioc-idioma-pill.is-active {
 }
 
 .ioc-cob-ies-top span {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--color-primary, #1B6B3A);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
 
 .ioc-cob-bar-bg {
-    height: 6px;
-    background: var(--color-border-light, #e2e8f0);
+    height: 5px;
+    background: #f1f5f9;
     border-radius: 999px;
     overflow: hidden;
 }
@@ -1572,23 +1563,49 @@ html.darkmode .ioc-idioma-pill.is-active {
 .ioc-cob-bar-fill {
     height: 100%;
     border-radius: 999px;
-    background: var(--color-primary, #1B6B3A);
+    background: #334155;
     transition: width 0.3s ease, background-color 0.2s ease;
 }
 
 .ioc-cob-ies-card:hover .ioc-cob-bar-fill,
 .ioc-cob-ies-card.is-active .ioc-cob-bar-fill {
-    background: #15803d;
+    background: #1e293b;
 }
 
 html.darkmode .ioc-cap-kpi-box,
 html.darkmode .ioc-cap-mod-card,
-html.darkmode .ioc-cap-footer-note,
-html.darkmode .ioc-cob-hero,
-html.darkmode .ioc-cob-ies-card {
+html.darkmode .ioc-cap-footer-note {
     background: var(--color-surface, #1e293b);
     border-color: var(--color-border, #334155);
     color: var(--color-text, #f8fafc);
+}
+
+html.darkmode .ioc-cob-hero {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+html.darkmode .ioc-cob-ies-card {
+    background: #0f172a;
+    border-color: rgba(51, 65, 85, 0.8);
+    color: var(--color-text, #f8fafc);
+}
+
+html.darkmode .ioc-cob-ies-card:hover {
+    background: #1e293b;
+    border-color: #64748b;
+}
+
+html.darkmode .ioc-cob-ies-card.is-active {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: #94a3b8;
+    box-shadow: 0 0 0 1px #94a3b8;
+}
+
+html.darkmode .ioc-cob-pill {
+    background: rgba(51, 65, 85, 0.5) !important;
+    color: #94a3b8 !important;
+    border-color: #334155 !important;
 }
 
 html.darkmode .ioc-cap-mod-title,
@@ -1982,11 +1999,17 @@ html.darkmode .fc-tooltip::before {
 
 .casa-ev-total-pill {
     font-size: 11.5px;
-    color: var(--color-text-mid, #475569);
-    background: var(--color-bg-card, #ffffff);
-    border: 1px solid var(--color-border-light, #e2e8f0);
-    padding: 3px 9px;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid rgba(226, 232, 240, 0.7);
+    padding: 3px 10px;
     border-radius: 999px;
+}
+
+html.darkmode .casa-ev-total-pill {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #94a3b8;
 }
 
 /* Barras Empilhadas (Eventos e Presença Internacional) */
@@ -2002,8 +2025,8 @@ html.darkmode .fc-tooltip::before {
 }
 
 .casa-bar-row.selected {
-    background: rgba(27, 107, 58, 0.08);
-    outline: 1px solid rgba(27, 107, 58, 0.28);
+    background: rgba(51, 65, 85, 0.07);
+    outline: 1px solid rgba(51, 65, 85, 0.22);
 }
 
 .casa-bar-row.dimmed {
@@ -2059,7 +2082,7 @@ html.darkmode .fc-tooltip::before {
 .casa-bar-seg-doc,
 .casa-bar-seg-pg,
 .casa-bar-seg-tec {
-    background: var(--color-primary, #1B6B3A) !important;
+    background: #1e293b !important;
     border-left: none !important;
 }
 
@@ -2067,7 +2090,24 @@ html.darkmode .fc-tooltip::before {
 .casa-bar-row.selected .casa-bar-fill,
 .casa-bar-row:hover .casa-bar-seg,
 .casa-bar-row.selected .casa-bar-seg {
-    background: #15803d !important;
+    background: #334155 !important;
+}
+
+html.darkmode .casa-bar-fill,
+html.darkmode .casa-bar-seg,
+html.darkmode .casa-bar-seg-pres,
+html.darkmode .casa-bar-seg-virt,
+html.darkmode .casa-bar-seg-doc,
+html.darkmode .casa-bar-seg-pg,
+html.darkmode .casa-bar-seg-tec {
+    background: #64748b !important;
+}
+
+html.darkmode .casa-bar-row:hover .casa-bar-fill,
+html.darkmode .casa-bar-row.selected .casa-bar-fill,
+html.darkmode .casa-bar-row:hover .casa-bar-seg,
+html.darkmode .casa-bar-row.selected .casa-bar-seg {
+    background: #94a3b8 !important;
 }
 
 .casa-bar-row .ioc-ies-dot,
@@ -2139,9 +2179,10 @@ html.darkmode .fc-tooltip::before {
 
 .casa-pres-table tfoot td {
     padding: 7.5px 10px;
-    background: var(--color-surface, #f8fafc);
-    border-top: 2px solid var(--color-border-light, #e2e8f0);
-    color: var(--color-text, #0f172a);
+    background: rgba(248, 250, 252, 0.6);
+    border-top: 2px solid #e2e8f0;
+    color: #0f172a;
+    font-weight: 600;
     vertical-align: middle;
 }
 
@@ -2197,14 +2238,14 @@ html.darkmode .fc-tooltip::before {
 
 .casa-sparkline-bar {
     height: 100%;
-    background: var(--color-primary, #1B6B3A);
+    background: #475569;
     border-radius: 999px;
     transition: width 0.3s ease;
 }
 
 .casa-sparkline-bar-full {
-    background: var(--color-primary, #1B6B3A);
-    opacity: 0.85;
+    background: #334155;
+    opacity: 0.9;
 }
 
 /* Interatividade da Tabela Compacta */
@@ -2214,15 +2255,15 @@ html.darkmode .fc-tooltip::before {
 }
 
 .casa-tb-row:hover {
-    background: rgba(27, 107, 58, 0.05);
+    background: rgba(51, 65, 85, 0.05);
 }
 
 .casa-tb-row.is-selected {
-    background: rgba(27, 107, 58, 0.12) !important;
+    background: rgba(51, 65, 85, 0.08) !important;
 }
 
 .casa-tb-row.is-selected .casa-tb-ies-sigla {
-    color: var(--color-primary, #1B6B3A);
+    color: #0f172a;
 }
 
 .casa-tb-row.is-dimmed {
@@ -2269,7 +2310,11 @@ html.darkmode .casa-sparkline-track {
 }
 
 html.darkmode .casa-sparkline-bar {
-    background: #22c55e;
+    background: #94a3b8;
+}
+
+html.darkmode .casa-sparkline-bar-full {
+    background: #cbd5e1;
 }
 
 html.darkmode .casa-tb-row:hover {
@@ -2277,11 +2322,11 @@ html.darkmode .casa-tb-row:hover {
 }
 
 html.darkmode .casa-tb-row.is-selected {
-    background: rgba(34, 197, 94, 0.15) !important;
+    background: rgba(148, 163, 184, 0.14) !important;
 }
 
 html.darkmode .casa-tb-row.is-selected .casa-tb-ies-sigla {
-    color: #4ade80;
+    color: #f1f5f9;
 }
 
 /* Painel de Capacidade de Acolhimento Institucional */
@@ -2294,18 +2339,20 @@ html.darkmode .casa-tb-row.is-selected .casa-tb-ies-sigla {
 .casa-acolh-kpi {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-radius: 8px;
-    background: var(--color-surface, #f8fafc);
-    border: 1px solid var(--color-border-light, #e2e8f0);
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
     width: 100%;
     box-sizing: border-box;
+    margin-bottom: 10px;
 }
 
 .casa-acolh-kpi i {
-    font-size: 18px;
-    color: var(--color-primary, #1B6B3A);
+    font-size: 15px;
+    color: #94a3b8;
 }
 
 .casa-acolh-kpi div {
@@ -2345,13 +2392,13 @@ html.darkmode .casa-tb-row.is-selected .casa-tb-ies-sigla {
 }
 
 .casa-acolh-card:hover {
-    border-color: var(--color-primary, #1B6B3A);
+    border-color: #94a3b8;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .casa-acolh-card.is-selected {
-    background: rgba(27, 107, 58, 0.07);
-    border-color: var(--color-primary, #1B6B3A);
+    background: rgba(51, 65, 85, 0.07);
+    border-color: #64748b;
 }
 
 .casa-acolh-top {
@@ -2389,24 +2436,23 @@ html.darkmode .casa-tb-row.is-selected .casa-tb-ies-sigla {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 1.5px 5px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 1.5px 6px;
     border-radius: 4px;
-    background: rgba(27, 107, 58, 0.08);
-    color: #15803d;
-    border: 1px solid rgba(22, 163, 74, 0.22);
-    letter-spacing: 0.02em;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid rgba(226, 232, 240, 0.6);
+    letter-spacing: 0.01em;
     cursor: default;
-    transition: background 0.15s, color 0.15s, transform 0.12s;
+    transition: background 0.15s, color 0.15s;
     user-select: none;
     line-height: 1.25;
 }
 
 .casa-servico-pill:hover {
-    background: rgba(27, 107, 58, 0.16);
-    color: #166534;
-    transform: translateY(-1px);
+    background: #e2e8f0;
+    color: #334155;
 }
 
 html.darkmode .casa-acolh-sigla {
@@ -2414,14 +2460,14 @@ html.darkmode .casa-acolh-sigla {
 }
 
 html.darkmode .casa-servico-pill {
-    background: rgba(34, 197, 94, 0.14);
-    color: #4ade80;
-    border-color: rgba(34, 197, 94, 0.3);
+    background: rgba(148, 163, 184, 0.12);
+    color: #94a3b8;
+    border-color: rgba(148, 163, 184, 0.2);
 }
 
 html.darkmode .casa-servico-pill:hover {
-    background: rgba(34, 197, 94, 0.22);
-    color: #86efac;
+    background: rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
 }
 
 .casa-acolh-footer-legenda {
@@ -2429,14 +2475,16 @@ html.darkmode .casa-servico-pill:hover {
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 6px 8px;
-    margin-top: 10px;
-    padding: 7px 10px;
-    border-radius: 6px;
-    background: var(--color-surface, #f8fafc);
-    border: 1px solid var(--color-border-light, #e2e8f0);
-    font-size: 10.5px;
-    color: var(--color-text-muted, #64748b);
+    gap: 5px 8px;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+    background: transparent;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    font-size: 11px;
+    color: #64748b;
     line-height: 1.35;
 }
 
@@ -2503,27 +2551,27 @@ html.darkmode .casa-acolh-leg-sep {
 }
 
 .casa-acolh-score.score-full {
-    background: rgba(22, 163, 74, 0.12);
-    color: #15803d;
-    border-color: rgba(22, 163, 74, 0.28);
+    background: #f1f5f9;
+    color: #334155;
+    border-color: #e2e8f0;
 }
 
 .casa-acolh-score.score-high {
-    background: rgba(37, 99, 235, 0.12);
-    color: #1d4ed8;
-    border-color: rgba(37, 99, 235, 0.25);
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
 }
 
 html.darkmode .casa-acolh-score.score-full {
-    background: rgba(34, 197, 94, 0.18);
-    color: #4ade80;
-    border-color: rgba(34, 197, 94, 0.35);
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+    border-color: rgba(148, 163, 184, 0.25);
 }
 
 html.darkmode .casa-acolh-score.score-high {
-    background: rgba(59, 130, 246, 0.18);
-    color: #93c5fd;
-    border-color: rgba(59, 130, 246, 0.35);
+    background: rgba(148, 163, 184, 0.14);
+    color: #94a3b8;
+    border-color: rgba(148, 163, 184, 0.25);
 }
 
 .casa-acolh-eixos-grid {
@@ -2553,24 +2601,24 @@ html.darkmode .casa-acolh-score.score-high {
 }
 
 .casa-eixo-pill.is-ok {
-    background: var(--color-bg-card, #ffffff);
-    border: 1px solid rgba(22, 163, 74, 0.28);
-    color: var(--color-text, #0f172a);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
 }
 
 .casa-eixo-pill.is-ok i {
-    color: #16a34a;
+    color: #64748b;
     font-size: 10px;
 }
 
 .casa-eixo-pill.is-parcial {
-    background: var(--color-bg-card, #ffffff);
-    border: 1px dashed var(--color-border, #cbd5e1);
-    color: var(--color-text-muted, #64748b);
+    background: #f8fafc;
+    border: 1px dashed #e2e8f0;
+    color: #94a3b8;
 }
 
 .casa-eixo-pill.is-parcial i {
-    color: #d97706;
+    color: #94a3b8;
     font-size: 10px;
 }
 
@@ -2632,16 +2680,16 @@ html.darkmode .casa-acolh-score.score-high {
 .casa-origem-card:hover,
 .casa-origem-leg-item:hover,
 .casa-origem-card:focus-visible {
-    border-color: var(--color-primary, #1B6B3A);
+    border-color: #94a3b8;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
     transform: translateY(-1px);
 }
 
 .casa-origem-card.is-selected,
 .casa-origem-leg-item.active {
-    background: rgba(27, 107, 58, 0.08);
-    border-color: var(--color-primary, #1B6B3A);
-    box-shadow: 0 0 0 1px var(--color-primary, #1B6B3A);
+    background: rgba(51, 65, 85, 0.07);
+    border-color: #64748b;
+    box-shadow: 0 0 0 1px #64748b;
 }
 
 .casa-origem-top,
@@ -2756,14 +2804,14 @@ html.darkmode .casa-origem-leg-item {
 html.darkmode .casa-origem-card:hover,
 html.darkmode .casa-origem-leg-item:hover,
 html.darkmode .casa-origem-card:focus-visible {
-    border-color: #22c55e;
+    border-color: #64748b;
 }
 
 html.darkmode .casa-origem-card.is-selected,
 html.darkmode .casa-origem-leg-item.active {
-    background: rgba(34, 197, 94, 0.12);
-    border-color: #22c55e;
-    box-shadow: 0 0 0 1px #22c55e;
+    background: rgba(148, 163, 184, 0.14);
+    border-color: #94a3b8;
+    box-shadow: 0 0 0 1px #94a3b8;
 }
 
 html.darkmode .casa-origem-nome,
@@ -2834,7 +2882,7 @@ html.darkmode .casa-origem-bar-track {
 }
 
 .d6-filtro-label i {
-    color: var(--color-primary, #1B6B3A);
+    color: #94a3b8;
     font-size: 12px;
 }
 
@@ -2861,15 +2909,15 @@ html.darkmode .casa-origem-bar-track {
 }
 
 .d6-ies-pill:hover {
-    border-color: var(--color-primary, #1B6B3A);
+    border-color: #94a3b8;
     color: var(--color-text, #0f172a);
 }
 
 .d6-ies-pill.active {
-    background: var(--color-primary, #1B6B3A);
-    border-color: var(--color-primary, #1B6B3A);
+    background: #0f172a;
+    border-color: #0f172a;
     color: #ffffff;
-    box-shadow: 0 1px 4px rgba(27, 107, 58, 0.25);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
 }
 
 .d6-ies-pill.is-muted {
@@ -2942,7 +2990,7 @@ html.darkmode .casa-origem-bar-track {
 
 .d6-ocde-dash {
     width: 16px;
-    border-top: 2px dashed #16a34a;
+    border-top: 2px dashed #94a3b8;
     display: inline-block;
 }
 
@@ -2994,10 +3042,11 @@ html.darkmode .casa-origem-bar-track {
 }
 
 .d6-visao-tab-btn.active {
-    background: var(--color-surface, #ffffff);
-    color: var(--color-primary, #1B6B3A);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    font-weight: 700;
+    background: #f1f5f9;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+    box-shadow: none;
+    font-weight: 600;
 }
 
 .d6-cols-grid {
@@ -3055,7 +3104,7 @@ html.darkmode .casa-origem-bar-track {
     position: absolute;
     left: 0;
     right: 0;
-    border-top: 1.5px dashed rgba(27, 107, 58, 0.75);
+    border-top: 1.5px dashed rgba(148, 163, 184, 0.75);
     z-index: 3;
     pointer-events: none;
 }
@@ -3111,9 +3160,13 @@ html.darkmode .casa-origem-bar-track {
 }
 
 .d6-col-nota .tb-badge {
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 4px 10px;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    color: #334155 !important;
+    box-shadow: none !important;
     font-variant-numeric: tabular-nums;
 }
 
@@ -3182,8 +3235,9 @@ html.darkmode .d6-visao-tab-btn {
 }
 
 html.darkmode .d6-visao-tab-btn.active {
-    background: var(--color-surface, #1e293b);
-    color: #4ade80;
+    background: #1e293b;
+    color: #cbd5e1;
+    border-color: #334155;
 }
 
 html.darkmode .d6-col-track {
@@ -4402,10 +4456,10 @@ html.darkmode .sna-gestao-stack .sna-tipo-mini:hover {
 
 .sna-btn-cadastrar:hover,
 #sna-btn-cadastrar-topo:hover {
-    background: #065f46 !important; /* hover:bg-emerald-800 */
-    border-color: #065f46 !important;
+    background: #1e293b !important; /* hover:bg-slate-800 */
+    border-color: #1e293b !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18) !important;
     transform: translateY(-1px) !important;
 }
 
@@ -4642,10 +4696,30 @@ html.darkmode .sna-tipo-mini-info strong {
 }
 
 /* Painel Sintético de Infraestrutura por IES */
+/* Grid das rows de governança: cards assumem altura própria, sem stretch */
+.ioc-row-2col:has(#gov-painel-infraestrutura),
+.ioc-row-2col:has(#gov-painel-riscos) {
+    align-items: start;
+}
+
+/* Corrige justify-content: space-between herdado — alinha conteúdo ao topo */
+.coop-card:has(#gov-painel-infraestrutura),
+.coop-card:has(#gov-card-maturidade),
+.coop-card:has(#gov-painel-riscos),
+.coop-card:has(#gov-card-comunicacao) {
+    justify-content: flex-start;
+}
+
+/* Reduz gap entre título e tabela nos cards de governança */
+.coop-card:has(#gov-painel-infraestrutura) .coop-card-head,
+.coop-card:has(#gov-card-maturidade) .coop-card-head {
+    margin-bottom: 6px;
+}
+
 .gov-infra-table-wrap {
     width: 100%;
     overflow-x: auto;
-    margin-bottom: 12px;
+    margin-bottom: 0;
 }
 
 .gov-infra-table {
@@ -4655,25 +4729,29 @@ html.darkmode .sna-tipo-mini-info strong {
 }
 
 .gov-infra-table th {
-    background: var(--color-bg-alt, #f8fafc);
-    color: var(--color-text-muted, #64748b);
-    font-size: 11px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 10.5px;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.03em;
-    padding: 7px 10px;
-    border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);
+    letter-spacing: 0.05em;
+    padding: 6px 10px;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 .gov-infra-table td {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);
-    color: var(--color-text, #1e293b);
+    padding: 9px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #1e293b;
     vertical-align: middle;
 }
 
+.gov-infra-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
 .gov-infra-table tr:hover td {
-    background: var(--color-bg-alt, #f8fafc);
+    background: rgba(248, 250, 252, 0.6);
 }
 
 .gov-rec-bar-wrap {
@@ -4718,32 +4796,30 @@ html.darkmode .sna-tipo-mini-info strong {
 .gov-pilares-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin: 12px 0;
-    max-height: 220px;
-    overflow-y: auto;
-    padding-right: 4px;
+    margin: 8px 0 0;
 }
 
 .gov-pilar-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    background: var(--color-bg-alt, #f8fafc);
-    border: 1px solid var(--color-border-subtle, #e2e8f0);
-    border-radius: 6px;
-    transition: background 0.15s ease;
+    gap: 10px;
+    padding: 10px 4px;
+    background: transparent;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.1s ease;
+}
+
+.gov-pilar-item:last-child {
+    border-bottom: none;
 }
 
 .gov-pilar-item:hover {
-    background: var(--color-bg, #ffffff);
+    background: #f8fafc;
+    border-radius: 4px;
 }
 
 .gov-pilar-item i {
-    font-size: 14px;
-    color: #059669;
-    flex-shrink: 0;
+    display: none;
 }
 
 .gov-pilar-text {
@@ -4751,31 +4827,42 @@ html.darkmode .sna-tipo-mini-info strong {
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 1px;
 }
 
 .gov-pilar-text strong {
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
-    color: var(--color-text, #1e293b);
-    line-height: 1.2;
+    color: #0f172a;
+    line-height: 1.3;
 }
 
 .gov-pilar-text span {
-    font-size: 10.5px;
-    color: var(--color-text-muted, #64748b);
+    font-size: 11px;
+    color: #475569;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .gov-pilar-tag {
-    font-size: 10px;
-    font-weight: 600;
-    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
     border-radius: 4px;
-    background: rgba(16, 185, 129, 0.12);
-    color: #047857;
     white-space: nowrap;
+}
+
+.gov-pilar-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 10px;
+    margin-top: 6px;
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.4;
 }
 
 /* Painel de Gestão de Riscos da Rede */
@@ -4977,6 +5064,440 @@ html.darkmode .sna-tipo-mini-info strong {
     border-radius: 4px;
     color: var(--color-text, #334155);
 }
+
+/* ============================================================
+   Governança: Neutralização executiva (escala de cinzas)
+   ============================================================ */
+
+/* Remove barra de progresso de recursos — coluna agora usa texto puro */
+.gov-rec-track { display: none; }
+.gov-rec-fill  { display: none; }
+
+/* Rodapé neutro integrado — rodapé-linha sem caixa */
+.gov-infra-foot-neutral {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 10px;
+    margin-top: 6px;
+}
+
+.gov-infra-foot-text {
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.4;
+}
+
+/* Cabeçalho sintético dos cards de Maturidade e Comunicação */
+/* Pilares: normaliza tag de status */
+.gov-pilar-tag {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+/* Riscos: dots neutros — remove as variantes coloridas */
+.gov-risco-dot,
+.gov-risco-dot.is-op,
+.gov-risco-dot.is-fin,
+.gov-risco-dot.is-gov {
+    background: #94a3b8;
+}
+
+/* Cabeçalhos das colunas de risco: remove ícone e cor */
+.gov-risco-col-head i { display: none; }
+
+.gov-risco-col-head.is-op i,
+.gov-risco-col-head.is-fin i,
+.gov-risco-col-head.is-gov i { display: none; }
+
+/* Tags de idioma: todas neutras */
+.gov-lang-tag,
+.gov-lang-tag.is-en,
+.gov-lang-tag.is-es,
+.gov-lang-tag.is-fr {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+/* IES dot: remove ponto azul hard-coded da tabela de infraestrutura */
+.gov-infra-table .ioc-ies-dot { display: none; }
+
+/* Darkmode: mantém neutro */
+html.darkmode .gov-infra-foot-neutral {
+    border-top-color: rgba(255,255,255,0.06);
+}
+
+html.darkmode .gov-infra-foot-text {
+    color: #64748b;
+}
+
+html.darkmode .gov-pilar-item {
+    border-bottom-color: rgba(255,255,255,0.06);
+}
+
+html.darkmode .gov-pilar-item:hover {
+    background: rgba(255,255,255,0.04);
+}
+
+html.darkmode .gov-pilar-text strong {
+    color: #f1f5f9;
+}
+
+html.darkmode .gov-pilar-text span {
+    color: #94a3b8;
+}
+
+html.darkmode .gov-pilar-tag {
+    background: rgba(255,255,255,0.06);
+    color: #94a3b8;
+    border-color: rgba(255,255,255,0.1);
+}
+
+html.darkmode .gov-pilar-foot {
+    border-top-color: rgba(255,255,255,0.06);
+    color: #64748b;
+}
+
+html.darkmode .gov-lang-tag,
+html.darkmode .gov-lang-tag.is-en,
+html.darkmode .gov-lang-tag.is-es,
+html.darkmode .gov-lang-tag.is-fr {
+    background: rgba(255,255,255,0.08);
+    color: #94a3b8;
+}
+
+/* ============================================================
+   Governança: Abas e Tabela — refinamento executivo
+   ============================================================ */
+
+/* 1. Contagens das abas: neutro em todas as variantes */
+#gov-tabs-secao .ioc-tab-count,
+#gov-tabs-secao .ioc-tab-btn.active .ioc-tab-count {
+    background: #f1f5f9 !important;
+    color: #64748b !important;
+    border: 1px solid #e2e8f0 !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+/* 2. Indicador de aba ativa: linha em slate-700, sem verde institucional */
+#gov-tabs-nav .ioc-tab-btn.active {
+    color: #1e293b !important;
+    border-bottom-color: #475569 !important;
+    background: transparent !important;
+}
+
+#gov-tabs-nav .ioc-tab-btn:hover {
+    color: #1e293b !important;
+    background: #f8fafc !important;
+}
+
+/* 3. Linhas da tabela: hover sutil em slate-50 + cursor pointer */
+#gov-tabs-secao .tb-tabela tbody tr {
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+
+#gov-tabs-secao .tb-tabela tbody tr:hover {
+    background: #f8fafc !important;
+}
+
+/* 4. Badges na tabela: slate-100/700 com borda sutil */
+#gov-tabs-secao .tb-tabela .tb-badge {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid #e2e8f0 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+/* Coluna de ações ligeiramente mais estreita */
+#gov-tabs-secao .tb-col-acao {
+    width: 32px;
+    min-width: 32px;
+    max-width: 32px;
+}
+
+/* 5. Botão de detalhes: parcialmente visível em repouso, pleno no hover */
+#gov-tabs-secao .tb-tabela tbody tr .tb-btn-editar,
+#gov-tabs-secao .tb-tabela tbody tr .tb-dropdown-btn {
+    opacity: 0.35 !important;
+    pointer-events: auto !important;
+    color: #64748b !important;
+    background: transparent !important;
+}
+
+#gov-tabs-secao .tb-tabela tbody tr:hover .tb-btn-editar,
+#gov-tabs-secao .tb-tabela tbody tr:hover .tb-dropdown-btn {
+    opacity: 1 !important;
+    color: #334155 !important;
+    background: #e2e8f0 !important;
+}
+
+/* 6. Remove fundo colorido de células badge */
+#gov-tabs-secao .tb-tabela .tb-badge-cell {
+    background: transparent !important;
+}
+
+/* 7. Formulários inline suprimidos — cadastro e edição exclusivamente via modal */
+#gov-tabs-secao .tb-cadastro {
+    display: none !important;
+}
+
+/* Darkmode */
+html.darkmode #gov-tabs-secao .ioc-tab-count,
+html.darkmode #gov-tabs-secao .ioc-tab-btn.active .ioc-tab-count {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+    border-color: #334155 !important;
+}
+
+html.darkmode #gov-tabs-nav .ioc-tab-btn.active {
+    color: #f1f5f9 !important;
+    border-bottom-color: #94a3b8 !important;
+    background: transparent !important;
+}
+
+html.darkmode #gov-tabs-secao .tb-tabela tbody tr:hover {
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+html.darkmode #gov-tabs-secao .tb-tabela .tb-badge {
+    background: rgba(255, 255, 255, 0.07) !important;
+    color: #94a3b8 !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html.darkmode #gov-tabs-secao .tb-tabela tbody tr .tb-btn-editar,
+html.darkmode #gov-tabs-secao .tb-tabela tbody tr .tb-dropdown-btn {
+    color: #94a3b8 !important;
+}
+
+html.darkmode #gov-tabs-secao .tb-tabela tbody tr:hover .tb-btn-editar,
+html.darkmode #gov-tabs-secao .tb-tabela tbody tr:hover .tb-dropdown-btn {
+    color: #f1f5f9 !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* ============================================================
+   Governança: Modal Tela-Cheia (gov-modal-tela-cheia)
+   ============================================================ */
+
+/* Dialog — ocupa a tela quase toda, centralizado */
+dialog.gov-modal-tela-cheia {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(1280px, 96vw);
+    height: 92vh;
+    max-width: min(1280px, 96vw);
+    max-height: 92vh;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    background: #ffffff;
+}
+dialog.gov-modal-tela-cheia::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+}
+
+/* Layout flex-column interno */
+.gov-modal-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Cabeçalho fixo */
+.gov-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+    background: #ffffff;
+}
+.gov-modal-header-tit {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.gov-modal-header-tit > .fi {
+    font-size: 20px;
+    color: #475569;
+    flex-shrink: 0;
+}
+.gov-modal-titulo {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    line-height: 1.3;
+}
+.gov-modal-subtit {
+    font-size: 12px;
+    color: #64748b;
+    margin: 2px 0 0;
+    line-height: 1.4;
+}
+.gov-modal-fechar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.12s, color 0.12s;
+}
+.gov-modal-fechar:hover { background: #f1f5f9; color: #1e293b; }
+
+/* Barra de abas internas */
+.gov-modal-tabs-nav {
+    display: flex;
+    gap: 0;
+    padding: 0 24px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+    background: #fafafa;
+    overflow-x: auto;
+}
+.gov-modal-tab-btn {
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.12s, border-color 0.12s;
+    margin-bottom: -1px;
+}
+.gov-modal-tab-btn:hover { color: #1e293b; }
+.gov-modal-tab-btn.active {
+    color: #0f172a;
+    font-weight: 600;
+    border-bottom-color: #475569;
+}
+
+/* Corpo rolável */
+.gov-modal-corpo {
+    flex: 1 1 0;
+    overflow-y: auto;
+    padding: 24px 32px;
+    background: #ffffff;
+}
+
+/* Ocultar header e acoes do fc-bloco (controlados pelo modal) */
+dialog.gov-modal-tela-cheia .fc-bloco > summary { display: none !important; }
+dialog.gov-modal-tela-cheia .fc-bloco {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+}
+dialog.gov-modal-tela-cheia .mb-acoes { display: none !important; }
+
+/* Neutralizar fc-secao-titulo verde dentro do modal */
+dialog.gov-modal-tela-cheia .fc-secao-titulo {
+    color: #475569 !important;
+    border-bottom-color: #e2e8f0 !important;
+}
+
+/* Tabs: visibilidade de labels via atributo data-gov-active-tab */
+.fc-grade[data-gov-active-tab] label[data-gov-tab] { display: none !important; }
+.fc-grade[data-gov-active-tab="0"] label[data-gov-tab="0"] { display: grid !important; }
+.fc-grade[data-gov-active-tab="1"] label[data-gov-tab="1"] { display: grid !important; }
+.fc-grade[data-gov-active-tab="2"] label[data-gov-tab="2"] { display: grid !important; }
+
+/* Rodapé fixo */
+.gov-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-top: 1px solid #e2e8f0;
+    flex-shrink: 0;
+    background: #f8fafc;
+}
+.gov-modal-obrig {
+    font-size: 11.5px;
+    color: #94a3b8;
+}
+.gov-modal-footer-acoes {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.gov-modal-btn-cancelar {
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+}
+.gov-modal-btn-cancelar:hover { background: #f1f5f9; border-color: #94a3b8; }
+.gov-modal-btn-salvar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 22px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    background: #0f172a;
+    border: 1px solid #0f172a;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+.gov-modal-btn-salvar:hover { background: #1e293b; border-color: #1e293b; }
+.gov-modal-btn-salvar .fi { font-size: 13px; }
+
+/* Darkmode */
+html.darkmode dialog.gov-modal-tela-cheia {
+    background: #1e293b;
+    border-color: #334155;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+html.darkmode .gov-modal-header,
+html.darkmode .gov-modal-corpo   { background: #1e293b; border-color: #334155; }
+html.darkmode .gov-modal-tabs-nav,
+html.darkmode .gov-modal-footer  { background: #0f172a; border-color: #334155; }
+html.darkmode .gov-modal-titulo  { color: #f1f5f9; }
+html.darkmode .gov-modal-subtit  { color: #94a3b8; }
+html.darkmode .gov-modal-fechar  { border-color: #334155; color: #94a3b8; }
+html.darkmode .gov-modal-fechar:hover { background: #334155; color: #f1f5f9; }
+html.darkmode .gov-modal-tab-btn { color: #94a3b8; }
+html.darkmode .gov-modal-tab-btn:hover { color: #e2e8f0; }
+html.darkmode .gov-modal-tab-btn.active { color: #f1f5f9; border-bottom-color: #94a3b8; }
+html.darkmode .gov-modal-obrig   { color: #475569; }
+html.darkmode .gov-modal-btn-cancelar {
+    background: #1e293b; color: #94a3b8; border-color: #334155;
+}
+html.darkmode .gov-modal-btn-cancelar:hover { background: #334155; }
+html.darkmode .gov-modal-btn-salvar { background: #334155; border-color: #475569; }
+html.darkmode .gov-modal-btn-salvar:hover { background: #475569; border-color: #64748b; }
 
 /* ============================================================
    Hub de Estrutura da Rede (configuracoes / cf-)
@@ -6526,8 +7047,8 @@ dialog#sna-modal-producao::backdrop {
 #sna-modal-parceria .mb-acoes .mb-btn-primario,
 #sna-modal-producao .mb-acoes .mb-btn-primario {
     order: 2 !important;
-    background: #047857 !important; /* bg-emerald-700 */
-    border: 1px solid #047857 !important;
+    background: #0f172a !important; /* bg-slate-900 */
+    border: 1px solid #0f172a !important;
     color: #ffffff !important;
     font-weight: 700 !important;
     font-size: 13.5px !important;
@@ -7144,8 +7665,8 @@ summary.tb-export-btn::-webkit-details-marker {
 .tb-export-btn:hover,
 summary.tb-export-btn:hover {
     background: var(--color-surface, #f8fafc) !important;
-    border-color: #047857 !important;
-    color: #047857 !important;
+    border-color: #64748b !important;
+    color: #334155 !important;
 }
 
 /* 3. Botão '+ Cadastrar' (Visual de Pílula rounded-full, Verde Institucional GAIA bg-emerald-700 text-white) */
@@ -7162,8 +7683,8 @@ summary.dm-cad-menu-btn {
     font-size: 13px !important;
     font-weight: 500 !important;
     border-radius: 9999px !important;
-    background: #047857 !important; /* bg-emerald-700 */
-    border: 1px solid #047857 !important;
+    background: #0f172a !important; /* bg-slate-900 */
+    border: 1px solid #0f172a !important;
     color: #ffffff !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -7196,10 +7717,10 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
 .tb-btn-cadastrar:hover,
 .dm-btn-cadastrar-topbar:hover,
 summary.dm-cad-menu-btn:hover {
-    background: #065f46 !important; /* hover:bg-emerald-800 */
-    border-color: #065f46 !important;
+    background: #1e293b !important; /* hover:bg-slate-800 */
+    border-color: #1e293b !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18) !important;
     transform: translateY(-1px) !important;
 }
 
@@ -7308,8 +7829,8 @@ html.darkmode .sna-tb-btn-exportar:hover,
 html.darkmode .tb-export-btn:hover,
 html.darkmode summary.tb-export-btn:hover {
     background: var(--color-surface-hover, #334155) !important;
-    border-color: #34d399 !important;
-    color: #34d399 !important;
+    border-color: #64748b !important;
+    color: #cbd5e1 !important;
 }
 
 html.darkmode .casa-tb-btn-cadastrar,
@@ -7320,9 +7841,9 @@ html.darkmode .tb-btn-cadastro,
 html.darkmode .tb-btn-cadastrar,
 html.darkmode .dm-btn-cadastrar-topbar,
 html.darkmode summary.dm-cad-menu-btn {
-    background: #047857 !important;
-    border-color: #047857 !important;
-    color: #ffffff !important;
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
 }
 
 html.darkmode .casa-tb-btn-cadastrar:hover,
@@ -7333,8 +7854,8 @@ html.darkmode .tb-btn-cadastro:hover,
 html.darkmode .tb-btn-cadastrar:hover,
 html.darkmode .dm-btn-cadastrar-topbar:hover,
 html.darkmode summary.dm-cad-menu-btn:hover {
-    background: #065f46 !important;
-    border-color: #065f46 !important;
+    background: #334155 !important;
+    border-color: #475569 !important;
 }
 
 /* ── Estado Recolhido da Seção de Detalhamento / Tabelas (Internacionalização em Casa e Mobilidade) ── */
@@ -7432,11 +7953,11 @@ html.darkmode summary.dm-cad-menu-btn:hover {
 }
 
 .mob-mod-group-title {
-    font-size: 10.5px;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--color-text-muted, #64748b);
+    letter-spacing: 0.06em;
+    color: #64748b;
 }
 
 .mob-mod-group-badge {
@@ -7467,8 +7988,8 @@ html.darkmode summary.dm-cad-menu-btn:hover {
 }
 
 .mob-mod-item.selected {
-    background: rgba(27, 107, 58, 0.08);
-    outline: 1px solid rgba(27, 107, 58, 0.28);
+    background: rgba(51, 65, 85, 0.07);
+    outline: 1px solid rgba(51, 65, 85, 0.22);
 }
 
 .mob-mod-item.dimmed {
@@ -7504,14 +8025,14 @@ html.darkmode summary.dm-cad-menu-btn:hover {
 .mob-mod-val {
     font-size: 13px;
     font-weight: 700;
-    color: var(--color-text, #0f172a);
+    color: #0f172a;
 }
 
 .mob-mod-pct {
-    font-size: 10.5px;
-    font-weight: 500;
-    color: var(--color-text-muted, #64748b);
-    opacity: 0.85;
+    font-size: 11px;
+    font-weight: 400;
+    color: #64748b;
+    opacity: 1;
 }
 
 html.darkmode .mob-mod-group-header {
@@ -7610,14 +8131,14 @@ html.darkmode .mob-mod-pct {
     white-space: nowrap;
 }
 
-/* Tons diferenciados da paleta institucional verde: OUT (Escuro/Principal) vs IN (Médio/Claro contrastante) */
+/* Paleta monocromática slate: OUT (slate-800) vs IN (slate-300) */
 .mob-bar-seg-out {
-    background: #15803d !important; /* Verde Principal/Escuro para Saída (OUT) */
+    background: #1e293b !important;
 }
 
 .mob-bar-seg-in {
-    background: #4ade80 !important; /* Verde Claro/Médio para Entrada (IN) */
-    color: #064e3b !important;       /* Tipografia escura de alto contraste (WCAG AAA) sobre verde claro */
+    background: #cbd5e1 !important;
+    color: #1e293b !important;
 }
 
 .mob-bar-seg-in .casa-bar-seg-val {
@@ -7627,13 +8148,13 @@ html.darkmode .mob-mod-pct {
 
 .casa-bar-row:hover .mob-bar-seg-out,
 .casa-bar-row.selected .mob-bar-seg-out {
-    background: #166534 !important;
+    background: #334155 !important;
 }
 
 .casa-bar-row:hover .mob-bar-seg-in,
 .casa-bar-row.selected .mob-bar-seg-in {
-    background: #22c55e !important;
-    color: #ffffff !important;
+    background: #94a3b8 !important;
+    color: #0f172a !important;
 }
 
 /* Legenda discreta e centralizada no rodapé */
@@ -7664,12 +8185,12 @@ html.darkmode .mob-mod-pct {
 }
 
 .mob-reg-dot-out {
-    background: #15803d;
+    background: #1e293b;
 }
 
 .mob-reg-dot-in {
-    background: #4ade80;
-    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: #cbd5e1;
+    border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 .mob-reg-leg-divider {
@@ -7694,12 +8215,12 @@ html.darkmode .mob-bar-track-fluxo {
 }
 
 html.darkmode .mob-bar-seg-out {
-    background: #16a34a !important;
+    background: #475569 !important;
 }
 
 html.darkmode .mob-bar-seg-in {
-    background: #86efac !important;
-    color: #052e16 !important;
+    background: #94a3b8 !important;
+    color: #0f172a !important;
 }
 
 html.darkmode .mob-regioes-legenda-footer {
@@ -7742,8 +8263,8 @@ html.darkmode .mob-reg-leg-divider {
 }
 
 .mob-exec-kpi-card {
-    background: var(--color-surface, #f8fafc);
-    border: 1px solid var(--color-border-light, #e2e8f0);
+    background: #f8fafc;
+    border: 1px solid rgba(226, 232, 240, 0.6);
     border-radius: 10px;
     padding: 12px 12px 10px;
     display: flex;
@@ -7754,7 +8275,7 @@ html.darkmode .mob-reg-leg-divider {
 }
 
 .mob-exec-kpi-card:hover {
-    border-color: var(--color-primary, #1B6B3A);
+    border-color: #94a3b8;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
@@ -7784,9 +8305,15 @@ html.darkmode .mob-reg-leg-divider {
 .mob-exec-kpi-top .tb-badge {
     flex-shrink: 0;
     font-size: 10px;
-    padding: 2px 6px;
+    font-weight: 500;
+    padding: 2px 7px;
     white-space: nowrap;
     align-self: flex-start;
+    /* Override all semantic badge colors → executive neutral */
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid rgba(226, 232, 240, 0.8) !important;
+    border-radius: 4px !important;
 }
 
 .mob-exec-kpi-score {
@@ -7818,7 +8345,7 @@ html.darkmode .mob-reg-leg-divider {
 }
 
 .mob-exec-kpi-money {
-    color: var(--color-primary, #1B6B3A);
+    color: #0f172a;
     font-size: 22px;
 }
 
@@ -7832,7 +8359,7 @@ html.darkmode .mob-reg-leg-divider {
 
 .mob-exec-kpi-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #15803d, #4ade80);
+    background: #334155;
     border-radius: 999px;
     transition: width 0.35s ease;
 }
@@ -7874,7 +8401,7 @@ html.darkmode .mob-reg-leg-divider {
 }
 
 .mob-exec-kpi-meta-sub i {
-    color: var(--color-primary, #1B6B3A);
+    color: #94a3b8;
     flex-shrink: 0;
 }
 
@@ -7897,8 +8424,22 @@ html.darkmode .mob-exec-kpi-num {
     color: var(--color-text, #f8fafc);
 }
 
+html.darkmode .mob-exec-kpi-money {
+    color: #f1f5f9;
+}
+
 html.darkmode .mob-exec-kpi-bar-track {
     background: var(--color-border, #334155);
+}
+
+html.darkmode .mob-exec-kpi-bar-fill {
+    background: #64748b;
+}
+
+html.darkmode .mob-exec-kpi-top .tb-badge {
+    background: rgba(148, 163, 184, 0.14) !important;
+    color: #cbd5e1 !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
 }
 
 html.darkmode .mob-exec-kpi-densidade,
@@ -8354,4 +8895,3 @@ html.darkmode .d6-sintese-veic-row {
     background: var(--color-bg, #0f172a);
     border-color: var(--color-border, #334155);
 }
-

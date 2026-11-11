@@ -18,12 +18,12 @@
     };
 
     const CONTINENTE_CORES = {
-        'América Latina e Caribe': { cor: '#16a34a', bg: '#f0fdf4', icone: 'fi-rr-earth-americas' },
-        'Europa':                  { cor: '#2563eb', bg: '#eff6ff', icone: 'fi-rr-earth-europa' },
-        'África':                  { cor: '#d97706', bg: '#fffbeb', icone: 'fi-rr-earth-africa' },
-        'América do Norte':        { cor: '#7c3aed', bg: '#f5f3ff', icone: 'fi-rr-flag' },
-        'Oceania':                 { cor: '#0891b2', bg: '#ecfeff', icone: 'fi-rr-globe' },
-        'Ásia':                    { cor: '#e11d48', bg: '#fff1f2', icone: 'fi-rr-globe' },
+        'América Latina e Caribe': { cor: '#0f172a', bg: '#f8fafc', icone: 'fi-rr-earth-americas' },
+        'Europa':                  { cor: '#334155', bg: '#f8fafc', icone: 'fi-rr-earth-europa' },
+        'África':                  { cor: '#64748b', bg: '#f8fafc', icone: 'fi-rr-earth-africa' },
+        'América do Norte':        { cor: '#94a3b8', bg: '#f8fafc', icone: 'fi-rr-flag' },
+        'Oceania':                 { cor: '#cbd5e1', bg: '#f8fafc', icone: 'fi-rr-globe' },
+        'Ásia':                    { cor: '#475569', bg: '#f8fafc', icone: 'fi-rr-globe' },
     };
 
     const PAIS_PARA_CONTINENTE = {
