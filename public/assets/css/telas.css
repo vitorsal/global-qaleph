@@ -2517,6 +2517,29 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     gap: 8px;
     align-items: center;
 }
+.cf-orc-total-rede {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    margin-top: 4px;
+    background: var(--color-bg-alt, #f5f5f5);
+    border: 1px solid var(--color-border-light, #e0e0e0);
+    border-radius: var(--radius-md, 8px);
+}
+.cf-orc-total-rede-rotulo {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted, #757575);
+}
+.cf-orc-total-rede-valor {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--color-text, #222);
+    font-variant-numeric: tabular-nums;
+}
 .cf-orc-resumo-tabela-wrap {
     margin-top: 12px;
     border: 1px solid var(--color-border-light, #e0e0e0);

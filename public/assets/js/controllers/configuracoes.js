@@ -926,8 +926,39 @@
     }
 
     function envelopesDoBanco() {
+        const todos = estado.dados.orcamento || [];
+
+        // New-format envelopes (created via POST /api/rede/{id}/orcamentos)
+        const novos = todos
+            .filter(function (l) { return l.envelope === true; })
+            .map(function (l) {
+                return {
+                    id: l.id,
+                    _novoFormato: true,
+                    fonte: l.fonte || 'capes',
+                    fonte_nome: l.fonte_nome || '',
+                    agenciaFinanciadora: l.agenciaFinanciadora || '',
+                    total: Number(l.valorTotalAprovado || l.aprovado) || 0,
+                    exercicio: l.exercicio || null,
+                    vigenciaInicio: l.vigenciaInicio || null,
+                    vigenciaFim: l.vigenciaFim || null,
+                    linhas: (l.linhas || []).map(function (lr) {
+                        return {
+                            id: l.id,
+                            valor: lr.valor,
+                            ano: lr.ano && String(lr.ano),
+                            tema: lr.tema || '',
+                            rubrica: lr.rubrica || '',
+                            executado: 0,
+                        };
+                    }),
+                    ids: [l.id],
+                };
+            });
+
+        // Old-format flat records (legacy, grouped by fonte+fonte_nome)
         const grupos = new Map();
-        (estado.dados.orcamento || []).forEach(function (l) {
+        todos.filter(function (l) { return !l.envelope; }).forEach(function (l) {
             const fonte = String(l.fonte || 'capes');
             const nome = String(l.fonte_nome || '');
             const ch = fonte + '\u0000' + nome;
@@ -945,12 +976,12 @@
                     rubrica: l.rubrica || '', executado: l.executado,
                 });
             } else if (!g.exercicio) {
-
                 g.exercicio = l.exercicio;
             }
         });
 
-        return Array.from(grupos.values()).sort(function (a, b) {
+        const velhos = Array.from(grupos.values());
+        return novos.concat(velhos).sort(function (a, b) {
             return (a.fonte === 'capes' ? 0 : 1) - (b.fonte === 'capes' ? 0 : 1);
         });
     }
@@ -1067,18 +1098,72 @@
             .join('__');
     }
 
-    async function gravarDotacao(d) {
+    async function gravarDotacao(d, novoRegistro) {
         if (!d.rubrica) {
             const dados = {};
             Object.keys(d).forEach(function (k) {
                 if (k !== 'rede' && k !== 'rubrica' && d[k] !== '') dados[k] = d[k];
             });
-            const id = idSemRubrica(d);
+            const id = novoRegistro ? null : idSemRubrica(d);
             await window.CGT_FORM.gravar('orcamento', dados, id);
             return { id: id };
         }
         const r = await window.CGT_CALL.registrarOrcamento(d);
         return r.ok ? { id: r.dados && r.dados.orcamento_id } : { erro: r.erro };
+    }
+
+    function agenciaDaFonte(fonte, fonteNome) {
+        if (fonte === 'capes') return 'CAPES';
+        if (fonte === 'cnpq') return 'CNPq';
+        if (fonte === 'fap' || fonte === 'fapeg') return fonteNome || 'FAP';
+        return fonteNome || fonte || 'Outra';
+    }
+
+    async function gravarEnvelopeAPI(payload, envelopeId) {
+        const token = localStorage.getItem('cgt_token');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+        const url = envelopeId
+            ? '/api/rede/' + window.CGT.REDE + '/orcamentos/' + envelopeId
+            : '/api/rede/' + window.CGT.REDE + '/orcamentos';
+        const resp = await fetch(url, {
+            method: envelopeId ? 'PUT' : 'POST',
+            headers: headers,
+            body: JSON.stringify(payload),
+        });
+        if (!resp.ok) {
+            const err = await resp.json().catch(function () { return {}; });
+            return { erro: (err.detail && (typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))) || 'Erro ao salvar' };
+        }
+        const dados = await resp.json().catch(function () { return {}; });
+        return { id: dados.id };
+    }
+
+    function envelopePayloadDoForm(env) {
+        const fInfo = extrairFonteEnvelope(env);
+        const totalValor = moeda(env.querySelector('.cf-orc-total'));
+        const agencia = agenciaDaFonte(fInfo.fonte, fInfo.fonte_nome);
+        const linhasPayload = [];
+        env.querySelectorAll('.cf-orc-linha').forEach(function (tr) {
+            const valor = moeda(tr.querySelector('.cf-orc-valor'));
+            if (!valor) return;
+            const anoEl = tr.querySelector('.cf-orc-ano');
+            const temaEl = tr.querySelector('.cf-orc-tema');
+            const rubEl = tr.querySelector('.cf-orc-rubrica');
+            linhasPayload.push({
+                tema: temaEl ? (temaEl.value.trim() || null) : null,
+                rubrica: rubEl ? (rubEl.value.trim() || null) : null,
+                ano: anoEl ? (Number(anoEl.value) || null) : null,
+                valor: valor,
+            });
+        });
+        return {
+            agenciaFinanciadora: agencia,
+            valorTotalAprovado: totalValor,
+            vigenciaInicio: null,
+            vigenciaFim: null,
+            linhas: linhasPayload,
+        };
     }
 
     async function apagarDotacoes(ids) {
@@ -1268,13 +1353,15 @@
                 return;
             }
 
-            const alvo = [];
-            form.querySelectorAll('.cf-orc-env').forEach(function (env) {
-                if (env.querySelector('.cf-orc-fonte').value) {
-                    alvo.push.apply(alvo, dotacoesDoEnvelope(env));
-                }
+            // Collect envelopes with a valid fonte
+            const envsAlvo = [].slice.call(form.querySelectorAll('.cf-orc-env'))
+                .filter(function (env) { return !!env.querySelector('.cf-orc-fonte').value; });
+
+            // Validate at least one envelope has a total value
+            const algumComValor = envsAlvo.some(function (env) {
+                return moeda(env.querySelector('.cf-orc-total')) > 0;
             });
-            if (!alvo.length) {
+            if (!algumComValor) {
                 status.textContent = 'Informe ao menos um valor.';
                 status.className = 'mb-status mb-erro';
                 const campo = form.querySelector('.cf-orc-total');
@@ -1290,40 +1377,69 @@
 
             let erro = null;
             let feitas = 0;
-            const sobreviventes = new Set();
-            try {
-                for (const item of alvo) {
-                    const r = await gravarDotacao(item.d);
-                    if (r.erro) { erro = r.erro; break; }
-                    if (r.id) sobreviventes.add(r.id);
-                    feitas++;
+
+            // New-format: use envelope API
+            const usarNovaAPI = modo === 'novo' || (envelopeEditar && envelopeEditar._novoFormato);
+
+            if (usarNovaAPI) {
+                try {
+                    if (modo === 'edicao' && envelopeEditar && envelopeEditar._novoFormato) {
+                        // Single PUT for the edited envelope
+                        const env = envsAlvo[0];
+                        if (env) {
+                            const payload = envelopePayloadDoForm(env);
+                            const r = await gravarEnvelopeAPI(payload, envelopeEditar.id);
+                            if (r.erro) { erro = r.erro; }
+                            else { feitas++; }
+                        }
+                    } else {
+                        // POST one per envelope
+                        for (const env of envsAlvo) {
+                            const totalValor = moeda(env.querySelector('.cf-orc-total'));
+                            if (!totalValor) continue;
+                            const payload = envelopePayloadDoForm(env);
+                            const r = await gravarEnvelopeAPI(payload, null);
+                            if (r.erro) { erro = r.erro; break; }
+                            feitas++;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('[configuracoes] orçamento envelope:', (e && e.code) || e);
+                    erro = 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
                 }
-            } catch (e) {
-                console.warn('[configuracoes] orçamento:', (e && e.code) || e);
-                erro = 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
+            } else {
+                // Legacy path: flat dotações
+                const alvo = [];
+                envsAlvo.forEach(function (env) { alvo.push.apply(alvo, dotacoesDoEnvelope(env)); });
+                const sobreviventes = new Set();
+                try {
+                    for (const item of alvo) {
+                        const r = await gravarDotacao(item.d, modo === 'novo');
+                        if (r.erro) { erro = r.erro; break; }
+                        if (r.id) sobreviventes.add(r.id);
+                        feitas++;
+                    }
+                } catch (e) {
+                    console.warn('[configuracoes] orçamento:', (e && e.code) || e);
+                    erro = 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
+                }
+                if (!erro && modo === 'edicao' && idsAbertos.size) {
+                    try {
+                        const orfas = Array.from(idsAbertos)
+                            .filter(function (id) { return !sobreviventes.has(id); });
+                        if (orfas.length) await apagarDotacoes(orfas);
+                    } catch (e) {
+                        console.warn('[configuracoes] orçamento, limpeza:', (e && e.code) || e);
+                    }
+                }
             }
 
             if (erro) {
-                status.textContent = feitas
-                    ? feitas + ' de ' + alvo.length + ' linhas gravadas. ' + erro
-                    : erro;
+                status.textContent = erro;
                 status.className = 'mb-status mb-erro';
                 salvando = false;
                 botao.disabled = false;
                 return;
-            }
-
-            if (modo === 'edicao' && idsAbertos.size) {
-                let poupadas = [];
-                try {
-                    const orfas = Array.from(idsAbertos)
-                        .filter(function (id) { return !sobreviventes.has(id); });
-                    if (orfas.length) {
-                        poupadas = await apagarDotacoes(orfas);
-                    }
-                } catch (e) {
-                    console.warn('[configuracoes] orçamento, limpeza:', (e && e.code) || e);
-                }
             }
 
             status.textContent = 'Orçamento salvo com sucesso.';
@@ -2194,7 +2310,9 @@
         const envelopes = envelopesDoBanco();
         if (!envelopes.length) return '';
 
-        return envelopes.map(function (env, idx) {
+        const totalGeral = envelopes.reduce(function (acc, e) { return acc + e.total; }, 0);
+
+        const cardsHTML = envelopes.map(function (env, idx) {
             const agNome = labelDaAgencia(env.fonte, env.fonte_nome);
             const totalFmt = window.CGT.fmtMoeda(env.total);
             const linhas = env.linhas || [];
@@ -2290,10 +2408,6 @@
             } else {
                 corpoDetalhes = '<div class="cf-orc-resumo-vazio">'
                     + '<p><i class="fi fi-rr-info" aria-hidden="true"></i> Orçamento cadastrado com valor total global. O detalhamento do rateio (por tema, ano e rubrica) ainda não foi informado.</p>'
-                    + '<button type="button" class="mb-btn mb-btn-mini mb-btn-primario cf-btn-editar-detalhes"'
-                      + ' data-orc-editar-detalhes data-orc-env="' + idx + '" title="Detalhar orçamento agora">'
-                      + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Detalhar orçamento'
-                    + '</button>'
                   + '</div>';
             }
 
@@ -2310,6 +2424,11 @@
                     + '</div>'
                   + '</div>'
                   + '<div class="cf-orc-resumo-acoes">'
+                    + '<button type="button" class="mb-btn mb-btn-mini mb-btn-secundario cf-btn-editar-detalhes"'
+                      + ' data-orc-editar-detalhes data-orc-env="' + idx + '" data-orc-linha-idx="0"'
+                      + ' title="Detalhar rateio deste orçamento">'
+                      + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Detalhar orçamento'
+                    + '</button>'
                     + '<button type="button" class="mb-btn mb-btn-mini mb-btn-primario cf-btn-editar-detalhes"'
                       + ' data-orc-editar-detalhes data-orc-env="' + idx + '" title="Editar detalhes do orçamento">'
                       + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar detalhes'
@@ -2319,6 +2438,15 @@
                 + corpoDetalhes
               + '</div>';
         }).join('');
+
+        const totalCard = envelopes.length > 1
+            ? '<div class="cf-orc-total-rede">'
+                + '<span class="cf-orc-total-rede-rotulo">Somatório Total da Rede</span>'
+                + '<strong class="cf-orc-total-rede-valor">' + window.CGT.fmtMoeda(totalGeral) + '</strong>'
+              + '</div>'
+            : '';
+
+        return cardsHTML + totalCard;
     }
 
     function abrirEdicaoDetalhesOrcamento(sec, b, escopo, linhaIdx, envIdx) {
@@ -2683,10 +2811,15 @@
             const meta = metaModalCadastro(b);
             const sec = document.createElement('section');
             sec.className = 'tl-secao tl-card';
+            const contagem = b.colecao === 'orcamento'
+                ? envelopesDoBanco().length
+                : itens.length;
+            const contagemLabel = b.colecao === 'orcamento'
+                ? (contagem + ' ' + (contagem === 1 ? 'linha' : 'linhas'))
+                : (contagem + ' ' + esc(b.singular) + (contagem === 1 ? '' : 's'));
             sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
                 + '<h3>' + esc(b.titulo) + '</h3>'
-                + '<span class="tb-contagem">' + itens.length + ' '
-                  + esc(b.singular) + (itens.length === 1 ? '' : 's') + '</span>'
+                + '<span class="tb-contagem">' + contagemLabel + '</span>'
                 + '</div><div class="tb-cab-acoes">'
 
                   + (antes ? ''

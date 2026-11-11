@@ -295,3 +295,59 @@ class CorrigirLancamentoPayload(BaseModel):
     cancelar: bool | None = False
     motivo: str
     permitir_estouro: bool | None = False
+
+
+# ── Orçamento por Envelope (novo modelo simplificado) ─────────────────────
+
+
+class LinhaRateioPayload(BaseModel):
+    tema: str | None = None
+    rubrica: str | None = None
+    ano: int | None = None
+    valor: float = 0.0
+
+
+class OrcamentoEnvelopeCreate(BaseModel):
+    """Payload simplificado para cadastro de orçamento por agência financiadora."""
+
+    agenciaFinanciadora: str = Field(
+        ..., description="Nome da agência: 'CAPES', 'CNPq', 'FAPESP', etc."
+    )
+    valorTotalAprovado: float = Field(..., gt=0, description="Valor total aprovado em reais")
+    vigenciaInicio: str | None = Field(
+        None, description="Início da vigência no formato AAAA-MM (ex: '2026-06')"
+    )
+    vigenciaFim: str | None = Field(
+        None, description="Fim da vigência no formato AAAA-MM (ex: '2031-05')"
+    )
+    linhas: list[LinhaRateioPayload] | None = Field(
+        None, description="Linhas de rateio (tema/rubrica/ano/valor)"
+    )
+
+
+class OrcamentoEnvelopeUpdate(BaseModel):
+    """Campos atualizáveis em um envelope orçamentário."""
+
+    agenciaFinanciadora: str | None = None
+    valorTotalAprovado: float | None = Field(None, gt=0)
+    vigenciaInicio: str | None = None
+    vigenciaFim: str | None = None
+    linhas: list[LinhaRateioPayload] | None = None
+
+
+class OrcamentoEnvelopeResponse(BaseModel):
+    """Retorno completo de um envelope orçamentário."""
+
+    id: str
+    rede_id: str
+    agenciaFinanciadora: str
+    valorTotalAprovado: float
+    vigenciaInicio: str | None
+    vigenciaFim: str | None
+    fonte: str
+    fonte_nome: str
+    aprovado: float
+    exercicio: int | None
+    linhas: list[dict]
+
+    model_config = ConfigDict(from_attributes=False)

@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import unicodedata
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -1288,3 +1289,120 @@ def corrigir_lancamento(db: Session, rede: str, payload: dict, user: dict) -> di
         "mudancas": mudancas,
         "cancelada": cancelar,
     }
+
+
+# ── Envelopes orçamentários (novo modelo por agência financiadora) ─────────────
+
+
+def _fonte_de_agencia(nome: str) -> tuple[str, str]:
+    n = str(nome or "").strip()
+    lower = n.lower()
+    if lower == "capes":
+        return "capes", ""
+    if lower in ("cnpq", "cnpq."):
+        return "cnpq", "CNPq"
+    if lower == "fapeg":
+        return "fap", "FAPEG"
+    if lower.startswith("fap"):
+        return "fap", n
+    return "outra", n
+
+
+def listar_orcamentos_envelope(db: Session, rede_id: str) -> list[dict]:
+    rows = db.execute(
+        sa_text("""
+            SELECT dados FROM colecoes_documentos
+            WHERE rede_id = :r AND colecao = 'orcamento'
+              AND dados->>'envelope' = 'true'
+            ORDER BY criado_em ASC
+        """),
+        {"r": rede_id},
+    ).fetchall()
+    return [r[0] for r in rows if isinstance(r[0], dict)]
+
+
+def criar_orcamento_envelope(db: Session, rede_id: str, dados, user=None) -> dict:
+    from app.schemas.orcamento import OrcamentoEnvelopeCreate  # noqa: F401
+
+    fonte, fonte_nome = _fonte_de_agencia(dados.agenciaFinanciadora)
+    exercicio = int(dados.vigenciaInicio[:4]) if dados.vigenciaInicio else datetime.now(UTC).year
+    envelope_id = f"env_{uuid.uuid4().hex}"
+    linhas = [linha.model_dump() for linha in (dados.linhas or [])]
+    doc = {
+        "id": envelope_id,
+        "rede_id": rede_id,
+        "envelope": True,
+        "agenciaFinanciadora": dados.agenciaFinanciadora,
+        "valorTotalAprovado": dados.valorTotalAprovado,
+        "vigenciaInicio": dados.vigenciaInicio,
+        "vigenciaFim": dados.vigenciaFim,
+        "fonte": fonte,
+        "fonte_nome": fonte_nome,
+        "aprovado": dados.valorTotalAprovado,
+        "exercicio": exercicio,
+        "nivel": "comite_gestor",
+        "escopo": "geral",
+        "linhas": linhas,
+        "criado_em": datetime.now(UTC).isoformat(),
+        "criado_por": (user or {}).get("sub") or (user or {}).get("email"),
+    }
+    _upsert_doc(db, rede_id, "orcamento", envelope_id, doc)
+    db.commit()
+    return doc
+
+
+def atualizar_orcamento_envelope(
+    db: Session, rede_id: str, envelope_id: str, dados, user=None
+) -> dict:
+    row = db.execute(
+        sa_text("""
+            SELECT dados FROM colecoes_documentos
+            WHERE rede_id = :r AND colecao = 'orcamento' AND doc_id = :id
+        """),
+        {"r": rede_id, "id": envelope_id},
+    ).fetchone()
+    if not row or not isinstance(row[0], dict):
+        raise HTTPException(status_code=404, detail="Envelope não encontrado")
+
+    atual = row[0]
+    patch: dict[str, Any] = {}
+
+    if dados.agenciaFinanciadora is not None:
+        fonte, fonte_nome = _fonte_de_agencia(dados.agenciaFinanciadora)
+        patch["agenciaFinanciadora"] = dados.agenciaFinanciadora
+        patch["fonte"] = fonte
+        patch["fonte_nome"] = fonte_nome
+    if dados.valorTotalAprovado is not None:
+        patch["valorTotalAprovado"] = dados.valorTotalAprovado
+        patch["aprovado"] = dados.valorTotalAprovado
+    if dados.vigenciaInicio is not None:
+        patch["vigenciaInicio"] = dados.vigenciaInicio
+        patch["exercicio"] = (
+            int(dados.vigenciaInicio[:4]) if dados.vigenciaInicio else atual.get("exercicio")
+        )
+    if dados.vigenciaFim is not None:
+        patch["vigenciaFim"] = dados.vigenciaFim
+    if dados.linhas is not None:
+        patch["linhas"] = [linha.model_dump() for linha in dados.linhas]
+
+    patch["atualizado_em"] = datetime.now(UTC).isoformat()
+    patch["atualizado_por"] = (user or {}).get("sub") or (user or {}).get("email")
+
+    merged = {**atual, **patch}
+    _upsert_doc(db, rede_id, "orcamento", envelope_id, merged)
+    db.commit()
+    return merged
+
+
+def excluir_orcamento_envelope(db: Session, rede_id: str, envelope_id: str) -> None:
+    result = db.execute(
+        sa_text("""
+            DELETE FROM colecoes_documentos
+            WHERE rede_id = :r AND colecao = 'orcamento' AND doc_id = :id
+              AND dados->>'envelope' = 'true'
+        """),
+        {"r": rede_id, "id": envelope_id},
+    )
+    db.commit()
+    if result.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Envelope não encontrado")
