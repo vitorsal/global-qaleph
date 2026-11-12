@@ -29,144 +29,6 @@
         cancelado:       'Cancelado',
     };
 
-    const PROJETOS_PPG_REDE = {
-        1: [
-            {
-                id: 'proj_bio_01',
-                codigo: 'PROJ-BIO-01',
-                nome: 'Monitoramento Genômico e Filogeografia de Espécies Ameaçadas do Cerrado e Caatinga',
-                ppg: 'PPG Ecologia e Evolução (UFG - Nota 7) & PPG Biodiversidade e Conservação (IF Goiano)',
-                ies: 'UFG / IF Goiano',
-                coordenador: 'Dr. Rogério Pereira Bastos (UFG)',
-                status: 'Em andamento',
-                metas: [
-                    { nome: 'Sequências genômicas depositadas no GenBank/NCBI', valor: 0, meta: 150, unidade: 'seq.' },
-                    { nome: 'Artigos em coautoria internacional (Qualis A1/A2)', valor: 0, meta: 18, unidade: 'artigos' },
-                    { nome: 'Bolsas de Doutorado Sanduíche no Exterior (SWE)', valor: 0, meta: 4, unidade: 'bolsas' },
-                    { nome: 'Proposição de novas Unidades de Conservação', valor: 0, meta: 2, unidade: 'UCs' }
-                ]
-            },
-            {
-                id: 'proj_bio_02',
-                codigo: 'PROJ-BIO-02',
-                nome: 'Restauração Ecológica, Biomassa e Dinâmica de Carbono em Áreas Degradadas',
-                ppg: 'PPG Tecnologia Ambiental (UNISC - Nota 5) & PPG Ciências Ambientais (UFG)',
-                ies: 'UNISC / UFG',
-                coordenador: 'Dra. Elenice M. Ribeiro (UNISC)',
-                status: 'Planejado',
-                metas: [
-                    { nome: 'Hectares monitorados e georreferenciados', valor: 0, meta: 1200, unidade: 'ha' },
-                    { nome: 'Publicações científicas de alto impacto', valor: 0, meta: 12, unidade: 'artigos' },
-                    { nome: 'Missões técnicas de trabalho ao exterior', valor: 0, meta: 3, unidade: 'missões' }
-                ]
-            },
-            {
-                id: 'proj_bio_03',
-                codigo: 'PROJ-BIO-03',
-                nome: 'Bioprospecção de Recursos Naturais e Ecotoxicologia de Agrotóxicos',
-                ppg: 'PPG Diversidade Biológica e Recursos Naturais (URCA) & PPG Biologia Química (UNIFESP)',
-                ies: 'URCA / UNIFESP',
-                coordenador: 'Dr. João Marcos L. Souza (URCA)',
-                status: 'Em andamento',
-                metas: [
-                    { nome: 'Extratos bioativos caracterizados', valor: 0, meta: 25, unidade: 'extratos' },
-                    { nome: 'Depósitos de patentes internacionais (PCT)', valor: 0, meta: 2, unidade: 'patentes' },
-                    { nome: 'Workshops internacionais com setor produtivo', valor: 0, meta: 2, unidade: 'eventos' }
-                ]
-            }
-        ],
-        2: [
-            {
-                id: 'proj_sau_01',
-                codigo: 'PROJ-SAU-01',
-                nome: 'Vigilância Genômica Integrada de Zoonoses e Agentes Patogênicos Emergentes',
-                ppg: 'PPG Medicina Tropical e Saúde Pública (UFG - Nota 6) & PPG Ciências Veterinárias (UFRRJ)',
-                ies: 'UFG / UFRRJ',
-                coordenador: 'Dr. Everton Kort Kamp Fernandes (UFG)',
-                status: 'Em andamento',
-                metas: [
-                    { nome: 'Isolados bacterianos e virais sequenciados', valor: 0, meta: 200, unidade: 'isolados' },
-                    { nome: 'Artigos científicos em revistas indexadas internacionalmente', valor: 0, meta: 22, unidade: 'artigos' },
-                    { nome: 'Bolsas de Professor Visitante no Exterior (PVE)', valor: 0, meta: 3, unidade: 'bolsas' }
-                ]
-            },
-            {
-                id: 'proj_sau_02',
-                codigo: 'PROJ-SAU-02',
-                nome: 'Biomarcadores Moleculares e Resistência Antimicrobiana em Ambientes Hospitalares e Rurais',
-                ppg: 'PPG Biologia Molecular (UNIFESP - Nota 7) & PPG Promoção da Saúde (UNISC)',
-                ies: 'UNIFESP / UNISC',
-                coordenador: 'Dra. Luciana V. Santos (UNIFESP)',
-                status: 'Planejado',
-                metas: [
-                    { nome: 'Perfis de resistência antimicrobiana mapeados', valor: 0, meta: 45, unidade: 'perfis' },
-                    { nome: 'Protocolos clínicos padronizados', valor: 0, meta: 4, unidade: 'protocolos' },
-                    { nome: 'Co-tutelas de doutorado internacionais', valor: 0, meta: 2, unidade: 'cotutelas' }
-                ]
-            }
-        ],
-        3: [
-            {
-                id: 'proj_equ_01',
-                codigo: 'PROJ-EQU-01',
-                nome: 'Políticas de Ações Afirmativas e Direitos Humanos dos Povos Originários e Tradicionais',
-                ppg: 'PPG Direitos Humanos (UFG - Nota 5) & PPG Educação (URCA)',
-                ies: 'UFG / URCA',
-                coordenador: 'Dr. Cristiano Pereira Alencar Arrais (UFG)',
-                status: 'Em andamento',
-                metas: [
-                    { nome: 'Diagnósticos territoriais e relatórios técnicos', valor: 0, meta: 8, unidade: 'relatórios' },
-                    { nome: 'Artigos internacionais publicados', valor: 0, meta: 14, unidade: 'artigos' },
-                    { nome: 'Disciplinas em inglês ofertadas na rede', valor: 0, meta: 6, unidade: 'disciplinas' }
-                ]
-            },
-            {
-                id: 'proj_equ_02',
-                codigo: 'PROJ-EQU-02',
-                nome: 'Estudos Comparados de Desigualdades Regionais e Inclusão no Mundo do Trabalho',
-                ppg: 'PPG Desenvolvimento Regional (UNISC - Nota 5) & PPG Psicologia (UFRRJ)',
-                ies: 'UNISC / UFRRJ',
-                coordenador: 'Dr. Marcos F. Silveira (UNISC)',
-                status: 'Planejado',
-                metas: [
-                    { nome: 'Indicadores de vulnerabilidade territorial construídos', valor: 0, meta: 10, unidade: 'indicadores' },
-                    { nome: 'Eventos e seminários internacionais da Rede', valor: 0, meta: 4, unidade: 'seminários' },
-                    { nome: 'Missões científicas internacionais', valor: 0, meta: 3, unidade: 'missões' }
-                ]
-            }
-        ],
-        4: [
-            {
-                id: 'proj_cie_01',
-                codigo: 'PROJ-CIE-01',
-                nome: 'Nanotecnologia, Sensores Eletroquímicos e Materiais Avançados para o Agronegócio Sustentável',
-                ppg: 'PPG Química (UFG - Nota 7) & PPG Agroquímica (IF Goiano)',
-                ies: 'UFG / IF Goiano',
-                coordenador: 'Dra. Gabriela Rodrigues Mendes Duarte (UFG)',
-                status: 'Em andamento',
-                metas: [
-                    { nome: 'Dispositivos microfluídicos e sensores desenvolvidos', valor: 0, meta: 8, unidade: 'dispositivos' },
-                    { nome: 'Pedidos de patente e transferência de tecnologia', valor: 0, meta: 4, unidade: 'depósitos' },
-                    { nome: 'Artigos em periódicos de impacto internacional', valor: 0, meta: 20, unidade: 'artigos' }
-                ]
-            },
-            {
-                id: 'proj_cie_02',
-                codigo: 'PROJ-CIE-02',
-                nome: 'Inteligência Artificial Aplicada a Sistemas Industriais Sustentáveis e Transição Energética',
-                ppg: 'PPG Engenharia Química (UFRRJ - Nota 5) & PPG Sistemas e Processos Industriais (UNISC)',
-                ies: 'UFRRJ / UNISC',
-                coordenador: 'Dr. Carlos Eduardo N. Martins (UFRRJ)',
-                status: 'Planejado',
-                metas: [
-                    { nome: 'Modelos preditivos de IA registrados', valor: 0, meta: 5, unidade: 'modelos' },
-                    { nome: 'Protótipos validados em ambiente operacional', valor: 0, meta: 3, unidade: 'protótipos' },
-                    { nome: 'Doutores capacitados em centros de excelência no exterior', valor: 0, meta: 5, unidade: 'pesquisadores' }
-                ]
-            }
-        ]
-    };
-
     const estado = {
         temas: [],
         planos: [],
@@ -326,18 +188,13 @@
         const sem = temas.filter(semPlano);
         if (!sem.length) return;
 
-        const nomes = sem.map(t => t.nome).filter(Boolean);
-        const lista = nomes.length > 1
-            ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1]
-            : (nomes[0] || '');
-
         const frase = sem.length === 1
             ? '1 dos ' + temas.length + ' temas ainda não tem plano de ação'
             : sem.length + ' dos ' + temas.length + ' temas ainda não têm plano de ação';
 
         host.innerHTML = '<p class="pa-falta">'
             + '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-            + '<span>' + esc(frase) + (lista ? ' — ' + esc(lista) : '') + '.</span>'
+            + '<span>' + esc(frase) + '</span>'
             + '</p>';
     }
 
@@ -634,8 +491,7 @@
 
     function projetosDoTemaCount(t) {
         const custom = (estado.projetos || []).filter(p => p.tema === t.nome);
-        const predefinidos = PROJETOS_PPG_REDE[t.numero] || [];
-        return predefinidos.length + custom.length;
+        return custom.length;
     }
 
     function renderPlano(p) {
@@ -891,8 +747,7 @@
 
     function projetosDoTemaHTML(t) {
         const custom = (estado.projetos || []).filter(p => p.tema === t.nome);
-        const predefinidos = PROJETOS_PPG_REDE[t.numero] || [];
-        const todosProjetos = [...predefinidos, ...custom];
+        const todosProjetos = custom;
 
         const listaHtml = todosProjetos.map((proj, idx) => {
             const key = 'proj-' + (t.numero || 0) + '-' + idx;
@@ -945,6 +800,7 @@
 
     function camposDeTema() {
         return [
+            { nome: 'nome', label: 'Nome do tema', obrigatorio: true },
             { nome: 'coordenador', label: 'Coordenador' },
             { nome: 'ies_participantes', label: 'IES participantes', tipo: 'lista' },
             { nome: 'objetivos', label: 'Objetivo do tema', tipo: 'area', largo: true },
@@ -1100,10 +956,28 @@
         });
     }
 
+    function _limparAbasHeader() {
+        const hd = document.querySelector('#pa-modal-form .pa-modal-header');
+        if (!hd) return;
+        hd.querySelectorAll('.pa-mf-tabbar--header').forEach(el => el.remove());
+        hd.classList.remove('pa-modal-header--tabs');
+    }
+
+    function _abasParaHeader(host) {
+        const hd = document.querySelector('#pa-modal-form .pa-modal-header');
+        const bar = host.querySelector('.pa-mf-tabbar');
+        if (!hd || !bar) return;
+        bar.classList.add('pa-mf-tabbar--header');
+        hd.classList.add('pa-modal-header--tabs');
+        const fechar = hd.querySelector('.pa-modal-fechar');
+        hd.insertBefore(bar, fechar);
+    }
+
     function fecharModalForm() {
         const overlay = document.getElementById('pa-modal-form');
         if (overlay) overlay.hidden = true;
         document.body.style.overflow = '';
+        _limparAbasHeader();
         const btnSalvar = document.getElementById('pa-modal-form-salvar');
         if (btnSalvar) btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar';
     }
@@ -1249,7 +1123,7 @@
             btn.dataset.tab = String(i);
             btn.setAttribute('role', 'tab');
             btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
-            btn.innerHTML = '<i class="fi ' + esc(aba.icon) + '" aria-hidden="true"></i> ' + esc(aba.label);
+            btn.innerHTML = (aba.icon ? '<i class="fi ' + esc(aba.icon) + '" aria-hidden="true"></i> ' : '') + esc(aba.label);
             tabBar.appendChild(btn);
 
             const painel = document.createElement('div');
@@ -1260,7 +1134,21 @@
             return painel;
         });
 
-        const children = Array.from(container.children);
+        // O CGT_FORM agrupa os campos em um ou mais .fc-grade: separamos campo a campo
+        // e damos a cada painel o seu próprio grid.
+        const grades = Array.from(container.children).filter(c => c.classList.contains('fc-grade'));
+        const classeGrade = grades.length ? grades[0].className : 'fc-grade';
+        const children = [];
+        Array.from(container.children).forEach(c => {
+            if (c.classList.contains('fc-grade')) children.push.apply(children, Array.from(c.children));
+            else children.push(c);
+        });
+        const pGrades = paineis.map(p => {
+            const g = document.createElement('div');
+            g.className = classeGrade;
+            p.appendChild(g);
+            return g;
+        });
         let movidos = 0;
 
         children.forEach(el => {
@@ -1270,10 +1158,11 @@
                 'input[name]:not([type="hidden"]), select[name], textarea[name]'
             );
             const hiddenCtrl = el.querySelector('input[type="hidden"][name]');
-            const nome = (ctrl || hiddenCtrl) && (ctrl || hiddenCtrl).name;
+            const nome = (el.dataset && el.dataset.campo)
+                || ((ctrl || hiddenCtrl) && (ctrl || hiddenCtrl).name);
 
             if (nome && mapaNomeAba[nome] !== undefined) {
-                paineis[mapaNomeAba[nome]].appendChild(el);
+                pGrades[mapaNomeAba[nome]].appendChild(el);
                 movidos++;
                 return;
             }
@@ -1282,19 +1171,29 @@
                 const lbl = el.querySelector('label, .fc-label');
                 const txt = (lbl ? lbl.textContent : '').toLowerCase();
                 if (/\bods\b/.test(txt) || /objetivo.*desenv/i.test(txt)) {
-                    paineis[1].appendChild(el); movidos++; return;
+                    pGrades[1].appendChild(el); movidos++; return;
                 }
                 if (/polít|politic|anexo/i.test(txt)) {
-                    paineis[1].appendChild(el); movidos++; return;
+                    pGrades[1].appendChild(el); movidos++; return;
                 }
             }
 
             if (el.querySelector('.fc-linhas, [data-linhas], .fc-linhas-wrap')) {
-                paineis[2].appendChild(el); movidos++; return;
+                pGrades[2].appendChild(el); movidos++; return;
             }
         });
 
-        if (movidos === 0) return;
+        if (movidos === 0) {
+            paineis.forEach(p => p.remove());
+            return;
+        }
+        grades.forEach(g => { if (!g.children.length) g.remove(); });
+        children.forEach(el => {
+            if (el.tagName !== 'SUMMARY' && !paineis.some(p => p.contains(el)) && el.parentNode &&
+                el.parentNode.classList && el.parentNode.classList.contains('fc-grade')) {
+                pGrades[0].appendChild(el);
+            }
+        });
 
         const firstContent = Array.from(container.children).find(c => c.tagName !== 'SUMMARY');
         if (firstContent) {
@@ -1302,7 +1201,9 @@
         } else {
             container.appendChild(tabBar);
         }
-        paineis.forEach(p => container.appendChild(p));
+        // painéis logo após a barra de abas (sobras do form, como a linha de ações, ficam depois)
+        let ancora = tabBar;
+        paineis.forEach(p => { ancora.after(p); ancora = p; });
 
         paineis[0].querySelectorAll('textarea[name="justificativa_nao_execucao"]').forEach(ta => {
             if (!ta.value) {
@@ -1512,14 +1413,121 @@
     }
 
     const PA_CAMPO_ABA_TEMA = {
-        coordenador: 0, ies_participantes: 0, objetivos: 0, justificativa: 0,
+        nome: 0, coordenador: 0, ies_participantes: 0,
+        objetivos: 0, justificativa: 0,
         ods: 1, politicas: 1,
     };
 
     const PA_ABAS_TEMA = [
-        { label: 'Dados do Tema',           icon: 'fi-rr-document' },
-        { label: 'Alinhamento Estratégico',  icon: 'fi-rr-globe'    },
+        { label: 'Dados do Tema' },
+        { label: 'Alinhamento Estratégico' },
     ];
+
+    /* Lista de checkboxes que espelha um campo do CGT_FORM (o controle original
+       fica oculto e continua sendo a fonte lida no salvamento). */
+    function _listaCheckbox(opts) {
+        const wrap = document.createElement('div');
+        wrap.className = 'pa-ck-col';
+        const filtro = opts.filtro
+            ? '<input type="search" class="pa-ck-filtro" placeholder="Filtrar…" aria-label="Filtrar ' + esc(opts.titulo) + '">'
+            : '';
+        wrap.innerHTML =
+            '<div class="pa-ck-titulo">' + esc(opts.titulo) + ' (<span data-ck-qtd>0</span>)</div>'
+            + filtro
+            + '<div class="pa-ck-lista" role="group" aria-label="' + esc(opts.titulo) + '">'
+            + opts.itens.map(it =>
+                '<label class="pa-ck-item" title="' + esc(it.titulo || it.label) + '">'
+                + '<input type="checkbox" value="' + esc(it.valor) + '"'
+                + (opts.marcados.has(String(it.valor)) ? ' checked' : '') + '>'
+                + '<span>' + esc(it.label) + '</span></label>').join('')
+            + '</div>';
+        const qtd = wrap.querySelector('[data-ck-qtd]');
+        const caixas = Array.from(wrap.querySelectorAll('input[type=checkbox]'));
+        const sync = () => {
+            const vals = caixas.filter(c => c.checked).map(c => c.value);
+            qtd.textContent = vals.length;
+            opts.aoMudar(vals);
+        };
+        wrap.addEventListener('change', e => { if (e.target.type === 'checkbox') sync(); });
+        const f = wrap.querySelector('.pa-ck-filtro');
+        if (f) f.addEventListener('input', () => {
+            const q = f.value.toLowerCase().trim();
+            wrap.querySelectorAll('.pa-ck-item').forEach(l => {
+                l.hidden = !!q && !l.textContent.toLowerCase().includes(q);
+            });
+        });
+        qtd.textContent = caixas.filter(c => c.checked).length;
+        return wrap;
+    }
+
+    function _aplicarChecklistsTema(host) {
+        const p0 = host.querySelector('.pa-mf-painel[data-painel="0"]');
+        const p1 = host.querySelector('.pa-mf-painel[data-painel="1"]');
+
+        // Nome: só leitura (planos e projetos referenciam o tema pelo nome)
+        const nome = host.querySelector('input[name="nome"]');
+        if (nome) {
+            nome.readOnly = true;
+            nome.title = 'Para renomear, use Configurações › Estrutura da Rede';
+        }
+
+        // IES: apenas as já cadastradas na rede
+        const iesCtrl = p0 && p0.querySelector('input[name="ies_participantes"], textarea[name="ies_participantes"]');
+        if (iesCtrl) {
+            const campo = iesCtrl.closest('.fc-campo, label') || iesCtrl.parentNode;
+            const rede = estado.iesRede || [];
+            const marcados = new Set(iesCtrl.value.split(',').map(x => x.trim()).filter(Boolean));
+            campo.style.display = 'none';
+            let bloco;
+            if (!rede.length) {
+                bloco = document.createElement('div');
+                bloco.className = 'pa-ck-col pa-ck-col--ies';
+                bloco.innerHTML = '<div class="pa-ck-titulo">IES participantes</div>'
+                    + '<p class="pa-ck-aviso">Cadastre primeiro as IES da rede</p>';
+            } else {
+                // preserva IES já gravadas que saíram do cadastro, para não perdê-las em silêncio
+                const itens = rede.slice();
+                marcados.forEach(m => { if (!itens.some(i => i.valor === m)) itens.push({ valor: m, label: m }); });
+                bloco = _listaCheckbox({
+                    titulo: 'IES participantes', itens, marcados,
+                    aoMudar: v => { iesCtrl.value = v.join(', '); },
+                });
+                bloco.classList.add('pa-ck-col--ies');
+            }
+            campo.parentNode.insertBefore(bloco, campo.nextSibling);
+        }
+
+        // ODS + Políticas: duas colunas na aba 2
+        if (!p1) return;
+        const grid = document.createElement('div');
+        grid.className = 'pa-ck-grid';
+        [
+            { campo: 'ods', titulo: 'ODS vinculados', filtro: false,
+              itens: ODS.map(o => ({ valor: String(o.num),
+                  label: 'ODS ' + o.num + ' – ' + String(o.nome).replace(/^ODS\s*\d+\s*[–—-]\s*/i, ''),
+                  titulo: 'ODS ' + o.num + ' – ' + o.nome })) },
+            { campo: 'politicas', titulo: 'Políticas nacionais (Anexo IV)', filtro: true,
+              itens: POLITICAS.map(pp => ({ valor: pp.sigla,
+                  label: pp.nome && pp.nome !== pp.sigla ? pp.sigla + ' – ' + pp.nome : pp.sigla,
+                  titulo: pp.nome || pp.sigla })) },
+        ].forEach(def => {
+            const chips = p1.querySelector('.fc-chips[data-campo="' + def.campo + '"]');
+            if (!chips) return;
+            const botoes = Array.from(chips.querySelectorAll('.fc-chip'));
+            const marcados = new Set(botoes.filter(b => b.getAttribute('aria-pressed') === 'true')
+                .map(b => b.dataset.valor));
+            const campo = chips.closest('.fc-campo, label') || chips.parentNode;
+            campo.style.display = 'none';
+            grid.appendChild(_listaCheckbox({
+                titulo: def.titulo, itens: def.itens, marcados, filtro: def.filtro,
+                aoMudar: vals => {
+                    const set = new Set(vals);
+                    botoes.forEach(b => b.setAttribute('aria-pressed', set.has(b.dataset.valor) ? 'true' : 'false'));
+                },
+            }));
+        });
+        p1.appendChild(grid);
+    }
 
     function abrirModalFormTema(titulo, config) {
         if (!window.CGT_FORM) return;
@@ -1536,9 +1544,9 @@
         host.className = 'pa-mf-host';
         body.appendChild(host);
 
-        if (btnSalvar) {
-            btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar Tema';
-        }
+        _limparAbasHeader();
+        host.classList.add('pa-mf-host--tema');
+        if (btnSalvar) btnSalvar.textContent = 'Salvar Tema';
 
         window.CGT_FORM.render(host, Object.assign({}, config, {
             aoSalvar: () => { fecharModalForm(); init(); },
@@ -1547,39 +1555,9 @@
         const details = host.querySelector('.fc-bloco');
         if (details) details.open = true;
 
-        host.querySelectorAll('.fc-chips').forEach(chips => {
-            const btns = chips.querySelectorAll('.fc-chip');
-            if (btns.length < 8) return;
-            const wrap = document.createElement('div');
-            wrap.className = 'pa-chips-search-wrap';
-            wrap.innerHTML = '<input type="text" class="pa-chips-search" placeholder="Buscar…" aria-label="Filtrar opções">';
-            chips.parentNode.insertBefore(wrap, chips);
-            wrap.querySelector('input').addEventListener('input', e => {
-                const q = e.target.value.toLowerCase().trim();
-                btns.forEach(b => {
-                    b.style.display = (!q || b.textContent.toLowerCase().includes(q)) ? '' : 'none';
-                });
-            });
-        });
-
         _aplicarAbas(host, PA_ABAS_TEMA, PA_CAMPO_ABA_TEMA);
-
-        const painel0 = host.querySelector('.pa-mf-painel[data-painel="0"]');
-        if (painel0) {
-            const iesCtrl = painel0.querySelector('textarea[name="ies_participantes"], input[name="ies_participantes"]');
-            if (iesCtrl) {
-                const iesSugestoes = [];
-                estado.temas.forEach(t => {
-                    if (Array.isArray(t.ies_participantes)) {
-                        t.ies_participantes.forEach(s => {
-                            if (!iesSugestoes.includes(s)) iesSugestoes.push(s);
-                        });
-                    }
-                });
-                iesSugestoes.sort();
-                _injetarTagCombobox(iesCtrl, iesSugestoes, 'IES participantes', 'Buscar ou adicionar IES…');
-            }
-        }
+        _abasParaHeader(host);
+        _aplicarChecklistsTema(host);
 
         overlay.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -1972,6 +1950,7 @@
                 id: t.id,
                 titulo: 'Editar este tema',
                 valores: {
+                    nome: t.nome,
                     coordenador: t.coordenador, objetivos: t.objetivos,
                     justificativa: t.justificativa,
                     ies_participantes: t.ies_participantes,
@@ -2020,8 +1999,22 @@
             carregar('projetos'),
         ]);
         estado.projetos = projetos;
+        try {
+            const ies = await carregar('diagnostico');
+            const vistas = new Set();
+            estado.iesRede = [];
+            (ies || []).forEach(i => {
+                const sg = texto(i.sigla || i.id);
+                if (!sg || vistas.has(sg)) return;
+                vistas.add(sg);
+                estado.iesRede.push({ valor: sg, label: sg, titulo: texto(i.nome_completo) || sg });
+            });
+            estado.iesRede.sort((a, b) => a.valor.localeCompare(b.valor, 'pt-BR'));
+        } catch (e) { estado.iesRede = []; }
 
         estado.temas = temas.map(normalizarTema).sort(ordemTema);
+        // sem número salvo, numera pela ordem da lista (TEMA 1, 2, 3…)
+        estado.temas.forEach((t, i) => { if (t.numero === null) t.numero = i + 1; });
 
         estado.planos = planos.map(normalizarPlano);
         estado.carregado = true;
