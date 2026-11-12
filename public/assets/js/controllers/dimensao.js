@@ -1333,14 +1333,7 @@
 
         const OPCOES_IES = (estado.dados && Array.isArray(estado.dados.instituicoes) && estado.dados.instituicoes.length)
             ? estado.dados.instituicoes.map(i => ({ valor: i.sigla || i.id, label: (i.sigla || i.id) + (i.nome ? ' — ' + i.nome : '') }))
-            : [
-                { valor: 'UFG', label: 'UFG — Universidade Federal de Goiás' },
-                { valor: 'UNIFESP', label: 'UNIFESP — Universidade Federal de São Paulo' },
-                { valor: 'UFRRJ', label: 'UFRRJ — Universidade Federal Rural do Rio de Janeiro' },
-                { valor: 'UNISC', label: 'UNISC — Universidade de Santa Cruz do Sul' },
-                { valor: 'IF Goiano', label: 'IF Goiano — Instituto Federal Goiano' },
-                { valor: 'URCA', label: 'URCA — Universidade Regional do Cariri' }
-            ];
+            : [];
 
         const OPCOES_TEMAS = [
             { valor: 'Biodiversidade e Sustentabilidade', label: 'Biodiversidade e Sustentabilidade' },
@@ -1512,14 +1505,7 @@
 
         const OPCOES_IES = (estado.dados && Array.isArray(estado.dados.instituicoes) && estado.dados.instituicoes.length)
             ? estado.dados.instituicoes.map(i => ({ valor: i.sigla || i.id, label: (i.sigla || i.id) + (i.nome ? ' — ' + i.nome : '') }))
-            : [
-                { valor: 'UFG', label: 'UFG — Universidade Federal de Goiás' },
-                { valor: 'UNIFESP', label: 'UNIFESP — Universidade Federal de São Paulo' },
-                { valor: 'UFRRJ', label: 'UFRRJ — Universidade Federal Rural do Rio de Janeiro' },
-                { valor: 'UNISC', label: 'UNISC — Universidade de Santa Cruz do Sul' },
-                { valor: 'IF Goiano', label: 'IF Goiano — Instituto Federal Goiano' },
-                { valor: 'URCA', label: 'URCA — Universidade Regional do Cariri' }
-            ];
+            : [];
 
         const OPCOES_TEMAS = [
             { valor: 'Biodiversidade e Sustentabilidade', label: 'Biodiversidade e Sustentabilidade' },
@@ -1934,14 +1920,7 @@
 
         const iesDaRede = (estado.dados && Array.isArray(estado.dados.instituicoes) && estado.dados.instituicoes.length)
             ? estado.dados.instituicoes.map(i => ({ valor: i.sigla || i.id, label: (i.sigla || i.id) + (i.nome ? ' — ' + i.nome : '') }))
-            : [
-                { valor: 'UNIFESP', label: 'UNIFESP — Universidade Federal de São Paulo' },
-                { valor: 'UFG', label: 'UFG — Universidade Federal de Goiás' },
-                { valor: 'UFRRJ', label: 'UFRRJ — Universidade Federal Rural do Rio de Janeiro' },
-                { valor: 'URCA', label: 'URCA — Universidade Regional do Cariri' },
-                { valor: 'IF Goiano', label: 'IF Goiano — Instituto Federal Goiano' },
-                { valor: 'UNISC', label: 'UNISC — Universidade de Santa Cruz do Sul' }
-            ];
+            : [];
 
         const temasDaRede = (Array.isArray(estado.dados && estado.dados.temas) && estado.dados.temas.length)
             ? estado.dados.temas.slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0)).map(t => ({
@@ -2365,12 +2344,7 @@
             + '</div>';
     }
 
-    const TEMAS_FALLBACK_D6 = [
-        { numero: 1, nome: 'Biodiversidade e Sustentabilidade', ies_participantes: ['UFG', 'IF Goiano', 'URCA', 'UNIFESP', 'UNISC'] },
-        { numero: 2, nome: 'Saúde Única', ies_participantes: ['UFG', 'URCA', 'UFRRJ', 'UNIFESP', 'UNISC'] },
-        { numero: 3, nome: 'Equidade, Diversidade e Redução das Desigualdades', ies_participantes: ['UFG', 'URCA', 'UFRRJ', 'UNIFESP', 'UNISC'] },
-        { numero: 4, nome: 'Ciência e Inovação para o Desenvolvimento Sustentável', ies_participantes: ['UFG', 'IF Goiano', 'UFRRJ', 'UNISC'] },
-    ];
+    const TEMAS_FALLBACK_D6 = [];
 
     async function renderBlocoProducaoCientifica(host) {
         const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
@@ -2466,7 +2440,7 @@
                   + '<button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-d6-tab="0" id="d6-tab-btn-0">'
                     + '<i class="fi fi-rr-chart-Kanban" aria-hidden="true"></i>'
                     + '<span>Desempenho por IES</span>'
-                    + '<span class="ioc-tab-count" id="d6-tab-count-0">6 IES</span>'
+                    + '<span class="ioc-tab-count" id="d6-tab-count-0">0 IES</span>'
                   + '</button>'
                   + '<button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-d6-tab="1" id="d6-tab-btn-1">'
                     + '<span>Base de Artigos Internacionalizados</span>'
@@ -2545,7 +2519,7 @@
         function obterConsolidadoRecorte() {
             const cons = estadoD6.dadosConsolidado;
             if (!cons || !Array.isArray(cons.itens)) {
-                return { itens: [], totalGeral: 0, totalCoaut: 0, pctCoautGeral: 0, totalVeic: 0, pctVeicGeral: 0, notaConsolidada: 88 };
+                return { itens: [], totalGeral: 0, totalCoaut: 0, pctCoautGeral: 0, totalVeic: 0, pctVeicGeral: 0, notaConsolidada: 0 };
             }
 
             const iesDoTema = obterIESParticipantesAtivas();
@@ -2575,7 +2549,7 @@
             const pctVeicGeral = totalGeral > 0 ? Math.round((totalVeic / totalGeral) * 1000) / 10 : 0;
             const notaMedia = itensBase.length
                 ? Math.round(itensBase.reduce((s, i) => s + Number(i.nota_base || 0), 0) / itensBase.length)
-                : 88;
+                : 0;
 
             return {
                 itens: itensBase,
@@ -2596,7 +2570,7 @@
 
             const iesOrdenadas = (estadoD6.dadosConsolidado && Array.isArray(estadoD6.dadosConsolidado.itens))
                 ? estadoD6.dadosConsolidado.itens.map(i => i.ies)
-                : ['UNIFESP', 'UFG', 'UFRRJ', 'URCA', 'IF Goiano', 'UNISC'];
+                : [];
 
             if (pillsHost) {
                 pillsHost.innerHTML = ''
@@ -2749,7 +2723,7 @@
                 } else if (temaObj) {
                     escopoEl.textContent = 'Tema ' + temaObj.numero + ' · ' + (temaObj.ies_participantes || []).length + ' IES participantes';
                 } else {
-                    escopoEl.textContent = 'Toda a Rede GAIA · 6 IES (2017–2026+)';
+                    escopoEl.textContent = 'Toda a Rede GAIA · ' + recorte.itens.length + ' IES';
                 }
             }
 
@@ -2874,7 +2848,7 @@
             const pctVeicAll = totalAll > 0 ? (veicAll / totalAll) * 100 : 0;
             const mediaNotaAll = itens.length
                 ? Math.round(itens.reduce((s, i) => s + Number(i.nota_base || 0), 0) / itens.length)
-                : 88;
+                : 0;
 
             pane0.innerHTML = ''
                 + '<div class="tb-wrap"><table class="tb-tabela">'
@@ -2918,12 +2892,6 @@
                     + '<label for="dm-filtro-ies">Instituição (IES)</label>'
                     + '<select id="dm-filtro-ies" class="cv-select">'
                       + '<option value="">Todas as IES</option>'
-                      + '<option value="UNIFESP">UNIFESP</option>'
-                      + '<option value="UFG">UFG</option>'
-                      + '<option value="UFRRJ">UFRRJ</option>'
-                      + '<option value="URCA">URCA</option>'
-                      + '<option value="IF Goiano">IF Goiano</option>'
-                      + '<option value="UNISC">UNISC</option>'
                     + '</select>'
                   + '</div>'
                   + '<div class="d6-art-field">'
@@ -3032,6 +3000,16 @@
         }
 
         function atualizarTudoD6(sincronizarArtigos) {
+            const selArtIes = host.querySelector('#dm-filtro-ies');
+            if (selArtIes && selArtIes.options.length <= 1) {
+                const itensIes = (estadoD6.dadosConsolidado && estadoD6.dadosConsolidado.itens) || [];
+                itensIes.forEach(i => {
+                    const o = document.createElement('option');
+                    o.value = i.ies;
+                    o.textContent = i.ies;
+                    selArtIes.appendChild(o);
+                });
+            }
             renderBarraTopo();
             renderGraficoEvolucao();
             renderCardSintese();
@@ -3161,6 +3139,8 @@
                 estadoD6.dadosConsolidado = await respConsolidado.json();
             }
             atualizarTudoD6(false);
+            const itensD6 = (estadoD6.dadosConsolidado && estadoD6.dadosConsolidado.itens) || [];
+            aplicarEstadoVazio(!itensD6.some(i => Number(i.total || 0) > 0));
         } catch (e) {
             console.error('[CGT] Erro ao carregar dados de produção:', e);
         }
@@ -3304,8 +3284,70 @@
         });
     }
 
+    const DM_SEM_DADOS_CSS = ''
+        + '.dm-sem-dados .cv-row-2col,.dm-sem-dados .coop-grid-linha1,.dm-sem-dados .coop-grid-linha2,'
+        + '.dm-sem-dados .d6-row-70-30,.dm-sem-dados .cg-filtros-retravel,.dm-sem-dados .cv-filtros-bar,'
+        + '.dm-sem-dados .coop-barra-filtros,.dm-sem-dados .d6-filtros-bar,'
+        + '.dm-sem-dados .ioc-tabs-card,.dm-sem-dados #dm-blocos,.dm-sem-dados .dm-bloco{display:none !important;}'
+        + '.dm-vazio-dimensao{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;'
+        + 'padding:40px 24px;margin-bottom:16px;border:1px dashed var(--color-border,#cbd5e1);border-radius:12px;'
+        + 'color:var(--color-text-muted,#64748b);}'
+        + '.dm-vazio-dimensao i{font-size:28px;opacity:.7;}'
+        + '.dm-vazio-dimensao strong{color:var(--color-text,#0f172a);font-size:16px;}';
+
+    function aplicarEstadoVazio(semDados) {
+        if (!document.getElementById('dm-sem-dados-css')) {
+            const st = document.createElement('style');
+            st.id = 'dm-sem-dados-css';
+            st.textContent = DM_SEM_DADOS_CSS;
+            document.head.appendChild(st);
+        }
+        const main = document.getElementById('conteudo') || document.querySelector('main');
+        if (!main) return;
+        main.classList.toggle('dm-sem-dados', !!semDados);
+        let banner = document.getElementById('dm-vazio-dimensao');
+        if (!semDados) {
+            if (banner) banner.remove();
+            return;
+        }
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'dm-vazio-dimensao';
+            banner.className = 'dm-vazio-dimensao';
+            banner.innerHTML = ''
+                + '<i class="fi fi-rr-inbox" aria-hidden="true"></i>'
+                + '<strong>Ainda não há dados lançados nesta dimensão.</strong>'
+                + '<span>Cadastre o primeiro registro para ver os indicadores e gráficos.</span>'
+                + '<button type="button" class="tb-btn dm-btn-cadastrar-topbar" id="dm-vazio-btn-cadastrar">'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar</button>';
+            const diag = document.getElementById('dm-diagnostico');
+            if (diag && diag.parentNode === main) diag.insertAdjacentElement('afterend', banner);
+            else main.insertBefore(banner, main.firstChild);
+            banner.querySelector('#dm-vazio-btn-cadastrar').addEventListener('click', () => {
+                const alvo = document.querySelector('.cgt-topbar-acoes .dm-btn-cadastrar-topbar');
+                if (alvo) alvo.click();
+            });
+        }
+    }
+
+    function dimensaoSemDados() {
+        const ignorar = new Set(['dimensoes', 'diagnostico', 'instituicoes', 'temas', 'orcamento']);
+        return colecoes()
+            .filter(n => !ignorar.has(n))
+            .every(n => !(estado.dados[n] || []).length);
+    }
+
+    function diagnosticoDaRede() {
+        const diag = estado.dados.diagnostico || [];
+        return (estado.dados.instituicoes || []).map(inst => {
+            const sigla = String(inst.sigla || inst.id || '').trim();
+            const doc = diag.find(d => String((d && (d.sigla || d.id)) || '').trim() === sigla);
+            return doc || { id: sigla, sigla: sigla, nome: inst.nome || '', papel: inst.papel || '' };
+        }).filter(d => d.sigla || d.id);
+    }
+
     function colecoes() {
-        const s = new Set(['dimensoes', 'diagnostico']);
+        const s = new Set(['dimensoes', 'diagnostico', 'instituicoes']);
         if (DIM && DIM.slug === 'cooperacao') {
             s.add('temas');
             s.add('cotutelas_dupla_titulacao');
@@ -3375,10 +3417,11 @@
             renderDiagnostico();
         }
         renderBlocos(comeco);
+        if (DIM.slug !== 'producao') aplicarEstadoVazio(dimensaoSemDados());
 
         if (DIM.slug === 'cooperacao' && typeof window.CGT_ATUALIZAR_MAPA === 'function') {
             window.CGT_ATUALIZAR_MAPA(estado.dados.convenios || [], {
-                diagnostico: estado.dados.diagnostico || [],
+                diagnostico: diagnosticoDaRede(),
                 temas: estado.dados.temas || [],
                 cotutelas: estado.dados.cotutelas_dupla_titulacao || [],
                 atualizarTabela: (docsFiltrados, totalOriginal) => {
@@ -3395,7 +3438,7 @@
             window.CGT_ATUALIZAR_CURRICULO({
                 comunicacao_ppgs: estado.dados.comunicacao_ppgs || [],
                 curriculo_internacional: estado.dados.curriculo_internacional || [],
-                diagnostico: estado.dados.diagnostico || [],
+                diagnostico: diagnosticoDaRede(),
             }, {
                 atualizarBlocos: (porBloco) => {
                     renderBlocos(false, { porBloco: porBloco });
@@ -3407,7 +3450,7 @@
             window.CGT_ATUALIZAR_CASA({
                 curriculo_internacional: estado.dados.curriculo_internacional || [],
                 presencas_internacionais: estado.dados.presencas_internacionais || [],
-                diagnostico: estado.dados.diagnostico || [],
+                diagnostico: diagnosticoDaRede(),
                 governanca_ies: estado.dados.governanca_ies || [],
             }, {
                 atualizarBlocos: (porBloco) => {
@@ -3424,7 +3467,7 @@
                 bolsas: estado.dados.bolsas || [],
                 orcamento: estado.dados.orcamento || [],
                 bolsas_cotas: estado.dados.bolsas_cotas || [],
-                diagnostico: estado.dados.diagnostico || [],
+                diagnostico: diagnosticoDaRede(),
             }, {
                 atualizarBlocos: (porBloco) => {
                     renderBlocos(false, { porBloco: porBloco });
@@ -3437,7 +3480,7 @@
                 setor_nao_academico: estado.dados.setor_nao_academico || [],
                 producoes_impacto_sociedade: estado.dados.producoes_impacto_sociedade || [],
                 temas: estado.dados.temas || [],
-                diagnostico: estado.dados.diagnostico || [],
+                diagnostico: diagnosticoDaRede(),
             }, {
                 atualizarBlocos: (porBloco) => {
                     renderBlocos(false, { porBloco: porBloco });
@@ -3452,7 +3495,7 @@
                 plano_acao_pei: estado.dados.plano_acao_pei || [],
                 riscos: estado.dados.riscos || [],
                 comunicacao: estado.dados.comunicacao || [],
-                diagnostico: estado.dados.diagnostico || [],
+                diagnostico: diagnosticoDaRede(),
             }, {
                 atualizarBlocos: (porBloco) => {
                     renderBlocos(false, { porBloco: porBloco });

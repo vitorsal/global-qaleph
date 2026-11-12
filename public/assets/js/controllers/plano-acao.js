@@ -556,7 +556,7 @@
         if (selTema && estado.temas.length && !selTema.dataset.temasCarregados) {
             selTema.dataset.temasCarregados = '1';
             const valAnt = selTema.value;
-            selTema.innerHTML = '<option value="">Todos os 4 Temas</option>' +
+            selTema.innerHTML = '<option value="">Todos os ' + estado.temas.length + ' Temas</option>' +
                 estado.temas.map(t => `<option value="${esc(t.id)}" ${valAnt === String(t.id) ? 'selected' : ''}>Tema ${t.numero === null ? '—' : t.numero}: ${esc(t.nome)}</option>`).join('');
         }
 
@@ -1836,8 +1836,14 @@
         }
 
         if (!estado.temas.length) {
-            vazio(host, 'temas',
-                'um tema estratégico, com quem o coordena e as ações dele');
+            const baseRede = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
+            host.innerHTML = '<div class="cgt-vazio">'
+                + '<i class="fi fi-rr-flag" aria-hidden="true"></i>'
+                + '<strong>Nenhum tema estratégico cadastrado.</strong>'
+                + '<span>O Plano de Ação é organizado por Temas Estratégicos. Cadastre os temas da rede em <b>Estrutura da Rede</b> para começar a lançar ações.</span>'
+                + '<a class="tb-btn tb-btn-primario" href="' + baseRede + 'estrutura/" style="margin-top:10px;">'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar Temas na Estrutura da Rede</a>'
+                + '</div>';
             return;
         }
 
@@ -1986,6 +1992,8 @@
     }
 
     function renderAll() {
+        const barraFiltros = document.getElementById('pa-filtros-bar');
+        if (barraFiltros) barraFiltros.style.display = (estado.carregado && !estado.temas.length) ? 'none' : '';
         renderFaltas();
         renderMetas();
         renderTemas();

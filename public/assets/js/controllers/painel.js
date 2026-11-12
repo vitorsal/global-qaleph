@@ -178,9 +178,6 @@
             let p;
             if (a) {
                 p = a.pct != null ? a.pct : clampPct(pct(a.v, a.m));
-            } else if (meta.numero === 7) {
-
-                p = 100;
             } else {
                 return;
             }
@@ -199,7 +196,7 @@
                 });
                 const media = vals.length
                     ? clampPct(vals.reduce((a, b) => a + b, 0) / vals.length)
-                    : (meta.numero === 7 ? 100 : null);
+                    : null;
                 if (media !== null) {
                     out.push({ numero: meta.numero, nome_curto: meta.nome_curto, pct: media });
                 }
@@ -1261,6 +1258,42 @@
         secao('pn-benef-secao', temBenef);
 
         secao('pn-checklist-secao', true);
+
+        const redeVazia = !temDim && !temTema && !temConv && !temPub && !temOrc && !temBenef
+            && !(estado.ies || []).length;
+        const body = el('pn-body');
+        if (body) {
+            Array.prototype.forEach.call(
+                body.querySelectorAll('.pn-grid-50-50, .pn-secao-tabs-executivas'),
+                n => { n.style.display = redeVazia ? 'none' : ''; });
+            let banner = el('pn-vazio-rede');
+            if (redeVazia && !banner) {
+                banner = document.createElement('div');
+                banner.id = 'pn-vazio-rede';
+                banner.className = 'cgt-vazio';
+                banner.style.cssText = 'padding:40px 24px;text-align:center;';
+                banner.innerHTML = '<i class="fi fi-rr-inbox" aria-hidden="true"></i>'
+                    + '<strong>Ainda não há dados lançados nesta rede.</strong>'
+                    + '<span>Conclua os passos da implantação e cadastre os primeiros registros para ver o painel.</span>'
+                    + '<button type="button" class="tb-btn tb-btn-primario" id="pn-vazio-btn-impl" style="margin-top:10px;">'
+                    + '<i class="fi fi-rr-list-check" aria-hidden="true"></i> Ver Passos de Implantação</button>';
+                body.insertBefore(banner, body.firstChild);
+                banner.querySelector('#pn-vazio-btn-impl').addEventListener('click', () => {
+                    if (window.CGT_SINO && typeof window.CGT_SINO.abrirImplantacao === 'function') {
+                        window.CGT_SINO.abrirImplantacao();
+                    }
+                });
+            } else if (!redeVazia && banner) {
+                banner.remove();
+            }
+        }
+
+        const tituloTemas = el('pn-temas-titulo');
+        if (tituloTemas) {
+            tituloTemas.textContent = temTema
+                ? 'Os ' + estado.temas.length + ' Temas Estratégicos da Rede'
+                : 'Temas Estratégicos & Plano de Ação';
+        }
     }
 
     function configurarAbasExecutivas() {

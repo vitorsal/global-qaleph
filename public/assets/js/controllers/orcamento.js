@@ -1066,6 +1066,36 @@
         if (overlay) overlay.classList.remove('open');
     }
 
+    function aplicarEstadoVazioOrc() {
+        const semDados = !(estado.dados.orcamento || []).length && !(estado.dados.pedidos || []).length;
+        ['orc-filtros-bar', 'orc-razao', 'orc-aviso', 'orc-ifes', 'orc-rubricas'].forEach(id => {
+            const n = document.getElementById(id);
+            if (!n) return;
+            if (semDados) { n.dataset.orcOculto = '1'; n.style.display = 'none'; }
+            else if (n.dataset.orcOculto) { delete n.dataset.orcOculto; n.style.display = ''; }
+        });
+        const pane = document.getElementById('orc-tab-pane-0');
+        let banner = document.getElementById('orc-vazio');
+        if (!semDados) { if (banner) banner.remove(); return; }
+        if (banner || !pane) return;
+        const baseRede = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
+        banner = document.createElement('div');
+        banner.id = 'orc-vazio';
+        banner.className = 'cgt-vazio';
+        banner.innerHTML = '<i class="fi fi-rr-wallet" aria-hidden="true"></i>'
+            + '<strong>Ainda não há orçamento nem solicitações lançadas.</strong>'
+            + '<span>Cadastre os envelopes orçamentários em <b>Estrutura da Rede</b> e registre a primeira solicitação de custeio.</span>'
+            + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;">'
+            + '<button type="button" class="tb-btn tb-btn-primario" id="orc-vazio-btn-pedido"><i class="fi fi-rr-plus" aria-hidden="true"></i> Solicitação de Custeio</button>'
+            + '<a class="tb-btn" href="' + baseRede + 'estrutura/">Abrir Estrutura da Rede</a>'
+            + '</div>';
+        pane.insertBefore(banner, pane.firstChild);
+        banner.querySelector('#orc-vazio-btn-pedido').addEventListener('click', () => {
+            const b = document.getElementById('btn-novo-pedido');
+            if (b) b.click();
+        });
+    }
+
     async function recarregar() {
         atualizarBotaoFiltros();
         carregando(document.getElementById('orc-ifes'), 'Carregando…');
@@ -1083,6 +1113,7 @@
         renderPorRubrica();
         renderBlocos();
         renderCentralPedidos();
+        aplicarEstadoVazioOrc();
     }
 
     async function iniciar() {

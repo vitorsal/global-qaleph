@@ -718,10 +718,10 @@
             const elMarcoDias = document.getElementById('rl-marco-prazo-dias');
             if (elMarcoTit) elMarcoTit.textContent = proximoMarco.peca.titulo + (proximoMarco.rotulo ? ' (' + proximoMarco.rotulo + ')' : '');
             if (elMarcoDesc) elMarcoDesc.textContent = proximoMarco.peca.quando || 'Submissão institucional obrigatória à CAPES.';
-            if (elMarcoData) elMarcoData.textContent = proximoMarco.prazo ? fmtDataBR(proximoMarco.prazo) : '14/07/2027';
+            if (elMarcoData) elMarcoData.textContent = proximoMarco.prazo ? fmtDataBR(proximoMarco.prazo) : 'Sem prazo (aguardando Termo de Outorga)';
             if (elMarcoDias) {
                 const d = diasAte(proximoMarco.prazo);
-                elMarcoDias.textContent = d !== null ? (d < 0 ? Math.abs(d) + ' dias em atraso' : 'Vence em ' + d + ' dias') : 'Marco Ano 1';
+                elMarcoDias.textContent = d !== null ? (d < 0 ? Math.abs(d) + ' dias em atraso' : 'Vence em ' + d + ' dias') : 'Sem prazo';
             }
         }
 

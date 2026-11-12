@@ -7,7 +7,6 @@
     const PAISES_URL   = '/assets/dados/paises.json';
     const PRAZO_MS     = 8000;
 
-    const IES_PADRAO_REDE = ['UFG', 'UNIFESP', 'UFRRJ', 'URCA', 'IF Goiano', 'UNISC'];
     const CORES_IES = [
         '#1e293b',
         '#334155',
@@ -292,20 +291,12 @@
             const s = String((d && (d.sigla || d.ies || d.id)) || '').trim();
             if (s) set.add(s);
         });
-        IES_PADRAO_REDE.forEach(s => set.add(s));
         (docs || []).forEach(d => {
             const s = String(d.instituicao_id || d.ies || '').trim();
             if (s && s !== 'Não informada') set.add(s);
         });
 
-        const lista = Array.from(set).sort((a, b) => {
-            const ia = IES_PADRAO_REDE.indexOf(a);
-            const ib = IES_PADRAO_REDE.indexOf(b);
-            if (ia >= 0 && ib >= 0) return ia - ib;
-            if (ia >= 0) return -1;
-            if (ib >= 0) return 1;
-            return a.localeCompare(b, 'pt-BR');
-        });
+        const lista = Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
         const cores = {};
         lista.forEach((sigla, idx) => {

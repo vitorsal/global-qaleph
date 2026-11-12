@@ -78,7 +78,7 @@
             campos: ['ies', 'papel', 'status', 'data_envio', 'arquivo'],
             obrigatorios: ['ies', 'papel', 'status'],
             ajustes: {
-              ies: { tipo: 'select', label: 'IES da Rede', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
+              ies: { tipo: 'select', label: 'IES da Rede', opcoes: [], span: 2 },
               papel: { tipo: 'select', label: 'Papel na Rede', opcoes: ['coordenadora', 'associada'], span: 2 },
               status: { tipo: 'select', label: 'Status de Aprovação', opcoes: ['aprovado', 'em_analise', 'em_atualizacao'], span: 2 },
               data_envio: { tipo: 'data', label: 'Data de Aprovação / Envio', span: 3 },
@@ -113,7 +113,7 @@
               ies: {
                 tipo: 'select',
                 label: 'IES da Rede', span: 3,
-                opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'],
+                opcoes: [],
                 dica: 'Instituição participante da Rede',
               },
               ano: {
@@ -267,7 +267,7 @@
                 ],
               },
               canal: { label: 'Canal (ex: Portal UFG, Instagram, etc.)', span: 2 },
-              ies: { label: 'IES responsável', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
+              ies: { label: 'IES responsável', opcoes: [], span: 2 },
               data: { tipo: 'data', label: 'Data de veiculação', span: 2 },
               idioma: {
                 tipo: 'select', label: 'Idioma', span: 2,
@@ -1109,7 +1109,7 @@
             ],
             obrigatorios: ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'justificativa'],
             ajustes: {
-              instituicao_id: { tipo: 'select', label: 'IES da Rede', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
+              instituicao_id: { tipo: 'select', label: 'IES da Rede', opcoes: [], span: 2 },
               tema_id: {
                 tipo: 'select',
                 label: 'Tema Estratégico',
@@ -1163,7 +1163,7 @@
             ],
             obrigatorios: ['instituicao_id', 'tipo_producao', 'tema_id', 'titulo', 'impacto_gerado'],
             ajustes: {
-              instituicao_id: { tipo: 'select', label: 'IES Participante', opcoes: ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'], span: 2 },
+              instituicao_id: { tipo: 'select', label: 'IES Participante', opcoes: [], span: 2 },
               tipo_producao: {
                 tipo: 'select',
                 label: 'Tipo de Produção',
