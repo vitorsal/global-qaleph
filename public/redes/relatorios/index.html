@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="/assets/css/teste.css?v=3">
     <link rel="stylesheet" href="/assets/css/relatorios.css">
     <link rel="stylesheet" href="/assets/css/telas.css">
-    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=14">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=30">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
@@ -53,26 +53,21 @@
                     <div class="rl-cp-barra-fill" id="rl-global-barra" style="width: 38%;"></div>
                 </div>
                 <div class="rl-cp-detalhe">
-                    <span id="rl-global-detalhe-texto"><strong>52 de 136</strong> requisitos de dados atendidos</span>
-                    <span class="rl-cp-meta-tag"><i class="fi fi-rr-flag"></i> Base Normativa: Edital 13/2025</span>
-                </div>
+                    <span id="rl-global-detalhe-texto"><strong>52 de 136</strong> requisitos de dados atendidos</span>                </div>
             </div>
 
             <div class="rl-card-marco-alerta" id="rl-card-marco-alerta">
                 <div class="rl-ma-topo">
-                    <span class="rl-ma-tag"><i class="fi fi-rr-bell"></i> Próximo Marco Obrigatório</span>
-                    <span class="rl-ma-prazo-badge" id="rl-marco-prazo-dias">Sem prazo</span>
+                    <span class="rl-ma-tag">Próximo marco obrigatório</span>
                 </div>
                 <div class="rl-ma-conteudo">
                     <h3 class="rl-ma-titulo" id="rl-marco-titulo">Relatório Anual de Monitoramento (Ano 1)</h3>
                 </div>
                 <div class="rl-ma-rodape">
                     <div class="rl-ma-data">
-                        <i class="fi fi-rr-calendar"></i> Prazo Limite: <strong id="rl-marco-data-limite">Sem prazo (aguardando Termo de Outorga)</strong>
+                        Prazo limite: <strong id="rl-marco-data-limite" class="rl-ma-sem-prazo">Sem prazo (aguardando Termo de Outorga)</strong>
                     </div>
-                    <button type="button" class="rl-ma-btn-acao" id="rl-marco-btn-focar">
-                        <i class="fi fi-rr-eye"></i> Localizar Peça
-                    </button>
+                    <a class="rl-ma-btn-acao" id="rl-marco-btn-termo" href="../estrutura/?aba=3" hidden>Cadastrar Termo de Outorga →</a>
                 </div>
             </div>
         </div>
@@ -121,7 +116,7 @@
                                 <th>Prazo</th>
                                 <th>Situação</th>
                                 <th>Completude</th>
-                                <th style="text-align: right;">Ações</th>
+                                <th style="width: 44px; text-align: right;" aria-label="Ações"></th>
                             </tr>
                         </thead>
                         <tbody id="rl-tabela-body">

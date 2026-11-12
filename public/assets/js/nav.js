@@ -225,6 +225,11 @@
 
       '<div class="cg-nav-rodape">' +
         '<hr class="cg-nav-sep">' +
+        '<button type="button" class="cg-nav-link cg-nav-tema" id="cgt-suporte" hidden' +
+          ' aria-expanded="false" aria-controls="sp-painel">' +
+          '<i class="fi fi-rr-comment" aria-hidden="true"></i>' +
+          '<span>Suporte</span>' +
+        '</button>' +
         '<button type="button" class="cg-nav-link cg-nav-tema" id="cgt-tema">' +
           '<i class="fi fi-rr-moon" aria-hidden="true"></i>' +
           '<span>Modo escuro</span>' +

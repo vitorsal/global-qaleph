@@ -6547,6 +6547,46 @@ dialog#cf-modal-vigencia .fc-data-wrap {
 
 /* Modo escuro dos Modais */
 html.darkmode dialog.mb-modal,
+/* Modais de cadastro da Estrutura da Rede: padrão escuro do Design System
+   (#0f172a) no botão primário e no foco dos campos; rótulos sem corte. */
+.cf-modal-body .fc-grade { padding-left: 2px; overflow: visible; }
+.cf-modal-body .fc-grade > label { overflow: visible; padding-left: 1px; }
+.cf-modal-body .fc-rot { display: block; overflow: visible; text-indent: 0; }
+
+.cf-modal-body .fc-grade input:focus,
+.cf-modal-body .fc-grade select:focus,
+.cf-modal-body .fc-grade textarea:focus,
+.cf-modal-body .fc-grade input:focus-visible,
+.cf-modal-body .fc-grade select:focus-visible,
+.cf-modal-body .fc-grade textarea:focus-visible,
+.cf-modal-body .fc-data-wrap:focus-within {
+    outline: 2px solid #0f172a !important;
+    outline-offset: -1px;
+    border-color: #0f172a !important;
+}
+
+.cf-modal-body .mb-acoes .mb-btn-primario {
+    background: #0f172a !important;
+    border: 1px solid #0f172a !important;
+    color: #ffffff !important;
+}
+.cf-modal-body .mb-acoes .mb-btn-primario:hover {
+    background: #1e293b !important;
+    border-color: #1e293b !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25) !important;
+}
+html.darkmode .cf-modal-body .fc-grade input:focus,
+html.darkmode .cf-modal-body .fc-grade select:focus,
+html.darkmode .cf-modal-body .fc-grade textarea:focus {
+    outline-color: #e2e8f0 !important;
+    border-color: #e2e8f0 !important;
+}
+html.darkmode .cf-modal-body .mb-acoes .mb-btn-primario {
+    background: #e2e8f0 !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
 html.darkmode dialog.cf-modal {
     background: var(--color-bg-card, #1e293b) !important;
     color: var(--color-text, #f1f5f9) !important;

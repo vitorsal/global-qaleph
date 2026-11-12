@@ -48,6 +48,12 @@
 
   function resolver() {
     if (FIXA) return FIXA;
+    // A entrada (landing) não pertence a nenhuma rede: não herdar rede
+    // guardada de navegação anterior (sessionStorage/referrer/sessão).
+    if (/^\/(redes(\/(index\.html)?)?)?$/.test(window.location.pathname)) {
+      try { sessionStorage.removeItem('cgt_rede_ativa'); } catch (_) {}
+      return null;
+    }
     try {
       var m = window.location.pathname.match(/^\/([a-z0-9][a-z0-9-]{1,38})(?:\/|$)/);
       if (m && valida(m[1])) {

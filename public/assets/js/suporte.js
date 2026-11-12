@@ -65,26 +65,22 @@
     function painelHTML() {
         return ''
             + '<div class="sp-cab">'
-              + '<h2 id="sp-titulo">Suporte</h2>'
+              + '<h2 id="sp-titulo">Encontrou algum problema ou tem uma dúvida?</h2>'
               + '<button type="button" class="sp-fechar" data-fechar'
                 + ' aria-label="Fechar o suporte">'
                 + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
             + '</div>'
             + '<form class="sp-form" novalidate>'
-              + '<label class="sp-campo" for="sp-texto">Conte o que houve'
-                + '<textarea id="sp-texto" name="texto" rows="5"'
-                  + ' maxlength="' + LIMITE + '" required'
-                  + ' placeholder="Ex.: em Estrutura da Rede, o botão Cadastrar IES '
-                  + 'abre o formulário vazio."></textarea>'
-              + '</label>'
-
-              + '<p class="sp-contexto">Vão junto: a tela em que você está, o seu '
-                + 'nome e o seu papel na rede. Não escreva senha nem dado de '
-                + 'terceiros.</p>'
+              + '<textarea id="sp-texto" name="texto" rows="5"'
+                + ' maxlength="' + LIMITE + '" required'
+                + ' aria-labelledby="sp-titulo"'
+                + ' placeholder="Descreva o que aconteceu ou sua dúvida (ex.: em '
+                + 'Estrutura da Rede, o botão Cadastrar IES abre vazio)..."></textarea>'
+              + '<p class="sp-contexto">A tela atual, seu nome e seu papel na rede '
+                + 'são enviados automaticamente.</p>'
               + '<div class="sp-acoes">'
-                + '<button type="submit" class="sp-enviar">'
-                  + '<i class="fi fi-rr-paper-plane" aria-hidden="true"></i>Enviar</button>'
                 + '<span class="sp-status" role="status" aria-live="polite"></span>'
+                + '<button type="submit" class="sp-enviar">Enviar</button>'
               + '</div>'
             + '</form>';
     }
@@ -134,6 +130,9 @@
 
     function montar() {
         if (document.getElementById('sp-raiz')) return;
+        // Com a sidebar presente, o gatilho mora no rodapé dela; sem ela
+        // (ex.: área do beneficiário) cai no botão flutuante.
+        const noRodape = document.getElementById('cgt-suporte');
 
         const raiz = document.createElement('div');
         raiz.id = 'sp-raiz';
@@ -141,14 +140,23 @@
         raiz.innerHTML = ''
             + '<div class="sp-painel" id="sp-painel" role="dialog"'
               + ' aria-labelledby="sp-titulo" hidden></div>'
-            + '<button type="button" class="sp-botao" id="sp-botao" hidden'
+            + (noRodape ? '' : '<button type="button" class="sp-botao" id="sp-botao" hidden'
               + ' aria-expanded="false" aria-controls="sp-painel">'
               + '<i class="fi fi-rr-comment" aria-hidden="true"></i>'
-              + '<span>Suporte</span></button>';
+              + '<span>Suporte</span></button>');
         document.body.appendChild(raiz);
 
-        const botao = raiz.querySelector('#sp-botao');
+        const botao = noRodape || raiz.querySelector('#sp-botao');
         const painel = raiz.querySelector('#sp-painel');
+        if (noRodape) raiz.classList.add('sp-ancorado');
+
+        function posicionar() {
+            if (!noRodape) return;
+            const r = botao.getBoundingClientRect();
+            painel.style.left = Math.max(8, r.right + 8) + 'px';
+            painel.style.bottom = Math.max(8, window.innerHeight - r.bottom) + 'px';
+        }
+        window.addEventListener('resize', () => { if (estado.aberto) posicionar(); });
 
         function abrir(sim) {
             estado.aberto = sim;
@@ -157,6 +165,7 @@
             if (!sim) { botao.focus(); return; }
 
             if (!painel.firstChild) painel.innerHTML = painelHTML();
+            posicionar();
             const campo = painel.querySelector('#sp-texto');
             if (campo) campo.focus();
         }

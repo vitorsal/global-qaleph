@@ -277,8 +277,14 @@
     }
   }
 
-  function autoAbrir() {
+  async function autoAbrir() {
     if (!NO_PAINEL) return;
+    // Só abre depois que o gate liberar uma sessão válida (rede existente e
+    // usuário autenticado); caso contrário o modal cobriria o aviso do gate.
+    try {
+      if (window.CGT_GATE && window.CGT_GATE.pronta) await window.CGT_GATE.pronta;
+    } catch (_) { return; }
+    if (!(window.CGT_GATE && window.CGT_GATE.sessao)) return;
     const e = API.etapa();
     if (e === 1 && !dispensado() && !window.__cgtRoteiroAuto) {
       window.__cgtRoteiroAuto = true; API.abrir();

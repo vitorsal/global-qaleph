@@ -122,8 +122,12 @@
 
     function resolverVigencia() {
         const termos = estado.dados.termos || [];
-        const outorga = termos.find(t => t.tipo === 'outorga_rede')
-                     || termos.find(t => String(t.tipo || '').indexOf('adesao_coordenadora') === 0);
+        // Só a outorga da rede / adesão da coordenadora (Anexo VIII) define a vigência;
+        // termos de associadas (Anexo IX) nunca entram. Em empate, vale o mais antigo.
+        const maisAntigo = lista => lista.slice().sort(
+            (a, b) => (paraData(a.data_assinatura) || Infinity) - (paraData(b.data_assinatura) || Infinity))[0];
+        const outorga = maisAntigo(termos.filter(t => t.tipo === 'outorga_rede'))
+                     || maisAntigo(termos.filter(t => String(t.tipo || '').indexOf('adesao_coordenadora') === 0));
         if (outorga) {
             const ini = paraData(outorga.vigencia_inicio) || paraData(outorga.data_assinatura);
             const fim = paraData(outorga.vigencia_fim, true);
@@ -715,14 +719,14 @@
             const elMarcoTit = document.getElementById('rl-marco-titulo');
             const elMarcoDesc = document.getElementById('rl-marco-desc');
             const elMarcoData = document.getElementById('rl-marco-data-limite');
-            const elMarcoDias = document.getElementById('rl-marco-prazo-dias');
             if (elMarcoTit) elMarcoTit.textContent = proximoMarco.peca.titulo + (proximoMarco.rotulo ? ' (' + proximoMarco.rotulo + ')' : '');
             if (elMarcoDesc) elMarcoDesc.textContent = proximoMarco.peca.quando || 'Submissão institucional obrigatória à CAPES.';
-            if (elMarcoData) elMarcoData.textContent = proximoMarco.prazo ? fmtDataBR(proximoMarco.prazo) : 'Sem prazo (aguardando Termo de Outorga)';
-            if (elMarcoDias) {
-                const d = diasAte(proximoMarco.prazo);
-                elMarcoDias.textContent = d !== null ? (d < 0 ? Math.abs(d) + ' dias em atraso' : 'Vence em ' + d + ' dias') : 'Sem prazo';
+            if (elMarcoData) {
+                elMarcoData.textContent = proximoMarco.prazo ? fmtDataBR(proximoMarco.prazo) : 'Sem prazo (aguardando Termo de Outorga)';
+                elMarcoData.classList.toggle('rl-ma-sem-prazo', !proximoMarco.prazo);
             }
+            const btnTermo = document.getElementById('rl-marco-btn-termo');
+            if (btnTermo) btnTermo.hidden = !!proximoMarco.prazo;
         }
 
         const countMarcos = document.getElementById('rl-tab-count-0');
@@ -761,8 +765,7 @@
     }
 
     function barra(pct, atendidos, exigidos) {
-        const cor = pct > 80 ? 'rl-pct-ok' : pct >= 40 ? 'rl-pct-alerta' : 'rl-pct-danger';
-        return '<span class="rl-pct-txt ' + cor + '">' + pct + '%</span>'
+        return '<span class="rl-pct-txt">' + pct + '%</span>'
              + '<span class="rl-frac"> · ' + atendidos + '/' + exigidos + '</span>';
     }
 
@@ -780,7 +783,7 @@
         let tagTrava = '';
         if (l.peca.id === 'avaliacao_intermediaria') {
             tagTrava = '<span class="rl-trava-badge" title="Trava regulatória do Edital CAPES: exigência de 80% de metas atingidas para liberação de repasse">'
-                + '<i class="fi fi-rr-lock" aria-hidden="true"></i> Trava: 80% de metas</span>';
+                + 'Requer 80% das metas</span>';
         }
 
         return ''
@@ -801,28 +804,25 @@
           + '<td class="rl-td-sit"><span class="rl-badge rl-' + l.situacao.classe + '">'
             + esc(l.situacao.label) + '</span></td>'
           + '<td class="rl-td-barra">' + barra(l.aval.pct, l.aval.atendidos, l.aval.exigidos) + '</td>'
-          + '<td class="rl-td-acoes">'
-            + '<div class="rl-acoes-grupo">'
-              + '<button type="button" class="rl-btn-previa" data-previa="' + i + '" title="Prévia do Comprovante">'
-                + '<i class="fi fi-rr-eye" aria-hidden="true"></i> Prévia'
+          + '<td class="rl-td-acoes" style="text-align: right;">'
+            + '<div class="cf-dropdown-wrap">'
+              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
               + '</button>'
-              + '<details class="tb-export-menu">'
-                + '<summary class="rl-btn tb-export-btn" title="Exportar peça">'
-                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> Baixar '
-                  + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
-                + '</summary>'
-                + '<div class="tb-export-lista" role="menu">'
-                  + '<button type="button" class="tb-export-item" data-baixar="pdf"  data-i="' + i + '" role="menuitem" title="A peça formatada para impressão ou PDF">'
-                    + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> PDF (.pdf)'
-                  + '</button>'
-                  + '<button type="button" class="tb-export-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem" title="Os dados que a peça consome, uma aba por seção">'
-                    + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)'
-                  + '</button>'
-                  + '<button type="button" class="tb-export-item" data-baixar="csv"  data-i="' + i + '" role="menuitem" title="Checklist campo a campo: o que está preenchido e o que falta">'
-                    + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)'
-                  + '</button>'
-                + '</div>'
-              + '</details>'
+              + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                + '<button type="button" class="cf-dropdown-item" data-previa="' + i + '" role="menuitem" title="Prévia do Comprovante">'
+                  + '<i class="fi fi-rr-eye" aria-hidden="true"></i> Visualizar prévia'
+                + '</button>'
+                + '<button type="button" class="cf-dropdown-item" data-baixar="pdf" data-i="' + i + '" role="menuitem" title="A peça formatada para impressão ou PDF">'
+                  + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Baixar PDF (.pdf)'
+                + '</button>'
+                + '<button type="button" class="cf-dropdown-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem" title="Os dados que a peça consome, uma aba por seção">'
+                  + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Baixar Excel (.xlsx)'
+                + '</button>'
+                + '<button type="button" class="cf-dropdown-item" data-baixar="csv" data-i="' + i + '" role="menuitem" title="Checklist campo a campo: o que está preenchido e o que falta">'
+                  + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> Baixar CSV (.csv)'
+                + '</button>'
+              + '</div>'
             + '</div>'
           + '</td>'
         + '</tr>'
@@ -1540,12 +1540,41 @@
         estado.pedidosCarregados = true;
     }
 
+    function fecharDropdowns() {
+        document.querySelectorAll('#rl-tabela-body .cf-dropdown-menu').forEach(m => {
+            m.hidden = true;
+            const tr = m.closest('.cf-dropdown-wrap').querySelector('[data-cf-dropdown-trigger]');
+            if (tr) tr.setAttribute('aria-expanded', 'false');
+        });
+    }
+
     function ligarEventos() {
         const corpo = document.getElementById('rl-tabela-body');
         if (corpo) {
             corpo.addEventListener('click', ev => {
+                const gatilho = ev.target.closest('[data-cf-dropdown-trigger]');
+                if (gatilho) {
+                    const wrap = gatilho.closest('.cf-dropdown-wrap');
+                    const menu = wrap && wrap.querySelector('.cf-dropdown-menu');
+                    const estavaAberto = menu && !menu.hidden;
+                    fecharDropdowns();
+                    if (menu && !estavaAberto) {
+                        menu.hidden = false;
+                        gatilho.setAttribute('aria-expanded', 'true');
+                        // Abre para cima se o menu for cortado pelo rodapé da tabela
+                        const area = menu.closest('.rl-tabela-wrap');
+                        menu.style.top = ''; menu.style.bottom = '';
+                        if (area && menu.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) {
+                            menu.style.top = 'auto';
+                            menu.style.bottom = 'calc(100% + 4px)';
+                        }
+                    }
+                    return;
+                }
+
                 const btnPrevia = ev.target.closest('[data-previa]');
                 if (btnPrevia) {
+                    fecharDropdowns();
                     const l = estado.linhas[Number(btnPrevia.dataset.previa)];
                     if (l) abrirPreviaComprovante(l);
                     return;
@@ -1553,8 +1582,7 @@
 
                 const btn = ev.target.closest('[data-baixar]');
                 if (btn) {
-                    const menu = btn.closest('details.tb-export-menu');
-                    if (menu) menu.open = false;
+                    fecharDropdowns();
                     const l = estado.linhas[Number(btn.dataset.i)];
                     if (!l) return;
                     if (btn.dataset.baixar === 'csv') baixarChecklist(l);
@@ -1571,6 +1599,13 @@
                 }
             });
         }
+
+        document.addEventListener('click', ev => {
+            if (!ev.target.closest('.cf-dropdown-wrap')) fecharDropdowns();
+        });
+        document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape') fecharDropdowns();
+        });
 
         const tab0 = document.getElementById('rl-tab-btn-0');
         const tab1 = document.getElementById('rl-tab-btn-1');
@@ -1590,21 +1625,6 @@
         if (tab0) tab0.addEventListener('click', () => ativarAba(0));
         if (tab1) tab1.addEventListener('click', () => ativarAba(1));
         if (tab2) tab2.addEventListener('click', () => ativarAba(2));
-
-        const btnFocar = document.getElementById('rl-marco-btn-focar');
-        if (btnFocar) {
-            btnFocar.addEventListener('click', () => {
-                ativarAba(0);
-                const pecasRede = (estado.linhas || []).filter(l => l.peca.nivel === 'rede');
-                const proximoMarco = pecasRede.find(l => diasAte(l.prazo) !== null && diasAte(l.prazo) >= 0) || pecasRede[0];
-                if (proximoMarco) {
-                    estado.expandida = chaveDaLinha(proximoMarco);
-                    render();
-                    const elLinha = document.getElementById('rl-linha-' + proximoMarco._i);
-                    if (elLinha) elLinha.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            });
-        }
 
         const btnFecharDocs = document.getElementById('rl-modal-docs-btn-fechar');
         const modalDocs = document.getElementById('rl-modal-docs');

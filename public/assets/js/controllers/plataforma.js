@@ -370,11 +370,11 @@
     function navegador(ua) {
         const s = String(ua || '');
         if (!s) return '';
-        const nome = /Edg\
-            : /OPR\
-            : /Firefox\
-            : /Chrome\
-            : /Safari\
+        const nome = /Edg\//.test(s) ? 'Edge'
+            : /OPR\//.test(s) ? 'Opera'
+            : /Firefox\//.test(s) ? 'Firefox'
+            : /Chrome\//.test(s) ? 'Chrome'
+            : /Safari\//.test(s) ? 'Safari'
             : 'navegador';
         const so = /Android/.test(s) ? 'Android'
             : /iPhone|iPad/.test(s) ? 'iOS'

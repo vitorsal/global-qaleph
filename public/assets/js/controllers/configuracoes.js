@@ -15,7 +15,12 @@
                      vigenciaAberta: false,
                      orcPaginacao: {},
                      planosPaginacao: { pagina: 1, acumulado: false },
-                     abaAtiva: 0 };
+                     abaAtiva: (function () {
+                         try {
+                             const n = parseInt(new URLSearchParams(window.location.search).get('aba'), 10);
+                             return n >= 1 && n <= 3 ? n - 1 : 0;
+                         } catch (_) { return 0; }
+                     })() };
 
     const COLECOES = ['membros', 'temas', 'planos', 'projetos',
                       'diagnostico', 'orcamento', 'termos', 'reunioes'];
@@ -186,8 +191,9 @@
             colecao: 'termos', titulo: 'Termo de outorga',
             singular: 'termo', rotulo: 'tipo',
 
-            campos: ['tipo', 'data_assinatura', 'arquivo'],
+            campos: ['tipo', 'parte_id', 'data_assinatura', 'arquivo'],
             obrigatorios: ['tipo', 'data_assinatura', 'arquivo'],
+            labels: { parte_id: 'IES associada' },
 
             tipos: {
                 tipo: [
@@ -334,7 +340,39 @@
         return null;
     }
 
+    function opcoesIesDoTermo() {
+        const rede = iesDaRede().filter(i => String(i.papel || '').toLowerCase() !== 'coordenadora');
+        let lista = rede.map(i => ({
+            valor: i.sigla, label: i.nome ? i.sigla + ' — ' + i.nome : i.sigla,
+        }));
+        if (!lista.length) {
+            const previstas = (estado.doEdital && estado.doEdital.instituicoes) || [];
+            const nomes = {};
+            (estado.instituicoes || []).forEach(i => { nomes[i.sigla] = i.nome; });
+            lista = previstas.map(sigla => ({
+                valor: sigla, label: nomes[sigla] ? sigla + ' — ' + nomes[sigla] : sigla,
+            }));
+        }
+        return lista;
+    }
+
+    function siglaCoordenadora() {
+        const c = (estado.dados.diagnostico || []).find(
+            i => String(i.papel || '').toLowerCase() === 'coordenadora');
+        return c ? (c.sigla || c.id || '') : '';
+    }
+
     function derivarDoBloco(b) {
+        if (b.colecao === 'termos') {
+            return (dados) => {
+                if (!dados) return null;
+                if (dados.tipo === 'adesao_associada') {
+                    return { parte_tipo: 'ies', parte_id: dados.parte_id };
+                }
+                const coord = siglaCoordenadora();
+                return coord ? { parte_tipo: 'ies', parte_id: coord } : { parte_tipo: 'ies' };
+            };
+        }
         if (b.colecao === 'planos') {
             return (dados) => {
                 if (!dados) return null;
@@ -551,7 +589,7 @@
         const temAmbas = !!(v.inicio && v.fim);
         const vigTexto = temAmbas
             ? (esc(mesBR(v.inicio)) + ' a ' + esc(mesBR(v.fim)))
-            : '06/2026 a 05/2031';
+            : 'Não informada (aguardando Termo de Outorga)';
         const podeEditar = informaVigencia();
         const idForm = 'cf-vigencia-form';
         const idModal = 'cf-modal-vigencia';
@@ -562,7 +600,7 @@
             + '<span class="cf-vigencia-texto">Vigência: <strong>' + vigTexto + '</strong></span>'
             + (podeEditar
                 ? '<button type="button" class="cf-vigencia-btn-editar" id="cf-btn-toggle-vigencia" data-vigencia aria-haspopup="dialog" title="Editar vigência do edital">'
-                  + 'Editar</button>'
+                  + (temAmbas ? 'Editar' : 'Definir vigência') + '</button>'
                 : '')
             + '</header>'
             + (podeEditar
@@ -584,7 +622,7 @@
                               + '<div class="fc-data-wrap">'
                                 + '<input type="text" inputmode="numeric" class="fc-data-campo" name="inicio" required'
                                   + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
-                                  + ' value="' + esc(mesBR(v.inicio || '2026-06')) + '">'
+                                  + ' value="' + esc(mesBR(v.inicio || '')) + '">'
                                 + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
                                   + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
                                 + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
@@ -594,7 +632,7 @@
                               + '<div class="fc-data-wrap">'
                                 + '<input type="text" inputmode="numeric" class="fc-data-campo" name="fim" required'
                                   + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
-                                  + ' value="' + esc(mesBR(v.fim || '2031-05')) + '">'
+                                  + ' value="' + esc(mesBR(v.fim || '')) + '">'
                                 + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
                                   + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
                                 + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
@@ -1507,7 +1545,10 @@
             const modal = (sec && sec.querySelector('#cf-modal-' + b.colecao)) || document.getElementById('cf-modal-' + b.colecao);
             painel = (modal && modal.querySelector('.cf-implant-form')) || document.getElementById('cf-cad-' + b.colecao);
         }
-        if (!painel || painel.firstChild) return painel;
+        if (!painel) return painel;
+        // O seletor de IES do termo depende das IES cadastradas: remonta a cada abertura.
+        if (painel.firstChild && b.colecao === 'termos') painel.innerHTML = '';
+        if (painel.firstChild) return painel;
 
         if (b.painel === 'orcamento') {
             montarPainelOrcamento(painel, { modo: 'novo' });
@@ -1535,6 +1576,14 @@
         Object.keys(b.tipos || {}).forEach(nome => {
             campos = comOpcoes(campos, nome, b.tipos[nome], { obrigatorio: true });
         });
+        if (b.colecao === 'termos') {
+            // IES só se aplica à adesão da associada (Anexo IX).
+            campos = comOpcoes(campos, 'parte_id', opcoesIesDoTermo(), {
+                obrigatorio: true,
+                placeholder: 'Selecione a IES associada...',
+                visivelQuando: { campo: 'tipo', valor: 'adesao_associada' },
+            });
+        }
         campos = comoArquivo(campos, b);
 
         window.CGT_FORM.render(painel, {
@@ -2149,6 +2198,7 @@
             + '<table class="tb-tabela cf-termos-tabela">'
               + '<thead><tr>'
                 + '<th>Espécie do Termo</th>'
+                + '<th style="width: 140px;">IES</th>'
                 + '<th style="width: 170px;">Data de assinatura</th>'
                 + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
               + '</tr></thead>'
@@ -2160,6 +2210,7 @@
                     const url = urlArquivoTermo(t.arquivo);
                     return '<tr>'
                         + '<td><strong>' + esc(rotuloTipo) + '</strong></td>'
+                        + '<td>' + (t.parte_id ? '<span class="tb-badge tb-neutro">' + esc(t.parte_id) + '</span>' : '—') + '</td>'
                         + '<td>' + esc(dataFmt) + '</td>'
                         + '<td style="text-align: right;">'
                           + '<div class="cf-dropdown-wrap">'
@@ -2702,7 +2753,7 @@
             if (v.inicio && v.fim) {
                 kpiVig.textContent = mesBR(v.inicio) + ' a ' + mesBR(v.fim);
             } else {
-                kpiVig.textContent = '06/2026 a 05/2031';
+                kpiVig.textContent = 'Não informada';
             }
         }
 
@@ -2711,7 +2762,7 @@
         if (kpiOrc) {
             kpiOrc.textContent = somaOrc > 0
                 ? window.CGT.fmtMoeda(somaOrc)
-                : 'R$ 55.111.284,44';
+                : 'R$ 0,00';
         }
 
         const iesItens = estado.dados.diagnostico || [];
@@ -2948,7 +2999,7 @@
             const sigla = i.sigla || i.id;
             if (!sigla || vistas.has(sigla)) return;
             vistas.add(sigla);
-            lista.push({ sigla: sigla, nome: i.nome_completo || '' });
+            lista.push({ sigla: sigla, nome: i.nome_completo || '', papel: i.papel || '' });
         });
         return lista.sort((a, b) => a.sigla.localeCompare(b.sigla));
     }

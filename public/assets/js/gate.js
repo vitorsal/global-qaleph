@@ -388,6 +388,20 @@
     };
     window.CGT_GATE.sair = sair;
 
+    if (REDE) {
+      try {
+        const r = await fetch('/api/redes/' + encodeURIComponent(REDE));
+        if (r.status === 404) {
+          aviso('Rede não encontrada',
+            'A rede <strong>' + esc(REDE) + '</strong> não existe nesta plataforma. '
+            + 'Confira o endereço ou peça à administração da plataforma para criá-la.',
+            '<a class="cgt-gate-btn" href="/">Voltar ao início</a>');
+          resolverPronta(null);
+          return;
+        }
+      } catch (_) {}
+    }
+
     const token = localStorage.getItem('cgt_token');
     if (token) {
       if (!MANUAL) carregando('Verificando sessão…');

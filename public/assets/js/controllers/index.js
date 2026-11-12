@@ -1,6 +1,31 @@
 
 window.CGT_GATE_MANUAL = true;
 
+// Quem chega à entrada vindo de dentro do sistema (ou com ?trocar) quer trocar
+// de conta/rede: encerra a sessão local antes do gate validar o token, senão o
+// gate redireciona de volta ao painel e a tela de login nunca aparece.
+(function () {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        let interno = false;
+        if (document.referrer) {
+            const ref = new URL(document.referrer);
+            interno = ref.origin === window.location.origin
+                && !/^\/redes\/?$/.test(ref.pathname) && ref.pathname !== '/';
+        }
+        if (params.has('trocar') || interno) {
+            localStorage.removeItem('cgt_token');
+            localStorage.removeItem('cgt_usuario');
+            localStorage.removeItem('cgt_sessao');
+            if (params.has('trocar')) {
+                params.delete('trocar');
+                const q = params.toString();
+                history.replaceState(null, '', window.location.pathname + (q ? '?' + q : ''));
+            }
+        }
+    } catch (_) {}
+})();
+
 (function () {
     'use strict';
 
@@ -14,6 +39,8 @@ window.CGT_GATE_MANUAL = true;
     const COMERCIAL = 'contato@qaleph.com';
 
     let autenticou = false;
+    let pediuEntrar = false;
+    let sessaoRestaurada = null;
     let focoAnterior = null;
 
     const RECUSADO = (function () {
@@ -153,6 +180,7 @@ window.CGT_GATE_MANUAL = true;
 
         document.getElementById('lp-modal-entrar').addEventListener('click', function () {
             fecharPopupDesvio();
+            pediuEntrar = true;
             if (window.CGT_GATE && window.CGT_GATE.entrar) window.CGT_GATE.entrar();
         });
         document.getElementById('lp-modal-fechar').addEventListener('click', fecharPopupDesvio);
@@ -246,6 +274,11 @@ window.CGT_GATE_MANUAL = true;
             if (btn) {
                 btn.addEventListener('click', function () {
                     if (EMBUTIDA) { sairDoQuadro(); return; }
+                    pediuEntrar = true;
+                    if (window.CGT_GATE && window.CGT_GATE.sessao) {
+                        seguirParaRede(window.CGT_GATE.sessao);
+                        return;
+                    }
                     abrirLoginAdmin();
                 });
             }
@@ -347,11 +380,16 @@ window.CGT_GATE_MANUAL = true;
             if (ev.target && ev.target.id === 'cgt-gate') fecharLogin();
         });
 
-        document.addEventListener('cgt-autenticado', async function (ev) {
+        // Sessão restaurada ao abrir a entrada: fica na entrada. Só segue para a
+        // rede (ou para a escolha) depois que a pessoa clica em "Entrar".
+        document.addEventListener('cgt-autenticado', function (ev) {
             autenticou = true;
             fecharPopupDesvio();
+            if (!pediuEntrar) { sessaoRestaurada = (ev && ev.detail) || {}; return; }
+            seguirParaRede(sessaoRestaurada = (ev && ev.detail) || {});
+        });
 
-            const quem = (ev && ev.detail) || {};
+        async function seguirParaRede(quem) {
             if (window.CGT_GATE && window.CGT_GATE.carregando) {
                 window.CGT_GATE.carregando('Procurando as suas redes…');
             }
@@ -373,7 +411,8 @@ window.CGT_GATE_MANUAL = true;
             }
             if (redes.length > 1) { escolher(redes); return; }
             semCadastro(quem);
-        });
+        }
+        window.__cgtSeguirParaRede = seguirParaRede;
     }
 
     if (document.readyState === 'loading') {

@@ -406,9 +406,9 @@
         const pdfAtu = el('pn-pdf-atualizado');
         const c = estado.config;
 
-        const ini = fmtMesAno(c && c.periodo_inicio) || 'jun/2026';
-        const fim = fmtMesAno(c && c.periodo_fim) || 'mai/2031';
-        const textoPeriodo = ini && fim ? ini + ' — ' + fim : (ini || fim || 'jun/2026 — mai/2031');
+        const ini = fmtMesAno(c && c.periodo_inicio) || '';
+        const fim = fmtMesAno(c && c.periodo_fim) || '';
+        const textoPeriodo = ini && fim ? ini + ' — ' + fim : (ini || fim || 'Vigência não informada');
 
         const dataRef = (c && c.atualizado_em)
             || (estado.carregado ? dataMaisRecente() : null);

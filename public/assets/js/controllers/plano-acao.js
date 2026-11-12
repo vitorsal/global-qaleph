@@ -39,7 +39,6 @@
                 ies: 'UFG / IF Goiano',
                 coordenador: 'Dr. Rogério Pereira Bastos (UFG)',
                 status: 'Em andamento',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Sequências genômicas depositadas no GenBank/NCBI', valor: 0, meta: 150, unidade: 'seq.' },
                     { nome: 'Artigos em coautoria internacional (Qualis A1/A2)', valor: 0, meta: 18, unidade: 'artigos' },
@@ -55,7 +54,6 @@
                 ies: 'UNISC / UFG',
                 coordenador: 'Dra. Elenice M. Ribeiro (UNISC)',
                 status: 'Planejado',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Hectares monitorados e georreferenciados', valor: 0, meta: 1200, unidade: 'ha' },
                     { nome: 'Publicações científicas de alto impacto', valor: 0, meta: 12, unidade: 'artigos' },
@@ -70,7 +68,6 @@
                 ies: 'URCA / UNIFESP',
                 coordenador: 'Dr. João Marcos L. Souza (URCA)',
                 status: 'Em andamento',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Extratos bioativos caracterizados', valor: 0, meta: 25, unidade: 'extratos' },
                     { nome: 'Depósitos de patentes internacionais (PCT)', valor: 0, meta: 2, unidade: 'patentes' },
@@ -87,7 +84,6 @@
                 ies: 'UFG / UFRRJ',
                 coordenador: 'Dr. Everton Kort Kamp Fernandes (UFG)',
                 status: 'Em andamento',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Isolados bacterianos e virais sequenciados', valor: 0, meta: 200, unidade: 'isolados' },
                     { nome: 'Artigos científicos em revistas indexadas internacionalmente', valor: 0, meta: 22, unidade: 'artigos' },
@@ -102,7 +98,6 @@
                 ies: 'UNIFESP / UNISC',
                 coordenador: 'Dra. Luciana V. Santos (UNIFESP)',
                 status: 'Planejado',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Perfis de resistência antimicrobiana mapeados', valor: 0, meta: 45, unidade: 'perfis' },
                     { nome: 'Protocolos clínicos padronizados', valor: 0, meta: 4, unidade: 'protocolos' },
@@ -119,7 +114,6 @@
                 ies: 'UFG / URCA',
                 coordenador: 'Dr. Cristiano Pereira Alencar Arrais (UFG)',
                 status: 'Em andamento',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Diagnósticos territoriais e relatórios técnicos', valor: 0, meta: 8, unidade: 'relatórios' },
                     { nome: 'Artigos internacionais publicados', valor: 0, meta: 14, unidade: 'artigos' },
@@ -134,7 +128,6 @@
                 ies: 'UNISC / UFRRJ',
                 coordenador: 'Dr. Marcos F. Silveira (UNISC)',
                 status: 'Planejado',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Indicadores de vulnerabilidade territorial construídos', valor: 0, meta: 10, unidade: 'indicadores' },
                     { nome: 'Eventos e seminários internacionais da Rede', valor: 0, meta: 4, unidade: 'seminários' },
@@ -151,7 +144,6 @@
                 ies: 'UFG / IF Goiano',
                 coordenador: 'Dra. Gabriela Rodrigues Mendes Duarte (UFG)',
                 status: 'Em andamento',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Dispositivos microfluídicos e sensores desenvolvidos', valor: 0, meta: 8, unidade: 'dispositivos' },
                     { nome: 'Pedidos de patente e transferência de tecnologia', valor: 0, meta: 4, unidade: 'depósitos' },
@@ -166,7 +158,6 @@
                 ies: 'UFRRJ / UNISC',
                 coordenador: 'Dr. Carlos Eduardo N. Martins (UFRRJ)',
                 status: 'Planejado',
-                vigencia: '06/2026 a 05/2031',
                 metas: [
                     { nome: 'Modelos preditivos de IA registrados', valor: 0, meta: 5, unidade: 'modelos' },
                     { nome: 'Protótipos validados em ambiente operacional', valor: 0, meta: 3, unidade: 'protótipos' },
