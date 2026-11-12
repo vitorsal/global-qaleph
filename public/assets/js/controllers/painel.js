@@ -398,7 +398,7 @@
                 acoes.insertBefore(wrap, acoes.firstChild);
                 bindPdf();
                 const rot = el('pn-btn-rot');
-                if (rot) rot.addEventListener('click', abrirRoteiro);
+                if (rot) rot.addEventListener('click', () => window.CGT_SINO && window.CGT_SINO.abrirImplantacao());
             }
         }
 
@@ -1073,226 +1073,6 @@
         return todos.filter(d => window.CGT_BLOCO_CASA(d, b.filtro));
     }
 
-    function pendenciasDasDimensoes() {
-        return dimensoes().map(d => {
-            const blocos = (d.blocos || []).map(b => ({
-                titulo: b.titulo || b.colecao,
-                vazio: docsDoBloco(b).length === 0,
-                incerto: !!window.CGT.motivoDe(b.colecao),
-            }));
-            const faltando = blocos.filter(b => b.vazio && !b.incerto);
-            return {
-                dim: d,
-                total: blocos.length,
-                faltando: faltando,
-                incertos: blocos.filter(b => b.incerto).length,
-                inteira: blocos.length > 0 && faltando.length === blocos.length,
-            };
-        });
-    }
-
-    function renderPendencias() {
-        const host   = el('pn-pendencias');
-        const resumo = el('pn-pend-resumo');
-        if (!host) return;
-
-        if (!estado.carregado) {
-            if (resumo) resumo.textContent = '';
-            carregando(host, 'Verificando cadastros…');
-            return;
-        }
-
-        const total = dimensoes().length;
-        if (!total) {
-
-            if (resumo) resumo.textContent = '';
-            host.innerHTML = '<p class="pn-pend-ok pn-pend-erro">'
-                + '<i class="fi fi-rr-info" aria-hidden="true"></i>'
-                + 'Não foi possível ler a lista de dimensões. Recarregue a página.</p>';
-            return;
-        }
-
-        const todas = pendenciasDasDimensoes();
-        const pend = todas.filter(p => p.faltando.length > 0);
-
-        const incertas = todas.filter(p => p.incertos > 0);
-
-        const conferidas = total - incertas.filter(p => !p.faltando.length).length;
-        const uma = incertas.length === 1;
-        const avisoIncerto = incertas.length
-            ? '<p class="pn-pend-ok pn-pend-erro">'
-              + '<i class="fi fi-rr-info" aria-hidden="true"></i>'
-              + (uma ? 'A dimensão ' : 'As dimensões ')
-              + incertas.map(p => 'D' + esc(String(p.dim.num))).join(', ')
-              + (uma ? ' tem bloco que não pôde' : ' têm blocos que não puderam')
-              + ' ser lido' + (uma ? '' : 's')
-              + ' — pode ser o alcance do seu papel ou a conexão. '
-              + 'Pode haver mais cadastro faltando do que o que está acima.</p>'
-            : '';
-
-        if (resumo) {
-            if (pend.length) {
-                resumo.textContent =
-                    `${pend.length} de ${total} dimensões com cadastro pendente`;
-            } else {
-                resumo.textContent = incertas.length
-                    ? `${conferidas} de ${total} dimensões conferidas`
-                    : `as ${total} dimensões têm registro`;
-            }
-        }
-
-        atualizarBadgeSinoPendencias(pend.length);
-        tentarAutoAbrirModalPendencias(pend.length);
-
-        if (!pend.length) {
-            host.innerHTML = '<p class="pn-pend-ok">'
-                + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i>'
-                + (incertas.length
-                    ? 'Nenhuma pendência entre as dimensões que deu para conferir.'
-                    : 'Todas as dimensões do Anexo III já têm registro. O que falta '
-                      + 'para cada uma ficar completa está no checklist abaixo.')
-                + '</p>' + avisoIncerto;
-            return;
-        }
-
-        const base = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
-
-        host.innerHTML = '<div class="pn-pend-grid">' + pend.map(p => `
-            <a class="pn-pend-card${p.inteira ? ' pn-pend-inteira' : ''}"
-               href="${esc(base)}dimensoes/${esc(p.dim.slug)}/">
-                <div class="pn-pend-card-head">
-                    <span class="pn-pend-num">D${esc(String(p.dim.num))}</span>
-                    <span class="pn-pend-nome">${esc(p.dim.nome)}</span>
-                    <span class="pn-pend-frac">${p.faltando.length}/${p.total}</span>
-                </div>
-                <ul class="pn-pend-itens">
-                    ${p.faltando.map(b => `<li>${esc(b.titulo)}</li>`).join('')}
-                </ul>
-                <span class="pn-pend-ir">${p.inteira
-                    ? 'Sem registros nesta dimensão'
-                    : 'Cadastrar itens pendentes'} →</span>
-            </a>
-        `).join('') + '</div>' + avisoIncerto;
-    }
-
-    const STORAGE_MODAL_PENDENCIAS = 'hasSeenPendenciasModal';
-
-    function abrirModalPendencias() {
-        const modal = el('pn-pend-modal');
-        if (!modal) return;
-        if (typeof modal.showModal === 'function') {
-            if (!modal.open) modal.showModal();
-        } else {
-            modal.setAttribute('open', '');
-        }
-    }
-
-    function fecharModalPendencias() {
-        const modal = el('pn-pend-modal');
-        if (!modal) return;
-        if (typeof modal.close === 'function' && modal.open) {
-            modal.close();
-        } else {
-            modal.removeAttribute('open');
-        }
-    }
-
-    window.CGT_ABRIR_MODAL_PENDENCIAS = abrirModalPendencias;
-
-    function atualizarBadgeSinoPendencias(qtd) {
-        const wrap = document.getElementById('cgt-sino-wrap');
-        const btn  = document.getElementById('cgt-sino');
-        const cont = document.getElementById('cgt-sino-contador');
-        if (wrap) wrap.hidden = false;
-        if (cont) {
-            cont.textContent = qtd > 0 ? String(qtd) : '';
-            cont.hidden = !(qtd > 0);
-        }
-        if (btn) {
-            const label = qtd > 0
-                ? `Pendências de cadastro (${qtd} dimensão${qtd === 1 ? '' : 'ões'} pendente${qtd === 1 ? '' : 's'})`
-                : 'Pendências de cadastro (nenhuma pendência)';
-            btn.title = label;
-            btn.setAttribute('aria-label', label);
-        }
-    }
-
-    function obterSessaoAtual() {
-        if (window.CGT_GATE && window.CGT_GATE.sessao) return window.CGT_GATE.sessao;
-        try {
-            const rawSessao = localStorage.getItem('cgt_sessao');
-            if (rawSessao) return JSON.parse(rawSessao);
-        } catch (_) {}
-        try {
-            const rawUser = localStorage.getItem('cgt_usuario');
-            if (rawUser) return JSON.parse(rawUser);
-        } catch (_) {}
-        return null;
-    }
-
-    function usuarioEhComiteGestorOuAdmin(s) {
-        if (!s) return false;
-        const papel = String(s.papel || s.role || '').toLowerCase();
-        return !!(
-            s.plataforma === true ||
-            s.is_admin === true ||
-            s.admin === true ||
-            papel === 'comite_gestor' ||
-            papel === 'comite_administrativo' ||
-            papel === 'admin' ||
-            papel === 'administrador'
-        );
-    }
-
-    function tentarAutoAbrirModalPendencias(qtdPendentes) {
-        if (!estado.carregado || !(qtdPendentes > 0)) return;
-        try {
-            if (sessionStorage.getItem(STORAGE_MODAL_PENDENCIAS) === 'true') return;
-        } catch (_) {
-            return;
-        }
-
-        const verificarEAbrir = (sessao) => {
-            if (!usuarioEhComiteGestorOuAdmin(sessao)) return;
-            try {
-                if (sessionStorage.getItem(STORAGE_MODAL_PENDENCIAS) === 'true') return;
-                sessionStorage.setItem(STORAGE_MODAL_PENDENCIAS, 'true');
-            } catch (_) {}
-            abrirModalPendencias();
-        };
-
-        const sessao = obterSessaoAtual();
-        if (sessao) {
-            verificarEAbrir(sessao);
-        } else if (window.CGT_GATE && window.CGT_GATE.pronta) {
-            window.CGT_GATE.pronta.then(verificarEAbrir).catch(() => {});
-        }
-    }
-
-    function bindModalPendencias() {
-        const modal = el('pn-pend-modal');
-        if (modal) {
-            modal.querySelectorAll('[data-pend-fechar]').forEach(btn => {
-                btn.addEventListener('click', fecharModalPendencias);
-            });
-            modal.addEventListener('click', (ev) => {
-                if (ev.target === modal) fecharModalPendencias();
-            });
-        }
-
-        const btnSino = document.getElementById('cgt-sino');
-        const wrapSino = document.getElementById('cgt-sino-wrap');
-        if (wrapSino) wrapSino.hidden = false;
-        if (btnSino && !btnSino.dataset.pendBound) {
-            btnSino.dataset.pendBound = 'true';
-            btnSino.addEventListener('click', (ev) => {
-                ev.preventDefault();
-                ev.stopPropagation();
-                abrirModalPendencias();
-            }, true);
-        }
-    }
-
     const temTodos = (lista, fn) => lista.length > 0 && lista.every(fn);
     const temAlgum = (lista, fn) => lista.some(fn);
 
@@ -1442,124 +1222,17 @@
         `;
     }
 
-    function passosDoRoteiro() {
-        const base = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
-        const temTermo = (estado.termos || []).some(
-            t => t && (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && t.data_assinatura);
-        const ata = (estado.reunioes || []).find(
-            r => r && (r.primeira_reuniao || !r.instancia || r.instancia === 'comite_gestor'));
-        const temasComPlano = (estado.temas || []).filter(
-            t => t && (t.planos || []).length).length;
-        const dimComRegistro = Object.keys(estado.dimDocs || {}).filter(
-            c => (estado.dimDocs[c] || []).length).length;
-
-        return [
-            { rot: 'Registrar o Termo de Outorga da Rede assinado',
-              dica: 'é dele que corre o prazo de 60 dias para iniciar as atividades',
-              feito: temTermo, href: base + 'estrutura/' },
-            { rot: 'Enviar a ata da primeira reunião do Comitê Gestor',
-              dica: 'é a única comprovação de que a Rede iniciou (Edital 13/2025, 25.3)',
-              feito: !!(ata && (ata.data_envio_capes || ata.arquivo_ata || ata.data)), href: base + 'estrutura/' },
-            { rot: 'Cadastrar as IES participantes',
-              dica: 'coordenadora e associadas, com o papel de cada uma',
-              feito: (estado.ies || []).length > 0, href: base + 'estrutura/' },
-            { rot: 'Cadastrar os temas estratégicos',
-              dica: 'os aprovados pela CAPES, na ordem da proposta',
-              feito: (estado.temas || []).length > 0, href: base + 'estrutura/' },
-            { rot: 'Lançar as linhas orçamentárias',
-              dica: 'o teto aprovado, por exercício e rubrica',
-              feito: (estado.orcamento || []).length > 0, href: base + 'orcamento/' },
-            { rot: 'Escrever os planos de ação dos temas',
-              dica: temasComPlano
-                  ? temasComPlano + ' de ' + (estado.temas || []).length + ' temas já têm plano'
-                  : 'um plano por tema, com indicadores e metas',
-              feito: (estado.temas || []).length > 0
-                  && temasComPlano === (estado.temas || []).length,
-              href: base + 'plano-acao/' },
-            { rot: 'Lançar o diagnóstico de 2017 a 2025',
-              dica: 'o histórico entra pelas telas de dimensão, com a data real de cada registro',
-              feito: dimComRegistro > 0, href: base + 'dimensoes/governanca/' },
-        ];
-    }
-
-    function chaveRoteiro() {
-        return 'cgt-roteiro-fora:' + (window.CGT.REDE || '');
-    }
-    function roteiroDispensado() {
-        try { return localStorage.getItem(chaveRoteiro()) === '1'; } catch (e) { return false; }
-    }
-    function dispensarRoteiro(sim) {
-        try {
-            if (sim) localStorage.setItem(chaveRoteiro(), '1');
-            else localStorage.removeItem(chaveRoteiro());
-        } catch (e) {  }
-    }
-
-    let roteiroAutoAberto = false;
-
-    function abrirRoteiro() {
-        const dlg = el('pn-roteiro');
-        if (!dlg || dlg.open) return;
-        if (typeof dlg.showModal === 'function') dlg.showModal();
-        else dlg.setAttribute('open', '');
-    }
-
-    function fecharRoteiro() {
-        const dlg = el('pn-roteiro');
-        if (!dlg || !dlg.open) return;
-        if (typeof dlg.close === 'function') dlg.close();
-        else { dlg.removeAttribute('open'); renderRoteiro(); }
-    }
-
     function renderRoteiro() {
-        const dlg = el('pn-roteiro');
-        const lista = el('pn-rot-passos');
-        const sub = el('pn-rot-sub');
-        if (!dlg || !lista || !sub) return;
-
         const btn = el('pn-btn-rot');
         const btnTxt = el('pn-btn-rot-txt');
-        const passos = passosDoRoteiro();
+        const sn = window.CGT_SINO;
+        if (!btn || !sn || !sn.pronto) return;
+        const passos = sn.passos();
         const feitos = passos.filter(p => p.feito).length;
-
-        if (!estado.carregado || feitos === passos.length) {
-            if (btn) btn.hidden = true;
-            fecharRoteiro();
-            return;
-        }
-
-        if (btn) {
-            btn.hidden = false;
-            btn.title = feitos + ' de ' + passos.length + ' passos de implantação concluídos';
-        }
+        if (!passos.length || feitos === passos.length) { btn.hidden = true; return; }
+        btn.hidden = false;
+        btn.title = feitos + ' de ' + passos.length + ' passos de implantação concluídos';
         if (btnTxt) btnTxt.textContent = 'Implantação ' + feitos + '/' + passos.length;
-
-        sub.textContent = feitos + ' de ' + passos.length + ' passos concluídos';
-
-        let jaMarcou = false;
-        lista.innerHTML = passos.map((p, i) => {
-            let classe = 'pn-rot-passo';
-            let marca = String(i + 1);
-            let marcaHtml = esc(marca);
-            if (p.feito) { classe += ' pn-rot-feito'; marcaHtml = '<i class="fi fi-rr-check" aria-hidden="true"></i>'; }
-            else if (!jaMarcou) { classe += ' pn-rot-agora'; jaMarcou = true; }
-
-            return '<li class="' + classe + '">'
-                + '<span class="pn-rot-marca" aria-hidden="true">' + marcaHtml + '</span>'
-                + '<span class="pn-rot-rot">'
-                +   (p.feito ? '<span class="sr-only">Concluído: </span>' : '')
-                +   esc(p.rot)
-                +   (p.feito ? '' : '<span class="pn-rot-dica">' + esc(p.dica) + '</span>')
-                + '</span>'
-                + (p.feito ? '<span></span>'
-                    : '<a class="pn-rot-ir" href="' + esc(p.href) + '">Ir</a>')
-                + '</li>';
-        }).join('');
-
-        if (!roteiroAutoAberto && !roteiroDispensado()) {
-            roteiroAutoAberto = true;
-            abrirRoteiro();
-        }
     }
 
     function secao(id, tem) {
@@ -1629,7 +1302,6 @@
         renderConvenios();
         renderProducao();
         renderOrcamento();
-        renderPendencias();
         renderChecklist();
         renderBeneficiarios();
 
@@ -1650,18 +1322,8 @@
     }
 
     function bindRoteiro() {
-        const dlg = el('pn-roteiro');
-        if (!dlg) return;
-        const sair = el('pn-rot-sair');
-        if (sair) sair.addEventListener('click', () => { dispensarRoteiro(true); fecharRoteiro(); });
-        ['pn-rot-fechar', 'pn-rot-depois'].forEach(id => {
-            const b = el(id);
-            if (b) b.addEventListener('click', fecharRoteiro);
-        });
-
-        dlg.addEventListener('click', ev => { if (ev.target === dlg) fecharRoteiro(); });
-
-        dlg.addEventListener('close', renderRoteiro);
+        document.addEventListener('cgt-sino-etapa', renderRoteiro);
+        renderRoteiro();
     }
 
     function bindPdf() {
@@ -1719,7 +1381,6 @@
         bindTema();
         bindPdf();
         bindRoteiro();
-        bindModalPendencias();
         renderAll();
 
         if (window.CGT_LISTAS) {

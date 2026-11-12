@@ -2,7 +2,16 @@
 (() => {
     'use strict';
 
-    const IES_ORDEM = ['UNIFESP', 'UFG', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'];
+    const IES_ORDEM = [];
+
+    function sincronizarIesDaRede(diagnostico) {
+        IES_ORDEM.length = 0;
+        (diagnostico || []).forEach(item => {
+            const dd = (item && item.dados) || item || {};
+            const sigla = String(dd.sigla || (item && item.id) || dd.ies || '').trim();
+            if (sigla && !IES_ORDEM.includes(sigla)) IES_ORDEM.push(sigla);
+        });
+    }
 
     const IES_CORES = {
         'UFG':       { cor: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0', papel: 'Coordenadora' },
@@ -88,7 +97,7 @@
         const qtd_bolsas_nao_capes = Number(d.qtd_bolsas_nao_capes || (qtd_bolsas - qtd_bolsas_capes));
 
         return Object.assign({}, d, {
-            instituicao_id: d.instituicao_id || 'UFG',
+            instituicao_id: d.instituicao_id || d.ies || '',
             continente_cod: cRaw,
             continente_label: contInfo.label,
             tipo_fluxo: d.tipo_fluxo === 'IN' ? 'IN' : 'OUT',
@@ -162,7 +171,12 @@
 
     function popularSelects() {
         const selIES = document.getElementById('mob-filtro-ies');
-        if (selIES) selIES.value = estado.filtroIES;
+        if (selIES) {
+            selIES.innerHTML = '<option value="">Todas as IES (' + IES_ORDEM.length + ')</option>'
+                + IES_ORDEM.map(sg => '<option value="' + esc(sg) + '">' + esc(sg) + '</option>').join('');
+            if (estado.filtroIES && !IES_ORDEM.includes(estado.filtroIES)) estado.filtroIES = '';
+            selIES.value = estado.filtroIES;
+        }
         const selFl = document.getElementById('mob-filtro-fluxo');
         if (selFl) selFl.value = estado.filtroFluxo;
         const selCont = document.getElementById('mob-filtro-continente');
@@ -506,7 +520,7 @@
 
         if (pillResumo) {
             const totalBolsasFiltradas = recorte.mobFiltradas.reduce((s, d) => s + d.qtd_bolsas, 0);
-            const escopoIES = estado.filtroIES ? estado.filtroIES : '6 IES';
+            const escopoIES = estado.filtroIES ? estado.filtroIES : (IES_ORDEM.length + ' IES');
             pillResumo.textContent = escopoIES
                 + ' · ' + fmtInt(totalBolsasFiltradas) + ' Bolsas'
                 + ' · ' + recorte.editaisFiltrados.length + ' Editais'
@@ -891,16 +905,24 @@
         const totalInscritos = recorte.editaisFiltrados.reduce((s, ed) => s + (ed.inscritos || 0), 0);
         const bolsasEmAndamento = recorte.afastamentosFiltrados.length;
 
-        const metaAnualMobilidade = 50;
+        const metaAnualMobilidade = (estado.bolsas_cotas || [])
+            .filter(c => !estado.filtroIES || String(c.ies || '') === estado.filtroIES)
+            .reduce((sum, c) => sum + (Number(c.quantidade) || 0), 0);
         const cotasEmProcesso = totalVagasEditais;
-        const progressoCotasPct = Math.min(100, Math.round((cotasEmProcesso / metaAnualMobilidade) * 100));
+        const progressoCotasPct = metaAnualMobilidade > 0
+            ? Math.min(100, Math.round((cotasEmProcesso / metaAnualMobilidade) * 100))
+            : 0;
+        const metaTxt = metaAnualMobilidade > 0 ? String(metaAnualMobilidade) : '—';
+        const metaDescr = metaAnualMobilidade > 0
+            ? 'Percentual de cotas disponibilizadas perante as ' + metaAnualMobilidade + ' cotas de bolsa planejadas pela Rede.'
+            : 'Nenhuma cota de bolsa planejada cadastrada para a Rede.';
 
         const orcBolsas2026 = (estado.orcamento || [])
             .filter(o => o.rubrica === 'bolsas' && String(o.exercicio) === '2026')
             .reduce((s, o) => s + Number(o.aprovado || 0), 0);
 
         if (badge) {
-            badge.textContent = cotasEmProcesso + ' de ' + metaAnualMobilidade + ' cotas ativadas';
+            badge.textContent = cotasEmProcesso + ' de ' + metaTxt + ' cotas ativadas';
         }
 
         const badgeMetaClasse = progressoCotasPct >= 100
@@ -909,7 +931,7 @@
 
         const valorOrcamentoFormatado = orcBolsas2026 > 0
             ? 'R$ ' + (orcBolsas2026 / 1000000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi'
-            : 'R$ 4,3 mi';
+            : 'R$ 0';
 
         host.innerHTML = ''
             + '<div class="mob-exec-kpi-grid">'
@@ -918,13 +940,13 @@
                 + '<div class="mob-exec-kpi-top">'
                   + '<span class="mob-exec-kpi-label">COTAS EM SELEÇÃO</span>'
                   + '<span class="tb-badge ' + badgeMetaClasse + ' mob-tooltip-trigger"'
-                    + ' data-tooltip="Percentual de cotas disponibilizadas perante a meta anual contratual de 50 bolsas."'
-                    + ' title="Percentual de cotas disponibilizadas perante a meta anual contratual de 50 bolsas.">'
+                    + ' data-tooltip="' + esc(metaDescr) + '"'
+                    + ' title="' + esc(metaDescr) + '">'
                     + progressoCotasPct + '% da meta'
                   + '</span>'
                 + '</div>'
                 + '<div class="mob-exec-kpi-score">'
-                  + '<strong class="mob-exec-kpi-num">' + cotasEmProcesso + ' / ' + metaAnualMobilidade + '</strong>'
+                  + '<strong class="mob-exec-kpi-num">' + cotasEmProcesso + ' / ' + metaTxt + '</strong>'
                   + '<span class="mob-exec-kpi-target">bolsas ativadas</span>'
                 + '</div>'
                 + '<div class="mob-exec-kpi-bar-track" title="' + progressoCotasPct + '% da meta anual ativada">'
@@ -1033,6 +1055,9 @@
             ? dados.orcamento : [];
         estado.diagnostico = Array.isArray(dados && dados.diagnostico)
             ? dados.diagnostico : [];
+        estado.bolsas_cotas = Array.isArray(dados && dados.bolsas_cotas)
+            ? dados.bolsas_cotas : [];
+        sincronizarIesDaRede(estado.diagnostico);
 
         if (opcoes && typeof opcoes.atualizarBlocos === 'function') {
             estado.atualizarBlocos = opcoes.atualizarBlocos;

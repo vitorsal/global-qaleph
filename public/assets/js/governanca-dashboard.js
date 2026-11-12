@@ -2,8 +2,6 @@
 (function () {
     'use strict';
 
-    const IES_LISTA = ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'];
-
     const RECURSOS_ROTULOS = {
         'centro_apoio': 'Centro de apoio ao estrangeiro',
         'coil': 'COIL / Intercâmbio virtual',
@@ -16,13 +14,13 @@
     };
 
     const PILARES_GOVERNANCA = [
-        { id: 'comite_gestor', rotulo: 'Comitê Gestor da Rede', desc: 'Reitores e Pró-Reitores de Pós-Graduação e Pesquisa', status: 'Homologado', campo: 'responsabilidades_comite_gestor' },
-        { id: 'comite_admin', rotulo: 'Comitê Administrativo & Técnico', desc: 'Diretores de RI e Coordenadores de PPGs das 6 IES', status: 'Ativo', campo: 'responsabilidades_comite_administrativo' },
-        { id: 'estrategias', rotulo: 'Estratégias Integradas da Rede', desc: 'Foco nos 4 Temas e redução ativa de assimetrias', status: 'Pactuado', campo: 'estrategias' },
-        { id: 'controle', rotulo: 'Controle, Auditoria e Metas', desc: 'Acompanhamento digital em tempo real e relatórios', status: 'Monitorado', campo: 'controle_monitoramento' },
-        { id: 'riscos', rotulo: 'Gestão Preventiva de Riscos', desc: 'Planos de contingência cambial, acadêmica e legal', status: 'Mitigado', campo: 'gestao_riscos_estrategia' },
-        { id: 'composicao', rotulo: 'Justificativa da Composição', desc: '5 Macrorregiões representadas com complementaridade', status: 'Validado', campo: 'justificativa_composicao_rede' },
-        { id: 'equidade', rotulo: 'Distribuição Equitativa de Recursos', desc: 'Garantia mínima de cotas a programas emergentes', status: 'Pactuado', campo: 'distribuicao_equitativa' },
+        { id: 'comite_gestor', rotulo: 'Comitê Gestor da Rede', desc: 'Reitores e Pró-Reitores de Pós-Graduação e Pesquisa', campo: 'responsabilidades_comite_gestor' },
+        { id: 'comite_admin', rotulo: 'Comitê Administrativo & Técnico', desc: 'Diretores de RI e Coordenadores de PPGs das IES', campo: 'responsabilidades_comite_administrativo' },
+        { id: 'estrategias', rotulo: 'Estratégias Integradas da Rede', desc: 'Foco nos temas estratégicos e redução de assimetrias', campo: 'estrategias' },
+        { id: 'controle', rotulo: 'Controle, Auditoria e Metas', desc: 'Acompanhamento e relatórios', campo: 'controle_monitoramento' },
+        { id: 'riscos', rotulo: 'Gestão Preventiva de Riscos', desc: 'Planos de contingência cambial, acadêmica e legal', campo: 'gestao_riscos_estrategia' },
+        { id: 'composicao', rotulo: 'Justificativa da Composição', desc: 'Composição e complementaridade da rede', campo: 'justificativa_composicao_rede' },
+        { id: 'equidade', rotulo: 'Distribuição Equitativa de Recursos', desc: 'Garantia mínima de cotas a programas emergentes', campo: 'distribuicao_equitativa' },
     ];
 
     const estado = {
@@ -45,6 +43,27 @@
             .replace(/"/g, '&quot;');
     }
 
+    function iesDaRede() {
+        const diag = (estado.dadosBrutos && estado.dadosBrutos.diagnostico) || [];
+        const lista = [];
+        diag.forEach(item => {
+            const dd = item.dados || item;
+            const sigla = String(dd.sigla || item.id || dd.ies || '').trim();
+            if (sigla && !lista.includes(sigla)) lista.push(sigla);
+        });
+        return lista;
+    }
+
+    function popularSelectIES() {
+        const sel = document.getElementById('gov-filtro-ies');
+        if (!sel) return;
+        const lista = iesDaRede();
+        sel.innerHTML = '<option value="">Todas as IES (' + lista.length + ')</option>'
+            + lista.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+        if (estado.filtroIES && !lista.includes(estado.filtroIES)) estado.filtroIES = '';
+        sel.value = estado.filtroIES;
+    }
+
     function fmtInt(n) {
         return (Number(n) || 0).toLocaleString('pt-BR');
     }
@@ -56,11 +75,11 @@
             const dados = item.dados || item;
             return {
                 id: item.id || dados.id,
-                ies: dados.ies || 'UFG',
+                ies: dados.ies || '',
                 ano: Number(dados.ano) || 2026,
-                pei_publicado: String(dados.pei_publicado || 'sim').toLowerCase(),
-                unidade_ri: String(dados.unidade_ri || 'sim').toLowerCase(),
-                centro_linguistico: String(dados.centro_linguistico || 'sim').toLowerCase(),
+                pei_publicado: String(dados.pei_publicado || '').toLowerCase(),
+                unidade_ri: String(dados.unidade_ri || '').toLowerCase(),
+                centro_linguistico: String(dados.centro_linguistico || '').toLowerCase(),
                 recursos: Array.isArray(dados.recursos) ? dados.recursos : [],
                 ppgs_nota_5: Number(dados.ppgs_nota_5) || 0,
                 ppgs_nota_6: Number(dados.ppgs_nota_6) || 0,
@@ -74,7 +93,7 @@
             const dados = item.dados || item;
             return {
                 id: item.id || dados.id,
-                ies: dados.ies || 'UFG',
+                ies: dados.ies || '',
                 papel: dados.papel || 'associada',
                 status: String(dados.status || 'aprovado').toLowerCase(),
                 data_envio: dados.data_envio || '',
@@ -104,11 +123,11 @@
                 id: item.id || dados.id,
                 titulo: dados.titulo || 'Ação de Comunicação',
                 tipo: dados.tipo || 'noticia',
-                canal: dados.canal || 'Portal',
-                ies: dados.ies || 'UFG',
+                canal: dados.canal || '',
+                ies: dados.ies || '',
                 data: dados.data || '',
                 idioma: (dados.idioma || 'portugues').toLowerCase(),
-                cita_capes: dados.cita_capes !== false,
+                cita_capes: dados.cita_capes === true,
                 link: dados.link || '',
                 autor: dados.autor || '',
                 destaque: !!dados.destaque,
@@ -359,9 +378,10 @@
         }
 
         if (resumoPill) {
-            const iesTxt = estado.filtroIES ? ('IES ' + estado.filtroIES) : 'Rede GAIA (6 IES)';
-            const anoTxt = estado.filtroAno ? ('Ref. ' + estado.filtroAno) : '2024–2026';
-            resumoPill.textContent = iesTxt + ' · ' + anoTxt + ' · 100% Prontidão Institucional';
+            const nIes = iesDaRede().length;
+            const iesTxt = estado.filtroIES ? ('IES ' + estado.filtroIES) : ('Rede (' + nIes + ' IES)');
+            const anoTxt = estado.filtroAno ? ('Ref. ' + estado.filtroAno) : 'Todos os anos';
+            resumoPill.textContent = iesTxt + ' · ' + anoTxt;
         }
     }
 
@@ -370,39 +390,52 @@
         const badge = document.getElementById('gov-badge-infraestrutura');
         if (!host) return;
 
-        const listaIES = estado.filtroIES ? [estado.filtroIES] : IES_LISTA;
-        const anoRef = estado.filtroAno ? Number(estado.filtroAno) : 2026;
+        const todasIES = iesDaRede();
+        const listaIES = estado.filtroIES ? [estado.filtroIES] : todasIES;
+        const anoRef = estado.filtroAno ? Number(estado.filtroAno) : null;
+
+        const NI = '<span class="tb-badge tb-neutro">Não informado</span>';
 
         const rows = listaIES.map(sigla => {
-            const regAno = recorte.govIESFiltrados.find(g => g.ies === sigla && g.ano === anoRef)
-                || recorte.todosGovIES.find(g => g.ies === sigla && g.ano === 2026)
-                || recorte.todosGovIES.find(g => g.ies === sigla)
-                || { ies: sigla, pei_publicado: 'sim', unidade_ri: 'sim', centro_linguistico: 'sim', recursos: [] };
+            const doIes = recorte.todosGovIES.filter(g => g.ies === sigla);
+            const regAno = (anoRef && doIes.find(g => g.ano === anoRef))
+                || doIes.slice().sort((x, y) => y.ano - x.ano)[0]
+                || null;
 
-            const peiBadge = regAno.pei_publicado === 'sim'
-                ? '<span class="tb-badge tb-neutro">Sim</span>'
-                : '<span class="tb-badge tb-aviso">Em processo</span>';
+            let peiBadge = NI, riBadge = NI, lingBadge = NI, totalRecursos = 0;
+            if (regAno) {
+                if (regAno.pei_publicado === 'sim') peiBadge = '<span class="tb-badge tb-neutro">Sim</span>';
+                else if (regAno.pei_publicado) peiBadge = '<span class="tb-badge tb-aviso">Em processo</span>';
 
-            const riBadge = regAno.unidade_ri === 'sim'
-                ? '<span class="tb-badge tb-neutro">Oficial</span>'
-                : (regAno.unidade_ri === 'em_inclusao'
-                    ? '<span class="tb-badge tb-aviso">Em inclusão</span>'
-                    : '<span class="tb-badge tb-neutro">Não possui</span>');
+                if (regAno.unidade_ri === 'sim') riBadge = '<span class="tb-badge tb-neutro">Oficial</span>';
+                else if (regAno.unidade_ri === 'em_inclusao') riBadge = '<span class="tb-badge tb-aviso">Em inclusão</span>';
+                else if (regAno.unidade_ri) riBadge = '<span class="tb-badge tb-neutro">Não possui</span>';
 
-            const lingBadge = regAno.centro_linguistico === 'sim'
-                ? '<span class="tb-badge tb-neutro">Próprio</span>'
-                : (regAno.centro_linguistico === 'parceria_externa'
-                    ? '<span class="tb-badge tb-neutro">Parceria Ext.</span>'
-                    : '<span class="tb-badge tb-neutro">Não possui</span>');
+                if (regAno.centro_linguistico === 'sim') lingBadge = '<span class="tb-badge tb-neutro">Próprio</span>';
+                else if (regAno.centro_linguistico === 'parceria_externa') lingBadge = '<span class="tb-badge tb-neutro">Parceria Ext.</span>';
+                else if (regAno.centro_linguistico) lingBadge = '<span class="tb-badge tb-neutro">Não possui</span>';
 
-            const totalRecursos = regAno.recursos.length;
+                totalRecursos = regAno.recursos.length;
+            }
 
-            return { sigla, peiBadge, riBadge, lingBadge, totalRecursos };
+            return { sigla, regAno, peiBadge, riBadge, lingBadge, totalRecursos };
         });
 
         if (badge) {
             badge.textContent = rows.length + ' IES monitoradas';
         }
+
+        if (!rows.length) {
+            host.innerHTML = '<div class="ioc-loading-box">Nenhuma instituição cadastrada nesta rede.</div>';
+            return;
+        }
+
+        const comPei = rows.filter(r => r.regAno && r.regAno.pei_publicado === 'sim').length;
+        const comRI = rows.filter(r => r.regAno && r.regAno.unidade_ri === 'sim').length;
+        const rodape = rows.every(r => !r.regAno)
+            ? 'Nenhuma IES informou infraestrutura institucional ainda.'
+            : comPei + ' de ' + rows.length + ' IES com PEI no PDI · '
+              + comRI + ' de ' + rows.length + ' com unidade de RI oficial.';
 
         host.innerHTML = ''
             + '<div class="gov-infra-table-wrap">'
@@ -432,7 +465,7 @@
               + '</table>'
             + '</div>'
             + '<div class="gov-infra-foot-neutral">'
-              + '<span class="gov-infra-foot-text">Todas as 6 IES possuem plano estratégico formalizado e suporte ao visitante internacional.</span>'
+              + '<span class="gov-infra-foot-text">' + esc(rodape) + '</span>'
             + '</div>';
     }
 
@@ -465,13 +498,13 @@
                         + '<strong>' + esc(p.rotulo) + '</strong>'
                         + '<span>' + esc(p.desc) + '</span>'
                       + '</div>'
-                      + '<span class="gov-pilar-tag">' + esc(p.status) + '</span>'
+                      + '<span class="gov-pilar-tag">' + (p.preenchido ? 'Registrado' : 'Não informado') + '</span>'
                     + '</div>'
                 ).join('')
               + '</div>'
 
               + '<div class="gov-pilar-foot">'
-                + 'Decisões paritárias no Comitê Gestor · 6 IES representadas'
+                + totalPreenchidos + ' de ' + totalPilares + ' pilares registrados · ' + iesDaRede().length + ' IES na rede'
               + '</div>'
             + '</div>';
     }
@@ -543,8 +576,15 @@
         const contFR = acoes.filter(a => a.idioma === 'frances').length;
         const contBi = acoes.filter(a => a.idioma === 'bilingue').length;
 
+        const canais = Array.from(new Set(acoes.map(a => String(a.canal || '').trim()).filter(Boolean)));
         const totalCitaCAPES = acoes.filter(a => a.cita_capes).length;
-        const pctCAPES = total > 0 ? Math.round((totalCitaCAPES / total) * 100) : 100;
+        const badgeIdiomas = document.getElementById('gov-badge-idiomas');
+        if (badgeIdiomas) {
+            const nIdiomas = new Set(acoes.map(a => a.idioma).filter(Boolean)).size;
+            badgeIdiomas.textContent = nIdiomas + (nIdiomas === 1 ? ' idioma ativo' : ' idiomas ativos');
+        }
+
+        const pctCAPES = total > 0 ? Math.round((totalCitaCAPES / total) * 100) : 0;
 
         host.innerHTML = ''
             + '<div class="d6-sintese-content">'
@@ -587,18 +627,17 @@
                 + '</div>'
               + '</div>'
 
-              + '<div class="gov-canais-box">'
-                + '<span class="gov-canais-tit">Canais e veículos ativos:</span>'
-                + '<div class="gov-canais-tags">'
-                  + '<span class="gov-canal-chip">Portais Web (UFG, UNIFESP, URCA)</span>'
-                  + '<span class="gov-canal-chip">Podcast Ciência Global</span>'
-                  + '<span class="gov-canal-chip">Vídeos YouTube</span>'
-                  + '<span class="gov-canal-chip">Newsletter GAIA Global</span>'
-                + '</div>'
-              + '</div>'
+              + (canais.length
+                  ? '<div class="gov-canais-box">'
+                      + '<span class="gov-canais-tit">Canais e veículos ativos:</span>'
+                      + '<div class="gov-canais-tags">'
+                        + canais.map(c => '<span class="gov-canal-chip">' + esc(c) + '</span>').join('')
+                      + '</div>'
+                    + '</div>'
+                  : '')
 
               + '<div class="gov-infra-foot-neutral">'
-                + '<span class="gov-infra-foot-text">Divulgação e transparência multilíngue · Comunicação ativa da rede</span>'
+                + '<span class="gov-infra-foot-text">' + (total ? 'Divulgação e transparência multilíngue' : 'Nenhuma ação de comunicação registrada ainda.') + '</span>'
               + '</div>'
             + '</div>';
     }
@@ -666,6 +705,7 @@
         }
 
         ligarEventosUI();
+        popularSelectIES();
         sincronizarInputsFiltro();
         atualizarDashboard();
     };

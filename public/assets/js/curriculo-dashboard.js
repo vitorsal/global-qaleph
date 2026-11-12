@@ -2,7 +2,16 @@
 (() => {
     'use strict';
 
-    const IES_ORDEM = ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'];
+    const IES_ORDEM = [];
+
+    function sincronizarIesDaRede(diagnostico) {
+        IES_ORDEM.length = 0;
+        (diagnostico || []).forEach(item => {
+            const dd = (item && item.dados) || item || {};
+            const sigla = String(dd.sigla || (item && item.id) || dd.ies || '').trim();
+            if (sigla && !IES_ORDEM.includes(sigla)) IES_ORDEM.push(sigla);
+        });
+    }
 
     const IES_CORES = {
         'UFG':       '#1e293b',
@@ -29,15 +38,6 @@
         'portugues_estrangeiros': 'Português p/ Estrangeiros (PLE)',
         'intercultural':          'Intercultural / COIL',
         'preparatorio':           'Preparatório PDSE / Cotutela',
-    };
-
-    const BASELINE_OFERTA_4ANOS = {
-        'UFRRJ':     { media_disciplinas_4anos: 11.3, media_discentes_4anos: 19.1, periodos: '2021.1 - 2024.2' },
-        'UNIFESP':   { media_disciplinas_4anos: 10.0, media_discentes_4anos: 98.0, periodos: '2021.1 - 2024.2' },
-        'UFG':       { media_disciplinas_4anos: 4.5,  media_discentes_4anos: 28.0, periodos: '2021.1 - 2024.2' },
-        'IF Goiano': { media_disciplinas_4anos: 2.0,  media_discentes_4anos: 20.0, periodos: '2021.1 - 2024.2' },
-        'UNISC':     { media_disciplinas_4anos: 1.0,  media_discentes_4anos: 6.0,  periodos: '2021.1 - 2024.2' },
-        'URCA':      { media_disciplinas_4anos: 0.0,  media_discentes_4anos: 0.0,  periodos: '2021.1 - 2024.2' },
     };
 
     const estado = {
@@ -124,7 +124,7 @@
     }
 
     function obterBaselineIes(sigla) {
-        const padrao = BASELINE_OFERTA_4ANOS[sigla] || { media_disciplinas_4anos: 0, media_discentes_4anos: 0, periodos: '2021.1 - 2024.2' };
+        const padrao = { media_disciplinas_4anos: 0, media_discentes_4anos: 0, periodos: '' };
         const docDiag = (estado.diagnostico || []).find(d => (d.sigla || d.id) === sigla);
         const cle = (docDiag && docDiag.curriculo_lingua_estrangeira) || {};
         const mediaDisc = typeof cle.media_disciplinas_4anos === 'number'
@@ -845,6 +845,7 @@
         estado.ppgs = Array.isArray(d.comunicacao_ppgs) ? d.comunicacao_ppgs : [];
         estado.todosCurriculo = Array.isArray(d.curriculo_internacional) ? d.curriculo_internacional : [];
         estado.diagnostico = Array.isArray(d.diagnostico) ? d.diagnostico : [];
+        sincronizarIesDaRede(estado.diagnostico);
         estado.atualizarBlocos = opcoes && typeof opcoes.atualizarBlocos === 'function'
             ? opcoes.atualizarBlocos
             : null;

@@ -2,7 +2,20 @@
 (() => {
     'use strict';
 
-    const IES_ORDEM = ['UFG', 'UNIFESP', 'UFRRJ', 'UNISC', 'IF Goiano', 'URCA'];
+    const IES_ORDEM = [];
+    const IES_PAPEL = {};
+
+    function sincronizarIesDaRede(diagnostico) {
+        IES_ORDEM.length = 0;
+        Object.keys(IES_PAPEL).forEach(k => delete IES_PAPEL[k]);
+        (diagnostico || []).forEach(item => {
+            const dd = (item && item.dados) || item || {};
+            const sigla = String(dd.sigla || (item && item.id) || dd.ies || '').trim();
+            if (!sigla || IES_ORDEM.includes(sigla)) return;
+            IES_ORDEM.push(sigla);
+            IES_PAPEL[sigla] = String(dd.papel || '').toLowerCase() === 'coordenadora' ? 'Coordenadora' : 'Associada';
+        });
+    }
 
     const IES_CORES = {
         'UFG':       { cor: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0', Papel: 'Coordenadora' },
@@ -58,87 +71,6 @@
         'China': 'Ásia',
         'Japão': 'Ásia',
         'Índia': 'Ásia',
-    };
-
-    const FALLBACK_DIAG_CASA = {
-        'UFG': {
-            docentes: 297, pos_graduandos: 236, tecnicos: 6, total: 539,
-            infra_acolhimento: {
-                score: 6, total_eixos: 6, status: 'Consolidado (6/6)',
-                unidade_ri: 'SRI/UFG (Status de Pró-Reitoria)',
-                centro_idiomas_ple: 'Centro de Línguas (CL/FL) — Português p/ Acolhimento',
-                nucleo_acolhimento: 'Cátedra Sérgio Vieira de Mello (ACNUR) & Bridge to Gaia',
-                apoio_delegacoes: 'Setor de Recepção a Comitivas e Delegações (SRI)',
-                imersao_cultural: 'Convívio Cultural, Amigo Cultural Gaia & Territórios',
-                material_bilingue: 'Guia Trilíngue para Estudantes Internacionais (PT/EN/ES)',
-                eixos: { unidade_ri: true, ple_idiomas: true, centro_acolhimento: true, apoio_delegacoes: true, imersao_cultural: true, guia_bilingue: true },
-            },
-        },
-        'UNIFESP': {
-            docentes: 39, pos_graduandos: 20, tecnicos: 5, total: 64,
-            infra_acolhimento: {
-                score: 6, total_eixos: 6, status: 'Consolidado (6/6)',
-                unidade_ri: 'Secretaria de Relações Internacionais (SRI/UNIFESP)',
-                centro_idiomas_ple: 'Extensão em Português como Língua Estrangeira (ProEC)',
-                nucleo_acolhimento: 'Programa de Apoio a Estrangeiros + Praepa (Moradia/Saúde)',
-                apoio_delegacoes: 'Recepção Institucional de Comitivas nos 7 Campi',
-                imersao_cultural: 'Seminários Interculturais e Semanas Acadêmicas IaH',
-                material_bilingue: 'Cartilha Didática Bilíngue de Acolhimento (SRI)',
-                eixos: { unidade_ri: true, ple_idiomas: true, centro_acolhimento: true, apoio_delegacoes: true, imersao_cultural: true, guia_bilingue: true },
-            },
-        },
-        'UFRRJ': {
-            docentes: 10, pos_graduandos: 33, tecnicos: 0, total: 43,
-            infra_acolhimento: {
-                score: 6, total_eixos: 6, status: 'Consolidado (6/6)',
-                unidade_ri: 'Coordenadoria de Relações Internacionais (CORIN)',
-                centro_idiomas_ple: 'CELING & Rede IsF — Português como Língua Adicional',
-                nucleo_acolhimento: 'NAVE (Núcleo de Acolhimento) + NAI + Alojamento e RU',
-                apoio_delegacoes: 'Suporte Logístico a Delegações e Visitantes (CORIN)',
-                imersao_cultural: 'Oficinas Culturais Ruralinas e Entrelaces Linguísticos',
-                material_bilingue: 'Guia para Estudantes Estrangeiros e Kit de Boas-Vindas',
-                eixos: { unidade_ri: true, ple_idiomas: true, centro_acolhimento: true, apoio_delegacoes: true, imersao_cultural: true, guia_bilingue: true },
-            },
-        },
-        'UNISC': {
-            docentes: 6, pos_graduandos: 13, tecnicos: 0, total: 19,
-            infra_acolhimento: {
-                score: 6, total_eixos: 6, status: 'Consolidado (6/6)',
-                unidade_ri: 'Assessoria para Assuntos Internacionais (AI UNISC)',
-                centro_idiomas_ple: 'UNISC Idiomas — PLE e Posto Aplicador CELPE-BRAS',
-                nucleo_acolhimento: 'Centro de Apoio (Plantão Psicológico 24h e Polícia Federal)',
-                apoio_delegacoes: 'Suporte a Delegações, Missões e Eventos no Campus',
-                imersao_cultural: 'Programa Amigo Internacional (Buddy System)',
-                material_bilingue: 'Guia Cultural e Acadêmico Bilíngue + Fact Sheet',
-                eixos: { unidade_ri: true, ple_idiomas: true, centro_acolhimento: true, apoio_delegacoes: true, imersao_cultural: true, guia_bilingue: true },
-            },
-        },
-        'IF Goiano': {
-            docentes: 5, pos_graduandos: 2, tecnicos: 0, total: 7,
-            infra_acolhimento: {
-                score: 5, total_eixos: 6, status: 'Estruturado (5/6)',
-                unidade_ri: 'Coordenação Geral de Relações Internacionais (CGRI)',
-                centro_idiomas_ple: 'CERFOR — Oferta de PLE (Campus Ceres e Rede)',
-                nucleo_acolhimento: 'Comissões nos Campi + Editais de Auxílio Permanência',
-                apoio_delegacoes: 'Recepção de Missões Técnicas (Ecosafe / O\'Higgins)',
-                imersao_cultural: 'Mostras Culturais e Integração nos Campi Agrícolas',
-                material_bilingue: 'Boletim Internacional (Guia Trilíngue em expansão)',
-                eixos: { unidade_ri: true, ple_idiomas: true, centro_acolhimento: true, apoio_delegacoes: true, imersao_cultural: true, guia_bilingue: false },
-            },
-        },
-        'URCA': {
-            docentes: 3, pos_graduandos: 0, tecnicos: 0, total: 3,
-            infra_acolhimento: {
-                score: 5, total_eixos: 6, status: 'Estruturado (5/6)',
-                unidade_ri: 'Assessoria de Mobilidade e Internacionalização (AMI)',
-                centro_idiomas_ple: 'NUCLIN / IsF — Português e Escrita Científica',
-                nucleo_acolhimento: 'Política PROEX/PROAE — Semana de Acolhida',
-                apoio_delegacoes: 'Recepção Científica no Geopark Araripe UNESCO',
-                imersao_cultural: 'Vivências Socioculturais na Região do Cariri',
-                material_bilingue: 'Sinalização Geopark (Guia Acadêmico em elaboração)',
-                eixos: { unidade_ri: true, ple_idiomas: true, centro_acolhimento: true, apoio_delegacoes: true, imersao_cultural: true, guia_bilingue: false },
-            },
-        },
     };
 
     const EIXOS_META = [
@@ -269,9 +201,9 @@
 
     function obterDiagCasaPorIES(sigla) {
         const docDiag = (estado.diagnostico || []).find(d => (d.sigla || d.id) === sigla);
-        const fb = FALLBACK_DIAG_CASA[sigla] || {
+        const fb = {
             docentes: 0, pos_graduandos: 0, tecnicos: 0, total: 0,
-            infra_acolhimento: { score: 5, total_eixos: 6, status: 'Estruturado', eixos: {} },
+            infra_acolhimento: { score: 0, total_eixos: 6, status: 'Não informado', eixos: {} },
         };
         const pi = (docDiag && docDiag.presenca_internacional) || {};
         const inf = (docDiag && docDiag.infra_acolhimento) || fb.infra_acolhimento || {};
@@ -352,8 +284,7 @@
         const valAtual = selIES.value || estado.filtroIES;
         selIES.innerHTML = '<option value="">Todas as IES</option>'
             + IES_ORDEM.map(sigla => {
-                const info = IES_CORES[sigla] || {};
-                return '<option value="' + esc(sigla) + '">' + esc(sigla) + ' — ' + esc(info.Papel || 'Associada') + '</option>';
+                return '<option value="' + esc(sigla) + '">' + esc(sigla) + ' — ' + esc(IES_PAPEL[sigla] || 'Associada') + '</option>';
             }).join('');
         selIES.value = valAtual;
     }
@@ -703,7 +634,7 @@
 
         if (pillResumo) {
             const totalEfetivo = recorte.presencasFiltradas.reduce((acc, p) => acc + (p.qtd_representada || 1), 0);
-            const iesTxt = estado.filtroIES ? estado.filtroIES : '6 IES';
+            const iesTxt = estado.filtroIES ? estado.filtroIES : (IES_ORDEM.length + ' IES');
             pillResumo.textContent = iesTxt
                 + ' · ' + recorte.eventosFiltrados.length + ' Eventos'
                 + ' · ' + fmtInt(totalEfetivo) + ' Estrangeiros'
@@ -885,7 +816,7 @@
                 + '<td class="casa-tb-col-total">'
                   + '<div class="casa-sparkline-cell">'
                     + '<strong class="casa-sparkline-val">' + fmtInt(l.total) + '</strong>'
-                    + '<div class="casa-sparkline-track" title="' + pctRede + '% do total da Rede GAIA">'
+                    + '<div class="casa-sparkline-track" title="' + pctRede + '% do total da Rede">'
                       + '<div class="casa-sparkline-bar" style="width:' + pct + '%;"></div>'
                     + '</div>'
                   + '</div>'
@@ -902,7 +833,7 @@
               + '<td class="casa-tb-col-total">'
                 + '<div class="casa-sparkline-cell">'
                   + '<strong class="casa-sparkline-val">' + fmtInt(somaGeral) + '</strong>'
-                  + '<div class="casa-sparkline-track" title="100% da Rede GAIA">'
+                  + '<div class="casa-sparkline-track" title="100% da Rede">'
                     + '<div class="casa-sparkline-bar casa-sparkline-bar-full" style="width:100%;"></div>'
                   + '</div>'
                 + '</div>'
@@ -937,15 +868,6 @@
         });
     }
 
-    const CAPACIDADE_VAGAS_IES = {
-        'UFG': 1000,
-        'UNIFESP': 200,
-        'UNISC': 150,
-        'UFRRJ': 150,
-        'IF Goiano': 50,
-        'URCA': 50,
-    };
-
     const SERVICOS_ACOLHIMENTO_LISTA = [
         { sigla: 'ALJ', nome: 'Alojamento' },
         { sigla: 'AUX', nome: 'Auxílio Permanência' },
@@ -974,9 +896,9 @@
             const acoesIES = recorte.acolhimentosFiltrados.filter(a => a.ies === sigla);
             const atendidosIES = acoesIES.reduce((s, a) => s + (a.atendidos || 0), 0);
             const vagasInformadas = acoesIES.reduce((s, a) => s + Number(a.vagas || a.vagas_previstas || 0), 0);
-            const vagasIES = vagasInformadas > 0 ? vagasInformadas : (CAPACIDADE_VAGAS_IES[sigla] || Math.max(atendidosIES, 50));
+            const vagasIES = vagasInformadas;
             const corIES = (IES_CORES[sigla] && IES_CORES[sigla].cor) || '#16a34a';
-            const score = inf.score || Object.values(eixos).filter(Boolean).length || 6;
+            const score = Object.values(eixos).filter(Boolean).length;
             const totalEixos = inf.total_eixos || 6;
 
             const linhasEixos = EIXOS_META.map(em => {
@@ -1022,11 +944,18 @@
             + '<span class="casa-acolh-leg-item"><strong>VAM:</strong> Vistos e Migração</span>'
           + '</div>';
 
+        const totIesAc = iesVisiveis.length;
+        const iesComEstrutura = iesVisiveis.filter(sg => {
+            const ex = (obterDiagCasaPorIES(sg).infra || {}).eixos || {};
+            return Boolean(ex.unidade_ri) && Boolean(ex.ple_idiomas);
+        }).length;
+        const pctEstrutura = totIesAc > 0 ? Math.round((iesComEstrutura / totIesAc) * 100) : 0;
+
         host.innerHTML = ''
             + '<div class="casa-acolh-header-kpis">'
-              + '<div class="casa-acolh-kpi casa-acolh-kpi-full">'
+              + '<div class="casa-acolh-kpi' + (pctEstrutura === 100 ? ' casa-acolh-kpi-full' : '') + '">'
                 + '<i class="fi fi-rr-shield-check" aria-hidden="true"></i>'
-                + '<div><strong>100% das IES</strong><span>Com Escritório de RI e Oferta de PLE/Idiomas</span></div>'
+                + '<div><strong>' + pctEstrutura + '% das IES</strong><span>Com Escritório de RI e Oferta de PLE/Idiomas</span></div>'
               + '</div>'
             + '</div>'
             + '<div class="casa-acolh-list">' + linhasHTML + '</div>'
@@ -1191,6 +1120,7 @@
             ? dados.diagnostico : [];
         estado.governanca_ies = Array.isArray(dados && dados.governanca_ies)
             ? dados.governanca_ies : [];
+        sincronizarIesDaRede(estado.diagnostico);
         if (opcoes && typeof opcoes.atualizarBlocos === 'function') {
             estado.atualizarBlocos = opcoes.atualizarBlocos;
         }

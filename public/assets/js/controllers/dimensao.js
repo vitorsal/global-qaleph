@@ -3318,6 +3318,7 @@
         }
         if (DIM && DIM.slug === 'mobilidade') {
             s.add('bolsas');
+            s.add('bolsas_cotas');
             s.add('orcamento');
         }
         if (DIM && DIM.slug === 'setor-nao-academico') {
@@ -3422,6 +3423,7 @@
                 afastamentos: estado.dados.afastamentos || [],
                 bolsas: estado.dados.bolsas || [],
                 orcamento: estado.dados.orcamento || [],
+                bolsas_cotas: estado.dados.bolsas_cotas || [],
                 diagnostico: estado.dados.diagnostico || [],
             }, {
                 atualizarBlocos: (porBloco) => {

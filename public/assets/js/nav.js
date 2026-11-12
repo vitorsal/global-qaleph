@@ -506,9 +506,9 @@
   }
 
   function pintarSino() {
-    if (typeof window.CGT_ABRIR_MODAL_PENDENCIAS === 'function') {
-      return;
-    }
+    const sn = window.CGT_SINO;
+    if (sn && !sn.pronto) return;
+    if (sn && (sn.etapa() === 1 || sn.etapa() === 2)) return;
     const naoLidos = sinoAvisos.filter(a => !a.lida).length;
     const cont = document.getElementById('cgt-sino-contador');
     if (cont) {
@@ -550,11 +550,13 @@
 
     btn.addEventListener('click', async (ev) => {
       ev.stopPropagation();
-      if (typeof window.CGT_ABRIR_MODAL_PENDENCIAS === 'function') {
+      const sn = window.CGT_SINO;
+      if (sn && sn.pronto && (sn.etapa() === 1 || sn.etapa() === 2)) {
         fechar();
-        window.CGT_ABRIR_MODAL_PENDENCIAS();
+        sn.abrir();
         return;
       }
+      if (sn && !sn.pronto) return;
       sinoAberto = !sinoAberto;
       painel.hidden = !sinoAberto;
       btn.setAttribute('aria-expanded', sinoAberto ? 'true' : 'false');
@@ -595,6 +597,10 @@
       if (ev.key === 'Escape' && sinoAberto) { fechar(); btn.focus(); }
     });
 
+    document.addEventListener('cgt-sino-etapa', () => {
+      if (window.CGT_SINO.etapa() === 3) pintarSino();
+    });
+
     carregarAvisos(sessao.uid)
       .then(a => { sinoAvisos = a; pintarSino(); })
       .catch(e => console.warn('[sino] carga inicial falhou', e));
@@ -618,6 +624,15 @@
     identificarRede();
 
     if (window.CGT_I18N) window.CGT_I18N.montarNosSlots();
+
+    window.CGT_SINO = window.CGT_SINO || { pronto: false, etapa: function () { return 0; } };
+    if (!document.querySelector('script[src^="/assets/js/sino-rede.js"]')) {
+      const sc = document.createElement('script');
+      sc.src = '/assets/js/sino-rede.js?v=1';
+      sc.defer = true;
+      sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
+      document.head.appendChild(sc);
+    }
 
     if (window.CGT_GATE && window.CGT_GATE.sessao) wireSino(window.CGT_GATE.sessao);
     else document.addEventListener('cgt-sessao', ev => wireSino(ev.detail), { once: true });
