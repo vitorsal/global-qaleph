@@ -70,8 +70,8 @@ body { background: var(--color-surface); }
 .cm-btn-primario {
     height: 32px;
     padding: 0 14px;
-    background: var(--color-primary);
-    color: #fff;
+    background: var(--color-btn-salvar);
+    color: var(--color-btn-salvar-text);
     border: none;
     border-radius: 8px;
     font-family: inherit;
@@ -646,14 +646,14 @@ html.darkmode .cm-ppg-progresso-track { background: var(--color-surface-alt); }
 
 html.darkmode .cm-btn-primario,
 html.darkmode .cm-btn-acao.primario {
-    background: rgba(78,201,176,0.12);
-    color: #4EC9B0;
-    border: 1px solid rgba(78,201,176,0.30);
+    background: var(--color-btn-salvar);
+    color: var(--color-btn-salvar-text);
+    border: 1px solid var(--color-btn-salvar);
 }
 html.darkmode .cm-btn-primario:hover,
 html.darkmode .cm-btn-acao.primario:hover {
-    background: rgba(78,201,176,0.20);
-    color: #5ED5BC;
+    background: var(--color-btn-salvar-hover);
+    color: var(--color-btn-salvar-text);
     opacity: 1;
 }
 

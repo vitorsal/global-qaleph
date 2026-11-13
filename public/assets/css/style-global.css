@@ -33,6 +33,11 @@
   --color-primary-hover: #1B5E20;
   --color-primary-text:  #ffffff;
 
+  /* Botão de ação primária (Salvar/Cadastrar) — cinza escuro da família da sidebar */
+  --color-btn-salvar:        #5f5f5b;
+  --color-btn-salvar-hover:  #484845;
+  --color-btn-salvar-text:   #ffffff;
+
   /* Acento — dourado institucional UFG */
   --color-accent:        #CCB87A;
   --color-accent-light:  #CCB87A18;
@@ -1376,6 +1381,11 @@ html.darkmode {
   --color-primary-light: rgba(78, 201, 176, 0.12);
   --color-primary-hover: #5ED5BC;
   --color-primary-text:  #ffffff;
+
+  /* Botão de ação primária — cinza médio legível sobre fundo escuro */
+  --color-btn-salvar:        #5c5c5a;
+  --color-btn-salvar-hover:  #707070;
+  --color-btn-salvar-text:   #ffffff;
 
   /* Dourado UFG — mais vivo no escuro */
   --color-accent:        #c9a84c;

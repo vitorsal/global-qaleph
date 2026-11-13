@@ -58,7 +58,7 @@
           if (Array.isArray(docs) && docs.length) {
             return docs.map(d => {
               const nome = d.nome || d.titulo || d.id;
-              return { valor: nome, label: d.numero ? `Tema ${d.numero} — ${nome}` : nome };
+              return { valor: nome, label: d.numero ? `Tema ${d.numero}: ${nome}` : nome };
             });
           }
         } catch (_) {}
@@ -150,6 +150,9 @@
     'expirado': 'Expirado',
     'suspenso': 'Suspenso',
     'em_tramitacao': 'Em Tramitação',
+    'em_analise': 'Em Análise',
+    'em_atualizacao': 'Em Atualização',
+    'aprovado': 'Aprovado',
   };
 
   function formatarLabelOpcao(rotulo, valor) {
@@ -622,6 +625,10 @@
         ids.push(data.id);
       }
       saida[c.nome] = (c.multiplo || ids.length > 1) ? ids : ids[0];
+      if (colecao === 'plano_acao_pei' && c.nome === 'arquivo' && files.length === 1) {
+        const mb = files[0].size / (1024 * 1024);
+        saida.tamanho = (mb >= 1 ? mb.toFixed(1) + ' MB' : Math.max(1, Math.round(files[0].size / 1024)) + ' KB').replace('.', ',');
+      }
     }
     return saida;
   }

@@ -21,11 +21,11 @@ body { background: var(--color-surface); }
     display: inline-flex; align-items: center; gap: 6px;
     height: 34px; padding: 0 16px; border-radius: 8px;
     font-size: 13px; font-weight: 600; font-family: inherit;
-    background: var(--color-primary, #1565C0); color: #fff;
-    border: 1px solid transparent; cursor: pointer;
+    background: var(--color-btn-salvar); color: var(--color-btn-salvar-text);
+    border: 1px solid var(--color-btn-salvar); cursor: pointer;
     transition: filter 0.15s, transform 0.05s;
 }
-.cv-btn-primario:hover { filter: brightness(1.08); }
+.cv-btn-primario:hover { background: var(--color-btn-salvar-hover); border-color: var(--color-btn-salvar-hover); }
 .cv-btn-primario:active { transform: translateY(1px); }
 .cv-btn-primario:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -540,8 +540,8 @@ html.darkmode .cv-pais-suggest-item[aria-selected="true"] { background: var(--co
 html.darkmode .cv-chip-origem-auto { background: rgba(204,167,0,0.10); color: #CCA700; }
 
 /* Botão primário dark mode */
-html.darkmode .cv-btn-primario { background: rgba(78,201,176,0.12); color: #4EC9B0; border-color: rgba(78,201,176,0.30); }
-html.darkmode .cv-btn-primario:hover { background: rgba(78,201,176,0.20); color: #5ED5BC; }
+html.darkmode .cv-btn-primario { background: var(--color-btn-salvar); color: var(--color-btn-salvar-text); border-color: var(--color-btn-salvar); }
+html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover); color: var(--color-btn-salvar-text); border-color: var(--color-btn-salvar-hover); }
 
 /* ============================================================
    Dashboard Gerencial — Cooperação e Visibilidade Internacional

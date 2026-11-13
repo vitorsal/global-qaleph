@@ -1256,9 +1256,9 @@
 
 /* Botão primário — verde institucional */
 .rl-modal-docs-corpo .mb-btn-primario {
-    background: var(--uc-primary, #2E7D32) !important;
-    color: #ffffff !important;
-    border: 1px solid var(--uc-primary-dark, #1b5e20) !important;
+    background: var(--color-btn-salvar) !important;
+    color: var(--color-btn-salvar-text) !important;
+    border: 1px solid var(--color-btn-salvar) !important;
     border-radius: 8px !important;
     padding: 0 18px !important;
     height: 36px !important;
@@ -1271,7 +1271,8 @@
     transition: background .15s, border-color .15s !important;
 }
 .rl-modal-docs-corpo .mb-btn-primario:hover {
-    background: var(--uc-primary-dark, #1b5e20) !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
 }
 
 /* Botão secundário — neutro */

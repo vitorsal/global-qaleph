@@ -51,6 +51,13 @@
             const sigla = String(dd.sigla || item.id || dd.ies || '').trim();
             if (sigla && !lista.includes(sigla)) lista.push(sigla);
         });
+        const d = estado.dadosBrutos || {};
+        (d.governanca_ies || []).forEach(item => {
+            const dd = item.dados || item;
+            const sigla = String(dd.ies || '').trim();
+            const k = sigla.toUpperCase();
+            if (sigla && !lista.some(x => x.toUpperCase() === k)) lista.push(sigla);
+        });
         return lista;
     }
 
@@ -397,7 +404,7 @@
         const NI = '<span class="tb-badge tb-neutro">Não informado</span>';
 
         const rows = listaIES.map(sigla => {
-            const doIes = recorte.todosGovIES.filter(g => g.ies === sigla);
+            const doIes = recorte.todosGovIES.filter(g => String(g.ies).trim().toUpperCase() === sigla.toUpperCase());
             const regAno = (anoRef && doIes.find(g => g.ano === anoRef))
                 || doIes.slice().sort((x, y) => y.ano - x.ano)[0]
                 || null;
@@ -509,6 +516,23 @@
             + '</div>';
     }
 
+    function textoPreenchido(v) {
+        return typeof v === 'string' && v.trim().length > 0;
+    }
+
+    function renderAvisoEstrategia(host, texto, tabIdx, rotuloBtn) {
+        host.innerHTML = ''
+            + '<div class="gov-aviso-estrategia" role="note">'
+              + '<i class="fi fi-rr-info" aria-hidden="true"></i>'
+              + '<p>' + esc(texto) + '</p>'
+              + '<button type="button" class="gov-aviso-estrategia-btn">' + esc(rotuloBtn) + '</button>'
+            + '</div>';
+        const btn = host.querySelector('.gov-aviso-estrategia-btn');
+        if (btn) btn.addEventListener('click', function () {
+            if (typeof window.CGT_GOVERNANCA_ABRIR_CADASTRO === 'function') window.CGT_GOVERNANCA_ABRIR_CADASTRO(tabIdx);
+        });
+    }
+
     function renderPainelRiscos(recorte) {
         const host = document.getElementById('gov-painel-riscos');
         const badge = document.getElementById('gov-badge-riscos');
@@ -526,6 +550,13 @@
 
         if (badge) {
             badge.textContent = total + ' riscos monitorados';
+        }
+
+        if (recorte.todosRiscos.length === 0 && textoPreenchido((recorte.docGovernanca || {}).gestao_riscos_estrategia)) {
+            renderAvisoEstrategia(host,
+                'Você já descreveu sua estratégia de gestão de riscos no Plano de Governança, mas ainda não cadastrou nenhum risco individual — isso é o que conta para o indicador do Anexo III.',
+                3, 'Cadastrar risco');
+            return;
         }
 
         const renderColRisco = (titulo, lista) =>
@@ -582,6 +613,13 @@
         if (badgeIdiomas) {
             const nIdiomas = new Set(acoes.map(a => a.idioma).filter(Boolean)).size;
             badgeIdiomas.textContent = nIdiomas + (nIdiomas === 1 ? ' idioma ativo' : ' idiomas ativos');
+        }
+
+        if (recorte.todasComunic.length === 0 && textoPreenchido((recorte.docGovernanca || {}).estrategias_comunicacao_divulgacao)) {
+            renderAvisoEstrategia(host,
+                'Você já descreveu sua estratégia de comunicação e divulgação no Plano de Governança, mas ainda não cadastrou nenhuma ação de comunicação — isso é o que conta para o indicador do Anexo III.',
+                4, 'Cadastrar ação');
+            return;
         }
 
         const pctCAPES = total > 0 ? Math.round((totalCitaCAPES / total) * 100) : 0;

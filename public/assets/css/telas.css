@@ -578,9 +578,9 @@ html.darkmode .tb-pag-info strong {
     color: var(--color-text, #1a1a1a);
 }
 .dm-btn-cadastrar-topbar {
-    background: var(--color-text, #1a1a1a) !important;
+    background: var(--color-btn-salvar) !important;
     color: #ffffff !important;
-    border: 1px solid var(--color-text, #1a1a1a) !important;
+    border: 1px solid var(--color-btn-salvar) !important;
     border-radius: 6px !important;
     height: 28px !important;
     padding: 0 12px !important;
@@ -593,8 +593,8 @@ html.darkmode .tb-pag-info strong {
     transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 .dm-btn-cadastrar-topbar:hover {
-    background: #374151 !important;
-    border-color: #374151 !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
     color: #ffffff !important;
     box-shadow: none !important;
 }
@@ -837,11 +837,11 @@ body.has-cg-sidebar > main.cf-main {
 }
 .mb-btn:hover { border-color: var(--color-primary, #2E7D32); }
 .mb-btn-primario {
-    background: var(--color-primary, #2E7D32);
-    border-color: var(--color-primary, #2E7D32);
-    color: var(--color-primary-text, #fff);
+    background: var(--color-btn-salvar);
+    border-color: var(--color-btn-salvar);
+    color: var(--color-btn-salvar-text);
 }
-.mb-btn-primario:hover { background: var(--color-primary-hover, #1B5E20); }
+.mb-btn-primario:hover { background: var(--color-btn-salvar-hover); border-color: var(--color-btn-salvar-hover); }
 .mb-btn-secundario {
     background: transparent;
     color: var(--color-text-mid, #6b6b6b);
@@ -869,7 +869,7 @@ body.has-cg-sidebar > main.cf-main {
    a promessa de clique — sem isso o botão barrado é idêntico ao que funciona. */
 .mb-btn:disabled { opacity: .5; cursor: default; }
 .mb-btn:disabled:hover { border-color: var(--color-border, #dcdcdc); }
-.mb-btn-primario:disabled:hover { background: var(--color-primary, #2E7D32); }
+.mb-btn-primario:disabled:hover { background: var(--color-btn-salvar); border-color: var(--color-btn-salvar); }
 
 .mb-status { font-size: 12.5px; color: var(--color-text-mid, #6b6b6b); }
 .mb-status.mb-ok { color: var(--color-positive, #2E7D32); font-weight: var(--font-w-semibold, 600); }
@@ -1382,13 +1382,21 @@ html.darkmode .pl-url-fixo { background: var(--color-surface-alt, #2D2D2D); }
    tinham o mesmo defeito "noutra passada". Esta e' a passada: com o cadastro
    manual, `.mb-btn-primario` passou a ser o botao Salvar de TODAS as telas, e
    deixar so' a plataforma legivel nao faz sentido nenhum. */
-html.darkmode .mb-btn-primario,
+html.darkmode .mb-btn-primario {
+    background: var(--color-btn-salvar);
+    color: var(--color-btn-salvar-text);
+    border-color: var(--color-btn-salvar);
+}
+html.darkmode .mb-btn-primario:hover {
+    background: var(--color-btn-salvar-hover);
+    border-color: var(--color-btn-salvar-hover);
+    color: var(--color-btn-salvar-text);
+}
 html.darkmode .pl-body .tb-btn.pl-btn-primario {
     background: var(--color-primary-light);
     color: var(--color-primary);
     border-color: var(--cgt-ok-borda);
 }
-html.darkmode .mb-btn-primario:hover,
 html.darkmode .pl-body .tb-btn.pl-btn-primario:hover {
     background: var(--color-primary-light);
     border-color: var(--color-primary);
@@ -1464,8 +1472,8 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
     height: 28px !important;
     padding: 0 12px !important;
     border-radius: 6px !important;
-    background: var(--color-text, #1a1a1a) !important;
-    border: 1px solid var(--color-text, #1a1a1a) !important;
+    background: var(--color-btn-salvar) !important;
+    border: 1px solid var(--color-btn-salvar) !important;
     color: #ffffff !important;
     font-size: 11px !important;
     font-weight: 600 !important;
@@ -1482,8 +1490,8 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 
 .tb-btn-cadastrar:hover,
 .tb-btn-cadastro:hover {
-    background: #374151 !important;
-    border-color: #374151 !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
     color: #ffffff !important;
     box-shadow: none !important;
 }
@@ -2701,4 +2709,16 @@ html.darkmode .cf-orc-resumo-tabela td {
 .ioc-empty-box i {
     font-size: 14px;
     color: var(--color-text-secondary, #94a3b8);
+}
+
+/* Botão primário de tabela/membros ("Cadastrar e enviar convite", "Novo membro") */
+.tb-btn.tb-btn-primario {
+    background: var(--color-btn-salvar);
+    border-color: var(--color-btn-salvar);
+    color: #ffffff;
+}
+.tb-btn.tb-btn-primario:hover {
+    background: var(--color-btn-salvar-hover);
+    border-color: var(--color-btn-salvar-hover);
+    color: #ffffff;
 }

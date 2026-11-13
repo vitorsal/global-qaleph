@@ -142,8 +142,8 @@ body { background: var(--color-surface); }
     gap: 6px;
     height: 34px;
     padding: 0 14px;
-    background: var(--color-primary);
-    color: #fff;
+    background: var(--color-btn-salvar);
+    color: var(--color-btn-salvar-text);
     border: none;
     border-radius: var(--radius-sm);
     font-family: var(--font-main);
@@ -668,14 +668,14 @@ dialog.ci-modal::backdrop { background: rgba(0,0,0,0.5); }
 /* Dark mode primary buttons */
 html.darkmode .ci-btn-primario,
 html.darkmode .ci-btn-salva {
-    background: rgba(78,201,176,0.12);
-    color: #4EC9B0;
-    border: 1px solid rgba(78,201,176,0.30);
+    background: var(--color-btn-salvar);
+    color: var(--color-btn-salvar-text);
+    border: 1px solid var(--color-btn-salvar);
 }
 html.darkmode .ci-btn-primario:hover,
 html.darkmode .ci-btn-salva:hover {
-    background: rgba(78,201,176,0.20);
-    color: #5ED5BC;
+    background: var(--color-btn-salvar-hover);
+    color: var(--color-btn-salvar-text);
     opacity: 1;
 }
 
@@ -4546,10 +4546,10 @@ html.darkmode .sna-gestao-stack .sna-tipo-mini-info strong {
 
 .sna-btn-cadastrar:hover,
 #sna-btn-cadastrar-topo:hover {
-    background: #1e293b !important; /* hover:bg-slate-800 */
-    border-color: #1e293b !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18) !important;
     transform: translateY(-1px) !important;
 }
 
@@ -5554,14 +5554,14 @@ dialog.gov-modal-tela-cheia .fc-secao-titulo {
     padding: 8px 22px;
     font-size: 13px;
     font-weight: 600;
-    color: #ffffff;
-    background: #0f172a;
-    border: 1px solid #0f172a;
+    color: var(--color-btn-salvar-text);
+    background: var(--color-btn-salvar);
+    border: 1px solid var(--color-btn-salvar);
     border-radius: 8px;
     cursor: pointer;
     transition: background 0.12s;
 }
-.gov-modal-btn-salvar:hover { background: #1e293b; border-color: #1e293b; }
+.gov-modal-btn-salvar:hover { background: var(--color-btn-salvar-hover); border-color: var(--color-btn-salvar-hover); }
 .gov-modal-btn-salvar .fi { font-size: 13px; }
 
 /* Darkmode */
@@ -5586,8 +5586,8 @@ html.darkmode .gov-modal-btn-cancelar {
     background: #1e293b; color: #94a3b8; border-color: #334155;
 }
 html.darkmode .gov-modal-btn-cancelar:hover { background: #334155; }
-html.darkmode .gov-modal-btn-salvar { background: #334155; border-color: #475569; }
-html.darkmode .gov-modal-btn-salvar:hover { background: #475569; border-color: #64748b; }
+html.darkmode .gov-modal-btn-salvar { background: var(--color-btn-salvar); border-color: var(--color-btn-salvar); }
+html.darkmode .gov-modal-btn-salvar:hover { background: var(--color-btn-salvar-hover); border-color: var(--color-btn-salvar-hover); }
 
 /* ============================================================
    Hub de Estrutura da Rede (configuracoes / cf-)
@@ -6566,14 +6566,14 @@ html.darkmode dialog.mb-modal,
 }
 
 .cf-modal-body .mb-acoes .mb-btn-primario {
-    background: #0f172a !important;
-    border: 1px solid #0f172a !important;
-    color: #ffffff !important;
+    background: var(--color-btn-salvar) !important;
+    border: 1px solid var(--color-btn-salvar) !important;
+    color: var(--color-btn-salvar-text) !important;
 }
 .cf-modal-body .mb-acoes .mb-btn-primario:hover {
-    background: #1e293b !important;
-    border-color: #1e293b !important;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25) !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
 }
 html.darkmode .cf-modal-body .fc-grade input:focus,
 html.darkmode .cf-modal-body .fc-grade select:focus,
@@ -6582,9 +6582,9 @@ html.darkmode .cf-modal-body .fc-grade textarea:focus {
     border-color: #e2e8f0 !important;
 }
 html.darkmode .cf-modal-body .mb-acoes .mb-btn-primario {
-    background: #e2e8f0 !important;
-    border-color: #e2e8f0 !important;
-    color: #0f172a !important;
+    background: var(--color-btn-salvar) !important;
+    border-color: var(--color-btn-salvar) !important;
+    color: var(--color-btn-salvar-text) !important;
 }
 
 html.darkmode dialog.cf-modal {
@@ -7117,9 +7117,9 @@ dialog#sna-modal-producao::backdrop {
 .ioc-modal .mb-acoes .mb-btn-primario,
 .prod-modal:not(.sna-modal) .mb-acoes .mb-btn-primario {
     order: 2 !important;
-    background: var(--color-primary, #1B6B3A) !important;
-    border: 1px solid var(--color-primary, #1B6B3A) !important;
-    color: #ffffff !important;
+    background: var(--color-btn-salvar) !important;
+    border: 1px solid var(--color-btn-salvar) !important;
+    color: var(--color-btn-salvar-text) !important;
     font-weight: 700 !important;
     padding: 8px 20px !important;
     border-radius: 8px !important;
@@ -7131,9 +7131,9 @@ dialog#sna-modal-producao::backdrop {
 .casa-modal .mb-acoes .mb-btn-primario:hover,
 .ioc-modal .mb-acoes .mb-btn-primario:hover,
 .prod-modal:not(.sna-modal) .mb-acoes .mb-btn-primario:hover {
-    background: #15803d !important;
-    border-color: #15803d !important;
-    box-shadow: 0 2px 6px rgba(21, 128, 61, 0.25) !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
 }
 
 .mob-modal .mb-acoes .mb-btn-secundario,
@@ -7177,9 +7177,9 @@ dialog#sna-modal-producao::backdrop {
 #sna-modal-parceria .mb-acoes .mb-btn-primario,
 #sna-modal-producao .mb-acoes .mb-btn-primario {
     order: 2 !important;
-    background: #0f172a !important; /* bg-slate-900 */
-    border: 1px solid #0f172a !important;
-    color: #ffffff !important;
+    background: var(--color-btn-salvar) !important;
+    border: 1px solid var(--color-btn-salvar) !important;
+    color: var(--color-btn-salvar-text) !important;
     font-weight: 700 !important;
     font-size: 13.5px !important;
     padding: 9px 22px !important;
@@ -7191,9 +7191,9 @@ dialog#sna-modal-producao::backdrop {
 .sna-modal .mb-acoes .mb-btn-primario:hover,
 #sna-modal-parceria .mb-acoes .mb-btn-primario:hover,
 #sna-modal-producao .mb-acoes .mb-btn-primario:hover {
-    background: #065f46 !important; /* hover:bg-emerald-800 */
-    border-color: #065f46 !important;
-    box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25) !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
 }
 
 /* Botão Cancelar (borda neutra border-slate-300, bg-white, texto slate-700) */
@@ -7318,16 +7318,16 @@ html.darkmode #sna-modal-producao .mb-acoes .mb-btn-secundario:hover {
 html.darkmode .sna-modal .mb-acoes .mb-btn-primario,
 html.darkmode #sna-modal-parceria .mb-acoes .mb-btn-primario,
 html.darkmode #sna-modal-producao .mb-acoes .mb-btn-primario {
-    background: #047857 !important;
-    border-color: #047857 !important;
-    color: #ffffff !important;
+    background: var(--color-btn-salvar) !important;
+    border-color: var(--color-btn-salvar) !important;
+    color: var(--color-btn-salvar-text) !important;
 }
 
 html.darkmode .sna-modal .mb-acoes .mb-btn-primario:hover,
 html.darkmode #sna-modal-parceria .mb-acoes .mb-btn-primario:hover,
 html.darkmode #sna-modal-producao .mb-acoes .mb-btn-primario:hover {
-    background: #065f46 !important;
-    border-color: #065f46 !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
 }
 
 dialog.prod-modal,
@@ -7813,8 +7813,8 @@ summary.dm-cad-menu-btn {
     font-size: 13px !important;
     font-weight: 500 !important;
     border-radius: 9999px !important;
-    background: #0f172a !important; /* bg-slate-900 */
-    border: 1px solid #0f172a !important;
+    background: var(--color-btn-salvar) !important;
+    border: 1px solid var(--color-btn-salvar) !important;
     color: #ffffff !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -7847,10 +7847,10 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
 .tb-btn-cadastrar:hover,
 .dm-btn-cadastrar-topbar:hover,
 summary.dm-cad-menu-btn:hover {
-    background: #1e293b !important; /* hover:bg-slate-800 */
-    border-color: #1e293b !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18) !important;
     transform: translateY(-1px) !important;
 }
 
@@ -7971,9 +7971,9 @@ html.darkmode .tb-btn-cadastro,
 html.darkmode .tb-btn-cadastrar,
 html.darkmode .dm-btn-cadastrar-topbar,
 html.darkmode summary.dm-cad-menu-btn {
-    background: #1e293b !important;
-    border-color: #334155 !important;
-    color: #f1f5f9 !important;
+    background: var(--color-btn-salvar) !important;
+    border-color: var(--color-btn-salvar) !important;
+    color: #ffffff !important;
 }
 
 html.darkmode .casa-tb-btn-cadastrar:hover,
@@ -7984,8 +7984,8 @@ html.darkmode .tb-btn-cadastro:hover,
 html.darkmode .tb-btn-cadastrar:hover,
 html.darkmode .dm-btn-cadastrar-topbar:hover,
 html.darkmode summary.dm-cad-menu-btn:hover {
-    background: #334155 !important;
-    border-color: #475569 !important;
+    background: var(--color-btn-salvar-hover) !important;
+    border-color: var(--color-btn-salvar-hover) !important;
 }
 
 /* ── Estado Recolhido da Seção de Detalhamento / Tabelas (Internacionalização em Casa e Mobilidade) ── */
@@ -9387,3 +9387,11 @@ html.darkmode .sna-filtros-toggle-btn.sna-toggle-ativo:hover {
     background: #e2e8f0;
     border-color: #e2e8f0;
 }
+
+.gov-aviso-estrategia{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border:1px solid #f5d28a;background:#fff8e6;color:#5c4400;border-radius:10px;font-size:13px;line-height:1.45}
+.gov-aviso-estrategia p{margin:0;flex:1}
+.gov-aviso-estrategia i{margin-top:2px}
+.gov-aviso-estrategia-btn{flex:none;border:0;border-radius:8px;padding:7px 12px;background:var(--color-primary,#1d4ed8);color:#fff;font-weight:600;cursor:pointer}
+.gov-aviso-estrategia-fechar{flex:none;border:0;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:inherit}
+.gov-aviso-estrategia-toast{position:fixed;right:20px;bottom:20px;max-width:440px;z-index:10000;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+html.darkmode .gov-aviso-estrategia{background:#3a2f12;border-color:#7a6224;color:#f3e2b0}

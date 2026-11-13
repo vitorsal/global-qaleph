@@ -64,6 +64,15 @@
   }
 
   const DERIVACOES = {
+    papelDaIes: async (dados) => {
+      const sigla = String((dados && dados.ies) || '').trim().toUpperCase();
+      if (!sigla || !window.CGT || typeof window.CGT.carregar !== 'function') return {};
+      try {
+        const docs = await window.CGT.carregar('diagnostico');
+        const d = (docs || []).find(x => String(x.sigla || x.ies || x.id || '').trim().toUpperCase() === sigla);
+        return d && d.papel ? { papel: d.papel } : {};
+      } catch (_) { return {}; }
+    },
     regiaoDoPais: async (dados) => {
       if (!window.CGT_LISTAS || !window.CGT_LISTAS.regiaoDoPais) return {};
       const reg = await window.CGT_LISTAS.regiaoDoPais(dados.pais);
@@ -1117,12 +1126,12 @@
         + (cadastro
             ? '<div class="tb-cab-acoes">'
               + '<button type="button" class="tb-btn tb-btn-cadastro" data-cadastro'
-              + ' aria-expanded="false" aria-controls="' + idPainel + '">'
+              + (typeof cfg.abrirModal === 'function' ? ' aria-haspopup="dialog">' : ' aria-expanded="false" aria-controls="' + idPainel + '">')
               + '<i class="fi fi-rr-edit" aria-hidden="true"></i>' + rotulo + '</button>'
               + '</div>'
             : '')
         + '</div>'
-        + '<div class="tb-cadastro" id="' + idPainel + '" hidden></div>'
+        + (typeof cfg.abrirModal === 'function' ? '' : '<div class="tb-cadastro" id="' + idPainel + '" hidden></div>')
         + '<div class="tb-texto">' + blocos + '</div>';
 
     if (!cadastro) return;
@@ -1130,6 +1139,10 @@
     host.addEventListener('click', ev => {
         const botao = ev.target.closest('[data-cadastro]');
         if (!botao) return;
+        if (typeof cfg.abrirModal === 'function') {
+            cfg.abrirModal(doc.id ? doc : null, cadastro);
+            return;
+        }
         const abrindo = botao.getAttribute('aria-expanded') !== 'true';
         botao.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
         painel.hidden = !abrindo;

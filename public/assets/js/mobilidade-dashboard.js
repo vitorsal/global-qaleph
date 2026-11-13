@@ -13,6 +13,12 @@
         });
     }
 
+    function canonicaIES(v) {
+        const t = String(v || '').trim();
+        const k = t.toUpperCase();
+        return IES_ORDEM.find(x => x.toUpperCase() === k) || t;
+    }
+
     const IES_CORES = {
         'UFG':       { cor: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0', papel: 'Coordenadora' },
         'UNIFESP':   { cor: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', papel: 'Associada' },
@@ -97,7 +103,7 @@
         const qtd_bolsas_nao_capes = Number(d.qtd_bolsas_nao_capes || (qtd_bolsas - qtd_bolsas_capes));
 
         return Object.assign({}, d, {
-            instituicao_id: d.instituicao_id || d.ies || '',
+            instituicao_id: canonicaIES(d.instituicao_id || d.ies || ''),
             continente_cod: cRaw,
             continente_label: contInfo.label,
             tipo_fluxo: d.tipo_fluxo === 'IN' ? 'IN' : 'OUT',
@@ -535,7 +541,11 @@
         if (!host) return;
 
         const metrica = estado.metricaFluxo;
-        const linhas = IES_ORDEM.map(sigla => {
+        const siglas = IES_ORDEM.slice();
+        recorte.mobFiltradas.forEach(d => {
+            if (d.instituicao_id && !siglas.includes(d.instituicao_id)) siglas.push(d.instituicao_id);
+        });
+        const linhas = siglas.map(sigla => {
             const docsIES = recorte.mobFiltradas.filter(d => d.instituicao_id === sigla);
             const outDocs = docsIES.filter(d => d.tipo_fluxo === 'OUT');
             const inDocs = docsIES.filter(d => d.tipo_fluxo === 'IN');

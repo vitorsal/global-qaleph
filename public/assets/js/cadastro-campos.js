@@ -241,12 +241,6 @@
           "dica": "sigla"
         },
         {
-          "nome": "papel",
-          "label": "Papel",
-          "frente": true,
-          "dica": "papel institucional"
-        },
-        {
           "nome": "status",
           "label": "Status",
           "tipo": "select",
@@ -270,12 +264,6 @@
           "tipo": "arquivo",
           "frente": true,
           "dica": "PDF do PEI"
-        },
-        {
-          "nome": "tamanho",
-          "label": "Tamanho",
-          "frente": true,
-          "dica": "ex.: '2,4 MB'"
         }
       ]
     }
@@ -1303,6 +1291,7 @@
             { "valor": "alemao", "label": "Alemão" },
             { "valor": "italiano", "label": "Italiano" },
             { "valor": "portugues", "label": "Português (PLE)" },
+            { "valor": "libras", "label": "Libras" },
             { "valor": "outro", "label": "Outro idioma" }
           ],
           "frente": true,
@@ -1378,6 +1367,7 @@
             { "valor": "alemao", "label": "Alemão" },
             { "valor": "italiano", "label": "Italiano" },
             { "valor": "portugues", "label": "Português (PLE)" },
+            { "valor": "libras", "label": "Libras" },
             { "valor": "outro", "label": "Outro idioma" }
           ],
           "frente": true,
@@ -3608,6 +3598,14 @@
           "dica": "Descricao da estrategia de gestao de riscos da Rede (como identificar, avaliar e mitigar)."
         },
         {
+          "nome": "estrategias_comunicacao_divulgacao",
+          "label": "Estrategias para comunicacao e divulgacao",
+          "tipo": "area",
+          "largo": true,
+          "frente": true,
+          "dica": "Estrategia geral de comunicacao e divulgacao da Rede (narrativa). As acoes individuais sao cadastradas em Acao de Comunicacao."
+        },
+        {
           "nome": "justificativa_composicao_rede",
           "label": "Justificativa composicao rede",
           "tipo": "area",
@@ -3630,6 +3628,22 @@
           "largo": true,
           "frente": true,
           "dica": "Texto sobre a distribuição equitativa de recursos entre IES e temas."
+        },
+        {
+          "nome": "responsabilidades_comite_gestor",
+          "label": "Responsabilidades comite gestor",
+          "tipo": "area",
+          "largo": true,
+          "frente": true,
+          "dica": "Definicao das responsabilidades do Comite Gestor da Rede."
+        },
+        {
+          "nome": "estrategias",
+          "label": "Estrategias",
+          "tipo": "area",
+          "largo": true,
+          "frente": true,
+          "dica": "Estrategias integradas da Rede."
         }
       ]
     }

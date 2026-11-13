@@ -806,6 +806,7 @@
             { valor: 'alemao', label: 'Alemão' },
             { valor: 'italiano', label: 'Italiano' },
             { valor: 'portugues', label: 'Português (PLE)' },
+            { valor: 'libras', label: 'Libras' },
             { valor: 'outro', label: 'Outro idioma' },
         ];
 
@@ -1681,10 +1682,6 @@
     };
 
     var GOV_MODAL_TABS = {
-        plano_acao_pei: [
-            { label: 'Dados Gerais',          campos: ['ies', 'papel', 'status'] },
-            { label: 'Vigência e Documento',   campos: ['data_envio', 'arquivo'] },
-        ],
         governanca_ies: [
             { label: 'Identificação',          campos: ['ies', 'ano'] },
             { label: 'Infraestrutura',         campos: ['pei_publicado', 'unidade_ri', 'centro_linguistico', 'recursos'] },
@@ -1701,7 +1698,34 @@
         ],
     };
 
+    var GOV_MODAL_SECOES = {
+        plano_acao_pei: [
+            { titulo: '',                  campos: ['ies', 'status'] },
+            { titulo: 'Vigência e Documento', campos: ['data_envio', 'arquivo'] },
+        ],
+    };
+
+    function govModalAplicarSecoes(corpo, navEl, secoes) {
+        navEl.style.display = 'none';
+        var grade = corpo.querySelector('.fc-grade');
+        if (!grade) return;
+        secoes.forEach(function (sec) {
+            var primeiro = null;
+            sec.campos.forEach(function (c) {
+                var lbl = grade.querySelector('label[data-campo="' + c + '"]');
+                if (lbl && !primeiro) primeiro = lbl;
+            });
+            if (!primeiro || !sec.titulo) return;
+            var h = document.createElement('h4');
+            h.className = 'gov-modal-secao';
+            h.textContent = sec.titulo;
+            h.style.cssText = 'grid-column:1/-1;margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--color-border,#e5e7eb);font-size:13px;font-weight:700;';
+            grade.insertBefore(h, primeiro);
+        });
+    }
+
     function govModalAplicarTabs(corpo, navEl, colecao) {
+        if (GOV_MODAL_SECOES[colecao]) { govModalAplicarSecoes(corpo, navEl, GOV_MODAL_SECOES[colecao]); return; }
         var grupos = GOV_MODAL_TABS[colecao];
         if (!grupos || grupos.length <= 1) { navEl.style.display = 'none'; return; }
         navEl.style.display = '';
@@ -1771,11 +1795,7 @@
             idx = DIM.blocos.indexOf(blocoCfg);
         }
 
-        if (blocoCfg && blocoCfg.formato === 'texto') {
-            var blocoEl = document.getElementById('bloco-' + idx);
-            if (blocoEl && blocoEl.scrollIntoView) blocoEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
-            return;
-        }
+        if (blocoCfg && blocoCfg.formato === 'texto' && !doc && blocoCfg.docs && blocoCfg.docs[0]) doc = blocoCfg.docs[0];
 
         var cadastro = cadCfg || (blocoCfg && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco
             && window.CGT_TABELA.cadastroDoBloco(blocoCfg, estado.sessao));
@@ -1844,9 +1864,9 @@
         }
 
         var titEl = modal.querySelector('#gov-modal-titulo');
-        if (titEl) titEl.textContent = doc ? 'Editar registro' : 'Novo registro';
+        if (titEl) titEl.textContent = doc ? 'Editar ' + meta.nome : meta.nome;
         var subtEl = modal.querySelector('#gov-modal-subtit');
-        if (subtEl) subtEl.textContent = meta.nome;
+        if (subtEl) { subtEl.textContent = ''; subtEl.style.display = 'none'; }
         var iconeEl = modal.querySelector('#gov-modal-icone');
         if (iconeEl) iconeEl.className = 'fi ' + meta.icone;
 
@@ -1866,7 +1886,24 @@
                             ? window.CGT_TABELA.DERIVACOES[blocoCfg.derivar] : null,
             aberto:     true,
             ajuda:      blocoCfg && blocoCfg.cadastroAjuda,
-            aoSalvar: function () { modal.close(); iniciar(); },
+            aoSalvar: function () {
+                var lerTxt = function (n) {
+                    var el = corpo.querySelector('[name="' + n + '"]');
+                    return el ? String(el.value || '').trim() : '';
+                };
+                var ehPlano = ((blocoCfg && blocoCfg.colecao) || '') === 'governanca';
+                var txtRiscos = ehPlano ? lerTxt('gestao_riscos_estrategia') : '';
+                var txtComunic = ehPlano ? lerTxt('estrategias_comunicacao_divulgacao') : '';
+                modal.close();
+                Promise.resolve(iniciar()).then(function () {
+                    var d = estado.dados || {};
+                    if (txtRiscos && !(d.riscos || []).length) {
+                        govAvisoEstrategia('Isso registra sua estratégia geral de gestão de riscos. Para que ela conte no indicador do Anexo III, cadastre também os riscos individuais.', 'Cadastrar riscos →', 3);
+                    } else if (txtComunic && !(d.comunicacao || []).length) {
+                        govAvisoEstrategia('Isso registra sua estratégia geral de comunicação e divulgação. Para que ela conte no indicador do Anexo III, cadastre também as ações de comunicação.', 'Cadastrar ações →', 4);
+                    }
+                });
+            },
             aoCancelar: function () { modal.close(); },
             gravar:     blocoCfg && blocoCfg.gravar,
         });
@@ -1879,6 +1916,24 @@
 
         var primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
         if (primeiro) primeiro.focus({ preventScroll: true });
+    }
+
+    function govAvisoEstrategia(texto, rotuloBtn, tabIdx) {
+        var antigo = document.getElementById('gov-aviso-estrategia-toast');
+        if (antigo) antigo.remove();
+        var el = document.createElement('div');
+        el.id = 'gov-aviso-estrategia-toast';
+        el.className = 'gov-aviso-estrategia gov-aviso-estrategia-toast';
+        el.setAttribute('role', 'status');
+        el.innerHTML = '<i class="fi fi-rr-info" aria-hidden="true"></i><p></p>'
+            + '<button type="button" class="gov-aviso-estrategia-btn"></button>'
+            + '<button type="button" class="gov-aviso-estrategia-fechar" aria-label="Fechar aviso">&times;</button>';
+        el.querySelector('p').textContent = texto;
+        var ir = el.querySelector('.gov-aviso-estrategia-btn');
+        ir.textContent = rotuloBtn;
+        ir.addEventListener('click', function () { el.remove(); window.CGT_GOVERNANCA_ABRIR_CADASTRO(tabIdx); });
+        el.querySelector('.gov-aviso-estrategia-fechar').addEventListener('click', function () { el.remove(); });
+        document.body.appendChild(el);
     }
 
     window.CGT_GOVERNANCA_ABRIR_CADASTRO = function (tabIdx) {
@@ -1925,13 +1980,13 @@
         const temasDaRede = (Array.isArray(estado.dados && estado.dados.temas) && estado.dados.temas.length)
             ? estado.dados.temas.slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0)).map(t => ({
                 valor: String(t.numero || t.id),
-                label: 'Tema ' + (t.numero || t.id) + ' — ' + (t.nome || t.titulo || '')
+                label: (t.numero ? 'Tema ' + t.numero + ': ' : '') + (t.nome || t.titulo || t.id)
             }))
             : [
-                { valor: '1', label: 'Tema 1 — Biodiversidade e Sustentabilidade' },
-                { valor: '2', label: 'Tema 2 — Saúde Única' },
-                { valor: '3', label: 'Tema 3 — Equidade, Diversidade e Redução das Desigualdades' },
-                { valor: '4', label: 'Tema 4 — Ciência e Inovação para o Desenvolvimento Sustentável' }
+                { valor: '1', label: 'Tema 1: Biodiversidade e Sustentabilidade' },
+                { valor: '2', label: 'Tema 2: Saúde Única' },
+                { valor: '3', label: 'Tema 3: Equidade, Diversidade e Redução das Desigualdades' },
+                { valor: '4', label: 'Tema 4: Ciência e Inovação para o Desenvolvimento Sustentável' }
             ];
 
         const opcoesTipoProducao = [
@@ -2037,13 +2092,13 @@
             tema_id: doc.tema_id ? String(doc.tema_id) : (doc.tema ? String(doc.tema) : ''),
             tipo: doc.tipo || doc.tipo_producao || 'artigo',
             titulo: doc.titulo || '',
-            ano: doc.ano ? String(doc.ano) : '2026',
+            ano: doc.ano ? String(doc.ano) : '',
             fonte: doc.fonte || doc.veiculo || '',
             issn_isbn: doc.issn_isbn || doc.issn || doc.isbn || '',
             doi: doc.doi || doc.url || '',
             coautores_internacionais: doc.coautores_internacionais || doc.autores_internacionais || doc.coautores || ''
         }) : {
-            ano: '2026',
+            ano: '',
             tipo: 'artigo'
         };
 
@@ -3275,8 +3330,8 @@
                 cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroSetorNaoAcademico(doc, cadCfg, b, i);
             }
-            if (DIM.slug === 'governanca' && b.formato !== 'texto') {
-                cfg.sempreBusca = true;
+            if (DIM.slug === 'governanca') {
+                if (b.formato !== 'texto') cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroGovernanca(doc, cadCfg, b, i);
             }
             if (b.formato === 'texto') window.CGT_TABELA.renderTexto(div, cfg);
@@ -3339,7 +3394,10 @@
 
     function diagnosticoDaRede() {
         const diag = estado.dados.diagnostico || [];
-        return (estado.dados.instituicoes || []).map(inst => {
+        const insts = (estado.dados.instituicoes || []).length
+            ? estado.dados.instituicoes
+            : diag.map(d => ({ sigla: d.sigla || d.id, id: d.id, nome: d.nome || d.nome_completo || '', papel: d.papel || '' }));
+        return insts.map(inst => {
             const sigla = String(inst.sigla || inst.id || '').trim();
             const doc = diag.find(d => String((d && (d.sigla || d.id)) || '').trim() === sigla);
             return doc || { id: sigla, sigla: sigla, nome: inst.nome || '', papel: inst.papel || '' };
