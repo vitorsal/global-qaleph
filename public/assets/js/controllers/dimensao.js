@@ -1700,8 +1700,15 @@
 
     var GOV_MODAL_SECOES = {
         plano_acao_pei: [
-            { titulo: '',                  campos: ['ies', 'status'] },
-            { titulo: 'Vigência e Documento', campos: ['data_envio', 'arquivo'] },
+            { campos: ['ies', 'status', 'ato_normativo'] },
+            { campos: ['data_envio', 'ano_inicio', 'ano_fim', 'arquivo', 'link_publico'] },
+            {
+                titulo: 'Eixos Contemplados no Plano',
+                icone: 'fi-rr-crosshairs',
+                obrigatorio: true,
+                dica: 'Selecione as prioridades e eixos estratégicos contemplados no plano submetido à CAPES.',
+                campos: ['eixos', 'metas_resumo']
+            },
         ],
     };
 
@@ -1715,11 +1722,28 @@
                 var lbl = grade.querySelector('label[data-campo="' + c + '"]');
                 if (lbl && !primeiro) primeiro = lbl;
             });
-            if (!primeiro || !sec.titulo) return;
+            if (!primeiro) return;
+
+            if (sec.divisor) {
+                var hr = document.createElement('hr');
+                hr.className = 'gov-modal-divisor';
+                grade.insertBefore(hr, primeiro);
+                return;
+            }
+
+            if (!sec.titulo) return;
+
             var h = document.createElement('h4');
             h.className = 'gov-modal-secao';
-            h.textContent = sec.titulo;
-            h.style.cssText = 'grid-column:1/-1;margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--color-border,#e5e7eb);font-size:13px;font-weight:700;';
+            var iconeHtml = sec.icone ? '<i class="' + sec.icone + '" aria-hidden="true"></i> ' : '';
+            var reqHtml = sec.obrigatorio ? '<span class="mb-req" style="color:#dc2626;font-weight:700;margin-left:2px;">*</span>' : '';
+            var dicaHtml = sec.dica
+                ? ' <span class="fc-campo-ajuda" tabindex="0" role="button" aria-label="' + sec.dica + '">'
+                    + '<i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
+                    + '<span class="fc-tooltip" role="tooltip"><span class="fc-tooltip-item">' + sec.dica + '</span></span>'
+                  + '</span>'
+                : '';
+            h.innerHTML = iconeHtml + '<span>' + sec.titulo + '</span>' + reqHtml + dicaHtml;
             grade.insertBefore(h, primeiro);
         });
     }
@@ -1776,6 +1800,243 @@
             });
             navEl.appendChild(btn);
         });
+    }
+
+    function govModalLigarValidacaoPei(corpo, modal, doc) {
+        var form = corpo.querySelector('form');
+        var btnSalvar = modal.querySelector('#gov-modal-btn-salvar');
+        if (!form || !btnSalvar) return;
+
+        var grade = form.querySelector('.fc-grade');
+        var navEl = modal.querySelector('#gov-modal-tabs-nav');
+        var btnCancelar = modal.querySelector('#gov-modal-btn-cancelar');
+        var salvarHtmlOrig = btnSalvar.getAttribute('data-html-orig');
+        if (!salvarHtmlOrig) { salvarHtmlOrig = btnSalvar.innerHTML; btnSalvar.setAttribute('data-html-orig', salvarHtmlOrig); }
+        var passo = 1, estado1 = false, estado2 = false;
+        if (!grade || !navEl || !btnCancelar) return;
+
+        // 1. Container para o badge de leitura do papel da IES
+        var lblIes = form.querySelector('label[data-campo="ies"]');
+        var containerPapel = document.createElement('div');
+        containerPapel.id = 'fc-ies-papel-container';
+        containerPapel.className = 'fc-ies-papel-wrap';
+        containerPapel.style.display = 'none';
+        containerPapel.innerHTML = ''
+            + '<span class="tb-badge tb-info" id="fc-ies-papel-badge">'
+            + '  <i class="fi fi-rr-shield-check" aria-hidden="true"></i>'
+            + '  <span id="fc-ies-papel-texto"></span>'
+            + '</span>'
+            + '<span class="fc-ies-papel-dica">Papel institucional previamente cadastrado na Rede</span>';
+        if (lblIes && lblIes.nextSibling) {
+            lblIes.parentNode.insertBefore(containerPapel, lblIes.nextSibling);
+        } else if (grade) {
+            grade.appendChild(containerPapel);
+        }
+
+        // 2. Container para o erro inline de vigência
+        var lblAnoFim = form.querySelector('label[data-campo="ano_fim"]');
+        var erroVig = document.createElement('div');
+        erroVig.id = 'fc-erro-vigencia';
+        erroVig.className = 'fc-erro-inline';
+        erroVig.style.display = 'none';
+        erroVig.setAttribute('role', 'alert');
+        erroVig.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i> O Ano de Término da Vigência deve ser maior ou igual ao Ano de Início.';
+        if (lblAnoFim && lblAnoFim.nextSibling) {
+            lblAnoFim.parentNode.insertBefore(erroVig, lblAnoFim.nextSibling);
+        } else if (grade) {
+            grade.appendChild(erroVig);
+        }
+
+        function atualizarPapel(sigla) {
+            var s = String(sigla || '').trim().toUpperCase();
+            var txtEl = containerPapel.querySelector('#fc-ies-papel-texto');
+            var badgeEl = containerPapel.querySelector('#fc-ies-papel-badge');
+            if (!s || !txtEl || !badgeEl) {
+                containerPapel.style.display = 'none';
+                return;
+            }
+            if (doc && String(doc.ies || '').toUpperCase() === s && doc.papel) {
+                renderizarPapel(doc.papel);
+                return;
+            }
+            if (window.CGT_TABELA && window.CGT_TABELA.DERIVACOES && window.CGT_TABELA.DERIVACOES.papelDaIes) {
+                window.CGT_TABELA.DERIVACOES.papelDaIes({ ies: s }).then(function (res) {
+                    if (res && res.papel) renderizarPapel(res.papel);
+                    else containerPapel.style.display = 'none';
+                }).catch(function () { containerPapel.style.display = 'none'; });
+            }
+
+            function renderizarPapel(papel) {
+                var ehCoord = String(papel).toLowerCase().indexOf('coord') >= 0;
+                txtEl.textContent = ehCoord ? 'IES Coordenadora da Rede' : 'IES Associada à Rede';
+                badgeEl.className = 'tb-badge ' + (ehCoord ? 'tb-ok' : 'tb-neutro');
+                containerPapel.style.display = 'flex';
+            }
+        }
+
+        function reavaliarTudo() {
+            var iesVal = String(form.elements['ies'] ? form.elements['ies'].value : '').trim();
+            var statusVal = String(form.elements['status'] ? form.elements['status'].value : '').trim();
+            var ehAprovado = statusVal.indexOf('aprovado') === 0;
+
+            // Condicional de obrigatoriedade do Ato Normativo e Arquivo
+            var lblAto = form.querySelector('label[data-campo="ato_normativo"]');
+            var inpAto = form.elements['ato_normativo'];
+            if (lblAto) lblAto.classList.toggle('gov-oculto', !ehAprovado);
+            if (lblAto && inpAto) {
+                var rotAto = lblAto.querySelector('.fc-rot');
+                var reqAto = rotAto ? rotAto.querySelector('.mb-req') : null;
+                if (ehAprovado) {
+                    inpAto.required = true;
+                    if (!reqAto && rotAto) rotAto.insertAdjacentHTML('beforeend', '<span class="mb-req">*</span>');
+                } else {
+                    inpAto.required = false;
+                    if (reqAto) reqAto.remove();
+                }
+            }
+
+            var lblArq = form.querySelector('label[data-campo="arquivo"]');
+            var inpArq = form.querySelector('input[name="arquivo"]');
+            if (lblArq) {
+                var rotArq = lblArq.querySelector('.fc-rot');
+                var reqArq = rotArq ? rotArq.querySelector('.mb-req') : null;
+                if (ehAprovado) {
+                    if (!reqArq && rotArq) rotArq.insertAdjacentHTML('beforeend', '<span class="mb-req">*</span>');
+                } else {
+                    if (reqArq) reqArq.remove();
+                }
+            }
+
+            // Validação da Vigência
+            var selAnoIni = form.elements['ano_inicio'];
+            var selAnoFim = form.elements['ano_fim'];
+            var anoIni = Number(selAnoIni ? selAnoIni.value : 0);
+            var anoFim = Number(selAnoFim ? selAnoFim.value : 0);
+            var vigenciaValida = true;
+
+            if (anoIni > 0 && anoFim > 0 && anoFim < anoIni) {
+                vigenciaValida = false;
+                erroVig.style.display = 'flex';
+                if (selAnoFim) selAnoFim.setAttribute('aria-invalid', 'true');
+            } else {
+                erroVig.style.display = 'none';
+                if (selAnoFim) selAnoFim.removeAttribute('aria-invalid');
+            }
+
+            // Data de publicação (DD/MM/AAAA)
+            var dtVal = String(form.elements['data_envio'] ? form.elements['data_envio'].value : '').trim();
+            var dataValida = dtVal.length === 10;
+
+            // Ato normativo
+            var atoVal = String(inpAto ? inpAto.value : '').trim();
+            var atoValido = !ehAprovado || atoVal.length > 0;
+
+            // Arquivo
+            var temArquivo = (inpArq && inpArq.files && inpArq.files.length > 0) || !!(doc && doc.arquivo);
+            var arquivoValido = !ehAprovado || temArquivo;
+
+            // Eixos (pelo menos 1 selecionado)
+            var chksEixos = form.querySelectorAll('.fc-check[data-campo="eixos"] input[type="checkbox"]:checked');
+            var eixosValidos = chksEixos.length > 0;
+
+            var valido1 = iesVal !== '' &&
+                          statusVal !== '' &&
+                          dataValida &&
+                          anoIni > 0 &&
+                          anoFim > 0 &&
+                          vigenciaValida &&
+                          atoValido &&
+                          arquivoValido;
+            var valido2 = eixosValidos;
+            estado1 = valido1;
+            estado2 = valido2;
+            atualizarBotoes();
+        }
+
+        function atualizarBotoes() {
+            var ok = passo === 1 ? estado1 : (estado1 && estado2);
+            btnSalvar.disabled = !ok;
+            if (ok) {
+                btnSalvar.removeAttribute('title');
+            } else {
+                btnSalvar.setAttribute('title', passo === 1
+                    ? 'Preencha os campos obrigatórios (*) desta etapa para avançar.'
+                    : 'Selecione pelo menos um eixo para salvar.');
+            }
+            if (navEl) {
+                var b2 = navEl.querySelector('[data-gov-passo="2"]');
+                if (b2) {
+                    b2.setAttribute('aria-disabled', estado1 ? 'false' : 'true');
+                    b2.title = estado1 ? '' : 'Preencha os campos obrigatórios da Etapa 1 para avançar.';
+                }
+            }
+        }
+
+        function irParaPasso(n) {
+            if (n === 2 && !estado1) return;
+            passo = n;
+            grade.setAttribute('data-gov-active-tab', String(n - 1));
+            navEl.querySelectorAll('.gov-modal-tab-btn').forEach(function (b) {
+                var ativo = b.getAttribute('data-gov-passo') === String(n);
+                b.classList.toggle('active', ativo);
+                b.setAttribute('aria-selected', ativo ? 'true' : 'false');
+            });
+            grade.querySelectorAll('h4.gov-modal-secao, .fc-ies-papel-wrap, .fc-erro-inline').forEach(function (el) {
+                var ehPasso2 = el.classList.contains('gov-modal-secao');
+                el.classList.toggle('gov-oculto', ehPasso2 ? n !== 2 : n !== 1);
+            });
+            if (n === 1) {
+                btnSalvar.innerHTML = 'Próximo <span aria-hidden="true">→</span>';
+                btnCancelar.innerHTML = 'Cancelar';
+            } else {
+                btnSalvar.innerHTML = salvarHtmlOrig;
+                btnCancelar.innerHTML = '<span aria-hidden="true">←</span> Voltar';
+            }
+            var sc = corpo; if (sc) sc.scrollTop = 0;
+            atualizarBotoes();
+            var primeiroEl = grade.querySelector('label[data-gov-tab="' + (n - 1) + '"]:not(.gov-oculto) input:not([type="hidden"]), label[data-gov-tab="' + (n - 1) + '"]:not(.gov-oculto) select');
+            if (primeiroEl && n === 2) { var chk = grade.querySelector('.fc-check-item input'); if (chk) chk.focus({ preventScroll: true }); }
+        }
+
+        // Stepper de 2 etapas
+        var PASSO1 = ['ies', 'status', 'ato_normativo', 'data_envio', 'ano_inicio', 'ano_fim', 'arquivo', 'link_publico'];
+        var PASSO2 = ['eixos', 'metas_resumo'];
+        PASSO1.forEach(function (c) { var l = grade.querySelector('label[data-campo="' + c + '"]'); if (l) l.setAttribute('data-gov-tab', '0'); });
+        PASSO2.forEach(function (c) { var l = grade.querySelector('label[data-campo="' + c + '"]'); if (l) l.setAttribute('data-gov-tab', '1'); });
+        navEl.innerHTML = '';
+        [['1', '1. Dados Institucionais e Documentação'], ['2', '2. Eixos Estratégicos e Metas']].forEach(function (par) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gov-modal-tab-btn' + (par[0] === '1' ? ' active' : '');
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('aria-selected', par[0] === '1' ? 'true' : 'false');
+            btn.setAttribute('data-gov-passo', par[0]);
+            btn.textContent = par[1];
+            btn.addEventListener('click', function () { irParaPasso(Number(par[0])); });
+            navEl.appendChild(btn);
+        });
+        navEl.style.display = '';
+        modal._peiNext = function () { if (passo === 1) irParaPasso(2); };
+        modal._peiBack = function () { irParaPasso(1); };
+        modal._peiPasso = function () { return passo; };
+        irParaPasso(1);
+
+        var selIes = form.elements['ies'];
+        if (selIes) {
+            selIes.addEventListener('change', function () {
+                atualizarPapel(selIes.value);
+                reavaliarTudo();
+            });
+            setTimeout(function () { atualizarPapel(selIes.value); }, 120);
+        }
+
+        form.addEventListener('input', reavaliarTudo);
+        form.addEventListener('change', reavaliarTudo);
+        form.addEventListener('click', function (ev) {
+            if (ev.target && ev.target.type === 'checkbox') setTimeout(reavaliarTudo, 0);
+        });
+
+        setTimeout(reavaliarTudo, 180);
     }
 
     function abrirModalCadastroGovernanca(doc, cadCfg, blocoCfg, tabIdx) {
@@ -1852,12 +2113,20 @@
                 if (c) c.innerHTML = '';
                 var n = modal.querySelector('#gov-modal-tabs-nav');
                 if (n) { n.innerHTML = ''; n.style.display = 'none'; }
+                modal.removeAttribute('data-colecao');
+                modal.classList.remove('gov-modal--pei');
+                modal._peiNext = modal._peiBack = modal._peiPasso = null;
+                var bs = modal.querySelector('#gov-modal-btn-salvar'), bc = modal.querySelector('#gov-modal-btn-cancelar');
+                if (bs && bs.getAttribute('data-html-orig')) { bs.innerHTML = bs.getAttribute('data-html-orig'); bs.disabled = false; bs.removeAttribute('title'); }
+                if (bc) bc.innerHTML = 'Cancelar';
             });
             modal.querySelector('#gov-modal-btn-salvar').addEventListener('click', function () {
+                if (modal.classList.contains('gov-modal--pei') && modal._peiPasso && modal._peiPasso() === 1) { modal._peiNext(); return; }
                 var btn = modal.querySelector('#gov-modal-corpo .mb-btn-primario[type="submit"]');
                 if (btn) btn.click();
             });
             modal.querySelector('#gov-modal-btn-cancelar').addEventListener('click', function () {
+                if (modal.classList.contains('gov-modal--pei') && modal._peiPasso && modal._peiPasso() === 2) { modal._peiBack(); return; }
                 var btn = modal.querySelector('#gov-modal-corpo [data-fc-cancelar]');
                 if (btn) btn.click(); else modal.close();
             });
@@ -1869,6 +2138,10 @@
         if (subtEl) { subtEl.textContent = ''; subtEl.style.display = 'none'; }
         var iconeEl = modal.querySelector('#gov-modal-icone');
         if (iconeEl) iconeEl.className = 'fi ' + meta.icone;
+
+        var colecao = (blocoCfg && blocoCfg.colecao) || '';
+        modal.setAttribute('data-colecao', colecao);
+        modal.classList.toggle('gov-modal--pei', colecao === 'plano_acao_pei');
 
         var corpo = modal.querySelector('#gov-modal-corpo');
         corpo.innerHTML = '';
@@ -1911,6 +2184,10 @@
         var colecao = (blocoCfg && blocoCfg.colecao) || '';
         var navEl   = modal.querySelector('#gov-modal-tabs-nav');
         govModalAplicarTabs(corpo, navEl, colecao);
+
+        if (colecao === 'plano_acao_pei') {
+            govModalLigarValidacaoPei(corpo, modal, doc);
+        }
 
         modal.showModal();
 

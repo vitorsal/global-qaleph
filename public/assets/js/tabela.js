@@ -320,10 +320,22 @@
                 ? '<span class="tb-badge tb-ok">sim</span>'
                 : '<span class="tb-badge tb-neutro">não</span>') + '</td>';
         }
-        case 'badge':
+        case 'badge': {
             if (v === null || v === undefined || v === '') return '<td' + attrCampo + '>—</td>';
-            return '<td' + attrCampo + ' class="tb-badge-cell"><span class="tb-badge tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
-                 + esc(rotulo(v)) + '</span></td>';
+            const MAPA_STATUS_GERAL = {
+                aprovado_consuni: 'Aprovado (CONSUNI)',
+                aprovado_proreitoria: 'Aprovado (Pró-Reitoria)',
+                em_tramitacao: 'Em Tramitação',
+                em_elaboracao: 'Em Elaboração',
+                aprovado: 'Aprovado',
+                em_analise: 'Em Análise',
+                em_atualizacao: 'Em Atualização',
+            };
+            const rotBadge = MAPA_STATUS_GERAL[v] || rotulo(v);
+            const classeBadge = String(v).startsWith('aprovado') ? 'tb-ok tb-aprovado' : (String(v).startsWith('em_') ? 'tb-alerta' : '');
+            return '<td' + attrCampo + ' class="tb-badge-cell"><span class="tb-badge ' + classeBadge + ' tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
+                 + esc(rotBadge) + '</span></td>';
+        }
         case 'link': {
             if (!v || (Array.isArray(v) && !v.length)) return '<td' + attrCampo + '>—</td>';
             if (Array.isArray(v)) {

@@ -424,11 +424,18 @@
           + '</select>';
         break;
       }
-      case 'area':
-        controle = '<textarea name="' + c.nome + '" rows="3"'
+      case 'area': {
+        const mlAttr = c.maxlength ? ' maxlength="' + c.maxlength + '"' : '';
+        const contadorHtml = c.maxlength
+          ? '<div class="fc-contador-caracteres" id="fc-count-' + c.nome + '"><span class="fc-count-atual">0</span> / ' + c.maxlength + ' caracteres</div>'
+          : '';
+        controle = '<textarea name="' + c.nome + '" rows="' + (c.rows || 3) + '"'
           + (c.obrigatorio ? ' required' : '')
-          + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '></textarea>';
+          + mlAttr
+          + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '></textarea>'
+          + contadorHtml;
         break;
+      }
       case 'select': {
         const ph = c.placeholder || (c.nome === 'status' ? 'Selecione o status...' : (c.nome === 'modalidade' ? 'Selecione a modalidade...' : 'Selecione...'));
         controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
@@ -521,14 +528,29 @@
           + ' placeholder="' + esc(c.placeholder || 'https://…') + '">';
         break;
 
-      case 'arquivo':
-        controle = '<input type="file" name="' + c.nome + '" class="fc-arquivo"'
-          + ' accept="' + esc(c.accept || 'application/pdf') + '"'
+      case 'arquivo': {
+        const accept = esc(c.accept || 'application/pdf');
+        const dica = esc(c.dicaArquivo || 'PDF, até 10 MB.');
+        const idInput = 'fc-arq-' + c.nome + '-' + Math.random().toString(36).slice(2, 7);
+        controle = '<div class="fc-arquivo-wrap">'
+          + '  <input type="file" id="' + idInput + '" name="' + c.nome + '" class="fc-arquivo fc-arquivo-nativo"'
+          + '    accept="' + accept + '"'
           + (c.multiplo ? ' multiple' : '')
-          + (c.obrigatorio ? ' required' : '') + '>'
-          + '<small class="fc-dica-campo">'
-          + esc(c.dicaArquivo || 'PDF, até 10 MB.') + '</small>';
+          + (c.obrigatorio ? ' required' : '') + ' tabindex="-1" aria-hidden="true">'
+          + '  <div class="fc-arquivo-box" onclick="document.getElementById(\'' + idInput + '\').click()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();document.getElementById(\'' + idInput + '\').click();}" aria-label="Escolher arquivo PDF">'
+          + '    <button type="button" class="fc-arquivo-btn" tabindex="-1">'
+          + '      <i class="fi fi-rr-upload" aria-hidden="true"></i> Escolher arquivo'
+          + '    </button>'
+          + '    <span class="fc-arquivo-nome" id="' + idInput + '-nome">Nenhum arquivo selecionado</span>'
+          + (c.dicaInline ? '    <small class="fc-dica-campo fc-dica-inline">' + dica + '</small>' : '')
+          + '    <button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="Remover arquivo" aria-label="Remover arquivo" onclick="event.stopPropagation();">'
+          + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
+          + '    </button>'
+          + '  </div>'
+          + (c.dicaInline ? '' : '  <small class="fc-dica-campo">' + dica + '</small>')
+          + '</div>';
         break;
+      }
       default:
 
         controle = '<input type="text" name="' + c.nome + '"'
@@ -986,10 +1008,36 @@
             });
           continue;
         }
+        if (c.tipo === 'checklist') {
+          const marcados = new Set((Array.isArray(v) ? v : [v]).map(String));
+          form.querySelectorAll('.fc-check[data-campo="' + c.nome + '"] input[type="checkbox"]')
+            .forEach(chk => {
+              chk.checked = marcados.has(chk.value);
+            });
+          continue;
+        }
         const el = form.elements[c.nome];
         if (!el) continue;
         if (c.tipo === 'arquivo') {
           el.required = false;
+          if (v) {
+            const inpCustom = form.querySelector('.fc-arquivo-nativo[name="' + c.nome + '"]');
+            if (inpCustom) {
+              const nomeEl = document.getElementById(inpCustom.id + '-nome');
+              if (nomeEl) {
+                nomeEl.innerHTML = '<span class="fc-arquivo-existente"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Arquivo cadastrado (' + esc(cfg.valores.tamanho || 'PDF anexado') + ')</span>';
+                nomeEl.classList.add('fc-arquivo-selecionado');
+              }
+            }
+          }
+          continue;
+        }
+        if (c.tipo === 'area') {
+          el.value = Array.isArray(v) ? v.join('\n') : String(v);
+          if (c.maxlength) {
+            const countBox = form.querySelector('#fc-count-' + c.nome + ' .fc-count-atual');
+            if (countBox) countBox.textContent = String(el.value.length);
+          }
           continue;
         }
         if (c.tipo === 'booleano') {
@@ -1023,6 +1071,10 @@
 
     form.addEventListener('input', (ev) => {
       const el = ev.target;
+      if (el && el.tagName === 'TEXTAREA') {
+        const countBox = form.querySelector('#fc-count-' + el.name + ' .fc-count-atual');
+        if (countBox) countBox.textContent = String(el.value.length);
+      }
       if (!el || !el.classList || !el.classList.contains('fc-moeda-campo')) return;
       const val = el.value;
       if (!val) { el.value = ''; return; }
@@ -1047,6 +1099,30 @@
         el.dispatchEvent(new Event('input', { bubbles: true }));
       }
     }, true);
+
+    form.addEventListener('change', (ev) => {
+      const inp = ev.target;
+      if (inp && inp.classList && inp.classList.contains('fc-arquivo-nativo')) {
+        const nomeEl = document.getElementById(inp.id + '-nome');
+        const limparEl = document.getElementById(inp.id + '-limpar');
+        if (inp.files && inp.files.length) {
+          const f = inp.files[0];
+          const mb = (f.size / (1024 * 1024)).toFixed(1);
+          const tamTxt = f.size >= 1048576 ? mb + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+          if (nomeEl) {
+            nomeEl.textContent = f.name + ' (' + tamTxt + ')';
+            nomeEl.classList.add('fc-arquivo-selecionado');
+          }
+          if (limparEl) limparEl.style.display = 'inline-flex';
+        } else {
+          if (nomeEl) {
+            nomeEl.textContent = 'Nenhum arquivo selecionado';
+            nomeEl.classList.remove('fc-arquivo-selecionado');
+          }
+          if (limparEl) limparEl.style.display = 'none';
+        }
+      }
+    });
 
     form.addEventListener('blur', (ev) => {
       const el = ev.target;
@@ -1141,9 +1217,24 @@
       }
 
       const chip = ev.target.closest('.fc-chip');
-      if (!chip) return;
-      const marcado = chip.getAttribute('aria-pressed') === 'true';
-      chip.setAttribute('aria-pressed', marcado ? 'false' : 'true');
+      if (chip) {
+        const marcado = chip.getAttribute('aria-pressed') === 'true';
+        chip.setAttribute('aria-pressed', marcado ? 'false' : 'true');
+        return;
+      }
+
+      const btnLimparArq = ev.target.closest('.fc-arquivo-limpar');
+      if (btnLimparArq) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const id = btnLimparArq.id.replace('-limpar', '');
+        const inp = document.getElementById(id);
+        if (inp) {
+          inp.value = '';
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+      }
     });
 
     function ligarObrigatorioApos() {
@@ -1355,14 +1446,16 @@
       }
 
       const faltando = (cfg.campos || []).find(c =>
-        (c.tipo === 'pares' || c.tipo === 'linhas')
+        (c.tipo === 'pares' || c.tipo === 'linhas' || c.tipo === 'checklist')
         && c.obrigatorio && !(dados[c.nome] || []).length);
       if (faltando) {
         status.textContent = 'Preencha ' + faltando.label + '.';
         status.className = 'mb-status mb-erro';
         const alvo = faltando.tipo === 'pares'
           ? form.querySelector('.fc-pares[data-campo="' + faltando.nome + '"] .fc-par-a')
-          : form.querySelector('.fc-linhas[data-campo="' + faltando.nome + '"] .fc-linha-c');
+          : (faltando.tipo === 'checklist'
+            ? form.querySelector('.fc-check[data-campo="' + faltando.nome + '"] input[type="checkbox"]')
+            : form.querySelector('.fc-linhas[data-campo="' + faltando.nome + '"] .fc-linha-c'));
         if (alvo) alvo.focus();
         return;
       }

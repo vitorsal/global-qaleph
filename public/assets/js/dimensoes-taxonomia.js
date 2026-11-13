@@ -76,13 +76,90 @@
           cadastro: {
             titulo: 'plano estratégico de internacionalização (PEI)',
             derivar: 'papelDaIes',
-            campos: ['ies', 'status', 'data_envio', 'arquivo'],
-            obrigatorios: ['ies', 'status'],
+            campos: [
+              'ies', 'status', 'ato_normativo',
+              'data_envio', 'ano_inicio', 'ano_fim', 'arquivo', 'link_publico',
+              'eixos', 'metas_resumo'
+            ],
+            obrigatorios: ['ies', 'status', 'data_envio', 'ano_inicio', 'ano_fim', 'eixos'],
             ajustes: {
-              ies: { tipo: 'select', label: 'IES da Rede', opcoes: [], span: 2 },
-              status: { tipo: 'select', label: 'Status de Aprovação', opcoes: [{ valor: 'aprovado', label: 'Aprovado' }, { valor: 'em_analise', label: 'Em Análise' }, { valor: 'em_atualizacao', label: 'Em Atualização' }], span: 2 },
-              data_envio: { tipo: 'data', label: 'Data de Aprovação / Envio', span: 3 },
-              arquivo: { tipo: 'arquivo', label: 'Arquivo do PEI (PDF)', span: 3 },
+              ies: {
+                tipo: 'select',
+                label: 'IES da Rede',
+                opcoes: [],
+                span: 3,
+              },
+              status: {
+                tipo: 'select',
+                label: 'Status de Aprovação',
+                opcoes: [
+                  { valor: 'aprovado_consuni', label: 'Aprovado pelo Conselho Superior (CONSUNI / CONSEP)' },
+                  { valor: 'aprovado_proreitoria', label: 'Aprovado pela Pró-Reitoria (PROPPG / PROINTER)' },
+                  { valor: 'em_tramitacao', label: 'Em Tramitação nos Órgãos Colegiados' },
+                  { valor: 'em_elaboracao', label: 'Em Elaboração / Minuta' },
+                ],
+                span: 3,
+                dica: 'Estágio formal de tramitação e homologação institucional do plano conforme exigência CAPES.'
+              },
+              ato_normativo: {
+                tipo: 'texto',
+                label: 'Ato Normativo / Resolução de Aprovação',
+                placeholder: 'Ex: Resolução CONSUNI nº 14/2025 ou Portaria Reitoria nº 203',
+                span: 6,
+                dica: 'Número e ano da resolução, portaria ou ato normativo que formalizou a aprovação (obrigatório para status Aprovado).'
+              },
+              data_envio: {
+                tipo: 'data',
+                label: 'Data de Aprovação / Publicação',
+                span: 2,
+              },
+              ano_inicio: {
+                tipo: 'select',
+                label: 'Ano de Início da Vigência',
+                opcoes: [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030].map(function (a) { return { valor: String(a), label: String(a) }; }),
+                span: 2,
+              },
+              ano_fim: {
+                tipo: 'select',
+                label: 'Ano de Término da Vigência',
+                opcoes: [2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035].map(function (a) { return { valor: String(a), label: String(a) }; }),
+                span: 2,
+              },
+              arquivo: {
+                tipo: 'arquivo',
+                label: 'Arquivo do PEI / PDI (PDF)',
+                span: 3,
+                accept: 'application/pdf',
+                dicaArquivo: 'PDF, até 10 MB'
+              },
+              link_publico: {
+                tipo: 'url',
+                label: 'Link Público / Repositório Institucional',
+                placeholder: 'https://...',
+                span: 3,
+              },
+              eixos: {
+                tipo: 'checklist',
+                label: 'Eixos Contemplados no Plano',
+                itens: [
+                  { valor: 'mobilidade', label: 'Mobilidade acadêmica' },
+                  { valor: 'redes_pesquisa', label: 'Redes de pesquisa e cooperação' },
+                  { valor: 'dupla_titulacao', label: 'Dupla titulação / Cotutela' },
+                  { valor: 'casa_idiomas', label: 'Internacionalização em casa e idiomas' },
+                  { valor: 'visitantes', label: 'Pesquisadores visitantes' },
+                  { valor: 'producao_conjunta', label: 'Produção científica conjunta' }
+                ],
+                span: 6,
+                dica: 'Selecione as prioridades e eixos estratégicos contemplados no plano submetido à CAPES.'
+              },
+              metas_resumo: {
+                tipo: 'area',
+                label: 'Principais Metas e Indicadores de Internacionalização',
+                placeholder: 'Resumo das principais metas pactuadas no plano...',
+                span: 6,
+                maxlength: 1000,
+                rows: 5,
+              }
             },
           },
         },

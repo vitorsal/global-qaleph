@@ -236,34 +236,66 @@
       "": [
         {
           "nome": "ies",
-          "label": "Ies",
+          "label": "IES da Rede",
           "frente": true,
-          "dica": "sigla"
+          "dica": "Instituição de Ensino Superior da Rede"
         },
         {
           "nome": "status",
-          "label": "Status",
+          "label": "Status de Aprovação",
           "tipo": "select",
           "opcoes": [
-            "aprovado",
-            "enviado",
-            "revisao",
-            "pendente"
+            "aprovado_consuni",
+            "aprovado_proreitoria",
+            "em_tramitacao",
+            "em_elaboracao"
           ],
           "frente": true
         },
         {
+          "nome": "ato_normativo",
+          "label": "Ato Normativo / Resolução de Aprovação",
+          "frente": true
+        },
+        {
           "nome": "data_envio",
-          "label": "Data envio",
+          "label": "Data de Aprovação / Publicação",
           "frente": true,
           "dica": "ISO"
         },
         {
+          "nome": "ano_inicio",
+          "label": "Ano de Início da Vigência",
+          "frente": true
+        },
+        {
+          "nome": "ano_fim",
+          "label": "Ano de Término da Vigência",
+          "frente": true
+        },
+        {
           "nome": "arquivo",
-          "label": "Arquivo",
+          "label": "Arquivo do PEI / PDI (PDF)",
           "tipo": "arquivo",
           "frente": true,
           "dica": "PDF do PEI"
+        },
+        {
+          "nome": "link_publico",
+          "label": "Link Público / Repositório Institucional",
+          "frente": true
+        },
+        {
+          "nome": "eixos",
+          "label": "Eixos Contemplados no Plano",
+          "tipo": "checklist",
+          "frente": true
+        },
+        {
+          "nome": "metas_resumo",
+          "label": "Principais Metas e Indicadores de Internacionalização",
+          "tipo": "area",
+          "frente": true
         }
       ]
     }

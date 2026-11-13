@@ -147,19 +147,25 @@
             ? (d.governanca[0].dados || d.governanca[0])
             : (d.governanca || {});
 
+        const matchStatusPEI = (val) => {
+            if (!estado.filtroStatusPEI) return true;
+            if (estado.filtroStatusPEI === 'aprovado') return String(val || '').startsWith('aprovado');
+            return val === estado.filtroStatusPEI;
+        };
+
         const govIESFiltrados = todosGovIES.filter(g => {
             if (estado.filtroIES && g.ies !== estado.filtroIES) return false;
             if (estado.filtroAno && String(g.ano) !== String(estado.filtroAno)) return false;
             if (estado.filtroStatusPEI) {
                 const p = todosPEI.find(pei => pei.ies === g.ies);
-                if (p && p.status !== estado.filtroStatusPEI) return false;
+                if (p && !matchStatusPEI(p.status)) return false;
             }
             return true;
         });
 
         const peiFiltrados = todosPEI.filter(p => {
             if (estado.filtroIES && p.ies !== estado.filtroIES) return false;
-            if (estado.filtroStatusPEI && p.status !== estado.filtroStatusPEI) return false;
+            if (estado.filtroStatusPEI && !matchStatusPEI(p.status)) return false;
             return true;
         });
 
