@@ -578,6 +578,21 @@
 
   const ARQ_MAX_BYTES = 10 * 1024 * 1024;
 
+  async function excluir(colecao, id) {
+    const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+    if (!rede) throw new Error('Sem rede na URL.');
+    const token = localStorage.getItem('cgt_token');
+    const res = await fetch(`/api/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw erroHttp(res, err, 'Falha ao excluir.');
+    }
+    return await res.json();
+  }
+
   async function subirArquivos(form, campos, colecao) {
     const daVez = campos.filter(c => c.tipo === 'arquivo');
     if (!daVez.length) return {};
@@ -725,6 +740,24 @@
       .replace(/^-+|-+$/g, '');
   }
 
+  function toast(msg, tipo) {
+    const el = document.createElement('div');
+    el.className = 'pa-toast' + (tipo === 'erro' ? ' pa-toast--erro' : '');
+    el.setAttribute('role', 'alert');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 6000);
+  }
+
+  const MSG_SESSAO = 'Sessão expirada, faça login novamente.';
+
+  function erroHttp(res, err, padrao) {
+    const e = new Error(err.detail || padrao);
+    if (res.status === 401) { e.sessao = true; e.usuario = MSG_SESSAO; }
+    else if (res.status === 403) e.usuario = 'Você não tem permissão para esta operação.';
+    return e;
+  }
+
   async function gravar(colecao, dados, id, apagar, chave) {
     const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
@@ -748,7 +781,7 @@
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'Falha ao salvar dados.');
+        throw erroHttp(res, err, 'Falha ao salvar dados.');
       }
       return await res.json();
     } else {
@@ -760,7 +793,7 @@
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'Falha ao cadastrar registro.');
+        throw erroHttp(res, err, 'Falha ao cadastrar registro.');
       }
       return await res.json();
     }
@@ -1382,6 +1415,7 @@
             ? 'Você não tem permissão para cadastrar isto. Fale com quem administra a rede.'
             : 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
         status.className = 'mb-status mb-erro';
+        toast((e && e.usuario) || status.textContent, 'erro');
       } finally {
         salvando = false;
         if (botao) botao.disabled = false;
@@ -1389,6 +1423,6 @@
     });
   }
 
-  window.CGT_FORM = { render, gravar, brParaIso, isoParaBr, ligarMascarasData };
+  window.CGT_FORM = { render, gravar, excluir, toast, brParaIso, isoParaBr, ligarMascarasData };
   window.CGT_MASCARA_DATA = ligarMascarasData;
 })();

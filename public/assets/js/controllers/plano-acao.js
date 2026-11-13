@@ -973,11 +973,66 @@
         hd.insertBefore(bar, fechar);
     }
 
+    let _excluirIniciado = false;
+    function setupExcluir() {
+        if (_excluirIniciado) return;
+        _excluirIniciado = true;
+        const ov = document.getElementById('pa-modal-excluir');
+        if (!ov) return;
+        const fechar = () => { ov.hidden = true; };
+        document.getElementById('pa-excluir-cancelar')?.addEventListener('click', fechar);
+        ov.addEventListener('click', e => { if (e.target === ov) fechar(); });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !ov.hidden) { e.stopPropagation(); fechar(); }
+        }, true);
+        document.getElementById('pa-excluir-confirmar')?.addEventListener('click', async ev => {
+            const btn = ev.currentTarget;
+            const id = ov.dataset.planoId;
+            if (!id) return;
+            btn.disabled = true;
+            try {
+                await window.CGT_FORM.excluir('planos', id);
+                // remove já do estado local e redesenha (lista, contagem e progresso)
+                estado.planos = estado.planos.filter(x => x.id !== id);
+                fechar();
+                fecharModalForm();
+                const det = document.getElementById('modal-detalhe');
+                if (det) det.hidden = true;
+                document.body.style.overflow = '';
+                renderAll();
+                window.CGT_FORM.toast('Ação excluída.');
+                init();
+            } catch (e) {
+                window.CGT_FORM.toast(e.usuario || 'Não foi possível excluir a ação. Tente novamente.', 'erro');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    }
+
+    function confirmarExclusaoPlano(planoId) {
+        const p = estado.planos.find(x => x.id === planoId);
+        if (!p) return;
+        setupExcluir();
+        const ov = document.getElementById('pa-modal-excluir');
+        if (!ov) return;
+        ov.dataset.planoId = planoId;
+        const nInd = (p.indicadores || []).length;
+        document.getElementById('pa-excluir-msg').innerHTML =
+            `<p>Você está prestes a excluir a ação <strong>${esc((p.numero === null ? '' : p.numero + '. ') + p.titulo)}</strong>`
+            + (nInd ? ` e seus <strong>${nInd}</strong> indicador(es) &amp; meta(s) associados` : ' e seus indicadores &amp; metas associados')
+            + '.</p><p class="pa-excluir-aviso">Esta operação não pode ser desfeita.</p>';
+        ov.hidden = false;
+        document.getElementById('pa-excluir-cancelar')?.focus();
+    }
+
     function fecharModalForm() {
         const overlay = document.getElementById('pa-modal-form');
         if (overlay) overlay.hidden = true;
         document.body.style.overflow = '';
         _limparAbasHeader();
+        const btnExc = document.getElementById('pa-modal-form-excluir');
+        if (btnExc) btnExc.hidden = true;
         const btnSalvar = document.getElementById('pa-modal-form-salvar');
         if (btnSalvar) btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar';
     }
@@ -1099,6 +1154,13 @@
         });
 
         _aplicarAbas(host, PA_ABAS_PLANO, PA_CAMPO_ABA);
+
+        const btnExc = document.getElementById('pa-modal-form-excluir');
+        if (btnExc) {
+            const pl = config.id ? estado.planos.find(x => x.id === config.id) : null;
+            btnExc.hidden = !(pl && podeEditarPlano(pl));
+            btnExc.onclick = () => confirmarExclusaoPlano(config.id);
+        }
 
         overlay.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -1667,6 +1729,11 @@
             } else {
                 editBtn.hidden = true;
             }
+        }
+        const delBtn = document.getElementById('modal-det-excluir');
+        if (delBtn) {
+            delBtn.hidden = !podeEditarPlano(p);
+            delBtn.onclick = () => confirmarExclusaoPlano(planoId);
         }
         modal.hidden = false;
         document.body.style.overflow = 'hidden';
