@@ -154,19 +154,22 @@
       const arr = (v) => Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
       return Object.assign({}, doc, {
         titulo: doc.titulo || '',
-        tema: doc.tema || '',
+        tema: doc.tema || doc.tema_nome || '',
         ies: doc.ies || doc.instituicao_id || '',
         tipo: doc.tipo || '',
+        reduz_assimetrias: doc.reduz_assimetrias,
         data_inicio: doc.data_inicio || '',
         data_fim: doc.data_fim || '',
+        prazo: doc.prazo || '',
+        status: doc.status || '',
+        responsavel: doc.responsavel || '',
+        orcamento: doc.orcamento,
+        progresso: doc.progresso,
         descricao: doc.descricao || '',
         justificativa_nao_execucao: doc.justificativa_nao_execucao || '',
         ods: arr(doc.ods).map(String),
-        politicas: arr(doc.politicas),
+        politicas: arr(doc.politicas).map(String),
         indicadores: Array.isArray(doc.indicadores) ? doc.indicadores : [],
-        status: doc.status === 'em_execucao' ? 'em_andamento' : (doc.status === 'em_planejamento' ? 'planejado' : (doc.status || '')),
-        responsavel: doc.responsavel || '',
-        prazo: doc.prazo || '',
       });
     }
     if (colecao === 'projetos') {
@@ -389,16 +392,36 @@
       });
     }
     if (colecao === 'producao_cientifica') {
+      const mapaTipoProducao = {
+        artigo: 'Artigo em periódico indexado',
+        capitulo: 'Capítulo de livro',
+        livro: 'Livro publicado',
+        trabalho_evento: 'Trabalho completo em anais de evento',
+        patente: 'Patente / Registro de propriedade intelectual',
+        software: 'Software / Produto tecnológico',
+        tecnica: 'Software / Produto tecnológico',
+        outro: 'Outro',
+      };
+      const tipoBruto = String(doc.tipo || doc.tipo_producao || '').trim();
+      const tipoNorm = mapaTipoProducao[tipoBruto.toLowerCase()] || tipoBruto || 'Artigo em periódico indexado';
+      const temaVal = doc.tema_rede != null && doc.tema_rede !== ''
+        ? String(doc.tema_rede)
+        : (doc.tema_id != null && doc.tema_id !== '' ? String(doc.tema_id) : (doc.tema != null && doc.tema !== '' ? String(doc.tema) : ''));
+      const destaqueVal = doc.destaque_impacto_sociedade != null && doc.destaque_impacto_sociedade !== ''
+        ? String(doc.destaque_impacto_sociedade)
+        : (doc.is_destaque_impacto === true ? 'Sim' : (doc.is_destaque_impacto === false ? 'Não' : ''));
       return Object.assign({}, doc, {
         ies: doc.ies || doc.instituicao_id || '',
-        tema_id: doc.tema_id != null && doc.tema_id !== '' ? String(doc.tema_id) : (doc.tema != null && doc.tema !== '' ? String(doc.tema) : ''),
-        tipo: doc.tipo || doc.tipo_producao || 'artigo',
+        tema_rede: temaVal,
+        tipo: tipoNorm,
         titulo: doc.titulo || '',
         ano: doc.ano != null && doc.ano !== '' ? String(doc.ano) : '',
-        fonte: doc.fonte || doc.veiculo || '',
+        veiculo: doc.veiculo || doc.fonte || doc.periodico || '',
         issn_isbn: doc.issn_isbn || doc.issn || doc.isbn || '',
         doi: doc.doi || doc.url || '',
-        coautores_internacionais: doc.coautores_internacionais || doc.autores_internacionais || doc.coautores || '',
+        coautores_estrangeiros: doc.coautores_estrangeiros || doc.coautores_internacionais || doc.autores_internacionais || doc.coautores || '',
+        destaque_impacto_sociedade: destaqueVal,
+        fomentadoras: doc.fomentadoras || doc.agencias_fomentadoras || '',
       });
     }
     if (colecao === 'setor_nao_academico') {
@@ -727,17 +750,16 @@
         }
       } catch (_) {}
       meta.campos = [
-        { nome: 'nome', label: 'Nome do tema', obrigatorio: true, frente: true, span: 6, colSpan: 8 },
-        { nome: 'coordenador', label: 'Coordenador', frente: true, span: 6, colSpan: 4 },
-        { nome: 'ies_participantes', label: 'IES participantes', tipo: 'lista', frente: true, span: 6, colSpan: 12, largo: true },
-        { nome: 'objetivos', label: 'Objetivo do tema', tipo: 'area', largo: true, frente: true, span: 6, colSpan: 12 },
-        { nome: 'justificativa', label: 'Justificativa', tipo: 'area', largo: true, frente: true, span: 6, colSpan: 12 },
-        { nome: 'ods', label: 'ODS', tipo: 'chips', numerico: true, largo: true, frente: true, colSpan: 12,
-          chipClasse: 'pa-chip--ods', dica: 'clique para incluir ou retirar',
-          opcoes: listaOds.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num, titulo: o.num + ' — ' + o.nome })) },
-        { nome: 'politicas', label: 'Políticas públicas (Anexo IV)', tipo: 'chips', largo: true, frente: true, colSpan: 12,
-          chipClasse: 'pa-chip--politica', dica: 'clique para incluir ou retirar',
-          opcoes: listaPol.map(pp => ({ valor: pp.sigla, label: pp.sigla, titulo: pp.nome })) },
+        { nome: 'nome', label: 'Nome do tema', obrigatorio: true, frente: true, colSpan: 8, secao: 'Seção 1 — Dados do Tema' },
+        { nome: 'coordenador', label: 'Coordenador', frente: true, colSpan: 4 },
+        { nome: 'ies_participantes', label: 'IES participantes', tipo: 'checklist', listaVertical: true, filtroPlaceholder: 'Filtrar IES...', itens: [], frente: true, colSpan: 12, largo: true },
+        { nome: 'objetivos', label: 'Objetivo do tema', tipo: 'area', rows: 3, largo: true, frente: true, colSpan: 12 },
+        { nome: 'justificativa', label: 'Justificativa', tipo: 'area', rows: 3, largo: true, frente: true, colSpan: 12 },
+        { nome: 'ods', label: 'ODS Vinculados', tipo: 'checklist', numerico: true, listaVertical: true, filtroPlaceholder: 'Filtrar ODS...', largo: true, frente: true, colSpan: 12,
+          secao: 'Seção 2 — Alinhamento Estratégico', secaoHr: true,
+          itens: listaOds.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num + ' — ' + o.nome })) },
+        { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'checklist', listaVertical: true, filtroPlaceholder: 'Filtrar política nacional...', largo: true, frente: true, colSpan: 12,
+          itens: listaPol.map(pp => ({ valor: pp.sigla, label: pp.nome ? pp.nome + ' (' + pp.sigla + ')' : pp.sigla })) },
       ];
       meta.principais = meta.campos.map(c => c.nome);
       meta.exclusivo = true;
@@ -755,60 +777,38 @@
           listaPolPl = (await window.CGT_LISTAS.politicas()) || [];
         }
       } catch (_) {}
-      const TIPOS_PL = [['pesquisa', 'Pesquisa'], ['projeto_pesquisa', 'Projeto de pesquisa'], ['ensino', 'Ensino'], ['extensao', 'Extensão'], ['missao_tecnica', 'Missão técnica'], ['workshop', 'Workshop'], ['processo_seletivo', 'Processo seletivo'], ['publicacao', 'Publicação'], ['edital_interno', 'Edital interno'], ['outro', 'Outro']];
+      const defPlanos = (window.CGT_CAMPOS_DE && window.CGT_CAMPOS_DE('planos', '')) || null;
+      const baseCamposPl = defPlanos && Array.isArray(defPlanos.campos)
+        ? defPlanos.campos.map(c => Object.assign({}, c))
+        : [];
       const camposPl = [];
-      if (!temaCtx) {
-        camposPl.push({ nome: 'tema', label: 'Tema Estratégico', tipo: 'select', obrigatorio: true, frente: true, span: 6, colSpan: 12,
-          placeholder: 'Selecione o tema…',
-          opcoes: temasPl.map(t => ({ valor: t.nome, label: 'Tema ' + (t.numero == null ? '—' : t.numero) + ': ' + t.nome })) });
-      } else {
-        meta.fixos = Object.assign({}, meta.fixos, { tema: temaCtx });
-      }
-      camposPl.push(
-        { nome: 'titulo', label: 'Título da Ação', obrigatorio: true, largo: true, frente: true, span: 6, colSpan: 12 },
-        { nome: 'ies', label: 'IES Responsável', tipo: 'select', placeholder: 'Selecione a IES…', frente: true, span: 2, colSpan: 4,
-          dica: 'quem executa — coordenadora e associadas cadastram no mesmo tema' },
-        { nome: 'tipo', label: 'Tipo de Ação', tipo: 'select', frente: true, span: 2, colSpan: 4,
-          opcoes: TIPOS_PL.map(([valor, label]) => ({ valor, label })) },
-        { nome: 'reduz_assimetrias', label: 'Redução de Assimetrias Regionais', tipo: 'booleano', frente: true, span: 2, colSpan: 4 },
-        { nome: 'data_inicio', label: 'Início', tipo: 'data', frente: true, span: 3, colSpan: 6 },
-        { nome: 'data_fim', label: 'Término Previsto', tipo: 'data', frente: true, span: 3, colSpan: 6 },
-        { nome: 'descricao', label: 'Descrição da Ação', tipo: 'area', largo: true, frente: true, span: 6, colSpan: 12 },
-        { nome: 'justificativa_nao_execucao', label: 'Justificativa de Não Execução', tipo: 'area', largo: true, frente: true, span: 6, colSpan: 12,
-          dica: 'Campo para monitoramento — preencher apenas se a meta não for cumprida' },
-        { nome: 'ods', label: 'ODS Vinculados', tipo: 'chips', numerico: true, largo: true, frente: true, colSpan: 12,
-          chipClasse: 'pa-chip--ods',
-          opcoes: listaOdsPl.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num, titulo: o.num + ' — ' + o.nome })) },
-        { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'chips', largo: true, frente: true, colSpan: 12,
-          chipClasse: 'pa-chip--politica',
-          opcoes: listaPolPl.map(pp => ({ valor: pp.sigla, label: pp.sigla, titulo: pp.nome })) },
-        { nome: 'indicadores', label: 'Indicadores & Metas', tipo: 'linhas', largo: true, frente: true, colSpan: 12,
-          rotuloMais: 'Adicionar Indicador',
-          dica: 'é aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta',
-          colunas: [
-            { nome: 'nome', label: 'Indicador', peso: 2, identifica: true },
-            { nome: 'natureza', label: 'Natureza', tipo: 'select', peso: 1, padrao: 'quantitativo',
-              opcoes: [{ valor: 'quantitativo', label: 'Quantitativo' }, { valor: 'qualitativo', label: 'Qualitativo' }] },
-            { nome: 'unidade', label: 'Unidade', peso: 0.8 },
-            { nome: 'situacao_atual', label: 'Situação Atual', peso: 1 },
-            { nome: 'meta_intermediaria', label: 'Meta 2º Ano', peso: 1 },
-            { nome: 'meta_final', label: 'Meta 5º Ano', peso: 1 },
-          ] }
-      );
-      if (id) {
-        const STATUS_PL = [['planejado', 'Planejado'], ['em_andamento', 'Em andamento'], ['concluido', 'Concluído'], ['cancelado', 'Cancelado']];
-        const idxDesc = camposPl.findIndex(c => c.nome === 'descricao');
-        const extras = [
-          { nome: 'status', label: 'Situação', tipo: 'select', frente: true, span: 2, colSpan: 4,
-            opcoes: STATUS_PL.map(([valor, label]) => ({ valor, label })) },
-          { nome: 'responsavel', label: 'Responsável', frente: true, span: 2, colSpan: 4 },
-          { nome: 'prazo', label: 'Prazo', tipo: 'data', frente: true, span: 2, colSpan: 4,
-            dica: 'data-limite — é dela que sai o atraso' },
-          { nome: 'orcamento', label: 'Orçamento Previsto', tipo: 'moeda', frente: true, span: 2, colSpan: 6 },
-          { nome: 'progresso', label: 'Progresso (%)', tipo: 'numero', frente: true, span: 2, colSpan: 6 },
-        ];
-        camposPl.splice(idxDesc >= 0 ? idxDesc : camposPl.length, 0, ...extras);
-      }
+      baseCamposPl.forEach((c, idx) => {
+        if (c.nome === 'tema') {
+          if (temaCtx) {
+            meta.fixos = Object.assign({}, meta.fixos, { tema: temaCtx });
+            return;
+          }
+          c.opcoes = temasPl.map(t => ({
+            valor: t.nome,
+            label: (t.numero != null && t.numero !== '' ? 'Tema ' + t.numero + ': ' : '') + (t.nome || t.titulo || ''),
+          }));
+        } else if (!id && (c.nome === 'data_inicio' || c.nome === 'data_fim')) {
+          c.colSpan = 6;
+        } else if (c.nome === 'titulo' && temaCtx && idx > 0) {
+          c.secao = 'Seção 1 — Dados da Ação';
+        } else if (c.nome === 'ods') {
+          c.itens = listaOdsPl.map(o => ({
+            valor: String(o.num),
+            label: 'ODS ' + o.num + ' — ' + o.nome,
+          }));
+        } else if (c.nome === 'politicas') {
+          c.itens = listaPolPl.map(pp => ({
+            valor: pp.sigla,
+            label: (pp.nome ? pp.nome + ' (' + pp.sigla + ')' : pp.sigla),
+          }));
+        }
+        camposPl.push(c);
+      });
       meta.campos = camposPl;
       meta.principais = camposPl.map(c => c.nome);
       meta.exclusivo = true;
@@ -829,31 +829,37 @@
         .map(pl => ({ valor: pl.id, label: (pl.numero ? pl.numero + '. ' : '') + (pl.titulo || pl.id) + (temaCtx ? '' : ' (' + (pl.tema || '') + ')') }));
       const campos = [];
       if (!temaCtx) {
-        campos.push({ nome: 'tema', label: 'Tema Estratégico', tipo: 'select', obrigatorio: true, frente: true, span: 6, colSpan: 12,
-          placeholder: 'Selecione o tema…',
-          opcoes: temasProj.map(t => ({ valor: t.nome, label: 'Tema ' + (t.numero == null ? '—' : t.numero) + ': ' + t.nome })) });
+        campos.push({ nome: 'tema', label: 'Tema Estratégico', tipo: 'select', obrigatorio: true, frente: true, colSpan: 12,
+          secao: 'Seção 1 — Dados do Projeto', placeholder: 'Selecione o tema…',
+          opcoes: temasProj.map(t => ({
+            valor: t.nome,
+            label: (t.numero != null && t.numero !== '' ? 'Tema ' + t.numero + ': ' : '') + (t.nome || t.titulo || ''),
+          })) });
       } else {
         meta.fixos = Object.assign({}, meta.fixos, { tema: temaCtx });
       }
-      campos.push({ nome: 'nome', label: 'Nome do projeto', obrigatorio: true, frente: true, span: 6, colSpan: 12, largo: true });
+      campos.push({ nome: 'nome', label: 'Nome do projeto', obrigatorio: true, frente: true, colSpan: 12, largo: true,
+        secao: temaCtx ? 'Seção 1 — Dados do Projeto' : undefined });
       if (opcoesPlanos.length) {
-        campos.push({ nome: 'plano_id', label: 'Ação Vinculada', tipo: 'select', frente: true, span: 6, colSpan: 12, largo: true,
-          opcoes: opcoesPlanos, dica: 'qual ação este projeto executa' });
+        campos.push({ nome: 'plano_id', label: 'Ação Vinculada', tipo: 'select', frente: true, colSpan: 12, largo: true,
+          opcoes: opcoesPlanos, dica: 'Qual ação este projeto executa' });
       }
       campos.push(
-        { nome: 'ies', label: 'IES Executora', tipo: 'select', placeholder: 'Selecione a IES…', frente: true, span: 2, colSpan: 4 },
-        { nome: 'data_inicio', label: 'Início', tipo: 'data', frente: true, span: 2, colSpan: 4 },
-        { nome: 'data_fim', label: 'Término Previsto', tipo: 'data', frente: true, span: 2, colSpan: 4 },
-        { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true, frente: true, span: 6, colSpan: 12 },
-        { nome: 'ppgs', label: 'PPGs Vinculados', tipo: 'lista', frente: true, span: 6, colSpan: 12,
-          dica: 'programas de pós-graduação participantes' },
-        { nome: 'metas', label: 'Metas Quantitativas', tipo: 'linhas', largo: true, frente: true, colSpan: 12,
+        { nome: 'ies', label: 'IES Executora', tipo: 'select', placeholder: 'Selecione a IES…', frente: true, colSpan: 4 },
+        { nome: 'data_inicio', label: 'Início', tipo: 'data', frente: true, colSpan: 4 },
+        { nome: 'data_fim', label: 'Término Previsto', tipo: 'data', frente: true, colSpan: 4 },
+        { nome: 'descricao', label: 'Descrição', tipo: 'area', rows: 3, largo: true, frente: true, colSpan: 12 },
+        { nome: 'ppgs', label: 'PPGs Vinculados', tipo: 'lista', frente: true, colSpan: 12, largo: true,
+          placeholder: 'Separe por vírgula', dica: 'Programas de pós-graduação participantes' },
+        { nome: 'metas', label: 'Metas Quantitativas', tipo: 'linhas', layoutCartao: true, itemTitulo: 'Meta',
+          secao: 'Seção 2 — Metas Quantitativas', secaoHr: true,
+          largo: true, frente: true, colSpan: 12,
           rotuloMais: 'Adicionar Meta',
           colunas: [
-            { nome: 'nome', label: 'Indicador', peso: 2, identifica: true },
-            { nome: 'unidade', label: 'Unidade', peso: 0.8 },
-            { nome: 'meta_2ano', label: 'Meta 2º Ano', tipo: 'numero', peso: 1 },
-            { nome: 'meta_5ano', label: 'Meta 5º Ano', tipo: 'numero', peso: 1 },
+            { nome: 'nome', label: 'Indicador', peso: 1, identifica: true, linha1: true, placeholder: 'Nome do indicador ou meta' },
+            { nome: 'unidade', label: 'Unidade', peso: 1, minWidth: '90px' },
+            { nome: 'meta_2ano', label: 'Meta 2º Ano', tipo: 'numero', peso: 1, minWidth: '90px' },
+            { nome: 'meta_5ano', label: 'Meta 5º Ano', tipo: 'numero', peso: 1, minWidth: '90px' },
           ] }
       );
       meta.campos = campos;
@@ -948,7 +954,7 @@
     }
 
     let idResolvido = id;
-    let valores = colecao === 'producao_cientifica' ? { ano: '', tipo: 'artigo' } : undefined;
+    let valores = colecao === 'producao_cientifica' ? { ano: '', tipo: 'Artigo em periódico indexado' } : undefined;
     if (idResolvido) {
       try {
         const docBruto = await carregarRegistro(rede, colecao, idResolvido);
@@ -993,7 +999,7 @@
             valor: String(t.numero || t.id),
             label: (t.numero ? 'Tema ' + t.numero + ': ' : '') + (t.nome || t.titulo || t.id)
           }));
-          meta.campos = meta.campos.map(c => c.nome === 'tema_id' ? Object.assign({}, c, { opcoes: opcoesTemas }) : c);
+          meta.campos = meta.campos.map(c => (c.nome === 'tema_rede' || c.nome === 'tema_id') ? Object.assign({}, c, { opcoes: opcoesTemas }) : c);
         }
       } catch (_) {}
     }

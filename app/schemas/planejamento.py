@@ -5,7 +5,7 @@ planejamento.py — Schemas Pydantic para Temas Estratégicos, Planos de Ação 
 
 import contextlib
 import json
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -50,6 +50,8 @@ class TemaBase(BaseModel):
                 if not data.get("coordenador"):
                     data["coordenador"] = str(uid)
         return data
+
+    model_config = ConfigDict(extra="allow")
 
     @field_validator("ods", mode="before")
     @classmethod
@@ -153,6 +155,8 @@ class PlanoAcaoBase(BaseModel):
         description="Mecanismos de transferência de conhecimento e tecnologia para a sociedade (CAPES)",
     )
 
+    model_config = ConfigDict(extra="allow")
+
     @field_validator("ods", mode="before")
     @classmethod
     def normalizar_ods_plano(cls, v):
@@ -170,6 +174,55 @@ class PlanoAcaoBase(BaseModel):
         return v or []
 
 
+def _parse_data_plano(valor: Any) -> date | None:
+    """Converte string ISO (YYYY-MM-DD) ou BR (DD/MM/YYYY) para date, ou None se vazia."""
+    if valor is None:
+        return None
+    if isinstance(valor, date) and not isinstance(valor, datetime):
+        return valor
+    if isinstance(valor, str):
+        s = valor.strip()
+        if not s:
+            return None
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+            try:
+                return datetime.strptime(s[:10], fmt).date()
+            except ValueError:
+                continue
+    return valor  # type: ignore[return-value]
+
+
+def _validar_regras_plano_acao(modelo: Any, *, exigir_titulo: bool = True) -> None:
+    """Valida regras de domínio da Ação do Plano de Ação."""
+    titulo = getattr(modelo, "titulo", None)
+    if exigir_titulo and (not isinstance(titulo, str) or not titulo.strip()):
+        raise ValueError("O campo 'Título da Ação' é obrigatório.")
+    if isinstance(titulo, str) and not titulo.strip() and titulo != "":
+        raise ValueError("O campo 'Título da Ação' não pode ser vazio.")
+
+    data_inicio = getattr(modelo, "data_inicio", None)
+    data_fim = getattr(modelo, "data_fim", None)
+    if data_inicio is not None and data_fim is not None and data_fim < data_inicio:
+        raise ValueError("A data 'Término Previsto' deve ser maior ou igual à data 'Início'.")
+
+    progresso = getattr(modelo, "progresso", None)
+    if progresso is not None and not (0 <= progresso <= 100):
+        raise ValueError(
+            f"O campo 'Progresso (%)' deve estar entre 0 e 100 (recebido: {progresso})."
+        )
+
+    status = getattr(modelo, "status", None)
+    just = getattr(modelo, "justificativa_nao_execucao", None)
+    if (
+        isinstance(status, str)
+        and status.strip().lower() == "cancelado"
+        and (not isinstance(just, str) or not just.strip())
+    ):
+        raise ValueError(
+            "O campo 'Justificativa de Não Execução' é obrigatório quando a ação está cancelada."
+        )
+
+
 class PlanoAcaoCreate(PlanoAcaoBase):
     tema_nome: str = Field(..., description="Nome do tema ao qual a ação pertence")
 
@@ -179,6 +232,90 @@ class PlanoAcaoCreate(PlanoAcaoBase):
         if isinstance(data, dict) and "tema" in data and not data.get("tema_nome"):
             data["tema_nome"] = data["tema"]
         return data
+
+    @model_validator(mode="after")
+    def validar_plano_create(self):
+        _validar_regras_plano_acao(self, exigir_titulo=True)
+        return self
+
+
+class PlanoAcaoLegacyCreate(BaseModel):
+    """Payload de validação para a coleção legada 'planos' (Ação do Plano de Ação)."""
+
+    tema: str | None = Field(None, description="Nome do tema estratégico")
+    titulo: str = Field(..., description="Título da ação")
+    tipo: str | None = Field(None, description="Tipo de ação")
+    status: str | None = Field(None, description="Situação da ação")
+    ies: str | None = Field(None, description="IES responsável")
+    responsavel: str | None = Field(None, description="Responsável pela ação")
+    data_inicio: date | None = Field(None, description="Data de início")
+    data_fim: date | None = Field(None, description="Término previsto")
+    prazo: date | None = Field(None, description="Prazo limite")
+    orcamento: float | None = Field(None, description="Orçamento previsto")
+    progresso: int | None = Field(None, description="Progresso percentual (0 a 100)")
+    reduz_assimetrias: bool = Field(False, description="Redução de assimetrias regionais")
+    descricao: str | None = Field(None, description="Descrição da ação")
+    justificativa_nao_execucao: str | None = Field(
+        None, description="Justificativa de não execução"
+    )
+    ods: list[int] = Field(default_factory=list, description="ODS vinculados (1 a 17)")
+    politicas: list[str] = Field(default_factory=list, description="Políticas nacionais (Anexo IV)")
+    indicadores: list[dict[str, Any]] | None = Field(
+        None, description="Indicadores e metas da ação"
+    )
+
+    model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_payload_legacy(cls, data: Any):
+        if not isinstance(data, dict):
+            return data
+
+        copia = dict(data)
+        if not copia.get("tema") and copia.get("tema_nome"):
+            copia["tema"] = copia["tema_nome"]
+        if not copia.get("ies") and copia.get("instituicao_id"):
+            copia["ies"] = copia["instituicao_id"]
+
+        for campo_data in ("data_inicio", "data_fim", "prazo"):
+            if campo_data in copia:
+                copia[campo_data] = _parse_data_plano(copia[campo_data])
+
+        for opcional in (
+            "tema",
+            "tipo",
+            "status",
+            "ies",
+            "responsavel",
+            "orcamento",
+            "progresso",
+            "descricao",
+            "justificativa_nao_execucao",
+        ):
+            val = copia.get(opcional)
+            if isinstance(val, str) and not val.strip():
+                copia[opcional] = None
+
+        ra = copia.get("reduz_assimetrias")
+        if ra is None or ra == "":
+            copia["reduz_assimetrias"] = False
+        elif isinstance(ra, str):
+            copia["reduz_assimetrias"] = ra.strip().lower() in ("sim", "true", "1")
+
+        for lista_campo in ("ods", "politicas"):
+            lv = copia.get(lista_campo)
+            if isinstance(lv, str):
+                with contextlib.suppress(Exception):
+                    lv = json.loads(lv)
+            copia[lista_campo] = lv or []
+
+        return copia
+
+    @model_validator(mode="after")
+    def validar_plano_legacy(self):
+        _validar_regras_plano_acao(self, exigir_titulo=True)
+        return self
 
 
 class PlanoAcaoUpdate(BaseModel):

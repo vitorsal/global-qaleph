@@ -2100,19 +2100,18 @@
       "": [
         {
           "nome": "ies",
-          "label": "IES de Vínculo",
+          "label": "IES de vínculo",
           "tipo": "select",
           "opcoes": [],
           "obrigatorio": true,
           "frente": true,
-          "span": 2,
-          "colSpan": 4,
-          "placeholder": "Selecione a IES da Rede…",
+          "colSpan": 6,
+          "placeholder": "Selecione a IES da rede…",
           "dica": "Instituição participante da Rede GAIA"
         },
         {
-          "nome": "tema_id",
-          "label": "Tema Estratégico da Rede",
+          "nome": "tema_rede",
+          "label": "Tema estratégico da rede",
           "tipo": "select",
           "opcoes": [
             { "valor": "1", "label": "Tema 1: Biodiversidade e Sustentabilidade" },
@@ -2120,101 +2119,109 @@
             { "valor": "3", "label": "Tema 3: Equidade, Diversidade e Redução das Desigualdades" },
             { "valor": "4", "label": "Tema 4: Ciência e Inovação para o Desenvolvimento Sustentável" }
           ],
-          "obrigatorio": true,
+          "obrigatorio": false,
           "frente": true,
-          "span": 2,
-          "colSpan": 4,
-          "placeholder": "Selecione o Tema (1 a 4)…",
+          "colSpan": 6,
+          "placeholder": "Selecione o tema (1 a 4)…",
           "dica": "Tema prioritário associado ao projeto"
         },
         {
           "nome": "tipo",
-          "label": "Tipo de Produção",
+          "label": "Tipo de produção",
           "tipo": "select",
           "opcoes": [
-            { "valor": "artigo", "label": "Artigo em Periódico" },
-            { "valor": "livro", "label": "Livro" },
-            { "valor": "capitulo", "label": "Capítulo de Livro" },
-            { "valor": "trabalho_evento", "label": "Evento / Anais (Proceedings)" },
-            { "valor": "tecnica", "label": "Produção Técnica / Tecnológica" },
-            { "valor": "outro", "label": "Outro" }
+            "Artigo em periódico indexado",
+            "Capítulo de livro",
+            "Livro publicado",
+            "Trabalho completo em anais de evento",
+            "Patente / Registro de propriedade intelectual",
+            "Software / Produto tecnológico",
+            "Outro"
           ],
           "obrigatorio": true,
           "frente": true,
-          "span": 2,
           "colSpan": 4,
           "placeholder": "Selecione o tipo…"
         },
         {
           "nome": "titulo",
-          "label": "Título da Produção",
+          "label": "Título da produção",
           "tipo": "texto",
           "obrigatorio": true,
           "frente": true,
-          "span": 4,
           "colSpan": 8,
-          "placeholder": "Título completo do artigo, livro, capítulo ou trabalho"
+          "placeholder": "Título completo da obra, artigo, patente ou produto tecnológico"
         },
         {
           "nome": "ano",
-          "label": "Ano de Publicação",
-          "tipo": "select",
-          "opcoes": [
-            "2026",
-            "2025",
-            "2024",
-            "2023",
-            "2022",
-            "2021",
-            "2020",
-            "2019",
-            "2018",
-            "2017"
-          ],
+          "label": "Ano de publicação",
+          "tipo": "numero",
+          "min": 2017,
+          "max": 2031,
           "obrigatorio": true,
           "frente": true,
-          "span": 2,
-          "colSpan": 4,
-          "placeholder": "Selecione o ano…"
+          "colSpan": 2,
+          "placeholder": "Ex.: 2024"
         },
         {
-          "nome": "fonte",
-          "label": "Veículo / Periódico",
+          "nome": "veiculo",
+          "label": "Veículo / Periódico / Órgão de registro",
           "tipo": "texto",
+          "obrigatorio": true,
           "frente": true,
-          "span": 2,
-          "colSpan": 4,
-          "placeholder": "Ex.: Nature, Lancet, IEEE Transactions…"
+          "colSpan": 6,
+          "placeholder": "Nome do periódico, editora, evento ou órgão (ex.: INPI)"
         },
         {
           "nome": "issn_isbn",
-          "label": "ISSN / ISBN",
+          "label": "ISSN / ISBN / Nº de registro",
           "tipo": "texto",
+          "obrigatorio": false,
           "frente": true,
-          "span": 2,
           "colSpan": 4,
-          "placeholder": "Ex.: 2045-2322 ou 978-3-16-148410-0"
+          "placeholder": "Ex.: 0000-0000 ou nº do depósito"
         },
         {
           "nome": "doi",
           "label": "DOI / URL",
           "tipo": "texto",
-          "frente": true,
-          "span": 2,
-          "colSpan": 4,
-          "placeholder": "Ex.: https://doi.org/10.1038/…"
-        },
-        {
-          "nome": "coautores_internacionais",
-          "label": "Coautores Internacionais",
-          "tipo": "area",
-          "linhas": 4,
+          "obrigatorio": false,
           "frente": true,
           "largo": true,
-          "span": 6,
           "colSpan": 12,
-          "placeholder": "Informe os nomes completos dos coautores internacionais, suas respectivas instituições estrangeiras e países de vínculo (ex.: Dr. John Smith, University of Oxford, Reino Unido; Dra. Marie Curie, Sorbonne Université, França).",
+          "placeholder": "https://doi.org/10.... ou link de acesso/repositório"
+        },
+        {
+          "nome": "coautores_estrangeiros",
+          "label": "Coautores internacionais",
+          "tipo": "area",
+          "rows": 3,
+          "linhas": 3,
+          "obrigatorio": true,
+          "frente": true,
+          "largo": true,
+          "colSpan": 12,
+          "placeholder": "Informe os nomes completos dos pesquisadores estrangeiros, instituições e países de vínculo",
           "dica": "Coautores de instituições estrangeiras com afiliação e país"
+        },
+        {
+          "nome": "destaque_impacto_sociedade",
+          "label": "Destaque de impacto na sociedade (setor não acadêmico)",
+          "tipo": "select",
+          "opcoes": ["Não", "Sim"],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Selecione…"
+        },
+        {
+          "nome": "fomentadoras",
+          "label": "Agências fomentadoras / Crédito CAPES",
+          "tipo": "texto",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 8,
+          "placeholder": "Ex.: CAPES (Código 001), FAPEG, Horizon Europe"
         }
       ]
     }
@@ -4134,6 +4141,216 @@
           "obrigatorio": true,
           "rows": 5,
           "dica": "Texto sobre a distribuição equitativa de recursos entre IES e temas."
+        }
+      ]
+    }
+  },
+  "planos": {
+    "titulo": "Ação do Plano de Ação",
+    "variantes": {
+      "": [
+        {
+          "nome": "tema",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 12,
+          "secao": "Seção 1 — Dados da Ação",
+          "placeholder": "Selecione o tema…"
+        },
+        {
+          "nome": "titulo",
+          "label": "Título da Ação",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "largo": true,
+          "colSpan": 12,
+          "placeholder": "Título objetivo da ação do plano"
+        },
+        {
+          "nome": "ies",
+          "label": "IES Responsável",
+          "tipo": "select",
+          "opcoes": [],
+          "frente": true,
+          "colSpan": 5,
+          "placeholder": "Selecione a IES…",
+          "dica": "Quem executa a ação — coordenadora e associadas cadastram no mesmo tema"
+        },
+        {
+          "nome": "tipo",
+          "label": "Tipo de Ação",
+          "tipo": "select",
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Selecione o tipo…",
+          "opcoes": [
+            { "valor": "pesquisa", "label": "Pesquisa" },
+            { "valor": "projeto_pesquisa", "label": "Projeto de pesquisa" },
+            { "valor": "ensino", "label": "Ensino" },
+            { "valor": "extensao", "label": "Extensão" },
+            { "valor": "missao_tecnica", "label": "Missão técnica" },
+            { "valor": "workshop", "label": "Workshop" },
+            { "valor": "processo_seletivo", "label": "Processo seletivo" },
+            { "valor": "publicacao", "label": "Publicação" },
+            { "valor": "edital_interno", "label": "Edital interno" },
+            { "valor": "outro", "label": "Outro" }
+          ]
+        },
+        {
+          "nome": "reduz_assimetrias",
+          "label": "Redução de Assimetrias Regionais",
+          "tipo": "booleano",
+          "semVazio": true,
+          "frente": true,
+          "colSpan": 3
+        },
+        {
+          "nome": "data_inicio",
+          "label": "Início",
+          "tipo": "data",
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "data_fim",
+          "label": "Término Previsto",
+          "tipo": "data",
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "prazo",
+          "label": "Prazo",
+          "tipo": "data",
+          "somenteEdicao": true,
+          "frente": true,
+          "colSpan": 4,
+          "dica": "Data-limite — é dela que sai o atraso"
+        },
+        {
+          "nome": "status",
+          "label": "Situação",
+          "tipo": "select",
+          "somenteEdicao": true,
+          "frente": true,
+          "colSpan": 4,
+          "opcoes": [
+            { "valor": "planejado", "label": "Planejado" },
+            { "valor": "em_planejamento", "label": "Em planejamento" },
+            { "valor": "em_andamento", "label": "Em andamento" },
+            { "valor": "em_execucao", "label": "Em execução" },
+            { "valor": "concluido", "label": "Concluído" },
+            { "valor": "cancelado", "label": "Cancelado" }
+          ]
+        },
+        {
+          "nome": "responsavel",
+          "label": "Responsável",
+          "tipo": "texto",
+          "somenteEdicao": true,
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "orcamento",
+          "label": "Orçamento Previsto",
+          "tipo": "moeda",
+          "somenteEdicao": true,
+          "frente": true,
+          "colSpan": 2
+        },
+        {
+          "nome": "progresso",
+          "label": "Progresso (%)",
+          "tipo": "numero",
+          "min": 0,
+          "max": 100,
+          "somenteEdicao": true,
+          "frente": true,
+          "colSpan": 2
+        },
+        {
+          "nome": "descricao",
+          "label": "Descrição da Ação",
+          "tipo": "area",
+          "rows": 3,
+          "frente": true,
+          "largo": true,
+          "colSpan": 12
+        },
+        {
+          "nome": "justificativa_nao_execucao",
+          "label": "Justificativa de Não Execução",
+          "tipo": "area",
+          "rows": 3,
+          "somenteEdicao": true,
+          "frente": true,
+          "largo": true,
+          "colSpan": 12,
+          "dica": "Obrigatória quando a ação for cancelada ou estiver com progresso inferior a 100% em execução"
+        },
+        {
+          "nome": "ods",
+          "label": "ODS Vinculados",
+          "tipo": "checklist",
+          "numerico": true,
+          "listaVertical": true,
+          "filtroPlaceholder": "Filtrar ODS...",
+          "itens": [],
+          "frente": true,
+          "largo": true,
+          "colSpan": 12,
+          "secao": "Seção 2 — Alinhamento Estratégico",
+          "secaoHr": true
+        },
+        {
+          "nome": "politicas",
+          "label": "Políticas Nacionais (Anexo IV)",
+          "tipo": "checklist",
+          "listaVertical": true,
+          "filtroPlaceholder": "Filtrar política nacional...",
+          "itens": [],
+          "frente": true,
+          "largo": true,
+          "colSpan": 12
+        },
+        {
+          "nome": "indicadores",
+          "label": "Indicadores & Metas",
+          "tipo": "linhas",
+          "layoutCartao": true,
+          "frente": true,
+          "largo": true,
+          "colSpan": 12,
+          "secao": "Seção 3 — Indicadores & Metas",
+          "secaoHr": true,
+          "rotuloMais": "Adicionar Indicador",
+          "dica": "É aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta",
+          "colunas": [
+            { "nome": "nome", "label": "Indicador", "peso": 1, "identifica": true, "linha1": true, "placeholder": "Descreva o indicador institucional..." },
+            {
+              "nome": "natureza",
+              "label": "Natureza",
+              "tipo": "select",
+              "peso": 1.5,
+              "pesoEdicao": 1.4,
+              "minWidth": "138px",
+              "padrao": "quantitativo",
+              "opcoes": [
+                { "valor": "quantitativo", "label": "Quantitativo" },
+                { "valor": "qualitativo", "label": "Qualitativo" }
+              ]
+            },
+            { "nome": "unidade", "label": "Unidade", "peso": 0.9, "pesoEdicao": 0.8, "minWidth": "72px" },
+            { "nome": "situacao_atual", "label": "Situação Atual", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px" },
+            { "nome": "meta_intermediaria", "label": "Meta 2º Ano", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px" },
+            { "nome": "meta_final", "label": "Meta 5º Ano", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px" },
+            { "nome": "valor", "label": "Valor Apurado", "tipo": "numero", "peso": 0.95, "pesoEdicao": 0.95, "minWidth": "88px", "somenteEdicao": true }
+          ]
         }
       ]
     }

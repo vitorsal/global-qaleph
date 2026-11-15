@@ -212,38 +212,73 @@
     return chave.length ? chave.every(cheia) : (cols || []).some(cheia);
   }
 
-  function linhaHTML(c, v) {
-    const cols = c.colunas || [];
-    return '<div class="fc-linha">'
-      + cols.map((col) => {
-          const temValor = v && v[col.nome] !== undefined && v[col.nome] !== null;
+  function controleColunaHTML(col, v) {
+    const temValor = v && v[col.nome] !== undefined && v[col.nome] !== null;
+    const bruto = temValor ? String(v[col.nome])
+      : (v ? '' : String(col.padrao === undefined ? '' : col.padrao));
+    const rot = ' data-col="' + esc(col.nome) + '"'
+      + ' aria-label="' + esc(col.label || col.nome) + '"';
+    if (col.tipo === 'select') {
+      return '<select class="fc-linha-c"' + rot + '>'
+        + '<option value="">—</option>'
+        + (col.opcoes || []).map((o) => {
+            const ov = typeof o === 'string' ? o : o.valor;
+            const ol = typeof o === 'string' ? o : o.label;
+            return '<option value="' + esc(ov) + '"'
+              + (bruto === String(ov) ? ' selected' : '')
+              + '>' + esc(ol) + '</option>';
+          }).join('')
+        + '</select>';
+    }
+    return '<input type="' + (col.tipo === 'numero' ? 'number' : 'text') + '"'
+      + ' class="fc-linha-c"' + rot
+      + ' value="' + esc(bruto) + '"'
+      + (col.placeholder ? ' placeholder="' + esc(col.placeholder) + '"' : '')
+      + '>';
+  }
 
-          const bruto = temValor ? String(v[col.nome])
-            : (v ? '' : String(col.padrao === undefined ? '' : col.padrao));
-          const rot = ' data-col="' + esc(col.nome) + '"'
-            + ' aria-label="' + esc(col.label || col.nome) + '"';
-          if (col.tipo === 'select') {
-            return '<select class="fc-linha-c"' + rot + '>'
-              + '<option value="">—</option>'
-              + (col.opcoes || []).map((o) => {
-                  const ov = typeof o === 'string' ? o : o.valor;
-                  const ol = typeof o === 'string' ? o : o.label;
-                  return '<option value="' + esc(ov) + '"'
-                    + (bruto === String(ov) ? ' selected' : '')
-                    + '>' + esc(ol) + '</option>';
-                }).join('')
-              + '</select>';
-          }
-          return '<input type="' + (col.tipo === 'numero' ? 'number' : 'text') + '"'
-            + ' class="fc-linha-c"' + rot
-            + ' value="' + esc(bruto) + '"'
-            + (col.placeholder ? ' placeholder="' + esc(col.placeholder) + '"' : '')
-            + '>';
-        }).join('')
+  function linhaHTML(c, v, idx) {
+    const cols = c.colunas || [];
+    if (c.layoutCartao) {
+      const colsL1 = cols.filter(col => col.linha1);
+      const colsL2 = cols.filter(col => !col.linha1);
+      const numItem = (idx || 0) + 1;
+      const rotItem = c.itemTitulo || 'Indicador';
+      return '<div class="fc-linha fc-linha-cartao">'
+        + '<div class="fc-linha-cartao-topo">'
+          + '<span class="fc-linha-cartao-titulo">' + esc(rotItem) + ' #<span class="fc-linha-num">' + numItem + '</span></span>'
+          + '<button type="button" class="fc-par-x" data-linha-tirar aria-label="Remover ' + esc(rotItem.toLowerCase()) + '">'
+            + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
+        + '</div>'
+        + (colsL1.length
+            ? '<div class="fc-linha-cartao-linha1">'
+                + colsL1.map(col => '<label class="fc-linha-cel fc-col-12">'
+                    + '<span class="fc-linha-campo-rot">' + esc(col.label || col.nome) + '</span>'
+                    + controleColunaHTML(col, v)
+                  + '</label>').join('')
+              + '</div>'
+            : '')
+        + '<div class="fc-linha-cartao-linha2">'
+          + colsL2.map(col => '<label class="fc-linha-cel">'
+              + '<span class="fc-linha-campo-rot">' + esc(col.label || col.nome) + '</span>'
+              + controleColunaHTML(col, v)
+            + '</label>').join('')
+        + '</div>'
+        + '</div>';
+    }
+    return '<div class="fc-linha">'
+      + cols.map((col) => controleColunaHTML(col, v)).join('')
       + '<button type="button" class="fc-par-x" data-linha-tirar'
         + ' aria-label="Tirar esta linha">'
         + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
       + '</div>';
+  }
+
+  function renumerarCartoes(caixa) {
+    if (!caixa) return;
+    caixa.querySelectorAll('.fc-linha-cartao .fc-linha-num').forEach((el, i) => {
+      el.textContent = String(i + 1);
+    });
   }
 
   function brParaIso(v) {
@@ -393,6 +428,7 @@
       case 'numero':
         controle = '<input type="number" name="' + c.nome + '"'
           + (c.min !== undefined ? ' min="' + c.min + '"' : '')
+          + (c.max !== undefined ? ' max="' + c.max + '"' : '')
           + (c.step !== undefined ? ' step="' + c.step + '"' : '')
           + (c.obrigatorio ? ' required' : '')
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '')
@@ -419,13 +455,19 @@
         break;
       }
       case 'booleano': {
-
-        const phBool = c.placeholder || 'Não informado';
-        controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
-          + '<option value="">' + esc(phBool) + '</option>'
-          + '<option value="sim">Sim</option>'
-          + '<option value="nao">Não</option>'
-          + '</select>';
+        if (c.semVazio) {
+          controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
+            + '<option value="nao">Não</option>'
+            + '<option value="sim">Sim</option>'
+            + '</select>';
+        } else {
+          const phBool = c.placeholder || 'Não informado';
+          controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
+            + '<option value="">' + esc(phBool) + '</option>'
+            + '<option value="sim">Sim</option>'
+            + '<option value="nao">Não</option>'
+            + '</select>';
+        }
         break;
       }
       case 'area': {
@@ -492,35 +534,69 @@
 
       case 'linhas': {
         const cols = c.colunas || [];
-        const grade = cols.map((col) => 'minmax(0, ' + (col.peso || 1) + 'fr)')
-          .join(' ') + ' 30px';
-        controle = '<div class="fc-linhas" data-campo="' + c.nome + '"'
-          + ' style="--fc-cols: ' + grade + '">'
-          + '<div class="fc-linha-cab">'
-            + cols.map((col) => '<span>' + esc(col.label || col.nome) + '</span>').join('')
-          + '</div>'
-          + linhaHTML(c, null)
-          + '<button type="button" class="fc-par-mais" data-linha-mais>'
-            + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
-            + esc(c.rotuloMais || 'Acrescentar linha') + '</button>'
-          + '</div>';
+        if (c.layoutCartao) {
+          const colsL2 = cols.filter(col => !col.linha1);
+          const temEdicao = colsL2.some(col => col.nome === 'valor');
+          const gradeCartao = colsL2.map((col) => {
+            const peso = temEdicao && col.pesoEdicao !== undefined ? col.pesoEdicao : (col.peso || 1);
+            return 'minmax(' + (col.minWidth || '0') + ', ' + peso + 'fr)';
+          }).join(' ');
+          controle = '<div class="fc-linhas fc-linhas--cartao" data-campo="' + c.nome + '"'
+            + ' style="--fc-cols-cartao: ' + gradeCartao + '">'
+            + linhaHTML(c, null, 0)
+            + '<button type="button" class="fc-par-mais" data-linha-mais>'
+              + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
+              + esc(c.rotuloMais || 'Acrescentar linha') + '</button>'
+            + '</div>';
+        } else {
+          const grade = cols.map((col) => 'minmax(' + (col.minWidth || '0') + ', ' + (col.peso || 1) + 'fr)')
+            .join(' ') + ' 34px';
+          controle = '<div class="fc-linhas" data-campo="' + c.nome + '"'
+            + ' style="--fc-cols: ' + grade + '">'
+            + '<div class="fc-linha-cab">'
+              + cols.map((col) => '<span>' + esc(col.label || col.nome) + '</span>').join('')
+            + '</div>'
+            + linhaHTML(c, null, 0)
+            + '<button type="button" class="fc-par-mais" data-linha-mais>'
+              + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
+              + esc(c.rotuloMais || 'Acrescentar linha') + '</button>'
+            + '</div>';
+        }
         break;
       }
 
-      case 'checklist':
-        controle = '<div class="fc-check" data-campo="' + c.nome + '" role="group"'
-          + ' aria-label="' + esc(c.label || c.nome) + '">'
-          + (c.itens || []).map((o, i) => {
-              const v = typeof o === 'string' ? o : o.valor;
-              const t = typeof o === 'string' ? o : o.label;
-              const id = 'fc-ck-' + c.nome + '-' + i;
-              return '<label class="fc-check-item" for="' + id + '">'
-                + '<input type="checkbox" id="' + esc(id) + '"'
-                + ' data-check="' + c.nome + '" value="' + esc(v) + '">'
-                + '<span>' + esc(t) + '</span></label>';
-            }).join('')
-          + '</div>';
+      case 'checklist': {
+        const itensHtml = (c.itens || []).map((o, i) => {
+          const v = typeof o === 'string' ? o : o.valor;
+          const t = typeof o === 'string' ? o : o.label;
+          const id = 'fc-ck-' + c.nome + '-' + i;
+          const busca = String(t + ' ' + v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+          return '<label class="fc-check-item" for="' + id + '" data-filtro-texto="' + esc(busca) + '">'
+            + '<input type="checkbox" id="' + esc(id) + '"'
+            + ' data-check="' + c.nome + '" value="' + esc(v) + '">'
+            + '<span>' + esc(t) + '</span></label>';
+        }).join('');
+        if (c.listaVertical) {
+          controle = '<div class="fc-checklist-box" data-campo-box="' + c.nome + '">'
+            + '<div class="fc-checklist-toolbar">'
+              + '<input type="search" class="fc-checklist-filtro" data-check-filtro="' + c.nome + '"'
+                + ' placeholder="' + esc(c.filtroPlaceholder || 'Filtrar...') + '"'
+                + ' aria-label="Filtrar ' + esc(c.label || c.nome) + '">'
+              + '<span class="fc-checklist-contador" data-check-count="' + c.nome + '">0 selecionado(s)</span>'
+            + '</div>'
+            + '<div class="fc-check fc-check--vertical" data-campo="' + c.nome + '" role="group"'
+              + ' aria-label="' + esc(c.label || c.nome) + '">'
+              + itensHtml
+            + '</div>'
+            + '</div>';
+        } else {
+          controle = '<div class="fc-check" data-campo="' + c.nome + '" role="group"'
+            + ' aria-label="' + esc(c.label || c.nome) + '">'
+            + itensHtml
+            + '</div>';
+        }
         break;
+      }
       case 'lista':
         controle = '<input type="text" name="' + c.nome + '"'
           + ' placeholder="' + esc(c.placeholder || 'separe por vírgula') + '">';
@@ -574,7 +650,8 @@
       largura = 'fc-col-' + c._colSpanAuto;
     }
     const secaoHTML = c.secao
-      ? '<div class="fc-secao-titulo"><span>' + esc(c.secao) + '</span></div>'
+      ? (c.secaoHr ? '<hr class="fc-secao-hr">' : '')
+        + '<div class="fc-secao-titulo"><span>' + esc(c.secao) + '</span></div>'
       : '';
     let dicaConteudo = '';
     if (c.dicaHTML) {
@@ -737,7 +814,8 @@
     if (c.tipo === 'checklist') {
       const marcadas = [...form.querySelectorAll(
         '.fc-check[data-campo="' + c.nome + '"] input[type="checkbox"]:checked')];
-      return marcadas.map(i => i.value);
+      const vals = marcadas.map(i => i.value);
+      return c.numerico ? vals.map(v => Number(v)) : vals;
     }
     if (c.tipo === 'chips') {
       const marcados = [...form.querySelectorAll(
@@ -864,13 +942,23 @@
     if (!host) return;
 
     const emA4 = !!(cfg.layoutA4 || (host && typeof host.closest === 'function' && host.closest('.a4-page')));
+    const modoEdicao = Boolean(cfg.id);
     const TIPOS_CURTOS = new Set(['numero', 'data', 'moeda', 'booleano', 'select']);
-    const camposPrep = (cfg.campos || []).map(c => {
-      if (emA4 && !c.largo && !c.span && !c.colSpan && TIPOS_CURTOS.has(c.tipo)) {
-        return Object.assign({ _colSpanAuto: 6 }, c);
-      }
-      return c;
-    });
+    const camposPrep = (cfg.campos || [])
+      .filter(c => !c.somenteEdicao || modoEdicao)
+      .map(c => {
+        let item = c;
+        if (c.tipo === 'linhas' && Array.isArray(c.colunas)) {
+          item = Object.assign({}, item, {
+            colunas: c.colunas.filter(col => !col.somenteEdicao || modoEdicao),
+          });
+        }
+        if (emA4 && !item.largo && !item.span && !item.colSpan && TIPOS_CURTOS.has(item.tipo)) {
+          return Object.assign({ _colSpanAuto: 6 }, item);
+        }
+        return item;
+      });
+    cfg.campos = camposPrep;
     const usa12 = emA4 || camposPrep.some(c => c.colSpan || c._colSpanAuto);
 
     const [frente, resto] = separar(camposPrep, cfg.principais, cfg);
@@ -903,7 +991,7 @@
             + frente.map(campoHTML).join('')
             + htmlMais
           + '</div>'
-          + '<div class="mb-acoes">'
+          + '<div class="mb-acoes fc-rodape no-print">'
             + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
             + (cfg.aoCancelar || cfg.id
                 ? '<button type="button" class="mb-btn mb-btn-secundario" data-fc-cancelar>Cancelar</button>'
@@ -930,10 +1018,40 @@
     const form = host.querySelector('form');
     const status = host.querySelector('.mb-status');
 
-    if ((cfg.campos || []).some(c => ehCampoIes(c.nome))) {
+    if ((cfg.campos || []).some(c => ehCampoIes(c.nome) || (c.nome === 'ies_participantes' && c.tipo === 'checklist'))) {
       obterIesDaRede().then(lista => {
         if (!lista || !lista.length) return;
         (cfg.campos || []).forEach(c => {
+          if (c.nome === 'ies_participantes' && c.tipo === 'checklist') {
+            const box = form.querySelector('.fc-check[data-campo="ies_participantes"]');
+            if (!box) return;
+            const atuais = Array.isArray(cfg.valores && cfg.valores.ies_participantes)
+              ? cfg.valores.ies_participantes.map(v => String(v || '').trim()).filter(Boolean)
+              : [];
+            const marcadosUpper = new Set(atuais.map(v => v.toUpperCase()));
+            const itensLista = lista.slice();
+            atuais.forEach(sigla => {
+              if (!itensLista.some(o => String(o.valor).toUpperCase() === sigla.toUpperCase())) {
+                itensLista.push({ valor: sigla, label: sigla });
+              }
+            });
+            box.innerHTML = itensLista.map((o, i) => {
+              const v = String(o.valor);
+              const t = String(o.label || o.valor);
+              const id = 'fc-ck-ies_participantes-' + i;
+              const busca = String(t + ' ' + v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+              const checked = marcadosUpper.has(v.toUpperCase()) ? ' checked' : '';
+              return '<label class="fc-check-item" for="' + esc(id) + '" data-filtro-texto="' + esc(busca) + '">'
+                + '<input type="checkbox" id="' + esc(id) + '" data-check="ies_participantes" value="' + esc(v) + '"' + checked + '>'
+                + '<span>' + esc(t) + '</span></label>';
+            }).join('');
+            const countEl = form.querySelector('[data-check-count="ies_participantes"]');
+            if (countEl) {
+              const n = box.querySelectorAll('input[type="checkbox"]:checked').length;
+              countEl.textContent = n + (n === 1 ? ' selecionado' : ' selecionados');
+            }
+            return;
+          }
           if (ehCampoIes(c.nome)) {
             const select = form.elements[c.nome];
             if (select && select.tagName === 'SELECT') {
@@ -1182,7 +1300,8 @@
           if (caixa && itens.length) {
             caixa.querySelectorAll('.fc-linha').forEach(l => l.remove());
             const mais = caixa.querySelector('[data-linha-mais]');
-            itens.forEach(o => mais.insertAdjacentHTML('beforebegin', linhaHTML(c, o)));
+            itens.forEach((o, i) => mais.insertAdjacentHTML('beforebegin', linhaHTML(c, o, i)));
+            renumerarCartoes(caixa);
           }
           continue;
         }
@@ -1200,6 +1319,11 @@
             .forEach(chk => {
               chk.checked = marcados.has(chk.value);
             });
+          const countEl = form.querySelector('[data-check-count="' + c.nome + '"]');
+          if (countEl) {
+            const totalSel = form.querySelectorAll('.fc-check[data-campo="' + c.nome + '"] input[type="checkbox"]:checked').length;
+            countEl.textContent = totalSel + (totalSel === 1 ? ' selecionado' : ' selecionados');
+          }
           continue;
         }
         const el = form.elements[c.nome];
@@ -1357,6 +1481,7 @@
                 ? linha.nextElementSibling
                 : null);
         linha.remove();
+        renumerarCartoes(caixa);
         const linhas = caixa.querySelectorAll('.fc-par');
         const cab = caixa.querySelector('.fc-par-cab');
         if (!linhas.length && cab) cab.hidden = true;
@@ -1374,7 +1499,9 @@
         const campo = caixa
           && (cfg.campos || []).find(c => c.nome === caixa.dataset.campo);
         if (!campo) return;
-        linhaMais.insertAdjacentHTML('beforebegin', linhaHTML(campo, null));
+        const totalAtual = caixa.querySelectorAll('.fc-linha').length;
+        linhaMais.insertAdjacentHTML('beforebegin', linhaHTML(campo, null, totalAtual));
+        renumerarCartoes(caixa);
         const nova = linhaMais.previousElementSibling;
         const alvo = nova && nova.querySelector('.fc-linha-c');
         if (alvo) alvo.focus();
@@ -1399,6 +1526,7 @@
             ? linha.previousElementSibling
             : linha.nextElementSibling;
         linha.remove();
+        renumerarCartoes(caixa);
         const seguir = vizinha && vizinha.classList.contains('fc-linha')
           ? vizinha.querySelector('.fc-linha-c')
           : caixa.querySelector('[data-linha-mais]');
@@ -1544,6 +1672,31 @@
     }
 
     if (cfg.colecao === 'producao_cientifica') {
+      const selTipoProd = form.elements['tipo'];
+      const inpVeiculoProd = form.elements['veiculo'] || form.elements['fonte'];
+      const inpRegProd = form.elements['issn_isbn'];
+      const aplicarPlaceholdersTipoProd = () => {
+        if (!selTipoProd) return;
+        const val = String(selTipoProd.value || '').trim();
+        const ehPatente = val === 'Patente / Registro de propriedade intelectual';
+        const ehSoftware = val === 'Software / Produto tecnológico';
+        if (inpVeiculoProd) {
+          inpVeiculoProd.placeholder = (ehPatente || ehSoftware)
+            ? 'Órgão depositário / Registro (ex.: INPI, USPTO, Registro de Software)'
+            : 'Nome do periódico, editora, evento ou órgão (ex.: INPI)';
+        }
+        if (inpRegProd) {
+          inpRegProd.placeholder = (ehPatente || ehSoftware)
+            ? 'Ex.: BR 10 2024 000000-0 ou nº do registro/depósito'
+            : 'Ex.: 0000-0000 ou nº do depósito';
+        }
+      };
+      if (selTipoProd) {
+        selTipoProd.addEventListener('change', aplicarPlaceholdersTipoProd);
+        form.addEventListener('reset', () => setTimeout(aplicarPlaceholdersTipoProd, 0));
+        aplicarPlaceholdersTipoProd();
+      }
+
       const inpDoi = form.querySelector('input[name="doi"]');
       if (inpDoi) {
         let ultimoDoiBuscado = '';
@@ -1556,7 +1709,7 @@
           ultimoDoiBuscado = doi;
 
           const inpTit = form.querySelector('[name="titulo"]');
-          const inpFonte = form.querySelector('[name="fonte"]');
+          const inpFonte = form.querySelector('[name="veiculo"], [name="fonte"]');
           const inpAno = form.querySelector('[name="ano"]');
           const chkOa = form.querySelector('input[name="acesso_aberto"]');
           const chkCoaut = form.querySelector('input[name="coautoria_internacional"]');
@@ -1629,6 +1782,83 @@
           }
         });
       }
+    }
+
+    form.querySelectorAll('.fc-checklist-box').forEach(box => {
+      const campoNome = box.dataset.campoBox;
+      const inpFiltro = box.querySelector('.fc-checklist-filtro');
+      const countEl = box.querySelector('[data-check-count="' + campoNome + '"]');
+      const atualizarContador = () => {
+        if (!countEl) return;
+        const n = box.querySelectorAll('input[type="checkbox"]:checked').length;
+        countEl.textContent = n + (n === 1 ? ' selecionado' : ' selecionados');
+      };
+      if (inpFiltro) {
+        inpFiltro.addEventListener('input', () => {
+          const q = String(inpFiltro.value || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+          box.querySelectorAll('.fc-check-item').forEach(item => {
+            const txt = item.dataset.filtroTexto || '';
+            item.hidden = Boolean(q && !txt.includes(q));
+          });
+        });
+      }
+      box.addEventListener('change', e => {
+        if (e.target && e.target.type === 'checkbox') atualizarContador();
+      });
+      form.addEventListener('reset', () => setTimeout(() => {
+        if (inpFiltro) {
+          inpFiltro.value = '';
+          box.querySelectorAll('.fc-check-item').forEach(item => { item.hidden = false; });
+        }
+        atualizarContador();
+      }, 0));
+      atualizarContador();
+    });
+
+    if (cfg.colecao === 'planos' && modoEdicao) {
+      const selStatusPl = form.elements['status'];
+      const inpProgPl = form.elements['progresso'];
+      const wrapJustPl = form.querySelector('[data-campo="justificativa_nao_execucao"]');
+      const txtJustPl = form.elements['justificativa_nao_execucao'];
+      const aplicarRegraJustPl = () => {
+        if (!wrapJustPl || !txtJustPl) return;
+        const st = selStatusPl ? String(selStatusPl.value || '').trim() : '';
+        const progRaw = inpProgPl ? String(inpProgPl.value || '').trim() : '';
+        const progNum = progRaw !== '' ? Number(progRaw) : NaN;
+        const ehPlanejado = st === 'planejado' || st === 'em_planejamento';
+        const deveExibir = st === 'cancelado'
+          || (progRaw !== '' && Number.isFinite(progNum) && progNum < 100 && !ehPlanejado);
+        wrapJustPl.hidden = !deveExibir;
+        txtJustPl.required = deveExibir;
+        txtJustPl.disabled = !deveExibir;
+        const rot = wrapJustPl.querySelector('.fc-rot');
+        if (rot) {
+          let sufixo = rot.querySelector('.fc-rot-sufixo');
+          if (deveExibir) {
+            if (!sufixo) {
+              sufixo = document.createElement('span');
+              sufixo.className = 'fc-rot-sufixo';
+              rot.appendChild(sufixo);
+            }
+            if (!sufixo.querySelector('.mb-req')) {
+              sufixo.insertAdjacentHTML('afterbegin', '<span class="mb-req">*</span>');
+            }
+          } else if (sufixo) {
+            const reqEl = sufixo.querySelector('.mb-req');
+            if (reqEl) reqEl.remove();
+          }
+        }
+      };
+      if (selStatusPl) selStatusPl.addEventListener('change', aplicarRegraJustPl);
+      if (inpProgPl) {
+        inpProgPl.addEventListener('input', aplicarRegraJustPl);
+        inpProgPl.addEventListener('change', aplicarRegraJustPl);
+      }
+      aplicarRegraJustPl();
     }
 
     form.addEventListener('reset', () => {

@@ -27,7 +27,8 @@ from app.schemas.governanca import (
     RiscoInstitucionalCreate,
 )
 from app.schemas.pedidos import validar_payload_pedido_bolsa
-from app.schemas.planejamento import PlanoAcaoPeiCreate
+from app.schemas.planejamento import PlanoAcaoLegacyCreate, PlanoAcaoPeiCreate
+from app.schemas.producoes import ProducaoCientificaLegacyCreate
 
 
 logger = logging.getLogger(__name__)
@@ -319,6 +320,25 @@ def _validar_documento_colecao(colecao: str, dados: dict) -> None:
             raise HTTPException(
                 status_code=422,
                 detail=msg or "Dados inválidos para Acordo / Convênio Internacional.",
+            )
+    elif colecao == "producao_cientifica":
+        try:
+            ProducaoCientificaLegacyCreate.model_validate(dados)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422,
+                detail=msg
+                or "Dados inválidos para Produção Intelectual em Colaboração Internacional.",
+            )
+    elif colecao == "planos":
+        try:
+            PlanoAcaoLegacyCreate.model_validate(dados)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422,
+                detail=msg or "Dados inválidos para Ação do Plano de Ação.",
             )
 
 

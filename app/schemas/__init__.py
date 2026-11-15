@@ -79,6 +79,7 @@ from app.schemas.pedidos import (
 )
 from app.schemas.planejamento import (
     PlanoAcaoCreate,
+    PlanoAcaoLegacyCreate,
     PlanoAcaoPeiCreate,
     PlanoAcaoPeiResponse,
     PlanoAcaoPeiUpdate,
@@ -93,6 +94,7 @@ from app.schemas.producoes import (
     CategoriaProducaoEnum,
     EstatisticasProducoesResponse,
     FaseProjetoEnum,
+    ProducaoCientificaLegacyCreate,
     ProducaoIntelectualCreate,
     ProducaoIntelectualResponse,
     ProducaoIntelectualUpdate,
@@ -133,6 +135,7 @@ __all__ = [
     "TemaResponse",
     "TemaComPlanosResponse",
     "PlanoAcaoCreate",
+    "PlanoAcaoLegacyCreate",
     "PlanoAcaoUpdate",
     "PlanoAcaoResponse",
     "PlanoAcaoPeiCreate",
@@ -145,6 +148,7 @@ __all__ = [
     "identificar_modalidade_bolsa",
     "FaseProjetoEnum",
     "CategoriaProducaoEnum",
+    "ProducaoCientificaLegacyCreate",
     "ProducaoIntelectualCreate",
     "ProducaoIntelectualUpdate",
     "ProducaoIntelectualResponse",

@@ -4,11 +4,13 @@ producoes.py — Schemas Pydantic para a dimensão: Produção Intelectual e Tec
 Modelos em modo de Gestão e Acompanhamento da Rede Aprovada (registros ilimitados).
 """
 
+import re
 from datetime import datetime
 from enum import Enum
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
@@ -189,3 +191,171 @@ class EvolucaoAnualResponse(BaseModel):
     anos: list[str]
     rede_geral: list[ItemEvolucaoAno]
     por_ies: dict[str, list[ItemEvolucaoAno]]
+
+
+# ── Validação da Coleção Legada 'producao_cientifica' (Dimensão 6) ──────────
+
+
+TIPOS_PRODUCAO_OFICIAIS: tuple[str, ...] = (
+    "Artigo em periódico indexado",
+    "Capítulo de livro",
+    "Livro publicado",
+    "Trabalho completo em anais de evento",
+    "Patente / Registro de propriedade intelectual",
+    "Software / Produto tecnológico",
+    "Outro",
+)
+
+_MAPA_TIPO_PRODUCAO_LEGADO: dict[str, str] = {
+    "artigo": "Artigo em periódico indexado",
+    "capitulo": "Capítulo de livro",
+    "livro": "Livro publicado",
+    "trabalho_evento": "Trabalho completo em anais de evento",
+    "patente": "Patente / Registro de propriedade intelectual",
+    "software": "Software / Produto tecnológico",
+    "tecnica": "Software / Produto tecnológico",
+    "outro": "Outro",
+}
+
+_RE_DOI_PURO = re.compile(r"^10\.\d{4,9}/\S+$", re.IGNORECASE)
+_RE_URL_HTTP = re.compile(r"^https?://\S+$", re.IGNORECASE)
+_RE_ISSN_8 = re.compile(r"^\d{4}-?\d{3}[\dXx]$")
+_RE_ISBN_10_13 = re.compile(r"^(?:\d{9}[\dXx]|\d{13})$")
+_RE_REGISTRO_ALFA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-/\s]{2,38}[A-Za-z0-9]$")
+
+
+class ProducaoCientificaLegacyCreate(BaseModel):
+    """Payload de validação para a coleção 'producao_cientifica' (Dimensão 6)."""
+
+    ies: str = Field(..., description="IES de vínculo")
+    tema_rede: str | None = Field(None, description="Tema estratégico da rede")
+    tipo: str = Field(..., description="Tipo de produção")
+    titulo: str = Field(..., description="Título da produção")
+    ano: int = Field(..., description="Ano de publicação")
+    veiculo: str = Field(..., description="Veículo / Periódico / Órgão de registro")
+    issn_isbn: str | None = Field(None, description="ISSN / ISBN / Nº de registro")
+    doi: str | None = Field(None, description="DOI / URL")
+    coautores_estrangeiros: str = Field(..., description="Coautores internacionais")
+    destaque_impacto_sociedade: str | None = Field(
+        None, description="Destaque de impacto na sociedade (setor não acadêmico)"
+    )
+    fomentadoras: str | None = Field(None, description="Agências fomentadoras / Crédito CAPES")
+
+    model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_aliases_legados(cls, data: Any):
+        """Preserva retrocompatibilidade com chaves legadas em documentos existentes."""
+        if not isinstance(data, dict):
+            return data
+
+        copia = dict(data)
+        aliases: tuple[tuple[str, tuple[str, ...]], ...] = (
+            ("ies", ("instituicao_id",)),
+            ("tema_rede", ("tema_id", "tema")),
+            ("veiculo", ("fonte", "periodico")),
+            (
+                "coautores_estrangeiros",
+                ("coautores_internacionais", "autores_internacionais", "coautores"),
+            ),
+            ("issn_isbn", ("issn", "isbn")),
+            ("doi", ("url",)),
+            ("fomentadoras", ("agencias_fomentadoras",)),
+        )
+        for principal, fontes in aliases:
+            atual = copia.get(principal)
+            if not isinstance(atual, str) or not atual.strip():
+                for fonte in fontes:
+                    val = copia.get(fonte)
+                    if val is not None and str(val).strip():
+                        copia[principal] = str(val).strip()
+                        break
+
+        if not copia.get("destaque_impacto_sociedade") and "is_destaque_impacto" in copia:
+            copia["destaque_impacto_sociedade"] = (
+                "Sim" if bool(copia["is_destaque_impacto"]) else "Não"
+            )
+
+        tipo_raw = copia.get("tipo") or copia.get("tipo_producao")
+        if isinstance(tipo_raw, str):
+            tipo_limpo = tipo_raw.strip()
+            copia["tipo"] = _MAPA_TIPO_PRODUCAO_LEGADO.get(tipo_limpo.lower(), tipo_limpo)
+
+        for opcional in (
+            "tema_rede",
+            "issn_isbn",
+            "doi",
+            "destaque_impacto_sociedade",
+            "fomentadoras",
+        ):
+            val = copia.get(opcional)
+            if isinstance(val, str) and not val.strip():
+                copia[opcional] = None
+
+        return copia
+
+    @model_validator(mode="after")
+    def validar_regras_producao(self):
+        """Valida obrigatoriedade, taxonomia de tipo, ano, DOI/URL, ISSN/ISBN e coautores."""
+        obrigatorios: tuple[tuple[str, str], ...] = (
+            ("ies", "IES de vínculo"),
+            ("tipo", "Tipo de produção"),
+            ("titulo", "Título da produção"),
+            ("veiculo", "Veículo / Periódico / Órgão de registro"),
+            ("coautores_estrangeiros", "Coautores internacionais"),
+        )
+        for campo, rotulo in obrigatorios:
+            val = getattr(self, campo, None)
+            if not isinstance(val, str) or not val.strip():
+                raise ValueError(f"O campo '{rotulo}' é obrigatório.")
+            setattr(self, campo, val.strip())
+
+        if self.tipo not in TIPOS_PRODUCAO_OFICIAIS:
+            opcoes_str = ", ".join(TIPOS_PRODUCAO_OFICIAIS)
+            raise ValueError(
+                f"Tipo de produção inválido: '{self.tipo}'. Opções aceitas: {opcoes_str}."
+            )
+
+        if not (2017 <= self.ano <= 2031):
+            raise ValueError(
+                f"O 'Ano de publicação' deve estar entre 2017 e 2031 (recebido: {self.ano})."
+            )
+
+        if len(self.coautores_estrangeiros.strip()) < 5:
+            raise ValueError(
+                "O campo 'Coautores internacionais' deve conter descrição substantiva (mínimo 5 caracteres) identificando coautor e instituição estrangeira."
+            )
+
+        if self.doi is not None:
+            doi_limpo = re.sub(r"\s+", "", self.doi.strip())
+            if not doi_limpo:
+                self.doi = None
+            elif _RE_DOI_PURO.match(doi_limpo):
+                self.doi = doi_limpo.rstrip(".,;)")
+            elif _RE_URL_HTTP.match(doi_limpo):
+                self.doi = doi_limpo
+            else:
+                raise ValueError(
+                    "O campo 'DOI / URL' deve ser um DOI iniciado por '10.' ou uma URL válida ('http://' ou 'https://')."
+                )
+
+        if self.issn_isbn is not None:
+            reg_limpo = re.sub(r"\s+", " ", self.issn_isbn.strip())
+            if not reg_limpo:
+                self.issn_isbn = None
+            else:
+                somente_digitos_hifen = re.sub(r"[\s]", "", reg_limpo)
+                isbn_compacto = re.sub(r"[\s\-]", "", reg_limpo)
+                valido_issn = bool(_RE_ISSN_8.match(somente_digitos_hifen))
+                valido_isbn = bool(_RE_ISBN_10_13.match(isbn_compacto))
+                valido_registro = bool(
+                    _RE_REGISTRO_ALFA.match(reg_limpo) and any(ch.isdigit() for ch in reg_limpo)
+                )
+                if not (valido_issn or valido_isbn or valido_registro):
+                    raise ValueError(
+                        "O campo 'ISSN / ISBN / Nº de registro' possui formato inválido (informe ISSN de 8 dígitos, ISBN de 10/13 dígitos ou código alfanumérico de registro)."
+                    )
+                self.issn_isbn = reg_limpo
+
+        return self
