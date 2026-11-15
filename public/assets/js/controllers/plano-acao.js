@@ -650,21 +650,21 @@
             })),
         };
         if (tipo === 'plano') {
-            abrirModalFormPlano('Cadastrar Nova Ação', {
-                colecao: 'planos',
-                titulo: 'Nova ação',
-                campos: [campoTema].concat(camposDePlanoNovo()),
-            });
+            const redeAcao = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE) || '';
+            const paramsAcao = new URLSearchParams();
+            if (redeAcao) paramsAcao.set('rede', redeAcao);
+            paramsAcao.set('colecao', 'planos');
+            paramsAcao.set('retorno', window.location.pathname + window.location.search + window.location.hash);
+            window.location.href = '/redes/cadastro.html?' + paramsAcao.toString();
         } else if (tipo === 'projeto') {
-            const acoes = estado.planos.sort(ordemPlano)
-                .map(pl => ({ valor: pl.id,
-                              label: (pl.numero === null ? '' : pl.numero + '. ')
-                                     + pl.titulo + ' (' + pl.tema + ')' }));
-            abrirModalFormProjeto('Cadastrar Novo Projeto', {
-                colecao: 'projetos',
-                titulo: 'Novo projeto',
-                campos: [campoTema].concat(camposDeProjetoNovo(acoes)),
-            });
+            const redeProj = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE) || '';
+            const paramsProj = new URLSearchParams();
+            if (redeProj) paramsProj.set('rede', redeProj);
+            paramsProj.set('colecao', 'projetos');
+            paramsProj.set('retorno', window.location.pathname + window.location.search + window.location.hash);
+            window.location.href = '/redes/cadastro.html?' + paramsProj.toString();
         }
     }
 
@@ -1949,14 +1949,15 @@
         const planoId = btn.dataset.acaoPlano;
         const pl = estado.planos.find(x => x.id === planoId);
         if (!pl) return;
-        abrirModalFormPlano('Editar Ação do Plano', {
-            colecao: 'planos',
-            id: pl.id,
-            titulo: 'Editar esta ação',
-            fixos: { tema: pl.tema },
-            valores: pl,
-            campos: camposDePlano(),
-        });
+        const redeAcaoEd = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+            || (window.CGT && window.CGT.REDE) || '';
+        const paramsAcaoEd = new URLSearchParams();
+        if (redeAcaoEd) paramsAcaoEd.set('rede', redeAcaoEd);
+        paramsAcaoEd.set('colecao', 'planos');
+        paramsAcaoEd.set('id', String(pl.id));
+        if (pl.tema) paramsAcaoEd.set('tema', pl.tema);
+        paramsAcaoEd.set('retorno', window.location.pathname + window.location.search + window.location.hash);
+        window.location.href = '/redes/cadastro.html?' + paramsAcaoEd.toString();
     }
 
     function alternarTema(card, forcarAberto) {
@@ -1993,38 +1994,34 @@
         if (acao === 'plano') {
             const tabAcoes = card.querySelector('.pa-tema-tab[data-target^="tab-acoes-"]');
             if (tabAcoes) tabAcoes.click();
-            abrirModalFormPlano('Cadastrar Nova Ação', {
-                colecao: 'planos',
-                titulo: 'Nova ação neste tema',
-                fixos: { tema: t.nome },
-                campos: camposDePlanoNovo(),
-            });
+            const redeAcao = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE) || '';
+            const paramsAcao = new URLSearchParams();
+            if (redeAcao) paramsAcao.set('rede', redeAcao);
+            paramsAcao.set('colecao', 'planos');
+            paramsAcao.set('tema', t.nome);
+            paramsAcao.set('retorno', window.location.pathname + window.location.search + window.location.hash);
+            window.location.href = '/redes/cadastro.html?' + paramsAcao.toString();
         } else if (acao === 'projeto') {
             const tabProj = card.querySelector('.pa-tema-tab[data-target^="tab-projetos-"]');
             if (tabProj) tabProj.click();
-            const acoes = estado.planos.filter(pl => pl.tema === t.nome).sort(ordemPlano)
-                .map(pl => ({ valor: pl.id,
-                              label: (pl.numero === null ? '' : pl.numero + '. ') + pl.titulo }));
-            abrirModalFormProjeto('Cadastrar Novo Projeto', {
-                colecao: 'projetos',
-                titulo: 'Novo projeto neste tema',
-                fixos: { tema: t.nome },
-                campos: camposDeProjetoNovo(acoes),
-            });
+            const redeProj = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE) || '';
+            const paramsProj = new URLSearchParams();
+            if (redeProj) paramsProj.set('rede', redeProj);
+            paramsProj.set('colecao', 'projetos');
+            paramsProj.set('tema', t.nome);
+            paramsProj.set('retorno', window.location.pathname + window.location.search + window.location.hash);
+            window.location.href = '/redes/cadastro.html?' + paramsProj.toString();
         } else if (acao === 'editar') {
-            abrirModalFormTema('Editar Tema Estratégico', {
-                colecao: 'temas',
-                id: t.id,
-                titulo: 'Editar este tema',
-                valores: {
-                    nome: t.nome,
-                    coordenador: t.coordenador, objetivos: t.objetivos,
-                    justificativa: t.justificativa,
-                    ies_participantes: t.ies_participantes,
-                    ods: t.ods, politicas: t.politicas,
-                },
-                campos: camposDeTema(),
-            });
+            const redeTema = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE) || '';
+            const paramsTema = new URLSearchParams();
+            if (redeTema) paramsTema.set('rede', redeTema);
+            paramsTema.set('colecao', 'temas');
+            paramsTema.set('id', String(t.id));
+            paramsTema.set('retorno', window.location.pathname + window.location.search + window.location.hash);
+            window.location.href = '/redes/cadastro.html?' + paramsTema.toString();
         }
     }
 

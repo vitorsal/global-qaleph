@@ -1559,31 +1559,32 @@
         });
     }
 
+    function abrirPedidoEmPagina(opcoes) {
+        const opts = opcoes || {};
+        const params = new URLSearchParams({
+            rede: estado.rede || 'capes',
+            colecao: 'pedidos',
+            retorno: window.location.pathname + window.location.search + window.location.hash,
+        });
+        if (opts.id) params.set('id', opts.id);
+        if (opts.modo) params.set('modo', opts.modo);
+        const projetoNome = nomeDoProjeto();
+        if (projetoNome) params.set('projeto_nome', projetoNome);
+        window.location.href = `/redes/cadastro.html?${params.toString()}`;
+    }
+
     function prestarContas(id) {
         const p = estado.pedidos.find(x => x && x.id === id);
-        if (!p || !minhaPrestacao(p) || !window.CGT_PEDIDO) return;
+        if (!p || !minhaPrestacao(p)) return;
         fecharPainel();
-        window.CGT_PEDIDO.abrir({
-            sessao: estado.sessao,
-            rede: estado.rede,
-            projeto_nome: nomeDoProjeto(),
-            pedido: p,
-            modo: 'prestacao',
-            aoGravar: recarregar,
-        });
+        abrirPedidoEmPagina({ id: p.id, modo: 'prestacao' });
     }
 
     function reabrirParaAutor(id) {
         const p = estado.pedidos.find(x => x && x.id === id);
-        if (!p || !meuEEditavel(p) || !window.CGT_PEDIDO) return;
+        if (!p || !meuEEditavel(p)) return;
         fecharPainel();
-        window.CGT_PEDIDO.abrir({
-            sessao: estado.sessao,
-            rede: estado.rede,
-            projeto_nome: nomeDoProjeto(),
-            pedido: p,
-            aoGravar: recarregar,
-        });
+        abrirPedidoEmPagina({ id: p.id });
     }
 
     function bindPainel() {
@@ -1734,15 +1735,7 @@
         else (document.querySelector('.tl-header-row') || document.body).appendChild(btn);
 
         btn.addEventListener('click', () => {
-            if (!window.CGT_PEDIDO) return;
-            window.CGT_PEDIDO.abrir({
-                sessao: estado.sessao,
-                rede: estado.rede,
-
-                projeto_nome: nomeDoProjeto(),
-
-                aoGravar: recarregar,
-            });
+            abrirPedidoEmPagina();
         });
     }
 

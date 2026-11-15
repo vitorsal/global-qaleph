@@ -123,6 +123,7 @@ COLECOES_VALIDAS = {
     "gestores",
     "governanca",
     "governanca_ies",
+    "instituicoes",
     "membros",
     "mobilidade",
     "orcamento",

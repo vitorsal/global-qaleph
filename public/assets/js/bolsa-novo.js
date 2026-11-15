@@ -325,7 +325,7 @@
       statusEl.className = 'pn-status pn-ok';
 
       if (status !== 'rascunho') {
-        setTimeout(() => fechar(modal), 2000);
+        setTimeout(() => fechar(modal, true), 2000);
         if (typeof ctx.aoSalvar === 'function') ctx.aoSalvar();
       }
       return true;
@@ -338,11 +338,12 @@
     }
   }
 
-  function fechar(modal) {
+  function fechar(modal, salvou, aoCancelar) {
     const overlay = document.getElementById('bn-overlay');
     if (overlay) overlay.remove();
     if (modal)   modal.remove();
-    document.body.style.overflow = '';
+    if (overlay) document.body.style.overflow = '';
+    if (!salvou && typeof aoCancelar === 'function') aoCancelar();
   }
 
   async function abrir(opcoes) {
@@ -350,19 +351,28 @@
     const sessao = o.sessao || (window.CGT_GATE && window.CGT_GATE.sessao);
     if (!sessao) return;
 
+    const hostA4 = o.host || null;
+
     document.getElementById('bn-modal')?.remove();
     document.getElementById('bn-overlay')?.remove();
 
-    const overlay = document.createElement('div');
-    overlay.id        = 'bn-overlay';
-    overlay.className = 'srv-modal-overlay open';
+    let overlay = null;
+    if (!hostA4) {
+      overlay = document.createElement('div');
+      overlay.id        = 'bn-overlay';
+      overlay.className = 'srv-modal-overlay open';
+    }
 
     const modal = document.createElement('div');
     modal.id        = 'bn-modal';
-    modal.className = 'srv-modal open gaia-form-modal';
-    modal.setAttribute('role',       'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-label', 'Indicação de bolsa');
+    modal.className = hostA4
+      ? 'gaia-form-modal a4-gaia-form'
+      : 'srv-modal open gaia-form-modal';
+    if (!hostA4) {
+      modal.setAttribute('role',       'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-label', 'Indicação de bolsa');
+    }
 
     const [temasDocs, planosDocs] = await Promise.all([
       window.CGT.carregar('temas').catch(() => []),
@@ -380,14 +390,19 @@
     };
 
     modal.innerHTML = esqueleto(ctx);
-    document.body.appendChild(overlay);
-    document.body.appendChild(modal);
-    document.body.style.overflow = 'hidden';
+    if (hostA4) {
+      hostA4.innerHTML = '';
+      hostA4.appendChild(modal);
+    } else {
+      document.body.appendChild(overlay);
+      document.body.appendChild(modal);
+      document.body.style.overflow = 'hidden';
+    }
 
-    const fnFechar = () => fechar(modal);
+    const fnFechar = () => fechar(modal, false, o.aoCancelar);
     modal.querySelector('#bn-fechar')?.addEventListener('click', fnFechar);
     modal.querySelector('#bn-cancelar')?.addEventListener('click', fnFechar);
-    overlay.addEventListener('click', fnFechar);
+    if (overlay) overlay.addEventListener('click', fnFechar);
 
     modal.querySelector('#bn-enviar')?.addEventListener('click',   () => gravar(modal, ctx, 'enviado'));
     modal.querySelector('#bn-rascunho')?.addEventListener('click', () => gravar(modal, ctx, 'rascunho'));
@@ -477,6 +492,14 @@
         const el = modal.querySelector(sel);
         if (el && el.value) el.dispatchEvent(new Event('change', { bubbles: true }));
       });
+      if (rascunho.plano_acao) {
+        const pa = modal.querySelector('#bn-plano_acao');
+        if (pa) pa.value = rascunho.plano_acao;
+      }
+      if (rascunho.modalidade) {
+        const mod = modal.querySelector('#bn-modalidade');
+        if (mod) mod.value = rascunho.modalidade;
+      }
     }
 
     modal.querySelector('#bn-tema')?.focus();

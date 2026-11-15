@@ -74,7 +74,7 @@
   }
 
   function ehCampoIes(nome) {
-    return nome === 'ies' || nome === 'instituicao_id' || nome === 'ies_origem' || nome === 'instituicao' || nome === 'ies_responsavel' || nome === 'ies_executora';
+    return nome === 'ies' || nome === 'instituicao_id' || nome === 'ies_origem' || nome === 'instituicao' || nome === 'ies_responsavel' || nome === 'ies_executora' || nome === 'ies_emissora';
   }
 
   function chave(x) {
@@ -559,8 +559,16 @@
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '>';
     }
 
-    const largura = c.largo ? 'fc-largo'
-      : (c.span ? 'fc-span-' + c.span : '');
+    let largura = '';
+    if (c.largo) {
+      largura = 'fc-largo';
+    } else if (c.colSpan) {
+      largura = 'fc-col-' + c.colSpan + (c.span ? ' fc-span-' + c.span : '');
+    } else if (c.span) {
+      largura = 'fc-span-' + c.span;
+    } else if (c._colSpanAuto) {
+      largura = 'fc-col-' + c._colSpanAuto;
+    }
     const secaoHTML = c.secao
       ? '<div class="fc-secao-titulo"><span>' + esc(c.secao) + '</span></div>'
       : '';
@@ -838,15 +846,31 @@
   function render(host, cfg) {
     if (!host) return;
 
-    const [frente, resto] = separar(cfg.campos || [], cfg.principais, cfg);
+    const emA4 = !!(cfg.layoutA4 || (host && typeof host.closest === 'function' && host.closest('.a4-page')));
+    const TIPOS_CURTOS = new Set(['numero', 'data', 'moeda', 'booleano', 'select']);
+    const camposPrep = (cfg.campos || []).map(c => {
+      if (emA4 && !c.largo && !c.span && !c.colSpan && TIPOS_CURTOS.has(c.tipo)) {
+        return Object.assign({ _colSpanAuto: 6 }, c);
+      }
+      return c;
+    });
+    const usa12 = emA4 || camposPrep.some(c => c.colSpan || c._colSpanAuto);
+
+    const [frente, resto] = separar(camposPrep, cfg.principais, cfg);
 
     const temPares = frente.some(c => c.tipo === 'pares' || c.nome === 'instituicoes');
     const classeMais = 'fc-mais' + (temPares ? ' fc-span-3' : ' fc-largo');
     const abertoGaveta = resto.some(c => cfg.dados && cfg.dados[c.nome] != null && cfg.dados[c.nome] !== '');
+    const classeGradeResto = usa12
+      ? ' fc-grade-12'
+      : (resto.some(c => c.span || c.secao) ? ' fc-grade-6' : '');
+    const classeGradeFrente = usa12
+      ? ' fc-grade-12'
+      : (frente.some(c => c.span || c.secao) ? ' fc-grade-6' : '');
     const htmlMais = resto.length
       ? '<details class="' + classeMais + '"' + (abertoGaveta ? ' open' : '') + '>'
         + '<summary>Outros campos (' + resto.length + ')</summary>'
-        + '<div class="fc-grade' + (resto.some(c => c.span || c.secao) ? ' fc-grade-6' : '') + '">'
+        + '<div class="fc-grade' + classeGradeResto + '">'
         + resto.map(campoHTML).join('') + '</div>'
         + '</details>'
       : '';
@@ -856,7 +880,7 @@
         + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
         + '<form class="mb-form fc-form">'
 
-          + '<div class="fc-grade' + (frente.some(c => c.span || c.secao) ? ' fc-grade-6' : '')
+          + '<div class="fc-grade' + classeGradeFrente
             + '">'
             + frente.map(campoHTML).join('')
             + htmlMais

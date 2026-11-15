@@ -1157,14 +1157,9 @@
         }
         if (btnNovo) {
             btnNovo.addEventListener('click', () => {
-                if (window.CGT_PEDIDO && typeof window.CGT_PEDIDO.abrir === 'function') {
-                    window.CGT_PEDIDO.abrir({
-                        sessao: estado.sessao,
-                        aoSalvar: async () => { await recarregar(); alternarAba(1); }
-                    });
-                } else {
-                    alert('Carregando formulário de pedido... Tente novamente em alguns segundos.');
-                }
+                const rede = (estado.sessao && estado.sessao.rede) || 'capes';
+                const retorno = encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
+                window.location.href = `/redes/cadastro.html?rede=${encodeURIComponent(rede)}&colecao=pedidos&retorno=${retorno}`;
             });
         }
 
@@ -1180,14 +1175,9 @@
         }
         if (btnBolsa) {
             btnBolsa.addEventListener('click', () => {
-                if (window.CGT_BOLSA && typeof window.CGT_BOLSA.abrir === 'function') {
-                    window.CGT_BOLSA.abrir({
-                        sessao: estado.sessao,
-                        aoSalvar: async () => { await recarregar(); alternarAba(1); }
-                    });
-                } else {
-                    alert('Carregando formulário de bolsa... Tente novamente em alguns segundos.');
-                }
+                const rede = (estado.sessao && estado.sessao.rede) || 'capes';
+                const retorno = encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
+                window.location.href = `/redes/cadastro.html?rede=${encodeURIComponent(rede)}&colecao=bolsas&retorno=${retorno}`;
             });
         }
 

@@ -605,121 +605,22 @@
     }
 
     function abrirModalCadastroConvenio(doc, cadCfg, blocoCfg) {
-        let modal = document.getElementById('cv-modal-cadastro');
-        if (!modal) {
-            modal = document.createElement('dialog');
-            modal.id = 'cv-modal-cadastro';
-            modal.className = 'mb-modal cv-modal';
-            modal.setAttribute('aria-labelledby', 'cv-modal-titulo');
-            modal.innerHTML = ''
-                + '<div class="cv-modal-caixa">'
-                + '  <header class="cv-modal-header">'
-                + '    <div class="cv-modal-header-tit">'
-                + '      <i class="fi fi-rr-document-signed" aria-hidden="true"></i>'
-                + '      <h3 id="cv-modal-titulo">Cadastrar Convênio</h3>'
-                + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="cv-modal-btn-fechar" aria-label="Fechar modal">'
-                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
-                + '    </button>'
-                + '  </header>'
-                + '  <div class="cv-modal-body" id="cv-modal-corpo"></div>'
-                + '</div>';
-            document.body.appendChild(modal);
-        }
-
         const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos[0]);
-        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
-        if (!cadastro) return;
-
-        const titElem = modal.querySelector('#cv-modal-titulo');
-        if (titElem) {
-            titElem.textContent = (doc ? 'Editar ' : 'Cadastrar ') + 'Acordo / Convênio';
+        const colecao = (bloco && bloco.colecao) || 'convenios';
+        const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+            || (window.CGT && window.CGT.REDE)
+            || '';
+        const retorno = window.location.pathname + window.location.search + window.location.hash;
+        const params = new URLSearchParams();
+        if (rede) params.set('rede', rede);
+        params.set('colecao', colecao);
+        if (doc && doc.id != null && doc.id !== '') {
+            params.set('id', String(doc.id));
         }
-
-        const corpo = modal.querySelector('#cv-modal-corpo');
-        if (!corpo) return;
-        corpo.innerHTML = '';
-
-        const derivarFn = (window.CGT_TABELA && window.CGT_TABELA.DERIVACOES && window.CGT_TABELA.DERIVACOES.convenioCooperacao)
-            ? window.CGT_TABELA.DERIVACOES.convenioCooperacao
-            : ((bloco && bloco.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES) ? window.CGT_TABELA.DERIVACOES[bloco.derivar] : null);
-
-        function normalizarTipoParceriaParaForm(v) {
-            if (!v) return '';
-            const s = String(v).toLowerCase().trim();
-            if (s.includes('cotutela') || s.includes('dupla')) return 'Cotutela / Dupla Titulação';
-            if (s.includes('mobilidade')) return 'Mobilidade (Discente / Docente)';
-            if (s.includes('pesquisa') || s.includes('inovacao') || s.includes('inovação') || s.includes('cientifica') || s.includes('científica')) return 'Pesquisa & Inovação';
-            if (s.includes('rede') || s.includes('consorcio') || s.includes('consórcio') || s.includes('grupo')) return 'Redes, Grupos & Consórcios';
-            if (s.includes('ensino') || s.includes('curricul') || s.includes('currícul')) return 'Ensino & Desenvolvimento Curricular';
-            if (s.includes('outro') || s.includes('ampla') || s.includes('institucional') || s.includes('convenio') || s.includes('convênio') || s.includes('cooperacao') || s.includes('cooperação')) return 'Outros / Cooperação Institucional Ampla';
-            return v;
+        if (retorno) {
+            params.set('retorno', retorno);
         }
-
-        const valoresNormalizados = doc ? Object.assign({}, doc, {
-            instituicao_id: doc.instituicao_id || doc.ies || '',
-            nome_parceiro: doc.nome_parceiro || doc.instituicao || doc.titulo || '',
-            pais: doc.pais || '',
-            numero_processo: doc.numero_processo || '',
-            tipo_parceria: normalizarTipoParceriaParaForm(doc.tipo_parceria || doc.tipo),
-            tema_id: doc.tema_id || doc.tema || '',
-            inicio: doc.inicio || doc.data_inicio || '',
-            fim: doc.fim || doc.data_fim || '',
-            beneficiados_cotutela: doc.beneficiados_cotutela != null ? doc.beneficiados_cotutela : (doc.beneficiarios_cotutela || ''),
-            ppgs_envolvidos: doc.ppgs_envolvidos || '',
-            beneficiarios_mobilidade: doc.beneficiarios_mobilidade != null ? doc.beneficiarios_mobilidade : (doc.beneficiarios || ''),
-            descricao: doc.descricao || doc.objeto || '',
-        }) : undefined;
-
-        window.CGT_FORM.render(corpo, {
-            colecao: (bloco && bloco.colecao) || 'convenios',
-            id: doc ? doc.id : undefined,
-            valores: valoresNormalizados,
-            titulo: (doc ? 'Editar ' : 'Cadastrar ') + 'Acordo / Convênio',
-            campos: cadastro.campos,
-            principais: cadastro.principais,
-            fixos: cadastro.fixos,
-            exclusivo: true,
-            derivar: derivarFn,
-            aberto: true,
-            ajuda: bloco && bloco.cadastroAjuda,
-            aoSalvar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-                iniciar();
-            },
-            aoCancelar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-            },
-            gravar: bloco && bloco.gravar,
-        });
-
-        const btnFechar = modal.querySelector('#cv-modal-btn-fechar');
-        if (btnFechar && !btnFechar._ligado) {
-            btnFechar._ligado = true;
-            btnFechar.addEventListener('click', () => {
-                modal.close();
-                corpo.innerHTML = '';
-            });
-        }
-        if (!modal._eventosLigados) {
-            modal._eventosLigados = true;
-            modal.addEventListener('click', (ev) => {
-                if (ev.target === modal) {
-                    modal.close();
-                    corpo.innerHTML = '';
-                }
-            });
-            modal.addEventListener('close', () => {
-                corpo.innerHTML = '';
-            });
-        }
-
-        modal.showModal();
-
-        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
-        if (primeiro) primeiro.focus({ preventScroll: true });
+        window.location.href = '/redes/cadastro.html?' + params.toString();
     }
 
     function abrirModalCadastroCurriculo(doc, cadCfg, blocoCfg, tabIdx) {
@@ -769,6 +670,62 @@
         }
         if (idx < 0 && bloco && DIM && Array.isArray(DIM.blocos)) {
             idx = DIM.blocos.indexOf(bloco);
+        }
+
+        if (idx === 0 || (bloco && bloco.colecao === 'comunicacao_ppgs')) {
+            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE)
+                || '';
+            const retorno = window.location.pathname + window.location.search + window.location.hash;
+            const params = new URLSearchParams();
+            if (rede) params.set('rede', rede);
+            params.set('colecao', 'comunicacao_ppgs');
+            if (doc && doc.id != null && doc.id !== '') {
+                params.set('id', String(doc.id));
+            }
+            if (retorno) {
+                params.set('retorno', retorno);
+            }
+            window.location.href = '/redes/cadastro.html?' + params.toString();
+            return;
+        }
+
+        if (idx === 1 || (bloco && bloco.filtro && bloco.filtro.valor === 'disciplina') || (doc && doc.registro === 'disciplina')) {
+            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE)
+                || '';
+            const retorno = window.location.pathname + window.location.search + window.location.hash;
+            const params = new URLSearchParams();
+            if (rede) params.set('rede', rede);
+            params.set('colecao', (bloco && bloco.colecao) || 'curriculo_internacional');
+            params.set('variante', 'disciplina');
+            if (doc && doc.id != null && doc.id !== '') {
+                params.set('id', String(doc.id));
+            }
+            if (retorno) {
+                params.set('retorno', retorno);
+            }
+            window.location.href = '/redes/cadastro.html?' + params.toString();
+            return;
+        }
+
+        if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso') || (doc && doc.registro === 'curso')) {
+            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE)
+                || '';
+            const retorno = window.location.pathname + window.location.search + window.location.hash;
+            const params = new URLSearchParams();
+            if (rede) params.set('rede', rede);
+            params.set('colecao', (bloco && bloco.colecao) || 'curriculo_internacional');
+            params.set('variante', 'curso');
+            if (doc && doc.id != null && doc.id !== '') {
+                params.set('id', String(doc.id));
+            }
+            if (retorno) {
+                params.set('retorno', retorno);
+            }
+            window.location.href = '/redes/cadastro.html?' + params.toString();
+            return;
         }
 
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
@@ -966,6 +923,62 @@
         }
         if (idx < 0 && bloco && DIM && Array.isArray(DIM.blocos)) {
             idx = DIM.blocos.indexOf(bloco);
+        }
+
+        if (idx === 0 || (bloco && bloco.filtro && bloco.filtro.valor === 'evento') || (doc && doc.registro === 'evento')) {
+            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE)
+                || '';
+            const retorno = window.location.pathname + window.location.search + window.location.hash;
+            const params = new URLSearchParams();
+            if (rede) params.set('rede', rede);
+            params.set('colecao', (bloco && bloco.colecao) || 'curriculo_internacional');
+            params.set('variante', 'evento');
+            if (doc && doc.id != null && doc.id !== '') {
+                params.set('id', String(doc.id));
+            }
+            if (retorno) {
+                params.set('retorno', retorno);
+            }
+            window.location.href = '/redes/cadastro.html?' + params.toString();
+            return;
+        }
+
+        if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'acolhimento') || (doc && doc.registro === 'acolhimento')) {
+            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE)
+                || '';
+            const retorno = window.location.pathname + window.location.search + window.location.hash;
+            const params = new URLSearchParams();
+            if (rede) params.set('rede', rede);
+            params.set('colecao', (bloco && bloco.colecao) || 'curriculo_internacional');
+            params.set('variante', 'acolhimento');
+            if (doc && doc.id != null && doc.id !== '') {
+                params.set('id', String(doc.id));
+            }
+            if (retorno) {
+                params.set('retorno', retorno);
+            }
+            window.location.href = '/redes/cadastro.html?' + params.toString();
+            return;
+        }
+
+        if (idx === 1 || (bloco && bloco.colecao === 'presencas_internacionais')) {
+            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE)
+                || '';
+            const retorno = window.location.pathname + window.location.search + window.location.hash;
+            const params = new URLSearchParams();
+            if (rede) params.set('rede', rede);
+            params.set('colecao', 'presencas_internacionais');
+            if (doc && doc.id != null && doc.id !== '') {
+                params.set('id', String(doc.id));
+            }
+            if (retorno) {
+                params.set('retorno', retorno);
+            }
+            window.location.href = '/redes/cadastro.html?' + params.toString();
+            return;
         }
 
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
@@ -1211,6 +1224,25 @@
             idx = DIM.blocos.indexOf(bloco);
         }
 
+        if (idx === 0 || idx === 1 || idx === 2 || (bloco && (bloco.colecao === 'diagnostico_mobilidade' || bloco.colecao === 'editais_internos' || bloco.colecao === 'afastamentos'))) {
+            const colecaoDest = (bloco && bloco.colecao) || (idx === 1 ? 'editais_internos' : (idx === 2 ? 'afastamentos' : 'diagnostico_mobilidade'));
+            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+                || (window.CGT && window.CGT.REDE)
+                || '';
+            const retorno = window.location.pathname + window.location.search + window.location.hash;
+            const params = new URLSearchParams();
+            if (rede) params.set('rede', rede);
+            params.set('colecao', colecaoDest);
+            if (doc && doc.id != null && doc.id !== '') {
+                params.set('id', String(doc.id));
+            }
+            if (retorno) {
+                params.set('retorno', retorno);
+            }
+            window.location.href = '/redes/cadastro.html?' + params.toString();
+            return;
+        }
+
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
         if (!cadastro) return;
 
@@ -1299,175 +1331,22 @@
     };
 
     function abrirModalCadastroParceria(doc, cadCfg, blocoCfg) {
-        let modal = document.getElementById('sna-modal-parceria');
-        if (!modal) {
-            modal = document.createElement('dialog');
-            modal.id = 'sna-modal-parceria';
-            modal.className = 'mb-modal cv-modal prod-modal sna-modal';
-            modal.setAttribute('aria-labelledby', 'sna-modal-parceria-titulo');
-            modal.innerHTML = ''
-                + '<div class="cv-modal-caixa">'
-                + '  <header class="cv-modal-header">'
-                + '    <div class="cv-modal-header-tit">'
-                + '      <h3 id="sna-modal-parceria-titulo">Cadastrar Parceria / Acordo Intersetorial</h3>'
-                + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="sna-modal-parceria-btn-fechar" aria-label="Fechar modal">'
-                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
-                + '    </button>'
-                + '  </header>'
-                + '  <div class="cv-modal-body" id="sna-modal-parceria-corpo"></div>'
-                + '</div>';
-            document.body.appendChild(modal);
-        }
-
         const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos[0]);
-        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
-        if (!cadastro) return;
-
-        const titulo = (doc ? 'Editar ' : 'Cadastrar ') + 'Parceria / Acordo Intersetorial';
-        const titElem = modal.querySelector('#sna-modal-parceria-titulo');
-        if (titElem) titElem.textContent = titulo;
-
-        const corpo = modal.querySelector('#sna-modal-parceria-corpo');
-        if (!corpo) return;
-        corpo.innerHTML = '';
-
-        const OPCOES_IES = (estado.dados && Array.isArray(estado.dados.instituicoes) && estado.dados.instituicoes.length)
-            ? estado.dados.instituicoes.map(i => ({ valor: i.sigla || i.id, label: (i.sigla || i.id) + (i.nome ? ' — ' + i.nome : '') }))
-            : [];
-
-        const OPCOES_TEMAS = [
-            { valor: 'Biodiversidade e Sustentabilidade', label: 'Biodiversidade e Sustentabilidade' },
-            { valor: 'Saúde Única', label: 'Saúde Única' },
-            { valor: 'Equidade, Diversidade e Redução das Desigualdades', label: 'Equidade, Diversidade e Inclusão' },
-            { valor: 'Ciência e Inovação para o Desenvolvimento Sustentável', label: 'Ciência e Inovação para o Desenvolvimento Sustentável' }
-        ];
-
-        const OPCOES_TIPO_ENTIDADE = [
-            { valor: 'EMPRESA', label: 'Empresas & Setor Produtivo' },
-            { valor: 'GOVERNO', label: 'Governo & Órgãos Públicos' },
-            { valor: 'SOCIEDADE_CIVIL', label: 'Sociedade Civil Organizada' },
-            { valor: 'POLO_INOVACAO', label: 'Polos de Inovação & Parques Científicos' },
-            { valor: 'TERCEIRO_SETOR', label: 'Terceiro Setor & Fundações' }
-        ];
-
-        const ordemParceria = ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'data_inicio', 'data_fim', 'justificativa'];
-        const camposPermitidos = new Set(ordemParceria);
-        const camposOrig = ((cadastro && cadastro.campos) || []).filter(c => camposPermitidos.has(c.nome));
-        const camposModal = camposOrig.map(c => {
-            if (c.nome === 'instituicao_id' || c.nome === 'ies') {
-                return Object.assign({}, c, {
-                    label: 'IES da Rede',
-                    tipo: 'select',
-                    opcoes: OPCOES_IES,
-                    span: 2,
-                });
-            }
-            if (c.nome === 'tema_id' || c.nome === 'tema') {
-                return Object.assign({}, c, {
-                    label: 'Tema Estratégico',
-                    tipo: 'select',
-                    opcoes: OPCOES_TEMAS,
-                    span: 2,
-                });
-            }
-            if (c.nome === 'nome_entidade' || c.nome === 'nome_parceiro') {
-                return Object.assign({}, c, {
-                    label: 'Nome da Entidade',
-                    placeholder: 'Ex.: Embrapa, Secretarias de Estado, Cooperativas...',
-                    span: 2,
-                });
-            }
-            if (c.nome === 'tipo_entidade' || c.nome === 'tipo_parceiro') {
-                return Object.assign({}, c, {
-                    label: 'Classificação da Entidade',
-                    tipo: 'select',
-                    opcoes: OPCOES_TIPO_ENTIDADE,
-                    span: 2,
-                });
-            }
-            if (c.nome === 'data_inicio') {
-                return Object.assign({}, c, {
-                    label: 'Data de Início',
-                    tipo: 'data',
-                    span: 2,
-                });
-            }
-            if (c.nome === 'data_fim') {
-                return Object.assign({}, c, {
-                    label: 'Data de Fim',
-                    tipo: 'data',
-                    span: 2,
-                });
-            }
-            if (c.nome === 'justificativa') {
-                return Object.assign({}, c, {
-                    label: 'Justificativa / Objeto',
-                    tipo: 'area',
-                    largo: true,
-                });
-            }
-            return c;
-        }).sort((a, b) => {
-            const idxA = ordemParceria.indexOf(a.nome);
-            const idxB = ordemParceria.indexOf(b.nome);
-            return (idxA >= 0 ? idxA : 99) - (idxB >= 0 ? idxB : 99);
-        });
-
-        window.CGT_FORM.render(corpo, {
-            colecao: (bloco && bloco.colecao) || 'setor_nao_academico',
-            id: doc ? doc.id : undefined,
-            valores: doc ? Object.assign({}, doc) : undefined,
-            titulo: titulo,
-            campos: camposModal,
-            principais: cadastro.principais,
-            fixos: cadastro.fixos,
-            exclusivo: true,
-            derivar: bloco && bloco.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES ? window.CGT_TABELA.DERIVACOES[bloco.derivar] : null,
-            aberto: true,
-            ajuda: bloco && bloco.cadastroAjuda,
-            aoSalvar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-                iniciar();
-            },
-            aoCancelar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-            },
-            gravar: bloco && bloco.gravar,
-        });
-
-        const gradeEl = corpo.querySelector('.fc-grade');
-        if (gradeEl) {
-            gradeEl.classList.remove('fc-grade-3');
-            gradeEl.classList.add('fc-grade-6');
+        const colecaoDest = (bloco && bloco.colecao) || 'setor_nao_academico';
+        const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+            || (window.CGT && window.CGT.REDE)
+            || '';
+        const retorno = window.location.pathname + window.location.search + window.location.hash;
+        const params = new URLSearchParams();
+        if (rede) params.set('rede', rede);
+        params.set('colecao', colecaoDest);
+        if (doc && doc.id != null && doc.id !== '') {
+            params.set('id', String(doc.id));
         }
-
-        const btnFechar = modal.querySelector('#sna-modal-parceria-btn-fechar');
-        if (btnFechar && !btnFechar._ligado) {
-            btnFechar._ligado = true;
-            btnFechar.addEventListener('click', () => {
-                modal.close();
-                corpo.innerHTML = '';
-            });
+        if (retorno) {
+            params.set('retorno', retorno);
         }
-        if (!modal._eventosLigados) {
-            modal._eventosLigados = true;
-            modal.addEventListener('click', (ev) => {
-                if (ev.target === modal) {
-                    modal.close();
-                    corpo.innerHTML = '';
-                }
-            });
-            modal.addEventListener('close', () => {
-                corpo.innerHTML = '';
-            });
-        }
-
-        modal.showModal();
-        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
-        if (primeiro) primeiro.focus({ preventScroll: true });
+        window.location.href = '/redes/cadastro.html?' + params.toString();
     }
 
     function abrirModalCadastroProducaoImpacto(doc, cadCfg, blocoCfg) {
@@ -2056,6 +1935,24 @@
             idx = DIM.blocos.indexOf(blocoCfg);
         }
 
+        if ((blocoCfg && (blocoCfg.colecao === 'plano_acao_pei' || blocoCfg.colecao === 'governanca_ies' || blocoCfg.colecao === 'governanca' || blocoCfg.colecao === 'riscos' || blocoCfg.colecao === 'comunicacao')) || idx === 0 || idx === 1 || idx === 2 || idx === 3 || idx === 4) {
+            var colecaoDest = (blocoCfg && blocoCfg.colecao) || (idx === 1 ? 'governanca_ies' : (idx === 2 ? 'governanca' : (idx === 3 ? 'riscos' : (idx === 4 ? 'comunicacao' : 'plano_acao_pei'))));
+            if (colecaoDest === 'governanca' && !doc) {
+                doc = (blocoCfg && blocoCfg.docs && blocoCfg.docs[0])
+                    || (estado.dados && Array.isArray(estado.dados.governanca) && estado.dados.governanca[0])
+                    || null;
+            }
+            var rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
+            var params = new URLSearchParams();
+            if (rede) params.set('rede', rede);
+            params.set('colecao', colecaoDest);
+            if (doc && doc.id) params.set('id', String(doc.id));
+            var retorno = window.location.pathname + window.location.search + window.location.hash;
+            params.set('retorno', retorno);
+            window.location.href = '/redes/cadastro.html?' + params.toString();
+            return;
+        }
+
         if (blocoCfg && blocoCfg.formato === 'texto' && !doc && blocoCfg.docs && blocoCfg.docs[0]) doc = blocoCfg.docs[0];
 
         var cadastro = cadCfg || (blocoCfg && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco
@@ -2219,221 +2116,25 @@
     };
 
     function abrirModalCadastroProducao(doc, cadCfg, blocoCfg) {
-        let modal = document.getElementById('prod-modal-cadastro');
-        if (!modal) {
-            modal = document.createElement('dialog');
-            modal.id = 'prod-modal-cadastro';
-            modal.className = 'mb-modal cv-modal prod-modal';
-            modal.setAttribute('aria-labelledby', 'prod-modal-titulo');
-            modal.innerHTML = ''
-                + '<div class="cv-modal-caixa">'
-                + '  <header class="cv-modal-header">'
-                + '    <div class="cv-modal-header-tit">'
-                + '      <i id="prod-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
-                + '      <h3 id="prod-modal-titulo">Cadastrar Produção Intelectual em Colaboração Internacional</h3>'
-                + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="prod-modal-btn-fechar" aria-label="Fechar modal">'
-                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
-                + '    </button>'
-                + '  </header>'
-                + '  <div class="cv-modal-body" id="prod-modal-corpo"></div>'
-                + '</div>';
-            document.body.appendChild(modal);
-        }
-
-        const titElem = modal.querySelector('#prod-modal-titulo');
-        if (titElem) {
-            titElem.textContent = (doc ? 'Editar ' : 'Cadastrar ') + 'Produção Intelectual em Colaboração Internacional';
-        }
-
-        const corpo = modal.querySelector('#prod-modal-corpo');
-        if (!corpo) return;
-        corpo.innerHTML = '';
-
-        const iesDaRede = (estado.dados && Array.isArray(estado.dados.instituicoes) && estado.dados.instituicoes.length)
-            ? estado.dados.instituicoes.map(i => ({ valor: i.sigla || i.id, label: (i.sigla || i.id) + (i.nome ? ' — ' + i.nome : '') }))
-            : [];
-
-        const temasDaRede = (Array.isArray(estado.dados && estado.dados.temas) && estado.dados.temas.length)
-            ? estado.dados.temas.slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0)).map(t => ({
-                valor: String(t.numero || t.id),
-                label: (t.numero ? 'Tema ' + t.numero + ': ' : '') + (t.nome || t.titulo || t.id)
-            }))
-            : [
-                { valor: '1', label: 'Tema 1: Biodiversidade e Sustentabilidade' },
-                { valor: '2', label: 'Tema 2: Saúde Única' },
-                { valor: '3', label: 'Tema 3: Equidade, Diversidade e Redução das Desigualdades' },
-                { valor: '4', label: 'Tema 4: Ciência e Inovação para o Desenvolvimento Sustentável' }
-            ];
-
-        const opcoesTipoProducao = [
-            { valor: 'artigo', label: 'Artigo em Periódico' },
-            { valor: 'livro', label: 'Livro' },
-            { valor: 'capitulo', label: 'Capítulo de Livro' },
-            { valor: 'trabalho_evento', label: 'Evento / Anais (Proceedings)' },
-            { valor: 'tecnica', label: 'Produção Técnica / Tecnológica' },
-            { valor: 'outro', label: 'Outro' }
-        ];
-
-        const opcoesAnos = [
-            '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017'
-        ];
-
-        const campos = [
-            {
-                nome: 'ies',
-                label: 'IES de Vínculo',
-                tipo: 'select',
-                opcoes: iesDaRede,
-                obrigatorio: true,
-                span: 1,
-                placeholder: 'Selecione a IES da Rede…',
-                dica: 'Instituição participante da Rede GAIA'
-            },
-            {
-                nome: 'tema_id',
-                label: 'Tema Estratégico da Rede',
-                tipo: 'select',
-                opcoes: temasDaRede,
-                obrigatorio: true,
-                span: 1,
-                placeholder: 'Selecione o Tema (1 a 4)…',
-                dica: 'Tema prioritário associado ao projeto'
-            },
-            {
-                nome: 'tipo',
-                label: 'Tipo de Produção',
-                tipo: 'select',
-                opcoes: opcoesTipoProducao,
-                obrigatorio: true,
-                span: 1,
-                placeholder: 'Selecione o tipo…'
-            },
-            {
-                nome: 'titulo',
-                label: 'Título da Produção',
-                tipo: 'texto',
-                obrigatorio: true,
-                span: 2,
-                placeholder: 'Título completo do artigo, livro, capítulo ou trabalho'
-            },
-            {
-                nome: 'ano',
-                label: 'Ano de Publicação',
-                tipo: 'select',
-                opcoes: opcoesAnos,
-                obrigatorio: true,
-                span: 1,
-                placeholder: 'Selecione o ano…'
-            },
-            {
-                nome: 'fonte',
-                label: 'Veículo / Periódico',
-                tipo: 'texto',
-                span: 1,
-                placeholder: 'Ex.: Nature, Lancet, IEEE Transactions…'
-            },
-            {
-                nome: 'issn_isbn',
-                label: 'ISSN / ISBN',
-                tipo: 'texto',
-                span: 1,
-                placeholder: 'Ex.: 2045-2322 ou 978-3-16-148410-0'
-            },
-            {
-                nome: 'doi',
-                label: 'DOI / URL',
-                tipo: 'texto',
-                span: 1,
-                placeholder: 'Ex.: https://doi.org/10.1038/…'
-            },
-            {
-                nome: 'coautores_internacionais',
-                label: 'Coautores Internacionais',
-                tipo: 'area',
-                linhas: 4,
-                span: 3,
-                largo: true,
-                placeholder: 'Informe os nomes completos dos coautores internacionais, suas respectivas instituições estrangeiras e países de vínculo (ex.: Dr. John Smith, University of Oxford, Reino Unido; Dra. Marie Curie, Sorbonne Université, França).',
-                dica: 'Coautores de instituições estrangeiras com afiliação e país'
-            }
-        ];
-
         const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos.find(b => b.colecao === 'producao_cientifica')) || {
             colecao: 'producao_cientifica',
             titulo: 'Produção'
         };
-
-        const valoresPadrao = doc ? Object.assign({}, doc, {
-            ies: doc.ies || doc.instituicao_id || '',
-            tema_id: doc.tema_id ? String(doc.tema_id) : (doc.tema ? String(doc.tema) : ''),
-            tipo: doc.tipo || doc.tipo_producao || 'artigo',
-            titulo: doc.titulo || '',
-            ano: doc.ano ? String(doc.ano) : '',
-            fonte: doc.fonte || doc.veiculo || '',
-            issn_isbn: doc.issn_isbn || doc.issn || doc.isbn || '',
-            doi: doc.doi || doc.url || '',
-            coautores_internacionais: doc.coautores_internacionais || doc.autores_internacionais || doc.coautores || ''
-        }) : {
-            ano: '',
-            tipo: 'artigo'
-        };
-
-        window.CGT_FORM.render(corpo, {
-            colecao: bloco.colecao || 'producao_cientifica',
-            id: doc ? doc.id : undefined,
-            valores: valoresPadrao,
-            titulo: (doc ? 'Editar ' : 'Cadastrar ') + 'Produção Intelectual em Colaboração Internacional',
-            campos: campos,
-            principais: campos.map(c => c.nome),
-            fixos: { coautoria_internacional: true },
-            exclusivo: true,
-            aberto: true,
-            ajuda: 'Preencha os dados da publicação ou produção gerada no âmbito da cooperação internacional da Rede GAIA.',
-            aoSalvar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-                iniciar();
-            },
-            aoCancelar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-            },
-            gravar: bloco.gravar
-        });
-
-        const gradeEl = corpo.querySelector('.fc-grade');
-        if (gradeEl) {
-            gradeEl.classList.remove('fc-grade-6');
-            gradeEl.classList.add('fc-grade-3');
+        const colecaoDest = bloco.colecao || 'producao_cientifica';
+        const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+            || (window.CGT && window.CGT.REDE)
+            || '';
+        const retorno = window.location.pathname + window.location.search + window.location.hash;
+        const params = new URLSearchParams();
+        if (rede) params.set('rede', rede);
+        params.set('colecao', colecaoDest);
+        if (doc && doc.id != null && doc.id !== '') {
+            params.set('id', String(doc.id));
         }
-
-        const btnFechar = modal.querySelector('#prod-modal-btn-fechar');
-        if (btnFechar && !btnFechar._ligado) {
-            btnFechar._ligado = true;
-            btnFechar.addEventListener('click', () => {
-                modal.close();
-                corpo.innerHTML = '';
-            });
+        if (retorno) {
+            params.set('retorno', retorno);
         }
-
-        if (!modal._eventosLigados) {
-            modal._eventosLigados = true;
-            modal.addEventListener('click', (ev) => {
-                if (ev.target === modal) {
-                    modal.close();
-                    corpo.innerHTML = '';
-                }
-            });
-            modal.addEventListener('close', () => {
-                corpo.innerHTML = '';
-            });
-        }
-
-        modal.showModal();
-
-        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
-        if (primeiro) primeiro.focus({ preventScroll: true });
+        window.location.href = '/redes/cadastro.html?' + params.toString();
     }
 
     window.CGT_PRODUCAO_ABRIR_CADASTRO = function () {
@@ -3682,7 +3383,7 @@
     }
 
     function colecoes() {
-        const s = new Set(['dimensoes', 'diagnostico', 'instituicoes']);
+        const s = new Set(['dimensoes', 'diagnostico']);
         if (DIM && DIM.slug === 'cooperacao') {
             s.add('temas');
             s.add('cotutelas_dupla_titulacao');
@@ -3737,8 +3438,19 @@
         estado.sessao = await window.CGT.sessao();
 
         const nomes = colecoes();
-        const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
+        const [res, instsJson] = await Promise.all([
+            Promise.all(nomes.map(n => carregar(n).catch(() => []))),
+            (window.CGT_LISTAS && typeof window.CGT_LISTAS.instituicoes === 'function')
+                ? window.CGT_LISTAS.instituicoes().catch(() => [])
+                : Promise.resolve([])
+        ]);
         nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
+        if (!Array.isArray(estado.dados.instituicoes) || !estado.dados.instituicoes.length) {
+            const diag = estado.dados.diagnostico || [];
+            estado.dados.instituicoes = diag.length
+                ? diag.map(d => ({ id: d.sigla || d.id, sigla: d.sigla || d.id, nome: d.nome || d.nome_completo || '', papel: d.papel || '' }))
+                : (instsJson || []);
+        }
         estado.carregado = true;
 
         const comeco = temDashboardProprio ? false : tudoPorPreencher();

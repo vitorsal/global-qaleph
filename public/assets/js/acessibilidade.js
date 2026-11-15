@@ -89,7 +89,8 @@
         'background-color:#000 !important;color:#fff !important}',
 
         'html.qg-links-destacados a{text-decoration:underline !important;',
-        'font-weight:700 !important;outline:1px dotted currentColor;outline-offset:2px}'
+        'font-weight:700 !important;outline:1px dotted currentColor;outline-offset:2px}',
+        '@media print{.qg-raiz,.qg-pular,div[vw],div[vw] *,[vw],[vw-access-button],[vw-plugin-wrapper]{display:none !important;visibility:hidden !important;}}'
     ].join('');
 
     function injetarCSS() {

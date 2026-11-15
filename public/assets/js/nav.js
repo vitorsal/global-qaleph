@@ -32,6 +32,7 @@
     'instrumentos':               { titleId: 'in-titulo', title: 'Termos e comprovação' },
     'estrutura':                  { titleId: 'cf-titulo', title: 'Estrutura da Rede' },
     'configuracoes':              { titleId: 'cf-titulo', title: 'Estrutura da Rede' },
+    'cadastro':                   { titleId: 'cd-titulo', title: 'Cadastro de Documento' },
 
     'dimensoes':               { titleId: 'dm-titulo', title: 'Dimensões de avaliação' },
     'diagnostico':             { titleId: 'dg-titulo', title: 'Diagnóstico' },

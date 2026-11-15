@@ -1651,19 +1651,28 @@
     const sessao = o.sessao || (window.CGT_GATE && window.CGT_GATE.sessao);
     if (!sessao) return;
 
-    document.getElementById('pn-modal')?.remove();
-    document.getElementById('pn-overlay')?.remove();
+    const hostA4 = o.host || null;
+    if (!hostA4) {
+      document.getElementById('pn-modal')?.remove();
+      document.getElementById('pn-overlay')?.remove();
+    } else {
+      hostA4.innerHTML = '';
+    }
 
-    const overlay = document.createElement('div');
-    overlay.id = 'pn-overlay';
-    overlay.className = 'srv-modal-overlay open';
+    const overlay = hostA4 ? null : document.createElement('div');
+    if (overlay) {
+      overlay.id = 'pn-overlay';
+      overlay.className = 'srv-modal-overlay open';
+    }
 
     const modal = document.createElement('div');
     modal.id = 'pn-modal';
-    modal.className = 'srv-modal open gaia-form-modal';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-label', 'Fazer pedido');
+    modal.className = hostA4 ? 'gaia-form-modal a4-gaia-form' : 'srv-modal open gaia-form-modal';
+    if (!hostA4) {
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-label', 'Fazer pedido');
+    }
 
     if (window.CGT_LISTAS) {
       const [ps, es] = await Promise.all([
@@ -1692,9 +1701,13 @@
                   modo: o.modo || 'pedido',
                   projeto_nome: o.projeto_nome || '' };
     modal.innerHTML = esqueleto(ctx);
-    document.body.appendChild(overlay);
-    document.body.appendChild(modal);
-    document.body.style.overflow = 'hidden';
+    if (hostA4) {
+      hostA4.appendChild(modal);
+    } else {
+      document.body.appendChild(overlay);
+      document.body.appendChild(modal);
+      document.body.style.overflow = 'hidden';
+    }
 
     modal.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-trocar]');
@@ -1708,8 +1721,13 @@
     });
 
     function fechar(salvou) {
+      if (hostA4) {
+        if (salvou && o.aoGravar) o.aoGravar();
+        else if (!salvou && o.aoCancelar) o.aoCancelar();
+        return;
+      }
       modal.remove();
-      overlay.remove();
+      if (overlay) overlay.remove();
       document.body.style.overflow = '';
       if (salvou && o.aoGravar) o.aoGravar();
     }
@@ -1836,14 +1854,16 @@
       }
     }
 
-    overlay.addEventListener('click', () => fechar(false));
-    modal.querySelector('#pn-cancelar').addEventListener('click', () => fechar(false));
-    modal.querySelector('#pn-fechar').addEventListener('click', () => fechar(false));
-    document.addEventListener('keydown', function esc_(ev) {
-      if (ev.key !== 'Escape') return;
-      document.removeEventListener('keydown', esc_);
-      fechar(false);
-    });
+    if (overlay) overlay.addEventListener('click', () => fechar(false));
+    modal.querySelector('#pn-cancelar')?.addEventListener('click', () => fechar(false));
+    modal.querySelector('#pn-fechar')?.addEventListener('click', () => fechar(false));
+    if (!hostA4) {
+      document.addEventListener('keydown', function esc_(ev) {
+        if (ev.key !== 'Escape') return;
+        document.removeEventListener('keydown', esc_);
+        fechar(false);
+      });
+    }
 
     ctx.sdk = await sdk();
 

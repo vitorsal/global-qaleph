@@ -9,7 +9,7 @@
     'painel', 'meus-dados', 'dimensoes', 'dimensao', 'diagnostico', 'plano-acao',
     'convenios', 'mobilidade', 'curriculo-internacional', 'producao-cientifica',
     'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
-    'relatorios', 'orcamento', 'instrumentos', 'estrutura', 'configuracoes', 'comite-gestor',
+    'relatorios', 'orcamento', 'instrumentos', 'estrutura', 'configuracoes', 'comite-gestor', 'cadastro',
 
     'privacidade', 'termos', 'ajuda', 'tutorial-assinatura-externa', 'acessibilidade', 'institucional'
   ];
@@ -105,7 +105,7 @@
 
   var DIR = '/redes/';
 
-  var NAO_E_MODULO = ['hero-globo', 'plataforma'];
+  var NAO_E_MODULO = ['hero-globo', 'plataforma', 'cadastro', 'cadastro.html'];
 
   try {
     var p = window.location.pathname;
