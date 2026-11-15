@@ -308,7 +308,7 @@
                     + '<i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> Linha de Base (Agregada)'
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
-                    + '<i class="fi fi-rr-document-signed" aria-hidden="true"></i> Edital de Cotas / Seleção'
+                    + '<i class="fi fi-rr-document-signed" aria-hidden="true"></i> Chamada Interna de Mobilidade'
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
                     + '<i class="fi fi-rr-plane-departure" aria-hidden="true"></i> Afastamento / Concessão'
@@ -1252,7 +1252,7 @@
             nomeItem = 'Linha de Base de Mobilidade (2017–2024)';
             iconeCls = 'fi-rr-chart-histogram';
         } else if (idx === 1) {
-            nomeItem = 'Edital de Cotas';
+            nomeItem = 'Chamada Interna de Mobilidade';
             iconeCls = 'fi-rr-document-signed';
         } else if (idx === 2) {
             nomeItem = 'Afastamento / Concessão';

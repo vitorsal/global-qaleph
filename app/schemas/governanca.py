@@ -4,6 +4,7 @@ governanca.py — Schemas Pydantic para a Dimensão: Governança e Gestão da Re
 Modelos para Comitês (Gestor e Administrativo), Membros, Instrumentos de Gestão e Marcos Obrigatórios dos 5 anos.
 """
 
+import re
 from datetime import date, datetime
 from enum import Enum
 from typing import Any
@@ -393,3 +394,202 @@ class AcaoComunicacaoResponse(AcaoComunicacaoBase):
     atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ── Schema do Plano de Governança da Rede (Coleção legada 'governanca') ──────
+
+
+_CAMPOS_OBRIGATORIOS_GOVERNANCA_REDE: tuple[tuple[str, str], ...] = (
+    ("responsabilidades_comite_gestor", "Responsabilidades do Comitê Gestor"),
+    ("responsabilidades_comite_administrativo", "Responsabilidades do Comitê Administrativo"),
+    (
+        "estrategias",
+        "Estratégias de inclusão, redução de assimetrias, gestão e compartilhamento",
+    ),
+    ("estrategias_comunicacao_divulgacao", "Estratégias para comunicação e divulgação"),
+    ("controle_monitoramento", "Controle e monitoramento"),
+    ("gestao_riscos_estrategia", "Estratégia de gestão de riscos"),
+    ("distribuicao_equitativa", "Distribuição equitativa de recursos"),
+)
+
+
+class PlanoGovernancaRedeCreate(BaseModel):
+    """Payload de validação para a coleção 'governanca' (Plano de Governança da Rede)."""
+
+    responsabilidades_comite_gestor: str | None = Field(
+        None, description="Responsabilidades do Comitê Gestor"
+    )
+    responsabilidades_comite_administrativo: str | None = Field(
+        None, description="Responsabilidades do Comitê Administrativo"
+    )
+    responsabilidades_coordenadores_tema: str | None = Field(
+        None, description="Responsabilidades dos Coordenadores de Temas Estratégicos"
+    )
+    estrategias: str | None = Field(
+        None,
+        description="Estratégias de inclusão, redução de assimetrias, gestão e compartilhamento",
+    )
+    estrategias_comunicacao_divulgacao: str | None = Field(
+        None, description="Estratégias para comunicação e divulgação"
+    )
+    controle_monitoramento: str | None = Field(None, description="Controle e monitoramento")
+    gestao_riscos_estrategia: str | None = Field(None, description="Estratégia de gestão de riscos")
+    justificativa_composicao_rede: str | None = Field(
+        None, description="Justificativa da composição da Rede"
+    )
+    distribuicao_equitativa: str | None = Field(
+        None, description="Distribuição equitativa de recursos"
+    )
+    distribuicao_equitativa_comite_gestor: str | None = Field(
+        None,
+        description="Campo legado opcional preservado para compatibilidade com registros existentes",
+    )
+
+    model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="after")
+    def validar_campos_obrigatorios_governanca_rede(self):
+        """Exige preenchimento não vazio (após strip) nos campos obrigatórios do Plano de Governança da Rede."""
+        faltando = [
+            rotulo
+            for campo, rotulo in _CAMPOS_OBRIGATORIOS_GOVERNANCA_REDE
+            if not isinstance(getattr(self, campo, None), str) or not getattr(self, campo).strip()
+        ]
+        if len(faltando) == 1:
+            raise ValueError(f"O campo '{faltando[0]}' é obrigatório.")
+        if faltando:
+            lista = ", ".join(f"'{r}'" for r in faltando)
+            raise ValueError(f"Os seguintes campos obrigatórios devem ser preenchidos: {lista}.")
+        return self
+
+
+# ── Schema de Risco Institucional (Coleção legada 'riscos') ──────────────────
+
+
+_CAMPOS_OBRIGATORIOS_RISCO_INSTITUCIONAL: tuple[tuple[str, str], ...] = (
+    ("titulo", "Descrição do risco"),
+    ("categoria", "Categoria"),
+    ("probabilidade", "Probabilidade"),
+    ("impacto", "Impacto"),
+    ("responsavel", "Instância / Responsável"),
+    ("status", "Status"),
+    ("mitigacao", "Ação / Estratégia de mitigação"),
+)
+
+
+class RiscoInstitucionalCreate(BaseModel):
+    """Payload de validação para a coleção 'riscos' (Risco Institucional)."""
+
+    titulo: str | None = Field(None, description="Descrição do risco")
+    descricao: str | None = Field(
+        None, description="Alias opcional preservado para compatibilidade"
+    )
+    categoria: str | None = Field(None, description="Categoria do risco")
+    probabilidade: str | None = Field(None, description="Probabilidade do risco")
+    impacto: str | None = Field(None, description="Impacto do risco")
+    responsavel: str | None = Field(None, description="Instância / Responsável")
+    status: str | None = Field(None, description="Status do risco")
+    mitigacao: str | None = Field(None, description="Ação / Estratégia de mitigação")
+
+    model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_titulo_descricao(cls, data: Any):
+        """Garante compatibilidade entre 'titulo' e 'descricao' em registros legados."""
+        if isinstance(data, dict):
+            titulo = data.get("titulo")
+            descricao = data.get("descricao")
+            if (
+                (not isinstance(titulo, str) or not titulo.strip())
+                and isinstance(descricao, str)
+                and descricao.strip()
+            ):
+                data["titulo"] = descricao
+        return data
+
+    @model_validator(mode="after")
+    def validar_campos_obrigatorios_risco(self):
+        """Exige preenchimento não vazio (após strip) nos campos obrigatórios de Risco Institucional."""
+        faltando = [
+            rotulo
+            for campo, rotulo in _CAMPOS_OBRIGATORIOS_RISCO_INSTITUCIONAL
+            if not isinstance(getattr(self, campo, None), str) or not getattr(self, campo).strip()
+        ]
+        if len(faltando) == 1:
+            raise ValueError(f"O campo '{faltando[0]}' é obrigatório.")
+        if faltando:
+            lista = ", ".join(f"'{r}'" for r in faltando)
+            raise ValueError(f"Os seguintes campos obrigatórios devem ser preenchidos: {lista}.")
+        return self
+
+
+# ── Schema de Ação de Comunicação e Divulgação (Coleção legada 'comunicacao') ─
+
+
+_CAMPOS_OBRIGATORIOS_COMUNICACAO_LEGACY: tuple[tuple[str, str], ...] = (
+    ("titulo", "Título da publicação / ação"),
+    ("tipo", "Tipo de publicação"),
+    ("canal", "Canal de divulgação"),
+    ("ies", "IES responsável"),
+    ("data", "Data de veiculação"),
+    ("idioma", "Idioma"),
+)
+
+
+class AcaoComunicacaoLegacyCreate(BaseModel):
+    """Payload de validação para a coleção 'comunicacao' (Ação de Comunicação e Divulgação)."""
+
+    titulo: str | None = Field(None, description="Título da publicação / ação")
+    tipo: str | None = Field(None, description="Tipo de publicação")
+    canal: str | None = Field(None, description="Canal de divulgação")
+    ies: str | None = Field(None, description="IES responsável")
+    data: str | None = Field(None, description="Data de veiculação")
+    idioma: str | None = Field(None, description="Idioma")
+    link: str | None = Field(None, description="Link da publicação / comprovação")
+    cita_capes: bool | str | None = Field(None, description="Menção explícita à CAPES")
+    autor: str | None = Field(None, description="Autor / Responsável")
+    destaque: bool | str | None = Field(None, description="Destaque no portal institucional")
+    resumo: str | None = Field(None, description="Resumo / descrição da divulgação")
+
+    model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_aliases_comunicacao(cls, data: Any):
+        """Preserva compatibilidade com aliases opcionais sem sobrescrever chaves existentes."""
+        if isinstance(data, dict):
+            aliases = (
+                ("data", "data_veiculacao"),
+                ("cita_capes", "mencao_capes"),
+                ("autor", "autor_responsavel"),
+                ("destaque", "destaque_portal"),
+            )
+            for principal, alias in aliases:
+                if data.get(principal) is None and data.get(alias) is not None:
+                    data[principal] = data[alias]
+        return data
+
+    @model_validator(mode="after")
+    def validar_comunicacao_legacy(self):
+        """Exige campos obrigatórios preenchidos e valida formato de URL quando 'link' é informado."""
+        faltando = [
+            rotulo
+            for campo, rotulo in _CAMPOS_OBRIGATORIOS_COMUNICACAO_LEGACY
+            if not isinstance(getattr(self, campo, None), str) or not getattr(self, campo).strip()
+        ]
+        if len(faltando) == 1:
+            raise ValueError(f"O campo '{faltando[0]}' é obrigatório.")
+        if faltando:
+            lista = ", ".join(f"'{r}'" for r in faltando)
+            raise ValueError(f"Os seguintes campos obrigatórios devem ser preenchidos: {lista}.")
+
+        if (
+            isinstance(self.link, str)
+            and self.link.strip()
+            and not re.match(r"^https?://\S+$", self.link.strip(), re.IGNORECASE)
+        ):
+            raise ValueError(
+                "O campo 'Link da publicação / comprovação' deve iniciar com http:// ou https://."
+            )
+        return self

@@ -7,14 +7,16 @@ Modelos e validações para:
 3. Produção Intelectual Relevante (limite de até 3 por tema, teto global da rede e impacto não acadêmico).
 """
 
-from typing import Optional, List, Dict, Any
 from datetime import date, datetime
 from enum import Enum
+from typing import Any
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
+
 
 class RegiaoGeograficaEnum(str, Enum):
     AFRICA = "AFRICA"
@@ -38,18 +40,30 @@ class TipoTitulacaoEnum(str, Enum):
 
 # ── 1. Parcerias e Acordos de Cooperação ────────────────────────────────────
 
+
 class AcordoCooperacaoBase(BaseModel):
     """Cadastro institucional de parceria/acordo sem exigência de anexo/PDF."""
-    instituicao_id: str = Field(..., description="Sigla da IES vinculada à parceria (ex: 'UFG', 'USP')")
-    nome_parceiro: str = Field(..., min_length=2, description="Nome da instituição estrangeira ou parceira")
+
+    instituicao_id: str = Field(
+        ..., description="Sigla da IES vinculada à parceria (ex: 'UFG', 'USP')"
+    )
+    nome_parceiro: str = Field(
+        ..., min_length=2, description="Nome da instituição estrangeira ou parceira"
+    )
     pais: str = Field(..., min_length=2, description="País da instituição parceira")
-    regiao_geografica: RegiaoGeograficaEnum = Field(..., description="Região geográfica (AFRICA, AMERICA_NORTE, etc.)")
-    tipo_parceria: TipoParceriaEnum = Field(..., description="Tipo da parceria: ACADEMICA_CIENTIFICA ou MULTISSETORIAL_INOVACAO")
-    tema_id: Optional[str] = Field(None, description="Vínculo opcional com Tema Estratégico para a fase de execução")
-    data_inicio: Optional[date] = Field(None, description="Data de início ou assinatura")
-    data_fim: Optional[date] = Field(None, description="Data de término ou vigência")
-    status: Optional[str] = Field("ativo", description="'ativo', 'em_negociacao', 'encerrado'")
-    descricao: Optional[str] = Field(None, description="Objeto resumido da parceria")
+    regiao_geografica: RegiaoGeograficaEnum = Field(
+        ..., description="Região geográfica (AFRICA, AMERICA_NORTE, etc.)"
+    )
+    tipo_parceria: TipoParceriaEnum = Field(
+        ..., description="Tipo da parceria: ACADEMICA_CIENTIFICA ou MULTISSETORIAL_INOVACAO"
+    )
+    tema_id: str | None = Field(
+        None, description="Vínculo opcional com Tema Estratégico para a fase de execução"
+    )
+    data_inicio: date | None = Field(None, description="Data de início ou assinatura")
+    data_fim: date | None = Field(None, description="Data de término ou vigência")
+    status: str | None = Field("ativo", description="'ativo', 'em_negociacao', 'encerrado'")
+    descricao: str | None = Field(None, description="Objeto resumido da parceria")
 
     @field_validator("regiao_geografica", mode="before")
     @classmethod
@@ -73,23 +87,23 @@ class AcordoCooperacaoCreate(AcordoCooperacaoBase):
 
 
 class AcordoCooperacaoUpdate(BaseModel):
-    instituicao_id: Optional[str] = None
-    nome_parceiro: Optional[str] = None
-    pais: Optional[str] = None
-    regiao_geografica: Optional[RegiaoGeograficaEnum] = None
-    tipo_parceria: Optional[TipoParceriaEnum] = None
-    tema_id: Optional[str] = None
-    data_inicio: Optional[date] = None
-    data_fim: Optional[date] = None
-    status: Optional[str] = None
-    descricao: Optional[str] = None
+    instituicao_id: str | None = None
+    nome_parceiro: str | None = None
+    pais: str | None = None
+    regiao_geografica: RegiaoGeograficaEnum | None = None
+    tipo_parceria: TipoParceriaEnum | None = None
+    tema_id: str | None = None
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    status: str | None = None
+    descricao: str | None = None
 
 
 class AcordoCooperacaoResponse(AcordoCooperacaoBase):
     id: UUID
     rede_id: str
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -97,23 +111,33 @@ class AcordoCooperacaoResponse(AcordoCooperacaoBase):
 class EstatisticasAcordosResponse(BaseModel):
     rede_id: str
     total_acordos: int
-    por_regiao: Dict[str, int]
-    por_tipo: Dict[str, int]
-    por_instituicao: Dict[str, int]
+    por_regiao: dict[str, int]
+    por_tipo: dict[str, int]
+    por_instituicao: dict[str, int]
     acordos_com_tema: int
 
 
 # ── 2. Cotutela e Dupla Titulação ───────────────────────────────────────────
 
+
 class CotutelaDuplaTitulacaoBase(BaseModel):
     """Registro de titulação conjunta por PPG com contagem de alunos beneficiados."""
+
     ppg_id: str = Field(..., description="Código ou identificador do PPG")
     tipo_titulacao: TipoTitulacaoEnum = Field(..., description="'COTUTELA' ou 'DUPLA_TITULACAO'")
-    ies_estrangeira: str = Field(..., min_length=2, description="Nome da IES estrangeira conveniada")
-    qtd_alunos_beneficiados: int = Field(0, ge=0, description="Quantidade de discentes beneficiados")
-    ano_referencia: Optional[int] = Field(None, description="Ano de referência (ex: 2017 a 2024 para linha de base)")
-    instituicao_id: Optional[str] = Field(None, description="Sigla da IES brasileira promotora")
-    descricao: Optional[str] = Field(None, description="Detalhes adicionais ou título do programa conjunto")
+    ies_estrangeira: str = Field(
+        ..., min_length=2, description="Nome da IES estrangeira conveniada"
+    )
+    qtd_alunos_beneficiados: int = Field(
+        0, ge=0, description="Quantidade de discentes beneficiados"
+    )
+    ano_referencia: int | None = Field(
+        None, description="Ano de referência (ex: 2017 a 2024 para linha de base)"
+    )
+    instituicao_id: str | None = Field(None, description="Sigla da IES brasileira promotora")
+    descricao: str | None = Field(
+        None, description="Detalhes adicionais ou título do programa conjunto"
+    )
 
     @field_validator("tipo_titulacao", mode="before")
     @classmethod
@@ -129,34 +153,34 @@ class CotutelaDuplaTitulacaoCreate(CotutelaDuplaTitulacaoBase):
 
 
 class CotutelaDuplaTitulacaoUpdate(BaseModel):
-    ppg_id: Optional[str] = None
-    tipo_titulacao: Optional[TipoTitulacaoEnum] = None
-    ies_estrangeira: Optional[str] = None
-    qtd_alunos_beneficiados: Optional[int] = Field(None, ge=0)
-    ano_referencia: Optional[int] = None
-    instituicao_id: Optional[str] = None
-    descricao: Optional[str] = None
+    ppg_id: str | None = None
+    tipo_titulacao: TipoTitulacaoEnum | None = None
+    ies_estrangeira: str | None = None
+    qtd_alunos_beneficiados: int | None = Field(None, ge=0)
+    ano_referencia: int | None = None
+    instituicao_id: str | None = None
+    descricao: str | None = None
 
 
 class CotutelaDuplaTitulacaoResponse(CotutelaDuplaTitulacaoBase):
     id: UUID
     rede_id: str
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class ResumoCotutelaPpgItem(BaseModel):
     ppg_id: str
-    instituicao_id: Optional[str] = None
+    instituicao_id: str | None = None
     total_programas: int
     total_cotutelas: int
     total_dupla_titulacao: int
     alunos_cotutela: int
     alunos_dupla_titulacao: int
     total_beneficiados: int
-    ies_estrangeiras: List[str]
+    ies_estrangeiras: list[str]
 
 
 class ResumoCotutelasResponse(BaseModel):
@@ -165,25 +189,37 @@ class ResumoCotutelasResponse(BaseModel):
     total_cotutelas: int
     total_dupla_titulacao: int
     total_alunos_beneficiados: int
-    linha_base_2017_2024: Dict[str, Any]
-    execucao_2026_em_diante: Dict[str, Any]
-    por_ppg: List[ResumoCotutelaPpgItem]
+    linha_base_2017_2024: dict[str, Any]
+    execucao_2026_em_diante: dict[str, Any]
+    por_ppg: list[ResumoCotutelaPpgItem]
 
 
 # ── 3. Produção Intelectual Relevante (Com Travas de Edital) ────────────────
 
+
 class ProducaoDestaqueBase(BaseModel):
     """Produção intelectual indicada como destaque vinculada a um Tema Estratégico."""
-    tema_id: str = Field(..., min_length=1, description="Tema Estratégico ao qual a produção se vincula (máximo 3 por tema)")
+
+    tema_id: str = Field(
+        ...,
+        min_length=1,
+        description="Tema Estratégico ao qual a produção se vincula (máximo 3 por tema)",
+    )
     titulo: str = Field(..., min_length=2, description="Título da produção intelectual")
-    tipo_producao: str = Field("artigo", description="Tipo de produção: artigo, livro, capitulo, patente, tecnica")
-    instituicao_id: Optional[str] = Field(None, description="Sigla da IES que indicou a produção")
-    ano: Optional[int] = Field(None, description="Ano da publicação")
-    doi: Optional[str] = Field(None, description="DOI ou identificador único")
-    veiculo: Optional[str] = Field(None, description="Periódico, livro ou evento de publicação")
-    autores: Optional[str] = Field(None, description="Nomes dos autores ou identificadores")
-    is_impacto_nao_academico: bool = Field(False, description="Destaque de impacto no setor multissetorial/sociedade")
-    detalhes_impacto: Optional[str] = Field(None, description="Descrição dos impactos econômicos, sociais ou tecnológicos")
+    tipo_producao: str = Field(
+        "artigo", description="Tipo de produção: artigo, livro, capitulo, patente, tecnica"
+    )
+    instituicao_id: str | None = Field(None, description="Sigla da IES que indicou a produção")
+    ano: int | None = Field(None, description="Ano da publicação")
+    doi: str | None = Field(None, description="DOI ou identificador único")
+    veiculo: str | None = Field(None, description="Periódico, livro ou evento de publicação")
+    autores: str | None = Field(None, description="Nomes dos autores ou identificadores")
+    is_impacto_nao_academico: bool = Field(
+        False, description="Destaque de impacto no setor multissetorial/sociedade"
+    )
+    detalhes_impacto: str | None = Field(
+        None, description="Descrição dos impactos econômicos, sociais ou tecnológicos"
+    )
 
 
 class ProducaoDestaqueCreate(ProducaoDestaqueBase):
@@ -191,23 +227,23 @@ class ProducaoDestaqueCreate(ProducaoDestaqueBase):
 
 
 class ProducaoDestaqueUpdate(BaseModel):
-    tema_id: Optional[str] = None
-    titulo: Optional[str] = None
-    tipo_producao: Optional[str] = None
-    instituicao_id: Optional[str] = None
-    ano: Optional[int] = None
-    doi: Optional[str] = None
-    veiculo: Optional[str] = None
-    autores: Optional[str] = None
-    is_impacto_nao_academico: Optional[bool] = None
-    detalhes_impacto: Optional[str] = None
+    tema_id: str | None = None
+    titulo: str | None = None
+    tipo_producao: str | None = None
+    instituicao_id: str | None = None
+    ano: int | None = None
+    doi: str | None = None
+    veiculo: str | None = None
+    autores: str | None = None
+    is_impacto_nao_academico: bool | None = None
+    detalhes_impacto: str | None = None
 
 
 class ProducaoDestaqueResponse(ProducaoDestaqueBase):
     id: UUID
     rede_id: str
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -219,6 +255,93 @@ class EstatisticasProducoesDestaqueResponse(BaseModel):
     qtd_associadas: int
     vagas_restantes_rede: int
     is_teto_rede_atingido: bool
-    por_tema: Dict[str, int]
+    por_tema: dict[str, int]
     com_impacto_nao_academico: int
 
+
+# ── 4. Acordos e Convênios Internacionais (Coleção legada 'convenios') ──────
+
+
+_CAMPOS_OBRIGATORIOS_CONVENIOS_LEGACY: tuple[tuple[str, str], ...] = (
+    ("instituicao_id", "IES da rede"),
+    ("nome_parceiro", "Nome do parceiro internacional"),
+    ("pais", "País"),
+    ("tipo_parceria", "Tipo de parceria"),
+    ("inicio", "Data de início"),
+)
+
+
+def _parse_data_convenio(valor: str | None) -> date | None:
+    """Converte string ISO (YYYY-MM-DD) ou BR (DD/MM/YYYY) para date, quando válida."""
+    if not isinstance(valor, str):
+        return None
+    s = valor.strip()
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(s[:10], fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+class ConvenioCooperacaoLegacyCreate(BaseModel):
+    """Payload de validação para a coleção 'convenios' (Acordos e convênios internacionais)."""
+
+    instituicao_id: str | None = Field(None, description="IES da rede")
+    nome_parceiro: str | None = Field(None, description="Nome do parceiro internacional")
+    pais: str | None = Field(None, description="País")
+    numero_processo: str | None = Field(None, description="Número do processo")
+    tipo_parceria: str | None = Field(None, description="Tipo de parceria")
+    tema_id: str | None = Field(None, description="Tema estratégico")
+    inicio: str | None = Field(None, description="Data de início")
+    fim: str | None = Field(None, description="Data de fim")
+    descricao: str | None = Field(None, description="Objeto / Descrição resumida")
+
+    model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_aliases_convenio(cls, data: Any):
+        """Preserva compatibilidade com chaves legadas em documentos existentes."""
+        if isinstance(data, dict):
+            aliases = (
+                ("instituicao_id", ("ies",)),
+                ("nome_parceiro", ("instituicao", "titulo")),
+                ("tipo_parceria", ("tipo",)),
+                ("inicio", ("data_inicio",)),
+                ("fim", ("data_fim",)),
+                ("tema_id", ("tema",)),
+                ("descricao", ("objeto",)),
+            )
+            for principal, fontes in aliases:
+                atual = data.get(principal)
+                if not isinstance(atual, str) or not atual.strip():
+                    for fonte in fontes:
+                        val = data.get(fonte)
+                        if isinstance(val, str) and val.strip():
+                            data[principal] = val
+                            break
+        return data
+
+    @model_validator(mode="after")
+    def validar_convenio_legacy(self):
+        """Exige campos obrigatórios preenchidos e valida consistência cronológica das datas."""
+        faltando = [
+            rotulo
+            for campo, rotulo in _CAMPOS_OBRIGATORIOS_CONVENIOS_LEGACY
+            if not isinstance(getattr(self, campo, None), str) or not getattr(self, campo).strip()
+        ]
+        if len(faltando) == 1:
+            raise ValueError(f"O campo '{faltando[0]}' é obrigatório.")
+        if faltando:
+            lista = ", ".join(f"'{r}'" for r in faltando)
+            raise ValueError(f"Os seguintes campos obrigatórios devem ser preenchidos: {lista}.")
+
+        if isinstance(self.fim, str) and self.fim.strip():
+            dt_inicio = _parse_data_convenio(self.inicio)
+            dt_fim = _parse_data_convenio(self.fim)
+            if dt_inicio is not None and dt_fim is not None and dt_fim < dt_inicio:
+                raise ValueError("A 'Data de fim' deve ser maior ou igual à 'Data de início'.")
+        return self

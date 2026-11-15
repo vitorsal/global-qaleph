@@ -19,7 +19,13 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
+from app.schemas.cooperacao import ConvenioCooperacaoLegacyCreate
 from app.schemas.diagnostico import GovernancaIesCreate
+from app.schemas.governanca import (
+    AcaoComunicacaoLegacyCreate,
+    PlanoGovernancaRedeCreate,
+    RiscoInstitucionalCreate,
+)
 from app.schemas.pedidos import validar_payload_pedido_bolsa
 from app.schemas.planejamento import PlanoAcaoPeiCreate
 
@@ -257,6 +263,65 @@ def obter_documento(
     return {"id": row[0], "dados": dados}
 
 
+def _validar_documento_colecao(colecao: str, dados: dict) -> None:
+    """Executa validações específicas de domínio para coleções legadas antes de persistir."""
+    if colecao == "pedidos":
+        try:
+            validar_payload_pedido_bolsa(dados)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+    elif colecao == "plano_acao_pei":
+        try:
+            PlanoAcaoPeiCreate.model_validate(dados)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(status_code=422, detail=msg or "Dados inválidos para o PEI / PDI.")
+    elif colecao == "governanca_ies":
+        try:
+            GovernancaIesCreate.model_validate(dados)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422, detail=msg or "Dados inválidos para Infraestrutura da IES."
+            )
+    elif colecao == "governanca":
+        try:
+            PlanoGovernancaRedeCreate.model_validate(dados)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422,
+                detail=msg or "Dados inválidos para o Plano de Governança da Rede.",
+            )
+    elif colecao == "riscos":
+        try:
+            RiscoInstitucionalCreate.model_validate(dados)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422,
+                detail=msg or "Dados inválidos para Risco Institucional.",
+            )
+    elif colecao == "comunicacao":
+        try:
+            AcaoComunicacaoLegacyCreate.model_validate(dados)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422,
+                detail=msg or "Dados inválidos para Ação de Comunicação e Divulgação.",
+            )
+    elif colecao == "convenios":
+        try:
+            ConvenioCooperacaoLegacyCreate.model_validate(dados)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422,
+                detail=msg or "Dados inválidos para Acordo / Convênio Internacional.",
+            )
+
+
 @router.post(
     "/api/{rede}/{colecao}",
     status_code=status.HTTP_201_CREATED,
@@ -275,26 +340,7 @@ def criar_documento(
     if "id" not in depois:
         depois["id"] = doc_id
 
-    # Validação rigorosa de regras CAPES para o Módulo de Pedidos (Dimensão 5 - Mobilidade/Bolsas)
-    if colecao == "pedidos":
-        try:
-            validar_payload_pedido_bolsa(depois)
-        except ValueError as e:
-            raise HTTPException(status_code=422, detail=str(e))
-    elif colecao == "plano_acao_pei":
-        try:
-            PlanoAcaoPeiCreate.model_validate(depois)
-        except ValidationError as e:
-            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
-            raise HTTPException(status_code=422, detail=msg or "Dados inválidos para o PEI / PDI.")
-    elif colecao == "governanca_ies":
-        try:
-            GovernancaIesCreate.model_validate(depois)
-        except ValidationError as e:
-            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
-            raise HTTPException(
-                status_code=422, detail=msg or "Dados inválidos para Infraestrutura da IES."
-            )
+    _validar_documento_colecao(colecao, depois)
 
     db.execute(
         text("""
@@ -351,26 +397,7 @@ def gravar_documento(
     if "id" not in depois:
         depois["id"] = doc_id
 
-    # Validação rigorosa de regras CAPES para o Módulo de Pedidos (Dimensão 5 - Mobilidade/Bolsas)
-    if colecao == "pedidos":
-        try:
-            validar_payload_pedido_bolsa(depois)
-        except ValueError as e:
-            raise HTTPException(status_code=422, detail=str(e))
-    elif colecao == "plano_acao_pei":
-        try:
-            PlanoAcaoPeiCreate.model_validate(depois)
-        except ValidationError as e:
-            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
-            raise HTTPException(status_code=422, detail=msg or "Dados inválidos para o PEI / PDI.")
-    elif colecao == "governanca_ies":
-        try:
-            GovernancaIesCreate.model_validate(depois)
-        except ValidationError as e:
-            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
-            raise HTTPException(
-                status_code=422, detail=msg or "Dados inválidos para Infraestrutura da IES."
-            )
+    _validar_documento_colecao(colecao, depois)
 
     db.execute(
         text("""

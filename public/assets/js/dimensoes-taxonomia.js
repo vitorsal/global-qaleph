@@ -335,38 +335,16 @@
           campos: [
             { campo: 'responsabilidades_comite_gestor', label: 'Responsabilidades do Comitê Gestor' },
             { campo: 'responsabilidades_comite_administrativo', label: 'Responsabilidades do Comitê Administrativo' },
-            { campo: 'estrategias', label: 'Estratégias' },
+            { campo: 'responsabilidades_coordenadores_tema', label: 'Responsabilidades dos Coordenadores de Temas Estratégicos' },
+            { campo: 'estrategias', label: 'Estratégias de inclusão, redução de assimetrias, gestão e compartilhamento' },
+            { campo: 'estrategias_comunicacao_divulgacao', label: 'Estratégias para comunicação e divulgação' },
             { campo: 'controle_monitoramento', label: 'Controle e monitoramento' },
             { campo: 'gestao_riscos_estrategia', label: 'Estratégia de gestão de riscos' },
-            { campo: 'estrategias_comunicacao_divulgacao', label: 'Estratégias para comunicação e divulgação' },
             { campo: 'justificativa_composicao_rede', label: 'Justificativa da composição da Rede' },
             { campo: 'distribuicao_equitativa', label: 'Distribuição equitativa de recursos' },
           ],
           cadastro: {
             titulo: 'Plano de Governança da Rede',
-            exclusivo: true,
-            campos: [
-              'responsabilidades_comite_gestor',
-              'responsabilidades_comite_administrativo',
-              'estrategias',
-              'controle_monitoramento',
-              'gestao_riscos_estrategia',
-              'estrategias_comunicacao_divulgacao',
-              'justificativa_composicao_rede',
-              'distribuicao_equitativa',
-              'distribuicao_equitativa_comite_gestor',
-            ],
-            ajustes: {
-              responsabilidades_comite_gestor: { tipo: 'area', label: 'Responsabilidades do Comitê Gestor', span: 6, colSpan: 12, largo: true },
-              responsabilidades_comite_administrativo: { tipo: 'area', label: 'Responsabilidades do Comitê Administrativo', span: 6, colSpan: 12, largo: true },
-              estrategias: { tipo: 'area', label: 'Estratégias', span: 6, colSpan: 12, largo: true },
-              controle_monitoramento: { tipo: 'area', label: 'Controle e monitoramento', span: 6, colSpan: 12, largo: true },
-              gestao_riscos_estrategia: { tipo: 'area', label: 'Estratégia de gestão de riscos', span: 6, colSpan: 12, largo: true },
-              estrategias_comunicacao_divulgacao: { tipo: 'area', label: 'Estratégias para comunicação e divulgação', span: 6, colSpan: 12, largo: true },
-              justificativa_composicao_rede: { tipo: 'area', label: 'Justificativa da composição da Rede', span: 6, colSpan: 12, largo: true },
-              distribuicao_equitativa: { tipo: 'area', label: 'Distribuição equitativa de recursos', span: 6, colSpan: 12, largo: true },
-              distribuicao_equitativa_comite_gestor: { tipo: 'area', label: 'Distribuição equitativa no Comitê Gestor', span: 6, colSpan: 12, largo: true },
-            },
           },
         },
         {
@@ -384,73 +362,6 @@
           ],
           cadastro: {
             titulo: 'risco da governança da Rede',
-            exclusivo: true,
-            campos: ['titulo', 'categoria', 'probabilidade', 'impacto', 'responsavel', 'status', 'mitigacao'],
-            obrigatorios: ['titulo', 'categoria', 'probabilidade', 'impacto', 'responsavel', 'status'],
-            ajustes: {
-              titulo: {
-                secao: 'Identificação do Risco',
-                label: 'Descrição do Risco',
-                span: 6,
-                colSpan: 12,
-                largo: true,
-              },
-              categoria: {
-                tipo: 'select',
-                label: 'Categoria',
-                opcoes: ['Operacional', 'Financeiro', 'Governança'],
-                span: 2,
-                colSpan: 4,
-              },
-              probabilidade: {
-                tipo: 'select',
-                label: 'Probabilidade',
-                opcoes: [
-                  { valor: 'baixa', label: 'Baixa' },
-                  { valor: 'media', label: 'Média' },
-                  { valor: 'alta', label: 'Alta' },
-                ],
-                span: 2,
-                colSpan: 4,
-              },
-              impacto: {
-                tipo: 'select',
-                label: 'Impacto',
-                opcoes: [
-                  { valor: 'baixo', label: 'Baixo' },
-                  { valor: 'medio', label: 'Médio' },
-                  { valor: 'alto', label: 'Alto' },
-                ],
-                span: 2,
-                colSpan: 4,
-              },
-              responsavel: {
-                secao: 'Mitigação e Controle',
-                label: 'Órgão / Responsável',
-                span: 3,
-                colSpan: 6,
-              },
-              status: {
-                tipo: 'select',
-                label: 'Status',
-                opcoes: [
-                  { valor: 'identificado', label: 'Identificado' },
-                  { valor: 'em_monitoramento', label: 'Em Monitoramento' },
-                  { valor: 'em_mitigacao', label: 'Em Mitigação' },
-                  { valor: 'mitigado', label: 'Mitigado' },
-                  { valor: 'monitorado', label: 'Monitorado' },
-                ],
-                span: 3,
-                colSpan: 6,
-              },
-              mitigacao: {
-                tipo: 'area',
-                label: 'Ação / Estratégia de Mitigação',
-                span: 6,
-                colSpan: 12,
-                largo: true,
-              },
-            },
           },
         },
         {
@@ -471,101 +382,6 @@
           ],
           cadastro: {
             titulo: 'ação de comunicação e divulgação',
-            exclusivo: true,
-            campos: ['titulo', 'tipo', 'canal', 'ies', 'data', 'idioma', 'link', 'cita_capes', 'autor', 'destaque', 'resumo'],
-            obrigatorios: ['titulo', 'tipo', 'data'],
-            ajustes: {
-              titulo: {
-                secao: 'Dados Gerais',
-                label: 'Título da publicação / ação',
-                span: 6,
-                colSpan: 12,
-                largo: true,
-              },
-              tipo: {
-                tipo: 'select',
-                label: 'Tipo de publicação',
-                span: 2,
-                colSpan: 4,
-                opcoes: [
-                  { valor: 'noticia', label: 'Notícia' },
-                  { valor: 'materia', label: 'Matéria' },
-                  { valor: 'post_social', label: 'Post em rede social' },
-                  { valor: 'video', label: 'Vídeo' },
-                  { valor: 'podcast', label: 'Podcast' },
-                  { valor: 'newsletter', label: 'Boletim / Newsletter' },
-                  { valor: 'infografico', label: 'Infográfico' },
-                  { valor: 'outro', label: 'Outro' },
-                ],
-              },
-              canal: {
-                label: 'Canal (ex: Portal UFG, Instagram, etc.)',
-                span: 2,
-                colSpan: 4,
-              },
-              ies: {
-                tipo: 'select',
-                label: 'IES responsável',
-                opcoes: [],
-                span: 2,
-                colSpan: 4,
-              },
-              data: {
-                tipo: 'data',
-                label: 'Data de veiculação',
-                span: 3,
-                colSpan: 6,
-              },
-              idioma: {
-                tipo: 'select',
-                label: 'Idioma',
-                span: 3,
-                colSpan: 6,
-                opcoes: [
-                  { valor: 'portugues', label: 'Português' },
-                  { valor: 'ingles', label: 'Inglês' },
-                  { valor: 'espanhol', label: 'Espanhol' },
-                  { valor: 'frances', label: 'Francês' },
-                  { valor: 'bilingue', label: 'Bilíngue' },
-                  { valor: 'outro', label: 'Outro' },
-                ],
-              },
-              link: {
-                secao: 'Publicação',
-                tipo: 'url',
-                label: 'Link da publicação / comprovação',
-                placeholder: 'https://...',
-                span: 6,
-                colSpan: 12,
-                largo: true,
-                dica: 'URL acessível (https://...)',
-              },
-              cita_capes: {
-                tipo: 'booleano',
-                label: 'Faz menção explícita ao financiamento da CAPES',
-                span: 6,
-                colSpan: 12,
-              },
-              autor: {
-                secao: 'Mais Detalhes',
-                label: 'Autor / Responsável',
-                span: 3,
-                colSpan: 6,
-              },
-              destaque: {
-                tipo: 'booleano',
-                label: 'Destaque no portal institucional',
-                span: 3,
-                colSpan: 6,
-              },
-              resumo: {
-                tipo: 'area',
-                label: 'Resumo / descrição da divulgação',
-                span: 6,
-                colSpan: 12,
-                largo: true,
-              },
-            },
           },
         },
       ],
@@ -625,9 +441,10 @@
             ajustes: {
               instituicao_id: {
                 tipo: 'select',
-                label: 'IES da Rede',
+                label: 'IES da rede',
                 placeholder: 'Selecione a IES…',
                 span: 2,
+                colSpan: 6,
                 dica: 'Sigla da IES participante da rede'
               },
               nome_parceiro: {
@@ -635,6 +452,7 @@
                 label: 'Nome do parceiro internacional',
                 placeholder: 'Ex: Universidad de Buenos Aires',
                 span: 4,
+                colSpan: 6,
                 dica: 'Instituição conveniada internacional'
               },
               pais: {
@@ -643,6 +461,7 @@
                 placeholder: 'Selecione o país…',
                 lista: 'paises',
                 span: 3,
+                colSpan: 6,
                 dica: 'País do parceiro (região e BRICS inferidos automaticamente)'
               },
               numero_processo: {
@@ -650,6 +469,7 @@
                 label: 'Número do processo',
                 placeholder: 'Ex: 23070.012345/2024-12',
                 span: 3,
+                colSpan: 6,
                 dica: 'SEI ou processo interno, quando houver'
               },
               tipo_parceria: {
@@ -665,25 +485,29 @@
                   'Outros / Cooperação Institucional Ampla'
                 ],
                 span: 3,
+                colSpan: 6,
                 dica: 'Categoria do instrumento de cooperação'
               },
               tema_id: {
                 tipo: 'select',
-                label: 'Tema Estratégico',
+                label: 'Tema estratégico',
                 placeholder: 'Selecione o tema estratégico…',
                 span: 3,
+                colSpan: 6,
                 dica: 'Tema estratégico da rede associado'
               },
               inicio: {
                 tipo: 'data',
                 label: 'Data de início',
                 span: 3,
+                colSpan: 6,
                 dica: 'Início da vigência'
               },
               fim: {
                 tipo: 'data',
                 label: 'Data de fim',
                 span: 3,
+                colSpan: 6,
                 dica: 'Fim da vigência (status inferido automaticamente)'
               },
               beneficiados_cotutela: {
@@ -712,6 +536,7 @@
                 tipo: 'area',
                 label: 'Objeto / Descrição resumida',
                 placeholder: 'Descreva resumidamente os objetivos e escopo do acordo de cooperação…',
+                colSpan: 12,
                 largo: true,
                 dica: 'Descrição do objeto do instrumento'
               }
@@ -739,7 +564,7 @@
         {
           colecao: 'comunicacao_ppgs',
           titulo: 'Páginas dos PPGs em língua estrangeira',
-          singular: 'Página Traduzida',
+          singular: 'Página do Programa de Pós-Graduação em Língua Estrangeira',
           colunas: [
             { campo: 'ppg', label: 'PPG' },
             { campo: 'ies', label: 'IES' },
@@ -750,32 +575,22 @@
           ],
           cadastro: {
             titulo: 'página de PPG em língua estrangeira',
-            exclusivo: true,
-            campos: ['ppg', 'ies', 'nota', 'idiomas', 'link', 'traducao_verificada_em'],
-            obrigatorios: ['ppg', 'ies', 'nota'],
-            ajustes: {
-              ppg: { label: 'Nome do PPG', span: 3, colSpan: 6, placeholder: 'Ex.: PPG em Engenharia Elétrica' },
-              ies: { tipo: 'select', label: 'IES da Rede', span: 2, colSpan: 4, opcoes: [], dica: 'Instituição participante da Rede' },
-              nota: { tipo: 'numero', label: 'Nota CAPES', span: 1, colSpan: 2, dica: 'Nota do PPG (3 a 7)', placeholder: '3 a 7' },
-              idiomas: { tipo: 'lista', label: 'Idiomas', span: 2, colSpan: 4, placeholder: 'Ex.: Inglês, Espanhol' },
-              link: { tipo: 'url', label: 'Link da página traduzida', span: 2, colSpan: 4, placeholder: 'https://…' },
-              traducao_verificada_em: { tipo: 'data', label: 'Data da verificação', span: 2, colSpan: 4 },
-            },
           },
         },
         {
           colecao: 'curriculo_internacional',
           titulo: 'Disciplinas em língua estrangeira',
-          singular: 'Disciplina em L.E.',
+          singular: 'Disciplina em Língua Estrangeira',
           filtro: { campo: 'registro', valor: 'disciplina' },
           cadastro: {
-            titulo: 'Disciplina em L.E.',
+            titulo: 'Disciplina em Língua Estrangeira',
             exclusivo: true,
             ajustes: {
               nome: { span: 6, colSpan: 12, largo: true },
               ppg: { span: 4, colSpan: 8 },
               ies: { span: 2, colSpan: 4 },
-              docente_responsavel: { span: 4, colSpan: 8 },
+              docente_responsavel: { colSpan: 5 },
+              vinculo_docente: { colSpan: 4 },
               idioma: {
                 tipo: 'select',
                 label: 'Idioma',
@@ -795,8 +610,7 @@
               modalidade: {
                 tipo: 'select',
                 label: 'Modalidade',
-                span: 2,
-                colSpan: 4,
+                colSpan: 3,
                 placeholder: 'Selecione a modalidade...',
                 opcoes: [
                   { valor: 'presencial', label: 'Presencial' },
@@ -823,18 +637,17 @@
         {
           colecao: 'curriculo_internacional',
           titulo: 'Cursos e Iniciativas de Multilinguismo',
-          singular: 'Curso/Iniciativa',
+          singular: 'Curso / Atividade Formativa',
           filtro: { campo: 'registro', valor: 'curso' },
           cadastro: {
-            titulo: 'Curso/Iniciativa',
+            titulo: 'Curso / Atividade Formativa',
             exclusivo: true,
             ajustes: {
               nome: { span: 6, colSpan: 12, largo: true },
               idioma: {
                 tipo: 'select',
                 label: 'Idioma',
-                span: 3,
-                colSpan: 6,
+                colSpan: 4,
                 opcoes: [
                   { valor: 'ingles', label: 'Inglês' },
                   { valor: 'espanhol', label: 'Espanhol' },
@@ -849,18 +662,20 @@
               modalidade: {
                 tipo: 'select',
                 label: 'Modalidade',
+                colSpan: 4,
+                obrigatorio: true,
                 placeholder: 'Selecione a modalidade...',
                 opcoes: [
                   { valor: 'presencial', label: 'Presencial' },
-                  { valor: 'hibrida', label: 'Híbrida' },
-                  { valor: 'remota', label: 'Remota / EAD' },
+                  { valor: 'remoto', label: 'Remoto' },
+                  { valor: 'hibrido', label: 'Híbrido' },
                 ],
               },
               tipo: {
                 tipo: 'select',
                 label: 'Tipo',
-                span: 3,
-                colSpan: 6,
+                colSpan: 4,
+                obrigatorio: true,
                 dica: 'Tipologias da CAPES:\nIdioma Estrangeiro/IsF: Capacitação em línguas estrangeiras.\nPLE: Português para Estrangeiros (acolhimento).\nPreparatório: Suporte para PDSE / Cotutela.\nIntercultural/COIL: Aprendizagem colaborativa internacional.',
                 opcoes: [
                   { valor: 'idioma_estrangeiro', label: 'Idioma Estrangeiro / IsF' },
@@ -869,15 +684,25 @@
                   { valor: 'intercultural', label: 'Interculturalidade & COIL' },
                 ],
               },
-              ies: { span: 2, colSpan: 4 },
+              ies: { tipo: 'select', opcoes: [], colSpan: 4, placeholder: 'Selecione a IES...' },
               parceiro: { span: 4, colSpan: 8 },
-              publico_alvo: { span: 3, colSpan: 6 },
-              periodo: { span: 3, colSpan: 6 },
+              publico_alvo: {
+                tipo: 'checklist',
+                colSpan: 6,
+                itens: [
+                  'Discentes de Graduação',
+                  'Discentes de Pós-Graduação',
+                  'Docentes',
+                  'Técnicos-Administrativos',
+                  'Comunidade Externa',
+                ],
+              },
+              periodo: { colSpan: 6, obrigatorio: true },
               status: {
                 tipo: 'select',
                 label: 'Status',
-                span: 2,
                 colSpan: 4,
+                obrigatorio: true,
                 placeholder: 'Selecione o status...',
                 opcoes: [
                   { valor: 'em_andamento', label: 'Em andamento' },
@@ -935,7 +760,7 @@
             campos: ['titulo', 'tipo', 'modalidade', 'ies', 'data_inicio', 'data_fim',
                      'publico_estimado', 'publico_internacional', 'idiomas',
                      'transmissao_online', 'parceiros', 'local', 'descricao',
-                     'paises_representados', 'tema_vinculado', 'seminario_anual_rede', 'tema'],
+                     'paises_representados', 'tema_vinculado', 'seminario_anual_rede'],
             obrigatorios: ['titulo', 'tipo', 'ies', 'data_inicio'],
             ajustes: {
               titulo: { label: 'Título do evento / atividade', span: 6, colSpan: 12, largo: true },
@@ -973,9 +798,14 @@
               local: { label: 'Local / Campus', span: 3, colSpan: 6, placeholder: 'Ex.: Campus Samambaia' },
               descricao: { tipo: 'area', label: 'Descrição / Informações adicionais', span: 6, colSpan: 12, largo: true },
               paises_representados: { tipo: 'lista', label: 'Países representados', span: 3, colSpan: 6, placeholder: 'Ex.: França, Alemanha, Portugal' },
-              tema_vinculado: { label: 'Tema estratégico', span: 3, colSpan: 6, placeholder: 'Tema da rede vinculado' },
+              tema_vinculado: {
+                tipo: 'select',
+                label: 'Tema estratégico',
+                colSpan: 6,
+                placeholder: 'Selecione o tema estratégico...',
+                opcoes: [],
+              },
               seminario_anual_rede: { tipo: 'booleano', label: 'Seminário anual da Rede', span: 3, colSpan: 6 },
-              tema: { label: 'Tema', span: 3, colSpan: 6 },
             },
           },
           colunas: [
@@ -1017,16 +847,16 @@
                            'natureza_vinculo', 'inicio'],
             ajustes: {
               identificador: {
-                label: 'Identificador na IES', span: 2, colSpan: 4,
+                label: 'Identificador na IES', colSpan: 4,
                 dica: 'matrícula ou SIAPE — não é documento, e é o que permite '
                     + 'contar a mesma pessoa uma vez só',
               },
               nome: {
-                label: 'Nome / Coorte ou Atividade', span: 4, colSpan: 8,
+                label: 'Nome / Coorte ou Atividade', colSpan: 8,
                 dica: 'identificação acadêmica ou grupo vinculado',
               },
               categoria: {
-                tipo: 'select', label: 'Categoria', span: 2, colSpan: 4,
+                tipo: 'select', label: 'Categoria', colSpan: 4,
                 opcoes: [
                   { valor: 'docente', label: 'Docente Visitante' },
                   { valor: 'pesquisador', label: 'Pesquisador' },
@@ -1034,10 +864,10 @@
                   { valor: 'tecnico', label: 'Técnico Administrativo' },
                 ],
               },
-              pais: { label: 'País de origem', lista: 'paises', dica: '', span: 2, colSpan: 4 },
-              ies: { tipo: 'select', label: 'IES da Rede', span: 2, colSpan: 4, dica: 'Instituição participante da Rede' },
+              pais: { label: 'País de origem', lista: 'paises', dica: '', colSpan: 4 },
+              ies: { tipo: 'select', label: 'IES da Rede', colSpan: 4, dica: 'Instituição participante da Rede' },
               natureza_vinculo: {
-                tipo: 'select', label: 'Natureza do vínculo', span: 4, colSpan: 4,
+                tipo: 'select', label: 'Natureza do vínculo', colSpan: 4,
                 dica: 'quem veio por mobilidade NÃO entra aqui — está na '
                     + 'dimensão 5',
                 opcoes: [
@@ -1045,18 +875,27 @@
                   { valor: 'pos_doc', label: 'Pós-Doutorado' },
                   { valor: 'matriculado', label: 'Matriculado Regular' },
                   { valor: 'cooperacao_sem_bolsa', label: 'Cooperação sem Bolsa' },
+                  { valor: 'bolsista', label: 'Bolsista (Agência de Fomento)' },
+                  { valor: 'mobilidade', label: 'Mobilidade / Intercâmbio' },
                   { valor: 'outro', label: 'Outro' },
                 ],
               },
-              ppg: { label: 'PPG / Unidade', span: 3, colSpan: 4, placeholder: 'Ex.: PPG em Química' },
-              instituicao_origem: { label: 'Instituição de Origem', span: 3, colSpan: 4, placeholder: 'Ex.: Université de Rouen' },
-              qtd_representada: { tipo: 'numero', label: 'Efetivo representado', span: 2, colSpan: 4, placeholder: '1' },
-              inicio: { tipo: 'data', label: 'Presente desde', dica: '', span: 2, colSpan: 4 },
+              ppg: { label: 'PPG / Unidade', colSpan: 4, placeholder: 'Ex.: PPG em Química' },
+              instituicao_origem: { label: 'Instituição de Origem', colSpan: 4, placeholder: 'Ex.: Université de Rouen' },
+              qtd_representada: {
+                tipo: 'numero',
+                label: 'Quantidade de pessoas',
+                colSpan: 4,
+                min: 1,
+                placeholder: '1',
+                dica: 'Informe 1 para cadastro individual ou o total de integrantes se for um grupo/coorte',
+              },
+              inicio: { tipo: 'data', label: 'Presente desde', dica: '', colSpan: 4 },
               fim: {
-                tipo: 'data', label: 'Até', span: 2, colSpan: 4,
+                tipo: 'data', label: 'Até', colSpan: 4,
                 dica: 'em branco, se ainda está',
               },
-              observacao: { tipo: 'area', label: 'Observação', span: 6, colSpan: 12, largo: true, dica: '' },
+              observacao: { tipo: 'area', label: 'Observação', colSpan: 12, largo: true, dica: '' },
             },
           },
         },
@@ -1086,30 +925,32 @@
                      'paises_representados', 'descricao'],
             obrigatorios: ['titulo', 'tipo', 'ies', 'data_inicio'],
             ajustes: {
-              titulo: { label: 'Ação / Programa de Acolhimento', span: 4, colSpan: 8, dica: '' },
+              titulo: { label: 'Ação / Programa de Acolhimento', colSpan: 8, dica: '' },
               tipo: {
-                tipo: 'select', label: 'Tipo / Eixo', span: 2, colSpan: 4,
+                tipo: 'select', label: 'Tipo / Eixo', colSpan: 4,
                 opcoes: [
                   { valor: 'recepcao', label: 'Recepção e Orientação' },
                   { valor: 'moradia', label: 'Moradia e Assistência' },
                   { valor: 'apoio_linguistico', label: 'Apoio Linguístico (PLE)' },
                   { valor: 'integracao_cultural', label: 'Integração Cultural' },
                   { valor: 'alimentacao', label: 'Alimentação / RU' },
-                  { valor: 'outro', label: 'Apoio Psicossocial / Guia' },
+                  { valor: 'apoio_psicossocial', label: 'Apoio Psicossocial / Guia' },
+                  { valor: 'regularizacao_migratoria', label: 'Documentação / Regularização Migratória' },
+                  { valor: 'outro', label: 'Outro' },
                 ],
               },
-              ies: { tipo: 'select', label: 'IES da Rede', span: 2, colSpan: 4, dica: 'Instituição participante da Rede' },
-              data_inicio: { tipo: 'data', label: 'Data de início', span: 2, colSpan: 4, dica: '' },
+              ies: { tipo: 'select', label: 'IES da Rede', colSpan: 4, dica: 'Instituição participante da Rede' },
+              data_inicio: { tipo: 'data', label: 'Data de início', colSpan: 4, dica: '' },
               data_fim: {
-                tipo: 'data', label: 'Data de fim', span: 2, colSpan: 4,
+                tipo: 'data', label: 'Data de fim', colSpan: 4,
                 dica: 'em branco, se for contínua',
               },
               atendidos: {
-                tipo: 'numero', label: 'Estrangeiros atendidos', span: 2, colSpan: 6,
+                tipo: 'numero', label: 'Estrangeiros atendidos', colSpan: 6,
                 dica: 'quantas pessoas a ação alcançou',
               },
               periodicidade: {
-                tipo: 'select', label: 'Periodicidade', span: 2, colSpan: 6,
+                tipo: 'select', label: 'Periodicidade', colSpan: 6,
                 opcoes: [
                   { valor: 'continua', label: 'Contínua' },
                   { valor: 'semestral', label: 'Semestral' },
@@ -1118,14 +959,14 @@
                   { valor: 'outro', label: 'Outro' },
                 ],
               },
-              equipe_responsavel: { label: 'Unidade Responsável', span: 4, colSpan: 6, placeholder: 'Ex.: Secretaria de Relações Internacionais' },
+              equipe_responsavel: { label: 'Unidade Responsável', colSpan: 6, placeholder: 'Ex.: Secretaria de Relações Internacionais' },
               paises_representados: {
-                tipo: 'lista', label: 'Países de origem', span: 4, colSpan: 6,
+                tipo: 'lista', label: 'Países de origem', colSpan: 6,
                 placeholder: 'Ex.: França, Alemanha, Portugal',
                 dica: 'separe por vírgula',
               },
               descricao: {
-                tipo: 'area', label: 'Descrição', span: 6, colSpan: 12, largo: true,
+                tipo: 'area', label: 'Descrição', colSpan: 12, largo: true,
                 dica: 'o que a ação oferece, em uma ou duas frases',
               },
             },
@@ -1229,30 +1070,28 @@
         {
 
           colecao: 'editais_internos',
-          titulo: 'Seleções Internas & Editais de Cotas',
-          singular: 'Edital de Cotas',
-          vazioDica: 'um edital interno por processo seletivo',
+          titulo: 'Seleções Internas & Chamadas de Mobilidade',
+          singular: 'Chamada Interna de Mobilidade',
+          vazioDica: 'uma chamada interna por processo seletivo',
           cadastro: {
-            titulo: 'edital interno de cotas',
+            titulo: 'Chamada Interna de Mobilidade',
             exclusivo: true,
             campos: [
               'numero', 'titulo', 'ies_emissora',
               'tipo_fluxo', 'publico_alvo', 'vagas',
-              'modalidades', 'data_publicacao', 'data_resultado',
+              'data_publicacao', 'data_resultado',
               'link'
             ],
             obrigatorios: ['numero', 'titulo', 'ies_emissora', 'tipo_fluxo', 'publico_alvo', 'vagas'],
             ajustes: {
               numero: {
                 label: 'Número do Edital',
-                span: 2,
                 colSpan: 4,
                 placeholder: 'Ex.: Edital 01/2026-GAIA/UFG',
                 dica: 'ex.: Edital 01/2026-GAIA/UFG',
               },
               titulo: {
                 label: 'Título da Chamada',
-                span: 2,
                 colSpan: 4,
                 dica: 'Denominação da chamada ou seleção',
               },
@@ -1260,14 +1099,12 @@
                 tipo: 'select',
                 label: 'IES Emissora',
                 opcoes: [],
-                span: 2,
                 colSpan: 4,
                 dica: 'Instituição da Rede responsável',
               },
               tipo_fluxo: {
                 tipo: 'select',
                 label: 'Sentido do Fluxo',
-                span: 2,
                 colSpan: 4,
                 dica: 'Sentido da mobilidade fomentada',
                 opcoes: [
@@ -1277,50 +1114,40 @@
               },
               publico_alvo: {
                 tipo: 'select',
-                label: 'Público-Alvo / Nível',
-                span: 2,
+                label: 'Modalidade (CAPES-Global)',
                 colSpan: 4,
-                dica: 'Nível acadêmico contemplado',
+                dica: 'Modalidade do Programa CAPES-Global contemplada',
                 opcoes: [
                   { valor: 'Doutorado Sanduíche', label: 'Doutorado Sanduíche' },
-                  { valor: 'Prof. Visitante Sênior', label: 'Prof. Visitante Sênior' },
-                  { valor: 'Prof. Visitante Júnior', label: 'Prof. Visitante Júnior' },
-                  { valor: 'Capacitação', label: 'Capacitação' },
-                  { valor: 'Pós-Doutorado', label: 'Pós-Doutorado' },
+                  { valor: 'Professor Visitante Júnior', label: 'Professor Visitante Júnior' },
+                  { valor: 'Professor Visitante Sênior', label: 'Professor Visitante Sênior' },
+                  { valor: 'Capacitação de Curta Duração', label: 'Capacitação de Curta Duração' },
+                  { valor: 'Professor Visitante no Brasil', label: 'Professor Visitante no Brasil' },
+                  { valor: 'Jovem Talento com Experiência no Exterior', label: 'Jovem Talento com Experiência no Exterior' },
+                  { valor: 'Pós-Doutorado com Experiência no Exterior', label: 'Pós-Doutorado com Experiência no Exterior' },
+                  { valor: 'Doutorado Sanduíche no Brasil', label: 'Doutorado Sanduíche no Brasil' },
                 ],
               },
               vagas: {
                 tipo: 'numero',
                 label: 'Cotas / Vagas',
-                span: 2,
                 colSpan: 4,
                 dica: 'Número de bolsas ofertadas',
-              },
-              modalidades: {
-                tipo: 'texto',
-                label: 'Modalidades Contempladas',
-                span: 2,
-                colSpan: 4,
-                placeholder: 'Ex.: Doutorado Sanduíche, Visitante',
-                dica: 'ex.: Doutorado Sanduíche, Visitante',
               },
               data_publicacao: {
                 tipo: 'data',
                 label: 'Publicação',
-                span: 2,
-                colSpan: 4,
+                colSpan: 6,
               },
               data_resultado: {
                 tipo: 'data',
                 label: 'Resultado',
-                span: 2,
-                colSpan: 4,
+                colSpan: 6,
               },
               link: {
                 tipo: 'url',
                 label: 'Link do Edital',
                 placeholder: 'https://...',
-                span: 6,
                 colSpan: 12,
                 largo: true,
                 dica: 'URL do edital ou portal institucional',

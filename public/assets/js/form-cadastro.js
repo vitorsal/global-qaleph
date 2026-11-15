@@ -406,16 +406,18 @@
           + (c.obrigatorio ? ' required' : '')
           + ' placeholder="' + esc(c.placeholder || '0,00') + '"></span>';
         break;
-      case 'data':
+      case 'data': {
+        const maxAttr = c.maxHoje ? ' max="' + new Date().toISOString().slice(0, 10) + '"' : '';
         controle = '<div class="fc-data-wrap">'
           + '<input type="text" inputmode="numeric" class="fc-data-campo" name="' + c.nome + '"'
           + ' placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off"'
           + (c.obrigatorio ? ' required' : '') + '>'
           + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
           + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
-          + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+          + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true"' + maxAttr + '>'
           + '</div>';
         break;
+      }
       case 'booleano': {
 
         const phBool = c.placeholder || 'Não informado';
@@ -893,7 +895,8 @@
     host.innerHTML = ''
       + '<details class="fc-bloco"' + (cfg.aberto ? ' open' : '') + '>'
         + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
-        + '<form class="mb-form fc-form">'
+        + '<form class="mb-form fc-form" data-colecao="' + esc(cfg.colecao || '') + '"'
+          + (cfg.colecao === 'comunicacao_ppgs' ? ' novalidate' : '') + '>'
 
           + '<div class="fc-grade' + classeGradeFrente
             + '">'
@@ -952,6 +955,144 @@
       });
     }
 
+    if (cfg.colecao === 'editais_internos') {
+      const selFluxo = form.elements['tipo_fluxo'];
+      const selMod = form.elements['publico_alvo'];
+      if (selFluxo && selMod) {
+        const MODALIDADES_OUT = [
+          'Doutorado Sanduíche',
+          'Professor Visitante Júnior',
+          'Professor Visitante Sênior',
+          'Capacitação de Curta Duração',
+        ];
+        const MODALIDADES_IN = [
+          'Professor Visitante no Brasil',
+          'Jovem Talento com Experiência no Exterior',
+          'Pós-Doutorado com Experiência no Exterior',
+          'Doutorado Sanduíche no Brasil',
+        ];
+        const atualizarModalidadesEdital = () => {
+          const fluxo = String(selFluxo.value || '').toUpperCase();
+          const atual = selMod.value || (cfg.valores && cfg.valores.publico_alvo) || '';
+          const lista = fluxo === 'OUT'
+            ? MODALIDADES_OUT
+            : (fluxo === 'IN' ? MODALIDADES_IN : MODALIDADES_OUT.concat(MODALIDADES_IN));
+          let html = '<option value="">Selecione...</option>';
+          if (atual && !lista.includes(atual)) {
+            html += '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>';
+          }
+          html += lista.map(m => '<option value="' + esc(m) + '"' + (m === atual ? ' selected' : '') + '>' + esc(m) + '</option>').join('');
+          selMod.innerHTML = html;
+          if (atual && (lista.includes(atual) || selMod.querySelector('option[value="' + atual.replace(/"/g, '\\"') + '"]'))) {
+            selMod.value = atual;
+          }
+        };
+        selFluxo.addEventListener('change', atualizarModalidadesEdital);
+        setTimeout(atualizarModalidadesEdital, 0);
+      }
+    }
+
+    if (cfg.colecao === 'comunicacao_ppgs') {
+      // 1. Campo complementar breve para "Outro(s)" em Idiomas Disponíveis
+      const chkWrap = form.querySelector('.fc-check[data-campo="idiomas"]');
+      if (chkWrap && !form.querySelector('.fc-idioma-outro-wrap')) {
+        const outroWrap = document.createElement('div');
+        outroWrap.className = 'fc-idioma-outro-wrap';
+        outroWrap.style.display = 'none';
+        outroWrap.innerHTML = '<input type="text" name="idioma_outro" placeholder="Especifique outro(s) idioma(s)..." aria-label="Especifique outro(s) idioma(s)">';
+        chkWrap.insertAdjacentElement('afterend', outroWrap);
+        const inpOutro = outroWrap.querySelector('input[name="idioma_outro"]');
+        if (inpOutro && cfg.valores && cfg.valores.idioma_outro) {
+          inpOutro.value = String(cfg.valores.idioma_outro);
+        }
+        const chkOutro = chkWrap.querySelector('input[type="checkbox"][value="Outro(s)"]');
+        const syncOutro = () => {
+          outroWrap.style.display = chkOutro && chkOutro.checked ? '' : 'none';
+        };
+        if (chkOutro) {
+          chkOutro.addEventListener('change', syncOutro);
+          setTimeout(syncOutro, 0);
+        }
+      }
+
+      // 2. Autocomplete de PPGs da IES selecionada + autopreenchimento de Nota CAPES / Código Sucupira
+      const inpPpg = form.elements['ppg'];
+      const selIes = form.elements['ies'];
+      const selNota = form.elements['nota'];
+      if (inpPpg) {
+        let dlPpg = document.getElementById('fc-lista-ppgs-rede');
+        if (!dlPpg) {
+          dlPpg = document.createElement('datalist');
+          dlPpg.id = 'fc-lista-ppgs-rede';
+          document.body.appendChild(dlPpg);
+        }
+        inpPpg.setAttribute('list', 'fc-lista-ppgs-rede');
+
+        let catalogoPpgs = [];
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+        const atualizarDatalistPpg = () => {
+          const iesAtual = String((selIes && selIes.value) || '').trim().toUpperCase();
+          const filtrados = iesAtual
+            ? catalogoPpgs.filter(p => !p.ies || String(p.ies).trim().toUpperCase() === iesAtual)
+            : catalogoPpgs;
+          const vistos = new Set();
+          dlPpg.innerHTML = filtrados
+            .filter(p => {
+              const k = String(p.ppg || '').trim().toLowerCase();
+              if (!k || vistos.has(k)) return false;
+              vistos.add(k);
+              return true;
+            })
+            .map(p => '<option value="' + esc(p.ppg) + '">')
+            .join('');
+        };
+
+        const tentarAutopreencherPpg = () => {
+          const nomePpg = String(inpPpg.value || '').trim().toLowerCase();
+          if (!nomePpg) return;
+          const iesAtual = String((selIes && selIes.value) || '').trim().toUpperCase();
+          const match = catalogoPpgs.find(p =>
+            String(p.ppg || '').trim().toLowerCase() === nomePpg
+            && (!iesAtual || !p.ies || String(p.ies).trim().toUpperCase() === iesAtual)
+          );
+          if (!match) return;
+          if (selNota && match.nota != null && ['3', '4', '5', '6', '7'].includes(String(match.nota))) {
+            selNota.value = String(match.nota);
+          }
+          if (match.codigo_sucupira) {
+            inpPpg.dataset.codigoSucupira = String(match.codigo_sucupira);
+          }
+        };
+
+        if (selIes) selIes.addEventListener('change', atualizarDatalistPpg);
+        inpPpg.addEventListener('change', tentarAutopreencherPpg);
+        inpPpg.addEventListener('blur', tentarAutopreencherPpg);
+
+        if (rede) {
+          const token = localStorage.getItem('cgt_token');
+          const headers = token ? { Authorization: 'Bearer ' + token } : {};
+          fetch(`/api/${encodeURIComponent(rede)}/comunicacao_ppgs`, { headers })
+            .then(r => (r.ok ? r.json() : []))
+            .then(lista => {
+              const arr = Array.isArray(lista) ? lista : (lista && Array.isArray(lista.itens) ? lista.itens : []);
+              arr.forEach(item => {
+                const d = (item && item.dados) || item || {};
+                if (d.ppg) {
+                  catalogoPpgs.push({
+                    ppg: d.ppg,
+                    ies: d.ies || d.instituicao_id || '',
+                    nota: d.nota,
+                    codigo_sucupira: d.codigo_sucupira || d.codigo_ppg || '',
+                  });
+                }
+              });
+              atualizarDatalistPpg();
+            })
+            .catch(() => {});
+        }
+      }
+    }
+
     if ((cfg.campos || []).some(c => c.nome === 'pais' && c.tipo === 'select')) {
       paises().then(nomes => {
         if (!nomes || !nomes.length) return;
@@ -977,24 +1118,30 @@
       });
     }
 
-    if ((cfg.campos || []).some(c => (c.nome === 'tema_id' || c.nome === 'tema') && c.tipo === 'select' && (!c.opcoes || !c.opcoes.length))) {
+    if ((cfg.campos || []).some(c => (c.nome === 'tema_id' || c.nome === 'tema' || c.nome === 'tema_vinculado') && c.tipo === 'select' && (!c.opcoes || !c.opcoes.length))) {
       obterTemasDaRede().then(listaTemas => {
-        if (!listaTemas || !listaTemas.length) return;
+        const temas = Array.isArray(listaTemas) ? listaTemas : [];
         (cfg.campos || []).forEach(c => {
-          if ((c.nome === 'tema_id' || c.nome === 'tema') && c.tipo === 'select') {
+          if ((c.nome === 'tema_id' || c.nome === 'tema' || c.nome === 'tema_vinculado') && c.tipo === 'select') {
+            if (!temas.length && c.nome !== 'tema_vinculado') return;
             const select = form.elements[c.nome];
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && (cfg.valores[c.nome] || cfg.valores.tema_id || cfg.valores.tema)) || '';
-              const temValor = valorAtual && !listaTemas.some(t => String(t.valor || t.id || t.nome).toLowerCase() === String(valorAtual).toLowerCase());
+              const opcoesBase = temas.map(t => ({
+                val: t.valor || t.nome || t.id,
+                rot: t.label || t.nome || t.titulo || (t.valor || t.nome || t.id),
+              }));
+              if (c.nome === 'tema_vinculado') {
+                opcoesBase.push({ val: 'Outro / Não se aplica', rot: 'Outro / Não se aplica' });
+              }
+              const temValor = valorAtual && !opcoesBase.some(o => String(o.val).toLowerCase() === String(valorAtual).toLowerCase());
               let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o tema estratégico...') + '</option>';
               if (temValor) {
                 opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
               }
-              opcoesHtml += listaTemas.map(t => {
-                const val = t.valor || t.nome || t.id;
-                const rot = t.label || t.nome || t.titulo || val;
-                const sel = String(val).toLowerCase() === String(valorAtual).toLowerCase() ? ' selected' : '';
-                return '<option value="' + esc(val) + '"' + sel + '>' + esc(rot) + '</option>';
+              opcoesHtml += opcoesBase.map(o => {
+                const sel = String(o.val).toLowerCase() === String(valorAtual).toLowerCase() ? ' selected' : '';
+                return '<option value="' + esc(o.val) + '"' + sel + '>' + esc(o.rot) + '</option>';
               }).join('');
               select.innerHTML = opcoesHtml;
               if (valorAtual) select.value = valorAtual;
@@ -1517,6 +1664,72 @@
         if (v !== undefined && !(Array.isArray(v) && !v.length)) dados[c.nome] = v;
       }
 
+      if (cfg.colecao === 'comunicacao_ppgs') {
+        form.querySelectorAll('.fc-campo-erro').forEach(el => el.remove());
+        form.querySelectorAll('.fc-campo-invalido').forEach(el => el.classList.remove('fc-campo-invalido'));
+
+        const inpOutro = form.elements['idioma_outro'];
+        if (inpOutro && Array.isArray(dados.idiomas) && dados.idiomas.includes('Outro(s)')) {
+          const outroTxt = String(inpOutro.value || '').trim();
+          if (outroTxt) dados.idioma_outro = outroTxt;
+        }
+        const inpPpgEl = form.elements['ppg'];
+        if (inpPpgEl && inpPpgEl.dataset.codigoSucupira && !dados.codigo_sucupira) {
+          dados.codigo_sucupira = inpPpgEl.dataset.codigoSucupira;
+        }
+
+        const errosPpg = [];
+        const addErro = (nome, msg) => {
+          errosPpg.push({ nome, msg });
+          const wrap = form.querySelector('label[data-campo="' + nome + '"]')
+            || form.querySelector('[data-campo="' + nome + '"]');
+          if (wrap) {
+            wrap.classList.add('fc-campo-invalido');
+            const errEl = document.createElement('div');
+            errEl.className = 'fc-campo-erro';
+            errEl.setAttribute('role', 'alert');
+            errEl.textContent = msg;
+            wrap.appendChild(errEl);
+          }
+        };
+
+        if (!String(dados.ies || '').trim()) addErro('ies', 'Selecione a IES da Rede.');
+        if (!String(dados.ppg || '').trim()) addErro('ppg', 'Informe o nome oficial do PPG.');
+        if (!['3', '4', '5', '6', '7'].includes(String(dados.nota || '').trim())) {
+          addErro('nota', 'Selecione a Nota CAPES (3 a 7).');
+        }
+        if (!Array.isArray(dados.idiomas) || !dados.idiomas.length) {
+          addErro('idiomas', 'Selecione ao menos um idioma disponível.');
+        }
+        const linkStr = String(dados.link || '').trim();
+        if (!linkStr) {
+          addErro('link', 'Informe o link da página traduzida.');
+        } else if (!/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(linkStr)) {
+          addErro('link', 'Informe uma URL válida iniciando com http:// ou https://.');
+        }
+        const dataVerif = String(dados.traducao_verificada_em || '').trim();
+        const hojeIso = new Date().toISOString().slice(0, 10);
+        if (!dataVerif) {
+          addErro('traducao_verificada_em', 'Informe a data da verificação.');
+        } else if (dataVerif > hojeIso) {
+          addErro('traducao_verificada_em', 'A data da verificação não pode ser futura.');
+        }
+        if (!String(dados.situacao_pagina || '').trim()) {
+          addErro('situacao_pagina', 'Selecione a situação da página.');
+        }
+
+        if (errosPpg.length) {
+          status.textContent = errosPpg[0].msg;
+          status.className = 'mb-status mb-erro';
+          const primeiro = errosPpg[0].nome;
+          const alvo = primeiro === 'idiomas'
+            ? form.querySelector('.fc-check[data-campo="idiomas"] input[type="checkbox"]')
+            : form.elements[primeiro];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
       const faltando = (cfg.campos || []).find(c =>
         (c.tipo === 'pares' || c.tipo === 'linhas' || c.tipo === 'checklist')
         && (c.obrigatorio || c._obrigatorioCondicional) && !(dados[c.nome] || []).length);
@@ -1554,6 +1767,42 @@
             if (inpLink) inpLink.focus();
             return;
           }
+        }
+      }
+
+      if (cfg.colecao === 'governanca' || cfg.colecao === 'riscos' || cfg.colecao === 'comunicacao' || cfg.colecao === 'convenios' || cfg.colecao === 'curriculo_internacional') {
+        const campoVazio = (cfg.campos || []).find(
+          c => c.obrigatorio && !String(dados[c.nome] || '').trim()
+        );
+        if (campoVazio) {
+          status.textContent = `O campo "${campoVazio.label}" é obrigatório.`;
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements[campoVazio.nome];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
+      if (cfg.colecao === 'convenios' && dados.inicio && dados.fim && String(dados.fim).trim() !== '') {
+        const isoIni = brParaIso(dados.inicio) || String(dados.inicio).trim();
+        const isoFim = brParaIso(dados.fim) || String(dados.fim).trim();
+        if (isoIni && isoFim && isoFim < isoIni) {
+          status.textContent = 'A "Data de fim" deve ser maior ou igual à "Data de início".';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['fim'];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
+      if (cfg.colecao === 'comunicacao' && dados.link !== undefined && String(dados.link).trim() !== '') {
+        const linkVal = String(dados.link).trim();
+        if (!/^https?:\/\/\S+$/i.test(linkVal)) {
+          status.textContent = 'O campo "Link da publicação / comprovação" deve iniciar com http:// ou https://.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['link'];
+          if (alvo) alvo.focus();
+          return;
         }
       }
 
