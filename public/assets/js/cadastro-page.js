@@ -705,6 +705,7 @@
     const colecao = (params.get('colecao') || '').trim();
     const id = (params.get('id') || '').trim();
     const variante = (params.get('variante') || '').trim();
+    const modo = (params.get('modo') || '').trim().toLowerCase();
     const retorno = (params.get('retorno') || '').trim();
 
     const host = document.getElementById('a4-form-host');
@@ -867,7 +868,9 @@
       meta.exclusivo = true;
     }
 
-    const acaoLabel = id ? 'Editar ' : (colecao === 'afastamentos' ? 'Registrar ' : 'Cadastrar ');
+    const acaoLabel = modo === 'visualizar'
+      ? 'Visualizar '
+      : (id ? 'Editar ' : (colecao === 'afastamentos' ? 'Registrar ' : 'Cadastrar '));
     const tituloLimpo = String(meta.tituloBase || colecao)
       .replace(/^(novo|nova|cadastrar|registrar|editar)\s+/i, '');
     const tituloDocumento = acaoLabel + tituloLimpo;
@@ -1015,6 +1018,254 @@
       if (iesSessao && (!valores || !valores.ies)) {
         valores = Object.assign({}, valores || {}, { ies: iesSessao });
       }
+    }
+
+  async function renderVisualizacaoA4(host, opts) {
+    if (!host) return;
+    const { colecao, doc, rede, id, retorno, dimensao, gravar } = opts;
+    const d = doc || {};
+    const fmtData = v => {
+      if (!v) return '—';
+      const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v);
+    };
+    const fmtMoeda = v => {
+      if (v === '' || v == null) return '—';
+      const n = Number(v);
+      return Number.isFinite(n)
+        ? n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+        : String(v);
+    };
+    const STATUS_MAP = {
+      planejado: 'Planejado',
+      em_planejamento: 'Em planejamento',
+      em_andamento: 'Em andamento',
+      em_execucao: 'Em execução',
+      concluido: 'Concluído',
+      cancelado: 'Cancelado'
+    };
+    const TIPO_MAP = {
+      pesquisa: 'Pesquisa',
+      projeto_pesquisa: 'Projeto de Pesquisa',
+      ensino: 'Ensino',
+      extensao: 'Extensão',
+      missao_tecnica: 'Missão Técnica',
+      workshop: 'Workshop / Evento',
+      processo_seletivo: 'Processo Seletivo',
+      publicacao: 'Publicação',
+      edital_interno: 'Edital Interno',
+      outro: 'Outro'
+    };
+
+    const ehPlano = colecao === 'planos';
+    const tituloDoc = ehPlano
+      ? ((d.numero != null ? d.numero + '. ' : '') + (d.titulo || 'Ação do Plano de Ação'))
+      : (d.nome || d.titulo || 'Projeto de Pesquisa');
+    const temaTexto = d.tema || '';
+    const statusTexto = STATUS_MAP[d.status] || d.status || (ehPlano ? 'Em planejamento' : '—');
+    const tipoTexto = TIPO_MAP[d.tipo] || d.tipo || '—';
+
+    let listaOds = [];
+    let listaPol = [];
+    if (ehPlano && window.CGT_LISTAS) {
+      try {
+        listaOds = (await window.CGT_LISTAS.ods()) || [];
+        listaPol = (await window.CGT_LISTAS.politicas()) || [];
+      } catch (_) {}
+    }
+    const odsMap = Object.fromEntries(listaOds.map(o => [String(o.num), `ODS ${o.num} — ${o.nome}`]));
+    const polMap = Object.fromEntries(listaPol.map(p => [String(p.sigla || p.codigo || p.id), `${p.nome} (${p.sigla || p.codigo || p.id})`]));
+
+    const campoKV = (rot, val, span) => `
+      <div class="a4-view-field${span ? ' a4-view-field--full' : ''}">
+        <span class="a4-view-label">${esc(rot)}</span>
+        <span class="a4-view-value">${esc(val || '—')}</span>
+      </div>`;
+
+    let sec1Html = '';
+    let sec2Html = '';
+    let sec3Html = '';
+
+    if (ehPlano) {
+      const progressoStr = d.progresso != null && d.progresso !== '' ? `${d.progresso}%` : '0%';
+      sec1Html = `
+        <div class="a4-section-header">Seção 1 — Dados da Ação</div>
+        <div class="a4-view-grid">
+          ${campoKV('IES Responsável', d.ies || '—')}
+          ${campoKV('Tipo de Ação', tipoTexto)}
+          ${campoKV('Redução de Assimetrias', d.reduz_assimetrias ? 'Sim' : 'Não')}
+          ${campoKV('Início', fmtData(d.data_inicio))}
+          ${campoKV('Término Previsto', fmtData(d.data_fim))}
+          ${campoKV('Prazo', fmtData(d.prazo))}
+          ${campoKV('Situação', statusTexto)}
+          ${campoKV('Responsável', d.responsavel || '—')}
+          ${campoKV('Orçamento Previsto', fmtMoeda(d.orcamento))}
+          ${campoKV('Progresso', progressoStr)}
+        </div>
+        <div class="a4-view-text-block">
+          <span class="a4-view-label">Descrição da Ação</span>
+          <p class="a4-view-paragraph">${d.descricao ? esc(d.descricao) : 'Nenhuma descrição cadastrada.'}</p>
+        </div>
+        ${d.justificativa_nao_execucao ? `
+        <div class="a4-view-text-block a4-view-text-block--warn">
+          <span class="a4-view-label">Justificativa de Não Execução</span>
+          <p class="a4-view-paragraph">${esc(d.justificativa_nao_execucao)}</p>
+        </div>` : ''}`;
+
+      const odsArr = Array.isArray(d.ods) ? d.ods : [];
+      const polArr = Array.isArray(d.politicas) ? d.politicas : [];
+      sec2Html = `
+        <hr class="fc-secao-hr">
+        <div class="a4-section-header">Seção 2 — Alinhamento Estratégico</div>
+        <div class="a4-view-text-block">
+          <span class="a4-view-label">ODS Vinculados (${odsArr.length})</span>
+          ${odsArr.length
+            ? `<ul class="a4-view-list">${odsArr.map(v => `<li>${esc(odsMap[String(v)] || ('ODS ' + v))}</li>`).join('')}</ul>`
+            : '<p class="a4-view-empty">Nenhum ODS vinculado.</p>'}
+        </div>
+        <div class="a4-view-text-block">
+          <span class="a4-view-label">Políticas Nacionais (Anexo IV) (${polArr.length})</span>
+          ${polArr.length
+            ? `<ul class="a4-view-list">${polArr.map(v => `<li>${esc(polMap[String(v)] || v)}</li>`).join('')}</ul>`
+            : '<p class="a4-view-empty">Nenhuma política nacional vinculada.</p>'}
+        </div>`;
+
+      const indArr = Array.isArray(d.indicadores) ? d.indicadores : [];
+      sec3Html = `
+        <hr class="fc-secao-hr">
+        <div class="a4-section-header">Seção 3 — Indicadores &amp; Metas (${indArr.length})</div>
+        ${indArr.length ? `
+          <div class="a4-view-table-wrap">
+            <table class="a4-view-table">
+              <thead>
+                <tr>
+                  <th>Indicador</th>
+                  <th>Natureza</th>
+                  <th>Unidade</th>
+                  <th>Situação Atual</th>
+                  <th>Meta 2º Ano</th>
+                  <th>Meta 5º Ano</th>
+                  <th>Valor Apurado</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${indArr.map(ind => `
+                  <tr>
+                    <td>${esc(ind.nome || ind.indicador || '—')}</td>
+                    <td>${esc(ind.natureza === 'qualitativo' ? 'Qualitativo' : 'Quantitativo')}</td>
+                    <td>${esc(ind.unidade || '—')}</td>
+                    <td>${esc(ind.situacao_atual != null && ind.situacao_atual !== '' ? ind.situacao_atual : '—')}</td>
+                    <td>${esc(ind.meta_2ano != null && ind.meta_2ano !== '' ? ind.meta_2ano : '—')}</td>
+                    <td>${esc(ind.meta_5ano != null && ind.meta_5ano !== '' ? ind.meta_5ano : '—')}</td>
+                    <td>${esc(ind.valor != null && ind.valor !== '' ? ind.valor : '—')}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>` : '<p class="a4-view-empty">Nenhum indicador cadastrado.</p>'}`;
+    } else {
+      const metasArr = Array.isArray(d.metas) ? d.metas : [];
+      sec1Html = `
+        <div class="a4-section-header">Seção 1 — Dados do Projeto</div>
+        <div class="a4-view-grid">
+          ${campoKV('IES Executora', d.ies || '—')}
+          ${campoKV('Coordenador', d.coordenador || '—')}
+          ${campoKV('Início', fmtData(d.inicio || d.data_inicio))}
+          ${campoKV('Término Previsto', fmtData(d.fim || d.data_fim))}
+          ${campoKV('Situação', statusTexto)}
+          ${campoKV('PPGs Vinculados', d.ppg || d.ppgs || '—')}
+        </div>
+        <div class="a4-view-text-block">
+          <span class="a4-view-label">Descrição</span>
+          <p class="a4-view-paragraph">${d.descricao ? esc(d.descricao) : 'Nenhuma descrição cadastrada.'}</p>
+        </div>`;
+
+      sec2Html = `
+        <hr class="fc-secao-hr">
+        <div class="a4-section-header">Seção 2 — Metas Quantitativas (${metasArr.length})</div>
+        ${metasArr.length ? `
+          <div class="a4-view-table-wrap">
+            <table class="a4-view-table">
+              <thead>
+                <tr>
+                  <th>Indicador</th>
+                  <th>Unidade</th>
+                  <th>Meta 2º Ano</th>
+                  <th>Meta 5º Ano</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${metasArr.map(m => `
+                  <tr>
+                    <td>${esc(m.nome || '—')}</td>
+                    <td>${esc(m.unidade || '—')}</td>
+                    <td>${esc(m.meta_2ano != null ? m.meta_2ano : (m.valor != null ? m.valor : '—'))}</td>
+                    <td>${esc(m.meta_5ano != null ? m.meta_5ano : (m.meta != null ? m.meta : '—'))}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>` : '<p class="a4-view-empty">Nenhuma meta cadastrada.</p>'}`;
+    }
+
+    const editParams = new URLSearchParams();
+    if (rede) editParams.set('rede', rede);
+    editParams.set('colecao', colecao);
+    editParams.set('id', String(id));
+    if (temaTexto) editParams.set('tema', temaTexto);
+    if (retorno) editParams.set('retorno', retorno);
+    const editUrl = '/redes/cadastro.html?' + editParams.toString();
+
+    const podeEditar = !gravar || (window.CGT_GATE && typeof window.CGT_GATE.pode === 'function' ? window.CGT_GATE.pode(gravar) : true);
+
+    host.innerHTML = `
+      <header class="a4-doc-header">
+        <div class="a4-doc-title-group">
+          <span class="a4-doc-badge">${ehPlano ? 'Ação do Plano de Ação' : 'Projeto de Pesquisa'}</span>
+          <h1 class="a4-doc-title">${esc(tituloDoc)}</h1>
+          ${temaTexto ? `<p class="a4-doc-subtitle">Tema Estratégico: ${esc(temaTexto)}</p>` : ''}
+        </div>
+        <div class="a4-doc-meta">
+          <div class="a4-doc-meta-row">
+            <span class="a4-doc-meta-label">Situação</span>
+            <span class="a4-doc-meta-val">${esc(statusTexto)}</span>
+          </div>
+          <div class="a4-doc-meta-row">
+            <span class="a4-doc-meta-label">IES</span>
+            <span class="a4-doc-meta-val">${esc(d.ies || '—')}</span>
+          </div>
+          ${ehPlano ? `
+          <div class="a4-doc-meta-row">
+            <span class="a4-doc-meta-label">Progresso</span>
+            <span class="a4-doc-meta-val">${esc(String(d.progresso != null && d.progresso !== '' ? d.progresso : 0))}%</span>
+          </div>` : ''}
+        </div>
+      </header>
+      <div class="a4-view-content">
+        ${sec1Html}
+        ${sec2Html}
+        ${sec3Html}
+      </div>
+      <div class="a4-view-actions">
+        <button type="button" class="mb-btn mb-btn-secundario" id="a4-view-voltar">Voltar</button>
+        ${podeEditar ? `<a class="mb-btn mb-btn-primario" href="${esc(editUrl)}">Editar</a>` : ''}
+      </div>
+    `;
+
+    document.getElementById('a4-view-voltar')?.addEventListener('click', () => {
+      navegarDeVolta(retorno, rede, dimensao);
+    });
+  }
+
+    if (modo === 'visualizar' && idResolvido && (colecao === 'planos' || colecao === 'projetos')) {
+      await renderVisualizacaoA4(host, {
+        colecao,
+        doc: valores,
+        rede,
+        id: idResolvido,
+        retorno,
+        dimensao: meta.dimensao,
+        gravar: meta.gravar
+      });
+      return;
     }
 
     if (!host || !window.CGT_FORM || typeof window.CGT_FORM.render !== 'function') return;

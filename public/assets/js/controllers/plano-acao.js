@@ -1631,99 +1631,19 @@
             + `<span class="pa-chip pa-chip--overflow" title="${esc(textoResto)}">+${resto}</span>`;
     }
 
-    let _detModalIniciado = false;
-
-    function setupModalDetalhe() {
-        if (_detModalIniciado) return;
-        _detModalIniciado = true;
-        const modal = document.getElementById('modal-detalhe');
-        if (!modal) return;
-        function fechar() { modal.hidden = true; document.body.style.overflow = ''; }
-        document.getElementById('modal-det-fechar')?.addEventListener('click', fechar);
-        document.getElementById('modal-det-btn-fechar')?.addEventListener('click', fechar);
-        modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && !modal.hidden) fechar();
-        });
-    }
-
-    function _detBodyPlano(p) {
-        const orc = orcamentoTexto(p.orcamento);
-
-        const metaRow = `
-            <div class="pa-det-meta">
-                <span class="pa-det-chip">
-                    <span class="pa-status-dot pa-status-dot--${esc(p.status || 'planejado')}"></span>
-                    ${esc(rotulo(STATUS_LABEL, p.status) || p.status || 'Em planejamento')}
-                </span>
-                <span class="pa-det-chip"><strong>${esc(p.ies || 'UFG')}</strong></span>
-                ${p.prazo ? `<span class="pa-det-chip">${esc(fmtData(p.prazo))}</span>` : ''}
-                ${p.responsavel ? `<span class="pa-det-chip">${esc(p.responsavel)}</span>` : ''}
-                ${p.parceiro ? `<span class="pa-det-chip">${esc(p.parceiro)}</span>` : ''}
-                ${orc ? `<span class="pa-det-chip">${esc(orc)}</span>` : ''}
-                ${p.reduz_assimetrias ? '<span class="pa-det-chip">Reduz assimetrias</span>' : ''}
-            </div>`;
-
-        const descHtml = `
-            <div class="pa-det-section">
-                <h4 class="pa-det-section-title">Descrição & Justificativa</h4>
-                ${p.descricao ? `<p class="pa-det-desc">${esc(p.descricao)}</p>` : '<p class="pa-det-vazio">Nenhuma descrição cadastrada.</p>'}
-                ${p.justificativa_nao_execucao ? `
-                <div class="pa-plano-just" style="margin-top:12px">
-                    <strong>Justificativa de não execução:</strong> ${esc(p.justificativa_nao_execucao)}
-                </div>` : ''}
-            </div>`;
-
-        const alignHtml = (p.ods.length || p.politicas.length) ? `
-            <div class="pa-det-section">
-                <h4 class="pa-det-section-title">Alinhamento Estratégico</h4>
-                ${p.ods.length ? `<div class="pa-chips pa-chips--wrap" style="margin-bottom:8px">${p.ods.map(chipOds).join('')}</div>` : ''}
-                ${p.politicas.length ? `<div class="pa-chips pa-chips--wrap">${p.politicas.map(chipPolitica).join('')}</div>` : ''}
-            </div>` : '';
-
-        const indicHtml = `
-            <div class="pa-det-section">
-                <h4 class="pa-det-section-title">Indicadores & Metas${p.indicadores.length ? ' (' + p.indicadores.length + ')' : ''}</h4>
-                ${p.indicadores.length
-                    ? `<div class="pa-indic-table">${p.indicadores.map(renderIndicador).join('')}</div>`
-                    : '<p class="pa-det-vazio">Nenhum indicador cadastrado.</p>'}
-            </div>`;
-
-        return `
-            ${metaRow}
-            <div class="pa-det-body-grid">
-                <div class="pa-det-col-left">${descHtml}${alignHtml}</div>
-                <div class="pa-det-col-right">${indicHtml}</div>
-            </div>`;
-    }
-
     function abrirDetalhePlano(planoId) {
-        setupModalDetalhe();
-        const modal = document.getElementById('modal-detalhe');
-        if (!modal) return;
         const p = estado.planos.find(x => x.id === planoId);
         if (!p) return;
-        const tipoEl = document.getElementById('modal-det-tipo');
-        if (tipoEl) { tipoEl.textContent = ''; tipoEl.style.display = 'none'; }
-        document.getElementById('modal-det-titulo').textContent = (p.numero === null ? '' : p.numero + '. ') + p.titulo;
-        document.getElementById('modal-det-body').innerHTML = _detBodyPlano(p);
-        const editBtn = document.getElementById('modal-det-editar');
-        if (editBtn) {
-            if (podeEditarPlano(p)) {
-                editBtn.hidden = false;
-                editBtn.onclick = () => { modal.hidden = true; document.body.style.overflow = ''; abrirPainelDaAcao({ dataset: { acaoPlano: planoId } }); };
-            } else {
-                editBtn.hidden = true;
-            }
-        }
-        const delBtn = document.getElementById('modal-det-excluir');
-        if (delBtn) {
-            delBtn.hidden = !podeEditarPlano(p);
-            delBtn.onclick = () => confirmarExclusaoPlano(planoId);
-        }
-        modal.hidden = false;
-        document.body.style.overflow = 'hidden';
-        document.getElementById('modal-det-btn-fechar')?.focus();
+        const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+            || (window.CGT && window.CGT.REDE) || '';
+        const params = new URLSearchParams();
+        if (rede) params.set('rede', rede);
+        params.set('colecao', 'planos');
+        params.set('id', String(p.id));
+        if (p.tema) params.set('tema', p.tema);
+        params.set('modo', 'visualizar');
+        params.set('retorno', window.location.pathname + window.location.search + window.location.hash);
+        window.location.href = '/redes/cadastro.html?' + params.toString();
     }
 
     function _detBodyProjeto(proj) {
@@ -1777,20 +1697,18 @@
     }
 
     function abrirDetalheProjeto(key) {
-        setupModalDetalhe();
-        const modal = document.getElementById('modal-detalhe');
-        if (!modal) return;
         const proj = _projCache[key];
-        if (!proj) return;
-        const tipoEl = document.getElementById('modal-det-tipo');
-        if (tipoEl) { tipoEl.textContent = ''; tipoEl.style.display = 'none'; }
-        document.getElementById('modal-det-titulo').textContent = proj.nome || proj.titulo || 'Projeto de Pesquisa';
-        document.getElementById('modal-det-body').innerHTML = _detBodyProjeto(proj);
-        const editBtn = document.getElementById('modal-det-editar');
-        if (editBtn) editBtn.hidden = true;
-        modal.hidden = false;
-        document.body.style.overflow = 'hidden';
-        document.getElementById('modal-det-btn-fechar')?.focus();
+        if (!proj || !proj.id) return;
+        const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+            || (window.CGT && window.CGT.REDE) || '';
+        const params = new URLSearchParams();
+        if (rede) params.set('rede', rede);
+        params.set('colecao', 'projetos');
+        params.set('id', String(proj.id));
+        if (proj.tema) params.set('tema', proj.tema);
+        params.set('modo', 'visualizar');
+        params.set('retorno', window.location.pathname + window.location.search + window.location.hash);
+        window.location.href = '/redes/cadastro.html?' + params.toString();
     }
 
     let modalJustIniciado = false;
