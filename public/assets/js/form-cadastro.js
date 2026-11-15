@@ -74,7 +74,7 @@
   }
 
   function ehCampoIes(nome) {
-    return nome === 'ies' || nome === 'instituicao_id' || nome === 'ies_origem' || nome === 'instituicao' || nome === 'ies_responsavel' || nome === 'ies_executora' || nome === 'ies_emissora';
+    return nome === 'ies' || nome === 'instituicao_id' || nome === 'ies_origem' || nome === 'instituicao' || nome === 'ies_responsavel' || nome === 'ies_executora' || nome === 'ies_emissora' || nome === 'ies_beneficiaria';
   }
 
   function chave(x) {
@@ -707,6 +707,10 @@
     if (colecao === 'bancas_internacionais') return `/api/cooperacao/${r}/bancas`;
     if (colecao === 'presencas_internacionais') return `/api/casa/${r}/estrangeiros`;
     if (colecao === 'producao_cientifica') return `/api/producoes/${r}`;
+    if (colecao === 'setor_nao_academico') return `/api/impacto/${r}/parceiros`;
+    if (colecao === 'producoes_impacto_sociedade') return `/api/impacto/${r}/producoes`;
+    if (colecao === 'contrapartidas') return `/api/orcamento/${r}/contrapartidas`;
+    if (colecao === 'faps') return `/api/orcamento/${r}/faps`;
     if (colecao === 'curriculo_internacional') {
       const reg = (dados && dados.registro)
         || (cfg && cfg.fixos && cfg.fixos.registro)

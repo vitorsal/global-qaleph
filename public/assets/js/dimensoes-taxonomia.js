@@ -428,6 +428,9 @@
               'nome_parceiro',
               'pais',
               'finalidade',
+              'ppg_id',
+              'tipo_titulacao',
+              'qtd_alunos_beneficiados',
               'tema_id',
               'data_inicio',
               'data_fim',
@@ -487,6 +490,43 @@
                 span: 3,
                 colSpan: 6,
                 dica: 'Taxonomia detalhada preservada para a finalidade do acordo'
+              },
+              ppg_id: {
+                tipo: 'select',
+                label: 'Programa de Pós-Graduação (PPG)',
+                placeholder: 'Selecione o PPG vinculado…',
+                opcoes: [],
+                visivelQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
+                obrigatorioQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
+                span: 2,
+                colSpan: 4,
+                dica: 'PPG participante da cotutela ou dupla titulação'
+              },
+              tipo_titulacao: {
+                tipo: 'select',
+                label: 'Tipo de Titulação',
+                placeholder: 'Selecione o tipo…',
+                opcoes: [
+                  { valor: 'COTUTELA', label: 'Cotutela' },
+                  { valor: 'DUPLA_TITULACAO', label: 'Dupla Titulação' },
+                ],
+                visivelQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
+                obrigatorioQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
+                span: 2,
+                colSpan: 4,
+                dica: 'Modalidade da titulação conjunta'
+              },
+              qtd_alunos_beneficiados: {
+                tipo: 'numero',
+                label: 'Qtd. Alunos Beneficiados',
+                min: 0,
+                step: 1,
+                placeholder: '0',
+                visivelQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
+                obrigatorioQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
+                span: 2,
+                colSpan: 4,
+                dica: 'Total de discentes beneficiados'
               },
               tema_id: {
                 tipo: 'select',

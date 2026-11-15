@@ -377,8 +377,15 @@ class ContrapartidaCreate(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def normalizar_ies_contrapartida(cls, data: Any):
-        if isinstance(data, dict) and not data.get("ies") and data.get("instituicao_id"):
-            data["ies"] = data["instituicao_id"]
+        if isinstance(data, dict):
+            if not data.get("ies") and data.get("instituicao_id"):
+                data["ies"] = data["instituicao_id"]
+            if not data.get("arquivo_url") and data.get("arquivo"):
+                arq = data["arquivo"]
+                if isinstance(arq, dict):
+                    data["arquivo_url"] = arq.get("url") or arq.get("caminho") or ""
+                elif isinstance(arq, str):
+                    data["arquivo_url"] = arq
         return data
 
 

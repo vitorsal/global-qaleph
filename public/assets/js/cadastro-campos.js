@@ -1061,64 +1061,6 @@
       ]
     }
   },
-  "parceiros_nao_academicos": {
-    "titulo": "parceiro não acadêmico",
-    "variantes": {
-      "": [
-        {
-          "nome": "instituicao_id",
-          "label": "IES da Rede",
-          "frente": true,
-          "dica": "Sigla da IES participante (ex: UFG, USP)"
-        },
-        {
-          "nome": "tema_id",
-          "label": "Tema Estratégico",
-          "frente": true,
-          "dica": "Tema Estratégico vinculado"
-        },
-        {
-          "nome": "nome_entidade",
-          "label": "Nome da Entidade",
-          "frente": true,
-          "dica": "Nome da empresa, órgão governamental ou entidade civil"
-        },
-        {
-          "nome": "tipo_entidade",
-          "label": "Tipo de Entidade",
-          "tipo": "select",
-          "opcoes": [
-            "EMPRESA",
-            "GOVERNO",
-            "TERCEIRO_SETOR",
-            "SOCIEDADE_CIVIL",
-            "POLO_INOVACAO"
-          ],
-          "frente": true,
-          "dica": "EMPRESA | GOVERNO | TERCEIRO_SETOR | SOCIEDADE_CIVIL | POLO_INOVACAO"
-        },
-        {
-          "nome": "justificativa",
-          "label": "Justificativa Estratégica",
-          "tipo": "area",
-          "largo": true,
-          "dica": "Justificativa de alinhamento com a internacionalização e metas da Rede (sem anexo de contratos)"
-        },
-        {
-          "nome": "data_inicio",
-          "label": "Data de Início",
-          "tipo": "data",
-          "frente": true
-        },
-        {
-          "nome": "data_fim",
-          "label": "Data de Fim",
-          "tipo": "data",
-          "frente": true
-        }
-      ]
-    }
-  },
   "producoes_impacto_sociedade": {
     "titulo": "produção de impacto na sociedade",
     "variantes": {
@@ -1240,6 +1182,47 @@
           "colSpan": 6,
           "placeholder": "Selecione a finalidade…",
           "dica": "Taxonomia detalhada da finalidade/natureza do acordo de cooperação"
+        },
+        {
+          "nome": "ppg_id",
+          "label": "Programa de Pós-Graduação (PPG)",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "visivelQuando": { "campo": "finalidade", "valor": "COTUTELA_DUPLA_TITULACAO" },
+          "obrigatorioQuando": { "campo": "finalidade", "valor": "COTUTELA_DUPLA_TITULACAO" },
+          "placeholder": "Selecione o PPG vinculado…",
+          "dica": "PPG participante da cotutela ou dupla titulação"
+        },
+        {
+          "nome": "tipo_titulacao",
+          "label": "Tipo de Titulação",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "COTUTELA", "label": "Cotutela" },
+            { "valor": "DUPLA_TITULACAO", "label": "Dupla Titulação" }
+          ],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "visivelQuando": { "campo": "finalidade", "valor": "COTUTELA_DUPLA_TITULACAO" },
+          "obrigatorioQuando": { "campo": "finalidade", "valor": "COTUTELA_DUPLA_TITULACAO" },
+          "placeholder": "Selecione o tipo…"
+        },
+        {
+          "nome": "qtd_alunos_beneficiados",
+          "label": "Qtd. Alunos Beneficiados",
+          "tipo": "numero",
+          "min": 0,
+          "step": 1,
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "visivelQuando": { "campo": "finalidade", "valor": "COTUTELA_DUPLA_TITULACAO" },
+          "obrigatorioQuando": { "campo": "finalidade", "valor": "COTUTELA_DUPLA_TITULACAO" },
+          "placeholder": "0"
         },
         {
           "nome": "tema_id",
@@ -3795,21 +3778,23 @@
         },
         {
           "nome": "tipo",
-          "label": "Tipo",
+          "label": "Tipo de Contrapartida",
           "tipo": "select",
           "opcoes": [
-            "temas_internacionais_letivas",
-            "paginas_ppg_outros_idiomas",
-            "treinamento_capacitacao",
-            "acolhimento_visitantes",
-            "compartilhamento_capacitacao_linguistica",
-            "financeira",
-            "infraestrutura",
-            "pessoal",
-            "manutencao"
+            { "valor": "temas_internacionais_letivas", "label": "Atividades letivas sobre temas internacionais (Compromisso I)" },
+            { "valor": "paginas_ppg_outros_idiomas", "label": "Páginas dos PPGs em outros idiomas (Compromisso II)" },
+            { "valor": "treinamento_capacitacao", "label": "Treinamento e capacitação da equipe (Compromisso III)" },
+            { "valor": "acolhimento_visitantes", "label": "Acolhimento a visitantes estrangeiros (Compromisso IV)" },
+            { "valor": "compartilhamento_capacitacao_linguistica", "label": "Compartilhamento de capacitação linguística (Compromisso V)" },
+            { "valor": "infraestrutura", "label": "Infraestrutura" },
+            { "valor": "pessoal", "label": "Pessoal / Recursos Humanos" },
+            { "valor": "bolsas_auxilios", "label": "Bolsas / Auxílios" },
+            { "valor": "financeira", "label": "Financeira" },
+            { "valor": "outro", "label": "Outro" }
           ],
+          "obrigatorio": true,
           "frente": true,
-          "dica": "temas_internacionais_letivas | paginas_ppg_outros_idiomas | treinamento_capacitacao | acolhimento_visitantes | compar…"
+          "dica": "Compromisso institucional da Rede GAIA ou categoria complementar de contrapartida"
         },
         {
           "nome": "descricao",
@@ -3876,9 +3861,12 @@
         },
         {
           "nome": "ies_beneficiaria",
-          "label": "Ies beneficiaria",
+          "label": "IES Beneficiária",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
           "frente": true,
-          "dica": "sigla"
+          "dica": "Sigla da IES da Rede beneficiada pelo aporte da FAP"
         },
         {
           "nome": "itens_fomentados",

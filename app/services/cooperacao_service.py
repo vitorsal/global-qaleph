@@ -93,6 +93,68 @@ def obter_acordo(db: Session, rede_id: str, acordo_id: uuid.UUID) -> AcordoCoope
     return acordo
 
 
+def _sincronizar_cotutela_do_acordo(
+    db: Session,
+    rede_id: str,
+    acordo: AcordoCooperacao,
+    ppg_id: str | None,
+    tipo_titulacao: Any,
+    qtd_alunos_beneficiados: int | None,
+) -> None:
+    """Sincroniza registro em cotutelas_dupla_titulacao quando o acordo tem finalidade COTUTELA_DUPLA_TITULACAO."""
+    if (acordo.finalidade or "").upper() != "COTUTELA_DUPLA_TITULACAO":
+        return
+    if not ppg_id or not str(ppg_id).strip():
+        return
+
+    ppg_limpo = str(ppg_id).strip()
+    tipo_val = (
+        tipo_titulacao.value
+        if hasattr(tipo_titulacao, "value")
+        else str(tipo_titulacao or "COTUTELA").strip().upper()
+    )
+    if tipo_val not in ("COTUTELA", "DUPLA_TITULACAO"):
+        tipo_val = "COTUTELA"
+    qtd = max(0, int(qtd_alunos_beneficiados or 0))
+    ano_ref = acordo.data_inicio.year if acordo.data_inicio else None
+    agora = datetime.now(UTC)
+
+    existente = (
+        db.query(CotutelaDuplaTitulacao)
+        .filter(
+            CotutelaDuplaTitulacao.rede_id == rede_id,
+            CotutelaDuplaTitulacao.ppg_id == ppg_limpo,
+            CotutelaDuplaTitulacao.ies_estrangeira == acordo.nome_parceiro,
+            CotutelaDuplaTitulacao.tipo_titulacao == tipo_val,
+        )
+        .first()
+    )
+    if existente:
+        existente.instituicao_id = acordo.instituicao_id
+        existente.qtd_alunos_beneficiados = qtd
+        if ano_ref is not None:
+            existente.ano_referencia = ano_ref
+        if acordo.descricao:
+            existente.descricao = acordo.descricao
+        existente.atualizado_em = agora
+    else:
+        db.add(
+            CotutelaDuplaTitulacao(
+                id=uuid.uuid4(),
+                rede_id=rede_id,
+                ppg_id=ppg_limpo,
+                instituicao_id=acordo.instituicao_id,
+                tipo_titulacao=tipo_val,
+                ies_estrangeira=acordo.nome_parceiro,
+                qtd_alunos_beneficiados=qtd,
+                ano_referencia=ano_ref,
+                descricao=acordo.descricao,
+                criado_em=agora,
+                atualizado_em=agora,
+            )
+        )
+
+
 def criar_acordo(
     db: Session,
     rede_id: str,
@@ -122,6 +184,14 @@ def criar_acordo(
         atualizado_em=datetime.now(UTC),
     )
     db.add(acordo)
+    _sincronizar_cotutela_do_acordo(
+        db,
+        rede_id,
+        acordo,
+        dados.ppg_id,
+        dados.tipo_titulacao,
+        dados.qtd_alunos_beneficiados,
+    )
     db.commit()
     db.refresh(acordo)
     return acordo
@@ -147,6 +217,14 @@ def atualizar_acordo(
             acordo.regiao_geografica = continente
         acordo.is_brics = is_pais_brics(acordo.pais)
     acordo.atualizado_em = datetime.now(UTC)
+    _sincronizar_cotutela_do_acordo(
+        db,
+        rede_id,
+        acordo,
+        dados.ppg_id,
+        dados.tipo_titulacao,
+        dados.qtd_alunos_beneficiados,
+    )
     db.commit()
     db.refresh(acordo)
     return acordo

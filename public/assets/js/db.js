@@ -354,7 +354,7 @@
       let endpoint = `/api/${rEnc}/${encodeURIComponent(c)}`;
       if (c === 'convenios') endpoint = `/api/cooperacao/${rEnc}/acordos${qs}`;
       else if (c === 'bancas_internacionais') endpoint = `/api/cooperacao/${rEnc}/bancas${qs}`;
-      else if (c === 'cotutelas') endpoint = `/api/cooperacao/${rEnc}/cotutelas${qs}`;
+      else if (c === 'cotutelas' || c === 'cotutelas_dupla_titulacao') endpoint = `/api/cooperacao/${rEnc}/cotutelas${qs}`;
       else if (c === 'presencas_internacionais') endpoint = `/api/casa/${rEnc}/estrangeiros${qs}`;
       else if (c === 'eventos_iah') endpoint = `/api/casa/${rEnc}/eventos${qs}`;
       else if (c === 'producao_cientifica') endpoint = `/api/producoes/${rEnc}${qs}`;
@@ -369,7 +369,7 @@
       else if (c === 'dimensoes') endpoint = `/api/indicadores/${rEnc}${qs}`;
       else if (c === 'dimensoes_baseline') endpoint = `/api/indicadores/${rEnc}/baselines${qs}`;
       else if (c === 'setor_nao_academico') endpoint = `/api/impacto/${rEnc}/parceiros${qs}`;
-      else if (c === 'producoes_impacto') endpoint = `/api/impacto/${rEnc}/producoes${qs}`;
+      else if (c === 'producoes_impacto' || c === 'producoes_impacto_sociedade') endpoint = `/api/impacto/${rEnc}/producoes${qs}`;
       else if (c === 'mobilidade') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
       else if (c === 'missoes') endpoint = `/api/mobilidade/${rEnc}/missoes${qs}`;
 

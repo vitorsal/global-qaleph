@@ -100,6 +100,23 @@ class AcordoCooperacaoBase(BaseModel):
 class AcordoCooperacaoCreate(AcordoCooperacaoBase):
     model_config = ConfigDict(extra="allow")
 
+    ppg_id: str | None = Field(
+        None, description="PPG vinculado quando finalidade é cotutela/dupla titulação"
+    )
+    tipo_titulacao: TipoTitulacaoEnum | None = Field(
+        None, description="COTUTELA ou DUPLA_TITULACAO"
+    )
+    qtd_alunos_beneficiados: int | None = Field(
+        None, ge=0, description="Quantidade de discentes beneficiados"
+    )
+
+    @field_validator("ppg_id", "tipo_titulacao", mode="before")
+    @classmethod
+    def limpar_cotutela_vazios(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
     @model_validator(mode="after")
     def derivar_regiao_e_brics(self):
         """Deriva continente e is_brics a partir do país (BRICS nunca é continente)."""
@@ -125,8 +142,20 @@ class AcordoCooperacaoUpdate(BaseModel):
     data_fim: date | None = None
     status: str | None = None
     descricao: str | None = None
+    ppg_id: str | None = None
+    tipo_titulacao: TipoTitulacaoEnum | None = None
+    qtd_alunos_beneficiados: int | None = Field(None, ge=0)
 
-    @field_validator("data_inicio", "data_fim", "tema_id", "descricao", "finalidade", mode="before")
+    @field_validator(
+        "data_inicio",
+        "data_fim",
+        "tema_id",
+        "descricao",
+        "finalidade",
+        "ppg_id",
+        "tipo_titulacao",
+        mode="before",
+    )
     @classmethod
     def limpar_strings_vazias_update(cls, v):
         if isinstance(v, str) and not v.strip():
