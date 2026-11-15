@@ -26,13 +26,14 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 | rota | arquivo | descrição |
 |---|---|---|
 | `/{rede}/painel` | `/redes/painel/index.html` | Dashboard Executivo Direto (sem cards genéricos de KPI): Grid 50/50 superior com Radar de Maturidade da Internacionalização D1-D7 (média global 99%) à esquerda e Orçamento Consolidado (R$ 55.111.284,44 com rubricas e teto anual) à direita; Navegação por 3 Abas Executivas: Aba 1 (Temas Estratégicos & Orçamento Consolidado), Aba 2 (Cooperação & Produção Científica integrada) e Aba 3 (Checklist de Conformidade Anexo II - 14/26 preenchidos). |
-| `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Consulta individual de beneficiários por magic link |
+| `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Perfil e dados cadastrais do membro autenticado em layout A4 (upsert via `GET/PUT /api/membros/{rede}/meus-dados`, acessível pelo avatar no cabeçalho) |
+| `/{rede}/cadastro` | `/redes/cadastro.html` | Página dedicada de cadastro e edição de registros em folha A4 (`cadastro-page.js` + `a4-document.css`), utilizada pelos módulos de dimensões, estrutura, plano de ação, comunicação e orçamento |
 | `/{rede}/dimensoes` | `/redes/dimensoes/index.html` | Visão integrada e gráfico Radar das 7 dimensões do edital |
 | `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais das 7 dimensões do Anexo III (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`).<br>• **D1 (Governança)**: Dashboard com Radar de Governança, Matriz de Riscos consolidada, Composição das Instâncias e controle de deliberações.<br>• **D2 (Cooperação)**: Dashboard com mapa D3 interativo (Países vs. Blocos Regionais), evolução temporal por IES, distribuição por instrumento e programas conjuntos de Dupla Titulação / Cotutela.<br>• **D5 (Mobilidade)**: Dashboard com Pirâmide de Mobilidade (In/Out), distribuição por modalidade de bolsa (Doutorado Sanduíche, Professor Visitante, etc.), IES participantes e países parceiros.<br>• **D7 (Setor Não Acadêmico)**: Dashboard com distribuição por setor de parceiros, estágios/desafios tecnológicos e ativos de transferência tecnológica (`producoes_impacto_sociedade`). |
 | `/{rede}/dimensao/{slug}` | `/redes/dimensoes/{slug}/index.html` | Rota retrocompatível no singular para as 7 dimensões |
 | `/{rede}/diagnostico` | `/redes/diagnostico/index.html` | Matriz SWOT e diagnóstico institucional |
 | `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Painel Estratégico com 4 KPIs CAPES (Execução de Metas 0/197, Redução de Assimetrias 14/38, Impacto ODS 17/38, Prontidão PEI/PDI 6/6), barra de filtros globais centralizada e Accordion dos 4 Temas Estratégicos com sub-abas internas (Ações da Rede vs. Projetos & Metas) e card compacto de ação com truncamento em 3 linhas e modal de justificativa completa. |
-| `/{rede}/estrutura` | `/redes/estrutura/index.html` | Hub de Cadastros Iniciais: Header estático com metadados (Vigência 06/2026-05/2031, Orçamento R$ 55.111.284,44, 6 IES, 4 Temas) e 3 Abas: Aba 1 (Instituições & Temas), Aba 2 (Orçamento & Plano de Ação - 48 linhas de rateio e 38 ações) e Aba 3 (Instrumentos Jurídicos & Governança / Equipe). |
+| `/{rede}/estrutura` | `/redes/estrutura/index.html` | Hub de Cadastros Iniciais com abas integradas no cabeçalho: Aba 1 (Instituições & Temas), Aba 2 (Orçamento & Plano de Ação) e Aba 3 (Instrumentos Jurídicos, Governança & Equipe/Membros). Unifica a rota legada `/configuracoes/` e `/estrutura-da-rede/`. |
 | `/{rede}/orcamento` | `/redes/orcamento/index.html` | Painel Financeiro Integrado com botão `+ Novo Pedido de Gasto` no topo e 2 Abas: Aba 1 (Painel Executivo & Rubricas - teto aprovado, gráfico de execução por IES e progresso por rubrica) e Aba 2 (Central de Pedidos & Validações - pedidos pendentes com aprovação/rejeição para gestores e histórico processado). Unifica a rota legada `/capes-pedidos/`. |
 | `/{rede}/relatorios` | `/redes/relatorios/index.html` | Dashboard de Compliance e Entregas CAPES: Topo com progresso global (38%) e próximo marco obrigatório; 3 Abas: Aba 1 (Marcos de Avaliação da Rede CAPES - Anuais, Intermediário e Final), Aba 2 (Projetos e Prestações de Contas Financeiras) e Aba 3 (Comprovação de Entregas - pendências com prazo e repositório de comprobatórios unificados da rota legada `/instrumentos/`). |
 | `/{rede}/convenios` | *Redireciona (HTTP 302)* | Unificado na Dimensão 2 (`/{rede}/dimensoes/cooperacao/`) |
@@ -42,11 +43,13 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 | `/{rede}/beneficiarios` | `/redes/beneficiarios/index.html` | Cadastro e fichas de bolsistas e participantes |
 | `/{rede}/comunicacao` | `/redes/comunicacao/index.html` | Ações de visibilidade, tradução e sites dos PPGs |
 | `/{rede}/riscos` | *Redireciona (HTTP 302)* | Unificado na Dimensão 1 (`/{rede}/dimensoes/governanca/`) |
-| `/{rede}/capes-pedidos` | *Redireciona (HTTP 302)* | Unificado na Aba 2 da tela de Orçamento (`/{rede}/orcamento/`) |
-| `/{rede}/instrumentos` | *Redireciona (HTTP 302)* | Unificado na Aba 3 de Estrutura da Rede e Aba 3 de Relatórios |
-| `/{rede}/configuracoes` | `/redes/configuracoes/index.html` | Gestão de membros, IES, vigência e PPGs da rede |
+| `/{rede}/governanca` | *Redireciona (HTTP 302)* | Unificado na Dimensão 1 (`/{rede}/dimensoes/governanca/`) |
+| `/{rede}/capes-pedidos` | *Redireciona (HTTP 301)* | Unificado na Aba 2 da tela de Orçamento (`/{rede}/orcamento/`) |
+| `/{rede}/instrumentos` | *Redireciona (HTTP 301)* | Unificado na Aba 3 de Estrutura da Rede e Aba 3 de Relatórios (`/{rede}/relatorios/`) |
+| `/{rede}/configuracoes` | *Redireciona (HTTP 301)* | Unificado na tela de Estrutura da Rede (`/{rede}/estrutura/`) |
 | `/{rede}/comite-gestor` | `/redes/comite-gestor/index.html` | Formulário público de solicitação de indicação |
 | `/plataforma` | `/redes/plataforma/index.html` | Console do operador da plataforma (criação de redes) |
+| `/acessibilidade`, `/privacidade`, `/termos`, `/tutorial-assinatura-externa` | `/institucional/*.html` | Páginas institucionais públicas e tutorial de assinatura externa (`/ajuda` redireciona com HTTP 301 para `/tutorial-assinatura-externa.html`) |
 
 *Nota: na tela de Configurações, o card de revisão de indicações públicas (`solicitacoes_comite_gestor`) foi retirado da interface visual, mantendo-se o cadastro manual via "Cadastrar membro".*
 
@@ -95,7 +98,7 @@ Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolame
 ### 1. Rotas REST (`app/routers/`)
 - `auth.py`: Autenticação Google OAuth2 nativa, fallback para login administrativo/avaliação (`/api/auth/login-admin`), resolução de perfil (`/api/auth/me`), listagem multi-rede (`/api/auth/minhas-redes`) e hash LGPD (`/api/auth/hash-cpf`).
 - `redes.py`: Criação e governança de redes (`/api/redes`), dados cadastrais (`/api/redes/{rede_id}`) e alteração de vigência (`/api/redes/definir-vigencia`).
-- `membros.py`: Cadastro, edição, desativação, reenvio de convites e feed de notificações (`/api/membros/...`).
+- `membros.py`: Cadastro, edição, desativação, reenvio de convites, feed de notificações (`/api/membros/...`) e perfil próprio do membro (`GET/PUT /api/membros/{rede}/meus-dados`).
 - `configuracoes.py`: Gestão de configurações de rede, vigência e PPGs.
 - `governanca.py`: Comitês, marcos de avaliação e deliberações.
 - `cooperacao.py`: Convênios, acordos internacionais e projetos de cooperação.
@@ -105,22 +108,23 @@ Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolame
 - `producoes.py`: Dimensão 6 — produção científica e propriedade intelectual.
 - `impacto.py`: Produções de impacto na sociedade e transferência tecnológica (Dimensão 7).
 - `indicadores.py`: Leitura e atualização dos indicadores das 7 dimensões do Anexo III.
-- `orcamento.py`: Registro de orçamento, repasses e despesas com validações contábeis.
+- `orcamento.py`: Registro de orçamento, envelopes orçamentários por rede (`/api/orcamento/envelopes`), repasses e despesas com validações contábeis.
 - `relatorios.py`: Envio de relatórios parciais/finais, pareceres e devoluções com controle da regra dos 80%.
 - `planejamento.py` & `diagnostico.py`: Metas dimensionais, matriz SWOT e diagnósticos.
 - `coletores.py`: Endpoints de disparo e status de coletores automáticos (OpenAlex, Scopus, PTAX, ORCID).
-- `uploads.py`: Upload seguro multipart/form-data e entrega de arquivos (`/api/uploads/{rede}/{categoria}`).
-- `legacy_genericos.py`: CRUD REST unificado para coleções semi-estruturadas (`/api/{rede}/{colecao}`). Valida a existência de coleções conhecidas contra `COLECOES_VALIDAS` e banco de dados, retornando estritamente `404 Not Found` para coleções inexistentes.
+- `uploads.py`: Upload seguro multipart/form-data e entrega de arquivos (`/api/upload`, `/api/files/{id}`, `/api/uploads/{rede}/{categoria}`).
+- `legacy_genericos.py`: CRUD REST unificado para coleções semi-estruturadas (`/api/{rede}/{colecao}`). Valida a coleção contra `COLECOES_VALIDAS` (50 coleções, incluindo `instituicoes`) e banco de dados (`404 Not Found` para inexistentes) e aplica validação Pydantic v2 (`_validar_documento_colecao`) antes de persistir em `pedidos`, `plano_acao_pei`, `governanca_ies`, `governanca`, `riscos`, `comunicacao`, `convenios`, `producao_cientifica` e `planos`.
 - `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`). Mensagens de erro são tratadas com instruções orientadas ao gestor e opções de retry.
 
 ### 2. Event Hooks pós-escrita (`app/services/hooks/`)
 Disparados automaticamente no ciclo de gravação (`app/core/events.py`):
-- `chamados`: Notifica quando um chamado de suporte é resolvido.
-- `despesas`: Repercute lançamentos na execução financeira.
-- `pedidos`: Valida fluxo de aprovação e solicitações de compra/diárias/bolsas.
-- `membros`: Acompanha pendência documental da regra dos 3 dias.
-- `comunicacao_ppgs`: Monitora cadastro de links traduzidos das IES.
-- `beneficiarios`: Verifica preenchimento de identificadores acadêmicos (Lattes/ORCID).
+- `chamados` (`chamado_hooks.py`): Notifica quando um chamado de suporte é resolvido.
+- `despesas` (`despesa_hooks.py`): Repercute lançamentos na execução financeira.
+- `pedidos` (`pedido_hooks.py`): Valida fluxo de aprovação e solicitações de compra/diárias/bolsas.
+- `usuarios` / `membros` (`membro_hooks.py`): Acompanha vínculos, notifica o Comitê Gestor e monitora pendência documental da regra dos 3 dias.
+- `comunicacao_ppgs` (`ppg_hooks.py`): Monitora cadastro de links traduzidos das IES.
+- `beneficiarios` (`beneficiario_hooks.py`): Verifica preenchimento de identificadores acadêmicos (Lattes/ORCID).
+- `producao_cientifica` (`producao_hooks.py`): Processa efeitos pós-gravação de produções científicas.
 
 ### 3. Agendamentos em Segundo Plano (`app/tasks/`)
 Executados via APScheduler integrado à aplicação:
@@ -128,11 +132,13 @@ Executados via APScheduler integrado à aplicação:
 - `prestacao_pendente`: Monitora pedidos aprovados sem prestação de contas no prazo.
 - `contrato_vencer`: Alerta sobre o vencimento de vigência da rede (60/30/15 dias).
 - `notificar_prazos`: Varredura periódica de compromissos e metas.
+- `monitoramento_prazos` (`app/tasks/monitoring/`): Monitoramento proativo de prazos e pendências CAPES (30, 15, 7 dias).
 - `prazos_bolsa`: Acompanhamento de término de vigência de bolsistas.
 - `cadastro_incompleto`: Notifica membros com pendências de ficha cadastral.
 - `dados_rede`: Consolidação periódica de dados estatísticos da rede.
 - `beneficiario_ficha`: Disparo de links mágicos para coleta de dados de beneficiários.
 - `resumo_cadastros`: Resumo consolidado de cadastros para a coordenação.
+- `diario` (coletores): Ciclo diário de coleta automática (OpenAlex, ROR, ORCID, PTAX, Sucupira, Comunicação).
 
 ---
 
@@ -159,3 +165,4 @@ Servidas diretamente em `/assets/dados/`, com `max-age=3600`.
 | `paises-regiao.json` | 4 | Agrupamento por continente das 193 nações da lista do IBGE |
 | `paises.json` | 193 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
 | `politicas.json` | 49 | Catálogo de políticas institucionais |
+| `world-110m.json` | TopoJSON | Geometria mundial (110m) para mapas D3 de Cooperação e Mobilidade |

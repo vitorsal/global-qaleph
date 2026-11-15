@@ -61,7 +61,7 @@ papel de quem entrou (`MODO`, em `relatorios.js`; a lista espelha `nav.js`):
 | `coord_tema`, `coord_projeto` | não — nenhuma das coleções das peças cai no escopo deles | sim |
 
 A segunda metade existe porque faltava a saída do pedido para fora do sistema.
-O pedido só vivia dentro do painel lateral de `capes-pedidos`, que fecha junto
+O pedido só vivia dentro do painel lateral de Pedidos (hoje Aba 2 de `orcamento`), que fecha junto
 com a aba: não havia como anexá-lo a um processo na instituição, arquivá-lo no
 fim do exercício, nem respondê-lo a uma auditoria depois que o vínculo com a
 rede acabou. Relatórios nem estava na barra de quem pede — a tela só tinha as
@@ -101,10 +101,14 @@ formulário guardado no meio, sem número e sem data de envio. O rodapé da tabe
 diz isso, senão quem tem rascunhos abertos conta um número na tela de Pedidos e
 outro aqui.
 
-A montagem do documento mora em [`assets/pedido-dossie.js`](assets/pedido-dossie.js),
-em funções puras — sem DOM, sem sessão, sem Firestore —, para que a mesma peça
-possa sair de dentro de Pedidos amanhã sem que as duas telas discordem sobre o
-que é "o pedido". O total impresso é a mesma conta de `somarValores`
+A montagem do documento mora em [`public/assets/js/pedido-dossie.js`](../../public/assets/js/pedido-dossie.js),
+em funções puras — sem DOM, sem sessão, sem acoplamento direto de banco/rede —, para que a mesma peça
+possa sair de dentro de Pedidos (`orcamento`) amanhã sem que as duas telas discordem sobre o
+que é "o pedido". O catálogo de peças e cálculo de completude da tela de Relatórios
+residem em [`public/assets/js/relatorios-catalogo.js`](../../public/assets/js/relatorios-catalogo.js)
+e a orquestração em [`public/assets/js/controllers/relatorios.js`](../../public/assets/js/controllers/relatorios.js)
+(que unifica em 3 abas os Marcos de Avaliação, Projetos/Prestações de Contas e Comprovação de Entregas vinda de `/instrumentos/`).
+O total impresso é a mesma conta de `somarValores`
 (`capes-pedidos.js`): um dossiê que dissesse outro valor para o mesmo pedido
 seria pior do que dossiê nenhum.
 

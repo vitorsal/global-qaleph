@@ -5,7 +5,7 @@ e-MAG 3.1 / WCAG 2.1 AA, o que ainda não atende, e como conferir.
 
 Este documento é **escrito à mão** e deve ser conferido manualmente.
 
-**Não confundir com `/acessibilidade`.** A página `public/acessibilidade.html` é
+**Não confundir com `/acessibilidade`.** A página `public/institucional/acessibilidade.html` é
 para quem *usa* o sistema: diz que recursos existem e como acioná-los. Este
 arquivo é para quem *mantém* o sistema: diz por que cada decisão foi tomada.
 
@@ -36,17 +36,20 @@ widget é a parte fácil.
 
 ### `public/assets/js/acessibilidade.js`
 
-Um arquivo, carregado nas **22 páginas**, sem `defer` — o alto contraste e o
-zoom são aplicados durante o parse, antes do primeiro paint, pelo mesmo motivo
-que o `theme.js` não usa `defer`.
+Um arquivo, carregado nas **26 páginas com layout padrão** (de 29 HTMLs no
+repositório; ficam de fora apenas `institucional/tutorial-assinatura-externa.html`,
+`redes/comunicacao/index.html` e o redirecionamento legado `redes/configuracoes/index.html`),
+sem `defer` — o alto contraste e o zoom são aplicados durante o parse, antes do
+primeiro paint, pelo mesmo motivo que o `theme.js` não usa `defer`.
 
 Entrega: VLibras, alto contraste, tamanho de texto, destaque de links, leitura
 em voz alta, link de pular e os atalhos do e-MAG.
 
-**Por que não dentro do `nav.js`.** O `nav.js` monta a moldura em 17 telas. São
-22, e as 5 que faltam (`redes/index.html`, `meus-dados`, `plataforma`,
-`privacidade.html`, `termos.html`) incluem justamente as que uma auditoria
-alcança sem login.
+**Por que não dentro do `nav.js`.** O `nav.js` monta a moldura em 20 telas. As
+páginas públicas e institucionais sem `nav.js` (`redes/index.html`, `plataforma`,
+`institucional/acessibilidade.html`, `institucional/privacidade.html`,
+`institucional/termos.html`, `comite-gestor`) incluem justamente as que uma
+auditoria alcança sem login.
 
 **Por que canto inferior esquerdo.** Os outros cantos já estavam ocupados:
 
@@ -94,8 +97,9 @@ não pode desligar um recurso de acessibilidade.
 
 ### Landmarks e cabeçalhos
 
-- `<main id="conteudo">` nas 22 páginas. O `id` é o destino do link de pular; a
-  landing **não tinha `<main>` nenhum** e passou a ter.
+- `<main id="conteudo">` nas 26 páginas com `acessibilidade.js` (incluindo as
+  páginas em folha A4 `cadastro.html` e `meus-dados/index.html`). O `id` é o
+  destino do link de pular; a landing **não tinha `<main>` nenhum** e passou a ter.
 - `.sr-only` está em `style-global.css` **e** em `documento.css`, não no JS: as
   duas páginas jurídicas não carregam o `style-global.css`, e um
   `<h1 class="sr-only">` definido só por JS aparece na tela até o script rodar.
@@ -177,7 +181,7 @@ mas é opt-in — e conformidade se julga no estado padrão. Registrado em
   `role="status" aria-live="polite"`. São dois formulários **compartilhados** por
   `tabela.js`, `configuracoes.js`, `dimensoes.js`, `meus-dados.js` e `plano-acao.js`:
   "Salvo.", "Preencha X" e as falhas de gravação entravam no DOM sem nenhum anúncio.
-- `capes-global.css:2186, 2214, 2269` — o foco da barra lateral voltou a ter contorno.
+- `capes-global.css:2186, 2214, 2269` *(posteriormente unificado em `style-global.css`)* — o foco da barra lateral voltou a ter contorno.
   As três regras traziam `outline: none` agrupado com o `:hover`, e o
   `--color-bg-hover` que deveria compensar **não existe no repositório** — valia sempre
   o fallback de 4%, ~1,08:1. Medido no navegador depois da correção:
@@ -262,17 +266,21 @@ piora. Havia **dois**, e ganharam nome antes:
 
 ## Como conferir
 
-1. `npm run acessibilidade` — estrutura das 22 páginas e a dívida de rótulos.
+1. `npm run test:e2e` — suíte Playwright E2E (o antigo script estático
+   `conferir-acessibilidade.js` / `npm run acessibilidade` foi removido na
+   reestruturação para FastAPI/Docker).
 2. **Teclado**: carregar, apertar Tab uma vez. O link de pular tem de ser o
    primeiro foco e tem de ser visível. Percorrer a página inteira e confirmar
    que nenhum foco cai em elemento invisível.
-3. **Leitor de tela**: NVDA sobre `redes/index.html`, `privacidade.html`,
-   `termos.html` e uma tela de formulário. É o único teste que prova rótulo;
-   nenhuma ferramenta automática substitui.
+3. **Leitor de tela**: NVDA sobre `redes/index.html`,
+   `institucional/privacidade.html`, `institucional/termos.html` e uma tela de
+   formulário (`cadastro.html` ou `meus-dados`). É o único teste que prova
+   rótulo; nenhuma ferramenta automática substitui.
 4. **VLibras**: avatar aparece e não cobre o botão de suporte nem a faixa de
    cookies em 360px, 768px e 1440px.
-5. **Alto contraste** ligado: percorrer as 22 telas procurando texto que sumiu —
-   é onde as regras `html.darkmode` com cor literal vão vazar.
+5. **Alto contraste** ligado: percorrer as telas (incluindo `cadastro.html`,
+   `meus-dados`, `estrutura` e `orcamento`) procurando texto que sumiu — é onde
+   as regras `html.darkmode` com cor literal vão vazar.
 6. **ASES** (`asesweb.governoeletronico.gov.br`) sobre o domínio publicado. É a
    ferramenta que uma auditoria federal usa.
 

@@ -78,7 +78,7 @@ flowchart TD
     subgraph DockerCompose["Ambiente Docker (docker-compose)"]
         subgraph ProxyContainer["qaleph_nginx (nginx:alpine)"]
             Nginx["Nginx Web Server & Proxy Reverso (Porta 80)"]
-            StaticFiles["Arquivos Estáticos (public/) - SPA MPA"]
+            StaticFiles["Arquivos Estáticos (public/) - MPA"]
         end
 
         subgraph AppContainer["qaleph_app (Python 3.12 / FastAPI)"]
@@ -118,7 +118,7 @@ A aplicação FastAPI em `app/` é organizada de acordo com uma arquitetura modu
 
 ```mermaid
 flowchart TD
-    subgraph Apresentacao["Camada de Apresentação (app/routers)"]
+    subgraph Apresentacao["Camada de Apresentação & Validação (app/routers & app/schemas)"]
         R_Auth["auth.py & security.py"]
         R_Gov["governanca.py"]
         R_Coop["cooperacao.py & curriculo.py & casa.py"]
@@ -126,7 +126,7 @@ flowchart TD
         R_Rel["relatorios.py"]
         R_Orc["orcamento.py"]
         R_Prod["producoes.py & impacto.py & indicadores.py"]
-        R_Leg["legacy_genericos.py & functions.py"]
+        R_Leg["legacy_genericos.py (Pydantic v2) & functions.py"]
         R_Conf["configuracoes.py & redes.py & membros.py & uploads.py"]
         R_Cole["coletores.py & planejamento.py & diagnostico.py"]
     end
@@ -142,9 +142,9 @@ flowchart TD
 
     subgraph Eventos["Camada de Gatilhos de Ciclo de Vida (app/services/hooks)"]
         H_Init["hooks_init.py"]
-        H_Membro["membro_hooks.py"]
-        H_Pedido["pedido_hooks.py"]
-        H_Desp["despesa_hooks.py"]
+        H_Membro["membro_hooks.py & beneficiario_hooks.py"]
+        H_Pedido["pedido_hooks.py & chamado_hooks.py"]
+        H_Desp["despesa_hooks.py & ppg_hooks.py & producao_hooks.py"]
     end
 
     subgraph Background["Camada de Background & Tarefas (app/tasks)"]
@@ -219,7 +219,7 @@ sequenceDiagram
 
 1. **Alembic como Fonte Única da Verdade**:
    - Todas as modificações estruturais de tabelas, índices e restrições são versionadas em `app/db/migrations/versions/`.
-   - A migration inicial `c0ffee0001ab` (`initial_schema`) cria o esquema completo — 36 tabelas, 9 views e todos os índices — com `down_revision = None`.
+   - A migration inicial `c0ffee0001ab` (`initial_schema`) cria o esquema completo — 35 tabelas de domínio (+ `alembic_version`), 9 views e todos os índices — com `down_revision = None`.
    - Na inicialização do FastAPI (`lifespan` em `app/main.py`), a aplicação executa automaticamente `command.upgrade(alembic_cfg, "head")`, garantindo que o banco esteja sempre sincronizado.
 2. **`docker/init-db.sql` — Apenas Bootstrap**:
    - O arquivo contém exclusivamente: instalação de extensões PostgreSQL (`uuid-ossp`, `pgcrypto`), seed mínimo de desenvolvimento (rede `demo`) e o carimbo Alembic (`c0ffee0001ab`).

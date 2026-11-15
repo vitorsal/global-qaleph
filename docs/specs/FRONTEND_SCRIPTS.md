@@ -22,21 +22,23 @@ flowchart TD
 
     subgraph CoreSecurity["2. Segurança, Auth & Navegação (defer)"]
         G["gate.js (Sessão JWT & Proteção de Rota)"]
-        N["nav.js (Header unificado & Menu de Navegação)"]
+        N["nav.js (Header unificado, Menu & Link Perfil)"]
+        Sino["sino-rede.js (Notificações da Rede)"]
         Inat["inatividade.js (Timer de inatividade - 1h)"]
         DB["db.js (Cliente REST API & interceptor JWT)"]
     end
 
-    subgraph Componentes["3. Taxonomia, Form & Tabelas (defer)"]
+    subgraph Componentes["3. Taxonomia, Form, Pedidos & Tabelas (defer)"]
         L["listas.js (ODS, Áreas CAPES)"]
         Tax["dimensoes-taxonomia.js (7 Dimensões)"]
         Campos["cadastro-campos.js (Schemas de formulários)"]
-        Form["form-cadastro.js (Gerador dinâmico de modal CRUD)"]
+        Form["form-cadastro.js (Gerador dinâmico de formulário)"]
         Tab["tabela.js (Renderizador de tabelas com busca/ordenação)"]
+        Ped["pedido-novo / bolsa-novo / pedido-dossie"]
     end
 
     subgraph Modulo["4. Controlador Específico da Tela (defer)"]
-        Mod["dimensao.js / painel.js / relatorios.js"]
+        Mod["dimensao.js / painel.js / relatorios.js / cadastro-page.js / meus-dados.js"]
     end
 
     PreRender --> CoreSecurity
@@ -63,10 +65,12 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 ### Bloco 2: Folhas de Estilo (CSS)
 ```html
 <link rel="stylesheet" href="/assets/css/style-global.css">
-<link rel="stylesheet" href="/assets/css/capes-global.css">
 <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 <link rel="stylesheet" href="/assets/css/teste.css">
-<!-- CSS específico do módulo quando aplicável (ex: /assets/css/relatorios.css, /assets/css/painel.css) -->
+<!-- CSS específicos por contexto/módulo quando aplicável:
+     /assets/css/telas.css, /assets/css/relatorios.css, /assets/css/painel.css,
+     /assets/css/a4-document.css (cadastro.html, meus-dados, plano-acao),
+     /assets/css/curriculo-internacional.css (dimensões & estrutura) -->
 ```
 
 ### Bloco 3: Núcleo de Segurança, Auth e Sessão (com `defer`)
@@ -106,24 +110,32 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 | `acessibilidade.js` | Injeção da barra de acessibilidade (VLibras, contraste, fonte, leitor de voz). | `theme.js`, `i18n.js` | Síncrono |
 | `rotas.js` | Parser de URL do QAleph, extração de rede/tenant e lista de rotas reservadas. | Nenhuma | Síncrono |
 | `gate.js` | Gatekeeper de autenticação: validação de token JWT, sessão ativa e perfil de rede. | `rotas.js` | `defer` |
-| `nav.js` | Renderização da barra superior de navegação e breadcrumbs do usuário. | `gate.js`, `rotas.js`, `theme.js` | `defer` |
+| `nav.js` | Renderização da barra superior de navegação, breadcrumbs, abas integradas e link do avatar para `/{rede}/meus-dados/`. | `gate.js`, `rotas.js`, `theme.js` | `defer` |
+| `sino-rede.js` | Sino de notificações e pendências da rede no cabeçalho. | `nav.js`, `db.js` | `defer` |
 | `inatividade.js` | Encerramento automático de sessão por inatividade (timeout de 60 minutos). | `gate.js` | `defer` |
-| `db.js` | Camada de abstração HTTP/REST com o backend FastAPI; anexa token Bearer. | `gate.js` | `defer` |
+| `db.js` | Camada de abstração HTTP/REST com o backend FastAPI; anexa token Bearer e expõe `carregar`/`gravar`/`atualizar`/`remover` e endpoints de `meus-dados`. | `gate.js` | `defer` |
+| `callables.js` | Camada de compatibilidade para chamadas `/api/functions/{name}`. | `db.js` | `defer` |
 | `listas.js` | Cache local e carregamento de listas padronizadas (ODS, IES, Países). | `db.js` | `defer` |
 | `dimensoes-taxonomia.js` | Metadados e taxonomias completas das 7 dimensões do Anexo III da CAPES. | Nenhuma | `defer` |
 | `cadastro-campos.js` | Schemas de campos e regras de validação para os formulários de cadastro. | `dimensoes-taxonomia.js` | `defer` |
-| `form-cadastro.js` | Construtor dinâmico de modais de formulário para inserção e edição de dados. | `cadastro-campos.js`, `db.js` | `defer` |
+| `form-cadastro.js` | Construtor dinâmico de formulários (modais ou página A4) para inserção e edição de dados. | `cadastro-campos.js`, `db.js` | `defer` |
+| `cadastro-page.js` | Controlador da página dedicada em folha A4 (`/redes/cadastro.html`), sincronizado com os schemas Pydantic v2. | `form-cadastro.js`, `cadastro-campos.js`, `db.js` | `defer` (controller) |
+| `membros-ui.js` | Interface de gestão de membros, convites e equipe (Aba 3 de Estrutura). | `db.js`, `form-cadastro.js` | `defer` |
 | `tabela.js` | Componente de grid/tabela interativa com busca, paginação e ordenação. | `db.js` | `defer` |
 | `xlsx.js` | Utilitário de exportação de dados tabulares para planilhas `.xlsx`. | Nenhuma | `defer` |
 | `suporte.js` | Botão e modal flutuante de abertura de chamados de suporte técnico. | `db.js`, `gate.js` | `defer` |
 | `aviso-cookies.js` | Banner LGPD de consentimento de cookies essenciais. | Nenhuma | `defer` |
+| `clarity.js` | Telemetria de uso (Microsoft Clarity). | Nenhuma | `defer` |
 | `painel-visuais.js` | Componentes de visualização do painel executivo (radar D1-D7, gráficos de orçamento, checklist Anexo II). | `db.js`, `dimensoes-taxonomia.js` | `defer` (controller) |
+| `governanca-dashboard.js`, `casa-dashboard.js`, `curriculo-dashboard.js`, `mobilidade-dashboard.js`, `setor-nao-academico-dashboard.js`, `mapa-cooperacao.js`, `convenios-mapa.js`, `d3d4-calc.js` | Dashboards analíticos, cálculos de indicadores e mapas D3 específicos das 7 Dimensões. | `db.js`, `dimensoes-taxonomia.js` | `defer` |
+| `pedido-itens.js`, `pedido-catalogo.js`, `pedido-tabelas.js`, `pedido-novo.js`, `bolsa-novo.js`, `pedido-dossie.js` | Suíte modular de criação de pedidos de custeio/bolsas, tabelas auxiliares e montagem do dossiê de impressão. | `db.js`, `cadastro-campos.js` | `defer` |
+| `relatorios-catalogo.js` | Catálogo das peças CAPES, cálculo de completude e mapeamento de pendências. | `db.js` | `defer` |
 
 ---
 
 ## 4. Problemas Identificados no Modelo Atual
 
-1. **Repetição de Boilerplate**: Cerca de 30 a 40 linhas idênticas de tags `<script>` e `<link>` são replicadas em cada uma das 15+ telas da pasta `public/redes/`.
+1. **Repetição de Boilerplate**: Cerca de 30 a 40 linhas idênticas de tags `<script>` e `<link>` são replicadas em cada uma das ~25 telas em `public/redes/` e `public/institucional/`.
 2. **Poluição de Escopo Global**: O ecossistema depende de namespaces globais anexados a `window` (`window.CGT`, `window.CGT_DB`, `window.CGT_ROTAS`, etc.).
 3. **Ausência de Cache-Busting Automatizado**: Atualizações de scripts dependem de cache do navegador ou parâmetros manuais (`?v=2.0`), aumentando risco de cache stale em clientes.
 

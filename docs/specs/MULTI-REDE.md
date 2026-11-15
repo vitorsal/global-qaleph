@@ -55,7 +55,7 @@ banco.
 | onde | o que ficou |
 |---|---|
 | `app/core/security.py` | valida JWT, extrai `rede_id` e injeta no contexto de cada request; nenhum router faz query sem ele |
-| `app/routers/legacy_genericos.py` | CRUD REST unificado para coleções semi-estruturadas; valida coleção contra `COLECOES_VALIDAS` antes de qualquer operação |
+| `app/routers/legacy_genericos.py` | CRUD REST unificado para coleções semi-estruturadas; valida coleção contra `COLECOES_VALIDAS` (50 coleções) e aplica validação Pydantic v2 (`_validar_documento_colecao`) antes de persistir |
 | `public/assets/js/rotas.js` | resolve a rede pelo **primeiro segmento** do caminho: `global.qaleph.com/{rede}/{modulo}`. Sem prefixo, sem `/rede-{nome}` |
 | `public/assets/js/db.js` | único ponto do frontend que sabe qual `rede_id` usar; módulos pedem `carregar('beneficiarios')` sem saber o caminho |
 | `public/assets/js/gate.js` | descobre o vínculo antes de qualquer query e mostra a tela certa a quem não tem |

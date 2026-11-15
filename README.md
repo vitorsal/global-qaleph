@@ -20,7 +20,7 @@ O sistema opera 100% conteinerizado em Docker com 3 serviços desacoplados:
          ▼
 ┌──────────────────┐      ┌─────────────────────────────┐
 │  FastAPI (App)   │ ───► │  PostgreSQL 17              │
-│  (Porta 8000)    │      │  - 36 tabelas relacionais   │
+│  (Porta 8000)    │      │  - 35 tabelas + 9 views     │
 └────────┬─────────┘      │  - Coleções em JSONB        │
          │                └─────────────────────────────┘
          ▼
@@ -42,7 +42,7 @@ O sistema opera 100% conteinerizado em Docker com 3 serviços desacoplados:
 | Backend | Python 3.12, FastAPI, Uvicorn, SQLAlchemy 2.0, Psycopg 3, Alembic, APScheduler |
 | Banco | PostgreSQL 17 (Alpine) |
 | Proxy | Nginx Alpine |
-| Frontend | Vanilla JS ES Modules, HTML5, CSS3 — MPA estática, sem build step |
+| Frontend | Vanilla JS (MPA estática), HTML5, CSS3 (layout responsivo e folha A4) — sem build step |
 | Coletores | Python (Requests, OpenPyXL, Pillow, NumPy) |
 | Infra | Docker & Docker Compose |
 
@@ -93,15 +93,19 @@ O banco é inicializado automaticamente:
 
 ### URLs principais
 
+*(Substitua `{rede}` pelo slug da rede ativa, ex.: `demo`.)*
+
 | URL | Descrição |
 |---|---|
-| `http://localhost/gaia/painel/` | Painel executivo (Radar D1-D7 + Orçamento) |
-| `http://localhost/gaia/plano-acao/` | Plano de ação (4 KPIs CAPES) |
-| `http://localhost/gaia/orcamento/` | Execução financeira + Central de Pedidos |
-| `http://localhost/gaia/relatorios/` | Marcos CAPES e comprovação documental |
-| `http://localhost/gaia/dimensoes/` | Dashboards das 7 dimensões do Anexo III |
-| `http://localhost/health` | Healthcheck |
-| `http://localhost:8000/docs` | Swagger UI da API |
+| `http://localhost/{rede}/painel/` | Painel executivo (Radar D1-D7 + Orçamento) |
+| `http://localhost/{rede}/estrutura/` | Hub de cadastros iniciais (Instituições, Orçamento, Governança & Equipe) |
+| `http://localhost/{rede}/plano-acao/` | Plano de ação (4 KPIs CAPES) |
+| `http://localhost/{rede}/orcamento/` | Execução financeira + Central de Pedidos |
+| `http://localhost/{rede}/relatorios/` | Marcos CAPES e comprovação documental |
+| `http://localhost/{rede}/dimensoes/` | Dashboards das 7 dimensões do Anexo III |
+| `http://localhost/{rede}/cadastro` | Página dedicada de cadastro/edição em folha A4 |
+| `http://localhost/{rede}/meus-dados/` | Perfil e dados cadastrais do membro autenticado (layout A4) |
+| `http://localhost/health` | Healthcheck da aplicação (via Nginx) |
 
 ```bash
 docker compose logs -f app   # logs do backend em tempo real
@@ -110,7 +114,11 @@ docker compose logs -f app   # logs do backend em tempo real
 ### Testes
 
 ```bash
+# Testes unitários Python
 docker exec qaleph_app pytest tests/ -v
+
+# Testes end-to-end (Playwright)
+npm run test:e2e
 ```
 
 ### Migrações de schema
@@ -141,15 +149,15 @@ global/
 │   │   └── security.py             # JWT, hashing, injeção de rede_id
 │   ├── db/migrations/
 │   │   └── versions/
-│   │       └── c0ffee0001ab_initial_schema.py   # Schema completo (36 tabelas)
+│   │       └── c0ffee0001ab_initial_schema.py   # Schema completo (35 tabelas + 9 views)
 │   ├── models/                     # SQLAlchemy por domínio
 │   │   ├── arquivo.py, base.py, casa.py, cooperacao.py
 │   │   ├── curriculo.py, governanca.py, impacto.py
 │   │   ├── indicadores.py, mobilidade.py, orcamento.py
 │   │   └── producao.py, rede.py, relatorios.py, usuario.py
-│   ├── schemas/                    # Pydantic v2 — DTOs de request/response
+│   ├── schemas/                    # Pydantic v2 — DTOs e validação de coleções legadas
 │   ├── services/                   # Regras de negócio por domínio
-│   │   └── hooks/                  # Event hooks pós-escrita (pedido, membro, etc.)
+│   │   └── hooks/                  # Event hooks pós-escrita (pedido, membro, despesa, producao, etc.)
 │   ├── routers/                    # APIRouters por domínio
 │   │   └── auth, governanca, cooperacao, curriculo, casa,
 │   │       mobilidade, producoes, impacto, indicadores,
@@ -183,8 +191,8 @@ global/
 │   │   │   └── i18n/               # Dicionários PT/EN/ES
 │   │   ├── dados/                  # Listas IBGE, moedas, TopoJSON
 │   │   └── img/
-│   ├── institucional/              # Páginas jurídicas (privacidade, termos)
-│   └── redes/                      # Módulos da plataforma (uma pasta por tela)
+│   ├── institucional/              # Páginas institucionais e tutoriais (acessibilidade, privacidade, termos, assinatura)
+│   └── redes/                      # Módulos da plataforma (uma pasta por tela + cadastro.html em A4)
 │
 ├── tests/
 │   ├── unit/                       # Testes unitários Python (pytest)

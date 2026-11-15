@@ -29,8 +29,8 @@ formulário grava, e a de `config_coleta` listava quatro campos que não existem
 em lugar nenhum do código. Planilha defasada não avisa que está defasada: quem
 a abre para saber o que cadastrar recebe uma resposta completa e errada.
 
-Quatro verbetes descrevem coleção que existe só como regra em
-`firestore.rules`, sem campo nenhum documentado — `gestores`, `ies`, `ods` e
+Quatro verbetes descrevem coleção que existe apenas como coleção/regra de
+referência ou acesso sem campo próprio documentado — `gestores`, `ies`, `ods` e
 `politicas_publicas`. Estão aqui de propósito: verbete vazio diz que a coleção
 foi vista e não esquecida, e a aba correspondente na planilha diz o mesmo.
 
@@ -38,14 +38,24 @@ A conta é de verbetes, não de caminhos: subcoleção descrita dentro de um
 verbete não soma. É o caso de `membros/{uid}/notificacoes`, documentada no
 verbete de `membros` porque só faz sentido junto do vínculo.
 
-E a conta também não é de tudo o que existe no banco. **Duas coleções de rede
-ficam de fora**, e vale nomeá-las para que ninguém as tome por lixo:
-`redes/{rede}/cambio` (uma cotação PTAX por moeda por dia, `cambio_ptax.py`) e
-`redes/{rede}/coletores` (o batimento de cada coletor mais o documento
-`_execucao`, gravados por `automacao/jobs/lib/coletor.py` e `automacao/jobs/diario.py`). São
-operação da automação, não dado do programa: nenhuma tela as lê, e quem as
-escreve é o Admin SDK, que não passa por `firestore.rules` (pelo navegador elas
-caem no `match /{colecao}/{docId}` genérico, como qualquer outra).
+E a conta também não é de tudo o que existe no banco. **Duas entidades de
+operação de rede ficam de fora**, e vale nomeá-las para que ninguém as tome por
+lixo: `cambio` (uma cotação PTAX por moeda por dia, `cambio_ptax.py`) e
+`coletores` (o batimento de cada coletor mais o registro `_execucao`, gravados
+por `app/tasks/lib/coletor.py` e `app/tasks/cron/diario.py`). São operação da
+automação, não dado do programa: nenhuma tela as lê diretamente via coleções
+genéricas.
+
+**Validação Pydantic v2 na API (`app/routers/legacy_genericos.py`):** Todas as
+operações em `/api/{rede}/{colecao}` validam o nome da coleção contra
+`COLECOES_VALIDAS` (50 coleções, incluindo `instituicoes`) ou existência prévia
+em `colecoes_documentos` (retornando `404` se inexistente). Antes de persistir,
+`_validar_documento_colecao` aplica schemas Pydantic v2 estritos em 9 coleções:
+`pedidos` (`validar_payload_pedido_bolsa`), `plano_acao_pei` (`PlanoAcaoPeiCreate`),
+`governanca_ies` (`GovernancaIesCreate`), `governanca` (`PlanoGovernancaRedeCreate`),
+`riscos` (`RiscoInstitucionalCreate`), `comunicacao` (`AcaoComunicacaoLegacyCreate`),
+`convenios` (`ConvenioCooperacaoLegacyCreate`), `producao_cientifica`
+(`ProducaoCientificaLegacyCreate`) e `planos` (`PlanoAcaoLegacyCreate`).
 
 Convenções:
 
@@ -1019,8 +1029,9 @@ Inventário de páginas traduzidas (Item 12.1.12.b do Edital).
 
 | campo | tipo | conteúdo |
 |---|---|---|
-| `titulo` | string | título |
-| `descricao` | string | descrição |
+| `titulo` | string | descrição / título do risco (obrigatório; sincronizado com `descricao` em `RiscoInstitucionalCreate`) |
+| `descricao` | string | descrição (alias de compatibilidade) |
+| `categoria` | string | categoria do risco (obrigatório em `RiscoInstitucionalCreate`) |
 | `probabilidade` | string | `'alta'` \| `'media'` \| `'baixa'` |
 | `impacto` | string | `'alto'` \| `'medio'` \| `'baixo'` |
 | `mitigacao` | string | ação de mitigação |
@@ -1554,7 +1565,9 @@ A cópia da ata da **primeira** reunião é a comprovação formal do início da
 | `gestao_riscos_estrategia` | string | Descricao da estrategia de gestao de riscos da Rede (como identificar, avaliar e mitigar). E texto de politica, distinto de riscos, que guarda os riscos individuais; o schema tem a lista mas nao a politica declarada a CAPES. |
 | `justificativa_composicao_rede` | string | Texto da Justificativa da Composicao da Rede, exigido na aba Dados da Rede. Nao ha colecao de governanca/proposta no schema; diagnostico_swot (doc unico 'rede') so tem os quatro blocos do SWOT. |
 | `responsabilidades_comite_administrativo` | string | Definicao das responsabilidades do Comite Administrativo (operacionalizacao de editais, gerenciamento das bolsas etc.). Texto exigido no formulario, sem lugar no schema. |
-| `responsabilidades_comite_gestor` | object | { responsabilidades, decisoes_exclusivas, periodicidade_reuniao, papeis_atores } — como o Comite Gestor atuara. A periodicidade de reuniao em especial e um compromisso verificavel; nada disso tem onde ser guardado hoje (`membros` so guarda o vinculo de cada pessoa). |
+| `responsabilidades_comite_gestor` | object \| string | { responsabilidades, decisoes_exclusivas, periodicidade_reuniao, papeis_atores } ou narrativa consolidada — como o Comite Gestor atuara. |
+| `responsabilidades_coordenadores_tema` | string | Responsabilidades dos Coordenadores de Temas Estratégicos (validado por `PlanoGovernancaRedeCreate`). |
+| `estrategias_comunicacao_divulgacao` | string | Estratégias para comunicação e divulgação da rede (validado por `PlanoGovernancaRedeCreate`). |
 | `distribuicao_equitativa` | string | Texto sobre a distribuição equitativa de recursos entre IES e temas. Consolidado aqui vindo de `orcamento` e `temas`: é narrativa única da rede, exigida no formulário oficial, não um atributo de cada linha orçamentária. |
 
 *Fonte: Manual do Sistema Global v2, item 7.1.3 (I)*
