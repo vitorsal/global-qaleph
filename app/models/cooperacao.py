@@ -64,7 +64,7 @@ class AcordoCooperacao(Base):
     __tablename__ = "acordos_cooperacao"
     __table_args__ = (
         CheckConstraint(
-            "regiao_geografica IN ('AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA', 'BRICS')",
+            "regiao_geografica IN ('AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA')",
             name="ck_acordos_cooperacao_regiao",
         ),
         CheckConstraint(
@@ -85,7 +85,8 @@ class AcordoCooperacao(Base):
     pais = Column(String, nullable=False)
     regiao_geografica = Column(
         String, nullable=False
-    )  # AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA, BRICS
+    )  # AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA
+    is_brics = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     tipo_parceria = Column(String, nullable=False)  # ACADEMICA_CIENTIFICA, MULTISSETORIAL_INOVACAO
     tema_id = Column(
         String, nullable=True

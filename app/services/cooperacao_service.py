@@ -13,42 +13,44 @@ Inclui:
 """
 
 import uuid
-from typing import Optional, List, Dict, Any
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
+
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 
+from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 from app.models import (
     AcordoCooperacao,
     CotutelaDuplaTitulacao,
-    ProducaoDestaque,
     DiagnosticoIes,
+    ProducaoDestaque,
 )
 from app.schemas.cooperacao import (
     AcordoCooperacaoCreate,
     AcordoCooperacaoUpdate,
-    EstatisticasAcordosResponse,
     CotutelaDuplaTitulacaoCreate,
     CotutelaDuplaTitulacaoUpdate,
-    ResumoCotutelasResponse,
-    ResumoCotutelaPpgItem,
+    EstatisticasAcordosResponse,
+    EstatisticasProducoesDestaqueResponse,
     ProducaoDestaqueCreate,
     ProducaoDestaqueUpdate,
-    EstatisticasProducoesDestaqueResponse,
+    ResumoCotutelaPpgItem,
+    ResumoCotutelasResponse,
 )
 
 
 # ── 1. Parcerias e Acordos de Cooperação ────────────────────────────────────
 
+
 def listar_acordos(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    regiao_geografica: Optional[str] = None,
-    tipo_parceria: Optional[str] = None,
-    tema_id: Optional[str] = None,
-) -> List[AcordoCooperacao]:
+    instituicao_id: str | None = None,
+    regiao_geografica: str | None = None,
+    tipo_parceria: str | None = None,
+    tema_id: str | None = None,
+) -> list[AcordoCooperacao]:
     """Lista acordos de cooperação da rede com filtros opcionais."""
     query = db.query(AcordoCooperacao).filter(AcordoCooperacao.rede_id == rede_id)
     if instituicao_id:
@@ -64,12 +66,19 @@ def listar_acordos(
 
 def obter_acordo(db: Session, rede_id: str, acordo_id: uuid.UUID) -> AcordoCooperacao:
     """Recupera um acordo pelo UUID."""
-    acordo = db.query(AcordoCooperacao).filter(
-        AcordoCooperacao.id == acordo_id,
-        AcordoCooperacao.rede_id == rede_id,
-    ).first()
+    acordo = (
+        db.query(AcordoCooperacao)
+        .filter(
+            AcordoCooperacao.id == acordo_id,
+            AcordoCooperacao.rede_id == rede_id,
+        )
+        .first()
+    )
     if not acordo:
-        raise HTTPException(status_code=404, detail=f"Acordo de cooperação '{acordo_id}' não encontrado na rede '{rede_id}'.")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Acordo de cooperação '{acordo_id}' não encontrado na rede '{rede_id}'.",
+        )
     return acordo
 
 
@@ -85,15 +94,20 @@ def criar_acordo(
         instituicao_id=dados.instituicao_id,
         nome_parceiro=dados.nome_parceiro,
         pais=dados.pais,
-        regiao_geografica=dados.regiao_geografica.value if hasattr(dados.regiao_geografica, "value") else str(dados.regiao_geografica).upper(),
-        tipo_parceria=dados.tipo_parceria.value if hasattr(dados.tipo_parceria, "value") else str(dados.tipo_parceria).upper(),
+        regiao_geografica=dados.regiao_geografica.value
+        if hasattr(dados.regiao_geografica, "value")
+        else str(dados.regiao_geografica).upper(),
+        is_brics=bool(dados.is_brics),
+        tipo_parceria=dados.tipo_parceria.value
+        if hasattr(dados.tipo_parceria, "value")
+        else str(dados.tipo_parceria).upper(),
         tema_id=dados.tema_id,
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
         status=dados.status or "ativo",
         descricao=dados.descricao,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(acordo)
     db.commit()
@@ -115,7 +129,12 @@ def atualizar_acordo(
             if campo in ("regiao_geografica", "tipo_parceria") and valor is not None:
                 valor = valor.value if hasattr(valor, "value") else str(valor).upper()
             setattr(acordo, campo, valor)
-    acordo.atualizado_em = datetime.now(timezone.utc)
+    if "pais" in update_data:
+        continente = derivar_continente_por_pais(acordo.pais)
+        if continente:
+            acordo.regiao_geografica = continente
+        acordo.is_brics = is_pais_brics(acordo.pais)
+    acordo.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(acordo)
     return acordo
@@ -131,13 +150,16 @@ def deletar_acordo(db: Session, rede_id: str, acordo_id: uuid.UUID) -> None:
 def obter_estatisticas_acordos(db: Session, rede_id: str) -> EstatisticasAcordosResponse:
     """Retorna métricas consolidadas dos acordos de cooperação."""
     acordos = db.query(AcordoCooperacao).filter(AcordoCooperacao.rede_id == rede_id).all()
-    por_regiao: Dict[str, int] = {}
-    por_tipo: Dict[str, int] = {}
-    por_ies: Dict[str, int] = {}
+    por_regiao: dict[str, int] = {}
+    por_tipo: dict[str, int] = {}
+    por_ies: dict[str, int] = {}
     com_tema = 0
+    total_brics = 0
 
     for a in acordos:
         por_regiao[a.regiao_geografica] = por_regiao.get(a.regiao_geografica, 0) + 1
+        if a.is_brics or is_pais_brics(a.pais):
+            total_brics += 1
         por_tipo[a.tipo_parceria] = por_tipo.get(a.tipo_parceria, 0) + 1
         por_ies[a.instituicao_id] = por_ies.get(a.instituicao_id, 0) + 1
         if a.tema_id:
@@ -150,18 +172,20 @@ def obter_estatisticas_acordos(db: Session, rede_id: str) -> EstatisticasAcordos
         por_tipo=por_tipo,
         por_instituicao=por_ies,
         acordos_com_tema=com_tema,
+        total_brics=total_brics,
     )
 
 
 # ── 2. Cotutela e Dupla Titulação ───────────────────────────────────────────
 
+
 def listar_cotutelas(
     db: Session,
     rede_id: str,
-    ppg_id: Optional[str] = None,
-    tipo_titulacao: Optional[str] = None,
-    ano_referencia: Optional[int] = None,
-) -> List[CotutelaDuplaTitulacao]:
+    ppg_id: str | None = None,
+    tipo_titulacao: str | None = None,
+    ano_referencia: int | None = None,
+) -> list[CotutelaDuplaTitulacao]:
     """Lista registros de titulação conjunta."""
     query = db.query(CotutelaDuplaTitulacao).filter(CotutelaDuplaTitulacao.rede_id == rede_id)
     if ppg_id:
@@ -170,17 +194,26 @@ def listar_cotutelas(
         query = query.filter(CotutelaDuplaTitulacao.tipo_titulacao == tipo_titulacao.upper())
     if ano_referencia is not None:
         query = query.filter(CotutelaDuplaTitulacao.ano_referencia == ano_referencia)
-    return query.order_by(CotutelaDuplaTitulacao.ppg_id, CotutelaDuplaTitulacao.criado_em.desc()).all()
+    return query.order_by(
+        CotutelaDuplaTitulacao.ppg_id, CotutelaDuplaTitulacao.criado_em.desc()
+    ).all()
 
 
 def obter_cotutela(db: Session, rede_id: str, cotutela_id: uuid.UUID) -> CotutelaDuplaTitulacao:
     """Recupera registro de titulação conjunta pelo UUID."""
-    c = db.query(CotutelaDuplaTitulacao).filter(
-        CotutelaDuplaTitulacao.id == cotutela_id,
-        CotutelaDuplaTitulacao.rede_id == rede_id,
-    ).first()
+    c = (
+        db.query(CotutelaDuplaTitulacao)
+        .filter(
+            CotutelaDuplaTitulacao.id == cotutela_id,
+            CotutelaDuplaTitulacao.rede_id == rede_id,
+        )
+        .first()
+    )
     if not c:
-        raise HTTPException(status_code=404, detail=f"Registro de titulação '{cotutela_id}' não encontrado na rede '{rede_id}'.")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Registro de titulação '{cotutela_id}' não encontrado na rede '{rede_id}'.",
+        )
     return c
 
 
@@ -195,13 +228,15 @@ def criar_cotutela(
         rede_id=rede_id,
         ppg_id=dados.ppg_id,
         instituicao_id=dados.instituicao_id,
-        tipo_titulacao=dados.tipo_titulacao.value if hasattr(dados.tipo_titulacao, "value") else str(dados.tipo_titulacao).upper(),
+        tipo_titulacao=dados.tipo_titulacao.value
+        if hasattr(dados.tipo_titulacao, "value")
+        else str(dados.tipo_titulacao).upper(),
         ies_estrangeira=dados.ies_estrangeira,
         qtd_alunos_beneficiados=dados.qtd_alunos_beneficiados or 0,
         ano_referencia=dados.ano_referencia,
         descricao=dados.descricao,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(c)
     db.commit()
@@ -223,7 +258,7 @@ def atualizar_cotutela(
             if campo == "tipo_titulacao" and valor is not None:
                 valor = valor.value if hasattr(valor, "value") else str(valor).upper()
             setattr(c, campo, valor)
-    c.atualizado_em = datetime.now(timezone.utc)
+    c.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(c)
     return c
@@ -243,7 +278,7 @@ def obter_resumo_cotutelas(db: Session, rede_id: str) -> ResumoCotutelasResponse
     """
     todos = db.query(CotutelaDuplaTitulacao).filter(CotutelaDuplaTitulacao.rede_id == rede_id).all()
 
-    ppgs_map: Dict[str, Dict[str, Any]] = {}
+    ppgs_map: dict[str, dict[str, Any]] = {}
     lb_ppgs = set()
     lb_cotutelas = 0
     lb_dupla = 0
@@ -341,16 +376,21 @@ def obter_resumo_cotutelas(db: Session, rede_id: str) -> ResumoCotutelasResponse
 
 # ── 3. Produção Intelectual Relevante (Com Travas de Edital) ────────────────
 
-def calcular_limite_global_rede(db: Session, rede_id: str) -> Dict[str, Any]:
+
+def calcular_limite_global_rede(db: Session, rede_id: str) -> dict[str, Any]:
     """
     Calcula o teto global de produções em destaque da Rede com base no Edital CAPES:
     Fórmula: (60 + (qtd_associadas * 6)), restrito à faixa de 60 a 90 produções.
     """
-    qtd_associadas = db.query(DiagnosticoIes).filter(
-        DiagnosticoIes.rede_id == rede_id,
-        DiagnosticoIes.is_coordenadora == False,
-        DiagnosticoIes.papel != 'coordenadora',
-    ).count()
+    qtd_associadas = (
+        db.query(DiagnosticoIes)
+        .filter(
+            DiagnosticoIes.rede_id == rede_id,
+            DiagnosticoIes.is_coordenadora == False,
+            DiagnosticoIes.papel != "coordenadora",
+        )
+        .count()
+    )
 
     limite_bruto = 60 + (qtd_associadas * 6)
     limite_global = min(90, max(60, limite_bruto))
@@ -364,7 +404,7 @@ def verificar_travas_producao_destaque(
     db: Session,
     rede_id: str,
     tema_id: str,
-    producao_id_ignorar: Optional[uuid.UUID] = None,
+    producao_id_ignorar: uuid.UUID | None = None,
 ) -> None:
     """
     Em modo de Acompanhamento e Gestão da Rede Aprovada, as travas de submissão
@@ -376,10 +416,10 @@ def verificar_travas_producao_destaque(
 def listar_producoes(
     db: Session,
     rede_id: str,
-    tema_id: Optional[str] = None,
-    instituicao_id: Optional[str] = None,
-    is_impacto_nao_academico: Optional[bool] = None,
-) -> List[ProducaoDestaque]:
+    tema_id: str | None = None,
+    instituicao_id: str | None = None,
+    is_impacto_nao_academico: bool | None = None,
+) -> list[ProducaoDestaque]:
     """Lista as produções em destaque cadastradas com filtros opcionais."""
     query = db.query(ProducaoDestaque).filter(ProducaoDestaque.rede_id == rede_id)
     if tema_id:
@@ -393,12 +433,19 @@ def listar_producoes(
 
 def obter_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> ProducaoDestaque:
     """Recupera uma produção em destaque pelo UUID."""
-    p = db.query(ProducaoDestaque).filter(
-        ProducaoDestaque.id == producao_id,
-        ProducaoDestaque.rede_id == rede_id,
-    ).first()
+    p = (
+        db.query(ProducaoDestaque)
+        .filter(
+            ProducaoDestaque.id == producao_id,
+            ProducaoDestaque.rede_id == rede_id,
+        )
+        .first()
+    )
     if not p:
-        raise HTTPException(status_code=404, detail=f"Produção em destaque '{producao_id}' não encontrada na rede '{rede_id}'.")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Produção em destaque '{producao_id}' não encontrada na rede '{rede_id}'.",
+        )
     return p
 
 
@@ -423,8 +470,8 @@ def criar_producao(
         autores=dados.autores,
         is_impacto_nao_academico=bool(dados.is_impacto_nao_academico),
         detalhes_impacto=dados.detalhes_impacto,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(p)
     db.commit()
@@ -444,13 +491,15 @@ def atualizar_producao(
 
     novo_tema = update_data.get("tema_id")
     if novo_tema and novo_tema != p.tema_id:
-        verificar_travas_producao_destaque(db=db, rede_id=rede_id, tema_id=novo_tema, producao_id_ignorar=p.id)
+        verificar_travas_producao_destaque(
+            db=db, rede_id=rede_id, tema_id=novo_tema, producao_id_ignorar=p.id
+        )
 
     for campo, valor in update_data.items():
         if hasattr(p, campo):
             setattr(p, campo, valor)
 
-    p.atualizado_em = datetime.now(timezone.utc)
+    p.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(p)
     return p
@@ -463,7 +512,9 @@ def deletar_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> None:
     db.commit()
 
 
-def obter_estatisticas_producoes(db: Session, rede_id: str) -> EstatisticasProducoesDestaqueResponse:
+def obter_estatisticas_producoes(
+    db: Session, rede_id: str
+) -> EstatisticasProducoesDestaqueResponse:
     """Retorna métricas consolidadas das produções em destaque e ocupação dos tetos da Rede."""
     info_limite = calcular_limite_global_rede(db, rede_id)
     limite_global = info_limite["limite_global"]
@@ -472,7 +523,7 @@ def obter_estatisticas_producoes(db: Session, rede_id: str) -> EstatisticasProdu
     producoes = db.query(ProducaoDestaque).filter(ProducaoDestaque.rede_id == rede_id).all()
     total = len(producoes)
 
-    por_tema: Dict[str, int] = {}
+    por_tema: dict[str, int] = {}
     com_impacto = 0
     for prod in producoes:
         por_tema[prod.tema_id] = por_tema.get(prod.tema_id, 0) + 1

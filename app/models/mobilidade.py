@@ -29,7 +29,7 @@ class DiagnosticoMobilidade(Base):
     __tablename__ = "diagnostico_mobilidade"
     __table_args__ = (
         CheckConstraint(
-            "continente IN ('AMERICA_NORTE', 'AMERICA_SUL', 'EUROPA', 'ASIA', 'AFRICA', 'OCEANIA')",
+            "continente IN ('AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA')",
             name="ck_diagnostico_mobilidade_continente",
         ),
         CheckConstraint("tipo_fluxo IN ('IN', 'OUT')", name="ck_diagnostico_mobilidade_tipo_fluxo"),
@@ -46,7 +46,7 @@ class DiagnosticoMobilidade(Base):
     instituicao_id = Column(String, nullable=False)
     continente = Column(
         String, nullable=False
-    )  # AMERICA_NORTE, AMERICA_SUL, EUROPA, ASIA, AFRICA, OCEANIA
+    )  # AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA
     tipo_fluxo = Column(String, nullable=False)  # IN, OUT
     modalidade = Column(String, nullable=False)
     qtd_bolsas = Column(Integer, nullable=False, default=0)

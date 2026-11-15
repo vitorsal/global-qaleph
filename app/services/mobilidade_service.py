@@ -12,6 +12,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.geografia import is_pais_brics
 from app.models import BolsaMobilidade, DiagnosticoMobilidade, MissaoTrabalho
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
@@ -152,6 +153,21 @@ def obter_resumo_diagnostico(db: Session, rede_id: str) -> ResumoDiagnosticoMobi
         por_continente[r.continente] += qtd
         por_modalidade[r.modalidade] += qtd
 
+    # BRICS transversal: bolsas/missões em execução cujo país de destino/origem é BRICS
+    total_brics = sum(
+        1
+        for (pais,) in db.query(BolsaMobilidade.pais_destino)
+        .filter(BolsaMobilidade.rede_id == rede_id)
+        .all()
+        if is_pais_brics(pais)
+    ) + sum(
+        1
+        for (pais,) in db.query(MissaoTrabalho.pais_destino)
+        .filter(MissaoTrabalho.rede_id == rede_id)
+        .all()
+        if is_pais_brics(pais)
+    )
+
     return ResumoDiagnosticoMobilidadeResponse(
         rede_id=rede_id,
         total_bolsas=total_bolsas,
@@ -159,6 +175,7 @@ def obter_resumo_diagnostico(db: Session, rede_id: str) -> ResumoDiagnosticoMobi
         total_out=total_out,
         por_continente=dict(por_continente),
         por_modalidade=dict(por_modalidade),
+        total_brics=total_brics,
     )
 
 

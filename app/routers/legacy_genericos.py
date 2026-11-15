@@ -314,7 +314,13 @@ def _validar_documento_colecao(colecao: str, dados: dict) -> None:
             )
     elif colecao == "convenios":
         try:
-            ConvenioCooperacaoLegacyCreate.model_validate(dados)
+            validado = ConvenioCooperacaoLegacyCreate.model_validate(dados)
+            # Persiste os campos derivados do país (continente + flag BRICS transversal)
+            if validado.regiao_geografica:
+                dados["regiao_geografica"] = validado.regiao_geografica
+            else:
+                dados.pop("regiao_geografica", None)
+            dados["is_brics"] = validado.is_brics
         except ValidationError as e:
             msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
             raise HTTPException(

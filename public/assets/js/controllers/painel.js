@@ -235,7 +235,7 @@
 
     function isPaisBrics(pais, doc) {
         if (!pais && !doc) return false;
-        if (doc && (doc.brics === true || doc.brics === 1 || doc._brics === true)) return true;
+        if (doc && (doc.is_brics === true || doc.brics === true || doc.brics === 1 || doc._brics === true)) return true;
         const norm = String(pais || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
         return PAISES_BRICS.has(norm);
     }
@@ -265,7 +265,13 @@
             }
 
             const regiaoBruta = c.regiao_geografica || c.regiao || c.regiao_geografica_parceiro || '';
-            const key = normalizarRegiao(regiaoBruta);
+            let key = normalizarRegiao(regiaoBruta);
+            // BRICS não é continente: registros legados com 'brics' são reclassificados pelo país.
+            if (key === 'brics' || !key) {
+                const derivada = window.CGT_LISTAS && window.CGT_LISTAS.derivarContinentePorPais
+                    ? window.CGT_LISTAS.derivarContinentePorPais(pais) : null;
+                key = derivada ? normalizarRegiao(derivada) : '';
+            }
             let alvo = mapa.get(key);
             if (!alvo) {
                 alvo = mapa.get(REGIAO_OUTRA.key);

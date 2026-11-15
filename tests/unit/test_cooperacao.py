@@ -4,21 +4,20 @@ test_cooperacao.py — Testes automatizados para a Dimensão 2:
 Cooperação e Visibilidade Internacional e Monitoramento de Metas (80%).
 """
 
-import uuid
 import unittest
+import uuid
 from datetime import date
+
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.core.security import criar_jwt
 from app.core.database import SessionLocal
+from app.core.security import criar_jwt
+from app.main import app
 from app.models import (
     AcordoCooperacao,
     CotutelaDuplaTitulacao,
-    ProducaoDestaque,
-    DiagnosticoIes,
     DimensaoIndicador,
-    PlanoAcao,
+    ProducaoDestaque,
 )
 from app.schemas.indicadores import DimensaoIndicadorResponse
 from app.schemas.planejamento import PlanoAcaoResponse
@@ -29,12 +28,14 @@ class TestCooperacao(unittest.TestCase):
     def setUp(self):
         self.db = SessionLocal()
         self.rede_id = "demo"
-        token = criar_jwt({
-            "sub": "admin-cooperacao-test",
-            "email": "gestor@ufg.br",
-            "nome": "Gestor de Cooperação",
-            "plataforma": True,
-        })
+        token = criar_jwt(
+            {
+                "sub": "admin-cooperacao-test",
+                "email": "gestor@ufg.br",
+                "nome": "Gestor de Cooperação",
+                "plataforma": True,
+            }
+        )
         self.headers = {"Authorization": f"Bearer {token}"}
         self.client = TestClient(app)
 
@@ -47,7 +48,9 @@ class TestCooperacao(unittest.TestCase):
 
     def limpar_banco(self):
         self.db.query(AcordoCooperacao).filter(AcordoCooperacao.rede_id == self.rede_id).delete()
-        self.db.query(CotutelaDuplaTitulacao).filter(CotutelaDuplaTitulacao.rede_id == self.rede_id).delete()
+        self.db.query(CotutelaDuplaTitulacao).filter(
+            CotutelaDuplaTitulacao.rede_id == self.rede_id
+        ).delete()
         self.db.query(ProducaoDestaque).filter(ProducaoDestaque.rede_id == self.rede_id).delete()
         self.db.query(DimensaoIndicador).filter(
             DimensaoIndicador.rede_id == self.rede_id,
@@ -68,7 +71,9 @@ class TestCooperacao(unittest.TestCase):
             "data_inicio": "2024-03-01",
             "descricao": "Cooperação para mobilidade e pesquisa conjunta em Biotecnologia",
         }
-        res = self.client.post(f"/api/cooperacao/{self.rede_id}/acordos", json=payload, headers=self.headers)
+        res = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/acordos", json=payload, headers=self.headers
+        )
         self.assertEqual(res.status_code, 201)
         data = res.json()
         self.assertEqual(data["instituicao_id"], "UFG")
@@ -87,7 +92,11 @@ class TestCooperacao(unittest.TestCase):
             "regiao_geografica": "POLO_NORTE",
             "tipo_parceria": "ACADEMICA_CIENTIFICA",
         }
-        res = self.client.post(f"/api/cooperacao/{self.rede_id}/acordos", json=payload_regiao_invalida, headers=self.headers)
+        res = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/acordos",
+            json=payload_regiao_invalida,
+            headers=self.headers,
+        )
         self.assertEqual(res.status_code, 422)
 
         # Tipo de parceria inválido
@@ -98,7 +107,11 @@ class TestCooperacao(unittest.TestCase):
             "regiao_geografica": "EUROPA",
             "tipo_parceria": "PARCERIA_COMERCIAL",
         }
-        res = self.client.post(f"/api/cooperacao/{self.rede_id}/acordos", json=payload_tipo_invalido, headers=self.headers)
+        res = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/acordos",
+            json=payload_tipo_invalido,
+            headers=self.headers,
+        )
         self.assertEqual(res.status_code, 422)
 
     def test_listar_e_estatisticas_acordos(self):
@@ -113,7 +126,6 @@ class TestCooperacao(unittest.TestCase):
             "instituicao_id": "USP",
             "nome_parceiro": "Tsinghua University",
             "pais": "China",
-            "regiao_geografica": "BRICS",
             "tipo_parceria": "ACADEMICA_CIENTIFICA",
             "tema_id": "TEMA-ENERGIA",
         }
@@ -126,19 +138,56 @@ class TestCooperacao(unittest.TestCase):
         self.assertEqual(len(res_lista.json()), 2)
 
         # Filtro por tema
-        res_filtro = self.client.get(f"/api/cooperacao/{self.rede_id}/acordos?tema_id=TEMA-ENERGIA", headers=self.headers)
+        res_filtro = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/acordos?tema_id=TEMA-ENERGIA", headers=self.headers
+        )
         self.assertEqual(res_filtro.status_code, 200)
         self.assertEqual(len(res_filtro.json()), 1)
         self.assertEqual(res_filtro.json()[0]["nome_parceiro"], "Tsinghua University")
 
         # Estatísticas
-        res_stats = self.client.get(f"/api/cooperacao/{self.rede_id}/acordos/estatisticas", headers=self.headers)
+        res_stats = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/acordos/estatisticas", headers=self.headers
+        )
         self.assertEqual(res_stats.status_code, 200)
         stats = res_stats.json()
         self.assertEqual(stats["total_acordos"], 2)
         self.assertEqual(stats["por_regiao"].get("AMERICA_NORTE"), 1)
-        self.assertEqual(stats["por_regiao"].get("BRICS"), 1)
+        self.assertEqual(stats["por_regiao"].get("ASIA"), 1)
+        self.assertNotIn("BRICS", stats["por_regiao"])
+        self.assertEqual(stats["total_brics"], 1)
         self.assertEqual(stats["acordos_com_tema"], 1)
+
+    def test_derivacao_continente_e_brics_por_pais(self):
+        from app.schemas.cooperacao import AcordoCooperacaoCreate, ConvenioCooperacaoLegacyCreate
+
+        casos = {
+            "China": ("ASIA", True),
+            "CHN": ("ASIA", True),
+            "África do Sul": ("AFRICA", True),
+            "Egito": ("AFRICA", True),
+            "Rússia": ("EUROPA", True),
+            "Emirados Árabes Unidos": ("ASIA", True),
+            "Portugal": ("EUROPA", False),
+            "México": ("AMERICA_LATINA_CARIBE", False),
+            "Estados Unidos": ("AMERICA_NORTE", False),
+        }
+        for pais, (cont, brics) in casos.items():
+            a = AcordoCooperacaoCreate(
+                instituicao_id="UFG",
+                nome_parceiro="X Univ",
+                pais=pais,
+                tipo_parceria="ACADEMICA_CIENTIFICA",
+            )
+            self.assertEqual((a.regiao_geografica.value, a.is_brics), (cont, brics), pais)
+        leg = ConvenioCooperacaoLegacyCreate(
+            instituicao_id="UFG",
+            nome_parceiro="X",
+            pais="China",
+            tipo_parceria="ACADEMICA_CIENTIFICA",
+            inicio="2026-01-01",
+        )
+        self.assertEqual((leg.regiao_geografica, leg.is_brics), ("ASIA", True))
 
     # ── 2. Cotutela e Dupla Titulação ───────────────────────────────────────
 
@@ -171,15 +220,23 @@ class TestCooperacao(unittest.TestCase):
             "ano_referencia": 2026,
         }
 
-        res1 = self.client.post(f"/api/cooperacao/{self.rede_id}/cotutelas", json=c1, headers=self.headers)
-        res2 = self.client.post(f"/api/cooperacao/{self.rede_id}/cotutelas", json=c2, headers=self.headers)
-        res3 = self.client.post(f"/api/cooperacao/{self.rede_id}/cotutelas", json=c3, headers=self.headers)
+        res1 = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/cotutelas", json=c1, headers=self.headers
+        )
+        res2 = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/cotutelas", json=c2, headers=self.headers
+        )
+        res3 = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/cotutelas", json=c3, headers=self.headers
+        )
         self.assertEqual(res1.status_code, 201)
         self.assertEqual(res2.status_code, 201)
         self.assertEqual(res3.status_code, 201)
 
         # Resumo consolidado por PPG
-        res_resumo = self.client.get(f"/api/cooperacao/{self.rede_id}/cotutelas/resumo-ppg", headers=self.headers)
+        res_resumo = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/cotutelas/resumo-ppg", headers=self.headers
+        )
         self.assertEqual(res_resumo.status_code, 200)
         data = res_resumo.json()
         self.assertEqual(data["total_programas"], 2)  # PPG-FISICA e PPG-QUIMICA
@@ -202,7 +259,9 @@ class TestCooperacao(unittest.TestCase):
             "ies_estrangeira": "Stanford",
             "qtd_alunos_beneficiados": -1,
         }
-        res = self.client.post(f"/api/cooperacao/{self.rede_id}/cotutelas", json=c_invalida, headers=self.headers)
+        res = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/cotutelas", json=c_invalida, headers=self.headers
+        )
         self.assertEqual(res.status_code, 422)
 
     # ── 3. Produção Intelectual Relevante (Com Travas de Edital) ────────────
@@ -211,30 +270,55 @@ class TestCooperacao(unittest.TestCase):
         tema = "TEMA-AGRO-SUSTENTAVEL"
 
         # 1ª produção - OK
-        p1 = {"tema_id": tema, "titulo": "Paper 1", "tipo_producao": "artigo", "is_impacto_nao_academico": False}
-        res1 = self.client.post(f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p1, headers=self.headers)
+        p1 = {
+            "tema_id": tema,
+            "titulo": "Paper 1",
+            "tipo_producao": "artigo",
+            "is_impacto_nao_academico": False,
+        }
+        res1 = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p1, headers=self.headers
+        )
         self.assertEqual(res1.status_code, 201)
 
         # 2ª produção - OK com flag de impacto não-acadêmico
-        p2 = {"tema_id": tema, "titulo": "Patente 2", "tipo_producao": "patente", "is_impacto_nao_academico": True}
-        res2 = self.client.post(f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p2, headers=self.headers)
+        p2 = {
+            "tema_id": tema,
+            "titulo": "Patente 2",
+            "tipo_producao": "patente",
+            "is_impacto_nao_academico": True,
+        }
+        res2 = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p2, headers=self.headers
+        )
         self.assertEqual(res2.status_code, 201)
         self.assertTrue(res2.json()["is_impacto_nao_academico"])
 
         # 3ª produção - OK
-        p3 = {"tema_id": tema, "titulo": "Livro 3", "tipo_producao": "livro", "is_impacto_nao_academico": False}
-        res3 = self.client.post(f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p3, headers=self.headers)
+        p3 = {
+            "tema_id": tema,
+            "titulo": "Livro 3",
+            "tipo_producao": "livro",
+            "is_impacto_nao_academico": False,
+        }
+        res3 = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p3, headers=self.headers
+        )
         self.assertEqual(res3.status_code, 201)
 
         # 4ª produção no mesmo tema: em modo de Gestão e Acompanhamento, é permitida com 201
         p4 = {"tema_id": tema, "titulo": "Paper 4 Liberado", "tipo_producao": "artigo"}
-        res4 = self.client.post(f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p4, headers=self.headers)
+        res4 = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p4, headers=self.headers
+        )
         self.assertEqual(res4.status_code, 201)
         self.assertIn("id", res4.json())
 
         # Outro tema ainda pode cadastrar normalmente
         p_outro = {"tema_id": "OUTRO-TEMA", "titulo": "Paper Outro Tema", "tipo_producao": "artigo"}
-        res_outro = self.client.post(f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p_outro, headers=self.headers)
+        res_outro = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p_outro, headers=self.headers
+        )
         self.assertEqual(res_outro.status_code, 201)
 
     def test_calculo_teto_global_da_rede(self):
@@ -313,15 +397,18 @@ class TestCooperacao(unittest.TestCase):
         self.db.add(novo_ind)
         self.db.commit()
 
-        res = self.client.get(f"/api/indicadores/{self.rede_id}/alertas/metas-80", headers=self.headers)
+        res = self.client.get(
+            f"/api/indicadores/{self.rede_id}/alertas/metas-80", headers=self.headers
+        )
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertIn("total_abaixo_80", data)
         self.assertGreaterEqual(data["total_abaixo_80"], 1)
-        alerta_encontrado = any(a["nome"] == "Teste Cooperacao Indicador 1" for a in data["indicadores_em_alerta"])
+        alerta_encontrado = any(
+            a["nome"] == "Teste Cooperacao Indicador 1" for a in data["indicadores_em_alerta"]
+        )
         self.assertTrue(alerta_encontrado)
 
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -100,6 +100,7 @@
           saida.regiao = paisObj.regiao || '';
           saida.regiao_geografica = String(paisObj.regiao || '').toUpperCase();
           saida.brics = !!paisObj.brics;
+          saida.is_brics = !!paisObj.brics;
           saida.pais_iso3 = paisObj.iso3 || '';
           saida.pais = paisObj.nome || paisNome;
         } else if (window.CGT_LISTAS && typeof window.CGT_LISTAS.regiaoDoPais === 'function') {
@@ -107,7 +108,8 @@
           if (reg) {
             saida.regiao = reg;
             saida.regiao_geografica = String(reg).toUpperCase();
-            saida.brics = (reg === 'brics');
+            saida.brics = !!(window.CGT_LISTAS.isPaisBrics && window.CGT_LISTAS.isPaisBrics(paisNome));
+            saida.is_brics = saida.brics;
           }
         }
       }

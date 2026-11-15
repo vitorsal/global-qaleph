@@ -57,7 +57,7 @@
             chave: 'brics',
             nome: 'BRICS',
             cor: '#475569',
-            paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN'])
+            paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN','IDN'])
         },
         {
             chave: 'mercosul',

@@ -4,43 +4,45 @@
     "México entra em América Latina e Caribe, e não em América do Norte — o Anexo III, 6.2.8, diz isso com todas as letras.",
     "América do Norte tem três: Canadá, Estados Unidos e (por convenção do edital) nenhum outro. México saiu por regra própria.",
     "Turquia, Chipre, Armênia, Azerbaijão e Geórgia entram em Europa; são transcontinentais e a leitura do edital segue o uso da CAPES.",
-    "Rússia é BRICS, e por isso não aparece em Europa nem em Ásia."
+    "BRICS NÃO é continente: é uma classificação transversal (flag is_brics) derivada do país. Todo país, inclusive os do BRICS (ex.: Rússia → Europa, China → Ásia, África do Sul → África), pertence a exatamente um dos seis continentes."
   ],
   "brics_nota": "Membros do BRICS na composição vigente (11 países, após a ampliação de 2024-2025). Aplicada a TODO o período, inclusive ao histórico anterior à entrada de cada país — decisão da Rede, para que a mesma contagem valha no diagnóstico e no acompanhamento. Onde o número for impresso, o rodapé precisa dizer isso.",
   "brics": [
     "BRA", "RUS", "IND", "CHN", "ZAF",
-    "EGY", "ETH", "IRN", "ARE", "SAU", "IDN"
+    "EGY", "ETH", "IRN", "ARE", "SAU",
+    "IDN"
   ],
   "regioes": {
     "africa": [
       "AGO", "BDI", "BEN", "BFA", "BWA", "CAF", "CIV", "CMR", "COD", "COG",
-      "COM", "CPV", "DJI", "DZA", "ERI", "GAB", "GHA", "GIN", "GMB", "GNB",
-      "GNQ", "KEN", "LBR", "LBY", "LSO", "MAR", "MDG", "MLI", "MOZ", "MRT",
-      "MUS", "MWI", "NAM", "NER", "NGA", "RWA", "SDN", "SEN", "SLE", "SOM",
-      "SSD", "STP", "SWZ", "SYC", "TCD", "TGO", "TUN", "TZA", "UGA", "ZMB",
-      "ZWE"
+      "COM", "CPV", "DJI", "DZA", "EGY", "ERI", "ETH", "GAB", "GHA", "GIN",
+      "GMB", "GNB", "GNQ", "KEN", "LBR", "LBY", "LSO", "MAR", "MDG", "MLI",
+      "MOZ", "MRT", "MUS", "MWI", "NAM", "NER", "NGA", "RWA", "SDN", "SEN",
+      "SLE", "SOM", "SSD", "STP", "SWZ", "SYC", "TCD", "TGO", "TUN", "TZA",
+      "UGA", "ZAF", "ZMB", "ZWE"
     ],
     "america_norte": [
       "CAN", "USA"
     ],
     "america_latina_caribe": [
-      "ARG", "ATG", "BHS", "BLZ", "BOL", "BRB", "CHL", "COL", "CRI", "CUB",
-      "DMA", "DOM", "ECU", "GRD", "GTM", "GUY", "HND", "HTI", "JAM", "KNA",
-      "LCA", "MEX", "NIC", "PAN", "PER", "PRY", "SLV", "SUR", "TTO", "URY",
-      "VCT", "VEN"
+      "ARG", "ATG", "BHS", "BLZ", "BOL", "BRA", "BRB", "CHL", "COL", "CRI",
+      "CUB", "DMA", "DOM", "ECU", "GRD", "GTM", "GUY", "HND", "HTI", "JAM",
+      "KNA", "LCA", "MEX", "NIC", "PAN", "PER", "PRY", "SLV", "SUR", "TTO",
+      "URY", "VCT", "VEN"
     ],
     "asia": [
-      "AFG", "BGD", "BHR", "BRN", "BTN", "IRQ", "ISR", "JOR", "JPN", "KAZ",
-      "KGZ", "KHM", "KOR", "KWT", "LAO", "LBN", "LKA", "MDV", "MMR", "MNG",
-      "MYS", "NPL", "OMN", "PAK", "PHL", "PRK", "QAT", "SGP", "SYR", "THA",
-      "TJK", "TKM", "TLS", "UZB", "VNM", "YEM"
+      "AFG", "ARE", "BGD", "BHR", "BRN", "BTN", "CHN", "IDN", "IND", "IRN",
+      "IRQ", "ISR", "JOR", "JPN", "KAZ", "KGZ", "KHM", "KOR", "KWT", "LAO",
+      "LBN", "LKA", "MDV", "MMR", "MNG", "MYS", "NPL", "OMN", "PAK", "PHL",
+      "PRK", "QAT", "SAU", "SGP", "SYR", "THA", "TJK", "TKM", "TLS", "UZB",
+      "VNM", "YEM"
     ],
     "europa": [
       "ALB", "AND", "ARM", "AUT", "AZE", "BEL", "BGR", "BIH", "BLR", "CHE",
       "CYP", "CZE", "DEU", "DNK", "ESP", "EST", "FIN", "FRA", "GBR", "GEO",
       "GRC", "HRV", "HUN", "IRL", "ISL", "ITA", "LIE", "LTU", "LUX", "LVA",
       "MCO", "MDA", "MKD", "MLT", "MNE", "NLD", "NOR", "POL", "PRT", "ROU",
-      "SMR", "SRB", "SVK", "SVN", "SWE", "TUR", "UKR"
+      "RUS", "SMR", "SRB", "SVK", "SVN", "SWE", "TUR", "UKR"
     ],
     "oceania": [
       "AUS", "FJI", "FSM", "KIR", "MHL", "NRU", "NZL", "PLW", "PNG", "SLB",

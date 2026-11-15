@@ -71,7 +71,7 @@ const BLOCOS_ECONOMICOS = {
     cor: '#475569',
     baseLight: '#f1f5f9',
     baseDark: '#1e293b',
-    paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN'])
+    paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN','IDN'])
   },
   mercosul: {
     nome: 'Mercosul',

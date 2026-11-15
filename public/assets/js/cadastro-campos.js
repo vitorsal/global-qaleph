@@ -782,11 +782,10 @@
             "AMERICA_LATINA_CARIBE",
             "ASIA",
             "EUROPA",
-            "OCEANIA",
-            "BRICS"
+            "OCEANIA"
           ],
           "frente": true,
-          "dica": "Região do parceiro no Edital CAPES"
+          "dica": "Continente do parceiro (derivado automaticamente do país)"
         },
         {
           "nome": "tipo_parceria",

@@ -89,6 +89,10 @@
   }
 
   let _mapaRegiao = null;
+  let _bricsNomes = new Set();
+  let _bricsIso = new Set();
+
+  const CONTINENTES_VALIDOS = ['AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA'];
 
   async function regioes() {
     const j = await buscar('paises-regiao.json');
@@ -112,14 +116,19 @@
       (tabela.regioes[reg] || []).forEach(iso => { porIso[iso] = reg; });
     });
 
-    ((tabela && tabela.brics) || []).forEach(iso => { porIso[iso] = 'brics'; });
+    // BRICS é classificação transversal: NÃO substitui o continente do país.
+    _bricsIso = new Set((tabela && tabela.brics) || []);
+    _bricsNomes = new Set();
 
     const mapa = new Map();
     (lista || []).forEach(p => {
-      const reg = porIso[p.iso3];
-      if (!reg) return;
-      mapa.set(chaveNome(p.nome), reg);
-      if (p.nome_en) mapa.set(chaveNome(p.nome_en), reg);
+      const reg = porIso[p.iso3] || (p.regiao ? String(p.regiao).toLowerCase() : null);
+      const chaves = [p.nome, p.nome_en, p.iso3, p.iso2].filter(Boolean).map(chaveNome);
+      if (p.nome && p.nome.indexOf('(') > -1) chaves.push(chaveNome(p.nome.split('(')[0]));
+      chaves.forEach(k => {
+        if (reg) mapa.set(k, reg);
+        if (_bricsIso.has(p.iso3)) _bricsNomes.add(k);
+      });
     });
     _mapaRegiao = mapa;
     return mapa;
@@ -130,14 +139,35 @@
     return mapa.get(chaveNome(nome)) || null;
   }
 
+  // Funções puras (síncronas): exigem que carregarRegioes() já tenha sido aguardada
+  // (feito por tabela.js/form-cadastro.js antes do envio e pela inicialização abaixo).
+
+  /** Retorna exclusivamente um dos 6 continentes (nunca 'BRICS') ou null. */
+  function derivarContinentePorPais(paisValor) {
+    if (!_mapaRegiao) return null;
+    const reg = _mapaRegiao.get(chaveNome(paisValor));
+    if (!reg) return null;
+    const c = String(reg).toUpperCase();
+    return CONTINENTES_VALIDOS.indexOf(c) > -1 ? c : null;
+  }
+
+  /** true/false conforme a lista oficial do BRICS em paises-regiao.json. */
+  function isPaisBrics(paisValor) {
+    return _bricsNomes.has(chaveNome(paisValor));
+  }
+
   const NOTA_BRICS = 'A linha BRICS usa a composição vigente do bloco '
     + '(11 países, após a ampliação de 2024-2025) em todo o período, '
-    + 'inclusive no histórico anterior à entrada de cada país. Cada continente '
-    + 'exclui os países do BRICS, como pede o Anexo III (6.2.8).';
+    + 'inclusive no histórico anterior à entrada de cada país. A contagem BRICS é '
+    + 'transversal: os países do BRICS também contam no seu continente.';
 
   window.CGT_LISTAS = {
     instituicoes, porSigla, redes, estados, municipios, moedas, paises,
     ods, odsPorNumero, politicas, politicaPorSigla,
     regioes, regiaoDoPais, carregarRegioes, NOTA_BRICS,
+    derivarContinentePorPais, isPaisBrics, CONTINENTES_VALIDOS,
   };
+
+  // Pré-carrega os índices para que as funções puras acima respondam de forma síncrona.
+  carregarRegioes().catch(() => {});
 })();

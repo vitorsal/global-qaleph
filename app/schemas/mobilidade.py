@@ -6,20 +6,24 @@ Execução de Bolsas Futuras (com validações estritas de duração por modalid
 e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de alocação exclusivo).
 """
 
-from typing import Optional, List, Dict, Any, Literal
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 
 
 # ── 1. Diagnóstico de Mobilidade (Linha de Base 2017-2024) ──────────────────────
 
+# Exatamente os 6 continentes. BRICS é classificação transversal (is_brics), nunca continente.
 CONTINENTES_VALIDOS = {
-    "AMERICA_NORTE",
-    "AMERICA_SUL",
-    "EUROPA",
-    "ASIA",
     "AFRICA",
+    "AMERICA_NORTE",
+    "AMERICA_LATINA_CARIBE",
+    "ASIA",
+    "EUROPA",
     "OCEANIA",
 }
 
@@ -28,10 +32,10 @@ MAPA_CONTINENTES = {
     "américa do norte": "AMERICA_NORTE",
     "america do norte": "AMERICA_NORTE",
     "north america": "AMERICA_NORTE",
-    "america_sul": "AMERICA_SUL",
-    "américa do sul": "AMERICA_SUL",
-    "america do sul": "AMERICA_SUL",
-    "south america": "AMERICA_SUL",
+    "america_sul": "AMERICA_LATINA_CARIBE",
+    "américa do sul": "AMERICA_LATINA_CARIBE",
+    "america do sul": "AMERICA_LATINA_CARIBE",
+    "south america": "AMERICA_LATINA_CARIBE",
     "europa": "EUROPA",
     "europe": "EUROPA",
     "asia": "ASIA",
@@ -47,20 +51,31 @@ class DiagnosticoMobilidadeBase(BaseModel):
     Linha de base agregada de mobilidade (2017-2024).
     NÃO contém nem aceita dados nominais de beneficiários (sem CPF, sem nome de discente).
     """
-    instituicao_id: str = Field(..., description="Sigla da IES associada ou coordenadora participante")
+
+    instituicao_id: str = Field(
+        ..., description="Sigla da IES associada ou coordenadora participante"
+    )
     continente: str = Field(
         ...,
-        description="Continente de destino/origem: AMERICA_NORTE, AMERICA_SUL, EUROPA, ASIA, AFRICA, OCEANIA",
+        description="Continente de destino/origem: AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA",
     )
-    tipo_fluxo: str = Field(..., description="Sentido da mobilidade: 'IN' (entrada) ou 'OUT' (saída)")
-    modalidade: str = Field(..., min_length=2, max_length=128, description="Modalidade agregada da mobilidade")
+    tipo_fluxo: str = Field(
+        ..., description="Sentido da mobilidade: 'IN' (entrada) ou 'OUT' (saída)"
+    )
+    modalidade: str = Field(
+        ..., min_length=2, max_length=128, description="Modalidade agregada da mobilidade"
+    )
     qtd_bolsas: int = Field(..., ge=0, description="Quantidade de bolsas agregadas no período")
-    ano_referencia: Optional[int] = Field(None, ge=2017, le=2025, description="Ano letivo de referência (linha de base)")
+    ano_referencia: int | None = Field(
+        None, ge=2017, le=2025, description="Ano letivo de referência (linha de base)"
+    )
 
     @field_validator("continente")
     @classmethod
     def normalizar_continente(cls, v: str) -> str:
         s = v.strip().upper()
+        if s == "AMERICA_SUL":
+            return "AMERICA_LATINA_CARIBE"
         if s in CONTINENTES_VALIDOS:
             return s
         chave = v.strip().lower()
@@ -83,28 +98,30 @@ class DiagnosticoMobilidadeBase(BaseModel):
 
 class DiagnosticoMobilidadeCreate(DiagnosticoMobilidadeBase):
     """Payload para registro de diagnóstico agregado de mobilidade."""
+
     pass
 
 
 class DiagnosticoMobilidadeUpdate(BaseModel):
     """Campos permitidos para atualização de diagnóstico de mobilidade."""
-    instituicao_id: Optional[str] = None
-    continente: Optional[str] = None
-    tipo_fluxo: Optional[str] = None
-    modalidade: Optional[str] = None
-    qtd_bolsas: Optional[int] = Field(None, ge=0)
-    ano_referencia: Optional[int] = Field(None, ge=2017, le=2025)
+
+    instituicao_id: str | None = None
+    continente: str | None = None
+    tipo_fluxo: str | None = None
+    modalidade: str | None = None
+    qtd_bolsas: int | None = Field(None, ge=0)
+    ano_referencia: int | None = Field(None, ge=2017, le=2025)
 
     @field_validator("continente")
     @classmethod
-    def normalizar_continente_upd(cls, v: Optional[str]) -> Optional[str]:
+    def normalizar_continente_upd(cls, v: str | None) -> str | None:
         if v is None:
             return None
         return DiagnosticoMobilidadeBase.normalizar_continente(v)
 
     @field_validator("tipo_fluxo")
     @classmethod
-    def normalizar_fluxo_upd(cls, v: Optional[str]) -> Optional[str]:
+    def normalizar_fluxo_upd(cls, v: str | None) -> str | None:
         if v is None:
             return None
         return DiagnosticoMobilidadeBase.normalizar_fluxo(v)
@@ -112,22 +129,25 @@ class DiagnosticoMobilidadeUpdate(BaseModel):
 
 class DiagnosticoMobilidadeResponse(DiagnosticoMobilidadeBase):
     """Retorno completo do diagnóstico agregado de mobilidade."""
+
     id: UUID
     rede_id: str
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class ResumoDiagnosticoMobilidadeResponse(BaseModel):
     """Consolidação agregada do diagnóstico de mobilidade da rede."""
+
     rede_id: str
     total_bolsas: int
     total_in: int
     total_out: int
-    por_continente: Dict[str, int]
-    por_modalidade: Dict[str, int]
+    por_continente: dict[str, int]
+    por_modalidade: dict[str, int]
+    total_brics: int = 0  # contagem transversal (bolsas/missões em execução com país BRICS)
 
 
 # ── 2. Execução de Mobilidade (Bolsas Futuras) ─────────────────────────────────
@@ -169,7 +189,9 @@ def normalizar_modalidade_bolsa(v: str) -> str:
     return v.strip().upper().replace(" ", "_")
 
 
-def validar_regras_duracao_bolsa(modalidade_norm: str, duracao_meses: Optional[float], duracao_dias: Optional[int]):
+def validar_regras_duracao_bolsa(
+    modalidade_norm: str, duracao_meses: float | None, duracao_dias: int | None
+):
     """
     Aplica as travas estritas da CAPES para duração de bolsas:
     * DOUTORADO_SANDUÍCHE: 4 a 9 meses.
@@ -226,23 +248,30 @@ def validar_regras_duracao_bolsa(modalidade_norm: str, duracao_meses: Optional[f
 
 class BolsaMobilidadeBase(BaseModel):
     """Estrutura da concessão e planejamento de bolsas de mobilidade (Modelo Híbrido)."""
+
     instituicao_id: str = Field(..., description="Sigla da IES que concede/indica a bolsa")
-    beneficiario_id: Optional[str] = Field(None, description="Identificador do beneficiário")
-    beneficiario_nome: Optional[str] = Field(None, description="Nome do beneficiário")
+    beneficiario_id: str | None = Field(None, description="Identificador do beneficiário")
+    beneficiario_nome: str | None = Field(None, description="Nome do beneficiário")
     modalidade: str = Field(
         ...,
         description="Modalidade da bolsa (ex: DOUTORADO_SANDUICHE, PROFESSOR_VISITANTE_OUT, CAPACITACAO_CURTA, PROFESSOR_VISITANTE_IN, JOVEM_TALENTO, POS_DOC_IN)",
     )
-    duracao_meses: Optional[float] = Field(None, ge=0.5, description="Duração em meses")
-    duracao_dias: Optional[int] = Field(None, ge=15, description="Duração em dias (usado em capacitação curta)")
+    duracao_meses: float | None = Field(None, ge=0.5, description="Duração em meses")
+    duracao_dias: int | None = Field(
+        None, ge=15, description="Duração em dias (usado em capacitação curta)"
+    )
     tipo_fluxo: str = Field(..., description="'IN' ou 'OUT'")
-    pais_destino: Optional[str] = Field(None, description="País de destino (OUT) ou de origem (IN)")
-    data_inicio: Optional[date] = None
-    data_fim: Optional[date] = None
-    status: Optional[str] = Field("planejada", description="'planejada', 'concedida', 'em_andamento', 'concluida'")
-    valor_mensal: Optional[float] = Field(None, ge=0)
-    tema_id: Optional[str] = None
-    projeto_id: Optional[str] = None
+    pais_destino: str | None = Field(None, description="País de destino (OUT) ou de origem (IN)")
+    continente: str | None = Field(None, description="Derivado automaticamente de pais_destino")
+    is_brics: bool | None = Field(None, description="Derivado automaticamente de pais_destino")
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    status: str | None = Field(
+        "planejada", description="'planejada', 'concedida', 'em_andamento', 'concluida'"
+    )
+    valor_mensal: float | None = Field(None, ge=0)
+    tema_id: str | None = None
+    projeto_id: str | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
         "MANUAL_EXTERNO",
         description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
@@ -262,6 +291,13 @@ class BolsaMobilidadeBase(BaseModel):
         raise ValueError("tipo_fluxo deve ser 'IN' ou 'OUT'.")
 
     @model_validator(mode="after")
+    def derivar_continente_brics(self):
+        if self.pais_destino:
+            self.continente = derivar_continente_por_pais(self.pais_destino)
+            self.is_brics = is_pais_brics(self.pais_destino)
+        return self
+
+    @model_validator(mode="after")
     def validar_duracao_modalidade(self):
         validar_regras_duracao_bolsa(
             modalidade_norm=self.modalidade,
@@ -273,6 +309,7 @@ class BolsaMobilidadeBase(BaseModel):
 
 class BolsaMobilidadeCreate(BolsaMobilidadeBase):
     """Payload para criação/lançamento manual de bolsa de mobilidade na execução (exige dados nominais mínimos)."""
+
     beneficiario_nome: str = Field(
         ...,
         min_length=2,
@@ -282,32 +319,33 @@ class BolsaMobilidadeCreate(BolsaMobilidadeBase):
 
 class BolsaMobilidadeUpdate(BaseModel):
     """Campos permitidos para atualização de bolsa de mobilidade."""
-    instituicao_id: Optional[str] = None
-    beneficiario_id: Optional[str] = None
-    beneficiario_nome: Optional[str] = None
-    modalidade: Optional[str] = None
-    duracao_meses: Optional[float] = None
-    duracao_dias: Optional[int] = None
-    tipo_fluxo: Optional[str] = None
-    pais_destino: Optional[str] = None
-    data_inicio: Optional[date] = None
-    data_fim: Optional[date] = None
-    status: Optional[str] = None
-    valor_mensal: Optional[float] = None
-    tema_id: Optional[str] = None
-    projeto_id: Optional[str] = None
-    origem_registro: Optional[Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"]] = None
+
+    instituicao_id: str | None = None
+    beneficiario_id: str | None = None
+    beneficiario_nome: str | None = None
+    modalidade: str | None = None
+    duracao_meses: float | None = None
+    duracao_dias: int | None = None
+    tipo_fluxo: str | None = None
+    pais_destino: str | None = None
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    status: str | None = None
+    valor_mensal: float | None = None
+    tema_id: str | None = None
+    projeto_id: str | None = None
+    origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
 
     @field_validator("modalidade")
     @classmethod
-    def normalizar_mod_upd(cls, v: Optional[str]) -> Optional[str]:
+    def normalizar_mod_upd(cls, v: str | None) -> str | None:
         if v is None:
             return None
         return normalizar_modalidade_bolsa(v)
 
     @field_validator("tipo_fluxo")
     @classmethod
-    def normalizar_fluxo_upd(cls, v: Optional[str]) -> Optional[str]:
+    def normalizar_fluxo_upd(cls, v: str | None) -> str | None:
         if v is None:
             return None
         s = v.strip().upper()
@@ -318,43 +356,55 @@ class BolsaMobilidadeUpdate(BaseModel):
 
 class BolsaMobilidadeResponse(BolsaMobilidadeBase):
     """Retorno completo da bolsa de mobilidade cadastrada."""
+
     id: UUID
     rede_id: str
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class EstatisticasBolsasResponse(BaseModel):
     """Métricas consolidadas de bolsas concedidas e planejadas."""
+
     rede_id: str
     total_bolsas: int
-    por_tipo_fluxo: Dict[str, int]
-    por_modalidade: Dict[str, int]
-    por_status: Dict[str, int]
+    por_tipo_fluxo: dict[str, int]
+    por_modalidade: dict[str, int]
+    por_status: dict[str, int]
 
 
 # ── 3. Missões de Trabalho Internacionais ─────────────────────────────────────
 
+
 class MissaoTrabalhoBase(BaseModel):
     """Missão de trabalho internacional com trava estrita de duração e nível de alocação."""
-    titulo: str = Field(..., min_length=3, max_length=255, description="Título da missão internacional")
-    descricao: Optional[str] = Field(None, description="Objetivos e atividades da missão")
-    membro_nome: Optional[str] = Field(None, description="Nome do docente/pesquisador participante")
-    pais_destino: str = Field(..., min_length=2, max_length=128, description="País estrangeiro de destino")
+
+    titulo: str = Field(
+        ..., min_length=3, max_length=255, description="Título da missão internacional"
+    )
+    descricao: str | None = Field(None, description="Objetivos e atividades da missão")
+    membro_nome: str | None = Field(None, description="Nome do docente/pesquisador participante")
+    pais_destino: str = Field(
+        ..., min_length=2, max_length=128, description="País estrangeiro de destino"
+    )
+    continente: str | None = Field(None, description="Derivado automaticamente de pais_destino")
+    is_brics: bool | None = Field(None, description="Derivado automaticamente de pais_destino")
     duracao_dias: int = Field(
         ...,
         description="Duração da missão em dias (estritamente de 7 a 20 dias conforme Portaria 132/2016 e Anexo V)",
     )
     auxilio_deslocamento: bool = Field(False, description="Concessão de auxílio deslocamento")
     seguro_viagem: bool = Field(False, description="Contratação de seguro de viagem internacional")
-    instituicao_id: Optional[str] = Field(None, description="Vínculo com Comitê Gestor / Instituição")
-    tema_id: Optional[str] = Field(None, description="Vínculo com Tema Estratégico")
-    projeto_id: Optional[str] = Field(None, description="Vínculo com Projeto de Cooperação")
-    data_inicio: Optional[date] = None
-    data_fim: Optional[date] = None
-    valor_total: Optional[float] = Field(None, ge=0, description="Custo total estimado/executado da missão")
+    instituicao_id: str | None = Field(None, description="Vínculo com Comitê Gestor / Instituição")
+    tema_id: str | None = Field(None, description="Vínculo com Tema Estratégico")
+    projeto_id: str | None = Field(None, description="Vínculo com Projeto de Cooperação")
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    valor_total: float | None = Field(
+        None, ge=0, description="Custo total estimado/executado da missão"
+    )
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
         "MANUAL_EXTERNO",
         description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
@@ -368,6 +418,12 @@ class MissaoTrabalhoBase(BaseModel):
                 f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias (Portaria 132/2016 e Anexo V da CAPES). Informado: {v} dias."
             )
         return v
+
+    @model_validator(mode="after")
+    def derivar_continente_brics(self):
+        self.continente = derivar_continente_por_pais(self.pais_destino)
+        self.is_brics = is_pais_brics(self.pais_destino)
+        return self
 
     @model_validator(mode="after")
     def validar_nivel_alocacao_exclusivo(self):
@@ -386,6 +442,7 @@ class MissaoTrabalhoBase(BaseModel):
 
 class MissaoTrabalhoCreate(MissaoTrabalhoBase):
     """Payload para cadastro manual de missão de trabalho internacional na execução (exige nome do participante)."""
+
     membro_nome: str = Field(
         ...,
         min_length=2,
@@ -395,24 +452,25 @@ class MissaoTrabalhoCreate(MissaoTrabalhoBase):
 
 class MissaoTrabalhoUpdate(BaseModel):
     """Campos permitidos para atualização de missão de trabalho."""
-    titulo: Optional[str] = None
-    descricao: Optional[str] = None
-    membro_nome: Optional[str] = None
-    pais_destino: Optional[str] = None
-    duracao_dias: Optional[int] = None
-    auxilio_deslocamento: Optional[bool] = None
-    seguro_viagem: Optional[bool] = None
-    instituicao_id: Optional[str] = None
-    tema_id: Optional[str] = None
-    projeto_id: Optional[str] = None
-    data_inicio: Optional[date] = None
-    data_fim: Optional[date] = None
-    valor_total: Optional[float] = None
-    origem_registro: Optional[Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"]] = None
+
+    titulo: str | None = None
+    descricao: str | None = None
+    membro_nome: str | None = None
+    pais_destino: str | None = None
+    duracao_dias: int | None = None
+    auxilio_deslocamento: bool | None = None
+    seguro_viagem: bool | None = None
+    instituicao_id: str | None = None
+    tema_id: str | None = None
+    projeto_id: str | None = None
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    valor_total: float | None = None
+    origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
 
     @field_validator("duracao_dias")
     @classmethod
-    def validar_duracao_missao_upd(cls, v: Optional[int]) -> Optional[int]:
+    def validar_duracao_missao_upd(cls, v: int | None) -> int | None:
         if v is not None and (v < 7 or v > 20):
             raise ValueError(
                 f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias. Informado: {v} dias."
@@ -422,63 +480,74 @@ class MissaoTrabalhoUpdate(BaseModel):
 
 class MissaoTrabalhoResponse(MissaoTrabalhoBase):
     """Retorno completo da missão de trabalho cadastrada."""
+
     id: UUID
     rede_id: str
     nivel_alocacao: str
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class EstatisticasMissoesResponse(BaseModel):
     """Métricas consolidadas de missões de trabalho internacionais da rede."""
+
     rede_id: str
     total_missoes: int
     total_dias_em_missao: int
     com_auxilio_deslocamento: int
     com_seguro_viagem: int
-    por_nivel: Dict[str, int]
-    por_pais_destino: Dict[str, int]
+    por_nivel: dict[str, int]
+    por_pais_destino: dict[str, int]
 
 
 # ── 4. Painel de Acompanhamento da Execução de Mobilidade (Módulo de Pedidos) ─
 
+
 class ItemExecucaoMobilidadeResponse(BaseModel):
     """Representação de uma mobilidade/bolsa em execução (Módulo de Pedidos ou Lançamento Manual Externo)."""
+
     id: str = Field(..., description="Identificador do registro (ex: P00000001 ou UUID)")
     tipo: str = Field("bolsa", description="Tipo de mobilidade: 'bolsa' ou 'missao'")
-    modalidade: str = Field(..., description="Modalidade identificada (ex: Doutorado Sanduíche, Professor Visitante)")
-    item: Optional[str] = Field(None, description="Descrição do item no catálogo de pedidos ou da concessão")
+    modalidade: str = Field(
+        ..., description="Modalidade identificada (ex: Doutorado Sanduíche, Professor Visitante)"
+    )
+    item: str | None = Field(
+        None, description="Descrição do item no catálogo de pedidos ou da concessão"
+    )
     beneficiario_nome: str = Field(..., description="Nome do bolsista / viajante")
-    instituicao_id: Optional[str] = Field(None, description="Sigla da IES do pedido/bolsa")
-    tipo_fluxo: Optional[str] = Field(None, description="Sentido do fluxo: 'IN' ou 'OUT'")
-    duracao_meses: Optional[float] = Field(None, description="Duração da bolsa em meses")
-    duracao_dias: Optional[int] = Field(None, description="Duração em dias")
-    status: str = Field(..., description="Status da bolsa: enviada, aprovada, concedida, em_execucao, concluida, etc.")
-    valor: Optional[float] = Field(None, description="Valor solicitado / aprovado em R$")
-    tema: Optional[str] = Field(None, description="Tema estratégico")
-    projeto_id: Optional[str] = Field(None, description="Projeto orçamentário")
+    instituicao_id: str | None = Field(None, description="Sigla da IES do pedido/bolsa")
+    tipo_fluxo: str | None = Field(None, description="Sentido do fluxo: 'IN' ou 'OUT'")
+    duracao_meses: float | None = Field(None, description="Duração da bolsa em meses")
+    duracao_dias: int | None = Field(None, description="Duração em dias")
+    status: str = Field(
+        ...,
+        description="Status da bolsa: enviada, aprovada, concedida, em_execucao, concluida, etc.",
+    )
+    valor: float | None = Field(None, description="Valor solicitado / aprovado em R$")
+    tema: str | None = Field(None, description="Tema estratégico")
+    projeto_id: str | None = Field(None, description="Projeto orçamentário")
     origem_registro: str = Field(
         "MANUAL_EXTERNO",
         description="'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento manual excepcional)",
     )
-    data_inicio: Optional[str] = None
-    data_fim: Optional[str] = None
-    pais_destino: Optional[str] = None
+    data_inicio: str | None = None
+    data_fim: str | None = None
+    pais_destino: str | None = None
 
 
 class PainelExecucaoMobilidadeResponse(BaseModel):
     """Painel de Acompanhamento da Execução de Mobilidade (Modelo Híbrido: Pedidos + Lançamentos Manuais Externos)."""
+
     rede_id: str
     total_pedidos_mobilidade: int
     total_bolsas: int
     total_missoes: int
     valor_total_aprovado: float
-    por_origem: Dict[str, int]
-    por_status: Dict[str, int]
-    por_modalidade: Dict[str, int]
-    por_tipo_fluxo: Dict[str, int]
-    por_instituicao: Dict[str, int]
-    itens_em_execucao: List[ItemExecucaoMobilidadeResponse]
-
+    por_origem: dict[str, int]
+    por_status: dict[str, int]
+    por_modalidade: dict[str, int]
+    por_tipo_fluxo: dict[str, int]
+    por_instituicao: dict[str, int]
+    itens_em_execucao: list[ItemExecucaoMobilidadeResponse]

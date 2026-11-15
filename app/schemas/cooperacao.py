@@ -14,6 +14,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.core.geografia import derivar_continente_por_pais, is_pais_brics
+
 
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
 
@@ -25,7 +27,6 @@ class RegiaoGeograficaEnum(str, Enum):
     ASIA = "ASIA"
     EUROPA = "EUROPA"
     OCEANIA = "OCEANIA"
-    BRICS = "BRICS"
 
 
 class TipoParceriaEnum(str, Enum):
@@ -51,9 +52,10 @@ class AcordoCooperacaoBase(BaseModel):
         ..., min_length=2, description="Nome da instituição estrangeira ou parceira"
     )
     pais: str = Field(..., min_length=2, description="País da instituição parceira")
-    regiao_geografica: RegiaoGeograficaEnum = Field(
-        ..., description="Região geográfica (AFRICA, AMERICA_NORTE, etc.)"
+    regiao_geografica: RegiaoGeograficaEnum | None = Field(
+        None, description="Continente (derivado automaticamente do país quando omitido)"
     )
+    is_brics: bool = Field(False, description="Derivado do país (classificação transversal)")
     tipo_parceria: TipoParceriaEnum = Field(
         ..., description="Tipo da parceria: ACADEMICA_CIENTIFICA ou MULTISSETORIAL_INOVACAO"
     )
@@ -70,7 +72,9 @@ class AcordoCooperacaoBase(BaseModel):
     def normalizar_regiao(cls, v):
         if isinstance(v, str):
             v_upper = v.strip().upper()
-            return v_upper
+            if v_upper == "AMERICA_SUL":
+                return "AMERICA_LATINA_CARIBE"
+            return v_upper or None
         return v
 
     @field_validator("tipo_parceria", mode="before")
@@ -83,7 +87,18 @@ class AcordoCooperacaoBase(BaseModel):
 
 
 class AcordoCooperacaoCreate(AcordoCooperacaoBase):
-    pass
+    model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="after")
+    def derivar_regiao_e_brics(self):
+        """Deriva continente e is_brics a partir do país (BRICS nunca é continente)."""
+        continente = derivar_continente_por_pais(self.pais)
+        if continente:
+            self.regiao_geografica = RegiaoGeograficaEnum(continente)
+        if self.regiao_geografica is None:
+            raise ValueError("Não foi possível derivar o continente a partir do país informado.")
+        self.is_brics = is_pais_brics(self.pais)
+        return self
 
 
 class AcordoCooperacaoUpdate(BaseModel):
@@ -91,6 +106,7 @@ class AcordoCooperacaoUpdate(BaseModel):
     nome_parceiro: str | None = None
     pais: str | None = None
     regiao_geografica: RegiaoGeograficaEnum | None = None
+    is_brics: bool | None = None
     tipo_parceria: TipoParceriaEnum | None = None
     tema_id: str | None = None
     data_inicio: date | None = None
@@ -115,6 +131,7 @@ class EstatisticasAcordosResponse(BaseModel):
     por_tipo: dict[str, int]
     por_instituicao: dict[str, int]
     acordos_com_tema: int
+    total_brics: int = 0
 
 
 # ── 2. Cotutela e Dupla Titulação ───────────────────────────────────────────
@@ -298,6 +315,8 @@ class ConvenioCooperacaoLegacyCreate(BaseModel):
     inicio: str | None = Field(None, description="Data de início")
     fim: str | None = Field(None, description="Data de fim")
     descricao: str | None = Field(None, description="Objeto / Descrição resumida")
+    regiao_geografica: str | None = Field(None, description="Continente (derivado do país)")
+    is_brics: bool = Field(False, description="Derivado do país (classificação transversal)")
 
     model_config = ConfigDict(extra="allow")
 
@@ -338,6 +357,18 @@ class ConvenioCooperacaoLegacyCreate(BaseModel):
         if faltando:
             lista = ", ".join(f"'{r}'" for r in faltando)
             raise ValueError(f"Os seguintes campos obrigatórios devem ser preenchidos: {lista}.")
+
+        continente = derivar_continente_por_pais(self.pais)
+        if continente:
+            self.regiao_geografica = continente
+        elif isinstance(self.regiao_geografica, str):
+            reg = self.regiao_geografica.strip().upper()
+            self.regiao_geografica = (
+                "AMERICA_LATINA_CARIBE"
+                if reg == "AMERICA_SUL"
+                else (reg if reg in RegiaoGeograficaEnum.__members__ else None)
+            )
+        self.is_brics = is_pais_brics(self.pais)
 
         if isinstance(self.fim, str) and self.fim.strip():
             dt_inicio = _parse_data_convenio(self.inicio)
