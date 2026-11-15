@@ -3,24 +3,27 @@
 membros.py — Router para gestão de membros, solicitações ao Comitê Gestor e hashCpf.
 """
 
-from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, status, Query
+from typing import Any
+
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.membros import (
-    CadastrarMembroPayload,
     AlterarMembroPayload,
+    CadastrarMembroPayload,
     DesativarMembroPayload,
-    ReenviarConvitePayload,
-    SolicitarComiteGestorPayload,
     DescartarSolicitacaoPayload,
     HashCpfPayload,
     HashCpfResponse,
     MembroResponse,
+    MeusDadosPayload,
+    ReenviarConvitePayload,
+    SolicitarComiteGestorPayload,
 )
 from app.services import membros_service
+
 
 router = APIRouter(prefix="/api/membros", tags=["Membros e Vínculos"])
 
@@ -63,7 +66,9 @@ def desativar_membro(
     return MembroResponse(**resultado)
 
 
-@router.post("/reenviar-convite", response_model=MembroResponse, summary="Reenvia convite por e-mail")
+@router.post(
+    "/reenviar-convite", response_model=MembroResponse, summary="Reenvia convite por e-mail"
+)
 def reenviar_convite(
     payload: ReenviarConvitePayload,
     user: dict = Depends(obter_usuario_logado),
@@ -101,7 +106,11 @@ def solicitar_comite_gestor(
     return MembroResponse(**resultado)
 
 
-@router.delete("/descartar-solicitacao", response_model=MembroResponse, summary="Descarta solicitação do Comitê")
+@router.delete(
+    "/descartar-solicitacao",
+    response_model=MembroResponse,
+    summary="Descarta solicitação do Comitê",
+)
 def descartar_solicitacao(
     payload: DescartarSolicitacaoPayload,
     user: dict = Depends(obter_usuario_logado),
@@ -109,18 +118,20 @@ def descartar_solicitacao(
 ) -> MembroResponse:
     """Descarta uma solicitação de indicação ao Comitê Gestor."""
     rede = payload.rede.strip().lower()
-    resultado = membros_service.descartar_solicitacao_comite_gestor(db=db, rede=rede, solic_id=payload.id, user=user)
+    resultado = membros_service.descartar_solicitacao_comite_gestor(
+        db=db, rede=rede, solic_id=payload.id, user=user
+    )
     return MembroResponse(**resultado)
 
 
 @router.get("/{rede}/notificacoes", summary="Lista notificações do sino de um membro")
 def listar_notificacoes(
     rede: str,
-    uid: Optional[str] = Query(None),
+    uid: str | None = Query(None),
     limite: int = Query(20, le=100),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Lista notificações do membro autenticado na rede."""
     alvo_uid = uid or user.get("email") or user.get("sub") or ""
     return membros_service.listar_notificacoes(db=db, rede=rede, uid=alvo_uid, limite=limite)
@@ -130,11 +141,33 @@ def listar_notificacoes(
 def marcar_notificacao_lida(
     rede: str,
     notif_id: str,
-    uid: Optional[str] = Query(None),
+    uid: str | None = Query(None),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Marca uma notificação do sino como lida."""
     alvo_uid = uid or user.get("email") or user.get("sub") or ""
-    return membros_service.marcar_notificacao_lida(db=db, rede=rede, uid=alvo_uid, notif_id=notif_id)
+    return membros_service.marcar_notificacao_lida(
+        db=db, rede=rede, uid=alvo_uid, notif_id=notif_id
+    )
 
+
+@router.get("/{rede}/meus-dados", summary="Obtém os dados do próprio membro na rede")
+def obter_meus_dados(
+    rede: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Retorna a ficha do membro autenticado na rede."""
+    return membros_service.obter_meus_dados(db=db, rede=rede, user=user)
+
+
+@router.put("/{rede}/meus-dados", summary="Atualiza os dados do próprio membro na rede")
+def atualizar_meus_dados(
+    rede: str,
+    payload: MeusDadosPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Permite ao membro convidado completar nome, cargo na IES, PPG, Lattes e ORCID."""
+    return membros_service.atualizar_meus_dados(db=db, rede=rede, dados=payload, user=user)

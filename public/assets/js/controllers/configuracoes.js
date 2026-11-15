@@ -2742,7 +2742,22 @@
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
+    function integrarAbasNoCabecalho() {
+        const nav = document.getElementById('cf-tabs-nav');
+        if (!nav) return;
+        const navbarLeft = document.querySelector('.top-navbar .navbar-left');
+        if (!navbarLeft || nav.parentElement === navbarLeft) return;
+        if (!navbarLeft.querySelector('.cf-tabs-sep')) {
+            const sep = document.createElement('span');
+            sep.className = 'nav-sep cf-tabs-sep';
+            sep.setAttribute('aria-hidden', 'true');
+            navbarLeft.appendChild(sep);
+        }
+        navbarLeft.appendChild(nav);
+    }
+
     function atualizarBannerSinteticoEAbas() {
+        integrarAbasNoCabecalho();
         const kpiVig = document.getElementById('cf-kpi-vigencia');
         const kpiOrc = document.getElementById('cf-kpi-orcamento');
         const kpiIes = document.getElementById('cf-kpi-ies');
@@ -2819,7 +2834,7 @@
         const panes = [
             { el: pane0, display: 'grid' },
             { el: pane1, display: 'flex' },
-            { el: pane2, display: 'grid' }
+            { el: pane2, display: 'flex' }
         ];
 
         panes.forEach((p, idx) => {

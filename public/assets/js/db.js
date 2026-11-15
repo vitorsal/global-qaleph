@@ -26,8 +26,11 @@
   const PAPEL_LABEL = {
     comite_administrativo: 'Comitê Administrativo',
     comite_gestor: 'Comitê Gestor',
+    comite_gestor_prpg: 'Comitê Gestor PRPG',
+    comite_gestor_ri: 'Comitê Gestor RI',
     coord_tema: 'Coordenação de Tema',
     coord_projeto: 'Coordenação de Projeto',
+    representante_ppg: 'Representante de PPG',
     plataforma: 'Plataforma',
   };
 

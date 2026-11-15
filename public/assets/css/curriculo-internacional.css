@@ -6146,6 +6146,118 @@ html.darkmode .fc-contador-caracteres {
     color: var(--color-text-muted, #64748b);
 }
 
+/* ── Abas integradas ao cabeçalho em redes/estrutura (Design System tokens) ── */
+body.cf-page-estrutura .top-navbar .navbar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+body.cf-page-estrutura .top-navbar .cgt-topbar-acoes {
+    flex-shrink: 0;
+}
+
+body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    height: 100%;
+    margin: 0 0 0 6px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+    height: 100%;
+    padding: 0 12px;
+    border: none;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--color-text-mid);
+    font-family: var(--font-sans, var(--font-main));
+    font-size: 13px;
+    font-weight: var(--font-w-medium, 500);
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover {
+    color: var(--color-text);
+    background: var(--color-surface);
+}
+
+body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+    background: transparent;
+    font-weight: var(--font-w-semibold, 600);
+}
+
+/* Faixa de Vigência Global compacta no topo da área de conteúdo */
+body.cf-page-estrutura .cf-vigencia-wrap {
+    margin: 0 0 14px;
+}
+
+body.cf-page-estrutura .cf-vigencia-linha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--color-surface-card, var(--color-bg-card, var(--color-surface)));
+    border: 1px solid var(--color-border-light);
+    font-family: var(--font-sans, var(--font-main));
+    font-size: 13px;
+    color: var(--color-text-mid);
+}
+
+body.cf-page-estrutura .cf-vigencia-texto {
+    color: var(--color-text-mid);
+    font-size: 13px;
+}
+
+body.cf-page-estrutura .cf-vigencia-texto strong {
+    color: var(--color-text);
+    font-weight: var(--font-w-semibold, 600);
+}
+
+body.cf-page-estrutura .cf-vigencia-btn-editar {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-card, var(--color-bg));
+    color: var(--color-text);
+    font-family: var(--font-sans, var(--font-main));
+    font-size: 12px;
+    font-weight: var(--font-w-medium, 500);
+}
+
+body.cf-page-estrutura .cf-vigencia-btn-editar:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    background: var(--color-surface);
+}
+
 /* Abas de Configuração da Estrutura */
 .cf-tabs-card {
     padding: 0 !important;
@@ -6573,12 +6685,11 @@ html.darkmode #cf-tab-pane-0 .tb-tabela tbody tr:hover {
     background: rgba(255, 255, 255, 0.035);
 }
 
-/* ── Aba 3 (Governança e Comitês): Grid 2 Colunas (50% / 50%) ── */
+/* ── Aba 3 (Governança e Comitês): Linha 1 (Termo + Ata 50%/50%) e Linha 2 (Membros 100%) ── */
 #cf-tab-pane-2.cf-tab-pane.active {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 20px !important;
-    align-items: start !important;
     width: 100% !important;
     box-sizing: border-box !important;
 }
@@ -6591,9 +6702,10 @@ html.darkmode #cf-tab-pane-0 .tb-tabela tbody tr:hover {
 
 #cf-pane-inst-termos-reunioes,
 .cf-col-termos-reunioes {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 18px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 20px !important;
+    align-items: stretch !important;
     width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
@@ -6736,27 +6848,260 @@ html.darkmode #cf-tab-pane-0 .tb-tabela tbody tr:hover {
     text-align: right !important;
 }
 
-/* Distribuição equilibrada de colunas em Membros da Rede */
+/* Distribuição equilibrada de colunas em Membros da Rede (5 colunas) */
+#cf-membros .mb-tabela th {
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    font-size: 12px !important;
+}
+
 #cf-membros .mb-tabela th:first-child,
 #cf-membros .mb-tabela td:first-child {
     width: auto;
-    min-width: 180px;
+    min-width: 230px;
 }
 
 #cf-membros .mb-tabela th:nth-child(2),
 #cf-membros .mb-tabela td:nth-child(2) {
-    width: 210px !important;
+    width: 195px !important;
 }
 
 #cf-membros .mb-tabela th:nth-child(3),
 #cf-membros .mb-tabela td:nth-child(3) {
-    width: 110px !important;
+    width: auto;
+    min-width: 170px;
+}
+
+#cf-membros .mb-tabela th:nth-child(4),
+#cf-membros .mb-tabela td:nth-child(4) {
+    width: 175px !important;
+    white-space: nowrap !important;
+    text-align: left !important;
 }
 
 #cf-membros .mb-tabela th:last-child,
 #cf-membros .mb-tabela td:last-child {
-    width: 44px !important;
+    width: 48px !important;
     text-align: right !important;
+}
+
+/* Barra de Filtros de Membros da Rede */
+.mb-filtros {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(195px, 1.15fr) minmax(160px, 0.9fr) minmax(180px, 1.2fr);
+    gap: 10px;
+    margin: 10px 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-light);
+    align-items: end;
+}
+
+.mb-filtro-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.mb-filtro-item label {
+    font-size: 12px;
+    font-weight: var(--font-w-semibold, 600);
+    color: var(--color-text-mid);
+}
+
+.mb-filtro-item select,
+.mb-filtro-item input[type="search"] {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+    box-sizing: border-box;
+}
+
+/* Cabeçalho de Agrupamento por IES */
+#cf-membros .mb-tabela tr.mb-ies-grupo-row td {
+    background: var(--color-background-secondary, #f1f5f9) !important;
+    padding: 8px 12px !important;
+    border-top: 1px solid var(--color-border-light, #e2e8f0) !important;
+    border-bottom: 1px solid var(--color-border-light, #e2e8f0) !important;
+}
+
+#cf-membros .mb-tabela tbody tr.mb-ies-grupo-row:first-child td {
+    border-top: none !important;
+}
+
+.mb-ies-grupo-cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mb-ies-grupo-esq {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mb-ies-sigla {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+}
+
+.mb-ies-nome {
+    font-size: 12px;
+    color: var(--color-text-secondary, #64748b);
+}
+
+.mb-ies-qtd {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text-secondary, #64748b);
+}
+
+/* Pessoa, Lattes e Badges */
+.mb-pessoa-topo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.mb-badge-pendente {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: var(--font-w-semibold, 600);
+    background: var(--cgt-alerta-bg, var(--color-surface));
+    color: var(--cgt-alerta-fg, var(--color-warning));
+    border: 1px solid var(--cgt-alerta-borda, var(--color-border));
+}
+
+.mb-pessoa-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mb-lattes-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #0369a1;
+    text-decoration: none;
+}
+
+.mb-lattes-link:hover {
+    text-decoration: underline;
+}
+
+.mb-funcao-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.mb-funcao-badge--prpg {
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.mb-funcao-badge--ri {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.mb-funcao-badge--adm {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.mb-funcao-badge--tema {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.mb-funcao-badge--ppg {
+    background: #fce7f3;
+    color: #9d174d;
+}
+
+.mb-funcao-badge--cg {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.mb-vinculo-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mb-vinculo-principal {
+    font-size: 12.5px;
+    color: var(--color-text, #0f172a);
+    font-weight: 500;
+}
+
+.mb-vinculo-sec {
+    font-size: 11.5px;
+    color: var(--color-text-secondary, #64748b);
+}
+
+.mb-vigencia-wrap {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 3px;
+}
+
+.mb-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: var(--font-w-semibold, 600);
+}
+
+.mb-status-pill--ativo {
+    background: var(--color-primary-light);
+    color: var(--color-positive, var(--color-primary));
+}
+
+.mb-status-pill--anterior {
+    background: var(--color-surface);
+    color: var(--color-text-mid);
+}
+
+.mb-vigencia-datas {
+    font-size: 11px;
+    color: var(--color-text-mid);
+}
+
+#cf-membros .mb-tabela tr.mb-inativo {
+    opacity: 0.68;
 }
 
 a.cf-dropdown-item {
@@ -6764,8 +7109,19 @@ a.cf-dropdown-item {
 }
 
 @media (max-width: 960px) {
-    #cf-tab-pane-2.cf-tab-pane.active {
+    #cf-pane-inst-termos-reunioes,
+    .cf-col-termos-reunioes {
         grid-template-columns: 1fr !important;
+    }
+
+    .mb-filtros {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .mb-filtros {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -6789,6 +7145,32 @@ html.darkmode #cf-tab-pane-2 .tb-tabela td {
 
 html.darkmode #cf-tab-pane-2 .tb-tabela tbody tr:hover {
     background: rgba(255, 255, 255, 0.035);
+}
+
+html.darkmode .mb-filtros {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: var(--color-border, #334155);
+}
+
+html.darkmode .mb-filtro-item select,
+html.darkmode .mb-filtro-item input[type="search"] {
+    background: var(--color-surface, #1e293b);
+    border-color: var(--color-border, #334155);
+    color: #e2e8f0;
+}
+
+html.darkmode #cf-membros .mb-tabela tr.mb-ies-grupo-row td {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: var(--color-border, #334155) !important;
+}
+
+html.darkmode .mb-ies-sigla,
+html.darkmode .mb-vinculo-principal {
+    color: #f1f5f9;
+}
+
+html.darkmode .mb-lattes-link {
+    color: #38bdf8;
 }
 
 /* ── Modais Limpos e Centralizados de Cadastro (Overlay sobreposto) ── */
@@ -6961,6 +7343,13 @@ dialog#cf-modal-vigencia .fc-data-wrap {
     display: grid !important;
     grid-template-columns: 1fr 1fr;
     gap: 14px;
+}
+
+.mb-modal-body [hidden],
+.cf-modal-body [hidden],
+.mb-modal-body .mb-linha[hidden],
+.cf-modal-body .mb-linha[hidden] {
+    display: none !important;
 }
 
 .mb-modal-body .mb-doc,
@@ -7371,12 +7760,12 @@ main.cf-main,
     gap: 4px;
 }
 
-/* Aba 3: Governança e Comitês com 2 colunas proporcionais (50% / 50%) */
+/* Aba 3: Governança e Comitês — Linha 1 (Termo + Ata 50%/50%) e Linha 2 (Membros 100%) */
 #cf-tab-pane-2.cf-tab-pane.active {
     width: 100% !important;
     box-sizing: border-box !important;
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 24px !important;
 }
 

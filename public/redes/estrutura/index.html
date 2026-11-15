@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=1794530110">
     <link rel="stylesheet" href="/assets/css/telas.css?v=1794530384">
     <link rel="stylesheet" href="/assets/css/convenios.css?v=1794530110">
-    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=1794530370">
+    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=1794530374">
     <script src="/assets/js/rotas.js"></script>
     <script defer src="/assets/js/nav.js"></script>
     <script defer src="/assets/js/gate.js"></script>
@@ -30,30 +30,27 @@
     <script defer src="/assets/js/listas.js"></script>
     <script defer src="/assets/js/form-cadastro.js"></script>
     <script defer src="/assets/js/callables.js"></script>
-    <script defer src="/assets/js/membros-ui.js?v=3"></script>
+    <script defer src="/assets/js/membros-ui.js?v=6"></script>
     <script defer src="/assets/js/suporte.js"></script>
 </head>
-<body>
+<body class="cf-page-estrutura">
 
 <main id="conteudo" class="tl-main cf-main cg-main-amplo max-w-[1600px] mx-auto w-[96%] px-8 xl:px-16">
 
     <div id="cf-rede"></div>
 
     <section class="tl-secao ioc-tabs-card cf-tabs-card" id="cf-tabs-secao" aria-label="Módulos de Configuração em Abas">
-        <header class="ioc-tabs-header cf-tabs-header">
-            <div class="ioc-tabs-info"></div>
-            <nav class="ioc-tabs-nav" id="cf-tabs-nav" role="tablist" aria-label="Abas de configuração da estrutura">
-                <button type="button" class="ioc-tab-btn active" data-cf-tab="0" role="tab" aria-selected="true" id="cf-tab-btn-0">
-                    Aba 1: Instituições & Temas
-                </button>
-                <button type="button" class="ioc-tab-btn" data-cf-tab="1" role="tab" aria-selected="false" id="cf-tab-btn-1">
-                    Aba 2: Rateio Orçamentário
-                </button>
-                <button type="button" class="ioc-tab-btn" data-cf-tab="2" role="tab" aria-selected="false" id="cf-tab-btn-2">
-                    Aba 3: Governança e Comitês
-                </button>
-            </nav>
-        </header>
+        <nav class="ioc-tabs-nav cf-topbar-tabs" id="cf-tabs-nav" role="tablist" aria-label="Abas de configuração da estrutura">
+            <button type="button" class="ioc-tab-btn active" data-cf-tab="0" role="tab" aria-selected="true" id="cf-tab-btn-0">
+                Instituições e temas
+            </button>
+            <button type="button" class="ioc-tab-btn" data-cf-tab="1" role="tab" aria-selected="false" id="cf-tab-btn-1">
+                Rateio orçamentário
+            </button>
+            <button type="button" class="ioc-tab-btn" data-cf-tab="2" role="tab" aria-selected="false" id="cf-tab-btn-2">
+                Governança e comitês
+            </button>
+        </nav>
 
         <div class="ioc-tabs-content-wrap">
 
@@ -72,6 +69,6 @@
     <section class="tl-secao" id="cf-nominal" style="display:none;"></section>
 </main>
 
-<script defer src="/assets/js/controllers/configuracoes.js?v=19"></script>
+<script defer src="/assets/js/controllers/configuracoes.js?v=21"></script>
 </body>
 </html>

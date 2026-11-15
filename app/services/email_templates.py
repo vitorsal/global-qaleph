@@ -11,10 +11,11 @@ import json
 import re
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 from urllib.parse import urlencode
 
 from app.core.config import settings
+
 
 # ═══════════════════════════════════════════════════════════════
 # Tokens visuais (estilo.ts)
@@ -60,8 +61,7 @@ _ROTULO = (
 )
 
 _PROSA_BLOCO = (
-    f"margin:0;font-family:{FONTE_SERIFA};font-size:15.5px;"
-    f"line-height:1.7;color:{COR['tinta']};"
+    f"margin:0;font-family:{FONTE_SERIFA};font-size:15.5px;line-height:1.7;color:{COR['tinta']};"
 )
 
 
@@ -94,11 +94,11 @@ def tabela(linhas: list[tuple[str, Any]]) -> str:
         fim = f"border-bottom:1px solid {COR['linha']};" if i == len(validas) - 1 else ""
         cel = f"padding:12px 0;border-top:1px solid {COR['linha']};{fim}vertical-align:top;"
         corpo += (
-            f'<tr>'
+            f"<tr>"
             f'<td style="{cel}width:34%;padding-right:16px;{_ROTULO}color:{COR["tintaSuave"]};">{esc(rotulo)}</td>'
             f'<td style="{cel}font-family:{FONTE_SERIFA};font-size:16px;line-height:1.5;'
             f'color:{COR["tinta"]};white-space:pre-wrap;">{esc(valor)}</td>'
-            f'</tr>'
+            f"</tr>"
         )
     return (
         f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"'
@@ -133,8 +133,8 @@ def destaque(titulo: str, conteudo_html: str, tom: str = "aviso") -> str:
         f' style="width:100%;border-collapse:collapse;margin:{ESPACO["secao"]} 0;">'
         f'<tr><td style="padding:24px 26px;background:{c["fundo"]};border-left:3px solid {c["borda"]};">'
         f'<div style="{_ROTULO}color:{c["texto"]};margin-bottom:14px;">{esc(titulo)}</div>'
-        f'{conteudo_html}'
-        f'</td></tr></table>'
+        f"{conteudo_html}"
+        f"</td></tr></table>"
     )
 
 
@@ -146,10 +146,12 @@ def grade(cabecalho: list[str], linhas: list[list[Any]]) -> str:
         for c in cabecalho
     )
     tr = "".join(
-        "<tr>" + "".join(
+        "<tr>"
+        + "".join(
             f'<td style="padding:6px 8px;border:1px solid #e0e0e0;vertical-align:top;">{esc(cel)}</td>'
             for cel in linha
-        ) + "</tr>"
+        )
+        + "</tr>"
         for linha in linhas
     )
     return f'<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 16px;"><tr>{th}</tr>{tr}</table>'
@@ -166,7 +168,8 @@ def com_rede(nome: Any) -> str:
 # Endereços
 # ═══════════════════════════════════════════════════════════════
 
-def url_modulo(rede: str, modulo: str = "painel", query: Optional[dict[str, Any]] = None) -> str:
+
+def url_modulo(rede: str, modulo: str = "painel", query: dict[str, Any] | None = None) -> str:
     slug = re.sub(r"[^a-z0-9-]", "", str(rede or "").lower())
     partes = [
         re.sub(r"[^a-z0-9-]", "", p)
@@ -186,12 +189,13 @@ def url_modulo(rede: str, modulo: str = "painel", query: Optional[dict[str, Any]
 # Formatação de valores de banco
 # ═══════════════════════════════════════════════════════════════
 
+
 def fmt_valor(v: Any) -> str:
     try:
         n = float(v)
     except (TypeError, ValueError):
         return ""
-    if not (n == n):  # NaN check
+    if n != n:  # NaN check
         return ""
     return f"R$ {n:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
@@ -199,7 +203,7 @@ def fmt_valor(v: Any) -> str:
 def fmt_data(v: Any) -> str:
     if not v:
         return ""
-    if isinstance(v, (date, datetime)):
+    if isinstance(v, date | datetime):
         return v.strftime("%d/%m/%Y")
     s = str(v).strip()
     m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", s)
@@ -213,32 +217,32 @@ def fmt_data(v: Any) -> str:
 _CONTATO = "global@qaleph.com"
 
 
-def build_html(titulo: str, corpo: str, link_url: Optional[str] = None) -> str:
+def build_html(titulo: str, corpo: str, link_url: str | None = None) -> str:
     link = link_url or settings.SITE_URL
     return f"""
-<div style="margin:0;padding:32px 14px;background:{COR['fundo']};">
+<div style="margin:0;padding:32px 14px;background:{COR["fundo"]};">
   <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
-         style="max-width:640px;margin:0 auto;border-collapse:collapse;background:{COR['papel']};border:1px solid {COR['linha']};">
+         style="max-width:640px;margin:0 auto;border-collapse:collapse;background:{COR["papel"]};border:1px solid {COR["linha"]};">
     <tr>
-      <td style="padding:28px {ESPACO['margem']} 24px;background:{COR['marca']};">
+      <td style="padding:28px {ESPACO["margem"]} 24px;background:{COR["marca"]};">
         <div style="font-family:{FONTE_SANS};font-size:14px;font-weight:600;line-height:1;letter-spacing:1.7px;text-transform:uppercase;color:#ffffff;">Global.Qaleph</div>
-        <div style="width:44px;height:2px;background:{COR['selo']};font-size:0;line-height:0;margin-top:15px;">&nbsp;</div>
+        <div style="width:44px;height:2px;background:{COR["selo"]};font-size:0;line-height:0;margin-top:15px;">&nbsp;</div>
       </td>
     </tr>
     <tr>
-      <td style="padding:{ESPACO['margem']} {ESPACO['margem']} 8px;">
-        <h1 style="margin:0 0 {ESPACO['bloco']};font-family:{FONTE_SERIFA};font-size:27px;font-weight:400;line-height:1.25;color:{COR['marca']};">{titulo}</h1>
+      <td style="padding:{ESPACO["margem"]} {ESPACO["margem"]} 8px;">
+        <h1 style="margin:0 0 {ESPACO["bloco"]};font-family:{FONTE_SERIFA};font-size:27px;font-weight:400;line-height:1.25;color:{COR["marca"]};">{titulo}</h1>
         {corpo}
       </td>
     </tr>
     <tr>
-      <td style="padding:22px {ESPACO['margem']} 28px;border-top:1px solid {COR['linha']};background:{COR['painel']};">
+      <td style="padding:22px {ESPACO["margem"]} 28px;border-top:1px solid {COR["linha"]};background:{COR["painel"]};">
         <div style="font-family:{FONTE_SANS};font-size:13px;line-height:1.6;">
-          <a href="{link}" style="color:{COR['destaque']};font-weight:600;text-decoration:none;">Acessar o sistema</a>
+          <a href="{link}" style="color:{COR["destaque"]};font-weight:600;text-decoration:none;">Acessar o sistema</a>
         </div>
-        <div style="margin-top:8px;font-family:{FONTE_SANS};font-size:12px;line-height:1.65;color:{COR['tintaSuave']};">
+        <div style="margin-top:8px;font-family:{FONTE_SANS};font-size:12px;line-height:1.65;color:{COR["tintaSuave"]};">
           Mensagem automática do sistema Global.Qaleph. Dúvidas:
-          <a href="mailto:{_CONTATO}" style="color:{COR['destaque']};text-decoration:none;">{_CONTATO}</a>
+          <a href="mailto:{_CONTATO}" style="color:{COR["destaque"]};text-decoration:none;">{_CONTATO}</a>
         </div>
       </td>
     </tr>
@@ -267,8 +271,7 @@ PRIMEIRO_PASSO = {
         "e as peças devidas à CAPES."
     ),
     "coord_tema": (
-        "Você acompanha o seu tema: as ações, as metas, os convênios e as "
-        "bolsas vinculadas a ele."
+        "Você acompanha o seu tema: as ações, as metas, os convênios e as bolsas vinculadas a ele."
     ),
     "coord_projeto": (
         "Você acompanha o seu projeto: a equipe, as bolsas, as missões e a "
@@ -276,7 +279,9 @@ PRIMEIRO_PASSO = {
     ),
 }
 
-_PASSOS_PATH = Path(__file__).resolve().parent.parent.parent / "functions" / "src" / "lib" / "passos.json"
+_PASSOS_PATH = (
+    Path(__file__).resolve().parent.parent.parent / "functions" / "src" / "lib" / "passos.json"
+)
 _passos_cache: dict | None = None
 
 
@@ -293,7 +298,11 @@ def _carregar_passos() -> dict:
 
 def _passos_do_papel(papel: str, coordenadora: bool) -> list[str]:
     passos = _carregar_passos()
-    chave = "comite_administrativo_coordenadora" if papel == "comite_administrativo" and coordenadora else papel
+    chave = (
+        "comite_administrativo_coordenadora"
+        if papel == "comite_administrativo" and coordenadora
+        else papel
+    )
     bloco = passos.get(chave, {})
     return bloco.get("passos", []) if isinstance(bloco, dict) else []
 
@@ -304,12 +313,12 @@ def _lista_numerada(itens: list[str]) -> str:
         n = str(i + 1).zfill(2)
         fim = "0" if i == len(itens) - 1 else "20px"
         linhas += (
-            f'<tr>'
+            f"<tr>"
             f'<td style="width:44px;padding:0 0 {fim};vertical-align:top;font-family:{FONTE_SERIFA};'
             f'font-size:15px;line-height:1.7;color:{COR["selo"]};">{n}</td>'
             f'<td style="padding:0 0 {fim};vertical-align:top;font-family:{FONTE_SERIFA};'
             f'font-size:15.5px;line-height:1.7;color:{COR["tinta"]};">{esc(item)}</td>'
-            f'</tr>'
+            f"</tr>"
         )
     return (
         f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"'
@@ -324,7 +333,7 @@ def _botao(url: str, texto: str) -> str:
         f'<tr><td style="background:{COR["marca"]};">'
         f'<a href="{esc(url)}" style="display:inline-block;padding:15px 28px;font-family:{FONTE_SANS};'
         f'font-size:14px;font-weight:600;line-height:1;letter-spacing:0.3px;color:#ffffff;text-decoration:none;">'
-        f'{esc(texto)}</a></td></tr></table>'
+        f"{esc(texto)}</a></td></tr></table>"
     )
 
 
@@ -372,13 +381,15 @@ def build_convite(
         + tabela(linhas)
         + paragrafo(PRIMEIRO_PASSO.get(papel, ""))
         + destaque(
-            "Como entrar",
+            "Como entrar e completar seus dados",
             f'<p style="{_PROSA_BLOCO}">Escolha <strong>Entrar com Google</strong> ou '
             "<strong>receber um link por e-mail</strong>. Use este mesmo endereço "
             f"({esc(email)}) — é por ele que o seu vínculo foi registrado.</p>"
-            + _botao(url, "Entrar no sistema")
-            + f'<p style="{_PROSA_BLOCO}margin:16px 0 0;">É o mesmo endereço para todo '
-            "mundo: o sistema reconhece a sua rede pelo seu cadastro e leva você "
+            f'<p style="{_PROSA_BLOCO}">Após entrar, acesse <strong>Meus dados</strong> '
+            "para completar seu nome completo, cargo na IES, PPG vinculado, Currículo Lattes e ORCID.</p>"
+            + _botao(f"{url.rstrip('/')}/{esc(rede)}/meus-dados", "Completar meus dados")
+            + f'<p style="{_PROSA_BLOCO}margin:16px 0 0;">Você também pode acessar '
+            "pela página inicial: o sistema reconhece a sua rede pelo seu cadastro e leva você "
             "direto para ela.</p>",
             "info",
         )
@@ -413,6 +424,7 @@ def get_jinja_env():
         return _jinja_env
     try:
         from jinja2 import Environment, FileSystemLoader, select_autoescape
+
         _jinja_env = Environment(
             loader=FileSystemLoader(str(TEMPLATES_DIR)),
             autoescape=select_autoescape(["html", "xml"]),
@@ -420,6 +432,7 @@ def get_jinja_env():
         return _jinja_env
     except Exception as e:
         import logging
+
         logging.getLogger(__name__).warning(f"[email_templates] Falha ao instanciar Jinja2: {e}")
         return None
 
@@ -445,7 +458,7 @@ def renderizar_alerta_prazo_capes(
     data_limite: Any,
     completude_pct: float,
     itens_pendentes: list[str],
-    link_acesso: Optional[str] = None,
+    link_acesso: str | None = None,
 ) -> tuple[str, str]:
     """
     Renderiza o template alerta_prazo_capes.html (que herda o layout base.html)
@@ -469,4 +482,3 @@ def renderizar_alerta_prazo_capes(
 
     html = renderizar_template("alerta_prazo_capes.html", context)
     return assunto, html
-

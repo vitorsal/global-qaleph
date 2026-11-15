@@ -49,7 +49,8 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
             status_code=400, detail="Coordenação de Projeto exige o preenchimento do projeto."
         )
 
-    nome = (dados.nome or "").strip() or email
+    nome_informado = (dados.nome or "").strip()
+    nome = nome_informado or email
     doc_id = email
 
     existente = db.execute(
@@ -110,14 +111,22 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     if exige_doc and not tem_doc:
         documento_prazo = (datetime.now(UTC) + timedelta(days=3)).strftime("%Y-%m-%d")
 
+    data_inicio = (dados.data_inicio or "").strip() or datetime.now(UTC).strftime("%Y-%m-%d")
+
     membro_dados = {
         "email": email,
-        "nome": nome,
+        "nome": nome_informado,
         "papel": dados.papel,
+        "funcao_rede": (dados.funcao_rede or "").strip() or None,
         "cpf": dados.cpf,
+        "cargo": (dados.cargo or "").strip() or None,
+        "lattes": (dados.lattes or "").strip() or None,
+        "orcid": (dados.orcid or "").strip() or None,
         "ies_origem": dados.ies_origem,
         "tema_id": dados.tema_id,
         "projeto_id": dados.projeto_id,
+        "ppg": (dados.ppg or "").strip() or None,
+        "data_inicio": data_inicio,
         "documento": doc_val,
         "documento_prazo": documento_prazo,
         "ativo": True,
@@ -208,7 +217,21 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict
     historico = membro_dados.get("historico", [])
 
     mudancas = {}
-    campos_alteraveis = ["nome", "papel", "cpf", "ies_origem", "tema_id", "projeto_id", "documento"]
+    campos_alteraveis = [
+        "nome",
+        "papel",
+        "funcao_rede",
+        "cpf",
+        "cargo",
+        "lattes",
+        "orcid",
+        "ies_origem",
+        "tema_id",
+        "projeto_id",
+        "ppg",
+        "data_inicio",
+        "documento",
+    ]
     payload_dict = dados.model_dump(exclude_unset=True)
     if "documento_id" in payload_dict and payload_dict["documento_id"] is not None:
         payload_dict["documento"] = (
@@ -265,9 +288,8 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
     exigir_pode_gerir_rede(db, user, rede)
 
     doc_id = dados.uid or (dados.email or "").strip().lower()
-    motivo = dados.motivo_saida.strip()
-    if not motivo:
-        raise HTTPException(status_code=400, detail="Motivo da desativação é obrigatório.")
+    motivo = (dados.motivo_saida or "").strip() or "Encerramento de mandato"
+    data_fim = (dados.data_fim or "").strip() or datetime.now(UTC).strftime("%Y-%m-%d")
 
     membro = db.execute(
         text(
@@ -281,7 +303,7 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
     membro_dados = membro[0]
     dados_anteriores = json.loads(json.dumps(membro_dados))
     membro_dados["ativo"] = False
-    membro_dados["data_fim"] = datetime.now(UTC).strftime("%Y-%m-%d")
+    membro_dados["data_fim"] = data_fim
     membro_dados["motivo_saida"] = motivo
     membro_dados["desativado_por"] = user.get("email")
 
@@ -515,3 +537,96 @@ def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> 
     )
     db.commit()
     return {"ok": True, "id": notif_id, "dados": dados}
+
+
+def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
+    """Retorna os dados do vínculo do próprio usuário autenticado na rede."""
+    rede_limpa = rede.strip().lower()
+    email = (user.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=401, detail="Usuário sem e-mail autenticado.")
+
+    row = db.execute(
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
+        {"r": rede_limpa, "id": email},
+    ).fetchone()
+    if not row or not isinstance(row[0], dict):
+        raise HTTPException(status_code=404, detail="Vínculo de membro não encontrado nesta rede.")
+
+    rede_row = db.execute(
+        text("SELECT nome FROM redes WHERE id = :r"), {"r": rede_limpa}
+    ).fetchone()
+    rede_nome = rede_row[0] if rede_row and rede_row[0] else rede_limpa
+
+    membro = dict(row[0])
+    membro["rede"] = rede_limpa
+    membro["rede_nome"] = rede_nome
+    return membro
+
+
+def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict[str, Any]:
+    """Permite ao próprio membro completar/atualizar nome, cargo, PPG, Lattes e ORCID."""
+    rede_limpa = rede.strip().lower()
+    email = (user.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=401, detail="Usuário sem e-mail autenticado.")
+
+    row = db.execute(
+        text(
+            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
+        {"r": rede_limpa, "id": email},
+    ).fetchone()
+    if not row or not isinstance(row[0], dict):
+        raise HTTPException(status_code=404, detail="Vínculo de membro não encontrado nesta rede.")
+
+    membro_dados = dict(row[0])
+    dados_anteriores = json.loads(json.dumps(membro_dados))
+
+    nome = dados.nome.strip()
+    cargo = dados.cargo.strip()
+    ppg = (dados.ppg or "").strip() or None
+    lattes = (dados.lattes or "").strip() or None
+    orcid = (dados.orcid or "").strip() or None
+
+    membro_dados["nome"] = nome
+    membro_dados["cargo"] = cargo
+    if ppg is not None:
+        membro_dados["ppg"] = ppg
+    if lattes is not None:
+        membro_dados["lattes"] = lattes
+    if orcid is not None:
+        membro_dados["orcid"] = orcid
+    membro_dados["perfil_completo"] = True
+    membro_dados["atualizado_em"] = datetime.now(UTC).isoformat()
+
+    historico = membro_dados.get("historico", [])
+    historico.append(
+        {
+            "acao": "meus_dados",
+            "por": email,
+            "em": datetime.now(UTC).isoformat(),
+        }
+    )
+    membro_dados["historico"] = historico
+
+    db.execute(
+        text(
+            "UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
+        ),
+        {"r": rede_limpa, "id": email, "dados": json.dumps(membro_dados)},
+    )
+    db.execute(
+        text("UPDATE usuarios SET nome = :nome, atualizado_em = NOW() WHERE LOWER(email) = :email"),
+        {"nome": nome, "email": email},
+    )
+    db.commit()
+
+    try:
+        dispatch(db, rede_limpa, "membros", email, dados_anteriores, membro_dados)
+    except Exception as e:
+        logger.error("[membros] Falha ao despachar evento de meus_dados: %s", e)
+
+    return {"ok": True, "mensagem": "Dados atualizados com sucesso.", "dados": membro_dados}

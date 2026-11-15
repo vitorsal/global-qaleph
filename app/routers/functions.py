@@ -117,7 +117,7 @@ def executar_function(
 
     if nome == "reenviarConvite":
         rede = payload.get("rede")
-        email = payload.get("email")
+        email = (payload.get("email") or payload.get("uid") or "").strip().lower()
         if not rede or not email:
             raise HTTPException(400, "rede e email são obrigatórios.")
         resultado = membros_service.reenviar_convite(
