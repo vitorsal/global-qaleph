@@ -84,7 +84,6 @@
                 id: item.id || dados.id,
                 ies: dados.ies || '',
                 ano: Number(dados.ano) || 2026,
-                pei_publicado: String(dados.pei_publicado || '').toLowerCase(),
                 unidade_ri: String(dados.unidade_ri || '').toLowerCase(),
                 centro_linguistico: String(dados.centro_linguistico || '').toLowerCase(),
                 recursos: Array.isArray(dados.recursos) ? dados.recursos : [],
@@ -415,11 +414,8 @@
                 || doIes.slice().sort((x, y) => y.ano - x.ano)[0]
                 || null;
 
-            let peiBadge = NI, riBadge = NI, lingBadge = NI, totalRecursos = 0;
+            let riBadge = NI, lingBadge = NI, totalRecursos = 0;
             if (regAno) {
-                if (regAno.pei_publicado === 'sim') peiBadge = '<span class="tb-badge tb-neutro">Sim</span>';
-                else if (regAno.pei_publicado) peiBadge = '<span class="tb-badge tb-aviso">Em processo</span>';
-
                 if (regAno.unidade_ri === 'sim') riBadge = '<span class="tb-badge tb-neutro">Oficial</span>';
                 else if (regAno.unidade_ri === 'em_inclusao') riBadge = '<span class="tb-badge tb-aviso">Em inclusão</span>';
                 else if (regAno.unidade_ri) riBadge = '<span class="tb-badge tb-neutro">Não possui</span>';
@@ -431,7 +427,7 @@
                 totalRecursos = regAno.recursos.length;
             }
 
-            return { sigla, regAno, peiBadge, riBadge, lingBadge, totalRecursos };
+            return { sigla, regAno, riBadge, lingBadge, totalRecursos };
         });
 
         if (badge) {
@@ -443,12 +439,12 @@
             return;
         }
 
-        const comPei = rows.filter(r => r.regAno && r.regAno.pei_publicado === 'sim').length;
         const comRI = rows.filter(r => r.regAno && r.regAno.unidade_ri === 'sim').length;
+        const comLing = rows.filter(r => r.regAno && r.regAno.centro_linguistico === 'sim').length;
         const rodape = rows.every(r => !r.regAno)
             ? 'Nenhuma IES informou infraestrutura institucional ainda.'
-            : comPei + ' de ' + rows.length + ' IES com PEI no PDI · '
-              + comRI + ' de ' + rows.length + ' com unidade de RI oficial.';
+            : comRI + ' de ' + rows.length + ' IES com unidade de RI oficial · '
+              + comLing + ' de ' + rows.length + ' com centro linguístico próprio.';
 
         host.innerHTML = ''
             + '<div class="gov-infra-table-wrap">'
@@ -456,7 +452,6 @@
                 + '<thead>'
                   + '<tr>'
                     + '<th>IES</th>'
-                    + '<th style="text-align:center;">PEI no PDI</th>'
                     + '<th style="text-align:center;">Unidade RI</th>'
                     + '<th style="text-align:center;">Centro Idiomas</th>'
                     + '<th style="text-align:right;">Recursos Ativos</th>'
@@ -466,7 +461,6 @@
                   + rows.map(r =>
                       '<tr>'
                         + '<td><strong>' + esc(r.sigla) + '</strong></td>'
-                        + '<td style="text-align:center;">' + r.peiBadge + '</td>'
                         + '<td style="text-align:center;">' + r.riBadge + '</td>'
                         + '<td style="text-align:center;">' + r.lingBadge + '</td>'
                         + '<td style="text-align:right; font-size:12px; font-weight:500; color:#475569;">'

@@ -3,22 +3,28 @@
 orcamento.py — Modelo de Linhas Orçamentárias, fontes de recurso, rubricas e repasses.
 """
 
+import uuid
+
 from sqlalchemy import (
+    CheckConstraint,
     Column,
-    String,
+    DateTime,
+    ForeignKey,
     Integer,
     Numeric,
-    ForeignKey,
-    CheckConstraint,
+    String,
+    Text,
+    text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 
-from app.models.base import Base
+from app.models.base import Base, agora_utc
 
 
 class Orcamento(Base):
     """Linhas orçamentárias anuais por rubrica, fonte, tema e IES."""
-    __tablename__ = 'orcamento'
+
+    __tablename__ = "orcamento"
     __table_args__ = (
         CheckConstraint(
             "(CASE WHEN instituicao_id IS NOT NULL THEN 1 ELSE 0 END + "
@@ -29,7 +35,7 @@ class Orcamento(Base):
     )
 
     id = Column(String, primary_key=True)
-    rede_id = Column(String, ForeignKey('painel_config.rede_id'), nullable=False)
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     escopo = Column(String)
     nome = Column(String)
     coordenador = Column(String, nullable=True)
@@ -46,7 +52,7 @@ class Orcamento(Base):
     nivel = Column(String)
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
-    projeto_id = Column(String, ForeignKey('projeto.id', ondelete='SET NULL'), nullable=True)
+    projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     rubrica = Column(String)
     solicitado = Column(Numeric)
     valor_empenhado = Column(Numeric)
@@ -54,5 +60,53 @@ class Orcamento(Base):
     ies = Column(String, nullable=True)
 
 
-__all__ = ["Orcamento"]
+class Contrapartida(Base):
+    """Contrapartidas institucionais ofertadas e comprovadas pelas IES da Rede."""
 
+    __tablename__ = "contrapartidas"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String(64), ForeignKey("painel_config.rede_id"), nullable=False)
+    ies = Column(String(64), nullable=False)
+    tipo = Column(String(64), nullable=False)
+    descricao = Column(Text, nullable=False)
+    valor_estimado = Column(Numeric(12, 2), nullable=False, default=0)
+    exercicio = Column(Integer, nullable=False)
+    responsavel = Column(String(255), nullable=True)
+    status = Column(String(32), nullable=False, default="ofertada")
+    comprovacao = Column(Text, nullable=True)
+    arquivo_url = Column(String(500), nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+class Fap(Base):
+    """Aportes financeiros das Fundações de Amparo à Pesquisa (FAPs) às IES."""
+
+    __tablename__ = "faps"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String(64), ForeignKey("painel_config.rede_id"), nullable=False)
+    fap = Column(String(128), nullable=False)
+    ies_beneficiaria = Column(String(64), nullable=False)
+    itens_fomentados = Column(ARRAY(String), nullable=True)
+    valor_estimado = Column(Numeric(12, 2), nullable=False, default=0)
+    valor_repassado = Column(Numeric(12, 2), default=0)
+    valor_executado = Column(Numeric(12, 2), default=0)
+    exercicio = Column(Integer, nullable=False)
+    status = Column(String(32), nullable=False, default="vigente")
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+__all__ = ["Orcamento", "Contrapartida", "Fap"]

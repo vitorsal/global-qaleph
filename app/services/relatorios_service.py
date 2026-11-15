@@ -651,7 +651,13 @@ def obter_ou_inicializar_relatorio(
     return relatorio
 
 
-def obter_status_relatorios(db: Session, rede_id: str) -> StatusRelatoriosResponse:
+def obter_status_relatorios(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> StatusRelatoriosResponse:
     """
     Retorna a lista das 5 peças de prestação de contas, prazos e percentual
     de completude para alimentar a barra de progresso da UI.
@@ -661,6 +667,12 @@ def obter_status_relatorios(db: Session, rede_id: str) -> StatusRelatoriosRespon
 
     for tipo in TipoRelatorioPrestacaoEnum:
         rel = obter_ou_inicializar_relatorio(db, rede_id, tipo.value)
+        if (
+            ano is not None
+            and rel.ano_referencia is not None
+            and int(rel.ano_referencia) != int(ano)
+        ):
+            continue
         preenchidos, total, pct, pendentes = calcular_completude_relatorio(tipo.value, rel.conteudo)
 
         if (

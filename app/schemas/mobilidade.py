@@ -184,7 +184,7 @@ def normalizar_modalidade_bolsa(v: str) -> str:
         return MODALIDADE_PROF_VISITANTE_IN
     if "jovem" in s and "talento" in s:
         return MODALIDADE_JOVEM_TALENTO
-    if "pos" in s and "doc" in s:
+    if ("pos" in s and "doc" in s) or "pos_doutorado" in s or "pos-doutorado" in s:
         return MODALIDADE_POS_DOC_IN
     return v.strip().upper().replace(" ", "_")
 
@@ -202,48 +202,45 @@ def validar_regras_duracao_bolsa(
     """
     # 1. DOUTORADO_SANDUÍCHE
     if modalidade_norm == MODALIDADE_DOUTORADO_SANDUICHE:
-        if duracao_meses is not None:
-            if duracao_meses < 4.0 or duracao_meses > 9.0:
-                raise ValueError(
-                    f"A duração para DOUTORADO_SANDUÍCHE deve ser entre 4 e 9 meses. Informado: {duracao_meses} meses."
-                )
+        if duracao_meses is not None and (duracao_meses < 4.0 or duracao_meses > 9.0):
+            raise ValueError(
+                f"A duração para DOUTORADO_SANDUÍCHE deve ser entre 4 e 9 meses. Informado: {duracao_meses} meses."
+            )
 
     # 2. PROFESSOR_VISITANTE_OUT (Sênior / Júnior)
     elif modalidade_norm == MODALIDADE_PROF_VISITANTE_OUT:
-        if duracao_meses is not None:
-            if duracao_meses < 2.0 or duracao_meses > 10.0:
-                raise ValueError(
-                    f"A duração para PROFESSOR_VISITANTE_OUT (Sênior/Júnior) deve ser entre 2 e 10 meses. Informado: {duracao_meses} meses."
-                )
+        if duracao_meses is not None and (duracao_meses < 2.0 or duracao_meses > 10.0):
+            raise ValueError(
+                f"A duração para PROFESSOR_VISITANTE_OUT (Sênior/Júnior) deve ser entre 2 e 10 meses. Informado: {duracao_meses} meses."
+            )
 
     # 3. CAPACITACAO_CURTA
     elif modalidade_norm == MODALIDADE_CAPACITACAO_CURTA:
-        if duracao_meses is not None:
-            if duracao_meses < 0.5 or duracao_meses > 3.0:
-                raise ValueError(
-                    f"A duração para CAPACITACAO_CURTA deve ser entre 15 dias (0.5 mês) e 3 meses. Informado: {duracao_meses} meses."
-                )
-        if duracao_dias is not None:
-            if duracao_dias < 15 or duracao_dias > 90:
-                raise ValueError(
-                    f"A duração em dias para CAPACITACAO_CURTA deve ser entre 15 e 90 dias. Informado: {duracao_dias} dias."
-                )
+        if duracao_meses is not None and (duracao_meses < 0.5 or duracao_meses > 3.0):
+            raise ValueError(
+                f"A duração para CAPACITACAO_CURTA deve ser entre 15 dias (0.5 mês) e 3 meses. Informado: {duracao_meses} meses."
+            )
+        if duracao_dias is not None and (duracao_dias < 15 or duracao_dias > 90):
+            raise ValueError(
+                f"A duração em dias para CAPACITACAO_CURTA deve ser entre 15 e 90 dias. Informado: {duracao_dias} dias."
+            )
 
     # 4. PROFESSOR_VISITANTE_IN
     elif modalidade_norm == MODALIDADE_PROF_VISITANTE_IN:
-        if duracao_meses is not None:
-            if duracao_meses > 12.0 or duracao_meses <= 0:
-                raise ValueError(
-                    f"A duração para PROFESSOR_VISITANTE_IN deve ser de até 12 meses. Informado: {duracao_meses} meses."
-                )
+        if duracao_meses is not None and (duracao_meses > 12.0 or duracao_meses <= 0):
+            raise ValueError(
+                f"A duração para PROFESSOR_VISITANTE_IN deve ser de até 12 meses. Informado: {duracao_meses} meses."
+            )
 
     # 5. JOVEM_TALENTO / POS_DOC_IN
-    elif modalidade_norm in (MODALIDADE_JOVEM_TALENTO, MODALIDADE_POS_DOC_IN):
-        if duracao_meses is not None:
-            if duracao_meses < 6.0:
-                raise ValueError(
-                    f"A duração para {modalidade_norm} exige no mínimo 6 meses. Informado: {duracao_meses} meses."
-                )
+    elif (
+        modalidade_norm in (MODALIDADE_JOVEM_TALENTO, MODALIDADE_POS_DOC_IN)
+        and duracao_meses is not None
+        and duracao_meses < 6.0
+    ):
+        raise ValueError(
+            f"A duração para {modalidade_norm} exige no mínimo 6 meses. Informado: {duracao_meses} meses."
+        )
 
 
 class BolsaMobilidadeBase(BaseModel):

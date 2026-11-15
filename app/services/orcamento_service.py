@@ -19,12 +19,15 @@ from fastapi import HTTPException
 from sqlalchemy import text as sa_text
 from sqlalchemy.orm import Session
 
-from app.models import Orcamento
+from app.models import Contrapartida, Fap, Orcamento
 from app.schemas.orcamento import (
+    ContrapartidaCreate,
+    FapCreate,
     OrcamentoCreate,
     OrcamentoResumo,
     OrcamentoUpdate,
 )
+from app.services.filtros_service import aplicar_filtros_cruzados
 from app.services.redes_service import exigir_pode_gerir_rede
 
 
@@ -310,20 +313,25 @@ def listar_orcamentos(
     escopo: str | None = None,
     ies: str | None = None,
     tema: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
 ) -> list[Orcamento]:
     """Lista linhas orçamentárias aplicando filtros opcionais."""
     query = db.query(Orcamento).filter(Orcamento.rede_id == rede_id)
 
-    if exercicio:
-        query = query.filter(Orcamento.exercicio == exercicio)
     if rubrica:
         query = query.filter(Orcamento.rubrica == rubrica)
     if escopo:
         query = query.filter(Orcamento.escopo == escopo)
-    if ies:
-        query = query.filter(Orcamento.ies == ies)
-    if tema:
-        query = query.filter(Orcamento.tema == tema)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        Orcamento,
+        ies=ies,
+        tema_id=tema_id or tema,
+        ano=ano if ano is not None else exercicio,
+    )
 
     return query.order_by(Orcamento.exercicio.desc(), Orcamento.rubrica.asc()).all()
 
@@ -642,9 +650,14 @@ def obter_resumo_financeiro(
     db: Session,
     rede_id: str,
     exercicio: int | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
 ) -> OrcamentoResumo:
     """Calcula a soma de orçamentos, execução, saldos e detalhamento por rubrica."""
-    orcamentos = listar_orcamentos(db, rede_id, exercicio=exercicio)
+    orcamentos = listar_orcamentos(
+        db, rede_id, exercicio=exercicio, ies=ies, tema_id=tema_id, ano=ano
+    )
 
     total_solicitado = 0.0
     total_aprovado = 0.0
@@ -1406,3 +1419,111 @@ def excluir_orcamento_envelope(db: Session, rede_id: str, envelope_id: str) -> N
     db.commit()
     if result.rowcount == 0:
         raise HTTPException(status_code=404, detail="Envelope não encontrado")
+
+
+# ── Contrapartidas Institucionais e Aportes das FAPs ────────────────────────
+
+
+def listar_contrapartidas(
+    db: Session,
+    rede_id: str,
+    exercicio: int | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[Contrapartida]:
+    query = db.query(Contrapartida).filter(Contrapartida.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        Contrapartida,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano if ano is not None else exercicio,
+    )
+    return query.order_by(Contrapartida.exercicio.desc(), Contrapartida.ies.asc()).all()
+
+
+def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -> Contrapartida:
+    reg = Contrapartida(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        ies=dados.ies,
+        tipo=dados.tipo,
+        descricao=dados.descricao,
+        valor_estimado=dados.valor_estimado or 0,
+        exercicio=dados.exercicio,
+        responsavel=dados.responsavel,
+        status=dados.status or "ofertada",
+        comprovacao=dados.comprovacao,
+        arquivo_url=dados.arquivo_url,
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
+    )
+    db.add(reg)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def deletar_contrapartida(db: Session, rede_id: str, contrapartida_id: uuid.UUID) -> None:
+    reg = (
+        db.query(Contrapartida)
+        .filter(Contrapartida.id == contrapartida_id, Contrapartida.rede_id == rede_id)
+        .first()
+    )
+    if not reg:
+        raise HTTPException(status_code=404, detail="Contrapartida não encontrada.")
+    db.delete(reg)
+    db.commit()
+
+
+def listar_faps(
+    db: Session,
+    rede_id: str,
+    exercicio: int | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[Fap]:
+    query = db.query(Fap).filter(Fap.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        Fap,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano if ano is not None else exercicio,
+    )
+    return query.order_by(Fap.exercicio.desc(), Fap.fap.asc()).all()
+
+
+def criar_fap(db: Session, rede_id: str, dados: FapCreate) -> Fap:
+    reg = Fap(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        fap=dados.fap,
+        ies_beneficiaria=dados.ies_beneficiaria,
+        itens_fomentados=dados.itens_fomentados or [],
+        valor_estimado=dados.valor_estimado or 0,
+        valor_repassado=dados.valor_repassado or 0,
+        valor_executado=dados.valor_executado or 0,
+        exercicio=dados.exercicio,
+        status=dados.status or "vigente",
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
+    )
+    db.add(reg)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def deletar_fap(db: Session, rede_id: str, fap_id: uuid.UUID) -> None:
+    reg = db.query(Fap).filter(Fap.id == fap_id, Fap.rede_id == rede_id).first()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Aporte de FAP não encontrado.")
+    db.delete(reg)
+    db.commit()

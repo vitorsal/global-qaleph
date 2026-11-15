@@ -832,9 +832,13 @@
       "": [
         {
           "nome": "ppg_id",
-          "label": "Código do PPG",
+          "label": "Programa de Pós-Graduação (PPG)",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
           "frente": true,
-          "dica": "Código ou identificador do PPG participante"
+          "placeholder": "Selecione o PPG…",
+          "dica": "PPG cadastrado na Estrutura da Rede (tabela tema_ppg)"
         },
         {
           "nome": "tipo_titulacao",
@@ -879,6 +883,105 @@
           "tipo": "area",
           "largo": true,
           "dica": "Detalhes adicionais sobre o programa conjunto"
+        }
+      ]
+    }
+  },
+  "bancas_internacionais": {
+    "titulo": "Banca com Participação Internacional",
+    "variantes": {
+      "": [
+        {
+          "nome": "ppg_id",
+          "label": "Programa de Pós-Graduação (PPG)",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 8,
+          "placeholder": "Selecione o PPG…",
+          "dica": "PPG cadastrado na Estrutura da Rede (tabela tema_ppg)"
+        },
+        {
+          "nome": "nivel",
+          "label": "Nível",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "Mestrado", "label": "Mestrado" },
+            { "valor": "Doutorado", "label": "Doutorado" }
+          ],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "titulo_trabalho",
+          "label": "Título do Trabalho",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "largo": true,
+          "colSpan": 12,
+          "placeholder": "Título completo da dissertação ou tese"
+        },
+        {
+          "nome": "discente_nome",
+          "label": "Nome do Discente",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Nome completo do(a) discente"
+        },
+        {
+          "nome": "membro_estrangeiro_nome",
+          "label": "Membro Estrangeiro da Banca",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Nome do(a) avaliador(a) estrangeiro(a)"
+        },
+        {
+          "nome": "ies_estrangeira",
+          "label": "IES Estrangeira",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Instituição de vínculo do membro estrangeiro"
+        },
+        {
+          "nome": "pais_estrangeiro",
+          "label": "País da IES Estrangeira",
+          "tipo": "select",
+          "lista": "paises",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o país…"
+        },
+        {
+          "nome": "data_defesa",
+          "label": "Data da Defesa",
+          "tipo": "data",
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 6
+        },
+        {
+          "nome": "formato",
+          "label": "Formato",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "Presencial", "label": "Presencial" },
+            { "valor": "Remota / Videoconferência", "label": "Remota / Videoconferência" },
+            { "valor": "Híbrida", "label": "Híbrida" }
+          ],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 6
         }
       ]
     }
@@ -1085,176 +1188,107 @@
     }
   },
   "convenios": {
-    "titulo": "convênio",
+    "titulo": "Acordo / Parceria Internacional",
     "variantes": {
       "": [
         {
-          "nome": "titulo",
-          "label": "Titulo",
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
           "frente": true,
-          "dica": "título do convênio"
+          "colSpan": 6,
+          "placeholder": "Selecione a IES…",
+          "dica": "Sigla da IES participante da Rede vinculada à parceria"
         },
         {
-          "nome": "instituicao",
-          "label": "Instituicao",
+          "nome": "nome_parceiro",
+          "label": "Instituição Parceira",
+          "tipo": "texto",
+          "obrigatorio": true,
           "frente": true,
-          "dica": "instituição parceira"
+          "colSpan": 6,
+          "placeholder": "Ex.: Universidad de Buenos Aires",
+          "dica": "Nome da instituição estrangeira ou parceira"
         },
         {
           "nome": "pais",
           "label": "País",
+          "tipo": "select",
+          "lista": "paises",
+          "opcoes": [],
           "obrigatorio": true,
           "frente": true,
           "colSpan": 6,
-          "dica": "país"
+          "placeholder": "Selecione o país…",
+          "dica": "País da instituição parceira (região geográfica e BRICS são derivados automaticamente)"
         },
         {
-          "nome": "regiao",
-          "label": "Regiao",
+          "nome": "finalidade",
+          "label": "Finalidade / Natureza do Acordo",
           "tipo": "select",
           "opcoes": [
-            "africa",
-            "america_norte",
-            "america_latina_caribe",
-            "asia",
-            "europa",
-            "oceania"
+            { "valor": "COTUTELA_DUPLA_TITULACAO", "label": "Cotutela / Dupla Titulação" },
+            { "valor": "MOBILIDADE", "label": "Mobilidade" },
+            { "valor": "PESQUISA_CONJUNTA", "label": "Pesquisa Conjunta" },
+            { "valor": "REDES_CONSORCIOS", "label": "Redes e Consórcios" },
+            { "valor": "OUTRO", "label": "Outro" }
           ],
-          "frente": true
-        },
-        {
-          "nome": "brics",
-          "label": "Brics",
-          "tipo": "booleano",
+          "obrigatorio": true,
           "frente": true,
-          "dica": "conta também na linha BRICS da tabela"
+          "colSpan": 6,
+          "placeholder": "Selecione a finalidade…",
+          "dica": "Taxonomia detalhada da finalidade/natureza do acordo de cooperação"
         },
         {
-          "nome": "tipo",
-          "label": "Tipo",
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
           "tipo": "select",
-          "opcoes": [
-            "cotutela",
-            "mobilidade_docente",
-            "mobilidade_discente",
-            "acordo_cooperacao",
-            "convenio_estagio",
-            "projeto_conjunto",
-            "outro"
-          ],
+          "opcoes": [],
+          "obrigatorio": false,
           "frente": true,
-          "dica": "'cotutela' | 'mobilidade_docente' | 'mobilidade_discente' | 'acordo_cooperacao' | 'convenio_estagio' | 'projeto_conju…"
+          "colSpan": 4,
+          "placeholder": "Selecione o tema estratégico (opcional)…"
+        },
+        {
+          "nome": "data_inicio",
+          "label": "Data de início",
+          "tipo": "data",
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4,
+          "dica": "Data de início ou assinatura"
+        },
+        {
+          "nome": "data_fim",
+          "label": "Data de fim",
+          "tipo": "data",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "dica": "Data de término da vigência"
         },
         {
           "nome": "status",
           "label": "Status",
           "tipo": "select",
           "opcoes": [
-            "em_negociacao",
-            "ativo",
-            "encerrado",
-            "suspenso"
+            { "valor": "ativo", "label": "Ativo" },
+            { "valor": "em_negociacao", "label": "Em negociação" },
+            { "valor": "encerrado", "label": "Encerrado" }
           ],
-          "frente": true
-        },
-        {
-          "nome": "inicio",
-          "label": "Data de início",
-          "tipo": "data",
-          "obrigatorio": true,
           "frente": true,
-          "colSpan": 6
+          "colSpan": 4
         },
         {
-          "nome": "beneficiarios",
-          "label": "Beneficiarios",
-          "tipo": "numero",
-          "dica": "somado por região"
-        },
-        {
-          "nome": "beneficiados_cotutela",
-          "label": "Beneficiados cotutela",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "só quando tipo='cotutela'"
-        },
-        {
-          "nome": "presenca_permanente",
-          "label": "Presenca permanente",
-          "tipo": "booleano",
-          "frente": true,
-          "dica": "há presença permanente na instituição parceira"
-        },
-        {
-          "nome": "presenca_permanente_qtd",
-          "label": "Presenca permanente qtd",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "quantas pessoas, quando presenca_permanente"
-        },
-        {
-          "nome": "origem",
-          "label": "Origem",
-          "tipo": "select",
-          "opcoes": [
-            "manual",
-            "pedido"
-          ],
-          "frente": true
-        },
-        {
-          "nome": "ordem",
-          "label": "Ordem",
-          "tipo": "numero",
-          "obrigatorio": true,
-          "frente": true,
-          "dica": "obrigatório — sem ele o documento some da lista"
-        },
-        {
-          "nome": "beneficiados_dupla_titulacao",
-          "label": "Beneficiados dupla titulacao",
-          "tipo": "numero",
-          "dica": "Numero de beneficiados por acordo de dupla titulacao, e correspondente inclusao de 'dupla_titulacao' no enum de 'tipo'."
-        },
-        {
-          "nome": "fim",
-          "label": "Data de fim",
-          "tipo": "data",
-          "frente": true,
-          "colSpan": 6,
-          "dica": "Data de termino da vigencia ('AAAA-MM-DD')."
-        },
-        {
-          "nome": "ies",
-          "label": "Ies",
-          "frente": true,
-          "dica": "Sigla da IES brasileira detentora da parceria."
-        },
-        {
-          "nome": "justificativa",
-          "label": "Justificativa",
+          "nome": "descricao",
+          "label": "Objeto / Descrição resumida",
           "tipo": "area",
           "largo": true,
-          "dica": "Justificativa da inclusao da instituicao como parceira estrategica da Rede naquele tema."
-        },
-        {
-          "nome": "ppg",
-          "label": "Ppg",
+          "colSpan": 12,
           "frente": true,
-          "dica": "PPG da IES da rede que detem o acordo."
-        },
-        {
-          "nome": "ppgs",
-          "label": "Ppgs",
-          "tipo": "lista",
-          "frente": true,
-          "dica": "PPGs vinculados ao acordo."
-        },
-        {
-          "nome": "tema",
-          "label": "Tema",
-          "frente": true,
-          "dica": "Tema estrategico ao qual o parceiro esta vinculado (casa com temas.nome)."
+          "placeholder": "Objeto resumido da parceria ou acordo de cooperação"
         }
       ]
     }
@@ -1553,9 +1587,31 @@
       ],
       "disciplina": [
         {
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "secao": "Identificação da Disciplina",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "span": 2,
+          "colSpan": 4,
+          "placeholder": "Selecione a IES…"
+        },
+        {
+          "nome": "ppg_id",
+          "label": "Programa de Pós-Graduação (PPG)",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "span": 4,
+          "colSpan": 8,
+          "placeholder": "Selecione o PPG…"
+        },
+        {
           "nome": "nome",
           "label": "Nome da disciplina",
-          "secao": "Identificação da Disciplina",
           "obrigatorio": true,
           "frente": true,
           "span": 6,
@@ -1564,297 +1620,158 @@
           "placeholder": "Nome completo da disciplina"
         },
         {
-          "nome": "ppg",
-          "label": "Programa de Pós-Graduação (PPG)",
-          "obrigatorio": true,
-          "frente": true,
-          "span": 4,
-          "colSpan": 8,
-          "placeholder": "Ex.: PPG em Engenharia Elétrica"
-        },
-        {
-          "nome": "ies",
-          "label": "IES",
-          "frente": true,
-          "span": 2,
-          "colSpan": 4,
-          "placeholder": "Ex.: UFG"
-        },
-        {
-          "nome": "docente_responsavel",
-          "label": "Docente responsável",
-          "secao": "Docência e Modalidade",
-          "frente": true,
-          "colSpan": 5,
-          "placeholder": "Nome do professor"
-        },
-        {
-          "nome": "vinculo_docente",
-          "label": "Vínculo do docente",
-          "tipo": "select",
-          "placeholder": "Selecione o vínculo...",
-          "opcoes": [
-            "Docente Permanente da IES",
-            "Docente Colaborador da IES",
-            "Professor Visitante Estrangeiro"
-          ],
-          "obrigatorio": true,
-          "frente": true,
-          "colSpan": 4
-        },
-        {
-          "nome": "modalidade",
-          "label": "Modalidade",
-          "tipo": "select",
-          "placeholder": "Selecione a modalidade...",
-          "opcoes": [
-            { "valor": "presencial", "label": "Presencial" },
-            { "valor": "hibrida", "label": "Híbrida" },
-            { "valor": "remota", "label": "Remota / EAD" }
-          ],
-          "frente": true,
-          "colSpan": 3
-        },
-        {
           "nome": "idioma",
           "label": "Idioma",
           "secao": "Oferta e Matrícula",
           "tipo": "select",
+          "obrigatorio": true,
           "opcoes": [
-            { "valor": "ingles", "label": "Inglês" },
-            { "valor": "espanhol", "label": "Espanhol" },
-            { "valor": "frances", "label": "Francês" },
-            { "valor": "alemao", "label": "Alemão" },
-            { "valor": "italiano", "label": "Italiano" },
-            { "valor": "portugues", "label": "Português (PLE)" },
-            { "valor": "libras", "label": "Libras" },
-            { "valor": "outro", "label": "Outro idioma" }
+            { "valor": "Inglês", "label": "Inglês" },
+            { "valor": "Espanhol", "label": "Espanhol" },
+            { "valor": "Francês", "label": "Francês" },
+            { "valor": "Alemão", "label": "Alemão" },
+            { "valor": "Italiano", "label": "Italiano" },
+            { "valor": "Português (PLE)", "label": "Português (PLE)" },
+            { "valor": "Libras", "label": "Libras" },
+            { "valor": "Outro", "label": "Outro idioma" }
           ],
           "frente": true,
           "span": 3,
           "colSpan": 3
         },
         {
-          "nome": "periodo",
-          "label": "Período letivo",
-          "frente": true,
-          "span": 3,
-          "colSpan": 3,
-          "placeholder": "Ex.: 2026/1",
-          "dica": "Ano e semestre (ex.: 2026/1)"
-        },
-        {
-          "nome": "carga_horaria",
-          "label": "Carga horária (horas)",
+          "nome": "ano_letivo",
+          "label": "Ano letivo",
           "tipo": "numero",
+          "min": 2000,
+          "max": 2100,
+          "obrigatorio": true,
           "frente": true,
           "span": 3,
           "colSpan": 3,
-          "placeholder": "Ex.: 60"
+          "placeholder": "Ex.: 2026"
         },
         {
-          "nome": "discentes_matriculados",
+          "nome": "semestre",
+          "label": "Semestre",
+          "tipo": "select",
+          "numerico": true,
+          "obrigatorio": true,
+          "opcoes": [
+            { "valor": "1", "label": "1º Semestre" },
+            { "valor": "2", "label": "2º Semestre" }
+          ],
+          "frente": true,
+          "span": 3,
+          "colSpan": 3
+        },
+        {
+          "nome": "matriculados",
           "label": "Discentes matriculados",
           "tipo": "numero",
+          "min": 0,
+          "obrigatorio": true,
           "frente": true,
           "span": 3,
           "colSpan": 3,
           "placeholder": "Ex.: 15"
-        },
-        {
-          "nome": "ementa_resumo",
-          "label": "Resumo da ementa",
-          "secao": "Ementa e Conteúdo Programático",
-          "tipo": "area",
-          "largo": true,
-          "span": 6,
-          "colSpan": 12,
-          "frente": true,
-          "placeholder": "Síntese dos tópicos abordados na disciplina"
         }
       ],
       "curso": [
         {
-          "nome": "nome",
-          "label": "Nome do curso",
-          "secao": "Identificação do Curso",
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "secao": "Identificação da Iniciativa / Curso",
+          "tipo": "select",
+          "opcoes": [],
           "obrigatorio": true,
           "frente": true,
-          "span": 6,
-          "colSpan": 12,
-          "largo": true,
-          "placeholder": "Nome completo do curso"
+          "colSpan": 4,
+          "placeholder": "Selecione a IES…"
+        },
+        {
+          "nome": "nome",
+          "label": "Nome da iniciativa / curso",
+          "obrigatorio": true,
+          "frente": true,
+          "span": 4,
+          "colSpan": 8,
+          "placeholder": "Nome completo da iniciativa ou curso"
         },
         {
           "nome": "tipo",
           "label": "Tipo",
           "tipo": "select",
           "obrigatorio": true,
-          "dica": "Tipologias da CAPES:\nIdioma Estrangeiro/IsF: Capacitação em línguas estrangeiras.\nPLE: Português para Estrangeiros (acolhimento).\nPreparatório: Suporte para PDSE / Cotutela.\nIntercultural/COIL: Aprendizagem colaborativa internacional.",
           "opcoes": [
-            { "valor": "idioma_estrangeiro", "label": "Idioma Estrangeiro / IsF" },
-            { "valor": "portugues_estrangeiros", "label": "Português para Estrangeiros (PLE)" },
-            { "valor": "preparatorio", "label": "Preparatório (PDSE / Cotutela)" },
-            { "valor": "intercultural", "label": "Interculturalidade & COIL" }
-          ],
-          "frente": true,
-          "colSpan": 4
-        },
-        {
-          "nome": "idioma",
-          "label": "Idioma",
-          "tipo": "select",
-          "opcoes": [
-            { "valor": "ingles", "label": "Inglês" },
-            { "valor": "espanhol", "label": "Espanhol" },
-            { "valor": "frances", "label": "Francês" },
-            { "valor": "alemao", "label": "Alemão" },
-            { "valor": "italiano", "label": "Italiano" },
-            { "valor": "portugues", "label": "Português (PLE)" },
-            { "valor": "libras", "label": "Libras" },
-            { "valor": "outro", "label": "Outro idioma" }
-          ],
-          "frente": true,
-          "colSpan": 4
-        },
-        {
-          "nome": "modalidade",
-          "label": "Modalidade",
-          "tipo": "select",
-          "placeholder": "Selecione a modalidade...",
-          "opcoes": [
-            { "valor": "presencial", "label": "Presencial" },
-            { "valor": "remoto", "label": "Remoto" },
-            { "valor": "hibrido", "label": "Híbrido" }
-          ],
-          "obrigatorio": true,
-          "frente": true,
-          "colSpan": 4
-        },
-        {
-          "nome": "ies",
-          "label": "IES",
-          "tipo": "select",
-          "opcoes": [],
-          "frente": true,
-          "colSpan": 4,
-          "placeholder": "Selecione a IES..."
-        },
-        {
-          "nome": "parceiro",
-          "label": "Instituição parceira",
-          "frente": true,
-          "span": 4,
-          "colSpan": 8,
-          "placeholder": "Nome da parceira estrangeira (se houver)"
-        },
-        {
-          "nome": "publico_alvo",
-          "label": "Público-alvo",
-          "secao": "Oferta e Participação",
-          "tipo": "checklist",
-          "itens": [
-            "Discentes de Graduação",
-            "Discentes de Pós-Graduação",
-            "Docentes",
-            "Técnicos-Administrativos",
-            "Comunidade Externa"
+            { "valor": "diversificacao_curricular", "label": "Diversificação Curricular" },
+            { "valor": "capacitacao_linguistica", "label": "Capacitação Linguística / Idiomas" }
           ],
           "frente": true,
           "colSpan": 6
         },
         {
-          "nome": "periodo",
-          "label": "Período letivo",
+          "nome": "data_inicio",
+          "label": "Data de início",
+          "tipo": "data",
           "obrigatorio": true,
           "frente": true,
-          "span": 3,
           "colSpan": 6,
-          "placeholder": "Ex.: 2026/1",
-          "dica": "Ano e semestre (ex.: 2026/1)"
+          "dica": "Data de início da iniciativa ou curso"
         },
         {
-          "nome": "status",
-          "label": "Status",
-          "tipo": "select",
-          "obrigatorio": true,
-          "placeholder": "Selecione o status...",
-          "opcoes": [
-            { "valor": "em_andamento", "label": "Em andamento" },
-            { "valor": "concluido", "label": "Concluído" },
-            { "valor": "planejado", "label": "Planejado" }
-          ],
-          "frente": true,
-          "span": 2,
-          "colSpan": 4
-        },
-        {
-          "nome": "vagas",
-          "label": "Vagas",
+          "nome": "docentes",
+          "label": "Docentes participantes",
+          "secao": "Público Alcançado",
           "tipo": "numero",
+          "min": 0,
           "frente": true,
-          "span": 2,
-          "colSpan": 4
+          "colSpan": 4,
+          "placeholder": "0"
         },
         {
-          "nome": "inscritos",
-          "label": "Inscritos",
+          "nome": "discentes",
+          "label": "Discentes participantes",
           "tipo": "numero",
+          "min": 0,
           "frente": true,
-          "span": 2,
-          "colSpan": 4
+          "colSpan": 4,
+          "placeholder": "0"
         },
         {
-          "nome": "carga_horaria",
-          "label": "Carga horária (horas)",
-          "secao": "Características e Certificação",
+          "nome": "tecnicos",
+          "label": "Técnicos participantes",
           "tipo": "numero",
+          "min": 0,
           "frente": true,
-          "span": 2,
-          "colSpan": 4
-        },
-        {
-          "nome": "certificacao",
-          "label": "Emite certificado",
-          "tipo": "booleano",
-          "frente": true,
-          "span": 2,
-          "colSpan": 4
-        },
-        {
-          "nome": "compartilhado_rede",
-          "label": "Compartilhado na rede",
-          "tipo": "booleano",
-          "frente": true,
-          "span": 2,
-          "colSpan": 4
-        },
-        {
-          "nome": "descricao",
-          "label": "Descrição",
-          "secao": "Ementa e Conteúdo",
-          "tipo": "area",
-          "largo": true,
-          "span": 6,
-          "colSpan": 12,
-          "frente": true,
-          "placeholder": "Descrição livre dos objetivos e conteúdos do curso"
+          "colSpan": 4,
+          "placeholder": "0"
         }
       ],
       "evento": [
         {
-          "nome": "titulo",
-          "label": "Título do evento / atividade",
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
           "secao": "Identificação do Evento",
+          "tipo": "select",
+          "opcoes": [],
           "obrigatorio": true,
           "frente": true,
-          "span": 6,
-          "colSpan": 12,
-          "largo": true,
+          "span": 2,
+          "colSpan": 4,
+          "placeholder": "Selecione a IES…"
+        },
+        {
+          "nome": "titulo",
+          "label": "Título do evento / atividade",
+          "obrigatorio": true,
+          "frente": true,
+          "span": 4,
+          "colSpan": 8,
           "placeholder": "Nome ou título do evento"
         },
         {
-          "nome": "tipo",
+          "nome": "tipo_evento",
           "label": "Tipo de Evento",
           "tipo": "select",
           "opcoes": [
@@ -1863,144 +1780,176 @@
             { "valor": "conferencia", "label": "Conferência" },
             { "valor": "reuniao_rede", "label": "Reunião da Rede" },
             { "valor": "aula_magna", "label": "Aula Magna" },
-            { "valor": "coloquio", "label": "Colóquio" },
-            { "valor": "workshop", "label": "Workshop" },
-            { "valor": "simposio", "label": "Simpósio" },
-            { "valor": "oficina", "label": "Oficina / COIL" },
-            { "valor": "outro", "label": "Outro" }
+            { "valor": "coloquio", "label": "Colóquio" }
           ],
-          "obrigatorio": true,
-          "frente": true,
-          "span": 2,
-          "colSpan": 4
-        },
-        {
-          "nome": "modalidade",
-          "label": "Formato / Modalidade",
-          "tipo": "select",
-          "opcoes": [
-            { "valor": "presencial", "label": "Presencial no Campus" },
-            { "valor": "virtual", "label": "Virtual / COIL" },
-            { "valor": "hibrido", "label": "Híbrido" }
-          ],
-          "frente": true,
-          "span": 2,
-          "colSpan": 4
-        },
-        {
-          "nome": "ies",
-          "label": "IES da Rede",
-          "obrigatorio": true,
-          "frente": true,
-          "span": 2,
-          "colSpan": 4,
-          "placeholder": "Ex.: UFG"
-        },
-        {
-          "nome": "data_inicio",
-          "label": "Data de início",
-          "secao": "Período e Formato",
-          "tipo": "data",
           "obrigatorio": true,
           "frente": true,
           "span": 3,
           "colSpan": 6
         },
         {
-          "nome": "data_fim",
-          "label": "Data de término",
+          "nome": "data_realizacao",
+          "label": "Data de realização",
           "tipo": "data",
-          "frente": true,
-          "span": 3,
-          "colSpan": 6
-        },
-        {
-          "nome": "idiomas",
-          "label": "Idiomas",
-          "tipo": "lista",
-          "frente": true,
-          "span": 3,
-          "colSpan": 6,
-          "placeholder": "Ex.: Português, Inglês"
-        },
-        {
-          "nome": "transmissao_online",
-          "label": "Transmissão online",
-          "tipo": "booleano",
+          "obrigatorio": true,
           "frente": true,
           "span": 3,
           "colSpan": 6
         },
         {
           "nome": "publico_estimado",
-          "label": "Público Total",
-          "secao": "Público e Parceiros",
+          "label": "Público Total Estimado",
+          "secao": "Público e Descrição",
           "tipo": "numero",
+          "min": 0,
           "frente": true,
           "span": 3,
-          "colSpan": 6
+          "colSpan": 6,
+          "placeholder": "0"
         },
         {
           "nome": "publico_internacional",
           "label": "Público Internacional",
           "tipo": "numero",
-          "frente": true,
-          "span": 3,
-          "colSpan": 6
-        },
-        {
-          "nome": "paises_representados",
-          "label": "Países representados",
-          "tipo": "lista",
+          "min": 0,
           "frente": true,
           "span": 3,
           "colSpan": 6,
-          "placeholder": "Ex.: França, Alemanha, Portugal"
-        },
-        {
-          "nome": "parceiros",
-          "label": "Instituições parceiras",
-          "tipo": "lista",
-          "frente": true,
-          "span": 3,
-          "colSpan": 6,
-          "placeholder": "Ex.: AUGM, UFG"
-        },
-        {
-          "nome": "local",
-          "label": "Local / Campus",
-          "secao": "Informações Complementares",
-          "frente": true,
-          "span": 3,
-          "colSpan": 6,
-          "placeholder": "Ex.: Campus Samambaia"
-        },
-        {
-          "nome": "tema_vinculado",
-          "label": "Tema estratégico",
-          "tipo": "select",
-          "opcoes": [],
-          "frente": true,
-          "colSpan": 6,
-          "placeholder": "Selecione o tema estratégico..."
+          "placeholder": "0"
         },
         {
           "nome": "descricao",
-          "label": "Descrição / Informações adicionais",
+          "label": "Descrição das atividades no campus",
           "tipo": "area",
           "largo": true,
+          "obrigatorio": true,
           "span": 6,
           "colSpan": 12,
           "frente": true,
-          "placeholder": "Informações adicionais do evento"
+          "placeholder": "Descreva as atividades acadêmicas internacionais realizadas no campus (mínimo 5 caracteres)"
+        }
+      ]
+    }
+  },
+  "presencas_internacionais": {
+    "titulo": "Estrangeiro Presente na IES",
+    "variantes": {
+      "": [
+        {
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Selecione a IES…",
+          "dica": "Sigla da IES onde a pessoa estrangeira está atuando"
         },
         {
-          "nome": "seminario_anual_rede",
-          "label": "Seminário anual da Rede",
+          "nome": "ppg_id",
+          "label": "Programa de Pós-Graduação (PPG)",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Selecione o PPG (opcional)…",
+          "dica": "PPG da Rede vinculado à atuação do estrangeiro (tabela tema_ppg)"
+        },
+        {
+          "nome": "identificador",
+          "label": "Identificador na IES",
+          "tipo": "texto",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Matrícula, SIAPE ou passaporte",
+          "dica": "Permite distinguir pessoas únicas sem expor dados sensíveis"
+        },
+        {
+          "nome": "nome",
+          "label": "Nome completo",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Nome completo do estrangeiro"
+        },
+        {
+          "nome": "categoria",
+          "label": "Categoria",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "docente", "label": "Docente" },
+            { "valor": "pesquisador", "label": "Pesquisador" },
+            { "valor": "pos_graduando", "label": "Pós-Graduando" },
+            { "valor": "tecnico", "label": "Técnico" }
+          ],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "pais_origem",
+          "label": "País de origem",
+          "tipo": "select",
+          "lista": "paises",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Selecione o país…"
+        },
+        {
+          "nome": "tipo_vinculo",
+          "label": "Tipo de vínculo",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "contratado", "label": "Contratado no Quadro" },
+            { "valor": "pos_doc", "label": "Pós-Doutorado" },
+            { "valor": "matriculado", "label": "Matriculado Regular" },
+            { "valor": "cooperacao_sem_bolsa", "label": "Cooperação sem Bolsa" },
+            { "valor": "visitante_convidado", "label": "Visitante Convidado" },
+            { "valor": "mobilidade_formal", "label": "Mobilidade Formal (Dimensão 5)" },
+            { "valor": "outro", "label": "Outro" }
+          ],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "is_mobilidade_formal",
+          "label": "É mobilidade formal (Dimensão 5)?",
           "tipo": "booleano",
-          "span": 3,
-          "colSpan": 6,
-          "dica": "Marca, no registro 'evento', que aquele evento cumpre a obrigação do seminário anual da Rede (com o ano de referência)."
+          "frente": true,
+          "colSpan": 4,
+          "dica": "Se Sim, será excluído da contagem da Internacionalização em Casa (Dimensão 4)"
+        },
+        {
+          "nome": "data_inicio",
+          "label": "Data de início",
+          "tipo": "data",
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "data_fim",
+          "label": "Data de término",
+          "tipo": "data",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "dica": "Em branco se ainda estiver em andamento"
+        },
+        {
+          "nome": "observacao",
+          "label": "Observação",
+          "tipo": "area",
+          "largo": true,
+          "colSpan": 12,
+          "frente": true
         }
       ]
     }
@@ -2098,58 +2047,70 @@
     "variantes": {
       "": [
         {
-          "nome": "ies",
+          "nome": "instituicao_id",
           "label": "IES de vínculo",
           "tipo": "select",
           "opcoes": [],
           "obrigatorio": true,
           "frente": true,
-          "colSpan": 6,
+          "colSpan": 4,
           "placeholder": "Selecione a IES da rede…",
           "dica": "Instituição participante da Rede GAIA"
         },
         {
-          "nome": "tema_rede",
+          "nome": "tema_id",
           "label": "Tema estratégico da rede",
           "tipo": "select",
-          "opcoes": [
-            { "valor": "1", "label": "Tema 1: Biodiversidade e Sustentabilidade" },
-            { "valor": "2", "label": "Tema 2: Saúde Única" },
-            { "valor": "3", "label": "Tema 3: Equidade, Diversidade e Redução das Desigualdades" },
-            { "valor": "4", "label": "Tema 4: Ciência e Inovação para o Desenvolvimento Sustentável" }
-          ],
-          "obrigatorio": false,
-          "frente": true,
-          "colSpan": 6,
-          "placeholder": "Selecione o tema (1 a 4)…",
-          "dica": "Tema prioritário associado ao projeto"
-        },
-        {
-          "nome": "tipo",
-          "label": "Tipo de produção",
-          "tipo": "select",
-          "opcoes": [
-            "Artigo em periódico indexado",
-            "Capítulo de livro",
-            "Livro publicado",
-            "Trabalho completo em anais de evento",
-            "Patente / Registro de propriedade intelectual",
-            "Software / Produto tecnológico",
-            "Outro"
-          ],
+          "opcoes": [],
           "obrigatorio": true,
           "frente": true,
           "colSpan": 4,
-          "placeholder": "Selecione o tipo…"
+          "placeholder": "Selecione o tema estratégico…",
+          "dica": "Tema prioritário associado à produção"
         },
         {
-          "nome": "titulo",
-          "label": "Título da produção",
-          "tipo": "texto",
+          "nome": "fase_projeto",
+          "label": "Fase do Projeto",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "EXECUCAO_VIGENCIA", "label": "Execução da Vigência" },
+            { "valor": "DIAGNOSTICO_2017_2024", "label": "Diagnóstico (2017–2024)" }
+          ],
           "obrigatorio": true,
           "frente": true,
-          "colSpan": 8,
-          "placeholder": "Título completo da obra, artigo, patente ou produto tecnológico"
+          "colSpan": 4
+        },
+        {
+          "nome": "categoria",
+          "label": "Categoria",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "CIENTIFICA", "label": "Científica" },
+            { "valor": "TECNOLOGICA", "label": "Tecnológica" },
+            { "valor": "IMPACTO_SOCIEDADE", "label": "Impacto na Sociedade" },
+            { "valor": "DIVULGACAO", "label": "Divulgação Científica" }
+          ],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "subtipo",
+          "label": "Subtipo / Tipo de produção",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "artigo", "label": "Artigo em periódico indexado" },
+            { "valor": "capitulo", "label": "Capítulo de livro" },
+            { "valor": "livro", "label": "Livro publicado" },
+            { "valor": "anais", "label": "Trabalho completo em anais de evento" },
+            { "valor": "patente", "label": "Patente / Registro de PI" },
+            { "valor": "software", "label": "Software / Produto tecnológico" },
+            { "valor": "outro", "label": "Outro" }
+          ],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Selecione o subtipo…"
         },
         {
           "nome": "ano",
@@ -2159,8 +2120,18 @@
           "max": 2031,
           "obrigatorio": true,
           "frente": true,
-          "colSpan": 2,
-          "placeholder": "Ex.: 2024"
+          "colSpan": 4,
+          "placeholder": "Ex.: 2026"
+        },
+        {
+          "nome": "titulo",
+          "label": "Título da produção",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 12,
+          "largo": true,
+          "placeholder": "Título completo da obra, artigo, patente ou produto tecnológico"
         },
         {
           "nome": "veiculo",
@@ -2177,7 +2148,7 @@
           "tipo": "texto",
           "obrigatorio": false,
           "frente": true,
-          "colSpan": 4,
+          "colSpan": 6,
           "placeholder": "Ex.: 0000-0000 ou nº do depósito"
         },
         {
@@ -2204,23 +2175,22 @@
           "dica": "Coautores de instituições estrangeiras com afiliação e país"
         },
         {
-          "nome": "destaque_impacto_sociedade",
-          "label": "Destaque de impacto na sociedade (setor não acadêmico)",
-          "tipo": "select",
-          "opcoes": ["Não", "Sim"],
-          "obrigatorio": false,
+          "nome": "possui_credito_capes",
+          "label": "Possui crédito obrigatório CAPES (Código 001)?",
+          "tipo": "booleano",
+          "obrigatorio": true,
           "frente": true,
-          "colSpan": 4,
-          "placeholder": "Selecione…"
+          "colSpan": 6,
+          "dica": "Menção: 'O presente trabalho foi realizado com apoio da CAPES - Código 001'"
         },
         {
-          "nome": "fomentadoras",
-          "label": "Agências fomentadoras / Crédito CAPES",
-          "tipo": "texto",
+          "nome": "is_destaque_impacto",
+          "label": "Destaque de impacto na sociedade (até 3 por IES/tema)",
+          "tipo": "booleano",
           "obrigatorio": false,
           "frente": true,
-          "colSpan": 8,
-          "placeholder": "Ex.: CAPES (Código 001), FAPEG, Horizon Europe"
+          "colSpan": 6,
+          "dica": "Limite máximo de 3 produções em destaque por IES e tema"
         }
       ]
     }
@@ -2836,12 +2806,14 @@
         },
         {
           "nome": "ppg",
-          "label": "Nome do PPG",
+          "label": "Programa de Pós-Graduação (PPG)",
+          "tipo": "select",
+          "opcoes": [],
           "obrigatorio": true,
           "frente": true,
           "colSpan": 6,
-          "placeholder": "Ex.: PPG em Engenharia Elétrica",
-          "dica": "Informe o nome oficial do Programa de Pós-Graduação stricto sensu participante da Rede GAIA conforme cadastro na Plataforma Sucupira."
+          "placeholder": "Selecione o PPG…",
+          "dica": "Selecione o Programa de Pós-Graduação cadastrado na Estrutura da Rede (tabela tema_ppg)."
         },
         {
           "nome": "nota",

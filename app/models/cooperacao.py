@@ -88,6 +88,9 @@ class AcordoCooperacao(Base):
     )  # AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA
     is_brics = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     tipo_parceria = Column(String, nullable=False)  # ACADEMICA_CIENTIFICA, MULTISSETORIAL_INOVACAO
+    finalidade = Column(
+        String, nullable=True
+    )  # Ex: COTUTELA_DUPLA_TITULACAO, MOBILIDADE, PESQUISA_CONJUNTA, REDES_CONSORCIOS
     tema_id = Column(
         String, nullable=True
     )  # Vínculo opcional para acompanhamento na fase de execução
@@ -161,6 +164,31 @@ class ProducaoDestaque(Base):
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
+class BancaInternacional(Base):
+    """Defesas e bancas com participação de membro estrangeiro (Dimensão 2 - Cooperação)."""
+
+    __tablename__ = "bancas_internacionais"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    ppg_id = Column(String, nullable=False)
+    nivel = Column(String, nullable=False)  # Mestrado | Doutorado
+    titulo_trabalho = Column(String, nullable=False)
+    discente_nome = Column(String, nullable=False)
+    membro_estrangeiro_nome = Column(String, nullable=False)
+    ies_estrangeira = Column(String, nullable=False)
+    pais_estrangeiro = Column(String, nullable=False)
+    data_defesa = Column(Date, nullable=False)
+    formato = Column(String, nullable=False)  # Presencial | Remota / Videoconferência | Híbrida
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
+
+
 # Aliases semânticos
 ProjetoCooperacao = ProjetoCooperacaoAcademica
 Parceria = AcordoCooperacao
@@ -175,4 +203,5 @@ __all__ = [
     "CotutelaDuplaTitulacao",
     "Cotutela",
     "ProducaoDestaque",
+    "BancaInternacional",
 ]

@@ -3,13 +3,19 @@
 orcamento.py — Router para gestão orçamentária, repasses, despesas e correções.
 """
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.orcamento import (
+    ContrapartidaCreate,
+    ContrapartidaResponse,
     CorrigirLancamentoPayload,
+    FapCreate,
+    FapResponse,
     OrcamentoCreate,
     OrcamentoEnvelopeCreate,
     OrcamentoEnvelopeUpdate,
@@ -37,6 +43,8 @@ def listar(
     escopo: str | None = Query(None, description="'tema' ou 'ies'"),
     ies: str | None = Query(None, description="Sigla da IES"),
     tema: str | None = Query(None, description="Nome do tema"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano (alias)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[OrcamentoResponse]:
@@ -49,6 +57,8 @@ def listar(
         escopo=escopo,
         ies=ies,
         tema=tema,
+        tema_id=tema_id,
+        ano=ano,
     )
     return [OrcamentoResponse.model_validate(o) for o in orcamentos]
 
@@ -59,11 +69,121 @@ def listar(
 def obter_resumo(
     rede_id: str,
     exercicio: int | None = Query(None, description="Exercício financeiro (ou todos se omitido)"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano (alias)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> OrcamentoResumo:
     """Calcula o total aprovado, empenhado, executado e saldo remanescente da rede."""
-    return orcamento_service.obter_resumo_financeiro(db=db, rede_id=rede_id, exercicio=exercicio)
+    return orcamento_service.obter_resumo_financeiro(
+        db=db, rede_id=rede_id, exercicio=exercicio, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+# ── Contrapartidas Institucionais e Aportes das FAPs ────────────────────────
+
+
+@router.get(
+    "/{rede_id}/contrapartidas",
+    response_model=list[ContrapartidaResponse],
+    summary="Lista contrapartidas institucionais da rede",
+)
+def listar_contrapartidas(
+    rede_id: str,
+    exercicio: int | None = Query(None, description="Filtrar por ano de exercício"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano (alias)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[ContrapartidaResponse]:
+    regs = orcamento_service.listar_contrapartidas(
+        db=db, rede_id=rede_id, exercicio=exercicio, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return [ContrapartidaResponse.model_validate(r) for r in regs]
+
+
+@router.post(
+    "/{rede_id}/contrapartidas",
+    response_model=ContrapartidaResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Registra contrapartida institucional de uma IES",
+)
+def criar_contrapartida(
+    rede_id: str,
+    payload: ContrapartidaCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ContrapartidaResponse:
+    reg = orcamento_service.criar_contrapartida(db=db, rede_id=rede_id, dados=payload)
+    return ContrapartidaResponse.model_validate(reg)
+
+
+@router.delete(
+    "/{rede_id}/contrapartidas/{contrapartida_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove uma contrapartida institucional",
+)
+def deletar_contrapartida(
+    rede_id: str,
+    contrapartida_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    orcamento_service.deletar_contrapartida(
+        db=db, rede_id=rede_id, contrapartida_id=contrapartida_id
+    )
+
+
+@router.get(
+    "/{rede_id}/faps",
+    response_model=list[FapResponse],
+    summary="Lista aportes das FAPs vinculados à rede",
+)
+def listar_faps(
+    rede_id: str,
+    exercicio: int | None = Query(None, description="Filtrar por ano de exercício"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano (alias)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[FapResponse]:
+    regs = orcamento_service.listar_faps(
+        db=db, rede_id=rede_id, exercicio=exercicio, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return [FapResponse.model_validate(r) for r in regs]
+
+
+@router.post(
+    "/{rede_id}/faps",
+    response_model=FapResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Registra aporte financeiro de uma FAP",
+)
+def criar_fap(
+    rede_id: str,
+    payload: FapCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> FapResponse:
+    reg = orcamento_service.criar_fap(db=db, rede_id=rede_id, dados=payload)
+    return FapResponse.model_validate(reg)
+
+
+@router.delete(
+    "/{rede_id}/faps/{fap_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove um aporte de FAP",
+)
+def deletar_fap(
+    rede_id: str,
+    fap_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    orcamento_service.deletar_fap(db=db, rede_id=rede_id, fap_id=fap_id)
 
 
 @router.get(

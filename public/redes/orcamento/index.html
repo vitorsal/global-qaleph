@@ -24,6 +24,7 @@
     <script defer src="/assets/js/gate.js"></script>
     <script defer src="/assets/js/inatividade.js"></script>
     <script defer src="/assets/js/db.js"></script>
+    <script defer src="/assets/js/filtros-globais.js?v=1"></script>
     <script defer src="/assets/js/xlsx.js"></script>
     <script defer src="/assets/js/tabela.js"></script>
     <script defer src="/assets/js/cadastro-campos.js"></script>
@@ -197,6 +198,161 @@
             <div id="orc-ped-historico-conteudo" style="margin-top: 14px;"></div>
         </section>
     </div>
+
+    <div class="orc-tab-pane" id="orc-tab-pane-2" role="tabpanel" style="display: none;">
+        <section class="tl-secao tl-card" id="orc-contrapartidas-secao">
+            <div class="tb-cab">
+                <div class="tb-cab-tit">
+                    <h3>Contrapartidas Institucionais das IES</h3>
+                    <span class="tb-contagem" id="orc-contrapartidas-count">0 registros</span>
+                </div>
+                <div class="tb-cab-acoes">
+                    <button type="button" class="tb-btn tb-btn-cadastro" id="btn-nova-contrapartida" aria-haspopup="dialog">+ Registrar Contrapartida</button>
+                </div>
+            </div>
+            <div id="orc-contrapartidas-resumo" style="margin: 10px 0;"></div>
+            <div id="orc-contrapartidas-conteudo"></div>
+        </section>
+
+        <section class="tl-secao tl-card" id="orc-faps-secao">
+            <div class="tb-cab">
+                <div class="tb-cab-tit">
+                    <h3>Aportes das Fundações de Amparo à Pesquisa (FAPs)</h3>
+                    <span class="tb-contagem" id="orc-faps-count">0 registros</span>
+                </div>
+                <div class="tb-cab-acoes">
+                    <button type="button" class="tb-btn tb-btn-cadastro" id="btn-nova-fap" aria-haspopup="dialog">+ Registrar Aporte FAP</button>
+                </div>
+            </div>
+            <div id="orc-faps-resumo" style="margin: 10px 0;"></div>
+            <div id="orc-faps-conteudo"></div>
+        </section>
+    </div>
+
+    <dialog class="cf-modal mb-modal" id="modal-contrapartida" aria-labelledby="modal-contrapartida-tit">
+        <div class="cf-modal-caixa mb-modal-caixa">
+            <div class="cf-modal-header mb-modal-header">
+                <div>
+                    <h3 id="modal-contrapartida-tit">Registrar Contrapartida Institucional</h3>
+                    <span class="cf-modal-subt mb-modal-subt">Informe a contrapartida ofertada ou executada pela IES participante</span>
+                </div>
+                <button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar="modal-contrapartida" aria-label="Fechar modal">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="cf-modal-body mb-modal-body">
+                <form id="form-contrapartida" class="fc-form" style="display: grid; gap: 12px;">
+                    <div id="contrapartida-status" style="display:none; padding: 8px 12px; border-radius: 7px; font-weight: 600;"></div>
+                    <label class="fc-campo"><span>IES Participante *</span>
+                        <select name="ies" required><option value="">Selecione a IES…</option></select>
+                    </label>
+                    <label class="fc-campo"><span>Tipo de Contrapartida *</span>
+                        <select name="tipo" required>
+                            <option value="">Selecione…</option>
+                            <option value="apoio_institucional">Apoio Institucional</option>
+                            <option value="infraestrutura">Infraestrutura</option>
+                            <option value="pessoal">Pessoal / Recursos Humanos</option>
+                            <option value="capacitacao_linguistica">Capacitação Linguística</option>
+                            <option value="letivas_internacionais">Disciplinas Letivas Internacionais</option>
+                            <option value="bolsas_auxilios">Bolsas / Auxílios</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </label>
+                    <label class="fc-campo"><span>Descrição *</span>
+                        <textarea name="descricao" rows="3" required placeholder="Descreva a contrapartida institucional"></textarea>
+                    </label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <label class="fc-campo"><span>Valor Estimado (R$) *</span>
+                            <input type="number" name="valor_estimado" min="0" step="0.01" required value="0">
+                        </label>
+                        <label class="fc-campo"><span>Exercício (Ano) *</span>
+                            <input type="number" name="exercicio" min="2000" max="2100" required value="2026">
+                        </label>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <label class="fc-campo"><span>Responsável</span>
+                            <input type="text" name="responsavel" placeholder="Nome ou setor responsável">
+                        </label>
+                        <label class="fc-campo"><span>Status *</span>
+                            <select name="status" required>
+                                <option value="ofertada">Ofertada</option>
+                                <option value="em_execucao">Em Execução</option>
+                                <option value="cumprida">Cumprida</option>
+                                <option value="nao_cumprida">Não Cumprida</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label class="fc-campo"><span>Comprovação / Observações</span>
+                        <textarea name="comprovacao" rows="2" placeholder="Referência de portaria, processo SEI ou comprovação"></textarea>
+                    </label>
+                    <label class="fc-campo"><span>Arquivo Comprobatório (PDF/Imagem)</span>
+                        <input type="file" name="arquivo" accept="application/pdf,image/*">
+                    </label>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                        <button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar="modal-contrapartida">Cancelar</button>
+                        <button type="submit" class="tb-btn tb-btn-cadastro">Salvar Contrapartida</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="cf-modal mb-modal" id="modal-fap" aria-labelledby="modal-fap-tit">
+        <div class="cf-modal-caixa mb-modal-caixa">
+            <div class="cf-modal-header mb-modal-header">
+                <div>
+                    <h3 id="modal-fap-tit">Registrar Aporte de FAP</h3>
+                    <span class="cf-modal-subt mb-modal-subt">Registre aportes de Fundações de Amparo à Pesquisa vinculadas às IES</span>
+                </div>
+                <button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar="modal-fap" aria-label="Fechar modal">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="cf-modal-body mb-modal-body">
+                <form id="form-fap" class="fc-form" style="display: grid; gap: 12px;">
+                    <div id="fap-status" style="display:none; padding: 8px 12px; border-radius: 7px; font-weight: 600;"></div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <label class="fc-campo"><span>FAP (Sigla / Nome) *</span>
+                            <input type="text" name="fap" required placeholder="Ex.: FAPEG, FAPESP, FAPERJ">
+                        </label>
+                        <label class="fc-campo"><span>IES Beneficiária *</span>
+                            <select name="ies_beneficiaria" required><option value="">Selecione a IES…</option></select>
+                        </label>
+                    </div>
+                    <label class="fc-campo"><span>Itens Fomentados (separados por vírgula)</span>
+                        <input type="text" name="itens_fomentados" placeholder="Ex.: Bolsas, Missões, Equipamentos">
+                    </label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                        <label class="fc-campo"><span>Valor Estimado (R$) *</span>
+                            <input type="number" name="valor_estimado" min="0" step="0.01" required value="0">
+                        </label>
+                        <label class="fc-campo"><span>Repassado (R$)</span>
+                            <input type="number" name="valor_repassado" min="0" step="0.01" value="0">
+                        </label>
+                        <label class="fc-campo"><span>Executado (R$)</span>
+                            <input type="number" name="valor_executado" min="0" step="0.01" value="0">
+                        </label>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <label class="fc-campo"><span>Exercício (Ano) *</span>
+                            <input type="number" name="exercicio" min="2000" max="2100" required value="2026">
+                        </label>
+                        <label class="fc-campo"><span>Status *</span>
+                            <select name="status" required>
+                                <option value="vigente">Vigente</option>
+                                <option value="negociacao">Em Negociação</option>
+                                <option value="encerrado">Encerrado</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                        <button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar="modal-fap">Cancelar</button>
+                        <button type="submit" class="tb-btn tb-btn-cadastro">Salvar Aporte FAP</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </dialog>
 
 </main>
 

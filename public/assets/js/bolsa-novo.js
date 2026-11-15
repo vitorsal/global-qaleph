@@ -241,8 +241,45 @@
     };
   }
 
-  function validar(dados, status) {
-    if (status === 'rascunho') return [];
+  const MAX_BYTES = 10 * 1024 * 1024;
+  const TIPOS_OK = /^(application\/pdf|image\/)/;
+
+  const MAPA_MODALIDADES_CAPES = {
+    doutorado_sanduiche_ext:    'DOUTORADO_SANDUICHE',
+    professor_visitante_junior: 'PROFESSOR_VISITANTE_OUT',
+    professor_visitante_senior: 'PROFESSOR_VISITANTE_OUT',
+    capacitacao:                'CAPACITACAO_CURTA',
+    pos_doutorado:              'POS_DOC_IN',
+    doutorado_sanduiche_br:     'DOUTORADO_SANDUICHE',
+    professor_visitante:        'PROFESSOR_VISITANTE_IN',
+    jovem_talento:              'JOVEM_TALENTO',
+  };
+
+  function mapearModalidadeCapes(valor, localidade) {
+    if (MAPA_MODALIDADES_CAPES[valor]) return MAPA_MODALIDADES_CAPES[valor];
+    if (valor === 'professor_visitante') {
+      return localidade === 'exterior' ? 'PROFESSOR_VISITANTE_OUT' : 'PROFESSOR_VISITANTE_IN';
+    }
+    return valor;
+  }
+
+  function formatarErroApi(errJson, statusCode) {
+    if (errJson && Array.isArray(errJson.detail)) {
+      const msgs = errJson.detail.map(e => {
+        const campo = Array.isArray(e.loc) ? e.loc.filter(x => x !== 'body').join('.') : '';
+        const msg = String(e.msg || '').replace(/^Value error,\s*/i, '');
+        return campo ? `${campo}: ${msg}` : msg;
+      }).filter(Boolean);
+      if (msgs.length) return msgs.join(' | ');
+    }
+    if (errJson && typeof errJson.detail === 'string' && errJson.detail.trim()) {
+      return errJson.detail;
+    }
+    return `Erro HTTP ${statusCode} ao processar indicação de bolsa.`;
+  }
+
+  function validar(modal, dados, status) {
+    if (status === 'rascunho') return { faltando: [], semDoc: [] };
     const obrigatorios = [
       ['tema',          'Tema Estratégico'],
       ['plano_acao',    'Plano de Ação'],
@@ -254,16 +291,63 @@
       ['bolsista_email','E-mail do Bolsista'],
       ['justificativa', 'Justificativa da Indicação'],
     ];
-    return obrigatorios.filter(([k]) => !dados[k]).map(([, l]) => l);
+    const faltando = obrigatorios.filter(([k]) => !dados[k]).map(([, l]) => l);
+    const semDoc = Array.from(modal.querySelectorAll('input[type="file"].pn-arquivo[data-obrigatorio]'))
+      .filter(inp => !inp.closest('[hidden]') && (!inp.files || !inp.files.length))
+      .map(inp => inp.dataset.nome || 'Documento obrigatório');
+    return { faltando, semDoc };
+  }
+
+  async function subirAnexosBolsa(modal, ctx, rede) {
+    const anexos = (ctx.anexos || []).slice();
+    const inputs = Array.from(modal.querySelectorAll('input[type="file"].pn-arquivo'));
+    const token = localStorage.getItem('cgt_token');
+
+    for (const inp of inputs) {
+      if (!inp.files || !inp.files[0]) continue;
+      const file = inp.files[0];
+      if (file.size >= MAX_BYTES) throw new Error('"' + file.name + '" passa de 10 MB.');
+      if (!TIPOS_OK.test(file.type)) throw new Error('"' + file.name + '" não é PDF nem imagem.');
+
+      const nome = inp.dataset.nome || file.name;
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('rede', rede || 'default');
+      formData.append('categoria', 'bolsas');
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        body: formData,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(formatarErroApi(err, res.status));
+      }
+      const data = await res.json();
+      anexos.push({
+        id: data.id,
+        arquivo_id: data.id,
+        label: nome,
+        nome_original: data.nome_original || file.name,
+        status: 'pendente',
+      });
+    }
+    return anexos;
   }
 
   async function gravar(modal, ctx, status) {
     const statusEl = modal.querySelector('#bn-status');
     const dados = coletar(modal);
-    const faltando = validar(dados, status);
+    const { faltando, semDoc } = validar(modal, dados, status);
 
     if (faltando.length) {
       statusEl.textContent = 'Falta preencher: ' + faltando.join(', ') + '.';
+      statusEl.className = 'pn-status pn-erro';
+      return false;
+    }
+    if (semDoc.length) {
+      statusEl.textContent = 'Falta anexar: ' + semDoc.join(', ') + '.';
       statusEl.className = 'pn-status pn-erro';
       return false;
     }
@@ -279,45 +363,43 @@
       const escopo = window.CGT.escopoDeEscrita('bolsas', ctx.sessao);
       if (!escopo) throw new Error('Vínculo não permite indicar bolsa nesta rede.');
 
-      const doc = Object.assign({}, dados, {
-        status,
-        solicitante:  ctx.sessao.uid,
-        solicitante_nome: ctx.sessao.nome || '',
-        ies_origem:   ctx.sessao.ies_origem || '',
-        created_at:   ctx.id ? undefined : new Date().toISOString(),
-        updated_at:   new Date().toISOString(),
-      }, escopo);
-
-      Object.keys(doc).forEach(k => doc[k] === undefined && delete doc[k]);
-
-      const sdk = window.CGT_SDK || window.firebase;
-      const db  = sdk.firestore();
       const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
-      const col  = db.collection('redes/' + rede + '/bolsas');
+      if (!rede) throw new Error('Nenhuma rede identificada para envio da bolsa.');
 
-      let ref;
-      if (ctx.id) {
-        ref = col.doc(ctx.id);
-        await ref.set(doc, { merge: true });
-      } else {
-        ref = await col.add(doc);
-        ctx.id = ref.id;
+      const anexos = await subirAnexosBolsa(modal, ctx, rede);
+      ctx.anexos = anexos;
+
+      const payload = {
+        instituicao_id: ctx.sessao.ies_origem || escopo.ies || 'COMITE_GESTOR',
+        beneficiario_id: dados.bolsista_doc || null,
+        beneficiario_nome: dados.bolsista_nome,
+        modalidade: mapearModalidadeCapes(dados.modalidade, dados.localidade),
+        duracao_meses: dados.vigencia ? Number(dados.vigencia) : null,
+        tipo_fluxo: dados.localidade === 'brasil' ? 'IN' : 'OUT',
+        status: status === 'rascunho' ? 'rascunho' : 'planejada',
+        tema_id: dados.tema || escopo.tema || null,
+        projeto_id: dados.plano_acao || escopo.projeto_id || null,
+        origem_registro: 'MANUAL_EXTERNO',
+        anexos: anexos.map(a => a.arquivo_id || a.id).filter(Boolean),
+      };
+
+      const token = localStorage.getItem('cgt_token');
+      const res = await fetch(`/api/mobilidade/${encodeURIComponent(rede)}/bolsas`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(formatarErroApi(errJson, res.status));
       }
 
-      const storage = sdk.storage();
-      const inputs  = Array.from(modal.querySelectorAll('input[type="file"].pn-arquivo'));
-      for (const inp of inputs) {
-        if (!inp.files || !inp.files[0]) continue;
-        const file  = inp.files[0];
-        const nome  = inp.dataset.nome || file.name;
-        const path  = 'redes/' + rede + '/bolsas/' + ctx.id + '/' + Date.now() + '_' + file.name;
-        const snap  = await storage.ref(path).put(file);
-        const url   = await snap.ref.getDownloadURL();
-        await ref.set({ attachments: sdk.firestore.FieldValue.arrayUnion({
-          label: nome, url, name: file.name, nome_original: file.name,
-          status: 'pendente', by: ctx.sessao.uid, at: new Date().toISOString(),
-        }) }, { merge: true });
-      }
+      const criada = await res.json();
+      if (criada && criada.id) ctx.id = criada.id;
 
       statusEl.textContent = status === 'rascunho'
         ? 'Rascunho salvo com sucesso.'
@@ -325,8 +407,17 @@
       statusEl.className = 'pn-status pn-ok';
 
       if (status !== 'rascunho') {
-        setTimeout(() => fechar(modal, true), 2000);
-        if (typeof ctx.aoSalvar === 'function') ctx.aoSalvar();
+        setTimeout(() => {
+          fechar(modal, true);
+          if (typeof ctx.aoSalvar === 'function') {
+            ctx.aoSalvar(criada);
+          } else {
+            window.location.href = `/${encodeURIComponent(rede)}/orcamento`;
+          }
+        }, 1200);
+      } else {
+        if (btnEnviar)   btnEnviar.disabled   = false;
+        if (btnRascunho) btnRascunho.disabled = false;
       }
       return true;
     } catch (e) {

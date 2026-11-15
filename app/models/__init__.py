@@ -12,6 +12,7 @@ from app.models.casa import (
 )
 from app.models.cooperacao import (
     AcordoCooperacao,
+    BancaInternacional,
     Cotutela,
     CotutelaDuplaTitulacao,
     Parceria,
@@ -52,7 +53,7 @@ from app.models.mobilidade import (
     Missao,
     MissaoTrabalho,
 )
-from app.models.orcamento import Orcamento
+from app.models.orcamento import Contrapartida, Fap, Orcamento
 from app.models.producao import (
     ProducaoCientifica,
     ProducaoIntelectual,
@@ -82,6 +83,8 @@ __all__ = [
     "InstituicaoRede",
     "Projeto",
     "Orcamento",
+    "Contrapartida",
+    "Fap",
     "Tema",
     "PlanoAcao",
     "TemaPpg",
@@ -101,6 +104,7 @@ __all__ = [
     "MissaoTrabalho",
     "Missao",
     "AcordoCooperacao",
+    "BancaInternacional",
     "Parceria",
     "CotutelaDuplaTitulacao",
     "Cotutela",

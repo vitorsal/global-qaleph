@@ -1991,6 +1991,10 @@
         renderAll();
     }
 
+    if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
+        window.CGT_FILTROS_GLOBAIS.aoMudar(function () { init(); });
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
     } else {

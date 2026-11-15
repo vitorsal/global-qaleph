@@ -57,7 +57,6 @@
       return Object.assign({}, doc, {
         ies: doc.ies || doc.instituicao_id || '',
         ano: doc.ano != null && doc.ano !== '' ? doc.ano : '',
-        pei_publicado: doc.pei_publicado != null ? String(doc.pei_publicado).toLowerCase() : '',
         unidade_ri: doc.unidade_ri != null ? String(doc.unidade_ri).toLowerCase() : '',
         centro_linguistico: doc.centro_linguistico != null ? String(doc.centro_linguistico).toLowerCase() : '',
         recursos: Array.isArray(doc.recursos) ? doc.recursos : (doc.recursos ? [doc.recursos] : []),
@@ -478,7 +477,7 @@
           campos: cad.campos,
           principais: cad.principais,
           fixos: Object.assign({}, cad.fixos || {}, (bloco.cadastro && bloco.cadastro.fixos) || {}, colecao === 'producao_cientifica' ? { coautoria_internacional: true } : {}),
-          exclusivo: Boolean(cad.exclusivo || (bloco.cadastro && bloco.cadastro.exclusivo) || colecao === 'convenios' || colecao === 'plano_acao_pei' || colecao === 'governanca_ies' || colecao === 'governanca' || colecao === 'riscos' || colecao === 'comunicacao' || colecao === 'comunicacao_ppgs' || colecao === 'presencas_internacionais' || colecao === 'temas' || colecao === 'projetos' || colecao === 'planos' || (colecao === 'curriculo_internacional' && (variante === 'disciplina' || variante === 'curso' || variante === 'evento' || variante === 'acolhimento')) || colecao === 'diagnostico_mobilidade' || colecao === 'editais_internos' || colecao === 'afastamentos' || colecao === 'producao_cientifica' || colecao === 'setor_nao_academico'),
+          exclusivo: Boolean(cad.exclusivo || (bloco.cadastro && bloco.cadastro.exclusivo) || colecao === 'convenios' || colecao === 'bancas_internacionais' || colecao === 'plano_acao_pei' || colecao === 'governanca_ies' || colecao === 'governanca' || colecao === 'riscos' || colecao === 'comunicacao' || colecao === 'comunicacao_ppgs' || colecao === 'presencas_internacionais' || colecao === 'temas' || colecao === 'projetos' || colecao === 'planos' || (colecao === 'curriculo_internacional' && (variante === 'disciplina' || variante === 'curso' || variante === 'evento' || variante === 'acolhimento')) || colecao === 'diagnostico_mobilidade' || colecao === 'editais_internos' || colecao === 'afastamentos' || colecao === 'producao_cientifica' || colecao === 'setor_nao_academico'),
           derivar: derivarFn,
           ajuda: bloco.cadastroAjuda,
           gravar: bloco.gravar,
@@ -495,6 +494,7 @@
 
     const NOMES_AMIGAVEIS = {
       convenios: 'Acordo / Convênio',
+      bancas_internacionais: 'Banca com Participação Internacional',
       plano_acao_pei: 'Plano Estratégico de Internacionalização (PEI / PDI)',
       governanca_ies: 'Infraestrutura Institucional da IES',
       governanca: 'Plano de Governança da Rede',
@@ -535,7 +535,7 @@
       campos: Array.isArray(camposBrutos) ? camposBrutos.map(c => Object.assign({}, c)) : [],
       principais: null,
       fixos: Object.assign({}, (bloco && bloco.filtro) ? { [bloco.filtro.campo]: bloco.filtro.valor } : (colecao === 'curriculo_internacional' && variante ? { registro: variante } : {}), colecao === 'producao_cientifica' ? { coautoria_internacional: true } : {}),
-      exclusivo: colecao === 'convenios' || colecao === 'plano_acao_pei' || colecao === 'governanca_ies' || colecao === 'governanca' || colecao === 'riscos' || colecao === 'comunicacao' || colecao === 'comunicacao_ppgs' || colecao === 'presencas_internacionais' || colecao === 'temas' || colecao === 'projetos' || colecao === 'planos' || (colecao === 'curriculo_internacional' && (variante === 'disciplina' || variante === 'curso' || variante === 'evento' || variante === 'acolhimento')) || colecao === 'diagnostico_mobilidade' || colecao === 'editais_internos' || colecao === 'afastamentos' || colecao === 'producao_cientifica' || colecao === 'setor_nao_academico',
+      exclusivo: colecao === 'convenios' || colecao === 'bancas_internacionais' || colecao === 'plano_acao_pei' || colecao === 'governanca_ies' || colecao === 'governanca' || colecao === 'riscos' || colecao === 'comunicacao' || colecao === 'comunicacao_ppgs' || colecao === 'presencas_internacionais' || colecao === 'temas' || colecao === 'projetos' || colecao === 'planos' || (colecao === 'curriculo_internacional' && (variante === 'disciplina' || variante === 'curso' || variante === 'evento' || variante === 'acolhimento')) || colecao === 'diagnostico_mobilidade' || colecao === 'editais_internos' || colecao === 'afastamentos' || colecao === 'producao_cientifica' || colecao === 'setor_nao_academico',
       derivar: derivarPadrao,
       ajuda: bloco && bloco.cadastroAjuda,
       gravar: bloco && bloco.gravar,

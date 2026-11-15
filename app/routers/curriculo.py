@@ -5,8 +5,8 @@ Endpoints de Disciplinas em Língua Estrangeira, Iniciativas de Multilinguismo/C
 e cálculo da média de matriculados nos últimos 4 períodos letivos (CAPES FAQ Q26).
 """
 
-from typing import Optional, List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -14,20 +14,22 @@ from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.curriculo import (
     DisciplinaIocCreate,
-    DisciplinaIocUpdate,
     DisciplinaIocResponse,
-    IniciativaIocCreate,
-    IniciativaIocUpdate,
-    IniciativaIocResponse,
-    MediaMatriculadosResponse,
+    DisciplinaIocUpdate,
     EstatisticasIniciativasResponse,
+    IniciativaIocCreate,
+    IniciativaIocResponse,
+    IniciativaIocUpdate,
+    MediaMatriculadosResponse,
 )
 from app.services import curriculo_service
+
 
 router = APIRouter(prefix="/api/curriculo", tags=["Currículo Internacional (IoC)"])
 
 
 # ── 1. Disciplinas em Língua Estrangeira ───────────────────────────────────────
+
 
 @router.get(
     "/{rede_id}/disciplinas/media-matriculados",
@@ -40,6 +42,9 @@ def obter_media_matriculados(
         "periodo_letivo",
         description="Critério de apuração: 'periodo_letivo' (semestral, FAQ Q26) ou 'ano_letivo' (anual)",
     ),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano letivo"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> MediaMatriculadosResponse:
@@ -51,27 +56,36 @@ def obter_media_matriculados(
         db=db,
         rede_id=rede_id,
         agrupar_por=agrupar_por,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
 
 
 @router.get(
     "/{rede_id}/disciplinas",
-    response_model=List[DisciplinaIocResponse],
+    response_model=list[DisciplinaIocResponse],
     summary="Lista disciplinas em língua estrangeira da rede",
 )
 def listar_disciplinas(
     rede_id: str,
-    ppg_id: Optional[str] = Query(None, description="Filtrar por ID do PPG"),
-    ano_letivo: Optional[int] = Query(None, description="Filtrar por ano letivo"),
+    ppg_id: str | None = Query(None, description="Filtrar por ID do PPG"),
+    ano_letivo: int | None = Query(None, description="Filtrar por ano letivo"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano letivo (alias)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[DisciplinaIocResponse]:
+) -> list[DisciplinaIocResponse]:
     """Lista todas as disciplinas ministradas em língua estrangeira da rede."""
     disciplinas = curriculo_service.listar_disciplinas(
         db=db,
         rede_id=rede_id,
         ppg_id=ppg_id,
         ano_letivo=ano_letivo,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
     return [DisciplinaIocResponse.model_validate(d) for d in disciplinas]
 
@@ -105,7 +119,9 @@ def obter_disciplina(
     db: Session = Depends(get_db),
 ) -> DisciplinaIocResponse:
     """Retorna os dados cadastrais da disciplina informada."""
-    disciplina = curriculo_service.obter_disciplina(db=db, rede_id=rede_id, disciplina_id=disciplina_id)
+    disciplina = curriculo_service.obter_disciplina(
+        db=db, rede_id=rede_id, disciplina_id=disciplina_id
+    )
     return DisciplinaIocResponse.model_validate(disciplina)
 
 
@@ -148,6 +164,7 @@ def remover_disciplina(
 
 # ── 2. Iniciativas de Multilinguismo e Capacitação ────────────────────────────
 
+
 @router.get(
     "/{rede_id}/iniciativas/estatisticas",
     response_model=EstatisticasIniciativasResponse,
@@ -155,6 +172,9 @@ def remover_disciplina(
 )
 def obter_estatisticas_iniciativas(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasIniciativasResponse:
@@ -162,27 +182,38 @@ def obter_estatisticas_iniciativas(
     Retorna estatísticas agrupadas por tipo, contagem exata de participantes
     (docentes, discentes, técnicos) e corte temporal histórico (2017-2024 vs >=2026).
     """
-    return curriculo_service.obter_estatisticas_iniciativas(db=db, rede_id=rede_id)
+    return curriculo_service.obter_estatisticas_iniciativas(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/iniciativas",
-    response_model=List[IniciativaIocResponse],
+    response_model=list[IniciativaIocResponse],
     summary="Lista iniciativas de multilinguismo e capacitação da rede",
 )
 def listar_iniciativas(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por sigla/ID da instituição"),
-    tipo: Optional[str] = Query(None, description="Filtrar por tipo ('diversificacao_curricular' ou 'capacitacao_linguistica')"),
+    instituicao_id: str | None = Query(None, description="Filtrar por sigla/ID da instituição"),
+    tipo: str | None = Query(
+        None,
+        description="Filtrar por tipo ('diversificacao_curricular' ou 'capacitacao_linguistica')",
+    ),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[IniciativaIocResponse]:
+) -> list[IniciativaIocResponse]:
     """Lista as iniciativas cadastradas com total de participantes e verificação temporal."""
     return curriculo_service.listar_iniciativas(
         db=db,
         rede_id=rede_id,
         instituicao_id=instituicao_id,
         tipo=tipo,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
 
 
@@ -214,7 +245,9 @@ def obter_iniciativa(
     db: Session = Depends(get_db),
 ) -> IniciativaIocResponse:
     """Retorna os dados cadastrais da iniciativa informada."""
-    iniciativa = curriculo_service.obter_iniciativa(db=db, rede_id=rede_id, iniciativa_id=iniciativa_id)
+    iniciativa = curriculo_service.obter_iniciativa(
+        db=db, rede_id=rede_id, iniciativa_id=iniciativa_id
+    )
     return curriculo_service.formatar_iniciativa_response(iniciativa)
 
 
@@ -252,4 +285,3 @@ def remover_iniciativa(
     """Remove a iniciativa informada."""
     curriculo_service.remover_iniciativa(db=db, rede_id=rede_id, iniciativa_id=iniciativa_id)
     return {"sucesso": True, "mensagem": "Iniciativa removida com sucesso."}
-

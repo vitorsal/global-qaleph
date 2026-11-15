@@ -9,6 +9,7 @@
     const estado = { dados: {}, uid: null, papel: null,
                      liberado: false, sessao: null, rede: null,
                      instituicoes: [],
+                     temaPpgs: [],
 
                      cadastroAberto: new Set(), salvou: null,
 
@@ -2997,6 +2998,10 @@
 
         estado.salvou = null;
 
+        if (estado.abaAtiva === 0 && pane0) {
+            renderTemaPpgs(pane0);
+        }
+
         if (estado.abaAtiva === 2) {
             renderMembros();
         } else {
@@ -3005,6 +3010,255 @@
         }
 
         atualizarBannerSinteticoEAbas();
+    }
+
+    function obterContextoRedeApi() {
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+        const token = localStorage.getItem('cgt_token');
+        const headers = token ? { Authorization: 'Bearer ' + token } : {};
+        return { rede, headers };
+    }
+
+    async function carregarTemaPpgs() {
+        const { rede, headers } = obterContextoRedeApi();
+        if (!rede) return [];
+        try {
+            const res = await fetch(`/api/rede/${encodeURIComponent(rede)}/tema_ppgs`, { headers });
+            if (!res.ok) return [];
+            const data = await res.json();
+            return Array.isArray(data) ? data : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function renderTemaPpgs(pane0) {
+        const lista = Array.isArray(estado.temaPpgs) ? estado.temaPpgs : [];
+        const temas = (estado.dados.temas || []).map(t => t.nome || t.titulo || t.id).filter(Boolean);
+        const iesLista = iesDaRede();
+        const editavel = podeCadastrar();
+
+        // Agrupa por IES e Tema
+        const grupos = new Map();
+        const ordenados = lista.slice().sort((a, b) => {
+            const cIes = String(a.ies || '').localeCompare(String(b.ies || ''));
+            if (cIes !== 0) return cIes;
+            const cTema = String(a.tema_nome || '').localeCompare(String(b.tema_nome || ''));
+            if (cTema !== 0) return cTema;
+            return (Number(b.nota) || 0) - (Number(a.nota) || 0);
+        });
+        ordenados.forEach(item => {
+            const ies = item.ies || 'Sem IES';
+            const tema = item.tema_nome || 'Sem Tema';
+            const chave = ies + '||' + tema;
+            if (!grupos.has(chave)) grupos.set(chave, { ies, tema, itens: [] });
+            grupos.get(chave).itens.push(item);
+        });
+
+        let tabelaHtml = '';
+        if (!ordenados.length) {
+            tabelaHtml = '<p class="cf-implant-vazio">Nenhum Programa de Pós-Graduação (PPG) vinculado a Temas e IES ainda. Use <strong>+ Vincular PPG</strong> para cadastrar os programas participantes da Rede.</p>';
+        } else {
+            let linhas = '';
+            grupos.forEach(g => {
+                linhas += '<tr class="cf-tema-ppg-grupo-row" style="background: var(--color-surface, #f8fafc); font-weight: 600;">'
+                    + '<td colspan="' + (editavel ? 4 : 3) + '" style="padding: 8px 10px;">'
+                    + '<span class="tb-badge tb-neutro" style="margin-right: 8px;">' + esc(g.ies) + '</span>'
+                    + '<span>' + esc(g.tema) + '</span>'
+                    + '</td></tr>';
+                g.itens.forEach(p => {
+                    const badgeNota = Number(p.nota) >= 5 ? 'tb-ok' : 'tb-neutro';
+                    linhas += '<tr>'
+                        + '<td style="padding: 8px 10px; font-family: monospace;">' + esc(p.codigo_ppg || '—') + '</td>'
+                        + '<td style="padding: 8px 10px;">' + esc(p.nome_ppg || '—') + '</td>'
+                        + '<td style="padding: 8px 10px; text-align: center;"><span class="tb-badge ' + badgeNota + '">Nota ' + esc(String(p.nota || '—')) + '</span></td>'
+                        + (editavel
+                            ? '<td style="padding: 8px 10px; text-align: right;">'
+                              + '<button type="button" class="tb-btn tb-btn-secundario" data-remover-tema-ppg="' + esc(String(p.id)) + '" title="Remover vínculo">'
+                              + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover</button></td>'
+                            : '')
+                        + '</tr>';
+                });
+            });
+            tabelaHtml = '<div class="cf-orc-resumo-tabela-wrap" style="overflow-x: auto; margin-top: 8px;">'
+                + '<table class="cf-orc-resumo-tabela" style="width: 100%; border-collapse: collapse;">'
+                + '<thead><tr>'
+                + '<th style="text-align: left; padding: 8px 10px;">Código Sucupira</th>'
+                + '<th style="text-align: left; padding: 8px 10px;">Nome Oficial do PPG</th>'
+                + '<th style="text-align: center; padding: 8px 10px;">Nota CAPES</th>'
+                + (editavel ? '<th style="text-align: right; padding: 8px 10px;">Ações</th>' : '')
+                + '</tr></thead>'
+                + '<tbody>' + linhas + '</tbody>'
+                + '</table></div>';
+        }
+
+        const optTemas = ['<option value="">Selecione o Tema…</option>']
+            .concat(temas.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>'))
+            .join('');
+        const optIes = ['<option value="">Selecione a IES…</option>']
+            .concat(iesLista.map(i => '<option value="' + esc(i.sigla) + '">' + esc(i.sigla + (i.nome ? ' — ' + i.nome : '')) + '</option>'))
+            .join('');
+        const optNotas = ['<option value="">Selecione a nota…</option>']
+            .concat(['3', '4', '5', '6', '7'].map(n => '<option value="' + n + '">Nota ' + n + '</option>'))
+            .join('');
+
+        const modalHtml = '<dialog class="cf-modal mb-modal" id="modal-tema-ppg" aria-labelledby="modal-tema-ppg-tit">'
+            + '<div class="cf-modal-caixa mb-modal-caixa">'
+              + '<div class="cf-modal-header mb-modal-header">'
+                + '<div>'
+                  + '<h3 id="modal-tema-ppg-tit">Vincular Programa de Pós-Graduação (PPG)</h3>'
+                  + '<span class="cf-modal-subt mb-modal-subt">Associe o PPG cadastrado na Plataforma Sucupira a um Tema Estratégico e IES da Rede</span>'
+                + '</div>'
+                + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar modal">'
+                  + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
+                + '</button>'
+              + '</div>'
+              + '<div class="cf-modal-body mb-modal-body">'
+                + '<form id="form-tema-ppg" class="fc-form" style="display: grid; gap: 12px;">'
+                  + '<div id="tema-ppg-status" style="display:none; padding: 8px 12px; border-radius: 7px; font-weight: 600;"></div>'
+                  + '<label class="fc-campo"><span>Tema Estratégico *</span>'
+                    + '<select name="tema_nome" required>' + optTemas + '</select>'
+                  + '</label>'
+                  + '<label class="fc-campo"><span>IES Participante *</span>'
+                    + '<select name="ies" required>' + optIes + '</select>'
+                  + '</label>'
+                  + '<label class="fc-campo"><span>Código Sucupira *</span>'
+                    + '<input type="text" name="codigo_ppg" required placeholder="Ex.: 52001016001P0">'
+                  + '</label>'
+                  + '<label class="fc-campo"><span>Nome Oficial do Programa (PPG) *</span>'
+                    + '<input type="text" name="nome_ppg" required placeholder="Ex.: PPG em Engenharia Elétrica">'
+                  + '</label>'
+                  + '<label class="fc-campo"><span>Nota CAPES *</span>'
+                    + '<select name="nota" required>' + optNotas + '</select>'
+                  + '</label>'
+                  + '<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">'
+                    + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-cancelar>Cancelar</button>'
+                    + '<button type="submit" class="tb-btn tb-btn-cadastro">Salvar Vínculo</button>'
+                  + '</div>'
+                + '</form>'
+              + '</div>'
+            + '</div>'
+          + '</dialog>';
+
+        const sec = document.createElement('section');
+        sec.className = 'tl-secao tl-card';
+        sec.id = 'cf-tema-ppgs-secao';
+        sec.style.gridColumn = '1 / -1';
+        sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
+            + '<h3>Programas de Pós-Graduação (PPGs) Vinculados</h3>'
+            + '<span class="tb-contagem">' + ordenados.length + ' ' + (ordenados.length === 1 ? 'vínculo' : 'vínculos') + '</span>'
+            + '</div><div class="tb-cab-acoes">'
+            + (editavel
+                ? '<button type="button" class="tb-btn tb-btn-cadastro" id="btn-novo-tema-ppg" aria-haspopup="dialog">+ Vincular PPG</button>'
+                : '')
+            + '</div></div>'
+            + tabelaHtml
+            + modalHtml;
+
+        pane0.appendChild(sec);
+
+        const modal = sec.querySelector('#modal-tema-ppg');
+        const fecharModal = () => {
+            if (!modal) return;
+            if (typeof modal.close === 'function') modal.close();
+            else modal.removeAttribute('open');
+        };
+        const abrirModal = () => {
+            if (!modal) return;
+            const st = modal.querySelector('#tema-ppg-status');
+            if (st) { st.style.display = 'none'; st.textContent = ''; }
+            if (typeof modal.showModal === 'function') {
+                try { if (!modal.open) modal.showModal(); } catch (_) { modal.setAttribute('open', ''); }
+            } else {
+                modal.setAttribute('open', '');
+            }
+        };
+
+        const btnNovo = sec.querySelector('#btn-novo-tema-ppg');
+        if (btnNovo) btnNovo.addEventListener('click', abrirModal);
+
+        if (modal) {
+            const btnFechar = modal.querySelector('[data-modal-fechar]');
+            const btnCancelar = modal.querySelector('[data-modal-cancelar]');
+            if (btnFechar) btnFechar.addEventListener('click', fecharModal);
+            if (btnCancelar) btnCancelar.addEventListener('click', fecharModal);
+            modal.addEventListener('click', (ev) => {
+                const rect = modal.getBoundingClientRect();
+                const dentro = (
+                    rect.top <= ev.clientY && ev.clientY <= rect.top + rect.height &&
+                    rect.left <= ev.clientX && ev.clientX <= rect.left + rect.width
+                );
+                if (!dentro) fecharModal();
+            });
+        }
+
+        const form = sec.querySelector('#form-tema-ppg');
+        if (form) {
+            form.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const st = sec.querySelector('#tema-ppg-status');
+                const { rede, headers } = obterContextoRedeApi();
+                const payload = {
+                    tema_nome: String(form.elements.tema_nome.value || '').trim(),
+                    ies: String(form.elements.ies.value || '').trim(),
+                    codigo_ppg: String(form.elements.codigo_ppg.value || '').trim(),
+                    nome_ppg: String(form.elements.nome_ppg.value || '').trim(),
+                    nota: parseInt(form.elements.nota.value, 10),
+                };
+                if (!payload.tema_nome || !payload.ies || !payload.codigo_ppg || !payload.nome_ppg || !(payload.nota >= 3 && payload.nota <= 7)) {
+                    if (st) {
+                        st.style.display = 'block';
+                        st.style.background = '#FEF2F2';
+                        st.style.color = '#B91C1C';
+                        st.textContent = 'Preencha todos os campos obrigatórios (Tema, IES, Código Sucupira, Nome Oficial e Nota CAPES 3–7).';
+                    }
+                    return;
+                }
+                try {
+                    const res = await fetch(`/api/rede/${encodeURIComponent(rede)}/tema_ppgs`, {
+                        method: 'POST',
+                        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+                        body: JSON.stringify(payload),
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.detail || 'Erro ao vincular PPG.');
+                    }
+                    fecharModal();
+                    estado.temaPpgs = await carregarTemaPpgs();
+                    renderImplantacao();
+                } catch (err) {
+                    if (st) {
+                        st.style.display = 'block';
+                        st.style.background = '#FEF2F2';
+                        st.style.color = '#B91C1C';
+                        st.textContent = err.message || 'Erro ao salvar vínculo de PPG.';
+                    }
+                }
+            });
+        }
+
+        sec.querySelectorAll('[data-remover-tema-ppg]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const vinculoId = btn.getAttribute('data-remover-tema-ppg');
+                if (!vinculoId || !window.confirm('Remover este vínculo de PPG?')) return;
+                const { rede, headers } = obterContextoRedeApi();
+                try {
+                    const res = await fetch(`/api/rede/${encodeURIComponent(rede)}/tema_ppgs/${encodeURIComponent(vinculoId)}`, {
+                        method: 'DELETE',
+                        headers,
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.detail || 'Erro ao remover vínculo.');
+                    }
+                    estado.temaPpgs = await carregarTemaPpgs();
+                    renderImplantacao();
+                } catch (err) {
+                    window.alert(err.message || 'Não foi possível remover o vínculo.');
+                }
+            });
+        });
     }
 
     function iesDaRede() {
@@ -3036,8 +3290,12 @@
     }
 
     async function recarregar() {
-        const res = await Promise.all(COLECOES.map(n => carregar(n).catch(() => [])));
+        const [res, temaPpgs] = await Promise.all([
+            Promise.all(COLECOES.map(n => carregar(n).catch(() => []))),
+            carregarTemaPpgs(),
+        ]);
         COLECOES.forEach((n, i) => { estado.dados[n] = res[i] || []; });
+        estado.temaPpgs = temaPpgs || [];
 
         try {
             estado.rede = await window.CGT.configRede({ estrito: true });

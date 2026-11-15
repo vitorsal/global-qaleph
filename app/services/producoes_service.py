@@ -20,6 +20,7 @@ from app.schemas.producoes import (
     ProducaoIntelectualCreate,
     ProducaoIntelectualUpdate,
 )
+from app.services.filtros_service import _norm, aplicar_filtros_cruzados
 
 
 def listar_producoes(
@@ -31,6 +32,8 @@ def listar_producoes(
     tema_id: str | None = None,
     is_destaque_impacto: bool | None = None,
     possui_credito_capes: bool | None = None,
+    ies: str | None = None,
+    ano: int | None = None,
 ) -> list[ProducaoIntelectual]:
     """Lista produções intelectuais da rede com filtros opcionais."""
     query = db.query(ProducaoIntelectual).filter(ProducaoIntelectual.rede_id == rede_id)
@@ -38,14 +41,19 @@ def listar_producoes(
         query = query.filter(ProducaoIntelectual.fase_projeto == fase_projeto.upper())
     if categoria:
         query = query.filter(ProducaoIntelectual.categoria == categoria.upper())
-    if instituicao_id:
-        query = query.filter(ProducaoIntelectual.instituicao_id == instituicao_id)
-    if tema_id:
-        query = query.filter(ProducaoIntelectual.tema_id == tema_id)
     if is_destaque_impacto is not None:
         query = query.filter(ProducaoIntelectual.is_destaque_impacto == is_destaque_impacto)
     if possui_credito_capes is not None:
         query = query.filter(ProducaoIntelectual.possui_credito_capes == possui_credito_capes)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        ProducaoIntelectual,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
 
     return query.order_by(
         ProducaoIntelectual.fase_projeto, ProducaoIntelectual.criado_em.desc()
@@ -70,6 +78,32 @@ def obter_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> Produca
     return p
 
 
+def _validar_limite_destaques(
+    db: Session,
+    rede_id: str,
+    instituicao_id: str,
+    tema_id: str,
+    excluir_id: uuid.UUID | None = None,
+) -> None:
+    """Valida o limite de até 3 produções em destaque de impacto por IES e Tema."""
+    query = db.query(ProducaoIntelectual).filter(
+        ProducaoIntelectual.rede_id == rede_id,
+        ProducaoIntelectual.instituicao_id == instituicao_id,
+        ProducaoIntelectual.tema_id == tema_id,
+        ProducaoIntelectual.is_destaque_impacto.is_(True),
+    )
+    if excluir_id is not None:
+        query = query.filter(ProducaoIntelectual.id != excluir_id)
+    if query.count() >= 3:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Limite de até 3 produções em destaque de impacto atingido para a IES "
+                f"'{instituicao_id}' no tema '{tema_id}'."
+            ),
+        )
+
+
 def criar_producao(
     db: Session,
     rede_id: str,
@@ -77,8 +111,12 @@ def criar_producao(
 ) -> ProducaoIntelectual:
     """
     Cadastra uma nova produção intelectual/tecnológica.
-    Registros 100% livres e ilimitados por IES e Tema em modo de Acompanhamento e Gestão.
+    Registros 100% livres e ilimitados por IES e Tema em modo de Acompanhamento e Gestão,
+    observando o limite de até 3 destaques de impacto por IES e Tema.
     """
+    if bool(dados.is_destaque_impacto):
+        _validar_limite_destaques(db, rede_id, dados.instituicao_id, dados.tema_id)
+
     fase = (
         dados.fase_projeto.value
         if hasattr(dados.fase_projeto, "value")
@@ -124,6 +162,12 @@ def atualizar_producao(
     p = obter_producao(db, rede_id, producao_id)
     update_data = dados.model_dump(exclude_unset=True)
 
+    novo_destaque = update_data.get("is_destaque_impacto", p.is_destaque_impacto)
+    if bool(novo_destaque):
+        nova_ies = update_data.get("instituicao_id", p.instituicao_id)
+        novo_tema = update_data.get("tema_id", p.tema_id)
+        _validar_limite_destaques(db, rede_id, nova_ies, novo_tema, excluir_id=p.id)
+
     for campo, valor in update_data.items():
         if hasattr(p, campo):
             if (
@@ -150,12 +194,22 @@ def deletar_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> None:
     invalidar_cache_producoes(rede_id)
 
 
-def obter_estatisticas_producoes(db: Session, rede_id: str) -> EstatisticasProducoesResponse:
+def obter_estatisticas_producoes(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasProducoesResponse:
     """
     Retorna métricas consolidadas agrupadas por fase do projeto, categoria,
     destaques de impacto e percentual de conformidade de crédito da CAPES.
     """
-    producoes = db.query(ProducaoIntelectual).filter(ProducaoIntelectual.rede_id == rede_id).all()
+    query = db.query(ProducaoIntelectual).filter(ProducaoIntelectual.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, ProducaoIntelectual, ies=ies, tema_id=tema_id, ano=ano
+    )
+    producoes = query.all()
 
     por_fase: dict[str, int] = {
         "DIAGNOSTICO_2017_2024": 0,
@@ -231,15 +285,38 @@ def invalidar_cache_producoes(rede_id: str | None = None):
         _CACHE_RESUMO_PAINEL.clear()
 
 
-def obter_resumo_painel(db: Session, rede_id: str) -> dict:
+def obter_resumo_painel(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> dict:
     """Retorna contadores e métricas ultraleves de produção para o Painel Geral (substitui download de 44MB)."""
+    ies_n = _norm(ies)
+    tema_n = _norm(tema_id)
+    sem_filtros = not ies_n and not tema_n and ano is None
+
     agora = time.time()
-    if rede_id in _CACHE_RESUMO_PAINEL:
+    if sem_filtros and rede_id in _CACHE_RESUMO_PAINEL:
         t, res = _CACHE_RESUMO_PAINEL[rede_id]
         if agora - t < CACHE_TTL_SEGUNDOS:
             return res
 
-    query = text("""
+    conds = ["rede_id = :r", "colecao = 'producao_cientifica'"]
+    params: dict[str, Any] = {"r": rede_id}
+    if ies_n:
+        conds.append("LOWER(TRIM(COALESCE(dados->>'ies', ''))) = :ies")
+        params["ies"] = ies_n.lower()
+    if tema_n:
+        conds.append("LOWER(TRIM(COALESCE(dados->>'tema', ''))) = :tema")
+        params["tema"] = tema_n.lower()
+    if ano is not None:
+        conds.append("(dados->>'ano')::int = :ano")
+        params["ano"] = int(ano)
+
+    where_sql = " AND ".join(conds)
+    query = text(f"""
         SELECT
             COUNT(*) as detectadas,
             COUNT(*) FILTER (WHERE dados->>'status' = 'validado' OR dados->>'status' IS NULL) as validadas,
@@ -253,10 +330,9 @@ def obter_resumo_painel(db: Session, rede_id: str) -> dict:
             COUNT(*) FILTER (WHERE dados->>'tipo' = 'tecnica') as tipo_tecnica,
             COUNT(*) FILTER (WHERE dados->>'tipo' NOT IN ('artigo', 'livro', 'capitulo', 'trabalho_evento', 'anais', 'tecnica') AND dados->>'tipo' IS NOT NULL) as tipo_outro
         FROM colecoes_documentos
-        WHERE rede_id = :r
-          AND colecao = 'producao_cientifica';
+        WHERE {where_sql};
     """)
-    row = db.execute(query, {"r": rede_id}).fetchone()
+    row = db.execute(query, params).fetchone()
     if not row:
         res = {
             "detectadas": 0,
@@ -294,15 +370,41 @@ def obter_resumo_painel(db: Session, rede_id: str) -> dict:
     return res
 
 
-def obter_consolidado_diagnostico(db: Session, rede_id: str) -> dict:
+def obter_consolidado_diagnostico(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> dict:
     """Retorna a tabela consolidada de evidências da linha de base (2017-2024) por IES."""
+    ies_n = _norm(ies)
+    tema_n = _norm(tema_id)
+    sem_filtros = not ies_n and not tema_n and ano is None
+
     agora = time.time()
-    if rede_id in _CACHE_CONSOLIDADO:
+    if sem_filtros and rede_id in _CACHE_CONSOLIDADO:
         t, cache_res = _CACHE_CONSOLIDADO[rede_id]
         if agora - t < CACHE_TTL_SEGUNDOS:
             return cache_res
 
-    query = text("""
+    p_conds = ["rede_id = :r", "colecao = 'producao_cientifica'", "(dados->>'ano')::int >= 2017"]
+    d_conds = ["rede_id = :r", "colecao = 'diagnostico'"]
+    params: dict[str, Any] = {"r": rede_id}
+    if ies_n:
+        p_conds.append("LOWER(TRIM(COALESCE(dados->>'ies', ''))) = :ies")
+        d_conds.append("LOWER(TRIM(doc_id)) = :ies")
+        params["ies"] = ies_n.lower()
+    if tema_n:
+        p_conds.append("LOWER(TRIM(COALESCE(dados->>'tema', ''))) = :tema")
+        params["tema"] = tema_n.lower()
+    if ano is not None:
+        p_conds.append("(dados->>'ano')::int = :ano")
+        params["ano"] = int(ano)
+
+    p_where = " AND ".join(p_conds)
+    d_where = " AND ".join(d_conds)
+    query = text(f"""
         SELECT
             d.sigla as ies,
             COALESCE(d.nome, d.sigla) as nome,
@@ -319,7 +421,7 @@ def obter_consolidado_diagnostico(db: Session, rede_id: str) -> dict:
                 (dados->'base'->>5)::int as nota_base,
                 (dados->>'ordem')::int as ordem
             FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'diagnostico'
+            WHERE {d_where}
         ) d
         LEFT JOIN (
             SELECT
@@ -328,15 +430,13 @@ def obter_consolidado_diagnostico(db: Session, rede_id: str) -> dict:
                 COUNT(*) FILTER (WHERE (dados->>'coautoria_internacional')::boolean = true) as coautoria_int,
                 COUNT(*) FILTER (WHERE (dados->>'veiculo_internacional')::boolean = true) as veiculo_int
             FROM colecoes_documentos
-            WHERE rede_id = :r
-              AND colecao = 'producao_cientifica'
-              AND (dados->>'ano')::int >= 2017
+            WHERE {p_where}
             GROUP BY dados->>'ies'
         ) p ON d.sigla = p.ies
         ORDER BY COALESCE(p.total, 0) DESC;
     """)
 
-    rows = db.execute(query, {"r": rede_id}).fetchall()
+    rows = db.execute(query, params).fetchall()
 
     total_geral = 0
     total_coautoria = 0
@@ -472,15 +572,38 @@ def listar_artigos_scopus(
     }
 
 
-def obter_evolucao_anual(db: Session, rede_id: str) -> dict:
+def obter_evolucao_anual(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> dict:
     """Retorna a evolução anual (2017 a 2024) da produção e indicadores da D6 para a rede e por IES."""
+    ies_n = _norm(ies)
+    tema_n = _norm(tema_id)
+    sem_filtros = not ies_n and not tema_n and ano is None
+
     agora = time.time()
-    if rede_id in _CACHE_EVOLUCAO:
+    if sem_filtros and rede_id in _CACHE_EVOLUCAO:
         t, cache_res = _CACHE_EVOLUCAO[rede_id]
         if agora - t < CACHE_TTL_SEGUNDOS:
             return cache_res
 
-    query = text("""
+    conds = ["rede_id = :r", "colecao = 'producao_cientifica'", "(dados->>'ano')::int >= 2017"]
+    params: dict[str, Any] = {"r": rede_id}
+    if ies_n:
+        conds.append("LOWER(TRIM(COALESCE(dados->>'ies', ''))) = :ies")
+        params["ies"] = ies_n.lower()
+    if tema_n:
+        conds.append("LOWER(TRIM(COALESCE(dados->>'tema', ''))) = :tema")
+        params["tema"] = tema_n.lower()
+    if ano is not None:
+        conds.append("(dados->>'ano')::int = :ano")
+        params["ano"] = int(ano)
+
+    where_sql = " AND ".join(conds)
+    query = text(f"""
         SELECT
             COALESCE(dados->>'ies', 'Desconhecido') as ies,
             dados->>'ano' as ano,
@@ -488,13 +611,11 @@ def obter_evolucao_anual(db: Session, rede_id: str) -> dict:
             COUNT(*) FILTER (WHERE (dados->>'coautoria_internacional')::boolean = true) as coaut_int,
             COUNT(*) FILTER (WHERE (dados->>'veiculo_internacional')::boolean = true) as veic_int
         FROM colecoes_documentos
-        WHERE rede_id = :r
-          AND colecao = 'producao_cientifica'
-          AND (dados->>'ano')::int >= 2017
+        WHERE {where_sql}
         GROUP BY dados->>'ies', dados->>'ano'
         ORDER BY (dados->>'ano')::int ASC;
     """)
-    rows = db.execute(query, {"r": rede_id}).fetchall()
+    rows = db.execute(query, params).fetchall()
 
     def calc_nota(total, coaut, veic):
         if total <= 0:

@@ -160,12 +160,17 @@
             pos_graduando: 'Pós-Graduando',
             tecnico: 'Técnico',
         };
-        const pais = pr.pais || 'Não informado';
+        const pais = pr.pais || pr.pais_origem || 'Não informado';
+        const ies = pr.ies || pr.instituicao_id || '';
+        const inicio = pr.inicio || pr.data_inicio || '';
         const continente = pr.continente || PAIS_PARA_CONTINENTE[pais] || 'Outros';
-        const ano = Number(pr.ano || String(pr.inicio || '').slice(0, 4) || 2024);
+        const ano = Number(pr.ano || String(inicio || '').slice(0, 4) || 2024);
         const periodo = pr.periodo || (ano >= 2025 ? 'vigencia' : 'base');
         const qtd_representada = Number(pr.qtd_representada || 1);
         return Object.assign({}, pr, {
+            ies,
+            pais,
+            inicio,
             nome: pr.nome || pr.descricao || pr.identificador || 'Pesquisador / Visitante Internacional',
             categoria_label: pr.categoria_label || catMap[cat] || cat,
             continente,
@@ -177,6 +182,11 @@
 
     function normalizarAcolhimento(ac) {
         const tipoMap = {
+            ALJ: 'Alojamento / Moradia',
+            AUX: 'Apoio financeiro / material',
+            PSI: 'Apoio psicossocial',
+            PLE: 'Português para estrangeiros',
+            VAM: 'Visitas e adaptação migratória / regularização',
             recepcao: 'Recepção e Orientação',
             moradia: 'Moradia e Assistência',
             apoio_linguistico: 'Apoio Linguístico (PLE)',

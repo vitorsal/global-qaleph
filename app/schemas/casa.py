@@ -5,9 +5,9 @@ Engloba Eventos Internacionais no Campus, Presença de Estrangeiros (Não-Mobili
 e Projetos de Cooperação na Pós-Graduação (Anexo III 6.2.4).
 """
 
-from typing import Optional, List, Dict, Any
 from datetime import date, datetime
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -31,16 +31,27 @@ TIPOS_EVENTO_VALIDOS = {
 
 class EventoIaHBase(BaseModel):
     """Atributos estritamente locais de eventos acadêmicos internacionais no campus."""
+
     instituicao_id: str = Field(..., description="Sigla da IES promotora/anfitriã no campus")
-    titulo: str = Field(..., min_length=2, max_length=255, description="Título do evento internacional")
+    titulo: str = Field(
+        ..., min_length=2, max_length=255, description="Título do evento internacional"
+    )
     tipo_evento: str = Field(
         ...,
         description="Tipo: 'seminario', 'congresso', 'conferencia', 'reuniao_rede', 'aula_magna', 'coloquio'",
     )
-    data_realizacao: date = Field(..., description="Data de realização no campus (corte 2017-2024 vs >=2026)")
-    descricao: str = Field(..., min_length=5, description="Descrição resumida das atividades acadêmicas realizadas no campus")
+    data_realizacao: date = Field(
+        ..., description="Data de realização no campus (corte 2017-2024 vs >=2026)"
+    )
+    descricao: str = Field(
+        ...,
+        min_length=5,
+        description="Descrição resumida das atividades acadêmicas realizadas no campus",
+    )
     publico_estimado: int = Field(0, ge=0, description="Público total estimado presente no campus")
-    publico_internacional: int = Field(0, ge=0, description="Parcela de público estrangeiro participante")
+    publico_internacional: int = Field(
+        0, ge=0, description="Parcela de público estrangeiro participante"
+    )
 
     @field_validator("tipo_evento")
     @classmethod
@@ -55,22 +66,24 @@ class EventoIaHBase(BaseModel):
 
 class EventoIaHCreate(EventoIaHBase):
     """Payload para criação de evento internacional no campus."""
+
     pass
 
 
 class EventoIaHUpdate(BaseModel):
     """Campos permitidos para atualização de evento no campus."""
-    instituicao_id: Optional[str] = None
-    titulo: Optional[str] = None
-    tipo_evento: Optional[str] = None
-    data_realizacao: Optional[date] = None
-    descricao: Optional[str] = None
-    publico_estimado: Optional[int] = Field(None, ge=0)
-    publico_internacional: Optional[int] = Field(None, ge=0)
+
+    instituicao_id: str | None = None
+    titulo: str | None = None
+    tipo_evento: str | None = None
+    data_realizacao: date | None = None
+    descricao: str | None = None
+    publico_estimado: int | None = Field(None, ge=0)
+    publico_internacional: int | None = Field(None, ge=0)
 
     @field_validator("tipo_evento")
     @classmethod
-    def normalizar_tipo_evento_update(cls, v: Optional[str]) -> Optional[str]:
+    def normalizar_tipo_evento_update(cls, v: str | None) -> str | None:
         if v is None:
             return None
         chave = v.strip().lower()
@@ -83,22 +96,24 @@ class EventoIaHUpdate(BaseModel):
 
 class EventoIaHResponse(EventoIaHBase):
     """Retorno completo do evento no campus com classificação de cortes temporais."""
+
     id: UUID
     rede_id: str
     is_periodo_historico: bool
     is_vigencia_edital: bool
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class EstatisticasEventosIaHResponse(BaseModel):
     """Consolidação estatística de eventos internacionais sediados no campus."""
+
     rede_id: str
     total_eventos: int
-    por_tipo: Dict[str, int]
-    por_periodo: Dict[str, int]
+    por_tipo: dict[str, int]
+    por_periodo: dict[str, int]
     total_publico: int
     total_publico_internacional: int
 
@@ -110,11 +125,18 @@ CATEGORIAS_ESTRANGEIRO_VALIDAS = {"docente", "pesquisador", "tecnico", "pos_grad
 
 class PresencaEstrangeiroBase(BaseModel):
     """Presença de estrangeiros na instituição com trava contra contagem de mobilidade formal."""
-    instituicao_id: str = Field(..., description="Sigla da IES onde a pessoa estrangeira está atuando")
-    identificador: Optional[str] = Field(None, description="Matrícula, SIAPE ou passaporte para distinguir pessoas únicas")
+
+    instituicao_id: str = Field(
+        ..., description="Sigla da IES onde a pessoa estrangeira está atuando"
+    )
+    identificador: str | None = Field(
+        None, description="Matrícula, SIAPE ou passaporte para distinguir pessoas únicas"
+    )
     nome: str = Field(..., min_length=2, max_length=255, description="Nome completo do estrangeiro")
     categoria: str = Field(..., description="'docente', 'pesquisador', 'tecnico', 'pos_graduando'")
-    pais_origem: str = Field(..., min_length=2, max_length=128, description="País de origem do estrangeiro")
+    pais_origem: str = Field(
+        ..., min_length=2, max_length=128, description="País de origem do estrangeiro"
+    )
     tipo_vinculo: str = Field(
         ...,
         description="'contratado', 'pos_doc', 'matriculado', 'cooperacao_sem_bolsa', 'visitante_convidado', 'mobilidade_formal', 'outro'",
@@ -123,9 +145,18 @@ class PresencaEstrangeiroBase(BaseModel):
         False,
         description="Se True, registro é mobilidade formal (dimensão 5) e será estritamente EXCLUÍDO da contagem da IaH",
     )
-    data_inicio: date = Field(..., description="Data de início da presença (corte 2017-2024 vs >=2026)")
-    data_fim: Optional[date] = Field(None, description="Data de término (ou nulo se em andamento)")
-    observacao: Optional[str] = None
+    data_inicio: date = Field(
+        ..., description="Data de início da presença (corte 2017-2024 vs >=2026)"
+    )
+    data_fim: date | None = Field(None, description="Data de término (ou nulo se em andamento)")
+    observacao: str | None = None
+
+    @field_validator("data_fim", "identificador", "observacao", mode="before")
+    @classmethod
+    def limpar_strings_vazias(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     @field_validator("categoria")
     @classmethod
@@ -141,44 +172,59 @@ class PresencaEstrangeiroBase(BaseModel):
             return "pos_graduando"
         if s in CATEGORIAS_ESTRANGEIRO_VALIDAS:
             return s
-        raise ValueError(f"Categoria '{v}' inválida. Permitidas: docente, pesquisador, tecnico, pos_graduando.")
+        raise ValueError(
+            f"Categoria '{v}' inválida. Permitidas: docente, pesquisador, tecnico, pos_graduando."
+        )
 
     @model_validator(mode="after")
     def sincronizar_flag_mobilidade(self):
         # Garante coerência entre tipo_vinculo e is_mobilidade_formal
-        if self.tipo_vinculo and self.tipo_vinculo.strip().lower() in ("mobilidade_formal", "mobilidade"):
+        if self.tipo_vinculo and self.tipo_vinculo.strip().lower() in (
+            "mobilidade_formal",
+            "mobilidade",
+        ):
             self.is_mobilidade_formal = True
         return self
 
 
 class PresencaEstrangeiroCreate(PresencaEstrangeiroBase):
     """Payload para registro de presença de estrangeiro."""
+
     pass
 
 
 class PresencaEstrangeiroUpdate(BaseModel):
     """Campos permitidos para atualização de presença de estrangeiro."""
-    instituicao_id: Optional[str] = None
-    identificador: Optional[str] = None
-    nome: Optional[str] = None
-    categoria: Optional[str] = None
-    pais_origem: Optional[str] = None
-    tipo_vinculo: Optional[str] = None
-    is_mobilidade_formal: Optional[bool] = None
-    data_inicio: Optional[date] = None
-    data_fim: Optional[date] = None
-    observacao: Optional[str] = None
+
+    instituicao_id: str | None = None
+    identificador: str | None = None
+    nome: str | None = None
+    categoria: str | None = None
+    pais_origem: str | None = None
+    tipo_vinculo: str | None = None
+    is_mobilidade_formal: bool | None = None
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    observacao: str | None = None
+
+    @field_validator("data_inicio", "data_fim", "identificador", "observacao", mode="before")
+    @classmethod
+    def limpar_strings_vazias_update(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
 
 class PresencaEstrangeiroResponse(PresencaEstrangeiroBase):
     """Retorno detalhado de presença de estrangeiro com verificação de cortes temporais."""
+
     id: UUID
     rede_id: str
     is_periodo_historico: bool
     is_vigencia_edital: bool
     em_andamento: bool
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -188,6 +234,7 @@ class ContagemEstrangeirosResponse(BaseModel):
     Contagem oficial de presença de estrangeiros segundo as regras da CAPES:
     Exclui estritamente mobilidade formal e quantifica pessoas distintas.
     """
+
     rede_id: str
     criterio: str = Field(
         "Presença de docentes internacionais, pesquisadores e técnicos estrangeiros na IES/IP (exceto mobilidade internacional - CAPES Anexo III 6.2.9)",
@@ -195,8 +242,8 @@ class ContagemEstrangeirosResponse(BaseModel):
     )
     total_presencas_computadas: int
     pessoas_distintas: int
-    por_categoria: Dict[str, int]
-    por_periodo: Dict[str, int]
+    por_categoria: dict[str, int]
+    por_periodo: dict[str, int]
     total_mobilidade_formal_excluida: int
     nota_auditoria: str
 
@@ -208,16 +255,29 @@ FOMENTOS_VALIDOS = {"nacional", "internacional", "ambos"}
 
 class ProjetoCooperacaoAcademicaBase(BaseModel):
     """Projetos de cooperação internacional na pós-graduação (não confundir com projetos orçamentários da rede)."""
+
     instituicao_id: str = Field(..., description="Sigla da IES da pós-graduação executora")
-    ppg_id: Optional[str] = Field(None, description="Código ou nome do Programa de Pós-Graduação (PPG)")
-    nome_projeto: str = Field(..., min_length=2, max_length=255, description="Nome do projeto de cooperação acadêmica")
-    fomento: str = Field(..., description="Origem do fomento: 'nacional', 'internacional' ou 'ambos'")
-    ies_estrangeira_parceira: str = Field(..., min_length=2, max_length=255, description="Nome da IES estrangeira parceira")
-    pais_parceiro: Optional[str] = Field(None, max_length=128, description="País da IES estrangeira parceira")
-    data_inicio: Optional[date] = Field(None, description="Data de início do projeto")
-    data_assinatura: Optional[date] = Field(None, description="Data de assinatura do instrumento/convênio do projeto")
-    data_fim: Optional[date] = None
-    descricao: Optional[str] = Field(None, description="Descrição do que o projeto investiga")
+    ppg_id: str | None = Field(
+        None, description="Código ou nome do Programa de Pós-Graduação (PPG)"
+    )
+    nome_projeto: str = Field(
+        ..., min_length=2, max_length=255, description="Nome do projeto de cooperação acadêmica"
+    )
+    fomento: str = Field(
+        ..., description="Origem do fomento: 'nacional', 'internacional' ou 'ambos'"
+    )
+    ies_estrangeira_parceira: str = Field(
+        ..., min_length=2, max_length=255, description="Nome da IES estrangeira parceira"
+    )
+    pais_parceiro: str | None = Field(
+        None, max_length=128, description="País da IES estrangeira parceira"
+    )
+    data_inicio: date | None = Field(None, description="Data de início do projeto")
+    data_assinatura: date | None = Field(
+        None, description="Data de assinatura do instrumento/convênio do projeto"
+    )
+    data_fim: date | None = None
+    descricao: str | None = Field(None, description="Descrição do que o projeto investiga")
 
     @field_validator("fomento")
     @classmethod
@@ -242,31 +302,35 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
     @model_validator(mode="after")
     def validar_ao_menos_uma_data(self):
         if not self.data_inicio and not self.data_assinatura:
-            raise ValueError("O projeto de cooperação exige ao menos 'data_inicio' ou 'data_assinatura'.")
+            raise ValueError(
+                "O projeto de cooperação exige ao menos 'data_inicio' ou 'data_assinatura'."
+            )
         return self
 
 
 class ProjetoCooperacaoAcademicaCreate(ProjetoCooperacaoAcademicaBase):
     """Payload para cadastro de projeto de cooperação na pós-graduação."""
+
     pass
 
 
 class ProjetoCooperacaoAcademicaUpdate(BaseModel):
     """Campos permitidos para atualização de projeto de cooperação na pós-graduação."""
-    instituicao_id: Optional[str] = None
-    ppg_id: Optional[str] = None
-    nome_projeto: Optional[str] = None
-    fomento: Optional[str] = None
-    ies_estrangeira_parceira: Optional[str] = None
-    pais_parceiro: Optional[str] = None
-    data_inicio: Optional[date] = None
-    data_assinatura: Optional[date] = None
-    data_fim: Optional[date] = None
-    descricao: Optional[str] = None
+
+    instituicao_id: str | None = None
+    ppg_id: str | None = None
+    nome_projeto: str | None = None
+    fomento: str | None = None
+    ies_estrangeira_parceira: str | None = None
+    pais_parceiro: str | None = None
+    data_inicio: date | None = None
+    data_assinatura: date | None = None
+    data_fim: date | None = None
+    descricao: str | None = None
 
     @field_validator("fomento")
     @classmethod
-    def normalizar_fomento_update(cls, v: Optional[str]) -> Optional[str]:
+    def normalizar_fomento_update(cls, v: str | None) -> str | None:
         if v is None:
             return None
         s = v.strip().lower()
@@ -289,21 +353,23 @@ class ProjetoCooperacaoAcademicaUpdate(BaseModel):
 
 class ProjetoCooperacaoAcademicaResponse(ProjetoCooperacaoAcademicaBase):
     """Retorno completo do projeto de cooperação na pós-graduação."""
+
     id: UUID
     rede_id: str
     data_referencia: date
     is_periodo_historico: bool
     is_vigencia_edital: bool
-    criado_em: Optional[datetime] = None
-    atualizado_em: Optional[datetime] = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class EstatisticasProjetosCooperacaoResponse(BaseModel):
     """Consolidação estatística dos projetos de cooperação na pós-graduação."""
+
     rede_id: str
     total_projetos: int
-    por_fomento: Dict[str, int]
-    por_periodo: Dict[str, int]
+    por_fomento: dict[str, int]
+    por_periodo: dict[str, int]
     ies_parceiras_distintas: int

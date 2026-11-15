@@ -3,53 +3,74 @@
 indicadores.py — Router para Indicadores de Dimensão e Baselines (Anexo III CAPES).
 """
 
-from typing import Optional, List
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.indicadores import (
-    DimensaoIndicadorCreate,
-    DimensaoIndicadorUpdate,
-    DimensaoIndicadorResponse,
-    DimensaoBaselineCreate,
-    DimensaoBaselineUpdate,
-    DimensaoBaselineResponse,
     DefinirMetaPayload,
+    DimensaoBaselineCreate,
+    DimensaoBaselineResponse,
+    DimensaoBaselineUpdate,
+    DimensaoIndicadorCreate,
+    DimensaoIndicadorResponse,
+    DimensaoIndicadorUpdate,
 )
 from app.services import indicadores_service
+
 
 router = APIRouter(prefix="/api/indicadores", tags=["Indicadores e Metas"])
 
 
 # ── Dimensão Indicador ─────────────────────────────────────────────────────
 
-@router.get("/{rede_id}", response_model=List[DimensaoIndicadorResponse], summary="Lista indicadores de dimensão")
+
+@router.get(
+    "/{rede_id}",
+    response_model=list[DimensaoIndicadorResponse],
+    summary="Lista indicadores de dimensão",
+)
 def listar_indicadores(
     rede_id: str,
-    dim: Optional[int] = Query(None, description="Filtrar por dimensão (1-7)"),
-    ies: Optional[str] = Query(None, description="Filtrar por IES"),
-    tipo: Optional[str] = Query(None, description="'quantitativo', 'qualitativo', 'binario'"),
+    dim: int | None = Query(None, description="Filtrar por dimensão (1-7)"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tipo: str | None = Query(None, description="'quantitativo', 'qualitativo', 'binario'"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[DimensaoIndicadorResponse]:
+) -> list[DimensaoIndicadorResponse]:
     """Retorna indicadores das dimensões CAPES da rede com filtros opcionais."""
-    indicadores = indicadores_service.listar_indicadores(db=db, rede_id=rede_id, dim=dim, ies=ies, tipo=tipo)
+    indicadores = indicadores_service.listar_indicadores(
+        db=db, rede_id=rede_id, dim=dim, ies=ies, tipo=tipo, tema_id=tema_id, ano=ano
+    )
     return [DimensaoIndicadorResponse.model_validate(i) for i in indicadores]
 
 
-@router.get("/{rede_id}/alertas/metas-80", summary="Monitoramento de metas CAPES (limiar de 80% nos marcos de 2 e 5 anos)")
+@router.get(
+    "/{rede_id}/alertas/metas-80",
+    summary="Monitoramento de metas CAPES (limiar de 80% nos marcos de 2 e 5 anos)",
+)
 def obter_alertas_metas(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
     """Retorna o diagnóstico de conformidade com o limiar de 80% de cumprimento das metas."""
-    return indicadores_service.obter_resumo_alertas_metas(db=db, rede_id=rede_id)
+    return indicadores_service.obter_resumo_alertas_metas(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
-@router.get("/{rede_id}/{indicador_id}", response_model=DimensaoIndicadorResponse, summary="Obtém um indicador")
+@router.get(
+    "/{rede_id}/{indicador_id}",
+    response_model=DimensaoIndicadorResponse,
+    summary="Obtém um indicador",
+)
 def obter_indicador(
     rede_id: str,
     indicador_id: str,
@@ -78,7 +99,11 @@ def criar_indicador(
     return DimensaoIndicadorResponse.model_validate(ind)
 
 
-@router.put("/{rede_id}/{indicador_id}", response_model=DimensaoIndicadorResponse, summary="Atualiza indicador")
+@router.put(
+    "/{rede_id}/{indicador_id}",
+    response_model=DimensaoIndicadorResponse,
+    summary="Atualiza indicador",
+)
 def atualizar_indicador(
     rede_id: str,
     indicador_id: str,
@@ -87,7 +112,9 @@ def atualizar_indicador(
     db: Session = Depends(get_db),
 ) -> DimensaoIndicadorResponse:
     """Aplica alterações parciais em um indicador existente."""
-    ind = indicadores_service.atualizar_indicador(db=db, rede_id=rede_id, indicador_id=indicador_id, dados=payload)
+    ind = indicadores_service.atualizar_indicador(
+        db=db, rede_id=rede_id, indicador_id=indicador_id, dados=payload
+    )
     return DimensaoIndicadorResponse.model_validate(ind)
 
 
@@ -129,13 +156,16 @@ def deletar_indicador(
 
 # ── Dimensão Baseline ──────────────────────────────────────────────────────
 
-@router.get("/{rede_id}/baselines", response_model=List[DimensaoBaselineResponse], summary="Lista baselines")
+
+@router.get(
+    "/{rede_id}/baselines", response_model=list[DimensaoBaselineResponse], summary="Lista baselines"
+)
 def listar_baselines(
     rede_id: str,
-    ies: Optional[str] = Query(None, description="Filtrar por IES"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[DimensaoBaselineResponse]:
+) -> list[DimensaoBaselineResponse]:
     """Retorna os baselines de diagnóstico (0-100) das IES da rede."""
     baselines = indicadores_service.listar_baselines(db=db, rede_id=rede_id, ies=ies)
     return [DimensaoBaselineResponse.model_validate(b) for b in baselines]
@@ -187,7 +217,9 @@ def atualizar_baseline(
     db: Session = Depends(get_db),
 ) -> DimensaoBaselineResponse:
     """Aplica alterações parciais em um baseline existente."""
-    bl = indicadores_service.atualizar_baseline(db=db, rede_id=rede_id, baseline_id=baseline_id, dados=payload)
+    bl = indicadores_service.atualizar_baseline(
+        db=db, rede_id=rede_id, baseline_id=baseline_id, dados=payload
+    )
     return DimensaoBaselineResponse.model_validate(bl)
 
 

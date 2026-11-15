@@ -1807,6 +1807,10 @@
         ].filter(Boolean));
     }
 
+    if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
+        window.CGT_FILTROS_GLOBAIS.aoMudar(function () { iniciar(); });
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', iniciar);
     } else {

@@ -36,10 +36,15 @@ router = APIRouter(prefix="/api/producoes", tags=["Produção Intelectual e Tecn
 )
 def obter_consolidado_diagnostico_endpoint(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     db: Session = Depends(get_db),
 ) -> ConsolidadoDiagnosticoResponse:
-    """Retorna dados agregados das 38.522 publicações Scopus por IES e totais gerais da rede."""
-    return producoes_service.obter_consolidado_diagnostico(db=db, rede_id=rede_id)
+    """Retorna dados agregados das publicações Scopus por IES e totais gerais da rede."""
+    return producoes_service.obter_consolidado_diagnostico(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
@@ -49,10 +54,15 @@ def obter_consolidado_diagnostico_endpoint(
 )
 def obter_evolucao_anual_endpoint(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     db: Session = Depends(get_db),
 ) -> EvolucaoAnualResponse:
     """Retorna a evolução ano a ano do volume, coautoria internacional e nota D6."""
-    return producoes_service.obter_evolucao_anual(db=db, rede_id=rede_id)
+    return producoes_service.obter_evolucao_anual(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
@@ -61,10 +71,15 @@ def obter_evolucao_anual_endpoint(
 )
 def obter_resumo_painel_endpoint(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     db: Session = Depends(get_db),
 ) -> dict:
     """Retorna métricas agregadas ultraleves (<1KB) para o card de Produção do Painel Geral."""
-    return producoes_service.obter_resumo_painel(db=db, rede_id=rede_id)
+    return producoes_service.obter_resumo_painel(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
@@ -102,6 +117,9 @@ def listar_artigos_endpoint(
 )
 def obter_estatisticas(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasProducoesResponse:
@@ -109,7 +127,9 @@ def obter_estatisticas(
     Retorna métricas agrupadas por fase do projeto, categoria, produções de destaque
     e percentual de cumprimento da menção obrigatória de crédito da CAPES na fase de execução.
     """
-    return producoes_service.obter_estatisticas_producoes(db=db, rede_id=rede_id)
+    return producoes_service.obter_estatisticas_producoes(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 # ── 2. Gestão de Produções Intelectuais ──────────────────────────────────────
@@ -137,6 +157,8 @@ def listar_producoes(
     possui_credito_capes: bool | None = Query(
         None, description="Filtrar por menção de agradecimento à CAPES"
     ),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[ProducaoIntelectualResponse]:
@@ -150,6 +172,8 @@ def listar_producoes(
         tema_id=tema_id,
         is_destaque_impacto=is_destaque_impacto,
         possui_credito_capes=possui_credito_capes,
+        ies=ies,
+        ano=ano,
     )
 
 

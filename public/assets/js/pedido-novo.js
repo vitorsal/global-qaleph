@@ -110,25 +110,24 @@
     return anos;
   }
 
-  async function sdk() {
-    const [{ db, storage }, fs, st] = await Promise.all([
-      import('/assets/js/firebase-config.js'),
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'),
-      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js'),
-    ]);
-    return { db, storage, fs, st };
+  function formatarErroApi(errJson, statusCode) {
+    if (errJson && Array.isArray(errJson.detail)) {
+      const msgs = errJson.detail.map(e => {
+        const campo = Array.isArray(e.loc) ? e.loc.filter(x => x !== 'body').join('.') : '';
+        const msg = String(e.msg || '').replace(/^Value error,\s*/i, '');
+        return campo ? `${campo}: ${msg}` : msg;
+      }).filter(Boolean);
+      if (msgs.length) return msgs.join(' | ');
+    }
+    if (errJson && typeof errJson.detail === 'string' && errJson.detail.trim()) {
+      return errJson.detail;
+    }
+    return `Erro HTTP ${statusCode} ao processar solicitação.`;
   }
 
-  async function proximoCodigo(ctx) {
-    const { db, fs } = ctx.sdk;
-    const ref = fs.doc(db, 'redes', REDE, 'contadores', 'pedidos');
-    const n = await fs.runTransaction(db, async (tx) => {
-      const atual = await tx.get(ref);
-      const prox = atual.exists() ? (Number(atual.data().proximo) || 0) : 0;
-      tx.set(ref, { proximo: prox + 1 }, { merge: true });
-      return prox;
-    });
-    return 'P' + String(n).padStart(8, '0');
+  async function proximoCodigo() {
+    const ts = Date.now().toString().slice(-8);
+    return 'P' + ts.padStart(8, '0');
   }
 
   const temCodigo = (id) => /^P\d{8}$/.test(String(id || ''));
@@ -982,16 +981,40 @@
     const dados = {};
     const faltando = [];
     const ilegiveis = [];
+    const rubricaEl = modal.querySelector('#pn-rubrica');
+    const rubricaAtual = rubricaEl ? String(rubricaEl.value || '').trim() : '';
+    const eMissao = rubricaAtual === 'missoes_trabalho';
+
     campos.forEach(c => {
       const el = modal.querySelector('#pn-' + c.chave);
       const bruto = el ? String(el.value || '').trim() : '';
-      if (c.obrigatorio && !bruto) { faltando.push(c.label); }
+      const oculto = el && !!el.closest('[hidden]');
+      if (c.obrigatorio && !oculto && !bruto) { faltando.push(c.label); }
       if (c.tipo !== 'moeda') { dados[c.chave] = bruto; return; }
 
       const n = moedaParaNumero(bruto);
       if (bruto && n === null) ilegiveis.push(c.label);
       dados[c.chave] = n === null ? 0 : n;
     });
+
+    if (eMissao) {
+      const reqMissao = [
+        ['nome_viajante', 'Nome do Viajante'],
+        ['pais_destino', 'País de Destino'],
+        ['cidade_destino', 'Cidade'],
+        ['data_ida', 'Data de Ida'],
+        ['data_volta', 'Data de Volta'],
+      ];
+      reqMissao.forEach(([k, lbl]) => {
+        if (!dados[k]) faltando.push(lbl);
+      });
+      if (!dados.valor) {
+        dados.valor = Math.round(((dados.passagem_valor || 0) + (dados.diarias_total || 0) + (dados.seguro_saude || 0)) * 100) / 100;
+      }
+      if (!dados.descricao) {
+        dados.descricao = `Missão de trabalho: ${dados.nome_viajante || 'Pesquisador'} (${dados.cidade_destino || ''}${dados.cidade_destino && dados.pais_destino ? '/' : ''}${dados.pais_destino || ''})`.trim();
+      }
+    }
 
     const item = itemEscolhido(modal);
 
@@ -1057,10 +1080,15 @@
       + Math.random().toString(36).slice(2, 6) + ext;
   }
 
+  function redeAtual() {
+    return (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE || 'default';
+  }
+
   async function subirAnexos(modal, ctx, id) {
     const anexos = (ctx.anexos || []).slice();
     const inputs = modal.querySelectorAll('.pn-arquivo');
     const token = localStorage.getItem('cgt_token');
+    const rede = redeAtual();
     for (const inp of inputs) {
       if (!inp.files || !inp.files.length) continue;
       const f = inp.files[0];
@@ -1073,7 +1101,7 @@
       }
       const formData = new FormData();
       formData.append('file', f);
-      formData.append('rede', REDE || 'default');
+      formData.append('rede', rede);
       formData.append('categoria', 'pedidos');
       const res = await fetch('/api/upload', {
         method: 'POST',
@@ -1082,16 +1110,25 @@
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'Falha ao enviar anexo.');
+        throw new Error(formatarErroApi(err, res.status));
       }
       const data = await res.json();
       anexos.push({
         id: data.id,
         arquivo_id: data.id,
         label: rotulo,
+        nome_original: data.nome_original || f.name,
       });
     }
     return anexos;
+  }
+
+  function calcularDiasMissao(dataIda, dataVolta) {
+    if (!dataIda || !dataVolta) return 0;
+    const d1 = new Date(dataIda + 'T00:00:00Z');
+    const d2 = new Date(dataVolta + 'T00:00:00Z');
+    if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return 0;
+    return Math.round((d2.getTime() - d1.getTime()) / 86400000) + 1;
   }
 
   async function gravar(modal, ctx, status) {
@@ -1128,7 +1165,7 @@
         .filter(a => a && a.status !== 'rejeitado')
         .map(a => a.label || ''));
       const semDoc = [...modal.querySelectorAll('.pn-arquivo[data-obrigatorio]')]
-        .filter(i => (!i.files || !i.files.length) && !jaVeio.has(i.dataset.nome))
+        .filter(i => !i.closest('[hidden]') && (!i.files || !i.files.length) && !jaVeio.has(i.dataset.nome))
         .map(i => i.dataset.nome);
       if (semDoc.length) {
         status_el.textContent = 'Falta anexar: ' + semDoc.join(', ') + '.';
@@ -1138,7 +1175,7 @@
 
       const recusados = (ctx.anexos || []).filter(a => a && a.status === 'rejeitado');
       if (recusados.length) {
-        const campos = [...modal.querySelectorAll('.pn-arquivo')];
+        const campos = [...modal.querySelectorAll('.pn-arquivo')].filter(i => !i.closest('[hidden]'));
         const temCampo = new Set(campos.map(i => i.dataset.nome));
         const comArquivoNovo = new Set(campos.filter(i => i.files && i.files.length)
           .map(i => i.dataset.nome));
@@ -1164,107 +1201,150 @@
     status_el.textContent = status === 'enviado' ? 'Enviando…' : 'Salvando…';
     status_el.className = 'pn-status';
 
-    const { db, fs } = ctx.sdk;
-
+    const rede = redeAtual();
+    const token = localStorage.getItem('cgt_token');
     let id = ctx.id;
-    let rascunhoASubstituir = null;
 
     try {
-
       if (status === 'enviado' && !temCodigo(id)) {
-        rascunhoASubstituir = id || null;
-        try {
-          id = await proximoCodigo(ctx);
-        } catch (e) {
-
-          if (e && e.code === 'permission-denied') {
-            throw new Error('o numerador de pedidos ainda não foi liberado nesta '
-              + 'rede. Avise a coordenação: falta publicar as regras do banco '
-              + '(firebase deploy --only firestore:rules). O rascunho está salvo.');
-          }
-          throw e;
-        }
+        id = await proximoCodigo(ctx);
       } else if (!id) {
         id = 'RASC-' + new Date().toISOString().replace(/\D/g, '').slice(0, 14)
           + '-' + Math.random().toString(36).slice(2, 6);
       }
 
       const anexos = await subirAnexos(modal, ctx, id);
+      ctx.anexos = anexos;
       const agora = new Date().toISOString();
 
-      const nascendo = !ctx.id || !!rascunhoASubstituir;
+      if (dados.rubrica === 'missoes_trabalho' && status === 'enviado') {
+        const duracaoDias = (dados.memoria_calculo && Number(dados.memoria_calculo.dias) > 0)
+          ? Number(dados.memoria_calculo.dias)
+          : calcularDiasMissao(dados.data_ida, dados.data_volta);
 
+        let instituicaoId = null;
+        let temaId = null;
+        let projetoId = null;
+        if (dados.plano_acao || escopo.projeto_id) {
+          projetoId = dados.plano_acao || escopo.projeto_id;
+        } else if (dados.tema || escopo.tema_id || escopo.tema) {
+          temaId = dados.tema || escopo.tema_id || escopo.tema;
+        } else {
+          instituicaoId = ctx.sessao.ies_origem || escopo.ies || 'COMITE_GESTOR';
+        }
+
+        const missaoPayload = {
+          titulo: (dados.item || dados.descricao || (`Missão de Trabalho - ${dados.pais_destino || 'Exterior'}`)).slice(0, 255),
+          descricao: dados.descricao || dados.observacoes || null,
+          membro_nome: dados.nome_viajante || dados.beneficiario || ctx.sessao.nome || 'Pesquisador',
+          pais_destino: dados.pais_destino || dados.destino_pais || '',
+          duracao_dias: duracaoDias,
+          auxilio_deslocamento: Boolean((dados.passagem_valor || 0) > 0),
+          seguro_viagem: Boolean((dados.seguro_saude || 0) > 0),
+          instituicao_id: instituicaoId,
+          tema_id: temaId,
+          projeto_id: projetoId,
+          data_inicio: dados.data_ida || null,
+          data_fim: dados.data_volta || null,
+          valor_total: Number(dados.valor) || 0,
+          origem_registro: 'SISTEMA_PEDIDOS',
+          anexos: anexos.map(a => a.arquivo_id || a.id).filter(Boolean),
+        };
+
+        const res = await fetch(`/api/mobilidade/${encodeURIComponent(rede)}/missoes`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(missaoPayload),
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(formatarErroApi(errJson, res.status));
+        }
+        const missaoCriada = await res.json();
+        ctx.id = (missaoCriada && missaoCriada.id) || id;
+
+        status_el.textContent = `Missão ${ctx.id} registrada com sucesso!`;
+        status_el.className = 'pn-status pn-ok';
+        return true;
+      }
+
+      const nascendo = !ctx.id;
       const nivel = (itemEscolhido(modal) || {}).quem_pede === 'comite_gestor'
         ? 'comite_gestor'
         : (escopo.projeto_id ? 'projeto' : 'tema');
 
       const doc = Object.assign({},
-
         nascendo ? escopo : {},
         nascendo ? { ies: ctx.sessao.ies_origem || '', nivel: nivel } : {},
         {
-        status: status,
-        rubrica: dados.rubrica,
-        ano: dados.ano,
-        valor: dados.valor,
-        descricao: dados.descricao,
-        item: dados.item,
+          id: id,
+          status: status,
+          rubrica: dados.rubrica,
+          tema: dados.tema,
+          plano_acao: dados.plano_acao,
+          ano: dados.ano,
+          valor: dados.valor,
+          descricao: dados.descricao,
+          item: dados.item,
+          item_id: dados.item_id,
+          beneficiario: dados.beneficiario || dados.nome_viajante || '',
+          beneficiario_email: (dados.beneficiario_email || '').trim().toLowerCase(),
+          beneficiario_vinculo: dados.beneficiario_vinculo || null,
+          obrigacoes: (itemEscolhido(modal) || {}).contas || [],
+          observacoes: dados.observacoes,
+          ...(dados.data_ida ? { data_ida: dados.data_ida } : {}),
+          ...(dados.data_volta ? { data_volta: dados.data_volta } : {}),
+          ...(dados.data_inicio ? { data_inicio: dados.data_inicio } : {}),
+          ...(Number(dados.meses) > 0 ? { meses: Number(dados.meses) } : {}),
+          campos_valores: Object.keys(dados).map(k => ({ nome: k, valor: dados[k] })),
+          attachments: anexos,
+          clientName: ctx.sessao.nome || '',
+          clientContact: ctx.sessao.email || '',
+          criadoPor: ctx.sessao.uid,
+          ...(nascendo ? { criadoEm: agora } : {}),
+          atualizadoEm: agora,
+          historico: (ctx.historico || []).concat([{
+            acao: status !== 'enviado' ? (nascendo ? 'rascunho_criado' : 'rascunho_salvo')
+                : (ctx.statusAnterior === 'devolvido' ? 'pedido_reenviado' : 'pedido_enviado'),
+            por: ctx.sessao.uid,
+            por_nome: ctx.sessao.nome || '',
+            em: agora,
+          }]),
+          ...(ctx.statusAnterior === 'devolvido' && status === 'enviado'
+              ? { motivoDevolucao: null } : {}),
+        });
 
-        item_id: dados.item_id,
-        beneficiario: dados.beneficiario,
+      const url = ctx.id
+        ? `/api/${encodeURIComponent(rede)}/pedidos/${encodeURIComponent(ctx.id)}`
+        : `/api/${encodeURIComponent(rede)}/pedidos`;
+      const method = ctx.id ? 'PUT' : 'POST';
 
-        beneficiario_email: (dados.beneficiario_email || '').trim().toLowerCase(),
-        beneficiario_vinculo: dados.beneficiario_vinculo || null,
-
-        obrigacoes: (itemEscolhido(modal) || {}).contas || [],
-        observacoes: dados.observacoes,
-
-        ...(dados.data_ida ? { data_ida: dados.data_ida } : {}),
-        ...(dados.data_volta ? { data_volta: dados.data_volta } : {}),
-        ...(dados.data_inicio ? { data_inicio: dados.data_inicio } : {}),
-        ...(Number(dados.meses) > 0 ? { meses: Number(dados.meses) } : {}),
-        campos_valores: Object.keys(dados).map(k => ({ nome: k, valor: dados[k] })),
-        attachments: anexos,
-        clientName: ctx.sessao.nome || '',
-        clientContact: ctx.sessao.email || '',
-        criadoPor: ctx.sessao.uid,
-
-        ...(nascendo ? { criadoEm: fs.serverTimestamp() } : {}),
-        atualizadoEm: fs.serverTimestamp(),
-
-        historico: (ctx.historico || []).concat([{
-          acao: status !== 'enviado' ? (nascendo ? 'rascunho_criado' : 'rascunho_salvo')
-              : (ctx.statusAnterior === 'devolvido' ? 'pedido_reenviado' : 'pedido_enviado'),
-          por: ctx.sessao.uid,
-
-          por_nome: ctx.sessao.nome || '',
-          em: agora,
-        }]),
-
-        ...(ctx.statusAnterior === 'devolvido' && status === 'enviado'
-            ? { motivoDevolucao: null } : {}),
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(doc),
       });
-      const ref = fs.doc(db, 'redes', REDE, 'pedidos', id);
-      if (rascunhoASubstituir) {
-
-        const lote = fs.writeBatch(db);
-        lote.set(ref, doc, { merge: true });
-        lote.delete(fs.doc(db, 'redes', REDE, 'pedidos', rascunhoASubstituir));
-        await lote.commit();
-      } else {
-        await fs.setDoc(ref, doc, { merge: true });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(formatarErroApi(errJson, res.status));
       }
-
-      ctx.id = id;
+      const respJson = await res.json();
+      ctx.id = (respJson && respJson.id) || id;
 
       status_el.textContent = status === 'enviado'
-        ? 'Pedido ' + id + ' enviado. O Comitê Administrativo vai analisar.'
+        ? 'Pedido ' + ctx.id + ' enviado. O Comitê Administrativo vai analisar.'
         : 'Rascunho salvo.';
       status_el.className = 'pn-status pn-ok';
       return true;
     } catch (e) {
-      console.warn('[CGT] falha ao gravar pedido:', e && e.code ? e.code : e);
-      status_el.textContent = 'Não foi possível gravar: ' + ((e && (e.code || e.message)) || e);
+      console.warn('[CGT] falha ao gravar pedido:', e);
+      status_el.textContent = 'Não foi possível gravar: ' + (e && e.message ? e.message : String(e));
       status_el.className = 'pn-status pn-erro';
       return false;
     }
@@ -1593,7 +1673,6 @@
 
   async function gravarPrestacao(modal, ctx, p) {
     const status_el = modal.querySelector('#pn-status');
-    const { db, fs } = ctx.sdk;
 
     const comArquivo = [...modal.querySelectorAll('.pn-prest-arquivo')]
       .filter(i => i.files && i.files.length);
@@ -1620,27 +1699,40 @@
     try {
       const documentos = await subirPrestacao(modal, ctx, p);
       const agora = new Date().toISOString();
-      await fs.updateDoc(fs.doc(db, 'redes', REDE, 'pedidos', p.id), {
-        status: 'prest_em_analise',
-        prestacao: {
-          status: 'em_analise',
-          documentos: documentos,
-          enviado_em: agora,
+      const rede = redeAtual();
+      const token = localStorage.getItem('cgt_token');
+      const res = await fetch(`/api/${encodeURIComponent(rede)}/pedidos/${encodeURIComponent(p.id)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
         },
-        historico: (p.historico || []).concat([{
-          acao: 'prestacao_enviada',
-          por: ctx.sessao.uid,
-          por_nome: ctx.sessao.nome || '',
-          em: agora,
-        }]),
-        atualizadoEm: fs.serverTimestamp(),
+        body: JSON.stringify({
+          status: 'prest_em_analise',
+          prestacao: {
+            status: 'em_analise',
+            documentos: documentos,
+            enviado_em: agora,
+          },
+          historico: (p.historico || []).concat([{
+            acao: 'prestacao_enviada',
+            por: ctx.sessao.uid,
+            por_nome: ctx.sessao.nome || '',
+            em: agora,
+          }]),
+          atualizadoEm: agora,
+        }),
       });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(formatarErroApi(errJson, res.status));
+      }
       status_el.textContent = 'Prestação de contas enviada. O Comitê Administrativo vai conferir.';
       status_el.className = 'pn-status pn-ok';
       return true;
     } catch (e) {
-      console.warn('[CGT] falha ao enviar prestacao:', e && e.code ? e.code : e);
-      status_el.textContent = 'Não foi possível enviar: ' + ((e && (e.code || e.message)) || e);
+      console.warn('[CGT] falha ao enviar prestacao:', e);
+      status_el.textContent = 'Não foi possível enviar: ' + (e && e.message ? e.message : String(e));
       status_el.className = 'pn-status pn-erro';
       return false;
     }
@@ -1723,13 +1815,17 @@
     function fechar(salvou) {
       if (hostA4) {
         if (salvou && o.aoGravar) o.aoGravar();
+        else if (salvou) window.location.href = `/${encodeURIComponent(redeAtual())}/orcamento`;
         else if (!salvou && o.aoCancelar) o.aoCancelar();
         return;
       }
       modal.remove();
       if (overlay) overlay.remove();
       document.body.style.overflow = '';
-      if (salvou && o.aoGravar) o.aoGravar();
+      if (salvou) {
+        if (o.aoGravar) o.aoGravar();
+        else window.location.href = `/${encodeURIComponent(redeAtual())}/orcamento`;
+      }
     }
 
     ligarRubrica(modal, ctx);
@@ -1864,8 +1960,6 @@
         fechar(false);
       });
     }
-
-    ctx.sdk = await sdk();
 
     if (ctx.modo === 'prestacao') {
       const enviarP = modal.querySelector('#pn-enviar');

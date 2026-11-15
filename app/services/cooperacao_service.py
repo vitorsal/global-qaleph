@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 from app.models import (
     AcordoCooperacao,
+    BancaInternacional,
     CotutelaDuplaTitulacao,
     DiagnosticoIes,
     ProducaoDestaque,
@@ -29,6 +30,8 @@ from app.models import (
 from app.schemas.cooperacao import (
     AcordoCooperacaoCreate,
     AcordoCooperacaoUpdate,
+    BancaInternacionalCreate,
+    BancaInternacionalUpdate,
     CotutelaDuplaTitulacaoCreate,
     CotutelaDuplaTitulacaoUpdate,
     EstatisticasAcordosResponse,
@@ -38,6 +41,7 @@ from app.schemas.cooperacao import (
     ResumoCotutelaPpgItem,
     ResumoCotutelasResponse,
 )
+from app.services.filtros_service import aplicar_filtros_cruzados
 
 
 # ── 1. Parcerias e Acordos de Cooperação ────────────────────────────────────
@@ -50,17 +54,24 @@ def listar_acordos(
     regiao_geografica: str | None = None,
     tipo_parceria: str | None = None,
     tema_id: str | None = None,
+    ies: str | None = None,
+    ano: int | None = None,
 ) -> list[AcordoCooperacao]:
     """Lista acordos de cooperação da rede com filtros opcionais."""
     query = db.query(AcordoCooperacao).filter(AcordoCooperacao.rede_id == rede_id)
-    if instituicao_id:
-        query = query.filter(AcordoCooperacao.instituicao_id == instituicao_id)
     if regiao_geografica:
         query = query.filter(AcordoCooperacao.regiao_geografica == regiao_geografica.upper())
     if tipo_parceria:
         query = query.filter(AcordoCooperacao.tipo_parceria == tipo_parceria.upper())
-    if tema_id:
-        query = query.filter(AcordoCooperacao.tema_id == tema_id)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        AcordoCooperacao,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
     return query.order_by(AcordoCooperacao.criado_em.desc()).all()
 
 
@@ -101,6 +112,7 @@ def criar_acordo(
         tipo_parceria=dados.tipo_parceria.value
         if hasattr(dados.tipo_parceria, "value")
         else str(dados.tipo_parceria).upper(),
+        finalidade=dados.finalidade,
         tema_id=dados.tema_id,
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
@@ -147,9 +159,19 @@ def deletar_acordo(db: Session, rede_id: str, acordo_id: uuid.UUID) -> None:
     db.commit()
 
 
-def obter_estatisticas_acordos(db: Session, rede_id: str) -> EstatisticasAcordosResponse:
+def obter_estatisticas_acordos(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasAcordosResponse:
     """Retorna métricas consolidadas dos acordos de cooperação."""
-    acordos = db.query(AcordoCooperacao).filter(AcordoCooperacao.rede_id == rede_id).all()
+    query = db.query(AcordoCooperacao).filter(AcordoCooperacao.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, AcordoCooperacao, ies=ies, tema_id=tema_id, ano=ano
+    )
+    acordos = query.all()
     por_regiao: dict[str, int] = {}
     por_tipo: dict[str, int] = {}
     por_ies: dict[str, int] = {}
@@ -185,6 +207,9 @@ def listar_cotutelas(
     ppg_id: str | None = None,
     tipo_titulacao: str | None = None,
     ano_referencia: int | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
 ) -> list[CotutelaDuplaTitulacao]:
     """Lista registros de titulação conjunta."""
     query = db.query(CotutelaDuplaTitulacao).filter(CotutelaDuplaTitulacao.rede_id == rede_id)
@@ -192,8 +217,15 @@ def listar_cotutelas(
         query = query.filter(CotutelaDuplaTitulacao.ppg_id == ppg_id)
     if tipo_titulacao:
         query = query.filter(CotutelaDuplaTitulacao.tipo_titulacao == tipo_titulacao.upper())
-    if ano_referencia is not None:
-        query = query.filter(CotutelaDuplaTitulacao.ano_referencia == ano_referencia)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        CotutelaDuplaTitulacao,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano if ano is not None else ano_referencia,
+    )
     return query.order_by(
         CotutelaDuplaTitulacao.ppg_id, CotutelaDuplaTitulacao.criado_em.desc()
     ).all()
@@ -271,12 +303,22 @@ def deletar_cotutela(db: Session, rede_id: str, cotutela_id: uuid.UUID) -> None:
     db.commit()
 
 
-def obter_resumo_cotutelas(db: Session, rede_id: str) -> ResumoCotutelasResponse:
+def obter_resumo_cotutelas(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> ResumoCotutelasResponse:
     """
     Retorna o resumo consolidado de cotutelas e dupla titulação computado por PPG,
     separando a Linha de Base (2017-2024) da Execução (>=2026).
     """
-    todos = db.query(CotutelaDuplaTitulacao).filter(CotutelaDuplaTitulacao.rede_id == rede_id).all()
+    query = db.query(CotutelaDuplaTitulacao).filter(CotutelaDuplaTitulacao.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, CotutelaDuplaTitulacao, ies=ies, tema_id=tema_id, ano=ano
+    )
+    todos = query.all()
 
     ppgs_map: dict[str, dict[str, Any]] = {}
     lb_ppgs = set()
@@ -343,7 +385,7 @@ def obter_resumo_cotutelas(db: Session, rede_id: str) -> ResumoCotutelasResponse
             alunos_cotutela=p["alunos_cotutela"],
             alunos_dupla_titulacao=p["alunos_dupla_titulacao"],
             total_beneficiados=p["total_beneficiados"],
-            ies_estrangeiras=sorted(list(p["ies_estrangeiras"])),
+            ies_estrangeiras=sorted(p["ies_estrangeiras"]),
         )
         for p in sorted(ppgs_map.values(), key=lambda x: x["ppg_id"])
     ]
@@ -386,7 +428,7 @@ def calcular_limite_global_rede(db: Session, rede_id: str) -> dict[str, Any]:
         db.query(DiagnosticoIes)
         .filter(
             DiagnosticoIes.rede_id == rede_id,
-            DiagnosticoIes.is_coordenadora == False,
+            DiagnosticoIes.is_coordenadora.is_(False),
             DiagnosticoIes.papel != "coordenadora",
         )
         .count()
@@ -419,15 +461,22 @@ def listar_producoes(
     tema_id: str | None = None,
     instituicao_id: str | None = None,
     is_impacto_nao_academico: bool | None = None,
+    ies: str | None = None,
+    ano: int | None = None,
 ) -> list[ProducaoDestaque]:
     """Lista as produções em destaque cadastradas com filtros opcionais."""
     query = db.query(ProducaoDestaque).filter(ProducaoDestaque.rede_id == rede_id)
-    if tema_id:
-        query = query.filter(ProducaoDestaque.tema_id == tema_id)
-    if instituicao_id:
-        query = query.filter(ProducaoDestaque.instituicao_id == instituicao_id)
     if is_impacto_nao_academico is not None:
         query = query.filter(ProducaoDestaque.is_impacto_nao_academico == is_impacto_nao_academico)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        ProducaoDestaque,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
     return query.order_by(ProducaoDestaque.tema_id, ProducaoDestaque.ano.desc().nullslast()).all()
 
 
@@ -513,14 +562,22 @@ def deletar_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> None:
 
 
 def obter_estatisticas_producoes(
-    db: Session, rede_id: str
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
 ) -> EstatisticasProducoesDestaqueResponse:
     """Retorna métricas consolidadas das produções em destaque e ocupação dos tetos da Rede."""
     info_limite = calcular_limite_global_rede(db, rede_id)
     limite_global = info_limite["limite_global"]
     qtd_associadas = info_limite["qtd_associadas"]
 
-    producoes = db.query(ProducaoDestaque).filter(ProducaoDestaque.rede_id == rede_id).all()
+    query = db.query(ProducaoDestaque).filter(ProducaoDestaque.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, ProducaoDestaque, ies=ies, tema_id=tema_id, ano=ano
+    )
+    producoes = query.all()
     total = len(producoes)
 
     por_tema: dict[str, int] = {}
@@ -541,3 +598,92 @@ def obter_estatisticas_producoes(
         por_tema=por_tema,
         com_impacto_nao_academico=com_impacto,
     )
+
+
+# ── 4. Bancas com Participação Internacional ────────────────────────────────
+
+
+def listar_bancas(
+    db: Session,
+    rede_id: str,
+    ppg_id: str | None = None,
+    nivel: str | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[BancaInternacional]:
+    query = db.query(BancaInternacional).filter(BancaInternacional.rede_id == rede_id)
+    if ppg_id:
+        query = query.filter(BancaInternacional.ppg_id == ppg_id)
+    if nivel:
+        query = query.filter(BancaInternacional.nivel == nivel)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, BancaInternacional, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return query.order_by(
+        BancaInternacional.data_defesa.desc(), BancaInternacional.criado_em.desc()
+    ).all()
+
+
+def obter_banca(db: Session, rede_id: str, banca_id: uuid.UUID) -> BancaInternacional:
+    banca = (
+        db.query(BancaInternacional)
+        .filter(BancaInternacional.id == banca_id, BancaInternacional.rede_id == rede_id)
+        .first()
+    )
+    if not banca:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Banca internacional '{banca_id}' não encontrada na rede '{rede_id}'.",
+        )
+    return banca
+
+
+def criar_banca(
+    db: Session,
+    rede_id: str,
+    dados: BancaInternacionalCreate,
+) -> BancaInternacional:
+    banca = BancaInternacional(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        ppg_id=dados.ppg_id,
+        nivel=dados.nivel.value if hasattr(dados.nivel, "value") else str(dados.nivel),
+        titulo_trabalho=dados.titulo_trabalho,
+        discente_nome=dados.discente_nome,
+        membro_estrangeiro_nome=dados.membro_estrangeiro_nome,
+        ies_estrangeira=dados.ies_estrangeira,
+        pais_estrangeiro=dados.pais_estrangeiro,
+        data_defesa=dados.data_defesa,
+        formato=dados.formato.value if hasattr(dados.formato, "value") else str(dados.formato),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
+    )
+    db.add(banca)
+    db.commit()
+    db.refresh(banca)
+    return banca
+
+
+def atualizar_banca(
+    db: Session,
+    rede_id: str,
+    banca_id: uuid.UUID,
+    dados: BancaInternacionalUpdate,
+) -> BancaInternacional:
+    banca = obter_banca(db, rede_id, banca_id)
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        if hasattr(banca, campo):
+            if hasattr(valor, "value"):
+                valor = valor.value
+            setattr(banca, campo, valor)
+    banca.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(banca)
+    return banca
+
+
+def deletar_banca(db: Session, rede_id: str, banca_id: uuid.UUID) -> None:
+    banca = obter_banca(db, rede_id, banca_id)
+    db.delete(banca)
+    db.commit()

@@ -59,6 +59,10 @@ class AcordoCooperacaoBase(BaseModel):
     tipo_parceria: TipoParceriaEnum = Field(
         ..., description="Tipo da parceria: ACADEMICA_CIENTIFICA ou MULTISSETORIAL_INOVACAO"
     )
+    finalidade: str | None = Field(
+        None,
+        description="Detalhamento da finalidade/natureza do acordo (ex: COTUTELA_DUPLA_TITULACAO, MOBILIDADE, PESQUISA_CONJUNTA, REDES_CONSORCIOS)",
+    )
     tema_id: str | None = Field(
         None, description="Vínculo opcional com Tema Estratégico para a fase de execução"
     )
@@ -66,6 +70,13 @@ class AcordoCooperacaoBase(BaseModel):
     data_fim: date | None = Field(None, description="Data de término ou vigência")
     status: str | None = Field("ativo", description="'ativo', 'em_negociacao', 'encerrado'")
     descricao: str | None = Field(None, description="Objeto resumido da parceria")
+
+    @field_validator("data_inicio", "data_fim", "tema_id", "descricao", "finalidade", mode="before")
+    @classmethod
+    def limpar_strings_vazias(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     @field_validator("regiao_geografica", mode="before")
     @classmethod
@@ -108,11 +119,19 @@ class AcordoCooperacaoUpdate(BaseModel):
     regiao_geografica: RegiaoGeograficaEnum | None = None
     is_brics: bool | None = None
     tipo_parceria: TipoParceriaEnum | None = None
+    finalidade: str | None = None
     tema_id: str | None = None
     data_inicio: date | None = None
     data_fim: date | None = None
     status: str | None = None
     descricao: str | None = None
+
+    @field_validator("data_inicio", "data_fim", "tema_id", "descricao", "finalidade", mode="before")
+    @classmethod
+    def limpar_strings_vazias_update(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
 
 class AcordoCooperacaoResponse(AcordoCooperacaoBase):
@@ -376,3 +395,86 @@ class ConvenioCooperacaoLegacyCreate(BaseModel):
             if dt_inicio is not None and dt_fim is not None and dt_fim < dt_inicio:
                 raise ValueError("A 'Data de fim' deve ser maior ou igual à 'Data de início'.")
         return self
+
+
+# ── 5. Bancas com Participação Internacional ────────────────────────────────
+
+
+class NivelBancaEnum(str, Enum):
+    MESTRADO = "Mestrado"
+    DOUTORADO = "Doutorado"
+
+
+class FormatoBancaEnum(str, Enum):
+    PRESENCIAL = "Presencial"
+    REMOTA = "Remota / Videoconferência"
+    HIBRIDA = "Híbrida"
+
+
+class BancaInternacionalBase(BaseModel):
+    """Registro leve de banca/defesa com participação de membro estrangeiro."""
+
+    ppg_id: str = Field(
+        ..., min_length=1, description="Programa de Pós-Graduação (tabela tema_ppg)"
+    )
+    nivel: NivelBancaEnum = Field(..., description="'Mestrado' ou 'Doutorado'")
+    titulo_trabalho: str = Field(..., min_length=2, description="Título da dissertação ou tese")
+    discente_nome: str = Field(..., min_length=2, description="Nome do discente")
+    membro_estrangeiro_nome: str = Field(
+        ..., min_length=2, description="Nome do membro estrangeiro na banca"
+    )
+    ies_estrangeira: str = Field(..., min_length=2, description="Instituição estrangeira do membro")
+    pais_estrangeiro: str = Field(..., min_length=2, description="País da instituição estrangeira")
+    data_defesa: date = Field(..., description="Data da defesa")
+    formato: FormatoBancaEnum = Field(
+        ..., description="'Presencial', 'Remota / Videoconferência' ou 'Híbrida'"
+    )
+
+    @field_validator("nivel", mode="before")
+    @classmethod
+    def normalizar_nivel(cls, v):
+        if isinstance(v, str):
+            s = v.strip().lower()
+            if s == "mestrado":
+                return "Mestrado"
+            if s == "doutorado":
+                return "Doutorado"
+        return v
+
+    @field_validator("formato", mode="before")
+    @classmethod
+    def normalizar_formato(cls, v):
+        if isinstance(v, str):
+            s = v.strip().lower()
+            if s == "presencial":
+                return "Presencial"
+            if "remota" in s or "video" in s:
+                return "Remota / Videoconferência"
+            if "hibrid" in s or "híbrid" in s:
+                return "Híbrida"
+        return v
+
+
+class BancaInternacionalCreate(BancaInternacionalBase):
+    model_config = ConfigDict(extra="allow")
+
+
+class BancaInternacionalUpdate(BaseModel):
+    ppg_id: str | None = None
+    nivel: NivelBancaEnum | None = None
+    titulo_trabalho: str | None = None
+    discente_nome: str | None = None
+    membro_estrangeiro_nome: str | None = None
+    ies_estrangeira: str | None = None
+    pais_estrangeiro: str | None = None
+    data_defesa: date | None = None
+    formato: FormatoBancaEnum | None = None
+
+
+class BancaInternacionalResponse(BancaInternacionalBase):
+    id: UUID
+    rede_id: str
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

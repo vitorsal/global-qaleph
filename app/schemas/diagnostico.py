@@ -103,9 +103,6 @@ class GovernancaIesBase(BaseModel):
     """Atributos de governança e infraestrutura de uma IES por ano."""
 
     ano: int = Field(..., ge=2000, description="Ano de referência")
-    pei_publicado: str | None = None
-    pei_arquivo_id: str | UUID | list[str] | None = None
-    pei_arquivo: str | UUID | list[str] | None = None
     unidade_ri: str | None = None
     centro_linguistico: str | None = None
     recursos: list[str] | None = None
@@ -120,17 +117,8 @@ class GovernancaIesBase(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def sincronizar_pei_arquivo(cls, data: Any):
+    def normalizar_ppgs_vazios(cls, data: Any):
         if isinstance(data, dict):
-            arq = data.get("pei_arquivo_id") or data.get("pei_arquivo")
-            if arq is not None:
-                norm = (
-                    ",".join(str(x).strip() for x in arq if x)
-                    if isinstance(arq, list)
-                    else str(arq).strip()
-                )
-                data["pei_arquivo"] = norm or None
-                data["pei_arquivo_id"] = norm or None
             for k in ("ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
                 if data.get(k) == "":
                     data[k] = None
@@ -167,9 +155,6 @@ class GovernancaIesCreate(GovernancaIesBase):
 class GovernancaIesUpdate(BaseModel):
     """Campos permitidos para atualização parcial da governança."""
 
-    pei_publicado: str | None = None
-    pei_arquivo_id: str | UUID | list[str] | None = None
-    pei_arquivo: str | UUID | list[str] | None = None
     unidade_ri: str | None = None
     centro_linguistico: str | None = None
     recursos: list[str] | None = None
@@ -184,17 +169,8 @@ class GovernancaIesUpdate(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def sincronizar_pei_arquivo_upd(cls, data: Any):
+    def normalizar_ppgs_vazios_upd(cls, data: Any):
         if isinstance(data, dict):
-            arq = data.get("pei_arquivo_id") or data.get("pei_arquivo")
-            if arq is not None:
-                norm = (
-                    ",".join(str(x).strip() for x in arq if x)
-                    if isinstance(arq, list)
-                    else str(arq).strip()
-                )
-                data["pei_arquivo"] = norm or None
-                data["pei_arquivo_id"] = norm or None
             for k in ("ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
                 if data.get(k) == "":
                     data[k] = None

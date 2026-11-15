@@ -1445,8 +1445,11 @@
             carregar('convenios'),
             (async () => {
                 const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+                const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+                    ? window.CGT_FILTROS_GLOBAIS.queryString()
+                    : '';
                 try {
-                    const r = await fetch('/api/producoes/' + encodeURIComponent(redeId) + '/resumo-painel');
+                    const r = await fetch('/api/producoes/' + encodeURIComponent(redeId) + '/resumo-painel' + qs);
                     if (r.ok) return await r.json();
                 } catch (e) {
                     console.warn('[Painel] Falha ao carregar resumo de produção:', e);
@@ -1515,6 +1518,10 @@
         estado.carregado = true;
 
         renderAll();
+    }
+
+    if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
+        window.CGT_FILTROS_GLOBAIS.aoMudar(function () { init(); });
     }
 
     if (document.readyState === 'loading') {

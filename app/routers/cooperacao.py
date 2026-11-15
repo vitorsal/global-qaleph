@@ -7,8 +7,8 @@ Endpoints para:
 3. Produção Intelectual Relevante com travas de Edital (máximo 3 por tema e teto da rede).
 """
 
-from typing import Optional, List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -16,24 +16,29 @@ from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.cooperacao import (
     AcordoCooperacaoCreate,
-    AcordoCooperacaoUpdate,
     AcordoCooperacaoResponse,
-    EstatisticasAcordosResponse,
+    AcordoCooperacaoUpdate,
+    BancaInternacionalCreate,
+    BancaInternacionalResponse,
+    BancaInternacionalUpdate,
     CotutelaDuplaTitulacaoCreate,
-    CotutelaDuplaTitulacaoUpdate,
     CotutelaDuplaTitulacaoResponse,
-    ResumoCotutelasResponse,
-    ProducaoDestaqueCreate,
-    ProducaoDestaqueUpdate,
-    ProducaoDestaqueResponse,
+    CotutelaDuplaTitulacaoUpdate,
+    EstatisticasAcordosResponse,
     EstatisticasProducoesDestaqueResponse,
+    ProducaoDestaqueCreate,
+    ProducaoDestaqueResponse,
+    ProducaoDestaqueUpdate,
+    ResumoCotutelasResponse,
 )
 from app.services import cooperacao_service
+
 
 router = APIRouter(prefix="/api/cooperacao", tags=["Cooperação e Visibilidade Internacional"])
 
 
 # ── 1. Parcerias e Acordos de Cooperação ────────────────────────────────────
+
 
 @router.get(
     "/{rede_id}/acordos/estatisticas",
@@ -42,27 +47,38 @@ router = APIRouter(prefix="/api/cooperacao", tags=["Cooperação e Visibilidade 
 )
 def obter_estatisticas_acordos(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasAcordosResponse:
     """Retorna totais de acordos por região geográfica, tipo de parceria e IES."""
-    return cooperacao_service.obter_estatisticas_acordos(db=db, rede_id=rede_id)
+    return cooperacao_service.obter_estatisticas_acordos(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/acordos",
-    response_model=List[AcordoCooperacaoResponse],
+    response_model=list[AcordoCooperacaoResponse],
     summary="Lista acordos e parcerias internacionais",
 )
 def listar_acordos(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES"),
-    regiao_geografica: Optional[str] = Query(None, description="Filtrar por região (AFRICA, AMERICA_NORTE, etc.)"),
-    tipo_parceria: Optional[str] = Query(None, description="Filtrar por tipo (ACADEMICA_CIENTIFICA, MULTISSETORIAL_INOVACAO)"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES"),
+    regiao_geografica: str | None = Query(
+        None, description="Filtrar por região (AFRICA, AMERICA_NORTE, etc.)"
+    ),
+    tipo_parceria: str | None = Query(
+        None, description="Filtrar por tipo (ACADEMICA_CIENTIFICA, MULTISSETORIAL_INOVACAO)"
+    ),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[AcordoCooperacaoResponse]:
+) -> list[AcordoCooperacaoResponse]:
     """Lista instrumentos de cooperação cadastrados institucionalmente (sem exigência de PDF)."""
     return cooperacao_service.listar_acordos(
         db=db,
@@ -71,6 +87,8 @@ def listar_acordos(
         regiao_geografica=regiao_geografica,
         tipo_parceria=tipo_parceria,
         tema_id=tema_id,
+        ies=ies,
+        ano=ano,
     )
 
 
@@ -116,7 +134,9 @@ def atualizar_acordo(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> AcordoCooperacaoResponse:
-    return cooperacao_service.atualizar_acordo(db=db, rede_id=rede_id, acordo_id=acordo_id, dados=dados)
+    return cooperacao_service.atualizar_acordo(
+        db=db, rede_id=rede_id, acordo_id=acordo_id, dados=dados
+    )
 
 
 @router.delete(
@@ -134,20 +154,31 @@ def deletar_acordo(
 
 
 # Aliases para retrocompatibilidade com frontend (/parcerias)
-@router.get("/{rede_id}/parcerias", response_model=List[AcordoCooperacaoResponse], include_in_schema=False)
+@router.get(
+    "/{rede_id}/parcerias", response_model=list[AcordoCooperacaoResponse], include_in_schema=False
+)
 def listar_parcerias_alias(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None),
-    regiao_geografica: Optional[str] = Query(None),
-    tipo_parceria: Optional[str] = Query(None),
-    tema_id: Optional[str] = Query(None),
+    instituicao_id: str | None = Query(None),
+    regiao_geografica: str | None = Query(None),
+    tipo_parceria: str | None = Query(None),
+    tema_id: str | None = Query(None),
+    ies: str | None = Query(None),
+    ano: int | None = Query(None),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
-    return listar_acordos(rede_id, instituicao_id, regiao_geografica, tipo_parceria, tema_id, user, db)
+    return listar_acordos(
+        rede_id, instituicao_id, regiao_geografica, tipo_parceria, tema_id, ies, ano, user, db
+    )
 
 
-@router.post("/{rede_id}/parcerias", response_model=AcordoCooperacaoResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
+@router.post(
+    "/{rede_id}/parcerias",
+    response_model=AcordoCooperacaoResponse,
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
 def criar_parceria_alias(
     rede_id: str,
     dados: AcordoCooperacaoCreate,
@@ -159,6 +190,7 @@ def criar_parceria_alias(
 
 # ── 2. Cotutela e Dupla Titulação ───────────────────────────────────────────
 
+
 @router.get(
     "/{rede_id}/cotutelas/resumo-ppg",
     response_model=ResumoCotutelasResponse,
@@ -166,32 +198,45 @@ def criar_parceria_alias(
 )
 def obter_resumo_cotutelas(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ResumoCotutelasResponse:
     """Calcula e agrega programas e discentes beneficiados por PPG (linha de base 2017-2024 vs execução >=2026)."""
-    return cooperacao_service.obter_resumo_cotutelas(db=db, rede_id=rede_id)
+    return cooperacao_service.obter_resumo_cotutelas(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/cotutelas",
-    response_model=List[CotutelaDuplaTitulacaoResponse],
+    response_model=list[CotutelaDuplaTitulacaoResponse],
     summary="Lista registros de cotutela e dupla titulação",
 )
 def listar_cotutelas(
     rede_id: str,
-    ppg_id: Optional[str] = Query(None, description="Filtrar por PPG"),
-    tipo_titulacao: Optional[str] = Query(None, description="Filtrar por 'COTUTELA' ou 'DUPLA_TITULACAO'"),
-    ano_referencia: Optional[int] = Query(None, description="Filtrar por ano"),
+    ppg_id: str | None = Query(None, description="Filtrar por PPG"),
+    tipo_titulacao: str | None = Query(
+        None, description="Filtrar por 'COTUTELA' ou 'DUPLA_TITULACAO'"
+    ),
+    ano_referencia: int | None = Query(None, description="Filtrar por ano"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano (alias)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[CotutelaDuplaTitulacaoResponse]:
+) -> list[CotutelaDuplaTitulacaoResponse]:
     return cooperacao_service.listar_cotutelas(
         db=db,
         rede_id=rede_id,
         ppg_id=ppg_id,
         tipo_titulacao=tipo_titulacao,
         ano_referencia=ano_referencia,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
 
 
@@ -236,7 +281,9 @@ def atualizar_cotutela(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> CotutelaDuplaTitulacaoResponse:
-    return cooperacao_service.atualizar_cotutela(db=db, rede_id=rede_id, cotutela_id=cotutela_id, dados=dados)
+    return cooperacao_service.atualizar_cotutela(
+        db=db, rede_id=rede_id, cotutela_id=cotutela_id, dados=dados
+    )
 
 
 @router.delete(
@@ -255,6 +302,7 @@ def deletar_cotutela(
 
 # ── 3. Produção Intelectual Relevante (Com Travas de Edital) ────────────────
 
+
 @router.get(
     "/{rede_id}/producoes-destaque/estatisticas",
     response_model=EstatisticasProducoesDestaqueResponse,
@@ -262,32 +310,43 @@ def deletar_cotutela(
 )
 def obter_estatisticas_producoes(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasProducoesDestaqueResponse:
     """Retorna os limites calculados (60 + qtd_associadas * 6, faixa 60-90) e o uso atual."""
-    return cooperacao_service.obter_estatisticas_producoes(db=db, rede_id=rede_id)
+    return cooperacao_service.obter_estatisticas_producoes(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/producoes-destaque",
-    response_model=List[ProducaoDestaqueResponse],
+    response_model=list[ProducaoDestaqueResponse],
     summary="Lista produções intelectuais em destaque",
 )
 def listar_producoes(
     rede_id: str,
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES indicante"),
-    is_impacto_nao_academico: Optional[bool] = Query(None, description="Filtrar por impacto multissetorial"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES indicante"),
+    is_impacto_nao_academico: bool | None = Query(
+        None, description="Filtrar por impacto multissetorial"
+    ),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[ProducaoDestaqueResponse]:
+) -> list[ProducaoDestaqueResponse]:
     return cooperacao_service.listar_producoes(
         db=db,
         rede_id=rede_id,
         tema_id=tema_id,
         instituicao_id=instituicao_id,
         is_impacto_nao_academico=is_impacto_nao_academico,
+        ies=ies,
+        ano=ano,
     )
 
 
@@ -337,7 +396,9 @@ def atualizar_producao(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ProducaoDestaqueResponse:
-    return cooperacao_service.atualizar_producao(db=db, rede_id=rede_id, producao_id=producao_id, dados=dados)
+    return cooperacao_service.atualizar_producao(
+        db=db, rede_id=rede_id, producao_id=producao_id, dados=dados
+    )
 
 
 @router.delete(
@@ -353,3 +414,71 @@ def deletar_producao(
 ) -> None:
     cooperacao_service.deletar_producao(db=db, rede_id=rede_id, producao_id=producao_id)
 
+
+# ── 4. Bancas com Participação Internacional ────────────────────────────────
+
+
+@router.get(
+    "/{rede_id}/bancas",
+    response_model=list[BancaInternacionalResponse],
+    summary="Lista bancas com participação internacional",
+)
+def listar_bancas(
+    rede_id: str,
+    ppg_id: str | None = Query(None, description="Filtrar por PPG"),
+    nivel: str | None = Query(None, description="Filtrar por nível ('Mestrado' ou 'Doutorado')"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[BancaInternacionalResponse]:
+    return cooperacao_service.listar_bancas(
+        db=db, rede_id=rede_id, ppg_id=ppg_id, nivel=nivel, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.post(
+    "/{rede_id}/bancas",
+    response_model=BancaInternacionalResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Registra banca com participação de membro estrangeiro",
+)
+def criar_banca(
+    rede_id: str,
+    dados: BancaInternacionalCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> BancaInternacionalResponse:
+    return cooperacao_service.criar_banca(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.put(
+    "/{rede_id}/bancas/{banca_id}",
+    response_model=BancaInternacionalResponse,
+    summary="Atualiza registro de banca internacional",
+)
+def atualizar_banca(
+    rede_id: str,
+    banca_id: UUID,
+    dados: BancaInternacionalUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> BancaInternacionalResponse:
+    return cooperacao_service.atualizar_banca(
+        db=db, rede_id=rede_id, banca_id=banca_id, dados=dados
+    )
+
+
+@router.delete(
+    "/{rede_id}/bancas/{banca_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove registro de banca internacional",
+)
+def deletar_banca(
+    rede_id: str,
+    banca_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    cooperacao_service.deletar_banca(db=db, rede_id=rede_id, banca_id=banca_id)

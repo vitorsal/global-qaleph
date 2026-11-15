@@ -223,15 +223,157 @@
     return [];
   }
 
+  function normalizarItemRelacional(c, d) {
+    if (!d || typeof d !== 'object') return d;
+    if (c === 'convenios') {
+      return Object.assign({}, d, {
+        ies: d.ies || d.instituicao_id || '',
+        inicio: d.inicio || d.data_inicio || '',
+        fim: d.fim || d.data_fim || '',
+        regiao: d.regiao || (d.regiao_geografica ? String(d.regiao_geografica).toLowerCase() : ''),
+        brics: typeof d.brics === 'boolean' ? d.brics : Boolean(d.is_brics),
+      });
+    }
+    if (c === 'presencas_internacionais') {
+      return Object.assign({}, d, {
+        ies: d.ies || d.instituicao_id || '',
+        pais: d.pais || d.pais_origem || '',
+        inicio: d.inicio || d.data_inicio || '',
+        fim: d.fim || d.data_fim || '',
+        natureza_vinculo: d.natureza_vinculo || d.tipo_vinculo || '',
+      });
+    }
+    if (c === 'producao_cientifica') {
+      return Object.assign({}, d, {
+        ies: d.ies || d.instituicao_id || '',
+        tema_rede: d.tema_rede || d.tema_id || '',
+      });
+    }
+    if (c === 'setor_nao_academico') {
+      return Object.assign({}, d, {
+        ies: d.ies || d.instituicao_id || '',
+        nome: d.nome || d.nome_parceiro || '',
+        tipo: d.tipo || d.tipo_entidade || '',
+        inicio: d.inicio || d.data_inicio || '',
+        fim: d.fim || d.data_fim || '',
+      });
+    }
+    if (c === 'mobilidade') {
+      return Object.assign({}, d, {
+        ies: d.ies || d.instituicao_id || '',
+        fluxo: d.fluxo || d.tipo_fluxo || '',
+        inicio: d.inicio || d.data_inicio || '',
+        fim: d.fim || d.data_fim || '',
+        tema_rede: d.tema_rede || d.tema || d.tema_id || '',
+      });
+    }
+    if (c === 'planos') {
+      return Object.assign({}, d, {
+        tema: d.tema || d.tema_nome || '',
+      });
+    }
+    return d;
+  }
+
+  function montarQueryFiltros(opcoes) {
+    const fg = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.obter === 'function')
+      ? window.CGT_FILTROS_GLOBAIS.obter()
+      : {};
+    const merged = Object.assign({}, fg, (opcoes && typeof opcoes === 'object') ? opcoes : {});
+    const p = new URLSearchParams();
+    if (merged.ies) p.set('ies', merged.ies);
+    if (merged.tema_id) p.set('tema_id', merged.tema_id);
+    if (merged.ano) p.set('ano', String(merged.ano));
+    const qs = p.toString();
+    return qs ? ('?' + qs) : '';
+  }
+
   async function carregar(colecao, opcoes) {
     const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
     if (!redeAlvo) return comMotivo(colecao, 'sem_rede');
     const c = curto(colecao);
     const token = localStorage.getItem('cgt_token');
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const rEnc = encodeURIComponent(redeAlvo);
+    const qs = montarQueryFiltros(opcoes);
+
     try {
-      const res = await fetch(`/api/${encodeURIComponent(redeAlvo)}/${encodeURIComponent(c)}`, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-      });
+      if (c === 'curriculo_internacional') {
+        const [rDisc, rInic, rEvt, rAcolh] = await Promise.all([
+          fetch(`/api/curriculo/${rEnc}/disciplinas${qs}`, { headers }).catch(() => null),
+          fetch(`/api/curriculo/${rEnc}/iniciativas${qs}`, { headers }).catch(() => null),
+          fetch(`/api/casa/${rEnc}/eventos${qs}`, { headers }).catch(() => null),
+          fetch(`/api/${rEnc}/curriculo_internacional`, { headers }).catch(() => null),
+        ]);
+        const itens = [];
+        if (rDisc && rDisc.ok) {
+          const arr = await rDisc.json().catch(() => []);
+          (Array.isArray(arr) ? arr : []).forEach(d => {
+            itens.push(Object.assign({}, d, {
+              registro: 'disciplina',
+              ppg: d.ppg || d.ppg_id || '',
+              ies: d.ies || d.instituicao_id || '',
+              discentes_matriculados: d.discentes_matriculados ?? d.matriculados ?? 0,
+              periodo: d.periodo || (d.ano_letivo && d.semestre ? `${d.ano_letivo}/${d.semestre}` : ''),
+            }));
+          });
+        }
+        if (rInic && rInic.ok) {
+          const arr = await rInic.json().catch(() => []);
+          (Array.isArray(arr) ? arr : []).forEach(d => {
+            itens.push(Object.assign({}, d, {
+              registro: 'curso',
+              ies: d.ies || d.instituicao_id || '',
+              discentes_matriculados: d.discentes_matriculados ?? d.discentes ?? 0,
+              docentes_envolvidos: d.docentes_envolvidos ?? d.docentes ?? 0,
+            }));
+          });
+        }
+        if (rEvt && rEvt.ok) {
+          const arr = await rEvt.json().catch(() => []);
+          (Array.isArray(arr) ? arr : []).forEach(d => {
+            itens.push(Object.assign({}, d, {
+              registro: 'evento',
+              ies: d.ies || d.instituicao_id || '',
+              tipo: d.tipo || d.tipo_evento || '',
+              data_inicio: d.data_inicio || d.data_realizacao || '',
+            }));
+          });
+        }
+        if (rAcolh && rAcolh.ok) {
+          const j = await rAcolh.json().catch(() => ({}));
+          const docs = Array.isArray(j) ? j : (Array.isArray(j && j.documentos) ? j.documentos.map(x => ({ id: x.id, ...(x.dados || {}) })) : []);
+          docs.forEach(d => {
+            if (d && d.registro === 'acolhimento') itens.push(d);
+          });
+        }
+        MOTIVOS.set(colecao, null);
+        return itens;
+      }
+
+      let endpoint = `/api/${rEnc}/${encodeURIComponent(c)}`;
+      if (c === 'convenios') endpoint = `/api/cooperacao/${rEnc}/acordos${qs}`;
+      else if (c === 'bancas_internacionais') endpoint = `/api/cooperacao/${rEnc}/bancas${qs}`;
+      else if (c === 'cotutelas') endpoint = `/api/cooperacao/${rEnc}/cotutelas${qs}`;
+      else if (c === 'presencas_internacionais') endpoint = `/api/casa/${rEnc}/estrangeiros${qs}`;
+      else if (c === 'eventos_iah') endpoint = `/api/casa/${rEnc}/eventos${qs}`;
+      else if (c === 'producao_cientifica') endpoint = `/api/producoes/${rEnc}${qs}`;
+      else if (c === 'governanca' || c === 'governanca_ies') endpoint = `/api/diagnostico/${rEnc}/governanca${qs}`;
+      else if (c === 'diagnostico') endpoint = `/api/diagnostico/${rEnc}${qs}`;
+      else if (c === 'temas') endpoint = `/api/planejamento/${rEnc}/temas${qs}`;
+      else if (c === 'planos') endpoint = `/api/planejamento/${rEnc}/planos${qs}`;
+      else if (c === 'plano_acao_pei') endpoint = `/api/planejamento/${rEnc}/pei${qs}`;
+      else if (c === 'orcamento') endpoint = `/api/orcamento/${rEnc}${qs}`;
+      else if (c === 'contrapartidas') endpoint = `/api/orcamento/${rEnc}/contrapartidas${qs}`;
+      else if (c === 'faps') endpoint = `/api/orcamento/${rEnc}/faps${qs}`;
+      else if (c === 'dimensoes') endpoint = `/api/indicadores/${rEnc}${qs}`;
+      else if (c === 'dimensoes_baseline') endpoint = `/api/indicadores/${rEnc}/baselines${qs}`;
+      else if (c === 'setor_nao_academico') endpoint = `/api/impacto/${rEnc}/parceiros${qs}`;
+      else if (c === 'producoes_impacto') endpoint = `/api/impacto/${rEnc}/producoes${qs}`;
+      else if (c === 'mobilidade') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
+      else if (c === 'missoes') endpoint = `/api/mobilidade/${rEnc}/missoes${qs}`;
+
+      const res = await fetch(endpoint, { headers });
       if (res.status === 403 || res.status === 401) {
         return comMotivo(colecao, 'negado');
       }
@@ -244,9 +386,9 @@
       const data = await res.json();
       let itens = [];
       if (Array.isArray(data)) {
-        itens = data;
+        itens = data.map(d => normalizarItemRelacional(c, d));
       } else if (data && Array.isArray(data.documentos)) {
-        itens = data.documentos.map(d => ({ id: d.id, ...(d.dados || {}) }));
+        itens = data.documentos.map(d => normalizarItemRelacional(c, { id: d.id, ...(d.dados || {}) }));
       }
       MOTIVOS.set(colecao, null);
       return itens;

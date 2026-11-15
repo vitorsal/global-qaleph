@@ -10,54 +10,70 @@ Travas e validações:
 """
 
 import uuid
-from typing import Optional, List, Dict, Any
-from datetime import datetime, timezone
-from fastapi import HTTPException, status
+from datetime import UTC, datetime
+
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import (
+    DiagnosticoIes,
     ParceiroNaoAcademico,
     ProducaoImpactoSociedade,
-    DiagnosticoIes,
 )
 from app.schemas.impacto import (
+    ConsolidadoImpactoResponse,
+    IesImpactoItem,
     ParceiroNaoAcademicoCreate,
     ParceiroNaoAcademicoUpdate,
     ProducaoImpactoSociedadeCreate,
     ProducaoImpactoSociedadeUpdate,
-    ConsolidadoImpactoResponse,
-    IesImpactoItem,
 )
+from app.services.filtros_service import aplicar_filtros_cruzados
 
 
 # ── 1. Parcerias Estratégicas Não Acadêmicas ────────────────────────────────
 
+
 def listar_parceiros(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    tema_id: Optional[str] = None,
-    tipo_entidade: Optional[str] = None,
-) -> List[ParceiroNaoAcademico]:
+    instituicao_id: str | None = None,
+    tema_id: str | None = None,
+    tipo_entidade: str | None = None,
+    ies: str | None = None,
+    ano: int | None = None,
+) -> list[ParceiroNaoAcademico]:
     """Lista parcerias não acadêmicas da rede com filtros opcionais."""
     query = db.query(ParceiroNaoAcademico).filter(ParceiroNaoAcademico.rede_id == rede_id)
-    if instituicao_id:
-        query = query.filter(ParceiroNaoAcademico.instituicao_id == instituicao_id)
-    if tema_id:
-        query = query.filter(ParceiroNaoAcademico.tema_id == tema_id)
     if tipo_entidade:
         query = query.filter(ParceiroNaoAcademico.tipo_entidade == tipo_entidade.upper())
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        ParceiroNaoAcademico,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
     return query.order_by(ParceiroNaoAcademico.criado_em.desc()).all()
 
 
 def obter_parceiro(db: Session, rede_id: str, parceiro_id: uuid.UUID) -> ParceiroNaoAcademico:
     """Recupera entidade não acadêmica pelo UUID."""
-    p = db.query(ParceiroNaoAcademico).filter(
-        ParceiroNaoAcademico.id == parceiro_id,
-        ParceiroNaoAcademico.rede_id == rede_id,
-    ).first()
+    p = (
+        db.query(ParceiroNaoAcademico)
+        .filter(
+            ParceiroNaoAcademico.id == parceiro_id,
+            ParceiroNaoAcademico.rede_id == rede_id,
+        )
+        .first()
+    )
     if not p:
-        raise HTTPException(status_code=404, detail=f"Parceiro não acadêmico '{parceiro_id}' não encontrado na rede '{rede_id}'.")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Parceiro não acadêmico '{parceiro_id}' não encontrado na rede '{rede_id}'.",
+        )
     return p
 
 
@@ -67,7 +83,11 @@ def criar_parceiro(
     dados: ParceiroNaoAcademicoCreate,
 ) -> ParceiroNaoAcademico:
     """Cadastra parceiro não acadêmico sem qualquer exigência de upload de documentos no cadastro inicial."""
-    tipo = dados.tipo_entidade.value if hasattr(dados.tipo_entidade, "value") else str(dados.tipo_entidade).upper()
+    tipo = (
+        dados.tipo_entidade.value
+        if hasattr(dados.tipo_entidade, "value")
+        else str(dados.tipo_entidade).upper()
+    )
     parceiro = ParceiroNaoAcademico(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -79,8 +99,8 @@ def criar_parceiro(
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
         status=dados.status or "ativo",
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(parceiro)
     db.commit()
@@ -102,7 +122,7 @@ def atualizar_parceiro(
             if campo == "tipo_entidade" and valor is not None:
                 valor = valor.value if hasattr(valor, "value") else str(valor).upper()
             setattr(parceiro, campo, valor)
-    parceiro.atualizado_em = datetime.now(timezone.utc)
+    parceiro.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(parceiro)
     return parceiro
@@ -117,29 +137,48 @@ def deletar_parceiro(db: Session, rede_id: str, parceiro_id: uuid.UUID) -> None:
 
 # ── 2. Produção Intelectual e Tecnológica de Impacto (Registros Ilimitados) ──
 
+
 def listar_producoes_impacto(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    tema_id: Optional[str] = None,
-) -> List[ProducaoImpactoSociedade]:
+    instituicao_id: str | None = None,
+    tema_id: str | None = None,
+    ies: str | None = None,
+    ano: int | None = None,
+) -> list[ProducaoImpactoSociedade]:
     """Lista produções intelectuais e tecnológicas de impacto na sociedade da rede."""
     query = db.query(ProducaoImpactoSociedade).filter(ProducaoImpactoSociedade.rede_id == rede_id)
-    if instituicao_id:
-        query = query.filter(ProducaoImpactoSociedade.instituicao_id == instituicao_id)
-    if tema_id:
-        query = query.filter(ProducaoImpactoSociedade.tema_id == tema_id)
-    return query.order_by(ProducaoImpactoSociedade.instituicao_id, ProducaoImpactoSociedade.criado_em.desc()).all()
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        ProducaoImpactoSociedade,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
+    return query.order_by(
+        ProducaoImpactoSociedade.instituicao_id, ProducaoImpactoSociedade.criado_em.desc()
+    ).all()
 
 
-def obter_producao_impacto(db: Session, rede_id: str, producao_id: uuid.UUID) -> ProducaoImpactoSociedade:
+def obter_producao_impacto(
+    db: Session, rede_id: str, producao_id: uuid.UUID
+) -> ProducaoImpactoSociedade:
     """Recupera produção de impacto pelo UUID."""
-    p = db.query(ProducaoImpactoSociedade).filter(
-        ProducaoImpactoSociedade.id == producao_id,
-        ProducaoImpactoSociedade.rede_id == rede_id,
-    ).first()
+    p = (
+        db.query(ProducaoImpactoSociedade)
+        .filter(
+            ProducaoImpactoSociedade.id == producao_id,
+            ProducaoImpactoSociedade.rede_id == rede_id,
+        )
+        .first()
+    )
     if not p:
-        raise HTTPException(status_code=404, detail=f"Produção de impacto '{producao_id}' não encontrada na rede '{rede_id}'.")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Produção de impacto '{producao_id}' não encontrada na rede '{rede_id}'.",
+        )
     return p
 
 
@@ -159,10 +198,14 @@ def criar_producao_impacto(
 
     # Se informado parceiro_id, valida existência e herda nome se não preenchido
     if dados.parceiro_id and not parceiro_nome:
-        parceiro = db.query(ParceiroNaoAcademico).filter(
-            ParceiroNaoAcademico.id == dados.parceiro_id,
-            ParceiroNaoAcademico.rede_id == rede_id,
-        ).first()
+        parceiro = (
+            db.query(ParceiroNaoAcademico)
+            .filter(
+                ParceiroNaoAcademico.id == dados.parceiro_id,
+                ParceiroNaoAcademico.rede_id == rede_id,
+            )
+            .first()
+        )
         if parceiro:
             parceiro_nome = parceiro.nome_entidade
 
@@ -182,8 +225,8 @@ def criar_producao_impacto(
         ano=dados.ano,
         autores=dados.autores,
         detalhes=dados.detalhes,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(producao)
     db.commit()
@@ -221,7 +264,7 @@ def atualizar_producao_impacto(
         if hasattr(p, campo):
             setattr(p, campo, valor)
 
-    p.atualizado_em = datetime.now(timezone.utc)
+    p.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(p)
     return p
@@ -236,7 +279,14 @@ def deletar_producao_impacto(db: Session, rede_id: str, producao_id: uuid.UUID) 
 
 # ── 3. Consulta Consolidada da Rede ──────────────────────────────────────────
 
-def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoResponse:
+
+def obter_consolidado_impacto(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> ConsolidadoImpactoResponse:
     """
     Retorna a visão consolidada da Rede para a dimensão de Impacto Social/Tecnológico
     em modo de Acompanhamento e Gestão:
@@ -245,11 +295,18 @@ def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoRe
     - Total e distribuição dos parceiros não acadêmicos cadastrados.
     """
     # Identificar IES da rede
-    ies_records = db.query(DiagnosticoIes.ies).filter(DiagnosticoIes.rede_id == rede_id).all()
-    siglas_ies = set(r[0] for r in ies_records)
+    q_ies = db.query(DiagnosticoIes.ies).filter(DiagnosticoIes.rede_id == rede_id)
+    if ies and ies.strip():
+        q_ies = q_ies.filter(DiagnosticoIes.ies.ilike(ies.strip()))
+    ies_records = q_ies.all()
+    siglas_ies = {r[0] for r in ies_records}
 
     # Coletar produções existentes
-    producoes = db.query(ProducaoImpactoSociedade).filter(ProducaoImpactoSociedade.rede_id == rede_id).all()
+    q_prod = db.query(ProducaoImpactoSociedade).filter(ProducaoImpactoSociedade.rede_id == rede_id)
+    q_prod = aplicar_filtros_cruzados(
+        q_prod, db, rede_id, ProducaoImpactoSociedade, ies=ies, tema_id=tema_id, ano=ano
+    )
+    producoes = q_prod.all()
     for prod in producoes:
         siglas_ies.add(prod.instituicao_id)
 
@@ -257,7 +314,7 @@ def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoRe
     total_producoes = len(producoes)
 
     # Contagem por IES
-    contagem_por_ies: Dict[str, int] = {}
+    contagem_por_ies: dict[str, int] = {}
     for prod in producoes:
         contagem_por_ies[prod.instituicao_id] = contagem_por_ies.get(prod.instituicao_id, 0) + 1
 
@@ -270,8 +327,12 @@ def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoRe
     ]
 
     # Parceiros não acadêmicos
-    parceiros = db.query(ParceiroNaoAcademico).filter(ParceiroNaoAcademico.rede_id == rede_id).all()
-    parceiros_por_tipo: Dict[str, int] = {}
+    q_parc = db.query(ParceiroNaoAcademico).filter(ParceiroNaoAcademico.rede_id == rede_id)
+    q_parc = aplicar_filtros_cruzados(
+        q_parc, db, rede_id, ParceiroNaoAcademico, ies=ies, tema_id=tema_id, ano=ano
+    )
+    parceiros = q_parc.all()
+    parceiros_por_tipo: dict[str, int] = {}
     for parc in parceiros:
         parceiros_por_tipo[parc.tipo_entidade] = parceiros_por_tipo.get(parc.tipo_entidade, 0) + 1
 
@@ -283,4 +344,3 @@ def obter_consolidado_impacto(db: Session, rede_id: str) -> ConsolidadoImpactoRe
         total_parceiros_nao_academicos=len(parceiros),
         parceiros_por_tipo=parceiros_por_tipo,
     )
-

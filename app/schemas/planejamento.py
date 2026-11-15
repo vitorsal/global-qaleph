@@ -603,7 +603,17 @@ class TemaPpgBase(BaseModel):
 
 
 class TemaPpgCreate(TemaPpgBase):
-    pass
+    nome_ppg: str = Field(
+        ..., min_length=1, description="Nome oficial do programa de pós-graduação"
+    )
+
+    @field_validator("tema_nome", "ies", "codigo_ppg", "nome_ppg")
+    @classmethod
+    def validar_texto_obrigatorio(cls, v: str) -> str:
+        texto = (v or "").strip()
+        if not texto:
+            raise ValueError("Campo obrigatório não pode ser vazio.")
+        return texto
 
 
 class TemaPpgResponse(TemaPpgBase):

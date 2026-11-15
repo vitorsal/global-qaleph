@@ -3,7 +3,6 @@
 diagnostico.py — Router para Diagnóstico por IES e Governança institucional.
 """
 
-from typing import Optional, List
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -11,33 +10,41 @@ from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.diagnostico import (
     DiagnosticoIesCreate,
-    DiagnosticoIesUpdate,
     DiagnosticoIesResponse,
+    DiagnosticoIesUpdate,
     GovernancaIesCreate,
-    GovernancaIesUpdate,
     GovernancaIesResponse,
+    GovernancaIesUpdate,
     SemearGovernancaPayload,
     SwotPayload,
 )
 from app.services import diagnostico_service
+
 
 router = APIRouter(prefix="/api/diagnostico", tags=["Diagnóstico e Governança"])
 
 
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
 
-@router.get("/{rede_id}", response_model=List[DiagnosticoIesResponse], summary="Lista diagnósticos da rede")
+
+@router.get(
+    "/{rede_id}", response_model=list[DiagnosticoIesResponse], summary="Lista diagnósticos da rede"
+)
 def listar_diagnosticos(
     rede_id: str,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[DiagnosticoIesResponse]:
+) -> list[DiagnosticoIesResponse]:
     """Retorna todos os diagnósticos de IES da rede."""
     diagnosticos = diagnostico_service.listar_diagnosticos(db=db, rede_id=rede_id)
     return [DiagnosticoIesResponse.model_validate(d) for d in diagnosticos]
 
 
-@router.get("/{rede_id}/ies/{ies}", response_model=DiagnosticoIesResponse, summary="Obtém diagnóstico de uma IES")
+@router.get(
+    "/{rede_id}/ies/{ies}",
+    response_model=DiagnosticoIesResponse,
+    summary="Obtém diagnóstico de uma IES",
+)
 def obter_diagnostico(
     rede_id: str,
     ies: str,
@@ -66,8 +73,14 @@ def salvar_diagnostico(
     return DiagnosticoIesResponse.model_validate(diag)
 
 
-@router.put("/{rede_id}/ies/{ies}", response_model=DiagnosticoIesResponse, summary="Atualiza diagnóstico")
-@router.patch("/{rede_id}/ies/{ies}", response_model=DiagnosticoIesResponse, summary="Atualização parcial do diagnóstico")
+@router.put(
+    "/{rede_id}/ies/{ies}", response_model=DiagnosticoIesResponse, summary="Atualiza diagnóstico"
+)
+@router.patch(
+    "/{rede_id}/ies/{ies}",
+    response_model=DiagnosticoIesResponse,
+    summary="Atualização parcial do diagnóstico",
+)
 def atualizar_diagnostico(
     rede_id: str,
     ies: str,
@@ -80,7 +93,11 @@ def atualizar_diagnostico(
     return DiagnosticoIesResponse.model_validate(diag)
 
 
-@router.post("/{rede_id}/ies/{ies}/submeter", response_model=DiagnosticoIesResponse, summary="Submete diagnóstico")
+@router.post(
+    "/{rede_id}/ies/{ies}/submeter",
+    response_model=DiagnosticoIesResponse,
+    summary="Submete diagnóstico",
+)
 def submeter_diagnostico(
     rede_id: str,
     ies: str,
@@ -94,16 +111,24 @@ def submeter_diagnostico(
 
 # ── Governança IES ─────────────────────────────────────────────────────────
 
-@router.get("/{rede_id}/governanca", response_model=List[GovernancaIesResponse], summary="Lista registros de governança")
+
+@router.get(
+    "/{rede_id}/governanca",
+    response_model=list[GovernancaIesResponse],
+    summary="Lista registros de governança",
+)
 def listar_governanca(
     rede_id: str,
-    ies: Optional[str] = Query(None, description="Filtrar por sigla da IES"),
-    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    ies: str | None = Query(None, description="Filtrar por sigla da IES"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[GovernancaIesResponse]:
+) -> list[GovernancaIesResponse]:
     """Retorna registros de governança da rede com filtros opcionais."""
-    registros = diagnostico_service.listar_governanca(db=db, rede_id=rede_id, ies=ies, ano=ano)
+    registros = diagnostico_service.listar_governanca(
+        db=db, rede_id=rede_id, ies=ies, ano=ano, tema_id=tema_id
+    )
     return [GovernancaIesResponse.model_validate(r) for r in registros]
 
 
@@ -153,13 +178,15 @@ def atualizar_governanca(
     db: Session = Depends(get_db),
 ) -> GovernancaIesResponse:
     """Aplica alterações parciais em um registro de governança existente."""
-    gov = diagnostico_service.atualizar_governanca(db=db, rede_id=rede_id, governanca_id=governanca_id, dados=payload)
+    gov = diagnostico_service.atualizar_governanca(
+        db=db, rede_id=rede_id, governanca_id=governanca_id, dados=payload
+    )
     return GovernancaIesResponse.model_validate(gov)
 
 
 @router.post(
     "/{rede_id}/governanca/semear",
-    response_model=List[GovernancaIesResponse],
+    response_model=list[GovernancaIesResponse],
     summary="Semeia governança de ano anterior",
 )
 def semear_governanca(
@@ -167,13 +194,14 @@ def semear_governanca(
     payload: SemearGovernancaPayload,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[GovernancaIesResponse]:
+) -> list[GovernancaIesResponse]:
     """Copia registros de governança de um ano para outro, preservando rastreabilidade."""
     criados = diagnostico_service.semear_governanca(db=db, rede_id=rede_id, payload=payload)
     return [GovernancaIesResponse.model_validate(c) for c in criados]
 
 
 # ── SWOT consolidado da rede ──────────────────────────────────────────────
+
 
 @router.post("/{rede_id}/swot", summary="Salva SWOT consolidado da rede")
 def salvar_swot(
@@ -183,4 +211,6 @@ def salvar_swot(
     db: Session = Depends(get_db),
 ):
     """SWOT consolidado (documento único): forças, fraquezas, oportunidades, ameaças."""
-    return diagnostico_service.salvar_diagnostico_swot(db=db, rede_id=rede_id, dados=payload.dados, user=user)
+    return diagnostico_service.salvar_diagnostico_swot(
+        db=db, rede_id=rede_id, dados=payload.dados, user=user
+    )

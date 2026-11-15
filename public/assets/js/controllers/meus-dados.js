@@ -85,9 +85,10 @@
               + '</div>'
               + '<div class="mb-linha">'
                 + '<label>PPG vinculado' + (ehPpg ? '<span class="mb-req">*</span>' : '')
-                  + '<input type="text" name="ppg"' + (ehPpg ? ' required' : '')
-                    + ' value="' + esc(m.ppg || '') + '"'
-                    + ' placeholder="Ex.: PPG em Ciências Ambientais">'
+                  + '<select name="ppg" id="md-select-ppg"' + (ehPpg ? ' required' : '') + '>'
+                    + '<option value="">Selecione o PPG…</option>'
+                    + (m.ppg ? '<option value="' + esc(m.ppg) + '" selected>' + esc(m.ppg) + '</option>' : '')
+                  + '</select>'
                 + '</label>'
                 + '<label>ORCID'
                   + '<input type="text" name="orcid"'
@@ -113,6 +114,46 @@
         const form = document.getElementById('md-form-dados');
         const status = document.getElementById('md-status');
         const btnSalvar = document.getElementById('md-btn-salvar');
+        const selPpg = document.getElementById('md-select-ppg');
+
+        if (selPpg && REDE) {
+            fetch('/api/rede/' + encodeURIComponent(REDE) + '/tema_ppgs', { headers: headersAuth() })
+                .then(r => (r.ok ? r.json() : []))
+                .then(ppgs => {
+                    const lista = Array.isArray(ppgs) ? ppgs : [];
+                    const iesMembro = String(m.ies || '').trim().toUpperCase();
+                    const filtrados = iesMembro
+                        ? lista.filter(p => !p.ies || String(p.ies).trim().toUpperCase() === iesMembro)
+                        : lista;
+                    const base = filtrados.length ? filtrados : lista;
+                    const vistos = new Set();
+                    const unicos = [];
+                    base.forEach(p => {
+                        const val = p.nome_ppg || p.codigo_ppg || '';
+                        const k = val + '|' + (p.ies || '');
+                        if (val && !vistos.has(k)) {
+                            vistos.add(k);
+                            unicos.push({ val, p });
+                        }
+                    });
+                    const atual = String(m.ppg || '').trim();
+                    let html = '<option value="">Selecione o PPG…</option>';
+                    if (atual && !unicos.some(x => x.val === atual || x.p.codigo_ppg === atual)) {
+                        html += '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>';
+                    }
+                    html += unicos.map(({ val, p }) => {
+                        const rotBase = p.nome_ppg && p.codigo_ppg && p.nome_ppg !== p.codigo_ppg
+                            ? `${p.nome_ppg} (${p.codigo_ppg})`
+                            : val;
+                        const extras = [p.ies, p.nota ? `Nota ${p.nota}` : ''].filter(Boolean).join(' · ');
+                        const rot = extras ? `${rotBase} — ${extras}` : rotBase;
+                        const sel = (val === atual || p.codigo_ppg === atual) ? ' selected' : '';
+                        return '<option value="' + esc(val) + '"' + sel + '>' + esc(rot) + '</option>';
+                    }).join('');
+                    selPpg.innerHTML = html;
+                })
+                .catch(() => {});
+        }
 
         if (form) {
             form.addEventListener('submit', async (ev) => {

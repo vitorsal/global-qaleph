@@ -3,45 +3,53 @@
 planejamento.py — Router para Temas Estratégicos, Planos de Ação e PEI institucional.
 """
 
-from typing import Optional, List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.planejamento import (
-    TemaCreate,
-    TemaUpdate,
-    TemaResponse,
-    TemaComPlanosResponse,
     PlanoAcaoCreate,
-    PlanoAcaoUpdate,
-    PlanoAcaoResponse,
     PlanoAcaoPeiCreate,
     PlanoAcaoPeiResponse,
+    PlanoAcaoResponse,
+    PlanoAcaoUpdate,
+    TemaComPlanosResponse,
+    TemaCreate,
     TemaPpgCreate,
     TemaPpgResponse,
+    TemaResponse,
+    TemaUpdate,
     ValidacaoPpgCoordenadoraResponse,
 )
 from app.services import planejamento_service
 
+
 router = APIRouter(prefix="/api/planejamento", tags=["Planejamento Estratégico"])
+rede_router = APIRouter(prefix="/api/rede", tags=["Planejamento Estratégico"])
 
 
 # ── 1. Endpoints de Temas Estratégicos ──────────────────────────────────────
-@router.get("/{rede_id}/temas", response_model=List[TemaResponse], summary="Lista temas estratégicos")
+@router.get(
+    "/{rede_id}/temas", response_model=list[TemaResponse], summary="Lista temas estratégicos"
+)
 def listar_temas(
     rede_id: str,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[TemaResponse]:
+) -> list[TemaResponse]:
     """Lista todos os temas estratégicos cadastrados na rede com métricas de progresso médio."""
     temas = planejamento_service.listar_temas(db=db, rede_id=rede_id)
     return [TemaResponse(**t) for t in temas]
 
 
-@router.get("/{rede_id}/temas/{tema_nome}", response_model=TemaComPlanosResponse, summary="Obtém tema com ações")
+@router.get(
+    "/{rede_id}/temas/{tema_nome}",
+    response_model=TemaComPlanosResponse,
+    summary="Obtém tema com ações",
+)
 def obter_tema(
     rede_id: str,
     tema_nome: str,
@@ -70,7 +78,9 @@ def criar_tema(
     return TemaResponse(**novo_tema)
 
 
-@router.put("/{rede_id}/temas/{tema_nome}", response_model=TemaResponse, summary="Atualiza tema estratégico")
+@router.put(
+    "/{rede_id}/temas/{tema_nome}", response_model=TemaResponse, summary="Atualiza tema estratégico"
+)
 def atualizar_tema(
     rede_id: str,
     tema_nome: str,
@@ -101,15 +111,19 @@ def deletar_tema(
 
 
 # ── 2. Endpoints de Planos de Ação ──────────────────────────────────────────
-@router.get("/{rede_id}/planos", response_model=List[PlanoAcaoResponse], summary="Lista planos de ação")
+@router.get(
+    "/{rede_id}/planos", response_model=list[PlanoAcaoResponse], summary="Lista planos de ação"
+)
 def listar_planos(
     rede_id: str,
-    tema_nome: Optional[str] = Query(None, description="Filtrar por nome do tema"),
-    ies: Optional[str] = Query(None, description="Filtrar por sigla da IES executora"),
-    status_filtro: Optional[str] = Query(None, alias="status", description="Filtrar por status"),
+    tema_nome: str | None = Query(None, description="Filtrar por nome do tema"),
+    ies: str | None = Query(None, description="Filtrar por sigla da IES executora"),
+    status_filtro: str | None = Query(None, alias="status", description="Filtrar por status"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[PlanoAcaoResponse]:
+) -> list[PlanoAcaoResponse]:
     """Lista as ações planejadas e em execução da rede."""
     planos = planejamento_service.listar_planos_acao(
         db=db,
@@ -117,11 +131,17 @@ def listar_planos(
         tema_nome=tema_nome,
         ies=ies,
         status=status_filtro,
+        tema_id=tema_id,
+        ano=ano,
     )
     return [PlanoAcaoResponse(**p) for p in planos]
 
 
-@router.get("/{rede_id}/planos/{plano_id}", response_model=PlanoAcaoResponse, summary="Obtém ação específica")
+@router.get(
+    "/{rede_id}/planos/{plano_id}",
+    response_model=PlanoAcaoResponse,
+    summary="Obtém ação específica",
+)
 def obter_plano(
     rede_id: str,
     plano_id: UUID,
@@ -150,7 +170,11 @@ def criar_plano(
     return PlanoAcaoResponse(**novo_plano)
 
 
-@router.put("/{rede_id}/planos/{plano_id}", response_model=PlanoAcaoResponse, summary="Atualiza ação do plano")
+@router.put(
+    "/{rede_id}/planos/{plano_id}",
+    response_model=PlanoAcaoResponse,
+    summary="Atualiza ação do plano",
+)
 def atualizar_plano(
     rede_id: str,
     plano_id: UUID,
@@ -181,18 +205,22 @@ def deletar_plano(
 
 
 # ── 3. Endpoints de Plano Estratégico de Internacionalização (PEI) ─────────
-@router.get("/{rede_id}/pei", response_model=List[PlanoAcaoPeiResponse], summary="Lista PEIs das IES")
+@router.get(
+    "/{rede_id}/pei", response_model=list[PlanoAcaoPeiResponse], summary="Lista PEIs das IES"
+)
 def listar_peis(
     rede_id: str,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[PlanoAcaoPeiResponse]:
+) -> list[PlanoAcaoPeiResponse]:
     """Lista a situação de entrega do PEI de cada instituição associada e coordenadora."""
     peis = planejamento_service.listar_peis(db=db, rede_id=rede_id)
     return [PlanoAcaoPeiResponse(**p) for p in peis]
 
 
-@router.get("/{rede_id}/pei/{ies}", response_model=PlanoAcaoPeiResponse, summary="Obtém PEI por IES")
+@router.get(
+    "/{rede_id}/pei/{ies}", response_model=PlanoAcaoPeiResponse, summary="Obtém PEI por IES"
+)
 def obter_pei(
     rede_id: str,
     ies: str,
@@ -204,7 +232,9 @@ def obter_pei(
     return PlanoAcaoPeiResponse(**pei)
 
 
-@router.post("/{rede_id}/pei", response_model=PlanoAcaoPeiResponse, summary="Salva comprovação do PEI")
+@router.post(
+    "/{rede_id}/pei", response_model=PlanoAcaoPeiResponse, summary="Salva comprovação do PEI"
+)
 def salvar_pei(
     rede_id: str,
     payload: PlanoAcaoPeiCreate,
@@ -219,7 +249,7 @@ def salvar_pei(
 # ── 4. Endpoints de Vínculo Tema e PPGs (tema_ppg) ──────────────────────────
 @router.get(
     "/{rede_id}/temas/{tema_nome}/ppgs",
-    response_model=List[TemaPpgResponse],
+    response_model=list[TemaPpgResponse],
     summary="Lista PPGs vinculados a um tema",
 )
 def listar_ppgs_tema(
@@ -227,7 +257,7 @@ def listar_ppgs_tema(
     tema_nome: str,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[TemaPpgResponse]:
+) -> list[TemaPpgResponse]:
     """Lista todos os Programas de Pós-Graduação (PPGs) associados a um Tema estratégico."""
     ppgs = planejamento_service.listar_ppgs_tema(db=db, rede_id=rede_id, tema_nome=tema_nome)
     return [TemaPpgResponse(**p) for p in ppgs]
@@ -279,5 +309,56 @@ def validar_ppg_coordenadora(
     db: Session = Depends(get_db),
 ) -> ValidacaoPpgCoordenadoraResponse:
     """Valida se o Tema atende à exigência CAPES de possuir pelo menos um PPG nota 5, 6 ou 7 da IES Coordenadora."""
-    resultado = planejamento_service.validar_regra_ppg_coordenadora(db=db, rede_id=rede_id, tema_nome=tema_nome)
+    resultado = planejamento_service.validar_regra_ppg_coordenadora(
+        db=db, rede_id=rede_id, tema_nome=tema_nome
+    )
     return ValidacaoPpgCoordenadoraResponse(**resultado)
+
+
+# ── 5. Endpoints REST diretos para tema_ppg (/api/rede/{rede_id}/tema_ppgs) ──
+@rede_router.get(
+    "/{rede_id}/tema_ppgs",
+    response_model=list[TemaPpgResponse],
+    summary="Lista todos os PPGs vinculados por tema e IES na rede",
+)
+def listar_tema_ppgs(
+    rede_id: str,
+    tema_nome: str | None = Query(None, description="Filtrar por nome do Tema"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[TemaPpgResponse]:
+    """Lista todos os Programas de Pós-Graduação (PPGs) vinculados na tabela tema_ppg."""
+    ppgs = planejamento_service.listar_ppgs_tema(db=db, rede_id=rede_id, tema_nome=tema_nome)
+    return [TemaPpgResponse(**p) for p in ppgs]
+
+
+@rede_router.post(
+    "/{rede_id}/tema_ppgs",
+    response_model=TemaPpgResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cria ou atualiza vínculo de PPG a um Tema e IES",
+)
+def criar_tema_ppg(
+    rede_id: str,
+    payload: TemaPpgCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> TemaPpgResponse:
+    """Vincula um PPG (código Sucupira, nome oficial, nota CAPES, IES e Tema) na tabela tema_ppg."""
+    vinculo = planejamento_service.vincular_ppg_tema(db=db, rede_id=rede_id, dados=payload)
+    return TemaPpgResponse(**vinculo)
+
+
+@rede_router.delete(
+    "/{rede_id}/tema_ppgs/{vinculo_id}",
+    summary="Remove vínculo de PPG da tabela tema_ppg",
+)
+def remover_tema_ppg(
+    rede_id: str,
+    vinculo_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Remove o vínculo de um PPG da tabela tema_ppg."""
+    planejamento_service.desvincular_ppg_tema(db=db, rede_id=rede_id, vinculo_id=vinculo_id)
+    return {"ok": True, "mensagem": "Vínculo de PPG removido com sucesso."}

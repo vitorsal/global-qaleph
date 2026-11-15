@@ -4,10 +4,11 @@
 
     const { carregar, esc, carregando, fmtMoeda } = window.CGT;
 
-    const COLECOES = ['orcamento', 'pedidos', 'projetos'];
+    const COLECOES = ['orcamento', 'pedidos', 'projetos', 'diagnostico'];
 
     const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', sessao: null,
                      iesCache: null, iesChave: null, filtroTocado: false,
+                     contrapartidas: [], faps: [],
                      abaAtiva: 0, pedBusca: '', pedStatus: '', filtroAberto: false };
 
     function num(v) { return Number(v) || 0; }
@@ -686,6 +687,10 @@
             + '<button type="button" class="orc-topbar-tab" id="orc-tab-btn-1"'
             + ' role="tab" aria-selected="false" data-tab="1">'
             + 'Pedidos <span class="orc-topbar-tab-badge" id="orc-tab-count-pedidos">0</span>'
+            + '</button>'
+            + '<button type="button" class="orc-topbar-tab" id="orc-tab-btn-2"'
+            + ' role="tab" aria-selected="false" data-tab="2">'
+            + 'Contrapartidas &amp; FAPs <span class="orc-topbar-tab-badge" id="orc-tab-count-contrapartidas">0</span>'
             + '</button>';
         navLeft.appendChild(nav);
     }
@@ -1068,7 +1073,7 @@
 
     function aplicarEstadoVazioOrc() {
         const semDados = !(estado.dados.orcamento || []).length && !(estado.dados.pedidos || []).length;
-        ['orc-filtros-bar', 'orc-razao', 'orc-aviso', 'orc-ifes', 'orc-rubricas'].forEach(id => {
+        ['orc-razao', 'orc-aviso', 'orc-ifes', 'orc-rubricas'].forEach(id => {
             const n = document.getElementById(id);
             if (!n) return;
             if (semDados) { n.dataset.orcOculto = '1'; n.style.display = 'none'; }
@@ -1102,8 +1107,26 @@
         carregando(document.getElementById('orc-rubricas'), 'Carregando…');
         estado.sessao = await window.CGT.sessao();
 
-        const res = await Promise.all(COLECOES.map(c => carregar(c).catch(() => [])));
+        const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+        const token = localStorage.getItem('cgt_token');
+        const headers = token ? { Authorization: 'Bearer ' + token } : {};
+        const fetchJson = (url) => fetch(url, { headers }).then(r => (r.ok ? r.json() : [])).catch(() => []);
+
+        const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
+
+        const [res, contrapartidas, faps] = await Promise.all([
+            Promise.all(COLECOES.map(c => carregar(c).catch(() => []))),
+            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas${qs}`) : Promise.resolve([]),
+            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/faps${qs}`) : Promise.resolve([]),
+        ]);
         COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
+        estado.contrapartidas = Array.isArray(contrapartidas) ? contrapartidas : [];
+        estado.faps = Array.isArray(faps) ? faps : [];
+        const badgeCf = document.getElementById('orc-tab-count-contrapartidas');
+        if (badgeCf) badgeCf.textContent = String(estado.contrapartidas.length + estado.faps.length);
+        if (estado.abaAtiva === 2) renderContrapartidasEFaps();
         estado.dados.orcamento = (estado.dados.orcamento || []).filter(l => l.ativa !== false);
         estado.iesCache = null;
 
@@ -1122,26 +1145,30 @@
 
         const tab0 = document.getElementById('orc-tab-btn-0');
         const tab1 = document.getElementById('orc-tab-btn-1');
+        const tab2 = document.getElementById('orc-tab-btn-2');
         const pane0 = document.getElementById('orc-tab-pane-0');
         const pane1 = document.getElementById('orc-tab-pane-1');
+        const pane2 = document.getElementById('orc-tab-pane-2');
 
         function alternarAba(idx) {
             estado.abaAtiva = idx;
-            if (tab0) {
-                tab0.classList.toggle('active', idx === 0);
-                tab0.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
-            }
-            if (tab1) {
-                tab1.classList.toggle('active', idx === 1);
-                tab1.setAttribute('aria-selected', idx === 1 ? 'true' : 'false');
-            }
+            [tab0, tab1, tab2].forEach((t, i) => {
+                if (!t) return;
+                t.classList.toggle('active', idx === i);
+                t.setAttribute('aria-selected', idx === i ? 'true' : 'false');
+            });
             if (pane0) pane0.style.display = idx === 0 ? '' : 'none';
             if (pane1) pane1.style.display = idx === 1 ? '' : 'none';
+            if (pane2) pane2.style.display = idx === 2 ? '' : 'none';
             if (idx === 1) renderCentralPedidos();
+            if (idx === 2) renderContrapartidasEFaps();
         }
 
         if (tab0) tab0.addEventListener('click', () => alternarAba(0));
         if (tab1) tab1.addEventListener('click', () => alternarAba(1));
+        if (tab2) tab2.addEventListener('click', () => alternarAba(2));
+
+        vincularModaisContrapartidaFap();
 
         const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
 
@@ -1248,6 +1275,243 @@
 
         injetarBotaoToggle();
         await recarregar();
+    }
+
+    function obterIesRede() {
+        const vistas = new Set();
+        const lista = [];
+        (estado.dados.diagnostico || []).forEach(i => {
+            const sigla = i.sigla || i.ies || i.id;
+            if (sigla && !vistas.has(sigla)) {
+                vistas.add(sigla);
+                lista.push(sigla);
+            }
+        });
+        return lista.sort();
+    }
+
+    function fmtMoedaLocal(v) {
+        return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderContrapartidasEFaps() {
+        const cList = estado.contrapartidas || [];
+        const fList = estado.faps || [];
+
+        const cCount = document.getElementById('orc-contrapartidas-count');
+        if (cCount) cCount.textContent = cList.length + (cList.length === 1 ? ' registro' : ' registros');
+
+        const cResumo = document.getElementById('orc-contrapartidas-resumo');
+        if (cResumo) {
+            const totalC = cList.reduce((acc, x) => acc + (Number(x.valor_estimado) || 0), 0);
+            const porIes = {};
+            cList.forEach(x => { porIes[x.ies] = (porIes[x.ies] || 0) + (Number(x.valor_estimado) || 0); });
+            const badgesIes = Object.entries(porIes)
+                .map(([ies, val]) => `<span class="tb-badge tb-neutro">${esc(ies)}: ${fmtMoedaLocal(val)}</span>`)
+                .join(' ');
+            cResumo.innerHTML = `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"><strong>Total Contrapartidas: ${fmtMoedaLocal(totalC)}</strong> ${badgesIes}</div>`;
+        }
+
+        const cHost = document.getElementById('orc-contrapartidas-conteudo');
+        if (cHost) {
+            if (!cList.length) {
+                cHost.innerHTML = '<p class="cf-implant-vazio">Nenhuma contrapartida institucional registrada ainda.</p>';
+            } else {
+                cHost.innerHTML = '<div style="overflow-x:auto;"><table class="cf-orc-resumo-tabela" style="width:100%; border-collapse:collapse;">'
+                    + '<thead><tr><th>IES</th><th>Tipo</th><th>Descrição</th><th>Exercício</th><th style="text-align:right;">Valor Estimado</th><th>Status</th><th>Comprovação</th><th style="text-align:right;">Ações</th></tr></thead>'
+                    + '<tbody>'
+                    + cList.map(c => '<tr>'
+                        + '<td><span class="tb-badge tb-neutro">' + esc(c.ies) + '</span></td>'
+                        + '<td>' + esc(c.tipo) + '</td>'
+                        + '<td>' + esc(c.descricao) + '</td>'
+                        + '<td>' + esc(String(c.exercicio)) + '</td>'
+                        + '<td style="text-align:right;">' + fmtMoedaLocal(c.valor_estimado) + '</td>'
+                        + '<td><span class="tb-badge tb-neutro">' + esc(c.status) + '</span></td>'
+                        + '<td>' + (c.arquivo_url ? '<a href="' + esc(c.arquivo_url) + '" target="_blank" rel="noopener">Anexo</a>' : esc(c.comprovacao || '—')) + '</td>'
+                        + '<td style="text-align:right;"><button type="button" class="tb-btn tb-btn-secundario" data-del-contrapartida="' + esc(String(c.id)) + '">Remover</button></td>'
+                        + '</tr>').join('')
+                    + '</tbody></table></div>';
+            }
+        }
+
+        const fCount = document.getElementById('orc-faps-count');
+        if (fCount) fCount.textContent = fList.length + (fList.length === 1 ? ' registro' : ' registros');
+
+        const fResumo = document.getElementById('orc-faps-resumo');
+        if (fResumo) {
+            const est = fList.reduce((a, x) => a + (Number(x.valor_estimado) || 0), 0);
+            const rep = fList.reduce((a, x) => a + (Number(x.valor_repassado) || 0), 0);
+            const exe = fList.reduce((a, x) => a + (Number(x.valor_executado) || 0), 0);
+            fResumo.innerHTML = `<div style="display:flex; flex-wrap:wrap; gap:16px;"><span><strong>Estimado:</strong> ${fmtMoedaLocal(est)}</span><span><strong>Repassado:</strong> ${fmtMoedaLocal(rep)}</span><span><strong>Executado:</strong> ${fmtMoedaLocal(exe)}</span></div>`;
+        }
+
+        const fHost = document.getElementById('orc-faps-conteudo');
+        if (fHost) {
+            if (!fList.length) {
+                fHost.innerHTML = '<p class="cf-implant-vazio">Nenhum aporte de FAP registrado ainda.</p>';
+            } else {
+                fHost.innerHTML = '<div style="overflow-x:auto;"><table class="cf-orc-resumo-tabela" style="width:100%; border-collapse:collapse;">'
+                    + '<thead><tr><th>FAP</th><th>IES Beneficiária</th><th>Itens Fomentados</th><th>Exercício</th><th style="text-align:right;">Estimado</th><th style="text-align:right;">Repassado</th><th style="text-align:right;">Executado</th><th>Status</th><th style="text-align:right;">Ações</th></tr></thead>'
+                    + '<tbody>'
+                    + fList.map(f => '<tr>'
+                        + '<td><strong>' + esc(f.fap) + '</strong></td>'
+                        + '<td><span class="tb-badge tb-neutro">' + esc(f.ies_beneficiaria) + '</span></td>'
+                        + '<td>' + esc(Array.isArray(f.itens_fomentados) ? f.itens_fomentados.join(', ') : (f.itens_fomentados || '—')) + '</td>'
+                        + '<td>' + esc(String(f.exercicio)) + '</td>'
+                        + '<td style="text-align:right;">' + fmtMoedaLocal(f.valor_estimado) + '</td>'
+                        + '<td style="text-align:right;">' + fmtMoedaLocal(f.valor_repassado) + '</td>'
+                        + '<td style="text-align:right;">' + fmtMoedaLocal(f.valor_executado) + '</td>'
+                        + '<td><span class="tb-badge tb-neutro">' + esc(f.status) + '</span></td>'
+                        + '<td style="text-align:right;"><button type="button" class="tb-btn tb-btn-secundario" data-del-fap="' + esc(String(f.id)) + '">Remover</button></td>'
+                        + '</tr>').join('')
+                    + '</tbody></table></div>';
+            }
+        }
+    }
+
+    function vincularModaisContrapartidaFap() {
+        const abrirModal = (id) => {
+            const dlg = document.getElementById(id);
+            if (!dlg) return;
+            const iesList = obterIesRede();
+            const opts = ['<option value="">Selecione a IES…</option>']
+                .concat(iesList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`))
+                .join('');
+            dlg.querySelectorAll('select[name="ies"], select[name="ies_beneficiaria"]').forEach(sel => {
+                sel.innerHTML = opts;
+            });
+            if (typeof dlg.showModal === 'function') {
+                try { if (!dlg.open) dlg.showModal(); } catch (_) { dlg.setAttribute('open', ''); }
+            } else {
+                dlg.setAttribute('open', '');
+            }
+        };
+        const fecharModal = (id) => {
+            const dlg = document.getElementById(id);
+            if (!dlg) return;
+            if (typeof dlg.close === 'function') dlg.close();
+            else dlg.removeAttribute('open');
+        };
+
+        const btnC = document.getElementById('btn-nova-contrapartida');
+        if (btnC) btnC.addEventListener('click', () => abrirModal('modal-contrapartida'));
+        const btnF = document.getElementById('btn-nova-fap');
+        if (btnF) btnF.addEventListener('click', () => abrirModal('modal-fap'));
+
+        document.querySelectorAll('[data-modal-fechar]').forEach(btn => {
+            btn.addEventListener('click', () => fecharModal(btn.getAttribute('data-modal-fechar')));
+        });
+
+        const formC = document.getElementById('form-contrapartida');
+        if (formC) {
+            formC.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const token = localStorage.getItem('cgt_token');
+                const headers = token ? { Authorization: 'Bearer ' + token } : {};
+                const st = document.getElementById('contrapartida-status');
+
+                let arquivoUrl = null;
+                const fileEl = formC.elements.arquivo;
+                if (fileEl && fileEl.files && fileEl.files.length > 0) {
+                    const fd = new FormData();
+                    fd.append('file', fileEl.files[0]);
+                    fd.append('rede', rede);
+                    fd.append('categoria', 'contrapartidas');
+                    const upRes = await fetch('/api/upload', { method: 'POST', headers, body: fd });
+                    if (!upRes.ok) {
+                        if (st) { st.style.display = 'block'; st.textContent = 'Falha ao enviar arquivo comprobatório.'; }
+                        return;
+                    }
+                    const upData = await upRes.json();
+                    arquivoUrl = upData.url || (upData.id ? `/api/uploads/${upData.id}` : null);
+                }
+
+                const payload = {
+                    ies: formC.elements.ies.value,
+                    tipo: formC.elements.tipo.value,
+                    descricao: formC.elements.descricao.value.trim(),
+                    valor_estimado: parseFloat(formC.elements.valor_estimado.value || '0'),
+                    exercicio: parseInt(formC.elements.exercicio.value, 10),
+                    responsavel: formC.elements.responsavel.value.trim() || null,
+                    status: formC.elements.status.value,
+                    comprovacao: formC.elements.comprovacao.value.trim() || null,
+                    arquivo_url: arquivoUrl,
+                };
+                const res = await fetch(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas`, {
+                    method: 'POST',
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    if (st) { st.style.display = 'block'; st.textContent = err.detail || 'Erro ao salvar contrapartida.'; }
+                    return;
+                }
+                formC.reset();
+                fecharModal('modal-contrapartida');
+                await recarregar();
+            });
+        }
+
+        const formF = document.getElementById('form-fap');
+        if (formF) {
+            formF.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const token = localStorage.getItem('cgt_token');
+                const headers = token ? { Authorization: 'Bearer ' + token } : {};
+                const st = document.getElementById('fap-status');
+
+                const itensStr = String(formF.elements.itens_fomentados.value || '');
+                const payload = {
+                    fap: formF.elements.fap.value.trim(),
+                    ies_beneficiaria: formF.elements.ies_beneficiaria.value,
+                    itens_fomentados: itensStr ? itensStr.split(',').map(s => s.trim()).filter(Boolean) : [],
+                    valor_estimado: parseFloat(formF.elements.valor_estimado.value || '0'),
+                    valor_repassado: parseFloat(formF.elements.valor_repassado.value || '0'),
+                    valor_executado: parseFloat(formF.elements.valor_executado.value || '0'),
+                    exercicio: parseInt(formF.elements.exercicio.value, 10),
+                    status: formF.elements.status.value,
+                };
+                const res = await fetch(`/api/orcamento/${encodeURIComponent(rede)}/faps`, {
+                    method: 'POST',
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    if (st) { st.style.display = 'block'; st.textContent = err.detail || 'Erro ao salvar aporte FAP.'; }
+                    return;
+                }
+                formF.reset();
+                fecharModal('modal-fap');
+                await recarregar();
+            });
+        }
+
+        const pane2 = document.getElementById('orc-tab-pane-2');
+        if (pane2) {
+            pane2.addEventListener('click', async (ev) => {
+                const btnDelC = ev.target.closest('[data-del-contrapartida]');
+                const btnDelF = ev.target.closest('[data-del-fap]');
+                const id = (btnDelC && btnDelC.dataset.delContrapartida) || (btnDelF && btnDelF.dataset.delFap);
+                if (!id || !window.confirm('Remover este registro?')) return;
+                const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const token = localStorage.getItem('cgt_token');
+                const headers = token ? { Authorization: 'Bearer ' + token } : {};
+                const rota = btnDelC ? 'contrapartidas' : 'faps';
+                const res = await fetch(`/api/orcamento/${encodeURIComponent(rede)}/${rota}/${encodeURIComponent(id)}`, {
+                    method: 'DELETE',
+                    headers,
+                });
+                if (res.ok) await recarregar();
+            });
+        }
+    }
+
+    if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
+        window.CGT_FILTROS_GLOBAIS.aoMudar(function () { recarregar(); });
     }
 
     if (document.readyState === 'loading') {

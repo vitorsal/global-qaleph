@@ -261,9 +261,19 @@
 
         let botaoCadHTML = '';
         if (DIM.slug === 'cooperacao') {
-            botaoCadHTML = '<button type="button" class="tb-btn dm-btn-cadastrar-topbar" id="dm-btn-topbar-cad-coop">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar Convênio'
-                + '</button>';
+            botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-coop">'
+                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '</summary>'
+                + '<div class="dm-cad-menu-lista" role="menu">'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
+                    + '<i class="fi fi-rr-handshake" aria-hidden="true"></i> Acordo / Convênio'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
+                    + '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> Banca Internacional'
+                  + '</button>'
+                + '</div>'
+              + '</details>';
         } else if (DIM.slug === 'curriculo') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-curriculo">'
                 + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
@@ -394,7 +404,7 @@
             });
         }
 
-        const menuCadMulti = wrap.querySelector('#dm-menu-topbar-cad-curriculo, #dm-menu-topbar-cad-casa, #dm-menu-topbar-cad-mob, #dm-menu-topbar-cad-sna, #dm-menu-topbar-cad-gov');
+        const menuCadMulti = wrap.querySelector('#dm-menu-topbar-cad-coop, #dm-menu-topbar-cad-curriculo, #dm-menu-topbar-cad-casa, #dm-menu-topbar-cad-mob, #dm-menu-topbar-cad-sna, #dm-menu-topbar-cad-gov');
         if (menuCadMulti) {
             menuCadMulti.querySelectorAll('.dm-cad-menu-item').forEach(item => {
                 item.addEventListener('click', (e) => {
@@ -408,6 +418,10 @@
                         || document.getElementById('gov-tab-btn-' + tabIdx);
                     if (tabBtn) tabBtn.click();
                     setTimeout(() => {
+                        if (DIM && DIM.slug === 'cooperacao') {
+                            abrirModalCadastroConvenio(null, null, DIM.blocos && DIM.blocos[Number(tabIdx)]);
+                            return;
+                        }
                         if (DIM && DIM.slug === 'curriculo') {
                             abrirModalCadastroCurriculo(null, null, DIM.blocos && DIM.blocos[Number(tabIdx)], Number(tabIdx));
                             return;
@@ -1016,10 +1030,6 @@
             { valor: 'reuniao_rede', label: 'Reunião da Rede' },
             { valor: 'aula_magna', label: 'Aula Magna' },
             { valor: 'coloquio', label: 'Colóquio' },
-            { valor: 'workshop', label: 'Workshop' },
-            { valor: 'simposio', label: 'Simpósio' },
-            { valor: 'oficina', label: 'Oficina / COIL' },
-            { valor: 'outro', label: 'Outro' },
         ];
 
         const OPCOES_MODALIDADE = [
@@ -1029,11 +1039,10 @@
         ];
 
         const OPCOES_CATEGORIA_PRESENCA = [
-            { valor: 'docente', label: 'Docente Estrangeiro' },
-            { valor: 'pesquisador', label: 'Pesquisador Visitante' },
-            { valor: 'pos_graduando', label: 'Pós-Graduando Regular' },
-            { valor: 'tecnico', label: 'Técnico / Especialista' },
-            { valor: 'estudante', label: 'Estudante de Intercâmbio' },
+            { valor: 'docente', label: 'Docente' },
+            { valor: 'pesquisador', label: 'Pesquisador' },
+            { valor: 'pos_graduando', label: 'Pós-Graduando' },
+            { valor: 'tecnico', label: 'Técnico' },
         ];
 
         const OPCOES_VINCULO = [
@@ -1045,13 +1054,11 @@
         ];
 
         const OPCOES_TIPO_ACOLHIMENTO = [
-            { valor: 'moradia', label: 'Apoio à Moradia / Alojamento' },
-            { valor: 'idiomas', label: 'Curso de PLE / Língua Portuguesa' },
-            { valor: 'integracao', label: 'Integração Cultural e Comunitária' },
-            { valor: 'academico', label: 'Tutoria / Mentoria Acadêmica' },
-            { valor: 'documentacao', label: 'Apoio com Visto / Documentação / CPF' },
-            { valor: 'saude', label: 'Assistência à Saúde / Psicológica' },
-            { valor: 'outro', label: 'Outro Apoio Institucional' },
+            { valor: 'ALJ', label: 'ALJ — Alojamento / Moradia' },
+            { valor: 'AUX', label: 'AUX — Apoio financeiro / material' },
+            { valor: 'PSI', label: 'PSI — Apoio psicossocial' },
+            { valor: 'PLE', label: 'PLE — Português para estrangeiros' },
+            { valor: 'VAM', label: 'VAM — Visitas e adaptação migratória / regularização' },
         ];
 
         const OPCOES_PERIODICIDADE = [
@@ -1063,7 +1070,7 @@
 
         const camposOrig = (cadastro && cadastro.campos) || [];
         const camposModal = camposOrig.map(c => {
-            if (c.nome === 'tipo' && idx === 0) {
+            if ((c.nome === 'tipo_evento' || c.nome === 'tipo') && idx === 0) {
                 return Object.assign({}, c, {
                     label: 'Tipo de Evento',
                     tipo: 'select',
@@ -1563,7 +1570,7 @@
     var GOV_MODAL_TABS = {
         governanca_ies: [
             { label: 'Identificação',          campos: ['ies', 'ano'] },
-            { label: 'Infraestrutura',         campos: ['pei_publicado', 'unidade_ri', 'centro_linguistico', 'recursos'] },
+            { label: 'Infraestrutura',         campos: ['unidade_ri', 'centro_linguistico', 'recursos'] },
             { label: 'Dados Complementares',   campos: 'gaveta' },
         ],
         riscos: [
@@ -3108,6 +3115,9 @@
         }
 
         injetarBotaoToggleD6();
+        if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.sincronizar === 'function') {
+            window.CGT_FILTROS_GLOBAIS.sincronizar();
+        }
 
         host.querySelectorAll('.d6-visao-tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -3159,10 +3169,13 @@
         try {
             const token = localStorage.getItem('cgt_token');
             const cabecalhos = token ? { 'Authorization': 'Bearer ' + token } : {};
+            const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+                ? window.CGT_FILTROS_GLOBAIS.queryString()
+                : '';
 
             const [respEvolucao, respConsolidado] = await Promise.all([
-                fetch('/api/producoes/' + encodeURIComponent(rede) + '/evolucao-anual', { headers: cabecalhos }),
-                fetch('/api/producoes/' + encodeURIComponent(rede) + '/consolidado-diagnostico', { headers: cabecalhos }),
+                fetch('/api/producoes/' + encodeURIComponent(rede) + '/evolucao-anual' + qs, { headers: cabecalhos }),
+                fetch('/api/producoes/' + encodeURIComponent(rede) + '/consolidado-diagnostico' + qs, { headers: cabecalhos }),
             ]);
 
             if (respEvolucao.ok) {
@@ -3319,8 +3332,7 @@
 
     const DM_SEM_DADOS_CSS = ''
         + '.dm-sem-dados .cv-row-2col,.dm-sem-dados .coop-grid-linha1,.dm-sem-dados .coop-grid-linha2,'
-        + '.dm-sem-dados .d6-row-70-30,.dm-sem-dados .cg-filtros-retravel,.dm-sem-dados .cv-filtros-bar,'
-        + '.dm-sem-dados .coop-barra-filtros,.dm-sem-dados .d6-filtros-bar,'
+        + '.dm-sem-dados .d6-row-70-30,'
         + '.dm-sem-dados .ioc-tabs-card,.dm-sem-dados #dm-blocos,.dm-sem-dados .dm-bloco{display:none !important;}'
         + '.dm-vazio-dimensao{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;'
         + 'padding:40px 24px;margin-bottom:16px;border:1px dashed var(--color-border,#cbd5e1);border-radius:12px;'
@@ -3549,6 +3561,10 @@
                 },
             });
         }
+    }
+
+    if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
+        window.CGT_FILTROS_GLOBAIS.aoMudar(function () { iniciar(); });
     }
 
     if (document.readyState === 'loading') {

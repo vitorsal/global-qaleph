@@ -5,33 +5,35 @@ Endpoints para Eventos Internacionais no Campus, Presença de Estrangeiros (Não
 e Projetos de Cooperação Internacional na Pós-Graduação (Anexo III 6.2.4).
 """
 
-from typing import Optional, List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.casa import (
-    EventoIaHCreate,
-    EventoIaHUpdate,
-    EventoIaHResponse,
-    EstatisticasEventosIaHResponse,
-    PresencaEstrangeiroCreate,
-    PresencaEstrangeiroUpdate,
-    PresencaEstrangeiroResponse,
     ContagemEstrangeirosResponse,
-    ProjetoCooperacaoAcademicaCreate,
-    ProjetoCooperacaoAcademicaUpdate,
-    ProjetoCooperacaoAcademicaResponse,
+    EstatisticasEventosIaHResponse,
     EstatisticasProjetosCooperacaoResponse,
+    EventoIaHCreate,
+    EventoIaHResponse,
+    EventoIaHUpdate,
+    PresencaEstrangeiroCreate,
+    PresencaEstrangeiroResponse,
+    PresencaEstrangeiroUpdate,
+    ProjetoCooperacaoAcademicaCreate,
+    ProjetoCooperacaoAcademicaResponse,
+    ProjetoCooperacaoAcademicaUpdate,
 )
 from app.services import casa_service
+
 
 router = APIRouter(prefix="/api/casa", tags=["Internacionalização em Casa (IaH)"])
 
 
 # ── 1. Eventos Internacionais no Campus ────────────────────────────────────────
+
 
 @router.get(
     "/{rede_id}/eventos/estatisticas",
@@ -40,31 +42,42 @@ router = APIRouter(prefix="/api/casa", tags=["Internacionalização em Casa (IaH
 )
 def obter_estatisticas_eventos(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasEventosIaHResponse:
     """Retorna métricas de eventos no campus agrupadas por tipo e cortes temporais (2017-2024 vs >=2026)."""
-    return casa_service.obter_estatisticas_eventos(db=db, rede_id=rede_id)
+    return casa_service.obter_estatisticas_eventos(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/eventos",
-    response_model=List[EventoIaHResponse],
+    response_model=list[EventoIaHResponse],
     summary="Lista eventos internacionais no campus",
 )
 def listar_eventos(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por sigla da IES"),
-    tipo_evento: Optional[str] = Query(None, description="Filtrar por tipo de evento"),
+    instituicao_id: str | None = Query(None, description="Filtrar por sigla da IES"),
+    tipo_evento: str | None = Query(None, description="Filtrar por tipo de evento"),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[EventoIaHResponse]:
+) -> list[EventoIaHResponse]:
     """Lista eventos internacionais sediados no campus da IES promotora."""
     return casa_service.listar_eventos(
         db=db,
         rede_id=rede_id,
         instituicao_id=instituicao_id,
         tipo_evento=tipo_evento,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
 
 
@@ -138,6 +151,7 @@ def remover_evento(
 
 # ── 2. Presença de Estrangeiros (Não-Mobilidade) ───────────────────────────────
 
+
 @router.get(
     "/{rede_id}/estrangeiros/contagem",
     response_model=ContagemEstrangeirosResponse,
@@ -145,6 +159,9 @@ def remover_evento(
 )
 def obter_contagem_estrangeiros(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ContagemEstrangeirosResponse:
@@ -152,22 +169,31 @@ def obter_contagem_estrangeiros(
     Retorna a contagem oficial para a Dimensão 4 (Anexo III 6.2.9):
     Aplica exclusão estrita de mobilidade formal e apura pessoas distintas.
     """
-    return casa_service.contabilizar_estrangeiros(db=db, rede_id=rede_id)
+    return casa_service.contabilizar_estrangeiros(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/estrangeiros",
-    response_model=List[PresencaEstrangeiroResponse],
+    response_model=list[PresencaEstrangeiroResponse],
     summary="Lista registros de presença de estrangeiros",
 )
 def listar_presencas(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES"),
-    categoria: Optional[str] = Query(None, description="Filtrar por categoria (docente, pesquisador, tecnico, pos_graduando)"),
-    apenas_nao_mobilidade: bool = Query(True, description="Se True, exclui registros de mobilidade formal (regra da IaH)"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES"),
+    categoria: str | None = Query(
+        None, description="Filtrar por categoria (docente, pesquisador, tecnico, pos_graduando)"
+    ),
+    apenas_nao_mobilidade: bool = Query(
+        True, description="Se True, exclui registros de mobilidade formal (regra da IaH)"
+    ),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[PresencaEstrangeiroResponse]:
+) -> list[PresencaEstrangeiroResponse]:
     """Lista presenças de estrangeiros cadastradas."""
     return casa_service.listar_presencas(
         db=db,
@@ -175,6 +201,9 @@ def listar_presencas(
         instituicao_id=instituicao_id,
         categoria=categoria,
         apenas_nao_mobilidade=apenas_nao_mobilidade,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
 
 
@@ -248,6 +277,7 @@ def remover_presenca(
 
 # ── 3. Projetos de Cooperação na Pós-Graduação (Anexo III 6.2.4) ──────────────
 
+
 @router.get(
     "/{rede_id}/projetos-cooperacao/estatisticas",
     response_model=EstatisticasProjetosCooperacaoResponse,
@@ -255,31 +285,44 @@ def remover_presenca(
 )
 def obter_estatisticas_projetos_cooperacao(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasProjetosCooperacaoResponse:
     """Retorna consolidação de projetos de cooperação por fomento e corte temporal."""
-    return casa_service.obter_estatisticas_projetos_cooperacao(db=db, rede_id=rede_id)
+    return casa_service.obter_estatisticas_projetos_cooperacao(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/projetos-cooperacao",
-    response_model=List[ProjetoCooperacaoAcademicaResponse],
+    response_model=list[ProjetoCooperacaoAcademicaResponse],
     summary="Lista projetos de cooperação internacional na pós-graduação",
 )
 def listar_projetos_cooperacao(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES executora"),
-    fomento: Optional[str] = Query(None, description="Filtrar por fomento: 'nacional', 'internacional', 'ambos'"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES executora"),
+    fomento: str | None = Query(
+        None, description="Filtrar por fomento: 'nacional', 'internacional', 'ambos'"
+    ),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[ProjetoCooperacaoAcademicaResponse]:
+) -> list[ProjetoCooperacaoAcademicaResponse]:
     """Lista projetos acadêmicos de cooperação vinculados à pós-graduação com membro estrangeiro."""
     return casa_service.listar_projetos_cooperacao(
         db=db,
         rede_id=rede_id,
         instituicao_id=instituicao_id,
         fomento=fomento,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
 
 
@@ -349,4 +392,3 @@ def remover_projeto_cooperacao(
     """Remove o projeto de cooperação informado."""
     casa_service.remover_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
     return {"sucesso": True, "mensagem": "Projeto de cooperação acadêmica removido com sucesso."}
-

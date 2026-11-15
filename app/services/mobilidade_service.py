@@ -36,6 +36,7 @@ from app.schemas.pedidos import (
     identificar_modalidade_bolsa,
     remover_acentos,
 )
+from app.services.filtros_service import _norm, aplicar_filtros_cruzados
 
 
 # ── 1. Diagnóstico de Mobilidade (Linha de Base 2017-2024) ──────────────────────
@@ -47,15 +48,25 @@ def listar_diagnosticos(
     instituicao_id: str | None = None,
     tipo_fluxo: str | None = None,
     continente: str | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
 ) -> list[DiagnosticoMobilidade]:
     """Lista linhas de diagnóstico agregado de mobilidade."""
     query = db.query(DiagnosticoMobilidade).filter(DiagnosticoMobilidade.rede_id == rede_id)
-    if instituicao_id:
-        query = query.filter(DiagnosticoMobilidade.instituicao_id == instituicao_id)
     if tipo_fluxo:
         query = query.filter(DiagnosticoMobilidade.tipo_fluxo == tipo_fluxo)
     if continente:
         query = query.filter(DiagnosticoMobilidade.continente == continente)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        DiagnosticoMobilidade,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
 
     return query.order_by(
         DiagnosticoMobilidade.instituicao_id,
@@ -130,11 +141,19 @@ def remover_diagnostico(db: Session, rede_id: str, diag_id: UUID) -> bool:
     return True
 
 
-def obter_resumo_diagnostico(db: Session, rede_id: str) -> ResumoDiagnosticoMobilidadeResponse:
+def obter_resumo_diagnostico(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> ResumoDiagnosticoMobilidadeResponse:
     """Consolidação agregada da linha de base de mobilidade por fluxo, continente e modalidade."""
-    registros = (
-        db.query(DiagnosticoMobilidade).filter(DiagnosticoMobilidade.rede_id == rede_id).all()
+    query = db.query(DiagnosticoMobilidade).filter(DiagnosticoMobilidade.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, DiagnosticoMobilidade, ies=ies, tema_id=tema_id, ano=ano
     )
+    registros = query.all()
 
     total_bolsas = 0
     total_in = 0
@@ -252,7 +271,32 @@ def _extrair_item_execucao_do_pedido(
     )
 
 
-def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidadeResponse:
+def _item_passa_filtros(
+    item: ItemExecucaoMobilidadeResponse,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> bool:
+    ies_n = _norm(ies)
+    tema_n = _norm(tema_id)
+    if ies_n and (not item.instituicao_id or item.instituicao_id.strip().lower() != ies_n.lower()):
+        return False
+    if tema_n and (not item.tema or item.tema.strip().lower() != tema_n.lower()):
+        return False
+    if ano is not None:
+        dt = item.data_inicio or ""
+        if not dt or not str(dt).startswith(str(ano)):
+            return False
+    return True
+
+
+def obter_painel_execucao(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> PainelExecucaoMobilidadeResponse:
     """
     Painel de Acompanhamento da Execução de Mobilidade (Dimensão 5 - Modelo Híbrido).
     Consolida o Fluxo Automático (Módulo de Pedidos) com o Fluxo Manual Excepcional (MANUAL_EXTERNO).
@@ -282,7 +326,7 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
         if not isinstance(dados, dict):
             continue
         item_resp = _extrair_item_execucao_do_pedido(doc_id, dados)
-        if item_resp:
+        if item_resp and _item_passa_filtros(item_resp, ies=ies, tema_id=tema_id, ano=ano):
             itens.append(item_resp)
             por_origem[item_resp.origem_registro] += 1
             por_status[item_resp.status] += 1
@@ -299,7 +343,11 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
                 valor_total += item_resp.valor
 
     # 2. Fluxo Manual / Exceção: bolsas implementadas externamente cadastradas em bolsas_mobilidade
-    bolsas_relacionais = db.query(BolsaMobilidade).filter(BolsaMobilidade.rede_id == rede_id).all()
+    q_bolsas = db.query(BolsaMobilidade).filter(BolsaMobilidade.rede_id == rede_id)
+    q_bolsas = aplicar_filtros_cruzados(
+        q_bolsas, db, rede_id, BolsaMobilidade, ies=ies, tema_id=tema_id, ano=ano
+    )
+    bolsas_relacionais = q_bolsas.all()
     for b in bolsas_relacionais:
         origem = b.origem_registro or "MANUAL_EXTERNO"
         if not any(it.id == str(b.id) for it in itens):
@@ -335,7 +383,11 @@ def obter_painel_execucao(db: Session, rede_id: str) -> PainelExecucaoMobilidade
                 valor_total += item_rel.valor
 
     # 3. Fluxo Manual / Exceção: missões cadastradas em missoes_trabalho
-    missoes_relacionais = db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == rede_id).all()
+    q_missoes = db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == rede_id)
+    q_missoes = aplicar_filtros_cruzados(
+        q_missoes, db, rede_id, MissaoTrabalho, ies=ies, tema_id=tema_id, ano=ano
+    )
+    missoes_relacionais = q_missoes.all()
     for m in missoes_relacionais:
         origem = m.origem_registro or "MANUAL_EXTERNO"
         if not any(it.id == str(m.id) for it in itens):
@@ -392,13 +444,16 @@ def listar_bolsas(
     tipo_fluxo: str | None = None,
     status_bolsa: str | None = None,
     origem_registro: str | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
 ) -> list[ItemExecucaoMobilidadeResponse]:
     """Lista bolsas em execução da rede (Modelo Híbrido: Pedidos e Manuais Externos)."""
-    painel = obter_painel_execucao(db=db, rede_id=rede_id)
+    painel = obter_painel_execucao(
+        db=db, rede_id=rede_id, ies=ies or instituicao_id, tema_id=tema_id, ano=ano
+    )
     itens = [it for it in painel.itens_em_execucao if it.tipo == "bolsa"]
 
-    if instituicao_id:
-        itens = [it for it in itens if it.instituicao_id == instituicao_id]
     if modalidade:
         itens = [it for it in itens if modalidade.lower() in it.modalidade.lower()]
     if tipo_fluxo:
@@ -494,9 +549,15 @@ def remover_bolsa(db: Session, rede_id: str, bolsa_id: UUID) -> bool:
     return True
 
 
-def obter_estatisticas_bolsas(db: Session, rede_id: str) -> EstatisticasBolsasResponse:
+def obter_estatisticas_bolsas(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasBolsasResponse:
     """Consolida estatísticas de bolsas da rede diretamente a partir do Módulo de Pedidos."""
-    painel = obter_painel_execucao(db=db, rede_id=rede_id)
+    painel = obter_painel_execucao(db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano)
     return EstatisticasBolsasResponse(
         rede_id=rede_id,
         total_bolsas=painel.total_bolsas,
@@ -546,15 +607,22 @@ def listar_missoes(
     instituicao_id: str | None = None,
     tema_id: str | None = None,
     projeto_id: str | None = None,
+    ies: str | None = None,
+    ano: int | None = None,
 ) -> list[MissaoTrabalhoResponse]:
     """Lista missões de trabalho internacionais com filtros opcionais por nível."""
     query = db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == rede_id)
-    if instituicao_id:
-        query = query.filter(MissaoTrabalho.instituicao_id == instituicao_id)
-    if tema_id:
-        query = query.filter(MissaoTrabalho.tema_id == tema_id)
     if projeto_id:
         query = query.filter(MissaoTrabalho.projeto_id == projeto_id)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        MissaoTrabalho,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
 
     missoes = query.order_by(
         MissaoTrabalho.data_inicio.desc().nullslast(), MissaoTrabalho.titulo
@@ -647,9 +715,19 @@ def remover_missao(db: Session, rede_id: str, missao_id: UUID) -> bool:
     return True
 
 
-def obter_estatisticas_missoes(db: Session, rede_id: str) -> EstatisticasMissoesResponse:
+def obter_estatisticas_missoes(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasMissoesResponse:
     """Consolida estatísticas e custos de missões da rede."""
-    missoes = db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == rede_id).all()
+    query = db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, MissaoTrabalho, ies=ies, tema_id=tema_id, ano=ano
+    )
+    missoes = query.all()
 
     total_dias = 0
     com_auxilio = 0

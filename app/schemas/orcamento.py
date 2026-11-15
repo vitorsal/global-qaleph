@@ -3,10 +3,11 @@
 orcamento.py — Schemas Pydantic para validação e serialização de dados orçamentários.
 """
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class OrcamentoBase(BaseModel):
@@ -351,3 +352,92 @@ class OrcamentoEnvelopeResponse(BaseModel):
     linhas: list[dict]
 
     model_config = ConfigDict(from_attributes=False)
+
+
+# ── Contrapartidas Institucionais e Aportes das FAPs ────────────────────────
+
+
+class ContrapartidaCreate(BaseModel):
+    """Payload para criação de contrapartida institucional de uma IES."""
+
+    ies: str = Field(..., min_length=1, description="Sigla da IES participante")
+    tipo: str = Field(..., min_length=1, description="Tipo de contrapartida")
+    descricao: str = Field(..., min_length=2, description="Descrição da contrapartida")
+    valor_estimado: float = Field(0, ge=0, description="Valor financeiro estimado")
+    exercicio: int = Field(..., ge=2000, le=2100, description="Ano de exercício")
+    responsavel: str | None = None
+    status: str = Field(
+        "ofertada", description="'ofertada', 'em_execucao', 'cumprida', 'nao_cumprida'"
+    )
+    comprovacao: str | None = None
+    arquivo_url: str | None = None
+
+    model_config = ConfigDict(extra="allow")
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_ies_contrapartida(cls, data: Any):
+        if isinstance(data, dict) and not data.get("ies") and data.get("instituicao_id"):
+            data["ies"] = data["instituicao_id"]
+        return data
+
+
+class ContrapartidaResponse(BaseModel):
+    """Retorno de contrapartida institucional."""
+
+    id: UUID
+    rede_id: str
+    ies: str
+    tipo: str
+    descricao: str
+    valor_estimado: float
+    exercicio: int
+    responsavel: str | None = None
+    status: str
+    comprovacao: str | None = None
+    arquivo_url: str | None = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True, extra="allow")
+
+
+class FapCreate(BaseModel):
+    """Payload para criação de aporte de Fundação de Amparo à Pesquisa (FAP)."""
+
+    fap: str = Field(..., min_length=2, description="Sigla/nome da FAP (ex: FAPEG, FAPESP)")
+    ies_beneficiaria: str = Field(..., min_length=1, description="Sigla da IES beneficiária")
+    itens_fomentados: list[str] | None = None
+    valor_estimado: float = Field(0, ge=0)
+    valor_repassado: float | None = Field(0, ge=0)
+    valor_executado: float | None = Field(0, ge=0)
+    exercicio: int = Field(..., ge=2000, le=2100)
+    status: str = Field("vigente", description="'negociacao', 'vigente', 'encerrado'")
+
+    model_config = ConfigDict(extra="allow")
+
+    @field_validator("itens_fomentados", mode="before")
+    @classmethod
+    def normalizar_itens_fomentados(cls, v):
+        if isinstance(v, str):
+            return [x.strip() for x in v.split(",") if x.strip()]
+        return v
+
+
+class FapResponse(BaseModel):
+    """Retorno de aporte de FAP."""
+
+    id: UUID
+    rede_id: str
+    fap: str
+    ies_beneficiaria: str
+    itens_fomentados: list[str] | None = None
+    valor_estimado: float
+    valor_repassado: float | None = 0
+    valor_executado: float | None = 0
+    exercicio: int
+    status: str
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True, extra="allow")

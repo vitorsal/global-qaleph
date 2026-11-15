@@ -6,30 +6,32 @@ e Projetos de Cooperação Internacional na Pós-Graduação.
 """
 
 from collections import defaultdict
-from datetime import datetime, timezone, date
-from typing import Optional, List, Dict, Any
+from datetime import UTC, date, datetime
 from uuid import UUID
+
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.models import EventoIaH, PresencaEstrangeiro, ProjetoCooperacaoAcademica
 from app.schemas.casa import (
-    EventoIaHCreate,
-    EventoIaHUpdate,
-    EventoIaHResponse,
-    EstatisticasEventosIaHResponse,
-    PresencaEstrangeiroCreate,
-    PresencaEstrangeiroUpdate,
-    PresencaEstrangeiroResponse,
     ContagemEstrangeirosResponse,
-    ProjetoCooperacaoAcademicaCreate,
-    ProjetoCooperacaoAcademicaUpdate,
-    ProjetoCooperacaoAcademicaResponse,
+    EstatisticasEventosIaHResponse,
     EstatisticasProjetosCooperacaoResponse,
+    EventoIaHCreate,
+    EventoIaHResponse,
+    EventoIaHUpdate,
+    PresencaEstrangeiroCreate,
+    PresencaEstrangeiroResponse,
+    PresencaEstrangeiroUpdate,
+    ProjetoCooperacaoAcademicaCreate,
+    ProjetoCooperacaoAcademicaResponse,
+    ProjetoCooperacaoAcademicaUpdate,
 )
+from app.services.filtros_service import aplicar_filtros_cruzados
 
 
 # ── 1. Eventos Internacionais no Campus ────────────────────────────────────────
+
 
 def formatar_evento_response(evento: EventoIaH) -> EventoIaHResponse:
     """Calcula flags temporais e converte ORM para response."""
@@ -54,15 +56,25 @@ def formatar_evento_response(evento: EventoIaH) -> EventoIaHResponse:
 def listar_eventos(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    tipo_evento: Optional[str] = None,
-) -> List[EventoIaHResponse]:
-    """Lista eventos internacionais no campus filtrados por IES ou tipo."""
+    instituicao_id: str | None = None,
+    tipo_evento: str | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[EventoIaHResponse]:
+    """Lista eventos internacionais no campus filtrados por IES, tema, ano ou tipo."""
     query = db.query(EventoIaH).filter(EventoIaH.rede_id == rede_id)
-    if instituicao_id:
-        query = query.filter(EventoIaH.instituicao_id == instituicao_id)
     if tipo_evento:
         query = query.filter(EventoIaH.tipo_evento == tipo_evento)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        EventoIaH,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
 
     eventos = query.order_by(EventoIaH.data_realizacao.desc(), EventoIaH.titulo).all()
     return [formatar_evento_response(e) for e in eventos]
@@ -70,10 +82,14 @@ def listar_eventos(
 
 def obter_evento(db: Session, rede_id: str, evento_id: UUID) -> EventoIaH:
     """Busca evento acadêmico no campus por UUID ou lança 404."""
-    evento = db.query(EventoIaH).filter(
-        EventoIaH.id == evento_id,
-        EventoIaH.rede_id == rede_id,
-    ).first()
+    evento = (
+        db.query(EventoIaH)
+        .filter(
+            EventoIaH.id == evento_id,
+            EventoIaH.rede_id == rede_id,
+        )
+        .first()
+    )
     if not evento:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -93,8 +109,8 @@ def criar_evento(db: Session, rede_id: str, dados: EventoIaHCreate) -> EventoIaH
         descricao=dados.descricao,
         publico_estimado=dados.publico_estimado,
         publico_internacional=dados.publico_internacional,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(novo)
     db.commit()
@@ -115,7 +131,7 @@ def atualizar_evento(
     for campo, valor in update_data.items():
         setattr(evento, campo, valor)
 
-    evento.atualizado_em = datetime.now(timezone.utc)
+    evento.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(evento)
     return formatar_evento_response(evento)
@@ -129,9 +145,19 @@ def remover_evento(db: Session, rede_id: str, evento_id: UUID) -> bool:
     return True
 
 
-def obter_estatisticas_eventos(db: Session, rede_id: str) -> EstatisticasEventosIaHResponse:
+def obter_estatisticas_eventos(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasEventosIaHResponse:
     """Consolida estatísticas e público de eventos no campus."""
-    eventos = db.query(EventoIaH).filter(EventoIaH.rede_id == rede_id).all()
+    query = db.query(EventoIaH).filter(EventoIaH.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, EventoIaH, ies=ies, tema_id=tema_id, ano=ano
+    )
+    eventos = query.all()
 
     por_tipo = defaultdict(int)
     por_periodo = {"historico_2017_2024": 0, "vigencia_2026_mais": 0, "outros": 0}
@@ -148,8 +174,8 @@ def obter_estatisticas_eventos(db: Session, rede_id: str) -> EstatisticasEventos
         else:
             por_periodo["outros"] += 1
 
-        total_publico += (e.publico_estimado or 0)
-        total_inter += (e.publico_internacional or 0)
+        total_publico += e.publico_estimado or 0
+        total_inter += e.publico_internacional or 0
 
     return EstatisticasEventosIaHResponse(
         rede_id=rede_id,
@@ -162,6 +188,7 @@ def obter_estatisticas_eventos(db: Session, rede_id: str) -> EstatisticasEventos
 
 
 # ── 2. Presença de Estrangeiros (Não-Mobilidade) ───────────────────────────────
+
 
 def formatar_presenca_response(presenca: PresencaEstrangeiro) -> PresencaEstrangeiroResponse:
     """Calcula flags temporais e converte modelo de presença para response."""
@@ -193,10 +220,13 @@ def formatar_presenca_response(presenca: PresencaEstrangeiro) -> PresencaEstrang
 def listar_presencas(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    categoria: Optional[str] = None,
+    instituicao_id: str | None = None,
+    categoria: str | None = None,
     apenas_nao_mobilidade: bool = True,
-) -> List[PresencaEstrangeiroResponse]:
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[PresencaEstrangeiroResponse]:
     """
     Lista registros de estrangeiros presentes na instituição.
     Por padrão (`apenas_nao_mobilidade=True`), filtra e exclui registros de mobilidade formal.
@@ -207,21 +237,34 @@ def listar_presencas(
             PresencaEstrangeiro.is_mobilidade_formal.is_(False),
             PresencaEstrangeiro.tipo_vinculo != "mobilidade_formal",
         )
-    if instituicao_id:
-        query = query.filter(PresencaEstrangeiro.instituicao_id == instituicao_id)
     if categoria:
         query = query.filter(PresencaEstrangeiro.categoria == categoria)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        PresencaEstrangeiro,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
 
-    registros = query.order_by(PresencaEstrangeiro.data_inicio.desc(), PresencaEstrangeiro.nome).all()
+    registros = query.order_by(
+        PresencaEstrangeiro.data_inicio.desc(), PresencaEstrangeiro.nome
+    ).all()
     return [formatar_presenca_response(p) for p in registros]
 
 
 def obter_presenca(db: Session, rede_id: str, presenca_id: UUID) -> PresencaEstrangeiro:
     """Busca registro de presença por UUID ou lança 404."""
-    presenca = db.query(PresencaEstrangeiro).filter(
-        PresencaEstrangeiro.id == presenca_id,
-        PresencaEstrangeiro.rede_id == rede_id,
-    ).first()
+    presenca = (
+        db.query(PresencaEstrangeiro)
+        .filter(
+            PresencaEstrangeiro.id == presenca_id,
+            PresencaEstrangeiro.rede_id == rede_id,
+        )
+        .first()
+    )
     if not presenca:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -230,7 +273,9 @@ def obter_presenca(db: Session, rede_id: str, presenca_id: UUID) -> PresencaEstr
     return presenca
 
 
-def criar_presenca(db: Session, rede_id: str, dados: PresencaEstrangeiroCreate) -> PresencaEstrangeiroResponse:
+def criar_presenca(
+    db: Session, rede_id: str, dados: PresencaEstrangeiroCreate
+) -> PresencaEstrangeiroResponse:
     """Cadastra presença de estrangeiro."""
     nova = PresencaEstrangeiro(
         rede_id=rede_id,
@@ -244,8 +289,8 @@ def criar_presenca(db: Session, rede_id: str, dados: PresencaEstrangeiroCreate) 
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
         observacao=dados.observacao,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(nova)
     db.commit()
@@ -267,10 +312,13 @@ def atualizar_presenca(
         setattr(presenca, campo, valor)
 
     # Re-sincroniza flag se tipo_vinculo tiver sido alterado
-    if presenca.tipo_vinculo and presenca.tipo_vinculo.strip().lower() in ("mobilidade_formal", "mobilidade"):
+    if presenca.tipo_vinculo and presenca.tipo_vinculo.strip().lower() in (
+        "mobilidade_formal",
+        "mobilidade",
+    ):
         presenca.is_mobilidade_formal = True
 
-    presenca.atualizado_em = datetime.now(timezone.utc)
+    presenca.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(presenca)
     return formatar_presenca_response(presenca)
@@ -284,20 +332,36 @@ def remover_presenca(db: Session, rede_id: str, presenca_id: UUID) -> bool:
     return True
 
 
-def contabilizar_estrangeiros(db: Session, rede_id: str) -> ContagemEstrangeirosResponse:
+def contabilizar_estrangeiros(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> ContagemEstrangeirosResponse:
     """
     Contabiliza os números da dimensão IaH aplicando estritamente as regras da CAPES:
     - Exclui integralmente mobilidade formal (evita dupla contagem com Dimensão 5).
     - Quantifica pessoas distintas (evita contar a mesma pessoa múltiplas vezes em anos diferentes).
     - Agrupa por categoria de atuação e por corte temporal.
     """
-    todos = db.query(PresencaEstrangeiro).filter(PresencaEstrangeiro.rede_id == rede_id).all()
+    query = db.query(PresencaEstrangeiro).filter(PresencaEstrangeiro.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, PresencaEstrangeiro, ies=ies, tema_id=tema_id, ano=ano
+    )
+    todos = query.all()
 
     excluidos_mobilidade = [
-        p for p in todos if p.is_mobilidade_formal or (p.tipo_vinculo and p.tipo_vinculo.lower() == "mobilidade_formal")
+        p
+        for p in todos
+        if p.is_mobilidade_formal
+        or (p.tipo_vinculo and p.tipo_vinculo.lower() == "mobilidade_formal")
     ]
     computados = [
-        p for p in todos if not p.is_mobilidade_formal and (not p.tipo_vinculo or p.tipo_vinculo.lower() != "mobilidade_formal")
+        p
+        for p in todos
+        if not p.is_mobilidade_formal
+        and (not p.tipo_vinculo or p.tipo_vinculo.lower() != "mobilidade_formal")
     ]
 
     por_categoria = defaultdict(int)
@@ -315,7 +379,11 @@ def contabilizar_estrangeiros(db: Session, rede_id: str) -> ContagemEstrangeiros
             por_periodo["outros"] += 1
 
         # Identificador único: matrícula/passaporte se houver, ou nome normalizado + país
-        chave = (p.identificador.strip().lower() if p.identificador else f"{p.nome.strip().lower()}_{p.pais_origem.strip().lower()}")
+        chave = (
+            p.identificador.strip().lower()
+            if p.identificador
+            else f"{p.nome.strip().lower()}_{p.pais_origem.strip().lower()}"
+        )
         chaves_pessoas.add(chave)
 
     return ContagemEstrangeirosResponse(
@@ -332,7 +400,10 @@ def contabilizar_estrangeiros(db: Session, rede_id: str) -> ContagemEstrangeiros
 
 # ── 3. Projetos de Cooperação na Pós-Graduação (Anexo III 6.2.4) ──────────────
 
-def formatar_projeto_cooperacao_response(proj: ProjetoCooperacaoAcademica) -> ProjetoCooperacaoAcademicaResponse:
+
+def formatar_projeto_cooperacao_response(
+    proj: ProjetoCooperacaoAcademica,
+) -> ProjetoCooperacaoAcademicaResponse:
     """Converte ORM para response determinando data de referência e cortes temporais."""
     data_ref = proj.data_inicio or proj.data_assinatura
     ano = data_ref.year if data_ref else 0
@@ -361,15 +432,27 @@ def formatar_projeto_cooperacao_response(proj: ProjetoCooperacaoAcademica) -> Pr
 def listar_projetos_cooperacao(
     db: Session,
     rede_id: str,
-    instituicao_id: Optional[str] = None,
-    fomento: Optional[str] = None,
-) -> List[ProjetoCooperacaoAcademicaResponse]:
+    instituicao_id: str | None = None,
+    fomento: str | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[ProjetoCooperacaoAcademicaResponse]:
     """Lista projetos de cooperação internacional na pós-graduação."""
-    query = db.query(ProjetoCooperacaoAcademica).filter(ProjetoCooperacaoAcademica.rede_id == rede_id)
-    if instituicao_id:
-        query = query.filter(ProjetoCooperacaoAcademica.instituicao_id == instituicao_id)
+    query = db.query(ProjetoCooperacaoAcademica).filter(
+        ProjetoCooperacaoAcademica.rede_id == rede_id
+    )
     if fomento:
         query = query.filter(ProjetoCooperacaoAcademica.fomento == fomento)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        ProjetoCooperacaoAcademica,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
 
     projetos = query.order_by(
         ProjetoCooperacaoAcademica.data_inicio.desc().nullslast(),
@@ -379,12 +462,18 @@ def listar_projetos_cooperacao(
     return [formatar_projeto_cooperacao_response(p) for p in projetos]
 
 
-def obter_projeto_cooperacao(db: Session, rede_id: str, projeto_id: UUID) -> ProjetoCooperacaoAcademica:
+def obter_projeto_cooperacao(
+    db: Session, rede_id: str, projeto_id: UUID
+) -> ProjetoCooperacaoAcademica:
     """Busca projeto de cooperação acadêmica por UUID ou lança 404."""
-    projeto = db.query(ProjetoCooperacaoAcademica).filter(
-        ProjetoCooperacaoAcademica.id == projeto_id,
-        ProjetoCooperacaoAcademica.rede_id == rede_id,
-    ).first()
+    projeto = (
+        db.query(ProjetoCooperacaoAcademica)
+        .filter(
+            ProjetoCooperacaoAcademica.id == projeto_id,
+            ProjetoCooperacaoAcademica.rede_id == rede_id,
+        )
+        .first()
+    )
     if not projeto:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -411,8 +500,8 @@ def criar_projeto_cooperacao(
         data_assinatura=dados.data_assinatura,
         data_fim=dados.data_fim,
         descricao=dados.descricao,
-        criado_em=datetime.now(timezone.utc),
-        atualizado_em=datetime.now(timezone.utc),
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
     )
     db.add(novo)
     db.commit()
@@ -439,7 +528,7 @@ def atualizar_projeto_cooperacao(
             detail="O projeto de cooperação deve possuir ao menos 'data_inicio' ou 'data_assinatura'.",
         )
 
-    projeto.atualizado_em = datetime.now(timezone.utc)
+    projeto.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(projeto)
     return formatar_projeto_cooperacao_response(projeto)
@@ -453,9 +542,21 @@ def remover_projeto_cooperacao(db: Session, rede_id: str, projeto_id: UUID) -> b
     return True
 
 
-def obter_estatisticas_projetos_cooperacao(db: Session, rede_id: str) -> EstatisticasProjetosCooperacaoResponse:
+def obter_estatisticas_projetos_cooperacao(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasProjetosCooperacaoResponse:
     """Consolida métricas de projetos de cooperação por fomento e parceiros."""
-    projetos = db.query(ProjetoCooperacaoAcademica).filter(ProjetoCooperacaoAcademica.rede_id == rede_id).all()
+    query = db.query(ProjetoCooperacaoAcademica).filter(
+        ProjetoCooperacaoAcademica.rede_id == rede_id
+    )
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, ProjetoCooperacaoAcademica, ies=ies, tema_id=tema_id, ano=ano
+    )
+    projetos = query.all()
 
     por_fomento = defaultdict(int)
     por_periodo = {"historico_2017_2024": 0, "vigencia_2026_mais": 0, "outros": 0}
@@ -483,4 +584,3 @@ def obter_estatisticas_projetos_cooperacao(db: Session, rede_id: str) -> Estatis
         por_periodo=por_periodo,
         ies_parceiras_distintas=len(ies_parceiras),
     )
-

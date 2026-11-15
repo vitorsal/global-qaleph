@@ -51,8 +51,6 @@ class GovernancaIes(Base):
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     ies = Column(String, nullable=False)
     ano = Column(Integer)
-    pei_publicado = Column(String)
-    pei_arquivo = Column(String)
     unidade_ri = Column(String)
     centro_linguistico = Column(String)
     recursos = Column(ARRAY(String))

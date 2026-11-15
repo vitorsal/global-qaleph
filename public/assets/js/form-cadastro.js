@@ -701,11 +701,75 @@
 
   const ARQ_MAX_BYTES = 10 * 1024 * 1024;
 
-  async function excluir(colecao, id) {
+  function resolverEndpointRelacional(colecao, rede, dados, cfg) {
+    const r = encodeURIComponent(rede);
+    if (colecao === 'convenios') return `/api/cooperacao/${r}/acordos`;
+    if (colecao === 'bancas_internacionais') return `/api/cooperacao/${r}/bancas`;
+    if (colecao === 'presencas_internacionais') return `/api/casa/${r}/estrangeiros`;
+    if (colecao === 'producao_cientifica') return `/api/producoes/${r}`;
+    if (colecao === 'curriculo_internacional') {
+      const reg = (dados && dados.registro)
+        || (cfg && cfg.fixos && cfg.fixos.registro)
+        || (cfg && cfg.variante)
+        || '';
+      if (reg === 'disciplina') return `/api/curriculo/${r}/disciplinas`;
+      if (reg === 'curso') return `/api/curriculo/${r}/iniciativas`;
+      if (reg === 'evento') return `/api/casa/${r}/eventos`;
+    }
+    return `/api/${r}/${encodeURIComponent(colecao)}`;
+  }
+
+  let _cachePaisesRegiao = null;
+  async function obterPaisesRegiao() {
+    if (_cachePaisesRegiao) return _cachePaisesRegiao;
+    try {
+      const res = await fetch('/assets/dados/paises-regiao.json');
+      if (res.ok) _cachePaisesRegiao = await res.json();
+    } catch (_) {}
+    return _cachePaisesRegiao || { brics: [], regioes: {} };
+  }
+
+  async function derivarGeografiaDePaisesRegiao(paisNome) {
+    const bruto = String(paisNome || '').trim();
+    if (!bruto) return {};
+    const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const alvo = norm(bruto);
+    let iso3 = /^[A-Za-z]{3}$/.test(bruto) ? bruto.toUpperCase() : '';
+    if (!iso3 && window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
+      try {
+        const lista = await window.CGT_LISTAS.paises();
+        const achado = (lista || []).find(p =>
+          norm(p.nome) === alvo || norm(p.nome_en) === alvo || String(p.iso3 || '').toUpperCase() === bruto.toUpperCase()
+        );
+        if (achado && achado.iso3) iso3 = String(achado.iso3).toUpperCase();
+      } catch (_) {}
+    }
+    const pr = await obterPaisesRegiao();
+    let regiao = '';
+    if (iso3 && pr && pr.regioes) {
+      for (const [chaveReg, codigos] of Object.entries(pr.regioes)) {
+        if (Array.isArray(codigos) && codigos.includes(iso3)) {
+          regiao = chaveReg.toUpperCase();
+          break;
+        }
+      }
+    }
+    if (!regiao && window.CGT_LISTAS && typeof window.CGT_LISTAS.regiaoDoPais === 'function') {
+      const r = await window.CGT_LISTAS.regiaoDoPais(bruto);
+      if (r) regiao = String(r).toUpperCase();
+    }
+    const isBrics = iso3 && Array.isArray(pr && pr.brics) ? pr.brics.includes(iso3) : false;
+    const out = { is_brics: isBrics };
+    if (regiao) out.regiao_geografica = regiao;
+    return out;
+  }
+
+  async function excluir(colecao, id, dados, cfg) {
     const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
     const token = localStorage.getItem('cgt_token');
-    const res = await fetch(`/api/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}/${encodeURIComponent(id)}`, {
+    const base = resolverEndpointRelacional(colecao, rede, dados, cfg);
+    const res = await fetch(`${base}/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     });
@@ -713,7 +777,8 @@
       const err = await res.json().catch(() => ({}));
       throw erroHttp(res, err, 'Falha ao excluir.');
     }
-    return await res.json();
+    if (res.status === 204) return { ok: true };
+    return await res.json().catch(() => ({ ok: true }));
   }
 
   async function subirArquivos(form, campos, colecao) {
@@ -883,7 +948,7 @@
     return e;
   }
 
-  async function gravar(colecao, dados, id, apagar, chave) {
+  async function gravar(colecao, dados, id, apagar, chave, cfg) {
     const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
     const token = localStorage.getItem('cgt_token');
@@ -897,8 +962,10 @@
       targetId = idDaChave(dados[chave]);
     }
 
+    const base = resolverEndpointRelacional(colecao, rede, dados, cfg);
+
     if (targetId) {
-      const url = `/api/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}/${encodeURIComponent(targetId)}`;
+      const url = `${base}/${encodeURIComponent(targetId)}`;
       const res = await fetch(url, {
         method: 'PUT',
         headers,
@@ -910,7 +977,7 @@
       }
       return await res.json();
     } else {
-      const url = `/api/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}`;
+      const url = base;
       const res = await fetch(url, {
         method: 'POST',
         headers,
@@ -1111,7 +1178,7 @@
     }
 
     if (cfg.colecao === 'comunicacao_ppgs') {
-      // 1. Campo complementar breve para "Outro(s)" em Idiomas Disponíveis
+      // Campo complementar breve para "Outro(s)" em Idiomas Disponíveis
       const chkWrap = form.querySelector('.fc-check[data-campo="idiomas"]');
       if (chkWrap && !form.querySelector('.fc-idioma-outro-wrap')) {
         const outroWrap = document.createElement('div');
@@ -1132,90 +1199,13 @@
           setTimeout(syncOutro, 0);
         }
       }
-
-      // 2. Autocomplete de PPGs da IES selecionada + autopreenchimento de Nota CAPES / Código Sucupira
-      const inpPpg = form.elements['ppg'];
-      const selIes = form.elements['ies'];
-      const selNota = form.elements['nota'];
-      if (inpPpg) {
-        let dlPpg = document.getElementById('fc-lista-ppgs-rede');
-        if (!dlPpg) {
-          dlPpg = document.createElement('datalist');
-          dlPpg.id = 'fc-lista-ppgs-rede';
-          document.body.appendChild(dlPpg);
-        }
-        inpPpg.setAttribute('list', 'fc-lista-ppgs-rede');
-
-        let catalogoPpgs = [];
-        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
-        const atualizarDatalistPpg = () => {
-          const iesAtual = String((selIes && selIes.value) || '').trim().toUpperCase();
-          const filtrados = iesAtual
-            ? catalogoPpgs.filter(p => !p.ies || String(p.ies).trim().toUpperCase() === iesAtual)
-            : catalogoPpgs;
-          const vistos = new Set();
-          dlPpg.innerHTML = filtrados
-            .filter(p => {
-              const k = String(p.ppg || '').trim().toLowerCase();
-              if (!k || vistos.has(k)) return false;
-              vistos.add(k);
-              return true;
-            })
-            .map(p => '<option value="' + esc(p.ppg) + '">')
-            .join('');
-        };
-
-        const tentarAutopreencherPpg = () => {
-          const nomePpg = String(inpPpg.value || '').trim().toLowerCase();
-          if (!nomePpg) return;
-          const iesAtual = String((selIes && selIes.value) || '').trim().toUpperCase();
-          const match = catalogoPpgs.find(p =>
-            String(p.ppg || '').trim().toLowerCase() === nomePpg
-            && (!iesAtual || !p.ies || String(p.ies).trim().toUpperCase() === iesAtual)
-          );
-          if (!match) return;
-          if (selNota && match.nota != null && ['3', '4', '5', '6', '7'].includes(String(match.nota))) {
-            selNota.value = String(match.nota);
-          }
-          if (match.codigo_sucupira) {
-            inpPpg.dataset.codigoSucupira = String(match.codigo_sucupira);
-          }
-        };
-
-        if (selIes) selIes.addEventListener('change', atualizarDatalistPpg);
-        inpPpg.addEventListener('change', tentarAutopreencherPpg);
-        inpPpg.addEventListener('blur', tentarAutopreencherPpg);
-
-        if (rede) {
-          const token = localStorage.getItem('cgt_token');
-          const headers = token ? { Authorization: 'Bearer ' + token } : {};
-          fetch(`/api/${encodeURIComponent(rede)}/comunicacao_ppgs`, { headers })
-            .then(r => (r.ok ? r.json() : []))
-            .then(lista => {
-              const arr = Array.isArray(lista) ? lista : (lista && Array.isArray(lista.itens) ? lista.itens : []);
-              arr.forEach(item => {
-                const d = (item && item.dados) || item || {};
-                if (d.ppg) {
-                  catalogoPpgs.push({
-                    ppg: d.ppg,
-                    ies: d.ies || d.instituicao_id || '',
-                    nota: d.nota,
-                    codigo_sucupira: d.codigo_sucupira || d.codigo_ppg || '',
-                  });
-                }
-              });
-              atualizarDatalistPpg();
-            })
-            .catch(() => {});
-        }
-      }
     }
 
-    if ((cfg.campos || []).some(c => c.nome === 'pais' && c.tipo === 'select')) {
+    if ((cfg.campos || []).some(c => (c.nome === 'pais' || c.nome === 'pais_origem' || c.nome === 'pais_estrangeiro') && c.tipo === 'select')) {
       paises().then(nomes => {
         if (!nomes || !nomes.length) return;
         (cfg.campos || []).forEach(c => {
-          if (c.nome === 'pais' && c.tipo === 'select') {
+          if ((c.nome === 'pais' || c.nome === 'pais_origem' || c.nome === 'pais_estrangeiro') && c.tipo === 'select') {
             const select = form.elements[c.nome];
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
@@ -1234,6 +1224,99 @@
           }
         });
       });
+    }
+
+    if ((cfg.campos || []).some(c => (c.nome === 'ppg_id' || c.nome === 'ppg') && c.tipo === 'select' && (!c.opcoes || !c.opcoes.length))) {
+      const campoPpg = (cfg.campos || []).find(c => (c.nome === 'ppg_id' || c.nome === 'ppg') && c.tipo === 'select' && (!c.opcoes || !c.opcoes.length));
+      const selPpg = form.elements[campoPpg.nome];
+      const selIesPpg = form.elements['instituicao_id'] || form.elements['ies'];
+      const selNotaPpg = form.elements['nota'];
+      const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+      if (selPpg && selPpg.tagName === 'SELECT' && rede) {
+        const token = localStorage.getItem('cgt_token');
+        const headers = token ? { Authorization: 'Bearer ' + token } : {};
+        const listaPpgsLookup = [];
+        const usaNomeComoValor = campoPpg.nome === 'ppg';
+
+        const valorOpcaoPpg = (p) => usaNomeComoValor
+          ? (p.nome_ppg || p.codigo_ppg || '')
+          : (p.codigo_ppg || p.id || '');
+
+        const sincronizarMetaPpg = () => {
+          const val = String(selPpg.value || '').trim();
+          if (!val) return;
+          const iesAtiva = selIesPpg ? String(selIesPpg.value || '').trim().toUpperCase() : '';
+          const match = listaPpgsLookup.find(p =>
+            valorOpcaoPpg(p) === val && (!iesAtiva || !p.ies || String(p.ies).toUpperCase() === iesAtiva)
+          ) || listaPpgsLookup.find(p => valorOpcaoPpg(p) === val);
+          if (!match) return;
+          if (selNotaPpg && match.nota != null && ['3', '4', '5', '6', '7'].includes(String(match.nota))) {
+            selNotaPpg.value = String(match.nota);
+          }
+          if (match.codigo_ppg) {
+            selPpg.dataset.codigoSucupira = String(match.codigo_ppg);
+          }
+        };
+
+        const popularSelectPpg = () => {
+          const iesAtiva = selIesPpg ? String(selIesPpg.value || '').trim().toUpperCase() : '';
+          const filtrados = iesAtiva
+            ? listaPpgsLookup.filter(p => !p.ies || String(p.ies).toUpperCase() === iesAtiva)
+            : listaPpgsLookup;
+          const base = filtrados.length ? filtrados : listaPpgsLookup;
+          const vistos = new Set();
+          const unicos = [];
+          base.forEach(p => {
+            const val = valorOpcaoPpg(p);
+            const k = `${val}|${p.ies || ''}`;
+            if (val && !vistos.has(k)) {
+              vistos.add(k);
+              unicos.push(p);
+            }
+          });
+          const valorAtual = selPpg.value || (cfg.valores && (cfg.valores[campoPpg.nome] || cfg.valores.ppg_id || cfg.valores.ppg)) || '';
+          let html = '<option value="">' + esc(campoPpg.placeholder || 'Selecione o PPG…') + '</option>';
+          if (valorAtual && !unicos.some(p => valorOpcaoPpg(p) === valorAtual)) {
+            html += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
+          }
+          html += unicos.map(p => {
+            const val = valorOpcaoPpg(p);
+            const rotBase = p.nome_ppg && p.codigo_ppg && p.nome_ppg !== p.codigo_ppg
+              ? `${p.nome_ppg} (${p.codigo_ppg})`
+              : (p.nome_ppg || p.codigo_ppg || val);
+            const extras = [p.ies, p.nota ? `Nota ${p.nota}` : ''].filter(Boolean).join(' · ');
+            const rot = extras ? `${rotBase} — ${extras}` : rotBase;
+            const sel = val === valorAtual ? ' selected' : '';
+            return '<option value="' + esc(val) + '"' + sel + '>' + esc(rot) + '</option>';
+          }).join('');
+          selPpg.innerHTML = html;
+          if (valorAtual) selPpg.value = valorAtual;
+          sincronizarMetaPpg();
+        };
+
+        if (selIesPpg) selIesPpg.addEventListener('change', popularSelectPpg);
+        selPpg.addEventListener('change', sincronizarMetaPpg);
+
+        fetch(`/api/rede/${encodeURIComponent(rede)}/tema_ppgs`, { headers })
+          .then(r => (r.ok ? r.json() : []))
+          .then(async ppgs => {
+            const arr = Array.isArray(ppgs) ? ppgs : [];
+            arr.forEach(p => {
+              if (p && (p.codigo_ppg || p.nome_ppg || p.id)) {
+                listaPpgsLookup.push({
+                  id: p.id ? String(p.id) : '',
+                  codigo_ppg: p.codigo_ppg || '',
+                  nome_ppg: p.nome_ppg || p.codigo_ppg || '',
+                  ies: p.ies || '',
+                  nota: p.nota,
+                  tema_nome: p.tema_nome || '',
+                });
+              }
+            });
+            popularSelectPpg();
+          })
+          .catch(() => {});
+      }
     }
 
     if ((cfg.campos || []).some(c => (c.nome === 'tema_id' || c.nome === 'tema' || c.nome === 'tema_vinculado') && c.tipo === 'select' && (!c.opcoes || !c.opcoes.length))) {
@@ -2013,15 +2096,19 @@
         }
       }
 
-      if (cfg.colecao === 'convenios' && dados.inicio && dados.fim && String(dados.fim).trim() !== '') {
-        const isoIni = brParaIso(dados.inicio) || String(dados.inicio).trim();
-        const isoFim = brParaIso(dados.fim) || String(dados.fim).trim();
-        if (isoIni && isoFim && isoFim < isoIni) {
-          status.textContent = 'A "Data de fim" deve ser maior ou igual à "Data de início".';
-          status.className = 'mb-status mb-erro';
-          const alvo = form.elements['fim'];
-          if (alvo) alvo.focus();
-          return;
+      if (cfg.colecao === 'convenios') {
+        const iniRaw = dados.data_inicio || dados.inicio;
+        const fimRaw = dados.data_fim || dados.fim;
+        if (iniRaw && fimRaw && String(fimRaw).trim() !== '') {
+          const isoIni = brParaIso(iniRaw) || String(iniRaw).trim();
+          const isoFim = brParaIso(fimRaw) || String(fimRaw).trim();
+          if (isoIni && isoFim && isoFim < isoIni) {
+            status.textContent = 'A "Data de fim" deve ser maior ou igual à "Data de início".';
+            status.className = 'mb-status mb-erro';
+            const alvo = form.elements['data_fim'] || form.elements['fim'];
+            if (alvo) alvo.focus();
+            return;
+          }
         }
       }
 
@@ -2064,6 +2151,19 @@
 
       if (cfg.derivar) Object.assign(dados, (await cfg.derivar(dados)) || {});
 
+      if (cfg.colecao === 'convenios' && dados.pais) {
+        const geo = await derivarGeografiaDePaisesRegiao(dados.pais);
+        if (geo.regiao_geografica) dados.regiao_geografica = geo.regiao_geografica;
+        if (typeof geo.is_brics === 'boolean') dados.is_brics = geo.is_brics;
+      }
+      if (cfg.colecao === 'convenios') {
+        dados.tipo_parceria = dados.tipo_parceria || 'ACADEMICA_CIENTIFICA';
+      }
+      if (cfg.colecao === 'producao_cientifica') {
+        dados.is_destaque_impacto = Boolean(dados.is_destaque_impacto);
+        dados.possui_credito_capes = Boolean(dados.possui_credito_capes);
+      }
+
       if (cfg.colecao === 'comunicacao_ppgs' && !('traduzido' in dados)) {
         dados.traduzido = !!(dados.link || (Array.isArray(dados.idiomas) ? dados.idiomas.length : dados.idiomas));
       }
@@ -2094,7 +2194,7 @@
           Object.assign(dados, arqs);
         }
 
-        await (cfg.gravar || gravar)(cfg.colecao, dados, cfg.id, apagar, cfg.chave);
+        await (cfg.gravar || gravar)(cfg.colecao, dados, cfg.id, apagar, cfg.chave, cfg);
         status.textContent = 'Salvo.';
         status.className = 'mb-status mb-ok';
 
@@ -2118,6 +2218,16 @@
     });
   }
 
-  window.CGT_FORM = { render, gravar, excluir, toast, brParaIso, isoParaBr, ligarMascarasData };
+  window.CGT_FORM = {
+    render,
+    gravar,
+    excluir,
+    toast,
+    brParaIso,
+    isoParaBr,
+    ligarMascarasData,
+    resolverEndpointRelacional,
+    derivarGeografiaDePaisesRegiao,
+  };
   window.CGT_MASCARA_DATA = ligarMascarasData;
 })();

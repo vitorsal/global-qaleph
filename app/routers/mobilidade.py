@@ -5,35 +5,37 @@ Endpoints para Linha de Base Agregada (2017-2024), Execução e Planejamento de 
 e Missões de Trabalho Internacionais (7 a 20 dias).
 """
 
-from typing import Optional, List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.mobilidade import (
-    DiagnosticoMobilidadeCreate,
-    DiagnosticoMobilidadeUpdate,
-    DiagnosticoMobilidadeResponse,
-    ResumoDiagnosticoMobilidadeResponse,
     BolsaMobilidadeCreate,
-    BolsaMobilidadeUpdate,
     BolsaMobilidadeResponse,
+    BolsaMobilidadeUpdate,
+    DiagnosticoMobilidadeCreate,
+    DiagnosticoMobilidadeResponse,
+    DiagnosticoMobilidadeUpdate,
     EstatisticasBolsasResponse,
-    MissaoTrabalhoCreate,
-    MissaoTrabalhoUpdate,
-    MissaoTrabalhoResponse,
     EstatisticasMissoesResponse,
     ItemExecucaoMobilidadeResponse,
+    MissaoTrabalhoCreate,
+    MissaoTrabalhoResponse,
+    MissaoTrabalhoUpdate,
     PainelExecucaoMobilidadeResponse,
+    ResumoDiagnosticoMobilidadeResponse,
 )
 from app.services import mobilidade_service
+
 
 router = APIRouter(prefix="/api/mobilidade", tags=["Mobilidade Acadêmica Internacional (IN/OUT)"])
 
 
 # ── 1. Diagnóstico de Mobilidade (Linha de Base 2017-2024) ──────────────────────
+
 
 @router.get(
     "/{rede_id}/diagnostico/resumo",
@@ -42,26 +44,34 @@ router = APIRouter(prefix="/api/mobilidade", tags=["Mobilidade Acadêmica Intern
 )
 def obter_resumo_diagnostico(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ResumoDiagnosticoMobilidadeResponse:
     """Retorna os totais agregados por continente, sentido (IN/OUT) e modalidade."""
-    return mobilidade_service.obter_resumo_diagnostico(db=db, rede_id=rede_id)
+    return mobilidade_service.obter_resumo_diagnostico(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/diagnostico",
-    response_model=List[DiagnosticoMobilidadeResponse],
+    response_model=list[DiagnosticoMobilidadeResponse],
     summary="Lista registros agregados do diagnóstico de mobilidade",
 )
 def listar_diagnosticos(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES"),
-    tipo_fluxo: Optional[str] = Query(None, description="Filtrar por sentido ('IN' ou 'OUT')"),
-    continente: Optional[str] = Query(None, description="Filtrar por continente"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES"),
+    tipo_fluxo: str | None = Query(None, description="Filtrar por sentido ('IN' ou 'OUT')"),
+    continente: str | None = Query(None, description="Filtrar por continente"),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[DiagnosticoMobilidadeResponse]:
+) -> list[DiagnosticoMobilidadeResponse]:
     """Lista linhas agregadas da linha de base (sem dados nominais)."""
     diagnosticos = mobilidade_service.listar_diagnosticos(
         db=db,
@@ -69,6 +79,9 @@ def listar_diagnosticos(
         instituicao_id=instituicao_id,
         tipo_fluxo=tipo_fluxo,
         continente=continente,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
     return [DiagnosticoMobilidadeResponse.model_validate(d) for d in diagnosticos]
 
@@ -140,10 +153,14 @@ def remover_diagnostico(
 ):
     """Remove o registro de diagnóstico informado."""
     mobilidade_service.remover_diagnostico(db=db, rede_id=rede_id, diag_id=diag_id)
-    return {"sucesso": True, "mensagem": "Registro de diagnóstico de mobilidade removido com sucesso."}
+    return {
+        "sucesso": True,
+        "mensagem": "Registro de diagnóstico de mobilidade removido com sucesso.",
+    }
 
 
 # ── 2. Execução de Mobilidade (Painel de Acompanhamento via Pedidos) ───────────
+
 
 @router.get(
     "/{rede_id}/execucao",
@@ -152,11 +169,16 @@ def remover_diagnostico(
 )
 def obter_painel_execucao(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> PainelExecucaoMobilidadeResponse:
     """Retorna o painel consolidado de bolsas e missões em execução consultando o Módulo de Pedidos."""
-    return mobilidade_service.obter_painel_execucao(db=db, rede_id=rede_id)
+    return mobilidade_service.obter_painel_execucao(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
@@ -166,28 +188,38 @@ def obter_painel_execucao(
 )
 def obter_estatisticas_bolsas(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasBolsasResponse:
     """Retorna consolidação de bolsas por modalidade, sentido (IN/OUT) e situação via Módulo de Pedidos."""
-    return mobilidade_service.obter_estatisticas_bolsas(db=db, rede_id=rede_id)
+    return mobilidade_service.obter_estatisticas_bolsas(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/bolsas",
-    response_model=List[ItemExecucaoMobilidadeResponse],
+    response_model=list[ItemExecucaoMobilidadeResponse],
     summary="Lista bolsas de mobilidade em execução (Modelo Híbrido: Pedidos e Manuais Externos)",
 )
 def listar_bolsas(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES"),
-    modalidade: Optional[str] = Query(None, description="Filtrar por modalidade"),
-    tipo_fluxo: Optional[str] = Query(None, description="Filtrar por fluxo ('IN' ou 'OUT')"),
-    status_bolsa: Optional[str] = Query(None, description="Filtrar por situação da bolsa"),
-    origem_registro: Optional[str] = Query(None, description="Filtrar por origem: 'SISTEMA_PEDIDOS' ou 'MANUAL_EXTERNO'"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES"),
+    modalidade: str | None = Query(None, description="Filtrar por modalidade"),
+    tipo_fluxo: str | None = Query(None, description="Filtrar por fluxo ('IN' ou 'OUT')"),
+    status_bolsa: str | None = Query(None, description="Filtrar por situação da bolsa"),
+    origem_registro: str | None = Query(
+        None, description="Filtrar por origem: 'SISTEMA_PEDIDOS' ou 'MANUAL_EXTERNO'"
+    ),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[ItemExecucaoMobilidadeResponse]:
+) -> list[ItemExecucaoMobilidadeResponse]:
     """Lista bolsas de mobilidade (pedidos automáticos + lançamentos manuais excepcionais)."""
     return mobilidade_service.listar_bolsas(
         db=db,
@@ -197,6 +229,9 @@ def listar_bolsas(
         tipo_fluxo=tipo_fluxo,
         status_bolsa=status_bolsa,
         origem_registro=origem_registro,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
     )
 
 
@@ -272,6 +307,7 @@ def remover_bolsa(
 
 # ── 3. Missões de Trabalho Internacionais ─────────────────────────────────────
 
+
 @router.get(
     "/{rede_id}/missoes/estatisticas",
     response_model=EstatisticasMissoesResponse,
@@ -279,26 +315,33 @@ def remover_bolsa(
 )
 def obter_estatisticas_missoes(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasMissoesResponse:
     """Retorna métricas de missões, dias acumulados, auxílios e distribuição por nível."""
-    return mobilidade_service.obter_estatisticas_missoes(db=db, rede_id=rede_id)
+    return mobilidade_service.obter_estatisticas_missoes(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
     "/{rede_id}/missoes",
-    response_model=List[MissaoTrabalhoResponse],
+    response_model=list[MissaoTrabalhoResponse],
     summary="Lista missões de trabalho internacionais da rede",
 )
 def listar_missoes(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES/Comitê Gestor"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    projeto_id: Optional[str] = Query(None, description="Filtrar por Projeto de Cooperação"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES/Comitê Gestor"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    projeto_id: str | None = Query(None, description="Filtrar por Projeto de Cooperação"),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[MissaoTrabalhoResponse]:
+) -> list[MissaoTrabalhoResponse]:
     """Lista missões internacionais (duração estrita de 7 a 20 dias)."""
     return mobilidade_service.listar_missoes(
         db=db,
@@ -306,6 +349,8 @@ def listar_missoes(
         instituicao_id=instituicao_id,
         tema_id=tema_id,
         projeto_id=projeto_id,
+        ies=ies,
+        ano=ano,
     )
 
 
@@ -375,4 +420,3 @@ def remover_missao(
     """Remove a missão informada."""
     mobilidade_service.remover_missao(db=db, rede_id=rede_id, missao_id=missao_id)
     return {"sucesso": True, "mensagem": "Missão de trabalho removida com sucesso."}
-

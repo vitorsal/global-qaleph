@@ -7,28 +7,30 @@ Endpoints para:
 3. Consulta Consolidada da Rede (teto global = total de IES ativas * 3).
 """
 
-from typing import Optional, List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.impacto import (
-    ParceiroNaoAcademicoCreate,
-    ParceiroNaoAcademicoUpdate,
-    ParceiroNaoAcademicoResponse,
-    ProducaoImpactoSociedadeCreate,
-    ProducaoImpactoSociedadeUpdate,
-    ProducaoImpactoSociedadeResponse,
     ConsolidadoImpactoResponse,
+    ParceiroNaoAcademicoCreate,
+    ParceiroNaoAcademicoResponse,
+    ParceiroNaoAcademicoUpdate,
+    ProducaoImpactoSociedadeCreate,
+    ProducaoImpactoSociedadeResponse,
+    ProducaoImpactoSociedadeUpdate,
 )
 from app.services import impacto_service
+
 
 router = APIRouter(prefix="/api/impacto", tags=["Setor Não Acadêmico e Impacto Social/Tecnológico"])
 
 
 # ── 1. Visão Consolidada da Rede ─────────────────────────────────────────────
+
 
 @router.get(
     "/{rede_id}/consolidado",
@@ -37,28 +39,39 @@ router = APIRouter(prefix="/api/impacto", tags=["Setor Não Acadêmico e Impacto
 )
 def obter_consolidado_impacto(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ConsolidadoImpactoResponse:
     """Retorna o teto global da rede (total de IES ativas * 3), status de preenchimento por IES e parceiros."""
-    return impacto_service.obter_consolidado_impacto(db=db, rede_id=rede_id)
+    return impacto_service.obter_consolidado_impacto(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 # ── 2. Parcerias Estratégicas Não Acadêmicas ────────────────────────────────
 
+
 @router.get(
     "/{rede_id}/parceiros",
-    response_model=List[ParceiroNaoAcademicoResponse],
+    response_model=list[ParceiroNaoAcademicoResponse],
     summary="Lista parceiros não acadêmicos",
 )
 def listar_parceiros(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    tipo_entidade: Optional[str] = Query(None, description="Filtrar por classificação: EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    tipo_entidade: str | None = Query(
+        None,
+        description="Filtrar por classificação: EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO",
+    ),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[ParceiroNaoAcademicoResponse]:
+) -> list[ParceiroNaoAcademicoResponse]:
     """Lista parcerias com o setor produtivo, governamental e sociedade civil."""
     return impacto_service.listar_parceiros(
         db=db,
@@ -66,6 +79,8 @@ def listar_parceiros(
         instituicao_id=instituicao_id,
         tema_id=tema_id,
         tipo_entidade=tipo_entidade,
+        ies=ies,
+        ano=ano,
     )
 
 
@@ -111,7 +126,9 @@ def atualizar_parceiro(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ParceiroNaoAcademicoResponse:
-    return impacto_service.atualizar_parceiro(db=db, rede_id=rede_id, parceiro_id=parceiro_id, dados=dados)
+    return impacto_service.atualizar_parceiro(
+        db=db, rede_id=rede_id, parceiro_id=parceiro_id, dados=dados
+    )
 
 
 @router.delete(
@@ -129,37 +146,48 @@ def deletar_parceiro(
 
 
 # Alias para retrocompatibilidade com UI legada (/setor-nao-academico)
-@router.get("/{rede_id}/setor-nao-academico", response_model=List[ParceiroNaoAcademicoResponse], include_in_schema=False)
+@router.get(
+    "/{rede_id}/setor-nao-academico",
+    response_model=list[ParceiroNaoAcademicoResponse],
+    include_in_schema=False,
+)
 def listar_setor_nao_academico_alias(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None),
-    tema_id: Optional[str] = Query(None),
-    tipo_entidade: Optional[str] = Query(None),
+    instituicao_id: str | None = Query(None),
+    tema_id: str | None = Query(None),
+    tipo_entidade: str | None = Query(None),
+    ies: str | None = Query(None),
+    ano: int | None = Query(None),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
-    return listar_parceiros(rede_id, instituicao_id, tema_id, tipo_entidade, user, db)
+    return listar_parceiros(rede_id, instituicao_id, tema_id, tipo_entidade, ies, ano, user, db)
 
 
 # ── 3. Produção Intelectual e Tecnológica de Impacto (Registros Ilimitados) ──
 
+
 @router.get(
     "/{rede_id}/producoes",
-    response_model=List[ProducaoImpactoSociedadeResponse],
+    response_model=list[ProducaoImpactoSociedadeResponse],
     summary="Lista produções de impacto na sociedade",
 )
 def listar_producoes_impacto(
     rede_id: str,
-    instituicao_id: Optional[str] = Query(None, description="Filtrar por IES participante"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    instituicao_id: str | None = Query(None, description="Filtrar por IES participante"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[ProducaoImpactoSociedadeResponse]:
+) -> list[ProducaoImpactoSociedadeResponse]:
     return impacto_service.listar_producoes_impacto(
         db=db,
         rede_id=rede_id,
         instituicao_id=instituicao_id,
         tema_id=tema_id,
+        ies=ies,
+        ano=ano,
     )
 
 
@@ -208,7 +236,9 @@ def atualizar_producao_impacto(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ProducaoImpactoSociedadeResponse:
-    return impacto_service.atualizar_producao_impacto(db=db, rede_id=rede_id, producao_id=producao_id, dados=dados)
+    return impacto_service.atualizar_producao_impacto(
+        db=db, rede_id=rede_id, producao_id=producao_id, dados=dados
+    )
 
 
 @router.delete(
@@ -223,4 +253,3 @@ def deletar_producao_impacto(
     db: Session = Depends(get_db),
 ) -> None:
     impacto_service.deletar_producao_impacto(db=db, rede_id=rede_id, producao_id=producao_id)
-

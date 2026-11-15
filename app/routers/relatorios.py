@@ -3,29 +3,29 @@
 relatorios.py — Router para cronograma, ciclo de vida e prestação de contas dos 5 relatórios à CAPES.
 """
 
-from typing import Optional, Union, Dict, Any
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.relatorios import (
+    DevolucaoRelatorioPayload,
+    EnvioRelatorioPayload,
     GerarCronogramaPayload,
     GerarCronogramaResponse,
-    EnvioRelatorioPayload,
     ParecerRelatorioPayload,
-    DevolucaoRelatorioPayload,
-    StatusRelatoriosResponse,
     RelatorioDetalheResponse,
     SalvarRelatorioPayload,
-    FormatoExportacaoEnum,
+    StatusRelatoriosResponse,
 )
 from app.services import relatorios_service
+
 
 router = APIRouter(prefix="/api/relatorios", tags=["Relatórios e Prestação de Contas"])
 
 
 # ── 1. Status de Preenchimento e Completude dos 5 Relatórios ─────────────────
+
 
 @router.get(
     "/{rede_id}/status",
@@ -34,6 +34,9 @@ router = APIRouter(prefix="/api/relatorios", tags=["Relatórios e Prestação de
 )
 def obter_status_relatorios(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano de referência"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> StatusRelatoriosResponse:
@@ -42,10 +45,13 @@ def obter_status_relatorios(
     seus respectivos prazos e o cálculo de completude (% de preenchimento)
     para alimentar a barra de progresso da interface.
     """
-    return relatorios_service.obter_status_relatorios(db=db, rede_id=rede_id)
+    return relatorios_service.obter_status_relatorios(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 # ── 2. Exportação Consolidada de Relatórios (PDF, XLSX, CSV, JSON) ───────────
+
 
 @router.get(
     "/{rede_id}/{tipo_relatorio}/exportar",
@@ -54,7 +60,9 @@ def obter_status_relatorios(
 def exportar_relatorio(
     rede_id: str,
     tipo_relatorio: str,
-    formato: str = Query("json", description="Formato de exportação: 'json', 'csv', 'xlsx' ou 'pdf'"),
+    formato: str = Query(
+        "json", description="Formato de exportação: 'json', 'csv', 'xlsx' ou 'pdf'"
+    ),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
@@ -81,6 +89,7 @@ def exportar_relatorio(
 
 # ── 3. Detalhamento e Gravação das Peças de Prestação de Contas ─────────────
 
+
 @router.get(
     "/{rede_id}/{tipo_relatorio}",
     response_model=RelatorioDetalheResponse,
@@ -93,7 +102,9 @@ def obter_relatorio_detalhe(
     db: Session = Depends(get_db),
 ) -> RelatorioDetalheResponse:
     """Retorna campos preenchidos e lista de pendências do relatório."""
-    return relatorios_service.obter_relatorio_detalhe(db=db, rede_id=rede_id, tipo_relatorio=tipo_relatorio)
+    return relatorios_service.obter_relatorio_detalhe(
+        db=db, rede_id=rede_id, tipo_relatorio=tipo_relatorio
+    )
 
 
 @router.put(
@@ -124,8 +135,12 @@ def salvar_relatorio_conteudo(
 async def disparar_alerta_teste(
     rede_id: str,
     tipo_relatorio: str,
-    email_destino: Optional[str] = Query(None, description="E-mail específico para receber o teste (opcional)"),
-    dias_simulados: int = Query(15, description="Dias restantes simulados para o teste (ex: 30, 15, 7)"),
+    email_destino: str | None = Query(
+        None, description="E-mail específico para receber o teste (opcional)"
+    ),
+    dias_simulados: int = Query(
+        15, description="Dias restantes simulados para o teste (ex: 30, 15, 7)"
+    ),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
@@ -135,20 +150,20 @@ async def disparar_alerta_teste(
     e disparando o e-mail assíncrono para homologação da equipe.
     """
     from datetime import date, timedelta
+
     from app.core.config import settings
     from app.models import PainelConfig
+    from app.services.email_service import (
+        gerar_template_alerta_prazo,
+        send_email_async,
+    )
     from app.services.governanca_service import (
-        obter_destinatarios_comites,
         GovernancaRepository,
     )
     from app.services.relatorios_service import (
         TITULOS_RELATORIOS,
         calcular_completude_relatorio,
         obter_ou_inicializar_relatorio,
-    )
-    from app.services.email_service import (
-        send_email_async,
-        gerar_template_alerta_prazo,
     )
 
     tipo_norm = tipo_relatorio.upper().strip()
@@ -163,7 +178,9 @@ async def disparar_alerta_teste(
     if email_destino:
         destinatarios = [email_destino.strip()]
     else:
-        destinatarios = GovernancaRepository.extrair_emails_membros_comites(db, rede_id) or [settings.CGT_CONTATO_EMAIL]
+        destinatarios = GovernancaRepository.extrair_emails_membros_comites(db, rede_id) or [
+            settings.CGT_CONTATO_EMAIL
+        ]
 
     link_acesso = f"{settings.SITE_URL}/relatorios?rede={rede_id}&tipo={tipo_norm}"
     assunto, corpo_html = gerar_template_alerta_prazo(
@@ -190,7 +207,9 @@ async def disparar_alerta_teste(
         "nome_peca": nome_peca,
         "assunto": assunto,
         "dias_restantes": dias_simulados,
-        "data_limite": data_limite.isoformat() if hasattr(data_limite, "isoformat") else str(data_limite),
+        "data_limite": data_limite.isoformat()
+        if hasattr(data_limite, "isoformat")
+        else str(data_limite),
         "percentual_completude": pct,
         "campos_preenchidos": preenchidos,
         "campos_totais": total,
@@ -203,7 +222,9 @@ async def disparar_alerta_teste(
 # ── 4. Endpoints Legados de Cronograma e Tramitação ──────────────────────────
 
 
-@router.post("/cronograma", response_model=GerarCronogramaResponse, summary="Gera cronograma de relatórios")
+@router.post(
+    "/cronograma", response_model=GerarCronogramaResponse, summary="Gera cronograma de relatórios"
+)
 def gerar_cronograma(
     payload: GerarCronogramaPayload,
     user: dict = Depends(obter_usuario_logado),
@@ -224,8 +245,11 @@ def registrar_envio(
     """Transição: pendente|com_pendência → enviado. Regra dos 80%."""
     rede = payload.rede.strip().lower()
     return relatorios_service.registrar_envio_relatorio(
-        db=db, rede=rede, rel_id=payload.relatorio_id.strip(),
-        payload=payload.model_dump(), user=user,
+        db=db,
+        rede=rede,
+        rel_id=payload.relatorio_id.strip(),
+        payload=payload.model_dump(),
+        user=user,
     )
 
 
@@ -238,8 +262,11 @@ def registrar_parecer(
     """Transição: enviado|em_análise → aprovado|com_pendência|reprovado."""
     rede = payload.rede.strip().lower()
     return relatorios_service.registrar_parecer_relatorio(
-        db=db, rede=rede, rel_id=payload.relatorio_id.strip(),
-        payload=payload.model_dump(), user=user,
+        db=db,
+        rede=rede,
+        rel_id=payload.relatorio_id.strip(),
+        payload=payload.model_dump(),
+        user=user,
     )
 
 
@@ -252,6 +279,9 @@ def registrar_devolucao(
     """Devolução de recurso (saldo não aplicado, glosa). Append-only em devolucoes[]."""
     rede = payload.rede.strip().lower()
     return relatorios_service.registrar_devolucao_relatorio(
-        db=db, rede=rede, rel_id=payload.relatorio_id.strip(),
-        payload=payload.model_dump(), user=user,
+        db=db,
+        rede=rede,
+        rel_id=payload.relatorio_id.strip(),
+        payload=payload.model_dump(),
+        user=user,
     )
