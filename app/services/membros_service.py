@@ -552,13 +552,27 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
         ),
         {"r": rede_limpa, "id": email},
     ).fetchone()
-    if not row or not isinstance(row[0], dict):
-        raise HTTPException(status_code=404, detail="Vínculo de membro não encontrado nesta rede.")
-
     rede_row = db.execute(
         text("SELECT nome FROM redes WHERE id = :r"), {"r": rede_limpa}
     ).fetchone()
     rede_nome = rede_row[0] if rede_row and rede_row[0] else rede_limpa
+
+    if not row or not isinstance(row[0], dict):
+        return {
+            "email": email,
+            "nome": user.get("nome") or "",
+            "rede": rede_limpa,
+            "rede_nome": rede_nome,
+            "ies_origem": "",
+            "funcao_rede": "",
+            "papel": "",
+            "cargo": "",
+            "ppg": "",
+            "lattes": "",
+            "orcid": "",
+            "perfil_completo": False,
+            "novo_registro": True,
+        }
 
     membro = dict(row[0])
     membro["rede"] = rede_limpa
@@ -579,11 +593,19 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
         ),
         {"r": rede_limpa, "id": email},
     ).fetchone()
-    if not row or not isinstance(row[0], dict):
-        raise HTTPException(status_code=404, detail="Vínculo de membro não encontrado nesta rede.")
 
-    membro_dados = dict(row[0])
-    dados_anteriores = json.loads(json.dumps(membro_dados))
+    existente = bool(row and isinstance(row[0], dict))
+    membro_dados = (
+        dict(row[0])
+        if existente
+        else {
+            "email": email,
+            "ativo": True,
+            "cadastrado_por": email,
+            "cadastrado_em": datetime.now(UTC).isoformat(),
+        }
+    )
+    dados_anteriores = json.loads(json.dumps(membro_dados)) if existente else None
 
     nome = dados.nome.strip()
     cargo = dados.cargo.strip()
@@ -613,9 +635,12 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
     membro_dados["historico"] = historico
 
     db.execute(
-        text(
-            "UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
+        text("""
+            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
+            VALUES (:r, 'membros', :id, CAST(:dados AS jsonb), NOW(), NOW())
+            ON CONFLICT (rede_id, colecao, doc_id)
+            DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
+        """),
         {"r": rede_limpa, "id": email, "dados": json.dumps(membro_dados)},
     )
     db.execute(

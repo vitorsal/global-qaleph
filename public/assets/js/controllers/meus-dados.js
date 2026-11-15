@@ -33,17 +33,29 @@
         };
     }
 
+    function integrarTituloNoCabecalho() {
+        const navbarLeft = document.querySelector('.top-navbar .navbar-left');
+        if (!navbarLeft || document.getElementById('md-titulo')) return;
+        const sep = document.createElement('span');
+        sep.className = 'nav-sep';
+        sep.setAttribute('aria-hidden', 'true');
+        const h1 = document.createElement('h1');
+        h1.className = 'cg-topbar-title';
+        h1.id = 'md-titulo';
+        h1.textContent = 'Meus dados na rede';
+        navbarLeft.appendChild(sep);
+        navbarLeft.appendChild(h1);
+    }
+
     function renderFormularioA4(m) {
+        integrarTituloNoCabecalho();
         const ehPpg = (m.funcao_rede === 'representante_ppg' || m.papel === 'representante_ppg');
-        const redeDisplay = m.rede_nome || m.rede || REDE || 'Rede';
         const perfilOk = Boolean(m.perfil_completo || (m.nome && m.nome.trim().toLowerCase() !== (m.email || '').trim().toLowerCase()));
 
         pintar(''
             + '<header class="a4-doc-header">'
               + '<div class="a4-doc-title-group">'
-                + '<span class="a4-doc-badge"><i class="fi fi-rr-user" aria-hidden="true"></i> ' + esc(redeDisplay) + '</span>'
-                + '<h1 class="a4-doc-title">Meus dados na rede</h1>'
-                + '<p class="a4-doc-subtitle">Complete suas informações institucionais e acadêmicas para ativar seu perfil completo na governança da rede.</p>'
+                + '<p class="a4-doc-subtitle">Complete suas informações para ativar seu perfil da rede.</p>'
               + '</div>'
             + '</header>'
             + (!perfilOk

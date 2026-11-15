@@ -154,6 +154,11 @@
             '<div class="nome" id="cgt-avatar-nome"></div>' +
             '<div class="email" id="cgt-avatar-email"></div>' +
           '</div>' +
+          (REDE
+            ? '<a class="navbar-avatar-menu-item" href="' + BASE + 'meus-dados">' +
+                '<i class="fi fi-rr-user" aria-hidden="true"></i> ' + t('Meus dados') +
+              '</a>'
+            : '') +
           '<button type="button" class="navbar-avatar-menu-item" id="cgt-avatar-sair">' +
             '<i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> Sair' +
           '</button>' +
