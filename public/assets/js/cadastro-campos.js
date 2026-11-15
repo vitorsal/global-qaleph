@@ -236,30 +236,32 @@
       "": [
         {
           "nome": "ies",
-          "label": "IES da Rede",
+          "label": "IES da rede",
           "tipo": "select",
           "opcoes": [],
+          "obrigatorio": true,
           "frente": true,
           "colSpan": 6,
-          "dica": "Instituição de Ensino Superior da Rede"
+          "dica": "Instituição de Ensino Superior da rede"
         },
         {
           "nome": "status",
-          "label": "Status de Aprovação",
+          "label": "Status de aprovação",
           "tipo": "select",
           "opcoes": [
-            { "valor": "aprovado_consuni", "label": "Aprovado pelo Conselho Superior (CONSUNI / CONSEP)" },
-            { "valor": "aprovado_proreitoria", "label": "Aprovado pela Pró-Reitoria (PROPPG / PROINTER)" },
-            { "valor": "em_tramitacao", "label": "Em Tramitação nos Órgãos Colegiados" },
-            { "valor": "em_elaboracao", "label": "Em Elaboração / Minuta" }
+            { "valor": "Publicado e integrado ao PDI", "label": "Publicado e integrado ao PDI" },
+            { "valor": "Publicado (aguardando integração ao PDI)", "label": "Publicado (aguardando integração ao PDI)" },
+            { "valor": "Em elaboração", "label": "Em elaboração" },
+            { "valor": "Não possui", "label": "Não possui" }
           ],
+          "obrigatorio": true,
           "frente": true,
           "colSpan": 6,
-          "dica": "Estágio formal de tramitação e homologação institucional do plano conforme exigência CAPES."
+          "dica": "Estágio formal de publicação e integração do plano ao PDI conforme Edital CAPES-Global.Edu."
         },
         {
           "nome": "ato_normativo",
-          "label": "Ato Normativo / Resolução de Aprovação",
+          "label": "Ato normativo / Resolução de aprovação",
           "tipo": "texto",
           "placeholder": "Ex: Resolução CONSUNI nº 14/2025 ou Portaria Reitoria nº 203",
           "frente": true,
@@ -267,21 +269,25 @@
           "colSpan": 12,
           "obrigatorioQuando": {
             "campo": "status",
-            "valores": ["aprovado_consuni", "aprovado_proreitoria"]
+            "valores": ["Publicado e integrado ao PDI", "Publicado (aguardando integração ao PDI)"]
           },
-          "dica": "Número e ano da resolução, portaria ou ato normativo que formalizou a aprovação (obrigatório para status Aprovado)."
+          "dica": "Número e ano da resolução, portaria ou ato normativo que formalizou a aprovação (obrigatório quando publicado)."
         },
         {
           "nome": "data_envio",
-          "label": "Data de Aprovação / Publicação",
+          "label": "Data de aprovação / publicação",
           "tipo": "data",
           "frente": true,
-          "colSpan": 4,
-          "dica": "ISO"
+          "colSpan": 6,
+          "obrigatorioQuando": {
+            "campo": "status",
+            "valores": ["Publicado e integrado ao PDI", "Publicado (aguardando integração ao PDI)"]
+          },
+          "dica": "Data de aprovação ou publicação oficial do plano (DD/MM/AAAA)."
         },
         {
           "nome": "ano_inicio",
-          "label": "Ano de Início da Vigência",
+          "label": "Ano de início da vigência",
           "tipo": "select",
           "opcoes": [
             { "valor": "2020", "label": "2020" },
@@ -297,11 +303,15 @@
             { "valor": "2030", "label": "2030" }
           ],
           "frente": true,
-          "colSpan": 4
+          "colSpan": 3,
+          "obrigatorioQuando": {
+            "campo": "status",
+            "valores": ["Publicado e integrado ao PDI", "Publicado (aguardando integração ao PDI)"]
+          }
         },
         {
           "nome": "ano_fim",
-          "label": "Ano de Término da Vigência",
+          "label": "Ano de término da vigência",
           "tipo": "select",
           "opcoes": [
             { "valor": "2022", "label": "2022" },
@@ -320,7 +330,11 @@
             { "valor": "2035", "label": "2035" }
           ],
           "frente": true,
-          "colSpan": 4
+          "colSpan": 3,
+          "obrigatorioQuando": {
+            "campo": "status",
+            "valores": ["Publicado e integrado ao PDI", "Publicado (aguardando integração ao PDI)"]
+          }
         },
         {
           "nome": "arquivo",
@@ -330,11 +344,11 @@
           "dicaArquivo": "PDF, até 10 MB",
           "frente": true,
           "colSpan": 6,
-          "dica": "PDF do PEI"
+          "dica": "Arquivo PDF do PEI / PDI"
         },
         {
           "nome": "link_publico",
-          "label": "Link Público / Repositório Institucional",
+          "label": "Link público / Repositório institucional",
           "tipo": "url",
           "placeholder": "https://...",
           "frente": true,
@@ -342,7 +356,7 @@
         },
         {
           "nome": "eixos",
-          "label": "Eixos Contemplados no Plano",
+          "label": "Eixos contemplados no plano",
           "tipo": "checklist",
           "itens": [
             { "valor": "mobilidade", "label": "Mobilidade acadêmica" },
@@ -355,11 +369,15 @@
           "frente": true,
           "largo": true,
           "colSpan": 12,
+          "obrigatorioQuando": {
+            "campo": "status",
+            "valores": ["Publicado e integrado ao PDI", "Publicado (aguardando integração ao PDI)"]
+          },
           "dica": "Selecione as prioridades e eixos estratégicos contemplados no plano submetido à CAPES."
         },
         {
           "nome": "metas_resumo",
-          "label": "Principais Metas e Indicadores de Internacionalização",
+          "label": "Principais metas e indicadores de internacionalização",
           "tipo": "area",
           "placeholder": "Resumo das principais metas pactuadas no plano...",
           "frente": true,
@@ -377,7 +395,7 @@
       "": [
         {
           "nome": "ies",
-          "label": "IES da Rede",
+          "label": "IES da rede",
           "secao": "Identificação",
           "tipo": "select",
           "opcoes": [],
@@ -385,40 +403,28 @@
           "frente": true,
           "span": 3,
           "colSpan": 6,
-          "dica": "Instituição participante da Rede"
+          "dica": "Instituição participante da rede"
         },
         {
           "nome": "ano",
           "label": "Ano de referência",
           "tipo": "numero",
+          "min": 2000,
+          "step": 1,
           "obrigatorio": true,
           "frente": true,
           "span": 3,
           "colSpan": 6,
-          "dica": "até 2025 entra no diagnóstico; de 2026 em diante, no acompanhamento"
+          "dica": "Até 2025 entra no diagnóstico; de 2026 em diante, no acompanhamento."
         },
         {
-          "nome": "pei_publicado",
-          "label": "Possui PEI publicado e integrado ao PDI?",
-          "secao": "Infraestrutura Institucional",
+          "nome": "unidade_ri",
+          "label": "Unidade de RI no organograma da IES",
+          "secao": "Estrutura organizacional e recursos",
           "tipo": "select",
           "opcoes": [
             { "valor": "sim", "label": "Sim" },
             { "valor": "nao", "label": "Não" }
-          ],
-          "obrigatorio": true,
-          "frente": true,
-          "span": 6,
-          "colSpan": 12
-        },
-        {
-          "nome": "unidade_ri",
-          "label": "Possui unidade de relações internacionais no organograma da IES?",
-          "tipo": "select",
-          "opcoes": [
-            { "valor": "sim", "label": "Sim" },
-            { "valor": "em_inclusao", "label": "Em processo de inclusão no organograma" },
-            { "valor": "nao", "label": "Não possuo unidade de RI" }
           ],
           "obrigatorio": true,
           "frente": true,
@@ -427,11 +433,10 @@
         },
         {
           "nome": "centro_linguistico",
-          "label": "Possui centro de capacitação linguística?",
+          "label": "Centro de capacitação linguística",
           "tipo": "select",
           "opcoes": [
             { "valor": "sim", "label": "Sim" },
-            { "valor": "parceria_externa", "label": "Possuo parcerias com instituições fora da IES" },
             { "valor": "nao", "label": "Não" }
           ],
           "obrigatorio": true,
@@ -440,10 +445,21 @@
           "colSpan": 6
         },
         {
+          "nome": "sem_recursos",
+          "label": "A instituição não possui recursos e infraestrutura disponíveis para internacionalização",
+          "tipo": "checkbox",
+          "frente": true,
+          "largo": true,
+          "span": 6,
+          "colSpan": 12
+        },
+        {
           "nome": "recursos",
-          "label": "Recursos e infraestrutura",
+          "label": "Recursos e infraestrutura disponíveis",
           "tipo": "checklist",
           "itens": [
+            { "valor": "escritorio_ri", "label": "Escritório de Internacionalização" },
+            { "valor": "laboratorio_linguas", "label": "Laboratório de línguas" },
             { "valor": "centro_apoio", "label": "Centro de apoio a estrangeiros" },
             { "valor": "coil", "label": "Collaborative Online International Learning (COIL)" },
             { "valor": "plataformas", "label": "Plataformas e ferramentas para intercâmbio" },
@@ -457,87 +473,78 @@
           "largo": true,
           "span": 6,
           "colSpan": 12,
-          "dica": "marque o que a instituição tem neste ano"
-        },
-        {
-          "nome": "pei_arquivo",
-          "label": "PDF do PEI",
-          "secao": "Documentação e Dados Complementares",
-          "tipo": "arquivo",
-          "accept": "application/pdf",
-          "dicaArquivo": "o plano publicado. PDF, até 10 MB.",
-          "frente": true,
-          "span": 3,
-          "colSpan": 6
+          "dica": "Marque os recursos e infraestruturas disponíveis na instituição neste ano."
         },
         {
           "nome": "unidade_ri_arquivo",
-          "label": "PDF do organograma",
+          "label": "PDF do organograma ou ato de criação da unidade",
+          "secao": "Documentação comprobatória e perfil de PPGs",
           "tipo": "arquivo",
           "accept": "application/pdf",
-          "dicaArquivo": "organograma ou ato de criação da unidade. PDF, até 10 MB.",
+          "dicaArquivo": "PDF, até 10 MB",
           "frente": true,
-          "span": 3,
-          "colSpan": 6
+          "span": 2,
+          "colSpan": 4
         },
         {
           "nome": "centro_linguistico_arquivo",
-          "label": "PDF do centro linguístico",
+          "label": "PDF do ato de criação / termo do centro linguístico",
           "tipo": "arquivo",
           "accept": "application/pdf",
-          "dicaArquivo": "ato de criação, ou o termo da parceria externa. PDF, até 10 MB.",
+          "dicaArquivo": "PDF, até 10 MB",
           "frente": true,
-          "span": 3,
-          "colSpan": 6
+          "span": 2,
+          "colSpan": 4
         },
         {
           "nome": "recursos_arquivo",
-          "label": "PDF dos recursos",
+          "label": "PDF comprobatório dos recursos / regulamento",
           "tipo": "arquivo",
           "accept": "application/pdf",
-          "dicaArquivo": "regulamento ou material que comprove. PDF, até 10 MB.",
+          "dicaArquivo": "PDF, até 10 MB",
           "frente": true,
-          "span": 3,
-          "colSpan": 6
+          "span": 2,
+          "colSpan": 4
         },
         {
           "nome": "recursos_descricao",
-          "label": "Descrição dos recursos",
+          "label": "Descrição dos recursos e infraestrutura",
           "tipo": "area",
           "frente": true,
           "largo": true,
           "span": 6,
           "colSpan": 12,
-          "dica": "o formulário da CAPES pede uma descrição por tipo marcado"
-        },
-        {
-          "nome": "sem_recursos",
-          "label": "A instituição não possui recursos e infraestrutura para internacionalização",
-          "tipo": "booleano",
-          "frente": true,
-          "span": 6,
-          "colSpan": 12
+          "dica": "Descreva os recursos e infraestruturas marcados."
         },
         {
           "nome": "ppgs_nota_5",
-          "label": "PPGs nota 5",
+          "label": "Quantidade de PPGs nota 5",
           "tipo": "numero",
+          "min": 0,
+          "step": 1,
+          "placeholder": "0",
           "frente": true,
           "span": 2,
           "colSpan": 4
         },
         {
           "nome": "ppgs_nota_6",
-          "label": "PPGs nota 6",
+          "label": "Quantidade de PPGs nota 6",
           "tipo": "numero",
+          "min": 0,
+          "step": 1,
+          "placeholder": "0",
           "frente": true,
           "span": 2,
           "colSpan": 4
         },
         {
           "nome": "ppgs_nota_7",
-          "label": "PPGs nota 7",
+          "label": "Quantidade de PPGs nota 7",
           "tipo": "numero",
+          "min": 0,
+          "step": 1,
+          "placeholder": "0",
           "frente": true,
           "span": 2,
           "colSpan": 4

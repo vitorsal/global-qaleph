@@ -392,6 +392,8 @@
     switch (c.tipo) {
       case 'numero':
         controle = '<input type="number" name="' + c.nome + '"'
+          + (c.min !== undefined ? ' min="' + c.min + '"' : '')
+          + (c.step !== undefined ? ' step="' + c.step + '"' : '')
           + (c.obrigatorio ? ' required' : '')
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '')
           + ' aria-label="' + esc(c.label || c.nome) + '">';
@@ -601,8 +603,20 @@
           + '<span class="fc-tooltip" role="tooltip">' + dicaConteudo + '</span>'
         + '</span>'
       : '';
+    const sufixoRot = (req || dicaIcone)
+      ? '&#8288;<span class="fc-rot-sufixo">' + req + (dicaIcone ? dicaIcone.trimStart() : '') + '</span>'
+      : '';
+    if (c.tipo === 'checkbox') {
+      const idChk = 'fc-cb-' + c.nome + '-' + Math.random().toString(36).slice(2, 7);
+      return secaoHTML + '<div class="fc-checkbox-unico-wrap ' + largura + '" data-campo="' + esc(c.nome) + '">'
+        + '<label class="fc-check-item fc-checkbox-unico" for="' + idChk + '">'
+        + '<input type="checkbox" id="' + idChk + '" name="' + esc(c.nome) + '"'
+        + (c.obrigatorio ? ' required' : '') + '>'
+        + '<span>' + esc(c.label) + sufixoRot + '</span>'
+        + '</label></div>';
+    }
     return secaoHTML + '<label class="' + largura + '" data-campo="' + esc(c.nome) + '">'
-      + '<span class="fc-rot">' + esc(c.label) + req + dicaIcone + '</span>'
+      + '<span class="fc-rot">' + esc(c.label) + sufixoRot + '</span>'
       + controle + '</label>';
   }
 
@@ -732,6 +746,7 @@
     const el = form.elements[c.nome];
     if (!el) return undefined;
 
+    if (c.tipo === 'checkbox') return !!el.checked;
     if (c.tipo === 'multi') {
       const vals = [...el.selectedOptions].map(o => o.value);
       return vals.map(v => (c.numerico ? Number(v) : v));
@@ -1064,6 +1079,10 @@
           }
           continue;
         }
+        if (c.tipo === 'checkbox') {
+          el.checked = v === true || v === 'true' || v === 'sim' || v === 1;
+          continue;
+        }
         if (c.tipo === 'booleano') {
           if (v === true || v === 'sim' || v === 'true') el.value = 'sim';
           else if (v === false || v === 'nao' || v === 'não' || v === 'false') el.value = 'nao';
@@ -1318,18 +1337,28 @@
             label.style.display = bateu ? '' : 'none';
           }
 
-          if (alvo) {
-            const obrigatorio = bateu && (c.obrigatorio || !!c.obrigatorioQuando);
-            alvo.required = obrigatorio;
+          const obrigatorio = bateu && (c.obrigatorio || !!c.obrigatorioQuando);
+          c._obrigatorioCondicional = obrigatorio;
 
-            if (label) {
-              const rot = label.querySelector('.fc-rot');
-              if (rot) {
-                const marca = rot.querySelector('.mb-req');
-                if (obrigatorio && !marca) {
-                  rot.insertAdjacentHTML('beforeend', '<span class="mb-req">*</span>');
-                } else if (!obrigatorio && marca) {
-                  marca.remove();
+          if (alvo) {
+            alvo.required = obrigatorio;
+          }
+
+          if (label) {
+            const rot = label.querySelector('.fc-rot');
+            if (rot) {
+              const marca = rot.querySelector('.mb-req');
+              let sufixo = rot.querySelector('.fc-rot-sufixo');
+              if (obrigatorio && !marca) {
+                if (!sufixo) {
+                  rot.insertAdjacentHTML('beforeend', '<span class="fc-rot-sufixo"><span class="mb-req">*</span></span>');
+                } else {
+                  sufixo.insertAdjacentHTML('afterbegin', '<span class="mb-req">*</span>');
+                }
+              } else if (!obrigatorio && marca) {
+                marca.remove();
+                if (sufixo && !sufixo.children.length && !sufixo.textContent.trim()) {
+                  sufixo.remove();
                 }
               }
             }
@@ -1347,6 +1376,25 @@
     const reavaliarCondicionais = ligarCondicionais();
 
     ligarMascarasData(form);
+
+    if (cfg.colecao === 'governanca_ies') {
+      const chkSem = form.querySelector('input[type="checkbox"][name="sem_recursos"]');
+      const grpRecursos = form.querySelector('.fc-check[data-campo="recursos"]');
+      const aplicarSemRecursos = () => {
+        if (!chkSem || !grpRecursos) return;
+        const marcado = !!chkSem.checked;
+        grpRecursos.classList.toggle('fc-check-desabilitado', marcado);
+        grpRecursos.querySelectorAll('input[type="checkbox"]').forEach(ch => {
+          if (marcado) ch.checked = false;
+          ch.disabled = marcado;
+        });
+      };
+      if (chkSem && grpRecursos) {
+        chkSem.addEventListener('change', aplicarSemRecursos);
+        form.addEventListener('reset', () => setTimeout(aplicarSemRecursos, 0));
+        aplicarSemRecursos();
+      }
+    }
 
     if (cfg.colecao === 'producao_cientifica') {
       const inpDoi = form.querySelector('input[name="doi"]');
@@ -1471,7 +1519,7 @@
 
       const faltando = (cfg.campos || []).find(c =>
         (c.tipo === 'pares' || c.tipo === 'linhas' || c.tipo === 'checklist')
-        && c.obrigatorio && !(dados[c.nome] || []).length);
+        && (c.obrigatorio || c._obrigatorioCondicional) && !(dados[c.nome] || []).length);
       if (faltando) {
         status.textContent = 'Preencha ' + faltando.label + '.';
         status.className = 'mb-status mb-erro';
@@ -1482,6 +1530,57 @@
             : form.querySelector('.fc-linhas[data-campo="' + faltando.nome + '"] .fc-linha-c'));
         if (alvo) alvo.focus();
         return;
+      }
+
+      if (cfg.colecao === 'plano_acao_pei') {
+        if (dados.ano_inicio && dados.ano_fim && Number(dados.ano_fim) < Number(dados.ano_inicio)) {
+          status.textContent = 'O ano de término da vigência deve ser maior ou igual ao ano de início.';
+          status.className = 'mb-status mb-erro';
+          const inpFim = form.elements['ano_fim'];
+          if (inpFim) inpFim.focus();
+          return;
+        }
+        const statusPub = dados.status === 'Publicado e integrado ao PDI'
+          || dados.status === 'Publicado (aguardando integração ao PDI)';
+        if (statusPub) {
+          const inpArq = form.querySelector('input[type="file"][name="arquivo"]');
+          const temNovoArq = !!(inpArq && inpArq.files && inpArq.files.length > 0);
+          const temArqSalvo = !!(cfg.id && cfg.valores && (cfg.valores.arquivo || cfg.valores.arquivo_id));
+          const temLink = !!(dados.link_publico && String(dados.link_publico).trim());
+          if (!temNovoArq && !temArqSalvo && !temLink) {
+            status.textContent = 'Para planos publicados, anexe o arquivo PDF do PEI / PDI ou informe o link público.';
+            status.className = 'mb-status mb-erro';
+            const inpLink = form.elements['link_publico'];
+            if (inpLink) inpLink.focus();
+            return;
+          }
+        }
+      }
+
+      if (cfg.colecao === 'governanca_ies') {
+        for (const k of ['ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7']) {
+          if (dados[k] !== undefined && dados[k] !== null && dados[k] !== '') {
+            const val = Number(dados[k]);
+            if (!Number.isInteger(val) || val < 0) {
+              status.textContent = 'As quantidades de PPGs devem ser números inteiros maiores ou iguais a 0.';
+              status.className = 'mb-status mb-erro';
+              const inpPpg = form.elements[k];
+              if (inpPpg) inpPpg.focus();
+              return;
+            }
+          }
+        }
+        if (!dados.sem_recursos) {
+          const temRecurso = Array.isArray(dados.recursos) && dados.recursos.length > 0;
+          const temDesc = !!(dados.recursos_descricao && String(dados.recursos_descricao).trim());
+          if (!temRecurso && !temDesc) {
+            status.textContent = 'Selecione ao menos um item em "Recursos e infraestrutura disponíveis" ou preencha "Descrição dos recursos e infraestrutura" (ou marque que não possui recursos).';
+            status.className = 'mb-status mb-erro';
+            const primeiroChk = form.querySelector('.fc-check[data-campo="recursos"] input[type="checkbox"]');
+            if (primeiroChk) primeiroChk.focus();
+            return;
+          }
+        }
       }
 
       if (cfg.derivar) Object.assign(dados, (await cfg.derivar(dados)) || {});

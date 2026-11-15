@@ -245,18 +245,93 @@ class TemaComPlanosResponse(TemaResponse):
 
 
 # ── 3. Plano de Ação PEI ────────────────────────────────────────────────────
+_PEI_STATUS_PUBLICADOS = frozenset(
+    {
+        "Publicado e integrado ao PDI",
+        "Publicado (aguardando integração ao PDI)",
+    }
+)
+
+
+def _validar_regras_pei(instancia: Any) -> None:
+    """Valida obrigatoriedade condicional e consistência de vigência do PEI/PDI."""
+    ies = getattr(instancia, "ies", None)
+    if not ies or not str(ies).strip():
+        raise ValueError("O campo 'IES da rede' é obrigatório.")
+
+    status = getattr(instancia, "status", None)
+    if not status or not str(status).strip():
+        raise ValueError("O campo 'Status de aprovação' é obrigatório.")
+
+    ano_inicio = getattr(instancia, "ano_inicio", None)
+    ano_fim = getattr(instancia, "ano_fim", None)
+    if (
+        ano_inicio is not None
+        and str(ano_inicio).strip() != ""
+        and ano_fim is not None
+        and str(ano_fim).strip() != ""
+    ):
+        try:
+            if int(ano_fim) < int(ano_inicio):
+                raise ValueError(
+                    "O ano de término da vigência deve ser maior ou igual ao ano de início."
+                )
+        except (TypeError, ValueError) as exc:
+            if "maior ou igual" in str(exc):
+                raise
+            raise ValueError(
+                "Os anos de início e término da vigência devem ser numéricos."
+            ) from exc
+
+    if str(status).strip() in _PEI_STATUS_PUBLICADOS:
+        ato = getattr(instancia, "ato_normativo", None)
+        if not ato or not str(ato).strip():
+            raise ValueError(
+                "O campo 'Ato normativo / Resolução de aprovação' é obrigatório para planos publicados."
+            )
+        if getattr(instancia, "data_envio", None) is None:
+            raise ValueError(
+                "O campo 'Data de aprovação / publicação' é obrigatório para planos publicados."
+            )
+        if ano_inicio is None or str(ano_inicio).strip() == "":
+            raise ValueError(
+                "O campo 'Ano de início da vigência' é obrigatório para planos publicados."
+            )
+        if ano_fim is None or str(ano_fim).strip() == "":
+            raise ValueError(
+                "O campo 'Ano de término da vigência' é obrigatório para planos publicados."
+            )
+        eixos = getattr(instancia, "eixos", None)
+        if not eixos or not [e for e in eixos if str(e).strip()]:
+            raise ValueError(
+                "Selecione ao menos um eixo em 'Eixos contemplados no plano' para planos publicados."
+            )
+        arquivo = getattr(instancia, "arquivo", None) or getattr(instancia, "arquivo_id", None)
+        link = getattr(instancia, "link_publico", None)
+        if not (str(arquivo or "").strip() or str(link or "").strip()):
+            raise ValueError(
+                "Para planos publicados, informe o 'Arquivo do PEI / PDI (PDF)' ou o 'Link público / Repositório institucional'."
+            )
+
+
 class PlanoAcaoPeiBase(BaseModel):
     ies: str = Field(..., description="Sigla da IES participante")
     papel: str | None = Field(None, description="'coordenadora' ou 'associada'")
-    status: str | None = Field(
-        "pendente", description="'aprovado', 'enviado', 'revisao', 'pendente'"
-    )
-    data_envio: date | None = Field(None, description="Data de envio da comprovação")
+    status: str | None = Field("pendente", description="Status de aprovação do PEI/PDI")
+    ato_normativo: str | None = Field(None, description="Ato normativo / Resolução de aprovação")
+    data_envio: date | None = Field(None, description="Data de aprovação / publicação")
+    ano_inicio: int | str | None = Field(None, description="Ano de início da vigência")
+    ano_fim: int | str | None = Field(None, description="Ano de término da vigência")
     arquivo_id: str | UUID | list[str] | None = Field(
         None, description="ID (ou lista de IDs) do arquivo retornado por /api/upload"
     )
     arquivo: str | UUID | list[str] | None = Field(
         None, description="ID do arquivo retornado pelo upload"
+    )
+    link_publico: str | None = Field(None, description="Link público / Repositório institucional")
+    eixos: list[str] | None = Field(None, description="Eixos contemplados no plano")
+    metas_resumo: str | None = Field(
+        None, max_length=1000, description="Principais metas e indicadores de internacionalização"
     )
     tamanho: str | None = Field(None, description="Ex: '2.4 MB'")
     alinhamento_pdi: dict[str, Any] | None = Field(
@@ -265,10 +340,14 @@ class PlanoAcaoPeiBase(BaseModel):
     anuencia: dict[str, Any] | None = Field(None, description="Registro formal de 'De acordo'")
     pdi_referencia: dict[str, Any] | None = Field(None, description="Vigência e link do PDI")
 
+    model_config = ConfigDict(extra="allow")
+
     @model_validator(mode="before")
     @classmethod
     def sincronizar_arquivo_pei(cls, data: Any):
         if isinstance(data, dict):
+            if data.get("data_envio") == "":
+                data["data_envio"] = None
             arq = data.get("arquivo_id") or data.get("arquivo")
             if arq is not None:
                 if isinstance(arq, list):
@@ -281,24 +360,38 @@ class PlanoAcaoPeiBase(BaseModel):
 
 
 class PlanoAcaoPeiCreate(PlanoAcaoPeiBase):
-    pass
+    @model_validator(mode="after")
+    def validar_regras_criacao(self):
+        _validar_regras_pei(self)
+        return self
 
 
 class PlanoAcaoPeiUpdate(BaseModel):
+    ies: str | None = None
     papel: str | None = None
     status: str | None = None
+    ato_normativo: str | None = None
     data_envio: date | None = None
+    ano_inicio: int | str | None = None
+    ano_fim: int | str | None = None
     arquivo_id: str | UUID | list[str] | None = None
     arquivo: str | UUID | list[str] | None = None
+    link_publico: str | None = None
+    eixos: list[str] | None = None
+    metas_resumo: str | None = Field(None, max_length=1000)
     tamanho: str | None = None
     alinhamento_pdi: dict[str, Any] | None = None
     anuencia: dict[str, Any] | None = None
     pdi_referencia: dict[str, Any] | None = None
 
+    model_config = ConfigDict(extra="allow")
+
     @model_validator(mode="before")
     @classmethod
     def sincronizar_arquivo_pei_upd(cls, data: Any):
         if isinstance(data, dict):
+            if data.get("data_envio") == "":
+                data["data_envio"] = None
             arq = data.get("arquivo_id") or data.get("arquivo")
             if arq is not None:
                 if isinstance(arq, list):
@@ -308,6 +401,12 @@ class PlanoAcaoPeiUpdate(BaseModel):
                 data["arquivo"] = norm or None
                 data["arquivo_id"] = norm or None
         return data
+
+    @model_validator(mode="after")
+    def validar_regras_atualizacao(self):
+        if self.status is not None or self.ano_inicio is not None or self.ano_fim is not None:
+            _validar_regras_pei(self)
+        return self
 
 
 class PlanoAcaoPeiResponse(PlanoAcaoPeiBase):

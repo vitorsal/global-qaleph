@@ -259,28 +259,48 @@ body.a4-workspace-body .top-navbar {
 .a4-page .fc-grade,
 .a4-page .fc-grade-6,
 .a4-page .fc-grade-12 {
-    row-gap: var(--space-xl) !important;
+    row-gap: var(--space-lg) !important;
     column-gap: var(--space-md) !important;
 }
 
+.a4-page .fc-grade > label,
+.a4-page .fc-grade-6 > label,
+.a4-page .fc-grade-12 > label {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 0.8125rem;
+    font-weight: var(--font-w-semibold);
+    color: var(--color-text);
+}
+
 .a4-page label .fc-rot {
+    display: block;
+    line-height: 1.35;
+    font-size: 0.8125rem;
+    font-weight: var(--font-w-semibold);
+    color: var(--color-text);
+    text-transform: none;
+    letter-spacing: normal;
+    margin-bottom: 4px;
+}
+
+.a4-page label .fc-rot-sufixo {
     display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0 var(--space-xs);
-    position: relative;
-    line-height: 1.35;
-    font-size: 12px;
-    font-weight: var(--font-w-semibold);
-    color: var(--color-text-mid);
-    letter-spacing: 0.01em;
+    gap: 3px;
+    white-space: nowrap;
+    margin-left: 3px;
+    vertical-align: baseline;
 }
 
 .a4-page label .fc-rot .mb-req {
     color: var(--color-negative);
     font-weight: var(--font-w-bold);
-    margin-left: 1px;
-    margin-right: 2px;
+    margin: 0;
     display: inline;
     line-height: 1;
 }
@@ -375,20 +395,319 @@ body.a4-workspace-body .top-navbar {
     font-weight: var(--font-w-semibold);
 }
 
+/* Inputs estilo Documento Institucional */
+.a4-page .fc-grade input[type="text"],
+.a4-page .fc-grade input[type="email"],
+.a4-page .fc-grade input[type="number"],
+.a4-page .fc-grade input[type="url"],
+.a4-page .fc-grade input[type="tel"],
+.a4-page .fc-grade input[type="search"],
+.a4-page .fc-grade select,
+.a4-page .fc-grade textarea,
 .a4-page input[type="text"],
 .a4-page input[type="email"],
 .a4-page input[type="number"],
 .a4-page input[type="url"],
+.a4-page input[type="tel"],
+.a4-page input[type="search"],
 .a4-page select,
 .a4-page textarea,
 .a4-page .fc-data-wrap,
 .a4-page .fc-moeda {
-    border-color: var(--color-border);
-    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-bottom: 2px solid var(--color-text-muted);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-main);
+    font-size: 13.5px;
+    font-weight: var(--font-w-regular);
+    transition: var(--transition);
 }
 
+.a4-page .fc-grade input[type="text"],
+.a4-page .fc-grade input[type="email"],
+.a4-page .fc-grade input[type="number"],
+.a4-page .fc-grade input[type="url"],
+.a4-page .fc-grade input[type="tel"],
+.a4-page .fc-grade input[type="search"],
+.a4-page .fc-grade select,
+.a4-page input[type="text"],
+.a4-page input[type="email"],
+.a4-page input[type="number"],
+.a4-page input[type="url"],
+.a4-page input[type="tel"],
+.a4-page input[type="search"],
+.a4-page select {
+    height: 36px;
+    padding: 0 12px;
+}
+
+.a4-page .fc-data-wrap,
+.a4-page .fc-moeda {
+    height: 36px;
+    padding: 0;
+}
+
+.a4-page .fc-grade textarea,
 .a4-page textarea {
+    height: auto;
     min-height: 96px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.a4-page input[type="text"]:focus,
+.a4-page input[type="email"]:focus,
+.a4-page input[type="number"]:focus,
+.a4-page input[type="url"]:focus,
+.a4-page input[type="tel"]:focus,
+.a4-page input[type="search"]:focus,
+.a4-page select:focus,
+.a4-page textarea:focus,
+.a4-page input[type="text"]:focus-visible,
+.a4-page input[type="email"]:focus-visible,
+.a4-page input[type="number"]:focus-visible,
+.a4-page input[type="url"]:focus-visible,
+.a4-page input[type="tel"]:focus-visible,
+.a4-page input[type="search"]:focus-visible,
+.a4-page select:focus-visible,
+.a4-page textarea:focus-visible,
+.a4-page .fc-data-wrap:focus-within,
+.a4-page .fc-moeda:focus-within {
+    outline: none;
+    border-color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+    background: var(--color-bg);
+    box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+.a4-page .fc-data-campo,
+.a4-page .fc-data-campo:focus,
+.a4-page .fc-data-campo:focus-visible,
+.a4-page .fc-moeda-campo,
+.a4-page .fc-moeda-campo:focus,
+.a4-page .fc-moeda-campo:focus-visible {
+    outline: none !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Alinhamento de Checkboxes e Radios em linha */
+.a4-page .fc-check {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 6px 16px;
+    margin-top: 2px;
+}
+
+.a4-page .fc-check-item,
+.a4-page label.fc-check-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    margin: 0;
+    border-radius: var(--radius-sm);
+    font-size: 0.8125rem;
+    font-weight: var(--font-w-regular);
+    text-transform: none;
+    letter-spacing: normal;
+    text-align: left;
+    line-height: 1.4;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.a4-page .fc-check-item:hover {
+    background: var(--color-surface);
+}
+
+.a4-page .fc-check-item:focus-within {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+    background: var(--color-surface);
+}
+
+.a4-page .fc-check-item input[type="checkbox"],
+.a4-page .fc-check-item input[type="radio"],
+.a4-page input[type="checkbox"],
+.a4-page input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    padding: 0;
+    margin: 0;
+    flex: 0 0 16px;
+    border-radius: 3px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+.a4-page input[type="radio"] {
+    border-radius: 50%;
+}
+
+.a4-page .fc-check-item span {
+    flex: 1 1 auto;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.a4-page .fc-check.fc-check-desabilitado {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.a4-page .fc-checkbox-unico-wrap {
+    display: flex;
+    align-items: center;
+}
+
+.a4-page .fc-checkbox-unico {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm);
+}
+
+/* Campo de Upload (Arquivo PDF) sem duplicação do input nativo */
+.a4-page .fc-arquivo-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+
+.a4-page input[type="file"].fc-arquivo-nativo,
+.a4-page .fc-arquivo-nativo {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.a4-page .fc-arquivo-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 4px 10px;
+    border: 1px solid var(--color-border);
+    border-bottom: 2px solid var(--color-text-muted);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.a4-page .fc-arquivo-box:hover {
+    border-color: var(--color-text-mid);
+}
+
+.a4-page .fc-arquivo-box:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+    background: var(--color-bg);
+    box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+.a4-page .fc-arquivo-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    font-family: var(--font-main);
+    font-size: 12.5px;
+    font-weight: var(--font-w-medium);
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    pointer-events: none;
+    white-space: nowrap;
+    transition: var(--transition);
+}
+
+.a4-page .fc-arquivo-box:hover .fc-arquivo-btn {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.a4-page .fc-arquivo-nome {
+    font-size: 12.5px;
+    font-weight: var(--font-w-regular);
+    color: var(--color-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1 1 auto;
+}
+
+.a4-page .fc-arquivo-nome.fc-arquivo-selecionado {
+    color: var(--color-text);
+    font-weight: var(--font-w-medium);
+}
+
+.a4-page .fc-arquivo-existente {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-text);
+    font-weight: var(--font-w-medium);
+}
+
+.a4-page .fc-arquivo-existente .fi {
+    color: var(--color-negative);
+    font-size: 14px;
+}
+
+.a4-page .fc-arquivo-limpar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: var(--color-surface-alt);
+    border-radius: var(--radius-pill);
+    color: var(--color-text-mid);
+    cursor: pointer;
+    font-size: 10px;
+    flex-shrink: 0;
+    transition: var(--transition);
+}
+
+.a4-page .fc-arquivo-limpar:hover {
+    background: var(--color-negative);
+    color: var(--color-primary-text);
+}
+
+.a4-page .fc-dica-campo {
+    font-size: 11.5px;
+    font-weight: var(--font-w-regular);
+    color: var(--color-text-muted);
+    line-height: 1.4;
 }
 
 /* ── 7. Rodapé de Ações (.a4-doc-footer / .mb-acoes) ───────────── */
@@ -562,14 +881,73 @@ body.a4-workspace-body .top-navbar {
         display: block !important;
     }
 
-    .a4-page input,
+    .a4-page input[type="text"],
+    .a4-page input[type="email"],
+    .a4-page input[type="number"],
+    .a4-page input[type="url"],
+    .a4-page input[type="tel"],
+    .a4-page input[type="search"],
     .a4-page select,
-    .a4-page textarea,
     .a4-page .fc-data-wrap,
-    .a4-page .fc-moeda {
-        border: 1px solid var(--color-border) !important;
+    .a4-page .fc-moeda,
+    .a4-page .fc-arquivo-box {
+        border: none !important;
+        border-bottom: 1.5px solid var(--color-text) !important;
+        border-radius: 0 !important;
         box-shadow: none !important;
         background: transparent !important;
+        color: var(--color-text) !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .a4-page textarea {
+        border: 1px solid var(--color-border) !important;
+        border-bottom: 1.5px solid var(--color-text) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        color: var(--color-text) !important;
+    }
+
+    .a4-page .fc-data-campo,
+    .a4-page .fc-moeda-campo {
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        color: var(--color-text) !important;
+    }
+
+    .a4-page .fc-moeda-simbolo {
+        background: transparent !important;
+        border-right: 1px solid var(--color-border) !important;
+        color: var(--color-text) !important;
+    }
+
+    .a4-page .fc-arquivo-btn,
+    .a4-page .fc-arquivo-limpar {
+        display: none !important;
+    }
+
+    .a4-page .fc-arquivo-nome,
+    .a4-page .fc-arquivo-existente {
+        color: var(--color-text) !important;
+    }
+
+    .a4-page input[type="checkbox"],
+    .a4-page input[type="radio"] {
+        border: 1.5px solid var(--color-text) !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        accent-color: var(--color-text) !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .a4-page label .fc-rot,
+    .a4-page .fc-check-item,
+    .a4-page .fc-check-item span {
+        color: var(--color-text) !important;
     }
 }
 

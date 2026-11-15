@@ -102,7 +102,7 @@ class DiagnosticoIesResponse(DiagnosticoIesBase):
 class GovernancaIesBase(BaseModel):
     """Atributos de governança e infraestrutura de uma IES por ano."""
 
-    ano: int = Field(..., description="Ano de referência")
+    ano: int = Field(..., ge=2000, description="Ano de referência")
     pei_publicado: str | None = None
     pei_arquivo_id: str | UUID | list[str] | None = None
     pei_arquivo: str | UUID | list[str] | None = None
@@ -111,10 +111,12 @@ class GovernancaIesBase(BaseModel):
     recursos: list[str] | None = None
     recursos_descricao: str | None = None
     sem_recursos: bool | None = Field(False)
-    ppgs_nota_5: int | None = Field(0)
-    ppgs_nota_6: int | None = Field(0)
-    ppgs_nota_7: int | None = Field(0)
+    ppgs_nota_5: int | None = Field(0, ge=0)
+    ppgs_nota_6: int | None = Field(0, ge=0)
+    ppgs_nota_7: int | None = Field(0, ge=0)
     observacoes: str | None = None
+
+    model_config = ConfigDict(extra="allow")
 
     @model_validator(mode="before")
     @classmethod
@@ -129,6 +131,9 @@ class GovernancaIesBase(BaseModel):
                 )
                 data["pei_arquivo"] = norm or None
                 data["pei_arquivo_id"] = norm or None
+            for k in ("ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
+                if data.get(k) == "":
+                    data[k] = None
         return data
 
 
@@ -137,6 +142,26 @@ class GovernancaIesCreate(GovernancaIesBase):
 
     ies: str = Field(..., description="Sigla da IES")
     semeado_de: str | None = Field(None, description="IES de origem quando os dados são semeados")
+
+    @model_validator(mode="after")
+    def validar_regras_governanca_ies(self):
+        if not self.ies or not str(self.ies).strip():
+            raise ValueError("O campo 'IES da rede' é obrigatório.")
+        if self.ano is None:
+            raise ValueError("O campo 'Ano de referência' é obrigatório.")
+        if not self.unidade_ri or not str(self.unidade_ri).strip():
+            raise ValueError("O campo 'Unidade de RI no organograma da IES' é obrigatório.")
+        if not self.centro_linguistico or not str(self.centro_linguistico).strip():
+            raise ValueError("O campo 'Centro de capacitação linguística' é obrigatório.")
+        if not self.sem_recursos:
+            tem_recurso = bool(self.recursos and [r for r in self.recursos if str(r).strip()])
+            tem_desc = bool(self.recursos_descricao and str(self.recursos_descricao).strip())
+            if not tem_recurso and not tem_desc:
+                raise ValueError(
+                    "Selecione ao menos um recurso disponível ou preencha a descrição dos recursos "
+                    "(ou marque que a instituição não possui recursos)."
+                )
+        return self
 
 
 class GovernancaIesUpdate(BaseModel):
@@ -150,10 +175,12 @@ class GovernancaIesUpdate(BaseModel):
     recursos: list[str] | None = None
     recursos_descricao: str | None = None
     sem_recursos: bool | None = None
-    ppgs_nota_5: int | None = None
-    ppgs_nota_6: int | None = None
-    ppgs_nota_7: int | None = None
+    ppgs_nota_5: int | None = Field(None, ge=0)
+    ppgs_nota_6: int | None = Field(None, ge=0)
+    ppgs_nota_7: int | None = Field(None, ge=0)
     observacoes: str | None = None
+
+    model_config = ConfigDict(extra="allow")
 
     @model_validator(mode="before")
     @classmethod
@@ -168,6 +195,9 @@ class GovernancaIesUpdate(BaseModel):
                 )
                 data["pei_arquivo"] = norm or None
                 data["pei_arquivo_id"] = norm or None
+            for k in ("ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
+                if data.get(k) == "":
+                    data[k] = None
         return data
 
 

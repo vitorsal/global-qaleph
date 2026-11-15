@@ -13,12 +13,15 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
+from app.schemas.diagnostico import GovernancaIesCreate
 from app.schemas.pedidos import validar_payload_pedido_bolsa
+from app.schemas.planejamento import PlanoAcaoPeiCreate
 
 
 logger = logging.getLogger(__name__)
@@ -278,6 +281,20 @@ def criar_documento(
             validar_payload_pedido_bolsa(depois)
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e))
+    elif colecao == "plano_acao_pei":
+        try:
+            PlanoAcaoPeiCreate.model_validate(depois)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(status_code=422, detail=msg or "Dados inválidos para o PEI / PDI.")
+    elif colecao == "governanca_ies":
+        try:
+            GovernancaIesCreate.model_validate(depois)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422, detail=msg or "Dados inválidos para Infraestrutura da IES."
+            )
 
     db.execute(
         text("""
@@ -340,6 +357,20 @@ def gravar_documento(
             validar_payload_pedido_bolsa(depois)
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e))
+    elif colecao == "plano_acao_pei":
+        try:
+            PlanoAcaoPeiCreate.model_validate(depois)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(status_code=422, detail=msg or "Dados inválidos para o PEI / PDI.")
+    elif colecao == "governanca_ies":
+        try:
+            GovernancaIesCreate.model_validate(depois)
+        except ValidationError as e:
+            msg = "; ".join(err.get("msg", "").replace("Value error, ", "") for err in e.errors())
+            raise HTTPException(
+                status_code=422, detail=msg or "Dados inválidos para Infraestrutura da IES."
+            )
 
     db.execute(
         text("""
