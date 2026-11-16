@@ -409,6 +409,209 @@ class TestCooperacao(unittest.TestCase):
         )
         self.assertTrue(alerta_encontrado)
 
+    def test_projetos_cooperacao_e_redes_internacionais_onda2(self):
+        """Valida projetos_cooperacao em /api/cooperacao e CRUD de redes_internacionais (Onda 2)."""
+        from app.models import ProjetoCooperacaoAcademica, RedeInternacional
+
+        self.db.query(ProjetoCooperacaoAcademica).filter(
+            ProjetoCooperacaoAcademica.rede_id == self.rede_id
+        ).delete()
+        self.db.query(RedeInternacional).filter(
+            RedeInternacional.rede_id == self.rede_id
+        ).delete()
+        self.db.commit()
+
+        # 1. Projeto de Cooperação Acadêmica em /api/cooperacao/{rede}/projetos-cooperacao
+        res_proj = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/projetos-cooperacao",
+            json={
+                "instituicao_id": "UFG",
+                "tema_id": "TEMA-1",
+                "nome_projeto": "Rede Climática Sul-Americana",
+                "fomento": "ambos",
+                "ies_estrangeira_parceira": "Universidad de Chile",
+                "pais_parceiro": "Chile",
+                "data_inicio": "2026-03-01",
+                "status": "ativo",
+                "valor_captado": 150000.0,
+                "moeda": "BRL",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_proj.status_code, 201, res_proj.text)
+        proj_id = res_proj.json()["id"]
+
+        res_proj_stats = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/projetos-cooperacao/estatisticas",
+            headers=self.headers,
+        )
+        self.assertEqual(res_proj_stats.status_code, 200)
+        self.assertEqual(res_proj_stats.json()["total_projetos"], 1)
+
+        # 2. Redes Internacionais
+        res_rede = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/redes-internacionais",
+            json={
+                "instituicao_id": "UFG",
+                "tema_id": "TEMA-1",
+                "nome_rede": "Consórcio BRICS Sustentabilidade",
+                "sigla": "CBS",
+                "pais_sede": "China",
+                "papel_ies": "membro_pleno",
+                "qtd_paises": 5,
+                "ano_ingresso": 2026,
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_rede.status_code, 201, res_rede.text)
+        rede_item = res_rede.json()
+        self.assertTrue(rede_item["is_brics"])
+        self.assertEqual(rede_item["regiao_geografica"], "ASIA")
+
+        res_rede_stats = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/redes-internacionais/estatisticas",
+            headers=self.headers,
+        )
+        self.assertEqual(res_rede_stats.status_code, 200)
+        self.assertEqual(res_rede_stats.json()["total_redes"], 1)
+        self.assertEqual(res_rede_stats.json()["total_brics"], 1)
+
+        # Cleanup
+        self.client.delete(
+            f"/api/cooperacao/{self.rede_id}/projetos-cooperacao/{proj_id}",
+            headers=self.headers,
+        )
+        self.client.delete(
+            f"/api/cooperacao/{self.rede_id}/redes-internacionais/{rede_item['id']}",
+            headers=self.headers,
+        )
+
+    def test_visibilidade_internacional_e_banca_tipo_participacao(self):
+        """Valida CRUD de visibilidade_internacional e tipo_participacao em bancas_internacionais."""
+        from app.models import BancaInternacional, VisibilidadeInternacional
+
+        self.db.query(VisibilidadeInternacional).filter(
+            VisibilidadeInternacional.rede_id == self.rede_id
+        ).delete()
+        self.db.query(BancaInternacional).filter(
+            BancaInternacional.rede_id == self.rede_id
+        ).delete()
+        self.db.commit()
+
+        # 1. Visibilidade Internacional (evento no exterior + prêmio)
+        res_ev = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/visibilidade-internacional",
+            json={
+                "instituicao_id": "UFG",
+                "tema_id": "TEMA-1",
+                "tipo_registro": "evento_exterior",
+                "titulo": "Simpósio Internacional de Sustentabilidade",
+                "pais": "Portugal",
+                "cidade": "Coimbra",
+                "data_evento": "2026-09-10",
+                "papel_participacao": "organizador",
+                "publico_estimado": 180,
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_ev.status_code, 201, res_ev.text)
+        ev_data = res_ev.json()
+        self.assertEqual(ev_data["regiao_geografica"], "EUROPA")
+        self.assertEqual(ev_data["ano"], 2026)
+
+        res_stats = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/visibilidade-internacional/estatisticas",
+            headers=self.headers,
+        )
+        self.assertEqual(res_stats.status_code, 200)
+        self.assertEqual(res_stats.json()["total_eventos_exterior"], 1)
+
+        # 2. Banca Internacional com tipo_participacao
+        res_banca = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/bancas",
+            json={
+                "ppg_id": "PPG-ECOLOGIA",
+                "nivel": "Doutorado",
+                "titulo_trabalho": "Biodiversidade no Cerrado",
+                "discente_nome": "Maria Silva",
+                "membro_estrangeiro_nome": "Prof. Jean Dupont",
+                "ies_estrangeira": "Sorbonne",
+                "pais_estrangeiro": "França",
+                "data_defesa": "2026-08-20",
+                "formato": "Híbrida",
+                "tipo_participacao": "coorientador_estrangeiro",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_banca.status_code, 201, res_banca.text)
+        self.assertEqual(res_banca.json()["tipo_participacao"], "coorientador_estrangeiro")
+
+        # tipo_participacao inválido deve retornar 422
+        res_banca_inv = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/bancas",
+            json={
+                "ppg_id": "PPG-ECOLOGIA",
+                "nivel": "Mestrado",
+                "titulo_trabalho": "Teste",
+                "discente_nome": "João",
+                "membro_estrangeiro_nome": "Dr. Smith",
+                "ies_estrangeira": "Oxford",
+                "pais_estrangeiro": "Reino Unido",
+                "data_defesa": "2026-08-20",
+                "formato": "Remota",
+                "tipo_participacao": "invalido_xyz",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_banca_inv.status_code, 422)
+
+        # Cleanup
+        self.client.delete(
+            f"/api/cooperacao/{self.rede_id}/visibilidade-internacional/{ev_data['id']}",
+            headers=self.headers,
+        )
+        self.client.delete(
+            f"/api/cooperacao/{self.rede_id}/bancas/{res_banca.json()['id']}",
+            headers=self.headers,
+        )
+
+    def test_acordo_nivel_abrangencia_ppg_e_checkbox_nao_academico(self):
+        """Valida ppg_id, nivel_abrangencia, checkbox is_parceiro_nao_academico e data_fim vazia."""
+        res = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/acordos",
+            json={
+                "instituicao_id": "UFG",
+                "nome_parceiro": "Empresa Global Tech",
+                "pais": "Alemanha",
+                "nivel_abrangencia": "ppg",
+                "ppg_id": "PPG-CIENCIA-COMP",
+                "is_parceiro_nao_academico": True,
+                "data_inicio": "2026-05-01",
+                "data_fim": None,
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res.status_code, 201, res.text)
+        data = res.json()
+        self.assertEqual(data["nivel_abrangencia"], "ppg")
+        self.assertEqual(data["ppg_id"], "PPG-CIENCIA-COMP")
+        self.assertEqual(data["tipo_parceria"], "MULTISSETORIAL_INOVACAO")
+        self.assertIsNone(data["data_fim"])
+
+        # nivel_abrangencia inválido deve retornar 422
+        res_inv = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/acordos",
+            json={
+                "instituicao_id": "UFG",
+                "nome_parceiro": "Uni Teste",
+                "pais": "França",
+                "nivel_abrangencia": "invalido",
+                "data_inicio": "2026-05-01",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_inv.status_code, 422)
+
 
 if __name__ == "__main__":
     unittest.main()

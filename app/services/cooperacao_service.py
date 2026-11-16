@@ -13,10 +13,11 @@ Inclui:
 """
 
 import uuid
+from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.geografia import derivar_continente_por_pais, is_pais_brics
@@ -26,6 +27,9 @@ from app.models import (
     CotutelaDuplaTitulacao,
     DiagnosticoIes,
     ProducaoDestaque,
+    ProjetoCooperacaoAcademica,
+    RedeInternacional,
+    VisibilidadeInternacional,
 )
 from app.schemas.cooperacao import (
     AcordoCooperacaoCreate,
@@ -36,8 +40,18 @@ from app.schemas.cooperacao import (
     CotutelaDuplaTitulacaoUpdate,
     EstatisticasAcordosResponse,
     EstatisticasProducoesDestaqueResponse,
+    EstatisticasProjetosCooperacaoResponse,
+    EstatisticasRedesInternacionaisResponse,
+    EstatisticasVisibilidadeInternacionalResponse,
     ProducaoDestaqueCreate,
     ProducaoDestaqueUpdate,
+    ProjetoCooperacaoAcademicaCreate,
+    ProjetoCooperacaoAcademicaResponse,
+    ProjetoCooperacaoAcademicaUpdate,
+    RedeInternacionalCreate,
+    RedeInternacionalUpdate,
+    VisibilidadeInternacionalCreate,
+    VisibilidadeInternacionalUpdate,
     ResumoCotutelaPpgItem,
     ResumoCotutelasResponse,
 )
@@ -176,6 +190,8 @@ def criar_acordo(
         else str(dados.tipo_parceria).upper(),
         finalidade=dados.finalidade,
         tema_id=dados.tema_id,
+        ppg_id=dados.ppg_id,
+        nivel_abrangencia=dados.nivel_abrangencia or "institucional",
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
         status=dados.status or "ativo",
@@ -737,6 +753,7 @@ def criar_banca(
         pais_estrangeiro=dados.pais_estrangeiro,
         data_defesa=dados.data_defesa,
         formato=dados.formato.value if hasattr(dados.formato, "value") else str(dados.formato),
+        tipo_participacao=dados.tipo_participacao or "examinador_externo",
         instituicao_id=dados.instituicao_id,
         tema_id=dados.tema_id,
         ano=dados.ano if dados.ano is not None else dados.data_defesa.year,
@@ -772,3 +789,457 @@ def deletar_banca(db: Session, rede_id: str, banca_id: uuid.UUID) -> None:
     banca = obter_banca(db, rede_id, banca_id)
     db.delete(banca)
     db.commit()
+
+
+# ── 6. Projetos de Cooperação Acadêmica (Anexo III 6.2.4) ───────────────────
+
+
+def formatar_projeto_cooperacao_response(
+    proj: ProjetoCooperacaoAcademica,
+) -> ProjetoCooperacaoAcademicaResponse:
+    """Converte ORM para response determinando data de referência e cortes temporais."""
+    data_ref = proj.data_inicio or proj.data_assinatura
+    ano_ref = data_ref.year if data_ref else (proj.ano or proj.ano_inicio or 0)
+
+    return ProjetoCooperacaoAcademicaResponse(
+        id=proj.id,
+        rede_id=proj.rede_id,
+        instituicao_id=proj.instituicao_id,
+        ppg_id=proj.ppg_id,
+        nome_projeto=proj.nome_projeto,
+        fomento=proj.fomento,
+        ies_estrangeira_parceira=proj.ies_estrangeira_parceira,
+        pais_parceiro=proj.pais_parceiro,
+        data_inicio=proj.data_inicio,
+        data_assinatura=proj.data_assinatura,
+        data_fim=proj.data_fim,
+        descricao=proj.descricao,
+        tema_id=proj.tema_id,
+        ano=proj.ano or (data_ref.year if data_ref else None),
+        ano_inicio=proj.ano_inicio or (proj.data_inicio.year if proj.data_inicio else None),
+        status=proj.status or "ativo",
+        valor_captado=float(proj.valor_captado) if proj.valor_captado is not None else None,
+        moeda=proj.moeda or "BRL",
+        arquivo_id=proj.arquivo_id,
+        data_referencia=data_ref,
+        is_periodo_historico=2017 <= ano_ref <= 2024,
+        is_vigencia_edital=ano_ref >= 2026,
+        criado_em=proj.criado_em,
+        atualizado_em=proj.atualizado_em,
+    )
+
+
+def listar_projetos_cooperacao(
+    db: Session,
+    rede_id: str,
+    instituicao_id: str | None = None,
+    fomento: str | None = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[ProjetoCooperacaoAcademicaResponse]:
+    """Lista projetos de cooperação internacional na pós-graduação."""
+    query = db.query(ProjetoCooperacaoAcademica).filter(
+        ProjetoCooperacaoAcademica.rede_id == rede_id
+    )
+    if fomento:
+        query = query.filter(ProjetoCooperacaoAcademica.fomento == fomento)
+    query = aplicar_filtros_cruzados(
+        query,
+        db,
+        rede_id,
+        ProjetoCooperacaoAcademica,
+        ies=ies or instituicao_id,
+        tema_id=tema_id,
+        ano=ano,
+    )
+    projetos = query.order_by(
+        ProjetoCooperacaoAcademica.data_inicio.desc().nullslast(),
+        ProjetoCooperacaoAcademica.data_assinatura.desc().nullslast(),
+        ProjetoCooperacaoAcademica.nome_projeto,
+    ).all()
+    return [formatar_projeto_cooperacao_response(p) for p in projetos]
+
+
+def obter_projeto_cooperacao(
+    db: Session, rede_id: str, projeto_id: uuid.UUID
+) -> ProjetoCooperacaoAcademica:
+    projeto = (
+        db.query(ProjetoCooperacaoAcademica)
+        .filter(
+            ProjetoCooperacaoAcademica.id == projeto_id,
+            ProjetoCooperacaoAcademica.rede_id == rede_id,
+        )
+        .first()
+    )
+    if not projeto:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Projeto de cooperação acadêmica '{projeto_id}' não encontrado na rede '{rede_id}'.",
+        )
+    return projeto
+
+
+def criar_projeto_cooperacao(
+    db: Session,
+    rede_id: str,
+    dados: ProjetoCooperacaoAcademicaCreate,
+) -> ProjetoCooperacaoAcademicaResponse:
+    data_ref = dados.data_inicio or dados.data_assinatura
+    ano_calc = dados.ano or dados.ano_inicio or (data_ref.year if data_ref else None)
+    novo = ProjetoCooperacaoAcademica(
+        rede_id=rede_id,
+        instituicao_id=dados.instituicao_id,
+        ppg_id=dados.ppg_id,
+        nome_projeto=dados.nome_projeto,
+        fomento=dados.fomento,
+        ies_estrangeira_parceira=dados.ies_estrangeira_parceira,
+        pais_parceiro=dados.pais_parceiro,
+        data_inicio=dados.data_inicio,
+        data_assinatura=dados.data_assinatura,
+        data_fim=dados.data_fim,
+        descricao=dados.descricao,
+        tema_id=dados.tema_id,
+        ano=ano_calc,
+        ano_inicio=dados.ano_inicio or (dados.data_inicio.year if dados.data_inicio else None),
+        status=dados.status,
+        valor_captado=dados.valor_captado,
+        moeda=dados.moeda,
+        arquivo_id=dados.arquivo_id,
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
+    )
+    db.add(novo)
+    db.commit()
+    db.refresh(novo)
+    return formatar_projeto_cooperacao_response(novo)
+
+
+def atualizar_projeto_cooperacao(
+    db: Session,
+    rede_id: str,
+    projeto_id: uuid.UUID,
+    dados: ProjetoCooperacaoAcademicaUpdate,
+) -> ProjetoCooperacaoAcademicaResponse:
+    projeto = obter_projeto_cooperacao(db, rede_id, projeto_id)
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        if hasattr(projeto, campo):
+            setattr(projeto, campo, valor)
+    if not projeto.data_inicio and not projeto.data_assinatura:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="O projeto de cooperação deve possuir ao menos 'data_inicio' ou 'data_assinatura'.",
+        )
+    projeto.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(projeto)
+    return formatar_projeto_cooperacao_response(projeto)
+
+
+def remover_projeto_cooperacao(db: Session, rede_id: str, projeto_id: uuid.UUID) -> bool:
+    projeto = obter_projeto_cooperacao(db, rede_id, projeto_id)
+    db.delete(projeto)
+    db.commit()
+    return True
+
+
+def obter_estatisticas_projetos_cooperacao(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasProjetosCooperacaoResponse:
+    query = db.query(ProjetoCooperacaoAcademica).filter(
+        ProjetoCooperacaoAcademica.rede_id == rede_id
+    )
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, ProjetoCooperacaoAcademica, ies=ies, tema_id=tema_id, ano=ano
+    )
+    projetos = query.all()
+
+    por_fomento: dict[str, int] = defaultdict(int)
+    por_periodo = {"historico_2017_2024": 0, "vigencia_2026_mais": 0, "outros": 0}
+    ies_parceiras: set[str] = set()
+
+    for p in projetos:
+        por_fomento[p.fomento] += 1
+        data_ref = p.data_inicio or p.data_assinatura
+        if data_ref:
+            ano_p = data_ref.year
+            if 2017 <= ano_p <= 2024:
+                por_periodo["historico_2017_2024"] += 1
+            elif ano_p >= 2026:
+                por_periodo["vigencia_2026_mais"] += 1
+            else:
+                por_periodo["outros"] += 1
+        if p.ies_estrangeira_parceira:
+            ies_parceiras.add(p.ies_estrangeira_parceira.strip().lower())
+
+    return EstatisticasProjetosCooperacaoResponse(
+        rede_id=rede_id,
+        total_projetos=len(projetos),
+        por_fomento=dict(por_fomento),
+        por_periodo=por_periodo,
+        ies_parceiras_distintas=len(ies_parceiras),
+    )
+
+
+# ── 7. Redes e Consórcios Internacionais (Dimensão 2) ───────────────────────
+
+
+def listar_redes_internacionais(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[RedeInternacional]:
+    query = db.query(RedeInternacional).filter(RedeInternacional.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, RedeInternacional, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return query.order_by(RedeInternacional.criado_em.desc()).all()
+
+
+def obter_rede_internacional(
+    db: Session, rede_id: str, item_id: uuid.UUID
+) -> RedeInternacional:
+    item = (
+        db.query(RedeInternacional)
+        .filter(RedeInternacional.id == item_id, RedeInternacional.rede_id == rede_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Rede internacional '{item_id}' não encontrada na rede '{rede_id}'.",
+        )
+    return item
+
+
+def criar_rede_internacional(
+    db: Session, rede_id: str, dados: RedeInternacionalCreate
+) -> RedeInternacional:
+    regiao = dados.regiao_geografica or (
+        derivar_continente_por_pais(dados.pais_sede) if dados.pais_sede else None
+    )
+    brics = dados.is_brics or (is_pais_brics(dados.pais_sede) if dados.pais_sede else False)
+    item = RedeInternacional(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        instituicao_id=dados.instituicao_id.strip().upper(),
+        ppg_id=dados.ppg_id,
+        tema_id=dados.tema_id,
+        nome_rede=dados.nome_rede.strip(),
+        sigla=dados.sigla,
+        pais_sede=dados.pais_sede,
+        regiao_geografica=regiao,
+        is_brics=bool(brics),
+        papel_ies=dados.papel_ies,
+        qtd_paises=dados.qtd_paises,
+        ano_ingresso=dados.ano_ingresso,
+        ano=dados.ano or dados.ano_ingresso,
+        status=dados.status,
+        evidencia_arquivo_id=dados.evidencia_arquivo_id,
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def atualizar_rede_internacional(
+    db: Session, rede_id: str, item_id: uuid.UUID, dados: RedeInternacionalUpdate
+) -> RedeInternacional:
+    item = obter_rede_internacional(db, rede_id, item_id)
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        if hasattr(item, campo):
+            setattr(item, campo, valor)
+    if dados.pais_sede and not dados.regiao_geografica:
+        reg = derivar_continente_por_pais(dados.pais_sede)
+        if reg:
+            item.regiao_geografica = reg
+        item.is_brics = is_pais_brics(dados.pais_sede)
+    item.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def remover_rede_internacional(db: Session, rede_id: str, item_id: uuid.UUID) -> None:
+    item = obter_rede_internacional(db, rede_id, item_id)
+    db.delete(item)
+    db.commit()
+
+
+def obter_estatisticas_redes_internacionais(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasRedesInternacionaisResponse:
+    redes = listar_redes_internacionais(db, rede_id, ies=ies, tema_id=tema_id, ano=ano)
+    por_papel: dict[str, int] = {}
+    por_regiao: dict[str, int] = {}
+    ativas = 0
+    total_brics = 0
+    for r in redes:
+        if r.status == "ativa":
+            ativas += 1
+        if r.is_brics:
+            total_brics += 1
+        por_papel[r.papel_ies] = por_papel.get(r.papel_ies, 0) + 1
+        if r.regiao_geografica:
+            por_regiao[r.regiao_geografica] = por_regiao.get(r.regiao_geografica, 0) + 1
+    return EstatisticasRedesInternacionaisResponse(
+        rede_id=rede_id,
+        total_redes=len(redes),
+        redes_ativas=ativas,
+        por_papel=por_papel,
+        por_regiao=por_regiao,
+        total_brics=total_brics,
+    )
+
+
+# ── 8. Eventos no Exterior & Visibilidade Internacional (Dimensão 2) ─────────
+
+
+def listar_visibilidade_internacional(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+    tipo_registro: str | None = None,
+) -> list[VisibilidadeInternacional]:
+    query = db.query(VisibilidadeInternacional).filter(
+        VisibilidadeInternacional.rede_id == rede_id
+    )
+    if tipo_registro:
+        query = query.filter(VisibilidadeInternacional.tipo_registro == tipo_registro.strip().lower())
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, VisibilidadeInternacional, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return query.order_by(
+        VisibilidadeInternacional.data_evento.desc().nullslast(),
+        VisibilidadeInternacional.criado_em.desc(),
+    ).all()
+
+
+def obter_visibilidade_internacional(
+    db: Session, rede_id: str, item_id: uuid.UUID
+) -> VisibilidadeInternacional:
+    item = (
+        db.query(VisibilidadeInternacional)
+        .filter(
+            VisibilidadeInternacional.id == item_id,
+            VisibilidadeInternacional.rede_id == rede_id,
+        )
+        .first()
+    )
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Registro de visibilidade internacional '{item_id}' não encontrado na rede '{rede_id}'.",
+        )
+    return item
+
+
+def criar_visibilidade_internacional(
+    db: Session, rede_id: str, dados: VisibilidadeInternacionalCreate
+) -> VisibilidadeInternacional:
+    regiao = dados.regiao_geografica or (
+        derivar_continente_por_pais(dados.pais) if dados.pais else None
+    )
+    brics = dados.is_brics or (is_pais_brics(dados.pais) if dados.pais else False)
+    ano_calc = dados.ano or (dados.data_evento.year if dados.data_evento else None)
+    item = VisibilidadeInternacional(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        instituicao_id=dados.instituicao_id.strip().upper(),
+        ppg_id=dados.ppg_id,
+        tema_id=dados.tema_id,
+        tipo_registro=dados.tipo_registro,
+        titulo=dados.titulo.strip(),
+        entidade_organizadora=dados.entidade_organizadora,
+        pais=dados.pais,
+        regiao_geografica=regiao,
+        is_brics=bool(brics),
+        cidade=dados.cidade,
+        data_evento=dados.data_evento,
+        ano=ano_calc,
+        papel_participacao=dados.papel_participacao,
+        publico_estimado=dados.publico_estimado,
+        descricao=dados.descricao,
+        evidencia_arquivo_id=dados.evidencia_arquivo_id,
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def atualizar_visibilidade_internacional(
+    db: Session, rede_id: str, item_id: uuid.UUID, dados: VisibilidadeInternacionalUpdate
+) -> VisibilidadeInternacional:
+    item = obter_visibilidade_internacional(db, rede_id, item_id)
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        if hasattr(item, campo):
+            setattr(item, campo, valor)
+    if dados.pais and not dados.regiao_geografica:
+        reg = derivar_continente_por_pais(dados.pais)
+        if reg:
+            item.regiao_geografica = reg
+        item.is_brics = is_pais_brics(dados.pais)
+    if dados.data_evento and not dados.ano:
+        item.ano = dados.data_evento.year
+    item.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def remover_visibilidade_internacional(db: Session, rede_id: str, item_id: uuid.UUID) -> None:
+    item = obter_visibilidade_internacional(db, rede_id, item_id)
+    db.delete(item)
+    db.commit()
+
+
+def obter_estatisticas_visibilidade_internacional(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasVisibilidadeInternacionalResponse:
+    itens = listar_visibilidade_internacional(db, rede_id, ies=ies, tema_id=tema_id, ano=ano)
+    por_tipo: dict[str, int] = {}
+    por_regiao: dict[str, int] = {}
+    eventos_ext = 0
+    marcos = 0
+    total_brics = 0
+    for it in itens:
+        por_tipo[it.tipo_registro] = por_tipo.get(it.tipo_registro, 0) + 1
+        if it.tipo_registro == "evento_exterior":
+            eventos_ext += 1
+        else:
+            marcos += 1
+        if it.regiao_geografica:
+            por_regiao[it.regiao_geografica] = por_regiao.get(it.regiao_geografica, 0) + 1
+        if it.is_brics:
+            total_brics += 1
+    return EstatisticasVisibilidadeInternacionalResponse(
+        rede_id=rede_id,
+        total_registros=len(itens),
+        total_eventos_exterior=eventos_ext,
+        total_marcos_visibilidade=marcos,
+        por_tipo=por_tipo,
+        por_regiao=por_regiao,
+        total_brics=total_brics,
+    )

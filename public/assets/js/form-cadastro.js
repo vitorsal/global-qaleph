@@ -704,6 +704,10 @@
   function resolverEndpointRelacional(colecao, rede, dados, cfg) {
     const r = encodeURIComponent(rede);
     if (colecao === 'convenios' || colecao === 'acordos_cooperacao') return `/api/cooperacao/${r}/acordos`;
+    if (colecao === 'projetos_cooperacao' || colecao === 'projetos_cooperacao_academica') return `/api/cooperacao/${r}/projetos-cooperacao`;
+    if (colecao === 'redes_internacionais') return `/api/cooperacao/${r}/redes-internacionais`;
+    if (colecao === 'visibilidade_internacional') return `/api/cooperacao/${r}/visibilidade-internacional`;
+    if (colecao === 'compartilhamento_infraestrutura') return `/api/governanca/${r}/compartilhamentos`;
     if (colecao === 'cotutelas_dupla_titulacao' || colecao === 'cotutelas') return `/api/cooperacao/${r}/cotutelas`;
     if (colecao === 'producoes_destaque') return `/api/cooperacao/${r}/producoes-destaque`;
     if (colecao === 'bancas_internacionais') return `/api/cooperacao/${r}/bancas`;
@@ -2177,7 +2181,8 @@
         if (typeof geo.is_brics === 'boolean') dados.is_brics = geo.is_brics;
       }
       if (cfg.colecao === 'convenios') {
-        dados.tipo_parceria = dados.tipo_parceria || 'ACADEMICA_CIENTIFICA';
+        const naoAcad = dados.is_parceiro_nao_academico === true || dados.is_parceiro_nao_academico === 'true';
+        dados.tipo_parceria = dados.tipo_parceria || (naoAcad ? 'MULTISSETORIAL_INOVACAO' : 'ACADEMICA_CIENTIFICA');
       }
       if (cfg.colecao === 'producao_cientifica') {
         dados.is_destaque_impacto = Boolean(dados.is_destaque_impacto);

@@ -406,6 +406,65 @@ class TestGovernanca(unittest.TestCase):
         res3 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=payload_titulo_curto, headers=self.headers)
         self.assertEqual(res3.status_code, 422)
 
+    def test_compartilhamento_infraestrutura_e_paridade_comite_gestor(self):
+        """Valida CRUD de compartilhamento de infraestrutura e paridade do Comitê Gestor (Onda 2)."""
+        from app.models import CompartilhamentoInfraestrutura
+
+        self.db.query(CompartilhamentoInfraestrutura).filter(
+            CompartilhamentoInfraestrutura.rede_id == self.rede_id
+        ).delete()
+        self.db.commit()
+
+        # Rejeita IES cedente == IES beneficiária
+        res_igual = self.client.post(
+            f"/api/governanca/{self.rede_id}/compartilhamentos",
+            json={
+                "ies_cedente_id": "UFG",
+                "ies_beneficiaria_id": "UFG",
+                "tipo_infraestrutura": "laboratorio_pesquisa",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_igual.status_code, 422)
+
+        # Cria compartilhamento válido
+        res_ok = self.client.post(
+            f"/api/governanca/{self.rede_id}/compartilhamentos",
+            json={
+                "ies_cedente_id": "UFG",
+                "ies_beneficiaria_id": "IF Goiano",
+                "tipo_infraestrutura": "centro_idiomas",
+                "qtd_beneficiarios": 24,
+                "ano": 2026,
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_ok.status_code, 201, res_ok.text)
+        comp_id = res_ok.json()["id"]
+
+        res_stats = self.client.get(
+            f"/api/governanca/{self.rede_id}/compartilhamentos/estatisticas",
+            headers=self.headers,
+        )
+        self.assertEqual(res_stats.status_code, 200)
+        self.assertEqual(res_stats.json()["total_compartilhamentos"], 1)
+        self.assertEqual(res_stats.json()["total_beneficiarios"], 24)
+
+        res_del = self.client.delete(
+            f"/api/governanca/{self.rede_id}/compartilhamentos/{comp_id}",
+            headers=self.headers,
+        )
+        self.assertEqual(res_del.status_code, 204)
+
+        # Paridade do Comitê Gestor
+        res_par = self.client.get(
+            f"/api/governanca/{self.rede_id}/comites/paridade",
+            headers=self.headers,
+        )
+        self.assertEqual(res_par.status_code, 200)
+        self.assertIn("meta_membros_comite_gestor", res_par.json())
+        self.assertEqual(res_par.json()["meta_membros_comite_gestor"], 12)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,6 +19,8 @@ from app.models.cooperacao import (
     ProducaoDestaque,
     ProjetoCooperacao,
     ProjetoCooperacaoAcademica,
+    RedeInternacional,
+    VisibilidadeInternacional,
 )
 from app.models.curriculo import (
     DisciplinaIoc,
@@ -28,6 +30,7 @@ from app.models.governanca import (
     AcaoComunicacao,
     Comite,
     ComiteRede,
+    CompartilhamentoInfraestrutura,
     Comunicacao,
     GovernancaIes,
     Marco,
@@ -120,6 +123,8 @@ __all__ = [
     "Missao",
     "AcordoCooperacao",
     "BancaInternacional",
+    "RedeInternacional",
+    "VisibilidadeInternacional",
     "Parceria",
     "CotutelaDuplaTitulacao",
     "Cotutela",
@@ -133,6 +138,7 @@ __all__ = [
     "ComiteRede",
     "Comite",
     "MembroComite",
+    "CompartilhamentoInfraestrutura",
     "PlanoGovernanca",
     "MarcoGovernanca",
     "Marco",

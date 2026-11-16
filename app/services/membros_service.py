@@ -9,14 +9,15 @@ import re
 import threading
 import time
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.core.events import dispatch
+from app.models import ComiteRede, MembroComite
 from app.schemas.membros import (
     PAPEIS_VALIDOS,
     AlterarMembroPayload,
@@ -28,6 +29,140 @@ from app.services.redes_service import exigir_pode_gerir_rede
 
 
 logger = logging.getLogger(__name__)
+
+
+def _resolver_comite_e_papel(membro_dados: dict[str, Any]) -> tuple[str, str] | None:
+    """Mapeia papel/funcao_rede de membros-ui.js para (tipo_comite, papel_comite)."""
+    funcao = (membro_dados.get("funcao_rede") or "").strip().lower()
+    papel = (membro_dados.get("papel") or "").strip().lower()
+    cargo = (membro_dados.get("cargo") or "").strip().lower()
+
+    if funcao == "comite_gestor_ri":
+        return ("GESTOR", "MEMBRO_RI")
+    if funcao == "comite_gestor_prpg":
+        return ("GESTOR", "MEMBRO_PRO_REITORIA")
+    if papel == "comite_gestor":
+        if "ri" in cargo or "internacional" in cargo:
+            return ("GESTOR", "MEMBRO_RI")
+        return ("GESTOR", "MEMBRO_PRO_REITORIA")
+    if funcao == "coord_tema" or papel == "coord_tema":
+        return ("ADMINISTRATIVO", "COORDENADOR_TEMA")
+    if funcao == "representante_ppg" or papel == "representante_ppg":
+        return ("ADMINISTRATIVO", "REPRESENTANTE_PPG")
+    if funcao == "comite_administrativo" or papel == "comite_administrativo":
+        return ("ADMINISTRATIVO", "MEMBRO_EXTERNO")
+    return None
+
+
+def _sincronizar_membro_comite(db: Session, rede: str, membro_dados: dict[str, Any]) -> None:
+    """Sincroniza o membro de colecoes_documentos ('membros') com comites + membros_comite."""
+    email = (membro_dados.get("email") or "").strip().lower()
+    if not email:
+        return
+
+    ativo = membro_dados.get("ativo", True) is not False
+    if not ativo:
+        existentes = (
+            db.query(MembroComite)
+            .join(ComiteRede, MembroComite.comite_id == ComiteRede.id)
+            .filter(ComiteRede.rede_id == rede, func.lower(MembroComite.email) == email)
+            .all()
+        )
+        data_fim_val = None
+        if membro_dados.get("data_fim"):
+            try:
+                data_fim_val = date.fromisoformat(str(membro_dados["data_fim"])[:10])
+            except ValueError:
+                data_fim_val = None
+        for mc in existentes:
+            mc.status = "encerrado"
+            mc.data_fim = data_fim_val or date.today()
+            mc.motivo_saida = membro_dados.get("motivo_saida") or "Encerramento de mandato"
+            mc.atualizado_em = datetime.now(UTC)
+        if existentes:
+            db.commit()
+        return
+
+    mapeado = _resolver_comite_e_papel(membro_dados)
+    if not mapeado:
+        return
+
+    tipo_comite, papel_comite = mapeado
+    comite = (
+        db.query(ComiteRede)
+        .filter(ComiteRede.rede_id == rede, ComiteRede.tipo_comite == tipo_comite)
+        .first()
+    )
+    if not comite:
+        comite = ComiteRede(
+            id=uuid.uuid4(),
+            rede_id=rede,
+            tipo_comite=tipo_comite,
+            descricao=f"Comitê {tipo_comite.title()} da Rede {rede}",
+            criado_em=datetime.now(UTC),
+            atualizado_em=datetime.now(UTC),
+        )
+        db.add(comite)
+        db.flush()
+
+    ies = (membro_dados.get("ies_origem") or "REDE").strip().upper()
+    nome = (membro_dados.get("nome") or email).strip()
+
+    data_inicio_val = None
+    if membro_dados.get("data_inicio"):
+        try:
+            data_inicio_val = date.fromisoformat(str(membro_dados["data_inicio"])[:10])
+        except ValueError:
+            data_inicio_val = None
+
+    portaria_id = None
+    doc = membro_dados.get("documento")
+    if isinstance(doc, str) and len(doc) == 36:
+        try:
+            portaria_id = uuid.UUID(doc)
+        except ValueError:
+            portaria_id = None
+
+    existente = (
+        db.query(MembroComite)
+        .join(ComiteRede, MembroComite.comite_id == ComiteRede.id)
+        .filter(ComiteRede.rede_id == rede, func.lower(MembroComite.email) == email)
+        .first()
+    )
+    if existente:
+        existente.comite_id = comite.id
+        existente.instituicao_id = ies
+        existente.nome_representante = nome
+        existente.cargo_institucional = membro_dados.get("cargo")
+        existente.papel_comite = papel_comite
+        existente.tema_id = membro_dados.get("tema_id")
+        existente.ppg_id = membro_dados.get("ppg")
+        existente.funcao_rede = membro_dados.get("funcao_rede")
+        existente.data_inicio = data_inicio_val
+        existente.status = "ativo"
+        existente.portaria_arquivo_id = portaria_id or existente.portaria_arquivo_id
+        existente.atualizado_em = datetime.now(UTC)
+    else:
+        db.add(
+            MembroComite(
+                id=uuid.uuid4(),
+                comite_id=comite.id,
+                instituicao_id=ies,
+                nome_representante=nome,
+                cargo_institucional=membro_dados.get("cargo"),
+                papel_comite=papel_comite,
+                email=email,
+                tema_id=membro_dados.get("tema_id"),
+                ppg_id=membro_dados.get("ppg"),
+                funcao_rede=membro_dados.get("funcao_rede"),
+                data_inicio=data_inicio_val,
+                status="ativo",
+                portaria_arquivo_id=portaria_id,
+                criado_em=datetime.now(UTC),
+                atualizado_em=datetime.now(UTC),
+            )
+        )
+    db.commit()
 
 
 def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> dict[str, Any]:
@@ -154,6 +289,11 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     )
     db.commit()
 
+    try:
+        _sincronizar_membro_comite(db, rede, membro_dados)
+    except Exception as e:
+        logger.warning("[membros] Falha ao sincronizar membro com membros_comite: %s", e)
+
     # Dispara hooks de eventos
     try:
         dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
@@ -275,6 +415,11 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict
     db.commit()
 
     try:
+        _sincronizar_membro_comite(db, rede, membro_dados)
+    except Exception as e:
+        logger.warning("[membros] Falha ao sincronizar alteração com membros_comite: %s", e)
+
+    try:
         dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
     except Exception as e:
         logger.error("[membros] Falha ao despachar evento de alteração: %s", e)
@@ -325,6 +470,11 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
         {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
     )
     db.commit()
+
+    try:
+        _sincronizar_membro_comite(db, rede, membro_dados)
+    except Exception as e:
+        logger.warning("[membros] Falha ao sincronizar alteração com membros_comite: %s", e)
 
     try:
         dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)

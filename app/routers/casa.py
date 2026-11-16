@@ -15,16 +15,12 @@ from app.core.security import obter_usuario_logado
 from app.schemas.casa import (
     ContagemEstrangeirosResponse,
     EstatisticasEventosIaHResponse,
-    EstatisticasProjetosCooperacaoResponse,
     EventoIaHCreate,
     EventoIaHResponse,
     EventoIaHUpdate,
     PresencaEstrangeiroCreate,
     PresencaEstrangeiroResponse,
     PresencaEstrangeiroUpdate,
-    ProjetoCooperacaoAcademicaCreate,
-    ProjetoCooperacaoAcademicaResponse,
-    ProjetoCooperacaoAcademicaUpdate,
 )
 from app.services import casa_service
 
@@ -273,122 +269,3 @@ def remover_presenca(
     """Remove registro de presença."""
     casa_service.remover_presenca(db=db, rede_id=rede_id, presenca_id=presenca_id)
     return {"sucesso": True, "mensagem": "Registro de presença removido com sucesso."}
-
-
-# ── 3. Projetos de Cooperação na Pós-Graduação (Anexo III 6.2.4) ──────────────
-
-
-@router.get(
-    "/{rede_id}/projetos-cooperacao/estatisticas",
-    response_model=EstatisticasProjetosCooperacaoResponse,
-    summary="Estatísticas de projetos de cooperação da pós-graduação",
-)
-def obter_estatisticas_projetos_cooperacao(
-    rede_id: str,
-    ies: str | None = Query(None, description="Filtrar por IES"),
-    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> EstatisticasProjetosCooperacaoResponse:
-    """Retorna consolidação de projetos de cooperação por fomento e corte temporal."""
-    return casa_service.obter_estatisticas_projetos_cooperacao(
-        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
-    )
-
-
-@router.get(
-    "/{rede_id}/projetos-cooperacao",
-    response_model=list[ProjetoCooperacaoAcademicaResponse],
-    summary="Lista projetos de cooperação internacional na pós-graduação",
-)
-def listar_projetos_cooperacao(
-    rede_id: str,
-    instituicao_id: str | None = Query(None, description="Filtrar por IES executora"),
-    fomento: str | None = Query(
-        None, description="Filtrar por fomento: 'nacional', 'internacional', 'ambos'"
-    ),
-    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
-    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> list[ProjetoCooperacaoAcademicaResponse]:
-    """Lista projetos acadêmicos de cooperação vinculados à pós-graduação com membro estrangeiro."""
-    return casa_service.listar_projetos_cooperacao(
-        db=db,
-        rede_id=rede_id,
-        instituicao_id=instituicao_id,
-        fomento=fomento,
-        ies=ies,
-        tema_id=tema_id,
-        ano=ano,
-    )
-
-
-@router.post(
-    "/{rede_id}/projetos-cooperacao",
-    response_model=ProjetoCooperacaoAcademicaResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Cadastra projeto de cooperação acadêmica da pós-graduação",
-)
-def criar_projeto_cooperacao(
-    rede_id: str,
-    dados: ProjetoCooperacaoAcademicaCreate,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> ProjetoCooperacaoAcademicaResponse:
-    """Cadastra projeto de cooperação internacional da pós-graduação com membro em IES estrangeira."""
-    return casa_service.criar_projeto_cooperacao(db=db, rede_id=rede_id, dados=dados)
-
-
-@router.get(
-    "/{rede_id}/projetos-cooperacao/{projeto_id}",
-    response_model=ProjetoCooperacaoAcademicaResponse,
-    summary="Obtém detalhes do projeto de cooperação acadêmica",
-)
-def obter_projeto_cooperacao(
-    rede_id: str,
-    projeto_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> ProjetoCooperacaoAcademicaResponse:
-    """Busca detalhes do projeto de cooperação informado."""
-    projeto = casa_service.obter_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
-    return casa_service.formatar_projeto_cooperacao_response(projeto)
-
-
-@router.put(
-    "/{rede_id}/projetos-cooperacao/{projeto_id}",
-    response_model=ProjetoCooperacaoAcademicaResponse,
-    summary="Atualiza projeto de cooperação acadêmica",
-)
-def atualizar_projeto_cooperacao(
-    rede_id: str,
-    projeto_id: UUID,
-    dados: ProjetoCooperacaoAcademicaUpdate,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> ProjetoCooperacaoAcademicaResponse:
-    """Atualização parcial de campos do projeto de cooperação acadêmica."""
-    return casa_service.atualizar_projeto_cooperacao(
-        db=db,
-        rede_id=rede_id,
-        projeto_id=projeto_id,
-        dados=dados,
-    )
-
-
-@router.delete(
-    "/{rede_id}/projetos-cooperacao/{projeto_id}",
-    summary="Exclui projeto de cooperação acadêmica",
-)
-def remover_projeto_cooperacao(
-    rede_id: str,
-    projeto_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-):
-    """Remove o projeto de cooperação informado."""
-    casa_service.remover_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
-    return {"sucesso": True, "mensagem": "Projeto de cooperação acadêmica removido com sucesso."}

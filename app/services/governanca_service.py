@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.models import (
     AcaoComunicacao,
     ComiteRede,
+    CompartilhamentoInfraestrutura,
     DiagnosticoIes,
     MarcoGovernanca,
     MembroComite,
@@ -24,13 +25,19 @@ from app.schemas.governanca import (
     AcaoComunicacaoCreate,
     AcaoComunicacaoUpdate,
     ComiteCreate,
+    CompartilhamentoInfraestruturaCreate,
+    CompartilhamentoInfraestruturaUpdate,
+    EstatisticasCompartilhamentoResponse,
     MarcoGovernancaCreate,
     MarcoGovernancaResponse,
     MarcoGovernancaUpdate,
     MembroComiteCreate,
+    ParidadeComiteGestorResponse,
+    ParidadeIesComiteItem,
     PlanoGovernancaUpdate,
     TipoMarcoEnum,
 )
+from app.services.filtros_service import aplicar_filtros_cruzados
 
 
 # ── 1. Auxiliares e Identificação da IES Coordenadora ────────────────────────
@@ -248,6 +255,7 @@ def adicionar_membro_comite(
             .filter(
                 MembroComite.comite_id == comite.id,
                 MembroComite.papel_comite == "PRESIDENTE",
+                MembroComite.status == "ativo",
             )
             .first()
         )
@@ -260,14 +268,66 @@ def adicionar_membro_comite(
                 ),
             )
 
+    ies_norm = dados.instituicao_id.strip().upper()
+    status_norm = (dados.status or "ativo").strip().lower()
+
+    # Validação 3: Paridade do Comitê Gestor (Edital 10.1: 1 PRPG + 1 RI ativo por IES)
+    if tipo_comite_str == "GESTOR" and status_norm == "ativo":
+        if papel_str in ("PRESIDENTE", "MEMBRO_PRO_REITORIA"):
+            prpg_existente = (
+                db.query(MembroComite)
+                .filter(
+                    MembroComite.comite_id == comite.id,
+                    func.upper(MembroComite.instituicao_id) == ies_norm,
+                    MembroComite.papel_comite.in_(["PRESIDENTE", "MEMBRO_PRO_REITORIA"]),
+                    MembroComite.status == "ativo",
+                )
+                .first()
+            )
+            if prpg_existente:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=(
+                        f"A IES '{ies_norm}' já possui representante de Pró-Reitoria (PRPG/Presidente) "
+                        f"ativo no Comitê Gestor ('{prpg_existente.nome_representante}')."
+                    ),
+                )
+        elif papel_str == "MEMBRO_RI":
+            ri_existente = (
+                db.query(MembroComite)
+                .filter(
+                    MembroComite.comite_id == comite.id,
+                    func.upper(MembroComite.instituicao_id) == ies_norm,
+                    MembroComite.papel_comite == "MEMBRO_RI",
+                    MembroComite.status == "ativo",
+                )
+                .first()
+            )
+            if ri_existente:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=(
+                        f"A IES '{ies_norm}' já possui representante de Relações Internacionais (RI) "
+                        f"ativo no Comitê Gestor ('{ri_existente.nome_representante}')."
+                    ),
+                )
+
     membro = MembroComite(
         id=uuid.uuid4(),
         comite_id=comite.id,
-        instituicao_id=dados.instituicao_id.strip().upper(),
+        instituicao_id=ies_norm,
         nome_representante=dados.nome_representante.strip(),
         cargo_institucional=dados.cargo_institucional,
         papel_comite=papel_str,
         email=dados.email,
+        tema_id=dados.tema_id,
+        ppg_id=dados.ppg_id,
+        funcao_rede=dados.funcao_rede,
+        data_inicio=dados.data_inicio,
+        data_fim=dados.data_fim,
+        status=status_norm,
+        motivo_saida=dados.motivo_saida,
+        portaria_arquivo_id=dados.portaria_arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -683,3 +743,210 @@ def deletar_acao_comunicacao(db: Session, rede_id: str, acao_id: uuid.UUID) -> N
     acao = obter_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)
     db.delete(acao)
     db.commit()
+
+
+# ── 6. Paridade do Comitê Gestor (Edital 10.1: 12 membros = PRPG + RI das 6 IES) ─
+
+
+def validar_paridade_comite_gestor(db: Session, rede_id: str) -> ParidadeComiteGestorResponse:
+    """Verifica a paridade obrigatória do Comitê Gestor (1 PRPG + 1 RI ativo por IES)."""
+    ies_rows = (
+        db.query(DiagnosticoIes.ies)
+        .filter(DiagnosticoIes.rede_id == rede_id)
+        .order_by(DiagnosticoIes.ies)
+        .all()
+    )
+    ies_lista = [r[0].strip().upper() for r in ies_rows if r[0]]
+
+    comite_gestor = (
+        db.query(ComiteRede)
+        .filter(ComiteRede.rede_id == rede_id, ComiteRede.tipo_comite == "GESTOR")
+        .first()
+    )
+    membros = (
+        db.query(MembroComite)
+        .filter(MembroComite.comite_id == comite_gestor.id, MembroComite.status == "ativo")
+        .all()
+        if comite_gestor
+        else []
+    )
+
+    # Inclui eventuais IES presentes nos membros caso diagnostico_ies ainda não tenha todas
+    for m in membros:
+        sigla = (m.instituicao_id or "").strip().upper()
+        if sigla and sigla not in ies_lista:
+            ies_lista.append(sigla)
+
+    detalhes: list[ParidadeIesComiteItem] = []
+    pendencias: list[str] = []
+
+    for ies in ies_lista:
+        da_ies = [m for m in membros if (m.instituicao_id or "").strip().upper() == ies]
+        possui_prpg = any(
+            m.papel_comite in ("PRESIDENTE", "MEMBRO_PRO_REITORIA") for m in da_ies
+        )
+        possui_ri = any(m.papel_comite == "MEMBRO_RI" for m in da_ies)
+        completo = possui_prpg and possui_ri
+        if not possui_prpg:
+            pendencias.append(f"{ies}: falta representante PRPG/Pró-Reitoria no Comitê Gestor.")
+        if not possui_ri:
+            pendencias.append(f"{ies}: falta representante de Relações Internacionais (RI) no Comitê Gestor.")
+        detalhes.append(
+            ParidadeIesComiteItem(
+                ies=ies,
+                possui_prpg=possui_prpg,
+                possui_ri=possui_ri,
+                completo=completo,
+                qtd_membros_ativos=len(da_ies),
+            )
+        )
+
+    total_ies = max(len(ies_lista), 6) if ies_lista else 6
+    meta_membros = total_ies * 2  # 12 para rede de 6 IES
+    paridade_completa = (
+        len(ies_lista) >= 6
+        and len(pendencias) == 0
+        and all(d.completo for d in detalhes)
+    )
+
+    return ParidadeComiteGestorResponse(
+        rede_id=rede_id,
+        total_ies_rede=len(ies_lista),
+        meta_membros_comite_gestor=meta_membros,
+        total_membros_ativos=len(membros),
+        paridade_completa=paridade_completa,
+        detalhes_por_ies=detalhes,
+        pendencias=pendencias,
+    )
+
+
+# ── 7. Compartilhamento de Infraestrutura entre IES (Edital 7.2.II) ──────────
+
+
+def listar_compartilhamentos(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[CompartilhamentoInfraestrutura]:
+    """Lista compartilhamentos de infraestrutura da rede com filtros cruzados."""
+    query = db.query(CompartilhamentoInfraestrutura).filter(
+        CompartilhamentoInfraestrutura.rede_id == rede_id
+    )
+    if ies:
+        ies_norm = ies.strip().upper()
+        query = query.filter(
+            (func.upper(CompartilhamentoInfraestrutura.ies_cedente_id) == ies_norm)
+            | (func.upper(CompartilhamentoInfraestrutura.ies_beneficiaria_id) == ies_norm)
+        )
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, CompartilhamentoInfraestrutura, tema_id=tema_id, ano=ano
+    )
+    return query.order_by(CompartilhamentoInfraestrutura.criado_em.desc()).all()
+
+
+def obter_compartilhamento(
+    db: Session, rede_id: str, item_id: uuid.UUID
+) -> CompartilhamentoInfraestrutura:
+    item = (
+        db.query(CompartilhamentoInfraestrutura)
+        .filter(
+            CompartilhamentoInfraestrutura.id == item_id,
+            CompartilhamentoInfraestrutura.rede_id == rede_id,
+        )
+        .first()
+    )
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Compartilhamento '{item_id}' não encontrado na rede '{rede_id}'.",
+        )
+    return item
+
+
+def criar_compartilhamento(
+    db: Session, rede_id: str, dados: CompartilhamentoInfraestruturaCreate
+) -> CompartilhamentoInfraestrutura:
+    item = CompartilhamentoInfraestrutura(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        ies_cedente_id=dados.ies_cedente_id.strip().upper(),
+        ies_beneficiaria_id=dados.ies_beneficiaria_id.strip().upper(),
+        tema_id=dados.tema_id,
+        tipo_infraestrutura=dados.tipo_infraestrutura,
+        descricao_uso=dados.descricao_uso,
+        qtd_beneficiarios=dados.qtd_beneficiarios,
+        ano=dados.ano,
+        evidencia_arquivo_id=dados.evidencia_arquivo_id,
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def atualizar_compartilhamento(
+    db: Session, rede_id: str, item_id: uuid.UUID, dados: CompartilhamentoInfraestruturaUpdate
+) -> CompartilhamentoInfraestrutura:
+    item = obter_compartilhamento(db, rede_id, item_id)
+    if dados.ies_cedente_id is not None:
+        item.ies_cedente_id = dados.ies_cedente_id.strip().upper()
+    if dados.ies_beneficiaria_id is not None:
+        item.ies_beneficiaria_id = dados.ies_beneficiaria_id.strip().upper()
+    if item.ies_cedente_id == item.ies_beneficiaria_id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="A IES cedente e a IES beneficiária devem ser instituições distintas.",
+        )
+    if dados.tema_id is not None:
+        item.tema_id = dados.tema_id
+    if dados.tipo_infraestrutura is not None:
+        item.tipo_infraestrutura = dados.tipo_infraestrutura
+    if dados.descricao_uso is not None:
+        item.descricao_uso = dados.descricao_uso
+    if dados.qtd_beneficiarios is not None:
+        item.qtd_beneficiarios = dados.qtd_beneficiarios
+    if dados.ano is not None:
+        item.ano = dados.ano
+    if dados.evidencia_arquivo_id is not None:
+        item.evidencia_arquivo_id = dados.evidencia_arquivo_id
+    item.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def remover_compartilhamento(db: Session, rede_id: str, item_id: uuid.UUID) -> None:
+    item = obter_compartilhamento(db, rede_id, item_id)
+    db.delete(item)
+    db.commit()
+
+
+def obter_estatisticas_compartilhamentos(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> EstatisticasCompartilhamentoResponse:
+    itens = listar_compartilhamentos(db, rede_id, ies=ies, tema_id=tema_id, ano=ano)
+    por_tipo: dict[str, int] = {}
+    por_cedente: dict[str, int] = {}
+    por_benef: dict[str, int] = {}
+    total_benef = 0
+    for it in itens:
+        total_benef += int(it.qtd_beneficiarios or 0)
+        por_tipo[it.tipo_infraestrutura] = por_tipo.get(it.tipo_infraestrutura, 0) + 1
+        por_cedente[it.ies_cedente_id] = por_cedente.get(it.ies_cedente_id, 0) + 1
+        por_benef[it.ies_beneficiaria_id] = por_benef.get(it.ies_beneficiaria_id, 0) + 1
+    return EstatisticasCompartilhamentoResponse(
+        rede_id=rede_id,
+        total_compartilhamentos=len(itens),
+        total_beneficiarios=total_benef,
+        por_tipo=por_tipo,
+        por_ies_cedente=por_cedente,
+        por_ies_beneficiaria=por_benef,
+    )

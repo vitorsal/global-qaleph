@@ -80,6 +80,10 @@
         iesRede: [],
         temasRede: [],
         cotutelas: [],
+        projetos_cooperacao: [],
+        redes_internacionais: [],
+        bancas_internacionais: [],
+        visibilidade_internacional: [],
         diagnostico: [],
         coresPorIes: {},
         atualizarTabela: null,
@@ -1277,8 +1281,107 @@
         renderGraficoEvolucao();
         renderGraficoInstrumentos();
         renderPainelCotutelas();
+        renderPainelProjetosRedes();
+        renderPainelBancasVisibilidade();
         atualizarTabelaDetalhada();
         await renderMapaCooperacao();
+    }
+
+    function filtrarPorEixosGlobais(lista) {
+        const f = estadoDash.filtros || {};
+        return (Array.isArray(lista) ? lista : []).filter(item => {
+            if (!item) return false;
+            if (f.ies) {
+                const iesItem = String(item.instituicao_id || item.ies || '').trim().toUpperCase();
+                if (iesItem && iesItem !== String(f.ies).trim().toUpperCase()) return false;
+            }
+            if (f.tema) {
+                const temaItem = String(item.tema_id || item.tema || '').trim();
+                if (temaItem !== String(f.tema).trim()) return false;
+            }
+            if (f.ano) {
+                const anoItem = String(item.ano || item.ano_ingresso || '').trim();
+                if (anoItem && anoItem !== String(f.ano).trim()) return false;
+            }
+            return true;
+        });
+    }
+
+    function renderPainelProjetosRedes() {
+        const container = document.getElementById('coop-chart-projetos-redes');
+        if (!container) return;
+        const projetos = filtrarPorEixosGlobais(estadoDash.projetos_cooperacao);
+        const redes = filtrarPorEixosGlobais(estadoDash.redes_internacionais);
+        if (!projetos.length && !redes.length) {
+            container.innerHTML = '<div class="coop-chart-vazio">Nenhum projeto de cooperação ou rede internacional cadastrado para os filtros selecionados.</div>';
+            return;
+        }
+        const porFomento = { nacional: 0, internacional: 0, ambos: 0 };
+        projetos.forEach(p => {
+            const k = String(p.fomento || '').toLowerCase();
+            if (k in porFomento) porFomento[k] += 1;
+        });
+        const redesAtivas = redes.filter(r => String(r.status || 'ativa').toLowerCase() === 'ativa').length;
+        const redesBrics = redes.filter(r => Boolean(r.is_brics)).length;
+        const maxVal = Math.max(projetos.length, redes.length, 1);
+
+        const barra = (label, valor, cor) => {
+            const pct = Math.round((valor / maxVal) * 100);
+            return '<div class="coop-cotutela-linha">'
+                + '<div class="coop-cotutela-cab"><span class="coop-cotutela-ies">' + esc(label) + '</span>'
+                + '<span class="coop-cotutela-total">' + esc(valor) + '</span></div>'
+                + '<div class="coop-cotutela-barra"><span style="width:' + pct + '%;background:' + cor + ';display:block;height:100%;border-radius:4px;"></span></div>'
+                + '</div>';
+        };
+
+        container.innerHTML = '<div class="coop-cotutelas-wrap">'
+            + '<div class="coop-cotutelas-resumo">'
+            +   '<span><strong>' + esc(projetos.length) + '</strong> projetos</span>'
+            +   '<span><strong>' + esc(redes.length) + '</strong> redes (' + esc(redesAtivas) + ' ativas, ' + esc(redesBrics) + ' BRICS)</span>'
+            + '</div>'
+            + '<div class="coop-cotutelas-lista">'
+            +   barra('Projetos — Fomento Nacional', porFomento.nacional, '#334155')
+            +   barra('Projetos — Fomento Internacional', porFomento.internacional, '#0f766e')
+            +   barra('Projetos — Fomento Misto (Ambos)', porFomento.ambos, '#2563eb')
+            +   barra('Redes & Consórcios Internacionais', redes.length, '#64748b')
+            + '</div></div>';
+    }
+
+    function renderPainelBancasVisibilidade() {
+        const container = document.getElementById('coop-chart-bancas-visibilidade');
+        if (!container) return;
+        const bancas = filtrarPorEixosGlobais(estadoDash.bancas_internacionais);
+        const vis = filtrarPorEixosGlobais(estadoDash.visibilidade_internacional);
+        if (!bancas.length && !vis.length) {
+            container.innerHTML = '<div class="coop-chart-vazio">Nenhuma banca internacional ou marco de visibilidade cadastrado para os filtros selecionados.</div>';
+            return;
+        }
+        const doutorado = bancas.filter(b => String(b.nivel || '').toLowerCase() === 'doutorado').length;
+        const mestrado = bancas.filter(b => String(b.nivel || '').toLowerCase() === 'mestrado').length;
+        const eventosExt = vis.filter(v => v.tipo_registro === 'evento_exterior').length;
+        const marcos = vis.length - eventosExt;
+        const maxVal = Math.max(bancas.length, vis.length, 1);
+
+        const barra = (label, valor, cor) => {
+            const pct = Math.round((valor / maxVal) * 100);
+            return '<div class="coop-cotutela-linha">'
+                + '<div class="coop-cotutela-cab"><span class="coop-cotutela-ies">' + esc(label) + '</span>'
+                + '<span class="coop-cotutela-total">' + esc(valor) + '</span></div>'
+                + '<div class="coop-cotutela-barra"><span style="width:' + pct + '%;background:' + cor + ';display:block;height:100%;border-radius:4px;"></span></div>'
+                + '</div>';
+        };
+
+        container.innerHTML = '<div class="coop-cotutelas-wrap">'
+            + '<div class="coop-cotutelas-resumo">'
+            +   '<span><strong>' + esc(bancas.length) + '</strong> bancas (' + esc(doutorado) + ' Dout., ' + esc(mestrado) + ' Mest.)</span>'
+            +   '<span><strong>' + esc(eventosExt) + '</strong> eventos no exterior · <strong>' + esc(marcos) + '</strong> marcos</span>'
+            + '</div>'
+            + '<div class="coop-cotutelas-lista">'
+            +   barra('Bancas de Doutorado com Estrangeiro', doutorado, '#1e293b')
+            +   barra('Bancas de Mestrado com Estrangeiro', mestrado, '#475569')
+            +   barra('Eventos Organizados no Exterior', eventosExt, '#0f766e')
+            +   barra('Prêmios, Cátedras & Comitês Editoriais', marcos, '#7c3aed')
+            + '</div></div>';
     }
 
     async function iniciarOuAtualizarDashboard(convenios, opcoes) {
@@ -1288,6 +1391,10 @@
         }
         estadoDash.diagnostico = Array.isArray(opts.diagnostico) ? opts.diagnostico : [];
         estadoDash.cotutelas = Array.isArray(opts.cotutelas) ? opts.cotutelas : [];
+        estadoDash.projetos_cooperacao = Array.isArray(opts.projetos_cooperacao) ? opts.projetos_cooperacao : [];
+        estadoDash.redes_internacionais = Array.isArray(opts.redes_internacionais) ? opts.redes_internacionais : [];
+        estadoDash.bancas_internacionais = Array.isArray(opts.bancas_internacionais) ? opts.bancas_internacionais : [];
+        estadoDash.visibilidade_internacional = Array.isArray(opts.visibilidade_internacional) ? opts.visibilidade_internacional : [];
 
         await carregarPaises();
 

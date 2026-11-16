@@ -3483,6 +3483,10 @@
                 diagnostico: diagnosticoDaRede(),
                 temas: estado.dados.temas || [],
                 cotutelas: estado.dados.cotutelas_dupla_titulacao || [],
+                projetos_cooperacao: estado.dados.projetos_cooperacao || [],
+                redes_internacionais: estado.dados.redes_internacionais || [],
+                bancas_internacionais: estado.dados.bancas_internacionais || [],
+                visibilidade_internacional: estado.dados.visibilidade_internacional || [],
                 atualizarTabela: (docsFiltrados, totalOriginal) => {
                     renderBlocos(false, {
                         colecao: 'convenios',

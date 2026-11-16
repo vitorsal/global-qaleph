@@ -37,6 +37,8 @@ class PapelComiteEnum(str, Enum):
     MEMBRO_PRO_REITORIA = "MEMBRO_PRO_REITORIA"
     MEMBRO_RI = "MEMBRO_RI"
     MEMBRO_EXTERNO = "MEMBRO_EXTERNO"
+    COORDENADOR_TEMA = "COORDENADOR_TEMA"
+    REPRESENTANTE_PPG = "REPRESENTANTE_PPG"
 
 
 class TipoMarcoEnum(str, Enum):
@@ -71,6 +73,14 @@ class MembroComiteBase(BaseModel):
         description="Papel no comitê: PRESIDENTE, MEMBRO_PRO_REITORIA, MEMBRO_RI, MEMBRO_EXTERNO",
     )
     email: str | None = Field(None, description="E-mail de contato institucional")
+    tema_id: str | None = Field(None, description="Tema estratégico (para COORDENADOR_TEMA)")
+    ppg_id: str | None = Field(None, description="PPG vinculado (para REPRESENTANTE_PPG)")
+    funcao_rede: str | None = Field(None, description="Função na rede (compatível com membros-ui.js)")
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    status: str = Field("ativo", description="Status do mandato: ativo, encerrado, substituido")
+    motivo_saida: str | None = None
+    portaria_arquivo_id: UUID | None = None
 
     # Campos auxiliares opcionais para validação de contexto em Pydantic
     tipo_comite: TipoComiteEnum | None = None
@@ -109,6 +119,14 @@ class MembroComiteResponse(BaseModel):
     cargo_institucional: str | None = None
     papel_comite: PapelComiteEnum
     email: str | None = None
+    tema_id: str | None = None
+    ppg_id: str | None = None
+    funcao_rede: str | None = None
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    status: str = "ativo"
+    motivo_saida: str | None = None
+    portaria_arquivo_id: UUID | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 
@@ -679,3 +697,119 @@ class AcaoComunicacaoLegacyCreate(BaseModel):
                 "O campo 'Link da publicação / comprovação' deve iniciar com http:// ou https://."
             )
         return self
+
+
+# ── Compartilhamento de Infraestrutura entre IES (Edital 7.2.II) ─────────────
+
+TIPOS_INFRAESTRUTURA_VALIDOS = {
+    "laboratorio_pesquisa",
+    "escritorio_ri",
+    "centro_idiomas",
+    "plataforma_coil",
+    "repositorio_dados",
+    "acolhimento_estrangeiros",
+}
+
+
+class CompartilhamentoInfraestruturaBase(BaseModel):
+    ies_cedente_id: str = Field(..., min_length=2, description="Sigla da IES que cede a infraestrutura")
+    ies_beneficiaria_id: str = Field(..., min_length=2, description="Sigla da IES beneficiária")
+    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tipo_infraestrutura: str = Field(
+        ...,
+        description="Tipo: laboratorio_pesquisa, escritorio_ri, centro_idiomas, plataforma_coil, repositorio_dados, acolhimento_estrangeiros",
+    )
+    descricao_uso: str | None = Field(None, description="Descrição do compartilhamento")
+    qtd_beneficiarios: int = Field(0, ge=0, description="Quantidade de beneficiários atendidos")
+    ano: int | None = Field(None, ge=2017, le=2035, description="Ano de referência")
+    evidencia_arquivo_id: UUID | None = Field(None, description="UUID do arquivo de evidência")
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            out = dict(data)
+            if not out.get("evidencia_arquivo_id") and out.get("arquivo_id"):
+                out["evidencia_arquivo_id"] = out["arquivo_id"]
+            if not out.get("ies_cedente_id") and out.get("ies_cedente"):
+                out["ies_cedente_id"] = out["ies_cedente"]
+            if not out.get("ies_beneficiaria_id") and out.get("ies_beneficiaria"):
+                out["ies_beneficiaria_id"] = out["ies_beneficiaria"]
+            return out
+        return data
+
+    @field_validator("tipo_infraestrutura")
+    @classmethod
+    def validar_tipo_infraestrutura(cls, v: str) -> str:
+        s = v.strip().lower()
+        if s not in TIPOS_INFRAESTRUTURA_VALIDOS:
+            raise ValueError(
+                f"Tipo de infraestrutura '{v}' inválido. Permitidos: {', '.join(sorted(TIPOS_INFRAESTRUTURA_VALIDOS))}."
+            )
+        return s
+
+    @model_validator(mode="after")
+    def validar_ies_distintas(self):
+        if self.ies_cedente_id.strip().upper() == self.ies_beneficiaria_id.strip().upper():
+            raise ValueError(
+                "A IES cedente e a IES beneficiária devem ser instituições distintas."
+            )
+        return self
+
+
+class CompartilhamentoInfraestruturaCreate(CompartilhamentoInfraestruturaBase):
+    pass
+
+
+class CompartilhamentoInfraestruturaUpdate(BaseModel):
+    ies_cedente_id: str | None = None
+    ies_beneficiaria_id: str | None = None
+    tema_id: str | None = None
+    tipo_infraestrutura: str | None = None
+    descricao_uso: str | None = None
+    qtd_beneficiarios: int | None = Field(None, ge=0)
+    ano: int | None = Field(None, ge=2017, le=2035)
+    evidencia_arquivo_id: UUID | None = None
+
+    @field_validator("tipo_infraestrutura")
+    @classmethod
+    def validar_tipo_upd(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return CompartilhamentoInfraestruturaBase.validar_tipo_infraestrutura(v)
+
+
+class CompartilhamentoInfraestruturaResponse(CompartilhamentoInfraestruturaBase):
+    id: UUID
+    rede_id: str
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EstatisticasCompartilhamentoResponse(BaseModel):
+    rede_id: str
+    total_compartilhamentos: int
+    total_beneficiarios: int
+    por_tipo: dict[str, int]
+    por_ies_cedente: dict[str, int]
+    por_ies_beneficiaria: dict[str, int]
+
+
+class ParidadeIesComiteItem(BaseModel):
+    ies: str
+    possui_prpg: bool
+    possui_ri: bool
+    completo: bool
+    qtd_membros_ativos: int
+
+
+class ParidadeComiteGestorResponse(BaseModel):
+    rede_id: str
+    total_ies_rede: int
+    meta_membros_comite_gestor: int
+    total_membros_ativos: int
+    paridade_completa: bool
+    detalhes_por_ies: list[ParidadeIesComiteItem]
+    pendencias: list[str]

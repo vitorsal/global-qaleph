@@ -78,32 +78,6 @@ def obter_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> Produca
     return p
 
 
-def _validar_limite_destaques(
-    db: Session,
-    rede_id: str,
-    instituicao_id: str,
-    tema_id: str,
-    excluir_id: uuid.UUID | None = None,
-) -> None:
-    """Valida o limite de até 3 produções em destaque de impacto por IES e Tema."""
-    query = db.query(ProducaoIntelectual).filter(
-        ProducaoIntelectual.rede_id == rede_id,
-        ProducaoIntelectual.instituicao_id == instituicao_id,
-        ProducaoIntelectual.tema_id == tema_id,
-        ProducaoIntelectual.is_destaque_impacto.is_(True),
-    )
-    if excluir_id is not None:
-        query = query.filter(ProducaoIntelectual.id != excluir_id)
-    if query.count() >= 3:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                f"Limite de até 3 produções em destaque de impacto atingido para a IES "
-                f"'{instituicao_id}' no tema '{tema_id}'."
-            ),
-        )
-
-
 def criar_producao(
     db: Session,
     rede_id: str,
@@ -111,12 +85,8 @@ def criar_producao(
 ) -> ProducaoIntelectual:
     """
     Cadastra uma nova produção intelectual/tecnológica.
-    Registros 100% livres e ilimitados por IES e Tema em modo de Acompanhamento e Gestão,
-    observando o limite de até 3 destaques de impacto por IES e Tema.
+    Registros 100% livres e ilimitados por IES e Tema em modo de Acompanhamento e Gestão.
     """
-    if bool(dados.is_destaque_impacto):
-        _validar_limite_destaques(db, rede_id, dados.instituicao_id, dados.tema_id)
-
     fase = (
         dados.fase_projeto.value
         if hasattr(dados.fase_projeto, "value")
@@ -169,12 +139,6 @@ def atualizar_producao(
     """Atualização cadastral de uma produção intelectual existente."""
     p = obter_producao(db, rede_id, producao_id)
     update_data = dados.model_dump(exclude_unset=True)
-
-    novo_destaque = update_data.get("is_destaque_impacto", p.is_destaque_impacto)
-    if bool(novo_destaque):
-        nova_ies = update_data.get("instituicao_id", p.instituicao_id)
-        novo_tema = update_data.get("tema_id", p.tema_id)
-        _validar_limite_destaques(db, rede_id, nova_ies, novo_tema, excluir_id=p.id)
 
     for campo, valor in update_data.items():
         if hasattr(p, campo):

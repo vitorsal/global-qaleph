@@ -107,7 +107,7 @@ class MembroComite(Base):
     __tablename__ = "membros_comite"
     __table_args__ = (
         CheckConstraint(
-            "papel_comite IN ('PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO')",
+            "papel_comite IN ('PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO', 'COORDENADOR_TEMA', 'REPRESENTANTE_PPG')",
             name="ck_membros_comite_papel",
         ),
     )
@@ -126,8 +126,18 @@ class MembroComite(Base):
     cargo_institucional = Column(String, nullable=True)
     papel_comite = Column(
         String, nullable=False
-    )  # 'PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO'
+    )  # 'PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO', 'COORDENADOR_TEMA', 'REPRESENTANTE_PPG'
     email = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ppg_id = Column(String, nullable=True)
+    funcao_rede = Column(String, nullable=True)
+    data_inicio = Column(Date, nullable=True)
+    data_fim = Column(Date, nullable=True)
+    status = Column(String, nullable=False, default="ativo")
+    motivo_saida = Column(Text, nullable=True)
+    portaria_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -234,6 +244,40 @@ class AcaoComunicacao(Base):
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
+class CompartilhamentoInfraestrutura(Base):
+    """Compartilhamento efetivo de infraestrutura entre IES cedente e IES beneficiária (Edital 7.2.II)."""
+
+    __tablename__ = "compartilhamento_infraestrutura"
+    __table_args__ = (
+        CheckConstraint(
+            "ies_cedente_id <> ies_beneficiaria_id",
+            name="ck_compartilhamento_ies_distintas",
+        ),
+    )
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+    )
+    ies_cedente_id = Column(String, nullable=False)
+    ies_beneficiaria_id = Column(String, nullable=False)
+    tema_id = Column(String, nullable=True)
+    tipo_infraestrutura = Column(String, nullable=False)
+    descricao_uso = Column(Text, nullable=True)
+    qtd_beneficiarios = Column(Integer, default=0)
+    ano = Column(Integer, nullable=True)
+    evidencia_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
+
+
 # Aliases semânticos
 Comite = ComiteRede
 Marco = MarcoGovernanca
@@ -251,4 +295,5 @@ __all__ = [
     "Marco",
     "AcaoComunicacao",
     "Comunicacao",
+    "CompartilhamentoInfraestrutura",
 ]

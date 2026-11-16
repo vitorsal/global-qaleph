@@ -583,6 +583,47 @@ class TestMobilidadeInOut(unittest.TestCase):
         )
         self.assertEqual(s.duracao_meses, 8.0)
 
+    def test_bolsa_e_diagnostico_campos_anexo3_onda2(self):
+        """Valida categoria_beneficiario, pais_origem e com_acordo em bolsas e diagnóstico (Onda 2)."""
+        diag = mobilidade_service.criar_diagnostico(
+            self.db,
+            self.rede_id,
+            DiagnosticoMobilidadeCreate(
+                instituicao_id="UFG",
+                continente="EUROPA",
+                tipo_fluxo="OUT",
+                modalidade="Doutorado Sanduíche",
+                qtd_bolsas=12,
+                ano_referencia=2023,
+                categoria_beneficiario="pos_graduando",
+                agencia_fomento="capes",
+                com_acordo=True,
+            ),
+        )
+        self.assertEqual(diag.categoria_beneficiario, "pos_graduando")
+        self.assertEqual(diag.agencia_fomento, "capes")
+        self.assertTrue(diag.com_acordo)
+
+        bolsa = mobilidade_service.criar_bolsa(
+            self.db,
+            self.rede_id,
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                beneficiario_nome="Dr. Hans Mueller",
+                modalidade="Professor Visitante no Brasil",
+                duracao_meses=6.0,
+                tipo_fluxo="IN",
+                pais_origem="Alemanha",
+                categoria_beneficiario="docente",
+                com_acordo=True,
+                fonte_recurso="capes",
+            ),
+        )
+        self.assertEqual(bolsa.pais_origem, "Alemanha")
+        self.assertEqual(bolsa.continente, "EUROPA")
+        self.assertEqual(bolsa.categoria_beneficiario, "docente")
+        self.assertTrue(bolsa.com_acordo)
+
 
 if __name__ == "__main__":
     unittest.main()

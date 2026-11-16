@@ -70,6 +70,13 @@ class DiagnosticoMobilidadeBase(BaseModel):
         None, ge=2017, le=2025, description="Ano letivo de referência (linha de base)"
     )
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    categoria_beneficiario: str | None = Field(
+        None, description="pos_graduando, docente, pesquisador, tecnico"
+    )
+    agencia_fomento: str | None = Field(
+        None, description="capes, fap, outras_agencias, recursos_proprios"
+    )
+    com_acordo: bool | None = Field(None, description="Mobilidade vinculada a acordo formal")
     arquivo_id: UUID | None = None
 
     @field_validator("continente")
@@ -114,6 +121,9 @@ class DiagnosticoMobilidadeUpdate(BaseModel):
     qtd_bolsas: int | None = Field(None, ge=0)
     ano_referencia: int | None = Field(None, ge=2017, le=2025)
     tema_id: str | None = None
+    categoria_beneficiario: str | None = None
+    agencia_fomento: str | None = None
+    com_acordo: bool | None = None
     arquivo_id: UUID | None = None
 
     @field_validator("continente")
@@ -263,8 +273,18 @@ class BolsaMobilidadeBase(BaseModel):
     )
     tipo_fluxo: str = Field(..., description="'IN' ou 'OUT'")
     pais_destino: str | None = Field(None, description="País de destino (OUT) ou de origem (IN)")
-    continente: str | None = Field(None, description="Derivado automaticamente de pais_destino")
-    is_brics: bool | None = Field(None, description="Derivado automaticamente de pais_destino")
+    pais_origem: str | None = Field(None, description="País de origem (para fluxos IN)")
+    continente: str | None = Field(None, description="Derivado automaticamente de pais_destino/pais_origem")
+    is_brics: bool | None = Field(None, description="Derivado automaticamente de pais_destino/pais_origem")
+    com_acordo: bool = Field(False, description="Se a mobilidade está vinculada a acordo vigente")
+    acordo_id: UUID | None = Field(None, description="UUID do acordo de cooperação vinculado")
+    categoria_beneficiario: str | None = Field(
+        None, description="pos_graduando, docente, pesquisador, tecnico"
+    )
+    ppg_id: str | None = Field(None, description="PPG vinculado")
+    fonte_recurso: str | None = Field(
+        None, description="capes, fap, contrapartida_ies, internacional"
+    )
     data_inicio: date | None = None
     data_fim: date | None = None
     status: str | None = Field(
@@ -300,6 +320,16 @@ class BolsaMobilidadeBase(BaseModel):
             out["pais_destino"] = out.get("pais") or out.get("destino")
         if not out.get("tema_id") and out.get("tema"):
             out["tema_id"] = out["tema"]
+        if not out.get("categoria_beneficiario") and out.get("vinculo_tipo"):
+            vt = str(out["vinculo_tipo"]).strip().lower()
+            if "docente" in vt or "professor" in vt:
+                out["categoria_beneficiario"] = "docente"
+            elif "pesquisador" in vt:
+                out["categoria_beneficiario"] = "pesquisador"
+            elif "tecnico" in vt or "técnico" in vt:
+                out["categoria_beneficiario"] = "tecnico"
+            elif "discente" in vt or "doutorado" in vt or "mestrado" in vt or "pos" in vt:
+                out["categoria_beneficiario"] = "pos_graduando"
         return out
 
     @field_validator("modalidade")
@@ -317,9 +347,10 @@ class BolsaMobilidadeBase(BaseModel):
 
     @model_validator(mode="after")
     def derivar_continente_brics(self):
-        if self.pais_destino:
-            self.continente = derivar_continente_por_pais(self.pais_destino)
-            self.is_brics = is_pais_brics(self.pais_destino)
+        pais_ref = self.pais_origem if (self.tipo_fluxo == "IN" and self.pais_origem) else self.pais_destino
+        if pais_ref:
+            self.continente = derivar_continente_por_pais(pais_ref)
+            self.is_brics = is_pais_brics(pais_ref)
         return self
 
     @model_validator(mode="after")
@@ -353,6 +384,12 @@ class BolsaMobilidadeUpdate(BaseModel):
     duracao_dias: int | None = None
     tipo_fluxo: str | None = None
     pais_destino: str | None = None
+    pais_origem: str | None = None
+    com_acordo: bool | None = None
+    acordo_id: UUID | None = None
+    categoria_beneficiario: str | None = None
+    ppg_id: str | None = None
+    fonte_recurso: str | None = None
     data_inicio: date | None = None
     data_fim: date | None = None
     status: str | None = None
@@ -383,6 +420,16 @@ class BolsaMobilidadeUpdate(BaseModel):
             out["pais_destino"] = out.get("pais") or out.get("destino")
         if not out.get("tema_id") and out.get("tema"):
             out["tema_id"] = out["tema"]
+        if not out.get("categoria_beneficiario") and out.get("vinculo_tipo"):
+            vt = str(out["vinculo_tipo"]).strip().lower()
+            if "docente" in vt or "professor" in vt:
+                out["categoria_beneficiario"] = "docente"
+            elif "pesquisador" in vt:
+                out["categoria_beneficiario"] = "pesquisador"
+            elif "tecnico" in vt or "técnico" in vt:
+                out["categoria_beneficiario"] = "tecnico"
+            elif "discente" in vt or "doutorado" in vt or "mestrado" in vt or "pos" in vt:
+                out["categoria_beneficiario"] = "pos_graduando"
         return out
 
     @field_validator("modalidade")

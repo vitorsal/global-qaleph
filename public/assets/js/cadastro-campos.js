@@ -4476,6 +4476,153 @@
         }
       ]
     }
+  },
+  "compartilhamento_infraestrutura": {
+    "titulo": "compartilhamento de infraestrutura entre IES",
+    "variantes": {
+      "": [
+        { "nome": "ies_cedente_id", "label": "IES Cedente", "tipo": "select", "lista": "ies", "frente": true, "obrigatorio": true },
+        { "nome": "ies_beneficiaria_id", "label": "IES Beneficiária", "tipo": "select", "lista": "ies", "frente": true, "obrigatorio": true },
+        { "nome": "tema_id", "label": "Tema Estratégico", "tipo": "select", "lista": "temas", "frente": true },
+        {
+          "nome": "tipo_infraestrutura",
+          "label": "Tipo de Infraestrutura",
+          "tipo": "select",
+          "frente": true,
+          "obrigatorio": true,
+          "opcoes": [
+            { "valor": "laboratorio_pesquisa", "label": "Laboratório de Pesquisa" },
+            { "valor": "escritorio_ri", "label": "Escritório de Relações Internacionais (RI)" },
+            { "valor": "centro_idiomas", "label": "Centro de Idiomas" },
+            { "valor": "plataforma_coil", "label": "Plataforma COIL / Ambiente Virtual" },
+            { "valor": "repositorio_dados", "label": "Repositório de Dados / Biblioteca" },
+            { "valor": "acolhimento_estrangeiros", "label": "Estrutura de Acolhimento" }
+          ]
+        },
+        { "nome": "qtd_beneficiarios", "label": "Qtd. Beneficiários", "tipo": "numero", "frente": true },
+        { "nome": "ano", "label": "Ano de Referência", "tipo": "numero", "frente": true },
+        { "nome": "descricao_uso", "label": "Descrição do Uso Compartilhado", "tipo": "area", "frente": true },
+        { "nome": "evidencia_arquivo_id", "label": "Documento / Evidência (PDF)", "tipo": "arquivo", "frente": true }
+      ]
+    }
+  },
+  "projetos_cooperacao": {
+    "titulo": "projeto de cooperação internacional",
+    "variantes": {
+      "": [
+        { "nome": "instituicao_id", "label": "IES Executora", "tipo": "select", "lista": "ies", "frente": true, "obrigatorio": true },
+        { "nome": "ppg_id", "label": "PPG Vinculado", "tipo": "select", "lista": "ppgs", "frente": true },
+        { "nome": "tema_id", "label": "Tema Estratégico", "tipo": "select", "lista": "temas", "frente": true },
+        { "nome": "nome_projeto", "label": "Nome do Projeto", "frente": true, "obrigatorio": true },
+        {
+          "nome": "fomento",
+          "label": "Origem do Fomento",
+          "tipo": "select",
+          "frente": true,
+          "obrigatorio": true,
+          "opcoes": [
+            { "valor": "nacional", "label": "Nacional" },
+            { "valor": "internacional", "label": "Internacional" },
+            { "valor": "ambos", "label": "Nacional e Internacional" }
+          ]
+        },
+        { "nome": "ies_estrangeira_parceira", "label": "IES Estrangeira Parceira", "frente": true, "obrigatorio": true },
+        { "nome": "pais_parceiro", "label": "País Parceiro", "tipo": "select", "lista": "paises", "frente": true },
+        { "nome": "data_inicio", "label": "Data de Início", "tipo": "data", "frente": true },
+        { "nome": "data_assinatura", "label": "Data de Assinatura", "tipo": "data", "frente": true },
+        { "nome": "data_fim", "label": "Data de Fim", "tipo": "data", "frente": true },
+        {
+          "nome": "status",
+          "label": "Status",
+          "tipo": "select",
+          "frente": true,
+          "opcoes": [
+            { "valor": "em_negociacao", "label": "Em negociação" },
+            { "valor": "ativo", "label": "Ativo" },
+            { "valor": "concluido", "label": "Concluído" },
+            { "valor": "suspenso", "label": "Suspenso" }
+          ]
+        },
+        { "nome": "valor_captado", "label": "Valor Captado", "tipo": "moeda", "frente": true },
+        { "nome": "moeda", "label": "Moeda", "frente": true, "padrao": "BRL" },
+        { "nome": "ano", "label": "Ano de Referência", "tipo": "numero", "frente": true },
+        { "nome": "descricao", "label": "Descrição", "tipo": "area", "frente": true },
+        { "nome": "arquivo_id", "label": "Termo do Projeto (PDF)", "tipo": "arquivo", "frente": true }
+      ]
+    }
+  },
+  "redes_internacionais": {
+    "titulo": "rede ou consórcio internacional",
+    "variantes": {
+      "": [
+        { "nome": "instituicao_id", "label": "IES Participante", "tipo": "select", "lista": "ies", "frente": true, "obrigatorio": true },
+        { "nome": "ppg_id", "label": "PPG Vinculado", "tipo": "select", "lista": "ppgs", "frente": true },
+        { "nome": "tema_id", "label": "Tema Estratégico", "tipo": "select", "lista": "temas", "frente": true },
+        { "nome": "nome_rede", "label": "Nome da Rede / Consórcio", "frente": true, "obrigatorio": true },
+        { "nome": "sigla", "label": "Sigla", "frente": true },
+        { "nome": "pais_sede", "label": "País Sede", "tipo": "select", "lista": "paises", "frente": true },
+        {
+          "nome": "papel_ies",
+          "label": "Papel da IES",
+          "tipo": "select",
+          "frente": true,
+          "obrigatorio": true,
+          "opcoes": [
+            { "valor": "coordenadora", "label": "Coordenadora" },
+            { "valor": "membro_pleno", "label": "Membro Pleno" },
+            { "valor": "membro_associado", "label": "Membro Associado" },
+            { "valor": "observadora", "label": "Observadora" }
+          ]
+        },
+        { "nome": "qtd_paises", "label": "Qtd. Países Integrantes", "tipo": "numero", "frente": true },
+        { "nome": "ano_ingresso", "label": "Ano de Ingresso", "tipo": "numero", "frente": true },
+        {
+          "nome": "status",
+          "label": "Status",
+          "tipo": "select",
+          "frente": true,
+          "opcoes": [
+            { "valor": "ativa", "label": "Ativa" },
+            { "valor": "inativa", "label": "Inativa" }
+          ]
+        },
+        { "nome": "evidencia_arquivo_id", "label": "Comprovante de Adesão (PDF)", "tipo": "arquivo", "frente": true }
+      ]
+    }
+  },
+  "visibilidade_internacional": {
+    "titulo": "evento no exterior ou marco de visibilidade internacional",
+    "variantes": {
+      "": [
+        { "nome": "instituicao_id", "label": "IES Participante", "tipo": "select", "lista": "ies", "frente": true, "obrigatorio": true },
+        { "nome": "ppg_id", "label": "PPG Vinculado", "tipo": "select", "lista": "ppgs", "frente": true },
+        { "nome": "tema_id", "label": "Tema Estratégico", "tipo": "select", "lista": "temas", "frente": true },
+        {
+          "nome": "tipo_registro",
+          "label": "Tipo de Registro",
+          "tipo": "select",
+          "frente": true,
+          "obrigatorio": true,
+          "opcoes": [
+            { "valor": "evento_exterior", "label": "Evento Internacional no Exterior" },
+            { "valor": "premio_internacional", "label": "Prêmio / Distinção Internacional" },
+            { "valor": "catedra_internacional", "label": "Cátedra Internacional" },
+            { "valor": "comite_editorial", "label": "Comitê Editorial Internacional" },
+            { "valor": "outro", "label": "Outro Marco de Visibilidade" }
+          ]
+        },
+        { "nome": "titulo", "label": "Título do Evento / Marco", "frente": true, "obrigatorio": true },
+        { "nome": "entidade_organizadora", "label": "Entidade Organizadora / Concedente", "frente": true },
+        { "nome": "pais", "label": "País", "tipo": "select", "lista": "paises", "frente": true },
+        { "nome": "cidade", "label": "Cidade", "frente": true },
+        { "nome": "data_evento", "label": "Data", "tipo": "data", "frente": true },
+        { "nome": "ano", "label": "Ano de Referência", "tipo": "numero", "frente": true },
+        { "nome": "papel_participacao", "label": "Papel / Participação", "frente": true },
+        { "nome": "publico_estimado", "label": "Público Estimado", "tipo": "numero", "frente": true },
+        { "nome": "descricao", "label": "Descrição", "tipo": "area", "frente": true },
+        { "nome": "evidencia_arquivo_id", "label": "Comprovante / Programação (PDF)", "tipo": "arquivo", "frente": true }
+      ]
+    }
   }
 };
 

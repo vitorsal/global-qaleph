@@ -26,10 +26,22 @@ from app.schemas.cooperacao import (
     CotutelaDuplaTitulacaoUpdate,
     EstatisticasAcordosResponse,
     EstatisticasProducoesDestaqueResponse,
+    EstatisticasProjetosCooperacaoResponse,
+    EstatisticasRedesInternacionaisResponse,
+    EstatisticasVisibilidadeInternacionalResponse,
     ProducaoDestaqueCreate,
     ProducaoDestaqueResponse,
     ProducaoDestaqueUpdate,
+    ProjetoCooperacaoAcademicaCreate,
+    ProjetoCooperacaoAcademicaResponse,
+    ProjetoCooperacaoAcademicaUpdate,
+    RedeInternacionalCreate,
+    RedeInternacionalResponse,
+    RedeInternacionalUpdate,
     ResumoCotutelasResponse,
+    VisibilidadeInternacionalCreate,
+    VisibilidadeInternacionalResponse,
+    VisibilidadeInternacionalUpdate,
 )
 from app.services import cooperacao_service
 
@@ -482,3 +494,282 @@ def deletar_banca(
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.deletar_banca(db=db, rede_id=rede_id, banca_id=banca_id)
+
+
+# ── 6. Projetos de Cooperação Acadêmica (Anexo III 6.2.4) ───────────────────
+
+
+@router.get(
+    "/{rede_id}/projetos-cooperacao/estatisticas",
+    response_model=EstatisticasProjetosCooperacaoResponse,
+    summary="Estatísticas de projetos de cooperação internacional na pós-graduação",
+)
+def obter_estatisticas_projetos_cooperacao(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> EstatisticasProjetosCooperacaoResponse:
+    return cooperacao_service.obter_estatisticas_projetos_cooperacao(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.get(
+    "/{rede_id}/projetos-cooperacao",
+    response_model=list[ProjetoCooperacaoAcademicaResponse],
+    summary="Lista projetos de cooperação internacional na pós-graduação",
+)
+def listar_projetos_cooperacao(
+    rede_id: str,
+    instituicao_id: str | None = Query(None, description="Filtrar por IES executora"),
+    fomento: str | None = Query(None, description="Filtrar por fomento: nacional, internacional, ambos"),
+    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[ProjetoCooperacaoAcademicaResponse]:
+    return cooperacao_service.listar_projetos_cooperacao(
+        db=db,
+        rede_id=rede_id,
+        instituicao_id=instituicao_id,
+        fomento=fomento,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
+    )
+
+
+@router.post(
+    "/{rede_id}/projetos-cooperacao",
+    response_model=ProjetoCooperacaoAcademicaResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra projeto de cooperação acadêmica internacional",
+)
+def criar_projeto_cooperacao(
+    rede_id: str,
+    dados: ProjetoCooperacaoAcademicaCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ProjetoCooperacaoAcademicaResponse:
+    return cooperacao_service.criar_projeto_cooperacao(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.get(
+    "/{rede_id}/projetos-cooperacao/{projeto_id}",
+    response_model=ProjetoCooperacaoAcademicaResponse,
+    summary="Obtém detalhes de projeto de cooperação acadêmica",
+)
+def obter_projeto_cooperacao(
+    rede_id: str,
+    projeto_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ProjetoCooperacaoAcademicaResponse:
+    projeto = cooperacao_service.obter_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
+    return cooperacao_service.formatar_projeto_cooperacao_response(projeto)
+
+
+@router.put(
+    "/{rede_id}/projetos-cooperacao/{projeto_id}",
+    response_model=ProjetoCooperacaoAcademicaResponse,
+    summary="Atualiza projeto de cooperação acadêmica",
+)
+def atualizar_projeto_cooperacao(
+    rede_id: str,
+    projeto_id: UUID,
+    dados: ProjetoCooperacaoAcademicaUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ProjetoCooperacaoAcademicaResponse:
+    return cooperacao_service.atualizar_projeto_cooperacao(
+        db=db, rede_id=rede_id, projeto_id=projeto_id, dados=dados
+    )
+
+
+@router.delete(
+    "/{rede_id}/projetos-cooperacao/{projeto_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove projeto de cooperação acadêmica",
+)
+def remover_projeto_cooperacao(
+    rede_id: str,
+    projeto_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    cooperacao_service.remover_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
+
+
+# ── 7. Redes e Consórcios Internacionais (Dimensão 2) ───────────────────────
+
+
+@router.get(
+    "/{rede_id}/redes-internacionais/estatisticas",
+    response_model=EstatisticasRedesInternacionaisResponse,
+    summary="Estatísticas de redes e consórcios internacionais",
+)
+def obter_estatisticas_redes_internacionais(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> EstatisticasRedesInternacionaisResponse:
+    return cooperacao_service.obter_estatisticas_redes_internacionais(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.get(
+    "/{rede_id}/redes-internacionais",
+    response_model=list[RedeInternacionalResponse],
+    summary="Lista participação em redes e consórcios internacionais",
+)
+def listar_redes_internacionais(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[RedeInternacionalResponse]:
+    return cooperacao_service.listar_redes_internacionais(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.post(
+    "/{rede_id}/redes-internacionais",
+    response_model=RedeInternacionalResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra participação em rede ou consórcio internacional",
+)
+def criar_rede_internacional(
+    rede_id: str,
+    dados: RedeInternacionalCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> RedeInternacionalResponse:
+    return cooperacao_service.criar_rede_internacional(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.put(
+    "/{rede_id}/redes-internacionais/{item_id}",
+    response_model=RedeInternacionalResponse,
+    summary="Atualiza participação em rede internacional",
+)
+def atualizar_rede_internacional(
+    rede_id: str,
+    item_id: UUID,
+    dados: RedeInternacionalUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> RedeInternacionalResponse:
+    return cooperacao_service.atualizar_rede_internacional(
+        db=db, rede_id=rede_id, item_id=item_id, dados=dados
+    )
+
+
+@router.delete(
+    "/{rede_id}/redes-internacionais/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove participação em rede internacional",
+)
+def remover_rede_internacional(
+    rede_id: str,
+    item_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    cooperacao_service.remover_rede_internacional(db=db, rede_id=rede_id, item_id=item_id)
+
+
+# ── 8. Eventos no Exterior & Visibilidade Internacional (Dimensão 2) ─────────
+
+
+@router.get(
+    "/{rede_id}/visibilidade-internacional/estatisticas",
+    response_model=EstatisticasVisibilidadeInternacionalResponse,
+    summary="Estatísticas de eventos no exterior e marcos de visibilidade internacional",
+)
+def obter_estatisticas_visibilidade_internacional(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> EstatisticasVisibilidadeInternacionalResponse:
+    return cooperacao_service.obter_estatisticas_visibilidade_internacional(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.get(
+    "/{rede_id}/visibilidade-internacional",
+    response_model=list[VisibilidadeInternacionalResponse],
+    summary="Lista eventos no exterior e marcos de visibilidade internacional",
+)
+def listar_visibilidade_internacional(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    tipo_registro: str | None = Query(None, description="Filtrar por tipo de registro"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[VisibilidadeInternacionalResponse]:
+    return cooperacao_service.listar_visibilidade_internacional(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano, tipo_registro=tipo_registro
+    )
+
+
+@router.post(
+    "/{rede_id}/visibilidade-internacional",
+    response_model=VisibilidadeInternacionalResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra evento no exterior ou marco de visibilidade internacional",
+)
+def criar_visibilidade_internacional(
+    rede_id: str,
+    dados: VisibilidadeInternacionalCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> VisibilidadeInternacionalResponse:
+    return cooperacao_service.criar_visibilidade_internacional(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.put(
+    "/{rede_id}/visibilidade-internacional/{item_id}",
+    response_model=VisibilidadeInternacionalResponse,
+    summary="Atualiza evento no exterior ou marco de visibilidade internacional",
+)
+def atualizar_visibilidade_internacional(
+    rede_id: str,
+    item_id: UUID,
+    dados: VisibilidadeInternacionalUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> VisibilidadeInternacionalResponse:
+    return cooperacao_service.atualizar_visibilidade_internacional(
+        db=db, rede_id=rede_id, item_id=item_id, dados=dados
+    )
+
+
+@router.delete(
+    "/{rede_id}/visibilidade-internacional/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove evento no exterior ou marco de visibilidade internacional",
+)
+def remover_visibilidade_internacional(
+    rede_id: str,
+    item_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    cooperacao_service.remover_visibilidade_internacional(db=db, rede_id=rede_id, item_id=item_id)

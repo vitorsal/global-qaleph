@@ -362,7 +362,11 @@
 
       let endpoint = `/api/${rEnc}/${encodeURIComponent(c)}`;
       if (c === 'convenios' || c === 'acordos_cooperacao') endpoint = `/api/cooperacao/${rEnc}/acordos${qs}`;
+      else if (c === 'projetos_cooperacao' || c === 'projetos_cooperacao_academica') endpoint = `/api/cooperacao/${rEnc}/projetos-cooperacao${qs}`;
+      else if (c === 'redes_internacionais') endpoint = `/api/cooperacao/${rEnc}/redes-internacionais${qs}`;
+      else if (c === 'visibilidade_internacional') endpoint = `/api/cooperacao/${rEnc}/visibilidade-internacional${qs}`;
       else if (c === 'bancas_internacionais') endpoint = `/api/cooperacao/${rEnc}/bancas${qs}`;
+      else if (c === 'compartilhamento_infraestrutura') endpoint = `/api/governanca/${rEnc}/compartilhamentos${qs}`;
       else if (c === 'cotutelas' || c === 'cotutelas_dupla_titulacao') endpoint = `/api/cooperacao/${rEnc}/cotutelas${qs}`;
       else if (c === 'producoes_destaque') endpoint = `/api/cooperacao/${rEnc}/producoes-destaque${qs}`;
       else if (c === 'presencas_internacionais') endpoint = `/api/casa/${rEnc}/estrangeiros${qs}`;

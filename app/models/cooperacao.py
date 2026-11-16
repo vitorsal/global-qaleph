@@ -13,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     Text,
     text,
@@ -56,6 +57,10 @@ class ProjetoCooperacaoAcademica(Base):
     descricao = Column(Text, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
+    ano_inicio = Column(Integer, nullable=True)
+    status = Column(String, default="ativo")
+    valor_captado = Column(Numeric, nullable=True)
+    moeda = Column(String, default="BRL")
     arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
@@ -97,6 +102,8 @@ class AcordoCooperacao(Base):
     tema_id = Column(
         String, nullable=True
     )  # Vínculo opcional para acompanhamento na fase de execução
+    ppg_id = Column(String, nullable=True)
+    nivel_abrangencia = Column(String, nullable=True, default="institucional")  # institucional, ppg, rede_tematica
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     status = Column(String, default="ativo", nullable=False)
@@ -191,10 +198,77 @@ class BancaInternacional(Base):
     pais_estrangeiro = Column(String, nullable=False)
     data_defesa = Column(Date, nullable=False)
     formato = Column(String, nullable=False)  # Presencial | Remota / Videoconferência | Híbrida
+    tipo_participacao = Column(String, nullable=True, default="examinador_externo")
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
+
+
+class RedeInternacional(Base):
+    """Participação em Redes e Consórcios Internacionais (Dimensão 2 - Cooperação e Visibilidade)."""
+
+    __tablename__ = "redes_internacionais"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False)
+    instituicao_id = Column(String, nullable=False)
+    ppg_id = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    nome_rede = Column(String, nullable=False)
+    sigla = Column(String, nullable=True)
+    pais_sede = Column(String, nullable=True)
+    regiao_geografica = Column(String, nullable=True)
+    is_brics = Column(Boolean, default=False, nullable=False)
+    papel_ies = Column(String, default="membro_pleno", nullable=False)
+    qtd_paises = Column(Integer, nullable=True)
+    ano_ingresso = Column(Integer, nullable=True)
+    ano = Column(Integer, nullable=True)
+    status = Column(String, default="ativa", nullable=False)
+    evidencia_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    criado_em = Column(DateTime, default=agora_utc)
+    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
+
+
+class VisibilidadeInternacional(Base):
+    """Eventos internacionais no exterior e marcos de visibilidade internacional (Dimensão 2)."""
+
+    __tablename__ = "visibilidade_internacional"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    instituicao_id = Column(String, nullable=False)
+    ppg_id = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    tipo_registro = Column(String, nullable=False)  # evento_exterior, premio_internacional, catedra_internacional, comite_editorial, outro
+    titulo = Column(String, nullable=False)
+    entidade_organizadora = Column(String, nullable=True)
+    pais = Column(String, nullable=True)
+    regiao_geografica = Column(String, nullable=True)
+    is_brics = Column(Boolean, default=False, nullable=False)
+    cidade = Column(String, nullable=True)
+    data_evento = Column(Date, nullable=True)
+    ano = Column(Integer, nullable=True)
+    papel_participacao = Column(String, nullable=True)
+    publico_estimado = Column(Integer, default=0)
+    descricao = Column(Text, nullable=True)
+    evidencia_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -214,4 +288,6 @@ __all__ = [
     "Cotutela",
     "ProducaoDestaque",
     "BancaInternacional",
+    "RedeInternacional",
+    "VisibilidadeInternacional",
 ]

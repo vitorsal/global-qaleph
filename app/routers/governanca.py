@@ -15,8 +15,13 @@ from app.core.security import obter_usuario_logado
 from app.schemas.governanca import (
     ComiteCreate,
     ComiteResponse,
+    CompartilhamentoInfraestruturaCreate,
+    CompartilhamentoInfraestruturaResponse,
+    CompartilhamentoInfraestruturaUpdate,
+    EstatisticasCompartilhamentoResponse,
     MembroComiteCreate,
     MembroComiteResponse,
+    ParidadeComiteGestorResponse,
     PlanoGovernancaUpdate,
     PlanoGovernancaResponse,
     MarcoGovernancaCreate,
@@ -59,6 +64,19 @@ def criar_comite(
     db: Session = Depends(get_db),
 ) -> ComiteResponse:
     return governanca_service.criar_comite(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.get(
+    "/{rede_id}/comites/paridade",
+    response_model=ParidadeComiteGestorResponse,
+    summary="Verifica paridade do Comitê Gestor (12 membros: 1 PRPG + 1 RI por IES)",
+)
+def obter_paridade_comite_gestor(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ParidadeComiteGestorResponse:
+    return governanca_service.validar_paridade_comite_gestor(db=db, rede_id=rede_id)
 
 
 @router.get(
@@ -495,5 +513,90 @@ def deletar_acao_comunicacao_direto(
 ):
     id_rede = rede_id or settings.CGT_REDE
     governanca_service.deletar_acao_comunicacao(db=db, rede_id=id_rede, acao_id=acao_id)
+
+
+# ── 6. Compartilhamento de Infraestrutura entre IES (Edital 7.2.II) ──────────
+
+
+@router.get(
+    "/{rede_id}/compartilhamentos/estatisticas",
+    response_model=EstatisticasCompartilhamentoResponse,
+    summary="Estatísticas de compartilhamento de infraestrutura entre IES",
+)
+def obter_estatisticas_compartilhamentos(
+    rede_id: str,
+    ies: Optional[str] = Query(None, description="Filtrar por IES (cedente ou beneficiária)"),
+    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> EstatisticasCompartilhamentoResponse:
+    return governanca_service.obter_estatisticas_compartilhamentos(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.get(
+    "/{rede_id}/compartilhamentos",
+    response_model=List[CompartilhamentoInfraestruturaResponse],
+    summary="Lista registros de compartilhamento de infraestrutura entre IES",
+)
+def listar_compartilhamentos(
+    rede_id: str,
+    ies: Optional[str] = Query(None, description="Filtrar por IES (cedente ou beneficiária)"),
+    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> List[CompartilhamentoInfraestruturaResponse]:
+    return governanca_service.listar_compartilhamentos(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.post(
+    "/{rede_id}/compartilhamentos",
+    response_model=CompartilhamentoInfraestruturaResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Registra compartilhamento de infraestrutura entre IES cedente e beneficiária",
+)
+def criar_compartilhamento(
+    rede_id: str,
+    dados: CompartilhamentoInfraestruturaCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> CompartilhamentoInfraestruturaResponse:
+    return governanca_service.criar_compartilhamento(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.put(
+    "/{rede_id}/compartilhamentos/{item_id}",
+    response_model=CompartilhamentoInfraestruturaResponse,
+    summary="Atualiza registro de compartilhamento de infraestrutura",
+)
+def atualizar_compartilhamento(
+    rede_id: str,
+    item_id: UUID,
+    dados: CompartilhamentoInfraestruturaUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> CompartilhamentoInfraestruturaResponse:
+    return governanca_service.atualizar_compartilhamento(
+        db=db, rede_id=rede_id, item_id=item_id, dados=dados
+    )
+
+
+@router.delete(
+    "/{rede_id}/compartilhamentos/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove registro de compartilhamento de infraestrutura",
+)
+def remover_compartilhamento(
+    rede_id: str,
+    item_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    governanca_service.remover_compartilhamento(db=db, rede_id=rede_id, item_id=item_id)
 
 
