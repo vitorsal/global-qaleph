@@ -1116,14 +1116,18 @@
             ? window.CGT_FILTROS_GLOBAIS.queryString()
             : '';
 
-        const [res, contrapartidas, faps] = await Promise.all([
+        const [res, contrapartidas, faps, resumoFinanceiro, resumoContrapartidas] = await Promise.all([
             Promise.all(COLECOES.map(c => carregar(c).catch(() => []))),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/faps${qs}`) : Promise.resolve([]),
+            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/resumo${qs}`) : Promise.resolve(null),
+            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas/resumo-gaia${qs}`) : Promise.resolve(null),
         ]);
         COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
         estado.contrapartidas = Array.isArray(contrapartidas) ? contrapartidas : [];
         estado.faps = Array.isArray(faps) ? faps : [];
+        estado.resumoFinanceiro = resumoFinanceiro || null;
+        estado.resumoContrapartidasGaia = resumoContrapartidas || null;
         const badgeCf = document.getElementById('orc-tab-count-contrapartidas');
         if (badgeCf) badgeCf.textContent = String(estado.contrapartidas.length + estado.faps.length);
         if (estado.abaAtiva === 2) renderContrapartidasEFaps();
@@ -1395,6 +1399,26 @@
 
         const btnC = document.getElementById('btn-nova-contrapartida');
         if (btnC) btnC.addEventListener('click', () => abrirModal('modal-contrapartida'));
+        const btnPre = document.getElementById('btn-precarregar-contrapartidas');
+        if (btnPre) {
+            btnPre.addEventListener('click', async () => {
+                const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const token = localStorage.getItem('cgt_token');
+                const headers = token ? { Authorization: 'Bearer ' + token } : {};
+                const ex = estado.exercicio || new Date().getFullYear();
+                btnPre.disabled = true;
+                try {
+                    const res = await fetch(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas/pre-carregar?exercicio=${encodeURIComponent(ex)}`, {
+                        method: 'POST',
+                        headers,
+                    });
+                    if (!res.ok) throw new Error('Falha ao pré-carregar contrapartidas.');
+                    await carregar();
+                } finally {
+                    btnPre.disabled = false;
+                }
+            });
+        }
         const btnF = document.getElementById('btn-nova-fap');
         if (btnF) btnF.addEventListener('click', () => abrirModal('modal-fap'));
 

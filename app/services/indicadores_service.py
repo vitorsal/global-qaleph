@@ -166,15 +166,25 @@ def obter_resumo_alertas_metas(
     total_com_meta = 0
     total_abaixo_80 = 0
     alertas = []
+    por_marco: dict[str, dict[str, int]] = {
+        "ano_2_intermediario": {"total_com_meta": 0, "abaixo_80": 0},
+        "ano_5_final": {"total_com_meta": 0, "abaixo_80": 0},
+        "geral": {"total_com_meta": 0, "abaixo_80": 0},
+    }
 
     for ind in indicadores:
         if ind.meta is not None and float(ind.meta) > 0:
             total_com_meta += 1
+            marco = getattr(ind, "marco_ano_avaliacao", None) or "geral"
+            if marco not in por_marco:
+                por_marco[marco] = {"total_com_meta": 0, "abaixo_80": 0}
+            por_marco[marco]["total_com_meta"] += 1
             val = float(ind.valor or 0.0)
             meta = float(ind.meta)
             pct = round((val / meta) * 100.0, 2)
             if pct < 80.0:
                 total_abaixo_80 += 1
+                por_marco[marco]["abaixo_80"] += 1
                 alertas.append(
                     {
                         "id": str(ind.id),
@@ -184,6 +194,9 @@ def obter_resumo_alertas_metas(
                         "valor": val,
                         "meta": meta,
                         "percentual_atingimento": pct,
+                        "plano_acao_id": str(ind.plano_acao_id) if getattr(ind, "plano_acao_id", None) else None,
+                        "tema_id": getattr(ind, "tema_id", None),
+                        "marco_ano_avaliacao": marco,
                         "alerta_abaixo_80_porcento": True,
                         "alerta_marco_anos": (
                             f"Alerta: Indicador '{ind.nome}' está em {pct}% da meta, "
@@ -204,6 +217,7 @@ def obter_resumo_alertas_metas(
         "total_com_meta": total_com_meta,
         "total_abaixo_80": total_abaixo_80,
         "percentual_conformidade": conformidade,
+        "por_marco": por_marco,
         "indicadores_em_alerta": alertas,
     }
 
@@ -295,3 +309,184 @@ def deletar_baseline(db: Session, rede_id: str, baseline_id: str) -> bool:
     db.delete(bl)
     db.commit()
     return True
+
+
+# ── Onda 4: Painel Analítico Consolidado, Temas e Assimetrias Regionais ─────
+
+
+def obter_assimetrias_regionais(
+    db: Session, rede_id: str, ies: str | None = None
+) -> list[dict[str, Any]]:
+    """Consulta vw_analitico_assimetrias_regionais (com fallback ORM) para medir redução de assimetrias."""
+    from sqlalchemy import text as sa_text
+
+    try:
+        sql = "SELECT * FROM vw_analitico_assimetrias_regionais WHERE rede_id = :r"
+        params: dict[str, Any] = {"r": rede_id}
+        if ies:
+            sql += " AND UPPER(ies) = UPPER(:ies)"
+            params["ies"] = ies
+        rows = db.execute(sa_text(sql), params).mappings().all()
+        return [
+            {
+                "rede_id": r["rede_id"],
+                "ies": r["ies"],
+                "papel": r["papel"],
+                "regiao": r["regiao"],
+                "uf": r["uf"],
+                "media_baseline_2017_2024": float(r["media_baseline_2017_2024"] or 0),
+                "total_producoes": int(r["total_producoes"] or 0),
+                "total_bolsas_mobilidade": int(r["total_bolsas_mobilidade"] or 0),
+                "total_acordos": int(r["total_acordos"] or 0),
+                "media_atingimento_metas": float(r["media_atingimento_metas"] or 0),
+                "delta_evolucao_baseline": float(r["delta_evolucao_baseline"] or 0),
+            }
+            for r in rows
+        ]
+    except Exception:
+        from app.models import AcordoCooperacao, BolsaMobilidade, DiagnosticoIes, ProducaoIntelectual
+
+        ies_q = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id)
+        if ies:
+            ies_q = ies_q.filter(DiagnosticoIes.ies == ies)
+        resultado = []
+        for d in ies_q.all():
+            bl = (
+                db.query(DimensaoBaseline)
+                .filter(DimensaoBaseline.rede_id == rede_id, DimensaoBaseline.ies == d.ies)
+                .first()
+            )
+            media_bl = (
+                round(sum(bl.vals) / len(bl.vals), 2)
+                if bl and bl.vals
+                else 0.0
+            )
+            inds = (
+                db.query(DimensaoIndicador)
+                .filter(DimensaoIndicador.rede_id == rede_id, DimensaoIndicador.ies == d.ies)
+                .all()
+            )
+            pcts = [
+                min((float(i.valor or 0) / float(i.meta)) * 100.0, 100.0)
+                for i in inds
+                if i.meta and float(i.meta) > 0
+            ]
+            media_ind = round(sum(pcts) / len(pcts), 2) if pcts else 0.0
+            resultado.append(
+                {
+                    "rede_id": rede_id,
+                    "ies": d.ies,
+                    "papel": d.papel,
+                    "regiao": getattr(d, "regiao", None),
+                    "uf": d.uf,
+                    "media_baseline_2017_2024": media_bl,
+                    "total_producoes": db.query(ProducaoIntelectual)
+                    .filter(
+                        ProducaoIntelectual.rede_id == rede_id,
+                        ProducaoIntelectual.instituicao_id == d.ies,
+                    )
+                    .count(),
+                    "total_bolsas_mobilidade": db.query(BolsaMobilidade)
+                    .filter(
+                        BolsaMobilidade.rede_id == rede_id,
+                        BolsaMobilidade.instituicao_id == d.ies,
+                    )
+                    .count(),
+                    "total_acordos": db.query(AcordoCooperacao)
+                    .filter(
+                        AcordoCooperacao.rede_id == rede_id,
+                        AcordoCooperacao.instituicao_id == d.ies,
+                    )
+                    .count(),
+                    "media_atingimento_metas": media_ind,
+                    "delta_evolucao_baseline": round(media_ind - media_bl, 2),
+                }
+            )
+        return resultado
+
+
+def obter_consolidado_temas(
+    db: Session, rede_id: str, tema_id: str | None = None
+) -> list[dict[str, Any]]:
+    """Consulta vw_analitico_temas_estrategicos (com fallback ORM)."""
+    from sqlalchemy import text as sa_text
+
+    try:
+        sql = "SELECT * FROM vw_analitico_temas_estrategicos WHERE rede_id = :r"
+        params: dict[str, Any] = {"r": rede_id}
+        if tema_id:
+            sql += " AND UPPER(tema_nome) = UPPER(:t)"
+            params["t"] = tema_id
+        sql += " ORDER BY numero NULLS LAST, tema_nome"
+        rows = db.execute(sa_text(sql), params).mappings().all()
+        return [
+            {
+                "rede_id": r["rede_id"],
+                "tema_nome": r["tema_nome"],
+                "numero": r["numero"],
+                "total_acoes": int(r["total_acoes"] or 0),
+                "progresso_medio_acoes": float(r["progresso_medio_acoes"] or 0),
+                "orcamento_aprovado": float(r["orcamento_aprovado"] or 0),
+                "orcamento_executado": float(r["orcamento_executado"] or 0),
+                "total_producoes": int(r["total_producoes"] or 0),
+                "total_destaques": int(r["total_destaques"] or 0),
+                "total_bolsas_mobilidade": int(r["total_bolsas_mobilidade"] or 0),
+                "total_acordos_cooperacao": int(r["total_acordos_cooperacao"] or 0),
+                "total_entregas_impacto": int(r["total_entregas_impacto"] or 0),
+            }
+            for r in rows
+        ]
+    except Exception:
+        from app.models import Tema
+
+        temas_q = db.query(Tema).filter(Tema.rede_id == rede_id)
+        if tema_id:
+            temas_q = temas_q.filter(Tema.nome == tema_id)
+        return [
+            {
+                "rede_id": rede_id,
+                "tema_nome": t.nome,
+                "numero": t.numero,
+                "total_acoes": 0,
+                "progresso_medio_acoes": 0.0,
+                "orcamento_aprovado": 0.0,
+                "orcamento_executado": 0.0,
+                "total_producoes": 0,
+                "total_destaques": 0,
+                "total_bolsas_mobilidade": 0,
+                "total_acordos_cooperacao": 0,
+                "total_entregas_impacto": 0,
+            }
+            for t in temas_q.all()
+        ]
+
+
+def obter_painel_consolidado(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> dict[str, Any]:
+    """Endpoint SSOT consolidado para o Painel Geral, Dimensões, Orçamento e Relatórios."""
+    from app.services import orcamento_service
+
+    alertas_metas = obter_resumo_alertas_metas(db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano)
+    resumo_fin = orcamento_service.obter_resumo_financeiro(
+        db=db, rede_id=rede_id, exercicio=ano, ies=ies, tema_id=tema_id, ano=ano
+    )
+    contrapartidas_gaia = orcamento_service.obter_resumo_contrapartidas_gaia(
+        db=db, rede_id=rede_id, exercicio=ano
+    )
+    assimetrias = obter_assimetrias_regionais(db=db, rede_id=rede_id, ies=ies)
+    por_tema = obter_consolidado_temas(db=db, rede_id=rede_id, tema_id=tema_id)
+
+    return {
+        "rede_id": rede_id,
+        "filtros": {"ies": ies, "tema_id": tema_id, "ano": ano},
+        "financeiro": resumo_fin.model_dump(),
+        "contrapartidas_gaia": contrapartidas_gaia,
+        "metas_80": alertas_metas,
+        "por_tema": por_tema,
+        "assimetrias_regionais": assimetrias,
+    }

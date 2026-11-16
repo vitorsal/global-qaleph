@@ -5,6 +5,7 @@ planejamento_service.py — Regras de negócio e persistência de Temas, Planos 
 
 import json
 import uuid
+from datetime import date
 from typing import Any
 from uuid import UUID
 
@@ -12,7 +13,7 @@ from fastapi import HTTPException
 from sqlalchemy import text as sa_text
 from sqlalchemy.orm import Session
 
-from app.models import PlanoAcao, PlanoAcaoPei, Tema, TemaPpg
+from app.models import DimensaoIndicador, PlanoAcao, PlanoAcaoPei, Tema, TemaPpg
 from app.schemas.planejamento import (
     PlanoAcaoCreate,
     PlanoAcaoPeiCreate,
@@ -92,6 +93,20 @@ def serializar_plano(p: PlanoAcao) -> dict[str, Any]:
         "alinhamento_ods": deserializar_campo(getattr(p, "alinhamento_ods", None), None),
         "acoes_inclusao": getattr(p, "acoes_inclusao", None),
         "indicadores_metas": deserializar_campo(getattr(p, "indicadores_metas", None), None),
+        "ies_participantes": deserializar_campo(getattr(p, "ies_participantes", None), None),
+        "marco_ano_avaliacao": getattr(p, "marco_ano_avaliacao", None),
+        "meta_2_ano": float(p.meta_2_ano) if getattr(p, "meta_2_ano", None) is not None else None,
+        "meta_5_ano": float(p.meta_5_ano) if getattr(p, "meta_5_ano", None) is not None else None,
+        "valor_atingido_2_ano": (
+            float(p.valor_atingido_2_ano)
+            if getattr(p, "valor_atingido_2_ano", None) is not None
+            else None
+        ),
+        "valor_atingido_5_ano": (
+            float(p.valor_atingido_5_ano)
+            if getattr(p, "valor_atingido_5_ano", None) is not None
+            else None
+        ),
         "estrategias_comunicacao_externa": getattr(p, "estrategias_comunicacao_externa", None),
         "mecanismos_transferencia_conhecimento": getattr(
             p, "mecanismos_transferencia_conhecimento", None
@@ -369,6 +384,89 @@ def obter_plano_acao(db: Session, rede_id: str, plano_id: UUID) -> dict[str, Any
     return serializar_plano(plano)
 
 
+def _sincronizar_indicadores_plano_acao(db: Session, plano: PlanoAcao) -> int:
+    """Sincroniza metas de 2º e 5º ano (e indicadores estruturados) de PlanoAcao com DimensaoIndicador."""
+    db.query(DimensaoIndicador).filter(DimensaoIndicador.plano_acao_id == plano.id).delete()
+    criados = 0
+    hoje = date.today()
+
+    def _adicionar(nome: str, valor: Any, meta: Any, marco: str | None) -> None:
+        nonlocal criados
+        if meta is None:
+            return
+        try:
+            meta_f = float(meta)
+        except (TypeError, ValueError):
+            return
+        if meta_f <= 0:
+            return
+        try:
+            val_f = float(valor) if valor is not None else 0.0
+        except (TypeError, ValueError):
+            val_f = 0.0
+        db.add(
+            DimensaoIndicador(
+                id=uuid.uuid4(),
+                rede_id=plano.rede_id,
+                dim=1,
+                nome=nome,
+                label=f"{plano.tema_nome} — {nome}"[:120],
+                valor=val_f,
+                meta=meta_f,
+                ies=plano.ies,
+                atualizado_em=hoje,
+                fonte_auto="plano_acao",
+                tipo="quantitativo",
+                plano_acao_id=plano.id,
+                tema_id=plano.tema_nome,
+                marco_ano_avaliacao=marco,
+            )
+        )
+        criados += 1
+
+    titulo_base = plano.titulo or f"Ação {plano.numero or ''}".strip()
+    _adicionar(
+        f"{titulo_base} (Meta 2º Ano)",
+        getattr(plano, "valor_atingido_2_ano", None),
+        getattr(plano, "meta_2_ano", None),
+        "ano_2_intermediario",
+    )
+    _adicionar(
+        f"{titulo_base} (Meta 5º Ano)",
+        getattr(plano, "valor_atingido_5_ano", None),
+        getattr(plano, "meta_5_ano", None),
+        "ano_5_final",
+    )
+
+    for item in (deserializar_campo(plano.indicadores_metas, []) or []) + (
+        deserializar_campo(plano.indicadores, []) or []
+    ):
+        if isinstance(item, dict) and item.get("nome") and item.get("meta") is not None:
+            _adicionar(
+                str(item["nome"]),
+                item.get("valor") or item.get("atingido") or 0,
+                item.get("meta"),
+                item.get("marco_ano_avaliacao") or getattr(plano, "marco_ano_avaliacao", None),
+            )
+
+    return criados
+
+
+def sincronizar_todos_planos_para_indicadores(db: Session, rede_id: str) -> dict[str, Any]:
+    """Reconcilia todos os planos de ação da rede com a tabela dimensao_indicador."""
+    planos = db.query(PlanoAcao).filter(PlanoAcao.rede_id == rede_id).all()
+    total_indicadores = 0
+    for plano in planos:
+        total_indicadores += _sincronizar_indicadores_plano_acao(db, plano)
+    db.commit()
+    return {
+        "ok": True,
+        "rede_id": rede_id,
+        "planos_processados": len(planos),
+        "indicadores_sincronizados": total_indicadores,
+    }
+
+
 def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> dict[str, Any]:
     """Cria uma nova ação associada a um tema estratégico válido."""
     tema = (
@@ -413,10 +511,18 @@ def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> dict[
         alinhamento_ods=dados.alinhamento_ods,
         acoes_inclusao=dados.acoes_inclusao,
         indicadores_metas=dados.indicadores_metas,
+        ies_participantes=dados.ies_participantes,
+        marco_ano_avaliacao=dados.marco_ano_avaliacao,
+        meta_2_ano=dados.meta_2_ano,
+        meta_5_ano=dados.meta_5_ano,
+        valor_atingido_2_ano=dados.valor_atingido_2_ano,
+        valor_atingido_5_ano=dados.valor_atingido_5_ano,
         estrategias_comunicacao_externa=dados.estrategias_comunicacao_externa,
         mecanismos_transferencia_conhecimento=dados.mecanismos_transferencia_conhecimento,
     )
     db.add(novo_plano)
+    db.flush()
+    _sincronizar_indicadores_plano_acao(db, novo_plano)
     db.commit()
     db.refresh(novo_plano)
     return serializar_plano(novo_plano)
@@ -446,6 +552,7 @@ def atualizar_plano_acao(
         if hasattr(plano, campo):
             setattr(plano, campo, valor)
 
+    _sincronizar_indicadores_plano_acao(db, plano)
     db.commit()
     db.refresh(plano)
     return serializar_plano(plano)

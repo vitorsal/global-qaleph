@@ -19,7 +19,7 @@ from fastapi import HTTPException
 from sqlalchemy import text as sa_text
 from sqlalchemy.orm import Session
 
-from app.models import Contrapartida, Fap, Orcamento
+from app.models import Contrapartida, DespesaRede, Fap, Orcamento
 from app.schemas.orcamento import (
     ContrapartidaCreate,
     FapCreate,
@@ -36,13 +36,72 @@ logger = logging.getLogger(__name__)
 
 # ── Vocabulário controlado (espelha execucaoFinanceira.ts e SCHEMA.md) ────
 
-RUBRICAS = ["missoes_trabalho", "acoes_institucionais", "manutencao_projetos", "bolsas"]
+RUBRICAS = ["missoes_trabalho", "manutencao_projetos", "bolsas"]
 FONTES = ["capes", "cnpq", "fapeg", "fap", "contrapartida_ies", "internacional", "outra"]
 NIVEIS = ["comite_gestor", "tema", "projeto"]
 ESCOPOS = ["tema", "ies"]
 NATUREZAS = ["custeio", "capital", "missoes", "bolsas"]
 TIPOS_DESPESA = ["custeio", "capital", "devolucao"]
-FORMAS_PAGAMENTO = ["compra_credito", "saque", "boleto_gru", "ted"]
+FORMAS_PAGAMENTO = [
+    "compra_credito",
+    "saque",
+    "boleto_gru",
+    "ted",
+    "cartao_pesquisador_credito",
+    "saque_bb_autorizado",
+    "gru_devolucao",
+    "ted_convenio",
+]
+MAPA_MEIO_PAGAMENTO_AUXPE: dict[str, str] = {
+    "compra_credito": "cartao_pesquisador_credito",
+    "cartao_pesquisador_credito": "cartao_pesquisador_credito",
+    "saque": "saque_bb_autorizado",
+    "saque_bb_autorizado": "saque_bb_autorizado",
+    "boleto_gru": "gru_devolucao",
+    "gru_devolucao": "gru_devolucao",
+    "ted": "ted_convenio",
+    "ted_convenio": "ted_convenio",
+}
+SUBTIPOS_VEDADOS_AUXPE = {
+    "obras",
+    "reforma_predial",
+    "taxa_administracao",
+    "material_expediente_rotineiro",
+    "bem_permanente",
+    "equipamento_permanente",
+    "capital",
+    "anuidade_associacao",
+    "assinatura_periodico",
+}
+TETO_GLOBAL_GAIA = 62394416.28
+IES_REDE_GAIA = ["UFG", "IF Goiano", "URCA", "UFRRJ", "UNIFESP", "UNISC"]
+CONTRAPARTIDAS_OBRIGATORIAS_GAIA: list[dict[str, str]] = [
+    {
+        "codigo": "I_ATIVIDADES_LETIVAS_INT",
+        "tipo": "temas_internacionais_letivas",
+        "descricao": "Atividades letivas sobre temas internacionais (Compromisso I)",
+    },
+    {
+        "codigo": "II_PAGINAS_PPG_LE",
+        "tipo": "paginas_ppg_outros_idiomas",
+        "descricao": "Páginas dos PPGs em outros idiomas - inglês/espanhol (Compromisso II)",
+    },
+    {
+        "codigo": "III_CAPACITACAO_EQUIPE",
+        "tipo": "treinamento_capacitacao",
+        "descricao": "Treinamento e capacitação da equipe técnica e docente (Compromisso III)",
+    },
+    {
+        "codigo": "IV_ACOLHIMENTO_VISITANTES",
+        "tipo": "acolhimento_visitantes",
+        "descricao": "Acolhimento institucional a visitantes estrangeiros (Compromisso IV)",
+    },
+    {
+        "codigo": "V_COMPARTILHAMENTO_IDIOMAS",
+        "tipo": "compartilhamento_capacitacao_linguistica",
+        "descricao": "Compartilhamento de capacitação linguística na Rede (Compromisso V)",
+    },
+]
 TIPOS_INSTRUMENTO = ["auxpe", "ted", "convenio"]
 TIPOS_DOC_FAVORECIDO = ["cpf", "cnpj", "passaporte", "outro"]
 
@@ -539,6 +598,8 @@ def criar_orcamento(
             projeto_id=proj_id,
             tema=t_id,
             ies=ies_val,
+            tipo_recurso_auxpe=dados.tipo_recurso_auxpe,
+            vedacao_verificada=bool(dados.vedacao_verificada),
             missao_parametros=dados.missao_parametros,
         )
         db.add(orcamento)
@@ -555,6 +616,9 @@ def criar_orcamento(
         orcamento.tema_id = t_id
         orcamento.projeto_id = proj_id
         orcamento.tema = t_id
+        if dados.tipo_recurso_auxpe:
+            orcamento.tipo_recurso_auxpe = dados.tipo_recurso_auxpe
+        orcamento.vedacao_verificada = bool(dados.vedacao_verificada)
         if ies_val:
             orcamento.ies = ies_val
         if dados.fonte_nome:
@@ -663,9 +727,12 @@ def obter_resumo_financeiro(
     total_aprovado = 0.0
     total_empenhado = 0.0
     total_executado = 0.0
+    total_comite_gestor = 0.0
+    total_temas_projetos = 0.0
 
     por_rubrica: dict[str, dict[str, float]] = {}
     por_exercicio: dict[str, dict[str, float]] = {}
+    por_ies: dict[str, dict[str, float]] = {}
 
     for o in orcamentos:
         sol = float(o.solicitado or 0.0)
@@ -677,6 +744,19 @@ def obter_resumo_financeiro(
         total_aprovado += apr
         total_empenhado += emp
         total_executado += exe
+
+        if (o.nivel or "") == "comite_gestor":
+            total_comite_gestor += apr
+        else:
+            total_temas_projetos += apr
+
+        ies_chave = o.ies or o.instituicao_id
+        if ies_chave and ies_chave not in ("geral", "comite_gestor"):
+            if ies_chave not in por_ies:
+                por_ies[ies_chave] = {"aprovado": 0.0, "executado": 0.0, "empenhado": 0.0}
+            por_ies[ies_chave]["aprovado"] += apr
+            por_ies[ies_chave]["executado"] += exe
+            por_ies[ies_chave]["empenhado"] += emp
 
         # Agrupamento por rubrica
         rub = o.rubrica or "outros"
@@ -696,6 +776,15 @@ def obter_resumo_financeiro(
 
     saldo_remanescente = total_aprovado - total_executado
     percentual_executado = (total_executado / total_aprovado * 100) if total_aprovado > 0 else 0.0
+    percentual_teto_global = (total_aprovado / TETO_GLOBAL_GAIA * 100) if total_aprovado > 0 else 0.0
+
+    valores_ies = [v["aprovado"] for v in por_ies.values() if v["aprovado"] > 0]
+    if len(valores_ies) > 1:
+        media_ies = sum(valores_ies) / len(valores_ies)
+        desvio_medio = sum(abs(v - media_ies) for v in valores_ies) / len(valores_ies)
+        indice_equidade_ies = round(max(0.0, 100.0 - (desvio_medio / media_ies * 100.0)), 2)
+    else:
+        indice_equidade_ies = 100.0
 
     return OrcamentoResumo(
         total_solicitado=round(total_solicitado, 2),
@@ -706,6 +795,12 @@ def obter_resumo_financeiro(
         percentual_executado=round(percentual_executado, 1),
         por_rubrica=por_rubrica,
         por_exercicio=por_exercicio,
+        total_comite_gestor=round(total_comite_gestor, 2),
+        total_temas_projetos=round(total_temas_projetos, 2),
+        teto_global_gaia=TETO_GLOBAL_GAIA,
+        percentual_teto_global=round(percentual_teto_global, 2),
+        por_ies=por_ies,
+        indice_equidade_ies=indice_equidade_ies,
     )
 
 
@@ -977,10 +1072,15 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
     fonte = (
         _exigir_um_de(payload.get("fonte"), FONTES, "fonte") if payload.get("fonte") else "capes"
     )
-    if tipo_despesa == "capital" and fonte == "capes":
-        raise HTTPException(
-            400, "Material permanente (capital) não é financiável com recurso CAPES (item 13.5)."
-        )
+    subtipo_norm = slug(payload.get("subtipo_despesa") or "").replace("-", "_")
+    if fonte == "capes":
+        if tipo_despesa == "capital" or subtipo_norm in SUBTIPOS_VEDADOS_AUXPE:
+            raise HTTPException(
+                400,
+                "Despesa vedada pelo Manual AUXPE/Edital 13/2025: capital, obras, taxa de administração "
+                "ou material rotineiro não são financiáveis com recurso CAPES.",
+            )
+    meio_pagamento_auxpe = MAPA_MEIO_PAGAMENTO_AUXPE.get(forma_pagamento, forma_pagamento)
 
     orcamento_id = str(payload.get("orcamento_id") or "").strip()
     if not orcamento_id:
@@ -1098,6 +1198,32 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
     }
 
     _upsert_doc(db, rede, "despesas", desp_id, desp_dados)
+
+    # Espelha na tabela relacional despesas (Onda 3)
+    desp_rel = DespesaRede(
+        id=uuid.uuid4(),
+        rede_id=rede,
+        ies=orc.ies or orc.instituicao_id,
+        tema=orc.tema or orc.tema_id,
+        projeto_id=desp_dados["projeto_id"],
+        pedido_id=desp_dados["pedido_id"],
+        data_despesa=datetime.strptime(data_despesa, "%Y-%m-%d").date(),
+        tipo_despesa=tipo_despesa,
+        subtipo_despesa=desp_dados["subtipo_despesa"],
+        forma_pagamento=forma_pagamento,
+        numero_comprovante=numero_comprovante,
+        declaracao_ausencia_parentesco=desp_dados["declaracao_ausencia_parentesco"],
+        valor=valor,
+        orcamento_id=orcamento_id,
+        instituicao_id=orc.instituicao_id,
+        tema_id=orc.tema_id,
+        exercicio=exercicio,
+        rubrica=orc.rubrica,
+        meio_pagamento_auxpe=meio_pagamento_auxpe,
+        vedacao_verificada=True,
+        arquivo_id=arquivo_comprovante,
+    )
+    db.add(desp_rel)
     db.commit()
 
     from app.core.events import dispatch
@@ -1451,6 +1577,7 @@ def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -
         rede_id=rede_id,
         ies=dados.ies,
         tipo=dados.tipo,
+        codigo_contrapartida_gaia=dados.codigo_contrapartida_gaia,
         descricao=dados.descricao,
         valor_estimado=dados.valor_estimado or 0,
         exercicio=dados.exercicio,
@@ -1458,6 +1585,8 @@ def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -
         status=dados.status or "ofertada",
         comprovacao=dados.comprovacao,
         arquivo_url=dados.arquivo_url,
+        tema_id=dados.tema_id,
+        arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -1465,6 +1594,90 @@ def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -
     db.commit()
     db.refresh(reg)
     return reg
+
+
+def pre_carregar_contrapartidas_gaia(
+    db: Session, rede_id: str, exercicio: int = 2026
+) -> dict[str, Any]:
+    """Pré-carrega de forma idempotente as 5 contrapartidas obrigatórias por IES (30 na Rede GAIA)."""
+    existentes = (
+        db.query(Contrapartida)
+        .filter(Contrapartida.rede_id == rede_id, Contrapartida.exercicio == exercicio)
+        .all()
+    )
+    chaves_existentes = {
+        (c.ies, c.codigo_contrapartida_gaia or c.tipo) for c in existentes
+    }
+
+    criadas = 0
+    for ies in IES_REDE_GAIA:
+        for item in CONTRAPARTIDAS_OBRIGATORIAS_GAIA:
+            if (ies, item["codigo"]) in chaves_existentes or (ies, item["tipo"]) in chaves_existentes:
+                continue
+            db.add(
+                Contrapartida(
+                    id=uuid.uuid4(),
+                    rede_id=rede_id,
+                    ies=ies,
+                    tipo=item["tipo"],
+                    codigo_contrapartida_gaia=item["codigo"],
+                    descricao=item["descricao"],
+                    valor_estimado=0,
+                    exercicio=exercicio,
+                    status="ofertada",
+                    criado_em=datetime.now(UTC),
+                    atualizado_em=datetime.now(UTC),
+                )
+            )
+            criadas += 1
+
+    if criadas:
+        db.commit()
+
+    total_apos = (
+        db.query(Contrapartida)
+        .filter(Contrapartida.rede_id == rede_id, Contrapartida.exercicio == exercicio)
+        .count()
+    )
+    return {
+        "ok": True,
+        "rede_id": rede_id,
+        "exercicio": exercicio,
+        "criadas": criadas,
+        "total_no_exercicio": total_apos,
+        "esperado_rede_gaia": len(IES_REDE_GAIA) * len(CONTRAPARTIDAS_OBRIGATORIAS_GAIA),
+    }
+
+
+def obter_resumo_contrapartidas_gaia(
+    db: Session, rede_id: str, exercicio: int | None = None
+) -> dict[str, Any]:
+    """Audita o cumprimento das 30 contrapartidas obrigatórias (5 por IES) da Rede GAIA."""
+    query = db.query(Contrapartida).filter(Contrapartida.rede_id == rede_id)
+    if exercicio is not None:
+        query = query.filter(Contrapartida.exercicio == exercicio)
+    regs = query.all()
+
+    por_ies: dict[str, dict[str, Any]] = {}
+    for ies in IES_REDE_GAIA:
+        por_ies[ies] = {"total": 0, "cumpridas": 0, "codigos": []}
+
+    for r in regs:
+        bucket = por_ies.setdefault(r.ies, {"total": 0, "cumpridas": 0, "codigos": []})
+        bucket["total"] += 1
+        if r.status == "cumprida":
+            bucket["cumpridas"] += 1
+        cod = r.codigo_contrapartida_gaia or r.tipo
+        if cod and cod not in bucket["codigos"]:
+            bucket["codigos"].append(cod)
+
+    return {
+        "rede_id": rede_id,
+        "exercicio": exercicio,
+        "total_registradas": len(regs),
+        "meta_obrigatoria": 30,
+        "por_ies": por_ies,
+    }
 
 
 def deletar_contrapartida(db: Session, rede_id: str, contrapartida_id: uuid.UUID) -> None:

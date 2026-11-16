@@ -146,6 +146,16 @@ class PlanoAcaoBase(BaseModel):
     indicadores_metas: list[dict[str, Any]] | None = Field(
         None, description="Indicadores e metas detalhadas (CAPES)"
     )
+    ies_participantes: list[str] | None = Field(
+        None, description="Siglas das IES participantes na ação colaborativa"
+    )
+    marco_ano_avaliacao: str | None = Field(
+        None, description="Marco de avaliação: 'ano_1', 'ano_2_intermediario', 'ano_3', 'ano_5_final'"
+    )
+    meta_2_ano: float | None = Field(None, ge=0, description="Meta quantitativa do 2º ano (intermediário)")
+    meta_5_ano: float | None = Field(None, ge=0, description="Meta quantitativa do 5º ano (final)")
+    valor_atingido_2_ano: float | None = Field(None, ge=0, description="Valor atingido no 2º ano")
+    valor_atingido_5_ano: float | None = Field(None, ge=0, description="Valor atingido no 5º ano")
     # Plano de Comunicação e Transferência de Conhecimento (CAPES)
     estrategias_comunicacao_externa: str | None = Field(
         None, description="Estratégias de comunicação externa e divulgação científica (CAPES)"
@@ -342,6 +352,12 @@ class PlanoAcaoUpdate(BaseModel):
     alinhamento_ods: list[int] | None = None
     acoes_inclusao: str | None = None
     indicadores_metas: list[dict[str, Any]] | None = None
+    ies_participantes: list[str] | None = None
+    marco_ano_avaliacao: str | None = None
+    meta_2_ano: float | None = Field(None, ge=0)
+    meta_5_ano: float | None = Field(None, ge=0)
+    valor_atingido_2_ano: float | None = Field(None, ge=0)
+    valor_atingido_5_ano: float | None = Field(None, ge=0)
     estrategias_comunicacao_externa: str | None = None
     mecanismos_transferencia_conhecimento: str | None = None
 

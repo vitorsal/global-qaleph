@@ -136,6 +136,36 @@ def deletar_contrapartida(
     )
 
 
+@router.post(
+    "/{rede_id}/contrapartidas/pre-carregar",
+    summary="Pré-carrega as 5 contrapartidas obrigatórias por IES (30 na Rede GAIA)",
+)
+def pre_carregar_contrapartidas(
+    rede_id: str,
+    exercicio: int = Query(2026, ge=2000, le=2100, description="Ano de exercício"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    return orcamento_service.pre_carregar_contrapartidas_gaia(
+        db=db, rede_id=rede_id, exercicio=exercicio
+    )
+
+
+@router.get(
+    "/{rede_id}/contrapartidas/resumo-gaia",
+    summary="Audita cobertura das 30 contrapartidas obrigatórias da Rede GAIA",
+)
+def obter_resumo_contrapartidas(
+    rede_id: str,
+    exercicio: int | None = Query(None, description="Filtrar por ano de exercício"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    return orcamento_service.obter_resumo_contrapartidas_gaia(
+        db=db, rede_id=rede_id, exercicio=exercicio
+    )
+
+
 @router.get(
     "/{rede_id}/faps",
     response_model=list[FapResponse],

@@ -1434,7 +1434,7 @@
         const [
             config, orcamento, temas, planos, dims, convenios, pubs, benef, ies, riscos,
             termos, reunioes,
-            mobilidade, curriculo, comunicacao, ppgs, membros,
+            mobilidade, curriculo, comunicacao, ppgs, membros, painelConsolidado,
         ] = await Promise.all([
             carregarDoc('painel', 'config'),
             carregar('orcamento'),
@@ -1468,7 +1468,26 @@
             carregar('comunicacao_ppgs').catch(() => []),
 
             carregar('membros').catch(() => []),
+            (async () => {
+                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+                const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+                    ? window.CGT_FILTROS_GLOBAIS.queryString()
+                    : '';
+                const token = localStorage.getItem('cgt_token');
+                try {
+                    const r = await fetch('/api/indicadores/' + encodeURIComponent(redeId) + '/painel-consolidado' + qs, {
+                        headers: token ? { Authorization: 'Bearer ' + token } : {},
+                    });
+                    if (r.ok) return await r.json();
+                } catch (e) {
+                    console.warn('[Painel] Falha ao carregar painel consolidado (Onda 4):', e);
+                }
+                return null;
+            })(),
         ]);
+
+        estado.painelConsolidado = painelConsolidado;
+        window.CGT_PAINEL_CONSOLIDADO = painelConsolidado;
 
         estado.config    = config;
         estado.orcamento = orcamento;

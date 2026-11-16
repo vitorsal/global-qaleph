@@ -389,6 +389,7 @@
       else if (c === 'mobilidade' || c === 'bolsas' || c === 'afastamentos') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
       else if (c === 'missoes') endpoint = `/api/mobilidade/${rEnc}/missoes${qs}`;
       else if (c === 'relatorios') endpoint = `/api/relatorios/${rEnc}${qs}`;
+      else if (c === 'membros') endpoint = `/api/membros/${rEnc}${qs}`;
 
       const res = await fetch(endpoint, { headers });
       if (res.status === 403 || res.status === 401) {

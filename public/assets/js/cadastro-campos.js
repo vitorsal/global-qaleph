@@ -127,12 +127,11 @@
           "tipo": "select",
           "opcoes": [
             "missoes_trabalho",
-            "acoes_institucionais",
             "manutencao_projetos",
             "bolsas"
           ],
           "frente": true,
-          "dica": "Rubrica de custeio/bolsa da linha orcamentaria: 'missoes_trabalho' | 'acoes_institucionais' | 'manutencao_projetos' |…"
+          "dica": "Rubrica oficial do Edital 13/2025: 'missoes_trabalho' | 'manutencao_projetos' | 'bolsas'"
         },
         {
           "nome": "solicitado",
@@ -3948,12 +3947,7 @@
             { "valor": "paginas_ppg_outros_idiomas", "label": "Páginas dos PPGs em outros idiomas (Compromisso II)" },
             { "valor": "treinamento_capacitacao", "label": "Treinamento e capacitação da equipe (Compromisso III)" },
             { "valor": "acolhimento_visitantes", "label": "Acolhimento a visitantes estrangeiros (Compromisso IV)" },
-            { "valor": "compartilhamento_capacitacao_linguistica", "label": "Compartilhamento de capacitação linguística (Compromisso V)" },
-            { "valor": "infraestrutura", "label": "Infraestrutura" },
-            { "valor": "pessoal", "label": "Pessoal / Recursos Humanos" },
-            { "valor": "bolsas_auxilios", "label": "Bolsas / Auxílios" },
-            { "valor": "financeira", "label": "Financeira" },
-            { "valor": "outro", "label": "Outro" }
+            { "valor": "compartilhamento_capacitacao_linguistica", "label": "Compartilhamento de capacitação linguística (Compromisso V)" }
           ],
           "obrigatorio": true,
           "frente": true,

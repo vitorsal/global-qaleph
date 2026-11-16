@@ -6,6 +6,7 @@ orcamento.py — Modelo de Linhas Orçamentárias, fontes de recurso, rubricas e
 import uuid
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Column,
     DateTime,
@@ -58,6 +59,8 @@ class Orcamento(Base):
     valor_empenhado = Column(Numeric)
     tema = Column(String, nullable=True)
     ies = Column(String, nullable=True)
+    tipo_recurso_auxpe = Column(String, nullable=True)
+    vedacao_verificada = Column(Boolean, default=False)
     arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
 
 
@@ -75,6 +78,7 @@ class Contrapartida(Base):
     rede_id = Column(String(64), ForeignKey("painel_config.rede_id"), nullable=False)
     ies = Column(String(64), nullable=False)
     tipo = Column(String(64), nullable=False)
+    codigo_contrapartida_gaia = Column(String(64), nullable=True)
     descricao = Column(Text, nullable=False)
     valor_estimado = Column(Numeric(12, 2), nullable=False, default=0)
     exercicio = Column(Integer, nullable=False)

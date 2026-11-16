@@ -67,6 +67,49 @@ def obter_alertas_metas(
 
 
 @router.get(
+    "/{rede_id}/painel-consolidado",
+    summary="Painel analítico consolidado (Onda 4 — SSOT relacional)",
+)
+def obter_painel_consolidado(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    return indicadores_service.obter_painel_consolidado(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.get(
+    "/{rede_id}/assimetrias-regionais",
+    summary="Redução de assimetrias regionais por IES (Baseline 2017-2024 vs Execução)",
+)
+def obter_assimetrias_regionais(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    return indicadores_service.obter_assimetrias_regionais(db=db, rede_id=rede_id, ies=ies)
+
+
+@router.get(
+    "/{rede_id}/por-tema",
+    summary="Consolidado analítico por Tema Estratégico",
+)
+def obter_consolidado_temas(
+    rede_id: str,
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    return indicadores_service.obter_consolidado_temas(db=db, rede_id=rede_id, tema_id=tema_id)
+
+
+@router.get(
     "/{rede_id}/{indicador_id}",
     response_model=DimensaoIndicadorResponse,
     summary="Obtém um indicador",

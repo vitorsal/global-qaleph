@@ -44,6 +44,12 @@ class OrcamentoBase(BaseModel):
     projeto_id: str | None = Field(None, description="Vínculo Nível 3: Projeto de Cooperação")
     tema: str | None = Field(None, description="Nome do tema estratégico vinculado")
     ies: str | None = Field(None, description="Sigla da IES vinculada (ex: 'UFG', 'UNIFESP')")
+    tipo_recurso_auxpe: str | None = Field(
+        None, description="Tipo de recurso AUXPE/TED ('custeio_auxpe', 'bolsas', 'ted_convenio')"
+    )
+    vedacao_verificada: bool = Field(
+        False, description="Indica se as vedações do Manual AUXPE foram verificadas"
+    )
     missao_parametros: dict[str, Any] | None = Field(
         None, description="Parâmetros de missões (diárias, destino)"
     )
@@ -129,6 +135,43 @@ class OrcamentoCreate(OrcamentoBase):
 
     id: str | None = Field(None, description="ID customizado ou gerado automaticamente se omitido")
 
+    @field_validator("rubrica")
+    @classmethod
+    def validar_rubrica_oficial(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return v
+        rubrica_norm = v.strip().lower()
+        rubricas_oficiais = ("missoes_trabalho", "manutencao_projetos", "bolsas")
+        if rubrica_norm not in rubricas_oficiais:
+            raise ValueError(
+                f"Rubrica '{v}' não permitida pelo Edital CAPES nº 13/2025. "
+                f"Use uma das 3 rubricas oficiais: {', '.join(rubricas_oficiais)}."
+            )
+        return rubrica_norm
+
+    @model_validator(mode="after")
+    def validar_instrumento_por_nivel(self):
+        if not self.instrumento_repasse:
+            self.instrumento_repasse = "ted" if self.nivel == "comite_gestor" else "auxpe"
+        else:
+            inst = self.instrumento_repasse.strip().lower()
+            if self.nivel == "comite_gestor" and inst == "auxpe":
+                raise ValueError(
+                    "Nível 'comite_gestor' deve utilizar instrumento 'ted' ou 'convenio', não 'auxpe'."
+                )
+            if self.nivel in ("tema", "projeto") and inst in ("ted", "ted_simec", "convenio"):
+                raise ValueError(
+                    f"Nível '{self.nivel}' deve utilizar instrumento 'auxpe' (Manual AUXPE)."
+                )
+        if not self.tipo_recurso_auxpe:
+            if self.nivel == "comite_gestor":
+                self.tipo_recurso_auxpe = "ted_convenio"
+            elif self.rubrica == "bolsas":
+                self.tipo_recurso_auxpe = "bolsas"
+            else:
+                self.tipo_recurso_auxpe = "custeio_auxpe"
+        return self
+
 
 class OrcamentoUpdate(BaseModel):
     """Campos permitidos para atualização parcial de orçamento."""
@@ -172,6 +215,12 @@ class OrcamentoResumo(BaseModel):
     percentual_executado: float
     por_rubrica: dict[str, dict[str, float]]
     por_exercicio: dict[str, dict[str, float]]
+    total_comite_gestor: float = 0.0
+    total_temas_projetos: float = 0.0
+    teto_global_gaia: float = 62394416.28
+    percentual_teto_global: float = 0.0
+    por_ies: dict[str, dict[str, float]] = Field(default_factory=dict)
+    indice_equidade_ies: float = 100.0
 
 
 # ── Execução financeira (registrarRepasse, registrarDespesa, corrigirLancamento) ──
@@ -357,11 +406,29 @@ class OrcamentoEnvelopeResponse(BaseModel):
 # ── Contrapartidas Institucionais e Aportes das FAPs ────────────────────────
 
 
+MAPA_CONTRAPARTIDAS_GAIA: dict[str, str] = {
+    "temas_internacionais_letivas": "I_ATIVIDADES_LETIVAS_INT",
+    "i_atividades_letivas_int": "I_ATIVIDADES_LETIVAS_INT",
+    "paginas_ppg_outros_idiomas": "II_PAGINAS_PPG_LE",
+    "ii_paginas_ppg_le": "II_PAGINAS_PPG_LE",
+    "treinamento_capacitacao": "III_CAPACITACAO_EQUIPE",
+    "iii_capacitacao_equipe": "III_CAPACITACAO_EQUIPE",
+    "acolhimento_visitantes": "IV_ACOLHIMENTO_VISITANTES",
+    "iv_acolhimento_visitantes": "IV_ACOLHIMENTO_VISITANTES",
+    "compartilhamento_capacitacao_linguistica": "V_COMPARTILHAMENTO_IDIOMAS",
+    "v_compartilhamento_idiomas": "V_COMPARTILHAMENTO_IDIOMAS",
+}
+
+
 class ContrapartidaCreate(BaseModel):
     """Payload para criação de contrapartida institucional de uma IES."""
 
     ies: str = Field(..., min_length=1, description="Sigla da IES participante")
     tipo: str = Field(..., min_length=1, description="Tipo de contrapartida")
+    codigo_contrapartida_gaia: str | None = Field(
+        None,
+        description="Código oficial da contrapartida GAIA (I_ATIVIDADES_LETIVAS_INT a V_COMPARTILHAMENTO_IDIOMAS)",
+    )
     descricao: str = Field(..., min_length=2, description="Descrição da contrapartida")
     valor_estimado: float = Field(0, ge=0, description="Valor financeiro estimado")
     exercicio: int = Field(..., ge=2000, le=2100, description="Ano de exercício")
@@ -371,6 +438,8 @@ class ContrapartidaCreate(BaseModel):
     )
     comprovacao: str | None = None
     arquivo_url: str | None = None
+    tema_id: str | None = None
+    arquivo_id: UUID | None = None
 
     model_config = ConfigDict(extra="allow")
 
@@ -386,6 +455,11 @@ class ContrapartidaCreate(BaseModel):
                     data["arquivo_url"] = arq.get("url") or arq.get("caminho") or ""
                 elif isinstance(arq, str):
                     data["arquivo_url"] = arq
+            tipo_raw = str(data.get("tipo") or "").strip().lower()
+            cod_raw = str(data.get("codigo_contrapartida_gaia") or "").strip().lower()
+            cod_norm = MAPA_CONTRAPARTIDAS_GAIA.get(cod_raw) or MAPA_CONTRAPARTIDAS_GAIA.get(tipo_raw)
+            if cod_norm:
+                data["codigo_contrapartida_gaia"] = cod_norm
         return data
 
 
@@ -396,6 +470,7 @@ class ContrapartidaResponse(BaseModel):
     rede_id: str
     ies: str
     tipo: str
+    codigo_contrapartida_gaia: str | None = None
     descricao: str
     valor_estimado: float
     exercicio: int
@@ -403,6 +478,8 @@ class ContrapartidaResponse(BaseModel):
     status: str
     comprovacao: str | None = None
     arquivo_url: str | None = None
+    tema_id: str | None = None
+    arquivo_id: UUID | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 

@@ -204,6 +204,18 @@ def deletar_plano(
     return {"ok": True, "mensagem": f"Ação '{plano_id}' excluída com sucesso."}
 
 
+@router.post(
+    "/{rede_id}/planos/sincronizar-indicadores",
+    summary="Sincroniza metas de 2 e 5 anos dos Planos de Ação com DimensaoIndicador",
+)
+def sincronizar_indicadores_planos(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    return planejamento_service.sincronizar_todos_planos_para_indicadores(db=db, rede_id=rede_id)
+
+
 # ── 3. Endpoints de Plano Estratégico de Internacionalização (PEI) ─────────
 @router.get(
     "/{rede_id}/pei", response_model=list[PlanoAcaoPeiResponse], summary="Lista PEIs das IES"

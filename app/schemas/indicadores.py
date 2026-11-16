@@ -28,6 +28,14 @@ class DimensaoIndicadorBase(BaseModel):
     proxima: Optional[date] = Field(None, description="Próxima data de apuração")
     observacao: Optional[str] = None
     periodo_referencia: Optional[str] = None
+    plano_acao_id: Optional[UUID] = None
+    tema_id: Optional[str] = None
+    marco_ano_avaliacao: Optional[str] = None
+    plano_acao_id: Optional[UUID] = Field(None, description="Vínculo com ação do Plano de Ação")
+    tema_id: Optional[str] = Field(None, description="Vínculo com Tema Estratégico")
+    marco_ano_avaliacao: Optional[str] = Field(
+        None, description="Marco CAPES: 'ano_2_intermediario' ou 'ano_5_final'"
+    )
 
 
 class DimensaoIndicadorCreate(DimensaoIndicadorBase):
@@ -49,6 +57,14 @@ class DimensaoIndicadorUpdate(BaseModel):
     proxima: Optional[date] = None
     observacao: Optional[str] = None
     periodo_referencia: Optional[str] = None
+    plano_acao_id: Optional[UUID] = None
+    tema_id: Optional[str] = None
+    marco_ano_avaliacao: Optional[str] = None
+    plano_acao_id: Optional[UUID] = Field(None, description="Vínculo com ação do Plano de Ação")
+    tema_id: Optional[str] = Field(None, description="Vínculo com Tema Estratégico")
+    marco_ano_avaliacao: Optional[str] = Field(
+        None, description="Marco CAPES: 'ano_2_intermediario' ou 'ano_5_final'"
+    )
 
 
 class DimensaoIndicadorResponse(DimensaoIndicadorBase):

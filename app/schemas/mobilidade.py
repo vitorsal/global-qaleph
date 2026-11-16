@@ -501,6 +501,20 @@ class MissaoTrabalhoBase(BaseModel):
     valor_total: float | None = Field(
         None, ge=0, description="Custo total estimado/executado da missão"
     )
+    categoria_membro: str | None = Field(
+        None, description="'docente', 'pesquisador', 'tecnico', 'gestor_comite'"
+    )
+    tipo_missao: str | None = Field(
+        None, description="'prospecao_parceria', 'pesquisa_campo', 'reuniao_rede', 'evento_cientifico'"
+    )
+    com_acordo: bool = Field(False, description="Indica se a missão está vinculada a acordo vigente")
+    acordo_id: UUID | None = Field(None, description="ID do acordo de cooperação vinculado")
+    valor_passagens: float | None = Field(None, ge=0, description="Valor de passagens aéreas (R$)")
+    valor_diarias: float | None = Field(None, ge=0, description="Valor total de diárias (R$)")
+    valor_seguro: float | None = Field(None, ge=0, description="Valor do seguro viagem (R$)")
+    diarias_equivalentes_auxpe: float | None = Field(
+        None, description="Diárias equivalentes pela regra AUXPE (meia diária na ida e na volta)"
+    )
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
         "MANUAL_EXTERNO",
         description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
@@ -519,6 +533,22 @@ class MissaoTrabalhoBase(BaseModel):
     def derivar_continente_brics(self):
         self.continente = derivar_continente_por_pais(self.pais_destino)
         self.is_brics = is_pais_brics(self.pais_destino)
+        return self
+
+    @model_validator(mode="after")
+    def validar_regras_auxpe_missao(self):
+        # Regra Manual AUXPE: meia diária na ida e meia diária na volta => (duracao_dias - 1) diárias equivalentes
+        if self.duracao_dias is not None and self.duracao_dias >= 2:
+            self.diarias_equivalentes_auxpe = float(self.duracao_dias - 1)
+        if self.valor_seguro is not None and self.valor_seguro > 0 and not self.seguro_viagem:
+            self.seguro_viagem = True
+        soma_componentes = sum(
+            v for v in (self.valor_passagens, self.valor_diarias, self.valor_seguro) if v is not None
+        )
+        if soma_componentes > 0 and self.valor_total is not None and self.valor_total < soma_componentes - 0.01:
+            raise ValueError(
+                f"valor_total ({self.valor_total}) não pode ser inferior à soma de passagens, diárias e seguro ({soma_componentes:.2f})."
+            )
         return self
 
     @model_validator(mode="after")
@@ -562,6 +592,13 @@ class MissaoTrabalhoUpdate(BaseModel):
     data_inicio: date | None = None
     data_fim: date | None = None
     valor_total: float | None = None
+    categoria_membro: str | None = None
+    tipo_missao: str | None = None
+    com_acordo: bool | None = None
+    acordo_id: UUID | None = None
+    valor_passagens: float | None = None
+    valor_diarias: float | None = None
+    valor_seguro: float | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
 
     @field_validator("duracao_dias")

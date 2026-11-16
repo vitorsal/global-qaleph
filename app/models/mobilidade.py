@@ -150,6 +150,13 @@ class MissaoTrabalho(Base):
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     valor_total = Column(Numeric, nullable=True)
+    categoria_membro = Column(String, nullable=True)
+    tipo_missao = Column(String, nullable=True)
+    com_acordo = Column(Boolean, default=False, nullable=False)
+    acordo_id = Column(UUID(as_uuid=True), ForeignKey("acordos_cooperacao.id", ondelete="SET NULL"), nullable=True)
+    valor_passagens = Column(Numeric(14, 2), nullable=True)
+    valor_diarias = Column(Numeric(14, 2), nullable=True)
+    valor_seguro = Column(Numeric(14, 2), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     origem_registro = Column(
