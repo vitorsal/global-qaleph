@@ -58,6 +58,7 @@ class Orcamento(Base):
     valor_empenhado = Column(Numeric)
     tema = Column(String, nullable=True)
     ies = Column(String, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
 
 
 class Contrapartida(Base):
@@ -81,6 +82,8 @@ class Contrapartida(Base):
     status = Column(String(32), nullable=False, default="ofertada")
     comprovacao = Column(Text, nullable=True)
     arquivo_url = Column(String(500), nullable=True)
+    tema_id = Column(String, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -105,6 +108,8 @@ class Fap(Base):
     valor_executado = Column(Numeric(12, 2), default=0)
     exercicio = Column(Integer, nullable=False)
     status = Column(String(32), nullable=False, default="vigente")
+    tema_id = Column(String, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 

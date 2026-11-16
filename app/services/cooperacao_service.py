@@ -180,6 +180,7 @@ def criar_acordo(
         data_fim=dados.data_fim,
         status=dados.status or "ativo",
         descricao=dados.descricao,
+        arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -344,6 +345,8 @@ def criar_cotutela(
         ies_estrangeira=dados.ies_estrangeira,
         qtd_alunos_beneficiados=dados.qtd_alunos_beneficiados or 0,
         ano_referencia=dados.ano_referencia,
+        tema_id=dados.tema_id,
+        arquivo_id=dados.arquivo_id,
         descricao=dados.descricao,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
@@ -734,6 +737,10 @@ def criar_banca(
         pais_estrangeiro=dados.pais_estrangeiro,
         data_defesa=dados.data_defesa,
         formato=dados.formato.value if hasattr(dados.formato, "value") else str(dados.formato),
+        instituicao_id=dados.instituicao_id,
+        tema_id=dados.tema_id,
+        ano=dados.ano if dados.ano is not None else dados.data_defesa.year,
+        arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )

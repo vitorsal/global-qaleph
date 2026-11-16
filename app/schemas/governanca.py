@@ -381,6 +381,10 @@ class AcaoComunicacaoBase(BaseModel):
     url_comprovacao: str | UUID | list[str] | None = Field(
         None, description="ID do arquivo de comprovação ou link público"
     )
+    instituicao_id: str | None = Field(None, description="Sigla da IES responsável")
+    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    ano: int | None = Field(None, description="Ano de publicação")
+    arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
 
     @model_validator(mode="before")
     @classmethod
@@ -393,6 +397,8 @@ class AcaoComunicacaoBase(BaseModel):
                 data["data_publicacao"] = data["data"]
             if not data.get("tipo_midia") and data.get("tipo"):
                 data["tipo_midia"] = data["tipo"]
+            if not data.get("instituicao_id") and data.get("ies"):
+                data["instituicao_id"] = data["ies"]
             comp = (
                 data.get("arquivo_comprovacao_id")
                 or data.get("arquivo_id")
@@ -446,6 +452,10 @@ class AcaoComunicacaoUpdate(BaseModel):
     titulo_acao: str | None = Field(None, min_length=2)
     arquivo_comprovacao_id: str | UUID | list[str] | None = None
     url_comprovacao: str | UUID | list[str] | None = None
+    instituicao_id: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod

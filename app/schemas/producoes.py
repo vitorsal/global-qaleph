@@ -73,6 +73,14 @@ class ProducaoIntelectualBase(BaseModel):
         False,
         description="Validação de conformidade com Currículo Lattes e/ou registro no INPI",
     )
+    ano: int | None = Field(None, description="Ano de publicação")
+    doi: str | None = Field(None, description="DOI ou identificador persistente")
+    veiculo: str | None = Field(None, description="Periódico, editora, evento ou veículo")
+    issn_isbn: str | None = Field(None, description="ISSN ou ISBN")
+    coautores_estrangeiros: str | None = Field(None, description="Coautores estrangeiros")
+    paises_coautores: list[str] | None = Field(None, description="Países dos coautores (ISO-3)")
+    ppg_id: str | None = Field(None, description="PPG vinculado")
+    arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
 
     @field_validator("fase_projeto", mode="before")
     @classmethod
@@ -107,6 +115,14 @@ class ProducaoIntelectualUpdate(BaseModel):
     agencias_fomentadoras: str | None = None
     possui_credito_capes: bool | None = None
     registrado_lattes_inpi: bool | None = None
+    ano: int | None = None
+    doi: str | None = None
+    veiculo: str | None = None
+    issn_isbn: str | None = None
+    coautores_estrangeiros: str | None = None
+    paises_coautores: list[str] | None = None
+    ppg_id: str | None = None
+    arquivo_id: UUID | None = None
 
 
 class ProducaoIntelectualResponse(ProducaoIntelectualBase):

@@ -134,6 +134,9 @@ class ComunicacaoPpg(Base):
     traducao_verificada_em = Column(Date, nullable=True)
     situacao_pagina = Column(String, nullable=True)
     observacoes = Column(Text, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -155,6 +158,8 @@ class AcolhimentoIah(Base):
     qtd_atendidos = Column(Integer, nullable=True)
     descricao = Column(Text, nullable=True)
     arquivo_id = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
     dados_extras = Column(JSONB, nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
@@ -178,6 +183,9 @@ class PropriedadeIntelectual(Base):
     status = Column(String, nullable=True)
     vantagens_auferidas = Column(Text, nullable=True)
     data_comunicacao_capes = Column(Date, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 

@@ -45,6 +45,8 @@ class RelatorioPrestacaoContas(Base):
     rede_id = Column(
         String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
     )
+    ies = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
     tipo_relatorio = Column(String, nullable=False)
     ano_referencia = Column(Integer, nullable=True)
     titulo = Column(String, nullable=True)
@@ -54,6 +56,7 @@ class RelatorioPrestacaoContas(Base):
     percentual_completude = Column(Float, default=0.0, nullable=False)
     campos_preenchidos = Column(Integer, default=0, nullable=False)
     campos_totais = Column(Integer, default=0, nullable=False)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

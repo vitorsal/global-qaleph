@@ -105,6 +105,8 @@ def criar_diagnostico(
         modalidade=dados.modalidade,
         qtd_bolsas=dados.qtd_bolsas,
         ano_referencia=dados.ano_referencia,
+        tema_id=dados.tema_id,
+        arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )

@@ -822,6 +822,15 @@
           "tipo": "area",
           "largo": true,
           "dica": "Descrição resumida da parceria (registro cadastral, sem anexo de PDF)"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Documento Comprobatório (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6
         }
       ]
     }
@@ -883,6 +892,25 @@
           "tipo": "area",
           "largo": true,
           "dica": "Detalhes adicionais sobre o programa conjunto"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Documento Comprobatório (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6
         }
       ]
     }
@@ -980,6 +1008,25 @@
             { "valor": "Híbrida", "label": "Híbrida" }
           ],
           "obrigatorio": true,
+          "frente": true,
+          "colSpan": 6
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Ata / Comprovante da Defesa (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "obrigatorio": false,
           "frente": true,
           "colSpan": 6
         }
@@ -1272,6 +1319,15 @@
           "colSpan": 12,
           "frente": true,
           "placeholder": "Objeto resumido da parceria ou acordo de cooperação"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Extrato / Instrumento Assinado (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6
         }
       ]
     }
@@ -1352,6 +1408,16 @@
           "colSpan": 3,
           "placeholder": "Ex.: 2017–2024 ou 2024",
           "dica": "Ano ou período da linha de base (ex: 2017–2024 ou 2024)"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
         }
       ]
     }
@@ -1658,6 +1724,25 @@
           "span": 3,
           "colSpan": 3,
           "placeholder": "Ex.: 15"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Ementa / Plano de Ensino (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6
         }
       ],
       "curso": [
@@ -1729,6 +1814,25 @@
           "frente": true,
           "colSpan": 4,
           "placeholder": "0"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Certificado / Programa (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6
         }
       ],
       "evento": [
@@ -1810,6 +1914,25 @@
           "colSpan": 12,
           "frente": true,
           "placeholder": "Descreva as atividades acadêmicas internacionais realizadas no campus (mínimo 5 caracteres)"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Programação / Lista de Presença (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6
         }
       ]
     }
@@ -1933,6 +2056,16 @@
           "largo": true,
           "colSpan": 12,
           "frente": true
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
         }
       ]
     }
@@ -2644,6 +2777,16 @@
           "label": "Ies",
           "frente": true,
           "dica": "sigla da IES titular na Rede."
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
         }
       ]
     }
@@ -2768,6 +2911,16 @@
           "frente": true,
           "largo": true,
           "colSpan": 12
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
         }
       ]
     }
@@ -2972,6 +3125,16 @@
           "rows": 4,
           "placeholder": "Descreva as medidas preventivas, de contingência ou realocação previstas...",
           "dica": "Ação ou estratégia de mitigação adotada"
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": false,
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "Selecione o tema estratégico…"
         }
       ]
     }

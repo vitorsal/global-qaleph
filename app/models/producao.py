@@ -11,11 +11,12 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    Integer,
     String,
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 
 from app.models.base import Base, agora_utc
 
@@ -65,6 +66,14 @@ class ProducaoIntelectual(Base):
     registrado_lattes_inpi = Column(
         Boolean, default=False, nullable=False
     )  # Validação de PI e Currículo Lattes
+    ano = Column(Integer, nullable=True)
+    doi = Column(String, nullable=True)
+    veiculo = Column(String, nullable=True)
+    issn_isbn = Column(String, nullable=True)
+    coautores_estrangeiros = Column(Text, nullable=True)
+    paises_coautores = Column(ARRAY(String), nullable=True)
+    ppg_id = Column(String, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

@@ -69,6 +69,8 @@ class DiagnosticoMobilidadeBase(BaseModel):
     ano_referencia: int | None = Field(
         None, ge=2017, le=2025, description="Ano letivo de referência (linha de base)"
     )
+    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    arquivo_id: UUID | None = None
 
     @field_validator("continente")
     @classmethod
@@ -111,6 +113,8 @@ class DiagnosticoMobilidadeUpdate(BaseModel):
     modalidade: str | None = None
     qtd_bolsas: int | None = Field(None, ge=0)
     ano_referencia: int | None = Field(None, ge=2017, le=2025)
+    tema_id: str | None = None
+    arquivo_id: UUID | None = None
 
     @field_validator("continente")
     @classmethod

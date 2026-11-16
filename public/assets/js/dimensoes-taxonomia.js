@@ -435,7 +435,8 @@
               'data_inicio',
               'data_fim',
               'status',
-              'descricao'
+              'descricao',
+              'arquivo_id'
             ],
             obrigatorios: ['instituicao_id', 'nome_parceiro', 'pais', 'finalidade', 'data_inicio'],
             ajustes: {
@@ -597,6 +598,7 @@
               'discente_nome', 'membro_estrangeiro_nome',
               'ies_estrangeira', 'pais_estrangeiro',
               'data_defesa', 'formato',
+              'tema_id', 'arquivo_id',
             ],
             obrigatorios: [
               'ppg_id', 'nivel', 'titulo_trabalho',
@@ -672,7 +674,7 @@
           cadastro: {
             titulo: 'Disciplina em Língua Estrangeira',
             exclusivo: true,
-            campos: ['instituicao_id', 'ppg_id', 'nome', 'idioma', 'ano_letivo', 'semestre', 'matriculados'],
+            campos: ['instituicao_id', 'ppg_id', 'nome', 'idioma', 'ano_letivo', 'semestre', 'matriculados', 'tema_id', 'arquivo_id'],
             obrigatorios: ['instituicao_id', 'ppg_id', 'nome', 'idioma', 'ano_letivo', 'semestre', 'matriculados'],
             ajustes: {
               instituicao_id: { tipo: 'select', label: 'IES da Rede', span: 2, colSpan: 4, opcoes: [], placeholder: 'Selecione a IES…' },
@@ -726,7 +728,7 @@
           cadastro: {
             titulo: 'Curso / Atividade Formativa',
             exclusivo: true,
-            campos: ['instituicao_id', 'nome', 'tipo', 'data_inicio', 'docentes', 'discentes', 'tecnicos'],
+            campos: ['instituicao_id', 'nome', 'tipo', 'data_inicio', 'docentes', 'discentes', 'tecnicos', 'tema_id', 'arquivo_id'],
             obrigatorios: ['instituicao_id', 'nome', 'tipo', 'data_inicio'],
             ajustes: {
               instituicao_id: { tipo: 'select', label: 'IES da Rede', opcoes: [], colSpan: 4, placeholder: 'Selecione a IES…' },
@@ -786,7 +788,7 @@
             titulo: 'Evento',
             exclusivo: true,
             campos: ['instituicao_id', 'titulo', 'tipo_evento', 'data_realizacao',
-                     'publico_estimado', 'publico_internacional', 'descricao'],
+                     'publico_estimado', 'publico_internacional', 'descricao', 'tema_id', 'arquivo_id'],
             obrigatorios: ['instituicao_id', 'titulo', 'tipo_evento', 'data_realizacao', 'descricao'],
             ajustes: {
               instituicao_id: { tipo: 'select', label: 'IES da Rede', span: 2, colSpan: 4, opcoes: [], placeholder: 'Selecione a IES…' },
@@ -837,7 +839,7 @@
             exclusivo: true,
             campos: ['instituicao_id', 'identificador', 'nome', 'categoria', 'pais_origem',
                      'tipo_vinculo', 'is_mobilidade_formal', 'data_inicio', 'data_fim',
-                     'observacao'],
+                     'observacao', 'tema_id'],
             obrigatorios: ['instituicao_id', 'nome', 'categoria', 'pais_origem',
                            'tipo_vinculo', 'data_inicio'],
             ajustes: {
@@ -904,9 +906,10 @@
             campos: ['titulo', 'tipo', 'ies',
                      'data_inicio', 'data_fim',
                      'atendidos', 'periodicidade', 'equipe_responsavel',
-                     'paises_representados', 'descricao'],
+                     'paises_representados', 'descricao', 'tema_id'],
             obrigatorios: ['titulo', 'tipo', 'ies', 'data_inicio'],
             ajustes: {
+              tema_id: { tipo: 'select', label: 'Tema Estratégico', colSpan: 6, opcoes: [], placeholder: 'Selecione o tema estratégico…' },
               titulo: { label: 'Ação / Programa de Acolhimento', colSpan: 8, dica: '' },
               tipo: {
                 tipo: 'select', label: 'Tipo / Eixo', colSpan: 4,
@@ -976,7 +979,7 @@
           cadastro: {
             titulo: 'linha de base de mobilidade (2017–2024)',
             exclusivo: true,
-            campos: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'qtd_bolsas', 'ano_referencia'],
+            campos: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'qtd_bolsas', 'ano_referencia', 'tema_id'],
             obrigatorios: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'qtd_bolsas'],
             ajustes: {
               instituicao_id: {

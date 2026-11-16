@@ -1028,7 +1028,7 @@
       };
     }
 
-    if (colecao === 'producao_cientifica' && window.CGT && typeof window.CGT.carregar === 'function') {
+    if (Array.isArray(meta.campos) && meta.campos.some(c => c.nome === 'tema_rede' || c.nome === 'tema_id') && window.CGT && typeof window.CGT.carregar === 'function') {
       try {
         const temasLista = await window.CGT.carregar('temas');
         if (Array.isArray(temasLista) && temasLista.length) {

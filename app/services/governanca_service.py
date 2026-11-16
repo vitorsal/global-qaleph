@@ -562,19 +562,28 @@ def atualizar_marco(
 # ── 5. Comunicação e Divulgação Científica (Subdomínio de Governança) ────────
 
 
-def listar_acoes_comunicacao(db: Session, rede_id: str) -> list[AcaoComunicacao]:
-    """Lista ações de comunicação ordenadas por data de publicação descrescente."""
-    return (
-        db.query(AcaoComunicacao)
-        .filter(
-            AcaoComunicacao.rede_id == rede_id,
+def listar_acoes_comunicacao(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[AcaoComunicacao]:
+    """Lista ações de comunicação ordenadas por data de publicação decrescente."""
+    q = db.query(AcaoComunicacao).filter(AcaoComunicacao.rede_id == rede_id)
+    if ies:
+        q = q.filter(AcaoComunicacao.instituicao_id == ies)
+    if tema_id:
+        q = q.filter(AcaoComunicacao.tema_id == tema_id)
+    if ano is not None:
+        q = q.filter(
+            (AcaoComunicacao.ano == ano)
+            | (func.extract("year", AcaoComunicacao.data_publicacao) == ano)
         )
-        .order_by(
-            AcaoComunicacao.data_publicacao.desc(),
-            AcaoComunicacao.criado_em.desc(),
-        )
-        .all()
-    )
+    return q.order_by(
+        AcaoComunicacao.data_publicacao.desc(),
+        AcaoComunicacao.criado_em.desc(),
+    ).all()
 
 
 def obter_acao_comunicacao(db: Session, rede_id: str, acao_id: uuid.UUID) -> AcaoComunicacao:
@@ -616,6 +625,10 @@ def criar_acao_comunicacao(
         idioma=idioma_str,
         titulo_acao=dados.titulo_acao.strip(),
         url_comprovacao=dados.url_comprovacao.strip() if dados.url_comprovacao else None,
+        instituicao_id=dados.instituicao_id,
+        tema_id=dados.tema_id,
+        ano=dados.ano if dados.ano is not None else dados.data_publicacao.year,
+        arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -649,6 +662,16 @@ def atualizar_acao_comunicacao(
         acao.titulo_acao = dados.titulo_acao.strip()
     if dados.url_comprovacao is not None:
         acao.url_comprovacao = dados.url_comprovacao.strip() or None
+    if dados.instituicao_id is not None:
+        acao.instituicao_id = dados.instituicao_id
+    if dados.tema_id is not None:
+        acao.tema_id = dados.tema_id
+    if dados.ano is not None:
+        acao.ano = dados.ano
+    elif dados.data_publicacao is not None:
+        acao.ano = dados.data_publicacao.year
+    if dados.arquivo_id is not None:
+        acao.arquivo_id = dados.arquivo_id
     acao.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(acao)

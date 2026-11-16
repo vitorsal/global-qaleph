@@ -36,12 +36,15 @@ class DisciplinaIoc(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    instituicao_id = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
     ppg_id = Column(String, nullable=False)
     nome = Column(String, nullable=False)
     idioma = Column(String, nullable=False)
     ano_letivo = Column(Integer, nullable=False)
     semestre = Column(Integer, nullable=False)
     matriculados = Column(Integer, nullable=False, default=0)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -65,12 +68,15 @@ class IniciativaIoc(Base):
     )
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
     nome = Column(String, nullable=False)
     tipo = Column(String, nullable=False)  # 'diversificacao_curricular' | 'capacitacao_linguistica'
     data_inicio = Column(Date, nullable=False)
     docentes = Column(Integer, nullable=False, default=0)
     discentes = Column(Integer, nullable=False, default=0)
     tecnicos = Column(Integer, nullable=False, default=0)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

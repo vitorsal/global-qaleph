@@ -20,6 +20,9 @@ class DisciplinaIocBase(BaseModel):
     ano_letivo: int = Field(..., ge=2000, le=2100, description="Ano letivo da oferta (ex: 2024, 2025, 2026)")
     semestre: int = Field(..., ge=1, le=2, description="Semestre letivo (1 ou 2)")
     matriculados: int = Field(..., ge=0, description="Número de discentes matriculados")
+    instituicao_id: Optional[str] = Field(None, description="Sigla da IES")
+    tema_id: Optional[str] = Field(None, description="Tema Estratégico vinculado")
+    arquivo_id: Optional[UUID] = Field(None, description="ID da ementa/plano de ensino (PDF)")
 
 
 class DisciplinaIocCreate(DisciplinaIocBase):
@@ -35,6 +38,9 @@ class DisciplinaIocUpdate(BaseModel):
     ano_letivo: Optional[int] = Field(None, ge=2000, le=2100)
     semestre: Optional[int] = Field(None, ge=1, le=2)
     matriculados: Optional[int] = Field(None, ge=0)
+    instituicao_id: Optional[str] = None
+    tema_id: Optional[str] = None
+    arquivo_id: Optional[UUID] = None
 
 
 class DisciplinaIocResponse(DisciplinaIocBase):
@@ -58,6 +64,9 @@ class IniciativaIocBase(BaseModel):
     docentes: int = Field(0, ge=0, description="Número exato de participantes docentes")
     discentes: int = Field(0, ge=0, description="Número exato de participantes discentes")
     tecnicos: int = Field(0, ge=0, description="Número exato de participantes técnico-administrativos")
+    tema_id: Optional[str] = Field(None, description="Tema Estratégico vinculado")
+    ano: Optional[int] = Field(None, description="Ano de início")
+    arquivo_id: Optional[UUID] = Field(None, description="ID do certificado/programa (PDF)")
 
     @field_validator("tipo")
     @classmethod
@@ -86,6 +95,9 @@ class IniciativaIocUpdate(BaseModel):
     docentes: Optional[int] = Field(None, ge=0)
     discentes: Optional[int] = Field(None, ge=0)
     tecnicos: Optional[int] = Field(None, ge=0)
+    tema_id: Optional[str] = None
+    ano: Optional[int] = None
+    arquivo_id: Optional[UUID] = None
 
     @field_validator("tipo")
     @classmethod

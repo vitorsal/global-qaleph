@@ -53,6 +53,9 @@ class EventoIaH(Base):
     descricao = Column(Text, nullable=False)
     publico_estimado = Column(Integer, default=0, nullable=False)
     publico_internacional = Column(Integer, default=0, nullable=False)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -89,6 +92,9 @@ class PresencaEstrangeiro(Base):
     data_inicio = Column(Date, nullable=False)  # corte temporal 2017-2024 vs >=2026
     data_fim = Column(Date, nullable=True)
     observacao = Column(Text, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

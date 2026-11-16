@@ -54,6 +54,9 @@ class ProjetoCooperacaoAcademica(Base):
     data_assinatura = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     descricao = Column(Text, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -98,6 +101,7 @@ class AcordoCooperacao(Base):
     data_fim = Column(Date, nullable=True)
     status = Column(String, default="ativo", nullable=False)
     descricao = Column(Text, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -127,6 +131,8 @@ class CotutelaDuplaTitulacao(Base):
     ies_estrangeira = Column(String, nullable=False)
     qtd_alunos_beneficiados = Column(Integer, default=0, nullable=False)
     ano_referencia = Column(Integer, nullable=True)  # Linha de base 2017-2024 e monitoramento anual
+    tema_id = Column(String, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     descricao = Column(Text, nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
@@ -185,6 +191,10 @@ class BancaInternacional(Base):
     pais_estrangeiro = Column(String, nullable=False)
     data_defesa = Column(Date, nullable=False)
     formato = Column(String, nullable=False)  # Presencial | Remota / Videoconferência | Híbrida
+    instituicao_id = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

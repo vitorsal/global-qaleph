@@ -49,6 +49,8 @@ class ParceiroNaoAcademico(Base):
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     status = Column(String, default="ativo", nullable=False)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -84,6 +86,7 @@ class ProducaoImpactoSociedade(Base):
     ano = Column(Integer, nullable=True)
     autores = Column(Text, nullable=True)
     detalhes = Column(Text, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

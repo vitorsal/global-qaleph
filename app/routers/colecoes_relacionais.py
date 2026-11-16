@@ -126,6 +126,11 @@ def _aplicar_payload(obj: Any, modelo: type, dados: dict[str, Any]) -> None:
             obj.dados_extras = atual
         else:
             obj.dados_extras = extras
+    if "ano" in colunas and getattr(obj, "ano", None) is None:
+        for campo_data in ("data_deposito", "data_inicio", "data", "data_publicacao"):
+            if campo_data in colunas and getattr(obj, campo_data, None) is not None:
+                obj.ano = getattr(obj, campo_data).year
+                break
 
 
 def _parse_uuid(doc_id: str) -> uuid.UUID:
@@ -153,6 +158,24 @@ def listar_relacional(
         q = q.filter(modelo.instituicao_id == ies)
     elif ies and hasattr(modelo, "ies_emissora"):
         q = q.filter(modelo.ies_emissora == ies)
+
+    tema_id = request.query_params.get("tema_id")
+    if tema_id:
+        if hasattr(modelo, "tema_id"):
+            q = q.filter(modelo.tema_id == tema_id)
+        elif hasattr(modelo, "tema"):
+            q = q.filter(modelo.tema == tema_id)
+
+    ano_raw = request.query_params.get("ano")
+    if ano_raw:
+        try:
+            ano_int = int(ano_raw)
+            if hasattr(modelo, "ano"):
+                q = q.filter(modelo.ano == ano_int)
+            elif hasattr(modelo, "ano_referencia"):
+                q = q.filter(modelo.ano_referencia == ano_int)
+        except ValueError:
+            pass
 
     if hasattr(modelo, "criado_em"):
         q = q.order_by(modelo.criado_em.desc())

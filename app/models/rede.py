@@ -143,6 +143,8 @@ class PlanoAcao(Base):
     objetivos = Column(Text, nullable=True)
     alinhamento_ods = Column(JSONB, nullable=True)
     acoes_inclusao = Column(Text, nullable=True)
+    ano_meta = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     indicadores_metas = Column(JSONB, nullable=True)
     # Plano de Comunicação e Transferência de Conhecimento (CAPES)
     estrategias_comunicacao_externa = Column(Text, nullable=True)

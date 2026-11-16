@@ -51,6 +51,8 @@ class DiagnosticoMobilidade(Base):
     modalidade = Column(String, nullable=False)
     qtd_bolsas = Column(Integer, nullable=False, default=0)
     ano_referencia = Column(Integer, nullable=True)
+    tema_id = Column(String, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -88,6 +90,8 @@ class BolsaMobilidade(Base):
     valor_mensal = Column(Numeric, nullable=True)
     tema_id = Column(String, nullable=True)
     projeto_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     origem_registro = Column(
         String, default="MANUAL_EXTERNO", nullable=False
     )  # SISTEMA_PEDIDOS, MANUAL_EXTERNO
@@ -135,6 +139,8 @@ class MissaoTrabalho(Base):
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     valor_total = Column(Numeric, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     origem_registro = Column(
         String, default="MANUAL_EXTERNO", nullable=False
     )  # SISTEMA_PEDIDOS, MANUAL_EXTERNO

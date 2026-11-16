@@ -40,6 +40,13 @@ class PlanoAcaoPei(Base):
     alinhamento_pdi = Column(JSONB)
     anuencia = Column(JSONB)
     pdi_referencia = Column(JSONB)
+    ato_normativo = Column(String, nullable=True)
+    ano_inicio = Column(Integer, nullable=True)
+    ano_fim = Column(Integer, nullable=True)
+    link_publico = Column(String, nullable=True)
+    eixos = Column(JSONB, nullable=True)
+    metas_resumo = Column(Text, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
 
 
 class GovernancaIes(Base):
@@ -61,6 +68,9 @@ class GovernancaIes(Base):
     ppgs_nota_7 = Column(Integer)
     observacoes = Column(Text)
     semeado_de = Column(String)
+    unidade_ri_arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    centro_linguistico_arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    recursos_arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
 
 
 class ComiteRede(Base):
@@ -144,6 +154,8 @@ class PlanoGovernanca(Base):
     plano_comunicacao_difusao = Column(Text, nullable=True)
     gestao_riscos_mitigacao = Column(Text, nullable=True)
     contrapartidas_institucionais = Column(Text, nullable=True)
+    ano_vigencia = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -214,6 +226,10 @@ class AcaoComunicacao(Base):
     idioma = Column(String, nullable=False)  # 'PORTUGUES', 'INGLES', 'ESPANHOL', 'OUTRO'
     titulo_acao = Column(String, nullable=False)
     url_comprovacao = Column(String, nullable=True)
+    instituicao_id = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

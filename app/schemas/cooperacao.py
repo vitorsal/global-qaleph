@@ -70,6 +70,7 @@ class AcordoCooperacaoBase(BaseModel):
     data_fim: date | None = Field(None, description="Data de término ou vigência")
     status: str | None = Field("ativo", description="'ativo', 'em_negociacao', 'encerrado'")
     descricao: str | None = Field(None, description="Objeto resumido da parceria")
+    arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
 
     @field_validator("data_inicio", "data_fim", "tema_id", "descricao", "finalidade", mode="before")
     @classmethod
@@ -200,6 +201,8 @@ class CotutelaDuplaTitulacaoBase(BaseModel):
         None, description="Ano de referência (ex: 2017 a 2024 para linha de base)"
     )
     instituicao_id: str | None = Field(None, description="Sigla da IES brasileira promotora")
+    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
     descricao: str | None = Field(
         None, description="Detalhes adicionais ou título do programa conjunto"
     )
@@ -224,6 +227,8 @@ class CotutelaDuplaTitulacaoUpdate(BaseModel):
     qtd_alunos_beneficiados: int | None = Field(None, ge=0)
     ano_referencia: int | None = None
     instituicao_id: str | None = None
+    tema_id: str | None = None
+    arquivo_id: UUID | None = None
     descricao: str | None = None
 
 
@@ -458,6 +463,10 @@ class BancaInternacionalBase(BaseModel):
     formato: FormatoBancaEnum = Field(
         ..., description="'Presencial', 'Remota / Videoconferência' ou 'Híbrida'"
     )
+    instituicao_id: str | None = Field(None, description="Sigla da IES")
+    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    ano: int | None = Field(None, description="Ano da defesa")
+    arquivo_id: UUID | None = Field(None, description="ID da ata/comprovante (PDF)")
 
     @field_validator("nivel", mode="before")
     @classmethod
@@ -498,6 +507,10 @@ class BancaInternacionalUpdate(BaseModel):
     pais_estrangeiro: str | None = None
     data_defesa: date | None = None
     formato: FormatoBancaEnum | None = None
+    instituicao_id: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
 
 
 class BancaInternacionalResponse(BancaInternacionalBase):

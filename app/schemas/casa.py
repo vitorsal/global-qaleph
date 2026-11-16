@@ -52,6 +52,9 @@ class EventoIaHBase(BaseModel):
     publico_internacional: int = Field(
         0, ge=0, description="Parcela de público estrangeiro participante"
     )
+    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    ano: int | None = Field(None, description="Ano de realização")
+    arquivo_id: UUID | None = Field(None, description="ID da programação/lista de presença (PDF)")
 
     @field_validator("tipo_evento")
     @classmethod
@@ -80,6 +83,9 @@ class EventoIaHUpdate(BaseModel):
     descricao: str | None = None
     publico_estimado: int | None = Field(None, ge=0)
     publico_internacional: int | None = Field(None, ge=0)
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
 
     @field_validator("tipo_evento")
     @classmethod
@@ -150,6 +156,9 @@ class PresencaEstrangeiroBase(BaseModel):
     )
     data_fim: date | None = Field(None, description="Data de término (ou nulo se em andamento)")
     observacao: str | None = None
+    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    ano: int | None = Field(None, description="Ano de início")
+    arquivo_id: UUID | None = None
 
     @field_validator("data_fim", "identificador", "observacao", mode="before")
     @classmethod
@@ -206,6 +215,9 @@ class PresencaEstrangeiroUpdate(BaseModel):
     data_inicio: date | None = None
     data_fim: date | None = None
     observacao: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
 
     @field_validator("data_inicio", "data_fim", "identificador", "observacao", mode="before")
     @classmethod

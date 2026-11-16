@@ -374,11 +374,16 @@ def atualizar_marco_direto(
 )
 def listar_acoes_comunicacao_com_rede(
     rede_id: str,
+    ies: Optional[str] = Query(None, description="Filtrar por IES"),
+    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: Optional[int] = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> List[AcaoComunicacaoResponse]:
     """Lista todas as ações de comunicação da rede ordenadas por data decrescente."""
-    return governanca_service.listar_acoes_comunicacao(db=db, rede_id=rede_id)
+    return governanca_service.listar_acoes_comunicacao(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.get(
@@ -388,11 +393,16 @@ def listar_acoes_comunicacao_com_rede(
 )
 def listar_acoes_comunicacao_padrao(
     rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    ies: Optional[str] = Query(None, description="Filtrar por IES"),
+    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: Optional[int] = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> List[AcaoComunicacaoResponse]:
     id_rede = rede_id or settings.CGT_REDE
-    return governanca_service.listar_acoes_comunicacao(db=db, rede_id=id_rede)
+    return governanca_service.listar_acoes_comunicacao(
+        db=db, rede_id=id_rede, ies=ies, tema_id=tema_id, ano=ano
+    )
 
 
 @router.post(
