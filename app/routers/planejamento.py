@@ -37,11 +37,23 @@ rede_router = APIRouter(prefix="/api/rede", tags=["Planejamento Estratégico"])
 )
 def listar_temas(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES participante"),
+    tema_id: str | None = Query(None, description="Filtrar por nome do Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[TemaResponse]:
     """Lista todos os temas estratégicos cadastrados na rede com métricas de progresso médio."""
     temas = planejamento_service.listar_temas(db=db, rede_id=rede_id)
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        tema_low = tema_id.strip().lower()
+        temas = [t for t in temas if str(t.get("nome") or "").strip().lower() == tema_low]
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        temas = [
+            t for t in temas
+            if any(str(i).strip().lower() == ies_low for i in (t.get("ies_participantes") or []))
+        ]
     return [TemaResponse(**t) for t in temas]
 
 
@@ -222,11 +234,23 @@ def sincronizar_indicadores_planos(
 )
 def listar_peis(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano de vigência"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[PlanoAcaoPeiResponse]:
     """Lista a situação de entrega do PEI de cada instituição associada e coordenadora."""
     peis = planejamento_service.listar_peis(db=db, rede_id=rede_id)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        peis = [p for p in peis if str(p.get("ies") or "").strip().lower() == ies_low]
+    if ano is not None:
+        peis = [
+            p for p in peis
+            if (p.get("ano_inicio") is None or p["ano_inicio"] <= ano)
+            and (p.get("ano_fim") is None or p["ano_fim"] >= ano)
+        ]
     return [PlanoAcaoPeiResponse(**p) for p in peis]
 
 
@@ -267,11 +291,17 @@ def salvar_pei(
 def listar_ppgs_tema(
     rede_id: str,
     tema_nome: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[TemaPpgResponse]:
     """Lista todos os Programas de Pós-Graduação (PPGs) associados a um Tema estratégico."""
-    ppgs = planejamento_service.listar_ppgs_tema(db=db, rede_id=rede_id, tema_nome=tema_nome)
+    ppgs = planejamento_service.listar_ppgs_tema(db=db, rede_id=rede_id, tema_nome=tema_id or tema_nome)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        ppgs = [p for p in ppgs if str(p.get("ies") or "").strip().lower() == ies_low]
     return [TemaPpgResponse(**p) for p in ppgs]
 
 
@@ -336,11 +366,19 @@ def validar_ppg_coordenadora(
 def listar_tema_ppgs(
     rede_id: str,
     tema_nome: str | None = Query(None, description="Filtrar por nome do Tema"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (alias)"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[TemaPpgResponse]:
     """Lista todos os Programas de Pós-Graduação (PPGs) vinculados na tabela tema_ppg."""
-    ppgs = planejamento_service.listar_ppgs_tema(db=db, rede_id=rede_id, tema_nome=tema_nome)
+    ppgs = planejamento_service.listar_ppgs_tema(
+        db=db, rede_id=rede_id, tema_nome=tema_id or tema_nome
+    )
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        ppgs = [p for p in ppgs if str(p.get("ies") or "").strip().lower() == ies_low]
     return [TemaPpgResponse(**p) for p in ppgs]
 
 

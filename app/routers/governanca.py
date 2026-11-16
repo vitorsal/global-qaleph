@@ -45,10 +45,25 @@ router = APIRouter(prefix="/api/governanca", tags=["Governança e Gestão da Red
 )
 def listar_comites(
     rede_id: str,
+    ies: Optional[str] = Query(None, description="Filtrar por IES participante"),
+    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: Optional[int] = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> List[ComiteResponse]:
-    return governanca_service.listar_comites(db=db, rede_id=rede_id)
+    comites = governanca_service.listar_comites(db=db, rede_id=rede_id)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        filtrados = []
+        for c in comites:
+            membros = [
+                m for m in (getattr(c, "membros", None) or [])
+                if str(getattr(m, "ies", "") or "").strip().lower() == ies_low
+            ]
+            if membros:
+                filtrados.append(c)
+        return filtrados
+    return comites
 
 
 @router.post(
@@ -267,10 +282,19 @@ def atualizar_plano_governanca_padrao(
 )
 def listar_marcos_com_rede(
     rede_id: str,
+    ies: Optional[str] = Query(None, description="Filtrar por IES"),
+    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: Optional[int] = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> List[MarcoGovernancaResponse]:
-    return governanca_service.listar_marcos(db=db, rede_id=rede_id)
+    marcos = governanca_service.listar_marcos(db=db, rede_id=rede_id)
+    if ano is not None:
+        marcos = [
+            m for m in marcos
+            if getattr(m, "data_limite", None) is not None and m.data_limite.year == ano
+        ]
+    return marcos
 
 
 @router.get(
@@ -280,11 +304,20 @@ def listar_marcos_com_rede(
 )
 def listar_marcos_padrao(
     rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    ies: Optional[str] = Query(None, description="Filtrar por IES"),
+    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: Optional[int] = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> List[MarcoGovernancaResponse]:
     id_rede = rede_id or settings.CGT_REDE
-    return governanca_service.listar_marcos(db=db, rede_id=id_rede)
+    marcos = governanca_service.listar_marcos(db=db, rede_id=id_rede)
+    if ano is not None:
+        marcos = [
+            m for m in marcos
+            if getattr(m, "data_limite", None) is not None and m.data_limite.year == ano
+        ]
+    return marcos
 
 
 @router.post(

@@ -140,7 +140,6 @@ def _parse_uuid(doc_id: str) -> uuid.UUID:
         return uuid.uuid5(uuid.NAMESPACE_DNS, str(doc_id))
 
 
-@router.get("/{rede}/{colecao}")
 def listar_relacional(
     rede: str,
     colecao: str,
@@ -183,7 +182,6 @@ def listar_relacional(
     return [_serializar_linha(row) for row in q.all()]
 
 
-@router.get("/{rede}/{colecao}/{doc_id}")
 def obter_relacional(
     rede: str,
     colecao: str,
@@ -199,7 +197,6 @@ def obter_relacional(
     return _serializar_linha(row)
 
 
-@router.post("/{rede}/{colecao}", status_code=status.HTTP_201_CREATED)
 def criar_relacional(
     rede: str,
     colecao: str,
@@ -218,11 +215,22 @@ def criar_relacional(
     db.add(obj)
     db.commit()
     db.refresh(obj)
+    if colecao == "reunioes" and getattr(obj, "primeira_reuniao", False):
+        try:
+            from app.services import governanca_service
+
+            governanca_service.sincronizar_marco_automatico(
+                db=db,
+                rede_id=rede,
+                tipo_marco="ATA_INICIAL_60_DIAS",
+                data_entrega=getattr(obj, "data", None),
+            )
+        except Exception:
+            pass
     dispatch(rede, colecao, "criado", str(obj.id))
     return _serializar_linha(obj)
 
 
-@router.put("/{rede}/{colecao}/{doc_id}")
 def atualizar_relacional(
     rede: str,
     colecao: str,
@@ -244,7 +252,6 @@ def atualizar_relacional(
     return _serializar_linha(obj)
 
 
-@router.delete("/{rede}/{colecao}/{doc_id}")
 def excluir_relacional(
     rede: str,
     colecao: str,
@@ -261,3 +268,59 @@ def excluir_relacional(
     db.commit()
     dispatch(rede, colecao, "excluido", str(uid))
     return {"ok": True, "id": str(uid)}
+
+
+def _registrar_rotas_colecao(colecao_nome: str) -> None:
+    """Registra rotas explícitas apenas para coleções migradas, evitando sombrear legacy_genericos."""
+
+    @router.get(f"/{{rede}}/{colecao_nome}")
+    def _listar(
+        rede: str,
+        request: Request,
+        user: dict = Depends(obter_usuario_logado),
+        db: Session = Depends(get_db),
+    ):
+        return listar_relacional(rede=rede, colecao=colecao_nome, request=request, user=user, db=db)
+
+    @router.get(f"/{{rede}}/{colecao_nome}/{{doc_id}}")
+    def _obter(
+        rede: str,
+        doc_id: str,
+        user: dict = Depends(obter_usuario_logado),
+        db: Session = Depends(get_db),
+    ):
+        return obter_relacional(rede=rede, colecao=colecao_nome, doc_id=doc_id, user=user, db=db)
+
+    @router.post(f"/{{rede}}/{colecao_nome}", status_code=status.HTTP_201_CREATED)
+    def _criar(
+        rede: str,
+        dados: dict[str, Any] = Body(...),
+        user: dict = Depends(obter_usuario_logado),
+        db: Session = Depends(get_db),
+    ):
+        return criar_relacional(rede=rede, colecao=colecao_nome, dados=dados, user=user, db=db)
+
+    @router.put(f"/{{rede}}/{colecao_nome}/{{doc_id}}")
+    def _atualizar(
+        rede: str,
+        doc_id: str,
+        dados: dict[str, Any] = Body(...),
+        user: dict = Depends(obter_usuario_logado),
+        db: Session = Depends(get_db),
+    ):
+        return atualizar_relacional(
+            rede=rede, colecao=colecao_nome, doc_id=doc_id, dados=dados, user=user, db=db
+        )
+
+    @router.delete(f"/{{rede}}/{colecao_nome}/{{doc_id}}")
+    def _excluir(
+        rede: str,
+        doc_id: str,
+        user: dict = Depends(obter_usuario_logado),
+        db: Session = Depends(get_db),
+    ):
+        return excluir_relacional(rede=rede, colecao=colecao_nome, doc_id=doc_id, user=user, db=db)
+
+
+for _colecao_relacional in MODELOS_RELACIONAIS:
+    _registrar_rotas_colecao(_colecao_relacional)

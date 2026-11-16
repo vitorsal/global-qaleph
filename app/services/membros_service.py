@@ -165,6 +165,32 @@ def _sincronizar_membro_comite(db: Session, rede: str, membro_dados: dict[str, A
     db.commit()
 
 
+def listar_membros(db: Session, rede: str, ies: str | None = None) -> list[dict[str, Any]]:
+    """Lista todos os membros cadastrados na rede a partir da coleção 'membros'."""
+    rows = db.execute(
+        text(
+            "SELECT doc_id, dados, atualizado_em FROM colecoes_documentos "
+            "WHERE rede_id = :r AND colecao = 'membros' ORDER BY doc_id"
+        ),
+        {"r": rede.strip().lower()},
+    ).fetchall()
+
+    ies_filtro = ies.strip().lower() if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas") else None
+    resultado: list[dict[str, Any]] = []
+    for row in rows:
+        dados = dict(row[1]) if isinstance(row[1], dict) else {}
+        if ies_filtro:
+            ies_membro = str(dados.get("ies") or dados.get("instituicao_id") or "").strip().lower()
+            if ies_membro != ies_filtro:
+                continue
+        if not dados.get("atualizado_em") and row[2] is not None:
+            dados["atualizado_em"] = (
+                row[2].date().isoformat() if hasattr(row[2], "date") else str(row[2])[:10]
+            )
+        resultado.append({"id": row[0], **dados})
+    return resultado
+
+
 def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> dict[str, Any]:
     """Cadastra ou reativa o vínculo de um membro na rede."""
     rede = dados.rede.strip().lower()

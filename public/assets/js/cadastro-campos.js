@@ -158,6 +158,33 @@
           "label": "Ies",
           "frente": true,
           "dica": "sigla da IES dona da linha."
+        },
+        {
+          "nome": "tipo_recurso_auxpe",
+          "label": "Tipo de Recurso AUXPE",
+          "tipo": "select",
+          "opcoes": [
+            "CUSTEIO",
+            "CAPITAL",
+            "BOLSA",
+            "AUXILIO_PESQUISADOR"
+          ],
+          "frente": true,
+          "dica": "Classificação conforme Manual AUXPE"
+        },
+        {
+          "nome": "vedacao_verificada",
+          "label": "Vedação Verificada (Edital 13/2025)",
+          "tipo": "booleano",
+          "frente": true,
+          "dica": "Confirma ausência de itens vedados pelo Edital 13/2025"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Documento Comprobatório (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
         }
       ]
     }
@@ -800,8 +827,39 @@
         {
           "nome": "tema_id",
           "label": "Tema Estratégico (Opcional)",
+          "tipo": "select",
+          "opcoes": [],
+          "lista": "temas",
+          "placeholder": "Selecione o tema estratégico…",
           "frente": true,
           "dica": "Vínculo opcional para acompanhamento na fase de execução"
+        },
+        {
+          "nome": "is_brics",
+          "label": "País BRICS?",
+          "tipo": "booleano",
+          "frente": true,
+          "dica": "Cooperação Sul-Sul / BRICS (Anexo III)"
+        },
+        {
+          "nome": "ppg_id",
+          "label": "PPG Vinculado (Opcional)",
+          "tipo": "select",
+          "opcoes": [],
+          "lista": "ppgs",
+          "frente": true,
+          "dica": "Quando o acordo é vinculado a um PPG específico"
+        },
+        {
+          "nome": "nivel_abrangencia",
+          "label": "Nível de Abrangência",
+          "tipo": "select",
+          "opcoes": [
+            "institucional",
+            "ppg",
+            "rede"
+          ],
+          "frente": true
         },
         {
           "nome": "data_inicio",
@@ -862,6 +920,7 @@
         {
           "nome": "ies_estrangeira",
           "label": "IES Estrangeira Parceira",
+          "tipo": "texto",
           "frente": true,
           "dica": "Nome da universidade estrangeira"
         },
@@ -882,6 +941,10 @@
         {
           "nome": "instituicao_id",
           "label": "IES da Rede",
+          "tipo": "select",
+          "opcoes": [],
+          "lista": "ies",
+          "placeholder": "Selecione a IES…",
           "frente": true,
           "dica": "Sigla da IES promotora"
         },
@@ -1426,18 +1489,24 @@
     "variantes": {
       "": [
         {
-          "nome": "sentido",
-          "label": "Sentido",
-          "frente": true,
-          "dica": "'out' (brasileiro ao exterior) | 'in' (estrangeiro ao Brasil)"
-        },
-        {
-          "nome": "vinculo",
-          "label": "Vinculo",
+          "nome": "tipo_fluxo",
+          "label": "Sentido do Fluxo",
           "tipo": "select",
           "opcoes": [
-            "discente",
+            { "valor": "OUT", "label": "OUT (Saída — Brasil ao exterior)" },
+            { "valor": "IN", "label": "IN (Entrada — Estrangeiro ao Brasil)" }
+          ],
+          "frente": true,
+          "dica": "'OUT' (brasileiro ao exterior) | 'IN' (estrangeiro ao Brasil)"
+        },
+        {
+          "nome": "categoria_beneficiario",
+          "label": "Categoria do Beneficiário",
+          "tipo": "select",
+          "opcoes": [
+            "pos_graduando",
             "docente",
+            "pesquisador",
             "tecnico"
           ],
           "frente": true
@@ -1459,23 +1528,30 @@
           "dica": "'doutorado_sanduiche' | 'prof_visitante_senior' | 'prof_visitante_junior' | 'pos_doutorado' | 'jovem_talento' | 'miss…"
         },
         {
-          "nome": "regiao",
-          "label": "Regiao",
+          "nome": "continente",
+          "label": "Continente",
           "tipo": "select",
           "opcoes": [
-            "europa",
-            "america_latina",
-            "brics",
-            "africa",
-            "asia",
-            "america_norte",
-            "oceania"
+            "AFRICA",
+            "AMERICA_NORTE",
+            "AMERICA_LATINA_CARIBE",
+            "ASIA",
+            "EUROPA",
+            "OCEANIA"
           ],
           "frente": true
         },
         {
+          "nome": "is_brics",
+          "label": "País BRICS?",
+          "tipo": "booleano",
+          "frente": true,
+          "dica": "Classificação transversal para países integrantes do BRICS"
+        },
+        {
           "nome": "pais",
           "label": "Pais",
+          "tipo": "texto",
           "frente": true,
           "dica": "destino (OUT) ou origem (IN)"
         },
@@ -1506,7 +1582,20 @@
           "nome": "com_acordo",
           "label": "Com acordo",
           "tipo": "booleano",
-          "dica": "Se o deslocamento ocorreu ao amparo de acordo formal (idealmente acompanhado de convenio_id apontando para convenios)."
+          "dica": "Se o deslocamento ocorreu ao amparo de acordo formal (acompanhado de acordo_id)."
+        },
+        {
+          "nome": "acordo_id",
+          "label": "Acordo de Cooperação Vinculado",
+          "tipo": "texto",
+          "dica": "UUID do acordo formal em acordos_cooperacao (quando com_acordo = sim)"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Documento Comprobatório (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
         },
         {
           "nome": "data_fim",
@@ -1771,8 +1860,12 @@
           "tipo": "select",
           "obrigatorio": true,
           "opcoes": [
-            { "valor": "diversificacao_curricular", "label": "Diversificação Curricular" },
-            { "valor": "capacitacao_linguistica", "label": "Capacitação Linguística / Idiomas" }
+            { "valor": "PLE_PLA_ESTRANGEIROS", "label": "Português como Língua Estrangeira / Adicional (PLE/PLA)" },
+            { "valor": "LINGUA_ESTRANGEIRA", "label": "Curso de Língua Estrangeira" },
+            { "valor": "REFORMA_MATRIZ_CURRICULAR", "label": "Reforma de Matriz Curricular / Ementas Bilíngues" },
+            { "valor": "COIL_MODULO_INTERNACIONAL", "label": "Módulo Internacional / COIL" },
+            { "valor": "INTERCULTURALIDADE", "label": "Capacitação em Interculturalidade" },
+            { "valor": "GESTAO_RI", "label": "Capacitação em Gestão de RI" }
           ],
           "frente": true,
           "colSpan": 6
@@ -1783,8 +1876,18 @@
           "tipo": "data",
           "obrigatorio": true,
           "frente": true,
-          "colSpan": 6,
+          "colSpan": 4,
           "dica": "Data de início da iniciativa ou curso"
+        },
+        {
+          "nome": "ano",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "min": 2000,
+          "max": 2100,
+          "frente": true,
+          "colSpan": 2,
+          "placeholder": "Ex.: 2026"
         },
         {
           "nome": "docentes",
@@ -2126,6 +2229,16 @@
           "frente": true,
           "span": 2,
           "colSpan": 4
+        },
+        {
+          "nome": "pais",
+          "label": "País da Entidade",
+          "tipo": "select",
+          "lista": "paises",
+          "frente": true,
+          "span": 2,
+          "colSpan": 4,
+          "dica": "País de origem (para distinguir parcerias locais e internacionais)"
         },
         {
           "nome": "data_inicio",
@@ -2534,10 +2647,80 @@
           "dica": "id de beneficiarios — quem recebe"
         },
         {
-          "nome": "tipo",
-          "label": "Tipo",
+          "nome": "modalidade",
+          "label": "Modalidade da Bolsa",
+          "tipo": "select",
+          "opcoes": [
+            "DOUTORADO_SANDUICHE",
+            "PROFESSOR_VISITANTE_OUT",
+            "CAPACITACAO_CURTA",
+            "PROFESSOR_VISITANTE_IN",
+            "JOVEM_TALENTO",
+            "POS_DOC_IN"
+          ],
           "frente": true,
-          "dica": "modalidade (ex.: Doutorado Sanduíche, Pós-doc, Iniciação Científica)"
+          "dica": "Modalidade oficial do Programa CAPES-Global"
+        },
+        {
+          "nome": "tipo_fluxo",
+          "label": "Sentido do Fluxo",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "OUT", "label": "OUT (Saída — Brasil ao exterior)" },
+            { "valor": "IN", "label": "IN (Entrada — Estrangeiro ao Brasil)" }
+          ],
+          "frente": true
+        },
+        {
+          "nome": "categoria_beneficiario",
+          "label": "Categoria do Beneficiário",
+          "tipo": "select",
+          "opcoes": [
+            "pos_graduando",
+            "docente",
+            "pesquisador",
+            "tecnico"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "continente",
+          "label": "Continente",
+          "tipo": "select",
+          "opcoes": [
+            "AFRICA",
+            "AMERICA_NORTE",
+            "AMERICA_LATINA_CARIBE",
+            "ASIA",
+            "EUROPA",
+            "OCEANIA"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "is_brics",
+          "label": "País BRICS?",
+          "tipo": "booleano",
+          "frente": true
+        },
+        {
+          "nome": "com_acordo",
+          "label": "Vinculada a Acordo Formal?",
+          "tipo": "booleano",
+          "frente": true
+        },
+        {
+          "nome": "acordo_id",
+          "label": "Acordo de Cooperação Vinculado",
+          "tipo": "texto",
+          "dica": "UUID do acordo formal em acordos_cooperacao"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Documento Comprobatório (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
         },
         {
           "nome": "data_inicio",
@@ -2721,6 +2904,7 @@
         {
           "nome": "numero_deposito",
           "label": "Numero deposito",
+          "tipo": "texto",
           "frente": true,
           "dica": "número do depósito"
         },
@@ -2763,6 +2947,8 @@
         {
           "nome": "vantagens_auferidas",
           "label": "Vantagens auferidas",
+          "tipo": "area",
+          "largo": true,
           "dica": "retorno obtido"
         },
         {
@@ -2795,9 +2981,10 @@
     "variantes": {
       "": [
         {
-          "nome": "titulo",
+          "nome": "titulo_acao",
           "label": "Título da publicação / ação",
           "secao": "DADOS GERAIS",
+          "tipo": "texto",
           "obrigatorio": true,
           "frente": true,
           "largo": true,
@@ -2805,18 +2992,15 @@
           "placeholder": "Ex: Lançamento do edital de mobilidade internacional da Rede GAIA"
         },
         {
-          "nome": "tipo",
-          "label": "Tipo de publicação",
+          "nome": "tipo_midia",
+          "label": "Tipo de mídia / publicação",
           "tipo": "select",
           "opcoes": [
-            { "valor": "noticia", "label": "Notícia" },
-            { "valor": "materia", "label": "Matéria" },
-            { "valor": "post_social", "label": "Post em rede social" },
-            { "valor": "video", "label": "Vídeo" },
-            { "valor": "podcast", "label": "Podcast" },
-            { "valor": "newsletter", "label": "Boletim / Newsletter" },
-            { "valor": "infografico", "label": "Infográfico" },
-            { "valor": "outro", "label": "Outro" }
+            { "valor": "SITE_INSTITUCIONAL", "label": "Site Institucional / Portal / Newsletter" },
+            { "valor": "REDE_SOCIAL", "label": "Rede Social" },
+            { "valor": "IMPRENSA", "label": "Imprensa / Matéria" },
+            { "valor": "EVENTO", "label": "Evento / Lançamento" },
+            { "valor": "OUTRO", "label": "Outro" }
           ],
           "obrigatorio": true,
           "frente": true,
@@ -2842,7 +3026,7 @@
           "dica": "sigla da IES responsável"
         },
         {
-          "nome": "data",
+          "nome": "data_publicacao",
           "label": "Data de veiculação",
           "tipo": "data",
           "obrigatorio": true,
@@ -2854,18 +3038,17 @@
           "label": "Idioma",
           "tipo": "select",
           "opcoes": [
-            { "valor": "portugues", "label": "Português" },
-            { "valor": "ingles", "label": "Inglês" },
-            { "valor": "espanhol", "label": "Espanhol" },
-            { "valor": "bilingue", "label": "Bilíngue / Multilíngue" },
-            { "valor": "outro", "label": "Outro" }
+            { "valor": "PORTUGUES", "label": "Português" },
+            { "valor": "INGLES", "label": "Inglês" },
+            { "valor": "ESPANHOL", "label": "Espanhol" },
+            { "valor": "OUTRO", "label": "Outro" }
           ],
           "obrigatorio": true,
           "frente": true,
           "colSpan": 6
         },
         {
-          "nome": "link",
+          "nome": "url_comprovacao",
           "label": "Link da publicação / comprovação",
           "secao": "PUBLICAÇÃO E COMPROVAÇÃO",
           "tipo": "url",
@@ -2883,6 +3066,14 @@
           "frente": true,
           "colSpan": 4,
           "dica": "Exigência de crédito explícito ao financiamento do Programa CAPES-Global.Edu nas peças de divulgação."
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Comprovante / PDF da Publicação",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true,
+          "colSpan": 6
         },
         {
           "nome": "autor",
@@ -3060,6 +3251,30 @@
             "Acadêmico e Institucional"
           ],
           "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "instituicao_id",
+          "label": "IES Responsável",
+          "tipo": "select",
+          "opcoes": [],
+          "lista": "ies",
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Selecione a IES…"
+        },
+        {
+          "nome": "ano_referencia",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "prazo_mitigacao",
+          "label": "Prazo para Mitigação",
+          "tipo": "data",
           "frente": true,
           "colSpan": 4
         },
@@ -3633,6 +3848,7 @@
         {
           "nome": "protocolo_sei",
           "label": "Protocolo sei",
+          "tipo": "texto",
           "dica": "número do protocolo"
         },
         {
@@ -3866,6 +4082,58 @@
           "nome": "pedido_id",
           "label": "Pedido id",
           "dica": "pedido que autorizou o gasto."
+        },
+        {
+          "nome": "valor",
+          "label": "Valor (R$)",
+          "tipo": "moeda",
+          "frente": true,
+          "dica": "Valor total da despesa realizada"
+        },
+        {
+          "nome": "exercicio",
+          "label": "Exercício (Ano)",
+          "tipo": "numero",
+          "frente": true,
+          "dica": "Ano do exercício financeiro da despesa"
+        },
+        {
+          "nome": "rubrica",
+          "label": "Rubrica",
+          "tipo": "select",
+          "opcoes": [
+            "missoes_trabalho",
+            "manutencao_projetos",
+            "bolsas"
+          ],
+          "frente": true,
+          "dica": "Rubrica oficial do Edital 13/2025"
+        },
+        {
+          "nome": "meio_pagamento_auxpe",
+          "label": "Meio de Pagamento AUXPE",
+          "tipo": "select",
+          "opcoes": [
+            "CARTAO_PESQUISADOR",
+            "TRANSFERENCIA_BANCARIA",
+            "CAMBIO_INTERNACIONAL"
+          ],
+          "frente": true,
+          "dica": "Meio de pagamento conforme Manual AUXPE"
+        },
+        {
+          "nome": "vedacao_verificada",
+          "label": "Vedação Verificada (Edital 13/2025)",
+          "tipo": "booleano",
+          "frente": true,
+          "dica": "Confirma ausência de despesas vedadas pelo Edital 13/2025"
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Nota Fiscal / Comprovante (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
         }
       ]
     }
@@ -3951,7 +4219,29 @@
           ],
           "obrigatorio": true,
           "frente": true,
-          "dica": "Compromisso institucional da Rede GAIA ou categoria complementar de contrapartida"
+          "dica": "Compromisso institucional da Rede ou categoria complementar de contrapartida"
+        },
+        {
+          "nome": "codigo_contrapartida",
+          "label": "Código da Contrapartida",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "I_ATIVIDADES_LETIVAS_INT", "label": "I — Atividades Letivas Internacionais" },
+            { "valor": "II_PAGINAS_PPG_IDIOMAS", "label": "II — Páginas dos PPGs em Outros Idiomas" },
+            { "valor": "III_TREINAMENTO_CAPACITACAO", "label": "III — Treinamento e Capacitação" },
+            { "valor": "IV_ACOLHIMENTO_VISITANTES", "label": "IV — Acolhimento a Visitantes Estrangeiros" },
+            { "valor": "V_COMPARTILHAMENTO_IDIOMAS", "label": "V — Compartilhamento de Capacitação Linguística" }
+          ],
+          "frente": true
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico (Opcional)",
+          "tipo": "select",
+          "opcoes": [],
+          "lista": "temas",
+          "frente": true,
+          "placeholder": "Selecione o tema estratégico…"
         },
         {
           "nome": "descricao",
@@ -4373,11 +4663,13 @@
         },
         {
           "nome": "orcamento",
-          "label": "Orçamento Previsto",
+          "label": "Orçamento Previsto (Agregado)",
           "tipo": "moeda",
           "somenteEdicao": true,
+          "somenteLeitura": true,
           "frente": true,
-          "colSpan": 2
+          "colSpan": 2,
+          "dica": "Calculado automaticamente a partir das dotações em Orçamento"
         },
         {
           "nome": "progresso",
@@ -4463,10 +4755,52 @@
             },
             { "nome": "unidade", "label": "Unidade", "peso": 0.9, "pesoEdicao": 0.8, "minWidth": "72px" },
             { "nome": "situacao_atual", "label": "Situação Atual", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px" },
-            { "nome": "meta_intermediaria", "label": "Meta 2º Ano", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px" },
-            { "nome": "meta_final", "label": "Meta 5º Ano", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px" },
+            { "nome": "meta_2_ano", "label": "Meta 2º Ano", "tipo": "numero", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px" },
+            { "nome": "valor_atingido_2_ano", "label": "Atingido 2º Ano", "tipo": "numero", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px", "somenteEdicao": true },
+            { "nome": "meta_5_ano", "label": "Meta 5º Ano", "tipo": "numero", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px" },
+            { "nome": "valor_atingido_5_ano", "label": "Atingido 5º Ano", "tipo": "numero", "peso": 1, "pesoEdicao": 0.95, "minWidth": "88px", "somenteEdicao": true },
             { "nome": "valor", "label": "Valor Apurado", "tipo": "numero", "peso": 0.95, "pesoEdicao": 0.95, "minWidth": "88px", "somenteEdicao": true }
           ]
+        },
+        {
+          "nome": "meta_2_ano",
+          "label": "Meta Quantitativa (2º Ano)",
+          "tipo": "numero",
+          "frente": true,
+          "colSpan": 3,
+          "dica": "Base para o gatilho eliminatório >= 80% no 2º ano"
+        },
+        {
+          "nome": "valor_atingido_2_ano",
+          "label": "Valor Atingido (2º Ano)",
+          "tipo": "numero",
+          "somenteEdicao": true,
+          "frente": true,
+          "colSpan": 3
+        },
+        {
+          "nome": "meta_5_ano",
+          "label": "Meta Quantitativa (5º Ano)",
+          "tipo": "numero",
+          "frente": true,
+          "colSpan": 3,
+          "dica": "Base para a avaliação final >= 80% no 5º ano"
+        },
+        {
+          "nome": "valor_atingido_5_ano",
+          "label": "Valor Atingido (5º Ano)",
+          "tipo": "numero",
+          "somenteEdicao": true,
+          "frente": true,
+          "colSpan": 3
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Evidência / Documento Comprobatório (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true,
+          "colSpan": 12
         }
       ]
     }
@@ -4552,8 +4886,8 @@
         { "nome": "instituicao_id", "label": "IES Participante", "tipo": "select", "lista": "ies", "frente": true, "obrigatorio": true },
         { "nome": "ppg_id", "label": "PPG Vinculado", "tipo": "select", "lista": "ppgs", "frente": true },
         { "nome": "tema_id", "label": "Tema Estratégico", "tipo": "select", "lista": "temas", "frente": true },
-        { "nome": "nome_rede", "label": "Nome da Rede / Consórcio", "frente": true, "obrigatorio": true },
-        { "nome": "sigla", "label": "Sigla", "frente": true },
+        { "nome": "nome_rede", "label": "Nome da Rede / Consórcio", "tipo": "texto", "frente": true, "obrigatorio": true },
+        { "nome": "sigla", "label": "Sigla", "tipo": "texto", "frente": true },
         { "nome": "pais_sede", "label": "País Sede", "tipo": "select", "lista": "paises", "frente": true },
         {
           "nome": "papel_ies",
@@ -4605,10 +4939,10 @@
             { "valor": "outro", "label": "Outro Marco de Visibilidade" }
           ]
         },
-        { "nome": "titulo", "label": "Título do Evento / Marco", "frente": true, "obrigatorio": true },
-        { "nome": "entidade_organizadora", "label": "Entidade Organizadora / Concedente", "frente": true },
+        { "nome": "titulo", "label": "Título do Evento / Marco", "tipo": "texto", "frente": true, "obrigatorio": true },
+        { "nome": "entidade_organizadora", "label": "Entidade Organizadora / Concedente", "tipo": "texto", "frente": true },
         { "nome": "pais", "label": "País", "tipo": "select", "lista": "paises", "frente": true },
-        { "nome": "cidade", "label": "Cidade", "frente": true },
+        { "nome": "cidade", "label": "Cidade", "tipo": "texto", "frente": true },
         { "nome": "data_evento", "label": "Data", "tipo": "data", "frente": true },
         { "nome": "ano", "label": "Ano de Referência", "tipo": "numero", "frente": true },
         { "nome": "papel_participacao", "label": "Papel / Participação", "frente": true },
@@ -4617,11 +4951,57 @@
         { "nome": "evidencia_arquivo_id", "label": "Comprovante / Programação (PDF)", "tipo": "arquivo", "frente": true }
       ]
     }
+  },
+  "marcos_governanca": {
+    "titulo": "marco de governança",
+    "variantes": {
+      "": [
+        {
+          "nome": "tipo_marco",
+          "label": "Tipo de Marco Obrigatório",
+          "tipo": "select",
+          "obrigatorio": true,
+          "frente": true,
+          "opcoes": [
+            { "valor": "ATA_INICIAL_60_DIAS", "label": "Ata Inicial (60 dias)" },
+            { "valor": "RELATORIO_ANO_1", "label": "Relatório Anual (Ano 1)" },
+            { "valor": "AVALIACAO_INTERMEDIARIA_ANO_2", "label": "Avaliação Intermediária (Ano 2)" },
+            { "valor": "RELATORIO_ANO_3", "label": "Relatório Anual (Ano 3)" },
+            { "valor": "AVALIACAO_FINAL_ANO_5", "label": "Avaliação Final (Ano 5)" },
+            { "valor": "INDICADORES_EVOLUCAO", "label": "Indicadores de Evolução" }
+          ]
+        },
+        { "nome": "data_limite_capes", "label": "Prazo Limite CAPES", "tipo": "data", "obrigatorio": true, "frente": true },
+        { "nome": "data_entrega_efetiva", "label": "Data da Entrega Efetiva", "tipo": "data", "frente": true },
+        {
+          "nome": "status_entrega",
+          "label": "Status da Entrega",
+          "tipo": "select",
+          "frente": true,
+          "opcoes": [
+            { "valor": "PENDENTE", "label": "Pendente" },
+            { "valor": "ENTREGUE", "label": "Entregue" },
+            { "valor": "APROVADA_CAPES", "label": "Aprovada pela CAPES" },
+            { "valor": "REJEITADA", "label": "Rejeitada / Diligência" }
+          ]
+        },
+        { "nome": "percentual_cumprimento_metas", "label": "Cumprimento de Metas (%)", "tipo": "numero", "min": 0, "max": 100, "frente": true },
+        { "nome": "observacoes", "label": "Observações / Parecer", "tipo": "area", "largo": true, "frente": true },
+        { "nome": "arquivo_comprobatorio_id", "label": "Documento Comprobatório / Ata (PDF)", "tipo": "arquivo", "accept": "application/pdf", "frente": true }
+      ]
+    }
   }
 };
 
+  const ALIASES_SSOT = {
+    convenios: 'acordos_cooperacao',
+    producoes_destaque: 'producao_cientifica',
+    afastamentos: 'mobilidade',
+  };
+
   window.CGT_CAMPOS_DE = function (colecao, variante) {
-    const info = window.CGT_CAMPOS[colecao];
+    const chave = ALIASES_SSOT[colecao] || colecao;
+    const info = window.CGT_CAMPOS[chave];
     if (!info) return null;
     const comuns = info.variantes[''] || [];
     const especificos = variante ? (info.variantes[variante] || []) : [];

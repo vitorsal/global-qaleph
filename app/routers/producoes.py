@@ -19,6 +19,9 @@ from app.schemas.producoes import (
     ProducaoIntelectualCreate,
     ProducaoIntelectualResponse,
     ProducaoIntelectualUpdate,
+    PropriedadeIntelectualCreate,
+    PropriedadeIntelectualResponse,
+    PropriedadeIntelectualUpdate,
 )
 from app.services import producoes_service
 
@@ -92,6 +95,7 @@ def listar_artigos_endpoint(
     pagina: int = Query(1, ge=1, description="Número da página (1-indexed)"),
     limite: int = Query(15, ge=1, le=100, description="Quantidade por página (padrão: 15)"),
     ies: str | None = Query(None, description="Filtrar por sigla da IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: str | None = Query(None, description="Filtrar por ano (2017 a 2026+)"),
     coautoria_int: bool | None = Query(None, description="Apenas com coautoria internacional"),
     busca: str | None = Query(None, description="Busca textual por título"),
@@ -104,6 +108,7 @@ def listar_artigos_endpoint(
         pagina=pagina,
         limite=limite,
         ies=ies,
+        tema_id=tema_id,
         ano=ano,
         coautoria_int=coautoria_int,
         busca=busca,
@@ -174,6 +179,97 @@ def listar_producoes(
         possui_credito_capes=possui_credito_capes,
         ies=ies,
         ano=ano,
+    )
+
+
+# ── Propriedade Intelectual (propriedade_intelectual) ──────────────────────────
+
+
+@router.get(
+    "/{rede_id}/propriedade-intelectual",
+    response_model=list[PropriedadeIntelectualResponse],
+    summary="Lista ativos de propriedade intelectual da rede",
+)
+def listar_propriedade_intelectual(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[PropriedadeIntelectualResponse]:
+    regs = producoes_service.listar_propriedade_intelectual(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return [PropriedadeIntelectualResponse.model_validate(r) for r in regs]
+
+
+@router.post(
+    "/{rede_id}/propriedade-intelectual",
+    response_model=PropriedadeIntelectualResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra novo ativo de propriedade intelectual",
+)
+def criar_propriedade_intelectual(
+    rede_id: str,
+    dados: PropriedadeIntelectualCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PropriedadeIntelectualResponse:
+    reg = producoes_service.criar_propriedade_intelectual(
+        db=db, rede_id=rede_id, dados=dados
+    )
+    return PropriedadeIntelectualResponse.model_validate(reg)
+
+
+@router.get(
+    "/{rede_id}/propriedade-intelectual/{pi_id}",
+    response_model=PropriedadeIntelectualResponse,
+    summary="Obtém detalhes de um ativo de propriedade intelectual",
+)
+def obter_propriedade_intelectual(
+    rede_id: str,
+    pi_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PropriedadeIntelectualResponse:
+    reg = producoes_service.obter_propriedade_intelectual(
+        db=db, rede_id=rede_id, pi_id=pi_id
+    )
+    return PropriedadeIntelectualResponse.model_validate(reg)
+
+
+@router.put(
+    "/{rede_id}/propriedade-intelectual/{pi_id}",
+    response_model=PropriedadeIntelectualResponse,
+    summary="Atualiza um ativo de propriedade intelectual",
+)
+def atualizar_propriedade_intelectual(
+    rede_id: str,
+    pi_id: UUID,
+    dados: PropriedadeIntelectualUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PropriedadeIntelectualResponse:
+    reg = producoes_service.atualizar_propriedade_intelectual(
+        db=db, rede_id=rede_id, pi_id=pi_id, dados=dados
+    )
+    return PropriedadeIntelectualResponse.model_validate(reg)
+
+
+@router.delete(
+    "/{rede_id}/propriedade-intelectual/{pi_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove um ativo de propriedade intelectual",
+)
+def remover_propriedade_intelectual(
+    rede_id: str,
+    pi_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    producoes_service.remover_propriedade_intelectual(
+        db=db, rede_id=rede_id, pi_id=pi_id
     )
 
 

@@ -55,11 +55,24 @@ class DisciplinaIocResponse(DisciplinaIocBase):
 
 # ── 2. Iniciativas de Multilinguismo e Capacitação ────────────────────────────
 
+TIPOS_INICIATIVA_VALIDOS = {
+    "PLE_PLA_ESTRANGEIROS",
+    "LINGUA_ESTRANGEIRA",
+    "REFORMA_MATRIZ_CURRICULAR",
+    "COIL_MODULO_INTERNACIONAL",
+    "INTERCULTURALIDADE",
+    "GESTAO_RI",
+}
+
+
 class IniciativaIocBase(BaseModel):
     """Atributos essenciais de iniciativas e capacitações linguísticas/curriculares."""
     instituicao_id: str = Field(..., description="Vínculo institucional com a IES associada ou coordenadora")
     nome: str = Field(..., min_length=2, max_length=255, description="Nome da iniciativa ou curso")
-    tipo: str = Field(..., description="Classificação: 'diversificacao_curricular' ou 'capacitacao_linguistica'")
+    tipo: str = Field(
+        ...,
+        description="Tipo: PLE_PLA_ESTRANGEIROS, LINGUA_ESTRANGEIRA, REFORMA_MATRIZ_CURRICULAR, COIL_MODULO_INTERNACIONAL, INTERCULTURALIDADE, GESTAO_RI",
+    )
     data_inicio: date = Field(..., description="Data de início (crucial para aferição do corte histórico 2017-2024 vs >=2026)")
     docentes: int = Field(0, ge=0, description="Número exato de participantes docentes")
     discentes: int = Field(0, ge=0, description="Número exato de participantes discentes")
@@ -71,14 +84,12 @@ class IniciativaIocBase(BaseModel):
     @field_validator("tipo")
     @classmethod
     def normalizar_tipo(cls, v: str) -> str:
-        s = v.strip().lower()
-        if "diversifica" in s:
-            return "diversificacao_curricular"
-        if "capacita" in s or "linguist" in s or "idioma" in s:
-            return "capacitacao_linguistica"
-        if s in ("diversificacao_curricular", "capacitacao_linguistica"):
+        s = v.strip().upper()
+        if s in TIPOS_INICIATIVA_VALIDOS:
             return s
-        return s
+        raise ValueError(
+            f"Tipo de iniciativa '{v}' inválido. Permitidos: {', '.join(sorted(TIPOS_INICIATIVA_VALIDOS))}."
+        )
 
 
 class IniciativaIocCreate(IniciativaIocBase):
@@ -104,12 +115,12 @@ class IniciativaIocUpdate(BaseModel):
     def normalizar_tipo_update(cls, v: Optional[str]) -> Optional[str]:
         if v is None:
             return None
-        s = v.strip().lower()
-        if "diversifica" in s:
-            return "diversificacao_curricular"
-        if "capacita" in s or "linguist" in s or "idioma" in s:
-            return "capacitacao_linguistica"
-        return s
+        s = v.strip().upper()
+        if s in TIPOS_INICIATIVA_VALIDOS:
+            return s
+        raise ValueError(
+            f"Tipo de iniciativa '{v}' inválido. Permitidos: {', '.join(sorted(TIPOS_INICIATIVA_VALIDOS))}."
+        )
 
 
 class IniciativaIocResponse(IniciativaIocBase):

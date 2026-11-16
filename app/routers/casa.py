@@ -13,6 +13,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.casa import (
+    AcolhimentoIahCreate,
+    AcolhimentoIahResponse,
+    AcolhimentoIahUpdate,
     ContagemEstrangeirosResponse,
     EstatisticasEventosIaHResponse,
     EventoIaHCreate,
@@ -269,3 +272,92 @@ def remover_presenca(
     """Remove registro de presença."""
     casa_service.remover_presenca(db=db, rede_id=rede_id, presenca_id=presenca_id)
     return {"sucesso": True, "mensagem": "Registro de presença removido com sucesso."}
+
+
+# ── 3. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────
+
+
+@router.get(
+    "/{rede_id}/acolhimento",
+    response_model=list[AcolhimentoIahResponse],
+    summary="Lista ações de acolhimento institucional em casa",
+)
+def listar_acolhimento(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[AcolhimentoIahResponse]:
+    regs = casa_service.listar_acolhimento(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return [AcolhimentoIahResponse.model_validate(r) for r in regs]
+
+
+@router.post(
+    "/{rede_id}/acolhimento",
+    response_model=AcolhimentoIahResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra nova ação de acolhimento institucional em casa",
+)
+def criar_acolhimento(
+    rede_id: str,
+    dados: AcolhimentoIahCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AcolhimentoIahResponse:
+    reg = casa_service.criar_acolhimento(db=db, rede_id=rede_id, dados=dados)
+    return AcolhimentoIahResponse.model_validate(reg)
+
+
+@router.get(
+    "/{rede_id}/acolhimento/{acolhimento_id}",
+    response_model=AcolhimentoIahResponse,
+    summary="Obtém detalhes de uma ação de acolhimento",
+)
+def obter_acolhimento(
+    rede_id: str,
+    acolhimento_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AcolhimentoIahResponse:
+    reg = casa_service.obter_acolhimento(
+        db=db, rede_id=rede_id, acolhimento_id=acolhimento_id
+    )
+    return AcolhimentoIahResponse.model_validate(reg)
+
+
+@router.put(
+    "/{rede_id}/acolhimento/{acolhimento_id}",
+    response_model=AcolhimentoIahResponse,
+    summary="Atualiza uma ação de acolhimento institucional em casa",
+)
+def atualizar_acolhimento(
+    rede_id: str,
+    acolhimento_id: UUID,
+    dados: AcolhimentoIahUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AcolhimentoIahResponse:
+    reg = casa_service.atualizar_acolhimento(
+        db=db, rede_id=rede_id, acolhimento_id=acolhimento_id, dados=dados
+    )
+    return AcolhimentoIahResponse.model_validate(reg)
+
+
+@router.delete(
+    "/{rede_id}/acolhimento/{acolhimento_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove uma ação de acolhimento",
+)
+def remover_acolhimento(
+    rede_id: str,
+    acolhimento_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    casa_service.remover_acolhimento(
+        db=db, rede_id=rede_id, acolhimento_id=acolhimento_id
+    )

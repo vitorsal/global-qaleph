@@ -75,16 +75,34 @@ def _serializar_relatorio_item(r: RelatorioPrestacaoContas) -> dict[str, Any]:
 @router.get("/{rede_id}", summary="Lista registros de relatórios da rede")
 def listar_relatorios_rede(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano de referência"),
+    ano_referencia: int | None = Query(None, description="Filtrar por ano de referência (alias)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
-    itens = (
-        db.query(RelatorioPrestacaoContas)
-        .filter(RelatorioPrestacaoContas.rede_id == rede_id)
-        .order_by(RelatorioPrestacaoContas.criado_em.desc())
-        .all()
-    )
-    return [_serializar_relatorio_item(r) for r in itens]
+    q = db.query(RelatorioPrestacaoContas).filter(RelatorioPrestacaoContas.rede_id == rede_id)
+    ano_efetivo = ano if ano is not None else ano_referencia
+    if ano_efetivo is not None:
+        q = q.filter(RelatorioPrestacaoContas.ano_referencia == ano_efetivo)
+    itens = q.order_by(RelatorioPrestacaoContas.criado_em.desc()).all()
+    serializados = [_serializar_relatorio_item(r) for r in itens]
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        serializados = [
+            item
+            for item in serializados
+            if str(item.get("ies") or item.get("instituicao_id") or "").strip().lower() == ies_low
+        ]
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        tema_low = tema_id.strip().lower()
+        serializados = [
+            item
+            for item in serializados
+            if str(item.get("tema_id") or item.get("tema") or "").strip().lower() == tema_low
+        ]
+    return serializados
 
 
 @router.post("/{rede_id}", status_code=status.HTTP_201_CREATED, summary="Cria registro de relatório")
@@ -128,6 +146,26 @@ def criar_relatorio_rede(
     db.add(rel)
     db.commit()
     db.refresh(rel)
+    if status_norm in ("ENVIADO", "EM_ANALISE", "APROVADO"):
+        mapa_marco = {
+            "RELATORIO_INTERMEDIARIO": "AVALIACAO_INTERMEDIARIA_ANO_2",
+            "RELATORIO_FINAL": "AVALIACAO_FINAL_ANO_5",
+        }
+        tipo_marco = mapa_marco.get(tipo_norm)
+        if not tipo_marco and tipo_norm == "RELATORIO_ANUAL_MONITORAMENTO":
+            tipo_marco = "RELATORIO_ANO_3" if (ano_val and ano_val >= 2028) else "RELATORIO_ANO_1"
+        if tipo_marco:
+            try:
+                from app.services import governanca_service
+
+                governanca_service.sincronizar_marco_automatico(
+                    db=db,
+                    rede_id=rede_id,
+                    tipo_marco=tipo_marco,
+                    status_entrega="APROVADA_CAPES" if status_norm == "APROVADO" else "ENTREGUE",
+                )
+            except Exception:
+                pass
     return _serializar_relatorio_item(rel)
 
 

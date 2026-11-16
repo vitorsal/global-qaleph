@@ -93,7 +93,7 @@ class TestCurriculoIoC(unittest.TestCase):
             IniciativaIocCreate(
                 instituicao_id="UFG",
                 nome="Workshop EMI",
-                tipo="capacitacao_linguistica",
+                tipo="LINGUA_ESTRANGEIRA",
                 data_inicio=date(2023, 5, 10),
                 docentes=15,
                 discentes=5,
@@ -110,7 +110,7 @@ class TestCurriculoIoC(unittest.TestCase):
             IniciativaIocCreate(
                 instituicao_id="UFG",
                 nome="Currículo Internacional ODS",
-                tipo="diversificacao_curricular",
+                tipo="REFORMA_MATRIZ_CURRICULAR",
                 data_inicio=date(2026, 3, 1),
                 docentes=5,
                 discentes=45,

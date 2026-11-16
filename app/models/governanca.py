@@ -236,6 +236,7 @@ class AcaoComunicacao(Base):
     idioma = Column(String, nullable=False)  # 'PORTUGUES', 'INGLES', 'ESPANHOL', 'OUTRO'
     titulo_acao = Column(String, nullable=False)
     url_comprovacao = Column(String, nullable=True)
+    cita_capes = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)

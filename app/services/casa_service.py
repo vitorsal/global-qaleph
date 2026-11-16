@@ -12,8 +12,10 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.models import EventoIaH, PresencaEstrangeiro, ProjetoCooperacaoAcademica
+from app.models import AcolhimentoIah, EventoIaH, PresencaEstrangeiro, ProjetoCooperacaoAcademica
 from app.schemas.casa import (
+    AcolhimentoIahCreate,
+    AcolhimentoIahUpdate,
     ContagemEstrangeirosResponse,
     EstatisticasEventosIaHResponse,
     EstatisticasProjetosCooperacaoResponse,
@@ -596,3 +598,81 @@ def obter_estatisticas_projetos_cooperacao(
         por_periodo=por_periodo,
         ies_parceiras_distintas=len(ies_parceiras),
     )
+
+
+# ── 4. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────
+
+
+def listar_acolhimento(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[AcolhimentoIah]:
+    """Lista ações de acolhimento institucional em casa da rede."""
+    query = db.query(AcolhimentoIah).filter(AcolhimentoIah.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, AcolhimentoIah, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return query.order_by(AcolhimentoIah.criado_em.desc()).all()
+
+
+def obter_acolhimento(
+    db: Session, rede_id: str, acolhimento_id: UUID
+) -> AcolhimentoIah:
+    """Obtém uma ação de acolhimento pelo ID."""
+    reg = (
+        db.query(AcolhimentoIah)
+        .filter(
+            AcolhimentoIah.id == acolhimento_id,
+            AcolhimentoIah.rede_id == rede_id,
+        )
+        .first()
+    )
+    if not reg:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Registro de acolhimento não encontrado.",
+        )
+    return reg
+
+
+def criar_acolhimento(
+    db: Session, rede_id: str, dados: AcolhimentoIahCreate
+) -> AcolhimentoIah:
+    """Cria nova ação de acolhimento na tabela acolhimento_iah."""
+    payload = dados.model_dump()
+    if not payload.get("instituicao_id") and payload.get("ies"):
+        payload["instituicao_id"] = payload["ies"]
+    if not payload.get("ies") and payload.get("instituicao_id"):
+        payload["ies"] = payload["instituicao_id"]
+    if payload.get("ano") is None and payload.get("data_inicio") is not None:
+        payload["ano"] = payload["data_inicio"].year
+    reg = AcolhimentoIah(rede_id=rede_id, **payload)
+    db.add(reg)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def atualizar_acolhimento(
+    db: Session, rede_id: str, acolhimento_id: UUID, dados: AcolhimentoIahUpdate
+) -> AcolhimentoIah:
+    """Atualiza parcialmente uma ação de acolhimento."""
+    reg = obter_acolhimento(db, rede_id, acolhimento_id)
+    for k, v in dados.model_dump(exclude_unset=True).items():
+        setattr(reg, k, v)
+    reg.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def remover_acolhimento(
+    db: Session, rede_id: str, acolhimento_id: UUID
+) -> None:
+    """Remove uma ação de acolhimento."""
+    reg = obter_acolhimento(db, rede_id, acolhimento_id)
+    db.delete(reg)
+    db.commit()

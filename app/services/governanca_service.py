@@ -685,6 +685,7 @@ def criar_acao_comunicacao(
         idioma=idioma_str,
         titulo_acao=dados.titulo_acao.strip(),
         url_comprovacao=dados.url_comprovacao.strip() if dados.url_comprovacao else None,
+        cita_capes=bool(dados.cita_capes),
         instituicao_id=dados.instituicao_id,
         tema_id=dados.tema_id,
         ano=dados.ano if dados.ano is not None else dados.data_publicacao.year,
@@ -722,6 +723,8 @@ def atualizar_acao_comunicacao(
         acao.titulo_acao = dados.titulo_acao.strip()
     if dados.url_comprovacao is not None:
         acao.url_comprovacao = dados.url_comprovacao.strip() or None
+    if dados.cita_capes is not None:
+        acao.cita_capes = bool(dados.cita_capes)
     if dados.instituicao_id is not None:
         acao.instituicao_id = dados.instituicao_id
     if dados.tema_id is not None:
@@ -950,3 +953,33 @@ def obter_estatisticas_compartilhamentos(
         por_ies_cedente=por_cedente,
         por_ies_beneficiaria=por_benef,
     )
+
+
+def sincronizar_marco_automatico(
+    db: Session,
+    rede_id: str,
+    tipo_marco: str,
+    data_entrega: date | None = None,
+    status_entrega: str = "ENTREGUE",
+    arquivo_url: str | None = None,
+) -> None:
+    """Sincroniza automaticamente o status de um marco de governança a partir de atas/relatórios."""
+    marco = (
+        db.query(MarcoGovernanca)
+        .filter(
+            MarcoGovernanca.rede_id == rede_id,
+            MarcoGovernanca.tipo_marco == tipo_marco,
+        )
+        .first()
+    )
+    if not marco:
+        return
+    marco.status_entrega = status_entrega
+    if data_entrega is not None:
+        marco.data_entrega_efetiva = data_entrega
+    elif marco.data_entrega_efetiva is None:
+        marco.data_entrega_efetiva = datetime.now(UTC).date()
+    if arquivo_url:
+        marco.arquivo_comprobatorio_url = arquivo_url
+    marco.atualizado_em = datetime.now(UTC)
+    db.commit()

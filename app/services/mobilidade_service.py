@@ -13,12 +13,14 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.geografia import is_pais_brics
-from app.models import BolsaMobilidade, DiagnosticoMobilidade, MissaoTrabalho
+from app.models import BolsaMobilidade, DiagnosticoMobilidade, EditalInterno, MissaoTrabalho
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
     BolsaMobilidadeUpdate,
     DiagnosticoMobilidadeCreate,
     DiagnosticoMobilidadeUpdate,
+    EditalInternoCreate,
+    EditalInternoUpdate,
     EstatisticasBolsasResponse,
     EstatisticasMissoesResponse,
     ItemExecucaoMobilidadeResponse,
@@ -788,3 +790,74 @@ def obter_estatisticas_missoes(
         por_nivel=dict(por_nivel),
         por_pais_destino=dict(por_pais),
     )
+
+
+# ── 4. Editais Internos de Mobilidade (editais_internos) ──────────────────────
+
+
+def listar_editais_internos(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+    tipo_fluxo: str | None = None,
+) -> list[EditalInterno]:
+    """Lista editais internos de seleção de mobilidade da rede."""
+    query = db.query(EditalInterno).filter(EditalInterno.rede_id == rede_id)
+    if ies and _norm(ies):
+        query = query.filter(EditalInterno.ies_emissora.ilike(f"%{ies.strip()}%"))
+    if tipo_fluxo:
+        query = query.filter(EditalInterno.tipo_fluxo == tipo_fluxo.strip().upper())
+    if ano is not None:
+        from sqlalchemy import extract
+        query = query.filter(extract("year", EditalInterno.data_publicacao) == ano)
+    return query.order_by(
+        EditalInterno.data_publicacao.desc().nullslast(), EditalInterno.criado_em.desc()
+    ).all()
+
+
+def obter_edital_interno(db: Session, rede_id: str, edital_id: UUID) -> EditalInterno:
+    """Obtém um edital interno pelo ID."""
+    reg = (
+        db.query(EditalInterno)
+        .filter(EditalInterno.id == edital_id, EditalInterno.rede_id == rede_id)
+        .first()
+    )
+    if not reg:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Edital interno não encontrado.",
+        )
+    return reg
+
+
+def criar_edital_interno(
+    db: Session, rede_id: str, dados: EditalInternoCreate
+) -> EditalInterno:
+    """Cria novo edital interno na tabela editais_internos."""
+    reg = EditalInterno(rede_id=rede_id, **dados.model_dump())
+    db.add(reg)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def atualizar_edital_interno(
+    db: Session, rede_id: str, edital_id: UUID, dados: EditalInternoUpdate
+) -> EditalInterno:
+    """Atualiza parcialmente um edital interno."""
+    reg = obter_edital_interno(db, rede_id, edital_id)
+    for k, v in dados.model_dump(exclude_unset=True).items():
+        setattr(reg, k, v)
+    reg.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def remover_edital_interno(db: Session, rede_id: str, edital_id: UUID) -> None:
+    """Remove um edital interno."""
+    reg = obter_edital_interno(db, rede_id, edital_id)
+    db.delete(reg)
+    db.commit()

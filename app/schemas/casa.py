@@ -385,3 +385,58 @@ class EstatisticasProjetosCooperacaoResponse(BaseModel):
     por_fomento: dict[str, int]
     por_periodo: dict[str, int]
     ies_parceiras_distintas: int
+
+
+# ── 4. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────
+
+
+class AcolhimentoIahBase(BaseModel):
+    """Ações de acolhimento institucional em casa (Dimensão 4)."""
+
+    ies: str | None = None
+    instituicao_id: str | None = None
+    tipo: str | None = None
+    titulo: str | None = None
+    data_inicio: date | None = None
+    data_fim: date | None = None
+    publico_alvo: str | None = None
+    qtd_atendidos: int | None = None
+    descricao: str | None = None
+    arquivo_id: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator(
+        "data_inicio",
+        "data_fim",
+        "qtd_atendidos",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        if isinstance(v, UUID):
+            return str(v)
+        return v
+
+
+class AcolhimentoIahCreate(AcolhimentoIahBase):
+    pass
+
+
+class AcolhimentoIahUpdate(AcolhimentoIahBase):
+    pass
+
+
+class AcolhimentoIahResponse(AcolhimentoIahBase):
+    id: UUID
+    rede_id: str
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

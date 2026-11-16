@@ -425,9 +425,9 @@ class ContrapartidaCreate(BaseModel):
 
     ies: str = Field(..., min_length=1, description="Sigla da IES participante")
     tipo: str = Field(..., min_length=1, description="Tipo de contrapartida")
-    codigo_contrapartida_gaia: str | None = Field(
+    codigo_contrapartida: str | None = Field(
         None,
-        description="Código oficial da contrapartida GAIA (I_ATIVIDADES_LETIVAS_INT a V_COMPARTILHAMENTO_IDIOMAS)",
+        description="Código oficial da contrapartida institucional (I_ATIVIDADES_LETIVAS_INT a V_COMPARTILHAMENTO_IDIOMAS)",
     )
     descricao: str = Field(..., min_length=2, description="Descrição da contrapartida")
     valor_estimado: float = Field(0, ge=0, description="Valor financeiro estimado")
@@ -456,10 +456,14 @@ class ContrapartidaCreate(BaseModel):
                 elif isinstance(arq, str):
                     data["arquivo_url"] = arq
             tipo_raw = str(data.get("tipo") or "").strip().lower()
-            cod_raw = str(data.get("codigo_contrapartida_gaia") or "").strip().lower()
+            cod_raw = str(
+                data.get("codigo_contrapartida") or data.get("codigo_contrapartida_gaia") or ""
+            ).strip().lower()
             cod_norm = MAPA_CONTRAPARTIDAS_GAIA.get(cod_raw) or MAPA_CONTRAPARTIDAS_GAIA.get(tipo_raw)
             if cod_norm:
-                data["codigo_contrapartida_gaia"] = cod_norm
+                data["codigo_contrapartida"] = cod_norm
+            elif data.get("codigo_contrapartida") is None and data.get("codigo_contrapartida_gaia"):
+                data["codigo_contrapartida"] = data["codigo_contrapartida_gaia"]
         return data
 
 
@@ -470,7 +474,7 @@ class ContrapartidaResponse(BaseModel):
     rede_id: str
     ies: str
     tipo: str
-    codigo_contrapartida_gaia: str | None = None
+    codigo_contrapartida: str | None = None
     descricao: str
     valor_estimado: float
     exercicio: int
@@ -525,3 +529,59 @@ class FapResponse(BaseModel):
     atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True, extra="allow")
+
+
+# ── Cotas de Bolsas (bolsas_cotas) ─────────────────────────────────────────────
+
+
+class BolsaCotaBase(BaseModel):
+    """Atributos de cota planejada de bolsa de mobilidade."""
+
+    ies: str | None = None
+    tema: str | None = None
+    projeto_id: str | None = None
+    ano: int | None = None
+    modalidade: str | None = None
+    destino: str | None = None
+    duracao_meses: int | None = None
+    quantidade: int | None = None
+    valor_unitario: float | None = None
+    valor_total: float | None = None
+    valor_original_aprovado: float | None = None
+    alocacao_instancia: str | None = None
+    alocacao_tema: str | None = None
+    alocacao_projeto_id: str | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator(
+        "ano",
+        "duracao_meses",
+        "quantidade",
+        "valor_unitario",
+        "valor_total",
+        "valor_original_aprovado",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+
+class BolsaCotaCreate(BolsaCotaBase):
+    pass
+
+
+class BolsaCotaUpdate(BolsaCotaBase):
+    pass
+
+
+class BolsaCotaResponse(BolsaCotaBase):
+    id: UUID
+    rede_id: str
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

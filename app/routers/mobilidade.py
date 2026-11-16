@@ -19,6 +19,9 @@ from app.schemas.mobilidade import (
     DiagnosticoMobilidadeCreate,
     DiagnosticoMobilidadeResponse,
     DiagnosticoMobilidadeUpdate,
+    EditalInternoCreate,
+    EditalInternoResponse,
+    EditalInternoUpdate,
     EstatisticasBolsasResponse,
     EstatisticasMissoesResponse,
     ItemExecucaoMobilidadeResponse,
@@ -420,3 +423,93 @@ def remover_missao(
     """Remove a missão informada."""
     mobilidade_service.remover_missao(db=db, rede_id=rede_id, missao_id=missao_id)
     return {"sucesso": True, "mensagem": "Missão de trabalho removida com sucesso."}
+
+
+# ── 4. Editais Internos de Mobilidade (editais_internos) ──────────────────────
+
+
+@router.get(
+    "/{rede_id}/editais-internos",
+    response_model=list[EditalInternoResponse],
+    summary="Lista editais internos de seleção de mobilidade",
+)
+def listar_editais_internos(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES emissora"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano de publicação"),
+    tipo_fluxo: str | None = Query(None, description="Filtrar por fluxo (IN/OUT)"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[EditalInternoResponse]:
+    regs = mobilidade_service.listar_editais_internos(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano, tipo_fluxo=tipo_fluxo
+    )
+    return [EditalInternoResponse.model_validate(r) for r in regs]
+
+
+@router.post(
+    "/{rede_id}/editais-internos",
+    response_model=EditalInternoResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra novo edital interno de mobilidade",
+)
+def criar_edital_interno(
+    rede_id: str,
+    dados: EditalInternoCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> EditalInternoResponse:
+    reg = mobilidade_service.criar_edital_interno(db=db, rede_id=rede_id, dados=dados)
+    return EditalInternoResponse.model_validate(reg)
+
+
+@router.get(
+    "/{rede_id}/editais-internos/{edital_id}",
+    response_model=EditalInternoResponse,
+    summary="Obtém detalhes de um edital interno",
+)
+def obter_edital_interno(
+    rede_id: str,
+    edital_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> EditalInternoResponse:
+    reg = mobilidade_service.obter_edital_interno(
+        db=db, rede_id=rede_id, edital_id=edital_id
+    )
+    return EditalInternoResponse.model_validate(reg)
+
+
+@router.put(
+    "/{rede_id}/editais-internos/{edital_id}",
+    response_model=EditalInternoResponse,
+    summary="Atualiza um edital interno de mobilidade",
+)
+def atualizar_edital_interno(
+    rede_id: str,
+    edital_id: UUID,
+    dados: EditalInternoUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> EditalInternoResponse:
+    reg = mobilidade_service.atualizar_edital_interno(
+        db=db, rede_id=rede_id, edital_id=edital_id, dados=dados
+    )
+    return EditalInternoResponse.model_validate(reg)
+
+
+@router.delete(
+    "/{rede_id}/editais-internos/{edital_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove um edital interno de mobilidade",
+)
+def remover_edital_interno(
+    rede_id: str,
+    edital_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    mobilidade_service.remover_edital_interno(
+        db=db, rede_id=rede_id, edital_id=edital_id
+    )

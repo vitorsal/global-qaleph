@@ -86,7 +86,7 @@ def test_contrapartida_mapeamento_gaia():
         descricao="Disciplinas em inglês",
         exercicio=2026,
     )
-    assert c.codigo_contrapartida_gaia == "I_ATIVIDADES_LETIVAS_INT"
+    assert c.codigo_contrapartida == "I_ATIVIDADES_LETIVAS_INT"
 
 
 def test_auxpe_meios_pagamento_e_vedacoes():

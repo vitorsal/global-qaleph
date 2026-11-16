@@ -11,6 +11,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.orcamento import (
+    BolsaCotaCreate,
+    BolsaCotaResponse,
+    BolsaCotaUpdate,
     ContrapartidaCreate,
     ContrapartidaResponse,
     CorrigirLancamentoPayload,
@@ -216,6 +219,125 @@ def deletar_fap(
     orcamento_service.deletar_fap(db=db, rede_id=rede_id, fap_id=fap_id)
 
 
+# ── Cotas de Bolsas (bolsas_cotas) ─────────────────────────────────────────────
+
+
+@router.get(
+    "/{rede_id}/bolsas-cotas",
+    response_model=list[BolsaCotaResponse],
+    summary="Lista cotas planejadas de bolsas de mobilidade",
+)
+def listar_bolsas_cotas(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema: str | None = Query(None, description="Filtrar por tema"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[BolsaCotaResponse]:
+    regs = orcamento_service.listar_bolsas_cotas(
+        db=db, rede_id=rede_id, ies=ies, tema=tema, ano=ano
+    )
+    return [BolsaCotaResponse.model_validate(r) for r in regs]
+
+
+@router.post(
+    "/{rede_id}/bolsas-cotas",
+    response_model=BolsaCotaResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra nova cota de bolsa",
+)
+def criar_bolsa_cota(
+    rede_id: str,
+    payload: BolsaCotaCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> BolsaCotaResponse:
+    reg = orcamento_service.criar_bolsa_cota(db=db, rede_id=rede_id, dados=payload)
+    return BolsaCotaResponse.model_validate(reg)
+
+
+@router.get(
+    "/{rede_id}/bolsas-cotas/{cota_id}",
+    response_model=BolsaCotaResponse,
+    summary="Obtém detalhes de uma cota de bolsa",
+)
+def obter_bolsa_cota(
+    rede_id: str,
+    cota_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> BolsaCotaResponse:
+    reg = orcamento_service.obter_bolsa_cota(db=db, rede_id=rede_id, cota_id=cota_id)
+    return BolsaCotaResponse.model_validate(reg)
+
+
+@router.put(
+    "/{rede_id}/bolsas-cotas/{cota_id}",
+    response_model=BolsaCotaResponse,
+    summary="Atualiza uma cota de bolsa",
+)
+def atualizar_bolsa_cota(
+    rede_id: str,
+    cota_id: UUID,
+    payload: BolsaCotaUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> BolsaCotaResponse:
+    reg = orcamento_service.atualizar_bolsa_cota(
+        db=db, rede_id=rede_id, cota_id=cota_id, dados=payload
+    )
+    return BolsaCotaResponse.model_validate(reg)
+
+
+@router.delete(
+    "/{rede_id}/bolsas-cotas/{cota_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove uma cota de bolsa",
+)
+def remover_bolsa_cota(
+    rede_id: str,
+    cota_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> None:
+    orcamento_service.remover_bolsa_cota(db=db, rede_id=rede_id, cota_id=cota_id)
+
+
+@router.get(
+    "/{rede_id}/despesas",
+    summary="Lista despesas da rede com filtros globais",
+)
+def listar_despesas(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano/exercício"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    return orcamento_service.listar_despesas_rede(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.get(
+    "/{rede_id}/repasses",
+    summary="Lista repasses da rede com filtros globais",
+)
+def listar_repasses(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    return orcamento_service.listar_repasses_rede(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
 @router.get(
     "/{rede_id}/{orcamento_id}",
     response_model=OrcamentoResponse,
@@ -334,10 +456,22 @@ def corrigir_lancamento(
 @rede_router.get("/{rede_id}/orcamentos", summary="Lista envelopes orçamentários da rede")
 def listar_envelopes(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     db: Session = Depends(get_db),
     user: dict = Depends(obter_usuario_logado),
 ):
-    return orcamento_service.listar_orcamentos_envelope(db=db, rede_id=rede_id)
+    itens = orcamento_service.listar_orcamentos_envelope(db=db, rede_id=rede_id)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        itens = [i for i in itens if str(i.get("ies") or "").strip().lower() == ies_low]
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        tema_low = tema_id.strip().lower()
+        itens = [i for i in itens if str(i.get("tema") or i.get("tema_id") or "").strip().lower() == tema_low]
+    if ano is not None:
+        itens = [i for i in itens if i.get("exercicio") == ano or i.get("ano") == ano]
+    return itens
 
 
 @rede_router.post(

@@ -10,10 +10,10 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import text as sa_text
+from sqlalchemy import func, text as sa_text
 from sqlalchemy.orm import Session
 
-from app.models import DimensaoIndicador, PlanoAcao, PlanoAcaoPei, Tema, TemaPpg
+from app.models import DimensaoIndicador, Orcamento, PlanoAcao, PlanoAcaoPei, Tema, TemaPpg
 from app.schemas.planejamento import (
     PlanoAcaoCreate,
     PlanoAcaoPeiCreate,
@@ -154,16 +154,22 @@ def listar_temas(db: Session, rede_id: str) -> list[dict[str, Any]]:
     return resultado
 
 
-def obter_tema(db: Session, rede_id: str, tema_nome: str) -> dict[str, Any]:
-    """Recupera um tema estratégico com todas as suas ações vinculadas."""
-    t = (
+def _buscar_tema_por_nome(db: Session, rede_id: str, tema_nome: str) -> Tema | None:
+    """Busca um Tema na rede de forma case-insensitive (ex.: 'DIVERSIDADE' -> 'Diversidade')."""
+    chave = tema_nome.strip().lower()
+    return (
         db.query(Tema)
         .filter(
             Tema.rede_id == rede_id,
-            Tema.nome == tema_nome,
+            func.lower(func.trim(Tema.nome)) == chave,
         )
         .first()
     )
+
+
+def obter_tema(db: Session, rede_id: str, tema_nome: str) -> dict[str, Any]:
+    """Recupera um tema estratégico com todas as suas ações vinculadas."""
+    t = _buscar_tema_por_nome(db, rede_id, tema_nome)
 
     if not t:
         raise HTTPException(
@@ -174,7 +180,7 @@ def obter_tema(db: Session, rede_id: str, tema_nome: str) -> dict[str, Any]:
         db.query(PlanoAcao)
         .filter(
             PlanoAcao.rede_id == rede_id,
-            PlanoAcao.tema_nome == tema_nome,
+            PlanoAcao.tema_nome == t.nome,
         )
         .order_by(PlanoAcao.numero.asc())
         .all()
@@ -278,14 +284,7 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> dict[str, Any]:
 
 def atualizar_tema(db: Session, rede_id: str, tema_nome: str, dados: TemaUpdate) -> dict[str, Any]:
     """Atualiza atributos do tema estratégico (o nome permanece imutável)."""
-    tema = (
-        db.query(Tema)
-        .filter(
-            Tema.rede_id == rede_id,
-            Tema.nome == tema_nome,
-        )
-        .first()
-    )
+    tema = _buscar_tema_por_nome(db, rede_id, tema_nome)
 
     if not tema:
         raise HTTPException(status_code=404, detail=f"Tema '{tema_nome}' não encontrado.")
@@ -305,7 +304,7 @@ def atualizar_tema(db: Session, rede_id: str, tema_nome: str, dados: TemaUpdate)
         db.query(PlanoAcao)
         .filter(
             PlanoAcao.rede_id == rede_id,
-            PlanoAcao.tema_nome == tema_nome,
+            PlanoAcao.tema_nome == tema.nome,
         )
         .all()
     )
@@ -317,21 +316,14 @@ def atualizar_tema(db: Session, rede_id: str, tema_nome: str, dados: TemaUpdate)
 
 def deletar_tema(db: Session, rede_id: str, tema_nome: str) -> bool:
     """Exclui o tema e suas ações em cascata para preservar integridade relacional."""
-    tema = (
-        db.query(Tema)
-        .filter(
-            Tema.rede_id == rede_id,
-            Tema.nome == tema_nome,
-        )
-        .first()
-    )
+    tema = _buscar_tema_por_nome(db, rede_id, tema_nome)
 
     if not tema:
         raise HTTPException(status_code=404, detail=f"Tema '{tema_nome}' não encontrado.")
 
     db.query(PlanoAcao).filter(
         PlanoAcao.rede_id == rede_id,
-        PlanoAcao.tema_nome == tema_nome,
+        PlanoAcao.tema_nome == tema.nome,
     ).delete()
 
     db.delete(tema)
@@ -340,6 +332,21 @@ def deletar_tema(db: Session, rede_id: str, tema_nome: str) -> bool:
 
 
 # ── 2. Planos de Ação ───────────────────────────────────────────────────────
+def _agregar_orcamentos_por_tema(db: Session, rede_id: str) -> dict[str, float]:
+    """Agrega os valores aprovados na tabela orcamento por tema/nome (normalizado)."""
+    chave_expr = func.lower(func.trim(func.coalesce(Orcamento.tema, Orcamento.nome)))
+    linhas = (
+        db.query(
+            chave_expr,
+            func.coalesce(func.sum(Orcamento.aprovado), 0),
+        )
+        .filter(Orcamento.rede_id == rede_id)
+        .group_by(chave_expr)
+        .all()
+    )
+    return {chave: float(total or 0) for chave, total in linhas if chave}
+
+
 def listar_planos_acao(
     db: Session,
     rede_id: str,
@@ -365,7 +372,15 @@ def listar_planos_acao(
     )
 
     planos = query.order_by(PlanoAcao.numero.asc(), PlanoAcao.data_inicio.asc()).all()
-    return [serializar_plano(p) for p in planos]
+    orc_por_tema = _agregar_orcamentos_por_tema(db, rede_id)
+    resultado = []
+    for p in planos:
+        item = serializar_plano(p)
+        chave_tema = (p.tema_nome or "").strip().lower()
+        if chave_tema in orc_por_tema and orc_por_tema[chave_tema] > 0:
+            item["orcamento"] = orc_por_tema[chave_tema]
+        resultado.append(item)
+    return resultado
 
 
 def obter_plano_acao(db: Session, rede_id: str, plano_id: UUID) -> dict[str, Any]:
@@ -381,7 +396,12 @@ def obter_plano_acao(db: Session, rede_id: str, plano_id: UUID) -> dict[str, Any
 
     if not plano:
         raise HTTPException(status_code=404, detail=f"Ação do plano '{plano_id}' não encontrada.")
-    return serializar_plano(plano)
+    item = serializar_plano(plano)
+    orc_por_tema = _agregar_orcamentos_por_tema(db, rede_id)
+    chave_tema = (plano.tema_nome or "").strip().lower()
+    if chave_tema in orc_por_tema and orc_por_tema[chave_tema] > 0:
+        item["orcamento"] = orc_por_tema[chave_tema]
+    return item
 
 
 def _sincronizar_indicadores_plano_acao(db: Session, plano: PlanoAcao) -> int:

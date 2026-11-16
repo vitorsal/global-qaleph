@@ -684,3 +684,63 @@ class PainelExecucaoMobilidadeResponse(BaseModel):
     por_tipo_fluxo: dict[str, int]
     por_instituicao: dict[str, int]
     itens_em_execucao: list[ItemExecucaoMobilidadeResponse]
+
+
+# ── Editais Internos de Mobilidade (editais_internos) ──────────────────────────
+
+
+class EditalInternoBase(BaseModel):
+    """Atributos de chamada interna de mobilidade."""
+
+    ies_emissora: str | None = None
+    numero: str | None = None
+    titulo: str = Field(..., min_length=2)
+    tipo_fluxo: str | None = None
+    publico_alvo: str | None = None
+    vagas: int | None = None
+    data_publicacao: date | None = None
+    data_resultado: date | None = None
+    link: str | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator("vagas", "data_publicacao", "data_resultado", mode="before")
+    @classmethod
+    def _vazio_para_none(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+
+class EditalInternoCreate(EditalInternoBase):
+    pass
+
+
+class EditalInternoUpdate(BaseModel):
+    ies_emissora: str | None = None
+    numero: str | None = None
+    titulo: str | None = None
+    tipo_fluxo: str | None = None
+    publico_alvo: str | None = None
+    vagas: int | None = None
+    data_publicacao: date | None = None
+    data_resultado: date | None = None
+    link: str | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator("vagas", "data_publicacao", "data_resultado", mode="before")
+    @classmethod
+    def _vazio_para_none_upd(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+
+class EditalInternoResponse(EditalInternoBase):
+    id: UUID
+    rede_id: str
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

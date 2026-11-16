@@ -152,6 +152,17 @@ def marcar_notificacao_lida(
     )
 
 
+@router.get("/{rede}", summary="Lista membros da rede")
+def listar_membros(
+    rede: str,
+    ies: str | None = Query(None, description="Filtrar por sigla da IES"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Lista os membros vinculados à rede."""
+    return membros_service.listar_membros(db=db, rede=rede, ies=ies)
+
+
 @router.get("/{rede}/meus-dados", summary="Obtém os dados do próprio membro na rede")
 def obter_meus_dados(
     rede: str,

@@ -709,21 +709,27 @@
     if (colecao === 'visibilidade_internacional') return `/api/cooperacao/${r}/visibilidade-internacional`;
     if (colecao === 'compartilhamento_infraestrutura') return `/api/governanca/${r}/compartilhamentos`;
     if (colecao === 'cotutelas_dupla_titulacao' || colecao === 'cotutelas') return `/api/cooperacao/${r}/cotutelas`;
-    if (colecao === 'producoes_destaque') return `/api/cooperacao/${r}/producoes-destaque`;
+    if (colecao === 'producoes_destaque') return `/api/producoes/${r}`;
     if (colecao === 'bancas_internacionais') return `/api/cooperacao/${r}/bancas`;
     if (colecao === 'presencas_internacionais') return `/api/casa/${r}/estrangeiros`;
     if (colecao === 'producao_cientifica') return `/api/producoes/${r}`;
+    if (colecao === 'propriedade_intelectual') return `/api/producoes/${r}/propriedade-intelectual`;
     if (colecao === 'setor_nao_academico' || colecao === 'parceiros_nao_academicos') return `/api/impacto/${r}/parceiros`;
     if (colecao === 'producoes_impacto_sociedade') return `/api/impacto/${r}/producoes`;
     if (colecao === 'contrapartidas') return `/api/orcamento/${r}/contrapartidas`;
     if (colecao === 'faps') return `/api/orcamento/${r}/faps`;
+    if (colecao === 'bolsas_cotas') return `/api/orcamento/${r}/bolsas-cotas`;
     if (colecao === 'comunicacao') return `/api/governanca/${r}/comunicacao`;
     if (colecao === 'governanca') return `/api/governanca/${r}/plano`;
+    if (colecao === 'marcos_governanca') return `/api/governanca/${r}/marcos`;
     if (colecao === 'planos') return `/api/planejamento/${r}/planos`;
     if (colecao === 'plano_acao_pei') return `/api/planejamento/${r}/pei`;
     if (colecao === 'temas') return `/api/planejamento/${r}/temas`;
     if (colecao === 'diagnostico_mobilidade') return `/api/mobilidade/${r}/diagnostico`;
     if (colecao === 'bolsas' || colecao === 'afastamentos' || colecao === 'mobilidade') return `/api/mobilidade/${r}/bolsas`;
+    if (colecao === 'editais_internos') return `/api/mobilidade/${r}/editais-internos`;
+    if (colecao === 'missoes_trabalho') return `/api/mobilidade/${r}/missoes`;
+    if (colecao === 'acolhimento_iah') return `/api/casa/${r}/acolhimento`;
     if (colecao === 'relatorios') return `/api/relatorios/${r}`;
     if (colecao === 'orcamento') return `/api/orcamento/${r}`;
     if (colecao === 'governanca_ies') return `/api/diagnostico/${r}/governanca`;
@@ -738,7 +744,7 @@
       if (reg === 'disciplina') return `/api/curriculo/${r}/disciplinas`;
       if (reg === 'curso') return `/api/curriculo/${r}/iniciativas`;
       if (reg === 'evento') return `/api/casa/${r}/eventos`;
-      if (reg === 'acolhimento') return `/api/${r}/acolhimento_iah`;
+      if (reg === 'acolhimento') return `/api/casa/${r}/acolhimento`;
     }
     return `/api/${r}/${encodeURIComponent(colecao)}`;
   }
@@ -982,7 +988,7 @@
     };
 
     let targetId = id;
-    if (!targetId && chave) {
+    if (!targetId && chave && colecao !== 'temas') {
       targetId = idDaChave(dados[chave]);
     }
 

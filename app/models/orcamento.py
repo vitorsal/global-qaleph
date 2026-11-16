@@ -78,7 +78,7 @@ class Contrapartida(Base):
     rede_id = Column(String(64), ForeignKey("painel_config.rede_id"), nullable=False)
     ies = Column(String(64), nullable=False)
     tipo = Column(String(64), nullable=False)
-    codigo_contrapartida_gaia = Column(String(64), nullable=True)
+    codigo_contrapartida = Column(String(64), nullable=True)
     descricao = Column(Text, nullable=False)
     valor_estimado = Column(Numeric(12, 2), nullable=False, default=0)
     exercicio = Column(Integer, nullable=False)

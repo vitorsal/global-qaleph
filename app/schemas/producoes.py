@@ -5,7 +5,7 @@ Modelos em modo de Gestão e Acompanhamento da Rede Aprovada (registros ilimitad
 """
 
 import re
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Any
 from uuid import UUID
@@ -375,3 +375,99 @@ class ProducaoCientificaLegacyCreate(BaseModel):
                 self.issn_isbn = reg_limpo
 
         return self
+
+
+# ── Propriedade Intelectual (propriedade_intelectual) ──────────────────────────
+
+
+class PropriedadeIntelectualBase(BaseModel):
+    """Atributos de ativo de Propriedade Intelectual."""
+
+    ies: str | None = None
+    projeto_id: str | None = None
+    tipo: str | None = None
+    titulo: str = Field(..., min_length=2)
+    numero_deposito: str | None = None
+    data_deposito: date | None = None
+    orgao: str | None = None
+    pais: str | None = None
+    status: str | None = None
+    vantagens_auferidas: str | None = None
+    data_comunicacao_capes: date | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator(
+        "data_deposito",
+        "data_comunicacao_capes",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+
+class PropriedadeIntelectualCreate(PropriedadeIntelectualBase):
+    pass
+
+
+class PropriedadeIntelectualUpdate(BaseModel):
+    ies: str | None = None
+    projeto_id: str | None = None
+    tipo: str | None = None
+    titulo: str | None = None
+    numero_deposito: str | None = None
+    data_deposito: date | None = None
+    orgao: str | None = None
+    pais: str | None = None
+    status: str | None = None
+    vantagens_auferidas: str | None = None
+    data_comunicacao_capes: date | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator(
+        "data_deposito",
+        "data_comunicacao_capes",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none_upd(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+
+class PropriedadeIntelectualResponse(BaseModel):
+    id: UUID
+    rede_id: str
+    ies: str | None = None
+    projeto_id: str | None = None
+    tipo: str | None = None
+    titulo: str
+    numero_deposito: str | None = None
+    data_deposito: Any = None
+    orgao: str | None = None
+    pais: str | None = None
+    status: str | None = None
+    vantagens_auferidas: str | None = None
+    data_comunicacao_capes: Any = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

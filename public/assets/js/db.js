@@ -368,11 +368,12 @@
       else if (c === 'bancas_internacionais') endpoint = `/api/cooperacao/${rEnc}/bancas${qs}`;
       else if (c === 'compartilhamento_infraestrutura') endpoint = `/api/governanca/${rEnc}/compartilhamentos${qs}`;
       else if (c === 'cotutelas' || c === 'cotutelas_dupla_titulacao') endpoint = `/api/cooperacao/${rEnc}/cotutelas${qs}`;
-      else if (c === 'producoes_destaque') endpoint = `/api/cooperacao/${rEnc}/producoes-destaque${qs}`;
+      else if (c === 'producoes_destaque') endpoint = `/api/producoes/${rEnc}${qs ? qs + '&' : '?'}is_destaque_impacto=true`;
       else if (c === 'presencas_internacionais') endpoint = `/api/casa/${rEnc}/estrangeiros${qs}`;
       else if (c === 'eventos_iah') endpoint = `/api/casa/${rEnc}/eventos${qs}`;
       else if (c === 'producao_cientifica') endpoint = `/api/producoes/${rEnc}${qs}`;
       else if (c === 'comunicacao') endpoint = `/api/governanca/${rEnc}/comunicacao${qs}`;
+      else if (c === 'marcos_governanca') endpoint = `/api/governanca/${rEnc}/marcos${qs}`;
       else if (c === 'governanca' || c === 'governanca_ies') endpoint = `/api/diagnostico/${rEnc}/governanca${qs}`;
       else if (c === 'diagnostico') endpoint = `/api/diagnostico/${rEnc}${qs}`;
       else if (c === 'temas') endpoint = `/api/planejamento/${rEnc}/temas${qs}`;
@@ -386,7 +387,8 @@
       else if (c === 'setor_nao_academico' || c === 'parceiros_nao_academicos') endpoint = `/api/impacto/${rEnc}/parceiros${qs}`;
       else if (c === 'producoes_impacto' || c === 'producoes_impacto_sociedade') endpoint = `/api/impacto/${rEnc}/producoes${qs}`;
       else if (c === 'diagnostico_mobilidade') endpoint = `/api/mobilidade/${rEnc}/diagnostico${qs}`;
-      else if (c === 'mobilidade' || c === 'bolsas' || c === 'afastamentos') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
+      else if (c === 'mobilidade' || c === 'bolsas') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
+      else if (c === 'afastamentos') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs ? qs + '&' : '?'}tipo_fluxo=OUT`;
       else if (c === 'missoes') endpoint = `/api/mobilidade/${rEnc}/missoes${qs}`;
       else if (c === 'relatorios') endpoint = `/api/relatorios/${rEnc}${qs}`;
       else if (c === 'membros') endpoint = `/api/membros/${rEnc}${qs}`;

@@ -399,6 +399,9 @@ class AcaoComunicacaoBase(BaseModel):
     url_comprovacao: str | UUID | list[str] | None = Field(
         None, description="ID do arquivo de comprovação ou link público"
     )
+    cita_capes: bool = Field(
+        False, description="Menção explícita ao apoio da CAPES (Edital 13/2025)"
+    )
     instituicao_id: str | None = Field(None, description="Sigla da IES responsável")
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de publicação")
@@ -417,6 +420,8 @@ class AcaoComunicacaoBase(BaseModel):
                 data["tipo_midia"] = data["tipo"]
             if not data.get("instituicao_id") and data.get("ies"):
                 data["instituicao_id"] = data["ies"]
+            if data.get("cita_capes") is None and data.get("mencao_capes") is not None:
+                data["cita_capes"] = data["mencao_capes"]
             comp = (
                 data.get("arquivo_comprovacao_id")
                 or data.get("arquivo_id")
@@ -470,6 +475,7 @@ class AcaoComunicacaoUpdate(BaseModel):
     titulo_acao: str | None = Field(None, min_length=2)
     arquivo_comprovacao_id: str | UUID | list[str] | None = None
     url_comprovacao: str | UUID | list[str] | None = None
+    cita_capes: bool | None = None
     instituicao_id: str | None = None
     tema_id: str | None = None
     ano: int | None = None

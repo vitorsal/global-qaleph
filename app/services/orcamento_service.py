@@ -19,8 +19,10 @@ from fastapi import HTTPException
 from sqlalchemy import text as sa_text
 from sqlalchemy.orm import Session
 
-from app.models import Contrapartida, DespesaRede, Fap, Orcamento
+from app.models import BolsaCota, Contrapartida, DespesaRede, Fap, Orcamento, RepasseRecurso
 from app.schemas.orcamento import (
+    BolsaCotaCreate,
+    BolsaCotaUpdate,
     ContrapartidaCreate,
     FapCreate,
     OrcamentoCreate,
@@ -1577,7 +1579,7 @@ def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -
         rede_id=rede_id,
         ies=dados.ies,
         tipo=dados.tipo,
-        codigo_contrapartida_gaia=dados.codigo_contrapartida_gaia,
+        codigo_contrapartida=dados.codigo_contrapartida,
         descricao=dados.descricao,
         valor_estimado=dados.valor_estimado or 0,
         exercicio=dados.exercicio,
@@ -1606,7 +1608,7 @@ def pre_carregar_contrapartidas_gaia(
         .all()
     )
     chaves_existentes = {
-        (c.ies, c.codigo_contrapartida_gaia or c.tipo) for c in existentes
+        (c.ies, c.codigo_contrapartida or c.tipo) for c in existentes
     }
 
     criadas = 0
@@ -1620,7 +1622,7 @@ def pre_carregar_contrapartidas_gaia(
                     rede_id=rede_id,
                     ies=ies,
                     tipo=item["tipo"],
-                    codigo_contrapartida_gaia=item["codigo"],
+                    codigo_contrapartida=item["codigo"],
                     descricao=item["descricao"],
                     valor_estimado=0,
                     exercicio=exercicio,
@@ -1667,7 +1669,7 @@ def obter_resumo_contrapartidas_gaia(
         bucket["total"] += 1
         if r.status == "cumprida":
             bucket["cumpridas"] += 1
-        cod = r.codigo_contrapartida_gaia or r.tipo
+        cod = r.codigo_contrapartida or r.tipo
         if cod and cod not in bucket["codigos"]:
             bucket["codigos"].append(cod)
 
@@ -1740,3 +1742,133 @@ def deletar_fap(db: Session, rede_id: str, fap_id: uuid.UUID) -> None:
         raise HTTPException(status_code=404, detail="Aporte de FAP não encontrado.")
     db.delete(reg)
     db.commit()
+
+
+# ── Cotas de Bolsas (bolsas_cotas) ─────────────────────────────────────────────
+
+
+def listar_bolsas_cotas(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema: str | None = None,
+    ano: int | None = None,
+) -> list[BolsaCota]:
+    """Lista cotas planejadas de bolsas de mobilidade da rede."""
+    query = db.query(BolsaCota).filter(BolsaCota.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(query, db, rede_id, BolsaCota, ies=ies, tema_id=tema, ano=ano)
+    return query.order_by(BolsaCota.ano.desc().nullslast(), BolsaCota.criado_em.desc()).all()
+
+
+def obter_bolsa_cota(db: Session, rede_id: str, cota_id: uuid.UUID) -> BolsaCota:
+    """Obtém uma cota de bolsa pelo ID."""
+    reg = (
+        db.query(BolsaCota)
+        .filter(BolsaCota.id == cota_id, BolsaCota.rede_id == rede_id)
+        .first()
+    )
+    if not reg:
+        raise HTTPException(status_code=404, detail="Cota de bolsa não encontrada.")
+    return reg
+
+
+def criar_bolsa_cota(db: Session, rede_id: str, dados: BolsaCotaCreate) -> BolsaCota:
+    """Cria nova cota de bolsa na tabela bolsas_cotas."""
+    reg = BolsaCota(rede_id=rede_id, **dados.model_dump())
+    db.add(reg)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def atualizar_bolsa_cota(
+    db: Session, rede_id: str, cota_id: uuid.UUID, dados: BolsaCotaUpdate
+) -> BolsaCota:
+    """Atualiza parcialmente uma cota de bolsa."""
+    reg = obter_bolsa_cota(db, rede_id, cota_id)
+    for k, v in dados.model_dump(exclude_unset=True).items():
+        setattr(reg, k, v)
+    reg.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def remover_bolsa_cota(db: Session, rede_id: str, cota_id: uuid.UUID) -> None:
+    """Remove uma cota de bolsa."""
+    reg = obter_bolsa_cota(db, rede_id, cota_id)
+    db.delete(reg)
+    db.commit()
+
+
+# ── Listagens filtradas de Despesas e Repasses ─────────────────────────────────
+
+
+def listar_despesas_rede(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[dict]:
+    """Lista despesas da rede com filtros globais (ies, tema_id, ano)."""
+    query = db.query(DespesaRede).filter(DespesaRede.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, DespesaRede, ies=ies, tema_id=tema_id, ano=ano
+    )
+    itens = query.order_by(DespesaRede.data_despesa.desc().nullslast(), DespesaRede.criado_em.desc()).all()
+    return [
+        {
+            "id": str(d.id),
+            "rede_id": d.rede_id,
+            "repasse_id": str(d.repasse_id) if d.repasse_id else None,
+            "orcamento_id": str(d.orcamento_id) if d.orcamento_id else None,
+            "exercicio": d.exercicio,
+            "rubrica": d.rubrica,
+            "ies": d.ies,
+            "tema": getattr(d, "tema", None),
+            "projeto_id": getattr(d, "projeto_id", None),
+            "valor": float(d.valor) if d.valor is not None else 0.0,
+            "data_despesa": d.data_despesa.isoformat() if d.data_despesa else None,
+            "tipo_despesa": d.tipo_despesa,
+            "subtipo_despesa": d.subtipo_despesa,
+            "forma_pagamento": d.forma_pagamento,
+            "meio_pagamento_auxpe": getattr(d, "meio_pagamento_auxpe", None),
+            "vedacao_verificada": getattr(d, "vedacao_verificada", None),
+            "numero_comprovante": d.numero_comprovante,
+            "arquivo_id": str(d.arquivo_id) if getattr(d, "arquivo_id", None) else None,
+        }
+        for d in itens
+    ]
+
+
+def listar_repasses_rede(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[dict]:
+    """Lista repasses da rede com filtros globais (ies, tema_id, ano)."""
+    query = db.query(RepasseRecurso).filter(RepasseRecurso.rede_id == rede_id)
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, RepasseRecurso, ies=ies, tema_id=tema_id, ano=ano
+    )
+    itens = query.order_by(RepasseRecurso.criado_em.desc()).all()
+    return [
+        {
+            "id": str(r.id),
+            "rede_id": r.rede_id,
+            "tipo_instrumento": r.tipo_instrumento,
+            "numero_processo": r.numero_processo,
+            "numero_auxpe": r.numero_auxpe,
+            "ies": r.ies,
+            "projeto_id": r.projeto_id,
+            "fonte": r.fonte,
+            "valor_total": float(r.valor_total) if r.valor_total is not None else 0.0,
+            "situacao": r.situacao,
+            "vigencia_inicio": r.vigencia_inicio.isoformat() if getattr(r, "vigencia_inicio", None) else None,
+            "vigencia_fim": r.vigencia_fim.isoformat() if getattr(r, "vigencia_fim", None) else None,
+        }
+        for r in itens
+    ]

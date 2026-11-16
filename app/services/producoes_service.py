@@ -14,11 +14,13 @@ from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.models import ProducaoIntelectual
+from app.models import ProducaoIntelectual, PropriedadeIntelectual
 from app.schemas.producoes import (
     EstatisticasProducoesResponse,
     ProducaoIntelectualCreate,
     ProducaoIntelectualUpdate,
+    PropriedadeIntelectualCreate,
+    PropriedadeIntelectualUpdate,
 )
 from app.services.filtros_service import _norm, aplicar_filtros_cruzados
 
@@ -463,6 +465,7 @@ def listar_artigos_scopus(
     pagina: int = 1,
     limite: int = 15,
     ies: str | None = None,
+    tema_id: str | None = None,
     ano: str | None = None,
     coautoria_int: bool | None = None,
     busca: str | None = None,
@@ -486,6 +489,10 @@ def listar_artigos_scopus(
     if ano and ano.strip() and ano.strip().lower() != "todos":
         filtros.append("dados->>'ano' = :ano")
         params["ano"] = ano.strip()
+
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        filtros.append("(dados->>'tema' = :tema_id OR dados->>'tema_id' = :tema_id)")
+        params["tema_id"] = tema_id.strip()
 
     if coautoria_int is not None:
         filtros.append("(dados->>'coautoria_internacional')::boolean = :coaut")
@@ -665,3 +672,81 @@ def obter_evolucao_anual(
     }
     _CACHE_EVOLUCAO[rede_id] = (agora, resultado)
     return resultado
+
+
+# ── Propriedade Intelectual (propriedade_intelectual) ──────────────────────────
+
+
+def listar_propriedade_intelectual(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> list[PropriedadeIntelectual]:
+    """Lista ativos de propriedade intelectual da rede."""
+    query = db.query(PropriedadeIntelectual).filter(
+        PropriedadeIntelectual.rede_id == rede_id
+    )
+    query = aplicar_filtros_cruzados(
+        query, db, rede_id, PropriedadeIntelectual, ies=ies, tema_id=tema_id, ano=ano
+    )
+    return query.order_by(PropriedadeIntelectual.criado_em.desc()).all()
+
+
+def obter_propriedade_intelectual(
+    db: Session, rede_id: str, pi_id: uuid.UUID
+) -> PropriedadeIntelectual:
+    """Obtém um ativo de propriedade intelectual pelo ID."""
+    reg = (
+        db.query(PropriedadeIntelectual)
+        .filter(
+            PropriedadeIntelectual.id == pi_id,
+            PropriedadeIntelectual.rede_id == rede_id,
+        )
+        .first()
+    )
+    if not reg:
+        raise HTTPException(
+            status_code=404, detail="Registro de propriedade intelectual não encontrado."
+        )
+    return reg
+
+
+def criar_propriedade_intelectual(
+    db: Session, rede_id: str, dados: PropriedadeIntelectualCreate
+) -> PropriedadeIntelectual:
+    """Cria novo ativo na tabela propriedade_intelectual."""
+    payload = dados.model_dump()
+    if payload.get("ano") is None and payload.get("data_deposito") is not None:
+        payload["ano"] = payload["data_deposito"].year
+    reg = PropriedadeIntelectual(rede_id=rede_id, **payload)
+    db.add(reg)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def atualizar_propriedade_intelectual(
+    db: Session,
+    rede_id: str,
+    pi_id: uuid.UUID,
+    dados: PropriedadeIntelectualUpdate,
+) -> PropriedadeIntelectual:
+    """Atualiza parcialmente um ativo de propriedade intelectual."""
+    reg = obter_propriedade_intelectual(db, rede_id, pi_id)
+    for k, v in dados.model_dump(exclude_unset=True).items():
+        setattr(reg, k, v)
+    reg.atualizado_em = datetime.now(UTC)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def remover_propriedade_intelectual(
+    db: Session, rede_id: str, pi_id: uuid.UUID
+) -> None:
+    """Remove um ativo de propriedade intelectual."""
+    reg = obter_propriedade_intelectual(db, rede_id, pi_id)
+    db.delete(reg)
+    db.commit()

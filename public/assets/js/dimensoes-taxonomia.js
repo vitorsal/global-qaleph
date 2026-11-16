@@ -426,6 +426,22 @@
             titulo: 'ação de comunicação e divulgação',
           },
         },
+        {
+          colecao: 'marcos_governanca',
+          titulo: 'Marcos de Governança & Entregas CAPES',
+          singular: 'Marco de Governança',
+          vazioDica: 'um marco obrigatório do Edital 13/2025 (ex.: Ata Inicial de 60 dias, Relatórios Anuais)',
+          colunas: [
+            { campo: 'tipo_marco', label: 'Marco', tipo: 'badge' },
+            { campo: 'data_limite_capes', label: 'Prazo CAPES', tipo: 'data' },
+            { campo: 'data_entrega_efetiva', label: 'Entrega Efetiva', tipo: 'data' },
+            { campo: 'status_entrega', label: 'Status', tipo: 'badge' },
+            { campo: 'percentual_cumprimento_metas', label: 'Metas (%)' },
+          ],
+          cadastro: {
+            titulo: 'marco de governança',
+          },
+        },
       ],
     },
 
