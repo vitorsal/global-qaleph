@@ -217,6 +217,49 @@ COLECOES_VALIDAS = {
 }
 
 
+COLECOES_MIGRADAS_RELACIONAL = {
+    "acordos_cooperacao",
+    "acolhimento_iah",
+    "afastamentos",
+    "bancas_internacionais",
+    "beneficiarios",
+    "bolsas",
+    "bolsas_cotas",
+    "comunicacao",
+    "comunicacao_ppgs",
+    "contrapartidas",
+    "convenios",
+    "cotutelas_dupla_titulacao",
+    "despesas",
+    "diagnostico_mobilidade",
+    "diagnostico_swot",
+    "dimensoes",
+    "dimensoes_baseline",
+    "documentos",
+    "editais_internos",
+    "faps",
+    "governanca",
+    "governanca_ies",
+    "mobilidade",
+    "orcamento",
+    "parceiros_nao_academicos",
+    "plano_acao_pei",
+    "planos",
+    "presencas_internacionais",
+    "producao_cientifica",
+    "producoes_destaque",
+    "producoes_impacto_sociedade",
+    "propriedade_intelectual",
+    "relatorios",
+    "repasses",
+    "reunioes",
+    "riscos",
+    "setor_nao_academico",
+    "temas",
+    "termos",
+}
+
+
 def _validar_colecao(colecao: str, db: Session) -> None:
     """Valida se a coleção solicitada é suportada pelo sistema ou existe no banco de dados.
     Caso contrário, retorna 404 Not Found (Defeito B-08)."""
@@ -417,6 +460,11 @@ def criar_documento(
     db: Session = Depends(get_db),
 ):
     """Grava um novo documento na coleção semi-estruturada e dispara os hooks registrados."""
+    if rede != "__global__" and colecao in COLECOES_MIGRADAS_RELACIONAL:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail=f"Coleção '{colecao}' migrada para persistência relacional PostgreSQL. Utilize o endpoint dedicado.",
+        )
     doc_id = str(payload.get("id") or f"doc_{uuid.uuid4().hex[:12]}")
     depois = dict(payload)
     if "id" not in depois:
@@ -464,6 +512,11 @@ def gravar_documento(
     db: Session = Depends(get_db),
 ):
     """Atualiza documento na coleção semi-estruturada e dispara os hooks pós-escrita."""
+    if rede != "__global__" and colecao in COLECOES_MIGRADAS_RELACIONAL:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail=f"Coleção '{colecao}' migrada para persistência relacional PostgreSQL. Utilize o endpoint dedicado.",
+        )
     row = db.execute(
         text(
             "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"

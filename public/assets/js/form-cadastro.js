@@ -721,6 +721,11 @@
     if (colecao === 'diagnostico_mobilidade') return `/api/mobilidade/${r}/diagnostico`;
     if (colecao === 'bolsas' || colecao === 'afastamentos' || colecao === 'mobilidade') return `/api/mobilidade/${r}/bolsas`;
     if (colecao === 'relatorios') return `/api/relatorios/${r}`;
+    if (colecao === 'orcamento') return `/api/orcamento/${r}`;
+    if (colecao === 'governanca_ies') return `/api/diagnostico/${r}/governanca`;
+    if (colecao === 'diagnostico') return `/api/diagnostico/${r}`;
+    if (colecao === 'dimensoes') return `/api/indicadores/${r}`;
+    if (colecao === 'dimensoes_baseline') return `/api/indicadores/${r}/baselines`;
     if (colecao === 'curriculo_internacional') {
       const reg = (dados && dados.registro)
         || (cfg && cfg.fixos && cfg.fixos.registro)
