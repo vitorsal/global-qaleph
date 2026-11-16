@@ -21,6 +21,7 @@ from app.models import Base
 from app.routers import (
     auth,
     casa,
+    colecoes_relacionais,
     coletores,
     configuracoes,
     cooperacao,
@@ -241,6 +242,9 @@ app.include_router(membros.router)
 app.include_router(relatorios.router)
 app.include_router(coletores.router)
 app.include_router(functions.router)
+
+# Router relacional Onda 0 (antes de legacy_genericos para interceptar coleções migradas)
+app.include_router(colecoes_relacionais.router)
 
 # Registrado por último para que os wildcards {rede}/{colecao} não capturem rotas específicas
 app.include_router(legacy_genericos.router)

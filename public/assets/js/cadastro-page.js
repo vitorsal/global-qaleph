@@ -62,6 +62,31 @@
         recursos: Array.isArray(doc.recursos) ? doc.recursos : (doc.recursos ? [doc.recursos] : []),
       });
     }
+    if (colecao === 'comunicacao') {
+      const mapaTipo = {
+        SITE_INSTITUCIONAL: 'noticia',
+        IMPRENSA: 'materia',
+        REDE_SOCIAL: 'post_social',
+        EVENTO: 'outro',
+        OUTRO: 'outro',
+      };
+      return Object.assign({}, doc, {
+        titulo: doc.titulo || doc.titulo_acao || '',
+        data: doc.data || doc.data_publicacao || '',
+        tipo: doc.tipo || mapaTipo[String(doc.tipo_midia || '').toUpperCase()] || 'outro',
+        idioma: doc.idioma ? String(doc.idioma).toLowerCase() : '',
+        link: doc.link || doc.url_comprovacao || '',
+      });
+    }
+    if (colecao === 'governanca') {
+      return Object.assign({}, doc, {
+        responsabilidades_comite_gestor: doc.responsabilidades_comite_gestor || doc.organograma_deliberativo || '',
+        distribuicao_equitativa: doc.distribuicao_equitativa || doc.politica_distribuicao_recursos || '',
+        estrategias: doc.estrategias || doc.diretrizes_inclusao_assimetrias || '',
+        estrategias_comunicacao_divulgacao: doc.estrategias_comunicacao_divulgacao || doc.plano_comunicacao_difusao || '',
+        gestao_riscos_estrategia: doc.gestao_riscos_estrategia || doc.gestao_riscos_mitigacao || '',
+      });
+    }
     if (colecao === 'governanca') {
       return Object.assign({}, doc, {
         responsabilidades_comite_gestor: doc.responsabilidades_comite_gestor || '',
@@ -544,7 +569,13 @@
 
   async function carregarRegistro(rede, colecao, id) {
     const token = localStorage.getItem('cgt_token');
-    const url = '/api/' + encodeURIComponent(rede) + '/' + encodeURIComponent(colecao) + '/' + encodeURIComponent(id);
+    const resolver = window.CGT_FORM && typeof window.CGT_FORM.resolverEndpointRelacional === 'function'
+      ? window.CGT_FORM.resolverEndpointRelacional
+      : null;
+    const base = resolver
+      ? resolver(colecao, rede, null, null)
+      : ('/api/' + encodeURIComponent(rede) + '/' + encodeURIComponent(colecao));
+    const url = colecao === 'governanca' ? base : (base + '/' + encodeURIComponent(id));
     const res = await fetch(url, {
       method: 'GET',
       headers: token ? { 'Authorization': 'Bearer ' + token } : {}
@@ -972,10 +1003,13 @@
         }
         return;
       }
-    } else if (colecao === 'governanca' && window.CGT && typeof window.CGT.carregar === 'function') {
+    } else if (colecao === 'governanca') {
       try {
-        const listaGov = await window.CGT.carregar('governanca');
-        const docGov = Array.isArray(listaGov) && listaGov.length ? listaGov[0] : null;
+        const token = localStorage.getItem('cgt_token');
+        const resGov = await fetch('/api/governanca/' + encodeURIComponent(rede) + '/plano', {
+          headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+        });
+        const docGov = resGov.ok ? await resGov.json().catch(() => null) : null;
         if (docGov && docGov.id) {
           idResolvido = String(docGov.id);
           valores = normalizarValoresColecao(colecao, docGov);

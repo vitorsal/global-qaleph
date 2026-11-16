@@ -3,11 +3,16 @@
 relatorios.py — Router para cronograma, ciclo de vida e prestação de contas dos 5 relatórios à CAPES.
 """
 
-from fastapi import APIRouter, Depends, Query, Response
+import uuid
+from datetime import date
+from typing import Any
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
+from app.models.relatorios import RelatorioPrestacaoContas
 from app.schemas.relatorios import (
     DevolucaoRelatorioPayload,
     EnvioRelatorioPayload,
@@ -22,6 +27,127 @@ from app.services import relatorios_service
 
 
 router = APIRouter(prefix="/api/relatorios", tags=["Relatórios e Prestação de Contas"])
+
+
+_MAPA_TIPO_REL = {
+    "FINANCEIRO": "PRESTACAO_CONTAS_FINANCEIRA",
+    "PRESTACAO_CONTAS": "PRESTACAO_CONTAS_FINANCEIRA",
+    "PRESTACAO_CONTAS_FINANCEIRA": "PRESTACAO_CONTAS_FINANCEIRA",
+    "ANUAL": "RELATORIO_ANUAL_MONITORAMENTO",
+    "RELATORIO_ANUAL": "RELATORIO_ANUAL_MONITORAMENTO",
+    "RELATORIO_ANUAL_MONITORAMENTO": "RELATORIO_ANUAL_MONITORAMENTO",
+    "INTERMEDIARIO": "AVALIACAO_INTERMEDIARIA",
+    "AVALIACAO_INTERMEDIARIA": "AVALIACAO_INTERMEDIARIA",
+    "FINAL": "AVALIACAO_FINAL",
+    "AVALIACAO_FINAL": "AVALIACAO_FINAL",
+    "INDICADORES": "INDICADORES_EVOLUCAO",
+    "INDICADORES_EVOLUCAO": "INDICADORES_EVOLUCAO",
+}
+
+_MAPA_STATUS_REL = {
+    "PENDENTE": "PENDENTE",
+    "RASCUNHO": "EM_PREENCHIMENTO",
+    "EM_PREENCHIMENTO": "EM_PREENCHIMENTO",
+    "EM_ELABORACAO": "EM_PREENCHIMENTO",
+    "CONCLUIDO": "CONCLUIDO",
+    "ENVIADO": "ENVIADO",
+    "APROVADO": "APROVADO",
+}
+
+
+def _serializar_relatorio_item(r: RelatorioPrestacaoContas) -> dict[str, Any]:
+    conteudo = dict(r.conteudo or {})
+    return {
+        "id": str(r.id),
+        "rede_id": r.rede_id,
+        "tipo": r.tipo_relatorio,
+        "tipo_relatorio": r.tipo_relatorio,
+        "ano_referencia": r.ano_referencia,
+        "titulo": r.titulo,
+        "prazo": r.prazo_limite.isoformat() if r.prazo_limite else None,
+        "prazo_limite": r.prazo_limite.isoformat() if r.prazo_limite else None,
+        "status": r.status,
+        "percentual_completude": r.percentual_completude,
+        **conteudo,
+    }
+
+
+@router.get("/{rede_id}", summary="Lista registros de relatórios da rede")
+def listar_relatorios_rede(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    itens = (
+        db.query(RelatorioPrestacaoContas)
+        .filter(RelatorioPrestacaoContas.rede_id == rede_id)
+        .order_by(RelatorioPrestacaoContas.criado_em.desc())
+        .all()
+    )
+    return [_serializar_relatorio_item(r) for r in itens]
+
+
+@router.post("/{rede_id}", status_code=status.HTTP_201_CREATED, summary="Cria registro de relatório")
+def criar_relatorio_rede(
+    rede_id: str,
+    dados: dict[str, Any] = Body(...),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    tipo_raw = str(dados.get("tipo_relatorio") or dados.get("tipo") or "RELATORIO_ANUAL_MONITORAMENTO").strip().upper()
+    tipo_norm = _MAPA_TIPO_REL.get(tipo_raw, "RELATORIO_ANUAL_MONITORAMENTO")
+    status_raw = str(dados.get("status") or "PENDENTE").strip().upper()
+    status_norm = _MAPA_STATUS_REL.get(status_raw, "PENDENTE")
+    prazo_val = None
+    if dados.get("prazo") or dados.get("prazo_limite"):
+        try:
+            prazo_val = date.fromisoformat(str(dados.get("prazo") or dados.get("prazo_limite"))[:10])
+        except ValueError:
+            prazo_val = None
+    ano_val = None
+    if dados.get("ano_referencia"):
+        try:
+            ano_val = int(dados["ano_referencia"])
+        except (TypeError, ValueError):
+            ano_val = None
+    conteudo = {
+        k: v
+        for k, v in dados.items()
+        if k not in ("id", "rede_id", "tipo_relatorio", "ano_referencia", "titulo", "prazo_limite", "status")
+    }
+    rel = RelatorioPrestacaoContas(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        tipo_relatorio=tipo_norm,
+        ano_referencia=ano_val,
+        titulo=dados.get("titulo") or tipo_norm,
+        prazo_limite=prazo_val,
+        status=status_norm,
+        conteudo=conteudo,
+    )
+    db.add(rel)
+    db.commit()
+    db.refresh(rel)
+    return _serializar_relatorio_item(rel)
+
+
+@router.delete("/{rede_id}/{rel_id}", summary="Remove registro de relatório")
+def excluir_relatorio_rede(
+    rede_id: str,
+    rel_id: uuid.UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    rel = (
+        db.query(RelatorioPrestacaoContas)
+        .filter(RelatorioPrestacaoContas.rede_id == rede_id, RelatorioPrestacaoContas.id == rel_id)
+        .first()
+    )
+    if not rel:
+        raise HTTPException(status_code=404, detail="Relatório não encontrado.")
+    db.delete(rel)
+    db.commit()
+    return {"ok": True, "id": str(rel_id)}
 
 
 # ── 1. Status de Preenchimento e Completude dos 5 Relatórios ─────────────────

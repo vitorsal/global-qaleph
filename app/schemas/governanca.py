@@ -169,6 +169,36 @@ class PlanoGovernancaBase(BaseModel):
         None, description="Compromissos e aportes das IES consorciadas"
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def mapear_aliases_frontend(cls, data: Any):
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if not out.get("organograma_deliberativo"):
+            partes = [
+                out.get("responsabilidades_comite_gestor"),
+                out.get("responsabilidades_comite_administrativo"),
+                out.get("responsabilidades_coordenadores_tema"),
+                out.get("justificativa_composicao_rede"),
+            ]
+            texto = "\n\n".join(str(p).strip() for p in partes if p and str(p).strip())
+            if texto:
+                out["organograma_deliberativo"] = texto
+        if not out.get("politica_distribuicao_recursos") and out.get("distribuicao_equitativa"):
+            out["politica_distribuicao_recursos"] = out["distribuicao_equitativa"]
+        if not out.get("diretrizes_inclusao_assimetrias") and out.get("estrategias"):
+            out["diretrizes_inclusao_assimetrias"] = out["estrategias"]
+        if not out.get("plano_comunicacao_difusao") and out.get(
+            "estrategias_comunicacao_divulgacao"
+        ):
+            out["plano_comunicacao_difusao"] = out["estrategias_comunicacao_divulgacao"]
+        if not out.get("gestao_riscos_mitigacao"):
+            out["gestao_riscos_mitigacao"] = (
+                out.get("gestao_riscos_estrategia") or out.get("controle_monitoramento") or None
+            )
+        return out
+
 
 class PlanoGovernancaUpdate(PlanoGovernancaBase):
     pass
@@ -356,11 +386,19 @@ class AcaoComunicacaoBase(BaseModel):
     @classmethod
     def sincronizar_comprovacao(cls, data: Any):
         if isinstance(data, dict):
+            data = dict(data)
+            if not data.get("titulo_acao") and data.get("titulo"):
+                data["titulo_acao"] = data["titulo"]
+            if not data.get("data_publicacao") and data.get("data"):
+                data["data_publicacao"] = data["data"]
+            if not data.get("tipo_midia") and data.get("tipo"):
+                data["tipo_midia"] = data["tipo"]
             comp = (
                 data.get("arquivo_comprovacao_id")
                 or data.get("arquivo_id")
                 or data.get("arquivo")
                 or data.get("url_comprovacao")
+                or data.get("link")
             )
             if comp is not None:
                 norm = _normalizar_id_arquivo(comp)
@@ -372,19 +410,57 @@ class AcaoComunicacaoBase(BaseModel):
     @classmethod
     def normalizar_tipo_midia(cls, v):
         if isinstance(v, str):
-            return v.strip().upper()
+            val = v.strip().upper()
+            mapa = {
+                "NOTICIA": "SITE_INSTITUCIONAL",
+                "MATERIA": "IMPRENSA",
+                "NEWSLETTER": "SITE_INSTITUCIONAL",
+                "POST_SOCIAL": "REDE_SOCIAL",
+                "VIDEO": "OUTRO",
+                "PODCAST": "OUTRO",
+                "INFOGRÁFICO": "OUTRO",
+                "INFOGRAFICO": "OUTRO",
+            }
+            return mapa.get(val, val)
         return v
 
     @field_validator("idioma", mode="before")
     @classmethod
     def normalizar_idioma(cls, v):
         if isinstance(v, str):
-            return v.strip().upper()
+            val = v.strip().upper()
+            if val in ("BILINGUE", "BILÍNGUE", "MULTILINGUE", "MULTILÍNGUE"):
+                return "OUTRO"
+            return val
         return v
 
 
 class AcaoComunicacaoCreate(AcaoComunicacaoBase):
     pass
+
+
+class AcaoComunicacaoUpdate(BaseModel):
+    data_publicacao: date | None = None
+    tipo_midia: TipoMidiaComunicacaoEnum | None = None
+    idioma: IdiomaComunicacaoEnum | None = None
+    titulo_acao: str | None = Field(None, min_length=2)
+    arquivo_comprovacao_id: str | UUID | list[str] | None = None
+    url_comprovacao: str | UUID | list[str] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_comprovacao(cls, data: Any):
+        return AcaoComunicacaoBase.sincronizar_comprovacao(data)
+
+    @field_validator("tipo_midia", mode="before")
+    @classmethod
+    def normalizar_tipo_midia(cls, v):
+        return AcaoComunicacaoBase.normalizar_tipo_midia(v)
+
+    @field_validator("idioma", mode="before")
+    @classmethod
+    def normalizar_idioma(cls, v):
+        return AcaoComunicacaoBase.normalizar_idioma(v)
 
 
 class AcaoComunicacaoResponse(AcaoComunicacaoBase):

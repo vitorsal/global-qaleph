@@ -107,6 +107,62 @@ def _remover_tema_relacional(db: Session, rede: str, doc_id: str):
         logger.error("[legacy_genericos] Erro ao remover Tema relacional: %s", e)
 
 
+def _sincronizar_diagnostico_relacional(db: Session, rede: str, doc_id: str, dados: dict):
+    """Sincroniza criação/atualização de IES (diagnostico) com a tabela diagnostico_ies."""
+    try:
+        from app.models import DiagnosticoIes
+
+        sigla = str(dados.get("ies") or dados.get("sigla") or doc_id).strip()
+        if not sigla or rede == "__global__":
+            return
+
+        papel = str(dados.get("papel") or "associada").lower().strip()
+        is_coord = papel == "coordenadora" or bool(dados.get("is_coordenadora"))
+
+        diag = (
+            db.query(DiagnosticoIes)
+            .filter(DiagnosticoIes.rede_id == rede, DiagnosticoIes.ies == sigla)
+            .first()
+        )
+        if not diag:
+            diag = DiagnosticoIes(
+                ies=sigla,
+                rede_id=rede,
+                papel=papel,
+                is_coordenadora=is_coord,
+                nome_completo=dados.get("nome_completo"),
+                uf=dados.get("uf"),
+                municipio=dados.get("municipio"),
+            )
+            db.add(diag)
+        else:
+            diag.papel = papel
+            diag.is_coordenadora = is_coord
+            if dados.get("nome_completo"):
+                diag.nome_completo = dados.get("nome_completo")
+            if dados.get("uf"):
+                diag.uf = dados.get("uf")
+            if dados.get("municipio"):
+                diag.municipio = dados.get("municipio")
+        db.commit()
+    except Exception as e:
+        logger.error("[legacy_genericos] Erro ao sincronizar DiagnosticoIes relacional: %s", e)
+
+
+def _remover_diagnostico_relacional(db: Session, rede: str, doc_id: str):
+    """Remove registro de DiagnosticoIes relacional."""
+    try:
+        from app.models import DiagnosticoIes
+
+        db.query(DiagnosticoIes).filter(
+            DiagnosticoIes.rede_id == rede,
+            (DiagnosticoIes.ies == doc_id) | (DiagnosticoIes.ies.ilike(doc_id)),
+        ).delete(synchronize_session=False)
+        db.commit()
+    except Exception as e:
+        logger.error("[legacy_genericos] Erro ao remover DiagnosticoIes relacional: %s", e)
+
+
 COLECOES_VALIDAS = {
     "acordos_cooperacao",
     "afastamentos",
@@ -380,6 +436,8 @@ def criar_documento(
 
     if colecao == "temas":
         _sincronizar_tema_relacional(db, rede, doc_id, depois)
+    elif colecao == "diagnostico":
+        _sincronizar_diagnostico_relacional(db, rede, doc_id, depois)
 
     from app.core.events import dispatch, dispatch_global
 
@@ -437,6 +495,8 @@ def gravar_documento(
 
     if colecao == "temas":
         _sincronizar_tema_relacional(db, rede, doc_id, depois)
+    elif colecao == "diagnostico":
+        _sincronizar_diagnostico_relacional(db, rede, doc_id, depois)
 
     from app.core.events import dispatch, dispatch_global
 
@@ -478,6 +538,8 @@ def excluir_documento(
 
     if colecao == "temas":
         _remover_tema_relacional(db, rede, doc_id)
+    elif colecao == "diagnostico":
+        _remover_diagnostico_relacional(db, rede, doc_id)
 
     from app.core.events import dispatch, dispatch_global
 

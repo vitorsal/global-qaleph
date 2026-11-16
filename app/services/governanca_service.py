@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.schemas.governanca import (
     AcaoComunicacaoCreate,
+    AcaoComunicacaoUpdate,
     ComiteCreate,
     MarcoGovernancaCreate,
     MarcoGovernancaResponse,
@@ -619,6 +620,36 @@ def criar_acao_comunicacao(
         atualizado_em=datetime.now(UTC),
     )
     db.add(acao)
+    db.commit()
+    db.refresh(acao)
+    return acao
+
+
+def atualizar_acao_comunicacao(
+    db: Session,
+    rede_id: str,
+    acao_id: uuid.UUID,
+    dados: AcaoComunicacaoUpdate,
+) -> AcaoComunicacao:
+    """Atualiza uma ação de comunicação existente."""
+    acao = obter_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)
+    if dados.data_publicacao is not None:
+        acao.data_publicacao = dados.data_publicacao
+    if dados.tipo_midia is not None:
+        acao.tipo_midia = (
+            dados.tipo_midia.value
+            if hasattr(dados.tipo_midia, "value")
+            else str(dados.tipo_midia).upper()
+        )
+    if dados.idioma is not None:
+        acao.idioma = (
+            dados.idioma.value if hasattr(dados.idioma, "value") else str(dados.idioma).upper()
+        )
+    if dados.titulo_acao is not None:
+        acao.titulo_acao = dados.titulo_acao.strip()
+    if dados.url_comprovacao is not None:
+        acao.url_comprovacao = dados.url_comprovacao.strip() or None
+    acao.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(acao)
     return acao

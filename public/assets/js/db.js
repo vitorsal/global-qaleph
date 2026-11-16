@@ -272,6 +272,15 @@
         tema: d.tema || d.tema_nome || '',
       });
     }
+    if (c === 'diagnostico') {
+      return Object.assign({}, d, {
+        id: d.id || d.sigla || d.ies || '',
+        sigla: d.sigla || d.ies || d.id || '',
+        ies: d.ies || d.sigla || d.id || '',
+        nome_completo: d.nome_completo || d.nome || '',
+        papel: d.papel || (d.is_coordenadora ? 'coordenadora' : 'associada'),
+      });
+    }
     return d;
   }
 
@@ -303,7 +312,7 @@
           fetch(`/api/curriculo/${rEnc}/disciplinas${qs}`, { headers }).catch(() => null),
           fetch(`/api/curriculo/${rEnc}/iniciativas${qs}`, { headers }).catch(() => null),
           fetch(`/api/casa/${rEnc}/eventos${qs}`, { headers }).catch(() => null),
-          fetch(`/api/${rEnc}/curriculo_internacional`, { headers }).catch(() => null),
+          fetch(`/api/${rEnc}/acolhimento_iah${qs}`, { headers }).catch(() => null),
         ]);
         const itens = [];
         if (rDisc && rDisc.ok) {
@@ -341,10 +350,10 @@
           });
         }
         if (rAcolh && rAcolh.ok) {
-          const j = await rAcolh.json().catch(() => ({}));
+          const j = await rAcolh.json().catch(() => []);
           const docs = Array.isArray(j) ? j : (Array.isArray(j && j.documentos) ? j.documentos.map(x => ({ id: x.id, ...(x.dados || {}) })) : []);
           docs.forEach(d => {
-            if (d && d.registro === 'acolhimento') itens.push(d);
+            if (d) itens.push(Object.assign({}, d, { registro: 'acolhimento' }));
           });
         }
         MOTIVOS.set(colecao, null);
@@ -352,12 +361,14 @@
       }
 
       let endpoint = `/api/${rEnc}/${encodeURIComponent(c)}`;
-      if (c === 'convenios') endpoint = `/api/cooperacao/${rEnc}/acordos${qs}`;
+      if (c === 'convenios' || c === 'acordos_cooperacao') endpoint = `/api/cooperacao/${rEnc}/acordos${qs}`;
       else if (c === 'bancas_internacionais') endpoint = `/api/cooperacao/${rEnc}/bancas${qs}`;
       else if (c === 'cotutelas' || c === 'cotutelas_dupla_titulacao') endpoint = `/api/cooperacao/${rEnc}/cotutelas${qs}`;
+      else if (c === 'producoes_destaque') endpoint = `/api/cooperacao/${rEnc}/producoes-destaque${qs}`;
       else if (c === 'presencas_internacionais') endpoint = `/api/casa/${rEnc}/estrangeiros${qs}`;
       else if (c === 'eventos_iah') endpoint = `/api/casa/${rEnc}/eventos${qs}`;
       else if (c === 'producao_cientifica') endpoint = `/api/producoes/${rEnc}${qs}`;
+      else if (c === 'comunicacao') endpoint = `/api/governanca/${rEnc}/comunicacao${qs}`;
       else if (c === 'governanca' || c === 'governanca_ies') endpoint = `/api/diagnostico/${rEnc}/governanca${qs}`;
       else if (c === 'diagnostico') endpoint = `/api/diagnostico/${rEnc}${qs}`;
       else if (c === 'temas') endpoint = `/api/planejamento/${rEnc}/temas${qs}`;
@@ -368,10 +379,12 @@
       else if (c === 'faps') endpoint = `/api/orcamento/${rEnc}/faps${qs}`;
       else if (c === 'dimensoes') endpoint = `/api/indicadores/${rEnc}${qs}`;
       else if (c === 'dimensoes_baseline') endpoint = `/api/indicadores/${rEnc}/baselines${qs}`;
-      else if (c === 'setor_nao_academico') endpoint = `/api/impacto/${rEnc}/parceiros${qs}`;
+      else if (c === 'setor_nao_academico' || c === 'parceiros_nao_academicos') endpoint = `/api/impacto/${rEnc}/parceiros${qs}`;
       else if (c === 'producoes_impacto' || c === 'producoes_impacto_sociedade') endpoint = `/api/impacto/${rEnc}/producoes${qs}`;
-      else if (c === 'mobilidade') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
+      else if (c === 'diagnostico_mobilidade') endpoint = `/api/mobilidade/${rEnc}/diagnostico${qs}`;
+      else if (c === 'mobilidade' || c === 'bolsas' || c === 'afastamentos') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
       else if (c === 'missoes') endpoint = `/api/mobilidade/${rEnc}/missoes${qs}`;
+      else if (c === 'relatorios') endpoint = `/api/relatorios/${rEnc}${qs}`;
 
       const res = await fetch(endpoint, { headers });
       if (res.status === 403 || res.status === 401) {

@@ -23,6 +23,7 @@ from app.schemas.governanca import (
     MarcoGovernancaUpdate,
     MarcoGovernancaResponse,
     AcaoComunicacaoCreate,
+    AcaoComunicacaoUpdate,
     AcaoComunicacaoResponse,
 )
 from app.services import governanca_service
@@ -188,6 +189,35 @@ def obter_plano_governanca_padrao(
 )
 def atualizar_plano_governanca_com_rede(
     rede_id: str,
+    dados: PlanoGovernancaUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PlanoGovernancaResponse:
+    return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.post(
+    "/{rede_id}/plano",
+    response_model=PlanoGovernancaResponse,
+    summary="Cria ou atualiza instrumentos de governança da Rede",
+)
+def criar_ou_atualizar_plano_governanca_com_rede(
+    rede_id: str,
+    dados: PlanoGovernancaUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> PlanoGovernancaResponse:
+    return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.put(
+    "/{rede_id}/plano/{plano_id}",
+    response_model=PlanoGovernancaResponse,
+    summary="Atualiza instrumentos de governança da Rede por ID",
+)
+def atualizar_plano_governanca_por_id(
+    rede_id: str,
+    plano_id: UUID,
     dados: PlanoGovernancaUpdate,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
@@ -395,6 +425,37 @@ def criar_acao_comunicacao_padrao(
 ) -> AcaoComunicacaoResponse:
     id_rede = rede_id or settings.CGT_REDE
     return governanca_service.criar_acao_comunicacao(db=db, rede_id=id_rede, dados=dados)
+
+
+@router.get(
+    "/{rede_id}/comunicacao/{acao_id}",
+    response_model=AcaoComunicacaoResponse,
+    summary="Obtém ação de comunicação por ID",
+)
+def obter_acao_comunicacao_com_rede(
+    rede_id: str,
+    acao_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AcaoComunicacaoResponse:
+    return governanca_service.obter_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)
+
+
+@router.put(
+    "/{rede_id}/comunicacao/{acao_id}",
+    response_model=AcaoComunicacaoResponse,
+    summary="Atualiza registro de ação de comunicação",
+)
+def atualizar_acao_comunicacao_com_rede(
+    rede_id: str,
+    acao_id: UUID,
+    dados: AcaoComunicacaoUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AcaoComunicacaoResponse:
+    return governanca_service.atualizar_acao_comunicacao(
+        db=db, rede_id=rede_id, acao_id=acao_id, dados=dados
+    )
 
 
 @router.delete(

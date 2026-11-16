@@ -703,14 +703,24 @@
 
   function resolverEndpointRelacional(colecao, rede, dados, cfg) {
     const r = encodeURIComponent(rede);
-    if (colecao === 'convenios') return `/api/cooperacao/${r}/acordos`;
+    if (colecao === 'convenios' || colecao === 'acordos_cooperacao') return `/api/cooperacao/${r}/acordos`;
+    if (colecao === 'cotutelas_dupla_titulacao' || colecao === 'cotutelas') return `/api/cooperacao/${r}/cotutelas`;
+    if (colecao === 'producoes_destaque') return `/api/cooperacao/${r}/producoes-destaque`;
     if (colecao === 'bancas_internacionais') return `/api/cooperacao/${r}/bancas`;
     if (colecao === 'presencas_internacionais') return `/api/casa/${r}/estrangeiros`;
     if (colecao === 'producao_cientifica') return `/api/producoes/${r}`;
-    if (colecao === 'setor_nao_academico') return `/api/impacto/${r}/parceiros`;
+    if (colecao === 'setor_nao_academico' || colecao === 'parceiros_nao_academicos') return `/api/impacto/${r}/parceiros`;
     if (colecao === 'producoes_impacto_sociedade') return `/api/impacto/${r}/producoes`;
     if (colecao === 'contrapartidas') return `/api/orcamento/${r}/contrapartidas`;
     if (colecao === 'faps') return `/api/orcamento/${r}/faps`;
+    if (colecao === 'comunicacao') return `/api/governanca/${r}/comunicacao`;
+    if (colecao === 'governanca') return `/api/governanca/${r}/plano`;
+    if (colecao === 'planos') return `/api/planejamento/${r}/planos`;
+    if (colecao === 'plano_acao_pei') return `/api/planejamento/${r}/pei`;
+    if (colecao === 'temas') return `/api/planejamento/${r}/temas`;
+    if (colecao === 'diagnostico_mobilidade') return `/api/mobilidade/${r}/diagnostico`;
+    if (colecao === 'bolsas' || colecao === 'afastamentos' || colecao === 'mobilidade') return `/api/mobilidade/${r}/bolsas`;
+    if (colecao === 'relatorios') return `/api/relatorios/${r}`;
     if (colecao === 'curriculo_internacional') {
       const reg = (dados && dados.registro)
         || (cfg && cfg.fixos && cfg.fixos.registro)
@@ -719,6 +729,7 @@
       if (reg === 'disciplina') return `/api/curriculo/${r}/disciplinas`;
       if (reg === 'curso') return `/api/curriculo/${r}/iniciativas`;
       if (reg === 'evento') return `/api/casa/${r}/eventos`;
+      if (reg === 'acolhimento') return `/api/${r}/acolhimento_iah`;
     }
     return `/api/${r}/${encodeURIComponent(colecao)}`;
   }

@@ -72,6 +72,21 @@ from app.models.relatorios import (
     RelatorioPrestacaoContas,
 )
 from app.models.usuario import Usuario
+from app.models.onda0_entidades import (
+    AcolhimentoIah,
+    BeneficiarioRede,
+    BolsaCota,
+    ComunicacaoPpg,
+    DespesaRede,
+    DiagnosticoSwot,
+    DocumentoRede,
+    EditalInterno,
+    PropriedadeIntelectual,
+    RepasseRecurso,
+    ReuniaoRede,
+    RiscoInstitucional,
+    TermoOutorga,
+)
 
 
 __all__ = [
@@ -125,4 +140,17 @@ __all__ = [
     "Comunicacao",
     "RelatorioPrestacaoContas",
     "Relatorio",
+    "RiscoInstitucional",
+    "ReuniaoRede",
+    "TermoOutorga",
+    "DespesaRede",
+    "RepasseRecurso",
+    "ComunicacaoPpg",
+    "AcolhimentoIah",
+    "PropriedadeIntelectual",
+    "DocumentoRede",
+    "EditalInterno",
+    "BolsaCota",
+    "BeneficiarioRede",
+    "DiagnosticoSwot",
 ]

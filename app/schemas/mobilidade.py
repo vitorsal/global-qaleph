@@ -7,7 +7,7 @@ e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de a
 """
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -274,6 +274,30 @@ class BolsaMobilidadeBase(BaseModel):
         description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def mapear_aliases_frontend(cls, data: Any):
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if not out.get("instituicao_id"):
+            out["instituicao_id"] = out.get("ies") or out.get("nivel_alocacao") or "REDE"
+        if not out.get("beneficiario_nome") and out.get("beneficiario"):
+            out["beneficiario_nome"] = out["beneficiario"]
+        if not out.get("modalidade") and out.get("tipo"):
+            out["modalidade"] = out["tipo"]
+        if not out.get("tipo_fluxo"):
+            bruto_fluxo = str(out.get("sentido") or out.get("ambito") or "OUT").strip().upper()
+            if bruto_fluxo in ("IN", "VINDO", "ENTRADA", "NO_BRASIL", "BRASIL"):
+                out["tipo_fluxo"] = "IN"
+            else:
+                out["tipo_fluxo"] = "OUT"
+        if not out.get("pais_destino"):
+            out["pais_destino"] = out.get("pais") or out.get("destino")
+        if not out.get("tema_id") and out.get("tema"):
+            out["tema_id"] = out["tema"]
+        return out
+
     @field_validator("modalidade")
     @classmethod
     def normalizar_mod(cls, v: str) -> str:
@@ -332,6 +356,30 @@ class BolsaMobilidadeUpdate(BaseModel):
     tema_id: str | None = None
     projeto_id: str | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def mapear_aliases_frontend(cls, data: Any):
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if not out.get("instituicao_id"):
+            out["instituicao_id"] = out.get("ies") or out.get("nivel_alocacao") or "REDE"
+        if not out.get("beneficiario_nome") and out.get("beneficiario"):
+            out["beneficiario_nome"] = out["beneficiario"]
+        if not out.get("modalidade") and out.get("tipo"):
+            out["modalidade"] = out["tipo"]
+        if not out.get("tipo_fluxo"):
+            bruto_fluxo = str(out.get("sentido") or out.get("ambito") or "OUT").strip().upper()
+            if bruto_fluxo in ("IN", "VINDO", "ENTRADA", "NO_BRASIL", "BRASIL"):
+                out["tipo_fluxo"] = "IN"
+            else:
+                out["tipo_fluxo"] = "OUT"
+        if not out.get("pais_destino"):
+            out["pais_destino"] = out.get("pais") or out.get("destino")
+        if not out.get("tema_id") and out.get("tema"):
+            out["tema_id"] = out["tema"]
+        return out
 
     @field_validator("modalidade")
     @classmethod

@@ -1,0 +1,240 @@
+# -*- coding: utf-8 -*-
+"""
+colecoes_relacionais.py — Router relacional unificado para as entidades da Onda 0.
+Substitui a persistência JSONB em colecoes_documentos por tabelas PostgreSQL tipadas,
+registrado antes de legacy_genericos.router em app/main.py.
+"""
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
+from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.events import dispatch
+from app.core.security import obter_usuario_logado
+from app.models.onda0_entidades import (
+    AcolhimentoIah,
+    BeneficiarioRede,
+    BolsaCota,
+    ComunicacaoPpg,
+    DespesaRede,
+    DiagnosticoSwot,
+    DocumentoRede,
+    EditalInterno,
+    PropriedadeIntelectual,
+    RepasseRecurso,
+    ReuniaoRede,
+    RiscoInstitucional,
+    TermoOutorga,
+)
+
+router = APIRouter(prefix="/api", tags=["Coleções Relacionais (Onda 0)"])
+
+MODELOS_RELACIONAIS: dict[str, type] = {
+    "riscos": RiscoInstitucional,
+    "reunioes": ReuniaoRede,
+    "termos": TermoOutorga,
+    "despesas": DespesaRede,
+    "repasses": RepasseRecurso,
+    "comunicacao_ppgs": ComunicacaoPpg,
+    "acolhimento_iah": AcolhimentoIah,
+    "propriedade_intelectual": PropriedadeIntelectual,
+    "documentos": DocumentoRede,
+    "editais_internos": EditalInterno,
+    "bolsas_cotas": BolsaCota,
+    "beneficiarios": BeneficiarioRede,
+    "diagnostico_swot": DiagnosticoSwot,
+}
+
+
+def _validar_colecao(colecao: str) -> type:
+    modelo = MODELOS_RELACIONAIS.get(colecao)
+    if not modelo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Coleção relacional '{colecao}' não encontrada.",
+        )
+    return modelo
+
+
+def _serializar_valor(v: Any) -> Any:
+    if isinstance(v, uuid.UUID):
+        return str(v)
+    if isinstance(v, (date, datetime)):
+        return v.isoformat()
+    if isinstance(v, Decimal):
+        return float(v)
+    return v
+
+
+def _serializar_linha(obj: Any) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for col in obj.__table__.columns:
+        out[col.name] = _serializar_valor(getattr(obj, col.name))
+    return out
+
+
+def _converter_para_coluna(col: Any, valor: Any) -> Any:
+    if valor is None or valor == "":
+        return None
+    tipo = col.type
+    if isinstance(tipo, Boolean):
+        if isinstance(valor, bool):
+            return valor
+        return str(valor).strip().lower() in ("true", "1", "sim", "yes", "s")
+    if isinstance(tipo, Integer):
+        try:
+            return int(float(valor))
+        except (TypeError, ValueError):
+            return None
+    if isinstance(tipo, Numeric):
+        try:
+            return Decimal(str(valor))
+        except Exception:
+            return None
+    if isinstance(tipo, Date) and not isinstance(tipo, DateTime):
+        if isinstance(valor, date):
+            return valor
+        s = str(valor).strip()[:10]
+        try:
+            return date.fromisoformat(s)
+        except ValueError:
+            return None
+    return valor
+
+
+def _aplicar_payload(obj: Any, modelo: type, dados: dict[str, Any]) -> None:
+    colunas = {c.name: c for c in modelo.__table__.columns}
+    extras: dict[str, Any] = {}
+    for chave, valor in dados.items():
+        if chave in ("id", "rede_id", "criado_em", "atualizado_em"):
+            continue
+        if chave in colunas:
+            setattr(obj, chave, _converter_para_coluna(colunas[chave], valor))
+        elif "dados_extras" in colunas:
+            extras[chave] = valor
+    if "dados_extras" in colunas and extras:
+        atual = getattr(obj, "dados_extras") or {}
+        if isinstance(atual, dict):
+            atual = dict(atual)
+            atual.update(extras)
+            obj.dados_extras = atual
+        else:
+            obj.dados_extras = extras
+
+
+def _parse_uuid(doc_id: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(str(doc_id))
+    except ValueError:
+        return uuid.uuid5(uuid.NAMESPACE_DNS, str(doc_id))
+
+
+@router.get("/{rede}/{colecao}")
+def listar_relacional(
+    rede: str,
+    colecao: str,
+    request: Request,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    modelo = _validar_colecao(colecao)
+    q = db.query(modelo).filter(modelo.rede_id == rede)
+
+    ies = request.query_params.get("ies")
+    if ies and hasattr(modelo, "ies"):
+        q = q.filter(modelo.ies == ies)
+    elif ies and hasattr(modelo, "instituicao_id"):
+        q = q.filter(modelo.instituicao_id == ies)
+    elif ies and hasattr(modelo, "ies_emissora"):
+        q = q.filter(modelo.ies_emissora == ies)
+
+    if hasattr(modelo, "criado_em"):
+        q = q.order_by(modelo.criado_em.desc())
+
+    return [_serializar_linha(row) for row in q.all()]
+
+
+@router.get("/{rede}/{colecao}/{doc_id}")
+def obter_relacional(
+    rede: str,
+    colecao: str,
+    doc_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    modelo = _validar_colecao(colecao)
+    uid = _parse_uuid(doc_id)
+    row = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Registro não encontrado.")
+    return _serializar_linha(row)
+
+
+@router.post("/{rede}/{colecao}", status_code=status.HTTP_201_CREATED)
+def criar_relacional(
+    rede: str,
+    colecao: str,
+    dados: dict[str, Any] = Body(...),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    modelo = _validar_colecao(colecao)
+    obj = modelo(id=uuid.uuid4(), rede_id=rede)
+    _aplicar_payload(obj, modelo, dados)
+    # Garante campos NOT NULL com fallback seguro
+    if hasattr(modelo, "titulo") and not getattr(obj, "titulo", None):
+        obj.titulo = str(dados.get("nome") or dados.get("tipo") or "Registro").strip()
+    if hasattr(modelo, "nome") and not getattr(obj, "nome", None):
+        obj.nome = str(dados.get("titulo") or "Beneficiário").strip()
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    dispatch(rede, colecao, "criado", str(obj.id))
+    return _serializar_linha(obj)
+
+
+@router.put("/{rede}/{colecao}/{doc_id}")
+def atualizar_relacional(
+    rede: str,
+    colecao: str,
+    doc_id: str,
+    dados: dict[str, Any] = Body(...),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    modelo = _validar_colecao(colecao)
+    uid = _parse_uuid(doc_id)
+    obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
+    if not obj:
+        obj = modelo(id=uid, rede_id=rede)
+        db.add(obj)
+    _aplicar_payload(obj, modelo, dados)
+    db.commit()
+    db.refresh(obj)
+    dispatch(rede, colecao, "atualizado", str(obj.id))
+    return _serializar_linha(obj)
+
+
+@router.delete("/{rede}/{colecao}/{doc_id}")
+def excluir_relacional(
+    rede: str,
+    colecao: str,
+    doc_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    modelo = _validar_colecao(colecao)
+    uid = _parse_uuid(doc_id)
+    obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
+    if not obj:
+        raise HTTPException(status_code=404, detail="Registro não encontrado.")
+    db.delete(obj)
+    db.commit()
+    dispatch(rede, colecao, "excluido", str(uid))
+    return {"ok": True, "id": str(uid)}
