@@ -231,12 +231,13 @@ def listar_bolsas_cotas(
     rede_id: str,
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema: str | None = Query(None, description="Filtrar por tema"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[BolsaCotaResponse]:
     regs = orcamento_service.listar_bolsas_cotas(
-        db=db, rede_id=rede_id, ies=ies, tema=tema, ano=ano
+        db=db, rede_id=rede_id, ies=ies, tema=tema_id or tema, ano=ano
     )
     return [BolsaCotaResponse.model_validate(r) for r in regs]
 

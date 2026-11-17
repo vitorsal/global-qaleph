@@ -4,127 +4,66 @@
 
   window.CGT_CAMPOS = {
   "orcamento": {
-    "titulo": "linha orçamentária",
+    "titulo": "Linha Orçamentária",
     "variantes": {
       "": [
         {
-          "nome": "escopo",
-          "label": "Escopo",
-          "frente": true,
-          "dica": "'tema' ou 'ies' — decide em qual tabela a linha aparece"
-        },
-        {
-          "nome": "nome",
-          "label": "Nome",
-          "frente": true,
-          "dica": "nome do tema (escopo='tema') ou sigla da IES (escopo='ies')"
-        },
-        {
-          "nome": "coordenador",
-          "label": "Coordenador",
-          "frente": true,
-          "dica": "só escopo='tema'"
-        },
-        {
-          "nome": "papel",
-          "label": "Papel",
-          "frente": true,
-          "dica": "só escopo='ies': 'Coordenadora' ou 'Associada'"
-        },
-        {
-          "nome": "aprovado",
-          "label": "Aprovado",
-          "tipo": "moeda",
-          "frente": true,
-          "dica": "reais, sem centavos separados"
-        },
-        {
-          "nome": "executado",
-          "label": "Executado",
-          "tipo": "moeda",
-          "frente": true,
-          "dica": "reais;"
-        },
-        {
-          "nome": "ordem",
-          "label": "Ordem",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "opcional"
-        },
-        {
-          "nome": "exercicio",
-          "label": "Exercicio",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "Ano do exercicio financeiro da linha orcamentaria."
-        },
-        {
-          "nome": "fonte",
-          "label": "Fonte",
-          "tipo": "select",
-          "opcoes": [
-            "capes",
-            "fap",
-            "contrapartida_ies",
-            "internacional",
-            "outra"
-          ],
-          "frente": true,
-          "dica": "Origem do recurso da linha: 'capes' | 'fap' | 'contrapartida_ies' | 'internacional' | 'outra'."
-        },
-        {
-          "nome": "ies_tema",
-          "label": "Ies tema",
-          "dica": "Segunda chave de classificacao da linha orcamentaria: hoje 'escopo' obriga a escolher tema OU ies, nunca os dois, ent…"
-        },
-        {
-          "nome": "instrumento_repasse",
-          "label": "Instrumento repasse",
-          "tipo": "select",
-          "opcoes": [
-            "descentralizacao_orcamentaria",
-            "transferencia_voluntaria",
-            "auxpe",
-            "outro"
-          ],
-          "dica": "'descentralizacao_orcamentaria' | 'transferencia_voluntaria' | 'auxpe' | 'outro', mais numero_instrumento e vinculo (…"
-        },
-        {
-          "nome": "natureza_despesa",
-          "label": "Natureza despesa",
-          "tipo": "select",
-          "opcoes": [
-            "custeio",
-            "capital",
-            "missoes",
-            "bolsas"
-          ],
-          "frente": true,
-          "dica": "Natureza da despesa: custeio (manutencao de projeto) | capital (material permanente) | missoes | bolsas."
-        },
-        {
           "nome": "nivel",
-          "label": "Nivel",
+          "label": "Nível de Alocação (Exclusivo)",
           "tipo": "select",
+          "obrigatorio": true,
           "opcoes": [
-            "comite_gestor",
-            "tema",
-            "projeto"
+            { "valor": "comite_gestor", "label": "Comitê Gestor / IES (TED / Convênio)" },
+            { "valor": "tema", "label": "Tema Estratégico (AUXPE)" },
+            { "valor": "projeto", "label": "Projeto de Cooperação (AUXPE)" }
           ],
           "frente": true,
-          "dica": "comite_gestor | tema | projeto (com projeto_id quando aplicavel), somado a rubrica: missoes | acoes_institucionais |…"
+          "dica": "Exige exatamente um vínculo exclusivo: IES (Comitê Gestor) OU Tema OU Projeto."
+        },
+        {
+          "nome": "instituicao_id",
+          "label": "IES (Comitê Gestor)",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": { "campo": "nivel", "valor": "comite_gestor" },
+          "obrigatorioQuando": { "campo": "nivel", "valor": "comite_gestor" },
+          "frente": true,
+          "dica": "Sigla da IES vinculada ao Comitê Gestor."
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": { "campo": "nivel", "valor": "tema" },
+          "obrigatorioQuando": { "campo": "nivel", "valor": "tema" },
+          "frente": true,
+          "dica": "Tema estratégico vinculado à linha orçamentária."
         },
         {
           "nome": "projeto_id",
-          "label": "Projeto id",
+          "label": "Projeto de Cooperação (ID)",
+          "tipo": "texto",
+          "visivelQuando": { "campo": "nivel", "valor": "projeto" },
+          "obrigatorioQuando": { "campo": "nivel", "valor": "projeto" },
           "frente": true,
-          "dica": "Id de projetos quando a linha orcamentaria e alocada a um Projeto de Pesquisa em Cooperacao Internacional."
+          "dica": "ID do projeto de cooperação internacional."
+        },
+        {
+          "nome": "exercicio",
+          "label": "Exercício Financeiro (Ano)",
+          "tipo": "numero",
+          "min": 2020,
+          "max": 2040,
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Ano do exercício financeiro da linha orçamentária."
         },
         {
           "nome": "rubrica",
-          "label": "Rubrica",
+          "label": "Rubrica (Edital 13/2025)",
           "tipo": "select",
+          "obrigatorio": true,
           "opcoes": [
             "missoes_trabalho",
             "manutencao_projetos",
@@ -134,50 +73,105 @@
           "dica": "Rubrica oficial do Edital 13/2025: 'missoes_trabalho' | 'manutencao_projetos' | 'bolsas'"
         },
         {
-          "nome": "solicitado",
-          "label": "Solicitado",
-          "tipo": "moeda",
+          "nome": "instrumento_repasse",
+          "label": "Instrumento de Repasse",
+          "tipo": "select",
+          "opcoes": [
+            { "valor": "ted", "label": "TED (Comitê Gestor / IES)" },
+            { "valor": "convenio", "label": "Convênio (Comitê Gestor / IES)" },
+            { "valor": "auxpe", "label": "AUXPE (Tema / Projeto)" },
+            { "valor": "outro", "label": "Outro" }
+          ],
           "frente": true,
-          "dica": "Valor solicitado a CAPES, distinto de 'aprovado'."
+          "dica": "Comitê Gestor usa TED/Convênio; Tema e Projeto usam AUXPE."
         },
         {
-          "nome": "valor_empenhado",
-          "label": "Valor empenhado",
-          "tipo": "moeda",
-          "frente": true,
-          "dica": "Valor efetivamente empenhado no exercicio (com data_empenho)."
+          "nome": "fonte",
+          "label": "Fonte de Recurso",
+          "tipo": "select",
+          "opcoes": [
+            "capes",
+            "fap",
+            "contrapartida_ies",
+            "internacional",
+            "outra"
+          ],
+          "frente": true
         },
         {
-          "nome": "tema",
-          "label": "Tema",
-          "frente": true,
-          "dica": "Tema estratégico da linha — casa com temas.nome."
+          "nome": "fonte_nome",
+          "label": "Nome da Fonte (se aplicável)",
+          "tipo": "texto",
+          "dica": "Ex.: FAPEG, FAPESP, CNPq."
         },
         {
-          "nome": "ies",
-          "label": "Ies",
-          "frente": true,
-          "dica": "sigla da IES dona da linha."
+          "nome": "natureza_despesa",
+          "label": "Natureza da Despesa",
+          "tipo": "select",
+          "opcoes": [
+            "custeio",
+            "capital",
+            "missoes",
+            "bolsas"
+          ],
+          "frente": true
         },
         {
           "nome": "tipo_recurso_auxpe",
-          "label": "Tipo de Recurso AUXPE",
+          "label": "Tipo de Recurso AUXPE/TED",
           "tipo": "select",
           "opcoes": [
-            "CUSTEIO",
-            "CAPITAL",
-            "BOLSA",
-            "AUXILIO_PESQUISADOR"
+            "custeio_auxpe",
+            "bolsas",
+            "ted_convenio"
           ],
           "frente": true,
-          "dica": "Classificação conforme Manual AUXPE"
+          "dica": "Classificação conforme Manual AUXPE."
+        },
+        {
+          "nome": "solicitado",
+          "label": "Solicitado (R$)",
+          "tipo": "moeda",
+          "frente": true
+        },
+        {
+          "nome": "aprovado",
+          "label": "Aprovado (R$)",
+          "tipo": "moeda",
+          "frente": true
+        },
+        {
+          "nome": "valor_empenhado",
+          "label": "Empenhado (R$)",
+          "tipo": "moeda",
+          "frente": true
+        },
+        {
+          "nome": "executado",
+          "label": "Executado (R$)",
+          "tipo": "moeda",
+          "frente": true
+        },
+        {
+          "nome": "coordenador",
+          "label": "Coordenador Responsável",
+          "tipo": "texto"
+        },
+        {
+          "nome": "papel",
+          "label": "Papel da IES",
+          "tipo": "select",
+          "opcoes": [
+            "Coordenadora",
+            "Associada"
+          ]
         },
         {
           "nome": "vedacao_verificada",
           "label": "Vedação Verificada (Edital 13/2025)",
           "tipo": "booleano",
           "frente": true,
-          "dica": "Confirma ausência de itens vedados pelo Edital 13/2025"
+          "dica": "Confirma ausência de itens vedados pelo Edital 13/2025 e Manual AUXPE."
         },
         {
           "nome": "arquivo_id",
@@ -502,7 +496,7 @@
           "dica": "Marque os recursos e infraestruturas disponíveis na instituição neste ano."
         },
         {
-          "nome": "unidade_ri_arquivo",
+          "nome": "unidade_ri_arquivo_id",
           "label": "PDF do organograma ou ato de criação da unidade",
           "secao": "Documentação comprobatória e perfil de PPGs",
           "tipo": "arquivo",
@@ -513,7 +507,7 @@
           "colSpan": 4
         },
         {
-          "nome": "centro_linguistico_arquivo",
+          "nome": "centro_linguistico_arquivo_id",
           "label": "PDF do ato de criação / termo do centro linguístico",
           "tipo": "arquivo",
           "accept": "application/pdf",
@@ -523,7 +517,7 @@
           "colSpan": 4
         },
         {
-          "nome": "recursos_arquivo",
+          "nome": "recursos_arquivo_id",
           "label": "PDF comprobatório dos recursos / regulamento",
           "tipo": "arquivo",
           "accept": "application/pdf",
@@ -982,13 +976,23 @@
     "variantes": {
       "": [
         {
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4,
+          "placeholder": "Selecione a IES…"
+        },
+        {
           "nome": "ppg_id",
           "label": "Programa de Pós-Graduação (PPG)",
           "tipo": "select",
           "opcoes": [],
           "obrigatorio": true,
           "frente": true,
-          "colSpan": 8,
+          "colSpan": 4,
           "placeholder": "Selecione o PPG…",
           "dica": "PPG cadastrado na Estrutura da Rede (tabela tema_ppg)"
         },
@@ -1058,7 +1062,30 @@
           "tipo": "data",
           "obrigatorio": true,
           "frente": true,
-          "colSpan": 6
+          "colSpan": 4
+        },
+        {
+          "nome": "ano",
+          "label": "Ano",
+          "tipo": "numero",
+          "min": 2017,
+          "max": 2040,
+          "frente": true,
+          "colSpan": 4
+        },
+        {
+          "nome": "tipo_participacao",
+          "label": "Tipo de Participação",
+          "tipo": "select",
+          "opcoes": [
+            "examinador_externo",
+            "coorientador",
+            "presidente_banca",
+            "membro_suplente"
+          ],
+          "obrigatorio": true,
+          "frente": true,
+          "colSpan": 4
         },
         {
           "nome": "formato",
@@ -1177,6 +1204,8 @@
         {
           "nome": "instituicao_id",
           "label": "IES Participante",
+          "tipo": "select",
+          "opcoes": [],
           "frente": true,
           "dica": "Sigla da IES participante (registros ilimitados)"
         },
@@ -1210,17 +1239,35 @@
         {
           "nome": "tema_id",
           "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
           "frente": true
         },
         {
+          "nome": "parceiro_id",
+          "label": "Parceiro Não Acadêmico (Cadastrado)",
+          "tipo": "select",
+          "opcoes": [],
+          "lista": "parceiros_nao_academicos",
+          "frente": true,
+          "dica": "Vincular a parceiro cadastrado na Dimensão 7."
+        },
+        {
           "nome": "nome_parceiro",
-          "label": "Entidade Parceira Não Acadêmica",
+          "label": "Entidade Parceira Não Acadêmica (Texto Livre)",
           "frente": true
         },
         {
           "nome": "ano",
           "label": "Ano",
           "tipo": "numero",
+          "frente": true
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Comprovante / Evidência (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
           "frente": true
         },
         {
@@ -2621,50 +2668,53 @@
     }
   },
   "bolsas": {
-    "titulo": "bolsa",
+    "titulo": "Bolsa de Mobilidade",
     "variantes": {
       "": [
         {
-          "nome": "origem_registro",
-          "label": "Origem do Registro",
+          "nome": "instituicao_id",
+          "label": "IES de Vínculo",
           "tipo": "select",
-          "opcoes": [
-            "MANUAL_EXTERNO",
-            "SISTEMA_PEDIDOS"
-          ],
+          "opcoes": [],
+          "obrigatorio": true,
           "frente": true,
-          "dica": "'MANUAL_EXTERNO' (implementada fora do sistema) | 'SISTEMA_PEDIDOS' (automática via pedidos)"
+          "dica": "Sigla da IES da Rede à qual a bolsa está vinculada."
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Tema estratégico da concessão."
+        },
+        {
+          "nome": "projeto_id",
+          "label": "Projeto (opcional)",
+          "tipo": "texto",
+          "dica": "ID do projeto de cooperação vinculado (opcional)."
         },
         {
           "nome": "beneficiario_nome",
           "label": "Nome do Beneficiário",
+          "tipo": "texto",
+          "obrigatorio": true,
           "frente": true,
-          "dica": "Nome completo do bolsista (obrigatório na execução)"
+          "dica": "Nome completo do bolsista (obrigatório na execução)."
         },
         {
           "nome": "beneficiario_id",
-          "label": "Beneficiario id",
-          "dica": "id de beneficiarios — quem recebe"
-        },
-        {
-          "nome": "modalidade",
-          "label": "Modalidade da Bolsa",
-          "tipo": "select",
-          "opcoes": [
-            "DOUTORADO_SANDUICHE",
-            "PROFESSOR_VISITANTE_OUT",
-            "CAPACITACAO_CURTA",
-            "PROFESSOR_VISITANTE_IN",
-            "JOVEM_TALENTO",
-            "POS_DOC_IN"
-          ],
-          "frente": true,
-          "dica": "Modalidade oficial do Programa CAPES-Global"
+          "label": "ID / CPF do Beneficiário",
+          "tipo": "texto",
+          "dica": "Identificador em beneficiarios (opcional)."
         },
         {
           "nome": "tipo_fluxo",
           "label": "Sentido do Fluxo",
           "tipo": "select",
+          "obrigatorio": true,
+          "valorPadrao": "OUT",
           "opcoes": [
             { "valor": "OUT", "label": "OUT (Saída — Brasil ao exterior)" },
             { "valor": "IN", "label": "IN (Entrada — Estrangeiro ao Brasil)" }
@@ -2675,18 +2725,66 @@
           "nome": "categoria_beneficiario",
           "label": "Categoria do Beneficiário",
           "tipo": "select",
+          "obrigatorio": true,
           "opcoes": [
-            "pos_graduando",
-            "docente",
-            "pesquisador",
-            "tecnico"
+            { "valor": "pos_graduando", "label": "Pós-graduando (Mestrado/Doutorado)" },
+            { "valor": "docente", "label": "Docente" },
+            { "valor": "pesquisador", "label": "Pesquisador" },
+            { "valor": "tecnico", "label": "Técnico Administrativo" }
           ],
           "frente": true
+        },
+        {
+          "nome": "modalidade",
+          "label": "Modalidade da Bolsa",
+          "tipo": "select",
+          "obrigatorio": true,
+          "opcoes": [
+            "DOUTORADO_SANDUICHE",
+            "PROFESSOR_VISITANTE_JUNIOR",
+            "PROFESSOR_VISITANTE_SENIOR",
+            "CAPACITACAO_CURTA",
+            "PROFESSOR_VISITANTE_BRASIL",
+            "JOVEM_TALENTO",
+            "POS_DOC_EXTERIOR",
+            "DOUTORADO_SANDUICHE_BRASIL"
+          ],
+          "frente": true,
+          "dica": "Modalidade oficial do Programa CAPES-Global (Edital 13/2025)."
+        },
+        {
+          "nome": "com_acordo",
+          "label": "Vinculada a Acordo Formal?",
+          "tipo": "booleano",
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "acordo_id",
+          "label": "Acordo de Cooperação Vinculado",
+          "tipo": "texto",
+          "visivelQuando": { "campo": "com_acordo", "valor": "true" },
+          "dica": "UUID do acordo formal em acordos_cooperacao."
+        },
+        {
+          "nome": "pais_origem",
+          "label": "País de Origem",
+          "tipo": "texto",
+          "frente": true,
+          "dica": "Obrigatório para fluxos IN (ex.: Alemanha, Portugal)."
+        },
+        {
+          "nome": "pais_destino",
+          "label": "País de Destino",
+          "tipo": "texto",
+          "frente": true,
+          "dica": "Obrigatório para fluxos OUT (ex.: Estados Unidos, Reino Unido)."
         },
         {
           "nome": "continente",
           "label": "Continente",
           "tipo": "select",
+          "obrigatorio": true,
           "opcoes": [
             "AFRICA",
             "AMERICA_NORTE",
@@ -2704,174 +2802,270 @@
           "frente": true
         },
         {
-          "nome": "com_acordo",
-          "label": "Vinculada a Acordo Formal?",
-          "tipo": "booleano",
+          "nome": "fonte_recurso",
+          "label": "Fonte de Recurso",
+          "tipo": "select",
+          "obrigatorio": true,
+          "opcoes": [
+            "CAPES_GLOBAL",
+            "FAP",
+            "CONTRAPARTIDA_IES",
+            "OUTRA_AGENCIA"
+          ],
           "frente": true
         },
         {
-          "nome": "acordo_id",
-          "label": "Acordo de Cooperação Vinculado",
-          "tipo": "texto",
-          "dica": "UUID do acordo formal em acordos_cooperacao"
+          "nome": "ano",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "min": 2020,
+          "max": 2040,
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "data_inicio",
+          "label": "Data de Início",
+          "tipo": "data",
+          "frente": true
+        },
+        {
+          "nome": "data_fim",
+          "label": "Data de Fim",
+          "tipo": "data",
+          "frente": true
+        },
+        {
+          "nome": "duracao_meses",
+          "label": "Duração (meses)",
+          "tipo": "numero",
+          "min": 0.5,
+          "frente": true
+        },
+        {
+          "nome": "valor_mensal",
+          "label": "Valor Mensal (R$ / Moeda)",
+          "tipo": "moeda"
+        },
+        {
+          "nome": "status",
+          "label": "Status",
+          "tipo": "select",
+          "opcoes": [
+            "planejada",
+            "implementada",
+            "em_curso",
+            "concluida",
+            "cancelada",
+            "desistencia"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "origem_registro",
+          "label": "Origem do Registro",
+          "tipo": "select",
+          "opcoes": [
+            "MANUAL_EXTERNO",
+            "SISTEMA_PEDIDOS"
+          ],
+          "dica": "'MANUAL_EXTERNO' (lançamento manual) | 'SISTEMA_PEDIDOS' (gerada via pedidos)"
         },
         {
           "nome": "arquivo_id",
           "label": "Documento Comprobatório (PDF)",
           "tipo": "arquivo",
           "accept": "application/pdf",
+          "frente": true,
+          "dica": "Carta de aceite, Termo de Outorga ou Comprovante de chegada."
+        }
+      ]
+    }
+  },
+  "missoes_trabalho": {
+    "titulo": "Missão de Trabalho Internacional",
+    "variantes": {
+      "": [
+        {
+          "nome": "titulo",
+          "label": "Título da Missão",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Objeto ou título resumido da missão internacional."
+        },
+        {
+          "nome": "membro_nome",
+          "label": "Nome do Participante",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Nome completo do docente, pesquisador ou gestor participante."
+        },
+        {
+          "nome": "categoria_membro",
+          "label": "Categoria do Participante",
+          "tipo": "select",
+          "opcoes": [
+            "docente",
+            "pesquisador",
+            "tecnico",
+            "gestor_comite"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "tipo_missao",
+          "label": "Tipo de Missão",
+          "tipo": "select",
+          "opcoes": [
+            "prospecao_parceria",
+            "pesquisa_campo",
+            "reuniao_rede",
+            "evento_cientifico"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "nivel",
+          "label": "Nível de Alocação (Exclusivo)",
+          "tipo": "select",
+          "obrigatorio": true,
+          "opcoes": [
+            { "valor": "comite_gestor", "label": "Comitê Gestor / IES" },
+            { "valor": "tema", "label": "Tema Estratégico" },
+            { "valor": "projeto", "label": "Projeto de Cooperação" }
+          ],
+          "frente": true,
+          "dica": "Exige exatamente um vínculo exclusivo: IES (Comitê Gestor) OU Tema OU Projeto."
+        },
+        {
+          "nome": "instituicao_id",
+          "label": "IES (Comitê Gestor)",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": { "campo": "nivel", "valor": "comite_gestor" },
+          "obrigatorioQuando": { "campo": "nivel", "valor": "comite_gestor" },
+          "frente": true
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": { "campo": "nivel", "valor": "tema" },
+          "obrigatorioQuando": { "campo": "nivel", "valor": "tema" },
+          "frente": true
+        },
+        {
+          "nome": "projeto_id",
+          "label": "Projeto de Cooperação (ID)",
+          "tipo": "texto",
+          "visivelQuando": { "campo": "nivel", "valor": "projeto" },
+          "obrigatorioQuando": { "campo": "nivel", "valor": "projeto" },
+          "frente": true
+        },
+        {
+          "nome": "pais_destino",
+          "label": "País de Destino",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "duracao_dias",
+          "label": "Duração (dias — 7 a 20)",
+          "tipo": "numero",
+          "min": 7,
+          "max": 20,
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Regra normativa CAPES (Portaria 132/2016 e Anexo V): estritamente entre 7 e 20 dias."
+        },
+        {
+          "nome": "ano",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "min": 2020,
+          "max": 2040,
+          "obrigatorio": true,
           "frente": true
         },
         {
           "nome": "data_inicio",
-          "label": "Data inicio",
+          "label": "Data de Início",
           "tipo": "data",
           "frente": true
         },
         {
           "nome": "data_fim",
-          "label": "Data fim",
+          "label": "Data de Fim",
           "tipo": "data",
-          "frente": true,
-          "dica": "'AAAA-MM-DD' — vazio enquanto vigente sem prazo definido"
+          "frente": true
         },
         {
-          "nome": "agencia",
-          "label": "Agencia",
-          "dica": "opcional — CAPES, CNPq, FAPEG…"
+          "nome": "auxilio_deslocamento",
+          "label": "Auxílio Deslocamento?",
+          "tipo": "booleano"
         },
         {
-          "nome": "ambito",
-          "label": "Ambito",
+          "nome": "seguro_viagem",
+          "label": "Seguro Viagem?",
+          "tipo": "booleano"
+        },
+        {
+          "nome": "valor_passagens",
+          "label": "Valor Passagens (R$)",
+          "tipo": "moeda"
+        },
+        {
+          "nome": "valor_diarias",
+          "label": "Valor Diárias (R$)",
+          "tipo": "moeda"
+        },
+        {
+          "nome": "valor_seguro",
+          "label": "Valor Seguro Viagem (R$)",
+          "tipo": "moeda"
+        },
+        {
+          "nome": "valor_total",
+          "label": "Valor Total (R$)",
+          "tipo": "moeda",
+          "frente": true
+        },
+        {
+          "nome": "com_acordo",
+          "label": "Vinculada a Acordo Formal?",
+          "tipo": "booleano"
+        },
+        {
+          "nome": "acordo_id",
+          "label": "Acordo Vinculado (UUID)",
+          "tipo": "texto",
+          "visivelQuando": { "campo": "com_acordo", "valor": "true" }
+        },
+        {
+          "nome": "descricao",
+          "label": "Objetivos e Atividades da Missão",
+          "tipo": "area",
+          "largo": true
+        },
+        {
+          "nome": "origem_registro",
+          "label": "Origem do Registro",
           "tipo": "select",
           "opcoes": [
-            "comite_gestor",
-            "tema",
-            "projeto"
-          ],
-          "dica": "'comite_gestor' | 'tema' | 'projeto', mais tema (nome) ou projeto_id conforme o caso."
+            "MANUAL_EXTERNO",
+            "SISTEMA_PEDIDOS"
+          ]
         },
         {
-          "nome": "data_chegada_destino",
-          "label": "Data chegada destino",
-          "tipo": "data",
-          "dica": "Data efetiva de chegada ao pais de destino ('AAAA-MM-DD'), mais data_partida."
-        },
-        {
-          "nome": "data_prevista_defesa",
-          "label": "Data prevista defesa",
-          "tipo": "data",
-          "dica": "Data prevista para a defesa da tese/dissertacao no Brasil."
-        },
-        {
-          "nome": "data_primeira_matricula",
-          "label": "Data primeira matricula",
-          "tipo": "data",
-          "dica": "Data da primeira matricula do bolsista no curso (mestrado/doutorado/graduacao) no Brasil ou no exterior."
-        },
-        {
-          "nome": "data_retorno_brasil",
-          "label": "Data retorno brasil",
-          "tipo": "data",
-          "dica": "Data de chegada de volta ao Brasil (bolsa exterior) ou ao pais de origem (estrangeiro no Brasil)."
-        },
-        {
-          "nome": "destino",
-          "label": "Destino",
-          "tipo": "select",
-          "opcoes": [
-            "exterior",
-            "brasil"
-          ],
-          "frente": true,
-          "dica": "Indica se a concessao segue a tabela do Anexo VI (bolsa no exterior) ou a do Anexo VII (bolsa no Brasil, para residen…"
-        },
-        {
-          "nome": "edital_interno_id",
-          "label": "Edital interno id",
-          "dica": "Id do processo seletivo interno que originou a concessao."
-        },
-        {
-          "nome": "exercicio",
-          "label": "Exercicio",
-          "tipo": "numero",
-          "frente": true,
-          "dica": "Exercicio financeiro (ano) ao qual a bolsa/mensalidade esta alocada."
-        },
-        {
-          "nome": "idioma_atividades",
-          "label": "Idioma atividades",
-          "dica": "Lingua estrangeira em que o bolsista vai atuar no destino - e o campo preenchido no corpo das tres declaracoes de flu…"
-        },
-        {
-          "nome": "ies_anfitria",
-          "label": "Ies anfitria",
-          "tipo": "area",
-          "largo": true,
-          "frente": true,
-          "dica": "Sigla da IES/IP da Rede que recebe ou indica o bolsista."
-        },
-        {
-          "nome": "instituicao_destino",
-          "label": "Instituicao destino",
-          "tipo": "area",
-          "largo": true,
-          "dica": "{nome, pais, cidade_campus, alto_custo}."
-        },
-        {
-          "nome": "interacoes_previas_coorientador",
-          "label": "Interacoes previas coorientador",
-          "tipo": "lista",
-          "dica": "Lista das interacoes previas que o coorientador no exterior precisa declarar: 'reunioes_trabalho_pesquisa', 'entrevis…"
-        },
-        {
-          "nome": "moeda",
-          "label": "Moeda",
-          "tipo": "area",
-          "largo": true,
-          "dica": "Moeda de pagamento dos beneficios, determinada pelo pais de destino (USD, EUR, GBP, CAD, AUD, JPY, SEK, DKK, NOK, CHF…"
-        },
-        {
-          "nome": "pais_destino",
-          "label": "Pais destino",
-          "tipo": "area",
-          "largo": true,
-          "frente": true,
-          "dica": "Pais (e cidade) de destino da bolsa no exterior, ou pais de residencia de origem no caso das bolsas destino Brasil."
-        },
-        {
-          "nome": "projeto_id",
-          "label": "Projeto id",
-          "frente": true,
-          "dica": "Id de projetos ao qual a concessao esta vinculada."
-        },
-        {
-          "nome": "situacao",
-          "label": "Situacao",
-          "tipo": "select",
-          "opcoes": [
-            "implementada",
-            "suspensa",
-            "cancelada",
-            "desistencia",
-            "retorno_antecipado",
-            "encerrada",
-            "prestacao_pendente"
-          ],
-          "frente": true,
-          "dica": "Estado juridico da concessao: implementada | suspensa | cancelada | desistencia | retorno_antecipado | encerrada | pr…"
-        },
-        {
-          "nome": "tema",
-          "label": "Tema",
-          "frente": true,
-          "dica": "Tema estratégico da concessão — casa com temas.nome."
-        },
-        {
-          "nome": "ies",
-          "label": "Ies",
-          "frente": true,
-          "dica": "sigla da IES da Rede a que a concessão pertence."
+          "nome": "arquivo_id",
+          "label": "Relatório / Comprovantes da Missão (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
         }
       ]
     }
@@ -3031,7 +3225,16 @@
           "tipo": "data",
           "obrigatorio": true,
           "frente": true,
-          "colSpan": 6
+          "colSpan": 4
+        },
+        {
+          "nome": "ano",
+          "label": "Ano",
+          "tipo": "numero",
+          "min": 2020,
+          "max": 2040,
+          "frente": true,
+          "colSpan": 2
         },
         {
           "nome": "idioma",
@@ -3787,113 +3990,115 @@
     }
   },
   "relatorios": {
-    "titulo": "relatório",
+    "titulo": "Relatório / Prestação de Contas",
     "variantes": {
       "": [
         {
-          "nome": "tipo",
-          "label": "Tipo",
+          "nome": "tipo_relatorio",
+          "label": "Tipo de Relatório",
           "tipo": "select",
+          "obrigatorio": true,
           "opcoes": [
-            "relatorio_anual",
-            "avaliacao_intermediaria",
-            "avaliacao_final",
-            "relatorio_tecnico_parcial",
-            "relatorio_tecnico_final",
-            "prestacao_contas_anual",
-            "prestacao_contas_final",
-            "solicitacao_avulsa"
+            { "valor": "RELATORIO_ANUAL_MONITORAMENTO", "label": "Relatório Anual de Monitoramento (1º e 3º ano)" },
+            { "valor": "AVALIACAO_INTERMEDIARIA", "label": "Relatório de Avaliação Intermediária (2º ano / Regra 80%)" },
+            { "valor": "AVALIACAO_FINAL", "label": "Relatório de Avaliação Final (5º ano / Regra 80%)" },
+            { "valor": "PRESTACAO_CONTAS_FINANCEIRA", "label": "Prestação de Contas Financeira (RCO / AUXPE / TED)" },
+            { "valor": "INDICADORES_EVOLUCAO", "label": "Relatório de Indicadores de Evolução (Anexo III)" }
           ],
           "frente": true,
-          "dica": "relatorio_anual | avaliacao_intermediaria | avaliacao_final | relatorio_tecnico_parcial | relatorio_tecnico_final | p…"
+          "dica": "Tipo oficial de relatório previsto no Edital CAPES nº 13/2025."
         },
         {
-          "nome": "escopo",
-          "label": "Escopo",
-          "tipo": "select",
-          "opcoes": [
-            "rede",
-            "ies",
-            "tema",
-            "projeto",
-            "bolsa"
-          ],
-          "frente": true
-        },
-        {
-          "nome": "vinculo_id",
-          "label": "Vinculo id",
+          "nome": "titulo",
+          "label": "Título",
+          "tipo": "texto",
           "frente": true,
-          "dica": "id do registro a que a entrega se refere"
+          "dica": "Título descritivo da peça ou entrega (opcional)."
+        },
+        {
+          "nome": "ies",
+          "label": "IES Responsável",
+          "tipo": "select",
+          "opcoes": [],
+          "frente": true,
+          "dica": "Sigla da IES responsável pela entrega (ou geral da Rede)."
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "frente": true,
+          "dica": "Tema estratégico vinculado ao relatório (opcional)."
         },
         {
           "nome": "ano_referencia",
-          "label": "Ano referencia",
+          "label": "Ano de Referência",
           "tipo": "numero",
+          "min": 2020,
+          "max": 2040,
           "frente": true,
-          "dica": "exercício coberto"
+          "dica": "Exercício coberto pelo relatório."
         },
         {
-          "nome": "prazo",
-          "label": "Prazo",
+          "nome": "prazo_limite",
+          "label": "Prazo Limite",
           "tipo": "data",
           "frente": true,
-          "dica": "'AAAA-MM-DD' — data-limite."
-        },
-        {
-          "nome": "data_envio",
-          "label": "Data envio",
-          "tipo": "data"
-        },
-        {
-          "nome": "protocolo_sei",
-          "label": "Protocolo sei",
-          "tipo": "texto",
-          "dica": "número do protocolo"
-        },
-        {
-          "nome": "arquivo",
-          "label": "Arquivo",
-          "tipo": "arquivo",
-          "dica": "PDF do relatório"
+          "dica": "'AAAA-MM-DD' — data-limite oficial na CAPES."
         },
         {
           "nome": "status",
           "label": "Status",
           "tipo": "select",
+          "obrigatorio": true,
           "opcoes": [
-            "pendente",
-            "enviado",
-            "em_analise",
-            "aprovado",
-            "com_pendencia"
+            { "valor": "PENDENTE", "label": "Pendente" },
+            { "valor": "EM_PREENCHIMENTO", "label": "Em Preenchimento" },
+            { "valor": "CONCLUIDO", "label": "Concluído" },
+            { "valor": "ENVIADO", "label": "Enviado à CAPES" },
+            { "valor": "APROVADO", "label": "Aprovado pela CAPES" }
           ],
           "frente": true
         },
         {
+          "nome": "data_envio",
+          "label": "Data de Envio",
+          "tipo": "data"
+        },
+        {
+          "nome": "protocolo_sei",
+          "label": "Protocolo SEI",
+          "tipo": "texto",
+          "dica": "Número do protocolo SEI/CAPES."
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Arquivo do Relatório (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true,
+          "dica": "PDF oficial do relatório ou prestação de contas."
+        },
+        {
           "nome": "justificativa_nao_execucao",
-          "label": "Justificativa nao execucao",
+          "label": "Justificativa de Não Execução (< 80% Metas)",
           "tipo": "area",
           "largo": true,
           "dica": "Texto fundamentado, exigido quando a rede não atinge 80% das metas do Plano de Ação no período avaliado."
         },
         {
           "nome": "parecer_capes",
-          "label": "Parecer capes",
+          "label": "Parecer da CAPES",
           "tipo": "area",
           "largo": true,
-          "dica": "retorno da CAPES"
+          "dica": "Retorno ou diligência oficial da CAPES."
         },
         {
           "nome": "pendencias",
-          "label": "Pendencias",
-          "dica": "o que ficou pendente"
-        },
-        {
-          "nome": "ies",
-          "label": "Ies",
-          "frente": true,
-          "dica": "sigla da IES responsável pela entrega."
+          "label": "Pendências",
+          "tipo": "texto",
+          "dica": "Itens pendentes para saneamento."
         }
       ]
     }
@@ -4192,6 +4397,36 @@
           "label": "Ies",
           "frente": true,
           "dica": "sigla da IES destinatária do repasse."
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "frente": true
+        },
+        {
+          "nome": "valor_repassado",
+          "label": "Valor Repassado (R$)",
+          "tipo": "moeda",
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "ano",
+          "label": "Exercício / Ano",
+          "tipo": "numero",
+          "min": 2020,
+          "max": 2040,
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Termo / Extrato AUXPE (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
         }
       ]
     }
@@ -4288,9 +4523,10 @@
           "dica": "como foi comprovada"
         },
         {
-          "nome": "arquivo",
-          "label": "Arquivo",
+          "nome": "arquivo_id",
+          "label": "Comprovante da Contrapartida (PDF)",
           "tipo": "arquivo",
+          "accept": "application/pdf",
           "dica": "PDF do comprovante"
         }
       ]
@@ -4362,10 +4598,18 @@
           "frente": true
         },
         {
-          "nome": "ies",
-          "label": "Ies",
-          "frente": true,
-          "dica": "sigla da IES da Rede a que a adesão pertence."
+          "nome": "tema_id",
+          "label": "Tema Estratégico (Opcional)",
+          "tipo": "select",
+          "opcoes": [],
+          "frente": true
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Carta de Anuência / Termo FAP (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
         }
       ]
     }
@@ -4447,8 +4691,8 @@
     "variantes": {
       "": [
         {
-          "nome": "responsabilidades_comite_gestor",
-          "label": "Responsabilidades do Comitê Gestor",
+          "nome": "organograma_deliberativo",
+          "label": "Organograma Deliberativo e Atribuições",
           "secao": "INSTÂNCIAS DE GOVERNANÇA E ATRIBUIÇÕES",
           "tipo": "area",
           "colSpan": 12,
@@ -4456,97 +4700,137 @@
           "frente": true,
           "obrigatorio": true,
           "rows": 6,
-          "dica": "Definição das responsabilidades do Comitê Gestor da Rede."
+          "dica": "Consolida as responsabilidades do Comitê Gestor, Comitê Administrativo, Coordenadores de Temas Estratégicos e justificativa da composição da Rede."
         },
         {
-          "nome": "responsabilidades_comite_administrativo",
-          "label": "Responsabilidades do Comitê Administrativo",
+          "nome": "politica_distribuicao_recursos",
+          "label": "Política de Distribuição Equitativa de Recursos",
           "tipo": "area",
           "colSpan": 12,
           "largo": true,
           "frente": true,
           "obrigatorio": true,
-          "rows": 6,
-          "dica": "Definição das responsabilidades do Comitê Administrativo (operacionalização de editais, gerenciamento das bolsas etc.)."
+          "rows": 5,
+          "dica": "Regras e critérios transparentes de rateio de recursos e bolsas entre as 6 IES e os 4 Temas Estratégicos."
         },
         {
-          "nome": "responsabilidades_coordenadores_tema",
-          "label": "Responsabilidades dos Coordenadores de Temas Estratégicos",
+          "nome": "diretrizes_inclusao_assimetrias",
+          "label": "Diretrizes de Inclusão e Redução de Assimetrias",
+          "secao": "ESTRATÉGIAS TRANSVERSAIS, RISCOS E CONTRAPARTIDAS (Edital 13/2025)",
           "tipo": "area",
           "colSpan": 12,
           "largo": true,
           "frente": true,
-          "obrigatorio": false,
+          "obrigatorio": true,
+          "rows": 5,
+          "dica": "Ações afirmativas, inclusão, compartilhamento e estratégias de superação de assimetrias regionais."
+        },
+        {
+          "nome": "plano_comunicacao_difusao",
+          "label": "Plano de Comunicação e Difusão Científica",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "frente": true,
+          "obrigatorio": true,
+          "rows": 5,
+          "dica": "Estratégias de divulgação científica e comunicação institucional em português e língua estrangeira."
+        },
+        {
+          "nome": "gestao_riscos_mitigacao",
+          "label": "Gestão de Riscos, Controle e Mitigação",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "frente": true,
+          "obrigatorio": true,
+          "rows": 5,
+          "dica": "Mecanismos de controle, monitoramento de metas e planos de contingência/mitigação de riscos."
+        },
+        {
+          "nome": "contrapartidas_institucionais",
+          "label": "Contrapartidas Institucionais da Rede",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "frente": true,
+          "obrigatorio": true,
           "rows": 4,
-          "dica": "Atribuições na gestão dos recursos e acompanhamento das ações de cada tema estratégico"
+          "dica": "Compromissos institucionais e aportes das IES consorciadas (Compromissos I a V do Edital)."
         },
         {
-          "nome": "estrategias",
-          "label": "Estratégias de inclusão, redução de assimetrias, gestão e compartilhamento",
-          "secao": "ESTRATÉGIAS TRANSVERSAIS DA REDE (Edital CAPES-Global.Edu, item 12.1.13–12.1.16)",
-          "tipo": "area",
-          "colSpan": 12,
-          "largo": true,
+          "nome": "ano_vigencia",
+          "label": "Ano de Vigência",
+          "tipo": "numero",
+          "min": 2020,
+          "max": 2040,
           "frente": true,
           "obrigatorio": true,
-          "rows": 6,
-          "dica": "Estratégias integradas da Rede."
+          "dica": "Ano de referência de vigência do Plano de Governança (ex.: 2025)."
         },
         {
-          "nome": "estrategias_comunicacao_divulgacao",
-          "label": "Estratégias para comunicação e divulgação",
-          "tipo": "area",
-          "colSpan": 12,
-          "largo": true,
+          "nome": "arquivo_id",
+          "label": "Plano de Governança Assinado (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
           "frente": true,
           "obrigatorio": true,
-          "rows": 5,
-          "dica": "Divulgação das ações e resultados nas IES e comunidade externa, em português e língua estrangeira"
-        },
+          "dica": "Documento oficial assinado do Plano de Governança da Rede."
+        }
+      ]
+    }
+  },
+  "projetos": {
+    "titulo": "Projeto da Rede",
+    "variantes": {
+      "": [
         {
-          "nome": "controle_monitoramento",
-          "label": "Controle e monitoramento",
-          "secao": "CONTROLE, MONITORAMENTO, RISCOS E ALOCAÇÃO EQUITATIVA",
-          "tipo": "area",
-          "colSpan": 12,
-          "largo": true,
-          "frente": true,
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
           "obrigatorio": true,
-          "rows": 5,
-          "dica": "Mecanismos de controle e monitoramento da Rede, incluindo as estratégias de avaliação conforme os indicadores do Plano de Ação."
+          "frente": true,
+          "dica": "Tema Estratégico ao qual o projeto está vinculado."
         },
         {
-          "nome": "gestao_riscos_estrategia",
-          "label": "Estratégia de gestão de riscos",
-          "tipo": "area",
-          "colSpan": 12,
-          "largo": true,
-          "frente": true,
+          "nome": "titulo",
+          "label": "Título do Projeto",
+          "tipo": "texto",
           "obrigatorio": true,
-          "rows": 5,
-          "dica": "Descrição da estratégia de gestão de riscos da Rede (como identificar, avaliar e mitigar)."
+          "frente": true,
+          "dica": "Nome oficial do projeto estratégico da Rede."
         },
         {
-          "nome": "justificativa_composicao_rede",
-          "label": "Justificativa da composição da Rede",
-          "tipo": "area",
-          "colSpan": 12,
-          "largo": true,
+          "nome": "ies_executora",
+          "label": "IES Executora Principal",
+          "tipo": "select",
+          "opcoes": [],
           "frente": true,
-          "obrigatorio": false,
-          "rows": 4,
-          "dica": "Texto da Justificativa da Composição da Rede, exigido na aba Dados da Rede."
+          "dica": "Sigla da IES responsável pela execução principal."
         },
         {
-          "nome": "distribuicao_equitativa",
-          "label": "Distribuição equitativa de recursos",
+          "nome": "coordenador",
+          "label": "Coordenador do Projeto",
+          "tipo": "texto",
+          "frente": true
+        },
+        {
+          "nome": "status",
+          "label": "Status",
+          "tipo": "select",
+          "opcoes": [
+            "ativo",
+            "concluido",
+            "suspenso"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "descricao",
+          "label": "Descrição e Objetivos",
           "tipo": "area",
-          "colSpan": 12,
-          "largo": true,
-          "frente": true,
-          "obrigatorio": true,
-          "rows": 5,
-          "dica": "Texto sobre a distribuição equitativa de recursos entre IES e temas."
+          "largo": true
         }
       ]
     }
@@ -4952,6 +5236,95 @@
       ]
     }
   },
+  "acolhimento_iah": {
+    "titulo": "Acolhimento e Integração de Estrangeiros (IaH)",
+    "variantes": {
+      "": [
+        {
+          "nome": "instituicao_id",
+          "label": "IES da Rede",
+          "tipo": "select",
+          "opcoes": [],
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico (Opcional)",
+          "tipo": "select",
+          "opcoes": [],
+          "frente": true
+        },
+        {
+          "nome": "tipo",
+          "label": "Tipo de Acolhimento",
+          "tipo": "select",
+          "obrigatorio": true,
+          "opcoes": [
+            "guia_boas_vindas",
+            "suporte_visto_documentacao",
+            "buddy_program_apadrinhamento",
+            "alojamento_moradia",
+            "curso_acolhimento_cultural",
+            "atendimento_bilingue"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "titulo",
+          "label": "Título da Ação / Programa",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "publico_alvo",
+          "label": "Público-Alvo",
+          "tipo": "select",
+          "opcoes": [
+            "discentes_estrangeiros",
+            "docentes_pesquisadores_visitantes",
+            "ambos"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "qtd_atendidos",
+          "label": "Quantidade de Atendidos",
+          "tipo": "numero",
+          "min": 0,
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "data_inicio",
+          "label": "Data de Início",
+          "tipo": "data",
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "data_fim",
+          "label": "Data de Fim",
+          "tipo": "data",
+          "frente": true
+        },
+        {
+          "nome": "descricao",
+          "label": "Descrição",
+          "tipo": "area",
+          "largo": true
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Comprovante / Guia / Relatório (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
+        }
+      ]
+    }
+  },
   "marcos_governanca": {
     "titulo": "marco de governança",
     "variantes": {
@@ -4996,7 +5369,7 @@
   const ALIASES_SSOT = {
     convenios: 'acordos_cooperacao',
     producoes_destaque: 'producao_cientifica',
-    afastamentos: 'mobilidade',
+    afastamentos: 'bolsas',
   };
 
   window.CGT_CAMPOS_DE = function (colecao, variante) {

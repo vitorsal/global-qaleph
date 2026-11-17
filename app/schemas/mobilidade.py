@@ -293,6 +293,8 @@ class BolsaMobilidadeBase(BaseModel):
     valor_mensal: float | None = Field(None, ge=0)
     tema_id: str | None = None
     projeto_id: str | None = None
+    ano: int | None = Field(None, ge=2020, le=2040, description="Ano de referência da bolsa")
+    arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
         "MANUAL_EXTERNO",
         description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
@@ -320,6 +322,10 @@ class BolsaMobilidadeBase(BaseModel):
             out["pais_destino"] = out.get("pais") or out.get("destino")
         if not out.get("tema_id") and out.get("tema"):
             out["tema_id"] = out["tema"]
+        if not out.get("ano") and out.get("exercicio"):
+            out["ano"] = out["exercicio"]
+        if not out.get("status") and out.get("situacao"):
+            out["status"] = out["situacao"]
         if not out.get("categoria_beneficiario") and out.get("vinculo_tipo"):
             vt = str(out["vinculo_tipo"]).strip().lower()
             if "docente" in vt or "professor" in vt:
@@ -396,6 +402,8 @@ class BolsaMobilidadeUpdate(BaseModel):
     valor_mensal: float | None = None
     tema_id: str | None = None
     projeto_id: str | None = None
+    ano: int | None = Field(None, ge=2020, le=2040)
+    arquivo_id: UUID | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
 
     @model_validator(mode="before")
@@ -420,6 +428,10 @@ class BolsaMobilidadeUpdate(BaseModel):
             out["pais_destino"] = out.get("pais") or out.get("destino")
         if not out.get("tema_id") and out.get("tema"):
             out["tema_id"] = out["tema"]
+        if not out.get("ano") and out.get("exercicio"):
+            out["ano"] = out["exercicio"]
+        if not out.get("status") and out.get("situacao"):
+            out["status"] = out["situacao"]
         if not out.get("categoria_beneficiario") and out.get("vinculo_tipo"):
             vt = str(out["vinculo_tipo"]).strip().lower()
             if "docente" in vt or "professor" in vt:
@@ -515,6 +527,8 @@ class MissaoTrabalhoBase(BaseModel):
     diarias_equivalentes_auxpe: float | None = Field(
         None, description="Diárias equivalentes pela regra AUXPE (meia diária na ida e na volta)"
     )
+    ano: int | None = Field(None, ge=2020, le=2040, description="Ano de referência da missão")
+    arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
         "MANUAL_EXTERNO",
         description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
@@ -599,6 +613,8 @@ class MissaoTrabalhoUpdate(BaseModel):
     valor_passagens: float | None = None
     valor_diarias: float | None = None
     valor_seguro: float | None = None
+    ano: int | None = Field(None, ge=2020, le=2040)
+    arquivo_id: UUID | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
 
     @field_validator("duracao_dias")

@@ -35,6 +35,14 @@ class ParceiroNaoAcademicoBase(BaseModel):
     data_inicio: Optional[date] = Field(None, description="Data de início da colaboração")
     data_fim: Optional[date] = Field(None, description="Data de término ou previsão")
     status: Optional[str] = Field("ativo", description="'ativo', 'em_negociacao', 'concluido'")
+    pais: Optional[str] = Field("Brasil", description="País da entidade parceira")
+    is_internacional: bool = Field(False, description="Indica se a entidade parceira é estrangeira")
+    instrumento_formalizacao: Optional[str] = Field(
+        None,
+        description="acordo_cooperacao, protocolo_intencoes, contrato_pd, carta_apoio, sem_instrumento_formal",
+    )
+    ano: Optional[int] = Field(None, description="Ano de início da parceria")
+    arquivo_id: Optional[UUID] = Field(None, description="ID do instrumento/carta de apoio (PDF)")
 
     @field_validator("tipo_entidade", mode="before")
     @classmethod
@@ -57,6 +65,11 @@ class ParceiroNaoAcademicoUpdate(BaseModel):
     data_inicio: Optional[date] = None
     data_fim: Optional[date] = None
     status: Optional[str] = None
+    pais: Optional[str] = None
+    is_internacional: Optional[bool] = None
+    instrumento_formalizacao: Optional[str] = None
+    ano: Optional[int] = None
+    arquivo_id: Optional[UUID] = None
 
 
 class ParceiroNaoAcademicoResponse(ParceiroNaoAcademicoBase):

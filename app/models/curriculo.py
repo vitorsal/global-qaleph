@@ -68,6 +68,7 @@ class IniciativaIoc(Base):
     )
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
+    ppg_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     nome = Column(String, nullable=False)

@@ -156,6 +156,7 @@ class PresencaEstrangeiroBase(BaseModel):
     )
     data_fim: date | None = Field(None, description="Data de término (ou nulo se em andamento)")
     observacao: str | None = None
+    ppg_id: str | None = Field(None, description="ID do PPG vinculado")
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de início")
     arquivo_id: UUID | None = None
@@ -235,6 +236,8 @@ class PresencaEstrangeiroResponse(PresencaEstrangeiroBase):
     is_periodo_historico: bool
     is_vigencia_edital: bool
     em_andamento: bool
+    somente_leitura: bool = False
+    origem_projecao: str | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 

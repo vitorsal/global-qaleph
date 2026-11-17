@@ -2295,7 +2295,7 @@
         try {
             const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE);
             const token = localStorage.getItem('cgt_token');
-            const res = await fetch(`/api/${encodeURIComponent(rede)}/convenios/${encodeURIComponent(doc.id)}`, {
+            const res = await fetch(`/api/cooperacao/${encodeURIComponent(rede)}/acordos/${encodeURIComponent(doc.id)}`, {
                 method: 'DELETE',
                 headers: token ? { 'Authorization': `Bearer ${token}` } : {},
             });

@@ -52,6 +52,11 @@ def listar_comites(
     db: Session = Depends(get_db),
 ) -> List[ComiteResponse]:
     comites = governanca_service.listar_comites(db=db, rede_id=rede_id)
+    if ano is not None:
+        comites = [
+            c for c in comites
+            if getattr(c, "criado_em", None) is None or c.criado_em.year == ano
+        ]
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         filtrados = []
@@ -275,6 +280,30 @@ def atualizar_plano_governanca_padrao(
 
 # ── 3. Marcos e Entregas (Acompanhamento dos 5 Anos) ─────────────────────────
 
+def _filtrar_marcos(
+    marcos: list,
+    ies: Optional[str] = None,
+    tema_id: Optional[str] = None,
+    ano: Optional[int] = None,
+) -> list:
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        marcos = [m for m in marcos if str(getattr(m, "ies", "") or "").strip().lower() == ies_low]
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        tema_low = tema_id.strip().lower()
+        marcos = [
+            m for m in marcos if str(getattr(m, "tema_id", "") or "").strip().lower() == tema_low
+        ]
+    if ano is not None:
+        filtrados = []
+        for m in marcos:
+            dt = getattr(m, "data_limite_capes", None) or getattr(m, "data_limite", None)
+            if dt is not None and dt.year == ano:
+                filtrados.append(m)
+        marcos = filtrados
+    return marcos
+
+
 @router.get(
     "/{rede_id}/marcos",
     response_model=List[MarcoGovernancaResponse],
@@ -289,12 +318,7 @@ def listar_marcos_com_rede(
     db: Session = Depends(get_db),
 ) -> List[MarcoGovernancaResponse]:
     marcos = governanca_service.listar_marcos(db=db, rede_id=rede_id)
-    if ano is not None:
-        marcos = [
-            m for m in marcos
-            if getattr(m, "data_limite", None) is not None and m.data_limite.year == ano
-        ]
-    return marcos
+    return _filtrar_marcos(marcos, ies=ies, tema_id=tema_id, ano=ano)
 
 
 @router.get(
@@ -312,12 +336,7 @@ def listar_marcos_padrao(
 ) -> List[MarcoGovernancaResponse]:
     id_rede = rede_id or settings.CGT_REDE
     marcos = governanca_service.listar_marcos(db=db, rede_id=id_rede)
-    if ano is not None:
-        marcos = [
-            m for m in marcos
-            if getattr(m, "data_limite", None) is not None and m.data_limite.year == ano
-        ]
-    return marcos
+    return _filtrar_marcos(marcos, ies=ies, tema_id=tema_id, ano=ano)
 
 
 @router.post(

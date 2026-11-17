@@ -13,11 +13,13 @@ from fastapi import HTTPException
 from sqlalchemy import func, text as sa_text
 from sqlalchemy.orm import Session
 
-from app.models import DimensaoIndicador, Orcamento, PlanoAcao, PlanoAcaoPei, Tema, TemaPpg
+from app.models import DimensaoIndicador, Orcamento, PlanoAcao, PlanoAcaoPei, Projeto, Tema, TemaPpg
 from app.schemas.planejamento import (
     PlanoAcaoCreate,
     PlanoAcaoPeiCreate,
     PlanoAcaoUpdate,
+    ProjetoCreate,
+    ProjetoUpdate,
     TemaCreate,
     TemaPpgCreate,
     TemaUpdate,
@@ -826,3 +828,75 @@ def validar_regra_ppg_coordenadora(db: Session, rede_id: str, tema_nome: str) ->
         "ppgs_validos": ppgs_validos,
         "mensagem": mensagem,
     }
+
+
+# ── 6. CRUD Relacional de Projetos da Rede ──────────────────────────────────
+def listar_projetos(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    status: str | None = None,
+) -> list[Projeto]:
+    q = db.query(Projeto).filter(Projeto.rede_id == rede_id)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        q = q.filter(func.lower(Projeto.ies_executora) == ies.strip().lower())
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        q = q.filter(func.lower(Projeto.tema_id) == tema_id.strip().lower())
+    if status and status.strip():
+        q = q.filter(func.lower(Projeto.status) == status.strip().lower())
+    return q.order_by(Projeto.criado_em.desc()).all()
+
+
+def obter_projeto(db: Session, rede_id: str, projeto_id: str) -> Projeto:
+    proj = (
+        db.query(Projeto)
+        .filter(Projeto.rede_id == rede_id, Projeto.id == projeto_id)
+        .first()
+    )
+    if not proj:
+        raise HTTPException(status_code=404, detail=f"Projeto '{projeto_id}' não encontrado.")
+    return proj
+
+
+def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
+    proj_id = (dados.id or "").strip() or str(uuid.uuid4())
+    existente = (
+        db.query(Projeto)
+        .filter(Projeto.rede_id == rede_id, Projeto.id == proj_id)
+        .first()
+    )
+    if existente:
+        raise HTTPException(status_code=409, detail=f"Projeto '{proj_id}' já existe nesta rede.")
+
+    proj = Projeto(
+        id=proj_id,
+        rede_id=rede_id,
+        tema_id=dados.tema_id,
+        titulo=dados.titulo,
+        descricao=dados.descricao,
+        coordenador=dados.coordenador,
+        ies_executora=dados.ies_executora,
+        status=dados.status,
+    )
+    db.add(proj)
+    db.commit()
+    db.refresh(proj)
+    return proj
+
+
+def atualizar_projeto(
+    db: Session, rede_id: str, projeto_id: str, dados: ProjetoUpdate
+) -> Projeto:
+    proj = obter_projeto(db, rede_id, projeto_id)
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        setattr(proj, campo, valor)
+    db.commit()
+    db.refresh(proj)
+    return proj
+
+
+def excluir_projeto(db: Session, rede_id: str, projeto_id: str) -> None:
+    proj = obter_projeto(db, rede_id, projeto_id)
+    db.delete(proj)
+    db.commit()

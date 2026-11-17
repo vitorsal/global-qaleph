@@ -607,6 +607,11 @@ def atualizar_marco(
         if hasattr(marco, campo):
             if campo == "status_entrega" and valor is not None:
                 valor = valor.value if hasattr(valor, "value") else str(valor).upper()
+            elif campo == "arquivo_comprobatorio_id" and valor is not None:
+                try:
+                    valor = uuid.UUID(str(valor))
+                except (ValueError, TypeError):
+                    valor = None
             setattr(marco, campo, valor)
 
     # Se status for alterado para ENTREGUE e data_entrega_efetiva não foi passada, preenche com data atual

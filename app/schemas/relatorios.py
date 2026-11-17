@@ -202,6 +202,114 @@ class SalvarRelatorioPayload(BaseModel):
     prazo_limite: date | None = None
 
 
+_ALIASES_TIPO_RELATORIO = {
+    "FINANCEIRO": "PRESTACAO_CONTAS_FINANCEIRA",
+    "PRESTACAO_CONTAS": "PRESTACAO_CONTAS_FINANCEIRA",
+    "PRESTACAO_CONTAS_ANUAL": "PRESTACAO_CONTAS_FINANCEIRA",
+    "PRESTACAO_CONTAS_FINAL": "PRESTACAO_CONTAS_FINANCEIRA",
+    "PRESTACAO_CONTAS_FINANCEIRA": "PRESTACAO_CONTAS_FINANCEIRA",
+    "ANUAL": "RELATORIO_ANUAL_MONITORAMENTO",
+    "RELATORIO_ANUAL": "RELATORIO_ANUAL_MONITORAMENTO",
+    "RELATORIO_ANUAL_MONITORAMENTO": "RELATORIO_ANUAL_MONITORAMENTO",
+    "RELATORIO_TECNICO_PARCIAL": "RELATORIO_ANUAL_MONITORAMENTO",
+    "RELATORIO_TECNICO_FINAL": "AVALIACAO_FINAL",
+    "INTERMEDIARIO": "AVALIACAO_INTERMEDIARIA",
+    "AVALIACAO_INTERMEDIARIA": "AVALIACAO_INTERMEDIARIA",
+    "FINAL": "AVALIACAO_FINAL",
+    "AVALIACAO_FINAL": "AVALIACAO_FINAL",
+    "INDICADORES": "INDICADORES_EVOLUCAO",
+    "INDICADORES_EVOLUCAO": "INDICADORES_EVOLUCAO",
+}
+
+_ALIASES_STATUS_RELATORIO = {
+    "PENDENTE": "PENDENTE",
+    "RASCUNHO": "EM_PREENCHIMENTO",
+    "EM_PREENCHIMENTO": "EM_PREENCHIMENTO",
+    "EM_ELABORACAO": "EM_PREENCHIMENTO",
+    "EM_ANALISE": "ENVIADO",
+    "COM_PENDENCIA": "EM_PREENCHIMENTO",
+    "CONCLUIDO": "CONCLUIDO",
+    "ENVIADO": "ENVIADO",
+    "APROVADO": "APROVADO",
+}
+
+
+def _normalizar_payload_relatorio(data: Any) -> Any:
+    if not isinstance(data, dict):
+        return data
+    out = dict(data)
+    if not out.get("tipo_relatorio") and out.get("tipo"):
+        out["tipo_relatorio"] = out["tipo"]
+    if out.get("tipo_relatorio") is not None:
+        raw_tipo = str(out["tipo_relatorio"]).strip().upper()
+        out["tipo_relatorio"] = _ALIASES_TIPO_RELATORIO.get(raw_tipo, raw_tipo)
+    if out.get("status") is not None:
+        raw_status = str(out["status"]).strip().upper()
+        out["status"] = _ALIASES_STATUS_RELATORIO.get(raw_status, raw_status)
+    if not out.get("prazo_limite") and out.get("prazo"):
+        out["prazo_limite"] = out["prazo"]
+    if not out.get("arquivo_id") and out.get("arquivo"):
+        arq = out["arquivo"]
+        out["arquivo_id"] = arq[0] if isinstance(arq, list) and arq else arq
+    return out
+
+
+class RelatorioPrestacaoContasCreate(BaseModel):
+    """Payload de criação de registro de relatório/prestação de contas."""
+
+    tipo_relatorio: TipoRelatorioPrestacaoEnum = Field(
+        ..., description="Tipo oficial do relatório conforme Edital CAPES nº 13/2025"
+    )
+    ies: str | None = Field(None, description="Sigla da IES responsável pela entrega")
+    tema_id: str | None = Field(None, description="ID do Tema Estratégico vinculado")
+    ano_referencia: int | None = Field(None, ge=2020, le=2040, description="Ano de referência")
+    titulo: str | None = Field(None, description="Título descritivo do relatório")
+    prazo_limite: date | None = Field(None, description="Data-limite de entrega à CAPES")
+    status: StatusRelatorioEnum = Field(
+        StatusRelatorioEnum.PENDENTE, description="Status atual do relatório"
+    )
+    arquivo_id: UUID | None = Field(None, description="ID do PDF comprobatório do relatório")
+    protocolo_sei: str | None = Field(None, description="Número do protocolo SEI/CAPES")
+    data_envio: date | None = Field(None, description="Data efetiva de envio à CAPES")
+    justificativa_nao_execucao: str | None = Field(
+        None, description="Justificativa fundamentada caso cumprimento de metas < 80%"
+    )
+    parecer_capes: str | None = Field(None, description="Parecer/retorno oficial da CAPES")
+    pendencias: str | list[str] | None = Field(None, description="Pendências registradas")
+    conteudo: dict[str, Any] = Field(
+        default_factory=dict, description="Conteúdo estruturado adicional"
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases(cls, data: Any):
+        return _normalizar_payload_relatorio(data)
+
+
+class RelatorioPrestacaoContasUpdate(BaseModel):
+    """Payload de atualização parcial de registro de relatório/prestação de contas."""
+
+    tipo_relatorio: TipoRelatorioPrestacaoEnum | None = None
+    ies: str | None = None
+    tema_id: str | None = None
+    ano_referencia: int | None = Field(None, ge=2020, le=2040)
+    titulo: str | None = None
+    prazo_limite: date | None = None
+    status: StatusRelatorioEnum | None = None
+    arquivo_id: UUID | None = None
+    protocolo_sei: str | None = None
+    data_envio: date | None = None
+    justificativa_nao_execucao: str | None = None
+    parecer_capes: str | None = None
+    pendencias: str | list[str] | None = None
+    conteudo: dict[str, Any] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases(cls, data: Any):
+        return _normalizar_payload_relatorio(data)
+
+
 class RelatorioDetalheResponse(BaseModel):
     id: UUID
     rede_id: str

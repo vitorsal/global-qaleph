@@ -199,6 +199,11 @@ class MarcoGovernanca(Base):
     data_entrega_efetiva = Column(Date, nullable=True)
     status_entrega = Column(String, default="PENDENTE", nullable=False)
     percentual_cumprimento_metas = Column(Float, nullable=True)
+    ies = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    arquivo_comprobatorio_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     arquivo_comprobatorio_url = Column(String, nullable=True)
     observacoes = Column(Text, nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
@@ -240,6 +245,10 @@ class AcaoComunicacao(Base):
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
+    canal = Column(String, nullable=True)
+    autor = Column(String, nullable=True)
+    destaque = Column(Boolean, default=False, nullable=False, server_default=text("false"))
+    resumo = Column(Text, nullable=True)
     arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)

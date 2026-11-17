@@ -156,11 +156,21 @@ def marcar_notificacao_lida(
 def listar_membros(
     rede: str,
     ies: str | None = Query(None, description="Filtrar por sigla da IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Lista os membros vinculados à rede."""
-    return membros_service.listar_membros(db=db, rede=rede, ies=ies)
+    membros = membros_service.listar_membros(db=db, rede=rede, ies=ies)
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        tema_low = tema_id.strip().lower()
+        membros = [
+            m
+            for m in membros
+            if str(m.get("tema_id") or m.get("tema") or "").strip().lower() == tema_low
+        ]
+    return membros
 
 
 @router.get("/{rede}/meus-dados", summary="Obtém os dados do próprio membro na rede")

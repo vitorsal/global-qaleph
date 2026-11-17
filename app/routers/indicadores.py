@@ -110,6 +110,23 @@ def obter_consolidado_temas(
 
 
 @router.get(
+    "/{rede_id}/resumo-dimensoes",
+    summary="Resumo analítico agregado das 7 Dimensões (D1-D7) e Regra 80%",
+)
+def obter_resumo_dimensoes(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    return indicadores_service.obter_resumo_dimensoes(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.get(
     "/{rede_id}/{indicador_id}",
     response_model=DimensaoIndicadorResponse,
     summary="Obtém um indicador",

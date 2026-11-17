@@ -648,3 +648,70 @@ class ValidacaoPpgCoordenadoraResponse(BaseModel):
     total_ppgs_tema: int
     ppgs_validos: list[dict[str, Any]] = Field(default_factory=list)
     mensagem: str
+
+
+# ── 6. Projetos da Rede ─────────────────────────────────────────────────────
+class ProjetoBase(BaseModel):
+    tema_id: str = Field(..., min_length=1, description="Nome/ID do Tema Estratégico vinculado")
+    titulo: str = Field(..., min_length=1, description="Título do projeto da rede")
+    descricao: str | None = Field(None, description="Descrição e objetivos do projeto")
+    coordenador: str | None = Field(None, description="Coordenador responsável pelo projeto")
+    ies_executora: str | None = Field(None, description="Sigla da IES executora principal")
+    status: str = Field("ativo", description="Status do projeto ('ativo', 'concluido', 'suspenso')")
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases_projeto(cls, data: Any):
+        if isinstance(data, dict):
+            out = dict(data)
+            if not out.get("tema_id") and out.get("tema"):
+                out["tema_id"] = out["tema"]
+            if not out.get("titulo") and out.get("nome"):
+                out["titulo"] = out["nome"]
+            if not out.get("ies_executora") and out.get("ies"):
+                out["ies_executora"] = out["ies"]
+            return out
+        return data
+
+
+class ProjetoCreate(ProjetoBase):
+    id: str | None = Field(None, description="Identificador customizado (gerado se omitido)")
+
+
+class ProjetoUpdate(BaseModel):
+    tema_id: str | None = None
+    titulo: str | None = None
+    descricao: str | None = None
+    coordenador: str | None = None
+    ies_executora: str | None = None
+    status: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases_projeto(cls, data: Any):
+        if isinstance(data, dict):
+            out = dict(data)
+            if not out.get("tema_id") and out.get("tema"):
+                out["tema_id"] = out["tema"]
+            if not out.get("titulo") and out.get("nome"):
+                out["titulo"] = out["nome"]
+            if not out.get("ies_executora") and out.get("ies"):
+                out["ies_executora"] = out["ies"]
+            return out
+        return data
+
+
+class ProjetoResponse(ProjetoBase):
+    id: str
+    rede_id: str
+    tema: str | None = None
+    criado_em: datetime | None = None
+    atualizado_em: datetime | None = None
+
+    @model_validator(mode="after")
+    def preencher_tema_alias(self):
+        if not self.tema:
+            self.tema = self.tema_id
+        return self
+
+    model_config = ConfigDict(from_attributes=True)

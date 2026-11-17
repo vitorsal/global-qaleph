@@ -53,6 +53,9 @@ class OrcamentoBase(BaseModel):
     missao_parametros: dict[str, Any] | None = Field(
         None, description="Parâmetros de missões (diárias, destino)"
     )
+    arquivo_id: UUID | None = Field(
+        None, description="ID do documento comprobatório da linha orçamentária (PDF)"
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -193,6 +196,7 @@ class OrcamentoUpdate(BaseModel):
     tema: str | None = None
     ies: str | None = None
     missao_parametros: dict[str, Any] | None = None
+    arquivo_id: UUID | None = None
 
 
 class OrcamentoResponse(OrcamentoBase):

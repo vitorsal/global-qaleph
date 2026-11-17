@@ -16,6 +16,9 @@ from app.schemas.planejamento import (
     PlanoAcaoPeiResponse,
     PlanoAcaoResponse,
     PlanoAcaoUpdate,
+    ProjetoCreate,
+    ProjetoResponse,
+    ProjetoUpdate,
     TemaComPlanosResponse,
     TemaCreate,
     TemaPpgCreate,
@@ -355,6 +358,89 @@ def validar_ppg_coordenadora(
         db=db, rede_id=rede_id, tema_nome=tema_nome
     )
     return ValidacaoPpgCoordenadoraResponse(**resultado)
+
+
+# ── 4B. Endpoints de Projetos da Rede ────────────────────────────────────────
+@router.get(
+    "/{rede_id}/projetos",
+    response_model=list[ProjetoResponse],
+    summary="Lista projetos estratégicos da rede",
+)
+def listar_projetos(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES executora"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    status_proj: str | None = Query(None, alias="status", description="Filtrar por status"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[ProjetoResponse]:
+    itens = planejamento_service.listar_projetos(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, status=status_proj
+    )
+    return [ProjetoResponse.model_validate(p) for p in itens]
+
+
+@router.get(
+    "/{rede_id}/projetos/{projeto_id}",
+    response_model=ProjetoResponse,
+    summary="Obtém detalhes de um projeto da rede",
+)
+def obter_projeto(
+    rede_id: str,
+    projeto_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ProjetoResponse:
+    proj = planejamento_service.obter_projeto(db=db, rede_id=rede_id, projeto_id=projeto_id)
+    return ProjetoResponse.model_validate(proj)
+
+
+@router.post(
+    "/{rede_id}/projetos",
+    response_model=ProjetoResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cria projeto estratégico vinculado a um tema",
+)
+def criar_projeto(
+    rede_id: str,
+    payload: ProjetoCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ProjetoResponse:
+    proj = planejamento_service.criar_projeto(db=db, rede_id=rede_id, dados=payload)
+    return ProjetoResponse.model_validate(proj)
+
+
+@router.put(
+    "/{rede_id}/projetos/{projeto_id}",
+    response_model=ProjetoResponse,
+    summary="Atualiza projeto da rede",
+)
+def atualizar_projeto(
+    rede_id: str,
+    projeto_id: str,
+    payload: ProjetoUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ProjetoResponse:
+    proj = planejamento_service.atualizar_projeto(
+        db=db, rede_id=rede_id, projeto_id=projeto_id, dados=payload
+    )
+    return ProjetoResponse.model_validate(proj)
+
+
+@router.delete(
+    "/{rede_id}/projetos/{projeto_id}",
+    summary="Exclui projeto da rede",
+)
+def excluir_projeto(
+    rede_id: str,
+    projeto_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    planejamento_service.excluir_projeto(db=db, rede_id=rede_id, projeto_id=projeto_id)
+    return {"ok": True, "mensagem": f"Projeto '{projeto_id}' removido."}
 
 
 # ── 5. Endpoints REST diretos para tema_ppg (/api/rede/{rede_id}/tema_ppgs) ──

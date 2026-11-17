@@ -377,6 +377,7 @@
       else if (c === 'governanca' || c === 'governanca_ies') endpoint = `/api/diagnostico/${rEnc}/governanca${qs}`;
       else if (c === 'diagnostico') endpoint = `/api/diagnostico/${rEnc}${qs}`;
       else if (c === 'temas') endpoint = `/api/planejamento/${rEnc}/temas${qs}`;
+      else if (c === 'projetos') endpoint = `/api/planejamento/${rEnc}/projetos${qs}`;
       else if (c === 'planos') endpoint = `/api/planejamento/${rEnc}/planos${qs}`;
       else if (c === 'plano_acao_pei') endpoint = `/api/planejamento/${rEnc}/pei${qs}`;
       else if (c === 'orcamento') endpoint = `/api/orcamento/${rEnc}${qs}`;

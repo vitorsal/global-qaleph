@@ -6,6 +6,7 @@ impacto.py — Modelos da Dimensão 7: Ações com o Setor Não Acadêmico e Imp
 import uuid
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Column,
     Date,
@@ -49,6 +50,9 @@ class ParceiroNaoAcademico(Base):
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     status = Column(String, default="ativo", nullable=False)
+    pais = Column(String, nullable=True, default="Brasil")
+    is_internacional = Column(Boolean, default=False, nullable=False, server_default=text("false"))
+    instrumento_formalizacao = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)

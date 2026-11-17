@@ -51,6 +51,9 @@ class ReuniaoRede(Base):
     deliberacoes = Column(Text, nullable=True)
     arquivo_ata = Column(String, nullable=True)
     data_envio_capes = Column(Date, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -75,6 +78,9 @@ class TermoOutorga(Base):
     arquivo_assinado = Column(String, nullable=True)
     codigo_validacao_capes = Column(String, nullable=True)
     status = Column(String, default="vigente", nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -122,6 +128,9 @@ class RepasseRecurso(Base):
     situacao = Column(String, nullable=True)
     tipo_instrumento = Column(String, nullable=True)
     valor_repassado = Column(Numeric(14, 2), nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -214,6 +223,9 @@ class DocumentoRede(Base):
     data_envio = Column(Date, nullable=True)
     status = Column(String, nullable=True)
     arquivo = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -234,6 +246,9 @@ class EditalInterno(Base):
     data_publicacao = Column(Date, nullable=True)
     data_resultado = Column(Date, nullable=True)
     link = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 

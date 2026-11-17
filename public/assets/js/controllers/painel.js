@@ -1436,7 +1436,19 @@
             termos, reunioes,
             mobilidade, curriculo, comunicacao, ppgs, membros, painelConsolidado,
         ] = await Promise.all([
-            carregarDoc('painel', 'config'),
+            (async () => {
+                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+                const token = localStorage.getItem('cgt_token');
+                try {
+                    const r = await fetch('/api/configuracoes/' + encodeURIComponent(redeId), {
+                        headers: token ? { Authorization: 'Bearer ' + token } : {},
+                    });
+                    if (r.ok) return await r.json();
+                } catch (e) {
+                    console.warn('[Painel] Falha ao carregar configurações da rede:', e);
+                }
+                return {};
+            })(),
             carregar('orcamento'),
             carregar('temas'),
 

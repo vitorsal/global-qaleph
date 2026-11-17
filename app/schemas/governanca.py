@@ -186,6 +186,12 @@ class PlanoGovernancaBase(BaseModel):
     contrapartidas_institucionais: str | None = Field(
         None, description="Compromissos e aportes das IES consorciadas"
     )
+    ano_vigencia: int | None = Field(
+        None, ge=2020, le=2040, description="Ano de vigência do Plano de Governança"
+    )
+    arquivo_id: UUID | None = Field(
+        None, description="ID do documento assinado do Plano de Governança (PDF)"
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -257,6 +263,8 @@ class MarcoGovernancaBase(BaseModel):
     observacoes: str | None = Field(
         None, description="Observações do comitê ou parecer técnico da CAPES"
     )
+    ies: str | None = Field(None, description="Sigla da IES vinculada ao marco (opcional)")
+    tema_id: str | None = Field(None, description="Tema Estratégico vinculado (opcional)")
 
     @model_validator(mode="before")
     @classmethod
@@ -405,6 +413,10 @@ class AcaoComunicacaoBase(BaseModel):
     instituicao_id: str | None = Field(None, description="Sigla da IES responsável")
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de publicação")
+    canal: str | None = Field(None, description="Canal específico de divulgação")
+    autor: str | None = Field(None, description="Autor ou responsável pela ação")
+    destaque: bool = Field(False, description="Indica se a ação é destaque na rede")
+    resumo: str | None = Field(None, description="Resumo da ação de comunicação")
     arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
 
     @model_validator(mode="before")

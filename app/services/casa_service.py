@@ -12,7 +12,13 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.models import AcolhimentoIah, EventoIaH, PresencaEstrangeiro, ProjetoCooperacaoAcademica
+from app.models import (
+    AcolhimentoIah,
+    BolsaMobilidade,
+    EventoIaH,
+    PresencaEstrangeiro,
+    ProjetoCooperacaoAcademica,
+)
 from app.schemas.casa import (
     AcolhimentoIahCreate,
     AcolhimentoIahUpdate,
@@ -228,6 +234,39 @@ def formatar_presenca_response(presenca: PresencaEstrangeiro) -> PresencaEstrang
     )
 
 
+def _projetar_bolsa_in_como_presenca(b: BolsaMobilidade) -> PresencaEstrangeiroResponse:
+    """Projeta uma bolsa de mobilidade IN (Dimensão 5) como presença somente-leitura na Dimensão 4."""
+    dt_ini = b.data_inicio or date(b.ano or 2026, 1, 1)
+    cat = (b.categoria_beneficiario or "pesquisador").strip().lower()
+    if cat not in ("docente", "pesquisador", "tecnico", "pos_graduando"):
+        cat = "pesquisador"
+    return PresencaEstrangeiroResponse(
+        id=b.id,
+        rede_id=b.rede_id,
+        instituicao_id=b.instituicao_id or "REDE",
+        identificador=b.beneficiario_id,
+        nome=b.beneficiario_nome or "Bolsista Mobilidade IN",
+        categoria=cat,
+        pais_origem=b.pais_origem or b.pais_destino or "Exterior",
+        tipo_vinculo="mobilidade_formal",
+        is_mobilidade_formal=True,
+        data_inicio=dt_ini,
+        data_fim=b.data_fim,
+        observacao=f"Projeção automática da Dimensão 5 ({b.modalidade})",
+        ppg_id=b.ppg_id,
+        tema_id=b.tema_id,
+        ano=b.ano if b.ano is not None else dt_ini.year,
+        arquivo_id=b.arquivo_id,
+        is_periodo_historico=dt_ini.year <= 2024,
+        is_vigencia_edital=dt_ini.year >= 2026,
+        em_andamento=b.data_fim is None or b.data_fim >= date.today(),
+        somente_leitura=True,
+        origem_projecao="MOBILIDADE_FORMAL_D5",
+        criado_em=b.criado_em,
+        atualizado_em=b.atualizado_em,
+    )
+
+
 def listar_presencas(
     db: Session,
     rede_id: str,
@@ -237,10 +276,12 @@ def listar_presencas(
     ies: str | None = None,
     tema_id: str | None = None,
     ano: int | None = None,
+    incluir_mobilidade_d5: bool = True,
 ) -> list[PresencaEstrangeiroResponse]:
     """
     Lista registros de estrangeiros presentes na instituição.
-    Por padrão (`apenas_nao_mobilidade=True`), filtra e exclui registros de mobilidade formal.
+    Por padrão (`apenas_nao_mobilidade=True`), exclui cadastros manuais marcados como mobilidade formal
+    e projeta automaticamente os registros de `bolsas_mobilidade` (`tipo_fluxo='IN'`) como somente-leitura.
     """
     query = db.query(PresencaEstrangeiro).filter(PresencaEstrangeiro.rede_id == rede_id)
     if apenas_nao_mobilidade:
@@ -263,7 +304,29 @@ def listar_presencas(
     registros = query.order_by(
         PresencaEstrangeiro.data_inicio.desc(), PresencaEstrangeiro.nome
     ).all()
-    return [formatar_presenca_response(p) for p in registros]
+    resultado = [formatar_presenca_response(p) for p in registros]
+
+    if incluir_mobilidade_d5:
+        q_mob = db.query(BolsaMobilidade).filter(
+            BolsaMobilidade.rede_id == rede_id,
+            BolsaMobilidade.tipo_fluxo == "IN",
+        )
+        if categoria:
+            q_mob = q_mob.filter(BolsaMobilidade.categoria_beneficiario == categoria)
+        q_mob = aplicar_filtros_cruzados(
+            q_mob,
+            db,
+            rede_id,
+            BolsaMobilidade,
+            ies=ies or instituicao_id,
+            tema_id=tema_id,
+            ano=ano,
+        )
+        for bolsa in q_mob.all():
+            resultado.append(_projetar_bolsa_in_como_presenca(bolsa))
+        resultado.sort(key=lambda item: (item.data_inicio, item.nome), reverse=True)
+
+    return resultado
 
 
 def obter_presenca(db: Session, rede_id: str, presenca_id: UUID) -> PresencaEstrangeiro:

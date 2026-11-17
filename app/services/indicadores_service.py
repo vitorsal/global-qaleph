@@ -461,6 +461,183 @@ def obter_consolidado_temas(
         ]
 
 
+def _contar_com_filtros(
+    db: Session,
+    rede_id: str,
+    modelo,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+    condicoes_extras: tuple = (),
+) -> int:
+    from app.services.filtros_service import aplicar_filtros_cruzados
+
+    q = db.query(modelo).filter(modelo.rede_id == rede_id)
+    for cond in condicoes_extras:
+        q = q.filter(cond)
+    q = aplicar_filtros_cruzados(q, db, rede_id, modelo, ies=ies, tema_id=tema_id, ano=ano)
+    return q.count()
+
+
+def obter_resumo_dimensoes(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> dict[str, Any]:
+    """
+    Agrega indicadores e quantitativos SSOT das 7 Dimensões (Anexo III do Edital 13/2025),
+    evolução anual comparativa e cumprimento da Regra de 80% (2º e 5º ano).
+    """
+    from app.models import (
+        AcaoComunicacao,
+        AcolhimentoIah,
+        AcordoCooperacao,
+        BancaInternacional,
+        BolsaMobilidade,
+        CompartilhamentoInfraestrutura,
+        CotutelaDuplaTitulacao,
+        DisciplinaIoc,
+        EventoIaH,
+        GovernancaIes,
+        IniciativaIoc,
+        MarcoGovernanca,
+        MissaoTrabalho,
+        ParceiroNaoAcademico,
+        PresencaEstrangeiro,
+        ProducaoImpactoSociedade,
+        ProducaoIntelectual,
+        ProjetoCooperacaoAcademica,
+        PropriedadeIntelectual,
+        RedeInternacional,
+    )
+
+    d1 = {
+        "governanca_ies": _contar_com_filtros(db, rede_id, GovernancaIes, ies=ies, tema_id=tema_id, ano=ano),
+        "compartilhamentos_infraestrutura": _contar_com_filtros(
+            db, rede_id, CompartilhamentoInfraestrutura, ies=ies, tema_id=tema_id, ano=ano
+        ),
+        "marcos_governanca": _contar_com_filtros(db, rede_id, MarcoGovernanca, ies=ies, tema_id=tema_id, ano=ano),
+        "acoes_comunicacao": _contar_com_filtros(db, rede_id, AcaoComunicacao, ies=ies, tema_id=tema_id, ano=ano),
+    }
+    d2 = {
+        "acordos_cooperacao": _contar_com_filtros(db, rede_id, AcordoCooperacao, ies=ies, tema_id=tema_id, ano=ano),
+        "projetos_cooperacao": _contar_com_filtros(
+            db, rede_id, ProjetoCooperacaoAcademica, ies=ies, tema_id=tema_id, ano=ano
+        ),
+        "redes_internacionais": _contar_com_filtros(db, rede_id, RedeInternacional, ies=ies, tema_id=tema_id, ano=ano),
+        "bancas_internacionais": _contar_com_filtros(
+            db, rede_id, BancaInternacional, ies=ies, tema_id=tema_id, ano=ano
+        ),
+    }
+    d3 = {
+        "disciplinas_ioc": _contar_com_filtros(db, rede_id, DisciplinaIoc, ies=ies, tema_id=tema_id, ano=ano),
+        "iniciativas_curriculares": _contar_com_filtros(
+            db,
+            rede_id,
+            IniciativaIoc,
+            ies=ies,
+            tema_id=tema_id,
+            ano=ano,
+            condicoes_extras=(
+                IniciativaIoc.tipo.in_(
+                    ("PLE_PLA_ESTRANGEIROS", "REFORMA_MATRIZ_CURRICULAR", "COIL_MODULO_INTERNACIONAL")
+                ),
+            ),
+        ),
+        "cotutelas_dupla_titulacao": _contar_com_filtros(
+            db, rede_id, CotutelaDuplaTitulacao, ies=ies, tema_id=tema_id, ano=ano
+        ),
+    }
+    d4 = {
+        "eventos_iah": _contar_com_filtros(db, rede_id, EventoIaH, ies=ies, tema_id=tema_id, ano=ano),
+        "acolhimento_iah": _contar_com_filtros(db, rede_id, AcolhimentoIah, ies=ies, tema_id=tema_id, ano=ano),
+        "capacitacoes_interculturais": _contar_com_filtros(
+            db,
+            rede_id,
+            IniciativaIoc,
+            ies=ies,
+            tema_id=tema_id,
+            ano=ano,
+            condicoes_extras=(
+                IniciativaIoc.tipo.in_(("LINGUA_ESTRANGEIRA", "INTERCULTURALIDADE", "GESTAO_RI")),
+            ),
+        ),
+        "presencas_estrangeiros_sem_bolsa": _contar_com_filtros(
+            db,
+            rede_id,
+            PresencaEstrangeiro,
+            ies=ies,
+            tema_id=tema_id,
+            ano=ano,
+            condicoes_extras=(PresencaEstrangeiro.is_mobilidade_formal.is_(False),),
+        ),
+    }
+    d5 = {
+        "bolsas_out": _contar_com_filtros(
+            db,
+            rede_id,
+            BolsaMobilidade,
+            ies=ies,
+            tema_id=tema_id,
+            ano=ano,
+            condicoes_extras=(BolsaMobilidade.tipo_fluxo == "OUT",),
+        ),
+        "bolsas_in": _contar_com_filtros(
+            db,
+            rede_id,
+            BolsaMobilidade,
+            ies=ies,
+            tema_id=tema_id,
+            ano=ano,
+            condicoes_extras=(BolsaMobilidade.tipo_fluxo == "IN",),
+        ),
+        "missoes_trabalho": _contar_com_filtros(db, rede_id, MissaoTrabalho, ies=ies, tema_id=tema_id, ano=ano),
+    }
+    d6 = {
+        "producoes_intelectuais": _contar_com_filtros(
+            db, rede_id, ProducaoIntelectual, ies=ies, tema_id=tema_id, ano=ano
+        ),
+        "producoes_destaque": _contar_com_filtros(
+            db,
+            rede_id,
+            ProducaoIntelectual,
+            ies=ies,
+            tema_id=tema_id,
+            ano=ano,
+            condicoes_extras=(ProducaoIntelectual.is_destaque_impacto.is_(True),),
+        ),
+        "propriedade_intelectual": _contar_com_filtros(
+            db, rede_id, PropriedadeIntelectual, ies=ies, tema_id=tema_id, ano=ano
+        ),
+    }
+    d7 = {
+        "parceiros_nao_academicos": _contar_com_filtros(
+            db, rede_id, ParceiroNaoAcademico, ies=ies, tema_id=tema_id, ano=ano
+        ),
+        "producoes_impacto_sociedade": _contar_com_filtros(
+            db, rede_id, ProducaoImpactoSociedade, ies=ies, tema_id=tema_id, ano=ano
+        ),
+    }
+
+    alertas_metas = obter_resumo_alertas_metas(db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano)
+    return {
+        "rede_id": rede_id,
+        "filtros": {"ies": ies, "tema_id": tema_id, "ano": ano},
+        "dimensoes": {
+            "D1_governanca": d1,
+            "D2_cooperacao": d2,
+            "D3_curriculo_ioc": d3,
+            "D4_em_casa_iah": d4,
+            "D5_mobilidade": d5,
+            "D6_producao_intelectual": d6,
+            "D7_setor_nao_academico": d7,
+        },
+        "regra_80_porcento": alertas_metas,
+    }
+
+
 def obter_painel_consolidado(
     db: Session,
     rede_id: str,
@@ -480,6 +657,9 @@ def obter_painel_consolidado(
     )
     assimetrias = obter_assimetrias_regionais(db=db, rede_id=rede_id, ies=ies)
     por_tema = obter_consolidado_temas(db=db, rede_id=rede_id, tema_id=tema_id)
+    resumo_dimensoes = obter_resumo_dimensoes(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )["dimensoes"]
 
     return {
         "rede_id": rede_id,
@@ -489,4 +669,5 @@ def obter_painel_consolidado(
         "metas_80": alertas_metas,
         "por_tema": por_tema,
         "assimetrias_regionais": assimetrias,
+        "dimensoes": resumo_dimensoes,
     }

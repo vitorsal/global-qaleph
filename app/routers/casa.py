@@ -190,10 +190,13 @@ def listar_presencas(
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
+    incluir_mobilidade_d5: bool = Query(
+        True, description="Projeta automaticamente mobilidade IN (D5) como somente-leitura"
+    ),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[PresencaEstrangeiroResponse]:
-    """Lista presenças de estrangeiros cadastradas."""
+    """Lista presenças de estrangeiros cadastradas (com projeção automática D5 IN)."""
     return casa_service.listar_presencas(
         db=db,
         rede_id=rede_id,
@@ -203,6 +206,7 @@ def listar_presencas(
         ies=ies,
         tema_id=tema_id,
         ano=ano,
+        incluir_mobilidade_d5=incluir_mobilidade_d5,
     )
 
 

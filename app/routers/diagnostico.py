@@ -32,11 +32,27 @@ router = APIRouter(prefix="/api/diagnostico", tags=["Diagnóstico e Governança"
 )
 def listar_diagnosticos(
     rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por sigla da IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano de envio"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> list[DiagnosticoIesResponse]:
     """Retorna todos os diagnósticos de IES da rede."""
     diagnosticos = diagnostico_service.listar_diagnosticos(db=db, rede_id=rede_id)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        diagnosticos = [
+            d
+            for d in diagnosticos
+            if str(getattr(d, "ies", "") or getattr(d, "sigla", "") or "").strip().lower() == ies_low
+        ]
+    if ano is not None:
+        diagnosticos = [
+            d
+            for d in diagnosticos
+            if getattr(d, "data_envio", None) is not None and d.data_envio.year == ano
+        ]
     return [DiagnosticoIesResponse.model_validate(d) for d in diagnosticos]
 
 

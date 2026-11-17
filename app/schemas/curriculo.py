@@ -77,6 +77,7 @@ class IniciativaIocBase(BaseModel):
     docentes: int = Field(0, ge=0, description="Número exato de participantes docentes")
     discentes: int = Field(0, ge=0, description="Número exato de participantes discentes")
     tecnicos: int = Field(0, ge=0, description="Número exato de participantes técnico-administrativos")
+    ppg_id: Optional[str] = Field(None, description="ID do PPG vinculado")
     tema_id: Optional[str] = Field(None, description="Tema Estratégico vinculado")
     ano: Optional[int] = Field(None, description="Ano de início")
     arquivo_id: Optional[UUID] = Field(None, description="ID do certificado/programa (PDF)")
@@ -106,6 +107,7 @@ class IniciativaIocUpdate(BaseModel):
     docentes: Optional[int] = Field(None, ge=0)
     discentes: Optional[int] = Field(None, ge=0)
     tecnicos: Optional[int] = Field(None, ge=0)
+    ppg_id: Optional[str] = None
     tema_id: Optional[str] = None
     ano: Optional[int] = None
     arquivo_id: Optional[UUID] = None

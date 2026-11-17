@@ -92,6 +92,7 @@ class PresencaEstrangeiro(Base):
     data_inicio = Column(Date, nullable=False)  # corte temporal 2017-2024 vs >=2026
     data_fim = Column(Date, nullable=True)
     observacao = Column(Text, nullable=True)
+    ppg_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)

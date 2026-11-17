@@ -1218,9 +1218,10 @@
         });
         if (!alvo.length) return poupadas;
 
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
         const token = localStorage.getItem('cgt_token');
         for (const id of alvo) {
-            await fetch(`/api/orcamento/${id}`, {
+            await fetch(`/api/orcamento/${encodeURIComponent(rede)}/${encodeURIComponent(id)}`, {
                 method: 'DELETE',
                 headers: token ? { 'Authorization': `Bearer ${token}` } : {},
             }).catch(e => console.warn('[configuracoes] falha ao deletar linha orcamento:', e));
@@ -1806,8 +1807,8 @@
             try {
                 const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
                 const token = localStorage.getItem('cgt_token');
-                const targetId = doc.id || doc.sigla;
-                const res = await fetch(`/api/${encodeURIComponent(rede)}/diagnostico/${encodeURIComponent(targetId)}`, {
+                const targetId = doc.sigla || doc.ies || doc.id;
+                const res = await fetch(`/api/diagnostico/${encodeURIComponent(rede)}/ies/${encodeURIComponent(targetId)}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2011,7 +2012,7 @@
                     coordenador_id: novoCoord,
                     user_id: novoCoord,
                 });
-                const res = await fetch(`/api/${encodeURIComponent(rede)}/temas/${encodeURIComponent(novoId)}`, {
+                const res = await fetch(`/api/planejamento/${encodeURIComponent(rede)}/temas/${encodeURIComponent(novoId)}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2033,13 +2034,13 @@
                     for (const p of vinculados) {
                         const pId = p.id;
                         if (pId) {
-                            await fetch(`/api/${encodeURIComponent(rede)}/projetos/${encodeURIComponent(pId)}`, {
+                            await fetch(`/api/planejamento/${encodeURIComponent(rede)}/projetos/${encodeURIComponent(pId)}`, {
                                 method: 'PUT',
                                 headers: {
                                     'Content-Type': 'application/json',
                                     ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
                                 },
-                                body: JSON.stringify(Object.assign({}, p, { tema: novoNome })),
+                                body: JSON.stringify(Object.assign({}, p, { tema_id: novoNome, tema: novoNome })),
                             }).catch(console.warn);
                         }
                     }

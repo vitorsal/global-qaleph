@@ -723,6 +723,7 @@
     if (colecao === 'governanca') return `/api/governanca/${r}/plano`;
     if (colecao === 'marcos_governanca') return `/api/governanca/${r}/marcos`;
     if (colecao === 'planos') return `/api/planejamento/${r}/planos`;
+    if (colecao === 'projetos') return `/api/planejamento/${r}/projetos`;
     if (colecao === 'plano_acao_pei') return `/api/planejamento/${r}/pei`;
     if (colecao === 'temas') return `/api/planejamento/${r}/temas`;
     if (colecao === 'diagnostico_mobilidade') return `/api/mobilidade/${r}/diagnostico`;

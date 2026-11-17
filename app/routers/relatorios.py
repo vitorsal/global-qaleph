@@ -20,6 +20,8 @@ from app.schemas.relatorios import (
     GerarCronogramaResponse,
     ParecerRelatorioPayload,
     RelatorioDetalheResponse,
+    RelatorioPrestacaoContasCreate,
+    RelatorioPrestacaoContasUpdate,
     SalvarRelatorioPayload,
     StatusRelatoriosResponse,
 )
@@ -60,6 +62,8 @@ def _serializar_relatorio_item(r: RelatorioPrestacaoContas) -> dict[str, Any]:
     return {
         "id": str(r.id),
         "rede_id": r.rede_id,
+        "ies": r.ies,
+        "tema_id": r.tema_id,
         "tipo": r.tipo_relatorio,
         "tipo_relatorio": r.tipo_relatorio,
         "ano_referencia": r.ano_referencia,
@@ -67,6 +71,7 @@ def _serializar_relatorio_item(r: RelatorioPrestacaoContas) -> dict[str, Any]:
         "prazo": r.prazo_limite.isoformat() if r.prazo_limite else None,
         "prazo_limite": r.prazo_limite.isoformat() if r.prazo_limite else None,
         "status": r.status,
+        "arquivo_id": str(r.arquivo_id) if r.arquivo_id else None,
         "percentual_completude": r.percentual_completude,
         **conteudo,
     }
@@ -108,52 +113,48 @@ def listar_relatorios_rede(
 @router.post("/{rede_id}", status_code=status.HTTP_201_CREATED, summary="Cria registro de relatório")
 def criar_relatorio_rede(
     rede_id: str,
-    dados: dict[str, Any] = Body(...),
+    dados: RelatorioPrestacaoContasCreate,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
-    tipo_raw = str(dados.get("tipo_relatorio") or dados.get("tipo") or "RELATORIO_ANUAL_MONITORAMENTO").strip().upper()
-    tipo_norm = _MAPA_TIPO_REL.get(tipo_raw, "RELATORIO_ANUAL_MONITORAMENTO")
-    status_raw = str(dados.get("status") or "PENDENTE").strip().upper()
-    status_norm = _MAPA_STATUS_REL.get(status_raw, "PENDENTE")
-    prazo_val = None
-    if dados.get("prazo") or dados.get("prazo_limite"):
-        try:
-            prazo_val = date.fromisoformat(str(dados.get("prazo") or dados.get("prazo_limite"))[:10])
-        except ValueError:
-            prazo_val = None
-    ano_val = None
-    if dados.get("ano_referencia"):
-        try:
-            ano_val = int(dados["ano_referencia"])
-        except (TypeError, ValueError):
-            ano_val = None
-    conteudo = {
-        k: v
-        for k, v in dados.items()
-        if k not in ("id", "rede_id", "tipo_relatorio", "ano_referencia", "titulo", "prazo_limite", "status")
-    }
+    tipo_norm = dados.tipo_relatorio.value
+    status_norm = dados.status.value
+    conteudo = dict(dados.conteudo or {})
+    for campo_extra in (
+        "protocolo_sei",
+        "data_envio",
+        "justificativa_nao_execucao",
+        "parecer_capes",
+        "pendencias",
+    ):
+        val = getattr(dados, campo_extra, None)
+        if val is not None:
+            conteudo[campo_extra] = val.isoformat() if isinstance(val, date) else val
+
     rel = RelatorioPrestacaoContas(
         id=uuid.uuid4(),
         rede_id=rede_id,
+        ies=dados.ies,
+        tema_id=dados.tema_id,
         tipo_relatorio=tipo_norm,
-        ano_referencia=ano_val,
-        titulo=dados.get("titulo") or tipo_norm,
-        prazo_limite=prazo_val,
+        ano_referencia=dados.ano_referencia,
+        titulo=dados.titulo or tipo_norm,
+        prazo_limite=dados.prazo_limite,
         status=status_norm,
+        arquivo_id=dados.arquivo_id,
         conteudo=conteudo,
     )
     db.add(rel)
     db.commit()
     db.refresh(rel)
-    if status_norm in ("ENVIADO", "EM_ANALISE", "APROVADO"):
+    if status_norm in ("ENVIADO", "APROVADO"):
         mapa_marco = {
-            "RELATORIO_INTERMEDIARIO": "AVALIACAO_INTERMEDIARIA_ANO_2",
-            "RELATORIO_FINAL": "AVALIACAO_FINAL_ANO_5",
+            "AVALIACAO_INTERMEDIARIA": "AVALIACAO_INTERMEDIARIA_ANO_2",
+            "AVALIACAO_FINAL": "AVALIACAO_FINAL_ANO_5",
         }
         tipo_marco = mapa_marco.get(tipo_norm)
         if not tipo_marco and tipo_norm == "RELATORIO_ANUAL_MONITORAMENTO":
-            tipo_marco = "RELATORIO_ANO_3" if (ano_val and ano_val >= 2028) else "RELATORIO_ANO_1"
+            tipo_marco = "RELATORIO_ANO_3" if (dados.ano_referencia and dados.ano_referencia >= 2028) else "RELATORIO_ANO_1"
         if tipo_marco:
             try:
                 from app.services import governanca_service
