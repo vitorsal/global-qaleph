@@ -7,7 +7,7 @@ import contextlib
 import json
 import logging
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from fastapi import HTTPException
@@ -18,6 +18,21 @@ from app.schemas.redes import CriarRedePayload, DefinirVigenciaPayload
 
 
 logger = logging.getLogger(__name__)
+
+
+def _parse_data_vigencia(valor: Any) -> date | None:
+    """Converte strings `AAAA-MM` ou `AAAA-MM-DD` em `date` (ou `None` se vazio)."""
+    if valor is None or isinstance(valor, date):
+        return valor
+    texto = str(valor).strip()
+    if not texto:
+        return None
+    if re.fullmatch(r"\d{4}-\d{2}", texto):
+        texto = f"{texto}-01"
+    try:
+        return date.fromisoformat(texto)
+    except ValueError:
+        return None
 
 
 SLUGS_RESERVADOS = {
@@ -142,8 +157,8 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> dict[str, An
         {
             "id": rede_id,
             "nome": nome,
-            "ini": vig.get("inicio"),
-            "fim": vig.get("fim"),
+            "ini": _parse_data_vigencia(vig.get("inicio")),
+            "fim": _parse_data_vigencia(vig.get("fim")),
         },
     )
     db.execute(
@@ -252,7 +267,7 @@ def definir_vigencia(
                 atualizado_em = CURRENT_DATE
             WHERE rede_id = :r;
         """),
-        {"r": rede_id, "ini": inicio, "fim": fim},
+        {"r": rede_id, "ini": _parse_data_vigencia(inicio), "fim": _parse_data_vigencia(fim)},
     )
     patch_painel = json.dumps(
         {

@@ -5,6 +5,7 @@ Estrutura modularizada por domínio (rede, governanca, cooperacao, curriculo, ca
 """
 
 from app.models.arquivo import Arquivo
+from app.models.auditoria import AuditoriaAcessoDados, AuditoriaMutacao
 from app.models.base import Base
 from app.models.casa import (
     EventoIaH,
@@ -95,6 +96,8 @@ from app.models.onda0_entidades import (
 __all__ = [
     "Base",
     "Arquivo",
+    "AuditoriaMutacao",
+    "AuditoriaAcessoDados",
     "Usuario",
     "PainelConfig",
     "DiagnosticoIes",

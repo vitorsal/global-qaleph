@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import engine, get_db
-from app.models import Base
+import app.db.session  # noqa: F401 - registra listener de auditoria before_flush
+from app.middleware.auditoria_acesso import AuditoriaAcessoDadosMiddleware
 from app.routers import (
     auth,
     casa,
@@ -75,49 +76,7 @@ async def lifespan(app: FastAPI):
                 f"[{datetime.now(UTC).isoformat()}] [FastAPI] Aviso ao sincronizar Alembic: {e_alembic}"
             )
 
-        Base.metadata.create_all(bind=engine)
         with engine.connect() as conn:
-            conn.execute(
-                text("""
-                ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS is_coordenadora BOOLEAN DEFAULT FALSE NOT NULL;
-                ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS ano_exercicio INTEGER;
-                ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS instituicao_id VARCHAR;
-                ALTER TABLE orcamento ADD COLUMN IF NOT EXISTS tema_id VARCHAR;
-                ALTER TABLE tema ADD COLUMN IF NOT EXISTS coordenador_id VARCHAR;
-                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS justificativa TEXT;
-                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS objetivos TEXT;
-                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS alinhamento_ods JSONB;
-                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS acoes_inclusao TEXT;
-                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS indicadores_metas JSONB;
-                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS estrategias_comunicacao_externa TEXT;
-                ALTER TABLE plano_acao ADD COLUMN IF NOT EXISTS mecanismos_transferencia_conhecimento TEXT;
-                CREATE OR REPLACE VIEW planos_acao AS SELECT * FROM plano_acao;
-                ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_centro_idiomas BOOLEAN DEFAULT FALSE NOT NULL;
-                ALTER TABLE diagnostico_ies ADD COLUMN IF NOT EXISTS possui_unidade_relacoes_internacionais BOOLEAN DEFAULT FALSE NOT NULL;
-                CREATE OR REPLACE VIEW instituicoes_rede AS SELECT * FROM diagnostico_ies;
-                CREATE OR REPLACE VIEW projetos_cooperacao AS SELECT * FROM projetos_cooperacao_academica;
-                ALTER TABLE bolsas_mobilidade ADD COLUMN IF NOT EXISTS origem_registro VARCHAR(32) DEFAULT 'MANUAL_EXTERNO' NOT NULL;
-                ALTER TABLE missoes_trabalho ADD COLUMN IF NOT EXISTS origem_registro VARCHAR(32) DEFAULT 'MANUAL_EXTERNO' NOT NULL;
-                CREATE OR REPLACE VIEW bolsas AS SELECT * FROM bolsas_mobilidade;
-                CREATE OR REPLACE VIEW missoes AS SELECT * FROM missoes_trabalho;
-                CREATE OR REPLACE VIEW parcerias AS SELECT * FROM acordos_cooperacao;
-                CREATE OR REPLACE VIEW cotutelas AS SELECT * FROM cotutelas_dupla_titulacao;
-                CREATE OR REPLACE VIEW setor_nao_academico AS SELECT * FROM parceiros_nao_academicos;
-                ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS titulo_producao VARCHAR(500);
-                ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS descricao_impacto TEXT;
-                ALTER TABLE producoes_impacto_sociedade ADD COLUMN IF NOT EXISTS parceiro_envolvido VARCHAR(255);
-                CREATE OR REPLACE VIEW producao_cientifica AS SELECT * FROM producoes_intelectuais;
-                CREATE TABLE IF NOT EXISTS arquivos (
-                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                    nome_original VARCHAR(500) NOT NULL,
-                    caminho_relativo VARCHAR(500) NOT NULL UNIQUE,
-                    mime_type VARCHAR(255) NOT NULL DEFAULT 'application/octet-stream',
-                    tamanho_bytes BIGINT NOT NULL,
-                    data_upload TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
-                );
-                CREATE INDEX IF NOT EXISTS idx_arquivos_data_upload ON arquivos (data_upload);
-            """)
-            )
             conn.execute(
                 text("""
                 INSERT INTO redes (id, nome, ativa, config)
@@ -174,6 +133,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(AuditoriaAcessoDadosMiddleware)
 
 
 @app.get("/health", tags=["Monitoramento"], summary="Health Check do Sistema e Banco de Dados")

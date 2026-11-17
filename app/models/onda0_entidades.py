@@ -111,6 +111,8 @@ class DespesaRede(Base):
     meio_pagamento_auxpe = Column(String, nullable=True)
     vedacao_verificada = Column(Boolean, default=False)
     arquivo_id = Column(String, nullable=True)
+    criado_por = Column(String(255), nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -131,6 +133,8 @@ class RepasseRecurso(Base):
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    criado_por = Column(String(255), nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -274,6 +278,8 @@ class BolsaCota(Base):
     alocacao_instancia = Column(String, nullable=True)
     alocacao_tema = Column(String, nullable=True)
     alocacao_projeto_id = Column(String, nullable=True)
+    criado_por = Column(String(255), nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 

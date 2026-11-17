@@ -106,6 +106,8 @@ class BolsaMobilidade(Base):
     origem_registro = Column(
         String, default="MANUAL_EXTERNO", nullable=False
     )  # SISTEMA_PEDIDOS, MANUAL_EXTERNO
+    criado_por = Column(String(255), nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -162,6 +164,8 @@ class MissaoTrabalho(Base):
     origem_registro = Column(
         String, default="MANUAL_EXTERNO", nullable=False
     )  # SISTEMA_PEDIDOS, MANUAL_EXTERNO
+    criado_por = Column(String(255), nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

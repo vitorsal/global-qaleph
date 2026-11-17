@@ -27,8 +27,8 @@ class PainelConfig(Base):
     __tablename__ = "painel_config"
 
     rede_id = Column(String, primary_key=True)
-    periodo_inicio = Column(String)
-    periodo_fim = Column(String)
+    periodo_inicio = Column(Date, nullable=True)
+    periodo_fim = Column(Date, nullable=True)
     atualizado_em = Column(Date)
     rede_nome = Column(String)
     tecnico_capes = Column(JSONB)

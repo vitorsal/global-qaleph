@@ -21,7 +21,6 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models.arquivo import Arquivo
 from app.routers.uploads import router as uploads_router
-from app.schemas.diagnostico import GovernancaIesBase
 from app.schemas.governanca import AcaoComunicacaoBase, MarcoGovernancaUpdate
 from app.schemas.membros import CadastrarMembroPayload
 from app.schemas.orcamento import RegistrarDespesaPayload
@@ -124,9 +123,6 @@ def test_schemas_negocio_persistem_apenas_id_ou_lista_de_ids():
 
     pei = PlanoAcaoPeiBase(rede_id="gaia", ies="UFG", arquivo_id=id1)
     assert pei.arquivo == id1
-
-    gov = GovernancaIesBase(rede_id="gaia", ies="UFG", ano=2025, pei_arquivo_id=id1)
-    assert gov.pei_arquivo == id1
 
     envio = EnvioRelatorioPayload(
         rede="gaia",

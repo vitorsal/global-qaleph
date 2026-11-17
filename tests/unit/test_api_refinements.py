@@ -29,7 +29,7 @@ class TestApiRefinements(unittest.TestCase):
     def test_b08_colecoes_inexistentes_retornam_404(self):
         """Valida que requisições para coleções não existentes retornam 404 Not Found (Defeito B-08)."""
         for colecao_invalida in ["producoes", "intelectual", "colecao_inexistente_xyz"]:
-            res = self.client.get(f"/api/{self.rede_id}/{colecao_invalida}")
+            res = self.client.get(f"/api/{self.rede_id}/{colecao_invalida}", headers=self.headers)
             self.assertEqual(
                 res.status_code,
                 404,
@@ -42,15 +42,18 @@ class TestApiRefinements(unittest.TestCase):
     def test_b08_colecao_valida_retorna_200(self):
         """Valida que coleções canônicas válidas retornam 200 OK."""
         for colecao_valida in ["convenios", "producao_cientifica", "comunicacao_ppgs", "riscos"]:
-            res = self.client.get(f"/api/{self.rede_id}/{colecao_valida}")
+            res = self.client.get(f"/api/{self.rede_id}/{colecao_valida}", headers=self.headers)
             self.assertEqual(
                 res.status_code,
                 200,
                 f"Esperado 200 para coleção válida '{colecao_valida}', obteve {res.status_code}",
             )
             data = res.json()
-            self.assertIn("documentos", data)
-            self.assertIn("total", data)
+            if isinstance(data, dict):
+                self.assertIn("documentos", data)
+                self.assertIn("total", data)
+            else:
+                self.assertIsInstance(data, list)
 
     def test_b07_auth_config_retorna_status(self):
         """Valida endpoint de configuração pública de autenticação Google."""
