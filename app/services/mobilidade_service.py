@@ -573,12 +573,19 @@ def obter_estatisticas_bolsas(
 ) -> EstatisticasBolsasResponse:
     """Consolida estatísticas de bolsas da rede diretamente a partir do Módulo de Pedidos."""
     painel = obter_painel_execucao(db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano)
+    por_instituicao: dict[str, int] = defaultdict(int)
+    for item in painel.itens_em_execucao:
+        if getattr(item, "tipo", "bolsa") == "bolsa":
+            ies_chave = (item.instituicao_id or "").strip() or "NAO_INFORMADA"
+            por_instituicao[ies_chave] += 1
+
     return EstatisticasBolsasResponse(
         rede_id=rede_id,
         total_bolsas=painel.total_bolsas,
         por_tipo_fluxo=painel.por_tipo_fluxo,
         por_modalidade=painel.por_modalidade,
         por_status=painel.por_status,
+        por_instituicao=dict(por_instituicao),
     )
 
 
@@ -616,7 +623,9 @@ def formatar_missao_response(missao: MissaoTrabalho) -> MissaoTrabalhoResponse:
         valor_passagens=getattr(missao, "valor_passagens", None),
         valor_diarias=getattr(missao, "valor_diarias", None),
         valor_seguro=getattr(missao, "valor_seguro", None),
-        diarias_equivalentes_auxpe=float(missao.duracao_dias - 1) if missao.duracao_dias and missao.duracao_dias >= 2 else None,
+        diarias_equivalentes_auxpe=float(missao.duracao_dias - 1)
+        if missao.duracao_dias and missao.duracao_dias >= 2
+        else None,
         nivel_alocacao=nivel,
         origem_registro=getattr(missao, "origem_registro", "MANUAL_EXTERNO") or "MANUAL_EXTERNO",
         criado_em=missao.criado_em,
@@ -764,6 +773,7 @@ def obter_estatisticas_missoes(
     com_seguro = 0
     por_nivel = defaultdict(int)
     por_pais = defaultdict(int)
+    por_instituicao = defaultdict(int)
 
     for m in missoes:
         total_dias += m.duracao_dias
@@ -780,6 +790,8 @@ def obter_estatisticas_missoes(
             por_nivel["projeto"] += 1
 
         por_pais[m.pais_destino] += 1
+        ies_chave = (m.instituicao_id or "").strip() or "NAO_INFORMADA"
+        por_instituicao[ies_chave] += 1
 
     return EstatisticasMissoesResponse(
         rede_id=rede_id,
@@ -789,6 +801,7 @@ def obter_estatisticas_missoes(
         com_seguro_viagem=com_seguro,
         por_nivel=dict(por_nivel),
         por_pais_destino=dict(por_pais),
+        por_instituicao=dict(por_instituicao),
     )
 
 
@@ -811,6 +824,7 @@ def listar_editais_internos(
         query = query.filter(EditalInterno.tipo_fluxo == tipo_fluxo.strip().upper())
     if ano is not None:
         from sqlalchemy import extract
+
         query = query.filter(extract("year", EditalInterno.data_publicacao) == ano)
     return query.order_by(
         EditalInterno.data_publicacao.desc().nullslast(), EditalInterno.criado_em.desc()
@@ -832,9 +846,7 @@ def obter_edital_interno(db: Session, rede_id: str, edital_id: UUID) -> EditalIn
     return reg
 
 
-def criar_edital_interno(
-    db: Session, rede_id: str, dados: EditalInternoCreate
-) -> EditalInterno:
+def criar_edital_interno(db: Session, rede_id: str, dados: EditalInternoCreate) -> EditalInterno:
     """Cria novo edital interno na tabela editais_internos."""
     reg = EditalInterno(rede_id=rede_id, **dados.model_dump())
     db.add(reg)

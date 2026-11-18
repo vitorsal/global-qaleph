@@ -320,20 +320,21 @@ class OrcamentoResumo(BaseModel):
     total_aprovado: float
     total_empenhado: float
     total_executado: float
+    total_devolvido: float = 0.0
     saldo_remanescente: float
     percentual_executado: float
     por_rubrica: dict[str, dict[str, float]]
     por_exercicio: dict[str, dict[str, float]]
     total_comite_gestor: float = 0.0
     total_temas_projetos: float = 0.0
+    total_fap: float = 0.0
+    total_capes: float = 0.0
     porte_agregado: int = 0
     teto_anual_rede: float = 0.0
     teto_total_rede: float = 0.0
     percentual_teto_utilizado: float = 0.0
-    teto_global_gaia: float = 62394416.28
-    percentual_teto_global: float = 0.0
     por_ies: dict[str, dict[str, float]] = Field(default_factory=dict)
-    indice_equidade_ies: float = 100.0
+    indice_equidade_ies: float | None = None
 
 
 # ── Execução financeira (registrarRepasse, registrarDespesa, corrigirLancamento) ──
@@ -572,6 +573,84 @@ class CorrigirLancamentoPayload(BaseModel):
     cancelar: bool | None = False
     motivo: str
     permitir_estouro: bool | None = False
+
+
+class CorrigirOrcamentoPayload(BaseModel):
+    """Schema tipado para correção auditável de dotação orçamentária."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    motivo: str = Field(
+        ..., min_length=5, description="Motivo da correção para trilha de auditoria"
+    )
+    aprovado: float | None = Field(None, ge=0)
+    solicitado: float | None = Field(None, ge=0)
+    valor_empenhado: float | None = Field(None, ge=0)
+    data_empenho: str | None = None
+    coordenador: str | None = None
+    papel: str | None = None
+    ordem: int | None = None
+    ies_tema: str | None = None
+    projeto_id: str | None = None
+    instrumento_repasse: str | None = None
+    numero_instrumento: str | None = None
+    missao_parametros: dict[str, Any] | None = None
+    natureza_despesa: str | None = None
+    ativa: bool | None = None
+
+
+class CorrigirRepassePayload(BaseModel):
+    """Schema tipado para correção auditável de repasse financeiro."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    motivo: str = Field(
+        ..., min_length=5, description="Motivo da correção para trilha de auditoria"
+    )
+    vigencia: dict[str, Any] | None = None
+    prazo_prestacao_contas: str | None = None
+    parcelas: list[dict[str, Any]] | None = None
+    cronograma_desembolso: list[dict[str, Any]] | None = None
+    situacao: str | None = None
+    valor_total: float | None = Field(None, ge=0)
+    numero_auxpe: str | None = None
+    anexos_formalizacao: list[Any] | None = None
+    rendimentos_aplicacao: float | None = None
+    prorrogacao: dict[str, Any] | None = None
+    diligencias: list[dict[str, Any]] | None = None
+    declaracao_veracidade: bool | None = None
+    cartao_pesquisa: str | None = None
+    ies: str | None = None
+    projeto_id: str | None = None
+
+
+class CorrigirDespesaPayload(BaseModel):
+    """Schema tipado para correção ou cancelamento auditável de despesa."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    motivo: str = Field(
+        ..., min_length=5, description="Motivo da correção para trilha de auditoria"
+    )
+    cancelar: bool = False
+    permitir_estouro: bool = False
+    valor: float | None = Field(None, ge=0)
+    data_despesa: str | None = None
+    descricao: str | None = None
+    subtipo_despesa: str | None = None
+    tipo_despesa: str | None = None
+    forma_pagamento: str | None = None
+    natureza_despesa: str | None = None
+    comprovante_despesa: str | None = None
+    comprovante_viagem: str | None = None
+    pesquisa_preco: str | None = None
+    declaracao_ausencia_parentesco: bool | None = None
+    analise: dict[str, Any] | None = None
+    pedido_id: str | None = None
+    projeto_id: str | None = None
+    repasse_id: str | None = None
+    orcamento_id: str | None = None
+    favorecido: dict[str, Any] | None = None
 
 
 # ── Orçamento por Envelope (novo modelo simplificado) ─────────────────────

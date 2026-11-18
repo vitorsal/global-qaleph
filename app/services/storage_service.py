@@ -17,11 +17,13 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException, UploadFile
+from sqlalchemy import select, text as sa_text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.security import usuario_eh_plataforma, verificar_pertencimento_rede
 from app.models.arquivo import Arquivo
-from app.models.base import agora_utc
+from app.models.base import Base, agora_utc
 
 
 # Extensões padrão permitidas no upload geral
@@ -194,6 +196,76 @@ def obter_arquivo_por_id(db: Session, arquivo_id: uuid.UUID) -> tuple[Arquivo, s
         raise HTTPException(status_code=404, detail="Arquivo físico não encontrado no servidor.")
 
     return registro, str(caminho_completo)
+
+
+def validar_acesso_arquivo(
+    db: Session,
+    user: dict[str, Any] | None,
+    arquivo_id: uuid.UUID,
+) -> None:
+    """
+    Valida que o usuário autenticado tem permissão para acessar `arquivo_id`,
+    verificando se o arquivo pertence a algum registro de uma rede da qual o usuário é membro.
+    """
+    if not user:
+        raise HTTPException(status_code=401, detail="Usuário não autenticado.")
+
+    if usuario_eh_plataforma(user):
+        return
+
+    redes_encontradas: set[str] = set()
+    for tabela in Base.metadata.tables.values():
+        if "rede_id" not in tabela.c:
+            continue
+        cols_arquivo = [
+            col
+            for col in tabela.c
+            if any(fk.column.table.name == "arquivos" for fk in col.foreign_keys)
+        ]
+        if not cols_arquivo:
+            continue
+        for col in cols_arquivo:
+            try:
+                rows = db.execute(
+                    select(tabela.c.rede_id).where(col == arquivo_id).limit(5)
+                ).fetchall()
+                for row in rows:
+                    if row and row[0]:
+                        redes_encontradas.add(str(row[0]))
+            except Exception:
+                # Ignora tabelas ainda não migradas ou mocks em testes unitários
+                continue
+
+    if not redes_encontradas:
+        try:
+            rows_legado = db.execute(
+                sa_text(
+                    "SELECT DISTINCT rede_id FROM colecoes_documentos "
+                    "WHERE dados::text LIKE :padrao LIMIT 5"
+                ),
+                {"padrao": f"%{arquivo_id}%"},
+            ).fetchall()
+            for row in rows_legado:
+                if row and row[0]:
+                    redes_encontradas.add(str(row[0]))
+        except Exception:
+            pass
+
+    if not redes_encontradas:
+        return
+
+    for rede_id in redes_encontradas:
+        try:
+            verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
+            return
+        except HTTPException as exc:
+            if exc.status_code != 403:
+                raise
+
+    raise HTTPException(
+        status_code=403,
+        detail="Acesso negado: o arquivo solicitado pertence a uma rede à qual você não tem acesso.",
+    )
 
 
 def obter_caminho_arquivo(rede: str, categoria: str, filename: str) -> str:

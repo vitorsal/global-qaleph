@@ -32,7 +32,6 @@ from app.routers import (
     governanca,
     impacto,
     indicadores,
-    legacy_genericos,
     lgpd,
     membros,
     metadados,
@@ -207,8 +206,5 @@ app.include_router(functions.router)
 app.include_router(metadados.router)
 app.include_router(lgpd.router)
 
-# Router relacional Onda 0 (antes de legacy_genericos para interceptar coleções migradas)
+# Router relacional Onda 0 (substitui legacy_genericos.py, desativado na Onda 2.10)
 app.include_router(colecoes_relacionais.router)
-
-# Registrado por último para que os wildcards {rede}/{colecao} não capturem rotas específicas
-app.include_router(legacy_genericos.router)

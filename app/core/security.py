@@ -3,24 +3,27 @@
 security.py — Criptografia, tokens JWT, validação Google OAuth e anonimização LGPD.
 """
 
-import re
-import hmac
 import hashlib
-from datetime import datetime, timezone, timedelta
-from typing import Optional, Dict, Any
-from fastapi import HTTPException, Header, Depends
+import hmac
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 import jwt
-from google.oauth2 import id_token
+from fastapi import Header, HTTPException
 from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token
+from sqlalchemy import text as sa_text
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 
 
-def criar_jwt(dados: Dict[str, Any], exp_horas: Optional[int] = None) -> str:
+def criar_jwt(dados: dict[str, Any], exp_horas: int | None = None) -> str:
     """Gera um token JWT assinado para manter a sessão do usuário."""
     horas = exp_horas if exp_horas is not None else settings.JWT_EXPIRATION_HOURS
-    exp = datetime.now(timezone.utc) + timedelta(hours=horas)
-    
+    exp = datetime.now(UTC) + timedelta(hours=horas)
+
     payload = {
         "sub": str(dados.get("id") or dados.get("sub") or dados.get("email")),
         "email": dados.get("email"),
@@ -28,12 +31,12 @@ def criar_jwt(dados: Dict[str, Any], exp_horas: Optional[int] = None) -> str:
         "foto": dados.get("foto"),
         "plataforma": bool(dados.get("plataforma", False)),
         "exp": exp,
-        "iat": datetime.now(timezone.utc),
+        "iat": datetime.now(UTC),
     }
     return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 
-def decodificar_jwt(token: str) -> Dict[str, Any]:
+def decodificar_jwt(token: str) -> dict[str, Any]:
     """Decodifica e valida a assinatura e expiração do token JWT."""
     try:
         return jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
@@ -43,15 +46,86 @@ def decodificar_jwt(token: str) -> Dict[str, Any]:
         raise HTTPException(status_code=401, detail="Token de sessão inválido.")
 
 
-def obter_usuario_logado(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+def obter_usuario_logado(authorization: str | None = Header(None)) -> dict[str, Any]:
     """Dependência FastAPI que extrai e valida o token Bearer do cabeçalho Authorization."""
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Credenciais de autenticação ausentes ou formato inválido.")
+        raise HTTPException(
+            status_code=401, detail="Credenciais de autenticação ausentes ou formato inválido."
+        )
     token = authorization.split(" ")[1]
     return decodificar_jwt(token)
 
 
-def obter_usuario_opcional(authorization: Optional[str] = Header(None)) -> Optional[Dict[str, Any]]:
+get_current_user = obter_usuario_logado
+
+
+def usuario_eh_plataforma(user: dict[str, Any] | None) -> bool:
+    """Retorna True se o usuário autenticado possui privilégio global de plataforma."""
+    if not user:
+        return False
+    return bool(user.get("plataforma") or user.get("is_admin") or user.get("admin"))
+
+
+def verificar_pertencimento_rede(
+    db: Session,
+    user: dict[str, Any] | None,
+    rede_id: str,
+) -> None:
+    """
+    Valida que o usuário autenticado pertence à rede `rede_id` (ou é admin de plataforma).
+    Lança 401 se não autenticado e 403 se não for membro ativo da rede.
+    """
+    if not user:
+        raise HTTPException(status_code=401, detail="Usuário não autenticado.")
+
+    if usuario_eh_plataforma(user):
+        return
+
+    email = (user.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(
+            status_code=401, detail="Identificação de e-mail não encontrada na sessão."
+        )
+
+    rede_norm = (rede_id or "").strip()
+    if not rede_norm:
+        raise HTTPException(status_code=400, detail="Identificador da rede é obrigatório.")
+
+    # Suporte a claims explícitas de rede no token ou overrides de teste
+    rede_token = (user.get("rede") or "").strip()
+    redes_token = user.get("redes")
+    if rede_token and rede_token == rede_norm:
+        return
+    if isinstance(redes_token, list | tuple | set) and rede_norm in redes_token:
+        return
+
+    row = db.execute(
+        sa_text("""
+            SELECT dados->>'ativo'
+            FROM colecoes_documentos
+            WHERE rede_id = :r
+              AND colecao = 'membros'
+              AND (LOWER(dados->>'email') = LOWER(:email) OR LOWER(doc_id) = LOWER(:email))
+            LIMIT 1
+        """),
+        {"r": rede_norm, "email": email},
+    ).fetchone()
+
+    if not row:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Acesso negado: usuário '{email}' não pertence à rede '{rede_norm}'.",
+        )
+
+    ativo = str(row[0]).lower() != "false" if row[0] is not None else True
+    if not ativo:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Acesso negado: usuário '{email}' está desativado na rede '{rede_norm}'.",
+        )
+
+
+def obter_usuario_opcional(authorization: str | None = Header(None)) -> dict[str, Any] | None:
     """Dependência FastAPI que retorna o usuário se houver token válido, ou None."""
     if not authorization or not authorization.startswith("Bearer "):
         return None
@@ -62,7 +136,7 @@ def obter_usuario_opcional(authorization: Optional[str] = Header(None)) -> Optio
         return None
 
 
-def verificar_token_google(credential: str) -> Dict[str, Any]:
+def verificar_token_google(credential: str) -> dict[str, Any]:
     """
     Valida a autenticidade do ID Token fornecido pelo Google Identity Services.
     Retorna o payload validado com os dados do usuário.
@@ -93,4 +167,3 @@ def gerar_hash_cpf(cpf: str) -> str:
     limpo = re.sub(r"\D", "", cpf)
     chave = settings.hmac_secret.encode("utf-8")
     return hmac.new(chave, limpo.encode("utf-8"), hashlib.sha256).hexdigest()
-

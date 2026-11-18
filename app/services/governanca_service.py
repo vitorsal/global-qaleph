@@ -1009,6 +1009,14 @@ def obter_estatisticas_compartilhamentos(
     )
 
 
+_MAPA_MARCO_ANO_AVALIACAO: dict[str, str] = {
+    "RELATORIO_ANO_1": "ano_1",
+    "AVALIACAO_INTERMEDIARIA_ANO_2": "ano_2_intermediario",
+    "RELATORIO_ANO_3": "ano_3",
+    "AVALIACAO_FINAL_ANO_5": "ano_5_final",
+}
+
+
 def sincronizar_marco_automatico(
     db: Session,
     rede_id: str,
@@ -1016,8 +1024,13 @@ def sincronizar_marco_automatico(
     data_entrega: date | None = None,
     status_entrega: str = "ENTREGUE",
     arquivo_url: str | None = None,
+    reuniao_id: uuid.UUID | str | None = None,
 ) -> None:
-    """Sincroniza automaticamente o status de um marco de governança a partir de atas/relatórios."""
+    """
+    Sincroniza automaticamente o status de um marco de governança a partir de atas/relatórios,
+    grava `percentual_cumprimento_metas` a partir de `vw_cumprimento_metas_marco` (MET-001)
+    e vincula `reuniao_id` quando aplicável (GC-011).
+    """
     marco = (
         db.query(MarcoGovernanca)
         .filter(
@@ -1035,5 +1048,23 @@ def sincronizar_marco_automatico(
         marco.data_entrega_efetiva = datetime.now(UTC).date()
     if arquivo_url:
         marco.arquivo_comprobatorio_url = arquivo_url
+    if reuniao_id is not None and hasattr(marco, "reuniao_id"):
+        marco.reuniao_id = reuniao_id
+
+    marco_ano = _MAPA_MARCO_ANO_AVALIACAO.get(tipo_marco)
+    if marco_ano:
+        try:
+            row_pct = db.execute(
+                text(
+                    "SELECT percentual FROM vw_cumprimento_metas_marco "
+                    "WHERE rede_id = :r AND marco_ano_avaliacao = :m LIMIT 1"
+                ),
+                {"r": rede_id, "m": marco_ano},
+            ).fetchone()
+            if row_pct and row_pct[0] is not None:
+                marco.percentual_cumprimento_metas = float(row_pct[0])
+        except Exception:
+            pass
+
     marco.atualizado_em = datetime.now(UTC)
     db.commit()

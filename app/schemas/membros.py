@@ -3,10 +3,41 @@
 membros.py — Schemas Pydantic para gestão de membros e solicitações ao Comitê Gestor.
 """
 
+import re
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+_RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def validar_cpf(valor: str | None) -> str | None:
+    """Valida CPF pelos 2 dígitos verificadores (aceita com ou sem pontuação)."""
+    if valor is None:
+        return None
+    limpo = re.sub(r"\D", "", str(valor))
+    if not limpo:
+        return None
+    if len(limpo) != 11 or len(set(limpo)) == 1:
+        raise ValueError("CPF inválido.")
+    for pos in (9, 10):
+        soma = sum(int(limpo[i]) * (pos + 1 - i) for i in range(pos))
+        digito = ((soma * 10) % 11) % 10
+        if digito != int(limpo[pos]):
+            raise ValueError("CPF inválido.")
+    return limpo
+
+
+def validar_email(valor: str | None) -> str | None:
+    """Valida e normaliza endereço de e-mail institucional."""
+    if valor is None:
+        return None
+    email = str(valor).strip().lower()
+    if not email or not _RE_EMAIL.match(email):
+        raise ValueError("E-mail inválido.")
+    return email
 
 
 class MembroRedeItem(BaseModel):
@@ -61,6 +92,19 @@ class CadastrarMembroPayload(BaseModel):
     documento: dict[str, Any] | str | UUID | list[str | UUID] | None = None
     documento_id: str | UUID | list[str | UUID] | None = None
 
+    @field_validator("cpf")
+    @classmethod
+    def _validar_cpf(cls, v: str | None) -> str | None:
+        return validar_cpf(v)
+
+    @field_validator("email")
+    @classmethod
+    def _validar_email(cls, v: str) -> str:
+        res = validar_email(v)
+        if not res:
+            raise ValueError("E-mail inválido.")
+        return res
+
 
 class AlterarMembroPayload(BaseModel):
     """Payload para alteração de dados de um membro existente."""
@@ -83,6 +127,19 @@ class AlterarMembroPayload(BaseModel):
     documento: dict[str, Any] | str | UUID | list[str | UUID] | None = None
     documento_id: str | UUID | list[str | UUID] | None = None
 
+    @field_validator("cpf")
+    @classmethod
+    def _validar_cpf(cls, v: str | None) -> str | None:
+        return validar_cpf(v)
+
+    @field_validator("email")
+    @classmethod
+    def _validar_email(cls, v: str) -> str:
+        res = validar_email(v)
+        if not res:
+            raise ValueError("E-mail inválido.")
+        return res
+
 
 class DesativarMembroPayload(BaseModel):
     """Payload para desativação / encerramento de mandato de um membro."""
@@ -93,10 +150,23 @@ class DesativarMembroPayload(BaseModel):
     motivo_saida: str = Field("Encerramento de mandato", description="Motivo para auditoria")
     data_fim: str | None = None
 
+    @field_validator("email")
+    @classmethod
+    def _validar_email(cls, v: str | None) -> str | None:
+        return validar_email(v)
+
 
 class ReenviarConvitePayload(BaseModel):
     rede: str
     email: str
+
+    @field_validator("email")
+    @classmethod
+    def _validar_email(cls, v: str) -> str:
+        res = validar_email(v)
+        if not res:
+            raise ValueError("E-mail inválido.")
+        return res
 
 
 class SolicitarComiteGestorPayload(BaseModel):
@@ -111,6 +181,14 @@ class SolicitarComiteGestorPayload(BaseModel):
     documento: dict[str, Any] | str | UUID | list[str | UUID] | None = None
     documento_id: str | UUID | list[str | UUID] | None = None
 
+    @field_validator("email")
+    @classmethod
+    def _validar_email(cls, v: str) -> str:
+        res = validar_email(v)
+        if not res:
+            raise ValueError("E-mail inválido.")
+        return res
+
 
 class DescartarSolicitacaoPayload(BaseModel):
     rede: str
@@ -119,6 +197,14 @@ class DescartarSolicitacaoPayload(BaseModel):
 
 class HashCpfPayload(BaseModel):
     cpf: str = Field(..., description="CPF com ou sem pontuação")
+
+    @field_validator("cpf")
+    @classmethod
+    def _validar_cpf(cls, v: str) -> str:
+        res = validar_cpf(v)
+        if not res:
+            raise ValueError("CPF inválido.")
+        return res
 
 
 class HashCpfResponse(BaseModel):

@@ -639,7 +639,7 @@
     window.CGT_SINO = window.CGT_SINO || { pronto: false, etapa: function () { return 0; } };
     if (!document.querySelector('script[src^="/assets/js/sino-rede.js"]')) {
       const sc = document.createElement('script');
-      sc.src = '/assets/js/sino-rede.js?v=1';
+      sc.src = '/assets/js/sino-rede.js?v=2';
       sc.defer = true;
       sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
       document.head.appendChild(sc);

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import obter_usuario_logado, verificar_pertencimento_rede
 from app.models.relatorios import RelatorioPrestacaoContas
 from app.schemas.relatorios import (
     DevolucaoRelatorioPayload,
@@ -402,27 +402,40 @@ async def disparar_alerta_teste(
 
 
 @router.post(
-    "/cronograma", response_model=GerarCronogramaResponse, summary="Gera cronograma de relatórios"
+    "/cronograma",
+    response_model=GerarCronogramaResponse,
+    summary="Gera cronograma de relatórios (DEPRECATED: use /{rede_id}/cronograma)",
+    deprecated=True,
 )
 def gerar_cronograma(
     payload: GerarCronogramaPayload,
+    response: Response,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> GerarCronogramaResponse:
     """Monta o calendário obrigatório de 5 relatórios anuais à CAPES."""
+    response.headers["Deprecation"] = "true"
     rede = payload.rede.strip().lower()
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
     resultado = relatorios_service.gerar_cronograma_relatorios(db=db, rede=rede, user=user)
     return GerarCronogramaResponse(**resultado)
 
 
-@router.post("/envio", summary="Registra envio de relatório à CAPES")
+@router.post(
+    "/envio",
+    summary="Registra envio de relatório à CAPES (DEPRECATED)",
+    deprecated=True,
+)
 def registrar_envio(
     payload: EnvioRelatorioPayload,
+    response: Response,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
     """Transição: pendente|com_pendência → enviado. Regra dos 80%."""
+    response.headers["Deprecation"] = "true"
     rede = payload.rede.strip().lower()
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
     return relatorios_service.registrar_envio_relatorio(
         db=db,
         rede=rede,
@@ -432,14 +445,21 @@ def registrar_envio(
     )
 
 
-@router.post("/parecer", summary="Registra parecer da CAPES sobre relatório")
+@router.post(
+    "/parecer",
+    summary="Registra parecer da CAPES sobre relatório (DEPRECATED)",
+    deprecated=True,
+)
 def registrar_parecer(
     payload: ParecerRelatorioPayload,
+    response: Response,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
     """Transição: enviado|em_análise → aprovado|com_pendência|reprovado."""
+    response.headers["Deprecation"] = "true"
     rede = payload.rede.strip().lower()
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
     return relatorios_service.registrar_parecer_relatorio(
         db=db,
         rede=rede,
@@ -449,14 +469,21 @@ def registrar_parecer(
     )
 
 
-@router.post("/devolucao", summary="Registra devolução de recurso ao erário")
+@router.post(
+    "/devolucao",
+    summary="Registra devolução de recurso ao erário (DEPRECATED)",
+    deprecated=True,
+)
 def registrar_devolucao(
     payload: DevolucaoRelatorioPayload,
+    response: Response,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
     """Devolução de recurso (saldo não aplicado, glosa). Append-only em devolucoes[]."""
+    response.headers["Deprecation"] = "true"
     rede = payload.rede.strip().lower()
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
     return relatorios_service.registrar_devolucao_relatorio(
         db=db,
         rede=rede,

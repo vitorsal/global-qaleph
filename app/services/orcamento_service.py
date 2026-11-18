@@ -25,6 +25,7 @@ from app.models import (
     CatalogoSubrubricaAuxpe,
     Contrapartida,
     DespesaRede,
+    Devolucao,
     DiagnosticoIes,
     Fap,
     Orcamento,
@@ -92,7 +93,6 @@ SUBTIPOS_VEDADOS_AUXPE = {
     "anuidade_associacao",
     "assinatura_periodico",
 }
-TETO_GLOBAL_GAIA = 62394416.28
 LIMITE_PPGS_REDE_ITEM_14_3 = 200
 
 
@@ -772,8 +772,11 @@ def obter_resumo_financeiro(
     total_aprovado = 0.0
     total_empenhado = 0.0
     total_executado = 0.0
+    total_devolvido_orc = 0.0
     total_comite_gestor = 0.0
     total_temas_projetos = 0.0
+    total_capes = 0.0
+    total_fap_orc = 0.0
 
     por_rubrica: dict[str, dict[str, float]] = {}
     por_exercicio: dict[str, dict[str, float]] = {}
@@ -784,11 +787,19 @@ def obter_resumo_financeiro(
         apr = float(o.aprovado or 0.0)
         emp = float(o.valor_empenhado or 0.0)
         exe = float(o.executado or 0.0)
+        dev = float(getattr(o, "devolvido", 0.0) or 0.0)
 
         total_solicitado += sol
         total_aprovado += apr
         total_empenhado += emp
         total_executado += exe
+        total_devolvido_orc += dev
+
+        fonte_norm = (getattr(o, "fonte", None) or "capes").strip().lower()
+        if fonte_norm in ("fap", "fapeg"):
+            total_fap_orc += apr
+        elif fonte_norm == "capes":
+            total_capes += apr
 
         if (o.nivel or "") == "comite_gestor":
             total_comite_gestor += apr
@@ -819,19 +830,69 @@ def obter_resumo_financeiro(
         por_exercicio[ex]["executado"] += exe
         por_exercicio[ex]["empenhado"] += emp
 
-    saldo_remanescente = total_aprovado - total_executado
-    percentual_executado = (total_executado / total_aprovado * 100) if total_aprovado > 0 else 0.0
-    percentual_teto_global = (
-        (total_aprovado / TETO_GLOBAL_GAIA * 100) if total_aprovado > 0 else 0.0
+    # Devoluções registradas na tabela canônica `devolucoes` (FIN-008)
+    dev_query = db.query(Devolucao).filter(Devolucao.rede_id == rede_id)
+    ex_filtro = exercicio if exercicio is not None else ano
+    if ex_filtro is not None:
+        dev_query = dev_query.filter(Devolucao.exercicio == ex_filtro)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        dev_query = dev_query.filter(Devolucao.ies == ies.strip())
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        dev_query = dev_query.filter(Devolucao.tema_id == tema_id.strip())
+    dev_registros = dev_query.all()
+    total_devolvido_tabela = sum(float(getattr(d, "valor", 0.0) or 0.0) for d in dev_registros)
+    total_devolvido = total_devolvido_tabela if total_devolvido_tabela > 0 else total_devolvido_orc
+
+    # Aportes FAP da tabela `faps` (FIN-011)
+    fap_query = db.query(Fap).filter(Fap.rede_id == rede_id)
+    if ex_filtro is not None:
+        fap_query = fap_query.filter(Fap.exercicio == ex_filtro)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        fap_query = fap_query.filter(Fap.ies_beneficiaria == ies.strip())
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        fap_query = fap_query.filter(Fap.tema_id == tema_id.strip())
+    fap_registros = fap_query.all()
+    total_fap = total_fap_orc + sum(
+        float(getattr(f, "valor_repassado", None) or getattr(f, "valor_estimado", 0.0) or 0.0)
+        for f in fap_registros
     )
 
-    valores_ies = [v["aprovado"] for v in por_ies.values() if v["aprovado"] > 0]
-    if len(valores_ies) > 1:
-        media_ies = sum(valores_ies) / len(valores_ies)
-        desvio_medio = sum(abs(v - media_ies) for v in valores_ies) / len(valores_ies)
-        indice_equidade_ies = round(max(0.0, 100.0 - (desvio_medio / media_ies * 100.0)), 2)
+    saldo_remanescente = total_aprovado - total_executado - total_empenhado + total_devolvido
+    percentual_executado = (total_executado / total_aprovado * 100) if total_aprovado > 0 else 0.0
+
+    # Índice de equidade ponderado pelo número de PPGs por IES (FIN-009), default None
+    ppgs_por_ies: dict[str, set[str]] = {}
+    try:
+        rows_ppg = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id).all()
+        for row in rows_ppg:
+            ies_sigla = (getattr(row, "ies", None) or "").strip().upper()
+            cod_ppg = (getattr(row, "codigo_ppg", None) or "").strip()
+            if ies_sigla and cod_ppg:
+                ppgs_por_ies.setdefault(ies_sigla, set()).add(cod_ppg)
+    except Exception:
+        ppgs_por_ies = {}
+
+    ies_ativas = [(k, v["aprovado"]) for k, v in por_ies.items() if v["aprovado"] > 0]
+    if len(ies_ativas) > 1:
+        pesos = [max(len(ppgs_por_ies.get(k.strip().upper(), set())), 1) for k, _ in ies_ativas]
+        total_pesos = sum(pesos)
+        total_apr_ies = sum(apr for _, apr in ies_ativas)
+        media_por_ppg = total_apr_ies / total_pesos if total_pesos > 0 else 0.0
+        if media_por_ppg > 0:
+            desvio_ponderado = (
+                sum(
+                    p * abs((apr / p) - media_por_ppg)
+                    for (_, apr), p in zip(ies_ativas, pesos, strict=False)
+                )
+                / total_pesos
+            )
+            indice_equidade_ies: float | None = round(
+                max(0.0, 100.0 - (desvio_ponderado / media_por_ppg * 100.0)), 2
+            )
+        else:
+            indice_equidade_ies = None
     else:
-        indice_equidade_ies = 100.0
+        indice_equidade_ies = None
 
     params_teto = (
         db.query(RedeParametrosOrcamentarios)
@@ -848,7 +909,7 @@ def obter_resumo_financeiro(
     else:
         porte_agregado = 0
         teto_anual_rede = 0.0
-        teto_total_rede = TETO_GLOBAL_GAIA
+        teto_total_rede = 0.0
 
     percentual_teto_utilizado = (
         round((total_aprovado / teto_total_rede) * 100.0, 2)
@@ -861,18 +922,19 @@ def obter_resumo_financeiro(
         total_aprovado=round(total_aprovado, 2),
         total_empenhado=round(total_empenhado, 2),
         total_executado=round(total_executado, 2),
+        total_devolvido=round(total_devolvido, 2),
         saldo_remanescente=round(saldo_remanescente, 2),
         percentual_executado=round(percentual_executado, 1),
         por_rubrica=por_rubrica,
         por_exercicio=por_exercicio,
         total_comite_gestor=round(total_comite_gestor, 2),
         total_temas_projetos=round(total_temas_projetos, 2),
+        total_fap=round(total_fap, 2),
+        total_capes=round(total_capes, 2),
         porte_agregado=porte_agregado,
         teto_anual_rede=teto_anual_rede,
         teto_total_rede=teto_total_rede,
         percentual_teto_utilizado=percentual_teto_utilizado,
-        teto_global_gaia=TETO_GLOBAL_GAIA,
-        percentual_teto_global=round(percentual_teto_global, 2),
         por_ies=por_ies,
         indice_equidade_ies=indice_equidade_ies,
     )

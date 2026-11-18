@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import get_current_user, obter_usuario_logado, verificar_pertencimento_rede
 from app.schemas.producoes import (
     ArtigosPaginadosResponse,
     ConsolidadoDiagnosticoResponse,
@@ -42,9 +42,11 @@ def obter_consolidado_diagnostico_endpoint(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ConsolidadoDiagnosticoResponse:
     """Retorna dados agregados das publicações Scopus por IES e totais gerais da rede."""
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
     return producoes_service.obter_consolidado_diagnostico(
         db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
     )
@@ -60,9 +62,11 @@ def obter_evolucao_anual_endpoint(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> EvolucaoAnualResponse:
     """Retorna a evolução ano a ano do volume, coautoria internacional e nota D6."""
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
     return producoes_service.obter_evolucao_anual(
         db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
     )
@@ -77,9 +81,11 @@ def obter_resumo_painel_endpoint(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
     """Retorna métricas agregadas ultraleves (<1KB) para o card de Produção do Painel Geral."""
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
     return producoes_service.obter_resumo_painel(
         db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
     )
@@ -99,9 +105,11 @@ def listar_artigos_endpoint(
     ano: str | None = Query(None, description="Filtrar por ano (2017 a 2026+)"),
     coautoria_int: bool | None = Query(None, description="Apenas com coautoria internacional"),
     busca: str | None = Query(None, description="Busca textual por título"),
+    user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ArtigosPaginadosResponse:
     """Retorna artigos Scopus da linha de base de forma paginada para performance no frontend."""
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
     return producoes_service.listar_artigos_scopus(
         db=db,
         rede_id=rede_id,
@@ -216,9 +224,7 @@ def criar_propriedade_intelectual(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> PropriedadeIntelectualResponse:
-    reg = producoes_service.criar_propriedade_intelectual(
-        db=db, rede_id=rede_id, dados=dados
-    )
+    reg = producoes_service.criar_propriedade_intelectual(db=db, rede_id=rede_id, dados=dados)
     return PropriedadeIntelectualResponse.model_validate(reg)
 
 
@@ -233,9 +239,7 @@ def obter_propriedade_intelectual(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> PropriedadeIntelectualResponse:
-    reg = producoes_service.obter_propriedade_intelectual(
-        db=db, rede_id=rede_id, pi_id=pi_id
-    )
+    reg = producoes_service.obter_propriedade_intelectual(db=db, rede_id=rede_id, pi_id=pi_id)
     return PropriedadeIntelectualResponse.model_validate(reg)
 
 
@@ -268,9 +272,7 @@ def remover_propriedade_intelectual(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> None:
-    producoes_service.remover_propriedade_intelectual(
-        db=db, rede_id=rede_id, pi_id=pi_id
-    )
+    producoes_service.remover_propriedade_intelectual(db=db, rede_id=rede_id, pi_id=pi_id)
 
 
 @router.get(

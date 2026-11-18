@@ -192,6 +192,87 @@ def obter_resumo_dimensoes(
     )
 
 
+# ── Dimensão Baseline ──────────────────────────────────────────────────────
+
+
+@router.get(
+    "/{rede_id}/baselines", response_model=list[DimensaoBaselineResponse], summary="Lista baselines"
+)
+def listar_baselines(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[DimensaoBaselineResponse]:
+    """Retorna os baselines de diagnóstico (0-100) das IES da rede."""
+    baselines = indicadores_service.listar_baselines(db=db, rede_id=rede_id, ies=ies)
+    return [DimensaoBaselineResponse.model_validate(b) for b in baselines]
+
+
+@router.get(
+    "/{rede_id}/baselines/{baseline_id}",
+    response_model=DimensaoBaselineResponse,
+    summary="Obtém um baseline",
+)
+def obter_baseline(
+    rede_id: str,
+    baseline_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> DimensaoBaselineResponse:
+    """Recupera detalhes de um baseline específico."""
+    bl = indicadores_service.obter_baseline(db=db, rede_id=rede_id, baseline_id=baseline_id)
+    return DimensaoBaselineResponse.model_validate(bl)
+
+
+@router.post(
+    "/{rede_id}/baselines",
+    response_model=DimensaoBaselineResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Salva baseline",
+)
+def salvar_baseline(
+    rede_id: str,
+    payload: DimensaoBaselineCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> DimensaoBaselineResponse:
+    """Cria ou atualiza um registro de baseline por IES + label."""
+    bl = indicadores_service.salvar_baseline(db=db, rede_id=rede_id, dados=payload)
+    return DimensaoBaselineResponse.model_validate(bl)
+
+
+@router.put(
+    "/{rede_id}/baselines/{baseline_id}",
+    response_model=DimensaoBaselineResponse,
+    summary="Atualiza baseline",
+)
+def atualizar_baseline(
+    rede_id: str,
+    baseline_id: str,
+    payload: DimensaoBaselineUpdate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> DimensaoBaselineResponse:
+    """Aplica alterações parciais em um baseline existente."""
+    bl = indicadores_service.atualizar_baseline(
+        db=db, rede_id=rede_id, baseline_id=baseline_id, dados=payload
+    )
+    return DimensaoBaselineResponse.model_validate(bl)
+
+
+@router.delete("/{rede_id}/baselines/{baseline_id}", summary="Exclui baseline")
+def deletar_baseline(
+    rede_id: str,
+    baseline_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Exclui um registro de baseline."""
+    indicadores_service.deletar_baseline(db=db, rede_id=rede_id, baseline_id=baseline_id)
+    return {"ok": True, "mensagem": f"Baseline '{baseline_id}' excluído com sucesso."}
+
+
 @router.get(
     "/{rede_id}/{indicador_id}",
     response_model=DimensaoIndicadorResponse,
@@ -278,84 +359,3 @@ def deletar_indicador(
     """Exclui um indicador de dimensão."""
     indicadores_service.deletar_indicador(db=db, rede_id=rede_id, indicador_id=indicador_id)
     return {"ok": True, "mensagem": f"Indicador '{indicador_id}' excluído com sucesso."}
-
-
-# ── Dimensão Baseline ──────────────────────────────────────────────────────
-
-
-@router.get(
-    "/{rede_id}/baselines", response_model=list[DimensaoBaselineResponse], summary="Lista baselines"
-)
-def listar_baselines(
-    rede_id: str,
-    ies: str | None = Query(None, description="Filtrar por IES"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> list[DimensaoBaselineResponse]:
-    """Retorna os baselines de diagnóstico (0-100) das IES da rede."""
-    baselines = indicadores_service.listar_baselines(db=db, rede_id=rede_id, ies=ies)
-    return [DimensaoBaselineResponse.model_validate(b) for b in baselines]
-
-
-@router.get(
-    "/{rede_id}/baselines/{baseline_id}",
-    response_model=DimensaoBaselineResponse,
-    summary="Obtém um baseline",
-)
-def obter_baseline(
-    rede_id: str,
-    baseline_id: str,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> DimensaoBaselineResponse:
-    """Recupera detalhes de um baseline específico."""
-    bl = indicadores_service.obter_baseline(db=db, rede_id=rede_id, baseline_id=baseline_id)
-    return DimensaoBaselineResponse.model_validate(bl)
-
-
-@router.post(
-    "/{rede_id}/baselines",
-    response_model=DimensaoBaselineResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Salva baseline",
-)
-def salvar_baseline(
-    rede_id: str,
-    payload: DimensaoBaselineCreate,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> DimensaoBaselineResponse:
-    """Cria ou atualiza um registro de baseline por IES + label."""
-    bl = indicadores_service.salvar_baseline(db=db, rede_id=rede_id, dados=payload)
-    return DimensaoBaselineResponse.model_validate(bl)
-
-
-@router.put(
-    "/{rede_id}/baselines/{baseline_id}",
-    response_model=DimensaoBaselineResponse,
-    summary="Atualiza baseline",
-)
-def atualizar_baseline(
-    rede_id: str,
-    baseline_id: str,
-    payload: DimensaoBaselineUpdate,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> DimensaoBaselineResponse:
-    """Aplica alterações parciais em um baseline existente."""
-    bl = indicadores_service.atualizar_baseline(
-        db=db, rede_id=rede_id, baseline_id=baseline_id, dados=payload
-    )
-    return DimensaoBaselineResponse.model_validate(bl)
-
-
-@router.delete("/{rede_id}/baselines/{baseline_id}", summary="Exclui baseline")
-def deletar_baseline(
-    rede_id: str,
-    baseline_id: str,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-):
-    """Exclui um registro de baseline."""
-    indicadores_service.deletar_baseline(db=db, rede_id=rede_id, baseline_id=baseline_id)
-    return {"ok": True, "mensagem": f"Baseline '{baseline_id}' excluído com sucesso."}

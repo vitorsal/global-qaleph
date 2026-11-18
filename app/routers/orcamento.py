@@ -5,7 +5,7 @@ orcamento.py — Router para gestão orçamentária, repasses, despesas e corre�
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -18,7 +18,10 @@ from app.schemas.orcamento import (
     CoberturaContrapartidasResponse,
     ContrapartidaCreate,
     ContrapartidaResponse,
+    CorrigirDespesaPayload,
     CorrigirLancamentoPayload,
+    CorrigirOrcamentoPayload,
+    CorrigirRepassePayload,
     DespesaItemResponse,
     FapCreate,
     FapResponse,
@@ -502,14 +505,102 @@ def registrar_despesa(
     )
 
 
-@router.post("/{rede_id}/corrigir-lancamento", summary="Corrige lançamento com motivo")
+@router.post(
+    "/{rede_id}/orcamentos/{orcamento_id}/corrigir", summary="Corrige dotação orçamentária (tipado)"
+)
+def corrigir_orcamento(
+    rede_id: str,
+    orcamento_id: str,
+    payload: CorrigirOrcamentoPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Endpoint tipado para correção auditável de linha orçamentária."""
+    campos = payload.model_dump(exclude_unset=True, exclude={"motivo"})
+    return orcamento_service.corrigir_lancamento(
+        db=db,
+        rede=rede_id,
+        payload={
+            "rede": rede_id,
+            "colecao": "orcamento",
+            "id": orcamento_id,
+            "motivo": payload.motivo,
+            "campos": campos,
+        },
+        user=user,
+    )
+
+
+@router.post(
+    "/{rede_id}/repasses/{repasse_id}/corrigir", summary="Corrige repasse financeiro (tipado)"
+)
+def corrigir_repasse(
+    rede_id: str,
+    repasse_id: str,
+    payload: CorrigirRepassePayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Endpoint tipado para correção auditável de repasse financeiro."""
+    campos = payload.model_dump(exclude_unset=True, exclude={"motivo"})
+    return orcamento_service.corrigir_lancamento(
+        db=db,
+        rede=rede_id,
+        payload={
+            "rede": rede_id,
+            "colecao": "repasses",
+            "id": repasse_id,
+            "motivo": payload.motivo,
+            "campos": campos,
+        },
+        user=user,
+    )
+
+
+@router.post(
+    "/{rede_id}/despesas/{despesa_id}/corrigir", summary="Corrige ou cancela despesa (tipado)"
+)
+def corrigir_despesa(
+    rede_id: str,
+    despesa_id: str,
+    payload: CorrigirDespesaPayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Endpoint tipado para correção ou cancelamento auditável de despesa."""
+    campos = payload.model_dump(
+        exclude_unset=True, exclude={"motivo", "cancelar", "permitir_estouro"}
+    )
+    return orcamento_service.corrigir_lancamento(
+        db=db,
+        rede=rede_id,
+        payload={
+            "rede": rede_id,
+            "colecao": "despesas",
+            "id": despesa_id,
+            "motivo": payload.motivo,
+            "cancelar": payload.cancelar,
+            "permitir_estouro": payload.permitir_estouro,
+            "campos": campos,
+        },
+        user=user,
+    )
+
+
+@router.post(
+    "/{rede_id}/corrigir-lancamento",
+    summary="Corrige lançamento com motivo (DEPRECATED: use /{rede_id}/orcamentos|repasses|despesas/{id}/corrigir)",
+    deprecated=True,
+)
 def corrigir_lancamento(
     rede_id: str,
     payload: CorrigirLancamentoPayload,
+    response: Response,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
     """Correção auditável: campos corrigíveis por coleção, motivo obrigatório, trilha preservada."""
+    response.headers["Deprecation"] = "true"
     return orcamento_service.corrigir_lancamento(
         db=db, rede=rede_id, payload=payload.model_dump(), user=user
     )

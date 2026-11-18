@@ -12,13 +12,13 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
-from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric
+from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, text as sa_text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.events import dispatch
-from app.core.security import gerar_hash_cpf, obter_usuario_logado
+from app.core.security import gerar_hash_cpf, obter_usuario_logado, verificar_pertencimento_rede
 from app.models.onda0_entidades import (
     AcolhimentoIah,
     BeneficiarioRede,
@@ -283,6 +283,7 @@ def criar_relacional(
                 rede_id=rede,
                 tipo_marco="ATA_INICIAL_60_DIAS",
                 data_entrega=getattr(obj, "data", None),
+                reuniao_id=obj.id,
             )
         except Exception:
             pass
@@ -311,6 +312,19 @@ def atualizar_relacional(
     _aplicar_payload(obj, modelo, dados)
     db.commit()
     db.refresh(obj)
+    if colecao == "reunioes" and getattr(obj, "primeira_reuniao", False):
+        try:
+            from app.services import governanca_service
+
+            governanca_service.sincronizar_marco_automatico(
+                db=db,
+                rede_id=rede,
+                tipo_marco="ATA_INICIAL_60_DIAS",
+                data_entrega=getattr(obj, "data", None),
+                reuniao_id=obj.id,
+            )
+        except Exception:
+            pass
     depois = _serializar_linha(obj)
     dispatch(db, rede, colecao, str(obj.id), antes, depois)
     return depois
@@ -389,3 +403,21 @@ def _registrar_rotas_colecao(colecao_nome: str) -> None:
 
 for _colecao_relacional in MODELOS_RELACIONAIS:
     _registrar_rotas_colecao(_colecao_relacional)
+
+
+@router.get("/{rede}/pedidos", summary="Lista pedidos de mobilidade da rede (autenticado)")
+def listar_pedidos_rede(
+    rede: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    """Retorna os pedidos cadastrados na rede com autenticação e isolamento multi-tenant."""
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
+    rows = db.execute(
+        sa_text(
+            "SELECT doc_id, dados FROM colecoes_documentos "
+            "WHERE rede_id = :r AND colecao = 'pedidos' ORDER BY atualizado_em DESC NULLS LAST"
+        ),
+        {"r": rede},
+    ).fetchall()
+    return [{"id": r[0], **(r[1] if isinstance(r[1], dict) else {})} for r in rows]

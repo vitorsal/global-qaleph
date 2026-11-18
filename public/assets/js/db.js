@@ -424,8 +424,11 @@
     if (!redeAlvo) return null;
     const c = curto(colecao);
     const token = localStorage.getItem('cgt_token');
+    const url = (c === 'painel' && docId === 'config')
+      ? `/api/configuracoes/${encodeURIComponent(redeAlvo)}`
+      : `/api/${encodeURIComponent(redeAlvo)}/${encodeURIComponent(c)}/${encodeURIComponent(docId)}`;
     try {
-      const res = await fetch(`/api/${encodeURIComponent(redeAlvo)}/${encodeURIComponent(c)}/${encodeURIComponent(docId)}`, {
+      const res = await fetch(url, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       });
       if (!res.ok) return null;

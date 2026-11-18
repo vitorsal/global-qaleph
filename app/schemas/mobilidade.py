@@ -720,6 +720,7 @@ class EstatisticasBolsasResponse(BaseModel):
     por_tipo_fluxo: dict[str, int]
     por_modalidade: dict[str, int]
     por_status: dict[str, int]
+    por_instituicao: dict[str, int] = Field(default_factory=dict)
 
 
 # ── 3. Missões de Trabalho Internacionais ─────────────────────────────────────
@@ -1047,6 +1048,7 @@ class EstatisticasMissoesResponse(BaseModel):
     com_seguro_viagem: int
     por_nivel: dict[str, int]
     por_pais_destino: dict[str, int]
+    por_instituicao: dict[str, int] = Field(default_factory=dict)
 
 
 # ── 4. Painel de Acompanhamento da Execução de Mobilidade (Módulo de Pedidos) ─

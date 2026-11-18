@@ -175,7 +175,11 @@ def listar_membros(db: Session, rede: str, ies: str | None = None) -> list[dict[
         {"r": rede.strip().lower()},
     ).fetchall()
 
-    ies_filtro = ies.strip().lower() if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas") else None
+    ies_filtro = (
+        ies.strip().lower()
+        if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas")
+        else None
+    )
     resultado: list[dict[str, Any]] = []
     for row in rows:
         dados = dict(row[1]) if isinstance(row[1], dict) else {}
@@ -274,12 +278,19 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
 
     data_inicio = (dados.data_inicio or "").strip() or datetime.now(UTC).strftime("%Y-%m-%d")
 
+    from app.core.security import gerar_hash_cpf
+
+    cpf_limpo = re.sub(r"\D", "", dados.cpf or "")
+    cpf_hash = gerar_hash_cpf(cpf_limpo) if cpf_limpo else None
+    cpf_ultimos2 = cpf_limpo[-2:] if len(cpf_limpo) == 11 else None
+
     membro_dados = {
         "email": email,
         "nome": nome_informado,
         "papel": dados.papel,
         "funcao_rede": (dados.funcao_rede or "").strip() or None,
-        "cpf": dados.cpf,
+        "cpf_hash": cpf_hash,
+        "cpf_ultimos2": cpf_ultimos2,
         "cargo": (dados.cargo or "").strip() or None,
         "lattes": (dados.lattes or "").strip() or None,
         "orcid": (dados.orcid or "").strip() or None,
@@ -410,6 +421,16 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict
             val_k = (
                 str(payload_dict[k]) if isinstance(payload_dict[k], uuid.UUID) else payload_dict[k]
             )
+            if k == "cpf":
+                from app.core.security import gerar_hash_cpf
+
+                cpf_limpo = re.sub(r"\D", "", str(val_k))
+                if cpf_limpo:
+                    membro_dados["cpf_hash"] = gerar_hash_cpf(cpf_limpo)
+                    membro_dados["cpf_ultimos2"] = cpf_limpo[-2:]
+                    membro_dados.pop("cpf", None)
+                    mudancas["cpf_hash"] = membro_dados["cpf_hash"]
+                continue
             mudancas[k] = val_k
             membro_dados[k] = val_k
 

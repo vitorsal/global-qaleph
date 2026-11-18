@@ -1,19 +1,24 @@
 # -*- coding: utf-8 -*-
 """
-functions.py — Router de compatibilidade com as 22 Cloud Functions Callables.
+functions.py — Router de compatibilidade com as Cloud Functions Callables.
 
-Permite que chamadas legadas vindas de window.CGT_CALL (callables.js) que requisitam
-POST /api/functions/{nome} sejam processadas pelos serviços correspondentes da arquitetura
-modular em app/services.
+Substitui o despacho livre por nome por um registro explícito (`CALLABLE_REGISTRY`)
+com validação de autenticação e verificação de pertencimento à rede por callable.
 """
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_opcional
+from app.core.security import (
+    obter_usuario_opcional,
+    usuario_eh_plataforma,
+    verificar_pertencimento_rede,
+)
 from app.schemas.diagnostico import DiagnosticoIesCreate, SemearGovernancaPayload
 from app.schemas.membros import (
     AlterarMembroPayload,
@@ -37,293 +42,287 @@ from app.services import (
 router = APIRouter(prefix="/api/functions", tags=["Cloud Functions (Compatibilidade Callables)"])
 
 
-@router.post("/{nome}", summary="Executa uma Cloud Function legada por nome")
+@dataclass(frozen=True)
+class CallableSpec:
+    """Especificação explícita de permissão e handler para um callable registrado."""
+
+    handler: Callable[[Session, dict[str, Any], dict | None], Any]
+    requer_auth: bool = True
+    requer_rede: bool = False
+    requer_plataforma: bool = False
+
+
+def _extrair_rede(payload: dict[str, Any]) -> str:
+    rede = (payload.get("rede") or payload.get("rede_id") or "").strip()
+    if not rede:
+        raise HTTPException(status_code=400, detail="rede é obrigatória.")
+    return rede
+
+
+def _fn_solicitar_comite_gestor(db: Session, payload: dict[str, Any], _user: dict | None) -> Any:
+    return membros_service.solicitar_comite_gestor(
+        db=db, dados=SolicitarComiteGestorPayload(**payload)
+    )
+
+
+def _fn_criar_rede(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return redes_service.criar_rede(db=db, dados=CriarRedePayload(**payload), user=user)
+
+
+def _fn_minhas_redes(db: Session, _payload: dict[str, Any], user: dict | None) -> Any:
+    resultado = auth_service.listar_minhas_redes(user=user, db=db)
+    return resultado.get("redes", [])
+
+
+def _fn_definir_vigencia(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    rede = _extrair_rede(payload)
+    vig_dados = payload.get("vigencia") or {}
+    return redes_service.definir_vigencia(
+        db=db,
+        rede_id=rede,
+        dados=DefinirVigenciaPayload(vigencia=vig_dados),
+        user=user,
+    )
+
+
+def _fn_cadastrar_membro(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return membros_service.cadastrar_membro(
+        db=db, dados=CadastrarMembroPayload(**payload), user=user
+    )
+
+
+def _fn_alterar_membro(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return membros_service.alterar_membro(db=db, dados=AlterarMembroPayload(**payload), user=user)
+
+
+def _fn_desativar_membro(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return membros_service.desativar_membro(
+        db=db, dados=DesativarMembroPayload(**payload), user=user
+    )
+
+
+def _fn_reenviar_convite(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    rede = _extrair_rede(payload)
+    email = (payload.get("email") or payload.get("uid") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=400, detail="rede e email são obrigatórios.")
+    return membros_service.reenviar_convite(db=db, rede=rede, email=email, user=user)
+
+
+def _fn_descartar_solicitacao(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    rede = _extrair_rede(payload)
+    solic_id = payload.get("id")
+    if not solic_id:
+        raise HTTPException(status_code=400, detail="rede e id são obrigatórios.")
+    return membros_service.descartar_solicitacao_comite_gestor(
+        db=db, rede=rede, solic_id=solic_id, user=user
+    )
+
+
+def _fn_hash_cpf(_db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return membros_service.hash_cpf(cpf=str(payload.get("cpf", "")), user=user)
+
+
+def _fn_registrar_orcamento(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    rede = _extrair_rede(payload)
+    resultado = orcamento_service.criar_orcamento(
+        db=db,
+        rede_id=rede,
+        dados=OrcamentoCreate(**payload),
+        user=user,
+    )
+    return {
+        "orcamento_id": resultado.id,
+        "id": resultado.id,
+        "rede_id": resultado.rede_id,
+        "exercicio": resultado.exercicio,
+        "ano_exercicio": resultado.ano_exercicio,
+        "rubrica": resultado.rubrica,
+        "fonte": resultado.fonte,
+        "fonte_nome": resultado.fonte_nome,
+        "aprovado": float(resultado.aprovado or 0),
+        "executado": float(resultado.executado or 0),
+        "solicitado": float(resultado.solicitado or 0),
+        "valor_empenhado": float(resultado.valor_empenhado or 0),
+        "nivel": resultado.nivel,
+        "tema": resultado.tema,
+        "ies": resultado.ies,
+        "escopo": resultado.escopo,
+        "nome": resultado.nome,
+    }
+
+
+def _fn_registrar_repasse(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return orcamento_service.registrar_repasse(
+        db=db, rede=_extrair_rede(payload), payload=payload, user=user
+    )
+
+
+def _fn_registrar_despesa(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return orcamento_service.registrar_despesa(
+        db=db, rede=_extrair_rede(payload), payload=payload, user=user
+    )
+
+
+def _fn_corrigir_lancamento(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return orcamento_service.corrigir_lancamento(
+        db=db, rede=_extrair_rede(payload), payload=payload, user=user
+    )
+
+
+def _fn_gerar_cronograma(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    return relatorios_service.gerar_cronograma_relatorios(
+        db=db, rede=_extrair_rede(payload), user=user
+    )
+
+
+def _fn_registrar_envio_relatorio(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    rede = _extrair_rede(payload)
+    rel_id = payload.get("relatorio_id") or payload.get("id")
+    if not rel_id:
+        raise HTTPException(status_code=400, detail="rede e relatorio_id são obrigatórios.")
+    return relatorios_service.registrar_envio_relatorio(
+        db=db, rede=rede, rel_id=rel_id, payload=payload, user=user
+    )
+
+
+def _fn_registrar_parecer_relatorio(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    rede = _extrair_rede(payload)
+    rel_id = payload.get("relatorio_id") or payload.get("id")
+    if not rel_id:
+        raise HTTPException(status_code=400, detail="rede e relatorio_id são obrigatórios.")
+    return relatorios_service.registrar_parecer_relatorio(
+        db=db, rede=rede, rel_id=rel_id, payload=payload, user=user
+    )
+
+
+def _fn_registrar_devolucao_relatorio(
+    db: Session, payload: dict[str, Any], user: dict | None
+) -> Any:
+    rede = _extrair_rede(payload)
+    rel_id = payload.get("relatorio_id") or payload.get("id")
+    if not rel_id:
+        raise HTTPException(status_code=400, detail="rede e relatorio_id são obrigatórios.")
+    return relatorios_service.registrar_devolucao_relatorio(
+        db=db, rede=rede, rel_id=rel_id, payload=payload, user=user
+    )
+
+
+def _fn_salvar_diagnostico(db: Session, payload: dict[str, Any], _user: dict | None) -> Any:
+    return diagnostico_service.salvar_diagnostico(
+        db=db, rede_id=_extrair_rede(payload), dados=DiagnosticoIesCreate(**payload)
+    )
+
+
+def _fn_salvar_diagnostico_swot(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    dados_swot = payload.get("dados") or payload.get("swot") or {}
+    return diagnostico_service.salvar_diagnostico_swot(
+        db=db, rede_id=_extrair_rede(payload), dados=dados_swot, user=user
+    )
+
+
+def _fn_definir_meta_dimensao(db: Session, payload: dict[str, Any], user: dict | None) -> Any:
+    rede = _extrair_rede(payload)
+    indicador_id = payload.get("indicador_id")
+    if not indicador_id:
+        raise HTTPException(status_code=400, detail="rede e indicador_id são obrigatórios.")
+    return indicadores_service.definir_meta(
+        db=db,
+        rede_id=rede,
+        indicador_id=indicador_id,
+        meta=float(payload.get("meta", 0)),
+        justificativa=str(payload.get("justificativa", "")),
+        user=user,
+    )
+
+
+def _fn_semear_governanca(db: Session, payload: dict[str, Any], _user: dict | None) -> Any:
+    return diagnostico_service.semear_governanca(
+        db=db, rede_id=_extrair_rede(payload), payload=SemearGovernancaPayload(**payload)
+    )
+
+
+CALLABLE_REGISTRY: dict[str, CallableSpec] = {
+    "solicitarComiteGestor": CallableSpec(_fn_solicitar_comite_gestor, requer_auth=False),
+    "criarRede": CallableSpec(_fn_criar_rede, requer_auth=True, requer_rede=False),
+    "minhasRedes": CallableSpec(_fn_minhas_redes, requer_auth=True, requer_rede=False),
+    "definirVigencia": CallableSpec(_fn_definir_vigencia, requer_auth=True, requer_rede=True),
+    "cadastrarMembro": CallableSpec(_fn_cadastrar_membro, requer_auth=True, requer_rede=True),
+    "alterarMembro": CallableSpec(_fn_alterar_membro, requer_auth=True, requer_rede=True),
+    "desativarMembro": CallableSpec(_fn_desativar_membro, requer_auth=True, requer_rede=True),
+    "reenviarConvite": CallableSpec(_fn_reenviar_convite, requer_auth=True, requer_rede=True),
+    "descartarSolicitacaoComiteGestor": CallableSpec(
+        _fn_descartar_solicitacao, requer_auth=True, requer_rede=True
+    ),
+    "hashCpf": CallableSpec(_fn_hash_cpf, requer_auth=True, requer_rede=False),
+    "registrarOrcamento": CallableSpec(_fn_registrar_orcamento, requer_auth=True, requer_rede=True),
+    "registrarRepasse": CallableSpec(_fn_registrar_repasse, requer_auth=True, requer_rede=True),
+    "registrarDespesa": CallableSpec(_fn_registrar_despesa, requer_auth=True, requer_rede=True),
+    "corrigirLancamento": CallableSpec(_fn_corrigir_lancamento, requer_auth=True, requer_rede=True),
+    "gerarCronogramaRelatorios": CallableSpec(
+        _fn_gerar_cronograma, requer_auth=True, requer_rede=True
+    ),
+    "registrarEnvioRelatorio": CallableSpec(
+        _fn_registrar_envio_relatorio, requer_auth=True, requer_rede=True
+    ),
+    "registrarParecerRelatorio": CallableSpec(
+        _fn_registrar_parecer_relatorio, requer_auth=True, requer_rede=True
+    ),
+    "registrarDevolucaoRelatorio": CallableSpec(
+        _fn_registrar_devolucao_relatorio, requer_auth=True, requer_rede=True
+    ),
+    "salvarDiagnostico": CallableSpec(_fn_salvar_diagnostico, requer_auth=True, requer_rede=True),
+    "salvarDiagnosticoSwot": CallableSpec(
+        _fn_salvar_diagnostico_swot, requer_auth=True, requer_rede=True
+    ),
+    "definirMetaDimensao": CallableSpec(
+        _fn_definir_meta_dimensao, requer_auth=True, requer_rede=True
+    ),
+    "semearGovernanca": CallableSpec(_fn_semear_governanca, requer_auth=True, requer_rede=True),
+}
+
+
+@router.post(
+    "/{nome}",
+    summary="Executa uma Cloud Function registrada por nome (DEPRECATED: prefira endpoints tipados)",
+    deprecated=True,
+)
 def executar_function(
     nome: str,
+    response: Response,
     payload: dict[str, Any] = None,
     user: dict = Depends(obter_usuario_opcional),
     db: Session = Depends(get_db),
 ):
     """
-    Roteia a requisição POST /api/functions/{nome} para a regra de negócio equivalente.
+    Despacha a requisição POST /api/functions/{nome} via `CALLABLE_REGISTRY`,
+    validando autenticação, privilégio e pertencimento à rede por callable.
     """
+    response.headers["Deprecation"] = "true"
+    spec = CALLABLE_REGISTRY.get(nome)
+    if not spec:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Cloud Function '{nome}' não encontrada.",
+        )
+
     payload = payload or {}
 
-    # Endpoints públicos (não exigem autenticação prévia)
-    if nome == "solicitarComiteGestor":
-        resultado = membros_service.solicitar_comite_gestor(
-            db=db,
-            dados=SolicitarComiteGestorPayload(**payload),
-        )
-        return {"ok": True, "dados": resultado}
-
-    # Demais funções exigem usuário autenticado
-    if not user:
+    if spec.requer_auth and not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Autenticação necessária para executar esta função.",
         )
 
-    # 1. Governança de Redes e Plataforma
-    if nome == "criarRede":
-        resultado = redes_service.criar_rede(
-            db=db,
-            dados=CriarRedePayload(**payload),
-            user=user,
+    if spec.requer_plataforma and not usuario_eh_plataforma(user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Privilégio de administrador da plataforma necessário.",
         )
-        return {"ok": True, "dados": resultado}
 
-    if nome == "minhasRedes":
-        resultado = auth_service.listar_minhas_redes(user=user, db=db)
-        return {"ok": True, "dados": resultado.get("redes", [])}
+    if spec.requer_rede:
+        rede = _extrair_rede(payload)
+        verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
 
-    if nome == "definirVigencia":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        vig_dados = payload.get("vigencia") or {}
-        resultado = redes_service.definir_vigencia(
-            db=db,
-            rede_id=rede,
-            dados=DefinirVigenciaPayload(vigencia=vig_dados),
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    # 2. Gestão de Membros e LGPD
-    if nome == "cadastrarMembro":
-        resultado = membros_service.cadastrar_membro(
-            db=db,
-            dados=CadastrarMembroPayload(**payload),
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "alterarMembro":
-        resultado = membros_service.alterar_membro(
-            db=db,
-            dados=AlterarMembroPayload(**payload),
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "desativarMembro":
-        resultado = membros_service.desativar_membro(
-            db=db,
-            dados=DesativarMembroPayload(**payload),
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "reenviarConvite":
-        rede = payload.get("rede")
-        email = (payload.get("email") or payload.get("uid") or "").strip().lower()
-        if not rede or not email:
-            raise HTTPException(400, "rede e email são obrigatórios.")
-        resultado = membros_service.reenviar_convite(
-            db=db,
-            rede=rede,
-            email=email,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "descartarSolicitacaoComiteGestor":
-        rede = payload.get("rede")
-        solic_id = payload.get("id")
-        if not rede or not solic_id:
-            raise HTTPException(400, "rede e id são obrigatórios.")
-        resultado = membros_service.descartar_solicitacao_comite_gestor(
-            db=db,
-            rede=rede,
-            solic_id=solic_id,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "hashCpf":
-        cpf = str(payload.get("cpf", ""))
-        resultado = membros_service.hash_cpf(cpf=cpf, user=user)
-        return {"ok": True, "dados": resultado}
-
-    # 3. Execução Financeira
-    if nome == "registrarOrcamento":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        resultado = orcamento_service.criar_orcamento(
-            db=db,
-            rede_id=rede,
-            dados=OrcamentoCreate(**payload),
-            user=user,
-        )
-        return {
-            "ok": True,
-            "dados": {
-                "orcamento_id": resultado.id,
-                "id": resultado.id,
-                "rede_id": resultado.rede_id,
-                "exercicio": resultado.exercicio,
-                "ano_exercicio": resultado.ano_exercicio,
-                "rubrica": resultado.rubrica,
-                "fonte": resultado.fonte,
-                "fonte_nome": resultado.fonte_nome,
-                "aprovado": float(resultado.aprovado or 0),
-                "executado": float(resultado.executado or 0),
-                "solicitado": float(resultado.solicitado or 0),
-                "valor_empenhado": float(resultado.valor_empenhado or 0),
-                "nivel": resultado.nivel,
-                "tema": resultado.tema,
-                "ies": resultado.ies,
-                "escopo": resultado.escopo,
-                "nome": resultado.nome,
-            },
-        }
-
-    if nome == "registrarRepasse":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        resultado = orcamento_service.registrar_repasse(
-            db=db,
-            rede=rede,
-            payload=payload,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "registrarDespesa":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        resultado = orcamento_service.registrar_despesa(
-            db=db,
-            rede=rede,
-            payload=payload,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "corrigirLancamento":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        resultado = orcamento_service.corrigir_lancamento(
-            db=db,
-            rede=rede,
-            payload=payload,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    # 4. Prestação de Contas e Relatórios
-    if nome == "gerarCronogramaRelatorios":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        resultado = relatorios_service.gerar_cronograma_relatorios(
-            db=db,
-            rede=rede,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "registrarEnvioRelatorio":
-        rede = payload.get("rede") or payload.get("rede_id")
-        rel_id = payload.get("relatorio_id") or payload.get("id")
-        if not rede or not rel_id:
-            raise HTTPException(400, "rede e relatorio_id são obrigatórios.")
-        resultado = relatorios_service.registrar_envio_relatorio(
-            db=db,
-            rede=rede,
-            rel_id=rel_id,
-            payload=payload,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "registrarParecerRelatorio":
-        rede = payload.get("rede") or payload.get("rede_id")
-        rel_id = payload.get("relatorio_id") or payload.get("id")
-        if not rede or not rel_id:
-            raise HTTPException(400, "rede e relatorio_id são obrigatórios.")
-        resultado = relatorios_service.registrar_parecer_relatorio(
-            db=db,
-            rede=rede,
-            rel_id=rel_id,
-            payload=payload,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "registrarDevolucaoRelatorio":
-        rede = payload.get("rede") or payload.get("rede_id")
-        rel_id = payload.get("relatorio_id") or payload.get("id")
-        if not rede or not rel_id:
-            raise HTTPException(400, "rede e relatorio_id são obrigatórios.")
-        resultado = relatorios_service.registrar_devolucao_relatorio(
-            db=db,
-            rede=rede,
-            rel_id=rel_id,
-            payload=payload,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    # 5. Diagnóstico e Metas de Dimensão
-    if nome == "salvarDiagnostico":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        resultado = diagnostico_service.salvar_diagnostico(
-            db=db,
-            rede_id=rede,
-            dados=DiagnosticoIesCreate(**payload),
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "salvarDiagnosticoSwot":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        dados_swot = payload.get("dados") or payload.get("swot") or {}
-        resultado = diagnostico_service.salvar_diagnostico_swot(
-            db=db,
-            rede_id=rede,
-            dados=dados_swot,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "definirMetaDimensao":
-        rede = payload.get("rede") or payload.get("rede_id")
-        indicador_id = payload.get("indicador_id")
-        meta = float(payload.get("meta", 0))
-        justificativa = str(payload.get("justificativa", ""))
-        if not rede or not indicador_id:
-            raise HTTPException(400, "rede e indicador_id são obrigatórios.")
-        resultado = indicadores_service.definir_meta(
-            db=db,
-            rede_id=rede,
-            indicador_id=indicador_id,
-            meta=meta,
-            justificativa=justificativa,
-            user=user,
-        )
-        return {"ok": True, "dados": resultado}
-
-    if nome == "semearGovernanca":
-        rede = payload.get("rede") or payload.get("rede_id")
-        if not rede:
-            raise HTTPException(400, "rede é obrigatória.")
-        resultado = diagnostico_service.semear_governanca(
-            db=db,
-            rede_id=rede,
-            payload=SemearGovernancaPayload(**payload),
-        )
-        return {"ok": True, "dados": resultado}
-
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Cloud Function '{nome}' não encontrada.",
-    )
+    resultado = spec.handler(db, payload, user)
+    return {"ok": True, "dados": resultado}

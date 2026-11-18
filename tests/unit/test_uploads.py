@@ -19,6 +19,7 @@ from sqlalchemy import LargeBinary
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.security import get_current_user
 from app.models.arquivo import Arquivo
 from app.routers.uploads import router as uploads_router
 from app.schemas.governanca import AcaoComunicacaoBase, MarcoGovernancaUpdate
@@ -67,6 +68,11 @@ def test_post_upload_e_get_file_por_id(tmp_path, monkeypatch):
     app = FastAPI()
     app.include_router(uploads_router)
     app.dependency_overrides[get_db] = lambda: mock_db
+    app.dependency_overrides[get_current_user] = lambda: {
+        "email": "gestor@gaia.edu.br",
+        "rede": "gaia",
+        "plataforma": False,
+    }
 
     client = TestClient(app)
 

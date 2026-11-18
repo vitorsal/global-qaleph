@@ -1461,7 +1461,11 @@
                     ? window.CGT_FILTROS_GLOBAIS.queryString()
                     : '';
                 try {
-                    const r = await fetch('/api/producoes/' + encodeURIComponent(redeId) + '/resumo-painel' + qs);
+                    const token = localStorage.getItem('cgt_token');
+                    if (!token) return null;
+                    const r = await fetch('/api/producoes/' + encodeURIComponent(redeId) + '/resumo-painel' + qs, {
+                        headers: { Authorization: 'Bearer ' + token },
+                    });
                     if (r.ok) return await r.json();
                 } catch (e) {
                     console.warn('[Painel] Falha ao carregar resumo de produção:', e);

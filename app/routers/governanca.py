@@ -4,65 +4,67 @@ governanca.py — Router FastAPI para a Dimensão: Governança e Gestão da Rede
 Endpoints para Comitês (Gestor e Administrativo), Membros, Instrumentos de Gestão e Checklist de Marcos dos 5 anos.
 """
 
-from typing import List, Optional
 from uuid import UUID
-from fastapi import APIRouter, Depends, Query, status
+
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import obter_usuario_logado, verificar_pertencimento_rede
 from app.schemas.governanca import (
+    AcaoComunicacaoCreate,
+    AcaoComunicacaoResponse,
+    AcaoComunicacaoUpdate,
     ComiteCreate,
     ComiteResponse,
     CompartilhamentoInfraestruturaCreate,
     CompartilhamentoInfraestruturaResponse,
     CompartilhamentoInfraestruturaUpdate,
     EstatisticasCompartilhamentoResponse,
+    MarcoGovernancaCreate,
+    MarcoGovernancaResponse,
+    MarcoGovernancaUpdate,
     MembroComiteCreate,
     MembroComiteResponse,
     ParidadeComiteGestorResponse,
-    PlanoGovernancaUpdate,
     PlanoGovernancaResponse,
-    MarcoGovernancaCreate,
-    MarcoGovernancaUpdate,
-    MarcoGovernancaResponse,
-    AcaoComunicacaoCreate,
-    AcaoComunicacaoUpdate,
-    AcaoComunicacaoResponse,
+    PlanoGovernancaUpdate,
 )
 from app.services import governanca_service
+
 
 router = APIRouter(prefix="/api/governanca", tags=["Governança e Gestão da Rede"])
 
 
 # ── 1. Comitês e Membros da Rede ────────────────────────────────────────────
 
+
 @router.get(
     "/{rede_id}/comites",
-    response_model=List[ComiteResponse],
+    response_model=list[ComiteResponse],
     summary="Lista comitês e seus respectivos membros",
 )
 def listar_comites(
     rede_id: str,
-    ies: Optional[str] = Query(None, description="Filtrar por IES participante"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    ies: str | None = Query(None, description="Filtrar por IES participante"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[ComiteResponse]:
+) -> list[ComiteResponse]:
     comites = governanca_service.listar_comites(db=db, rede_id=rede_id)
     if ano is not None:
         comites = [
-            c for c in comites
-            if getattr(c, "criado_em", None) is None or c.criado_em.year == ano
+            c for c in comites if getattr(c, "criado_em", None) is None or c.criado_em.year == ano
         ]
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         filtrados = []
         for c in comites:
             membros = [
-                m for m in (getattr(c, "membros", None) or [])
+                m
+                for m in (getattr(c, "membros", None) or [])
                 if str(getattr(m, "ies", "") or "").strip().lower() == ies_low
             ]
             if membros:
@@ -138,14 +140,17 @@ def adicionar_membro_comite_com_rede(
     "/comites/{comite_id}/membros",
     response_model=MembroComiteResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Adiciona membro ao comitê direto por ID",
+    summary="Adiciona membro ao comitê direto por ID (DEPRECATED: use /{rede_id}/comites/{comite_id}/membros)",
+    deprecated=True,
 )
 def adicionar_membro_comite_direto(
     comite_id: UUID,
     dados: MembroComiteCreate,
+    response: Response,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> MembroComiteResponse:
+    response.headers["Deprecation"] = "true"
     return governanca_service.adicionar_membro_comite(
         db=db,
         comite_id=comite_id,
@@ -176,14 +181,17 @@ def remover_membro_comite_com_rede(
 @router.delete(
     "/comites/{comite_id}/membros/{membro_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Remove membro do comitê direto por ID",
+    summary="Remove membro do comitê direto por ID (DEPRECATED: use /{rede_id}/comites/{comite_id}/membros/{membro_id})",
+    deprecated=True,
 )
 def remover_membro_comite_direto(
     comite_id: UUID,
     membro_id: UUID,
+    response: Response,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
+    response.headers["Deprecation"] = "true"
     governanca_service.remover_membro_comite(
         db=db,
         comite_id=comite_id,
@@ -192,6 +200,7 @@ def remover_membro_comite_direto(
 
 
 # ── 2. Instrumentos de Gestão (Plano de Governança 1:1) ─────────────────────
+
 
 @router.get(
     "/{rede_id}/plano",
@@ -209,14 +218,18 @@ def obter_plano_governanca_com_rede(
 @router.get(
     "/plano",
     response_model=PlanoGovernancaResponse,
-    summary="Recupera o plano de governança da rede padrão",
+    summary="Recupera o plano de governança da rede padrão (DEPRECATED: use /{rede_id}/plano)",
+    deprecated=True,
 )
 def obter_plano_governanca_padrao(
-    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    response: Response,
+    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
+    response.headers["Deprecation"] = "true"
     id_rede = rede_id or settings.CGT_REDE
+    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
     return governanca_service.obter_plano_governanca(db=db, rede_id=id_rede)
 
 
@@ -266,25 +279,30 @@ def atualizar_plano_governanca_por_id(
 @router.put(
     "/plano",
     response_model=PlanoGovernancaResponse,
-    summary="Atualiza instrumentos de governança da rede padrão",
+    summary="Atualiza instrumentos de governança da rede padrão (DEPRECATED: use /{rede_id}/plano)",
+    deprecated=True,
 )
 def atualizar_plano_governanca_padrao(
     dados: PlanoGovernancaUpdate,
-    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    response: Response,
+    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
+    response.headers["Deprecation"] = "true"
     id_rede = rede_id or settings.CGT_REDE
+    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=id_rede, dados=dados)
 
 
 # ── 3. Marcos e Entregas (Acompanhamento dos 5 Anos) ─────────────────────────
 
+
 def _filtrar_marcos(
     marcos: list,
-    ies: Optional[str] = None,
-    tema_id: Optional[str] = None,
-    ano: Optional[int] = None,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
 ) -> list:
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
@@ -306,63 +324,71 @@ def _filtrar_marcos(
 
 @router.get(
     "/{rede_id}/marcos",
-    response_model=List[MarcoGovernancaResponse],
+    response_model=list[MarcoGovernancaResponse],
     summary="Lista marcos e entregas obrigatórias dos 5 anos com checklist e prazos",
 )
 def listar_marcos_com_rede(
     rede_id: str,
-    ies: Optional[str] = Query(None, description="Filtrar por IES"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[MarcoGovernancaResponse]:
+) -> list[MarcoGovernancaResponse]:
     marcos = governanca_service.listar_marcos(db=db, rede_id=rede_id)
     return _filtrar_marcos(marcos, ies=ies, tema_id=tema_id, ano=ano)
 
 
 @router.get(
     "/marcos",
-    response_model=List[MarcoGovernancaResponse],
-    summary="Lista marcos da rede padrão",
+    response_model=list[MarcoGovernancaResponse],
+    summary="Lista marcos da rede padrão (DEPRECATED: use /{rede_id}/marcos)",
+    deprecated=True,
 )
 def listar_marcos_padrao(
-    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
-    ies: Optional[str] = Query(None, description="Filtrar por IES"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    response: Response,
+    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[MarcoGovernancaResponse]:
+) -> list[MarcoGovernancaResponse]:
+    response.headers["Deprecation"] = "true"
     id_rede = rede_id or settings.CGT_REDE
+    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
     marcos = governanca_service.listar_marcos(db=db, rede_id=id_rede)
     return _filtrar_marcos(marcos, ies=ies, tema_id=tema_id, ano=ano)
 
 
 @router.post(
     "/{rede_id}/marcos/inicializar",
-    response_model=List[MarcoGovernancaResponse],
+    response_model=list[MarcoGovernancaResponse],
     summary="Inicializa automaticamente os 6 marcos obrigatórios do Edital CAPES",
 )
 def inicializar_marcos_com_rede(
     rede_id: str,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[MarcoGovernancaResponse]:
+) -> list[MarcoGovernancaResponse]:
     return governanca_service.inicializar_marcos_padrao(db=db, rede_id=rede_id)
 
 
 @router.post(
     "/marcos/inicializar",
-    response_model=List[MarcoGovernancaResponse],
-    summary="Inicializa os 6 marcos da rede padrão",
+    response_model=list[MarcoGovernancaResponse],
+    summary="Inicializa os 6 marcos da rede padrão (DEPRECATED: use /{rede_id}/marcos/inicializar)",
+    deprecated=True,
 )
 def inicializar_marcos_padrao_rota(
-    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    response: Response,
+    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[MarcoGovernancaResponse]:
+) -> list[MarcoGovernancaResponse]:
+    response.headers["Deprecation"] = "true"
     id_rede = rede_id or settings.CGT_REDE
+    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
     return governanca_service.inicializar_marcos_padrao(db=db, rede_id=id_rede)
 
 
@@ -385,15 +411,19 @@ def criar_marco_com_rede(
     "/marcos",
     response_model=MarcoGovernancaResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Cadastra um marco na rede padrão",
+    summary="Cadastra um marco na rede padrão (DEPRECATED: use /{rede_id}/marcos)",
+    deprecated=True,
 )
 def criar_marco_padrao(
     dados: MarcoGovernancaCreate,
-    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    response: Response,
+    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> MarcoGovernancaResponse:
+    response.headers["Deprecation"] = "true"
     id_rede = rede_id or settings.CGT_REDE
+    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
     return governanca_service.criar_marco(db=db, rede_id=id_rede, dados=dados)
 
 
@@ -420,14 +450,17 @@ def atualizar_marco_com_rede(
 @router.put(
     "/marcos/{marco_id}",
     response_model=MarcoGovernancaResponse,
-    summary="Atualiza status de entrega e percentual de metas direto por ID",
+    summary="Atualiza status de entrega e percentual de metas direto por ID (DEPRECATED: use /{rede_id}/marcos/{marco_id})",
+    deprecated=True,
 )
 def atualizar_marco_direto(
     marco_id: UUID,
     dados: MarcoGovernancaUpdate,
+    response: Response,
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> MarcoGovernancaResponse:
+    response.headers["Deprecation"] = "true"
     return governanca_service.atualizar_marco(
         db=db,
         marco_id=marco_id,
@@ -437,19 +470,20 @@ def atualizar_marco_direto(
 
 # ── 4. Ações de Comunicação (Subdomínio de Governança) ──────────────────────
 
+
 @router.get(
     "/{rede_id}/comunicacao",
-    response_model=List[AcaoComunicacaoResponse],
+    response_model=list[AcaoComunicacaoResponse],
     summary="Lista ações de comunicação ordenadas por data descrescente (Histórico de Comunicação)",
 )
 def listar_acoes_comunicacao_com_rede(
     rede_id: str,
-    ies: Optional[str] = Query(None, description="Filtrar por IES"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[AcaoComunicacaoResponse]:
+) -> list[AcaoComunicacaoResponse]:
     """Lista todas as ações de comunicação da rede ordenadas por data decrescente."""
     return governanca_service.listar_acoes_comunicacao(
         db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
@@ -458,18 +492,22 @@ def listar_acoes_comunicacao_com_rede(
 
 @router.get(
     "/comunicacao",
-    response_model=List[AcaoComunicacaoResponse],
-    summary="Lista ações de comunicação da rede padrão",
+    response_model=list[AcaoComunicacaoResponse],
+    summary="Lista ações de comunicação da rede padrão (DEPRECATED: use /{rede_id}/comunicacao)",
+    deprecated=True,
 )
 def listar_acoes_comunicacao_padrao(
-    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
-    ies: Optional[str] = Query(None, description="Filtrar por IES"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    response: Response,
+    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[AcaoComunicacaoResponse]:
+) -> list[AcaoComunicacaoResponse]:
+    response.headers["Deprecation"] = "true"
     id_rede = rede_id or settings.CGT_REDE
+    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
     return governanca_service.listar_acoes_comunicacao(
         db=db, rede_id=id_rede, ies=ies, tema_id=tema_id, ano=ano
     )
@@ -495,15 +533,19 @@ def criar_acao_comunicacao_com_rede(
     "/comunicacao",
     response_model=AcaoComunicacaoResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Registra nova ação de comunicação na rede padrão",
+    summary="Registra nova ação de comunicação na rede padrão (DEPRECATED: use /{rede_id}/comunicacao)",
+    deprecated=True,
 )
 def criar_acao_comunicacao_padrao(
     dados: AcaoComunicacaoCreate,
-    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    response: Response,
+    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> AcaoComunicacaoResponse:
+    response.headers["Deprecation"] = "true"
     id_rede = rede_id or settings.CGT_REDE
+    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
     return governanca_service.criar_acao_comunicacao(db=db, rede_id=id_rede, dados=dados)
 
 
@@ -555,15 +597,19 @@ def deletar_acao_comunicacao_com_rede(
 @router.delete(
     "/comunicacao/{acao_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Remove registro de ação de comunicação direto por ID",
+    summary="Remove registro de ação de comunicação direto por ID (DEPRECATED: use /{rede_id}/comunicacao/{acao_id})",
+    deprecated=True,
 )
 def deletar_acao_comunicacao_direto(
     acao_id: UUID,
-    rede_id: Optional[str] = Query(None, description="Identificador da Rede (padrão demo)"),
+    response: Response,
+    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
+    response.headers["Deprecation"] = "true"
     id_rede = rede_id or settings.CGT_REDE
+    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
     governanca_service.deletar_acao_comunicacao(db=db, rede_id=id_rede, acao_id=acao_id)
 
 
@@ -577,9 +623,9 @@ def deletar_acao_comunicacao_direto(
 )
 def obter_estatisticas_compartilhamentos(
     rede_id: str,
-    ies: Optional[str] = Query(None, description="Filtrar por IES (cedente ou beneficiária)"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    ies: str | None = Query(None, description="Filtrar por IES (cedente ou beneficiária)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> EstatisticasCompartilhamentoResponse:
@@ -590,17 +636,17 @@ def obter_estatisticas_compartilhamentos(
 
 @router.get(
     "/{rede_id}/compartilhamentos",
-    response_model=List[CompartilhamentoInfraestruturaResponse],
+    response_model=list[CompartilhamentoInfraestruturaResponse],
     summary="Lista registros de compartilhamento de infraestrutura entre IES",
 )
 def listar_compartilhamentos(
     rede_id: str,
-    ies: Optional[str] = Query(None, description="Filtrar por IES (cedente ou beneficiária)"),
-    tema_id: Optional[str] = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: Optional[int] = Query(None, description="Filtrar por ano"),
+    ies: str | None = Query(None, description="Filtrar por IES (cedente ou beneficiária)"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[CompartilhamentoInfraestruturaResponse]:
+) -> list[CompartilhamentoInfraestruturaResponse]:
     return governanca_service.listar_compartilhamentos(
         db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
     )
@@ -650,5 +696,3 @@ def remover_compartilhamento(
     db: Session = Depends(get_db),
 ):
     governanca_service.remover_compartilhamento(db=db, rede_id=rede_id, item_id=item_id)
-
-
