@@ -700,7 +700,7 @@
         await comPrazo(carregarPaises(), PAISES_URL);
 
         const mod = await comPrazo(
-            import('/assets/js/convenios-mapa.js?v=4'), 'convenios-mapa.js');
+            import('/assets/js/convenios-mapa.js?v=99059626'), 'convenios-mapa.js');
         return mod.criarMapa({
             host:        document.getElementById('cv-mapa-host'),
             vazioEl:     elVazio(),

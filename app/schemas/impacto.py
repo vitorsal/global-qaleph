@@ -23,6 +23,7 @@ class TipoEntidadeNaoAcademicaEnum(str, Enum):
     TERCEIRO_SETOR = "TERCEIRO_SETOR"
     SOCIEDADE_CIVIL = "SOCIEDADE_CIVIL"
     POLO_INOVACAO = "POLO_INOVACAO"
+    INSTITUICAO_CULTURAL = "INSTITUICAO_CULTURAL"
 
 
 class EixoAtuacaoD7Enum(str, Enum):

@@ -161,13 +161,814 @@
     + 'inclusive no histórico anterior à entrada de cada país. A contagem BRICS é '
     + 'transversal: os países do BRICS também contam no seu continente.';
 
+  // === BEGIN GENERATED ENUMS (GET /api/metadados/enums) ===
+  // Gerado automaticamente por scripts/gerar_listas_enums.py — não editar manualmente.
+  const ENUMS = {
+    "FaseProjetoEnum": [
+      {
+        "nome": "DIAGNOSTICO_2017_2024",
+        "valor": "DIAGNOSTICO_2017_2024"
+      },
+      {
+        "nome": "EXECUCAO_VIGENCIA",
+        "valor": "EXECUCAO_VIGENCIA"
+      }
+    ],
+    "CategoriaProducaoEnum": [
+      {
+        "nome": "CIENTIFICA",
+        "valor": "CIENTIFICA"
+      },
+      {
+        "nome": "TECNOLOGICA",
+        "valor": "TECNOLOGICA"
+      },
+      {
+        "nome": "IMPACTO_SOCIEDADE",
+        "valor": "IMPACTO_SOCIEDADE"
+      },
+      {
+        "nome": "DIVULGACAO",
+        "valor": "DIVULGACAO"
+      }
+    ],
+    "TipoComiteEnum": [
+      {
+        "nome": "GESTOR",
+        "valor": "GESTOR"
+      },
+      {
+        "nome": "ADMINISTRATIVO",
+        "valor": "ADMINISTRATIVO"
+      }
+    ],
+    "PapelComiteEnum": [
+      {
+        "nome": "PRESIDENTE",
+        "valor": "PRESIDENTE"
+      },
+      {
+        "nome": "MEMBRO_PRO_REITORIA",
+        "valor": "MEMBRO_PRO_REITORIA"
+      },
+      {
+        "nome": "MEMBRO_RI",
+        "valor": "MEMBRO_RI"
+      },
+      {
+        "nome": "MEMBRO_EXTERNO",
+        "valor": "MEMBRO_EXTERNO"
+      },
+      {
+        "nome": "COORDENADOR_TEMA",
+        "valor": "COORDENADOR_TEMA"
+      },
+      {
+        "nome": "REPRESENTANTE_PPG",
+        "valor": "REPRESENTANTE_PPG"
+      }
+    ],
+    "TipoMarcoEnum": [
+      {
+        "nome": "ATA_INICIAL_60_DIAS",
+        "valor": "ATA_INICIAL_60_DIAS"
+      },
+      {
+        "nome": "RELATORIO_ANO_1",
+        "valor": "RELATORIO_ANO_1"
+      },
+      {
+        "nome": "AVALIACAO_INTERMEDIARIA_ANO_2",
+        "valor": "AVALIACAO_INTERMEDIARIA_ANO_2"
+      },
+      {
+        "nome": "RELATORIO_ANO_3",
+        "valor": "RELATORIO_ANO_3"
+      },
+      {
+        "nome": "AVALIACAO_FINAL_ANO_5",
+        "valor": "AVALIACAO_FINAL_ANO_5"
+      },
+      {
+        "nome": "INDICADORES_EVOLUCAO",
+        "valor": "INDICADORES_EVOLUCAO"
+      }
+    ],
+    "StatusEntregaEnum": [
+      {
+        "nome": "PENDENTE",
+        "valor": "PENDENTE"
+      },
+      {
+        "nome": "ENTREGUE",
+        "valor": "ENTREGUE"
+      },
+      {
+        "nome": "APROVADA_CAPES",
+        "valor": "APROVADA_CAPES"
+      },
+      {
+        "nome": "REJEITADA",
+        "valor": "REJEITADA"
+      }
+    ],
+    "TipoMidiaComunicacaoEnum": [
+      {
+        "nome": "SITE_INSTITUCIONAL",
+        "valor": "SITE_INSTITUCIONAL"
+      },
+      {
+        "nome": "REDE_SOCIAL",
+        "valor": "REDE_SOCIAL"
+      },
+      {
+        "nome": "IMPRENSA",
+        "valor": "IMPRENSA"
+      },
+      {
+        "nome": "EVENTO",
+        "valor": "EVENTO"
+      },
+      {
+        "nome": "OUTRO",
+        "valor": "OUTRO"
+      }
+    ],
+    "IdiomaComunicacaoEnum": [
+      {
+        "nome": "PORTUGUES",
+        "valor": "PORTUGUES"
+      },
+      {
+        "nome": "INGLES",
+        "valor": "INGLES"
+      },
+      {
+        "nome": "ESPANHOL",
+        "valor": "ESPANHOL"
+      },
+      {
+        "nome": "OUTRO",
+        "valor": "OUTRO"
+      }
+    ],
+    "TipoRelatorioPrestacaoEnum": [
+      {
+        "nome": "PRESTACAO_CONTAS_FINANCEIRA",
+        "valor": "PRESTACAO_CONTAS_FINANCEIRA"
+      },
+      {
+        "nome": "RELATORIO_ANUAL_MONITORAMENTO",
+        "valor": "RELATORIO_ANUAL_MONITORAMENTO"
+      },
+      {
+        "nome": "AVALIACAO_INTERMEDIARIA",
+        "valor": "AVALIACAO_INTERMEDIARIA"
+      },
+      {
+        "nome": "AVALIACAO_FINAL",
+        "valor": "AVALIACAO_FINAL"
+      },
+      {
+        "nome": "INDICADORES_EVOLUCAO",
+        "valor": "INDICADORES_EVOLUCAO"
+      }
+    ],
+    "StatusRelatorioEnum": [
+      {
+        "nome": "PENDENTE",
+        "valor": "PENDENTE"
+      },
+      {
+        "nome": "EM_PREENCHIMENTO",
+        "valor": "EM_PREENCHIMENTO"
+      },
+      {
+        "nome": "CONCLUIDO",
+        "valor": "CONCLUIDO"
+      },
+      {
+        "nome": "ENVIADO",
+        "valor": "ENVIADO"
+      },
+      {
+        "nome": "APROVADO",
+        "valor": "APROVADO"
+      }
+    ],
+    "FormatoExportacaoEnum": [
+      {
+        "nome": "JSON",
+        "valor": "json"
+      },
+      {
+        "nome": "CSV",
+        "valor": "csv"
+      },
+      {
+        "nome": "XLSX",
+        "valor": "xlsx"
+      },
+      {
+        "nome": "PDF",
+        "valor": "pdf"
+      }
+    ],
+    "RegiaoGeograficaEnum": [
+      {
+        "nome": "AFRICA",
+        "valor": "AFRICA"
+      },
+      {
+        "nome": "AMERICA_NORTE",
+        "valor": "AMERICA_NORTE"
+      },
+      {
+        "nome": "AMERICA_LATINA_CARIBE",
+        "valor": "AMERICA_LATINA_CARIBE"
+      },
+      {
+        "nome": "ASIA",
+        "valor": "ASIA"
+      },
+      {
+        "nome": "EUROPA",
+        "valor": "EUROPA"
+      },
+      {
+        "nome": "OCEANIA",
+        "valor": "OCEANIA"
+      }
+    ],
+    "TipoParceriaEnum": [
+      {
+        "nome": "ACADEMICA_CIENTIFICA",
+        "valor": "ACADEMICA_CIENTIFICA"
+      },
+      {
+        "nome": "MULTISSETORIAL_INOVACAO",
+        "valor": "MULTISSETORIAL_INOVACAO"
+      }
+    ],
+    "TipoTitulacaoEnum": [
+      {
+        "nome": "COTUTELA",
+        "valor": "COTUTELA"
+      },
+      {
+        "nome": "DUPLA_TITULACAO",
+        "valor": "DUPLA_TITULACAO"
+      }
+    ],
+    "TipoEntidadeNaoAcademicaEnum": [
+      {
+        "nome": "EMPRESA",
+        "valor": "EMPRESA"
+      },
+      {
+        "nome": "GOVERNO",
+        "valor": "GOVERNO"
+      },
+      {
+        "nome": "TERCEIRO_SETOR",
+        "valor": "TERCEIRO_SETOR"
+      },
+      {
+        "nome": "SOCIEDADE_CIVIL",
+        "valor": "SOCIEDADE_CIVIL"
+      },
+      {
+        "nome": "POLO_INOVACAO",
+        "valor": "POLO_INOVACAO"
+      },
+      {
+        "nome": "INSTITUICAO_CULTURAL",
+        "valor": "INSTITUICAO_CULTURAL"
+      }
+    ],
+    "RegiaoBrasilEnum": [
+      {
+        "nome": "NORTE",
+        "valor": "NORTE"
+      },
+      {
+        "nome": "NORDESTE",
+        "valor": "NORDESTE"
+      },
+      {
+        "nome": "CENTRO_OESTE",
+        "valor": "CENTRO_OESTE"
+      },
+      {
+        "nome": "SUDESTE",
+        "valor": "SUDESTE"
+      },
+      {
+        "nome": "SUL",
+        "valor": "SUL"
+      }
+    ],
+    "InstrumentoRepasseEnum": [
+      {
+        "nome": "DESCENTRALIZACAO_ORCAMENTARIA",
+        "valor": "descentralizacao_orcamentaria"
+      },
+      {
+        "nome": "TRANSFERENCIA_VOLUNTARIA",
+        "valor": "transferencia_voluntaria"
+      },
+      {
+        "nome": "AUXPE",
+        "valor": "auxpe"
+      },
+      {
+        "nome": "TED_SIMEC",
+        "valor": "ted_simec"
+      },
+      {
+        "nome": "CONVENIO_TRANSFERE_GOV",
+        "valor": "convenio_transfere_gov"
+      },
+      {
+        "nome": "OUTRO",
+        "valor": "outro"
+      }
+    ],
+    "ModalidadeBolsaEnum": [
+      {
+        "nome": "DOUTORADO_SANDUICHE_EXTERIOR",
+        "valor": "DOUTORADO_SANDUICHE_EXTERIOR"
+      },
+      {
+        "nome": "PROFESSOR_VISITANTE_SENIOR",
+        "valor": "PROFESSOR_VISITANTE_SENIOR"
+      },
+      {
+        "nome": "PROFESSOR_VISITANTE_JUNIOR",
+        "valor": "PROFESSOR_VISITANTE_JUNIOR"
+      },
+      {
+        "nome": "CAPACITACAO_CURTA_DURACAO",
+        "valor": "CAPACITACAO_CURTA_DURACAO"
+      },
+      {
+        "nome": "PROFESSOR_VISITANTE_BRASIL",
+        "valor": "PROFESSOR_VISITANTE_BRASIL"
+      },
+      {
+        "nome": "JOVEM_TALENTO_BRASIL",
+        "valor": "JOVEM_TALENTO_BRASIL"
+      },
+      {
+        "nome": "POS_DOUTORADO_BRASIL",
+        "valor": "POS_DOUTORADO_BRASIL"
+      },
+      {
+        "nome": "DOUTORADO_SANDUICHE_BRASIL",
+        "valor": "DOUTORADO_SANDUICHE_BRASIL"
+      }
+    ],
+    "TipoProducaoManualEnum": [
+      {
+        "nome": "ARTISTICO_CULTURAL",
+        "valor": "ARTISTICO_CULTURAL"
+      },
+      {
+        "nome": "BIBLIOGRAFICA",
+        "valor": "BIBLIOGRAFICA"
+      },
+      {
+        "nome": "TECNICA",
+        "valor": "TECNICA"
+      },
+      {
+        "nome": "TRABALHO_DE_CONCLUSAO",
+        "valor": "TRABALHO_DE_CONCLUSAO"
+      }
+    ],
+    "SubtipoProducaoEnum": [
+      {
+        "nome": "ARTIGO",
+        "valor": "artigo"
+      },
+      {
+        "nome": "CAPITULO",
+        "valor": "capitulo"
+      },
+      {
+        "nome": "LIVRO",
+        "valor": "livro"
+      },
+      {
+        "nome": "ANAIS",
+        "valor": "anais"
+      },
+      {
+        "nome": "PATENTE",
+        "valor": "patente"
+      },
+      {
+        "nome": "SOFTWARE",
+        "valor": "software"
+      },
+      {
+        "nome": "PRODUTO_TECNOLOGICO",
+        "valor": "produto_tecnologico"
+      },
+      {
+        "nome": "RELATORIO_TECNICO",
+        "valor": "relatorio_tecnico"
+      },
+      {
+        "nome": "CURADORIA",
+        "valor": "curadoria"
+      },
+      {
+        "nome": "EXPOSICAO",
+        "valor": "exposicao"
+      },
+      {
+        "nome": "OBRA_ARTISTICA",
+        "valor": "obra_artistica"
+      },
+      {
+        "nome": "APRESENTACAO_ARTISTICA",
+        "valor": "apresentacao_artistica"
+      },
+      {
+        "nome": "DISSERTACAO",
+        "valor": "dissertacao"
+      },
+      {
+        "nome": "TESE",
+        "valor": "tese"
+      },
+      {
+        "nome": "OUTRO",
+        "valor": "outro"
+      }
+    ],
+    "CodigoContrapartidaEnum": [
+      {
+        "nome": "I_ATIVIDADES_LETIVAS_INT",
+        "valor": "I_ATIVIDADES_LETIVAS_INT"
+      },
+      {
+        "nome": "II_PAGINAS_PPG_IDIOMAS",
+        "valor": "II_PAGINAS_PPG_IDIOMAS"
+      },
+      {
+        "nome": "III_TREINAMENTO_CAPACITACAO",
+        "valor": "III_TREINAMENTO_CAPACITACAO"
+      },
+      {
+        "nome": "IV_ACOLHIMENTO_VISITANTES",
+        "valor": "IV_ACOLHIMENTO_VISITANTES"
+      },
+      {
+        "nome": "V_COMPARTILHAMENTO_IDIOMAS",
+        "valor": "V_COMPARTILHAMENTO_IDIOMAS"
+      },
+      {
+        "nome": "VI_MANUTENCAO_INSTITUCIONAL",
+        "valor": "VI_MANUTENCAO_INSTITUCIONAL"
+      },
+      {
+        "nome": "VII_ASSINATURAS_ANUIDADES",
+        "valor": "VII_ASSINATURAS_ANUIDADES"
+      },
+      {
+        "nome": "VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS",
+        "valor": "VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS"
+      }
+    ],
+    "EixoAtuacaoD7Enum": [
+      {
+        "nome": "ENSINO",
+        "valor": "ensino"
+      },
+      {
+        "nome": "PESQUISA",
+        "valor": "pesquisa"
+      },
+      {
+        "nome": "EXTENSAO",
+        "valor": "extensao"
+      },
+      {
+        "nome": "INOVACAO",
+        "valor": "inovacao"
+      },
+      {
+        "nome": "LIDERANCA",
+        "valor": "lideranca"
+      },
+      {
+        "nome": "EMPREENDEDORISMO",
+        "valor": "empreendedorismo"
+      },
+      {
+        "nome": "ECONOMIA_CRIATIVA",
+        "valor": "economia_criativa"
+      },
+      {
+        "nome": "SUSTENTABILIDADE_ECONOMICA",
+        "valor": "sustentabilidade_economica"
+      },
+      {
+        "nome": "CONSCIENCIA_SOCIAL_AMBIENTAL",
+        "valor": "consciencia_social_ambiental"
+      }
+    ],
+    "ItemFomentoFapEnum": [
+      {
+        "nome": "MOBILIDADE_NACIONAL",
+        "valor": "MOBILIDADE_NACIONAL"
+      },
+      {
+        "nome": "SEMINARIOS_INTERNOS_REDE",
+        "valor": "SEMINARIOS_INTERNOS_REDE"
+      },
+      {
+        "nome": "BOLSAS_APOIO_ADMINISTRATIVO",
+        "valor": "BOLSAS_APOIO_ADMINISTRATIVO"
+      },
+      {
+        "nome": "OUTROS",
+        "valor": "OUTROS"
+      }
+    ],
+    "GrupoPaisPortaria132Enum": [
+      {
+        "nome": "A",
+        "valor": "A"
+      },
+      {
+        "nome": "B",
+        "valor": "B"
+      },
+      {
+        "nome": "C",
+        "valor": "C"
+      },
+      {
+        "nome": "D",
+        "valor": "D"
+      }
+    ],
+    "CategoriaBeneficiarioEnum": [
+      {
+        "nome": "POS_GRADUANDO",
+        "valor": "pos_graduando"
+      },
+      {
+        "nome": "DOCENTE",
+        "valor": "docente"
+      },
+      {
+        "nome": "PESQUISADOR",
+        "valor": "pesquisador"
+      },
+      {
+        "nome": "GESTOR",
+        "valor": "gestor"
+      },
+      {
+        "nome": "TECNICO",
+        "valor": "tecnico"
+      }
+    ],
+    "FormatoMobilidadeEnum": [
+      {
+        "nome": "PRESENCIAL",
+        "valor": "presencial"
+      },
+      {
+        "nome": "VIRTUAL",
+        "valor": "virtual"
+      },
+      {
+        "nome": "HIBRIDO",
+        "valor": "hibrido"
+      }
+    ],
+    "StatusBolsaEnum": [
+      {
+        "nome": "PLANEJADA",
+        "valor": "planejada"
+      },
+      {
+        "nome": "CONCEDIDA",
+        "valor": "concedida"
+      },
+      {
+        "nome": "IMPLEMENTADA",
+        "valor": "implementada"
+      },
+      {
+        "nome": "EM_ANDAMENTO",
+        "valor": "em_andamento"
+      },
+      {
+        "nome": "SUSPENSA_LICENCA_PARENTAL",
+        "valor": "suspensa_licenca_parental"
+      },
+      {
+        "nome": "CONCLUIDA",
+        "valor": "concluida"
+      },
+      {
+        "nome": "CANCELADA",
+        "valor": "cancelada"
+      },
+      {
+        "nome": "DESISTENCIA",
+        "valor": "desistencia"
+      },
+      {
+        "nome": "EM_INTERSTICIO",
+        "valor": "em_intersticio"
+      },
+      {
+        "nome": "FINALIZADA",
+        "valor": "finalizada"
+      }
+    ],
+    "FonteRecursoEnum": [
+      {
+        "nome": "CAPES",
+        "valor": "capes"
+      },
+      {
+        "nome": "FAP",
+        "valor": "fap"
+      },
+      {
+        "nome": "CONTRAPARTIDA_IES",
+        "valor": "contrapartida_ies"
+      },
+      {
+        "nome": "INTERNACIONAL",
+        "valor": "internacional"
+      },
+      {
+        "nome": "OUTRA",
+        "valor": "outra"
+      }
+    ],
+    "TipoParticipacaoBancaEnum": [
+      {
+        "nome": "EXAMINADOR_EXTERNO",
+        "valor": "examinador_externo"
+      },
+      {
+        "nome": "COORIENTADOR_ESTRANGEIRO",
+        "valor": "coorientador_estrangeiro"
+      },
+      {
+        "nome": "PRESIDENTE_CONVIDADO",
+        "valor": "presidente_convidado"
+      }
+    ],
+    "NivelAbrangenciaEnum": [
+      {
+        "nome": "INSTITUCIONAL",
+        "valor": "institucional"
+      },
+      {
+        "nome": "PPG",
+        "valor": "ppg"
+      },
+      {
+        "nome": "REDE_TEMATICA",
+        "valor": "rede_tematica"
+      }
+    ],
+    "SituacaoPpgEnum": [
+      {
+        "nome": "EM_FUNCIONAMENTO",
+        "valor": "em_funcionamento"
+      },
+      {
+        "nome": "EM_DESATIVACAO",
+        "valor": "em_desativacao"
+      },
+      {
+        "nome": "DESATIVADO",
+        "valor": "desativado"
+      }
+    ],
+    "NaturezaPpgEnum": [
+      {
+        "nome": "ACADEMICO",
+        "valor": "ACADEMICO"
+      },
+      {
+        "nome": "PROFISSIONAL",
+        "valor": "PROFISSIONAL"
+      }
+    ]
+  };
+  // === END GENERATED ENUMS ===
+
+  let _enumsPromise = null;
+
+  function _obterTokenAuth() {
+    try {
+      return localStorage.getItem('cgt_token') || sessionStorage.getItem('cgt_token') || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function carregarEnums(force) {
+    if (_enumsPromise && !force) return _enumsPromise;
+    _enumsPromise = (async () => {
+      try {
+        const headers = { Accept: 'application/json' };
+        const token = _obterTokenAuth();
+        if (token) headers.Authorization = 'Bearer ' + token;
+        const r = await fetch('/api/metadados/enums', {
+          headers,
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (!r.ok) return ENUMS;
+        const dados = await r.json();
+        if (dados && dados.enums && typeof dados.enums === 'object') {
+          Object.keys(dados.enums).forEach((k) => {
+            if (Array.isArray(dados.enums[k])) {
+              ENUMS[k] = dados.enums[k];
+            }
+          });
+          if (window.CGT_CAMPOS) {
+            hidratarCamposComEnums(window.CGT_CAMPOS);
+          }
+        }
+      } catch (_) {
+        // Fallback silencioso para o snapshot gerado em ENUMS.
+      }
+      return ENUMS;
+    })();
+    return _enumsPromise;
+  }
+
+  function enumValores(nomeEnum) {
+    const lista = ENUMS[nomeEnum];
+    if (!Array.isArray(lista)) return [];
+    return lista.map((item) => (typeof item === 'string' ? item : item.valor));
+  }
+
+  function enumOpcoes(nomeEnum, labelsCustom) {
+    const lista = ENUMS[nomeEnum];
+    if (!Array.isArray(lista)) return [];
+    const mapa = labelsCustom && typeof labelsCustom === 'object' ? labelsCustom : null;
+    return lista.map((item) => {
+      const valor = typeof item === 'string' ? item : String(item.valor);
+      if (mapa && Object.prototype.hasOwnProperty.call(mapa, valor)) {
+        return { valor, label: mapa[valor] };
+      }
+      return valor;
+    });
+  }
+
+  function hidratarCamposComEnums(camposObj) {
+    if (!camposObj || typeof camposObj !== 'object') return;
+    Object.keys(camposObj).forEach((colecao) => {
+      const def = camposObj[colecao];
+      if (!def || !def.variantes || typeof def.variantes !== 'object') return;
+      Object.keys(def.variantes).forEach((variante) => {
+        const listaCampos = def.variantes[variante];
+        if (!Array.isArray(listaCampos)) return;
+        listaCampos.forEach((campo) => {
+          if (campo && campo.enum && Array.isArray(ENUMS[campo.enum])) {
+            campo.opcoes = enumOpcoes(campo.enum, campo.enumLabels);
+          }
+          if (campo && Array.isArray(campo.colunas)) {
+            campo.colunas.forEach((col) => {
+              if (col && col.enum && Array.isArray(ENUMS[col.enum])) {
+                col.opcoes = enumOpcoes(col.enum, col.enumLabels);
+              }
+            });
+          }
+        });
+      });
+    });
+  }
+
   window.CGT_LISTAS = {
     instituicoes, porSigla, redes, estados, municipios, moedas, paises,
     ods, odsPorNumero, politicas, politicaPorSigla,
     regioes, regiaoDoPais, carregarRegioes, NOTA_BRICS,
     derivarContinentePorPais, isPaisBrics, CONTINENTES_VALIDOS,
+    ENUMS, carregarEnums, enumValores, enumOpcoes, hidratarCamposComEnums,
   };
 
+  // Hidrata CGT_CAMPOS (quando carregado antes de listas.js) e sincroniza em segundo plano.
+  if (window.CGT_CAMPOS) {
+    hidratarCamposComEnums(window.CGT_CAMPOS);
+  }
+  carregarEnums().catch(() => {});
   // Pré-carrega os índices para que as funções puras acima respondam de forma síncrona.
   carregarRegioes().catch(() => {});
 })();

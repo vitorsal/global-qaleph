@@ -361,7 +361,7 @@
       }
 
       let endpoint = `/api/${rEnc}/${encodeURIComponent(c)}`;
-      if (c === 'convenios' || c === 'acordos_cooperacao') endpoint = `/api/cooperacao/${rEnc}/acordos${qs}`;
+      if (c === 'convenios') endpoint = `/api/cooperacao/${rEnc}/acordos${qs}`;
       else if (c === 'projetos_cooperacao' || c === 'projetos_cooperacao_academica') endpoint = `/api/cooperacao/${rEnc}/projetos-cooperacao${qs}`;
       else if (c === 'redes_internacionais') endpoint = `/api/cooperacao/${rEnc}/redes-internacionais${qs}`;
       else if (c === 'visibilidade_internacional') endpoint = `/api/cooperacao/${rEnc}/visibilidade-internacional${qs}`;
@@ -374,9 +374,11 @@
       else if (c === 'producao_cientifica') endpoint = `/api/producoes/${rEnc}${qs}`;
       else if (c === 'comunicacao') endpoint = `/api/governanca/${rEnc}/comunicacao${qs}`;
       else if (c === 'marcos_governanca') endpoint = `/api/governanca/${rEnc}/marcos${qs}`;
-      else if (c === 'governanca' || c === 'governanca_ies') endpoint = `/api/diagnostico/${rEnc}/governanca${qs}`;
+      else if (c === 'plano_governanca_rede' || c === 'governanca') endpoint = `/api/governanca/${rEnc}/plano${qs}`;
+      else if (c === 'governanca_ies') endpoint = `/api/diagnostico/${rEnc}/governanca${qs}`;
       else if (c === 'diagnostico') endpoint = `/api/diagnostico/${rEnc}${qs}`;
       else if (c === 'temas') endpoint = `/api/planejamento/${rEnc}/temas${qs}`;
+      else if (c === 'tema_ppg') endpoint = `/api/rede/${rEnc}/tema_ppgs${qs}`;
       else if (c === 'projetos') endpoint = `/api/planejamento/${rEnc}/projetos${qs}`;
       else if (c === 'planos') endpoint = `/api/planejamento/${rEnc}/planos${qs}`;
       else if (c === 'plano_acao_pei') endpoint = `/api/planejamento/${rEnc}/pei${qs}`;
@@ -388,8 +390,7 @@
       else if (c === 'setor_nao_academico' || c === 'parceiros_nao_academicos') endpoint = `/api/impacto/${rEnc}/parceiros${qs}`;
       else if (c === 'producoes_impacto' || c === 'producoes_impacto_sociedade') endpoint = `/api/impacto/${rEnc}/producoes${qs}`;
       else if (c === 'diagnostico_mobilidade') endpoint = `/api/mobilidade/${rEnc}/diagnostico${qs}`;
-      else if (c === 'mobilidade' || c === 'bolsas') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
-      else if (c === 'afastamentos') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs ? qs + '&' : '?'}tipo_fluxo=OUT`;
+      else if (c === 'bolsas') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
       else if (c === 'missoes') endpoint = `/api/mobilidade/${rEnc}/missoes${qs}`;
       else if (c === 'relatorios') endpoint = `/api/relatorios/${rEnc}${qs}`;
       else if (c === 'membros') endpoint = `/api/membros/${rEnc}${qs}`;

@@ -212,6 +212,14 @@
     return chave.length ? chave.every(cheia) : (cols || []).some(cheia);
   }
 
+  function obterOpcoesCampo(c) {
+    if (c && c.enum && window.CGT_LISTAS && typeof window.CGT_LISTAS.enumOpcoes === 'function') {
+      const doEnum = window.CGT_LISTAS.enumOpcoes(c.enum, c.enumLabels);
+      if (Array.isArray(doEnum) && doEnum.length) return doEnum;
+    }
+    return (c && c.opcoes) || [];
+  }
+
   function controleColunaHTML(col, v) {
     const temValor = v && v[col.nome] !== undefined && v[col.nome] !== null;
     const bruto = temValor ? String(v[col.nome])
@@ -221,7 +229,7 @@
     if (col.tipo === 'select') {
       return '<select class="fc-linha-c"' + rot + '>'
         + '<option value="">—</option>'
-        + (col.opcoes || []).map((o) => {
+        + obterOpcoesCampo(col).map((o) => {
             const ov = typeof o === 'string' ? o : o.valor;
             const ol = typeof o === 'string' ? o : o.label;
             return '<option value="' + esc(ov) + '"'
@@ -422,6 +430,8 @@
       if (!c.placeholder) c.placeholder = 'Selecione a IES…';
     }
     const req = c.obrigatorio ? '<span class="mb-req">*</span>' : '';
+    const roAttr = c.readonly ? ' readonly aria-readonly="true"' : '';
+    const roSelectAttr = c.readonly ? ' disabled data-readonly="true" aria-readonly="true"' : '';
     let controle;
 
     switch (c.tipo) {
@@ -431,6 +441,7 @@
           + (c.max !== undefined ? ' max="' + c.max + '"' : '')
           + (c.step !== undefined ? ' step="' + c.step + '"' : '')
           + (c.obrigatorio ? ' required' : '')
+          + roAttr
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '')
           + ' aria-label="' + esc(c.label || c.nome) + '">';
         break;
@@ -440,6 +451,7 @@
           + '<input type="text" inputmode="decimal" class="fc-moeda-campo"'
           + ' name="' + c.nome + '"'
           + (c.obrigatorio ? ' required' : '')
+          + roAttr
           + ' placeholder="' + esc(c.placeholder || '0,00') + '"></span>';
         break;
       case 'data': {
@@ -447,7 +459,7 @@
         controle = '<div class="fc-data-wrap">'
           + '<input type="text" inputmode="numeric" class="fc-data-campo" name="' + c.nome + '"'
           + ' placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off"'
-          + (c.obrigatorio ? ' required' : '') + '>'
+          + (c.obrigatorio ? ' required' : '') + roAttr + '>'
           + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
           + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
           + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true"' + maxAttr + '>'
@@ -456,13 +468,13 @@
       }
       case 'booleano': {
         if (c.semVazio) {
-          controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
+          controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + roSelectAttr + '>'
             + '<option value="nao">Não</option>'
             + '<option value="sim">Sim</option>'
             + '</select>';
         } else {
           const phBool = c.placeholder || 'Não informado';
-          controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
+          controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + roSelectAttr + '>'
             + '<option value="">' + esc(phBool) + '</option>'
             + '<option value="sim">Sim</option>'
             + '<option value="nao">Não</option>'
@@ -477,6 +489,7 @@
           : '';
         controle = '<textarea name="' + c.nome + '" rows="' + (c.rows || 3) + '"'
           + (c.obrigatorio ? ' required' : '')
+          + roAttr
           + mlAttr
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '></textarea>'
           + contadorHtml;
@@ -484,9 +497,9 @@
       }
       case 'select': {
         const ph = c.placeholder || (c.nome === 'status' ? 'Selecione o status...' : (c.nome === 'modalidade' ? 'Selecione a modalidade...' : 'Selecione...'));
-        controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + '>'
+        controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + roSelectAttr + '>'
           + '<option value="">' + esc(ph) + '</option>'
-          + (c.opcoes || []).map(o => {
+          + obterOpcoesCampo(c).map(o => {
               const v = typeof o === 'string' ? o : o.valor;
               const bruto = typeof o === 'string' ? o : (o.label !== undefined ? o.label : o.valor);
               const t = formatarLabelOpcao(bruto, v);
@@ -497,7 +510,7 @@
       }
       case 'multi':
         controle = '<select name="' + c.nome + '" multiple size="4">'
-          + (c.opcoes || []).map(o => {
+          + obterOpcoesCampo(c).map(o => {
               const v = typeof o === 'string' ? o : o.valor;
               const bruto = typeof o === 'string' ? o : (o.label !== undefined ? o.label : o.valor);
               const t = formatarLabelOpcao(bruto, v);
@@ -508,7 +521,7 @@
       case 'chips':
 
         controle = '<div class="fc-chips" data-campo="' + c.nome + '" role="group">'
-          + (c.opcoes || []).map(o => {
+          + obterOpcoesCampo(c).map(o => {
               const v = typeof o === 'string' ? o : o.valor;
               const t = typeof o === 'string' ? o : o.label;
               const titulo = (typeof o === 'object' && o.titulo) ? o.titulo : t;
@@ -566,7 +579,7 @@
       }
 
       case 'checklist': {
-        const itensHtml = (c.itens || []).map((o, i) => {
+        const itensHtml = (c.itens || c.opcoes || []).map((o, i) => {
           const v = typeof o === 'string' ? o : o.valor;
           const t = typeof o === 'string' ? o : o.label;
           const id = 'fc-ck-' + c.nome + '-' + i;
@@ -636,6 +649,7 @@
         controle = '<input type="text" name="' + c.nome + '"'
           + (c.lista === 'paises' ? ' list="fc-lista-paises" autocomplete="off"' : '')
           + (c.obrigatorio ? ' required' : '')
+          + roAttr
           + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '>';
     }
 
@@ -703,13 +717,12 @@
 
   function resolverEndpointRelacional(colecao, rede, dados, cfg) {
     const r = encodeURIComponent(rede);
-    if (colecao === 'convenios' || colecao === 'acordos_cooperacao') return `/api/cooperacao/${r}/acordos`;
+    if (colecao === 'convenios') return `/api/cooperacao/${r}/acordos`;
     if (colecao === 'projetos_cooperacao' || colecao === 'projetos_cooperacao_academica') return `/api/cooperacao/${r}/projetos-cooperacao`;
     if (colecao === 'redes_internacionais') return `/api/cooperacao/${r}/redes-internacionais`;
     if (colecao === 'visibilidade_internacional') return `/api/cooperacao/${r}/visibilidade-internacional`;
     if (colecao === 'compartilhamento_infraestrutura') return `/api/governanca/${r}/compartilhamentos`;
     if (colecao === 'cotutelas_dupla_titulacao' || colecao === 'cotutelas') return `/api/cooperacao/${r}/cotutelas`;
-    if (colecao === 'producoes_destaque') return `/api/producoes/${r}`;
     if (colecao === 'bancas_internacionais') return `/api/cooperacao/${r}/bancas`;
     if (colecao === 'presencas_internacionais') return `/api/casa/${r}/estrangeiros`;
     if (colecao === 'producao_cientifica') return `/api/producoes/${r}`;
@@ -720,14 +733,15 @@
     if (colecao === 'faps') return `/api/orcamento/${r}/faps`;
     if (colecao === 'bolsas_cotas') return `/api/orcamento/${r}/bolsas-cotas`;
     if (colecao === 'comunicacao') return `/api/governanca/${r}/comunicacao`;
-    if (colecao === 'governanca') return `/api/governanca/${r}/plano`;
+    if (colecao === 'plano_governanca_rede' || colecao === 'governanca') return `/api/governanca/${r}/plano`;
     if (colecao === 'marcos_governanca') return `/api/governanca/${r}/marcos`;
     if (colecao === 'planos') return `/api/planejamento/${r}/planos`;
     if (colecao === 'projetos') return `/api/planejamento/${r}/projetos`;
     if (colecao === 'plano_acao_pei') return `/api/planejamento/${r}/pei`;
     if (colecao === 'temas') return `/api/planejamento/${r}/temas`;
+    if (colecao === 'tema_ppg') return `/api/rede/${r}/tema_ppgs`;
     if (colecao === 'diagnostico_mobilidade') return `/api/mobilidade/${r}/diagnostico`;
-    if (colecao === 'bolsas' || colecao === 'afastamentos' || colecao === 'mobilidade') return `/api/mobilidade/${r}/bolsas`;
+    if (colecao === 'bolsas') return `/api/mobilidade/${r}/bolsas`;
     if (colecao === 'editais_internos') return `/api/mobilidade/${r}/editais-internos`;
     if (colecao === 'missoes_trabalho') return `/api/mobilidade/${r}/missoes`;
     if (colecao === 'acolhimento_iah') return `/api/casa/${r}/acolhimento`;
@@ -1115,6 +1129,61 @@
 
     const form = host.querySelector('form');
     const status = host.querySelector('.mb-status');
+
+    if (cfg.colecao === 'producao_cientifica' && form && typeof fetch === 'function') {
+      const cotaBanner = document.createElement('div');
+      cotaBanner.className = 'fc-cota-banner';
+      cotaBanner.id = 'fc-cota-producao';
+      cotaBanner.style.cssText = 'margin-bottom:12px;padding:8px 12px;border-radius:6px;background:#f1f5f9;font-size:.875rem;color:#334155;';
+      form.prepend(cotaBanner);
+      const atualizarCotaProducao = () => {
+        const rede = encodeURIComponent(cfg.rede || (window.CGT_REDE || 'demo'));
+        const ies = (form.elements.instituicao_id && form.elements.instituicao_id.value) || '';
+        const tema = (form.elements.tema_id && form.elements.tema_id.value) || '';
+        const qs = new URLSearchParams();
+        if (ies) qs.set('instituicao_id', ies);
+        if (tema) qs.set('tema_id', tema);
+        fetch('/api/producoes/' + rede + '/estatisticas' + (qs.toString() ? '?' + qs.toString() : ''), { credentials: 'include' })
+          .then(r => (r.ok ? r.json() : null))
+          .then(est => {
+            if (!est) return;
+            const rest = est.vagas_restantes_rede !== undefined ? est.vagas_restantes_rede : '—';
+            const lim = est.limite_global_rede !== undefined ? est.limite_global_rede : '—';
+            cotaBanner.textContent = 'Cota restante na rede: ' + rest + ' / ' + lim + ' (limite Anexo II: 3 produções por tema/IES)';
+          })
+          .catch(() => {});
+      };
+      form.addEventListener('change', (ev) => {
+        if (ev.target && (ev.target.name === 'instituicao_id' || ev.target.name === 'tema_id')) {
+          atualizarCotaProducao();
+        }
+      });
+      atualizarCotaProducao();
+    }
+
+    const camposEndpoint = (cfg.campos || []).filter(c => c.endpoint && c.tipo === 'select');
+    if (camposEndpoint.length && typeof fetch === 'function') {
+      camposEndpoint.forEach(c => {
+        fetch(c.endpoint, { credentials: 'include' })
+          .then(r => (r.ok ? r.json() : null))
+          .then(lista => {
+            if (!Array.isArray(lista) || !lista.length) return;
+            const select = form.elements[c.nome];
+            if (!select || select.tagName !== 'SELECT') return;
+            const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
+            let html = '<option value="">' + esc(c.placeholder || 'Selecione...') + '</option>';
+            html += lista.map(item => {
+              const v = String(item.codigo || item.valor || item.id || '');
+              const lbl = String(item.descricao || item.label || item.nome || v);
+              const texto = item.codigo && item.descricao ? (item.codigo + ' — ' + item.descricao) : lbl;
+              const sel = v === String(valorAtual) ? ' selected' : '';
+              return '<option value="' + esc(v) + '"' + sel + '>' + esc(texto) + '</option>';
+            }).join('');
+            select.innerHTML = html;
+          })
+          .catch(() => {});
+      });
+    }
 
     if ((cfg.campos || []).some(c => ehCampoIes(c.nome) || (c.nome === 'ies_participantes' && c.tipo === 'checklist'))) {
       obterIesDaRede().then(lista => {
@@ -1718,9 +1787,12 @@
           if (!gatilho) continue;
 
           const valorGatilho = String(gatilho.value || '').trim();
+          const numGatilho = valorGatilho === '' ? NaN : Number(valorGatilho);
           const bateu = Array.isArray(reg.valores)
             ? reg.valores.includes(valorGatilho)
-            : (reg.valor === valorGatilho);
+            : (reg.menorQue !== undefined
+                ? (!Number.isNaN(numGatilho) && numGatilho < Number(reg.menorQue))
+                : (reg.valor === valorGatilho));
 
           if (c.visivelQuando && label) {
             label.style.display = bateu ? '' : 'none';
@@ -1731,6 +1803,13 @@
 
           if (alvo) {
             alvo.required = obrigatorio;
+            if (c.limitesPorModalidade) {
+              const lim = c.limitesPorModalidade[valorGatilho];
+              if (lim) {
+                if (lim.min !== undefined) { alvo.min = String(lim.min); c.min = lim.min; }
+                if (lim.max !== undefined) { alvo.max = String(lim.max); c.max = lim.max; }
+              }
+            }
           }
 
           if (label) {
