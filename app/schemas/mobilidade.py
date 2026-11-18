@@ -6,7 +6,7 @@ Execução de Bolsas Futuras (com validações estritas de duração por modalid
 e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de alocação exclusivo).
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from enum import Enum
 from typing import Any, Literal
 from uuid import UUID
@@ -134,6 +134,12 @@ class DiagnosticoMobilidadeBase(BaseModel):
         None, description="capes, fap, outras_agencias, recursos_proprios"
     )
     com_acordo: bool | None = Field(None, description="Mobilidade vinculada a acordo formal")
+    is_brics: bool | None = Field(None, description="Indica se o país pertence ao BRICS")
+    formato: str | None = Field("presencial", description="presencial, virtual ou hibrido")
+    mantenedora: str | None = Field(None, description="Mantenedora da instituição")
+    pais: str | None = Field(
+        None, description="País de destino/origem para derivação de BRICS/continente"
+    )
     arquivo_id: UUID | None = None
 
     @field_validator("continente")
@@ -160,6 +166,21 @@ class DiagnosticoMobilidadeBase(BaseModel):
         if s in ("OUT", "SAIDA", "SAÍDA"):
             return "OUT"
         raise ValueError(f"Tipo de fluxo '{v}' inválido. Use 'IN' ou 'OUT'.")
+
+    @model_validator(mode="after")
+    def derivar_brics_de_continente_e_pais(self):
+        if self.pais:
+            pais_norm = self.pais.strip().lower()
+            if pais_norm in ("mexico", "méxico"):
+                self.continente = "AMERICA_LATINA_CARIBE"
+            else:
+                cont = derivar_continente_por_pais(self.pais)
+                if cont:
+                    self.continente = cont
+            self.is_brics = is_pais_brics(self.pais)
+        elif self.is_brics is None:
+            self.is_brics = False
+        return self
 
 
 class DiagnosticoMobilidadeCreate(DiagnosticoMobilidadeBase):
@@ -314,6 +335,60 @@ def validar_regras_duracao_bolsa(
         )
 
 
+def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
+    """Aplica cálculos e travas dos Anexos VI e VII (BOL-003) em criação e atualização."""
+    beneficios = (
+        getattr(instancia, "valor_mensalidade", None),
+        getattr(instancia, "valor_auxilio_deslocamento", None),
+        getattr(instancia, "valor_auxilio_instalacao", None),
+        getattr(instancia, "valor_seguro_saude", None),
+        getattr(instancia, "valor_adicional_localidade", None),
+    )
+    if any(b is not None for b in beneficios):
+        soma = sum(float(b or 0.0) for b in beneficios)
+        taxa = float(getattr(instancia, "taxa_conversao", None) or 1.0)
+        if taxa <= 0:
+            raise ValueError("Taxa de conversão cambial deve ser maior que zero.")
+        instancia.valor_total_concessao = round(soma * taxa, 2)
+
+    qtd_frac = getattr(instancia, "qtd_periodos_fracionamento", None)
+    mod = getattr(instancia, "modalidade", None)
+    if qtd_frac is not None:
+        if qtd_frac < 1 or qtd_frac > 3:
+            raise ValueError("Fracionamento de bolsa deve estar entre 1 e 3 períodos.")
+        if (
+            qtd_frac > 1
+            and mod
+            and mod
+            not in (
+                ModalidadeBolsaEnum.PROFESSOR_VISITANTE_BRASIL.value,
+                MODALIDADE_PROF_VISITANTE_IN,
+            )
+        ):
+            raise ValueError(
+                "Fracionamento em múltiplos períodos é permitido apenas para PROFESSOR_VISITANTE_BRASIL."
+            )
+
+    dur_acum = getattr(instancia, "duracao_acumulada_meses", None)
+    if dur_acum is not None and dur_acum > 36:
+        raise ValueError(
+            f"Duração acumulada em renovações ({dur_acum} meses) excede o limite de 36 meses."
+        )
+
+    data_ret = getattr(instancia, "data_retorno_brasil", None)
+    data_fim = getattr(instancia, "data_fim", None)
+    if data_ret is not None and data_fim is not None and (data_ret - data_fim).days > 60:
+        raise ValueError(
+            "Retorno ao Brasil excede o prazo máximo de 60 dias após o término da bolsa (Anexo XI)."
+        )
+    if data_ret is not None:
+        dur_meses = getattr(instancia, "duracao_meses", None)
+        if dur_meses is not None:
+            dias_intersticio = round(float(dur_meses) * 30)
+            instancia.intersticio_inicio = data_ret
+            instancia.intersticio_fim = data_ret + timedelta(days=dias_intersticio)
+
+
 class BolsaMobilidadeBase(BaseModel):
     """Estrutura da concessão e planejamento de bolsas de mobilidade (Modelo Híbrido)."""
 
@@ -352,6 +427,24 @@ class BolsaMobilidadeBase(BaseModel):
         "planejada", description="'planejada', 'concedida', 'em_andamento', 'concluida'"
     )
     valor_mensal: float | None = Field(None, ge=0)
+    valor_mensalidade: float | None = Field(None, ge=0)
+    valor_auxilio_deslocamento: float | None = Field(None, ge=0)
+    valor_auxilio_instalacao: float | None = Field(None, ge=0)
+    valor_seguro_saude: float | None = Field(None, ge=0)
+    valor_adicional_localidade: float | None = Field(None, ge=0)
+    is_cidade_alto_custo: bool | None = False
+    moeda: str | None = Field("BRL", max_length=8)
+    taxa_conversao: float | None = Field(None, gt=0)
+    valor_total_concessao: float | None = Field(None, ge=0)
+    qtd_periodos_fracionamento: int | None = Field(1, ge=1, le=3)
+    duracao_acumulada_meses: float | None = Field(None, ge=0)
+    bolsa_origem_id: UUID | None = None
+    data_retorno_brasil: date | None = None
+    intersticio_inicio: date | None = None
+    intersticio_fim: date | None = None
+    declaracao_nao_acumulacao: bool | None = None
+    edital_interno_id: UUID | None = None
+    formato: str | None = Field("presencial", description="presencial, virtual ou hibrido")
     tema_id: str | None = None
     projeto_id: str | None = None
     ano: int | None = Field(None, ge=2020, le=2040, description="Ano de referência da bolsa")
@@ -433,6 +526,56 @@ class BolsaMobilidadeBase(BaseModel):
         )
         return self
 
+    @model_validator(mode="after")
+    def calcular_valor_total_anexos_vi_vii(self):
+        _aplicar_regras_anexos_vi_vii_bolsa(self)
+        return self
+
+    @model_validator(mode="after")
+    def validar_fracionamento_pvb(self):
+        if (
+            self.qtd_periodos_fracionamento is not None
+            and self.qtd_periodos_fracionamento > 1
+            and self.modalidade
+            not in (
+                ModalidadeBolsaEnum.PROFESSOR_VISITANTE_BRASIL.value,
+                MODALIDADE_PROF_VISITANTE_IN,
+            )
+        ):
+            raise ValueError(
+                "Fracionamento em múltiplos períodos é permitido apenas para PROFESSOR_VISITANTE_BRASIL."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validar_renovacao_36_meses(self):
+        if self.duracao_acumulada_meses is not None and self.duracao_acumulada_meses > 36:
+            raise ValueError(
+                f"Duração acumulada ({self.duracao_acumulada_meses} meses) excede o máximo de 36 meses."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def calcular_intersticio(self):
+        if self.data_retorno_brasil is not None and self.duracao_meses is not None:
+            self.intersticio_inicio = self.data_retorno_brasil
+            self.intersticio_fim = self.data_retorno_brasil + timedelta(
+                days=round(float(self.duracao_meses) * 30)
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validar_retorno_60_dias(self):
+        if (
+            self.data_retorno_brasil is not None
+            and self.data_fim is not None
+            and (self.data_retorno_brasil - self.data_fim).days > 60
+        ):
+            raise ValueError(
+                "Retorno ao Brasil excede o prazo máximo de 60 dias após o término da bolsa (Anexo XI)."
+            )
+        return self
+
 
 class BolsaMobilidadeCreate(BolsaMobilidadeBase):
     """Payload para criação/lançamento manual de bolsa de mobilidade na execução (exige dados nominais mínimos)."""
@@ -465,6 +608,24 @@ class BolsaMobilidadeUpdate(BaseModel):
     data_fim: date | None = None
     status: str | None = None
     valor_mensal: float | None = None
+    valor_mensalidade: float | None = Field(None, ge=0)
+    valor_auxilio_deslocamento: float | None = Field(None, ge=0)
+    valor_auxilio_instalacao: float | None = Field(None, ge=0)
+    valor_seguro_saude: float | None = Field(None, ge=0)
+    valor_adicional_localidade: float | None = Field(None, ge=0)
+    is_cidade_alto_custo: bool | None = None
+    moeda: str | None = None
+    taxa_conversao: float | None = Field(None, gt=0)
+    valor_total_concessao: float | None = Field(None, ge=0)
+    qtd_periodos_fracionamento: int | None = Field(None, ge=1, le=3)
+    duracao_acumulada_meses: float | None = Field(None, ge=0)
+    bolsa_origem_id: UUID | None = None
+    data_retorno_brasil: date | None = None
+    intersticio_inicio: date | None = None
+    intersticio_fim: date | None = None
+    declaracao_nao_acumulacao: bool | None = None
+    edital_interno_id: UUID | None = None
+    formato: str | None = None
     tema_id: str | None = None
     projeto_id: str | None = None
     ano: int | None = Field(None, ge=2020, le=2040)
@@ -526,6 +687,7 @@ class BolsaMobilidadeUpdate(BaseModel):
                 duracao_meses=self.duracao_meses,
                 duracao_dias=self.duracao_dias,
             )
+        _aplicar_regras_anexos_vi_vii_bolsa(self)
         return self
 
     @field_validator("tipo_fluxo")
@@ -561,6 +723,58 @@ class EstatisticasBolsasResponse(BaseModel):
 
 
 # ── 3. Missões de Trabalho Internacionais ─────────────────────────────────────
+
+
+_TETO_DIARIA_PORTARIA_132: dict[str, float] = {
+    "A": 180.0,
+    "B": 260.0,
+    "C": 310.0,
+    "D": 370.0,
+}
+
+
+def _validar_regras_bol_004_missao(instancia: Any) -> None:
+    """Validações da Portaria 132/2016 e Manual AUXPE 3.1 (BOL-004) em MissaoTrabalho."""
+    fluxo = (getattr(instancia, "tipo_fluxo", None) or "OUT").strip().upper()
+    pais_dest = getattr(instancia, "pais_destino", None)
+    pais_orig = getattr(instancia, "pais_origem", None)
+    fonte = (getattr(instancia, "fonte_recurso", None) or "").strip().lower()
+
+    if (
+        fluxo == "OUT"
+        and pais_dest is not None
+        and pais_dest.strip().lower() in ("brasil", "brazil")
+        and fonte in ("", "capes")
+    ):
+        raise ValueError("Missão nacional com recurso CAPES é vedada (Manual AUXPE Seção 3.1).")
+    if fluxo == "IN" and (not pais_orig or not pais_orig.strip()):
+        raise ValueError("Missão de entrada (tipo_fluxo='IN') exige 'pais_origem'.")
+
+    grupo = getattr(instancia, "grupo_pais_portaria_132", None)
+    valor_diaria = getattr(instancia, "valor_diaria_unitario", None)
+    if grupo is not None:
+        g_norm = grupo.strip().upper()
+        if g_norm not in _TETO_DIARIA_PORTARIA_132:
+            raise ValueError(
+                f"Grupo de país '{grupo}' inválido pela Portaria 132/2016. Use A, B, C ou D."
+            )
+        instancia.grupo_pais_portaria_132 = g_norm
+        if valor_diaria is not None and valor_diaria > _TETO_DIARIA_PORTARIA_132[g_norm]:
+            raise ValueError(
+                f"Valor unitário de diária ({valor_diaria}) excede o teto do Grupo {g_norm} "
+                f"({_TETO_DIARIA_PORTARIA_132[g_norm]} USD, Portaria 132/2016 Anexo I)."
+            )
+
+    if getattr(instancia, "recebe_diaria_outra_fonte", False):
+        raise ValueError(
+            "É vedado o pagamento de diárias quando o beneficiário já recebe diária por outra fonte "
+            "(Portaria 132/2016 Art. 1º §1º e §2º)."
+        )
+
+    if getattr(instancia, "declaracao_ausencia_parentesco", None) is False:
+        raise ValueError(
+            "Declaração de ausência de parentesco é obrigatória em missões de trabalho (Decreto 7.203/2010)."
+        )
 
 
 class MissaoTrabalhoBase(BaseModel):
@@ -609,6 +823,23 @@ class MissaoTrabalhoBase(BaseModel):
     )
     ano: int | None = Field(None, ge=2020, le=2040, description="Ano de referência da missão")
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
+    tipo_fluxo: str = Field("OUT", description="Sentido da missão: 'OUT' (saída) ou 'IN' (entrada)")
+    pais_origem: str | None = Field(None, description="País de origem (para missões IN)")
+    grupo_pais_portaria_132: str | None = Field(
+        None, description="Grupo do país na Portaria 132/2016: A, B, C ou D"
+    )
+    valor_diaria_unitario: float | None = Field(None, ge=0)
+    moeda_diaria: str | None = Field(None, max_length=8)
+    qtd_diarias: float | None = Field(None, ge=0)
+    fonte_recurso: str | None = Field(
+        None, description="capes, fap, contrapartida_ies, internacional, outra"
+    )
+    recebe_diaria_outra_fonte: bool = Field(
+        False, description="Vedado pela Portaria 132/2016 Art. 1º §1º e §2º"
+    )
+    membro_comite_id: UUID | None = None
+    beneficiario_id: UUID | None = None
+    declaracao_ausencia_parentesco: bool | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
         "MANUAL_EXTERNO",
         description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
@@ -649,6 +880,7 @@ class MissaoTrabalhoBase(BaseModel):
             raise ValueError(
                 f"valor_total ({self.valor_total}) não pode ser inferior à soma de passagens, diárias e seguro ({soma_componentes:.2f})."
             )
+        _validar_regras_bol_004_missao(self)
         return self
 
     @model_validator(mode="after")
@@ -662,6 +894,31 @@ class MissaoTrabalhoBase(BaseModel):
         if len(preenchidos) != 1:
             raise ValueError(
                 "A missão deve ser vinculada a EXATAMENTE UM nível: 'instituicao_id' (Comitê Gestor) OU 'tema_id' OU 'projeto_id'."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validar_grupo_pais_e_teto_diaria(self):
+        _validar_regras_bol_004_missao(self)
+        return self
+
+    @model_validator(mode="after")
+    def vedar_missao_nacional_com_recurso_capes(self):
+        fluxo = (self.tipo_fluxo or "OUT").strip().upper()
+        fonte = (self.fonte_recurso or "").strip().lower()
+        if (
+            fluxo == "OUT"
+            and self.pais_destino.strip().lower() in ("brasil", "brazil")
+            and fonte in ("", "capes")
+        ):
+            raise ValueError("Missão nacional com recurso CAPES é vedada (Manual AUXPE Seção 3.1).")
+        return self
+
+    @model_validator(mode="after")
+    def validar_beneficiario_e_membro_comite(self):
+        if self.declaracao_ausencia_parentesco is False:
+            raise ValueError(
+                "Declaração de ausência de parentesco é obrigatória em missões de trabalho (Decreto 7.203/2010)."
             )
         return self
 
@@ -683,6 +940,17 @@ class MissaoTrabalhoUpdate(BaseModel):
     descricao: str | None = None
     membro_nome: str | None = None
     pais_destino: str | None = None
+    pais_origem: str | None = None
+    tipo_fluxo: str | None = None
+    grupo_pais_portaria_132: str | None = None
+    valor_diaria_unitario: float | None = Field(None, ge=0)
+    moeda_diaria: str | None = None
+    qtd_diarias: float | None = Field(None, ge=0)
+    fonte_recurso: str | None = None
+    recebe_diaria_outra_fonte: bool | None = None
+    membro_comite_id: UUID | None = None
+    beneficiario_id: UUID | None = None
+    declaracao_ausencia_parentesco: bool | None = None
     duracao_dias: int | None = None
     auxilio_deslocamento: bool | None = None
     seguro_viagem: bool | None = None
@@ -732,6 +1000,7 @@ class MissaoTrabalhoUpdate(BaseModel):
             raise ValueError(
                 f"valor_total ({self.valor_total}) não pode ser inferior à soma de passagens, diárias e seguro ({soma_componentes:.2f})."
             )
+        _validar_regras_bol_004_missao(self)
         return self
 
     @model_validator(mode="after")
@@ -834,6 +1103,24 @@ class PainelExecucaoMobilidadeResponse(BaseModel):
 # ── Editais Internos de Mobilidade (editais_internos) ──────────────────────────
 
 
+def _validar_requisitos_edital_item_16(instancia: Any) -> None:
+    """Valida requisitos de transparência, mérito e recurso do item 16.1 do Edital nº 13/2025."""
+    prazo = getattr(instancia, "prazo_recurso_dias", None)
+    if prazo is not None and prazo <= 0:
+        raise ValueError(
+            "Prazo para interposição de recurso administrativo deve ser positivo (item 16.1 IV)."
+        )
+    dt_lim = getattr(instancia, "data_limite_recurso", None)
+    dt_resp = getattr(instancia, "data_resposta_recursos", None)
+    if dt_lim is not None and dt_resp is not None and dt_resp < dt_lim:
+        raise ValueError(
+            "Data de resposta aos recursos não pode ser anterior ao prazo limite de recurso."
+        )
+    qtd_rec = getattr(instancia, "qtd_recursos_interpostos", None)
+    if qtd_rec is not None and qtd_rec < 0:
+        raise ValueError("Quantidade de recursos interpostos não pode ser negativa.")
+
+
 class EditalInternoBase(BaseModel):
     """Atributos de chamada interna de mobilidade."""
 
@@ -846,6 +1133,15 @@ class EditalInternoBase(BaseModel):
     data_publicacao: date | None = None
     data_resultado: date | None = None
     link: str | None = None
+    criterios_merito: str | None = None
+    criterios_inelegibilidade: str | None = None
+    prazo_recurso_dias: int | None = None
+    data_limite_recurso: date | None = None
+    qtd_recursos_interpostos: int | None = None
+    data_resposta_recursos: date | None = None
+    arquivo_decisao_recursos_id: UUID | None = None
+    meios_divulgacao: list[str] | None = None
+    declaracao_lei_15124: bool | None = None
 
     model_config = ConfigDict(extra="ignore")
 
@@ -856,9 +1152,21 @@ class EditalInternoBase(BaseModel):
             return None
         return v
 
+    @model_validator(mode="after")
+    def validar_requisitos_item_16(self):
+        _validar_requisitos_edital_item_16(self)
+        return self
+
 
 class EditalInternoCreate(EditalInternoBase):
-    pass
+    @model_validator(mode="after")
+    def exigir_declaracao_lei_15124(self):
+        if self.declaracao_lei_15124 is False:
+            raise ValueError(
+                "É obrigatória a conformidade com a vedação de discriminação por gestação, parto, "
+                "nascimento, adoção ou guarda judicial (item 16.2; Lei nº 15.124/2025)."
+            )
+        return self
 
 
 class EditalInternoUpdate(BaseModel):
@@ -871,6 +1179,15 @@ class EditalInternoUpdate(BaseModel):
     data_publicacao: date | None = None
     data_resultado: date | None = None
     link: str | None = None
+    criterios_merito: str | None = None
+    criterios_inelegibilidade: str | None = None
+    prazo_recurso_dias: int | None = None
+    data_limite_recurso: date | None = None
+    qtd_recursos_interpostos: int | None = None
+    data_resposta_recursos: date | None = None
+    arquivo_decisao_recursos_id: UUID | None = None
+    meios_divulgacao: list[str] | None = None
+    declaracao_lei_15124: bool | None = None
 
     model_config = ConfigDict(extra="ignore")
 
@@ -880,6 +1197,13 @@ class EditalInternoUpdate(BaseModel):
         if isinstance(v, str) and not v.strip():
             return None
         return v
+
+    @model_validator(mode="after")
+    def validar_requisitos_item_16(self):
+        _validar_requisitos_edital_item_16(self)
+        if self.declaracao_lei_15124 is False:
+            raise ValueError("É obrigatória a conformidade com a Lei nº 15.124/2025 (item 16.2).")
+        return self
 
 
 class EditalInternoResponse(EditalInternoBase):

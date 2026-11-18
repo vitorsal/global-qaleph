@@ -4,8 +4,10 @@ governanca_service.py — Serviço e regras de negócio para Governança e Gest�
 Gerencia Comitês (Gestor e Administrativo), Membros, Instrumentos de Gestão e Marcos de Entrega dos 5 anos.
 """
 
+import calendar
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, text
@@ -497,44 +499,90 @@ def criar_marco(db: Session, rede_id: str, dados: MarcoGovernancaCreate) -> Marc
     return _enriquecer_marco_response(marco)
 
 
+def adicionar_meses(data_ref: date, meses: int) -> date:
+    """Soma um número inteiro de meses preservando o último dia válido do mês."""
+    total_meses = data_ref.month - 1 + meses
+    ano = data_ref.year + total_meses // 12
+    mes = total_meses % 12 + 1
+    dia = min(data_ref.day, calendar.monthrange(ano, mes)[1])
+    return date(ano, mes, dia)
+
+
+def parse_data_config(valor: Any, fallback: date) -> date:
+    """Converte Date ou string 'YYYY-MM-DD' / 'YYYY-MM' em date."""
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if isinstance(valor, str) and valor.strip():
+        s = valor.strip()
+        if len(s) == 7 and "-" in s:
+            s = f"{s}-01"
+        try:
+            return date.fromisoformat(s[:10])
+        except ValueError:
+            return fallback
+    return fallback
+
+
+def calcular_datas_marcos_capes(config: PainelConfig | None) -> dict[str, date]:
+    """Calcula os 5 prazos normativos dos marcos (GC-011): 60d, +12m, +24m, +36m e periodo_fim + 90d."""
+    hoje = date.today()
+    data_outorga = (
+        parse_data_config(config.data_assinatura_termo_outorga, hoje)
+        if (config and config.data_assinatura_termo_outorga)
+        else hoje
+    )
+    periodo_inicio = (
+        parse_data_config(config.periodo_inicio, data_outorga)
+        if (config and config.periodo_inicio)
+        else data_outorga
+    )
+    periodo_fim = (
+        parse_data_config(config.periodo_fim, adicionar_meses(periodo_inicio, 60))
+        if (config and config.periodo_fim)
+        else adicionar_meses(periodo_inicio, 60)
+    )
+    return {
+        TipoMarcoEnum.ATA_INICIAL_60_DIAS.value: data_outorga + timedelta(days=60),
+        TipoMarcoEnum.RELATORIO_ANO_1.value: adicionar_meses(periodo_inicio, 12),
+        TipoMarcoEnum.AVALIACAO_INTERMEDIARIA_ANO_2.value: adicionar_meses(periodo_inicio, 24),
+        TipoMarcoEnum.RELATORIO_ANO_3.value: adicionar_meses(periodo_inicio, 36),
+        TipoMarcoEnum.AVALIACAO_FINAL_ANO_5.value: periodo_fim + timedelta(days=90),
+        TipoMarcoEnum.INDICADORES_EVOLUCAO.value: adicionar_meses(periodo_inicio, 12),
+    }
+
+
 def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernancaResponse]:
     """
     Inicializa os 6 marcos obrigatórios do Edital CAPES para os 5 anos de vigência da Rede
     caso ainda não tenham sido gerados.
     """
     config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
-    data_base = (
-        config.data_assinatura_termo_outorga
-        if (config and config.data_assinatura_termo_outorga)
-        else date.today()
-    )
+    datas_marcos = calcular_datas_marcos_capes(config)
 
     marcos_config = [
         (
             TipoMarcoEnum.ATA_INICIAL_60_DIAS,
-            60,
             "Envio da Ata da 1ª Reunião do Comitê Gestor (prazo improrrogável de 60 dias)",
         ),
-        (TipoMarcoEnum.RELATORIO_ANO_1, 365, "Relatório Técnico e Prestação de Contas do Ano 1"),
+        (TipoMarcoEnum.RELATORIO_ANO_1, "Relatório Técnico e Prestação de Contas do Ano 1"),
         (
             TipoMarcoEnum.AVALIACAO_INTERMEDIARIA_ANO_2,
-            730,
             "Avaliação Intermediária de Metas do Ano 2 (Exigência >= 80% de cumprimento)",
         ),
-        (TipoMarcoEnum.RELATORIO_ANO_3, 1095, "Relatório Técnico e Prestação de Contas do Ano 3"),
+        (TipoMarcoEnum.RELATORIO_ANO_3, "Relatório Técnico e Prestação de Contas do Ano 3"),
         (
             TipoMarcoEnum.AVALIACAO_FINAL_ANO_5,
-            1825,
             "Avaliação Final e Relatório Conclusivo do Ano 5 (Exigência >= 80% de cumprimento)",
         ),
         (
             TipoMarcoEnum.INDICADORES_EVOLUCAO,
-            365,
             "Atualização Anual do Painel de Indicadores das 7 Dimensões",
         ),
     ]
 
-    for tipo, dias, obs in marcos_config:
+    for tipo, obs in marcos_config:
         tipo_str = tipo.value
         existe = (
             db.query(MarcoGovernanca)
@@ -549,7 +597,7 @@ def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernanca
                 id=uuid.uuid4(),
                 rede_id=rede_id,
                 tipo_marco=tipo_str,
-                data_limite_capes=data_base + timedelta(days=dias),
+                data_limite_capes=datas_marcos[tipo_str],
                 status_entrega="PENDENTE",
                 observacoes=obs,
                 criado_em=datetime.now(UTC),
@@ -559,6 +607,9 @@ def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernanca
 
     db.commit()
     return listar_marcos(db=db, rede_id=rede_id)
+
+
+inicializar_marcos = inicializar_marcos_padrao
 
 
 def atualizar_marco(
@@ -790,15 +841,15 @@ def validar_paridade_comite_gestor(db: Session, rede_id: str) -> ParidadeComiteG
 
     for ies in ies_lista:
         da_ies = [m for m in membros if (m.instituicao_id or "").strip().upper() == ies]
-        possui_prpg = any(
-            m.papel_comite in ("PRESIDENTE", "MEMBRO_PRO_REITORIA") for m in da_ies
-        )
+        possui_prpg = any(m.papel_comite in ("PRESIDENTE", "MEMBRO_PRO_REITORIA") for m in da_ies)
         possui_ri = any(m.papel_comite == "MEMBRO_RI" for m in da_ies)
         completo = possui_prpg and possui_ri
         if not possui_prpg:
             pendencias.append(f"{ies}: falta representante PRPG/Pró-Reitoria no Comitê Gestor.")
         if not possui_ri:
-            pendencias.append(f"{ies}: falta representante de Relações Internacionais (RI) no Comitê Gestor.")
+            pendencias.append(
+                f"{ies}: falta representante de Relações Internacionais (RI) no Comitê Gestor."
+            )
         detalhes.append(
             ParidadeIesComiteItem(
                 ies=ies,
@@ -812,9 +863,7 @@ def validar_paridade_comite_gestor(db: Session, rede_id: str) -> ParidadeComiteG
     total_ies = max(len(ies_lista), 6) if ies_lista else 6
     meta_membros = total_ies * 2  # 12 para rede de 6 IES
     paridade_completa = (
-        len(ies_lista) >= 6
-        and len(pendencias) == 0
-        and all(d.completo for d in detalhes)
+        len(ies_lista) >= 6 and len(pendencias) == 0 and all(d.completo for d in detalhes)
     )
 
     return ParidadeComiteGestorResponse(

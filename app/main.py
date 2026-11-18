@@ -15,9 +15,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+import app.db.session  # noqa: F401 - registra listener de auditoria before_flush
 from app.core.config import settings
 from app.core.database import engine, get_db
-import app.db.session  # noqa: F401 - registra listener de auditoria before_flush
 from app.middleware.auditoria_acesso import AuditoriaAcessoDadosMiddleware
 from app.routers import (
     auth,
@@ -33,7 +33,9 @@ from app.routers import (
     impacto,
     indicadores,
     legacy_genericos,
+    lgpd,
     membros,
+    metadados,
     mobilidade,
     orcamento,
     planejamento,
@@ -202,6 +204,8 @@ app.include_router(membros.router)
 app.include_router(relatorios.router)
 app.include_router(coletores.router)
 app.include_router(functions.router)
+app.include_router(metadados.router)
+app.include_router(lgpd.router)
 
 # Router relacional Onda 0 (antes de legacy_genericos para interceptar coleções migradas)
 app.include_router(colecoes_relacionais.router)

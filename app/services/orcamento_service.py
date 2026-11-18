@@ -22,21 +22,29 @@ from sqlalchemy.orm import Session
 from app.models import (
     Arquivo,
     BolsaCota,
+    CatalogoSubrubricaAuxpe,
     Contrapartida,
     DespesaRede,
+    DiagnosticoIes,
     Fap,
     Orcamento,
     Projeto,
+    RedeParametrosOrcamentarios,
     RepasseRecurso,
+    TemaPpg,
 )
 from app.schemas.orcamento import (
     BolsaCotaCreate,
     BolsaCotaUpdate,
+    CatalogoSubrubricaItem,
+    CoberturaContrapartidasResponse,
     ContrapartidaCreate,
     FapCreate,
     OrcamentoCreate,
     OrcamentoResumo,
     OrcamentoUpdate,
+    ParametrosOrcamentariosPayload,
+    TetoOrcamentarioResponse,
 )
 from app.services.filtros_service import aplicar_filtros_cruzados
 from app.services.redes_service import exigir_pode_gerir_rede
@@ -85,6 +93,32 @@ SUBTIPOS_VEDADOS_AUXPE = {
     "assinatura_periodico",
 }
 TETO_GLOBAL_GAIA = 62394416.28
+LIMITE_PPGS_REDE_ITEM_14_3 = 200
+
+
+def calcular_teto_por_porte(x: int, k: int) -> dict[str, float | int]:
+    """Calcula o teto orçamentário anual e total (4 anos) pela equação do item 14.3 do Edital nº 13/2025.
+
+    Equação: y_k(x) = 10^5 * min(x, 200) + 10^6 * k
+    - x: soma do porte institucional (PPGs stricto sensu recomendados com nota >= 3) da rede
+    - k: quantidade de instituições participantes (4 a 6)
+    """
+    if x < 0:
+        raise ValueError("Quantidade de PPGs (x) não pode ser negativa.")
+    if k < 0:
+        raise ValueError("Quantidade de instituições (k) não pode ser negativa.")
+    x_limitado = min(int(x), LIMITE_PPGS_REDE_ITEM_14_3)
+    teto_anual = round(100_000.0 * x_limitado + 1_000_000.0 * int(k), 2)
+    teto_total_4_anos = round(teto_anual * 4.0, 2)
+    return {
+        "porte_agregado_ppgs": int(x),
+        "porte_agregado_limitado": x_limitado,
+        "qtd_ies": int(k),
+        "teto_anual": teto_anual,
+        "teto_total_4_anos": teto_total_4_anos,
+    }
+
+
 IES_REDE_GAIA = ["UFG", "IF Goiano", "URCA", "UFRRJ", "UNIFESP", "UNISC"]
 CONTRAPARTIDAS_OBRIGATORIAS_GAIA: list[dict[str, str]] = [
     {
@@ -799,6 +833,29 @@ def obter_resumo_financeiro(
     else:
         indice_equidade_ies = 100.0
 
+    params_teto = (
+        db.query(RedeParametrosOrcamentarios)
+        .filter(RedeParametrosOrcamentarios.rede_id == rede_id)
+        .first()
+    )
+    if params_teto:
+        calc_teto = calcular_teto_por_porte(
+            params_teto.porte_agregado_ppgs or 0, params_teto.qtd_ies or 0
+        )
+        porte_agregado = int(calc_teto["porte_agregado_limitado"])
+        teto_anual_rede = float(params_teto.teto_anual or calc_teto["teto_anual"])
+        teto_total_rede = float(params_teto.teto_total_4_anos or calc_teto["teto_total_4_anos"])
+    else:
+        porte_agregado = 0
+        teto_anual_rede = 0.0
+        teto_total_rede = TETO_GLOBAL_GAIA
+
+    percentual_teto_utilizado = (
+        round((total_aprovado / teto_total_rede) * 100.0, 2)
+        if teto_total_rede > 0 and total_aprovado > 0
+        else 0.0
+    )
+
     return OrcamentoResumo(
         total_solicitado=round(total_solicitado, 2),
         total_aprovado=round(total_aprovado, 2),
@@ -810,6 +867,10 @@ def obter_resumo_financeiro(
         por_exercicio=por_exercicio,
         total_comite_gestor=round(total_comite_gestor, 2),
         total_temas_projetos=round(total_temas_projetos, 2),
+        porte_agregado=porte_agregado,
+        teto_anual_rede=teto_anual_rede,
+        teto_total_rede=teto_total_rede,
+        percentual_teto_utilizado=percentual_teto_utilizado,
         teto_global_gaia=TETO_GLOBAL_GAIA,
         percentual_teto_global=round(percentual_teto_global, 2),
         por_ies=por_ies,
@@ -1964,24 +2025,157 @@ def listar_repasses_rede(
         query, db, rede_id, RepasseRecurso, ies=ies, tema_id=tema_id, ano=ano
     )
     itens = query.order_by(RepasseRecurso.criado_em.desc()).all()
-    return [
-        {
-            "id": str(r.id),
-            "rede_id": r.rede_id,
-            "tipo_instrumento": r.tipo_instrumento,
-            "numero_processo": r.numero_processo,
-            "numero_auxpe": r.numero_auxpe,
-            "ies": r.ies,
-            "projeto_id": r.projeto_id,
-            "fonte": r.fonte,
-            "valor_total": float(r.valor_total) if r.valor_total is not None else 0.0,
-            "situacao": r.situacao,
-            "vigencia_inicio": r.vigencia_inicio.isoformat()
-            if getattr(r, "vigencia_inicio", None)
-            else None,
-            "vigencia_fim": r.vigencia_fim.isoformat()
-            if getattr(r, "vigencia_fim", None)
-            else None,
+    resultado = []
+    for r in itens:
+        valor = float(r.valor_repassado) if r.valor_repassado is not None else 0.0
+        resultado.append(
+            {
+                "id": str(r.id),
+                "rede_id": r.rede_id,
+                "tipo_instrumento": r.tipo_instrumento,
+                "numero_processo": r.numero_processo,
+                "numero_auxpe": r.numero_auxpe,
+                "ies": r.ies,
+                "tema_id": r.tema_id,
+                "ano": r.ano,
+                "valor_repassado": valor,
+                # alias legado consumido pelo frontend (antes lia coluna inexistente → HTTP 500)
+                "valor_total": valor,
+                "situacao": r.situacao,
+                "arquivo_id": str(r.arquivo_id) if r.arquivo_id else None,
+            }
+        )
+    return resultado
+
+
+def obter_teto_rede(db: Session, rede_id: str) -> TetoOrcamentarioResponse:
+    """Retorna o teto orçamentário da rede a partir dos parâmetros salvos ou do porte em tema_ppg."""
+    params = (
+        db.query(RedeParametrosOrcamentarios)
+        .filter(RedeParametrosOrcamentarios.rede_id == rede_id)
+        .first()
+    )
+    if params:
+        qtd_ies = int(params.qtd_ies or 0)
+        porte_ppgs = int(params.porte_agregado_ppgs or 0)
+    else:
+        qtd_ies = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).count()
+        ppgs = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id).all()
+        vistos = {
+            (str(p.ies), str(p.codigo_ppg))
+            for p in ppgs
+            if str(p.nota or "").strip().upper() in ("3", "4", "5", "6", "7")
+            and str(getattr(p, "situacao_ppg", "em_funcionamento") or "em_funcionamento")
+            .strip()
+            .lower()
+            not in ("em_desativacao", "desativado")
         }
-        for r in itens
+        porte_ppgs = len(vistos)
+
+    calc = calcular_teto_por_porte(porte_ppgs, qtd_ies)
+    teto_total = float(calc["teto_total_4_anos"])
+    linhas = db.query(Orcamento).filter(Orcamento.rede_id == rede_id).all()
+    aprovado_atual = sum(float(o.aprovado or 0.0) for o in linhas)
+    pct = round((aprovado_atual / teto_total) * 100.0, 2) if teto_total > 0 else 0.0
+
+    return TetoOrcamentarioResponse(
+        rede_id=rede_id,
+        qtd_ies=int(calc["qtd_ies"]),
+        porte_agregado_ppgs=int(calc["porte_agregado_ppgs"]),
+        porte_agregado_limitado=int(calc["porte_agregado_limitado"]),
+        teto_anual=float(calc["teto_anual"]),
+        teto_total_4_anos=teto_total,
+        valor_aprovado_atual=round(aprovado_atual, 2),
+        percentual_utilizado=pct,
+    )
+
+
+def salvar_parametros_orcamentarios(
+    db: Session, rede_id: str, payload: ParametrosOrcamentariosPayload
+) -> RedeParametrosOrcamentarios:
+    """Cria ou atualiza os parâmetros orçamentários da rede (FIN-002)."""
+    calc = calcular_teto_por_porte(payload.porte_agregado_ppgs, payload.qtd_ies)
+    teto_anual = float(calc["teto_anual"])
+    teto_total = float(calc["teto_total_4_anos"])
+    if payload.valor_aprovado is not None and payload.valor_aprovado > teto_total:
+        raise HTTPException(
+            status_code=422,
+            detail=f"valor_aprovado ({payload.valor_aprovado}) excede o teto dos 4 anos ({teto_total}).",
+        )
+
+    reg = (
+        db.query(RedeParametrosOrcamentarios)
+        .filter(RedeParametrosOrcamentarios.rede_id == rede_id)
+        .first()
+    )
+    if not reg:
+        reg = RedeParametrosOrcamentarios(rede_id=rede_id)
+        db.add(reg)
+
+    reg.qtd_ies = int(calc["qtd_ies"])
+    reg.porte_agregado_ppgs = int(calc["porte_agregado_ppgs"])
+    reg.porte_agregado_limitado = int(calc["porte_agregado_limitado"])
+    reg.teto_anual = teto_anual
+    reg.teto_total_4_anos = teto_total
+    reg.valor_solicitado = payload.valor_solicitado
+    reg.valor_aprovado = payload.valor_aprovado
+    reg.percentual_reducao = payload.percentual_reducao
+    reg.arquivo_readequacao_id = payload.arquivo_readequacao_id
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+_CONTRAPARTIDAS_OBRIGATORIAS_AUXPE = (
+    "VI_MANUTENCAO_INSTITUCIONAL",
+    "VII_ASSINATURAS_ANUIDADES",
+    "VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS",
+)
+
+
+def obter_cobertura_contrapartidas(db: Session, rede_id: str) -> CoberturaContrapartidasResponse:
+    """Verifica cobertura de contrapartidas por IES e obrigações do Manual AUXPE (FIN-012)."""
+    ies_rede = sorted(
+        {r.ies for r in db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).all()}
+    )
+    itens = db.query(Contrapartida).filter(Contrapartida.rede_id == rede_id).all()
+
+    ies_com_contra = {c.ies for c in itens if c.ies}
+    ies_sem = [ies for ies in ies_rede if ies not in ies_com_contra]
+
+    codigos_presentes = {str(c.codigo_contrapartida or "").strip().upper() for c in itens}
+    obrigatorias_faltantes = [
+        cod for cod in _CONTRAPARTIDAS_OBRIGATORIAS_AUXPE if cod not in codigos_presentes
     ]
+
+    nao_cumpridas = [
+        {
+            "id": str(c.id),
+            "ies": c.ies,
+            "codigo_contrapartida": c.codigo_contrapartida,
+            "status": c.status,
+        }
+        for c in itens
+        if str(c.status or "").strip().lower() == "nao_cumprida"
+    ]
+
+    atende = not ies_sem and not obrigatorias_faltantes and not nao_cumpridas
+    return CoberturaContrapartidasResponse(
+        rede_id=rede_id,
+        ies_rede=ies_rede,
+        ies_sem_contrapartida=ies_sem,
+        obrigatorias_nao_declaradas=obrigatorias_faltantes,
+        nao_cumpridas=nao_cumpridas,
+        atende_regra=atende,
+    )
+
+
+def listar_catalogo_subrubricas(db: Session) -> list[CatalogoSubrubricaItem]:
+    """Lista as 26 subrubricas oficiais do Manual AUXPE (FIN-004)."""
+    rows = (
+        db.query(CatalogoSubrubricaAuxpe)
+        .filter(CatalogoSubrubricaAuxpe.ativo.is_(True))
+        .order_by(CatalogoSubrubricaAuxpe.categoria, CatalogoSubrubricaAuxpe.codigo)
+        .all()
+    )
+    return [CatalogoSubrubricaItem.model_validate(r) for r in rows]

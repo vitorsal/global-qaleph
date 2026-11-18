@@ -9,6 +9,11 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado
 from app.schemas.indicadores import (
+    AgregadoOdsPoliticaResponse,
+    AssimetriaRegionalItem,
+    CoberturaDistribuicaoEquitativaResponse,
+    ConsolidadoTemaItem,
+    CumprimentoMetasMarcoResponse,
     DefinirMetaPayload,
     DimensaoBaselineCreate,
     DimensaoBaselineResponse,
@@ -16,11 +21,67 @@ from app.schemas.indicadores import (
     DimensaoIndicadorCreate,
     DimensaoIndicadorResponse,
     DimensaoIndicadorUpdate,
+    PainelConsolidadoResponse,
+    ResumoAlertasMetasResponse,
+    ResumoDimensoesResponse,
 )
 from app.services import indicadores_service
 
 
 router = APIRouter(prefix="/api/indicadores", tags=["Indicadores e Metas"])
+
+
+@router.get(
+    "/{rede_id}/cobertura-item-14-5",
+    response_model=CoberturaDistribuicaoEquitativaResponse,
+    summary="Verifica cobertura equitativa por IES em missões e bolsas (FIN-009)",
+)
+def obter_cobertura_item_14_5_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return indicadores_service.obter_cobertura_item_14_5(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/{rede_id}/cumprimento-metas/{marco}",
+    response_model=CumprimentoMetasMarcoResponse,
+    summary="Retorna cumprimento de metas no marco avaliativo (MET-001)",
+)
+def obter_cumprimento_metas_marco_endpoint(
+    rede_id: str,
+    marco: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return indicadores_service.obter_cumprimento_metas_marco(db=db, rede_id=rede_id, marco=marco)
+
+
+@router.get(
+    "/{rede_id}/por-ods",
+    response_model=AgregadoOdsPoliticaResponse,
+    summary="Agrega temas e ações por ODS (MET-001)",
+)
+def agregar_por_ods_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return indicadores_service.agregar_por_ods(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/{rede_id}/por-politica",
+    response_model=AgregadoOdsPoliticaResponse,
+    summary="Agrega temas e ações por política pública (MET-001)",
+)
+def agregar_por_politica_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return indicadores_service.agregar_por_politica(db=db, rede_id=rede_id)
 
 
 # ── Dimensão Indicador ─────────────────────────────────────────────────────
@@ -50,6 +111,7 @@ def listar_indicadores(
 
 @router.get(
     "/{rede_id}/alertas/metas-80",
+    response_model=ResumoAlertasMetasResponse,
     summary="Monitoramento de metas CAPES (limiar de 80% nos marcos de 2 e 5 anos)",
 )
 def obter_alertas_metas(
@@ -68,6 +130,7 @@ def obter_alertas_metas(
 
 @router.get(
     "/{rede_id}/painel-consolidado",
+    response_model=PainelConsolidadoResponse,
     summary="Painel analítico consolidado (Onda 4 — SSOT relacional)",
 )
 def obter_painel_consolidado(
@@ -85,6 +148,7 @@ def obter_painel_consolidado(
 
 @router.get(
     "/{rede_id}/assimetrias-regionais",
+    response_model=list[AssimetriaRegionalItem],
     summary="Redução de assimetrias regionais por IES (Baseline 2017-2024 vs Execução)",
 )
 def obter_assimetrias_regionais(
@@ -98,6 +162,7 @@ def obter_assimetrias_regionais(
 
 @router.get(
     "/{rede_id}/por-tema",
+    response_model=list[ConsolidadoTemaItem],
     summary="Consolidado analítico por Tema Estratégico",
 )
 def obter_consolidado_temas(
@@ -111,6 +176,7 @@ def obter_consolidado_temas(
 
 @router.get(
     "/{rede_id}/resumo-dimensoes",
+    response_model=ResumoDimensoesResponse,
     summary="Resumo analítico agregado das 7 Dimensões (D1-D7) e Regra 80%",
 )
 def obter_resumo_dimensoes(

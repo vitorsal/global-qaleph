@@ -21,6 +21,121 @@ class RegiaoBrasilEnum(str, Enum):
     SUL = "SUL"
 
 
+_UF_PARA_REGIAO: dict[str, RegiaoBrasilEnum] = {
+    "AC": RegiaoBrasilEnum.NORTE,
+    "AL": RegiaoBrasilEnum.NORDESTE,
+    "AM": RegiaoBrasilEnum.NORTE,
+    "AP": RegiaoBrasilEnum.NORTE,
+    "BA": RegiaoBrasilEnum.NORDESTE,
+    "CE": RegiaoBrasilEnum.NORDESTE,
+    "DF": RegiaoBrasilEnum.CENTRO_OESTE,
+    "ES": RegiaoBrasilEnum.SUDESTE,
+    "GO": RegiaoBrasilEnum.CENTRO_OESTE,
+    "MA": RegiaoBrasilEnum.NORDESTE,
+    "MG": RegiaoBrasilEnum.SUDESTE,
+    "MS": RegiaoBrasilEnum.CENTRO_OESTE,
+    "MT": RegiaoBrasilEnum.CENTRO_OESTE,
+    "PA": RegiaoBrasilEnum.NORTE,
+    "PB": RegiaoBrasilEnum.NORDESTE,
+    "PE": RegiaoBrasilEnum.NORDESTE,
+    "PI": RegiaoBrasilEnum.NORDESTE,
+    "PR": RegiaoBrasilEnum.SUL,
+    "RJ": RegiaoBrasilEnum.SUDESTE,
+    "RN": RegiaoBrasilEnum.NORDESTE,
+    "RO": RegiaoBrasilEnum.NORTE,
+    "RR": RegiaoBrasilEnum.NORTE,
+    "RS": RegiaoBrasilEnum.SUL,
+    "SC": RegiaoBrasilEnum.SUL,
+    "SE": RegiaoBrasilEnum.NORDESTE,
+    "SP": RegiaoBrasilEnum.SUDESTE,
+    "TO": RegiaoBrasilEnum.NORTE,
+}
+
+_REGIOES_PRIORITARIAS = frozenset(
+    {
+        RegiaoBrasilEnum.NORTE.value,
+        RegiaoBrasilEnum.NORDESTE.value,
+        RegiaoBrasilEnum.CENTRO_OESTE.value,
+    }
+)
+
+
+def _resolver_regiao_por_uf(uf: str | None) -> RegiaoBrasilEnum | None:
+    if not uf:
+        return None
+    uf_norm = uf.strip().upper()
+    if uf_norm not in _UF_PARA_REGIAO:
+        raise ValueError(f"UF '{uf}' inválida para derivação de macrorregião IBGE.")
+    return _UF_PARA_REGIAO[uf_norm]
+
+
+def validar_composicao_rede(instituicoes: list[Any]) -> dict[str, Any]:
+    """Valida composição da rede conforme itens 4.1, 4.2, 4.3 e 4.5 do Edital nº 13/2025."""
+    qtd = len(instituicoes)
+    if qtd < 4 or qtd > 6:
+        raise ValueError(
+            f"A rede deve possuir entre 4 e 6 IES/IP (1 coordenadora e 3 a 5 associadas). Informadas: {qtd}."
+        )
+
+    coordenadoras = 0
+    regioes: set[str] = set()
+    for item in instituicoes:
+        if isinstance(item, dict):
+            is_coord = (
+                bool(item.get("is_coordenadora"))
+                or str(item.get("papel") or "").strip().lower() == "coordenadora"
+            )
+            reg = item.get("regiao")
+            uf_ref = item.get("uf_sede") or item.get("uf")
+        else:
+            is_coord = (
+                bool(getattr(item, "is_coordenadora", None))
+                or str(getattr(item, "papel", None) or "").strip().lower() == "coordenadora"
+            )
+            reg = getattr(item, "regiao", None)
+            uf_ref = getattr(item, "uf_sede", None) or getattr(item, "uf", None)
+
+        if is_coord:
+            coordenadoras += 1
+
+        if reg is None:
+            reg_enum = _resolver_regiao_por_uf(uf_ref)
+            reg = reg_enum.value if reg_enum else None
+        elif isinstance(reg, Enum):
+            reg = reg.value
+        else:
+            reg = str(reg).strip().upper()
+
+        if reg:
+            regioes.add(reg)
+
+    if coordenadoras != 1:
+        raise ValueError(
+            f"A rede deve possuir exatamente 1 IES/IP coordenadora. Encontradas: {coordenadoras}."
+        )
+
+    regioes_minimas = 3 if qtd == 4 else 4
+    if len(regioes) < regioes_minimas:
+        raise ValueError(
+            f"Rede com {qtd} IES exige pelo menos {regioes_minimas} regiões distintas (item 4.2). "
+            f"Regiões informadas: {len(regioes)} ({', '.join(sorted(regioes))})."
+        )
+
+    if not (regioes & _REGIOES_PRIORITARIAS):
+        raise ValueError(
+            "É obrigatória a inclusão de pelo menos uma instituição das regiões Norte, Nordeste ou Centro-Oeste (item 4.5)."
+        )
+
+    return {
+        "qtd_ies": qtd,
+        "qtd_coordenadoras": coordenadoras,
+        "regioes_distintas": sorted(regioes),
+        "regioes_minimas_exigidas": regioes_minimas,
+        "possui_n_ne_co": True,
+        "atende_regra": True,
+    }
+
+
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
 
 
@@ -40,6 +155,9 @@ class DiagnosticoIesBase(BaseModel):
     )
     municipio: str | None = None
     uf: str | None = Field(None, max_length=2)
+    uf_sede: str | None = Field(None, max_length=2)
+    municipio_sede: str | None = None
+    regiao: RegiaoBrasilEnum | str | None = None
     status: str | None = Field(None, description="'rascunho', 'enviado', 'validado'")
     base: list[int] | None = Field(None, description="Notas CAPES base dos PPGs")
     atual: list[int] | None = Field(None, description="Notas CAPES atuais dos PPGs")
@@ -64,6 +182,15 @@ class DiagnosticoIesBase(BaseModel):
     pdi: dict[str, Any] | None = None
     periodos_apurados: list[str] | None = None
 
+    @model_validator(mode="after")
+    def derivar_regiao_de_uf(self):
+        uf_ref = self.uf_sede or self.uf
+        if uf_ref:
+            reg_derivada = _resolver_regiao_por_uf(uf_ref)
+            if self.regiao is None:
+                self.regiao = reg_derivada.value if reg_derivada else None
+        return self
+
 
 class DiagnosticoIesCreate(DiagnosticoIesBase):
     """Payload para criação/submissão do diagnóstico de uma IES."""
@@ -78,6 +205,10 @@ class DiagnosticoIesUpdate(BaseModel):
     is_coordenadora: bool | None = None
     possui_centro_idiomas: bool | None = None
     possui_unidade_relacoes_internacionais: bool | None = None
+    uf: str | None = Field(None, max_length=2)
+    uf_sede: str | None = Field(None, max_length=2)
+    municipio_sede: str | None = None
+    regiao: RegiaoBrasilEnum | str | None = None
     status: str | None = None
     base: list[int] | None = None
     atual: list[int] | None = None
@@ -95,6 +226,26 @@ class DiagnosticoIesUpdate(BaseModel):
     outras_redes: dict[str, Any] | None = None
     pdi: dict[str, Any] | None = None
     periodos_apurados: list[str] | None = None
+
+    @model_validator(mode="after")
+    def derivar_regiao_de_uf(self):
+        uf_ref = self.uf_sede or self.uf
+        if uf_ref:
+            reg_derivada = _resolver_regiao_por_uf(uf_ref)
+            if self.regiao is None:
+                self.regiao = reg_derivada.value if reg_derivada else None
+        return self
+
+
+class ComposicaoRedePayload(BaseModel):
+    """Payload para validação da composição integral da rede (itens 4.1, 4.2, 4.3, 4.5)."""
+
+    instituicoes: list[DiagnosticoIesBase | dict[str, Any]]
+
+    @model_validator(mode="after")
+    def validar_composicao_rede(self):
+        validar_composicao_rede(self.instituicoes)
+        return self
 
 
 class DiagnosticoIesResponse(DiagnosticoIesBase):
@@ -217,3 +368,46 @@ InstituicaoRedeBase = DiagnosticoIesBase
 InstituicaoRedeCreate = DiagnosticoIesCreate
 InstituicaoRedeUpdate = DiagnosticoIesUpdate
 InstituicaoRedeResponse = DiagnosticoIesResponse
+
+
+class ValidacaoComposicaoRedeResponse(BaseModel):
+    """Resultado da validação normativa de composição da rede (GC-001)."""
+
+    rede_id: str
+    qtd_ies: int
+    qtd_coordenadoras: int
+    regioes_distintas: list[str]
+    regioes_minimas_exigidas: int
+    possui_n_ne_co: bool
+    atende_regra: bool
+    pendencias: list[str] = Field(default_factory=list)
+
+
+class ValidacaoNotasPpgResponse(BaseModel):
+    """Resultado da validação das regras de notas de PPGs (GC-002 / itens 4.7–4.7.3)."""
+
+    rede_id: str
+    associadas_com_6_ou_7: int
+    limite_permitido: int
+    excecoes_item_4_7_1: list[str] = Field(default_factory=list)
+    associadas_em_regiao_igual_coordenadora: list[str] = Field(default_factory=list)
+    coordenadora_possui_ppg_3_4_5: bool
+    atende_regra: bool
+    pendencias: list[str] = Field(default_factory=list)
+
+
+class BlocoDiagnosticoStatusItem(BaseModel):
+    ies: str
+    bloco: str
+    nao_possui: bool = False
+    concluido: bool = False
+
+
+class ProgressoDiagnosticoResponse(BaseModel):
+    """Progresso dos 10 blocos do diagnóstico por IES (DIM-021 / Manual 6.2)."""
+
+    rede_id: str
+    total_blocos_esperados: int
+    total_concluidos: int
+    percentual_conclusao: float
+    por_ies: dict[str, list[BlocoDiagnosticoStatusItem]] = Field(default_factory=dict)

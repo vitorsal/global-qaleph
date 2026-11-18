@@ -123,11 +123,21 @@ class TestOrcamentoUpdate:
         upd = OrcamentoUpdate(rubrica=rubrica_valida)
         assert upd.rubrica == rubrica_valida.strip().lower()
 
-    def test_rejeita_comite_gestor_com_auxpe(self):
-        with pytest.raises(ValidationError):
-            OrcamentoUpdate(nivel="comite_gestor", instrumento_repasse="auxpe")
+    def test_aceita_comite_gestor_com_auxpe_alteracao_2026(self):
+        upd = OrcamentoUpdate(nivel="comite_gestor", instrumento_repasse="auxpe")
+        assert upd.instrumento_repasse == "auxpe"
 
-    @pytest.mark.parametrize("instrumento", ["ted", "ted_simec", "convenio"])
+    @pytest.mark.parametrize(
+        "instrumento",
+        [
+            "ted",
+            "ted_simec",
+            "convenio",
+            "convenio_transfere_gov",
+            "descentralizacao_orcamentaria",
+            "transferencia_voluntaria",
+        ],
+    )
     def test_rejeita_tema_com_ted_ou_convenio(self, instrumento: str):
         with pytest.raises(ValidationError):
             OrcamentoUpdate(nivel="tema", instrumento_repasse=instrumento)

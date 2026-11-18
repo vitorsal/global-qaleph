@@ -22,6 +22,55 @@ class InstrumentoRepasseEnum(str, Enum):
     OUTRO = "outro"
 
 
+_INSTRUMENTOS_EXCLUSIVOS_COMITE_GESTOR = frozenset(
+    {
+        InstrumentoRepasseEnum.DESCENTRALIZACAO_ORCAMENTARIA.value,
+        InstrumentoRepasseEnum.TRANSFERENCIA_VOLUNTARIA.value,
+        InstrumentoRepasseEnum.TED_SIMEC.value,
+        InstrumentoRepasseEnum.CONVENIO_TRANSFERE_GOV.value,
+        "ted",
+        "convenio",
+    }
+)
+
+_INSTRUMENTOS_REPASSE_VALIDOS = _INSTRUMENTOS_EXCLUSIVOS_COMITE_GESTOR | frozenset(
+    {
+        InstrumentoRepasseEnum.AUXPE.value,
+        InstrumentoRepasseEnum.OUTRO.value,
+    }
+)
+
+
+def _validar_instrumento_repasse_e_nivel(
+    nivel: str | None, instrumento_repasse: str | None
+) -> str | None:
+    """Valida domínio e compatibilidade entre nível de alocação e instrumento de repasse.
+
+    Alteração de 16/04/2026 (item 13.1.1 do Edital nº 13/2025 e Manual AUXPE Seção 2):
+    - 'comite_gestor' admite AUXPE além de TED/SIMEC, Convênio/Transfere.Gov,
+      descentralização orçamentária e transferência voluntária;
+    - 'tema' e 'projeto' não admitem instrumentos exclusivos de Comitê Gestor.
+    """
+    if instrumento_repasse is None or instrumento_repasse == "":
+        return instrumento_repasse
+
+    inst = instrumento_repasse.strip().lower()
+    if inst not in _INSTRUMENTOS_REPASSE_VALIDOS:
+        raise ValueError(
+            f"Instrumento de repasse '{instrumento_repasse}' inválido. "
+            f"Valores admitidos: {', '.join(sorted(_INSTRUMENTOS_REPASSE_VALIDOS))}."
+        )
+
+    if nivel in ("tema", "projeto") and inst in _INSTRUMENTOS_EXCLUSIVOS_COMITE_GESTOR:
+        raise ValueError(
+            f"Nível '{nivel}' não admite instrumento '{inst}'; "
+            "instrumentos de TED/Convênio/descentralização são exclusivos de 'comite_gestor'. "
+            "Para temas e projetos, utilize 'auxpe'."
+        )
+
+    return inst
+
+
 class CodigoContrapartidaEnum(str, Enum):
     """Códigos oficiais de contrapartida institucional (incisos I a VIII)."""
 
@@ -194,17 +243,14 @@ class OrcamentoCreate(OrcamentoBase):
         if not self.instrumento_repasse:
             self.instrumento_repasse = "ted" if self.nivel == "comite_gestor" else "auxpe"
         else:
-            inst = self.instrumento_repasse.strip().lower()
-            if self.nivel == "comite_gestor" and inst == "auxpe":
-                raise ValueError(
-                    "Nível 'comite_gestor' deve utilizar instrumento 'ted' ou 'convenio', não 'auxpe'."
-                )
-            if self.nivel in ("tema", "projeto") and inst in ("ted", "ted_simec", "convenio"):
-                raise ValueError(
-                    f"Nível '{self.nivel}' deve utilizar instrumento 'auxpe' (Manual AUXPE)."
-                )
+            self.instrumento_repasse = _validar_instrumento_repasse_e_nivel(
+                self.nivel, self.instrumento_repasse
+            )
         if not self.tipo_recurso_auxpe:
-            if self.nivel == "comite_gestor":
+            if (
+                self.nivel == "comite_gestor"
+                and self.instrumento_repasse != InstrumentoRepasseEnum.AUXPE.value
+            ):
                 self.tipo_recurso_auxpe = "ted_convenio"
             elif self.rubrica == "bolsas":
                 self.tipo_recurso_auxpe = "bolsas"
@@ -252,16 +298,9 @@ class OrcamentoUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validar_instrumento_por_nivel(self):
-        if self.nivel is not None and self.instrumento_repasse is not None:
-            inst = self.instrumento_repasse.strip().lower()
-            if self.nivel == "comite_gestor" and inst == "auxpe":
-                raise ValueError(
-                    "Nível 'comite_gestor' deve utilizar instrumento 'ted' ou 'convenio', não 'auxpe'."
-                )
-            if self.nivel in ("tema", "projeto") and inst in ("ted", "ted_simec", "convenio"):
-                raise ValueError(
-                    f"Nível '{self.nivel}' deve utilizar instrumento 'auxpe' (Manual AUXPE)."
-                )
+        self.instrumento_repasse = _validar_instrumento_repasse_e_nivel(
+            self.nivel, self.instrumento_repasse
+        )
         return self
 
 
@@ -287,6 +326,10 @@ class OrcamentoResumo(BaseModel):
     por_exercicio: dict[str, dict[str, float]]
     total_comite_gestor: float = 0.0
     total_temas_projetos: float = 0.0
+    porte_agregado: int = 0
+    teto_anual_rede: float = 0.0
+    teto_total_rede: float = 0.0
+    percentual_teto_utilizado: float = 0.0
     teto_global_gaia: float = 62394416.28
     percentual_teto_global: float = 0.0
     por_ies: dict[str, dict[str, float]] = Field(default_factory=dict)
@@ -360,6 +403,53 @@ class ComprovantePayload(BaseModel):
         return data
 
 
+_SUBRUBRICAS_AUXPE_26 = frozenset(
+    {
+        "PJ_LOCACAO_MAQUINAS",
+        "PJ_TRADUCAO_REVISAO",
+        "PJ_APOIO_TECNICO",
+        "PJ_COMUNICACAO_DIVULGACAO",
+        "PJ_INTERPRETACAO_SIMULTANEA",
+        "PF_TRADUCAO_REVISAO",
+        "PF_TECNICO_PONTUAL",
+        "MC_GRAFICOS_TECNICOS",
+        "EV_PJ_PASSAGENS_PALESTRANTE",
+        "EV_PJ_HOSPEDAGEM_PALESTRANTE",
+        "EV_PJ_ANAIS",
+        "EV_PJ_MATERIAL_DIVULGACAO",
+        "EV_PJ_ESTRUTURA",
+        "EV_PJ_EQUIPAMENTOS",
+        "EV_PJ_TI",
+        "EV_PJ_REGISTRO",
+        "EV_PJ_TRADUCAO_LIBRAS",
+        "EV_PJ_ADMIN_LOGISTICA",
+        "EV_PJ_COFFEE_BREAK",
+        "EV_PJ_BRINQUEDOTECA",
+        "EV_PF_TRADUCAO_LIBRAS",
+        "EV_PF_ADMIN_LOGISTICA",
+        "MIS_PASSAGENS",
+        "MIS_DIARIAS_INTERNACIONAIS",
+        "MIS_DIARIAS_NACIONAIS_ESTRANGEIRO",
+        "MIS_SEGURO_SAUDE",
+    }
+)
+
+_SUBRUBRICAS_EXIGEM_JUSTIFICATIVA = frozenset(
+    {
+        "PJ_LOCACAO_MAQUINAS",
+        "EV_PJ_EQUIPAMENTOS",
+        "EV_PJ_COFFEE_BREAK",
+        "EV_PJ_BRINQUEDOTECA",
+    }
+)
+
+_VEDACOES_AUXPE_19 = frozenset(f"VED_{i:02d}" for i in range(1, 20))
+
+_MEIOS_PAGAMENTO_DEBITO_VEDADOS = frozenset(
+    {"debito", "cartao_debito", "funcao_debito", "débito", "cartão_débito"}
+)
+
+
 class RegistrarDespesaPayload(BaseModel):
     rede: str
     repasse_id: str
@@ -378,6 +468,10 @@ class RegistrarDespesaPayload(BaseModel):
     forma_pagamento: str
     tipo_despesa: str
     subtipo_despesa: str | None = None
+    subrubrica_codigo: str | None = None
+    justificativa_necessidade: str | None = None
+    vedacoes_verificadas: list[str] | None = None
+    titular_conta_documento: str | None = None
     natureza_despesa: str | None = None
     descricao: str | None = None
     comprovante_despesa: ComprovantePayload | str | UUID | list[str | UUID] | None = None
@@ -405,6 +499,69 @@ class RegistrarDespesaPayload(BaseModel):
     justificativa_exercicio: str | None = None
     permitir_estouro: bool | None = False
     justificativa_estouro: str | None = None
+
+    @model_validator(mode="after")
+    def vedar_capital_e_bolsa_em_custeio(self):
+        if (self.tipo_despesa or "").strip().lower() == "capital":
+            raise ValueError(
+                "Despesa de 'capital' é vedada pelo Edital nº 13/2025 (item 13.5 I) e Manual AUXPE."
+            )
+        if self.natureza_despesa and self.natureza_despesa.strip().lower() == "capital":
+            raise ValueError(
+                "Natureza de despesa 'capital' é vedada pelo Edital nº 13/2025 (item 13.5 I)."
+            )
+        if self.rubrica and self.rubrica.strip().lower() == "bolsas":
+            raise ValueError(
+                "Rubrica 'bolsas' não é permitida na execução de despesas de custeio (use a gestão de bolsas)."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validar_subrubrica_e_justificativa(self):
+        if self.subrubrica_codigo is not None:
+            cod = self.subrubrica_codigo.strip().upper()
+            if cod not in _SUBRUBRICAS_AUXPE_26:
+                raise ValueError(
+                    f"Subrubrica '{self.subrubrica_codigo}' não pertence às 26 subrubricas oficiais do Manual AUXPE."
+                )
+            self.subrubrica_codigo = cod
+            if cod in _SUBRUBRICAS_EXIGEM_JUSTIFICATIVA and not (
+                self.justificativa_necessidade and self.justificativa_necessidade.strip()
+            ):
+                raise ValueError(
+                    f"A subrubrica '{cod}' exige o preenchimento de 'justificativa_necessidade'."
+                )
+        return self
+
+    @model_validator(mode="after")
+    def validar_checklist_vedacoes(self):
+        if self.vedacoes_verificadas is not None:
+            informadas = {
+                str(v).strip().upper() for v in self.vedacoes_verificadas if str(v).strip()
+            }
+            faltantes = sorted(_VEDACOES_AUXPE_19 - informadas)
+            if faltantes:
+                raise ValueError(
+                    "Checklist de vedações do Manual AUXPE incompleto. "
+                    f"Itens faltantes ({len(faltantes)}): {', '.join(faltantes)}."
+                )
+        return self
+
+    @model_validator(mode="after")
+    def vedar_transferencia_mesmo_titular(self):
+        forma = (self.forma_pagamento or "").strip().lower()
+        if forma in _MEIOS_PAGAMENTO_DEBITO_VEDADOS:
+            raise ValueError(
+                "Função débito é vedada no Cartão BB Pesquisa/CAPES (Manual AUXPE Seções 2 e 4)."
+            )
+        if self.titular_conta_documento and self.favorecido and self.favorecido.documento:
+            doc_titular = "".join(c for c in self.titular_conta_documento if c.isdigit())
+            doc_fav = "".join(c for c in self.favorecido.documento if c.isdigit())
+            if doc_titular and doc_fav and doc_titular == doc_fav:
+                raise ValueError(
+                    "Vedada transferência para conta bancária do mesmo titular (Manual AUXPE Seções 2 e 4)."
+                )
+        return self
 
 
 class CorrigirLancamentoPayload(BaseModel):
@@ -660,5 +817,109 @@ class BolsaCotaResponse(BolsaCotaBase):
     rede_id: str
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TetoOrcamentarioResponse(BaseModel):
+    """Teto orçamentário da rede conforme item 14.3 do Edital nº 13/2025 (FIN-002)."""
+
+    rede_id: str
+    qtd_ies: int
+    porte_agregado_ppgs: int
+    porte_agregado_limitado: int
+    teto_anual: float
+    teto_total_4_anos: float
+    valor_aprovado_atual: float = 0.0
+    percentual_utilizado: float = 0.0
+
+
+class ParametrosOrcamentariosPayload(BaseModel):
+    """Parâmetros orçamentários da rede (FIN-002)."""
+
+    qtd_ies: int = Field(..., ge=1, le=10)
+    porte_agregado_ppgs: int = Field(..., ge=0)
+    valor_solicitado: float | None = Field(None, ge=0)
+    valor_aprovado: float | None = Field(None, ge=0)
+    percentual_reducao: float | None = Field(None, ge=0, le=30)
+    arquivo_readequacao_id: UUID | None = None
+
+
+class ParametrosOrcamentariosResponse(BaseModel):
+    rede_id: str
+    qtd_ies: int
+    porte_agregado_ppgs: int
+    porte_agregado_limitado: int
+    teto_anual: float
+    teto_total_4_anos: float
+    valor_solicitado: float | None = None
+    valor_aprovado: float | None = None
+    percentual_reducao: float | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CoberturaContrapartidasResponse(BaseModel):
+    """Cobertura de contrapartidas por IES (FIN-012)."""
+
+    rede_id: str
+    ies_rede: list[str] = Field(default_factory=list)
+    ies_sem_contrapartida: list[str] = Field(default_factory=list)
+    obrigatorias_nao_declaradas: list[str] = Field(default_factory=list)
+    nao_cumpridas: list[dict[str, Any]] = Field(default_factory=list)
+    atende_regra: bool = False
+
+
+class DespesaItemResponse(BaseModel):
+    """Item de despesa executada da rede (Passo 2.9 — tipagem de GET /despesas)."""
+
+    id: str
+    rede_id: str
+    repasse_id: str | None = None
+    orcamento_id: str | None = None
+    exercicio: int | None = None
+    rubrica: str | None = None
+    ies: str | None = None
+    tema: str | None = None
+    projeto_id: str | None = None
+    valor: float = 0.0
+    data_despesa: str | None = None
+    tipo_despesa: str | None = None
+    subtipo_despesa: str | None = None
+    forma_pagamento: str | None = None
+    meio_pagamento_auxpe: str | None = None
+    vedacao_verificada: bool | None = None
+    numero_comprovante: str | None = None
+    arquivo_id: str | None = None
+
+    model_config = ConfigDict(extra="allow")
+
+
+class RepasseItemResponse(BaseModel):
+    """Item de repasse (AUXPE/TED/Convênio) da rede (Passo 2.9 — tipagem de GET /repasses)."""
+
+    id: str
+    rede_id: str
+    tipo_instrumento: str | None = None
+    numero_processo: str | None = None
+    numero_auxpe: str | None = None
+    ies: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    valor_repassado: float = 0.0
+    valor_total: float = Field(0.0, description="Alias legado de valor_repassado")
+    situacao: str | None = None
+    arquivo_id: str | None = None
+
+    model_config = ConfigDict(extra="allow")
+
+
+class CatalogoSubrubricaItem(BaseModel):
+    codigo: str
+    categoria: str
+    descricao: str
+    exige_justificativa: bool = False
+    base_normativa: str
+    ativo: bool = True
 
     model_config = ConfigDict(from_attributes=True)

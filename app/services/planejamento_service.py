@@ -13,11 +13,21 @@ from fastapi import HTTPException
 from sqlalchemy import func, text as sa_text
 from sqlalchemy.orm import Session
 
-from app.models import DimensaoIndicador, Orcamento, PlanoAcao, PlanoAcaoPei, Projeto, Tema, TemaPpg
+from app.models import (
+    DiagnosticoIes,
+    DimensaoIndicador,
+    Orcamento,
+    PlanoAcao,
+    PlanoAcaoPei,
+    Projeto,
+    Tema,
+    TemaPpg,
+)
 from app.schemas.planejamento import (
     PlanoAcaoCreate,
     PlanoAcaoPeiCreate,
     PlanoAcaoUpdate,
+    PorteAgregadoResponse,
     ProjetoCreate,
     ProjetoUpdate,
     TemaCreate,
@@ -943,3 +953,39 @@ def excluir_projeto(db: Session, rede_id: str, projeto_id: str) -> None:
     proj = obter_projeto(db, rede_id, projeto_id)
     db.delete(proj)
     db.commit()
+
+
+def obter_porte_agregado(db: Session, rede_id: str) -> PorteAgregadoResponse:
+    """Computa porte agregado da rede (PPGs nota >= 3 em funcionamento, limitado a 200, GC-012)."""
+    ies_count = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).count()
+    ppgs = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id).all()
+
+    elegiveis_vistos: set[tuple[str, str]] = set()
+    por_ies: dict[str, int] = {}
+    desconsiderados = 0
+
+    for p in ppgs:
+        sit = (
+            str(getattr(p, "situacao_ppg", "em_funcionamento") or "em_funcionamento")
+            .strip()
+            .lower()
+        )
+        nota = str(p.nota or "").strip().upper()
+        if sit in ("em_desativacao", "desativado") or nota not in ("3", "4", "5", "6", "7"):
+            desconsiderados += 1
+            continue
+        chave = (str(p.ies), str(p.codigo_ppg))
+        if chave in elegiveis_vistos:
+            continue
+        elegiveis_vistos.add(chave)
+        por_ies[str(p.ies)] = por_ies.get(str(p.ies), 0) + 1
+
+    total = len(elegiveis_vistos)
+    return PorteAgregadoResponse(
+        rede_id=rede_id,
+        qtd_ies=ies_count,
+        total_ppgs_elegiveis=total,
+        porte_agregado_limitado=min(total, 200),
+        por_ies=por_ies,
+        ppgs_desconsiderados=desconsiderados,
+    )

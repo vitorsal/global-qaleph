@@ -16,6 +16,7 @@ from app.schemas.planejamento import (
     PlanoAcaoPeiResponse,
     PlanoAcaoResponse,
     PlanoAcaoUpdate,
+    PorteAgregadoResponse,
     ProjetoCreate,
     ProjetoResponse,
     ProjetoUpdate,
@@ -54,7 +55,8 @@ def listar_temas(
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         temas = [
-            t for t in temas
+            t
+            for t in temas
             if any(str(i).strip().lower() == ies_low for i in (t.get("ies_participantes") or []))
         ]
     return [TemaResponse(**t) for t in temas]
@@ -250,7 +252,8 @@ def listar_peis(
         peis = [p for p in peis if str(p.get("ies") or "").strip().lower() == ies_low]
     if ano is not None:
         peis = [
-            p for p in peis
+            p
+            for p in peis
             if (p.get("ano_inicio") is None or p["ano_inicio"] <= ano)
             and (p.get("ano_fim") is None or p["ano_fim"] >= ano)
         ]
@@ -301,7 +304,9 @@ def listar_ppgs_tema(
     db: Session = Depends(get_db),
 ) -> list[TemaPpgResponse]:
     """Lista todos os Programas de Pós-Graduação (PPGs) associados a um Tema estratégico."""
-    ppgs = planejamento_service.listar_ppgs_tema(db=db, rede_id=rede_id, tema_nome=tema_id or tema_nome)
+    ppgs = planejamento_service.listar_ppgs_tema(
+        db=db, rede_id=rede_id, tema_nome=tema_id or tema_nome
+    )
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         ppgs = [p for p in ppgs if str(p.get("ies") or "").strip().lower() == ies_low]
@@ -340,6 +345,19 @@ def desvincular_ppg_tema(
     """Remove a vinculação do PPG com o tema estratégico."""
     planejamento_service.desvincular_ppg_tema(db=db, rede_id=rede_id, vinculo_id=vinculo_id)
     return {"ok": True, "mensagem": "Vínculo de PPG removido com sucesso."}
+
+
+@router.get(
+    "/{rede_id}/porte-agregado",
+    response_model=PorteAgregadoResponse,
+    summary="Calcula porte institucional agregado da rede (GC-012 / item 14.3)",
+)
+def obter_porte_agregado_endpoint(
+    rede_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+):
+    return planejamento_service.obter_porte_agregado(db=db, rede_id=rede_id)
 
 
 @router.get(

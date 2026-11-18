@@ -254,6 +254,16 @@ def _normalizar_payload_relatorio(data: Any) -> Any:
     return out
 
 
+def _validar_limiar_80_relatorio(percentual: float | None, justificativa: str | None) -> None:
+    """Exige justificativa fundamentada quando o cumprimento de metas é inferior a 80% (item 27.3)."""
+    sem_justificativa = not (justificativa and justificativa.strip())
+    if percentual is not None and percentual < 80.0 and sem_justificativa:
+        raise ValueError(
+            f"Cumprimento de metas ({percentual:.1f}%) abaixo de 80% exige preenchimento de "
+            "'justificativa_nao_execucao' (Edital nº 13/2025 item 27.3 II/III)."
+        )
+
+
 class RelatorioPrestacaoContasCreate(BaseModel):
     """Payload de criação de registro de relatório/prestação de contas."""
 
@@ -274,6 +284,9 @@ class RelatorioPrestacaoContasCreate(BaseModel):
     justificativa_nao_execucao: str | None = Field(
         None, description="Justificativa fundamentada caso cumprimento de metas < 80%"
     )
+    percentual_metas_cumpridas: float | None = Field(
+        None, ge=0, le=100, description="Percentual de cumprimento das metas (0 a 100)"
+    )
     parecer_capes: str | None = Field(None, description="Parecer/retorno oficial da CAPES")
     pendencias: str | list[str] | None = Field(None, description="Pendências registradas")
     conteudo: dict[str, Any] = Field(
@@ -284,6 +297,13 @@ class RelatorioPrestacaoContasCreate(BaseModel):
     @classmethod
     def normalizar_aliases(cls, data: Any):
         return _normalizar_payload_relatorio(data)
+
+    @model_validator(mode="after")
+    def exigir_justificativa_abaixo_80(self):
+        _validar_limiar_80_relatorio(
+            self.percentual_metas_cumpridas, self.justificativa_nao_execucao
+        )
+        return self
 
 
 class RelatorioPrestacaoContasUpdate(BaseModel):
@@ -308,6 +328,34 @@ class RelatorioPrestacaoContasUpdate(BaseModel):
     @classmethod
     def normalizar_aliases(cls, data: Any):
         return _normalizar_payload_relatorio(data)
+
+
+class RelatorioItemResponse(BaseModel):
+    """Registro de relatório serializado (Passo 2.9 — tipagem de POST /api/relatorios/{rede_id}).
+
+    `extra="allow"` preserva as chaves dinâmicas de `conteudo`, que são achatadas no payload.
+    """
+
+    id: str
+    rede_id: str
+    ies: str | None = None
+    tema_id: str | None = None
+    tipo: str | None = None
+    tipo_relatorio: str | None = None
+    ano_referencia: int | None = None
+    titulo: str | None = None
+    prazo: str | None = None
+    prazo_limite: str | None = None
+    status: str | None = None
+    arquivo_id: str | None = None
+    percentual_completude: float | None = None
+
+    model_config = ConfigDict(extra="allow")
+
+
+class ExclusaoRelatorioResponse(BaseModel):
+    ok: bool = True
+    id: str
 
 
 class RelatorioDetalheResponse(BaseModel):
@@ -366,6 +414,13 @@ class EnvioRelatorioPayload(BaseModel):
                 data["arquivo"] = norm
                 data["arquivo_id"] = norm
         return data
+
+    @model_validator(mode="after")
+    def bloquear_envio_sem_80_ou_justificativa(self):
+        _validar_limiar_80_relatorio(
+            self.percentual_metas_cumpridas, self.justificativa_nao_execucao
+        )
+        return self
 
 
 class ParecerRelatorioPayload(BaseModel):

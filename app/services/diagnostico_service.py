@@ -13,13 +13,24 @@ from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.models import DiagnosticoIes, GovernancaIes
+from app.models import (
+    DiagnosticoBlocoStatus,
+    DiagnosticoIes,
+    GovernancaIes,
+    TemaPpg,
+)
 from app.schemas.diagnostico import (
+    _REGIOES_PRIORITARIAS,
+    BlocoDiagnosticoStatusItem,
     DiagnosticoIesCreate,
     DiagnosticoIesUpdate,
     GovernancaIesCreate,
     GovernancaIesUpdate,
+    ProgressoDiagnosticoResponse,
     SemearGovernancaPayload,
+    ValidacaoComposicaoRedeResponse,
+    ValidacaoNotasPpgResponse,
+    _resolver_regiao_por_uf,
 )
 from app.services.redes_service import exigir_pode_gerir_rede
 
@@ -436,3 +447,167 @@ def salvar_diagnostico_swot(
         "alterado": True,
         "campos": campos_alterados,
     }
+
+
+def validar_composicao_diagnostico(db: Session, rede_id: str) -> ValidacaoComposicaoRedeResponse:
+    """Valida composição da rede (GC-001: 4-6 IES, 1 coordenadora, 3/4 regiões, N/NE/CO)."""
+    ies_lista = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).all()
+    qtd = len(ies_lista)
+    pendencias: list[str] = []
+
+    if qtd < 4 or qtd > 6:
+        pendencias.append(
+            f"Quantidade de IES/IP ({qtd}) fora da faixa permitida (4 a 6 instituições, item 4.1)."
+        )
+
+    coordenadoras = sum(
+        1
+        for i in ies_lista
+        if bool(i.is_coordenadora) or str(i.papel or "").strip().lower() == "coordenadora"
+    )
+    if coordenadoras != 1:
+        pendencias.append(
+            f"A rede deve possuir exatamente 1 IES coordenadora (encontradas: {coordenadoras})."
+        )
+
+    regioes: set[str] = set()
+    for i in ies_lista:
+        reg = i.regiao
+        if not reg:
+            uf_ref = i.uf_sede or i.uf
+            if uf_ref:
+                try:
+                    r_enum = _resolver_regiao_por_uf(uf_ref)
+                    reg = r_enum.value if r_enum else None
+                except ValueError:
+                    reg = None
+        if reg:
+            regioes.add(str(reg).strip().upper())
+
+    regioes_minimas = 3 if qtd <= 4 else 4
+    if len(regioes) < regioes_minimas:
+        pendencias.append(
+            f"Rede com {qtd} IES exige pelo menos {regioes_minimas} regiões distintas (encontradas: {len(regioes)})."
+        )
+
+    possui_n_ne_co = bool(regioes & _REGIOES_PRIORITARIAS)
+    if not possui_n_ne_co:
+        pendencias.append(
+            "É obrigatória a presença de pelo menos uma instituição das regiões Norte, Nordeste ou Centro-Oeste (item 4.5)."
+        )
+
+    return ValidacaoComposicaoRedeResponse(
+        rede_id=rede_id,
+        qtd_ies=qtd,
+        qtd_coordenadoras=coordenadoras,
+        regioes_distintas=sorted(regioes),
+        regioes_minimas_exigidas=regioes_minimas,
+        possui_n_ne_co=possui_n_ne_co,
+        atende_regra=len(pendencias) == 0,
+        pendencias=pendencias,
+    )
+
+
+def validar_notas_ppg_rede(db: Session, rede_id: str) -> ValidacaoNotasPpgResponse:
+    """Valida regras dos itens 4.7, 4.7.1, 4.7.2 e 4.7.3 sobre notas dos PPGs (GC-002)."""
+    ies_rows = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).all()
+    gov_rows = db.query(GovernancaIes).filter(GovernancaIes.rede_id == rede_id).all()
+    ppgs_tema = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id).all()
+
+    ies_coord = next(
+        (
+            i.ies
+            for i in ies_rows
+            if bool(i.is_coordenadora) or str(i.papel or "").strip().lower() == "coordenadora"
+        ),
+        None,
+    )
+    regiao_coord = next((i.regiao for i in ies_rows if i.ies == ies_coord), None)
+    regiao_por_ies = {i.ies: i.regiao for i in ies_rows}
+
+    gov_por_ies: dict[str, tuple[int, int]] = {}
+    for g in gov_rows:
+        n6 = int(g.ppgs_nota_6 or 0)
+        n7 = int(g.ppgs_nota_7 or 0)
+        prev6, prev7 = gov_por_ies.get(g.ies, (0, 0))
+        gov_por_ies[g.ies] = (max(prev6, n6), max(prev7, n7))
+
+    associadas_com_6_ou_7 = 0
+    excecoes_4_7_1: list[str] = []
+    mesma_regiao: list[str] = []
+    for ies_sigla, (n6, n7) in gov_por_ies.items():
+        if ies_sigla == ies_coord:
+            continue
+        total_6_7 = n6 + n7
+        if total_6_7 > 0:
+            if total_6_7 <= 7:
+                excecoes_4_7_1.append(ies_sigla)
+            else:
+                associadas_com_6_ou_7 += 1
+                if regiao_coord and regiao_por_ies.get(ies_sigla) == regiao_coord:
+                    mesma_regiao.append(ies_sigla)
+
+    qtd_ies = len(ies_rows)
+    limite_permitido = 2 if qtd_ies >= 6 else 1
+
+    coord_ppg_3_4_5 = any(
+        (p.is_ies_coordenadora or p.ies == ies_coord) and str(p.nota) in ("3", "4", "5")
+        for p in ppgs_tema
+    )
+
+    pendencias: list[str] = []
+    if associadas_com_6_ou_7 > limite_permitido:
+        pendencias.append(
+            f"Associadas com PPG nota 6/7 ({associadas_com_6_ou_7}) excede o limite ({limite_permitido}, item 4.7)."
+        )
+    if mesma_regiao:
+        pendencias.append(
+            f"Associada(s) com PPG 6/7 na mesma região da coordenadora: {', '.join(mesma_regiao)} (item 4.7.2)."
+        )
+    if not coord_ppg_3_4_5:
+        pendencias.append(
+            "A IES coordenadora deve incluir pelo menos um PPG nota 3, 4 ou 5 na proposta (item 4.7.3)."
+        )
+
+    return ValidacaoNotasPpgResponse(
+        rede_id=rede_id,
+        associadas_com_6_ou_7=associadas_com_6_ou_7,
+        limite_permitido=limite_permitido,
+        excecoes_item_4_7_1=sorted(excecoes_4_7_1),
+        associadas_em_regiao_igual_coordenadora=sorted(mesma_regiao),
+        coordenadora_possui_ppg_3_4_5=coord_ppg_3_4_5,
+        atende_regra=len(pendencias) == 0,
+        pendencias=pendencias,
+    )
+
+
+def obter_progresso_diagnostico(db: Session, rede_id: str) -> ProgressoDiagnosticoResponse:
+    """Retorna progresso dos 10 blocos do Manual 6.2 por IES (DIM-021)."""
+    rows = (
+        db.query(DiagnosticoBlocoStatus)
+        .filter(DiagnosticoBlocoStatus.rede_id == rede_id)
+        .order_by(DiagnosticoBlocoStatus.ies, DiagnosticoBlocoStatus.bloco)
+        .all()
+    )
+    por_ies: dict[str, list[BlocoDiagnosticoStatusItem]] = {}
+    concluidos = 0
+    for r in rows:
+        item = BlocoDiagnosticoStatusItem(
+            ies=r.ies,
+            bloco=r.bloco,
+            nao_possui=bool(r.nao_possui),
+            concluido=bool(r.concluido),
+        )
+        por_ies.setdefault(r.ies, []).append(item)
+        if r.concluido or r.nao_possui:
+            concluidos += 1
+
+    total_blocos = len(rows) if rows else 0
+    pct = round((concluidos / total_blocos) * 100.0, 2) if total_blocos > 0 else 0.0
+    return ProgressoDiagnosticoResponse(
+        rede_id=rede_id,
+        total_blocos_esperados=total_blocos,
+        total_concluidos=concluidos,
+        percentual_conclusao=pct,
+        por_ies=por_ies,
+    )

@@ -14,9 +14,12 @@ from app.schemas.orcamento import (
     BolsaCotaCreate,
     BolsaCotaResponse,
     BolsaCotaUpdate,
+    CatalogoSubrubricaItem,
+    CoberturaContrapartidasResponse,
     ContrapartidaCreate,
     ContrapartidaResponse,
     CorrigirLancamentoPayload,
+    DespesaItemResponse,
     FapCreate,
     FapResponse,
     OrcamentoCreate,
@@ -25,13 +28,72 @@ from app.schemas.orcamento import (
     OrcamentoResponse,
     OrcamentoResumo,
     OrcamentoUpdate,
+    ParametrosOrcamentariosPayload,
+    ParametrosOrcamentariosResponse,
     RegistrarDespesaPayload,
     RegistrarRepassePayload,
+    RepasseItemResponse,
+    TetoOrcamentarioResponse,
 )
 from app.services import orcamento_service
 
 
 router = APIRouter(prefix="/api/orcamento", tags=["Orçamento"])
+
+
+@router.get(
+    "/catalogo-subrubricas",
+    response_model=list[CatalogoSubrubricaItem],
+    summary="Lista as 26 subrubricas oficiais do Manual AUXPE (FIN-004)",
+)
+def listar_catalogo_subrubricas_endpoint(
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return orcamento_service.listar_catalogo_subrubricas(db=db)
+
+
+@router.get(
+    "/{rede_id}/teto",
+    response_model=TetoOrcamentarioResponse,
+    summary="Calcula o teto orçamentário da rede conforme item 14.3 (FIN-002)",
+)
+def obter_teto_orcamento_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return orcamento_service.obter_teto_rede(db=db, rede_id=rede_id)
+
+
+@router.post(
+    "/{rede_id}/parametros",
+    response_model=ParametrosOrcamentariosResponse,
+    summary="Salva parâmetros orçamentários e porte da rede (FIN-002)",
+)
+def salvar_parametros_orcamento_endpoint(
+    rede_id: str,
+    payload: ParametrosOrcamentariosPayload,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return orcamento_service.salvar_parametros_orcamentarios(
+        db=db, rede_id=rede_id, payload=payload
+    )
+
+
+@router.get(
+    "/{rede_id}/contrapartidas/cobertura",
+    response_model=CoberturaContrapartidasResponse,
+    summary="Verifica cobertura de contrapartidas por IES (FIN-012)",
+)
+def obter_cobertura_contrapartidas_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return orcamento_service.obter_cobertura_contrapartidas(db=db, rede_id=rede_id)
+
 
 rede_router = APIRouter(prefix="/api/rede", tags=["Orçamento por Rede"])
 
@@ -307,6 +369,7 @@ def remover_bolsa_cota(
 
 @router.get(
     "/{rede_id}/despesas",
+    response_model=list[DespesaItemResponse],
     summary="Lista despesas da rede com filtros globais",
 )
 def listar_despesas(
@@ -324,6 +387,7 @@ def listar_despesas(
 
 @router.get(
     "/{rede_id}/repasses",
+    response_model=list[RepasseItemResponse],
     summary="Lista repasses da rede com filtros globais",
 )
 def listar_repasses(
@@ -469,7 +533,11 @@ def listar_envelopes(
         itens = [i for i in itens if str(i.get("ies") or "").strip().lower() == ies_low]
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
         tema_low = tema_id.strip().lower()
-        itens = [i for i in itens if str(i.get("tema") or i.get("tema_id") or "").strip().lower() == tema_low]
+        itens = [
+            i
+            for i in itens
+            if str(i.get("tema") or i.get("tema_id") or "").strip().lower() == tema_low
+        ]
     if ano is not None:
         itens = [i for i in itens if i.get("exercicio") == ano or i.get("ano") == ano]
     return itens

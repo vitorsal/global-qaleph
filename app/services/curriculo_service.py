@@ -135,8 +135,8 @@ def calcular_media_matriculados(
     ano: int | None = None,
 ) -> MediaMatriculadosResponse:
     """
-    Calcula a média de discentes matriculados nos últimos 4 períodos/anos letivos.
-    Regra CAPES FAQ Q26: Divisão fixa pelo coeficiente 4.0 nos períodos letivos mais recentes.
+    Calcula a média de discentes matriculados e de disciplinas nos últimos 4 períodos/anos letivos.
+    Regra CAPES FAQ Q26 e Manual 6.2.7: divisão fixa pelo coeficiente 4.0 nos períodos mais recentes.
     """
     query = db.query(DisciplinaIoc).filter(DisciplinaIoc.rede_id == rede_id)
     query = aplicar_filtros_cruzados(
@@ -144,105 +144,69 @@ def calcular_media_matriculados(
     )
     disciplinas = query.all()
 
-    if agrupar_por == "ano_letivo":
-        # Agrupamento anual
-        grupos = defaultdict(lambda: {"matriculados": 0, "nomes": []})
-        for d in disciplinas:
-            grupos[d.ano_letivo]["matriculados"] += d.matriculados
-            grupos[d.ano_letivo]["nomes"].append(d.nome)
-
-        anos_ordenados = sorted(grupos.keys(), reverse=True)
-        total_periodos_disponiveis = len(anos_ordenados)
-        anos_analisados = anos_ordenados[:4]
-
-        detalhes: list[PeriodoMatriculadosDetalhe] = []
-        soma_matriculados = 0
-        for ano in anos_analisados:
-            matr = grupos[ano]["matriculados"]
-            soma_matriculados += matr
-            detalhes.append(
-                PeriodoMatriculadosDetalhe(
-                    ano_letivo=ano,
-                    semestre=0,
-                    periodo_formatado=str(ano),
-                    total_matriculados=matr,
-                    total_disciplinas=len(grupos[ano]["nomes"]),
-                    disciplinas=grupos[ano]["nomes"],
-                )
-            )
-
-        divisor = 4.0
-        media = round(soma_matriculados / divisor, 2) if total_periodos_disponiveis > 0 else 0.0
-
-        nota = None
-        if total_periodos_disponiveis < 4:
-            nota = (
-                f"Foram identificados apenas {total_periodos_disponiveis} ano(s) letivo(s) registrado(s). "
-                f"O divisor da CAPES permanece fixado em 4.0, resultando em média proporcional até o acúmulo de dados."
-            )
-
-        return MediaMatriculadosResponse(
-            rede_id=rede_id,
-            agrupamento="ano_letivo",
-            criterio_calculo="Média de discentes matriculados nos 4 anos letivos mais recentes (divisor 4.0)",
-            divisor_utilizado=divisor,
-            total_periodos_disponiveis=total_periodos_disponiveis,
-            periodos_analisados_qtd=len(anos_analisados),
-            total_matriculados=soma_matriculados,
-            media_matriculados=media,
-            periodos_analisados=detalhes,
-            nota_explicativa=nota,
-        )
-
-    # Agrupamento padrão: períodos letivos semestrais (ano_letivo, semestre)
-    grupos_periodo = defaultdict(lambda: {"matriculados": 0, "nomes": []})
+    por_ano = agrupar_por == "ano_letivo"
+    grupos = defaultdict(lambda: {"matriculados": 0, "nomes": []})
     for d in disciplinas:
-        chave = (d.ano_letivo, d.semestre)
-        grupos_periodo[chave]["matriculados"] += d.matriculados
-        grupos_periodo[chave]["nomes"].append(d.nome)
+        chave = (d.ano_letivo, 0) if por_ano else (d.ano_letivo, d.semestre)
+        grupos[chave]["matriculados"] += d.matriculados
+        grupos[chave]["nomes"].append(d.nome)
 
-    periodos_ordenados = sorted(grupos_periodo.keys(), key=lambda x: (x[0], x[1]), reverse=True)
-    total_periodos_disponiveis = len(periodos_ordenados)
-    ultimos_4_periodos = periodos_ordenados[:4]
+    chaves_ordenadas = sorted(grupos.keys(), reverse=True)
+    total_periodos_disponiveis = len(chaves_ordenadas)
+    chaves_analisadas = chaves_ordenadas[:4]
 
     detalhes: list[PeriodoMatriculadosDetalhe] = []
     soma_matriculados = 0
-    for ano, sem in ultimos_4_periodos:
-        info = grupos_periodo[(ano, sem)]
+    soma_disciplinas = 0
+    for ano_item, sem_item in chaves_analisadas:
+        info = grupos[(ano_item, sem_item)]
+        qtd_disc = len(info["nomes"])
         soma_matriculados += info["matriculados"]
+        soma_disciplinas += qtd_disc
         detalhes.append(
             PeriodoMatriculadosDetalhe(
-                ano_letivo=ano,
-                semestre=sem,
-                periodo_formatado=f"{ano}-{sem}",
+                ano_letivo=ano_item,
+                semestre=sem_item,
+                periodo_formatado=str(ano_item) if por_ano else f"{ano_item}-{sem_item}",
                 total_matriculados=info["matriculados"],
-                total_disciplinas=len(info["nomes"]),
+                total_disciplinas=qtd_disc,
                 disciplinas=info["nomes"],
             )
         )
 
     divisor = 4.0
-    media = round(soma_matriculados / divisor, 2) if total_periodos_disponiveis > 0 else 0.0
+    media_matr = round(soma_matriculados / divisor, 2) if total_periodos_disponiveis > 0 else 0.0
+    media_disc = round(soma_disciplinas / divisor, 2) if total_periodos_disponiveis > 0 else 0.0
 
     nota = None
     if total_periodos_disponiveis < 4:
+        unidade = "ano(s) letivo(s)" if por_ano else "período(s) letivo(s)"
         nota = (
-            f"Há apenas {total_periodos_disponiveis} período(s) letivo(s) registrado(s). "
-            f"O divisor da CAPES (FAQ Q26) continua 4.0, resultando em média proporcional até o acúmulo de quatro períodos."
+            f"Foram identificados apenas {total_periodos_disponiveis} {unidade} registrado(s). "
+            "O divisor da CAPES (FAQ Q26) permanece fixado em 4.0, resultando em média proporcional até o acúmulo de dados."
         )
 
     return MediaMatriculadosResponse(
         rede_id=rede_id,
-        agrupamento="periodo_letivo",
-        criterio_calculo="Média de discentes matriculados nos 4 períodos letivos mais recentes (divisor fixo 4.0 conforme CAPES FAQ Q26)",
+        agrupamento="ano_letivo" if por_ano else "periodo_letivo",
+        criterio_calculo=(
+            "Média de discentes matriculados e disciplinas nos 4 "
+            + ("anos letivos" if por_ano else "períodos letivos")
+            + " mais recentes (divisor fixo 4.0 conforme CAPES FAQ Q26 e Manual 6.2.7)"
+        ),
         divisor_utilizado=divisor,
         total_periodos_disponiveis=total_periodos_disponiveis,
-        periodos_analisados_qtd=len(ultimos_4_periodos),
+        periodos_analisados_qtd=len(chaves_analisadas),
         total_matriculados=soma_matriculados,
-        media_matriculados=media,
+        media_matriculados=media_matr,
+        total_disciplinas=soma_disciplinas,
+        media_disciplinas=media_disc,
         periodos_analisados=detalhes,
         nota_explicativa=nota,
     )
+
+
+obter_media_matriculados = calcular_media_matriculados
 
 
 # ── 3. Iniciativas de Multilinguismo e Capacitação ────────────────────────────

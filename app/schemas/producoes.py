@@ -53,6 +53,98 @@ class SubtipoProducaoEnum(str, Enum):
     OUTRO = "outro"
 
 
+_SUBTIPOS_POR_TIPO_MANUAL: dict[str, frozenset[str]] = {
+    TipoProducaoManualEnum.ARTISTICO_CULTURAL.value: frozenset(
+        {
+            SubtipoProducaoEnum.CURADORIA.value,
+            SubtipoProducaoEnum.EXPOSICAO.value,
+            SubtipoProducaoEnum.OBRA_ARTISTICA.value,
+            SubtipoProducaoEnum.APRESENTACAO_ARTISTICA.value,
+            SubtipoProducaoEnum.OUTRO.value,
+        }
+    ),
+    TipoProducaoManualEnum.BIBLIOGRAFICA.value: frozenset(
+        {
+            SubtipoProducaoEnum.ARTIGO.value,
+            SubtipoProducaoEnum.CAPITULO.value,
+            SubtipoProducaoEnum.LIVRO.value,
+            SubtipoProducaoEnum.ANAIS.value,
+            SubtipoProducaoEnum.OUTRO.value,
+        }
+    ),
+    TipoProducaoManualEnum.TECNICA.value: frozenset(
+        {
+            SubtipoProducaoEnum.PATENTE.value,
+            SubtipoProducaoEnum.SOFTWARE.value,
+            SubtipoProducaoEnum.PRODUTO_TECNOLOGICO.value,
+            SubtipoProducaoEnum.RELATORIO_TECNICO.value,
+            SubtipoProducaoEnum.OUTRO.value,
+        }
+    ),
+    TipoProducaoManualEnum.TRABALHO_DE_CONCLUSAO.value: frozenset(
+        {
+            SubtipoProducaoEnum.DISSERTACAO.value,
+            SubtipoProducaoEnum.TESE.value,
+            SubtipoProducaoEnum.OUTRO.value,
+        }
+    ),
+}
+
+
+def validar_cotas_producao_anexo_ii(
+    *,
+    qtd_ies: int,
+    total_tema_ies: int = 0,
+    total_amostra_rede: int = 0,
+    total_destaques_ies: int = 0,
+    total_destaques_rede: int = 0,
+    percentual_coordenadora: float = 0.0,
+    is_destaque_impacto: bool = False,
+) -> None:
+    """Valida tetos de produção intelectual do Anexo II 2.4.1 e 2.4.2 e Manual 6.2.5."""
+    if is_destaque_impacto:
+        if total_destaques_ies >= 3:
+            raise ValueError(
+                "Limite de 3 destaques de impacto por instituição atingido (Anexo II 2.4.2)."
+            )
+        teto_destaques = 3 * max(qtd_ies, 4)
+        if total_destaques_rede >= teto_destaques:
+            raise ValueError(
+                f"Limite global de destaques de impacto da rede ({teto_destaques}) atingido (Manual 6.2.5)."
+            )
+    else:
+        if total_tema_ies >= 3:
+            raise ValueError(
+                "Limite de 3 produções da amostra por tema e por instituição atingido (Anexo II 2.4.1)."
+            )
+        teto_amostra = 15 * max(qtd_ies, 4)
+        if total_amostra_rede >= teto_amostra:
+            raise ValueError(
+                f"Teto global da amostra da rede ({teto_amostra} produções para {qtd_ies} IES) atingido (Anexo II 2.4.1)."
+            )
+    if percentual_coordenadora > 50.0:
+        raise ValueError(
+            f"Participação da IES coordenadora ({percentual_coordenadora:.1f}%) excede o máximo de 50% (Anexo II 2.4.1)."
+        )
+
+
+def _validar_tipo_subtipo_producao(tipo_manual: Any, subtipo: str | None) -> None:
+    if tipo_manual is None or subtipo is None:
+        return
+    tipo_val = (
+        tipo_manual.value if isinstance(tipo_manual, Enum) else str(tipo_manual).strip().upper()
+    )
+    sub_val = subtipo.strip().lower()
+    permitidos = _SUBTIPOS_POR_TIPO_MANUAL.get(tipo_val)
+    if permitidos is None:
+        raise ValueError(f"Tipo de produção '{tipo_manual}' inválido pelo Manual 6.2.5.")
+    if sub_val not in permitidos:
+        raise ValueError(
+            f"Subtipo '{subtipo}' incompatível com o tipo '{tipo_val}' (Manual 6.2.5). "
+            f"Subtipos aceitos: {', '.join(sorted(permitidos))}."
+        )
+
+
 # ── Schemas de Produção Intelectual ─────────────────────────────────────────
 
 
@@ -71,9 +163,17 @@ class ProducaoIntelectualBase(BaseModel):
         CategoriaProducaoEnum.CIENTIFICA,
         description="Categoria: CIENTIFICA, TECNOLOGICA, IMPACTO_SOCIEDADE, DIVULGACAO",
     )
+    tipo_manual: TipoProducaoManualEnum | None = Field(
+        None,
+        description="Tipo oficial do Manual 6.2.5: ARTISTICO_CULTURAL, BIBLIOGRAFICA, TECNICA, TRABALHO_DE_CONCLUSAO",
+    )
     subtipo: str | None = Field(
         "artigo", description="Tipo específico (ex: artigo, livro, patente, software, capitulo)"
     )
+    is_veiculo_internacional: bool = Field(
+        False, description="Indica se a publicação ocorreu em veículo internacional (D6)"
+    )
+    pais_veiculo: str | None = Field(None, description="País do veículo de publicação")
     titulo: str = Field(
         ..., min_length=2, description="Título da produção intelectual ou tecnológica"
     )
@@ -121,9 +221,26 @@ class ProducaoIntelectualBase(BaseModel):
             return v.strip().upper()
         return v
 
+    @model_validator(mode="after")
+    def validar_tipo_subtipo_manual(self):
+        _validar_tipo_subtipo_producao(self.tipo_manual, self.subtipo)
+        return self
+
 
 class ProducaoIntelectualCreate(ProducaoIntelectualBase):
-    pass
+    @model_validator(mode="after")
+    def validar_cotas_producao_anexo_ii(self):
+        # Valida o critério de internacionalização da D6 quando marcado como diagnóstico histórico com veículo/coautoria explícitos
+        if (
+            self.fase_projeto == FaseProjetoEnum.DIAGNOSTICO_2017_2024
+            and self.tipo_manual is not None
+            and not self.is_veiculo_internacional
+            and not (self.coautores_estrangeiros and self.coautores_estrangeiros.strip())
+        ):
+            raise ValueError(
+                "Produção da amostra D6 exige veículo internacional ou coautoria com pesquisador estrangeiro (Anexo III D6)."
+            )
+        return self
 
 
 class ProducaoIntelectualUpdate(BaseModel):
@@ -131,8 +248,17 @@ class ProducaoIntelectualUpdate(BaseModel):
     tema_id: str | None = None
     fase_projeto: FaseProjetoEnum | None = None
     categoria: CategoriaProducaoEnum | None = None
+    tipo_manual: TipoProducaoManualEnum | None = None
     subtipo: str | None = None
+    is_veiculo_internacional: bool | None = None
+    pais_veiculo: str | None = None
     titulo: str | None = None
+
+    @model_validator(mode="after")
+    def validar_tipo_subtipo_manual(self):
+        _validar_tipo_subtipo_producao(self.tipo_manual, self.subtipo)
+        return self
+
     is_destaque_impacto: bool | None = None
     descricao: str | None = None
     resultados_obtidos_esperados: str | None = None
@@ -408,6 +534,63 @@ class ProducaoCientificaLegacyCreate(BaseModel):
 # ── Propriedade Intelectual (propriedade_intelectual) ──────────────────────────
 
 
+_PI_TIPOS_VALIDOS = frozenset(
+    {
+        "patente_invencao",
+        "modelo_utilidade",
+        "desenho_industrial",
+        "programa_computador",
+        "cultivar",
+        "topografia",
+        "marca",
+    }
+)
+_PI_STATUS_VALIDOS = frozenset({"depositado", "concedido", "licenciado", "comercializado"})
+
+
+def _validar_regras_pi(instancia: Any) -> None:
+    """Valida regras de Propriedade Intelectual do item 29.3 do Edital nº 13/2025."""
+    tipo = getattr(instancia, "tipo", None)
+    if tipo is not None:
+        t_norm = tipo.strip().lower()
+        if t_norm not in _PI_TIPOS_VALIDOS:
+            raise ValueError(
+                f"Tipo de PI '{tipo}' inválido. Permitidos: {', '.join(sorted(_PI_TIPOS_VALIDOS))}."
+            )
+        instancia.tipo = t_norm
+
+    status = getattr(instancia, "status", None)
+    if status is not None:
+        s_norm = status.strip().lower()
+        if s_norm not in _PI_STATUS_VALIDOS:
+            raise ValueError(
+                f"Status de PI '{status}' inválido. Permitidos: {', '.join(sorted(_PI_STATUS_VALIDOS))}."
+            )
+        instancia.status = s_norm
+
+    for campo in ("valor_custo_deposito", "valor_custo_manutencao", "valor_ganho_economico"):
+        val = getattr(instancia, campo, None)
+        if val is not None and val < 0:
+            raise ValueError(f"O campo '{campo}' não pode ser negativo.")
+
+    pct = getattr(instancia, "percentual_participacao_criadores", None)
+    if pct is not None and not (0.0 <= pct <= 100.0):
+        raise ValueError(
+            "Percentual de participação dos criadores deve estar entre 0 e 100 (item 29.3 II)."
+        )
+
+    if (
+        getattr(instancia, "status", None) in ("licenciado", "comercializado")
+        and getattr(instancia, "valor_ganho_economico", None) is not None
+        and getattr(instancia, "valor_ganho_economico", 0) > 0
+        and pct is None
+    ):
+        raise ValueError(
+            "PI licenciada/comercializada com ganho econômico deve informar "
+            "'percentual_participacao_criadores' (item 29.3 II; Lei 10.973/2004)."
+        )
+
+
 class PropriedadeIntelectualBase(BaseModel):
     """Atributos de ativo de Propriedade Intelectual."""
 
@@ -422,6 +605,15 @@ class PropriedadeIntelectualBase(BaseModel):
     status: str | None = None
     vantagens_auferidas: str | None = None
     data_comunicacao_capes: date | None = None
+    valor_custo_deposito: float | None = Field(None, ge=0)
+    valor_custo_manutencao: float | None = Field(None, ge=0)
+    fonte_custeio: str | None = None
+    percentual_participacao_criadores: float | None = Field(None, ge=0, le=100)
+    norma_interna_referencia: str | None = None
+    valor_ganho_economico: float | None = Field(None, ge=0)
+    registrado_lattes: bool | None = None
+    data_comunicacao_licenciamento: date | None = None
+    possui_credito_capes: bool | None = None
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
@@ -431,6 +623,7 @@ class PropriedadeIntelectualBase(BaseModel):
     @field_validator(
         "data_deposito",
         "data_comunicacao_capes",
+        "data_comunicacao_licenciamento",
         "ano",
         "arquivo_id",
         mode="before",
@@ -440,6 +633,11 @@ class PropriedadeIntelectualBase(BaseModel):
         if isinstance(v, str) and not v.strip():
             return None
         return v
+
+    @model_validator(mode="after")
+    def validar_regras_pi_item_29_3(self):
+        _validar_regras_pi(self)
+        return self
 
 
 class PropriedadeIntelectualCreate(PropriedadeIntelectualBase):
@@ -458,6 +656,15 @@ class PropriedadeIntelectualUpdate(BaseModel):
     status: str | None = None
     vantagens_auferidas: str | None = None
     data_comunicacao_capes: date | None = None
+    valor_custo_deposito: float | None = Field(None, ge=0)
+    valor_custo_manutencao: float | None = Field(None, ge=0)
+    fonte_custeio: str | None = None
+    percentual_participacao_criadores: float | None = Field(None, ge=0, le=100)
+    norma_interna_referencia: str | None = None
+    valor_ganho_economico: float | None = Field(None, ge=0)
+    registrado_lattes: bool | None = None
+    data_comunicacao_licenciamento: date | None = None
+    possui_credito_capes: bool | None = None
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
@@ -467,6 +674,7 @@ class PropriedadeIntelectualUpdate(BaseModel):
     @field_validator(
         "data_deposito",
         "data_comunicacao_capes",
+        "data_comunicacao_licenciamento",
         "ano",
         "arquivo_id",
         mode="before",
@@ -476,6 +684,11 @@ class PropriedadeIntelectualUpdate(BaseModel):
         if isinstance(v, str) and not v.strip():
             return None
         return v
+
+    @model_validator(mode="after")
+    def validar_regras_pi_item_29_3(self):
+        _validar_regras_pi(self)
+        return self
 
 
 class PropriedadeIntelectualResponse(BaseModel):

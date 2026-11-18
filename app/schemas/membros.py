@@ -6,7 +6,28 @@ membros.py — Schemas Pydantic para gestão de membros e solicitações ao Comi
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class MembroRedeItem(BaseModel):
+    """Membro vinculado à rede (Passo 2.9 — tipagem de GET /api/membros/{rede}).
+
+    A origem é a coleção JSONB `membros`; `extra="allow"` preserva campos históricos.
+    """
+
+    id: str
+    email: str | None = None
+    nome: str | None = None
+    papel: str | None = None
+    funcao_rede: str | None = None
+    ies: str | None = None
+    ies_origem: str | None = None
+    tema_id: str | None = None
+    projeto_id: str | None = None
+    status: str | None = None
+    atualizado_em: str | None = None
+
+    model_config = ConfigDict(extra="allow")
 
 
 PAPEIS_VALIDOS = [

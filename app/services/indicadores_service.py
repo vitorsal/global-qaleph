@@ -10,8 +10,20 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.models import DimensaoBaseline, DimensaoIndicador
+from app.models import (
+    BolsaMobilidade,
+    DiagnosticoIes,
+    DimensaoBaseline,
+    DimensaoIndicador,
+    MissaoTrabalho,
+    PlanoAcao,
+    Tema,
+)
 from app.schemas.indicadores import (
+    AgregadoOdsPoliticaItem,
+    AgregadoOdsPoliticaResponse,
+    CoberturaDistribuicaoEquitativaResponse,
+    CumprimentoMetasMarcoResponse,
     DimensaoBaselineCreate,
     DimensaoBaselineUpdate,
     DimensaoIndicadorCreate,
@@ -194,7 +206,9 @@ def obter_resumo_alertas_metas(
                         "valor": val,
                         "meta": meta,
                         "percentual_atingimento": pct,
-                        "plano_acao_id": str(ind.plano_acao_id) if getattr(ind, "plano_acao_id", None) else None,
+                        "plano_acao_id": str(ind.plano_acao_id)
+                        if getattr(ind, "plano_acao_id", None)
+                        else None,
                         "tema_id": getattr(ind, "tema_id", None),
                         "marco_ano_avaliacao": marco,
                         "alerta_abaixo_80_porcento": True,
@@ -344,7 +358,12 @@ def obter_assimetrias_regionais(
             for r in rows
         ]
     except Exception:
-        from app.models import AcordoCooperacao, BolsaMobilidade, DiagnosticoIes, ProducaoIntelectual
+        from app.models import (
+            AcordoCooperacao,
+            BolsaMobilidade,
+            DiagnosticoIes,
+            ProducaoIntelectual,
+        )
 
         ies_q = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id)
         if ies:
@@ -356,11 +375,7 @@ def obter_assimetrias_regionais(
                 .filter(DimensaoBaseline.rede_id == rede_id, DimensaoBaseline.ies == d.ies)
                 .first()
             )
-            media_bl = (
-                round(sum(bl.vals) / len(bl.vals), 2)
-                if bl and bl.vals
-                else 0.0
-            )
+            media_bl = round(sum(bl.vals) / len(bl.vals), 2) if bl and bl.vals else 0.0
             inds = (
                 db.query(DimensaoIndicador)
                 .filter(DimensaoIndicador.rede_id == rede_id, DimensaoIndicador.ies == d.ies)
@@ -514,25 +529,37 @@ def obter_resumo_dimensoes(
     )
 
     d1 = {
-        "governanca_ies": _contar_com_filtros(db, rede_id, GovernancaIes, ies=ies, tema_id=tema_id, ano=ano),
+        "governanca_ies": _contar_com_filtros(
+            db, rede_id, GovernancaIes, ies=ies, tema_id=tema_id, ano=ano
+        ),
         "compartilhamentos_infraestrutura": _contar_com_filtros(
             db, rede_id, CompartilhamentoInfraestrutura, ies=ies, tema_id=tema_id, ano=ano
         ),
-        "marcos_governanca": _contar_com_filtros(db, rede_id, MarcoGovernanca, ies=ies, tema_id=tema_id, ano=ano),
-        "acoes_comunicacao": _contar_com_filtros(db, rede_id, AcaoComunicacao, ies=ies, tema_id=tema_id, ano=ano),
+        "marcos_governanca": _contar_com_filtros(
+            db, rede_id, MarcoGovernanca, ies=ies, tema_id=tema_id, ano=ano
+        ),
+        "acoes_comunicacao": _contar_com_filtros(
+            db, rede_id, AcaoComunicacao, ies=ies, tema_id=tema_id, ano=ano
+        ),
     }
     d2 = {
-        "acordos_cooperacao": _contar_com_filtros(db, rede_id, AcordoCooperacao, ies=ies, tema_id=tema_id, ano=ano),
+        "acordos_cooperacao": _contar_com_filtros(
+            db, rede_id, AcordoCooperacao, ies=ies, tema_id=tema_id, ano=ano
+        ),
         "projetos_cooperacao": _contar_com_filtros(
             db, rede_id, ProjetoCooperacaoAcademica, ies=ies, tema_id=tema_id, ano=ano
         ),
-        "redes_internacionais": _contar_com_filtros(db, rede_id, RedeInternacional, ies=ies, tema_id=tema_id, ano=ano),
+        "redes_internacionais": _contar_com_filtros(
+            db, rede_id, RedeInternacional, ies=ies, tema_id=tema_id, ano=ano
+        ),
         "bancas_internacionais": _contar_com_filtros(
             db, rede_id, BancaInternacional, ies=ies, tema_id=tema_id, ano=ano
         ),
     }
     d3 = {
-        "disciplinas_ioc": _contar_com_filtros(db, rede_id, DisciplinaIoc, ies=ies, tema_id=tema_id, ano=ano),
+        "disciplinas_ioc": _contar_com_filtros(
+            db, rede_id, DisciplinaIoc, ies=ies, tema_id=tema_id, ano=ano
+        ),
         "iniciativas_curriculares": _contar_com_filtros(
             db,
             rede_id,
@@ -542,7 +569,11 @@ def obter_resumo_dimensoes(
             ano=ano,
             condicoes_extras=(
                 IniciativaIoc.tipo.in_(
-                    ("PLE_PLA_ESTRANGEIROS", "REFORMA_MATRIZ_CURRICULAR", "COIL_MODULO_INTERNACIONAL")
+                    (
+                        "PLE_PLA_ESTRANGEIROS",
+                        "REFORMA_MATRIZ_CURRICULAR",
+                        "COIL_MODULO_INTERNACIONAL",
+                    )
                 ),
             ),
         ),
@@ -551,8 +582,12 @@ def obter_resumo_dimensoes(
         ),
     }
     d4 = {
-        "eventos_iah": _contar_com_filtros(db, rede_id, EventoIaH, ies=ies, tema_id=tema_id, ano=ano),
-        "acolhimento_iah": _contar_com_filtros(db, rede_id, AcolhimentoIah, ies=ies, tema_id=tema_id, ano=ano),
+        "eventos_iah": _contar_com_filtros(
+            db, rede_id, EventoIaH, ies=ies, tema_id=tema_id, ano=ano
+        ),
+        "acolhimento_iah": _contar_com_filtros(
+            db, rede_id, AcolhimentoIah, ies=ies, tema_id=tema_id, ano=ano
+        ),
         "capacitacoes_interculturais": _contar_com_filtros(
             db,
             rede_id,
@@ -593,7 +628,9 @@ def obter_resumo_dimensoes(
             ano=ano,
             condicoes_extras=(BolsaMobilidade.tipo_fluxo == "IN",),
         ),
-        "missoes_trabalho": _contar_com_filtros(db, rede_id, MissaoTrabalho, ies=ies, tema_id=tema_id, ano=ano),
+        "missoes_trabalho": _contar_com_filtros(
+            db, rede_id, MissaoTrabalho, ies=ies, tema_id=tema_id, ano=ano
+        ),
     }
     d6 = {
         "producoes_intelectuais": _contar_com_filtros(
@@ -621,7 +658,9 @@ def obter_resumo_dimensoes(
         ),
     }
 
-    alertas_metas = obter_resumo_alertas_metas(db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano)
+    alertas_metas = obter_resumo_alertas_metas(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
     return {
         "rede_id": rede_id,
         "filtros": {"ies": ies, "tema_id": tema_id, "ano": ano},
@@ -648,7 +687,9 @@ def obter_painel_consolidado(
     """Endpoint SSOT consolidado para o Painel Geral, Dimensões, Orçamento e Relatórios."""
     from app.services import orcamento_service
 
-    alertas_metas = obter_resumo_alertas_metas(db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano)
+    alertas_metas = obter_resumo_alertas_metas(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
     resumo_fin = orcamento_service.obter_resumo_financeiro(
         db=db, rede_id=rede_id, exercicio=ano, ies=ies, tema_id=tema_id, ano=ano
     )
@@ -671,3 +712,118 @@ def obter_painel_consolidado(
         "assimetrias_regionais": assimetrias,
         "dimensoes": resumo_dimensoes,
     }
+
+
+def obter_cobertura_item_14_5(db: Session, rede_id: str) -> CoberturaDistribuicaoEquitativaResponse:
+    """Verifica se todas as IES possuem beneficiários em missões e bolsas (FIN-009 / item 14.5)."""
+    ies_rede = sorted(
+        {r.ies for r in db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).all()}
+    )
+    bolsas = db.query(BolsaMobilidade).filter(BolsaMobilidade.rede_id == rede_id).all()
+    missoes = db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == rede_id).all()
+    temas = db.query(Tema).filter(Tema.rede_id == rede_id).all()
+
+    ies_bolsa = {b.instituicao_id for b in bolsas if b.instituicao_id}
+    ies_missao = {m.instituicao_id for m in missoes if m.instituicao_id}
+
+    sem_bolsa = [ies for ies in ies_rede if ies not in ies_bolsa]
+    sem_missao = [ies for ies in ies_rede if ies not in ies_missao]
+
+    temas_descobertos: list[dict[str, Any]] = []
+    for t in temas:
+        ies_no_tema = {
+            b.instituicao_id for b in bolsas if b.tema_id == t.nome and b.instituicao_id
+        } | {m.instituicao_id for m in missoes if m.tema_id == t.nome and m.instituicao_id}
+        faltantes = [ies for ies in ies_rede if ies not in ies_no_tema]
+        if faltantes:
+            temas_descobertos.append({"tema": t.nome, "ies_descobertas": faltantes})
+
+    return CoberturaDistribuicaoEquitativaResponse(
+        rede_id=rede_id,
+        ies_sem_beneficiario_missao=sem_missao,
+        ies_sem_beneficiario_bolsa=sem_bolsa,
+        temas_com_ies_descoberta=temas_descobertos,
+        atende_item_14_5=not sem_missao and not sem_bolsa,
+    )
+
+
+def obter_cumprimento_metas_marco(
+    db: Session, rede_id: str, marco: str
+) -> CumprimentoMetasMarcoResponse:
+    """Calcula cumprimento de metas em um marco (ano_1, ano_2_intermediario, ano_3, ano_5_final)."""
+    acoes = (
+        db.query(PlanoAcao)
+        .filter(PlanoAcao.rede_id == rede_id, PlanoAcao.marco_ano_avaliacao == marco)
+        .all()
+    )
+    estipuladas = len(acoes)
+    cumpridas = 0
+    nao_cumpridas: list[dict[str, Any]] = []
+
+    for a in acoes:
+        progresso = int(a.progresso or 0)
+        if progresso >= 80:
+            cumpridas += 1
+        else:
+            nao_cumpridas.append(
+                {
+                    "id": str(a.id),
+                    "titulo": a.titulo,
+                    "tema_nome": getattr(a, "tema_nome", None),
+                    "progresso": progresso,
+                }
+            )
+
+    pct_global = round((cumpridas / estipuladas) * 100.0, 2) if estipuladas > 0 else 0.0
+    atende = pct_global >= 80.0 if estipuladas > 0 else True
+    return CumprimentoMetasMarcoResponse(
+        rede_id=rede_id,
+        marco=marco,
+        metas_estipuladas=estipuladas,
+        metas_cumpridas=cumpridas,
+        percentual_global=pct_global,
+        atende_80_porcento=atende,
+        metas_nao_cumpridas=nao_cumpridas,
+        justificativa_obrigatoria=not atende,
+    )
+
+
+def _agregar_por_eixo_tema(db: Session, rede_id: str, eixo: str) -> AgregadoOdsPoliticaResponse:
+    temas = db.query(Tema).filter(Tema.rede_id == rede_id).all()
+    acoes = db.query(PlanoAcao).filter(PlanoAcao.rede_id == rede_id).all()
+
+    acoes_por_tema: dict[str, list[PlanoAcao]] = {}
+    for a in acoes:
+        chave_tema = str(getattr(a, "tema_nome", None) or getattr(a, "tema_id", None) or "")
+        acoes_por_tema.setdefault(chave_tema, []).append(a)
+
+    grupos: dict[str, dict[str, Any]] = {}
+    for t in temas:
+        codigos = (t.ods or []) if eixo == "ods" else (t.politicas or [])
+        acoes_t = acoes_por_tema.get(t.nome, [])
+        for cod in codigos:
+            k = str(cod)
+            if k not in grupos:
+                grupos[k] = {"temas": set(), "acoes": 0, "soma_prog": 0.0}
+            grupos[k]["temas"].add(t.nome)
+            grupos[k]["acoes"] += len(acoes_t)
+            grupos[k]["soma_prog"] += sum(float(a.progresso or 0) for a in acoes_t)
+
+    itens = [
+        AgregadoOdsPoliticaItem(
+            codigo=k,
+            total_temas=len(v["temas"]),
+            total_acoes=v["acoes"],
+            progresso_medio=round(v["soma_prog"] / v["acoes"], 2) if v["acoes"] > 0 else 0.0,
+        )
+        for k, v in sorted(grupos.items())
+    ]
+    return AgregadoOdsPoliticaResponse(rede_id=rede_id, eixo=eixo, itens=itens)
+
+
+def agregar_por_ods(db: Session, rede_id: str) -> AgregadoOdsPoliticaResponse:
+    return _agregar_por_eixo_tema(db, rede_id, "ods")
+
+
+def agregar_por_politica(db: Session, rede_id: str) -> AgregadoOdsPoliticaResponse:
+    return _agregar_por_eixo_tema(db, rede_id, "politica")

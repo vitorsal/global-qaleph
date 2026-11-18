@@ -17,6 +17,7 @@ from app.schemas.membros import (
     DescartarSolicitacaoPayload,
     HashCpfPayload,
     HashCpfResponse,
+    MembroRedeItem,
     MembroResponse,
     MeusDadosPayload,
     ReenviarConvitePayload,
@@ -152,7 +153,7 @@ def marcar_notificacao_lida(
     )
 
 
-@router.get("/{rede}", summary="Lista membros da rede")
+@router.get("/{rede}", response_model=list[MembroRedeItem], summary="Lista membros da rede")
 def listar_membros(
     rede: str,
     ies: str | None = Query(None, description="Filtrar por sigla da IES"),

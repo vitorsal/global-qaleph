@@ -7,7 +7,7 @@ import uuid
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -16,12 +16,13 @@ from app.models.relatorios import RelatorioPrestacaoContas
 from app.schemas.relatorios import (
     DevolucaoRelatorioPayload,
     EnvioRelatorioPayload,
+    ExclusaoRelatorioResponse,
     GerarCronogramaPayload,
     GerarCronogramaResponse,
     ParecerRelatorioPayload,
     RelatorioDetalheResponse,
+    RelatorioItemResponse,
     RelatorioPrestacaoContasCreate,
-    RelatorioPrestacaoContasUpdate,
     SalvarRelatorioPayload,
     StatusRelatoriosResponse,
 )
@@ -110,7 +111,12 @@ def listar_relatorios_rede(
     return serializados
 
 
-@router.post("/{rede_id}", status_code=status.HTTP_201_CREATED, summary="Cria registro de relatório")
+@router.post(
+    "/{rede_id}",
+    status_code=status.HTTP_201_CREATED,
+    response_model=RelatorioItemResponse,
+    summary="Cria registro de relatório",
+)
 def criar_relatorio_rede(
     rede_id: str,
     dados: RelatorioPrestacaoContasCreate,
@@ -154,7 +160,11 @@ def criar_relatorio_rede(
         }
         tipo_marco = mapa_marco.get(tipo_norm)
         if not tipo_marco and tipo_norm == "RELATORIO_ANUAL_MONITORAMENTO":
-            tipo_marco = "RELATORIO_ANO_3" if (dados.ano_referencia and dados.ano_referencia >= 2028) else "RELATORIO_ANO_1"
+            tipo_marco = (
+                "RELATORIO_ANO_3"
+                if (dados.ano_referencia and dados.ano_referencia >= 2028)
+                else "RELATORIO_ANO_1"
+            )
         if tipo_marco:
             try:
                 from app.services import governanca_service
@@ -170,7 +180,11 @@ def criar_relatorio_rede(
     return _serializar_relatorio_item(rel)
 
 
-@router.delete("/{rede_id}/{rel_id}", summary="Remove registro de relatório")
+@router.delete(
+    "/{rede_id}/{rel_id}",
+    response_model=ExclusaoRelatorioResponse,
+    summary="Remove registro de relatório",
+)
 def excluir_relatorio_rede(
     rede_id: str,
     rel_id: uuid.UUID,

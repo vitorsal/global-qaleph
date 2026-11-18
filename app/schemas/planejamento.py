@@ -54,6 +54,18 @@ class TemaBase(BaseModel):
     justificativa: str | None = Field(None, description="Justificativa da escolha do tema")
     objetivos: str | None = Field(None, description="Objetivos estratégicos do tema")
     ppgs: list[dict[str, Any]] | None = Field(None, description="PPGs vinculados ao tema")
+    coordenador_cpf: str | None = Field(
+        None, max_length=14, description="CPF do coordenador do tema"
+    )
+    coordenador_regime_vinculo: str | None = Field(
+        None, description="Regime de vínculo institucional (ex: 'efetivo_permanente')"
+    )
+    coordenador_ppg: str | None = Field(None, description="PPG de vínculo do coordenador")
+    coordenador_aposentado: bool | None = Field(
+        False, description="Indica se o coordenador está aposentado (vedado pelo Manual 7.1.1)"
+    )
+    ano_referencia: int | None = Field(None, description="Ano de referência")
+    arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
 
     @model_validator(mode="before")
     @classmethod
@@ -83,9 +95,35 @@ class TemaBase(BaseModel):
                 v = json.loads(v)
         return v or []
 
+    @model_validator(mode="after")
+    def validar_vinculo_coordenador_tema(self):
+        if self.coordenador_aposentado:
+            raise ValueError("Coordenador de tema não pode estar aposentado (Manual 7.1.1).")
+        if self.coordenador_regime_vinculo is not None:
+            reg = self.coordenador_regime_vinculo.strip().lower()
+            if reg and reg != "efetivo_permanente":
+                raise ValueError(
+                    f"Regime de vínculo '{self.coordenador_regime_vinculo}' inválido para coordenador de tema. "
+                    "Exige-se vínculo 'efetivo_permanente' (Manual 7.1.1)."
+                )
+            self.coordenador_regime_vinculo = reg or None
+        for item in self.ods or []:
+            if not (1 <= item <= 17):
+                raise ValueError(f"ODS inválido: {item}. Deve estar entre 1 e 17.")
+        return self
+
 
 class TemaCreate(TemaBase):
     nome: str = Field(..., description="Nome do tema (imutável e chave natural da entidade)")
+
+    @model_validator(mode="after")
+    def validar_vinculo_ods_ou_politica(self):
+        if len(self.ods or []) + len(self.politicas or []) < 1:
+            raise ValueError(
+                "O tema estratégico deve estar vinculado a pelo menos 1 ODS (1–17) "
+                "ou a pelo menos 1 política pública do Anexo IV (item 12.1.3.1)."
+            )
+        return self
 
 
 class TemaUpdate(BaseModel):
@@ -101,6 +139,30 @@ class TemaUpdate(BaseModel):
     justificativa: str | None = None
     objetivos: str | None = None
     ppgs: list[dict[str, Any]] | None = None
+    coordenador_cpf: str | None = Field(None, max_length=14)
+    coordenador_regime_vinculo: str | None = None
+    coordenador_ppg: str | None = None
+    coordenador_aposentado: bool | None = None
+    ano_referencia: int | None = None
+    arquivo_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validar_vinculo_coordenador_tema(self):
+        if self.coordenador_aposentado:
+            raise ValueError("Coordenador de tema não pode estar aposentado (Manual 7.1.1).")
+        if self.coordenador_regime_vinculo is not None:
+            reg = self.coordenador_regime_vinculo.strip().lower()
+            if reg and reg != "efetivo_permanente":
+                raise ValueError(
+                    f"Regime de vínculo '{self.coordenador_regime_vinculo}' inválido para coordenador de tema. "
+                    "Exige-se vínculo 'efetivo_permanente' (Manual 7.1.1)."
+                )
+            self.coordenador_regime_vinculo = reg or None
+        if self.ods is not None:
+            for item in self.ods:
+                if not (1 <= item <= 17):
+                    raise ValueError(f"ODS inválido: {item}. Deve estar entre 1 e 17.")
+        return self
 
 
 class TemaResponse(TemaBase):
@@ -646,6 +708,56 @@ class TemaPpgBase(BaseModel):
                 return norm
         raise ValueError("Nota CAPES inválida: informe 'A', '3', '4', '5', '6' ou '7'.")
 
+    @model_validator(mode="after")
+    def validar_elegibilidade_ppg_faq_iii(self):
+        if self.situacao_ppg is not None:
+            sit = self.situacao_ppg.strip().lower()
+            if sit in (
+                SituacaoPpgEnum.EM_DESATIVACAO.value,
+                SituacaoPpgEnum.DESATIVADO.value,
+            ):
+                raise ValueError(
+                    f"PPG em situação '{sit}' não pode compor a proposta nem o cômputo do porte (FAQ III 16–17)."
+                )
+            if sit != SituacaoPpgEnum.EM_FUNCIONAMENTO.value:
+                raise ValueError(
+                    f"Situação do PPG '{self.situacao_ppg}' inválida. Use 'em_funcionamento'."
+                )
+            self.situacao_ppg = sit
+
+        if self.natureza_ppg is not None:
+            nat = self.natureza_ppg.strip().upper()
+            if nat not in (NaturezaPpgEnum.ACADEMICO.value, NaturezaPpgEnum.PROFISSIONAL.value):
+                raise ValueError(
+                    f"Natureza do PPG '{self.natureza_ppg}' inválida. Use 'ACADEMICO' ou 'PROFISSIONAL'."
+                )
+            self.natureza_ppg = nat
+
+        if str(self.nota) == "A":
+            if self.elegivel_fomento is True:
+                raise ValueError(
+                    "PPG com conceito 'A' pode constar na proposta, mas não é elegível ao fomento antes da Quadrienal (FAQ III 15)."
+                )
+            self.elegivel_fomento = False
+        elif self.elegivel_fomento is None:
+            self.elegivel_fomento = True
+
+        if self.is_ppg_em_rede and not (self.ies_representante_sucupira or "").strip():
+            raise ValueError(
+                "PPG em rede deve informar a 'ies_representante_sucupira' (item 4.4 / FAQ P8)."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def derivar_idhm_por_municipio(self):
+        if self.uf_ppg is not None:
+            self.uf_ppg = self.uf_ppg.strip().upper()
+        if self.idhm_municipio is not None:
+            if not (0.0 <= self.idhm_municipio <= 1.0):
+                raise ValueError("IDH-M do município deve estar entre 0.0 e 1.0.")
+            self.idhm_ate_0699 = self.idhm_municipio <= 0.699
+        return self
+
 
 class TemaPpgCreate(TemaPpgBase):
     nome_ppg: str = Field(
@@ -679,7 +791,56 @@ class ValidacaoPpgCoordenadoraResponse(BaseModel):
     mensagem: str
 
 
+class PorteAgregadoResponse(BaseModel):
+    """Porte institucional agregado da rede (GC-012 / item 14.2 e 14.3)."""
+
+    rede_id: str
+    qtd_ies: int
+    total_ppgs_elegiveis: int
+    porte_agregado_limitado: int
+    por_ies: dict[str, int] = Field(default_factory=dict)
+    ppgs_desconsiderados: int = 0
+
+
 # ── 6. Projetos da Rede ─────────────────────────────────────────────────────
+def _validar_elegibilidade_coordenador_anexo_x(instancia: Any) -> None:
+    """Valida requisitos de elegibilidade do coordenador de projeto (Anexo X Cláusula Terceira)."""
+    regime = getattr(instancia, "regime_vinculo", None)
+    if regime is not None:
+        reg_norm = regime.strip().lower()
+        if reg_norm and reg_norm != "efetivo_permanente":
+            raise ValueError(
+                f"Regime de vínculo '{regime}' inválido para coordenador de projeto. "
+                "Exige-se vínculo 'efetivo_permanente' (Anexo X Cláusula Terceira III)."
+            )
+        instancia.regime_vinculo = reg_norm or None
+
+    declaracoes = (
+        ("declaracao_nacionalidade", "nacionalidade brasileira ou visto permanente (inciso I)"),
+        ("declaracao_militar", "quitação com obrigações militares (inciso VI)"),
+        ("declaracao_eleitoral", "quitação com obrigações eleitorais (inciso VII)"),
+        (
+            "declaracao_sem_impedimento_saida",
+            "ausência de impedimento para se ausentar do país (inciso VIII)",
+        ),
+        (
+            "declaracao_sem_restricao_cadin",
+            "ausência de restrições na Dívida Ativa/CADIN (inciso IX)",
+        ),
+        ("declaracao_adimplente_capes", "adimplência perante a CAPES (inciso IX)"),
+    )
+    for campo, desc in declaracoes:
+        if getattr(instancia, campo, None) is False:
+            raise ValueError(
+                f"Declaração obrigatória não atendida ({campo}): {desc} (Anexo X Cláusula Terceira)."
+            )
+
+    vig_ini = getattr(instancia, "vigencia_inicio", None)
+    vig_fim = getattr(instancia, "vigencia_fim", None)
+    if vig_ini is not None and vig_fim is not None and vig_fim < vig_ini:
+        raise ValueError("Data de fim da vigência do projeto não pode ser anterior ao início.")
+
+
 class ProjetoBase(BaseModel):
     tema_id: str = Field(..., min_length=1, description="Nome/ID do Tema Estratégico vinculado")
     titulo: str = Field(..., min_length=1, description="Título do projeto da rede")
@@ -687,6 +848,21 @@ class ProjetoBase(BaseModel):
     coordenador: str | None = Field(None, description="Coordenador responsável pelo projeto")
     ies_executora: str | None = Field(None, description="Sigla da IES executora principal")
     status: str = Field("ativo", description="Status do projeto ('ativo', 'concluido', 'suspenso')")
+    coordenador_cpf: str | None = Field(None, max_length=14)
+    coordenador_beneficiario_id: UUID | None = None
+    data_titulacao_doutorado: date | None = None
+    regime_vinculo: str | None = None
+    ppg_vinculado: str | None = None
+    declaracao_nacionalidade: bool | None = None
+    declaracao_militar: bool | None = None
+    declaracao_eleitoral: bool | None = None
+    declaracao_sem_impedimento_saida: bool | None = None
+    declaracao_sem_restricao_cadin: bool | None = None
+    declaracao_adimplente_capes: bool | None = None
+    vigencia_inicio: date | None = None
+    vigencia_fim: date | None = None
+    numero_auxpe: str | None = None
+    arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -701,6 +877,11 @@ class ProjetoBase(BaseModel):
                 out["ies_executora"] = out["ies"]
             return out
         return data
+
+    @model_validator(mode="after")
+    def validar_elegibilidade_coordenador_anexo_x(self):
+        _validar_elegibilidade_coordenador_anexo_x(self)
+        return self
 
 
 class ProjetoCreate(ProjetoBase):
@@ -714,6 +895,21 @@ class ProjetoUpdate(BaseModel):
     coordenador: str | None = None
     ies_executora: str | None = None
     status: str | None = None
+    coordenador_cpf: str | None = Field(None, max_length=14)
+    coordenador_beneficiario_id: UUID | None = None
+    data_titulacao_doutorado: date | None = None
+    regime_vinculo: str | None = None
+    ppg_vinculado: str | None = None
+    declaracao_nacionalidade: bool | None = None
+    declaracao_militar: bool | None = None
+    declaracao_eleitoral: bool | None = None
+    declaracao_sem_impedimento_saida: bool | None = None
+    declaracao_sem_restricao_cadin: bool | None = None
+    declaracao_adimplente_capes: bool | None = None
+    vigencia_inicio: date | None = None
+    vigencia_fim: date | None = None
+    numero_auxpe: str | None = None
+    arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -728,6 +924,11 @@ class ProjetoUpdate(BaseModel):
                 out["ies_executora"] = out["ies"]
             return out
         return data
+
+    @model_validator(mode="after")
+    def validar_elegibilidade_coordenador_anexo_x(self):
+        _validar_elegibilidade_coordenador_anexo_x(self)
+        return self
 
 
 class ProjetoResponse(ProjetoBase):

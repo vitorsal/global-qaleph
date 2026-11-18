@@ -15,13 +15,58 @@ from app.schemas.diagnostico import (
     GovernancaIesCreate,
     GovernancaIesResponse,
     GovernancaIesUpdate,
+    ProgressoDiagnosticoResponse,
     SemearGovernancaPayload,
     SwotPayload,
+    ValidacaoComposicaoRedeResponse,
+    ValidacaoNotasPpgResponse,
 )
 from app.services import diagnostico_service
 
 
 router = APIRouter(prefix="/api/diagnostico", tags=["Diagnóstico e Governança"])
+
+
+# ── Conformidade e Progresso do Diagnóstico (Passo 2.8) ────────────────────
+
+
+@router.get(
+    "/{rede_id}/validar-composicao",
+    response_model=ValidacaoComposicaoRedeResponse,
+    summary="Valida composição regional e quantidade de IES da rede (GC-001)",
+)
+def validar_composicao_rede_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return diagnostico_service.validar_composicao_diagnostico(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/{rede_id}/validar-notas-ppg",
+    response_model=ValidacaoNotasPpgResponse,
+    summary="Valida regras de notas dos PPGs na rede (GC-002)",
+)
+def validar_notas_ppg_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return diagnostico_service.validar_notas_ppg_rede(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/{rede_id}/progresso",
+    response_model=ProgressoDiagnosticoResponse,
+    summary="Retorna progresso dos 10 blocos do diagnóstico por IES (DIM-021)",
+)
+def obter_progresso_diagnostico_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(obter_usuario_logado),
+):
+    return diagnostico_service.obter_progresso_diagnostico(db=db, rede_id=rede_id)
 
 
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
@@ -45,7 +90,8 @@ def listar_diagnosticos(
         diagnosticos = [
             d
             for d in diagnosticos
-            if str(getattr(d, "ies", "") or getattr(d, "sigla", "") or "").strip().lower() == ies_low
+            if str(getattr(d, "ies", "") or getattr(d, "sigla", "") or "").strip().lower()
+            == ies_low
         ]
     if ano is not None:
         diagnosticos = [

@@ -507,6 +507,21 @@ class FormatoBancaEnum(str, Enum):
     HIBRIDA = "Híbrida"
 
 
+def _derivar_regiao_e_brics_por_pais(instancia: Any, campo_pais: str) -> None:
+    """Deriva regiao_geografica e is_brics a partir do país (Manual 6.2.8: México em América Latina/Caribe)."""
+    pais = getattr(instancia, campo_pais, None)
+    if not pais:
+        return
+    pais_norm = pais.strip().lower()
+    if pais_norm in ("mexico", "méxico"):
+        instancia.regiao_geografica = RegiaoGeograficaEnum.AMERICA_LATINA_CARIBE.value
+    else:
+        cont = derivar_continente_por_pais(pais)
+        if cont:
+            instancia.regiao_geografica = cont
+    instancia.is_brics = is_pais_brics(pais)
+
+
 class BancaInternacionalBase(BaseModel):
     """Registro leve de banca/defesa com participação de membro estrangeiro."""
 
@@ -521,6 +536,8 @@ class BancaInternacionalBase(BaseModel):
     )
     ies_estrangeira: str = Field(..., min_length=2, description="Instituição estrangeira do membro")
     pais_estrangeiro: str = Field(..., min_length=2, description="País da instituição estrangeira")
+    regiao_geografica: str | None = Field(None, description="Região geográfica derivada do país")
+    is_brics: bool = Field(False, description="Indica se o país pertence ao BRICS")
     data_defesa: date = Field(..., description="Data da defesa")
     formato: FormatoBancaEnum = Field(
         ..., description="'Presencial', 'Remota / Videoconferência' ou 'Híbrida'"
@@ -570,6 +587,11 @@ class BancaInternacionalBase(BaseModel):
             if "hibrid" in s or "híbrid" in s:
                 return "Híbrida"
         return v
+
+    @model_validator(mode="after")
+    def derivar_brics_de_continente_e_pais(self):
+        _derivar_regiao_e_brics_por_pais(self, "pais_estrangeiro")
+        return self
 
 
 class BancaInternacionalCreate(BancaInternacionalBase):
@@ -628,6 +650,8 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
         ..., min_length=2, max_length=255, description="Nome da IES estrangeira parceira"
     )
     pais_parceiro: str | None = Field(None, max_length=128)
+    regiao_geografica: str | None = Field(None, description="Região geográfica derivada do país")
+    is_brics: bool = Field(False, description="Indica se o país pertence ao BRICS")
     data_inicio: date | None = None
     data_assinatura: date | None = None
     data_fim: date | None = None
@@ -693,6 +717,11 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
             raise ValueError(
                 "O projeto de cooperação exige ao menos 'data_inicio' ou 'data_assinatura'."
             )
+        return self
+
+    @model_validator(mode="after")
+    def derivar_brics_de_continente_e_pais(self):
+        _derivar_regiao_e_brics_por_pais(self, "pais_parceiro")
         return self
 
 
