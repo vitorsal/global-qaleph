@@ -195,11 +195,56 @@
     });
   }
 
+  const _cacheBaseline = {};
+
+  async function obterBaselineAuditavel(rede, ies) {
+    const r = rede || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+    const chave = r + '|' + (ies || '*');
+    if (_cacheBaseline[chave]) return _cacheBaseline[chave];
+
+    const token = localStorage.getItem('cgt_token');
+    const headers = token ? { Authorization: 'Bearer ' + token } : {};
+    const qs = ies && ies !== 'consolidado' ? ('?ies=' + encodeURIComponent(ies)) : '';
+    try {
+      const resp = await fetch('/api/indicadores/' + encodeURIComponent(r) + '/baseline-items' + qs, {
+        headers,
+        credentials: 'include',
+      });
+      if (!resp.ok) return null;
+      const itens = await resp.json();
+      if (!Array.isArray(itens) || !itens.length) return null;
+
+      const porDimensao = {};
+      for (let d = 1; d <= 7; d++) {
+        const sub = itens.filter(it => Number(it.dimensao) === d && it.valor !== null);
+        const media = sub.length
+          ? Math.round(sub.reduce((acc, it) => acc + Number(it.valor || 0), 0) / sub.length)
+          : 0;
+        const anos = Array.from(new Set(sub.map(it => it.ano_referencia).filter(Boolean))).sort();
+        const comprovados = sub.filter(it => !!it.arquivo_id).length;
+        porDimensao[d] = {
+          dimensao: d,
+          valor: media,
+          qtd_itens: sub.length,
+          anos,
+          comprovados,
+          itens: sub,
+        };
+      }
+      const vals7 = [1, 2, 3, 4, 5, 6, 7].map(d => porDimensao[d].valor);
+      const resultado = { itens, porDimensao, vals7, auditavel: true };
+      _cacheBaseline[chave] = resultado;
+      return resultado;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function render(estado) {
     if (!estado) return;
     try { renderComite(estado); } catch (e) { console.warn('[CGT] Comitê Gestor:', e); }
     try { renderTemaAno(estado); } catch (e) { console.warn('[CGT] tema por ano:', e); }
   }
 
-  window.CGT_PAINEL_VISUAIS = { render };
+  window.CGT_PAINEL_VISUAIS = { render, obterBaselineAuditavel };
 })();

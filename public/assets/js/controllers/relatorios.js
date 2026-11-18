@@ -761,6 +761,44 @@
             }
             host.innerHTML = rows.join('');
             sec.hidden = !rows.length;
+
+            const redeRl = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+            const tokenRl = localStorage.getItem('cgt_token');
+            const headersRl = tokenRl ? { Authorization: 'Bearer ' + tokenRl } : {};
+            const marcoSlug = (proximoMarco && /3|final/i.test(String(proximoMarco.peca && proximoMarco.peca.titulo))) ? 'ANO_3' : 'ANO_1';
+
+            Promise.allSettled([
+                fetch('/api/indicadores/' + encodeURIComponent(redeRl) + '/cumprimento-metas/' + marcoSlug, { headers: headersRl, credentials: 'include' }).then(r => (r.ok ? r.json() : null)),
+                fetch('/api/orcamento/' + encodeURIComponent(redeRl) + '/faps', { headers: headersRl, credentials: 'include' }).then(r => (r.ok ? r.json() : [])),
+            ]).then(([resMetas, resFaps]) => {
+                const metas = resMetas.status === 'fulfilled' ? resMetas.value : null;
+                const elMetas80 = document.getElementById('rl-marco-metas-80');
+                if (elMetas80 && metas) {
+                    const pctM = Math.round(Number(metas.percentual_cumprimento) || 0);
+                    const atinge80 = pctM >= 80;
+                    elMetas80.innerHTML = 'Cumprimento agregado de metas (' + esc(marcoSlug) + '): '
+                        + '<strong style="color:' + (atinge80 ? '#15803d' : '#b45309') + ';">' + pctM + '%</strong> '
+                        + (atinge80 ? '(atinge o mínimo de 80%)' : '(abaixo de 80% — exige justificativa)');
+                }
+
+                const faps = (resFaps.status === 'fulfilled' && Array.isArray(resFaps.value)) ? resFaps.value : [];
+                const actAVencer = faps.filter(f => {
+                    const dt = f.data_fim_act || f.vigencia_fim || f.data_vencimento_act;
+                    if (!dt) return false;
+                    const d = diasAte(String(dt).slice(0, 10));
+                    return d !== null && d <= 60;
+                });
+                if (actAVencer.length) {
+                    const piorAct = Math.min(...actAVencer.map(f => diasAte(String(f.data_fim_act || f.vigencia_fim || f.data_vencimento_act).slice(0, 10))));
+                    host.insertAdjacentHTML('beforeend', linhaRazao({
+                        rotulo: actAVencer.length === 1 ? 'ACT de FAP a vencer' : 'ACTs de FAP a vencer',
+                        qualificador: piorAct < 0 ? 'vencido há ' + dias(Math.abs(piorAct)) : 'próximo em ' + dias(piorAct),
+                        valor: String(actAVencer.length),
+                        alerta: piorAct <= 15,
+                    }));
+                    sec.hidden = false;
+                }
+            }).catch(() => {});
         }
     }
 

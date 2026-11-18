@@ -352,9 +352,23 @@
         const baselineColor = dark ? '#888' : '#999';
         const bgStroke = dark ? '#1a1a1a' : '#fafafa';
 
+        const baseAud = (function () {
+            const itens = estado.baselineItems || [];
+            if (!itens.length) return data.base;
+            const filtrados = (estado.iesSel && estado.iesSel !== 'consolidado')
+                ? itens.filter(it => String(it.ies || '').toUpperCase() === String(estado.iesSel).toUpperCase())
+                : itens;
+            if (!filtrados.length) return data.base;
+            return [1, 2, 3, 4, 5, 6, 7].map(d => {
+                const sub = filtrados.filter(it => Number(it.dimensao) === d && it.valor !== null);
+                if (!sub.length) return data.base[d - 1] || 0;
+                return Math.round(sub.reduce((acc, it) => acc + Number(it.valor || 0), 0) / sub.length);
+            });
+        })();
+
         const eixos = radarDims.map((d, i) => {
             const ang = -Math.PI / 2 + i * step;
-            const rb = R * (data.base[i] || 0) / 100;
+            const rb = R * (baseAud[i] || 0) / 100;
             const ra = R * (data.atual[i] || 0) / 100;
             return {
                 ang,
@@ -996,9 +1010,80 @@
         `;
     }
 
+    function renderConformidade() {
+        const compBody = el('dg-comp-body');
+        const compBadge = el('dg-comp-badge');
+        if (compBody && estado.composicao) {
+            const c = estado.composicao;
+            if (compBadge) {
+                compBadge.className = 'tb-badge ' + (c.atende_regra ? 'tb-ok' : 'tb-alerta');
+                compBadge.textContent = c.atende_regra ? 'Conforme' : 'Pendências';
+            }
+            const regioesTxt = (c.regioes_distintas || []).length ? c.regioes_distintas.join(', ') : '—';
+            const pends = (c.pendencias || []).length
+                ? '<ul style="margin:6px 0 0 16px;font-size:12px;color:#b45309;">' + c.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
+                : '<p style="margin:6px 0 0;font-size:12px;color:#15803d;">Todos os requisitos de composição (4–6 IES, N/NE/CO e regiões mínimas) atendidos.</p>';
+            compBody.innerHTML = ''
+                + '<div style="font-size:13px;display:flex;gap:14px;flex-wrap:wrap;">'
+                  + '<span><strong>' + (c.qtd_ies || 0) + '</strong> IES (4–6)</span>'
+                  + '<span><strong>' + (c.regioes_distintas || []).length + '</strong> regiões (' + esc(regioesTxt) + ')</span>'
+                  + '<span>N/NE/CO: <strong>' + (c.possui_n_ne_co ? 'Sim' : 'Não') + '</strong></span>'
+                + '</div>'
+                + pends;
+        }
+
+        const ppgBody = el('dg-ppg-body');
+        const ppgBadge = el('dg-ppg-badge');
+        if (ppgBody && estado.notasPpg) {
+            const n = estado.notasPpg;
+            if (ppgBadge) {
+                ppgBadge.className = 'tb-badge ' + (n.atende_regra ? 'tb-ok' : 'tb-alerta');
+                ppgBadge.textContent = n.atende_regra ? 'Conforme' : 'Atenção';
+            }
+            const pends = (n.pendencias || []).length
+                ? '<ul style="margin:6px 0 0 16px;font-size:12px;color:#b45309;">' + n.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
+                : '<p style="margin:6px 0 0;font-size:12px;color:#15803d;">Limites de associadas com PPG 6/7 e diversidade regional atendidos.</p>';
+            ppgBody.innerHTML = ''
+                + '<div style="font-size:13px;display:flex;gap:14px;flex-wrap:wrap;">'
+                  + '<span>Associadas 6/7: <strong>' + (n.associadas_com_6_ou_7 || 0) + ' / ' + (n.limite_permitido || 2) + '</strong></span>'
+                  + '<span>Coord. PPG 3–5: <strong>' + (n.coordenadora_possui_ppg_3_4_5 ? 'Sim' : 'Não') + '</strong></span>'
+                + '</div>'
+                + pends;
+        }
+
+        const progBody = el('dg-prog-body');
+        const progBadge = el('dg-prog-badge');
+        if (progBody && estado.progressoBlocos) {
+            const pr = estado.progressoBlocos;
+            const pct = Math.round(Number(pr.percentual_conclusao) || 0);
+            if (progBadge) {
+                progBadge.className = 'tb-badge ' + (pct >= 100 ? 'tb-ok' : 'tb-neutro');
+                progBadge.textContent = pct + '% (' + (pr.total_concluidos || 0) + '/' + (pr.total_blocos_esperados || 0) + ')';
+            }
+            const porIes = pr.por_ies || {};
+            const iesKeys = Object.keys(porIes).sort();
+            if (!iesKeys.length) {
+                progBody.innerHTML = '<div class="ioc-loading-box">Nenhum bloco de diagnóstico registrado por IES ainda.</div>';
+            } else {
+                progBody.innerHTML = '<div class="ioc-bars-list">' + iesKeys.map(sigla => {
+                    const itens = porIes[sigla] || [];
+                    const concl = itens.filter(it => it.concluido || String(it.status || '').toLowerCase() === 'concluido').length;
+                    const tot = Math.max(10, itens.length || 10);
+                    const p = Math.round((concl / tot) * 100);
+                    return '<div class="ioc-bar-row">'
+                        + '<div class="ioc-bar-ies"><span>' + esc(sigla) + '</span></div>'
+                        + '<div class="ioc-bar-track"><div class="ioc-bar-fill" style="width:' + Math.max(p > 0 ? 6 : 0, p) + '%;"></div></div>'
+                        + '<div class="ioc-bar-metrics"><strong>' + concl + '/' + tot + ' (' + p + '%)</strong></div>'
+                        + '</div>';
+                }).join('') + '</div>';
+            }
+        }
+    }
+
     function renderAll() {
         renderMatriz();
         renderKpis();
+        renderConformidade();
         renderCards();
         renderSelect();
         renderStatus();
@@ -1088,6 +1173,24 @@
         estado.ies = ordenarIes(ies);
         estado.swot = swot;
         estado.sessao = await window.CGT.sessao();
+
+        const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const token = localStorage.getItem('cgt_token');
+        const headers = token ? { Authorization: 'Bearer ' + token } : {};
+        const fetchConf = (path) => fetch('/api/diagnostico/' + encodeURIComponent(rede) + path, { headers, credentials: 'include' })
+            .then(r => (r.ok ? r.json() : null)).catch(() => null);
+        const [comp, notas, prog, blItems] = await Promise.all([
+            fetchConf('/validar-composicao'),
+            fetchConf('/validar-notas-ppg'),
+            fetchConf('/progresso'),
+            fetch('/api/indicadores/' + encodeURIComponent(rede) + '/baseline-items', { headers, credentials: 'include' })
+                .then(r => (r.ok ? r.json() : [])).catch(() => []),
+        ]);
+        estado.composicao = comp;
+        estado.notasPpg = notas;
+        estado.progressoBlocos = prog;
+        estado.baselineItems = Array.isArray(blItems) ? blItems : [];
+
         estado.carregado = true;
         renderAll();
     }

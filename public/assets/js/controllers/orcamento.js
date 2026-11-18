@@ -258,6 +258,9 @@
         corpo.innerHTML = rzl;
         if (prazo) prazo.textContent = '';
 
+        renderKpisExtras(aprovado, comprometido, linhas);
+        renderVisualizacoesMan93();
+
         sr.textContent = 'Orçamento global concedido '
             + (temTeto ? fmtMoeda(aprovado) : 'não lançado') + ', '
             + recorteLbl + '. '
@@ -281,6 +284,148 @@
         const d = diasEntre(hoje, ex + '-12-31');
         return d + (d === 1 ? ' dia' : ' dias') + ' até 31/12/' + ex
              + '. O teto é anual e não passa para ' + (Number(ex) + 1) + '.';
+    }
+
+    function renderKpisExtras(aprovado, comprometido, linhas) {
+        const res = estado.resumoFinanceiro || {};
+        const tetoRef = num(estado.exercicio ? res.teto_anual_rede : res.teto_total_rede) || num(res.teto_anual_rede) || aprovado;
+        const pctTeto = tetoRef > 0
+            ? (typeof res.percentual_teto_utilizado === 'number' && !estado.exercicio
+                ? res.percentual_teto_utilizado
+                : Math.round((comprometido / tetoRef) * 1000) / 10)
+            : 0;
+
+        const elTeto = document.getElementById('orc-teto-utilizado');
+        if (elTeto) {
+            elTeto.querySelector('.orc-kpi-val').textContent = tetoRef > 0 ? (pctTeto.toFixed(1).replace('.', ',') + '%') : '—';
+            elTeto.querySelector('.orc-kpi-sub').textContent = tetoRef > 0
+                ? (fmtMoeda(comprometido) + ' de ' + fmtMoeda(tetoRef))
+                : 'Teto da rede não parametrizado';
+        }
+
+        const tetoCapes = num(res.teto_anual_rede) || num(res.teto_total_rede) || 0;
+        const reducao = tetoCapes > 0 ? Math.max(0, tetoCapes - aprovado) : 0;
+        const elRed = document.getElementById('orc-reducao-capes');
+        if (elRed) {
+            elRed.querySelector('.orc-kpi-val').textContent = tetoCapes > 0 ? fmtMoeda(reducao) : '—';
+            elRed.querySelector('.orc-kpi-sub').textContent = tetoCapes > 0
+                ? (reducao > 0 ? 'Diferença entre teto e concedido' : 'Sem redução frente ao teto')
+                : 'Aguardando parâmetro de teto';
+        }
+
+        const devolvidoPedidos = (estado.dados.pedidos || [])
+            .filter(p => String(p.status || '').toLowerCase() === 'devolvido' || num(p.valor_devolvido || p.devolvido) > 0)
+            .reduce((s2, p) => s2 + num(p.valor_devolvido || p.devolvido || p.valor || p.valor_total), 0);
+        const devolvidoLinhas = (linhas || []).reduce((s2, l) => s2 + num(l.devolvido || l.valor_devolvido), 0);
+        const totalDevolvido = typeof res.total_devolvido === 'number' && !estado.exercicio
+            ? Math.max(res.total_devolvido, devolvidoPedidos, devolvidoLinhas)
+            : Math.max(devolvidoPedidos, devolvidoLinhas);
+
+        const elDev = document.getElementById('orc-devolvido');
+        if (elDev) {
+            elDev.querySelector('.orc-kpi-val').textContent = fmtMoeda(totalDevolvido);
+            elDev.querySelector('.orc-kpi-sub').textContent = totalDevolvido > 0
+                ? 'Valores restituídos / não executados'
+                : 'Nenhuma devolução registrada';
+        }
+    }
+
+    function renderVisualizacoesMan93() {
+        const linhas = (estado.dados.orcamento || []).filter(passaFiltros);
+
+        // 1. Rede: Ano x Tipo de Despesa
+        const hostRede = document.getElementById('orc-chart-rede');
+        if (hostRede) {
+            const mapaAnoRub = new Map();
+            linhas.forEach(l => {
+                const ano = String(l.exercicio || 'Sem ano');
+                const rub = nomeRubrica(l.rubrica || l.natureza_despesa || 'outras');
+                if (!mapaAnoRub.has(ano)) mapaAnoRub.set(ano, new Map());
+                const m = mapaAnoRub.get(ano);
+                m.set(rub, (m.get(rub) || 0) + num(l.aprovado));
+            });
+            const anos = [...mapaAnoRub.keys()].sort();
+            if (!anos.length) {
+                hostRede.innerHTML = '<div class="ioc-loading-box">Nenhum lançamento orçamentário para exibir por ano × despesa.</div>';
+            } else {
+                const maxAno = Math.max(1, ...anos.map(a => {
+                    let s2 = 0;
+                    mapaAnoRub.get(a).forEach(v => { s2 += v; });
+                    return s2;
+                }));
+                hostRede.innerHTML = '<div class="ioc-bars-list">' + anos.map(a => {
+                    const rubs = [...mapaAnoRub.get(a).entries()].sort((x, y) => y[1] - x[1]);
+                    const tot = rubs.reduce((acc, [, v]) => acc + v, 0);
+                    const pct = Math.max(tot > 0 ? 6 : 0, Math.round((tot / maxAno) * 100));
+                    const det = rubs.map(([r, v]) => r + ': ' + fmtMoeda(v)).join(' · ');
+                    return '<div class="ioc-bar-row" title="' + esc(a + ' — ' + det) + '">'
+                        + '<div class="ioc-bar-ies"><span>' + esc(a) + '</span></div>'
+                        + '<div class="ioc-bar-track"><div class="ioc-bar-fill" style="width:' + pct + '%;"></div></div>'
+                        + '<div class="ioc-bar-metrics"><strong>' + esc(fmtMoeda(tot)) + '</strong></div>'
+                        + '</div>';
+                }).join('') + '</div>';
+            }
+        }
+
+        // 2. Comitê Gestor: IES x Ano
+        const hostComite = document.getElementById('orc-chart-comite-gestor');
+        if (hostComite) {
+            const mapaIes = new Map();
+            const anosSet = new Set();
+            linhas.forEach(l => {
+                const ies = String(l.ies || l.instituicao_id || 'Rede').trim();
+                const ano = String(l.exercicio || '—');
+                anosSet.add(ano);
+                if (!mapaIes.has(ies)) mapaIes.set(ies, { total: 0, porAno: {} });
+                const reg = mapaIes.get(ies);
+                const val = num(l.aprovado);
+                reg.total += val;
+                reg.porAno[ano] = (reg.porAno[ano] || 0) + val;
+            });
+            const anos = [...anosSet].sort();
+            const listaIes = [...mapaIes.entries()].sort((a, b) => b[1].total - a[1].total);
+            if (!listaIes.length) {
+                hostComite.innerHTML = '<div class="ioc-loading-box">Nenhum dado por IES × exercício disponível.</div>';
+            } else {
+                hostComite.innerHTML = '<div class="tb-wrap"><table class="tb-tabela">'
+                    + '<thead><tr><th>IES</th>' + anos.map(a => '<th class="tb-num">' + esc(a) + '</th>').join('') + '<th class="tb-num">Total</th></tr></thead>'
+                    + '<tbody>' + listaIes.map(([ies, d]) =>
+                        '<tr><td><strong>' + esc(ies) + '</strong></td>'
+                        + anos.map(a => '<td class="tb-num">' + esc(d.porAno[a] ? fmtMoeda(d.porAno[a]) : '—') + '</td>').join('')
+                        + '<td class="tb-num"><strong>' + esc(fmtMoeda(d.total)) + '</strong></td></tr>'
+                    ).join('') + '</tbody></table></div>';
+            }
+        }
+
+        // 3. Temas / Projetos: Tema x Ano
+        const hostTemas = document.getElementById('orc-chart-temas-projetos');
+        if (hostTemas) {
+            const mapaTema = new Map();
+            const anosSet = new Set();
+            linhas.filter(l => l.escopo === 'tema' || l.tema || l.tema_id).forEach(l => {
+                const tema = String(l.tema || l.nome || l.tema_id || 'Tema').trim();
+                const ano = String(l.exercicio || '—');
+                anosSet.add(ano);
+                if (!mapaTema.has(tema)) mapaTema.set(tema, { total: 0, porAno: {} });
+                const reg = mapaTema.get(tema);
+                const val = num(l.aprovado);
+                reg.total += val;
+                reg.porAno[ano] = (reg.porAno[ano] || 0) + val;
+            });
+            const anos = [...anosSet].sort();
+            const listaTemas = [...mapaTema.entries()].sort((a, b) => b[1].total - a[1].total);
+            if (!listaTemas.length) {
+                hostTemas.innerHTML = '<div class="ioc-loading-box">Nenhum orçamento alocado por tema/projeto ainda.</div>';
+            } else {
+                hostTemas.innerHTML = '<div class="tb-wrap"><table class="tb-tabela">'
+                    + '<thead><tr><th>Tema / Projeto</th>' + anos.map(a => '<th class="tb-num">' + esc(a) + '</th>').join('') + '<th class="tb-num">Total</th></tr></thead>'
+                    + '<tbody>' + listaTemas.map(([tema, d]) =>
+                        '<tr><td><strong>' + esc(tema) + '</strong></td>'
+                        + anos.map(a => '<td class="tb-num">' + esc(d.porAno[a] ? fmtMoeda(d.porAno[a]) : '—') + '</td>').join('')
+                        + '<td class="tb-num"><strong>' + esc(fmtMoeda(d.total)) + '</strong></td></tr>'
+                    ).join('') + '</tbody></table></div>';
+            }
+        }
     }
 
     function renderPorRubrica() {
@@ -869,6 +1014,8 @@
 
             const linhasHist = processados.map(p => {
                 const valorFmt = fmtMoeda(num(p.valor || p.valor_total));
+                const devolvidoVal = num(p.valor_devolvido || p.devolvido || (String(p.status || '').toLowerCase() === 'devolvido' ? (p.valor || p.valor_total) : 0));
+                const devolvidoFmt = devolvidoVal > 0 ? fmtMoeda(devolvidoVal) : '—';
                 const itemTxt = p.item || p.objeto || 'Solicitação de Recurso';
                 const solicitante = p.solicitante_nome || p.solicitante || '—';
                 const ies = p.ies || 'Rede';
@@ -881,6 +1028,7 @@
                     + '<td><div><strong>' + esc(solicitante) + '</strong><br><span style="font-size: 11.5px; color: #64748b;">' + esc(ies) + '</span></div></td>'
                     + '<td><div>' + esc(itemTxt) + '<br>' + badgeRubrica(p.rubrica) + '</div></td>'
                     + '<td style="font-weight: 700; white-space: nowrap;">' + esc(valorFmt) + '</td>'
+                    + '<td style="white-space: nowrap; color: ' + (devolvidoVal > 0 ? '#dc2626' : '#64748b') + '; font-weight: ' + (devolvidoVal > 0 ? '600' : '400') + ';">' + esc(devolvidoFmt) + '</td>'
                     + '<td>' + badgeDeStatus(p.status) + '</td>'
                     + '<td style="text-align: right;">'
                       + '<button type="button" class="btn-detalhes-ped" data-detalhe="' + esc(p.id) + '" title="Ver dossiê do pedido"><i class="fi fi-rr-eye"></i> Detalhes</button>'
@@ -889,7 +1037,7 @@
             }).join('');
 
             hostHistorico.innerHTML = '<div class="tb-wrap"><table class="tb-tabela" style="width: 100%; border-collapse: collapse;">'
-                + '<thead><tr><th>Código</th><th>Data</th><th>Solicitante / IFES</th><th>Item & Rubrica</th><th>Valor</th><th>Status</th><th style="text-align: right;">Dossiê</th></tr></thead>'
+                + '<thead><tr><th>Código</th><th>Data</th><th>Solicitante / IFES</th><th>Item & Rubrica</th><th>Valor</th><th>Devolvido</th><th>Status</th><th style="text-align: right;">Dossiê</th></tr></thead>'
                 + '<tbody>' + linhasHist + '</tbody></table></div>';
         }
     }
@@ -1171,6 +1319,28 @@
         if (tab0) tab0.addEventListener('click', () => alternarAba(0));
         if (tab1) tab1.addEventListener('click', () => alternarAba(1));
         if (tab2) tab2.addEventListener('click', () => alternarAba(2));
+
+        const visTabs = document.getElementById('orc-vis-tabs');
+        if (visTabs) {
+            const paineisVis = {
+                rede: document.getElementById('orc-chart-rede'),
+                comite: document.getElementById('orc-chart-comite-gestor'),
+                temas: document.getElementById('orc-chart-temas-projetos'),
+            };
+            visTabs.querySelectorAll('[data-orc-vis]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const alvo = btn.getAttribute('data-orc-vis');
+                    visTabs.querySelectorAll('[data-orc-vis]').forEach(b => {
+                        const ativo = b === btn;
+                        b.classList.toggle('active', ativo);
+                        b.setAttribute('aria-selected', ativo ? 'true' : 'false');
+                    });
+                    Object.entries(paineisVis).forEach(([k, elVis]) => {
+                        if (elVis) elVis.hidden = (k !== alvo);
+                    });
+                });
+            });
+        }
 
         vincularModaisContrapartidaFap();
 

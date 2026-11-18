@@ -151,6 +151,46 @@
             <div class="orc-rz-vazio" id="orc-rz-vazio"></div>
         </section>
 
+        <section class="tl-secao ioc-cap-kpis orc-kpis-extras" aria-label="Indicadores Complementares de Orçamento">
+            <div class="ioc-cap-kpi-box" id="orc-teto-utilizado">
+                <span class="ioc-cap-kpi-lbl">Teto Utilizado</span>
+                <strong class="ioc-cap-kpi-val orc-kpi-val">—</strong>
+                <span class="ioc-cap-kpi-sub orc-kpi-sub">Carregando…</span>
+            </div>
+            <div class="ioc-cap-kpi-box" id="orc-reducao-capes">
+                <span class="ioc-cap-kpi-lbl">Redução / Glosa CAPES</span>
+                <strong class="ioc-cap-kpi-val orc-kpi-val">—</strong>
+                <span class="ioc-cap-kpi-sub orc-kpi-sub">Carregando…</span>
+            </div>
+            <div class="ioc-cap-kpi-box" id="orc-devolvido">
+                <span class="ioc-cap-kpi-lbl">Recurso Devolvido</span>
+                <strong class="ioc-cap-kpi-val orc-kpi-val">—</strong>
+                <span class="ioc-cap-kpi-sub orc-kpi-sub">Carregando…</span>
+            </div>
+        </section>
+
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="orc-vis-secao" aria-label="Visualizações Orçamentárias (Manual 9.3)">
+            <div class="coop-card-head" style="flex-wrap:wrap; gap:10px;">
+                <div class="coop-card-tit">
+                    <h3>Visualizações Orçamentárias (Manual 9.3)</h3>
+                </div>
+                <div class="ioc-metrica-switch" id="orc-vis-tabs" role="tablist" aria-label="Alternar visualização orçamentária">
+                    <button type="button" class="ioc-switch-btn active" role="tab" aria-selected="true" data-orc-vis="rede">Rede (Ano × Despesa)</button>
+                    <button type="button" class="ioc-switch-btn" role="tab" aria-selected="false" data-orc-vis="comite">Comitê Gestor (IES × Ano)</button>
+                    <button type="button" class="ioc-switch-btn" role="tab" aria-selected="false" data-orc-vis="temas">Temas / Projetos (Tema × Ano)</button>
+                </div>
+            </div>
+            <div class="cv-chart-body" id="orc-chart-rede" role="tabpanel">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando visão da rede…</div>
+            </div>
+            <div class="cv-chart-body" id="orc-chart-comite-gestor" role="tabpanel" hidden>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando visão do comitê gestor…</div>
+            </div>
+            <div class="cv-chart-body" id="orc-chart-temas-projetos" role="tabpanel" hidden>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando visão por temas e projetos…</div>
+            </div>
+        </section>
+
         <div class="tl-aviso" id="orc-aviso" hidden></div>
 
         <section class="tl-secao tl-card" id="orc-ifes" tabindex="-1"></section>

@@ -141,23 +141,34 @@ class AvaliacaoFinalConteudo(BaseModel):
     )
 
 
-# 5. Formulário de Indicadores de Evolução (Anexo III)
+# 5. Formulário de Indicadores de Evolução (Anexo III — 7 Dimensões)
 class IndicadoresEvolucaoConteudo(BaseModel):
-    disciplinas_lingua_estrangeira: Any | None = Field(
+    governanca_compromisso_institucional: Any | None = Field(
         None,
-        description="Comparativo Linha de Base (2017-2024) vs. Execução atual de disciplinas IoC",
-    )
-    eventos_iah: Any | None = Field(
-        None, description="Eventos internacionais realizados no campus local"
-    )
-    mobilidades_continente: Any | None = Field(
-        None, description="Distribuição de mobilidades de saída e entrada por continente"
+        description="Dimensão 1: Governança, infraestrutura de RI, PEI, riscos e comunicação",
     )
     novos_acordos_cooperacao: Any | None = Field(
-        None, description="Novos acordos e parcerias internacionais firmados na vigência"
+        None,
+        description="Dimensão 2: Novos acordos e parcerias internacionais firmados na vigência",
+    )
+    disciplinas_lingua_estrangeira: Any | None = Field(
+        None,
+        description="Dimensão 3: Comparativo Linha de Base (2017-2024) vs. Execução atual de disciplinas IoC",
+    )
+    eventos_iah: Any | None = Field(
+        None, description="Dimensão 4: Eventos internacionais realizados no campus local"
+    )
+    mobilidades_continente: Any | None = Field(
+        None,
+        description="Dimensão 5: Distribuição de mobilidades de saída e entrada por continente",
+    )
+    producao_intelectual_internacionalizada: Any | None = Field(
+        None,
+        description="Dimensão 6: Produção intelectual internacionalizada, coautoria e crédito CAPES",
     )
     projetos_inovacao_sociedade: Any | None = Field(
-        None, description="Parcerias não acadêmicas e projetos de impacto tecnológico/social"
+        None,
+        description="Dimensão 7: Parcerias não acadêmicas e projetos de impacto tecnológico/social",
     )
 
 

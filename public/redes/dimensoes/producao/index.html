@@ -34,6 +34,82 @@
 <main id="conteudo" class="tl-main cg-main-amplo">
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
+
+    <section class="tl-secao ioc-cap-kpis prd-kpis-grid" aria-label="Indicadores de Produção Intelectual">
+        <div class="ioc-cap-kpi-box" id="prd-kpi-total">
+            <span class="ioc-cap-kpi-lbl">Total de Produções</span>
+            <strong class="ioc-cap-kpi-val prd-kpi-val">—</strong>
+            <span class="ioc-cap-kpi-sub prd-kpi-sub">Carregando…</span>
+        </div>
+        <div class="ioc-cap-kpi-box" id="prd-kpi-cota-restante">
+            <span class="ioc-cap-kpi-lbl">Cota Restante (Anexo II)</span>
+            <strong class="ioc-cap-kpi-val prd-kpi-val">—</strong>
+            <span class="ioc-cap-kpi-sub prd-kpi-sub">Carregando…</span>
+        </div>
+        <div class="ioc-cap-kpi-box" id="prd-kpi-credito-001">
+            <span class="ioc-cap-kpi-lbl">Crédito CAPES (Execução)</span>
+            <strong class="ioc-cap-kpi-val prd-kpi-val">—</strong>
+            <span class="ioc-cap-kpi-sub prd-kpi-sub">Carregando…</span>
+        </div>
+        <div class="ioc-cap-kpi-box" id="prd-kpi-lattes">
+            <span class="ioc-cap-kpi-lbl">Registro Lattes / INPI</span>
+            <strong class="ioc-cap-kpi-val prd-kpi-val">—</strong>
+            <span class="ioc-cap-kpi-sub prd-kpi-sub">Carregando…</span>
+        </div>
+    </section>
+
+    <div class="cv-row-2col ioc-row-2col">
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="prd-secao-evolucao-anual" aria-labelledby="tit-prd-evolucao">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3 id="tit-prd-evolucao">Evolução Anual da Produção (D6)</h3>
+                </div>
+                <span class="cv-badge-meta" id="prd-badge-evolucao">0 anos</span>
+            </div>
+            <div class="cv-chart-body" id="prd-chart-evolucao-anual">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando evolução anual…</div>
+            </div>
+        </section>
+
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="prd-secao-por-categoria" aria-labelledby="tit-prd-categoria">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3 id="tit-prd-categoria">Produções por Categoria</h3>
+                </div>
+                <span class="cv-badge-meta" id="prd-badge-categoria">0 categorias</span>
+            </div>
+            <div class="cv-chart-body" id="prd-chart-por-categoria">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando categorias…</div>
+            </div>
+        </section>
+    </div>
+
+    <div class="cv-row-2col ioc-row-2col">
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="prd-secao-coautoria-paises" aria-labelledby="tit-prd-paises">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3 id="tit-prd-paises">Coautoria e Veículos por País</h3>
+                </div>
+                <span class="cv-badge-meta" id="prd-badge-paises">0 países</span>
+            </div>
+            <div class="cv-chart-body" id="prd-chart-coautoria-paises">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando países…</div>
+            </div>
+        </section>
+
+        <section class="tl-secao tl-card cv-chart-card coop-card" id="prd-secao-credito-capes" aria-labelledby="tit-prd-credito">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3 id="tit-prd-credito">Conformidade de Crédito Obrigatório CAPES</h3>
+                </div>
+                <span class="cv-badge-meta" id="prd-badge-credito">0%</span>
+            </div>
+            <div class="cv-chart-body" id="prd-chart-credito-capes">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando crédito CAPES…</div>
+            </div>
+        </section>
+    </div>
+
     <div id="dm-blocos"></div>
 
     <dialog class="mb-modal cv-modal prod-modal" id="prod-modal-cadastro" aria-labelledby="prod-modal-titulo">
@@ -53,6 +129,7 @@
 </main>
 
 <script>window.CGT_DIM_SLUG = 'producao';</script>
+<script defer src="/assets/js/producao-dashboard.js?v=99059626"></script>
 <script defer src="/assets/js/controllers/dimensao.js?v=99059626"></script>
 </body>
 </html>

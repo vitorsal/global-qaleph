@@ -1037,6 +1037,113 @@
         ativarAba(estado.abaAtiva);
     }
 
+    function renderGraficoFormato(recorte) {
+        const host = document.getElementById('mob-chart-formato');
+        const badge = document.getElementById('mob-badge-formato');
+        if (!host) return;
+
+        const registros = (recorte.mobFiltradas || [])
+            .concat(estado.bolsas || [])
+            .concat(recorte.afastamentosFiltrados || []);
+
+        const cont = { presencial: 0, virtual: 0, hibrido: 0, nao_informado: 0 };
+        registros.forEach(item => {
+            const d = item.dados || item;
+            const f = String(d.formato || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+            if (f === 'presencial') cont.presencial += 1;
+            else if (f === 'virtual') cont.virtual += 1;
+            else if (f === 'hibrido') cont.hibrido += 1;
+            else cont.nao_informado += 1;
+        });
+
+        const total = registros.length;
+        if (badge) badge.textContent = total + (total === 1 ? ' registro' : ' registros');
+
+        if (!total) {
+            host.innerHTML = '<div class="ioc-loading-box">Nenhum registro de mobilidade para exibir por formato.</div>';
+            return;
+        }
+
+        const linhas = [
+            { rotulo: 'Presencial', qtd: cont.presencial, cor: '#1b6b3a' },
+            { rotulo: 'Virtual', qtd: cont.virtual, cor: '#2563eb' },
+            { rotulo: 'Híbrido', qtd: cont.hibrido, cor: '#d97706' },
+            ...(cont.nao_informado > 0 ? [{ rotulo: 'Não informado', qtd: cont.nao_informado, cor: '#94a3b8' }] : []),
+        ];
+        const maxVal = Math.max(1, ...linhas.map(l => l.qtd));
+
+        host.innerHTML = '<div class="ioc-bars-list">' + linhas.map(l => {
+            const pctLarg = l.qtd > 0 ? Math.max(6, Math.round((l.qtd / maxVal) * 100)) : 0;
+            const pctTot = Math.round((l.qtd / total) * 100);
+            return '<div class="ioc-bar-row" title="' + esc(l.rotulo) + ': ' + l.qtd + ' (' + pctTot + '%)">'
+                + '<div class="ioc-bar-ies"><span>' + esc(l.rotulo) + '</span></div>'
+                + '<div class="ioc-bar-track"><div class="ioc-bar-fill" style="width:' + pctLarg + '%;background:' + l.cor + ';"></div></div>'
+                + '<div class="ioc-bar-metrics"><strong>' + l.qtd + ' (' + pctTot + '%)</strong></div>'
+                + '</div>';
+        }).join('') + '</div>';
+    }
+
+    function renderCardRetornoIntersticio(recorte) {
+        const host = document.getElementById('mob-retorno-body');
+        const badge = document.getElementById('mob-badge-retorno');
+        if (!host) return;
+
+        const bolsas = (estado.bolsas || []).concat(recorte.afastamentosFiltrados || []);
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        const retorno60 = [];
+        const emIntersticio = [];
+
+        bolsas.forEach(item => {
+            const d = item.dados || item;
+            const nome = d.bolsista_nome || d.beneficiario || d.nome || d.ies || 'Bolsista';
+            const st = String(d.status || '').toLowerCase();
+            const dtFimStr = d.data_retorno_brasil || d.data_fim || d.termino || '';
+            if (dtFimStr) {
+                const dtFim = new Date(String(dtFimStr).slice(0, 10) + 'T00:00:00');
+                if (!Number.isNaN(dtFim.getTime())) {
+                    const diffDias = Math.round((dtFim - hoje) / 86400000);
+                    if (diffDias >= -60 && diffDias <= 60 && st !== 'concluida' && st !== 'cancelada') {
+                        retorno60.push({ nome, ies: d.ies || '', dias: diffDias, data: String(dtFimStr).slice(0, 10) });
+                    }
+                }
+            }
+            if (st === 'em_intersticio' || d.intersticio_ativo === true || d.intersticio_fim) {
+                const fimInt = d.intersticio_fim ? String(d.intersticio_fim).slice(0, 10) : 'Em curso';
+                emIntersticio.push({ nome, ies: d.ies || '', fim: fimInt });
+            }
+        });
+
+        const totalMon = retorno60.length + emIntersticio.length;
+        if (badge) badge.textContent = totalMon + (totalMon === 1 ? ' monitorado' : ' monitorados');
+
+        if (!totalMon) {
+            host.innerHTML = '<div class="ioc-loading-box">Nenhum bolsista com retorno nos próximos 60 dias ou interstício em curso.</div>';
+            return;
+        }
+
+        host.innerHTML = ''
+            + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">'
+              + '<div style="padding:10px 12px;border:1px solid var(--color-border,#e2e8f0);border-radius:8px;">'
+                + '<strong style="font-size:12.5px;">Retorno em até 60 dias (' + retorno60.length + ')</strong>'
+                + (retorno60.length
+                    ? '<ul style="margin:6px 0 0 16px;font-size:12px;">'
+                      + retorno60.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — ' + esc(r.data) + '</li>').join('')
+                      + '</ul>'
+                    : '<p style="margin:6px 0 0;font-size:12px;color:#64748b;">Sem retornos pendentes na janela.</p>')
+              + '</div>'
+              + '<div style="padding:10px 12px;border:1px solid var(--color-border,#e2e8f0);border-radius:8px;">'
+                + '<strong style="font-size:12.5px;">Interstício em curso (' + emIntersticio.length + ')</strong>'
+                + (emIntersticio.length
+                    ? '<ul style="margin:6px 0 0 16px;font-size:12px;">'
+                      + emIntersticio.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — até ' + esc(r.fim) + '</li>').join('')
+                      + '</ul>'
+                    : '<p style="margin:6px 0 0;font-size:12px;color:#64748b;">Nenhum interstício ativo.</p>')
+              + '</div>'
+            + '</div>';
+    }
+
     function atualizarDashboard() {
         atualizarBotaoFiltros();
         const recorte = obterDadosFiltrados();
@@ -1045,6 +1152,8 @@
         renderGraficoModalidades(recorte);
         renderGraficoRegioes(recorte);
         renderCardExecucao(recorte);
+        renderGraficoFormato(recorte);
+        renderCardRetornoIntersticio(recorte);
         atualizarTabelasAbas(recorte);
     }
 

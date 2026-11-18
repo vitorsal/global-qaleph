@@ -437,6 +437,7 @@
 
     function renderRadar() {
         const svg = el('pn-radar-svg');
+        if (svg) svg.setAttribute('data-baseline-auditavel', (estado.baselineItems && estado.baselineItems.length) ? 'true' : 'false');
         const host = el('pn-radar-estado');
         if (!svg) return;
 
@@ -1553,6 +1554,47 @@
         estado.carregado = true;
 
         renderAll();
+
+        const redeEq = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const tokenEq = localStorage.getItem('cgt_token');
+        const headersEq = tokenEq ? { Authorization: 'Bearer ' + tokenEq } : {};
+        if (window.CGT_PAINEL_VISUAIS && typeof window.CGT_PAINEL_VISUAIS.obterBaselineAuditavel === 'function') {
+            window.CGT_PAINEL_VISUAIS.obterBaselineAuditavel(redeEq)
+                .then(bl => {
+                    if (bl && bl.auditavel) {
+                        estado.baselineItems = bl.itens || [];
+                        renderRadar();
+                    }
+                })
+                .catch(() => {});
+        }
+
+        fetch('/api/indicadores/' + encodeURIComponent(redeEq) + '/cobertura-item-14-5', { headers: headersEq, credentials: 'include' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(eq => {
+                const body = el('pn-eq-body');
+                const badge = el('pn-eq-badge');
+                if (!body || !eq) return;
+                if (badge) {
+                    badge.textContent = eq.atende_item_14_5 ? 'Atende Item 14.5' : 'IES descobertas';
+                }
+                const semMissao = (eq.ies_sem_beneficiario_missao || []);
+                const semBolsa = (eq.ies_sem_beneficiario_bolsa || []);
+                const temasDesc = (eq.temas_com_ies_descoberta || []);
+                if (eq.atende_item_14_5) {
+                    body.innerHTML = '<p style="margin:0;color:#15803d;">Todas as IES da rede possuem beneficiários contemplados em missões e bolsas.</p>';
+                } else {
+                    body.innerHTML = ''
+                        + '<div style="display:grid;gap:6px;">'
+                          + '<div><strong>Sem beneficiário em missões:</strong> ' + (semMissao.length ? esc(semMissao.join(', ')) : 'Nenhuma') + '</div>'
+                          + '<div><strong>Sem beneficiário em bolsas:</strong> ' + (semBolsa.length ? esc(semBolsa.join(', ')) : 'Nenhuma') + '</div>'
+                          + (temasDesc.length
+                              ? '<div><strong>Temas com IES descoberta:</strong> ' + temasDesc.map(t => esc((t.tema || t.tema_id || 'Tema') + ' (' + ((t.ies_descobertas || []).join(', ')) + ')')).join(' · ') + '</div>'
+                              : '')
+                        + '</div>';
+                }
+            })
+            .catch(() => {});
     }
 
     if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {

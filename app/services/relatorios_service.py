@@ -547,13 +547,21 @@ CAMPOS_OBRIGATORIOS_POR_TIPO: dict[str, list[tuple[str, str]]] = {
     ],
     "INDICADORES_EVOLUCAO": [
         (
-            "disciplinas_lingua_estrangeira",
-            "Disciplinas em Língua Estrangeira (Linha de Base vs. Execução)",
+            "governanca_compromisso_institucional",
+            "D1 — Governança e Compromisso Institucional (RI, PEI, Riscos, Comunicação)",
         ),
-        ("eventos_iah", "Eventos Internacionais no Campus (IaH)"),
-        ("mobilidades_continente", "Mobilidades de Entrada e Saída por Continente"),
-        ("novos_acordos_cooperacao", "Novos Acordos e Parcerias Internacionais"),
-        ("projetos_inovacao_sociedade", "Projetos de Inovação e Parcerias Não Acadêmicas"),
+        ("novos_acordos_cooperacao", "D2 — Novos Acordos e Parcerias Internacionais"),
+        (
+            "disciplinas_lingua_estrangeira",
+            "D3 — Disciplinas em Língua Estrangeira (Linha de Base vs. Execução)",
+        ),
+        ("eventos_iah", "D4 — Eventos Internacionais no Campus (IaH)"),
+        ("mobilidades_continente", "D5 — Mobilidades de Entrada e Saída por Continente"),
+        (
+            "producao_intelectual_internacionalizada",
+            "D6 — Produção Intelectual Internacionalizada e Crédito CAPES",
+        ),
+        ("projetos_inovacao_sociedade", "D7 — Projetos de Inovação e Parcerias Não Acadêmicas"),
     ],
 }
 

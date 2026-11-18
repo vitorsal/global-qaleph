@@ -40,7 +40,7 @@
       await new Promise(r => setTimeout(r, 100));
     }
     if (!(window.CGT && window.CGT.carregar)) throw new Error('db.js indisponível');
-    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dimensoes-taxonomia.js');
+    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dimensoes-taxonomia.js?v=99059626');
     if (!window.CGT_DIMENSOES) throw new Error('taxonomia indisponível');
   }
 

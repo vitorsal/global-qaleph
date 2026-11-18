@@ -222,6 +222,20 @@
 
     function getBaseline() {
         if (!estado.showBaseline) return null;
+        const itens = estado.baselineItems || [];
+        if (itens.length) {
+            const filtrados = estado.baselineIes === 'consolidado'
+                ? itens
+                : itens.filter(it => String(it.ies || '').toUpperCase() === String(estado.baselineIes || '').toUpperCase());
+            if (filtrados.length) {
+                return [1, 2, 3, 4, 5, 6, 7].map(d => {
+                    const sub = filtrados.filter(it => Number(it.dimensao) === d && it.valor !== null);
+                    return sub.length
+                        ? Math.round(sub.reduce((acc, it) => acc + Number(it.valor || 0), 0) / sub.length)
+                        : 0;
+                });
+            }
+        }
         if (!estado.baselines.length) return null;
         if (estado.baselineIes === 'consolidado') return consolidado();
         const b = estado.baselines.find(x => x.id === estado.baselineIes);
@@ -327,9 +341,12 @@
         const d7 = document.getElementById('dm-radar-d7');
         if (d7) {
             const pct7 = pctDim(7);
+            const base7 = baseline && typeof baseline[6] === 'number' ? baseline[6] : null;
             d7.innerHTML =
                 `<span class="dm-radar-d7-dot" style="background:${faixaCor(pct7)}"></span>`
-              + `<span>7. ${esc(dimDe(7).nome_curto)}: <strong style="color:${faixaCor(pct7)}">${pct7}%</strong></span>`;
+              + `<span>7. ${esc(dimDe(7).nome_curto)}: <strong style="color:${faixaCor(pct7)}">${pct7}%</strong>`
+              + (base7 !== null ? ` <small style="opacity:0.75;">(base: ${base7}%)</small>` : '')
+              + `</span>`;
         }
     }
 
@@ -893,6 +910,13 @@
         prepararCurriculo(curriculo);
 
         estado.sessao = await window.CGT.sessao();
+        const redeBl = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const tokenBl = localStorage.getItem('cgt_token');
+        const headersBl = tokenBl ? { Authorization: 'Bearer ' + tokenBl } : {};
+        estado.baselineItems = await fetch('/api/indicadores/' + encodeURIComponent(redeBl) + '/baseline-items', {
+            headers: headersBl,
+            credentials: 'include',
+        }).then(r => (r.ok ? r.json() : [])).catch(() => []);
         estado.carregado = true;
         renderAll();
         renderCadastro();

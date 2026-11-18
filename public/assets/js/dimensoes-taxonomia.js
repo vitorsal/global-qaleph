@@ -1,4 +1,14 @@
 
+/**
+ * Taxonomia oficial das 7 Dimensões (Anexo III — Edital CAPES 13/2025):
+ * D1 (diagIdx 0): governanca — Governança e compromisso institucional
+ * D2 (diagIdx 1): cooperacao — Cooperação e visibilidade internacional
+ * D3 (diagIdx 2): curriculo — Internacionalização do currículo (IoC)
+ * D4 (diagIdx 3): casa — Internacionalização em casa (IaH)
+ * D5 (diagIdx 4): mobilidade — Mobilidade acadêmica internacional
+ * D6 (diagIdx 5): producao — Produção intelectual internacionalizada
+ * D7 (diagIdx 6): setor-nao-academico — Ações com setor não acadêmico
+ */
 (function () {
   'use strict';
 

@@ -1711,6 +1711,31 @@ window.CGT_RELATORIOS = [
         "herdada_de": null
       },
       {
+        "secao": "Dim. 1 — Governança",
+        "colecao": "riscos",
+        "campos": [
+          "titulo",
+          "categoria",
+          "probabilidade",
+          "impacto",
+          "status"
+        ],
+        "porque": "gestão preventiva de riscos",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 1 — Governança",
+        "colecao": "comunicacao",
+        "campos": [
+          "titulo",
+          "idioma",
+          "cita_capes",
+          "canal"
+        ],
+        "porque": "comunicação e divulgação multilíngue",
+        "herdada_de": null
+      },
+      {
         "secao": "Dim. 2 — Cooperação",
         "colecao": "convenios",
         "campos": [
@@ -1819,15 +1844,16 @@ window.CGT_RELATORIOS = [
         "secao": "Dim. 6 — Produção",
         "colecao": "producao_cientifica",
         "campos": [
-          "tipo",
+          "tipo_manual",
           "subtipo",
-          "veiculo_internacional",
-          "coautoria",
-          "acesso_aberto",
+          "is_veiculo_internacional",
+          "paises_coautores",
+          "possui_credito_capes",
+          "registrado_lattes_inpi",
           "doi",
           "data"
         ],
-        "porque": "produção internacionalizada",
+        "porque": "produção internacionalizada e conformidade CAPES",
         "herdada_de": null
       },
       {

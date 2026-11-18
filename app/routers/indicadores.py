@@ -196,6 +196,45 @@ def obter_resumo_dimensoes(
 
 
 @router.get(
+    "/{rede_id}/baseline-items",
+    summary="Lista itens normalizados de linha de base (dimensao_baseline_item, DIM-008)",
+)
+def listar_baseline_items(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    dimensao: int | None = Query(None, ge=1, le=7, description="Filtrar por dimensão 1–7"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    from app.models.indicadores import DimensaoBaselineItem
+
+    query = db.query(DimensaoBaselineItem).filter(DimensaoBaselineItem.rede_id == rede_id)
+    if ies:
+        query = query.filter(DimensaoBaselineItem.ies == ies)
+    if dimensao is not None:
+        query = query.filter(DimensaoBaselineItem.dimensao == dimensao)
+    itens = query.order_by(
+        DimensaoBaselineItem.ies,
+        DimensaoBaselineItem.dimensao,
+        DimensaoBaselineItem.ano_referencia,
+    ).all()
+    return [
+        {
+            "id": str(it.id),
+            "ies": it.ies,
+            "dimensao": it.dimensao,
+            "subdimensao_codigo": it.subdimensao_codigo,
+            "ano_referencia": it.ano_referencia,
+            "valor": float(it.valor) if it.valor is not None else None,
+            "unidade": it.unidade,
+            "fonte": it.fonte,
+            "arquivo_id": str(it.arquivo_id) if it.arquivo_id else None,
+        }
+        for it in itens
+    ]
+
+
+@router.get(
     "/{rede_id}/baselines", response_model=list[DimensaoBaselineResponse], summary="Lista baselines"
 )
 def listar_baselines(

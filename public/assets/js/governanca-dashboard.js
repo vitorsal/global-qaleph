@@ -724,6 +724,333 @@
         }
     }
 
+    function normalizarNivel(v) {
+        return String(v || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+    }
+
+    const RADAR_CORES = ['#1b6b3a', '#2563eb', '#d97706', '#7c3aed', '#0891b2', '#db2777'];
+
+    function renderChartMaturidadeIES(recorte) {
+        const host = document.getElementById('gov-chart-maturidade-ies');
+        const badge = document.getElementById('gov-badge-chart-maturidade');
+        if (!host) return;
+
+        const todasIES = iesDaRede();
+        const listaIES = estado.filtroIES ? [estado.filtroIES] : todasIES;
+        const anoRef = estado.filtroAno ? Number(estado.filtroAno) : null;
+
+        if (badge) {
+            badge.textContent = listaIES.length + (listaIES.length === 1 ? ' IES' : ' IES');
+        }
+
+        if (!listaIES.length) {
+            host.innerHTML = '<div class="ioc-loading-box">Nenhuma instituição cadastrada nesta rede.</div>';
+            return;
+        }
+
+        const maxPPGs = Math.max(
+            1,
+            ...recorte.todosGovIES.map(g => g.ppgs_nota_5 + g.ppgs_nota_6 + g.ppgs_nota_7)
+        );
+
+        const eixos = [
+            { id: 'ri', rotulo: 'Unidade RI' },
+            { id: 'ling', rotulo: 'Centro Idiomas' },
+            { id: 'rec', rotulo: 'Recursos (8)' },
+            { id: 'pei', rotulo: 'PEI / PDI' },
+            { id: 'ppgs', rotulo: 'PPGs 5–7' },
+        ];
+
+        const series = listaIES.map((sigla, idx) => {
+            const doIes = recorte.todosGovIES.filter(g => String(g.ies).trim().toUpperCase() === sigla.toUpperCase());
+            const reg = (anoRef && doIes.find(g => g.ano === anoRef))
+                || doIes.slice().sort((x, y) => y.ano - x.ano)[0]
+                || null;
+            const pei = recorte.todosPEI.find(p => String(p.ies).trim().toUpperCase() === sigla.toUpperCase());
+
+            let sRI = 0, sLing = 0, sRec = 0, sPPG = 0, sPEI = 0;
+            if (reg) {
+                if (reg.unidade_ri === 'sim') sRI = 100;
+                else if (reg.unidade_ri === 'em_inclusao') sRI = 50;
+
+                if (reg.centro_linguistico === 'sim') sLing = 100;
+                else if (reg.centro_linguistico === 'parceria_externa') sLing = 60;
+
+                sRec = Math.min(100, Math.round((reg.recursos.length / 8) * 100));
+                const totalPPG = reg.ppgs_nota_5 + reg.ppgs_nota_6 + reg.ppgs_nota_7;
+                sPPG = Math.min(100, Math.round((totalPPG / maxPPGs) * 100));
+            }
+            if (pei) {
+                const st = normalizarNivel(pei.status);
+                if (st.startsWith('aprovado')) sPEI = 100;
+                else if (st === 'em_tramitacao') sPEI = 65;
+                else if (st === 'em_elaboracao') sPEI = 35;
+            }
+
+            const valores = [sRI, sLing, sRec, sPEI, sPPG];
+            const media = Math.round(valores.reduce((a, b) => a + b, 0) / valores.length);
+            return {
+                sigla,
+                cor: RADAR_CORES[idx % RADAR_CORES.length],
+                valores,
+                media,
+            };
+        });
+
+        const cx = 140, cy = 122, raio = 78;
+        const nEixos = eixos.length;
+        const dark = document.documentElement.classList.contains('darkmode');
+        const ringStroke = dark ? 'rgba(255,255,255,0.12)' : '#e2e8f0';
+        const axisStroke = dark ? 'rgba(255,255,255,0.10)' : '#cbd5e1';
+        const labelFill = dark ? '#cbd5e1' : '#475569';
+
+        const ponto = (i, pct) => {
+            const ang = (Math.PI * 2 * i) / nEixos - Math.PI / 2;
+            const r = (Math.max(0, Math.min(100, pct)) / 100) * raio;
+            return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)];
+        };
+
+        let svg = '<svg class="gov-radar-svg" viewBox="0 0 280 248" role="img" aria-label="Radar de maturidade institucional por IES">';
+        [25, 50, 75, 100].forEach(nivel => {
+            const pts = eixos.map((_, i) => ponto(i, nivel).map(v => v.toFixed(1)).join(',')).join(' ');
+            svg += '<polygon points="' + pts + '" fill="none" stroke="' + ringStroke + '" stroke-width="0.9" />';
+        });
+
+        eixos.forEach((eixo, i) => {
+            const [x2, y2] = ponto(i, 100);
+            svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + axisStroke + '" stroke-width="0.9" />';
+            const [lx, ly] = ponto(i, 122);
+            const anchor = Math.abs(lx - cx) < 12 ? 'middle' : (lx > cx ? 'start' : 'end');
+            svg += '<text x="' + lx.toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" text-anchor="' + anchor + '" fill="' + labelFill + '" font-size="10" font-weight="600">' + esc(eixo.rotulo) + '</text>';
+        });
+
+        series.forEach(s => {
+            const pts = s.valores.map((v, i) => ponto(i, v).map(c => c.toFixed(1)).join(',')).join(' ');
+            svg += '<polygon points="' + pts + '" fill="' + s.cor + '" fill-opacity="0.10" stroke="' + s.cor + '" stroke-width="1.8" stroke-linejoin="round" data-radar-ies="' + esc(s.sigla) + '" />';
+            s.valores.forEach((v, i) => {
+                const [px, py] = ponto(i, v);
+                svg += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="2.6" fill="' + s.cor + '" />';
+            });
+        });
+        svg += '</svg>';
+
+        const legenda = series.map(s =>
+            '<span class="gov-radar-leg-item" data-leg-ies="' + esc(s.sigla) + '" title="' + esc(s.sigla) + ': média ' + s.media + '%">'
+            + '<i class="gov-radar-dot" style="background:' + s.cor + ';"></i>'
+            + '<strong>' + esc(s.sigla) + '</strong>'
+            + '<span>' + s.media + '%</span>'
+            + '</span>'
+        ).join('');
+
+        host.innerHTML = '<div class="gov-radar-wrap">' + svg + '<div class="gov-radar-legend">' + legenda + '</div></div>';
+    }
+
+    function renderChartEvolucaoPEI(recorte) {
+        const host = document.getElementById('gov-chart-evolucao-pei');
+        const badge = document.getElementById('gov-badge-chart-pei');
+        if (!host) return;
+
+        const peis = recorte.peiFiltrados;
+        if (badge) {
+            badge.textContent = peis.length + (peis.length === 1 ? ' plano' : ' planos');
+        }
+
+        if (!peis.length) {
+            host.innerHTML = '<div class="ioc-loading-box">Nenhum Plano Estratégico (PEI / PDI) registrado para o filtro atual.</div>';
+            return;
+        }
+
+        const grupos = [
+            { chave: 'aprovado', rotulo: 'Aprovado (CONSUNI / Pró-Reitoria)', cor: '#1b6b3a', itens: [] },
+            { chave: 'em_tramitacao', rotulo: 'Em Tramitação nos Colegiados', cor: '#d97706', itens: [] },
+            { chave: 'em_elaboracao', rotulo: 'Em Elaboração / Minuta', cor: '#64748b', itens: [] },
+            { chave: 'outros', rotulo: 'Outros / Pendente', cor: '#94a3b8', itens: [] },
+        ];
+
+        peis.forEach(p => {
+            const st = normalizarNivel(p.status);
+            if (st.startsWith('aprovado')) grupos[0].itens.push(p);
+            else if (st === 'em_tramitacao') grupos[1].itens.push(p);
+            else if (st === 'em_elaboracao') grupos[2].itens.push(p);
+            else grupos[3].itens.push(p);
+        });
+
+        const gruposVisiveis = grupos.filter(g => g.itens.length > 0 || g.chave !== 'outros');
+        const total = Math.max(1, peis.length);
+
+        const barrasHtml = gruposVisiveis.map(g => {
+            const qtd = g.itens.length;
+            const pct = Math.round((qtd / total) * 100);
+            const iesTags = g.itens.map(i => esc(i.ies || 'IES')).filter(Boolean).join(', ');
+            return '<div class="ioc-bar-row" title="' + esc(g.rotulo) + ': ' + qtd + ' (' + pct + '%)' + (iesTags ? ' · ' + iesTags : '') + '">'
+                + '<div class="ioc-bar-ies"><span>' + esc(g.rotulo.split(' (')[0]) + '</span></div>'
+                + '<div class="ioc-bar-track">'
+                  + '<div class="ioc-bar-fill" style="width:' + Math.max(qtd ? 6 : 0, pct) + '%; background:' + g.cor + ';"></div>'
+                + '</div>'
+                + '<div class="ioc-bar-metrics"><strong>' + qtd + ' (' + pct + '%)</strong></div>'
+                + '</div>';
+        }).join('');
+
+        const porAno = {};
+        peis.forEach(p => {
+            const m = String(p.data_envio || '').match(/(20\d{2})/);
+            if (m) porAno[m[1]] = (porAno[m[1]] || 0) + 1;
+        });
+        const anosKeys = Object.keys(porAno).sort();
+        const rodape = anosKeys.length
+            ? 'Envios por ano: ' + anosKeys.map(a => a + ' (' + porAno[a] + ')').join(' · ')
+            : peis.filter(p => normalizarNivel(p.status).startsWith('aprovado')).length + ' de ' + peis.length + ' planos aprovados na rede.';
+
+        host.innerHTML = '<div class="ioc-bars-list">' + barrasHtml + '</div>'
+            + '<div class="gov-infra-foot-neutral"><span class="gov-infra-foot-text">' + esc(rodape) + '</span></div>';
+    }
+
+    function renderChartRiscosMatriz(recorte) {
+        const host = document.getElementById('gov-chart-riscos-matriz');
+        const badge = document.getElementById('gov-badge-chart-riscos');
+        if (!host) return;
+
+        const riscos = recorte.riscosFiltrados;
+        if (badge) {
+            badge.textContent = riscos.length + (riscos.length === 1 ? ' risco' : ' riscos');
+        }
+
+        if (!riscos.length) {
+            host.innerHTML = '<div class="ioc-loading-box">Nenhum risco cadastrado para o filtro atual.</div>';
+            return;
+        }
+
+        const probs = [
+            { chave: 'alta', rotulo: 'Alta' },
+            { chave: 'media', rotulo: 'Média' },
+            { chave: 'baixa', rotulo: 'Baixa' },
+        ];
+        const imps = [
+            { chave: 'baixo', rotulo: 'Baixo' },
+            { chave: 'medio', rotulo: 'Médio' },
+            { chave: 'alto', rotulo: 'Alto' },
+        ];
+
+        const buckets = {};
+        probs.forEach(p => imps.forEach(i => { buckets[p.chave + '_' + i.chave] = []; }));
+
+        riscos.forEach(r => {
+            const pNorm = normalizarNivel(r.probabilidade);
+            const iNorm = normalizarNivel(r.impacto);
+            const pKey = pNorm.startsWith('alt') ? 'alta' : (pNorm.startsWith('baix') ? 'baixa' : 'media');
+            const iKey = iNorm.startsWith('alt') ? 'alto' : (iNorm.startsWith('baix') ? 'baixo' : 'medio');
+            buckets[pKey + '_' + iKey].push(r);
+        });
+
+        const nivelSeveridade = (pKey, iKey) => {
+            const pScore = pKey === 'alta' ? 3 : (pKey === 'media' ? 2 : 1);
+            const iScore = iKey === 'alto' ? 3 : (iKey === 'medio' ? 2 : 1);
+            const prod = pScore * iScore;
+            if (prod >= 6) return 'is-critico';
+            if (prod >= 3) return 'is-moderado';
+            return 'is-baixo';
+        };
+
+        let gridHtml = '<div class="gov-matriz-wrap">'
+            + '<div class="gov-matriz-grid" role="table" aria-label="Matriz Probabilidade versus Impacto">'
+            + '<div class="gov-matriz-corner">Prob. \\ Imp.</div>'
+            + imps.map(i => '<div class="gov-matriz-col-head">' + esc(i.rotulo) + '</div>').join('');
+
+        probs.forEach(p => {
+            gridHtml += '<div class="gov-matriz-row-head">' + esc(p.rotulo) + '</div>';
+            imps.forEach(i => {
+                const lista = buckets[p.chave + '_' + i.chave];
+                const sev = nivelSeveridade(p.chave, i.chave);
+                const tip = lista.length
+                    ? lista.map(r => '• ' + r.titulo).join('\n')
+                    : 'Sem riscos neste quadrante';
+                gridHtml += '<div class="gov-matriz-cell ' + sev + (lista.length ? ' has-items' : '') + '" title="' + esc(tip) + '">'
+                    + '<strong>' + lista.length + '</strong>'
+                    + '<span>' + (lista.length === 1 ? 'risco' : 'riscos') + '</span>'
+                    + '</div>';
+            });
+        });
+
+        gridHtml += '</div>'
+            + '<div class="gov-infra-foot-neutral"><span class="gov-infra-foot-text">'
+            + 'Passe o cursor sobre cada quadrante para ver os riscos mapeados.'
+            + '</span></div>'
+            + '</div>';
+
+        host.innerHTML = gridHtml;
+    }
+
+    function renderChartComunicacaoIdioma(recorte) {
+        const host = document.getElementById('gov-chart-comunicacao-idioma');
+        const badge = document.getElementById('gov-badge-chart-comunicacao');
+        if (!host) return;
+
+        const acoes = recorte.comunicFiltradas;
+        if (badge) {
+            badge.textContent = acoes.length + (acoes.length === 1 ? ' ação' : ' ações');
+        }
+
+        if (!acoes.length) {
+            host.innerHTML = '<div class="ioc-loading-box">Nenhuma ação de comunicação registrada para o filtro atual.</div>';
+            return;
+        }
+
+        const ROTULOS_IDIOMA = {
+            portugues: 'Português',
+            ingles: 'Inglês',
+            espanhol: 'Espanhol',
+            frances: 'Francês',
+            bilingue: 'Bilíngue',
+        };
+        const CORES_IDIOMA = {
+            portugues: '#1b6b3a',
+            ingles: '#2563eb',
+            espanhol: '#d97706',
+            frances: '#7c3aed',
+            bilingue: '#0891b2',
+        };
+
+        const mapa = {};
+        acoes.forEach(a => {
+            const idNorm = normalizarNivel(a.idioma) || 'portugues';
+            if (!mapa[idNorm]) {
+                mapa[idNorm] = { chave: idNorm, total: 0, citaCapes: 0 };
+            }
+            mapa[idNorm].total += 1;
+            if (a.cita_capes) mapa[idNorm].citaCapes += 1;
+        });
+
+        const itens = Object.values(mapa).sort((a, b) => b.total - a.total);
+        const totalGeral = Math.max(1, acoes.length);
+        const maxItem = Math.max(1, ...itens.map(i => i.total));
+
+        const barrasHtml = itens.map(it => {
+            const rotulo = ROTULOS_IDIOMA[it.chave] || (it.chave.charAt(0).toUpperCase() + it.chave.slice(1));
+            const cor = CORES_IDIOMA[it.chave] || '#64748b';
+            const pctLarg = Math.max(6, Math.round((it.total / maxItem) * 100));
+            const pctTotal = Math.round((it.total / totalGeral) * 100);
+            return '<div class="ioc-bar-row" title="' + esc(rotulo) + ': ' + it.total + ' ações (' + it.citaCapes + ' citam a CAPES)">'
+                + '<div class="ioc-bar-ies"><span>' + esc(rotulo) + '</span></div>'
+                + '<div class="ioc-bar-track">'
+                  + '<div class="ioc-bar-fill" style="width:' + pctLarg + '%; background:' + cor + ';"></div>'
+                + '</div>'
+                + '<div class="ioc-bar-metrics"><strong>' + it.total + ' (' + pctTotal + '%) · ' + it.citaCapes + ' CAPES</strong></div>'
+                + '</div>';
+        }).join('');
+
+        const totalCapes = acoes.filter(a => a.cita_capes).length;
+        const pctCapes = Math.round((totalCapes / totalGeral) * 100);
+
+        host.innerHTML = '<div class="ioc-bars-list">' + barrasHtml + '</div>'
+            + '<div class="gov-infra-foot-neutral"><span class="gov-infra-foot-text">'
+            + totalCapes + ' de ' + acoes.length + ' ações (' + pctCapes + '%) citam a CAPES.'
+            + '</span></div>';
+    }
+
     function atualizarDashboard() {
         const recorte = extrairRecorte();
         atualizarBotaoFiltros();
@@ -732,6 +1059,10 @@
         renderCardMaturidade(recorte);
         renderPainelRiscos(recorte);
         renderCardComunicacao(recorte);
+        renderChartMaturidadeIES(recorte);
+        renderChartEvolucaoPEI(recorte);
+        renderChartRiscosMatriz(recorte);
+        renderChartComunicacaoIdioma(recorte);
         atualizarTabelasAbas(recorte);
         ativarAba(estado.abaAtiva);
     }

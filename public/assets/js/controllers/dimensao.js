@@ -3565,6 +3565,14 @@
                 },
             });
         }
+
+        if (DIM.slug === 'producao' && typeof window.CGT_ATUALIZAR_PRODUCAO === 'function') {
+            window.CGT_ATUALIZAR_PRODUCAO({
+                rede: (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia',
+                producao_cientifica: estado.dados.producao_cientifica || [],
+                temas: estado.dados.temas || [],
+            });
+        }
     }
 
     if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {

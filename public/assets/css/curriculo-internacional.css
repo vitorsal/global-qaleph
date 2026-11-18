@@ -10414,3 +10414,159 @@ dialog.gov-modal-tela-cheia.gov-modal--pei .fc-contador-caracteres {
     justify-content: flex-end;
     text-align: right;
 }
+
+/* ============================================================
+   Governança D1: Gráficos (Onda 4.1)
+   ============================================================ */
+
+.gov-radar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.gov-radar-svg {
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    display: block;
+}
+
+.gov-radar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    width: 100%;
+}
+
+.gov-radar-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--color-text, #334155);
+}
+
+.gov-radar-leg-item span {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.gov-radar-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.gov-matriz-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.gov-matriz-grid {
+    display: grid;
+    grid-template-columns: 76px repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    align-items: stretch;
+}
+
+.gov-matriz-corner,
+.gov-matriz-col-head,
+.gov-matriz-row-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    padding: 6px 4px;
+    text-align: center;
+}
+
+.gov-matriz-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 8px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    cursor: default;
+    transition: transform 0.15s ease;
+}
+
+.gov-matriz-cell.has-items:hover {
+    transform: translateY(-1px);
+}
+
+.gov-matriz-cell strong {
+    font-size: 18px;
+    line-height: 1.1;
+    color: #0f172a;
+}
+
+.gov-matriz-cell span {
+    font-size: 10.5px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.gov-matriz-cell.is-baixo {
+    background: rgba(27, 107, 58, 0.08);
+    border-color: rgba(27, 107, 58, 0.22);
+}
+
+.gov-matriz-cell.is-moderado {
+    background: rgba(217, 119, 6, 0.10);
+    border-color: rgba(217, 119, 6, 0.26);
+}
+
+.gov-matriz-cell.is-critico {
+    background: rgba(220, 38, 38, 0.10);
+    border-color: rgba(220, 38, 38, 0.26);
+}
+
+html.darkmode .gov-radar-leg-item {
+    color: #e2e8f0;
+}
+
+html.darkmode .gov-radar-leg-item span,
+html.darkmode .gov-matriz-corner,
+html.darkmode .gov-matriz-col-head,
+html.darkmode .gov-matriz-row-head,
+html.darkmode .gov-matriz-cell span {
+    color: #94a3b8;
+}
+
+html.darkmode .gov-matriz-cell strong {
+    color: #f8fafc;
+}
+
+html.darkmode .gov-matriz-cell {
+    border-color: rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+/* ============================================================
+   Produção D6: KPIs e Gráficos (Onda 4.2)
+   ============================================================ */
+
+.prd-kpis-grid {
+    margin-bottom: 16px;
+}
+
+.prd-chart-svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.prd-svg-chart {
+    width: 100%;
+    height: auto;
+    display: block;
+}

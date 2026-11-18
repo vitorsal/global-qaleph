@@ -471,6 +471,15 @@
             badge.textContent = itens.length + (itens.length === 1 ? ' idioma ofertado' : ' idiomas ofertados');
         }
 
+        const kpiDisc = document.getElementById('ioc-kpi-media-disciplinas');
+        if (kpiDisc) {
+            const iesVis = estado.filtros.ies ? [estado.filtros.ies] : IES_ORDEM;
+            const somaBaseDisc = iesVis.reduce((acc, sigla) => acc + obterBaselineIes(sigla).media_disciplinas_4anos, 0);
+            const fallbackDisc = discRecorte.length > 0 ? (discRecorte.length / 4) : 0;
+            const mediaExibir = somaBaseDisc > 0 ? somaBaseDisc : fallbackDisc;
+            kpiDisc.textContent = 'Média: ' + fmtDec(mediaExibir, 1) + ' disc./ano';
+        }
+
         if (!itens.length || somaTotal === 0) {
             host.innerHTML = '<div class="ci-vazio">Nenhuma oferta encontrada para os filtros selecionados.</div>';
             return;
