@@ -17,7 +17,7 @@ from sqlalchemy import (
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 
 from app.models.base import Base, agora_utc
 
@@ -28,8 +28,8 @@ class ParceiroNaoAcademico(Base):
     __tablename__ = "parceiros_nao_academicos"
     __table_args__ = (
         CheckConstraint(
-            "tipo_entidade IN ('EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO')",
-            name="ck_parceiros_nao_academicos_tipo",
+            "tipo_entidade IN ('EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO', 'INSTITUICAO_CULTURAL')",
+            name="ck_parceiros_tipo",
         ),
     )
 
@@ -45,7 +45,8 @@ class ParceiroNaoAcademico(Base):
     nome_entidade = Column(String, nullable=False)
     tipo_entidade = Column(
         String, nullable=False
-    )  # EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO
+    )  # EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO, INSTITUICAO_CULTURAL
+    eixos_atuacao = Column(ARRAY(String), nullable=False, server_default=text("'{}'"))
     justificativa = Column(Text, nullable=False)
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
@@ -54,7 +55,9 @@ class ParceiroNaoAcademico(Base):
     is_internacional = Column(Boolean, default=False, nullable=False, server_default=text("false"))
     instrumento_formalizacao = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -79,18 +82,24 @@ class ProducaoImpactoSociedade(Base):
         nullable=True,
     )
     nome_parceiro = Column(String, nullable=True)
+    # DEPRECATED (Onda 1.E.4 / DIM-007): unificado em nome_parceiro. Remoção prevista na Onda 5 (5.3).
     parceiro_envolvido = Column(String, nullable=True)
-    titulo = Column(String, nullable=True)
+    titulo = Column(String, nullable=False)
+    # DEPRECATED (Onda 1.E.4 / DIM-007): unificado em titulo. Remoção prevista na Onda 5 (5.3).
     titulo_producao = Column(String, nullable=True)
     tipo_producao = Column(
         String, nullable=True, default="tecnica"
     )  # patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro
     impacto_gerado = Column(Text, nullable=True)
+    # DEPRECATED (Onda 1.E.4 / DIM-007): unificado em impacto_gerado. Remoção prevista na Onda 5 (5.3).
     descricao_impacto = Column(Text, nullable=True)
     ano = Column(Integer, nullable=True)
     autores = Column(Text, nullable=True)
+    # DEPRECATED (Onda 1.E.4 / DIM-007): unificado em campos canônicos. Remoção prevista na Onda 5 (5.3).
     detalhes = Column(Text, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

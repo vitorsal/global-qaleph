@@ -13,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -35,8 +36,16 @@ class PlanoAcaoPei(Base):
     papel = Column(String)
     status = Column(String)
     data_envio = Column(Date)
-    arquivo = Column(String, nullable=True)
-    tamanho = Column(String, nullable=True)
+    arquivo = Column(
+        String,
+        nullable=True,
+        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
+    )
+    tamanho = Column(
+        String,
+        nullable=True,
+        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): metadado redundante com arquivos.tamanho_bytes. Remoção prevista na Onda 5 (5.1).",
+    )
     alinhamento_pdi = Column(JSONB)
     anuencia = Column(JSONB)
     pdi_referencia = Column(JSONB)
@@ -46,13 +55,21 @@ class PlanoAcaoPei(Base):
     link_publico = Column(String, nullable=True)
     eixos = Column(JSONB, nullable=True)
     metas_resumo = Column(Text, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class GovernancaIes(Base):
     """Governança e infraestrutura de cada IES por ano (Dimensão 1)."""
 
     __tablename__ = "governanca_ies"
+    __table_args__ = (
+        CheckConstraint(
+            "ppgs_nota_3 >= 0 AND ppgs_nota_4 >= 0",
+            name="ck_governanca_ies_ppgs_notas_3_4",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
@@ -63,14 +80,23 @@ class GovernancaIes(Base):
     recursos = Column(ARRAY(String))
     recursos_descricao = Column(Text)
     sem_recursos = Column(Boolean)
+    ppgs_nota_3 = Column(Integer, default=0, server_default=text("0"))
+    ppgs_nota_4 = Column(Integer, default=0, server_default=text("0"))
     ppgs_nota_5 = Column(Integer)
     ppgs_nota_6 = Column(Integer)
     ppgs_nota_7 = Column(Integer)
+    ppgs_total_porte = Column(Integer, default=0, server_default=text("0"))
     observacoes = Column(Text)
     semeado_de = Column(String)
-    unidade_ri_arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
-    centro_linguistico_arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
-    recursos_arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    unidade_ri_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    centro_linguistico_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    recursos_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class ComiteRede(Base):
@@ -95,6 +121,10 @@ class ComiteRede(Base):
     )
     tipo_comite = Column(String, nullable=False)  # 'GESTOR', 'ADMINISTRATIVO'
     descricao = Column(Text, nullable=True)
+    ano_vigencia = Column(Integer, nullable=True)
+    arquivo_ato_criacao_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -109,6 +139,16 @@ class MembroComite(Base):
         CheckConstraint(
             "papel_comite IN ('PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO', 'COORDENADOR_TEMA', 'REPRESENTANTE_PPG')",
             name="ck_membros_comite_papel",
+        ),
+        Index(
+            "uq_membros_comite_ies_papel",
+            "comite_id",
+            "instituicao_id",
+            "papel_comite",
+            unique=True,
+            postgresql_where=text(
+                "status = 'ativo' AND papel_comite IN ('MEMBRO_PRO_REITORIA', 'MEMBRO_RI')"
+            ),
         ),
     )
 
@@ -138,6 +178,12 @@ class MembroComite(Base):
     portaria_arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    nacionalidade = Column(String(64), nullable=True)
+    possui_visto_permanente = Column(Boolean, nullable=True)
+    data_comunicacao_capes = Column(Date, nullable=True)
+    indicado_por_reuniao_id = Column(
+        UUID(as_uuid=True), ForeignKey("reunioes.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -164,8 +210,17 @@ class PlanoGovernanca(Base):
     plano_comunicacao_difusao = Column(Text, nullable=True)
     gestao_riscos_mitigacao = Column(Text, nullable=True)
     contrapartidas_institucionais = Column(Text, nullable=True)
+    compartilhamento_conhecimento_sociedade = Column(Text, nullable=True)
+    compartilhamento_praticas_gestao = Column(Text, nullable=True)
+    justificativa_composicao_rede = Column(Text, nullable=True)
+    responsabilidades_comite_gestor = Column(Text, nullable=True)
+    responsabilidades_comite_administrativo = Column(Text, nullable=True)
+    responsabilidades_coordenadores_tema = Column(Text, nullable=True)
+    controle_monitoramento = Column(Text, nullable=True)
     ano_vigencia = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -182,6 +237,10 @@ class MarcoGovernanca(Base):
         CheckConstraint(
             "status_entrega IN ('PENDENTE', 'ENTREGUE', 'APROVADA_CAPES', 'REJEITADA')",
             name="ck_marcos_governanca_status",
+        ),
+        CheckConstraint(
+            "percentual_cumprimento_metas IS NULL OR percentual_cumprimento_metas BETWEEN 0 AND 100",
+            name="ck_marcos_percentual",
         ),
     )
 
@@ -204,7 +263,17 @@ class MarcoGovernanca(Base):
     arquivo_comprobatorio_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
-    arquivo_comprobatorio_url = Column(String, nullable=True)
+    arquivo_comprobatorio_url = Column(
+        String,
+        nullable=True,
+        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_comprobatorio_id. Remoção prevista na Onda 5 (5.1).",
+    )
+    reuniao_id = Column(
+        UUID(as_uuid=True), ForeignKey("reunioes.id", ondelete="SET NULL"), nullable=True
+    )
+    liberacao_recursos_suspensa = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     observacoes = Column(Text, nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
@@ -249,7 +318,9 @@ class AcaoComunicacao(Base):
     autor = Column(String, nullable=True)
     destaque = Column(Boolean, default=False, nullable=False, server_default=text("false"))
     resumo = Column(Text, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

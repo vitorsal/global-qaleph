@@ -264,130 +264,15 @@ class ContagemEstrangeirosResponse(BaseModel):
 
 
 # ── 3. Projetos de Cooperação na Pós-Graduação (Anexo III 6.2.4) ──────────────
+# Definições canônicas em app/schemas/cooperacao.py; re-exportadas aqui para compatibilidade.
 
-FOMENTOS_VALIDOS = {"nacional", "internacional", "ambos"}
-
-
-class ProjetoCooperacaoAcademicaBase(BaseModel):
-    """Projetos de cooperação internacional na pós-graduação (não confundir com projetos orçamentários da rede)."""
-
-    instituicao_id: str = Field(..., description="Sigla da IES da pós-graduação executora")
-    ppg_id: str | None = Field(
-        None, description="Código ou nome do Programa de Pós-Graduação (PPG)"
-    )
-    nome_projeto: str = Field(
-        ..., min_length=2, max_length=255, description="Nome do projeto de cooperação acadêmica"
-    )
-    fomento: str = Field(
-        ..., description="Origem do fomento: 'nacional', 'internacional' ou 'ambos'"
-    )
-    ies_estrangeira_parceira: str = Field(
-        ..., min_length=2, max_length=255, description="Nome da IES estrangeira parceira"
-    )
-    pais_parceiro: str | None = Field(
-        None, max_length=128, description="País da IES estrangeira parceira"
-    )
-    data_inicio: date | None = Field(None, description="Data de início do projeto")
-    data_assinatura: date | None = Field(
-        None, description="Data de assinatura do instrumento/convênio do projeto"
-    )
-    data_fim: date | None = None
-    descricao: str | None = Field(None, description="Descrição do que o projeto investiga")
-
-    @field_validator("fomento")
-    @classmethod
-    def normalizar_fomento(cls, v: str) -> str:
-        s = v.strip().lower()
-        if s in ("ambos", "misto", "ambas"):
-            return "ambos"
-        if "nacional" in s and "internacional" in s and (" e " in s or " e/ou " in s or "/" in s):
-            return "ambos"
-        if s == "internacional" or s.startswith("inter") or "estrangeir" in s:
-            return "internacional"
-        if s == "nacional":
-            return "nacional"
-        if "internacional" in s:
-            return "internacional"
-        if "nacional" in s:
-            return "nacional"
-        if s in FOMENTOS_VALIDOS:
-            return s
-        raise ValueError(f"Fomento '{v}' inválido. Permitidos: nacional, internacional, ambos.")
-
-    @model_validator(mode="after")
-    def validar_ao_menos_uma_data(self):
-        if not self.data_inicio and not self.data_assinatura:
-            raise ValueError(
-                "O projeto de cooperação exige ao menos 'data_inicio' ou 'data_assinatura'."
-            )
-        return self
-
-
-class ProjetoCooperacaoAcademicaCreate(ProjetoCooperacaoAcademicaBase):
-    """Payload para cadastro de projeto de cooperação na pós-graduação."""
-
-    pass
-
-
-class ProjetoCooperacaoAcademicaUpdate(BaseModel):
-    """Campos permitidos para atualização de projeto de cooperação na pós-graduação."""
-
-    instituicao_id: str | None = None
-    ppg_id: str | None = None
-    nome_projeto: str | None = None
-    fomento: str | None = None
-    ies_estrangeira_parceira: str | None = None
-    pais_parceiro: str | None = None
-    data_inicio: date | None = None
-    data_assinatura: date | None = None
-    data_fim: date | None = None
-    descricao: str | None = None
-
-    @field_validator("fomento")
-    @classmethod
-    def normalizar_fomento_update(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        s = v.strip().lower()
-        if s in ("ambos", "misto", "ambas"):
-            return "ambos"
-        if "nacional" in s and "internacional" in s and (" e " in s or " e/ou " in s or "/" in s):
-            return "ambos"
-        if s == "internacional" or s.startswith("inter") or "estrangeir" in s:
-            return "internacional"
-        if s == "nacional":
-            return "nacional"
-        if "internacional" in s:
-            return "internacional"
-        if "nacional" in s:
-            return "nacional"
-        if s in FOMENTOS_VALIDOS:
-            return s
-        raise ValueError(f"Fomento '{v}' inválido. Permitidos: nacional, internacional, ambos.")
-
-
-class ProjetoCooperacaoAcademicaResponse(ProjetoCooperacaoAcademicaBase):
-    """Retorno completo do projeto de cooperação na pós-graduação."""
-
-    id: UUID
-    rede_id: str
-    data_referencia: date
-    is_periodo_historico: bool
-    is_vigencia_edital: bool
-    criado_em: datetime | None = None
-    atualizado_em: datetime | None = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class EstatisticasProjetosCooperacaoResponse(BaseModel):
-    """Consolidação estatística dos projetos de cooperação na pós-graduação."""
-
-    rede_id: str
-    total_projetos: int
-    por_fomento: dict[str, int]
-    por_periodo: dict[str, int]
-    ies_parceiras_distintas: int
+from app.schemas.cooperacao import (  # noqa: E402, F401
+    EstatisticasProjetosCooperacaoResponse,
+    ProjetoCooperacaoAcademicaBase,
+    ProjetoCooperacaoAcademicaCreate,
+    ProjetoCooperacaoAcademicaResponse,
+    ProjetoCooperacaoAcademicaUpdate,
+)
 
 
 # ── 4. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────

@@ -34,6 +34,19 @@ class DiagnosticoMobilidade(Base):
         ),
         CheckConstraint("tipo_fluxo IN ('IN', 'OUT')", name="ck_diagnostico_mobilidade_tipo_fluxo"),
         CheckConstraint("qtd_bolsas >= 0", name="ck_diagnostico_mobilidade_qtd_bolsas"),
+        CheckConstraint(
+            "formato IN ('presencial', 'virtual', 'hibrido')",
+            name="ck_diag_mob_formato",
+        ),
+        CheckConstraint(
+            "categoria_beneficiario IS NULL "
+            "OR categoria_beneficiario IN ('pos_graduando', 'docente', 'pesquisador', 'gestor', 'tecnico')",
+            name="ck_diag_mob_categoria",
+        ),
+        CheckConstraint(
+            "ano_referencia IS NULL OR ano_referencia BETWEEN 2017 AND 2024",
+            name="ck_diag_mob_ano",
+        ),
     )
 
     id = Column(
@@ -55,7 +68,14 @@ class DiagnosticoMobilidade(Base):
     categoria_beneficiario = Column(String, nullable=True)
     agencia_fomento = Column(String, nullable=True)
     com_acordo = Column(Boolean, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    is_brics = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    formato = Column(
+        String(12), nullable=False, default="presencial", server_default=text("'presencial'")
+    )
+    mantenedora = Column(String(128), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -69,6 +89,59 @@ class BolsaMobilidade(Base):
         CheckConstraint(
             "origem_registro IN ('SISTEMA_PEDIDOS', 'MANUAL_EXTERNO')",
             name="ck_bolsas_origem_registro",
+        ),
+        CheckConstraint(
+            "ano IS NULL OR ano BETWEEN 2026 AND 2030",
+            name="ck_bolsas_mobilidade_ano",
+        ),
+        CheckConstraint(
+            "modalidade IN ("
+            "'DOUTORADO_SANDUICHE_EXTERIOR', 'PROFESSOR_VISITANTE_SENIOR', 'PROFESSOR_VISITANTE_JUNIOR', 'CAPACITACAO_CURTA_DURACAO', "
+            "'PROFESSOR_VISITANTE_BRASIL', 'JOVEM_TALENTO_BRASIL', 'POS_DOUTORADO_BRASIL', 'DOUTORADO_SANDUICHE_BRASIL', "
+            "'DOUTORADO_SANDUICHE', 'PROFESSOR_VISITANTE_OUT', 'CAPACITACAO_CURTA', "
+            "'PROFESSOR_VISITANTE_IN', 'JOVEM_TALENTO', 'POS_DOC_IN'"
+            ")",
+            name="ck_bolsas_modalidade",
+        ),
+        CheckConstraint(
+            "(modalidade IN ('DOUTORADO_SANDUICHE_EXTERIOR', 'PROFESSOR_VISITANTE_SENIOR', 'PROFESSOR_VISITANTE_JUNIOR', 'CAPACITACAO_CURTA_DURACAO', 'DOUTORADO_SANDUICHE', 'PROFESSOR_VISITANTE_OUT', 'CAPACITACAO_CURTA') AND tipo_fluxo = 'OUT') "
+            "OR "
+            "(modalidade IN ('PROFESSOR_VISITANTE_BRASIL', 'JOVEM_TALENTO_BRASIL', 'POS_DOUTORADO_BRASIL', 'DOUTORADO_SANDUICHE_BRASIL', 'PROFESSOR_VISITANTE_IN', 'JOVEM_TALENTO', 'POS_DOC_IN') AND tipo_fluxo = 'IN')",
+            name="ck_bolsas_modalidade_fluxo",
+        ),
+        CheckConstraint(
+            "(modalidade IN ('DOUTORADO_SANDUICHE_EXTERIOR', 'DOUTORADO_SANDUICHE') AND (duracao_meses IS NULL OR duracao_meses BETWEEN 4 AND 9)) "
+            "OR (modalidade IN ('PROFESSOR_VISITANTE_SENIOR', 'PROFESSOR_VISITANTE_JUNIOR', 'PROFESSOR_VISITANTE_OUT') AND (duracao_meses IS NULL OR duracao_meses BETWEEN 2 AND 10)) "
+            "OR (modalidade IN ('CAPACITACAO_CURTA_DURACAO', 'CAPACITACAO_CURTA') AND (duracao_dias IS NULL OR duracao_dias BETWEEN 15 AND 90)) "
+            "OR (modalidade IN ('PROFESSOR_VISITANTE_BRASIL', 'PROFESSOR_VISITANTE_IN') AND (duracao_meses IS NULL OR duracao_meses BETWEEN 0.5 AND 12)) "
+            "OR (modalidade IN ('JOVEM_TALENTO_BRASIL', 'POS_DOUTORADO_BRASIL', 'JOVEM_TALENTO', 'POS_DOC_IN') AND (duracao_meses IS NULL OR duracao_meses BETWEEN 6 AND 12)) "
+            "OR (modalidade = 'DOUTORADO_SANDUICHE_BRASIL' AND (duracao_meses IS NULL OR duracao_meses BETWEEN 6 AND 10))",
+            name="ck_bolsas_duracao_modalidade",
+        ),
+        CheckConstraint(
+            "qtd_periodos_fracionamento BETWEEN 1 AND 3",
+            name="ck_bolsas_fracionamento_range",
+        ),
+        CheckConstraint(
+            "qtd_periodos_fracionamento = 1 OR modalidade IN ('PROFESSOR_VISITANTE_BRASIL', 'PROFESSOR_VISITANTE_IN')",
+            name="ck_bolsas_fracionamento_pvb",
+        ),
+        CheckConstraint(
+            "duracao_acumulada_meses IS NULL OR duracao_acumulada_meses <= 36",
+            name="ck_bolsas_duracao_acumulada_36",
+        ),
+        CheckConstraint(
+            "status IS NULL OR status IN ('planejada', 'concedida', 'implementada', 'em_andamento', 'em_curso', 'suspensa_licenca_parental', 'concluida', 'cancelada', 'desistencia', 'em_intersticio', 'finalizada')",
+            name="ck_bolsas_status",
+        ),
+        CheckConstraint(
+            "formato IN ('presencial', 'virtual', 'hibrido')",
+            name="ck_bolsas_formato",
+        ),
+        CheckConstraint(
+            "categoria_beneficiario IS NULL "
+            "OR categoria_beneficiario IN ('pos_graduando', 'docente', 'pesquisador', 'gestor', 'tecnico')",
+            name="ck_bolsas_categoria",
         ),
     )
 
@@ -90,8 +163,13 @@ class BolsaMobilidade(Base):
     pais_origem = Column(String, nullable=True)
     continente = Column(String, nullable=True)
     is_brics = Column(Boolean, default=False, nullable=False)
+    formato = Column(
+        String(12), nullable=False, default="presencial", server_default=text("'presencial'")
+    )
     com_acordo = Column(Boolean, default=False, nullable=False)
-    acordo_id = Column(UUID(as_uuid=True), ForeignKey("acordos_cooperacao.id", ondelete="SET NULL"), nullable=True)
+    acordo_id = Column(
+        UUID(as_uuid=True), ForeignKey("acordos_cooperacao.id", ondelete="SET NULL"), nullable=True
+    )
     categoria_beneficiario = Column(String, nullable=True)
     ppg_id = Column(String, nullable=True)
     fonte_recurso = Column(String, nullable=True)
@@ -102,10 +180,45 @@ class BolsaMobilidade(Base):
     tema_id = Column(String, nullable=True)
     projeto_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    edital_interno_id = Column(
+        UUID(as_uuid=True), ForeignKey("editais_internos.id", ondelete="SET NULL"), nullable=True
+    )
     origem_registro = Column(
         String, default="MANUAL_EXTERNO", nullable=False
     )  # SISTEMA_PEDIDOS, MANUAL_EXTERNO
+    declaracao_ausencia_parentesco = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    valor_mensalidade = Column(Numeric(14, 2), nullable=True)
+    valor_auxilio_deslocamento = Column(Numeric(14, 2), nullable=True)
+    valor_auxilio_instalacao = Column(Numeric(14, 2), nullable=True)
+    valor_seguro_saude = Column(Numeric(14, 2), nullable=True)
+    valor_adicional_localidade = Column(Numeric(14, 2), nullable=True)
+    is_cidade_alto_custo = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    moeda = Column(String(8), nullable=False, default="BRL", server_default=text("'BRL'"))
+    taxa_conversao = Column(Numeric(10, 4), nullable=True)
+    valor_total_concessao = Column(Numeric(14, 2), nullable=True)
+    qtd_periodos_fracionamento = Column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
+    duracao_acumulada_meses = Column(Numeric(5, 1), nullable=True)
+    bolsa_origem_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
+    data_retorno_brasil = Column(Date, nullable=True)
+    intersticio_inicio = Column(Date, nullable=True)
+    intersticio_fim = Column(Date, nullable=True)
+    declaracao_nao_acumulacao = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    data_suspensao = Column(Date, nullable=True)
+    data_retomada = Column(Date, nullable=True)
+    motivo_suspensao = Column(String(64), nullable=True)
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
@@ -130,6 +243,31 @@ class MissaoTrabalho(Base):
             "CASE WHEN projeto_id IS NOT NULL THEN 1 ELSE 0 END) = 1",
             name="ck_missoes_trabalho_nivel_exclusivo",
         ),
+        CheckConstraint(
+            "ano IS NULL OR ano BETWEEN 2026 AND 2030",
+            name="ck_missoes_trabalho_ano",
+        ),
+        CheckConstraint(
+            "tipo_fluxo IN ('IN', 'OUT')",
+            name="ck_missoes_tipo_fluxo",
+        ),
+        CheckConstraint(
+            "grupo_pais_portaria_132 IS NULL OR grupo_pais_portaria_132 IN ('A', 'B', 'C', 'D')",
+            name="ck_missoes_grupo_portaria_132",
+        ),
+        CheckConstraint(
+            "fonte_recurso IS NULL OR fonte_recurso IN ('capes', 'fap', 'contrapartida_ies', 'internacional', 'outra')",
+            name="ck_missoes_fonte_recurso",
+        ),
+        CheckConstraint(
+            "(tipo_fluxo = 'OUT' AND pais_destino IS NOT NULL AND lower(btrim(pais_destino)) <> 'brasil') "
+            "OR (tipo_fluxo = 'IN' AND pais_origem IS NOT NULL)",
+            name="ck_missoes_fluxo_pais",
+        ),
+        CheckConstraint(
+            "recebe_diaria_outra_fonte = false",
+            name="ck_missoes_sem_diaria_outra_fonte",
+        ),
     )
 
     id = Column(
@@ -142,7 +280,7 @@ class MissaoTrabalho(Base):
     titulo = Column(String, nullable=False)
     descricao = Column(Text, nullable=True)
     membro_nome = Column(String, nullable=True)
-    pais_destino = Column(String, nullable=False)
+    pais_destino = Column(String, nullable=True)
     duracao_dias = Column(Integer, nullable=False)  # obrigatório entre 7 e 20 dias
     auxilio_deslocamento = Column(Boolean, default=False, nullable=False)
     seguro_viagem = Column(Boolean, default=False, nullable=False)
@@ -155,15 +293,36 @@ class MissaoTrabalho(Base):
     categoria_membro = Column(String, nullable=True)
     tipo_missao = Column(String, nullable=True)
     com_acordo = Column(Boolean, default=False, nullable=False)
-    acordo_id = Column(UUID(as_uuid=True), ForeignKey("acordos_cooperacao.id", ondelete="SET NULL"), nullable=True)
+    acordo_id = Column(
+        UUID(as_uuid=True), ForeignKey("acordos_cooperacao.id", ondelete="SET NULL"), nullable=True
+    )
     valor_passagens = Column(Numeric(14, 2), nullable=True)
     valor_diarias = Column(Numeric(14, 2), nullable=True)
     valor_seguro = Column(Numeric(14, 2), nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     origem_registro = Column(
         String, default="MANUAL_EXTERNO", nullable=False
     )  # SISTEMA_PEDIDOS, MANUAL_EXTERNO
+    declaracao_ausencia_parentesco = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    tipo_fluxo = Column(String(3), nullable=False, default="OUT", server_default=text("'OUT'"))
+    pais_origem = Column(String(128), nullable=True)
+    grupo_pais_portaria_132 = Column(String(1), nullable=True)
+    valor_diaria_unitario = Column(Numeric(10, 2), nullable=True)
+    moeda_diaria = Column(String(8), nullable=True)
+    qtd_diarias = Column(Numeric(5, 1), nullable=True)
+    diarias_equivalentes_auxpe = Column(Numeric(5, 1), nullable=True)
+    fonte_recurso = Column(String(32), nullable=True)
+    recebe_diaria_outra_fonte = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    membro_comite_id = Column(
+        UUID(as_uuid=True), ForeignKey("membros_comite.id", ondelete="SET NULL"), nullable=True
+    )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)

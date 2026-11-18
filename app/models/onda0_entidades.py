@@ -6,8 +6,20 @@ anteriormente persistiam apenas em colecoes_documentos (JSONB).
 
 import uuid
 
-from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 
 from app.models.base import Base, agora_utc
 
@@ -17,8 +29,15 @@ class RiscoInstitucional(Base):
 
     __tablename__ = "riscos"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     ano_referencia = Column(Integer, nullable=True)
@@ -30,7 +49,9 @@ class RiscoInstitucional(Base):
     status = Column(String, default="identificado", nullable=True)
     mitigacao = Column(Text, nullable=True)
     prazo_mitigacao = Column(Date, nullable=True)
-    evidencia_arquivo_id = Column(String, nullable=True)
+    evidencia_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="RESTRICT"), nullable=True
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -40,8 +61,15 @@ class ReuniaoRede(Base):
 
     __tablename__ = "reunioes"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     instancia = Column(String, nullable=True)
     data = Column(Date, nullable=True)
@@ -49,11 +77,17 @@ class ReuniaoRede(Base):
     pauta = Column(Text, nullable=True)
     participantes = Column(JSONB, nullable=True)
     deliberacoes = Column(Text, nullable=True)
-    arquivo_ata = Column(String, nullable=True)
+    arquivo_ata = Column(
+        String,
+        nullable=True,
+        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
+    )
     data_envio_capes = Column(Date, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -62,9 +96,26 @@ class TermoOutorga(Base):
     """Termos de adesão, outorga e compromisso (Anexos VIII a XII)."""
 
     __tablename__ = "termos"
+    __table_args__ = (
+        CheckConstraint(
+            "tipo IS NULL OR tipo IN ('adesao_coordenadora','adesao_associada','outorga_projeto','outorga_bolsista_exterior','outorga_bolsista_brasil')",
+            name="ck_termos_tipo",
+        ),
+        CheckConstraint(
+            "tipo IS NULL OR parte_tipo IS NULL OR (tipo LIKE 'adesao%' AND parte_tipo='ies') OR (tipo='outorga_projeto' AND parte_tipo='projeto') OR (tipo LIKE 'outorga_bolsista%' AND parte_tipo='beneficiario')",
+            name="ck_termos_coerencia",
+        ),
+    )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     tipo = Column(String, nullable=True)
     numero_processo = Column(String, nullable=True)
@@ -75,12 +126,24 @@ class TermoOutorga(Base):
     vigencia_inicio = Column(Date, nullable=True)
     vigencia_fim = Column(Date, nullable=True)
     data_envio_capes = Column(Date, nullable=True)
-    arquivo_assinado = Column(String, nullable=True)
+    arquivo_assinado = Column(
+        String,
+        nullable=True,
+        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
+    )
     codigo_validacao_capes = Column(String, nullable=True)
     status = Column(String, default="vigente", nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    assinatura_dirigente_maximo = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    assinatura_pro_reitor = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -89,28 +152,80 @@ class DespesaRede(Base):
     """Registro de despesas executadas (Manual AUXPE / Cartão Pesquisador)."""
 
     __tablename__ = "despesas"
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_despesa IS NULL OR tipo_despesa IN ('custeio', 'devolucao')",
+            name="ck_despesas_tipo",
+        ),
+        CheckConstraint(
+            "rubrica IS NULL OR rubrica IN ('missoes_trabalho', 'manutencao_projetos', 'acoes_institucionais')",
+            name="ck_despesas_rubrica",
+        ),
+        CheckConstraint(
+            "meio_pagamento_auxpe IS NULL OR meio_pagamento_auxpe IN ("
+            "'CARTAO_CREDITO', 'SAQUE_TAA_BB', 'BOLETO_GRU_TAA', 'BOLETO_GRU_CAIXA', 'TED_TAA_BB', "
+            "'cartao_pesquisador_credito', 'saque_bb_autorizado', 'gru_devolucao', 'ted_convenio')",
+            name="ck_despesas_meio_pagamento",
+        ),
+        CheckConstraint(
+            "meio_pagamento_auxpe IS NULL OR meio_pagamento_auxpe NOT IN ('SAQUE_TAA_BB', 'saque_bb_autorizado') OR valor <= 1000",
+            name="ck_despesas_saque_limite",
+        ),
+        CheckConstraint(
+            "meio_pagamento_auxpe IS NULL OR meio_pagamento_auxpe NOT IN ('TED_TAA_BB', 'BOLETO_GRU_TAA', 'ted_convenio') OR valor <= 20000",
+            name="ck_despesas_ted_limite",
+        ),
+        CheckConstraint(
+            "exercicio IS NULL OR exercicio BETWEEN 2026 AND 2030",
+            name="ck_despesas_exercicio",
+        ),
+    )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     tema = Column(String, nullable=True)
-    projeto_id = Column(String, nullable=True)
+    projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     pedido_id = Column(String, nullable=True)
     data_despesa = Column(Date, nullable=True)
     tipo_despesa = Column(String, nullable=True)
     subtipo_despesa = Column(Text, nullable=True)
     forma_pagamento = Column(String, nullable=True)
     numero_comprovante = Column(String, nullable=True)
-    declaracao_ausencia_parentesco = Column(Boolean, default=False)
+    declaracao_ausencia_parentesco = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     valor = Column(Numeric(14, 2), nullable=True)
-    orcamento_id = Column(String, nullable=True)
+    orcamento_id = Column(String, ForeignKey("orcamento.id", ondelete="RESTRICT"), nullable=True)
+    repasse_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("repasses.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     exercicio = Column(Integer, nullable=True)
     rubrica = Column(String, nullable=True)
+    subrubrica_codigo = Column(
+        String(64), ForeignKey("catalogo_subrubrica_auxpe.codigo"), nullable=True
+    )
+    justificativa_necessidade = Column(Text, nullable=True)
     meio_pagamento_auxpe = Column(String, nullable=True)
+    favorecido_documento = Column(String(20), nullable=True)
+    favorecido_nome = Column(String(255), nullable=True)
+    favorecido_tipo_documento = Column(String(8), nullable=True)
     vedacao_verificada = Column(Boolean, default=False)
-    arquivo_id = Column(String, nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="RESTRICT"), nullable=True
+    )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
@@ -121,9 +236,28 @@ class RepasseRecurso(Base):
     """Repasses e instrumentos AUXPE/TED/Convênio."""
 
     __tablename__ = "repasses"
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_instrumento IS NULL OR tipo_instrumento IN ("
+            "'auxpe', 'ted_simec', 'convenio_transfere_gov', 'descentralizacao_orcamentaria', "
+            "'ted', 'convenio', 'outro')",
+            name="ck_repasses_instrumento",
+        ),
+        CheckConstraint(
+            "ano IS NULL OR ano BETWEEN 2026 AND 2029",
+            name="ck_repasses_ano",
+        ),
+    )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     numero_auxpe = Column(String, nullable=True)
     numero_processo = Column(String, nullable=True)
@@ -132,7 +266,9 @@ class RepasseRecurso(Base):
     valor_repassado = Column(Numeric(14, 2), nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
@@ -144,8 +280,15 @@ class ComunicacaoPpg(Base):
 
     __tablename__ = "comunicacao_ppgs"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     ppg = Column(String, nullable=True)
     nota = Column(String, nullable=True)
@@ -156,7 +299,9 @@ class ComunicacaoPpg(Base):
     observacoes = Column(Text, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -165,9 +310,22 @@ class AcolhimentoIah(Base):
     """Ações de acolhimento institucional em casa (Dimensão 4)."""
 
     __tablename__ = "acolhimento_iah"
+    __table_args__ = (
+        CheckConstraint(
+            "qtd_atendidos_internacional >= 0 AND (qtd_atendidos IS NULL OR qtd_atendidos_internacional <= qtd_atendidos)",
+            name="ck_acolhimento_qtd_int",
+        ),
+    )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     instituicao_id = Column(String, nullable=True)
     tipo = Column(String, nullable=True)
@@ -176,8 +334,13 @@ class AcolhimentoIah(Base):
     data_fim = Column(Date, nullable=True)
     publico_alvo = Column(String, nullable=True)
     qtd_atendidos = Column(Integer, nullable=True)
+    qtd_atendidos_internacional = Column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     descricao = Column(Text, nullable=True)
-    arquivo_id = Column(String, nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="RESTRICT"), nullable=True
+    )
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     dados_extras = Column(JSONB, nullable=True)
@@ -189,9 +352,26 @@ class PropriedadeIntelectual(Base):
     """Registros de Propriedade Intelectual e patentes (Dimensão 7)."""
 
     __tablename__ = "propriedade_intelectual"
+    __table_args__ = (
+        CheckConstraint(
+            "tipo IS NULL OR tipo IN ('patente_invencao','modelo_utilidade','desenho_industrial','programa_computador','cultivar','topografia','marca')",
+            name="ck_pi_tipo",
+        ),
+        CheckConstraint(
+            "status IS NULL OR status IN ('depositado','concedido','licenciado','comercializado')",
+            name="ck_pi_status",
+        ),
+    )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     projeto_id = Column(String, nullable=True)
     tipo = Column(String, nullable=True)
@@ -205,7 +385,20 @@ class PropriedadeIntelectual(Base):
     data_comunicacao_capes = Column(Date, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    valor_custo_deposito = Column(Numeric(14, 2), nullable=True)
+    valor_custo_manutencao = Column(Numeric(14, 2), nullable=True)
+    fonte_custeio = Column(String(32), nullable=True)
+    percentual_participacao_criadores = Column(Numeric(5, 2), nullable=True)
+    norma_interna_referencia = Column(String(255), nullable=True)
+    valor_ganho_economico = Column(Numeric(14, 2), nullable=True)
+    registrado_lattes = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    data_comunicacao_licenciamento = Column(Date, nullable=True)
+    possui_credito_capes = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -215,8 +408,15 @@ class DocumentoRede(Base):
 
     __tablename__ = "documentos"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     escopo = Column(String, nullable=True)
     vinculo_id = Column(String, nullable=True)
@@ -226,10 +426,16 @@ class DocumentoRede(Base):
     prazo = Column(Date, nullable=True)
     data_envio = Column(Date, nullable=True)
     status = Column(String, nullable=True)
-    arquivo = Column(String, nullable=True)
+    arquivo = Column(
+        String,
+        nullable=True,
+        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
+    )
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -239,8 +445,15 @@ class EditalInterno(Base):
 
     __tablename__ = "editais_internos"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies_emissora = Column(String, nullable=True)
     numero = Column(String, nullable=True)
     titulo = Column(String, nullable=False)
@@ -252,7 +465,22 @@ class EditalInterno(Base):
     link = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    criterios_merito = Column(Text, nullable=True)
+    criterios_inelegibilidade = Column(Text, nullable=True)
+    prazo_recurso_dias = Column(Integer, nullable=True)
+    data_limite_recurso = Column(Date, nullable=True)
+    qtd_recursos_interpostos = Column(Integer, default=0, server_default=text("0"))
+    data_resposta_recursos = Column(Date, nullable=True)
+    arquivo_decisao_recursos_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    meios_divulgacao = Column(ARRAY(String), nullable=True)
+    declaracao_lei_15124 = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -262,8 +490,15 @@ class BolsaCota(Base):
 
     __tablename__ = "bolsas_cotas"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     ies = Column(String, nullable=True)
     tema = Column(String, nullable=True)
     projeto_id = Column(String, nullable=True)
@@ -278,6 +513,9 @@ class BolsaCota(Base):
     alocacao_instancia = Column(String, nullable=True)
     alocacao_tema = Column(String, nullable=True)
     alocacao_projeto_id = Column(String, nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
@@ -288,9 +526,22 @@ class BeneficiarioRede(Base):
     """Cadastro nominal de beneficiários (discentes, docentes, pesquisadores)."""
 
     __tablename__ = "beneficiarios"
+    __table_args__ = (
+        CheckConstraint(
+            "pcd IS NULL OR pcd IN ('nao_declarado', 'nao_possui', 'fisica', 'visual', 'auditiva', 'intelectual', 'multipla')",
+            name="ck_beneficiarios_pcd",
+        ),
+    )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     nome = Column(String, nullable=False)
     vinculo = Column(String, nullable=True)
     ies = Column(String, nullable=True)
@@ -300,7 +551,16 @@ class BeneficiarioRede(Base):
     faixa_socioeconomica = Column(String, nullable=True)
     ordem = Column(Integer, nullable=True)
     aposentado = Column(Boolean, default=False)
-    cpf = Column(String, nullable=True)
+    cpf = Column(
+        String,
+        nullable=True,
+        comment="DEPRECATED (Onda 1.A.3 / SEG-001): CPF em claro expurgado por conformidade LGPD; utilizar cpf_hash.",
+    )
+    cpf_hash = Column(String(64), nullable=True, index=True)
+    base_legal_tratamento = Column(String(64), nullable=True)
+    finalidade_tratamento = Column(Text, nullable=True)
+    data_consentimento = Column(Date, nullable=True)
+    data_expurgo_prevista = Column(Date, nullable=True)
     data_nascimento = Column(Date, nullable=True)
     email = Column(String, nullable=True)
     endereco_brasil = Column(Text, nullable=True)
@@ -316,6 +576,11 @@ class BeneficiarioRede(Base):
     cadastro_completo = Column(Boolean, default=False)
     origem = Column(String, nullable=True)
     criado_por_pedido = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -325,14 +590,64 @@ class DiagnosticoSwot(Base):
 
     __tablename__ = "diagnostico_swot"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     forcas = Column(Text, nullable=True)
     fraquezas = Column(Text, nullable=True)
     oportunidades = Column(Text, nullable=True)
     ameacas = Column(Text, nullable=True)
+    ano_referencia = Column(Integer, nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+class CatalogoSubrubricaAuxpe(Base):
+    """Catálogo normativo de subrubricas AUXPE (Manual AUXPE 3.1 / 3.2)."""
+
+    __tablename__ = "catalogo_subrubrica_auxpe"
+
+    codigo = Column(String(64), primary_key=True)
+    categoria = Column(String(32), nullable=False)
+    descricao = Column(Text, nullable=False)
+    exige_justificativa = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    base_normativa = Column(String(64), nullable=False)
+    ativo = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+
+
+class CatalogoVedacao(Base):
+    """Catálogo normativo de vedações de despesa (Manual AUXPE 3.2.4 / Edital 13.5)."""
+
+    __tablename__ = "catalogo_vedacao"
+
+    codigo = Column(String(16), primary_key=True)
+    descricao = Column(Text, nullable=False)
+    base_normativa = Column(String(128), nullable=False)
+    contrapartida_obrigatoria = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+
+
+class DespesaVedacaoChecklist(Base):
+    """Checklist de verificação de vedações por despesa executada."""
+
+    __tablename__ = "despesa_vedacao_checklist"
+
+    despesa_id = Column(
+        UUID(as_uuid=True), ForeignKey("despesas.id", ondelete="CASCADE"), primary_key=True
+    )
+    vedacao_codigo = Column(String(16), ForeignKey("catalogo_vedacao.codigo"), primary_key=True)
+    verificado = Column(Boolean, nullable=False)
+    verificado_por = Column(String(255), nullable=True)
+    verificado_em = Column(DateTime(timezone=True), default=agora_utc, server_default=text("now()"))
 
 
 __all__ = [
@@ -349,4 +664,7 @@ __all__ = [
     "BolsaCota",
     "BeneficiarioRede",
     "DiagnosticoSwot",
+    "CatalogoSubrubricaAuxpe",
+    "CatalogoVedacao",
+    "DespesaVedacaoChecklist",
 ]

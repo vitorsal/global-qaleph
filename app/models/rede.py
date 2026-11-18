@@ -7,14 +7,18 @@ import uuid
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     Text,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 
@@ -34,12 +38,31 @@ class PainelConfig(Base):
     tecnico_capes = Column(JSONB)
     data_assinatura_termo_outorga = Column(Date)
     data_ata_primeira_reuniao = Column(Date)
+    numero_processo_capes = Column(String(32), nullable=True)
 
 
 class DiagnosticoIes(Base):
     """Diagnóstico inicial e cadastral por IES associada ou coordenadora."""
 
     __tablename__ = "diagnostico_ies"
+    __table_args__ = (
+        CheckConstraint(
+            "regiao IS NULL OR regiao IN ('NORTE','NORDESTE','CENTRO_OESTE','SUDESTE','SUL')",
+            name="ck_diagnostico_ies_regiao",
+        ),
+        CheckConstraint(
+            "natureza_juridica IS NULL OR natureza_juridica IN ("
+            "'PUBLICA_FEDERAL','PUBLICA_ESTADUAL','PUBLICA_MUNICIPAL',"
+            "'PRIVADA_SEM_FINS_LUCRATIVOS','IP_PUBLICA','IP_PRIVADA_SEM_FINS_LUCRATIVOS')",
+            name="ck_diagnostico_natureza",
+        ),
+        Index(
+            "uq_diagnostico_ies_coordenadora",
+            "rede_id",
+            unique=True,
+            postgresql_where=text("is_coordenadora"),
+        ),
+    )
 
     ies = Column(String, primary_key=True)
     rede_id = Column(String, primary_key=True)
@@ -73,12 +96,22 @@ class DiagnosticoIes(Base):
     outras_redes = Column(JSONB)
     pdi = Column(JSONB)
     periodos_apurados = Column(ARRAY(String))
+    regiao = Column(String(12), nullable=True)
+    uf_sede = Column(String(2), nullable=True)
+    municipio_sede = Column(String(255), nullable=True)
 
 
 class Projeto(Base):
     """Projetos de cooperação vinculados opcionalmente a um Tema."""
 
     __tablename__ = "projeto"
+    __table_args__ = (
+        CheckConstraint(
+            "regime_vinculo IS NULL OR regime_vinculo = 'efetivo_permanente'",
+            name="ck_projeto_regime_vinculo",
+        ),
+        Index("uq_projeto_coordenador_rede", "rede_id", "coordenador_cpf", unique=True),
+    )
 
     id = Column(String, primary_key=True)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
@@ -90,12 +123,38 @@ class Projeto(Base):
     status = Column(String, default="ativo")
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc)
+    coordenador_cpf = Column(String(14), nullable=True)
+    coordenador_beneficiario_id = Column(
+        UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
+    )
+    data_titulacao_doutorado = Column(Date, nullable=True)
+    regime_vinculo = Column(String(32), nullable=True)
+    ppg_vinculado = Column(String(64), nullable=True)
+    declaracao_nacionalidade = Column(Boolean, default=False)
+    declaracao_militar = Column(Boolean, default=False)
+    declaracao_eleitoral = Column(Boolean, default=False)
+    declaracao_sem_impedimento_saida = Column(Boolean, default=False)
+    declaracao_sem_restricao_cadin = Column(Boolean, default=False)
+    declaracao_adimplente_capes = Column(Boolean, default=False)
+    vigencia_inicio = Column(Date, nullable=True)
+    vigencia_fim = Column(Date, nullable=True)
+    numero_auxpe = Column(String(64), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class Tema(Base):
     """Temas estratégicos da rede."""
 
     __tablename__ = "tema"
+    __table_args__ = (
+        CheckConstraint("coordenador_aposentado = false", name="ck_tema_coordenador_aposentado"),
+        CheckConstraint(
+            "ods IS NULL OR ods <@ ARRAY[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]",
+            name="ck_tema_ods",
+        ),
+    )
 
     nome = Column(String, primary_key=True)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), primary_key=True)
@@ -110,12 +169,32 @@ class Tema(Base):
     justificativa = Column(Text)
     objetivos = Column(Text)
     ppgs = Column(JSONB)
+    coordenador_cpf = Column(String(14), nullable=True)
+    coordenador_regime_vinculo = Column(String(32), nullable=True)
+    coordenador_ppg = Column(String(64), nullable=True)
+    coordenador_aposentado = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    ano_referencia = Column(Integer, nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class PlanoAcao(Base):
     """Ações do plano de ação de cada tema."""
 
     __tablename__ = "plano_acao"
+    __table_args__ = (
+        CheckConstraint(
+            "progresso IS NULL OR progresso BETWEEN 0 AND 100",
+            name="ck_plano_acao_progresso",
+        ),
+        CheckConstraint(
+            "marco_ano_avaliacao IS NULL OR marco_ano_avaliacao IN ('ano_1','ano_2_intermediario','ano_3','ano_5_final')",
+            name="ck_plano_acao_marco",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
@@ -146,11 +225,17 @@ class PlanoAcao(Base):
     ano_meta = Column(Integer, nullable=True)
     ies_participantes = Column(ARRAY(String), nullable=True)
     marco_ano_avaliacao = Column(String, nullable=True)
+    meta_1_ano = Column(Numeric, nullable=True)
     meta_2_ano = Column(Numeric, nullable=True)
+    meta_3_ano = Column(Numeric, nullable=True)
     meta_5_ano = Column(Numeric, nullable=True)
+    valor_atingido_1_ano = Column(Numeric, nullable=True)
     valor_atingido_2_ano = Column(Numeric, nullable=True)
+    valor_atingido_3_ano = Column(Numeric, nullable=True)
     valor_atingido_5_ano = Column(Numeric, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     indicadores_metas = Column(JSONB, nullable=True)
     # Plano de Comunicação e Transferência de Conhecimento (CAPES)
     estrategias_comunicacao_externa = Column(Text, nullable=True)
@@ -161,6 +246,22 @@ class TemaPpg(Base):
     """Vínculo formal entre Tema Estratégico e Programa de Pós-Graduação (PPG)."""
 
     __tablename__ = "tema_ppg"
+    __table_args__ = (
+        CheckConstraint("nota IN ('A','3','4','5','6','7')", name="ck_tema_ppg_nota"),
+        CheckConstraint(
+            "situacao_ppg IN ('em_funcionamento','em_desativacao','desativado')",
+            name="ck_tema_ppg_situacao",
+        ),
+        CheckConstraint("situacao_ppg = 'em_funcionamento'", name="ck_tema_ppg_em_funcionamento"),
+        CheckConstraint(
+            "natureza_ppg IS NULL OR natureza_ppg IN ('ACADEMICO','PROFISSIONAL')",
+            name="ck_tema_ppg_natureza",
+        ),
+        CheckConstraint(
+            "nota <> 'A' OR elegivel_fomento = false", name="ck_tema_ppg_elegivel_nota_a"
+        ),
+        Index("uq_tema_ppg_codigo_rede", "rede_id", "codigo_ppg", "tema_nome", unique=True),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
@@ -168,12 +269,81 @@ class TemaPpg(Base):
     ies = Column(String, nullable=False)
     codigo_ppg = Column(String, nullable=False)
     nome_ppg = Column(String, nullable=True)
-    nota = Column(Integer, nullable=False)  # Nota CAPES (3, 4, 5, 6, 7)
+    nota = Column(String(2), nullable=False)  # Nota CAPES ('A', '3', '4', '5', '6', '7')
     is_ies_coordenadora = Column(Boolean, default=False, nullable=False)
     area_avaliacao = Column(String, nullable=True)
     modalidade = Column(String, nullable=True)
+    situacao_ppg = Column(
+        String(24),
+        nullable=False,
+        default="em_funcionamento",
+        server_default=text("'em_funcionamento'"),
+    )
+    natureza_ppg = Column(String(16), nullable=True)
+    is_ppg_em_rede = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    ies_representante_sucupira = Column(String(64), nullable=True)
+    quadrienio_referencia = Column(String(16), nullable=True)
+    elegivel_fomento = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    declaracao_sem_sombreamento = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    municipio_ppg = Column(String(255), nullable=True)
+    uf_ppg = Column(String(2), nullable=True)
+    idhm_municipio = Column(Numeric(5, 4), nullable=True)
+    idhm_ate_0699 = Column(Boolean, Computed("idhm_municipio <= 0.699", persisted=True))
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc)
+
+
+class CatalogoIdhmMunicipio(Base):
+    """Catálogo de IDHM municipal para enquadramento de assimetrias regionais."""
+
+    __tablename__ = "catalogo_idhm_municipio"
+
+    codigo_ibge = Column(String(7), primary_key=True)
+    municipio = Column(String(255), nullable=False)
+    uf = Column(String(2), nullable=False)
+    idhm = Column(Numeric(5, 4), nullable=False)
+    ano_referencia = Column(Integer, nullable=True)
+
+
+class DiagnosticoBlocoStatus(Base):
+    """Status de preenchimento dos blocos do diagnóstico por IES."""
+
+    __tablename__ = "diagnostico_bloco_status"
+
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), primary_key=True
+    )
+    ies = Column(String, primary_key=True)
+    bloco = Column(String(48), primary_key=True)
+    nao_possui = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    concluido = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    atualizado_em = Column(
+        DateTime(timezone=True), default=agora_utc, onupdate=agora_utc, server_default=text("now()")
+    )
+
+
+class CatalogoPoliticaPublica(Base):
+    """Catálogo de Políticas Públicas (Anexo IV CAPES)."""
+
+    __tablename__ = "catalogo_politica_publica"
+
+    codigo = Column(String(16), primary_key=True)
+    nome = Column(String(255), nullable=False)
+    ativo = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+
+
+class CatalogoGrandeAreaCapes(Base):
+    """Catálogo das Grandes Áreas do Conhecimento CAPES."""
+
+    __tablename__ = "catalogo_grande_area_capes"
+
+    codigo = Column(String(16), primary_key=True)
+    nome = Column(String(128), nullable=False)
 
 
 # Aliases semânticos
@@ -188,4 +358,8 @@ __all__ = [
     "Tema",
     "PlanoAcao",
     "TemaPpg",
+    "CatalogoIdhmMunicipio",
+    "DiagnosticoBlocoStatus",
+    "CatalogoPoliticaPublica",
+    "CatalogoGrandeAreaCapes",
 ]

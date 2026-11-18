@@ -675,6 +675,8 @@ def salvar_pei(db: Session, rede_id: str, dados: PlanoAcaoPeiCreate) -> dict[str
 
 # ── 4. Vínculo de PPGs aos Temas (tema_ppg) e Regras CAPES ──────────────────
 def serializar_tema_ppg(v: TemaPpg) -> dict[str, Any]:
+    nota_val = str(v.nota).strip().upper() if v.nota is not None else v.nota
+    idhm_val = getattr(v, "idhm_municipio", None)
     return {
         "id": v.id,
         "rede_id": v.rede_id,
@@ -682,10 +684,22 @@ def serializar_tema_ppg(v: TemaPpg) -> dict[str, Any]:
         "ies": v.ies,
         "codigo_ppg": v.codigo_ppg,
         "nome_ppg": v.nome_ppg,
-        "nota": v.nota,
+        "nota": nota_val,
         "is_ies_coordenadora": bool(v.is_ies_coordenadora),
         "area_avaliacao": v.area_avaliacao,
         "modalidade": v.modalidade,
+        "situacao_ppg": getattr(v, "situacao_ppg", None),
+        "natureza_ppg": getattr(v, "natureza_ppg", None),
+        "is_ppg_em_rede": getattr(v, "is_ppg_em_rede", None),
+        "ies_representante_sucupira": getattr(v, "ies_representante_sucupira", None),
+        "quadrienio_referencia": getattr(v, "quadrienio_referencia", None),
+        "elegivel_fomento": getattr(v, "elegivel_fomento", None),
+        "arquivo_id": getattr(v, "arquivo_id", None),
+        "declaracao_sem_sombreamento": getattr(v, "declaracao_sem_sombreamento", None),
+        "municipio_ppg": getattr(v, "municipio_ppg", None),
+        "uf_ppg": getattr(v, "uf_ppg", None),
+        "idhm_municipio": float(idhm_val) if idhm_val is not None else None,
+        "idhm_ate_0699": getattr(v, "idhm_ate_0699", None),
     }
 
 
@@ -725,31 +739,70 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
         .first()
     )
 
+    nota_str = str(dados.nota).strip().upper()
+    elegivel_fomento = (
+        dados.elegivel_fomento if dados.elegivel_fomento is not None else (nota_str != "A")
+    )
+
     if existente:
         existente.ies = dados.ies
         existente.nome_ppg = dados.nome_ppg or existente.nome_ppg
-        existente.nota = dados.nota
+        existente.nota = nota_str
         existente.is_ies_coordenadora = is_coord
+        existente.elegivel_fomento = elegivel_fomento
         if dados.area_avaliacao:
             existente.area_avaliacao = dados.area_avaliacao
         if dados.modalidade:
             existente.modalidade = dados.modalidade
+        for campo in (
+            "situacao_ppg",
+            "natureza_ppg",
+            "is_ppg_em_rede",
+            "ies_representante_sucupira",
+            "quadrienio_referencia",
+            "arquivo_id",
+            "declaracao_sem_sombreamento",
+            "municipio_ppg",
+            "uf_ppg",
+            "idhm_municipio",
+        ):
+            val = getattr(dados, campo, None)
+            if val is not None:
+                setattr(existente, campo, val)
         db.commit()
         db.refresh(existente)
         return serializar_tema_ppg(existente)
 
-    novo_vinculo = TemaPpg(
-        id=uuid.uuid4(),
-        rede_id=rede_id,
-        tema_nome=dados.tema_nome,
-        ies=dados.ies,
-        codigo_ppg=dados.codigo_ppg,
-        nome_ppg=dados.nome_ppg,
-        nota=dados.nota,
-        is_ies_coordenadora=is_coord,
-        area_avaliacao=dados.area_avaliacao,
-        modalidade=dados.modalidade,
-    )
+    campos_novos: dict[str, Any] = {
+        "id": uuid.uuid4(),
+        "rede_id": rede_id,
+        "tema_nome": dados.tema_nome,
+        "ies": dados.ies,
+        "codigo_ppg": dados.codigo_ppg,
+        "nome_ppg": dados.nome_ppg,
+        "nota": nota_str,
+        "is_ies_coordenadora": is_coord,
+        "area_avaliacao": dados.area_avaliacao,
+        "modalidade": dados.modalidade,
+        "elegivel_fomento": elegivel_fomento,
+    }
+    for campo in (
+        "situacao_ppg",
+        "natureza_ppg",
+        "is_ppg_em_rede",
+        "ies_representante_sucupira",
+        "quadrienio_referencia",
+        "arquivo_id",
+        "declaracao_sem_sombreamento",
+        "municipio_ppg",
+        "uf_ppg",
+        "idhm_municipio",
+    ):
+        val = getattr(dados, campo, None)
+        if val is not None:
+            campos_novos[campo] = val
+
+    novo_vinculo = TemaPpg(**campos_novos)
     db.add(novo_vinculo)
     db.commit()
     db.refresh(novo_vinculo)
@@ -810,7 +863,7 @@ def validar_regra_ppg_coordenadora(db: Session, rede_id: str, tema_nome: str) ->
         serializar_tema_ppg(p)
         for p in ppgs_tema
         if (p.is_ies_coordenadora or (ies_coord and p.ies.strip().upper() == ies_coord))
-        and p.nota >= 5
+        and str(p.nota).strip() in ("5", "6", "7")
     ]
 
     atende = len(ppgs_validos) > 0
@@ -849,11 +902,7 @@ def listar_projetos(
 
 
 def obter_projeto(db: Session, rede_id: str, projeto_id: str) -> Projeto:
-    proj = (
-        db.query(Projeto)
-        .filter(Projeto.rede_id == rede_id, Projeto.id == projeto_id)
-        .first()
-    )
+    proj = db.query(Projeto).filter(Projeto.rede_id == rede_id, Projeto.id == projeto_id).first()
     if not proj:
         raise HTTPException(status_code=404, detail=f"Projeto '{projeto_id}' não encontrado.")
     return proj
@@ -861,11 +910,7 @@ def obter_projeto(db: Session, rede_id: str, projeto_id: str) -> Projeto:
 
 def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
     proj_id = (dados.id or "").strip() or str(uuid.uuid4())
-    existente = (
-        db.query(Projeto)
-        .filter(Projeto.rede_id == rede_id, Projeto.id == proj_id)
-        .first()
-    )
+    existente = db.query(Projeto).filter(Projeto.rede_id == rede_id, Projeto.id == proj_id).first()
     if existente:
         raise HTTPException(status_code=409, detail=f"Projeto '{proj_id}' já existe nesta rede.")
 
@@ -885,9 +930,7 @@ def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
     return proj
 
 
-def atualizar_projeto(
-    db: Session, rede_id: str, projeto_id: str, dados: ProjetoUpdate
-) -> Projeto:
+def atualizar_projeto(db: Session, rede_id: str, projeto_id: str, dados: ProjetoUpdate) -> Projeto:
     proj = obter_projeto(db, rede_id, projeto_id)
     for campo, valor in dados.model_dump(exclude_unset=True).items():
         setattr(proj, campo, valor)

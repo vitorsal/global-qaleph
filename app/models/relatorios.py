@@ -27,7 +27,7 @@ class RelatorioPrestacaoContas(Base):
     __tablename__ = "relatorios_prestacao_contas"
     __table_args__ = (
         CheckConstraint(
-            "tipo_relatorio IN ('PRESTACAO_CONTAS_FINANCEIRA', 'RELATORIO_ANUAL_MONITORAMENTO', 'AVALIACAO_INTERMEDIARIA', 'AVALIACAO_FINAL', 'INDICADORES_EVOLUCAO')",
+            "tipo_relatorio IN ('PRESTACAO_CONTAS_ANUAL', 'PRESTACAO_CONTAS_FINAL', 'PRESTACAO_CONTAS_FINANCEIRA', 'RELATORIO_ANUAL_MONITORAMENTO', 'AVALIACAO_INTERMEDIARIA', 'AVALIACAO_FINAL', 'INDICADORES_EVOLUCAO')",
             name="ck_relatorios_tipo",
         ),
         CheckConstraint(
@@ -56,7 +56,9 @@ class RelatorioPrestacaoContas(Base):
     percentual_completude = Column(Float, default=0.0, nullable=False)
     campos_preenchidos = Column(Integer, default=0, nullable=False)
     campos_totais = Column(Integer, default=0, nullable=False)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

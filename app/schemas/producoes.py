@@ -28,6 +28,31 @@ class CategoriaProducaoEnum(str, Enum):
     DIVULGACAO = "DIVULGACAO"
 
 
+class TipoProducaoManualEnum(str, Enum):
+    ARTISTICO_CULTURAL = "ARTISTICO_CULTURAL"
+    BIBLIOGRAFICA = "BIBLIOGRAFICA"
+    TECNICA = "TECNICA"
+    TRABALHO_DE_CONCLUSAO = "TRABALHO_DE_CONCLUSAO"
+
+
+class SubtipoProducaoEnum(str, Enum):
+    ARTIGO = "artigo"
+    CAPITULO = "capitulo"
+    LIVRO = "livro"
+    ANAIS = "anais"
+    PATENTE = "patente"
+    SOFTWARE = "software"
+    PRODUTO_TECNOLOGICO = "produto_tecnologico"
+    RELATORIO_TECNICO = "relatorio_tecnico"
+    CURADORIA = "curadoria"
+    EXPOSICAO = "exposicao"
+    OBRA_ARTISTICA = "obra_artistica"
+    APRESENTACAO_ARTISTICA = "apresentacao_artistica"
+    DISSERTACAO = "dissertacao"
+    TESE = "tese"
+    OUTRO = "outro"
+
+
 # ── Schemas de Produção Intelectual ─────────────────────────────────────────
 
 
@@ -241,7 +266,10 @@ _RE_REGISTRO_ALFA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-/\s]{2,38}[A-Za-z0-9]$
 
 
 class ProducaoCientificaLegacyCreate(BaseModel):
-    """Payload de validação para a coleção 'producao_cientifica' (Dimensão 6)."""
+    """DEPRECATED (Onda 2.4 / ARQ-020): remoção prevista na Onda 5 (5.4).
+
+    Payload de validação para a coleção 'producao_cientifica' (Dimensão 6).
+    """
 
     ies: str = Field(..., description="IES de vínculo")
     tema_rede: str | None = Field(None, description="Tema estratégico da rede")

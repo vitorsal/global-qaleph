@@ -4,10 +4,44 @@ orcamento.py — Schemas Pydantic para validação e serialização de dados or�
 """
 
 from datetime import datetime
+from enum import Enum
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class InstrumentoRepasseEnum(str, Enum):
+    """Instrumentos de repasse financeiro admitidos na rede."""
+
+    DESCENTRALIZACAO_ORCAMENTARIA = "descentralizacao_orcamentaria"
+    TRANSFERENCIA_VOLUNTARIA = "transferencia_voluntaria"
+    AUXPE = "auxpe"
+    TED_SIMEC = "ted_simec"
+    CONVENIO_TRANSFERE_GOV = "convenio_transfere_gov"
+    OUTRO = "outro"
+
+
+class CodigoContrapartidaEnum(str, Enum):
+    """Códigos oficiais de contrapartida institucional (incisos I a VIII)."""
+
+    I_ATIVIDADES_LETIVAS_INT = "I_ATIVIDADES_LETIVAS_INT"
+    II_PAGINAS_PPG_IDIOMAS = "II_PAGINAS_PPG_IDIOMAS"
+    III_TREINAMENTO_CAPACITACAO = "III_TREINAMENTO_CAPACITACAO"
+    IV_ACOLHIMENTO_VISITANTES = "IV_ACOLHIMENTO_VISITANTES"
+    V_COMPARTILHAMENTO_IDIOMAS = "V_COMPARTILHAMENTO_IDIOMAS"
+    VI_MANUTENCAO_INSTITUCIONAL = "VI_MANUTENCAO_INSTITUCIONAL"
+    VII_ASSINATURAS_ANUIDADES = "VII_ASSINATURAS_ANUIDADES"
+    VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS = "VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS"
+
+
+class ItemFomentoFapEnum(str, Enum):
+    """Itens elegíveis de fomento por Fundações de Amparo à Pesquisa (FAPs)."""
+
+    MOBILIDADE_NACIONAL = "MOBILIDADE_NACIONAL"
+    SEMINARIOS_INTERNOS_REDE = "SEMINARIOS_INTERNOS_REDE"
+    BOLSAS_APOIO_ADMINISTRATIVO = "BOLSAS_APOIO_ADMINISTRATIVO"
+    OUTROS = "OUTROS"
 
 
 class OrcamentoBase(BaseModel):
@@ -34,7 +68,10 @@ class OrcamentoBase(BaseModel):
     executado: float | None = Field(0.0, description="Valor efetivamente executado")
     solicitado: float | None = Field(0.0, description="Valor originalmente solicitado")
     valor_empenhado: float | None = Field(0.0, description="Valor empenhado aguardando liquidação")
-    instrumento_repasse: str | None = Field(None, description="'ted_simec', 'auxpe', etc.")
+    instrumento_repasse: str | None = Field(
+        None,
+        description="Instrumento de repasse (ver InstrumentoRepasseEnum: 'ted_simec', 'auxpe', etc.)",
+    )
     natureza_despesa: str | None = Field(
         None, description="'custeio', 'capital', 'missoes', 'bolsas'"
     )
@@ -180,6 +217,7 @@ class OrcamentoUpdate(BaseModel):
     """Campos permitidos para atualização parcial de orçamento."""
 
     ano_exercicio: int | None = None
+    rubrica: str | None = None
     aprovado: float | None = None
     executado: float | None = None
     solicitado: float | None = None
@@ -197,6 +235,34 @@ class OrcamentoUpdate(BaseModel):
     ies: str | None = None
     missao_parametros: dict[str, Any] | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator("rubrica")
+    @classmethod
+    def validar_rubrica_oficial(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return v
+        rubrica_norm = v.strip().lower()
+        rubricas_oficiais = ("missoes_trabalho", "manutencao_projetos", "bolsas")
+        if rubrica_norm not in rubricas_oficiais:
+            raise ValueError(
+                f"Rubrica '{v}' não permitida pelo Edital CAPES nº 13/2025. "
+                f"Use uma das 3 rubricas oficiais: {', '.join(rubricas_oficiais)}."
+            )
+        return rubrica_norm
+
+    @model_validator(mode="after")
+    def validar_instrumento_por_nivel(self):
+        if self.nivel is not None and self.instrumento_repasse is not None:
+            inst = self.instrumento_repasse.strip().lower()
+            if self.nivel == "comite_gestor" and inst == "auxpe":
+                raise ValueError(
+                    "Nível 'comite_gestor' deve utilizar instrumento 'ted' ou 'convenio', não 'auxpe'."
+                )
+            if self.nivel in ("tema", "projeto") and inst in ("ted", "ted_simec", "convenio"):
+                raise ValueError(
+                    f"Nível '{self.nivel}' deve utilizar instrumento 'auxpe' (Manual AUXPE)."
+                )
+        return self
 
 
 class OrcamentoResponse(OrcamentoBase):
@@ -431,7 +497,10 @@ class ContrapartidaCreate(BaseModel):
     tipo: str = Field(..., min_length=1, description="Tipo de contrapartida")
     codigo_contrapartida: str | None = Field(
         None,
-        description="Código oficial da contrapartida institucional (I_ATIVIDADES_LETIVAS_INT a V_COMPARTILHAMENTO_IDIOMAS)",
+        description=(
+            "Código oficial da contrapartida institucional "
+            "(ver CodigoContrapartidaEnum: I_ATIVIDADES_LETIVAS_INT a VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS)"
+        ),
     )
     descricao: str = Field(..., min_length=2, description="Descrição da contrapartida")
     valor_estimado: float = Field(0, ge=0, description="Valor financeiro estimado")
@@ -444,8 +513,6 @@ class ContrapartidaCreate(BaseModel):
     arquivo_url: str | None = None
     tema_id: str | None = None
     arquivo_id: UUID | None = None
-
-    model_config = ConfigDict(extra="allow")
 
     @model_validator(mode="before")
     @classmethod
@@ -460,10 +527,14 @@ class ContrapartidaCreate(BaseModel):
                 elif isinstance(arq, str):
                     data["arquivo_url"] = arq
             tipo_raw = str(data.get("tipo") or "").strip().lower()
-            cod_raw = str(
-                data.get("codigo_contrapartida") or data.get("codigo_contrapartida_gaia") or ""
-            ).strip().lower()
-            cod_norm = MAPA_CONTRAPARTIDAS_GAIA.get(cod_raw) or MAPA_CONTRAPARTIDAS_GAIA.get(tipo_raw)
+            cod_raw = (
+                str(data.get("codigo_contrapartida") or data.get("codigo_contrapartida_gaia") or "")
+                .strip()
+                .lower()
+            )
+            cod_norm = MAPA_CONTRAPARTIDAS_GAIA.get(cod_raw) or MAPA_CONTRAPARTIDAS_GAIA.get(
+                tipo_raw
+            )
             if cod_norm:
                 data["codigo_contrapartida"] = cod_norm
             elif data.get("codigo_contrapartida") is None and data.get("codigo_contrapartida_gaia"):
@@ -491,7 +562,7 @@ class ContrapartidaResponse(BaseModel):
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 
-    model_config = ConfigDict(from_attributes=True, extra="allow")
+    model_config = ConfigDict(from_attributes=True)
 
 
 class FapCreate(BaseModel):
@@ -499,14 +570,14 @@ class FapCreate(BaseModel):
 
     fap: str = Field(..., min_length=2, description="Sigla/nome da FAP (ex: FAPEG, FAPESP)")
     ies_beneficiaria: str = Field(..., min_length=1, description="Sigla da IES beneficiária")
-    itens_fomentados: list[str] | None = None
+    itens_fomentados: list[str] | None = Field(
+        None, description="Itens fomentados pela FAP (ver ItemFomentoFapEnum)"
+    )
     valor_estimado: float = Field(0, ge=0)
     valor_repassado: float | None = Field(0, ge=0)
     valor_executado: float | None = Field(0, ge=0)
     exercicio: int = Field(..., ge=2000, le=2100)
     status: str = Field("vigente", description="'negociacao', 'vigente', 'encerrado'")
-
-    model_config = ConfigDict(extra="allow")
 
     @field_validator("itens_fomentados", mode="before")
     @classmethod
@@ -523,7 +594,9 @@ class FapResponse(BaseModel):
     rede_id: str
     fap: str
     ies_beneficiaria: str
-    itens_fomentados: list[str] | None = None
+    itens_fomentados: list[str] | None = Field(
+        None, description="Itens fomentados pela FAP (ver ItemFomentoFapEnum)"
+    )
     valor_estimado: float
     valor_repassado: float | None = 0
     valor_executado: float | None = 0
@@ -532,7 +605,7 @@ class FapResponse(BaseModel):
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 
-    model_config = ConfigDict(from_attributes=True, extra="allow")
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ── Cotas de Bolsas (bolsas_cotas) ─────────────────────────────────────────────

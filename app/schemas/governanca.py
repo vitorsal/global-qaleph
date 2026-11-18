@@ -75,7 +75,9 @@ class MembroComiteBase(BaseModel):
     email: str | None = Field(None, description="E-mail de contato institucional")
     tema_id: str | None = Field(None, description="Tema estratégico (para COORDENADOR_TEMA)")
     ppg_id: str | None = Field(None, description="PPG vinculado (para REPRESENTANTE_PPG)")
-    funcao_rede: str | None = Field(None, description="Função na rede (compatível com membros-ui.js)")
+    funcao_rede: str | None = Field(
+        None, description="Função na rede (compatível com membros-ui.js)"
+    )
     data_inicio: date | None = None
     data_fim: date | None = None
     status: str = Field("ativo", description="Status do mandato: ativo, encerrado, substituido")
@@ -185,6 +187,27 @@ class PlanoGovernancaBase(BaseModel):
     )
     contrapartidas_institucionais: str | None = Field(
         None, description="Compromissos e aportes das IES consorciadas"
+    )
+    compartilhamento_conhecimento_sociedade: str | None = Field(
+        None, description="Estratégias de compartilhamento de conhecimento com a sociedade"
+    )
+    compartilhamento_praticas_gestao: str | None = Field(
+        None, description="Compartilhamento de práticas de gestão entre as IES da Rede"
+    )
+    justificativa_composicao_rede: str | None = Field(
+        None, description="Justificativa da composição da Rede"
+    )
+    responsabilidades_comite_gestor: str | None = Field(
+        None, description="Responsabilidades do Comitê Gestor"
+    )
+    responsabilidades_comite_administrativo: str | None = Field(
+        None, description="Responsabilidades do Comitê Administrativo"
+    )
+    responsabilidades_coordenadores_tema: str | None = Field(
+        None, description="Responsabilidades dos Coordenadores de Temas Estratégicos"
+    )
+    controle_monitoramento: str | None = Field(
+        None, description="Mecanismos de controle e monitoramento"
     )
     ano_vigencia: int | None = Field(
         None, ge=2020, le=2040, description="Ano de vigência do Plano de Governança"
@@ -327,6 +350,7 @@ class MarcoGovernancaCreate(MarcoGovernancaBase):
 
 
 class MarcoGovernancaUpdate(BaseModel):
+    tipo_marco: TipoMarcoEnum | None = None
     data_limite_capes: date | None = None
     data_entrega_efetiva: date | None = None
     status_entrega: StatusEntregaEnum | None = None
@@ -334,6 +358,20 @@ class MarcoGovernancaUpdate(BaseModel):
     arquivo_comprobatorio_id: str | UUID | list[str] | None = None
     arquivo_comprobatorio_url: str | UUID | list[str] | None = None
     observacoes: str | None = None
+
+    @field_validator("tipo_marco", mode="before")
+    @classmethod
+    def normalizar_tipo_marco(cls, v):
+        if isinstance(v, str):
+            return v.strip().upper()
+        return v
+
+    @field_validator("status_entrega", mode="before")
+    @classmethod
+    def normalizar_status(cls, v):
+        if isinstance(v, str):
+            return v.strip().upper()
+        return v
 
     @model_validator(mode="before")
     @classmethod
@@ -350,6 +388,31 @@ class MarcoGovernancaUpdate(BaseModel):
                 data["arquivo_comprobatorio_url"] = norm
                 data["arquivo_comprobatorio_id"] = norm
         return data
+
+    @model_validator(mode="after")
+    def validar_percentual_metas_capes(self):
+        if self.percentual_cumprimento_metas is not None and (
+            self.percentual_cumprimento_metas < 0 or self.percentual_cumprimento_metas > 100
+        ):
+            raise ValueError(
+                f"O percentual de cumprimento de metas deve estar entre 0 e 100. Valor informado: {self.percentual_cumprimento_metas}%."
+            )
+        if self.status_entrega in (
+            StatusEntregaEnum.ENTREGUE,
+            StatusEntregaEnum.APROVADA_CAPES,
+        ) and self.tipo_marco in (
+            TipoMarcoEnum.AVALIACAO_INTERMEDIARIA_ANO_2,
+            TipoMarcoEnum.AVALIACAO_FINAL_ANO_5,
+        ):
+            if self.percentual_cumprimento_metas is None:
+                raise ValueError(
+                    f"O percentual de cumprimento de metas é obrigatório para {self.tipo_marco.value} quando status for {self.status_entrega.value}."
+                )
+            if self.percentual_cumprimento_metas < 80.0:
+                raise ValueError(
+                    f"O cumprimento de metas para {self.tipo_marco.value} deve ser de no mínimo 80.0% (Edital CAPES). Valor informado: {self.percentual_cumprimento_metas}%."
+                )
+        return self
 
 
 class MarcoGovernancaResponse(BaseModel):
@@ -535,18 +598,9 @@ _CAMPOS_OBRIGATORIOS_GOVERNANCA_REDE: tuple[tuple[str, str], ...] = (
 )
 
 
-class PlanoGovernancaRedeCreate(BaseModel):
+class PlanoGovernancaRedeCreate(PlanoGovernancaBase):
     """Payload de validação para a coleção 'governanca' (Plano de Governança da Rede)."""
 
-    responsabilidades_comite_gestor: str | None = Field(
-        None, description="Responsabilidades do Comitê Gestor"
-    )
-    responsabilidades_comite_administrativo: str | None = Field(
-        None, description="Responsabilidades do Comitê Administrativo"
-    )
-    responsabilidades_coordenadores_tema: str | None = Field(
-        None, description="Responsabilidades dos Coordenadores de Temas Estratégicos"
-    )
     estrategias: str | None = Field(
         None,
         description="Estratégias de inclusão, redução de assimetrias, gestão e compartilhamento",
@@ -554,11 +608,7 @@ class PlanoGovernancaRedeCreate(BaseModel):
     estrategias_comunicacao_divulgacao: str | None = Field(
         None, description="Estratégias para comunicação e divulgação"
     )
-    controle_monitoramento: str | None = Field(None, description="Controle e monitoramento")
     gestao_riscos_estrategia: str | None = Field(None, description="Estratégia de gestão de riscos")
-    justificativa_composicao_rede: str | None = Field(
-        None, description="Justificativa da composição da Rede"
-    )
     distribuicao_equitativa: str | None = Field(
         None, description="Distribuição equitativa de recursos"
     )
@@ -566,8 +616,6 @@ class PlanoGovernancaRedeCreate(BaseModel):
         None,
         description="Campo legado opcional preservado para compatibilidade com registros existentes",
     )
-
-    model_config = ConfigDict(extra="allow")
 
     @model_validator(mode="after")
     def validar_campos_obrigatorios_governanca_rede(self):
@@ -612,8 +660,6 @@ class RiscoInstitucionalCreate(BaseModel):
     responsavel: str | None = Field(None, description="Instância / Responsável")
     status: str | None = Field(None, description="Status do risco")
     mitigacao: str | None = Field(None, description="Ação / Estratégia de mitigação")
-
-    model_config = ConfigDict(extra="allow")
 
     @model_validator(mode="before")
     @classmethod
@@ -660,7 +706,10 @@ _CAMPOS_OBRIGATORIOS_COMUNICACAO_LEGACY: tuple[tuple[str, str], ...] = (
 
 
 class AcaoComunicacaoLegacyCreate(BaseModel):
-    """Payload de validação para a coleção 'comunicacao' (Ação de Comunicação e Divulgação)."""
+    """DEPRECATED (Onda 2.4 / ARQ-020): remoção prevista na Onda 5 (5.4).
+
+    Payload de validação para a coleção 'comunicacao' (Ação de Comunicação e Divulgação).
+    """
 
     titulo: str | None = Field(None, description="Título da publicação / ação")
     tipo: str | None = Field(None, description="Tipo de publicação")
@@ -730,7 +779,9 @@ TIPOS_INFRAESTRUTURA_VALIDOS = {
 
 
 class CompartilhamentoInfraestruturaBase(BaseModel):
-    ies_cedente_id: str = Field(..., min_length=2, description="Sigla da IES que cede a infraestrutura")
+    ies_cedente_id: str = Field(
+        ..., min_length=2, description="Sigla da IES que cede a infraestrutura"
+    )
     ies_beneficiaria_id: str = Field(..., min_length=2, description="Sigla da IES beneficiária")
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
     tipo_infraestrutura: str = Field(
@@ -769,9 +820,7 @@ class CompartilhamentoInfraestruturaBase(BaseModel):
     @model_validator(mode="after")
     def validar_ies_distintas(self):
         if self.ies_cedente_id.strip().upper() == self.ies_beneficiaria_id.strip().upper():
-            raise ValueError(
-                "A IES cedente e a IES beneficiária devem ser instituições distintas."
-            )
+            raise ValueError("A IES cedente e a IES beneficiária devem ser instituições distintas.")
         return self
 
 

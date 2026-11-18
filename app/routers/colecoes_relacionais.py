@@ -5,6 +5,7 @@ Substitui a persistência JSONB em colecoes_documentos por tabelas PostgreSQL ti
 registrado antes de legacy_genericos.router em app/main.py.
 """
 
+import re
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -12,11 +13,12 @@ from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
 from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.events import dispatch
-from app.core.security import obter_usuario_logado
+from app.core.security import gerar_hash_cpf, obter_usuario_logado
 from app.models.onda0_entidades import (
     AcolhimentoIah,
     BeneficiarioRede,
@@ -32,6 +34,7 @@ from app.models.onda0_entidades import (
     RiscoInstitucional,
     TermoOutorga,
 )
+
 
 router = APIRouter(prefix="/api", tags=["Coleções Relacionais (Onda 0)"])
 
@@ -65,7 +68,7 @@ def _validar_colecao(colecao: str) -> type:
 def _serializar_valor(v: Any) -> Any:
     if isinstance(v, uuid.UUID):
         return str(v)
-    if isinstance(v, (date, datetime)):
+    if isinstance(v, date | datetime):
         return v.isoformat()
     if isinstance(v, Decimal):
         return float(v)
@@ -79,10 +82,45 @@ def _serializar_linha(obj: Any) -> dict[str, Any]:
     return out
 
 
+_UUID_EXTRACT_RE = re.compile(
+    r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"
+)
+_PCD_VALIDOS = (
+    "nao_declarado",
+    "nao_possui",
+    "fisica",
+    "visual",
+    "auditiva",
+    "intelectual",
+    "multipla",
+)
+_MAPA_ARQUIVO_LEGADO = {
+    ReuniaoRede: "arquivo_ata",
+    TermoOutorga: "arquivo_assinado",
+    DocumentoRede: "arquivo",
+}
+
+
+def _extrair_uuid(valor: Any) -> uuid.UUID | None:
+    if valor is None or valor == "":
+        return None
+    if isinstance(valor, uuid.UUID):
+        return valor
+    m = _UUID_EXTRACT_RE.search(str(valor).strip())
+    if not m:
+        return None
+    try:
+        return uuid.UUID(m.group(1))
+    except ValueError:
+        return None
+
+
 def _converter_para_coluna(col: Any, valor: Any) -> Any:
     if valor is None or valor == "":
         return None
     tipo = col.type
+    if isinstance(tipo, PG_UUID):
+        return _extrair_uuid(valor)
     if isinstance(tipo, Boolean):
         if isinstance(valor, bool):
             return valor
@@ -119,7 +157,7 @@ def _aplicar_payload(obj: Any, modelo: type, dados: dict[str, Any]) -> None:
         elif "dados_extras" in colunas:
             extras[chave] = valor
     if "dados_extras" in colunas and extras:
-        atual = getattr(obj, "dados_extras") or {}
+        atual = obj.dados_extras or {}
         if isinstance(atual, dict):
             atual = dict(atual)
             atual.update(extras)
@@ -131,6 +169,22 @@ def _aplicar_payload(obj: Any, modelo: type, dados: dict[str, Any]) -> None:
             if campo_data in colunas and getattr(obj, campo_data, None) is not None:
                 obj.ano = getattr(obj, campo_data).year
                 break
+    if modelo is BeneficiarioRede:
+        cpf_bruto = dados.get("cpf")
+        if cpf_bruto is not None and str(cpf_bruto).strip():
+            obj.cpf_hash = gerar_hash_cpf(str(cpf_bruto))
+        obj.cpf = None
+        if getattr(obj, "pcd", None) is not None:
+            pcd_norm = str(obj.pcd).strip().lower()
+            obj.pcd = pcd_norm if pcd_norm in _PCD_VALIDOS else "nao_declarado"
+    campo_legado = _MAPA_ARQUIVO_LEGADO.get(modelo)
+    if campo_legado and getattr(obj, "arquivo_id", None) is None:
+        val_legado = (
+            dados.get(campo_legado) if campo_legado in dados else getattr(obj, campo_legado, None)
+        )
+        uid_legado = _extrair_uuid(val_legado)
+        if uid_legado is not None:
+            obj.arquivo_id = uid_legado
 
 
 def _parse_uuid(doc_id: str) -> uuid.UUID:
@@ -207,6 +261,11 @@ def criar_relacional(
     modelo = _validar_colecao(colecao)
     obj = modelo(id=uuid.uuid4(), rede_id=rede)
     _aplicar_payload(obj, modelo, dados)
+    if colecao == "despesas" and getattr(obj, "repasse_id", None) is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Campo obrigatório 'repasse_id' (UUID de repasses) ausente ou inválido.",
+        )
     # Garante campos NOT NULL com fallback seguro
     if hasattr(modelo, "titulo") and not getattr(obj, "titulo", None):
         obj.titulo = str(dados.get("nome") or dados.get("tipo") or "Registro").strip()
@@ -227,8 +286,9 @@ def criar_relacional(
             )
         except Exception:
             pass
-    dispatch(rede, colecao, "criado", str(obj.id))
-    return _serializar_linha(obj)
+    depois = _serializar_linha(obj)
+    dispatch(db, rede, colecao, str(obj.id), None, depois)
+    return depois
 
 
 def atualizar_relacional(
@@ -242,14 +302,18 @@ def atualizar_relacional(
     modelo = _validar_colecao(colecao)
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
-    if not obj:
+    if obj:
+        antes = _serializar_linha(obj)
+    else:
+        antes = None
         obj = modelo(id=uid, rede_id=rede)
         db.add(obj)
     _aplicar_payload(obj, modelo, dados)
     db.commit()
     db.refresh(obj)
-    dispatch(rede, colecao, "atualizado", str(obj.id))
-    return _serializar_linha(obj)
+    depois = _serializar_linha(obj)
+    dispatch(db, rede, colecao, str(obj.id), antes, depois)
+    return depois
 
 
 def excluir_relacional(
@@ -264,9 +328,10 @@ def excluir_relacional(
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if not obj:
         raise HTTPException(status_code=404, detail="Registro não encontrado.")
+    antes = _serializar_linha(obj)
     db.delete(obj)
     db.commit()
-    dispatch(rede, colecao, "excluido", str(uid))
+    dispatch(db, rede, colecao, str(uid), antes, None)
     return {"ok": True, "id": str(uid)}
 
 

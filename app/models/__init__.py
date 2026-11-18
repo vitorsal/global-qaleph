@@ -48,6 +48,7 @@ from app.models.impacto import (
 )
 from app.models.indicadores import (
     DimensaoBaseline,
+    DimensaoBaselineItem,
     DimensaoIndicador,
 )
 from app.models.mobilidade import (
@@ -57,12 +58,41 @@ from app.models.mobilidade import (
     Missao,
     MissaoTrabalho,
 )
-from app.models.orcamento import Contrapartida, Fap, Orcamento
+from app.models.onda0_entidades import (
+    AcolhimentoIah,
+    BeneficiarioRede,
+    BolsaCota,
+    CatalogoSubrubricaAuxpe,
+    CatalogoVedacao,
+    ComunicacaoPpg,
+    DespesaRede,
+    DespesaVedacaoChecklist,
+    DiagnosticoSwot,
+    DocumentoRede,
+    EditalInterno,
+    PropriedadeIntelectual,
+    RepasseRecurso,
+    ReuniaoRede,
+    RiscoInstitucional,
+    TermoOutorga,
+)
+from app.models.orcamento import (
+    CatalogoItemFomentoFap,
+    Contrapartida,
+    Devolucao,
+    Fap,
+    Orcamento,
+    RedeParametrosOrcamentarios,
+)
 from app.models.producao import (
     ProducaoCientifica,
     ProducaoIntelectual,
 )
 from app.models.rede import (
+    CatalogoGrandeAreaCapes,
+    CatalogoIdhmMunicipio,
+    CatalogoPoliticaPublica,
+    DiagnosticoBlocoStatus,
     DiagnosticoIes,
     InstituicaoRede,
     PainelConfig,
@@ -76,21 +106,6 @@ from app.models.relatorios import (
     RelatorioPrestacaoContas,
 )
 from app.models.usuario import Usuario
-from app.models.onda0_entidades import (
-    AcolhimentoIah,
-    BeneficiarioRede,
-    BolsaCota,
-    ComunicacaoPpg,
-    DespesaRede,
-    DiagnosticoSwot,
-    DocumentoRede,
-    EditalInterno,
-    PropriedadeIntelectual,
-    RepasseRecurso,
-    ReuniaoRede,
-    RiscoInstitucional,
-    TermoOutorga,
-)
 
 
 __all__ = [
@@ -106,12 +121,20 @@ __all__ = [
     "Orcamento",
     "Contrapartida",
     "Fap",
+    "RedeParametrosOrcamentarios",
+    "Devolucao",
+    "CatalogoItemFomentoFap",
     "Tema",
     "PlanoAcao",
     "TemaPpg",
+    "CatalogoIdhmMunicipio",
+    "DiagnosticoBlocoStatus",
+    "CatalogoPoliticaPublica",
+    "CatalogoGrandeAreaCapes",
     "PlanoAcaoPei",
     "GovernancaIes",
     "DimensaoIndicador",
+    "DimensaoBaselineItem",
     "DimensaoBaseline",
     "DisciplinaIoc",
     "IniciativaIoc",
@@ -154,6 +177,9 @@ __all__ = [
     "TermoOutorga",
     "DespesaRede",
     "RepasseRecurso",
+    "CatalogoSubrubricaAuxpe",
+    "CatalogoVedacao",
+    "DespesaVedacaoChecklist",
     "ComunicacaoPpg",
     "AcolhimentoIah",
     "PropriedadeIntelectual",

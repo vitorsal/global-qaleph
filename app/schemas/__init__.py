@@ -23,14 +23,17 @@ from app.schemas.cooperacao import (
     CotutelaDuplaTitulacaoUpdate,
     EstatisticasAcordosResponse,
     EstatisticasProducoesDestaqueResponse,
+    NivelAbrangenciaEnum,
     ProducaoDestaqueCreate,
     ProducaoDestaqueResponse,
     ProducaoDestaqueUpdate,
     RegiaoGeograficaEnum,
     ResumoCotutelasResponse,
     TipoParceriaEnum,
+    TipoParticipacaoBancaEnum,
     TipoTitulacaoEnum,
 )
+from app.schemas.diagnostico import RegiaoBrasilEnum
 from app.schemas.governanca import (
     AcaoComunicacaoCreate,
     AcaoComunicacaoLegacyCreate,
@@ -55,6 +58,7 @@ from app.schemas.governanca import (
 )
 from app.schemas.impacto import (
     ConsolidadoImpactoResponse,
+    EixoAtuacaoD7Enum,
     IesImpactoItem,
     ParceiroNaoAcademicoCreate,
     ParceiroNaoAcademicoResponse,
@@ -64,7 +68,18 @@ from app.schemas.impacto import (
     ProducaoImpactoSociedadeUpdate,
     TipoEntidadeNaoAcademicaEnum,
 )
+from app.schemas.mobilidade import (
+    CategoriaBeneficiarioEnum,
+    FonteRecursoEnum,
+    FormatoMobilidadeEnum,
+    GrupoPaisPortaria132Enum,
+    ModalidadeBolsaEnum,
+    StatusBolsaEnum,
+)
 from app.schemas.orcamento import (
+    CodigoContrapartidaEnum,
+    InstrumentoRepasseEnum,
+    ItemFomentoFapEnum,
     OrcamentoCreate,
     OrcamentoResponse,
     OrcamentoResumo,
@@ -78,6 +93,7 @@ from app.schemas.pedidos import (
     validar_regras_duracao_capes,
 )
 from app.schemas.planejamento import (
+    NaturezaPpgEnum,
     PlanoAcaoCreate,
     PlanoAcaoLegacyCreate,
     PlanoAcaoPeiCreate,
@@ -85,6 +101,7 @@ from app.schemas.planejamento import (
     PlanoAcaoPeiUpdate,
     PlanoAcaoResponse,
     PlanoAcaoUpdate,
+    SituacaoPpgEnum,
     TemaComPlanosResponse,
     TemaCreate,
     TemaResponse,
@@ -98,6 +115,8 @@ from app.schemas.producoes import (
     ProducaoIntelectualCreate,
     ProducaoIntelectualResponse,
     ProducaoIntelectualUpdate,
+    SubtipoProducaoEnum,
+    TipoProducaoManualEnum,
 )
 from app.schemas.relatorios import (
     AvaliacaoFinalConteudo,
@@ -210,4 +229,21 @@ __all__ = [
     "ProducaoImpactoSociedadeResponse",
     "ProducaoImpactoSociedadeUpdate",
     "TipoEntidadeNaoAcademicaEnum",
+    "RegiaoBrasilEnum",
+    "InstrumentoRepasseEnum",
+    "ModalidadeBolsaEnum",
+    "TipoProducaoManualEnum",
+    "SubtipoProducaoEnum",
+    "CodigoContrapartidaEnum",
+    "EixoAtuacaoD7Enum",
+    "ItemFomentoFapEnum",
+    "GrupoPaisPortaria132Enum",
+    "CategoriaBeneficiarioEnum",
+    "FormatoMobilidadeEnum",
+    "StatusBolsaEnum",
+    "FonteRecursoEnum",
+    "TipoParticipacaoBancaEnum",
+    "NivelAbrangenciaEnum",
+    "SituacaoPpgEnum",
+    "NaturezaPpgEnum",
 ]

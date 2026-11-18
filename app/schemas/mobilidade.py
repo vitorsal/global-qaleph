@@ -7,12 +7,69 @@ e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de a
 """
 
 from datetime import date, datetime
+from enum import Enum
 from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.geografia import derivar_continente_por_pais, is_pais_brics
+
+
+# ── Enums do Edital CAPES ───────────────────────────────────────────────────
+
+
+class ModalidadeBolsaEnum(str, Enum):
+    DOUTORADO_SANDUICHE_EXTERIOR = "DOUTORADO_SANDUICHE_EXTERIOR"
+    PROFESSOR_VISITANTE_SENIOR = "PROFESSOR_VISITANTE_SENIOR"
+    PROFESSOR_VISITANTE_JUNIOR = "PROFESSOR_VISITANTE_JUNIOR"
+    CAPACITACAO_CURTA_DURACAO = "CAPACITACAO_CURTA_DURACAO"
+    PROFESSOR_VISITANTE_BRASIL = "PROFESSOR_VISITANTE_BRASIL"
+    JOVEM_TALENTO_BRASIL = "JOVEM_TALENTO_BRASIL"
+    POS_DOUTORADO_BRASIL = "POS_DOUTORADO_BRASIL"
+    DOUTORADO_SANDUICHE_BRASIL = "DOUTORADO_SANDUICHE_BRASIL"
+
+
+class GrupoPaisPortaria132Enum(str, Enum):
+    A = "A"
+    B = "B"
+    C = "C"
+    D = "D"
+
+
+class CategoriaBeneficiarioEnum(str, Enum):
+    POS_GRADUANDO = "pos_graduando"
+    DOCENTE = "docente"
+    PESQUISADOR = "pesquisador"
+    GESTOR = "gestor"
+    TECNICO = "tecnico"
+
+
+class FormatoMobilidadeEnum(str, Enum):
+    PRESENCIAL = "presencial"
+    VIRTUAL = "virtual"
+    HIBRIDO = "hibrido"
+
+
+class StatusBolsaEnum(str, Enum):
+    PLANEJADA = "planejada"
+    CONCEDIDA = "concedida"
+    IMPLEMENTADA = "implementada"
+    EM_ANDAMENTO = "em_andamento"
+    SUSPENSA_LICENCA_PARENTAL = "suspensa_licenca_parental"
+    CONCLUIDA = "concluida"
+    CANCELADA = "cancelada"
+    DESISTENCIA = "desistencia"
+    EM_INTERSTICIO = "em_intersticio"
+    FINALIZADA = "finalizada"
+
+
+class FonteRecursoEnum(str, Enum):
+    CAPES = "capes"
+    FAP = "fap"
+    CONTRAPARTIDA_IES = "contrapartida_ies"
+    INTERNACIONAL = "internacional"
+    OUTRA = "outra"
 
 
 # ── 1. Diagnóstico de Mobilidade (Linha de Base 2017-2024) ──────────────────────
@@ -274,8 +331,12 @@ class BolsaMobilidadeBase(BaseModel):
     tipo_fluxo: str = Field(..., description="'IN' ou 'OUT'")
     pais_destino: str | None = Field(None, description="País de destino (OUT) ou de origem (IN)")
     pais_origem: str | None = Field(None, description="País de origem (para fluxos IN)")
-    continente: str | None = Field(None, description="Derivado automaticamente de pais_destino/pais_origem")
-    is_brics: bool | None = Field(None, description="Derivado automaticamente de pais_destino/pais_origem")
+    continente: str | None = Field(
+        None, description="Derivado automaticamente de pais_destino/pais_origem"
+    )
+    is_brics: bool | None = Field(
+        None, description="Derivado automaticamente de pais_destino/pais_origem"
+    )
     com_acordo: bool = Field(False, description="Se a mobilidade está vinculada a acordo vigente")
     acordo_id: UUID | None = Field(None, description="UUID do acordo de cooperação vinculado")
     categoria_beneficiario: str | None = Field(
@@ -353,7 +414,11 @@ class BolsaMobilidadeBase(BaseModel):
 
     @model_validator(mode="after")
     def derivar_continente_brics(self):
-        pais_ref = self.pais_origem if (self.tipo_fluxo == "IN" and self.pais_origem) else self.pais_destino
+        pais_ref = (
+            self.pais_origem
+            if (self.tipo_fluxo == "IN" and self.pais_origem)
+            else self.pais_destino
+        )
         if pais_ref:
             self.continente = derivar_continente_por_pais(pais_ref)
             self.is_brics = is_pais_brics(pais_ref)
@@ -451,6 +516,18 @@ class BolsaMobilidadeUpdate(BaseModel):
             return None
         return normalizar_modalidade_bolsa(v)
 
+    @model_validator(mode="after")
+    def validar_duracao_modalidade(self):
+        if self.modalidade is not None and (
+            self.duracao_meses is not None or self.duracao_dias is not None
+        ):
+            validar_regras_duracao_bolsa(
+                modalidade_norm=self.modalidade,
+                duracao_meses=self.duracao_meses,
+                duracao_dias=self.duracao_dias,
+            )
+        return self
+
     @field_validator("tipo_fluxo")
     @classmethod
     def normalizar_fluxo_upd(cls, v: str | None) -> str | None:
@@ -517,9 +594,12 @@ class MissaoTrabalhoBase(BaseModel):
         None, description="'docente', 'pesquisador', 'tecnico', 'gestor_comite'"
     )
     tipo_missao: str | None = Field(
-        None, description="'prospecao_parceria', 'pesquisa_campo', 'reuniao_rede', 'evento_cientifico'"
+        None,
+        description="'prospecao_parceria', 'pesquisa_campo', 'reuniao_rede', 'evento_cientifico'",
     )
-    com_acordo: bool = Field(False, description="Indica se a missão está vinculada a acordo vigente")
+    com_acordo: bool = Field(
+        False, description="Indica se a missão está vinculada a acordo vigente"
+    )
     acordo_id: UUID | None = Field(None, description="ID do acordo de cooperação vinculado")
     valor_passagens: float | None = Field(None, ge=0, description="Valor de passagens aéreas (R$)")
     valor_diarias: float | None = Field(None, ge=0, description="Valor total de diárias (R$)")
@@ -557,9 +637,15 @@ class MissaoTrabalhoBase(BaseModel):
         if self.valor_seguro is not None and self.valor_seguro > 0 and not self.seguro_viagem:
             self.seguro_viagem = True
         soma_componentes = sum(
-            v for v in (self.valor_passagens, self.valor_diarias, self.valor_seguro) if v is not None
+            v
+            for v in (self.valor_passagens, self.valor_diarias, self.valor_seguro)
+            if v is not None
         )
-        if soma_componentes > 0 and self.valor_total is not None and self.valor_total < soma_componentes - 0.01:
+        if (
+            soma_componentes > 0
+            and self.valor_total is not None
+            and self.valor_total < soma_componentes - 0.01
+        ):
             raise ValueError(
                 f"valor_total ({self.valor_total}) não pode ser inferior à soma de passagens, diárias e seguro ({soma_componentes:.2f})."
             )
@@ -613,6 +699,7 @@ class MissaoTrabalhoUpdate(BaseModel):
     valor_passagens: float | None = None
     valor_diarias: float | None = None
     valor_seguro: float | None = None
+    diarias_equivalentes_auxpe: float | None = None
     ano: int | None = Field(None, ge=2020, le=2040)
     arquivo_id: UUID | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
@@ -625,6 +712,48 @@ class MissaoTrabalhoUpdate(BaseModel):
                 f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias. Informado: {v} dias."
             )
         return v
+
+    @model_validator(mode="after")
+    def validar_regras_auxpe_missao(self):
+        if self.duracao_dias is not None and self.duracao_dias >= 2:
+            self.diarias_equivalentes_auxpe = float(self.duracao_dias - 1)
+        if self.valor_seguro is not None and self.valor_seguro > 0 and not self.seguro_viagem:
+            self.seguro_viagem = True
+        soma_componentes = sum(
+            v
+            for v in (self.valor_passagens, self.valor_diarias, self.valor_seguro)
+            if v is not None
+        )
+        if (
+            soma_componentes > 0
+            and self.valor_total is not None
+            and self.valor_total < soma_componentes - 0.01
+        ):
+            raise ValueError(
+                f"valor_total ({self.valor_total}) não pode ser inferior à soma de passagens, diárias e seguro ({soma_componentes:.2f})."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validar_nivel_alocacao_exclusivo(self):
+        campos_nivel = ("instituicao_id", "tema_id", "projeto_id")
+        if any(c in self.model_fields_set for c in campos_nivel) or any(
+            getattr(self, c) is not None for c in campos_nivel
+        ):
+            preenchidos = [
+                c
+                for c in campos_nivel
+                if getattr(self, c) is not None and str(getattr(self, c)).strip()
+            ]
+            if len(preenchidos) > 1:
+                raise ValueError(
+                    "A missão deve ser vinculada a EXATAMENTE UM nível: 'instituicao_id' (Comitê Gestor) OU 'tema_id' OU 'projeto_id'."
+                )
+            if all(c in self.model_fields_set for c in campos_nivel) and len(preenchidos) == 0:
+                raise ValueError(
+                    "A missão deve ser vinculada a EXATAMENTE UM nível: 'instituicao_id' (Comitê Gestor) OU 'tema_id' OU 'projeto_id'."
+                )
+        return self
 
 
 class MissaoTrabalhoResponse(MissaoTrabalhoBase):

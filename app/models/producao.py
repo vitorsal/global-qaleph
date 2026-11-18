@@ -34,6 +34,24 @@ class ProducaoIntelectual(Base):
             "categoria IN ('CIENTIFICA', 'TECNOLOGICA', 'IMPACTO_SOCIEDADE', 'DIVULGACAO')",
             name="ck_producoes_intelectuais_categoria",
         ),
+        CheckConstraint(
+            "tipo_manual IS NULL "
+            "OR tipo_manual IN ('ARTISTICO_CULTURAL', 'BIBLIOGRAFICA', 'TECNICA', 'TRABALHO_DE_CONCLUSAO')",
+            name="ck_producoes_tipo_manual",
+        ),
+        CheckConstraint(
+            "subtipo IS NULL "
+            "OR subtipo IN ("
+            "'artigo', 'capitulo', 'livro', 'anais', 'patente', 'software', "
+            "'produto_tecnologico', 'relatorio_tecnico', 'curadoria', 'exposicao', "
+            "'obra_artistica', 'apresentacao_artistica', 'dissertacao', 'tese', 'outro'"
+            ")",
+            name="ck_producoes_subtipo",
+        ),
+        CheckConstraint(
+            "tipo_manual IS NULL OR is_veiculo_internacional = true OR coautores_estrangeiros IS NOT NULL",
+            name="ck_producoes_criterio_d6",
+        ),
     )
 
     id = Column(
@@ -73,7 +91,16 @@ class ProducaoIntelectual(Base):
     coautores_estrangeiros = Column(Text, nullable=True)
     paises_coautores = Column(ARRAY(String), nullable=True)
     ppg_id = Column(String, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    tipo_manual = Column(String(32), nullable=True)
+    is_veiculo_internacional = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    pais_veiculo = Column(String(128), nullable=True)
+    texto_credito_capes = Column(Text, nullable=True)
+    idioma_credito = Column(String(16), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

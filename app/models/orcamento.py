@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -33,6 +34,24 @@ class Orcamento(Base):
             "CASE WHEN projeto_id IS NOT NULL THEN 1 ELSE 0 END) = 1",
             name="ck_orcamento_recurso_nivel_exclusivo",
         ),
+        CheckConstraint(
+            "natureza_despesa IS NULL OR natureza_despesa IN ('custeio', 'missoes', 'bolsas')",
+            name="ck_orcamento_natureza",
+        ),
+        CheckConstraint(
+            "instrumento_repasse IS NULL OR instrumento_repasse IN ("
+            "'descentralizacao_orcamentaria', 'transferencia_voluntaria', 'auxpe', "
+            "'ted_simec', 'convenio_transfere_gov', 'ted', 'convenio', 'outro')",
+            name="ck_orcamento_instrumento",
+        ),
+        CheckConstraint(
+            "exercicio IS NULL OR exercicio BETWEEN 2026 AND 2030",
+            name="ck_orcamento_exercicio",
+        ),
+        CheckConstraint(
+            "permitir_remanejamento = false OR autorizacao_previa_capes_numero IS NOT NULL",
+            name="ck_orcamento_remanejamento_autorizacao",
+        ),
     )
 
     id = Column(String, primary_key=True)
@@ -43,8 +62,13 @@ class Orcamento(Base):
     papel = Column(String, nullable=True)
     aprovado = Column(Numeric)
     executado = Column(Numeric)
+    devolvido = Column(Numeric(14, 2), default=0, server_default=text("0"))
     exercicio = Column(Integer)
-    ano_exercicio = Column(Integer, nullable=True)
+    ano_exercicio = Column(
+        Integer,
+        nullable=True,
+        comment="DEPRECATED (Onda 1.C.7 / FIN-010): unificado em exercicio. Remoção prevista na Onda 5 (5.3).",
+    )
     fonte = Column(String)
     fonte_nome = Column(String)
     instrumento_repasse = Column(String)
@@ -61,7 +85,17 @@ class Orcamento(Base):
     ies = Column(String, nullable=True)
     tipo_recurso_auxpe = Column(String, nullable=True)
     vedacao_verificada = Column(Boolean, default=False)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    autorizacao_previa_capes_numero = Column(String(64), nullable=True)
+    autorizacao_previa_capes_data = Column(Date, nullable=True)
+    arquivo_autorizacao_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    permitir_remanejamento = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
 
@@ -70,6 +104,23 @@ class Contrapartida(Base):
     """Contrapartidas institucionais ofertadas e comprovadas pelas IES da Rede."""
 
     __tablename__ = "contrapartidas"
+    __table_args__ = (
+        CheckConstraint(
+            "codigo_contrapartida IS NULL OR codigo_contrapartida IN ("
+            "'I_ATIVIDADES_LETIVAS_INT', 'II_PAGINAS_PPG_IDIOMAS', 'III_TREINAMENTO_CAPACITACAO', "
+            "'IV_ACOLHIMENTO_VISITANTES', 'V_COMPARTILHAMENTO_IDIOMAS', 'VI_MANUTENCAO_INSTITUCIONAL', "
+            "'VII_ASSINATURAS_ANUIDADES', 'VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS')",
+            name="ck_contrapartidas_codigo",
+        ),
+        CheckConstraint(
+            "status IN ('ofertada', 'em_execucao', 'cumprida', 'nao_cumprida')",
+            name="ck_contrapartidas_status",
+        ),
+        CheckConstraint(
+            "exercicio BETWEEN 2026 AND 2030",
+            name="ck_contrapartidas_exercicio",
+        ),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -79,17 +130,28 @@ class Contrapartida(Base):
     )
     rede_id = Column(String(64), ForeignKey("painel_config.rede_id"), nullable=False)
     ies = Column(String(64), nullable=False)
-    tipo = Column(String(64), nullable=False)
+    tipo = Column(
+        String(64),
+        nullable=False,
+        comment="DEPRECATED (Onda 1.C.8 / FIN-012): unificado em codigo_contrapartida. Remoção prevista na Onda 5 (5.3).",
+    )
     codigo_contrapartida = Column(String(64), nullable=True)
+    obrigatoria = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     descricao = Column(Text, nullable=False)
     valor_estimado = Column(Numeric(12, 2), nullable=False, default=0)
     exercicio = Column(Integer, nullable=False)
     responsavel = Column(String(255), nullable=True)
     status = Column(String(32), nullable=False, default="ofertada")
     comprovacao = Column(Text, nullable=True)
-    arquivo_url = Column(String(500), nullable=True)
+    arquivo_url = Column(
+        String(500),
+        nullable=True,
+        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
+    )
     tema_id = Column(String, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
@@ -100,6 +162,16 @@ class Fap(Base):
     """Aportes financeiros das Fundações de Amparo à Pesquisa (FAPs) às IES."""
 
     __tablename__ = "faps"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('negociacao', 'vigente', 'encerrado')",
+            name="ck_faps_status",
+        ),
+        CheckConstraint(
+            "exercicio BETWEEN 2026 AND 2030",
+            name="ck_faps_exercicio",
+        ),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -117,11 +189,110 @@ class Fap(Base):
     exercicio = Column(Integer, nullable=False)
     status = Column(String(32), nullable=False, default="vigente")
     tema_id = Column(String, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    numero_act = Column(String(64), nullable=True)
+    data_assinatura_act = Column(Date, nullable=True)
+    vigencia_act_inicio = Column(Date, nullable=True)
+    vigencia_act_fim = Column(Date, nullable=True)
+    arquivo_act_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    arquivo_plano_trabalho_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
 
-__all__ = ["Orcamento", "Contrapartida", "Fap"]
+class RedeParametrosOrcamentarios(Base):
+    """Parâmetros orçamentários da Rede (porte agregado limitado a 200 PPGs e teto anual/4 anos)."""
+
+    __tablename__ = "rede_parametros_orcamentarios"
+    __table_args__ = (
+        CheckConstraint("porte_agregado_limitado <= 200", name="ck_rede_param_porte_200"),
+        CheckConstraint(
+            "percentual_reducao IS NULL OR percentual_reducao <= 30",
+            name="ck_rede_param_reducao_30",
+        ),
+    )
+
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), primary_key=True
+    )
+    qtd_ies = Column(Integer, nullable=False)
+    porte_agregado_ppgs = Column(Integer, nullable=False)
+    porte_agregado_limitado = Column(Integer, nullable=False)
+    teto_anual = Column(Numeric(16, 2), nullable=False)
+    teto_total_4_anos = Column(Numeric(16, 2), nullable=False)
+    valor_solicitado = Column(Numeric(16, 2), nullable=True)
+    valor_aprovado = Column(Numeric(16, 2), nullable=True)
+    percentual_reducao = Column(Numeric(5, 2), nullable=True)
+    data_readequacao = Column(Date, nullable=True)
+    arquivo_readequacao_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    criado_em = Column(DateTime(timezone=True), default=agora_utc, server_default=text("now()"))
+    atualizado_em = Column(
+        DateTime(timezone=True), default=agora_utc, onupdate=agora_utc, server_default=text("now()")
+    )
+
+
+class Devolucao(Base):
+    """Registros de devolução de recursos via GRU ao Tesouro/CAPES."""
+
+    __tablename__ = "devolucoes"
+    __table_args__ = (CheckConstraint("valor > 0", name="ck_devolucoes_valor_positivo"),)
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+    )
+    relatorio_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("relatorios_prestacao_contas.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    orcamento_id = Column(String, ForeignKey("orcamento.id", ondelete="SET NULL"), nullable=True)
+    ies = Column(String, nullable=True)
+    tema_id = Column(String, nullable=True)
+    exercicio = Column(Integer, nullable=False)
+    valor = Column(Numeric(14, 2), nullable=False)
+    motivo = Column(Text, nullable=False)
+    numero_gru = Column(String(64), nullable=True)
+    data_devolucao = Column(Date, nullable=False)
+    comprovante_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="RESTRICT"), nullable=True
+    )
+    criado_em = Column(DateTime(timezone=True), default=agora_utc, server_default=text("now()"))
+    atualizado_em = Column(
+        DateTime(timezone=True), default=agora_utc, onupdate=agora_utc, server_default=text("now()")
+    )
+
+
+class CatalogoItemFomentoFap(Base):
+    """Catálogo normativo de itens elegíveis para fomento pelas FAPs (Edital 15.1)."""
+
+    __tablename__ = "catalogo_item_fomento_fap"
+
+    codigo = Column(String(48), primary_key=True)
+    descricao = Column(Text, nullable=False)
+    base_normativa = Column(String(32), nullable=False)
+
+
+__all__ = [
+    "Orcamento",
+    "Contrapartida",
+    "Fap",
+    "RedeParametrosOrcamentarios",
+    "Devolucao",
+    "CatalogoItemFomentoFap",
+]

@@ -19,7 +19,16 @@ from fastapi import HTTPException
 from sqlalchemy import text as sa_text
 from sqlalchemy.orm import Session
 
-from app.models import BolsaCota, Contrapartida, DespesaRede, Fap, Orcamento, RepasseRecurso
+from app.models import (
+    Arquivo,
+    BolsaCota,
+    Contrapartida,
+    DespesaRede,
+    Fap,
+    Orcamento,
+    Projeto,
+    RepasseRecurso,
+)
 from app.schemas.orcamento import (
     BolsaCotaCreate,
     BolsaCotaUpdate,
@@ -778,7 +787,9 @@ def obter_resumo_financeiro(
 
     saldo_remanescente = total_aprovado - total_executado
     percentual_executado = (total_executado / total_aprovado * 100) if total_aprovado > 0 else 0.0
-    percentual_teto_global = (total_aprovado / TETO_GLOBAL_GAIA * 100) if total_aprovado > 0 else 0.0
+    percentual_teto_global = (
+        (total_aprovado / TETO_GLOBAL_GAIA * 100) if total_aprovado > 0 else 0.0
+    )
 
     valores_ies = [v["aprovado"] for v in por_ies.values() if v["aprovado"] > 0]
     if len(valores_ies) > 1:
@@ -957,6 +968,23 @@ def registrar_repasse(db: Session, rede: str, payload: dict, user: dict) -> dict
         dados["criado_por"] = existente.get("criado_por")
 
     _upsert_doc(db, rede, "repasses", doc_id, dados)
+
+    try:
+        rep_uuid = uuid.UUID(str(doc_id))
+    except ValueError:
+        rep_uuid = uuid.uuid5(uuid.NAMESPACE_DNS, f"{rede}:repasses:{doc_id}")
+    rep_rel = db.query(RepasseRecurso).filter(RepasseRecurso.id == rep_uuid).first()
+    if rep_rel is None:
+        rep_rel = RepasseRecurso(id=rep_uuid, rede_id=rede)
+        db.add(rep_rel)
+    rep_rel.ies = dados["ies"]
+    rep_rel.numero_auxpe = dados["numero_auxpe"]
+    rep_rel.numero_processo = dados["numero_processo"]
+    rep_rel.situacao = dados["situacao"]
+    rep_rel.tipo_instrumento = dados["tipo_instrumento"]
+    rep_rel.valor_repassado = total
+    rep_rel.ano = ano_inicio
+
     db.commit()
 
     return {
@@ -1075,13 +1103,12 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         _exigir_um_de(payload.get("fonte"), FONTES, "fonte") if payload.get("fonte") else "capes"
     )
     subtipo_norm = slug(payload.get("subtipo_despesa") or "").replace("-", "_")
-    if fonte == "capes":
-        if tipo_despesa == "capital" or subtipo_norm in SUBTIPOS_VEDADOS_AUXPE:
-            raise HTTPException(
-                400,
-                "Despesa vedada pelo Manual AUXPE/Edital 13/2025: capital, obras, taxa de administração "
-                "ou material rotineiro não são financiáveis com recurso CAPES.",
-            )
+    if fonte == "capes" and (tipo_despesa == "capital" or subtipo_norm in SUBTIPOS_VEDADOS_AUXPE):
+        raise HTTPException(
+            400,
+            "Despesa vedada pelo Manual AUXPE/Edital 13/2025: capital, obras, taxa de administração "
+            "ou material rotineiro não são financiáveis com recurso CAPES.",
+        )
     meio_pagamento_auxpe = MAPA_MEIO_PAGAMENTO_AUXPE.get(forma_pagamento, forma_pagamento)
 
     orcamento_id = str(payload.get("orcamento_id") or "").strip()
@@ -1199,7 +1226,89 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         ],
     }
 
+    # Resolve RepasseRecurso e valida FIN-007 (sum(despesas.valor) <= repasses.valor_repassado)
+    rep_rel = None
+    try:
+        rep_uuid_cand = uuid.UUID(str(repasse_id))
+        rep_rel = (
+            db.query(RepasseRecurso)
+            .filter(RepasseRecurso.rede_id == rede, RepasseRecurso.id == rep_uuid_cand)
+            .first()
+        )
+    except ValueError:
+        rep_uuid_cand = None
+
+    if rep_rel is None:
+        rep_uuid_det = uuid.uuid5(uuid.NAMESPACE_DNS, f"{rede}:repasses:{repasse_id}")
+        rep_rel = (
+            db.query(RepasseRecurso)
+            .filter(RepasseRecurso.rede_id == rede, RepasseRecurso.id == rep_uuid_det)
+            .first()
+        )
+
+    if rep_rel is None:
+        rep_rel = (
+            db.query(RepasseRecurso)
+            .filter(
+                RepasseRecurso.rede_id == rede,
+                (RepasseRecurso.numero_processo == repasse_id)
+                | (RepasseRecurso.numero_auxpe == repasse_id),
+            )
+            .first()
+        )
+
+    if rep_rel is None:
+        rep_uuid_novo = rep_uuid_cand or uuid.uuid5(
+            uuid.NAMESPACE_DNS, f"{rede}:repasses:{repasse_id}"
+        )
+        rep_rel = RepasseRecurso(
+            id=rep_uuid_novo,
+            rede_id=rede,
+            ies=repasse.get("ies"),
+            numero_auxpe=repasse.get("numero_auxpe"),
+            numero_processo=repasse.get("numero_processo"),
+            situacao=repasse.get("situacao"),
+            tipo_instrumento=repasse.get("tipo_instrumento"),
+            valor_repassado=repasse.get("valor_total"),
+            ano=int(vi[:4]) if vi[:4].isdigit() else None,
+        )
+        db.add(rep_rel)
+        db.flush()
+
+    soma_atual = (
+        db.execute(
+            sa_text(
+                "SELECT COALESCE(SUM(CASE WHEN tipo_despesa = 'devolucao' THEN -valor ELSE valor END), 0) "
+                "FROM despesas WHERE repasse_id = :rep_id"
+            ),
+            {"rep_id": rep_rel.id},
+        ).scalar()
+        or 0
+    )
+    if rep_rel.valor_repassado is not None and (
+        float(soma_atual) + valor_assinado(valor, tipo_despesa)
+        > float(rep_rel.valor_repassado) + 1e-6
+    ):
+        raise HTTPException(
+            400,
+            f"Valor acumulado das despesas excede o valor repassado ({rep_rel.valor_repassado}) para o repasse {repasse_id} (FIN-007).",
+        )
+
     _upsert_doc(db, rede, "despesas", desp_id, desp_dados)
+
+    arquivo_uuid = None
+    try:
+        cand_arq = uuid.UUID(str(arquivo_comprovante))
+        if db.query(Arquivo.id).filter(Arquivo.id == cand_arq).first() is not None:
+            arquivo_uuid = cand_arq
+    except ValueError:
+        arquivo_uuid = None
+
+    projeto_id_rel = None
+    if desp_dados["projeto_id"] and (
+        db.query(Projeto.id).filter(Projeto.id == desp_dados["projeto_id"]).first() is not None
+    ):
+        projeto_id_rel = desp_dados["projeto_id"]
 
     # Espelha na tabela relacional despesas (Onda 3)
     desp_rel = DespesaRede(
@@ -1207,7 +1316,7 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         rede_id=rede,
         ies=orc.ies or orc.instituicao_id,
         tema=orc.tema or orc.tema_id,
-        projeto_id=desp_dados["projeto_id"],
+        projeto_id=projeto_id_rel,
         pedido_id=desp_dados["pedido_id"],
         data_despesa=datetime.strptime(data_despesa, "%Y-%m-%d").date(),
         tipo_despesa=tipo_despesa,
@@ -1217,13 +1326,14 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         declaracao_ausencia_parentesco=desp_dados["declaracao_ausencia_parentesco"],
         valor=valor,
         orcamento_id=orcamento_id,
+        repasse_id=rep_rel.id,
         instituicao_id=orc.instituicao_id,
         tema_id=orc.tema_id,
         exercicio=exercicio,
         rubrica=orc.rubrica,
         meio_pagamento_auxpe=meio_pagamento_auxpe,
         vedacao_verificada=True,
-        arquivo_id=arquivo_comprovante,
+        arquivo_id=arquivo_uuid,
     )
     db.add(desp_rel)
     db.commit()
@@ -1607,14 +1717,15 @@ def pre_carregar_contrapartidas_gaia(
         .filter(Contrapartida.rede_id == rede_id, Contrapartida.exercicio == exercicio)
         .all()
     )
-    chaves_existentes = {
-        (c.ies, c.codigo_contrapartida or c.tipo) for c in existentes
-    }
+    chaves_existentes = {(c.ies, c.codigo_contrapartida or c.tipo) for c in existentes}
 
     criadas = 0
     for ies in IES_REDE_GAIA:
         for item in CONTRAPARTIDAS_OBRIGATORIAS_GAIA:
-            if (ies, item["codigo"]) in chaves_existentes or (ies, item["tipo"]) in chaves_existentes:
+            if (ies, item["codigo"]) in chaves_existentes or (
+                ies,
+                item["tipo"],
+            ) in chaves_existentes:
                 continue
             db.add(
                 Contrapartida(
@@ -1762,11 +1873,7 @@ def listar_bolsas_cotas(
 
 def obter_bolsa_cota(db: Session, rede_id: str, cota_id: uuid.UUID) -> BolsaCota:
     """Obtém uma cota de bolsa pelo ID."""
-    reg = (
-        db.query(BolsaCota)
-        .filter(BolsaCota.id == cota_id, BolsaCota.rede_id == rede_id)
-        .first()
-    )
+    reg = db.query(BolsaCota).filter(BolsaCota.id == cota_id, BolsaCota.rede_id == rede_id).first()
     if not reg:
         raise HTTPException(status_code=404, detail="Cota de bolsa não encontrada.")
     return reg
@@ -1816,7 +1923,9 @@ def listar_despesas_rede(
     query = aplicar_filtros_cruzados(
         query, db, rede_id, DespesaRede, ies=ies, tema_id=tema_id, ano=ano
     )
-    itens = query.order_by(DespesaRede.data_despesa.desc().nullslast(), DespesaRede.criado_em.desc()).all()
+    itens = query.order_by(
+        DespesaRede.data_despesa.desc().nullslast(), DespesaRede.criado_em.desc()
+    ).all()
     return [
         {
             "id": str(d.id),
@@ -1867,8 +1976,12 @@ def listar_repasses_rede(
             "fonte": r.fonte,
             "valor_total": float(r.valor_total) if r.valor_total is not None else 0.0,
             "situacao": r.situacao,
-            "vigencia_inicio": r.vigencia_inicio.isoformat() if getattr(r, "vigencia_inicio", None) else None,
-            "vigencia_fim": r.vigencia_fim.isoformat() if getattr(r, "vigencia_fim", None) else None,
+            "vigencia_inicio": r.vigencia_inicio.isoformat()
+            if getattr(r, "vigencia_inicio", None)
+            else None,
+            "vigencia_fim": r.vigencia_fim.isoformat()
+            if getattr(r, "vigencia_fim", None)
+            else None,
         }
         for r in itens
     ]

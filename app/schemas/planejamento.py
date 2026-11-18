@@ -6,10 +6,26 @@ planejamento.py — Schemas Pydantic para Temas Estratégicos, Planos de Ação 
 import contextlib
 import json
 from datetime import date, datetime
+from enum import Enum
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class SituacaoPpgEnum(str, Enum):
+    """Situação cadastral do Programa de Pós-Graduação na CAPES."""
+
+    EM_FUNCIONAMENTO = "em_funcionamento"
+    EM_DESATIVACAO = "em_desativacao"
+    DESATIVADO = "desativado"
+
+
+class NaturezaPpgEnum(str, Enum):
+    """Natureza do Programa de Pós-Graduação na CAPES."""
+
+    ACADEMICO = "ACADEMICO"
+    PROFISSIONAL = "PROFISSIONAL"
 
 
 # ── 1. Temas Estratégicos ───────────────────────────────────────────────────
@@ -50,8 +66,6 @@ class TemaBase(BaseModel):
                 if not data.get("coordenador"):
                     data["coordenador"] = str(uid)
         return data
-
-    model_config = ConfigDict(extra="allow")
 
     @field_validator("ods", mode="before")
     @classmethod
@@ -150,9 +164,12 @@ class PlanoAcaoBase(BaseModel):
         None, description="Siglas das IES participantes na ação colaborativa"
     )
     marco_ano_avaliacao: str | None = Field(
-        None, description="Marco de avaliação: 'ano_1', 'ano_2_intermediario', 'ano_3', 'ano_5_final'"
+        None,
+        description="Marco de avaliação: 'ano_1', 'ano_2_intermediario', 'ano_3', 'ano_5_final'",
     )
-    meta_2_ano: float | None = Field(None, ge=0, description="Meta quantitativa do 2º ano (intermediário)")
+    meta_2_ano: float | None = Field(
+        None, ge=0, description="Meta quantitativa do 2º ano (intermediário)"
+    )
     meta_5_ano: float | None = Field(None, ge=0, description="Meta quantitativa do 5º ano (final)")
     valor_atingido_2_ano: float | None = Field(None, ge=0, description="Valor atingido no 2º ano")
     valor_atingido_5_ano: float | None = Field(None, ge=0, description="Valor atingido no 5º ano")
@@ -164,8 +181,6 @@ class PlanoAcaoBase(BaseModel):
         None,
         description="Mecanismos de transferência de conhecimento e tecnologia para a sociedade (CAPES)",
     )
-
-    model_config = ConfigDict(extra="allow")
 
     @field_validator("ods", mode="before")
     @classmethod
@@ -250,7 +265,11 @@ class PlanoAcaoCreate(PlanoAcaoBase):
 
 
 class PlanoAcaoLegacyCreate(BaseModel):
-    """Payload de validação para a coleção legada 'planos' (Ação do Plano de Ação)."""
+    """
+    DEPRECATED (Onda 2.4 / ARQ-020): remoção prevista na Onda 5 (5.4).
+
+    Payload de validação para a coleção legada 'planos' (Ação do Plano de Ação).
+    """
 
     tema: str | None = Field(None, description="Nome do tema estratégico")
     titulo: str = Field(..., description="Título da ação")
@@ -360,6 +379,18 @@ class PlanoAcaoUpdate(BaseModel):
     valor_atingido_5_ano: float | None = Field(None, ge=0)
     estrategias_comunicacao_externa: str | None = None
     mecanismos_transferencia_conhecimento: str | None = None
+
+    @field_validator("progresso")
+    @classmethod
+    def validar_progresso_0_100(cls, v: int | None) -> int | None:
+        if v is not None and (v < 0 or v > 100):
+            raise ValueError("progresso deve estar entre 0 e 100.")
+        return v
+
+    @model_validator(mode="after")
+    def validar_plano_update(self):
+        _validar_regras_plano_acao(self, exigir_titulo=False)
+        return self
 
 
 class PlanoAcaoResponse(PlanoAcaoBase):
@@ -493,8 +524,6 @@ class PlanoAcaoPeiBase(BaseModel):
     anuencia: dict[str, Any] | None = Field(None, description="Registro formal de 'De acordo'")
     pdi_referencia: dict[str, Any] | None = Field(None, description="Vigência e link do PDI")
 
-    model_config = ConfigDict(extra="allow")
-
     @model_validator(mode="before")
     @classmethod
     def sincronizar_arquivo_pei(cls, data: Any):
@@ -537,8 +566,6 @@ class PlanoAcaoPeiUpdate(BaseModel):
     anuencia: dict[str, Any] | None = None
     pdi_referencia: dict[str, Any] | None = None
 
-    model_config = ConfigDict(extra="allow")
-
     @model_validator(mode="before")
     @classmethod
     def sincronizar_arquivo_pei_upd(cls, data: Any):
@@ -569,46 +596,13 @@ class PlanoAcaoPeiResponse(PlanoAcaoPeiBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-# ── 4. Projetos de Cooperação (Opcionais dentro do Tema) ───────────────────
-class ProjetoBase(BaseModel):
-    tema_id: str = Field(..., description="Nome ou ID do Tema ao qual o projeto pertence")
-    titulo: str = Field(..., description="Título do projeto de cooperação")
-    descricao: str | None = Field(None, description="Descrição detalhada do projeto")
-    coordenador: str | None = Field(None, description="Pesquisador responsável pelo projeto")
-    ies_executora: str | None = Field(None, description="IES executora ou líder do projeto")
-    status: str | None = Field(
-        "ativo", description="Status do projeto ('ativo', 'concluido', 'cancelado')"
-    )
-
-
-class ProjetoCreate(ProjetoBase):
-    id: str | None = Field(
-        None, description="ID customizado do projeto (gerado automaticamente se omitido)"
-    )
-
-
-class ProjetoUpdate(BaseModel):
-    titulo: str | None = None
-    descricao: str | None = None
-    coordenador: str | None = None
-    ies_executora: str | None = None
-    status: str | None = None
-
-
-class ProjetoResponse(ProjetoBase):
-    id: str
-    rede_id: str
-
-    model_config = ConfigDict(from_attributes=True)
-
-
 # ── 5. Vínculo Tema e PPGs (tema_ppg) ──────────────────────────────────────
 class TemaPpgBase(BaseModel):
     tema_nome: str = Field(..., description="Nome do Tema estratégico")
     ies: str = Field(..., description="Sigla da IES do PPG (ex: 'UFG')")
     codigo_ppg: str = Field(..., description="Código oficial do PPG na CAPES")
     nome_ppg: str | None = Field(None, description="Nome do programa de pós-graduação")
-    nota: int = Field(..., ge=3, le=7, description="Nota CAPES do PPG (3, 4, 5, 6 ou 7)")
+    nota: int | str = Field(..., description="Nota CAPES do PPG ('A', '3', '4', '5', '6' ou '7')")
     is_ies_coordenadora: bool | None = Field(
         False, description="Indica se o PPG pertence à IES Coordenadora"
     )
@@ -616,6 +610,41 @@ class TemaPpgBase(BaseModel):
     modalidade: str | None = Field(
         None, description="Modalidade ('MESTRADO', 'DOUTORADO', 'AMBOS')"
     )
+    situacao_ppg: str | None = Field(
+        None, description="Situação do PPG na CAPES (ver SituacaoPpgEnum)"
+    )
+    natureza_ppg: str | None = Field(
+        None, description="Natureza do PPG (ver NaturezaPpgEnum: 'ACADEMICO' ou 'PROFISSIONAL')"
+    )
+    is_ppg_em_rede: bool | None = Field(None, description="Indica se o PPG é em rede")
+    ies_representante_sucupira: str | None = Field(
+        None, description="IES representante na Plataforma Sucupira"
+    )
+    quadrienio_referencia: str | None = Field(None, description="Quadriênio de referência CAPES")
+    elegivel_fomento: bool | None = Field(None, description="Se o PPG é elegível ao fomento CAPES")
+    arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
+    declaracao_sem_sombreamento: bool | None = Field(
+        None, description="Declaração de ausência de sombreamento"
+    )
+    municipio_ppg: str | None = Field(None, description="Município do PPG")
+    uf_ppg: str | None = Field(None, description="UF do PPG")
+    idhm_municipio: float | None = Field(None, description="IDHM do município do PPG")
+    idhm_ate_0699: bool | None = Field(None, description="Indica se o IDHM é <= 0.699")
+
+    @field_validator("nota", mode="before")
+    @classmethod
+    def normalizar_nota(cls, v: Any) -> str:
+        if isinstance(v, bool):
+            raise ValueError("Nota CAPES inválida: deve ser 'A' ou 3 a 7.")
+        if isinstance(v, int):
+            if 3 <= v <= 7:
+                return str(v)
+            raise ValueError("Nota CAPES numérica deve estar entre 3 e 7.")
+        if isinstance(v, str):
+            norm = v.strip().upper()
+            if norm in ("A", "3", "4", "5", "6", "7"):
+                return norm
+        raise ValueError("Nota CAPES inválida: informe 'A', '3', '4', '5', '6' ou '7'.")
 
 
 class TemaPpgCreate(TemaPpgBase):

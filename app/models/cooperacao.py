@@ -36,6 +36,13 @@ class ProjetoCooperacaoAcademica(Base):
             "data_inicio IS NOT NULL OR data_assinatura IS NOT NULL",
             name="ck_projetos_cooperacao_data",
         ),
+        CheckConstraint(
+            "regiao_geografica IS NULL "
+            "OR regiao_geografica IN ("
+            "'AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA'"
+            ")",
+            name="ck_projetos_coop_regiao",
+        ),
     )
 
     id = Column(
@@ -51,6 +58,8 @@ class ProjetoCooperacaoAcademica(Base):
     fomento = Column(String, nullable=False)  # 'nacional', 'internacional', 'ambos'
     ies_estrangeira_parceira = Column(String, nullable=False)
     pais_parceiro = Column(String, nullable=True)
+    regiao_geografica = Column(String(32), nullable=True)
+    is_brics = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     data_inicio = Column(Date, nullable=True)
     data_assinatura = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
@@ -61,7 +70,9 @@ class ProjetoCooperacaoAcademica(Base):
     status = Column(String, default="ativo")
     valor_captado = Column(Numeric, nullable=True)
     moeda = Column(String, default="BRL")
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -103,12 +114,17 @@ class AcordoCooperacao(Base):
         String, nullable=True
     )  # Vínculo opcional para acompanhamento na fase de execução
     ppg_id = Column(String, nullable=True)
-    nivel_abrangencia = Column(String, nullable=True, default="institucional")  # institucional, ppg, rede_tematica
+    nivel_abrangencia = Column(
+        String, nullable=True, default="institucional"
+    )  # institucional, ppg, rede_tematica
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     status = Column(String, default="ativo", nullable=False)
     descricao = Column(Text, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    ano = Column(Integer, nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -139,7 +155,9 @@ class CotutelaDuplaTitulacao(Base):
     qtd_alunos_beneficiados = Column(Integer, default=0, nullable=False)
     ano_referencia = Column(Integer, nullable=True)  # Linha de base 2017-2024 e monitoramento anual
     tema_id = Column(String, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     descricao = Column(Text, nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
@@ -181,6 +199,15 @@ class BancaInternacional(Base):
     """Defesas e bancas com participação de membro estrangeiro (Dimensão 2 - Cooperação)."""
 
     __tablename__ = "bancas_internacionais"
+    __table_args__ = (
+        CheckConstraint(
+            "regiao_geografica IS NULL "
+            "OR regiao_geografica IN ("
+            "'AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA'"
+            ")",
+            name="ck_bancas_regiao",
+        ),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -196,13 +223,17 @@ class BancaInternacional(Base):
     membro_estrangeiro_nome = Column(String, nullable=False)
     ies_estrangeira = Column(String, nullable=False)
     pais_estrangeiro = Column(String, nullable=False)
+    regiao_geografica = Column(String(32), nullable=True)
+    is_brics = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     data_defesa = Column(Date, nullable=False)
     formato = Column(String, nullable=False)  # Presencial | Remota / Videoconferência | Híbrida
     tipo_participacao = Column(String, nullable=True, default="examinador_externo")
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -218,7 +249,9 @@ class RedeInternacional(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False)
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+    )
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
@@ -243,6 +276,13 @@ class VisibilidadeInternacional(Base):
     """Eventos internacionais no exterior e marcos de visibilidade internacional (Dimensão 2)."""
 
     __tablename__ = "visibilidade_internacional"
+    __table_args__ = (
+        CheckConstraint(
+            "categoria_participante IS NULL "
+            "OR categoria_participante IN ('pos_graduando', 'docente', 'pesquisador', 'gestor', 'tecnico')",
+            name="ck_visibilidade_cat_part",
+        ),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -254,7 +294,9 @@ class VisibilidadeInternacional(Base):
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
-    tipo_registro = Column(String, nullable=False)  # evento_exterior, premio_internacional, catedra_internacional, comite_editorial, outro
+    tipo_registro = Column(
+        String, nullable=False
+    )  # evento_exterior, premio_internacional, catedra_internacional, comite_editorial, outro
     titulo = Column(String, nullable=False)
     entidade_organizadora = Column(String, nullable=True)
     pais = Column(String, nullable=True)
@@ -264,6 +306,7 @@ class VisibilidadeInternacional(Base):
     data_evento = Column(Date, nullable=True)
     ano = Column(Integer, nullable=True)
     papel_participacao = Column(String, nullable=True)
+    categoria_participante = Column(String(24), nullable=True)
     publico_estimado = Column(Integer, default=0)
     descricao = Column(Text, nullable=True)
     evidencia_arquivo_id = Column(

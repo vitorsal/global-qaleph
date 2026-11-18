@@ -7,6 +7,7 @@ Modelos e validações para:
 3. Produção Intelectual Relevante (limite de até 3 por tema, teto global da rede e impacto não acadêmico).
 """
 
+import contextlib
 from datetime import date, datetime
 from enum import Enum
 from typing import Any
@@ -37,6 +38,18 @@ class TipoParceriaEnum(str, Enum):
 class TipoTitulacaoEnum(str, Enum):
     COTUTELA = "COTUTELA"
     DUPLA_TITULACAO = "DUPLA_TITULACAO"
+
+
+class TipoParticipacaoBancaEnum(str, Enum):
+    EXAMINADOR_EXTERNO = "examinador_externo"
+    COORIENTADOR_ESTRANGEIRO = "coorientador_estrangeiro"
+    PRESIDENTE_CONVIDADO = "presidente_convidado"
+
+
+class NivelAbrangenciaEnum(str, Enum):
+    INSTITUCIONAL = "institucional"
+    PPG = "ppg"
+    REDE_TEMATICA = "rede_tematica"
 
 
 # ── 1. Parcerias e Acordos de Cooperação ────────────────────────────────────
@@ -77,7 +90,9 @@ class AcordoCooperacaoBase(BaseModel):
         description="Alcance do acordo: institucional, ppg ou rede_tematica",
     )
     data_inicio: date | None = Field(None, description="Data de início ou assinatura")
-    data_fim: date | None = Field(None, description="Data de término (vazio = vigência indeterminada)")
+    data_fim: date | None = Field(
+        None, description="Data de término (vazio = vigência indeterminada)"
+    )
     status: str | None = Field("ativo", description="'ativo', 'em_negociacao', 'encerrado'")
     descricao: str | None = Field(None, description="Objeto resumido da parceria")
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
@@ -85,10 +100,18 @@ class AcordoCooperacaoBase(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def mapear_checkbox_nao_academico(cls, data: Any):
-        if isinstance(data, dict) and "is_parceiro_nao_academico" in data and not data.get("tipo_parceria"):
+        if (
+            isinstance(data, dict)
+            and "is_parceiro_nao_academico" in data
+            and not data.get("tipo_parceria")
+        ):
             out = dict(data)
             val = out["is_parceiro_nao_academico"]
-            marcado = val if isinstance(val, bool) else str(val).strip().lower() in ("true", "1", "sim", "on")
+            marcado = (
+                val
+                if isinstance(val, bool)
+                else str(val).strip().lower() in ("true", "1", "sim", "on")
+            )
             out["tipo_parceria"] = "MULTISSETORIAL_INOVACAO" if marcado else "ACADEMICA_CIENTIFICA"
             return out
         return data
@@ -133,8 +156,6 @@ class AcordoCooperacaoBase(BaseModel):
 
 
 class AcordoCooperacaoCreate(AcordoCooperacaoBase):
-    model_config = ConfigDict(extra="allow")
-
     ppg_id: str | None = Field(
         None, description="PPG vinculado quando finalidade é cotutela/dupla titulação"
     )
@@ -395,7 +416,10 @@ def _parse_data_convenio(valor: str | None) -> date | None:
 
 
 class ConvenioCooperacaoLegacyCreate(BaseModel):
-    """Payload de validação para a coleção 'convenios' (Acordos e convênios internacionais)."""
+    """DEPRECATED (Onda 2.4 / ARQ-020): remoção prevista na Onda 5 (5.4).
+
+    Payload de validação para a coleção 'convenios' (Acordos e convênios internacionais).
+    """
 
     instituicao_id: str | None = Field(None, description="IES da rede")
     nome_parceiro: str | None = Field(None, description="Nome do parceiro internacional")
@@ -549,7 +573,7 @@ class BancaInternacionalBase(BaseModel):
 
 
 class BancaInternacionalCreate(BancaInternacionalBase):
-    model_config = ConfigDict(extra="allow")
+    pass
 
 
 class BancaInternacionalUpdate(BaseModel):
@@ -597,7 +621,9 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
     instituicao_id: str = Field(..., description="Sigla da IES da pós-graduação executora")
     ppg_id: str | None = Field(None, description="Código ou nome do PPG")
     nome_projeto: str = Field(..., min_length=2, max_length=255, description="Nome do projeto")
-    fomento: str = Field(..., description="Origem do fomento: 'nacional', 'internacional' ou 'ambos'")
+    fomento: str = Field(
+        ..., description="Origem do fomento: 'nacional', 'internacional' ou 'ambos'"
+    )
     ies_estrangeira_parceira: str = Field(
         ..., min_length=2, max_length=255, description="Nome da IES estrangeira parceira"
     )
@@ -626,10 +652,8 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
             if not out.get("ies_estrangeira_parceira") and out.get("parceiro_estrangeiro"):
                 out["ies_estrangeira_parceira"] = out["parceiro_estrangeiro"]
             if not out.get("data_inicio") and out.get("ano_inicio"):
-                try:
+                with contextlib.suppress(TypeError, ValueError):
                     out["data_inicio"] = f"{int(out['ano_inicio'])}-01-01"
-                except (TypeError, ValueError):
-                    pass
             return out
         return data
 
@@ -673,7 +697,7 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
 
 
 class ProjetoCooperacaoAcademicaCreate(ProjetoCooperacaoAcademicaBase):
-    model_config = ConfigDict(extra="allow")
+    pass
 
 
 class ProjetoCooperacaoAcademicaUpdate(BaseModel):
@@ -745,7 +769,9 @@ class RedeInternacionalBase(BaseModel):
     pais_sede: str | None = Field(None, max_length=128)
     regiao_geografica: str | None = None
     is_brics: bool = False
-    papel_ies: str = Field("membro_pleno", description="coordenadora, membro_pleno, membro_associado, observadora")
+    papel_ies: str = Field(
+        "membro_pleno", description="coordenadora, membro_pleno, membro_associado, observadora"
+    )
     qtd_paises: int | None = Field(None, ge=1)
     ano_ingresso: int | None = Field(None, ge=1950, le=2035)
     ano: int | None = Field(None, ge=1950, le=2035)
@@ -795,7 +821,7 @@ class RedeInternacionalBase(BaseModel):
 
 
 class RedeInternacionalCreate(RedeInternacionalBase):
-    model_config = ConfigDict(extra="allow")
+    pass
 
 
 class RedeInternacionalUpdate(BaseModel):
@@ -889,10 +915,8 @@ class VisibilidadeInternacionalBase(BaseModel):
             if not out.get("evidencia_arquivo_id") and out.get("arquivo_id"):
                 out["evidencia_arquivo_id"] = out["arquivo_id"]
             if not out.get("ano") and out.get("data_evento"):
-                try:
+                with contextlib.suppress(ValueError):
                     out["ano"] = date.fromisoformat(str(out["data_evento"])[:10]).year
-                except ValueError:
-                    pass
             pais = out.get("pais")
             if pais and not out.get("regiao_geografica"):
                 reg = derivar_continente_por_pais(pais)
@@ -915,7 +939,7 @@ class VisibilidadeInternacionalBase(BaseModel):
 
 
 class VisibilidadeInternacionalCreate(VisibilidadeInternacionalBase):
-    model_config = ConfigDict(extra="allow")
+    pass
 
 
 class VisibilidadeInternacionalUpdate(BaseModel):

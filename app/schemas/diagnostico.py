@@ -4,10 +4,21 @@ diagnostico.py — Schemas Pydantic para Diagnóstico por IES e Governança inst
 """
 
 from datetime import date
+from enum import Enum
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class RegiaoBrasilEnum(str, Enum):
+    """Regiões geográficas oficiais do Brasil (IBGE)."""
+
+    NORTE = "NORTE"
+    NORDESTE = "NORDESTE"
+    CENTRO_OESTE = "CENTRO_OESTE"
+    SUDESTE = "SUDESTE"
+    SUL = "SUL"
 
 
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
@@ -113,8 +124,6 @@ class GovernancaIesBase(BaseModel):
     ppgs_nota_7: int | None = Field(0, ge=0)
     observacoes: str | None = None
 
-    model_config = ConfigDict(extra="allow")
-
     @model_validator(mode="before")
     @classmethod
     def normalizar_ppgs_vazios(cls, data: Any):
@@ -164,8 +173,6 @@ class GovernancaIesUpdate(BaseModel):
     ppgs_nota_6: int | None = Field(None, ge=0)
     ppgs_nota_7: int | None = Field(None, ge=0)
     observacoes: str | None = None
-
-    model_config = ConfigDict(extra="allow")
 
     @model_validator(mode="before")
     @classmethod
