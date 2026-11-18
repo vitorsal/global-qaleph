@@ -390,7 +390,7 @@
       else if (c === 'setor_nao_academico' || c === 'parceiros_nao_academicos') endpoint = `/api/impacto/${rEnc}/parceiros${qs}`;
       else if (c === 'producoes_impacto' || c === 'producoes_impacto_sociedade') endpoint = `/api/impacto/${rEnc}/producoes${qs}`;
       else if (c === 'diagnostico_mobilidade') endpoint = `/api/mobilidade/${rEnc}/diagnostico${qs}`;
-      else if (c === 'bolsas') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
+      else if (c === 'bolsas' || c === 'mobilidade' || c === 'afastamentos') endpoint = `/api/mobilidade/${rEnc}/bolsas${qs}`;
       else if (c === 'missoes') endpoint = `/api/mobilidade/${rEnc}/missoes${qs}`;
       else if (c === 'relatorios') endpoint = `/api/relatorios/${rEnc}${qs}`;
       else if (c === 'membros') endpoint = `/api/membros/${rEnc}${qs}`;

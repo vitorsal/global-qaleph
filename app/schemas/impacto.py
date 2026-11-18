@@ -8,10 +8,9 @@ Modelos e validações para:
 
 from datetime import date, datetime
 from enum import Enum
-from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
@@ -117,18 +116,15 @@ class ProducaoImpactoSociedadeBase(BaseModel):
 
     instituicao_id: str = Field(..., description="Sigla da IES participante (registro ilimitado)")
     tema_id: str | None = Field(None, description="Tema Estratégico associado (opcional)")
-    titulo_producao: str | None = Field(
-        None, description="Título da produção tecnológica ou intelectual"
+    titulo: str = Field(
+        ..., min_length=1, description="Título da produção tecnológica ou intelectual"
     )
-    titulo: str | None = Field(None, description="Alias para titulo_producao")
-    descricao_impacto: str | None = Field(
+    impacto_gerado: str | None = Field(
         None, description="Descrição do impacto gerado na sociedade, governo ou economia"
     )
-    impacto_gerado: str | None = Field(None, description="Alias para descricao_impacto")
-    parceiro_envolvido: str | None = Field(
+    nome_parceiro: str | None = Field(
         None, description="Nome da entidade parceira não acadêmica envolvida"
     )
-    nome_parceiro: str | None = Field(None, description="Alias para parceiro_envolvido")
     parceiro_id: UUID | None = Field(
         None, description="Vínculo opcional por ID com parceiros_nao_academicos"
     )
@@ -138,28 +134,6 @@ class ProducaoImpactoSociedadeBase(BaseModel):
     )
     ano: int | None = Field(None, description="Ano da produção ou implantação")
     autores: str | None = Field(None, description="Autores ou inventores envolvidos")
-    detalhes: str | None = Field(
-        None,
-        description="Informações complementares, links ou registros de propriedade intelectual",
-    )
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_campos(cls, data: Any):
-        if isinstance(data, dict):
-            tit = data.get("titulo_producao") or data.get("titulo")
-            if tit:
-                data["titulo_producao"] = tit
-                data["titulo"] = tit
-            imp = data.get("descricao_impacto") or data.get("impacto_gerado")
-            if imp:
-                data["descricao_impacto"] = imp
-                data["impacto_gerado"] = imp
-            parc = data.get("parceiro_envolvido") or data.get("nome_parceiro")
-            if parc:
-                data["parceiro_envolvido"] = parc
-                data["nome_parceiro"] = parc
-        return data
 
 
 class ProducaoImpactoSociedadeCreate(ProducaoImpactoSociedadeBase):
@@ -169,35 +143,13 @@ class ProducaoImpactoSociedadeCreate(ProducaoImpactoSociedadeBase):
 class ProducaoImpactoSociedadeUpdate(BaseModel):
     instituicao_id: str | None = None
     tema_id: str | None = None
-    titulo_producao: str | None = None
     titulo: str | None = None
-    descricao_impacto: str | None = None
     impacto_gerado: str | None = None
-    parceiro_envolvido: str | None = None
     nome_parceiro: str | None = None
     parceiro_id: UUID | None = None
     tipo_producao: str | None = None
     ano: int | None = None
     autores: str | None = None
-    detalhes: str | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_campos_update(cls, data: Any):
-        if isinstance(data, dict):
-            tit = data.get("titulo_producao") or data.get("titulo")
-            if tit:
-                data["titulo_producao"] = tit
-                data["titulo"] = tit
-            imp = data.get("descricao_impacto") or data.get("impacto_gerado")
-            if imp:
-                data["descricao_impacto"] = imp
-                data["impacto_gerado"] = imp
-            parc = data.get("parceiro_envolvido") or data.get("nome_parceiro")
-            if parc:
-                data["parceiro_envolvido"] = parc
-                data["nome_parceiro"] = parc
-        return data
 
 
 class ProducaoImpactoSociedadeResponse(ProducaoImpactoSociedadeBase):

@@ -14,7 +14,6 @@ from app.routers import (
     governanca,
     impacto,
     indicadores,
-    legacy_genericos,
     lgpd,
     membros,
     metadados,
@@ -47,7 +46,6 @@ __all__ = [
     "membros",
     "relatorios",
     "coletores",
-    "legacy_genericos",
     "metadados",
     "lgpd",
 ]

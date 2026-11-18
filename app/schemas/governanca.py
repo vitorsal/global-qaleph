@@ -4,24 +4,12 @@ governanca.py — Schemas Pydantic para a Dimensão: Governança e Gestão da Re
 Modelos para Comitês (Gestor e Administrativo), Membros, Instrumentos de Gestão e Marcos Obrigatórios dos 5 anos.
 """
 
-import re
 from datetime import date, datetime
 from enum import Enum
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
-
-def _normalizar_id_arquivo(v: Any) -> str | None:
-    """Normaliza ID (ou lista de IDs) de arquivo para string persistível."""
-    if v is None:
-        return None
-    if isinstance(v, list):
-        ids = [str(item).strip() for item in v if item is not None and str(item).strip()]
-        return ",".join(ids) if ids else None
-    s = str(v).strip()
-    return s or None
 
 
 # ── Enums ───────────────────────────────────────────────────────────────────
@@ -277,33 +265,14 @@ class MarcoGovernancaBase(BaseModel):
         None,
         description="Percentual de metas cumpridas (obrigatório >= 80.0% para avaliações intermediária e final)",
     )
-    arquivo_comprobatorio_id: str | UUID | list[str] | None = Field(
-        None, description="ID (ou lista de IDs) do arquivo comprobatório retornado por /api/upload"
-    )
-    arquivo_comprobatorio_url: str | UUID | list[str] | None = Field(
-        None, description="ID ou referência do documento comprobatório anexado"
+    arquivo_comprobatorio_id: UUID | None = Field(
+        None, description="ID do arquivo comprobatório retornado por /api/upload"
     )
     observacoes: str | None = Field(
         None, description="Observações do comitê ou parecer técnico da CAPES"
     )
     ies: str | None = Field(None, description="Sigla da IES vinculada ao marco (opcional)")
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado (opcional)")
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_arquivo_marco(cls, data: Any):
-        if isinstance(data, dict):
-            arq = (
-                data.get("arquivo_comprobatorio_id")
-                or data.get("arquivo_id")
-                or data.get("arquivo")
-                or data.get("arquivo_comprobatorio_url")
-            )
-            if arq is not None:
-                norm = _normalizar_id_arquivo(arq)
-                data["arquivo_comprobatorio_url"] = norm
-                data["arquivo_comprobatorio_id"] = norm
-        return data
 
     @field_validator("tipo_marco", mode="before")
     @classmethod
@@ -355,8 +324,7 @@ class MarcoGovernancaUpdate(BaseModel):
     data_entrega_efetiva: date | None = None
     status_entrega: StatusEntregaEnum | None = None
     percentual_cumprimento_metas: float | None = None
-    arquivo_comprobatorio_id: str | UUID | list[str] | None = None
-    arquivo_comprobatorio_url: str | UUID | list[str] | None = None
+    arquivo_comprobatorio_id: UUID | None = None
     observacoes: str | None = None
 
     @field_validator("tipo_marco", mode="before")
@@ -372,22 +340,6 @@ class MarcoGovernancaUpdate(BaseModel):
         if isinstance(v, str):
             return v.strip().upper()
         return v
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_arquivo_marco_update(cls, data: Any):
-        if isinstance(data, dict):
-            arq = (
-                data.get("arquivo_comprobatorio_id")
-                or data.get("arquivo_id")
-                or data.get("arquivo")
-                or data.get("arquivo_comprobatorio_url")
-            )
-            if arq is not None:
-                norm = _normalizar_id_arquivo(arq)
-                data["arquivo_comprobatorio_url"] = norm
-                data["arquivo_comprobatorio_id"] = norm
-        return data
 
     @model_validator(mode="after")
     def validar_percentual_metas_capes(self):
@@ -423,8 +375,7 @@ class MarcoGovernancaResponse(BaseModel):
     data_entrega_efetiva: date | None = None
     status_entrega: StatusEntregaEnum
     percentual_cumprimento_metas: float | None = None
-    arquivo_comprobatorio_id: str | None = None
-    arquivo_comprobatorio_url: str | None = None
+    arquivo_comprobatorio_id: UUID | None = None
     observacoes: str | None = None
     dias_restantes: int | None = None
     atrasado: bool = False
@@ -464,12 +415,10 @@ class AcaoComunicacaoBase(BaseModel):
     titulo_acao: str = Field(
         ..., min_length=2, description="Título da matéria, release, post ou campanha"
     )
-    arquivo_comprovacao_id: str | UUID | list[str] | None = Field(
-        None, description="ID (ou lista de IDs) do arquivo de comprovação retornado por /api/upload"
+    arquivo_comprovacao_id: UUID | None = Field(
+        None, description="ID do arquivo de comprovação retornado por /api/upload"
     )
-    url_comprovacao: str | UUID | list[str] | None = Field(
-        None, description="ID do arquivo de comprovação ou link público"
-    )
+    url_comprovacao: str | None = Field(None, description="Link público de comprovação")
     cita_capes: bool = Field(
         False, description="Menção explícita ao apoio da CAPES (Edital 13/2025)"
     )
@@ -481,34 +430,6 @@ class AcaoComunicacaoBase(BaseModel):
     destaque: bool = Field(False, description="Indica se a ação é destaque na rede")
     resumo: str | None = Field(None, description="Resumo da ação de comunicação")
     arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_comprovacao(cls, data: Any):
-        if isinstance(data, dict):
-            data = dict(data)
-            if not data.get("titulo_acao") and data.get("titulo"):
-                data["titulo_acao"] = data["titulo"]
-            if not data.get("data_publicacao") and data.get("data"):
-                data["data_publicacao"] = data["data"]
-            if not data.get("tipo_midia") and data.get("tipo"):
-                data["tipo_midia"] = data["tipo"]
-            if not data.get("instituicao_id") and data.get("ies"):
-                data["instituicao_id"] = data["ies"]
-            if data.get("cita_capes") is None and data.get("mencao_capes") is not None:
-                data["cita_capes"] = data["mencao_capes"]
-            comp = (
-                data.get("arquivo_comprovacao_id")
-                or data.get("arquivo_id")
-                or data.get("arquivo")
-                or data.get("url_comprovacao")
-                or data.get("link")
-            )
-            if comp is not None:
-                norm = _normalizar_id_arquivo(comp)
-                data["url_comprovacao"] = norm
-                data["arquivo_comprovacao_id"] = norm
-        return data
 
     @field_validator("tipo_midia", mode="before")
     @classmethod
@@ -548,18 +469,13 @@ class AcaoComunicacaoUpdate(BaseModel):
     tipo_midia: TipoMidiaComunicacaoEnum | None = None
     idioma: IdiomaComunicacaoEnum | None = None
     titulo_acao: str | None = Field(None, min_length=2)
-    arquivo_comprovacao_id: str | UUID | list[str] | None = None
-    url_comprovacao: str | UUID | list[str] | None = None
+    arquivo_comprovacao_id: UUID | None = None
+    url_comprovacao: str | None = None
     cita_capes: bool | None = None
     instituicao_id: str | None = None
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_comprovacao(cls, data: Any):
-        return AcaoComunicacaoBase.sincronizar_comprovacao(data)
 
     @field_validator("tipo_midia", mode="before")
     @classmethod
@@ -693,77 +609,6 @@ class RiscoInstitucionalCreate(BaseModel):
 
 
 # ── Schema de Ação de Comunicação e Divulgação (Coleção legada 'comunicacao') ─
-
-
-_CAMPOS_OBRIGATORIOS_COMUNICACAO_LEGACY: tuple[tuple[str, str], ...] = (
-    ("titulo", "Título da publicação / ação"),
-    ("tipo", "Tipo de publicação"),
-    ("canal", "Canal de divulgação"),
-    ("ies", "IES responsável"),
-    ("data", "Data de veiculação"),
-    ("idioma", "Idioma"),
-)
-
-
-class AcaoComunicacaoLegacyCreate(BaseModel):
-    """DEPRECATED (Onda 2.4 / ARQ-020): remoção prevista na Onda 5 (5.4).
-
-    Payload de validação para a coleção 'comunicacao' (Ação de Comunicação e Divulgação).
-    """
-
-    titulo: str | None = Field(None, description="Título da publicação / ação")
-    tipo: str | None = Field(None, description="Tipo de publicação")
-    canal: str | None = Field(None, description="Canal de divulgação")
-    ies: str | None = Field(None, description="IES responsável")
-    data: str | None = Field(None, description="Data de veiculação")
-    idioma: str | None = Field(None, description="Idioma")
-    link: str | None = Field(None, description="Link da publicação / comprovação")
-    cita_capes: bool | str | None = Field(None, description="Menção explícita à CAPES")
-    autor: str | None = Field(None, description="Autor / Responsável")
-    destaque: bool | str | None = Field(None, description="Destaque no portal institucional")
-    resumo: str | None = Field(None, description="Resumo / descrição da divulgação")
-
-    model_config = ConfigDict(extra="allow")
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_aliases_comunicacao(cls, data: Any):
-        """Preserva compatibilidade com aliases opcionais sem sobrescrever chaves existentes."""
-        if isinstance(data, dict):
-            aliases = (
-                ("data", "data_veiculacao"),
-                ("cita_capes", "mencao_capes"),
-                ("autor", "autor_responsavel"),
-                ("destaque", "destaque_portal"),
-            )
-            for principal, alias in aliases:
-                if data.get(principal) is None and data.get(alias) is not None:
-                    data[principal] = data[alias]
-        return data
-
-    @model_validator(mode="after")
-    def validar_comunicacao_legacy(self):
-        """Exige campos obrigatórios preenchidos e valida formato de URL quando 'link' é informado."""
-        faltando = [
-            rotulo
-            for campo, rotulo in _CAMPOS_OBRIGATORIOS_COMUNICACAO_LEGACY
-            if not isinstance(getattr(self, campo, None), str) or not getattr(self, campo).strip()
-        ]
-        if len(faltando) == 1:
-            raise ValueError(f"O campo '{faltando[0]}' é obrigatório.")
-        if faltando:
-            lista = ", ".join(f"'{r}'" for r in faltando)
-            raise ValueError(f"Os seguintes campos obrigatórios devem ser preenchidos: {lista}.")
-
-        if (
-            isinstance(self.link, str)
-            and self.link.strip()
-            and not re.match(r"^https?://\S+$", self.link.strip(), re.IGNORECASE)
-        ):
-            raise ValueError(
-                "O campo 'Link da publicação / comprovação' deve iniciar com http:// ou https://."
-            )
-        return self
 
 
 # ── Compartilhamento de Infraestrutura entre IES (Edital 7.2.II) ─────────────

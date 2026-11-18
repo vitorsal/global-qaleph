@@ -404,27 +404,11 @@ class EnvioRelatorioPayload(BaseModel):
     rede: str
     relatorio_id: str
     protocolo_sei: str
-    arquivo_id: str | UUID | list[str] | None = None
-    arquivo: str | UUID | list[str] | None = None
+    arquivo_id: UUID | list[UUID] | None = None
     data_envio: str | None = None
     percentual_metas_cumpridas: float | None = None
     justificativa_nao_execucao: str | None = None
     observacoes: str | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_arquivo_relatorio(cls, data: Any):
-        if isinstance(data, dict):
-            arq = data.get("arquivo_id") or data.get("arquivo")
-            if arq is not None:
-                norm = (
-                    ",".join(str(x).strip() for x in arq if x)
-                    if isinstance(arq, list)
-                    else str(arq).strip()
-                )
-                data["arquivo"] = norm
-                data["arquivo_id"] = norm
-        return data
 
     @model_validator(mode="after")
     def bloquear_envio_sem_80_ou_justificativa(self):
@@ -450,21 +434,5 @@ class DevolucaoRelatorioPayload(BaseModel):
     valor: float
     motivo: str
     data: str | None = None
-    comprovante_id: str | UUID | list[str] | None = None
-    comprovante: str | UUID | list[str] | None = None
+    comprovante_id: UUID | list[UUID] | None = None
     numero_gru: str | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_comprovante_devolucao(cls, data: Any):
-        if isinstance(data, dict):
-            comp = data.get("comprovante_id") or data.get("comprovante")
-            if comp is not None:
-                norm = (
-                    ",".join(str(x).strip() for x in comp if x)
-                    if isinstance(comp, list)
-                    else str(comp).strip()
-                )
-                data["comprovante"] = norm
-                data["comprovante_id"] = norm
-        return data

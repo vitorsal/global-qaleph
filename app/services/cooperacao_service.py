@@ -26,8 +26,6 @@ from app.models import (
     BancaInternacional,
     CotutelaDuplaTitulacao,
     DiagnosticoIes,
-    ProducaoDestaque,
-    ProducaoIntelectual,
     ProjetoCooperacaoAcademica,
     RedeInternacional,
     VisibilidadeInternacional,
@@ -40,22 +38,18 @@ from app.schemas.cooperacao import (
     CotutelaDuplaTitulacaoCreate,
     CotutelaDuplaTitulacaoUpdate,
     EstatisticasAcordosResponse,
-    EstatisticasProducoesDestaqueResponse,
     EstatisticasProjetosCooperacaoResponse,
     EstatisticasRedesInternacionaisResponse,
     EstatisticasVisibilidadeInternacionalResponse,
-    ProducaoDestaqueCreate,
-    ProducaoDestaqueResponse,
-    ProducaoDestaqueUpdate,
     ProjetoCooperacaoAcademicaCreate,
     ProjetoCooperacaoAcademicaResponse,
     ProjetoCooperacaoAcademicaUpdate,
     RedeInternacionalCreate,
     RedeInternacionalUpdate,
-    VisibilidadeInternacionalCreate,
-    VisibilidadeInternacionalUpdate,
     ResumoCotutelaPpgItem,
     ResumoCotutelasResponse,
+    VisibilidadeInternacionalCreate,
+    VisibilidadeInternacionalUpdate,
 )
 from app.services.filtros_service import aplicar_filtros_cruzados
 
@@ -541,211 +535,6 @@ def calcular_limite_global_rede(db: Session, rede_id: str) -> dict[str, Any]:
     }
 
 
-def verificar_travas_producao_destaque(
-    db: Session,
-    rede_id: str,
-    tema_id: str,
-    producao_id_ignorar: uuid.UUID | None = None,
-) -> None:
-    """
-    Em modo de Acompanhamento e Gestão da Rede Aprovada, as travas de submissão
-    são liberadas para permitir o registro contínuo e ilimitado de produções.
-    """
-    pass
-
-
-def _serializar_como_destaque(p: ProducaoIntelectual) -> ProducaoDestaqueResponse:
-    """Converte um registro de ProducaoIntelectual (SSOT) para o contrato ProducaoDestaqueResponse."""
-    return ProducaoDestaqueResponse(
-        id=p.id,
-        rede_id=p.rede_id,
-        tema_id=p.tema_id,
-        instituicao_id=p.instituicao_id,
-        titulo=p.titulo,
-        tipo_producao=p.subtipo or "artigo",
-        ano=p.ano,
-        doi=p.doi,
-        veiculo=p.veiculo,
-        autores=p.coautores_estrangeiros,
-        is_impacto_nao_academico=(p.categoria == "IMPACTO_SOCIEDADE"),
-        detalhes_impacto=p.impactos_obtidos_esperados,
-        criado_em=p.criado_em,
-        atualizado_em=p.atualizado_em,
-    )
-
-
-def listar_producoes(
-    db: Session,
-    rede_id: str,
-    tema_id: str | None = None,
-    instituicao_id: str | None = None,
-    is_impacto_nao_academico: bool | None = None,
-    ies: str | None = None,
-    ano: int | None = None,
-) -> list[ProducaoDestaqueResponse]:
-    """Lista as produções em destaque diretamente da SSOT `producoes_intelectuais`."""
-    query = db.query(ProducaoIntelectual).filter(
-        ProducaoIntelectual.rede_id == rede_id,
-        ProducaoIntelectual.is_destaque_impacto.is_(True),
-    )
-    if is_impacto_nao_academico is True:
-        query = query.filter(ProducaoIntelectual.categoria == "IMPACTO_SOCIEDADE")
-    elif is_impacto_nao_academico is False:
-        query = query.filter(ProducaoIntelectual.categoria != "IMPACTO_SOCIEDADE")
-    query = aplicar_filtros_cruzados(
-        query,
-        db,
-        rede_id,
-        ProducaoIntelectual,
-        ies=ies or instituicao_id,
-        tema_id=tema_id,
-        ano=ano,
-    )
-    itens = query.order_by(
-        ProducaoIntelectual.tema_id, ProducaoIntelectual.ano.desc().nullslast()
-    ).all()
-    return [_serializar_como_destaque(p) for p in itens]
-
-
-def _obter_producao_orm(db: Session, rede_id: str, producao_id: uuid.UUID) -> ProducaoIntelectual:
-    p = (
-        db.query(ProducaoIntelectual)
-        .filter(
-            ProducaoIntelectual.id == producao_id,
-            ProducaoIntelectual.rede_id == rede_id,
-            ProducaoIntelectual.is_destaque_impacto.is_(True),
-        )
-        .first()
-    )
-    if not p:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Produção em destaque '{producao_id}' não encontrada na rede '{rede_id}'.",
-        )
-    return p
-
-
-def obter_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> ProducaoDestaqueResponse:
-    """Recupera uma produção em destaque pelo UUID a partir de `producoes_intelectuais`."""
-    return _serializar_como_destaque(_obter_producao_orm(db, rede_id, producao_id))
-
-
-def criar_producao(
-    db: Session,
-    rede_id: str,
-    dados: ProducaoDestaqueCreate,
-) -> ProducaoDestaqueResponse:
-    """Cadastra produção em destaque diretamente na SSOT `producoes_intelectuais`."""
-    verificar_travas_producao_destaque(db=db, rede_id=rede_id, tema_id=dados.tema_id)
-
-    p = ProducaoIntelectual(
-        id=uuid.uuid4(),
-        rede_id=rede_id,
-        tema_id=dados.tema_id,
-        instituicao_id=dados.instituicao_id or "REDE",
-        fase_projeto="EXECUCAO_VIGENCIA",
-        categoria="IMPACTO_SOCIEDADE" if dados.is_impacto_nao_academico else "CIENTIFICA",
-        subtipo=dados.tipo_producao,
-        titulo=dados.titulo,
-        is_destaque_impacto=True,
-        ano=dados.ano,
-        doi=dados.doi,
-        veiculo=dados.veiculo,
-        coautores_estrangeiros=dados.autores,
-        impactos_obtidos_esperados=dados.detalhes_impacto,
-        criado_em=datetime.now(UTC),
-        atualizado_em=datetime.now(UTC),
-    )
-    db.add(p)
-    db.commit()
-    db.refresh(p)
-    return _serializar_como_destaque(p)
-
-
-def atualizar_producao(
-    db: Session,
-    rede_id: str,
-    producao_id: uuid.UUID,
-    dados: ProducaoDestaqueUpdate,
-) -> ProducaoDestaqueResponse:
-    """Atualiza produção em destaque na SSOT `producoes_intelectuais`."""
-    p = _obter_producao_orm(db, rede_id, producao_id)
-    update_data = dados.model_dump(exclude_unset=True)
-
-    novo_tema = update_data.get("tema_id")
-    if novo_tema and novo_tema != p.tema_id:
-        verificar_travas_producao_destaque(
-            db=db, rede_id=rede_id, tema_id=novo_tema, producao_id_ignorar=p.id
-        )
-
-    mapa_campos = {
-        "tipo_producao": "subtipo",
-        "autores": "coautores_estrangeiros",
-        "detalhes_impacto": "impactos_obtidos_esperados",
-    }
-    for campo, valor in update_data.items():
-        if campo == "is_impacto_nao_academico":
-            p.categoria = "IMPACTO_SOCIEDADE" if valor else "CIENTIFICA"
-        else:
-            alvo = mapa_campos.get(campo, campo)
-            if hasattr(p, alvo):
-                setattr(p, alvo, valor)
-
-    p.atualizado_em = datetime.now(UTC)
-    db.commit()
-    db.refresh(p)
-    return _serializar_como_destaque(p)
-
-
-def deletar_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> None:
-    """Remove uma produção em destaque da SSOT `producoes_intelectuais`."""
-    p = _obter_producao_orm(db, rede_id, producao_id)
-    db.delete(p)
-    db.commit()
-
-
-def obter_estatisticas_producoes(
-    db: Session,
-    rede_id: str,
-    ies: str | None = None,
-    tema_id: str | None = None,
-    ano: int | None = None,
-) -> EstatisticasProducoesDestaqueResponse:
-    """Retorna métricas consolidadas das produções em destaque a partir de `producoes_intelectuais`."""
-    info_limite = calcular_limite_global_rede(db, rede_id)
-    limite_global = info_limite["limite_global"]
-    qtd_associadas = info_limite["qtd_associadas"]
-
-    query = db.query(ProducaoIntelectual).filter(
-        ProducaoIntelectual.rede_id == rede_id,
-        ProducaoIntelectual.is_destaque_impacto.is_(True),
-    )
-    query = aplicar_filtros_cruzados(
-        query, db, rede_id, ProducaoIntelectual, ies=ies, tema_id=tema_id, ano=ano
-    )
-    producoes = query.all()
-    total = len(producoes)
-
-    por_tema: dict[str, int] = {}
-    com_impacto = 0
-    for prod in producoes:
-        por_tema[prod.tema_id] = por_tema.get(prod.tema_id, 0) + 1
-        if prod.categoria == "IMPACTO_SOCIEDADE":
-            com_impacto += 1
-
-    vagas_restantes = max(0, limite_global - total)
-    return EstatisticasProducoesDestaqueResponse(
-        rede_id=rede_id,
-        total_cadastradas=total,
-        limite_global_rede=limite_global,
-        qtd_associadas=qtd_associadas,
-        vagas_restantes_rede=vagas_restantes,
-        is_teto_rede_atingido=(total >= limite_global),
-        por_tema=por_tema,
-        com_impacto_nao_academico=com_impacto,
-    )
-
-
 # ── 4. Bancas com Participação Internacional ────────────────────────────────
 
 
@@ -1051,9 +840,7 @@ def listar_redes_internacionais(
     return query.order_by(RedeInternacional.criado_em.desc()).all()
 
 
-def obter_rede_internacional(
-    db: Session, rede_id: str, item_id: uuid.UUID
-) -> RedeInternacional:
+def obter_rede_internacional(db: Session, rede_id: str, item_id: uuid.UUID) -> RedeInternacional:
     item = (
         db.query(RedeInternacional)
         .filter(RedeInternacional.id == item_id, RedeInternacional.rede_id == rede_id)
@@ -1165,11 +952,11 @@ def listar_visibilidade_internacional(
     ano: int | None = None,
     tipo_registro: str | None = None,
 ) -> list[VisibilidadeInternacional]:
-    query = db.query(VisibilidadeInternacional).filter(
-        VisibilidadeInternacional.rede_id == rede_id
-    )
+    query = db.query(VisibilidadeInternacional).filter(VisibilidadeInternacional.rede_id == rede_id)
     if tipo_registro:
-        query = query.filter(VisibilidadeInternacional.tipo_registro == tipo_registro.strip().lower())
+        query = query.filter(
+            VisibilidadeInternacional.tipo_registro == tipo_registro.strip().lower()
+        )
     query = aplicar_filtros_cruzados(
         query, db, rede_id, VisibilidadeInternacional, ies=ies, tema_id=tema_id, ano=ano
     )

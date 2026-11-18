@@ -212,13 +212,13 @@
         {
             colecao: 'reunioes', titulo: 'Ata de reunião do Comitê Gestor',
             singular: 'ata', acao: 'ata', rotulo: 'data',
-            campos: ['data', 'data_envio_capes', 'pauta', 'arquivo_ata'],
-            obrigatorios: ['data', 'arquivo_ata'],
+            campos: ['data', 'data_envio_capes', 'pauta', 'arquivo_id'],
+            obrigatorios: ['data', 'arquivo_id'],
             labels: {
                 data: 'Data da reunião',
                 data_envio_capes: 'Data de envio à CAPES',
                 pauta: 'Pauta / Resumo das deliberações',
-                arquivo_ata: 'PDF da ata assinada',
+                arquivo_id: 'PDF da ata assinada',
             },
             dicas: {
                 data: '',
@@ -250,7 +250,7 @@
 
     function comoArquivo(campos, b) {
         const ehTermos = b.colecao === 'termos';
-        return campos.map(c => ((c.nome === 'arquivo' || c.nome === 'arquivo_ata')
+        return campos.map(c => ((c.nome === 'arquivo_id' || c.nome === 'arquivo' || c.nome === 'arquivo_ata')
             ? Object.assign({}, c, {
                 tipo: 'arquivo',
                 label: (b.labels && b.labels[c.nome]) || 'PDF assinado',
@@ -2280,7 +2280,7 @@
                     const badgePrimeira = r.primeira_reuniao
                         ? '<span class="tb-badge tb-ok cf-reuniao-badge">1ª Reunião</span>'
                         : '';
-                    const url = urlArquivoTermo(r.arquivo_ata || r.arquivo);
+                    const url = urlArquivoTermo(r.arquivo_id || r.arquivo_ata || r.arquivo);
                     return '<tr>'
                         + '<td class="cf-reuniao-data-celula">'
                           + '<div class="cf-reuniao-data-wrap">'

@@ -82,21 +82,13 @@ class ProducaoImpactoSociedade(Base):
         nullable=True,
     )
     nome_parceiro = Column(String, nullable=True)
-    # DEPRECATED (Onda 1.E.4 / DIM-007): unificado em nome_parceiro. Remoção prevista na Onda 5 (5.3).
-    parceiro_envolvido = Column(String, nullable=True)
     titulo = Column(String, nullable=False)
-    # DEPRECATED (Onda 1.E.4 / DIM-007): unificado em titulo. Remoção prevista na Onda 5 (5.3).
-    titulo_producao = Column(String, nullable=True)
     tipo_producao = Column(
         String, nullable=True, default="tecnica"
     )  # patente, tecnica, artigo, software, relatorio_tecnico, politica_publica, outro
     impacto_gerado = Column(Text, nullable=True)
-    # DEPRECATED (Onda 1.E.4 / DIM-007): unificado em impacto_gerado. Remoção prevista na Onda 5 (5.3).
-    descricao_impacto = Column(Text, nullable=True)
     ano = Column(Integer, nullable=True)
     autores = Column(Text, nullable=True)
-    # DEPRECATED (Onda 1.E.4 / DIM-007): unificado em campos canônicos. Remoção prevista na Onda 5 (5.3).
-    detalhes = Column(Text, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )

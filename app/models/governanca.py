@@ -36,16 +36,6 @@ class PlanoAcaoPei(Base):
     papel = Column(String)
     status = Column(String)
     data_envio = Column(Date)
-    arquivo = Column(
-        String,
-        nullable=True,
-        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
-    )
-    tamanho = Column(
-        String,
-        nullable=True,
-        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): metadado redundante com arquivos.tamanho_bytes. Remoção prevista na Onda 5 (5.1).",
-    )
     alinhamento_pdi = Column(JSONB)
     anuencia = Column(JSONB)
     pdi_referencia = Column(JSONB)
@@ -262,11 +252,6 @@ class MarcoGovernanca(Base):
     tema_id = Column(String, nullable=True)
     arquivo_comprobatorio_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
-    )
-    arquivo_comprobatorio_url = Column(
-        String,
-        nullable=True,
-        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_comprobatorio_id. Remoção prevista na Onda 5 (5.1).",
     )
     reuniao_id = Column(
         UUID(as_uuid=True), ForeignKey("reunioes.id", ondelete="SET NULL"), nullable=True

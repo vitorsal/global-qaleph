@@ -161,8 +161,6 @@ class DiagnosticoIesBase(BaseModel):
     status: str | None = Field(None, description="'rascunho', 'enviado', 'validado'")
     base: list[int] | None = Field(None, description="Notas CAPES base dos PPGs")
     atual: list[int] | None = Field(None, description="Notas CAPES atuais dos PPGs")
-    ppgs: dict[str, Any] | None = None
-    infraestrutura: dict[str, Any] | None = None
     anuencia_proposta: dict[str, Any] | None = None
     apoio_fap: dict[str, Any] | None = None
     cnpj: str | None = Field(None, max_length=14)
@@ -171,10 +169,8 @@ class DiagnosticoIesBase(BaseModel):
     curriculo_lingua_estrangeira: dict[str, Any] | None = None
     dirigente_maximo: dict[str, Any] | None = None
     endereco_sede: str | None = None
-    governanca_institucional: dict[str, Any] | None = None
     instrumento_repasse: dict[str, Any] | None = None
     integracao_sociedade_civil: dict[str, Any] | None = None
-    nao_possui: dict[str, Any] | None = None
     natureza_juridica: str | None = None
     nome_completo: str | None = None
     outras_iniciativas: str | None = None
@@ -212,15 +208,12 @@ class DiagnosticoIesUpdate(BaseModel):
     status: str | None = None
     base: list[int] | None = None
     atual: list[int] | None = None
-    ppgs: dict[str, Any] | None = None
-    infraestrutura: dict[str, Any] | None = None
     anuencia_proposta: dict[str, Any] | None = None
     apoio_fap: dict[str, Any] | None = None
     contrapartidas: dict[str, Any] | None = None
     cotutela_dupla_titulacao: dict[str, Any] | None = None
     curriculo_lingua_estrangeira: dict[str, Any] | None = None
     dirigente_maximo: dict[str, Any] | None = None
-    governanca_institucional: dict[str, Any] | None = None
     instrumento_repasse: dict[str, Any] | None = None
     integracao_sociedade_civil: dict[str, Any] | None = None
     outras_redes: dict[str, Any] | None = None

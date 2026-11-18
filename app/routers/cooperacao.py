@@ -25,13 +25,9 @@ from app.schemas.cooperacao import (
     CotutelaDuplaTitulacaoResponse,
     CotutelaDuplaTitulacaoUpdate,
     EstatisticasAcordosResponse,
-    EstatisticasProducoesDestaqueResponse,
     EstatisticasProjetosCooperacaoResponse,
     EstatisticasRedesInternacionaisResponse,
     EstatisticasVisibilidadeInternacionalResponse,
-    ProducaoDestaqueCreate,
-    ProducaoDestaqueResponse,
-    ProducaoDestaqueUpdate,
     ProjetoCooperacaoAcademicaCreate,
     ProjetoCooperacaoAcademicaResponse,
     ProjetoCooperacaoAcademicaUpdate,
@@ -312,121 +308,6 @@ def deletar_cotutela(
     cooperacao_service.deletar_cotutela(db=db, rede_id=rede_id, cotutela_id=cotutela_id)
 
 
-# ── 3. Produção Intelectual Relevante (Com Travas de Edital) ────────────────
-
-
-@router.get(
-    "/{rede_id}/producoes-destaque/estatisticas",
-    response_model=EstatisticasProducoesDestaqueResponse,
-    summary="Verifica o teto global da rede e distribuição das produções por tema",
-)
-def obter_estatisticas_producoes(
-    rede_id: str,
-    ies: str | None = Query(None, description="Filtrar por IES"),
-    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> EstatisticasProducoesDestaqueResponse:
-    """Retorna os limites calculados (60 + qtd_associadas * 6, faixa 60-90) e o uso atual."""
-    return cooperacao_service.obter_estatisticas_producoes(
-        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
-    )
-
-
-@router.get(
-    "/{rede_id}/producoes-destaque",
-    response_model=list[ProducaoDestaqueResponse],
-    summary="Lista produções intelectuais em destaque",
-)
-def listar_producoes(
-    rede_id: str,
-    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
-    instituicao_id: str | None = Query(None, description="Filtrar por IES indicante"),
-    is_impacto_nao_academico: bool | None = Query(
-        None, description="Filtrar por impacto multissetorial"
-    ),
-    ies: str | None = Query(None, description="Filtrar por IES (alias)"),
-    ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> list[ProducaoDestaqueResponse]:
-    return cooperacao_service.listar_producoes(
-        db=db,
-        rede_id=rede_id,
-        tema_id=tema_id,
-        instituicao_id=instituicao_id,
-        is_impacto_nao_academico=is_impacto_nao_academico,
-        ies=ies,
-        ano=ano,
-    )
-
-
-@router.get(
-    "/{rede_id}/producoes-destaque/{producao_id}",
-    response_model=ProducaoDestaqueResponse,
-    summary="Obtém detalhes de uma produção em destaque",
-)
-def obter_producao(
-    rede_id: str,
-    producao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> ProducaoDestaqueResponse:
-    return cooperacao_service.obter_producao(db=db, rede_id=rede_id, producao_id=producao_id)
-
-
-@router.post(
-    "/{rede_id}/producoes-destaque",
-    response_model=ProducaoDestaqueResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Cadastra produção intelectual em destaque com travas de edital",
-)
-def criar_producao(
-    rede_id: str,
-    dados: ProducaoDestaqueCreate,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> ProducaoDestaqueResponse:
-    """
-    Cadastra uma produção em destaque respeitando:
-    - Máximo de 3 produções por Tema Estratégico.
-    - Teto global da Rede calculado por 60 + (qtd_associadas * 6), faixa de 60 a 90.
-    """
-    return cooperacao_service.criar_producao(db=db, rede_id=rede_id, dados=dados)
-
-
-@router.put(
-    "/{rede_id}/producoes-destaque/{producao_id}",
-    response_model=ProducaoDestaqueResponse,
-    summary="Atualiza uma produção em destaque existente",
-)
-def atualizar_producao(
-    rede_id: str,
-    producao_id: UUID,
-    dados: ProducaoDestaqueUpdate,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> ProducaoDestaqueResponse:
-    return cooperacao_service.atualizar_producao(
-        db=db, rede_id=rede_id, producao_id=producao_id, dados=dados
-    )
-
-
-@router.delete(
-    "/{rede_id}/producoes-destaque/{producao_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    summary="Remove uma produção em destaque",
-)
-def deletar_producao(
-    rede_id: str,
-    producao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> None:
-    cooperacao_service.deletar_producao(db=db, rede_id=rede_id, producao_id=producao_id)
-
-
 # ── 4. Bancas com Participação Internacional ────────────────────────────────
 
 
@@ -525,7 +406,9 @@ def obter_estatisticas_projetos_cooperacao(
 def listar_projetos_cooperacao(
     rede_id: str,
     instituicao_id: str | None = Query(None, description="Filtrar por IES executora"),
-    fomento: str | None = Query(None, description="Filtrar por fomento: nacional, internacional, ambos"),
+    fomento: str | None = Query(
+        None, description="Filtrar por fomento: nacional, internacional, ambos"
+    ),
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
@@ -569,7 +452,9 @@ def obter_projeto_cooperacao(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> ProjetoCooperacaoAcademicaResponse:
-    projeto = cooperacao_service.obter_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
+    projeto = cooperacao_service.obter_projeto_cooperacao(
+        db=db, rede_id=rede_id, projeto_id=projeto_id
+    )
     return cooperacao_service.formatar_projeto_cooperacao_response(projeto)
 
 

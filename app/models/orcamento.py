@@ -56,19 +56,12 @@ class Orcamento(Base):
 
     id = Column(String, primary_key=True)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
-    escopo = Column(String)
-    nome = Column(String)
     coordenador = Column(String, nullable=True)
     papel = Column(String, nullable=True)
     aprovado = Column(Numeric)
     executado = Column(Numeric)
     devolvido = Column(Numeric(14, 2), default=0, server_default=text("0"))
     exercicio = Column(Integer)
-    ano_exercicio = Column(
-        Integer,
-        nullable=True,
-        comment="DEPRECATED (Onda 1.C.7 / FIN-010): unificado em exercicio. Remoção prevista na Onda 5 (5.3).",
-    )
     fonte = Column(String)
     fonte_nome = Column(String)
     instrumento_repasse = Column(String)
@@ -130,11 +123,6 @@ class Contrapartida(Base):
     )
     rede_id = Column(String(64), ForeignKey("painel_config.rede_id"), nullable=False)
     ies = Column(String(64), nullable=False)
-    tipo = Column(
-        String(64),
-        nullable=False,
-        comment="DEPRECATED (Onda 1.C.8 / FIN-012): unificado em codigo_contrapartida. Remoção prevista na Onda 5 (5.3).",
-    )
     codigo_contrapartida = Column(String(64), nullable=True)
     obrigatoria = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     descricao = Column(Text, nullable=False)
@@ -143,11 +131,6 @@ class Contrapartida(Base):
     responsavel = Column(String(255), nullable=True)
     status = Column(String(32), nullable=False, default="ofertada")
     comprovacao = Column(Text, nullable=True)
-    arquivo_url = Column(
-        String(500),
-        nullable=True,
-        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
-    )
     tema_id = Column(String, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True

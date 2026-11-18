@@ -77,11 +77,6 @@ class ReuniaoRede(Base):
     pauta = Column(Text, nullable=True)
     participantes = Column(JSONB, nullable=True)
     deliberacoes = Column(Text, nullable=True)
-    arquivo_ata = Column(
-        String,
-        nullable=True,
-        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
-    )
     data_envio_capes = Column(Date, nullable=True)
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
@@ -126,11 +121,6 @@ class TermoOutorga(Base):
     vigencia_inicio = Column(Date, nullable=True)
     vigencia_fim = Column(Date, nullable=True)
     data_envio_capes = Column(Date, nullable=True)
-    arquivo_assinado = Column(
-        String,
-        nullable=True,
-        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
-    )
     codigo_validacao_capes = Column(String, nullable=True)
     status = Column(String, default="vigente", nullable=True)
     tema_id = Column(String, nullable=True)
@@ -426,11 +416,6 @@ class DocumentoRede(Base):
     prazo = Column(Date, nullable=True)
     data_envio = Column(Date, nullable=True)
     status = Column(String, nullable=True)
-    arquivo = Column(
-        String,
-        nullable=True,
-        comment="DEPRECATED (Onda 1.A.2 / ARQ-001): migrado para arquivo_id. Remoção prevista na Onda 5 (5.1).",
-    )
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(

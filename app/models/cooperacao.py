@@ -163,38 +163,6 @@ class CotutelaDuplaTitulacao(Base):
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
 
-class ProducaoDestaque(Base):
-    """Produções intelectuais de maior relevância / destaque (Dimensão 2 - Cooperação e Visibilidade)."""
-
-    __tablename__ = "producoes_destaque"
-
-    id = Column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
-        server_default=text("gen_random_uuid()"),
-    )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
-    tema_id = Column(
-        String, nullable=False
-    )  # Vínculo obrigatório com Tema Estratégico (máximo 3 por tema)
-    instituicao_id = Column(String, nullable=True)
-    titulo = Column(String, nullable=False)
-    tipo_producao = Column(
-        String, nullable=False
-    )  # artigo, livro, capitulo, patente, tecnica, etc.
-    ano = Column(Integer, nullable=True)
-    doi = Column(String, nullable=True)
-    veiculo = Column(String, nullable=True)
-    autores = Column(Text, nullable=True)
-    is_impacto_nao_academico = Column(
-        Boolean, default=False, nullable=False
-    )  # Flag para setor multissetorial
-    detalhes_impacto = Column(Text, nullable=True)
-    criado_em = Column(DateTime, default=agora_utc)
-    atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
-
-
 class BancaInternacional(Base):
     """Defesas e bancas com participação de membro estrangeiro (Dimensão 2 - Cooperação)."""
 
@@ -329,7 +297,6 @@ __all__ = [
     "Parceria",
     "CotutelaDuplaTitulacao",
     "Cotutela",
-    "ProducaoDestaque",
     "BancaInternacional",
     "RedeInternacional",
     "VisibilidadeInternacional",

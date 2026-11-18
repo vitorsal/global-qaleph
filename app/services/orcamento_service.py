@@ -400,10 +400,9 @@ def gerar_id_orcamento(dados: OrcamentoCreate) -> str:
         sanitizar_chave(dados.fonte),
         sanitizar_chave(dados.nivel or "rede"),
         sanitizar_chave(dados.rubrica),
-        sanitizar_chave(dados.escopo or "geral"),
-        sanitizar_chave(dados.nome or dados.tema or dados.ies or "geral"),
+        sanitizar_chave(dados.tema_id or dados.tema or dados.projeto_id or dados.ies or "geral"),
     ]
-    if dados.ies and dados.ies != dados.nome:
+    if dados.ies and dados.ies != (dados.tema_id or dados.tema):
         partes.append(sanitizar_chave(dados.ies))
 
     return "__".join(partes)
@@ -426,7 +425,8 @@ def listar_orcamentos(
     if rubrica:
         query = query.filter(Orcamento.rubrica == rubrica)
     if escopo:
-        query = query.filter(Orcamento.escopo == escopo)
+        nivel_filtro = "comite_gestor" if escopo == "ies" else escopo
+        query = query.filter(Orcamento.nivel == nivel_filtro)
     query = aplicar_filtros_cruzados(
         query,
         db,
@@ -574,9 +574,7 @@ def criar_orcamento(
         {"r": rede_id},
     )
 
-    # Sincronização anual (trava anual CAPES)
-    ano_ex = dados.ano_exercicio or dados.exercicio
-    ex = dados.exercicio or dados.ano_exercicio or ano_ex
+    ex = dados.exercicio
 
     # Resolução dos 3 níveis mutuamente exclusivos:
     # Nível 3: Projeto
@@ -587,17 +585,15 @@ def criar_orcamento(
     inst_id = dados.instituicao_id or dados.ies
 
     if dados.nivel == "projeto" or proj_id:
-        proj_id = proj_id or dados.nome
         t_id = None
         inst_id = None
         nivel_efetivo = "projeto"
-    elif dados.nivel == "tema" or dados.escopo == "tema" or t_id:
-        t_id = t_id or dados.nome
+    elif dados.nivel == "tema" or t_id:
         proj_id = None
         inst_id = None
         nivel_efetivo = "tema"
     else:
-        inst_id = inst_id or dados.nome or "comite_gestor"
+        inst_id = inst_id or "comite_gestor"
         t_id = None
         proj_id = None
         nivel_efetivo = "comite_gestor"
@@ -623,12 +619,9 @@ def criar_orcamento(
             id=doc_id,
             rede_id=rede_id,
             exercicio=ex,
-            ano_exercicio=ano_ex,
             rubrica=dados.rubrica,
             fonte=dados.fonte or "capes",
             fonte_nome=dados.fonte_nome or "",
-            escopo=dados.escopo,
-            nome=dados.nome,
             coordenador=dados.coordenador,
             papel=dados.papel,
             aprovado=dados.aprovado or 0.0,
@@ -651,7 +644,6 @@ def criar_orcamento(
     else:
         # Atualização idempotente dos valores
         orcamento.exercicio = ex
-        orcamento.ano_exercicio = ano_ex
         orcamento.aprovado = dados.aprovado or 0.0
         orcamento.executado = dados.executado or 0.0
         orcamento.solicitado = dados.solicitado or 0.0
@@ -702,11 +694,6 @@ def atualizar_orcamento(
 
     update_dict = dados.model_dump(exclude_unset=True)
 
-    if "ano_exercicio" in update_dict and "exercicio" not in update_dict:
-        update_dict["exercicio"] = update_dict["ano_exercicio"]
-    elif "exercicio" in update_dict and "ano_exercicio" not in update_dict:
-        update_dict["ano_exercicio"] = update_dict["exercicio"]
-
     if any(k in update_dict for k in ("instituicao_id", "tema_id", "projeto_id", "nivel")):
         proj = update_dict.get(
             "projeto_id", orcamento.projeto_id if nivel_efetivo == "projeto" else None
@@ -717,16 +704,16 @@ def atualizar_orcamento(
         )
 
         if nivel_efetivo == "projeto":
-            update_dict["projeto_id"] = proj or orcamento.nome
+            update_dict["projeto_id"] = proj
             update_dict["tema_id"] = None
             update_dict["instituicao_id"] = None
         elif nivel_efetivo == "tema":
-            update_dict["tema_id"] = tema or orcamento.nome
+            update_dict["tema_id"] = tema
             update_dict["tema"] = update_dict["tema_id"]
             update_dict["projeto_id"] = None
             update_dict["instituicao_id"] = None
         else:
-            update_dict["instituicao_id"] = inst or orcamento.nome or "comite_gestor"
+            update_dict["instituicao_id"] = inst or "comite_gestor"
             update_dict["ies"] = update_dict["instituicao_id"]
             update_dict["tema_id"] = None
             update_dict["projeto_id"] = None
@@ -1298,8 +1285,6 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         "fonte": fonte,
         "rubrica": orc.rubrica,
         "nivel": orc.nivel,
-        "escopo": orc.escopo,
-        "nome": orc.nome,
         "valor": valor,
         "data_despesa": data_despesa,
         "tipo_despesa": tipo_despesa,
@@ -1811,7 +1796,6 @@ def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -
         id=uuid.uuid4(),
         rede_id=rede_id,
         ies=dados.ies,
-        tipo=dados.tipo,
         codigo_contrapartida=dados.codigo_contrapartida,
         descricao=dados.descricao,
         valor_estimado=dados.valor_estimado or 0,
@@ -1819,7 +1803,6 @@ def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -
         responsavel=dados.responsavel,
         status=dados.status or "ofertada",
         comprovacao=dados.comprovacao,
-        arquivo_url=dados.arquivo_url,
         tema_id=dados.tema_id,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
@@ -1840,22 +1823,18 @@ def pre_carregar_contrapartidas_gaia(
         .filter(Contrapartida.rede_id == rede_id, Contrapartida.exercicio == exercicio)
         .all()
     )
-    chaves_existentes = {(c.ies, c.codigo_contrapartida or c.tipo) for c in existentes}
+    chaves_existentes = {(c.ies, c.codigo_contrapartida) for c in existentes}
 
     criadas = 0
     for ies in IES_REDE_GAIA:
         for item in CONTRAPARTIDAS_OBRIGATORIAS_GAIA:
-            if (ies, item["codigo"]) in chaves_existentes or (
-                ies,
-                item["tipo"],
-            ) in chaves_existentes:
+            if (ies, item["codigo"]) in chaves_existentes:
                 continue
             db.add(
                 Contrapartida(
                     id=uuid.uuid4(),
                     rede_id=rede_id,
                     ies=ies,
-                    tipo=item["tipo"],
                     codigo_contrapartida=item["codigo"],
                     descricao=item["descricao"],
                     valor_estimado=0,
@@ -1903,7 +1882,7 @@ def obter_resumo_contrapartidas_gaia(
         bucket["total"] += 1
         if r.status == "cumprida":
             bucket["cumpridas"] += 1
-        cod = r.codigo_contrapartida or r.tipo
+        cod = r.codigo_contrapartida
         if cod and cod not in bucket["codigos"]:
             bucket["codigos"].append(cod)
 

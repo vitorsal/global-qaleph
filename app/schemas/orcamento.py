@@ -3,6 +3,7 @@
 orcamento.py — Schemas Pydantic para validação e serialização de dados orçamentários.
 """
 
+import contextlib
 from datetime import datetime
 from enum import Enum
 from typing import Any
@@ -97,9 +98,6 @@ class OrcamentoBase(BaseModel):
     """Atributos fundamentais de uma linha orçamentária."""
 
     exercicio: int = Field(..., description="Ano do exercício financeiro (ex: 2026)")
-    ano_exercicio: int | None = Field(
-        None, description="Ano do exercício financeiro (trava anual CAPES)"
-    )
     rubrica: str | None = Field(
         None, description="Rubrica de custeio/bolsa (ex: 'missoes_trabalho', 'bolsas')"
     )
@@ -109,8 +107,6 @@ class OrcamentoBase(BaseModel):
     fonte_nome: str | None = Field(
         None, description="Nome da fonte por extenso (ex: 'FAPEG', 'FAPESP')"
     )
-    escopo: str | None = Field("geral", description="'tema' ou 'ies' ou 'geral'")
-    nome: str | None = Field(None, description="Nome do tema ou sigla da IES associada")
     coordenador: str | None = Field(None, description="Nome do coordenador responsável")
     papel: str | None = Field(None, description="'Coordenadora' ou 'Associada'")
     aprovado: float | None = Field(0.0, description="Valor aprovado em reais")
@@ -153,14 +149,11 @@ class OrcamentoBase(BaseModel):
             if not data.get("fonte"):
                 data["fonte"] = "capes"
 
-            # 1. Trava anual: sincroniza exercicio e ano_exercicio
+            # 1. Trava anual: normaliza exercicio
             ex = data.get("exercicio") or data.get("ano_exercicio")
             if ex is not None:
-                try:
+                with contextlib.suppress(ValueError, TypeError):
                     data["exercicio"] = int(ex)
-                    data["ano_exercicio"] = int(ex)
-                except (ValueError, TypeError):
-                    pass
 
             # 2. Resolução dos 3 níveis mutuamente exclusivos
             proj = data.get("projeto_id")
@@ -262,7 +255,6 @@ class OrcamentoCreate(OrcamentoBase):
 class OrcamentoUpdate(BaseModel):
     """Campos permitidos para atualização parcial de orçamento."""
 
-    ano_exercicio: int | None = None
     rubrica: str | None = None
     aprovado: float | None = None
     executado: float | None = None
@@ -385,23 +377,8 @@ class FavorecidoPayload(BaseModel):
 
 
 class ComprovantePayload(BaseModel):
-    arquivo_id: str | UUID | None = None
-    arquivo: str | UUID | None = None
+    arquivo_id: UUID | None = None
     formato: str | None = "pdf"
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_arquivo(cls, data: Any):
-        if isinstance(data, str | UUID):
-            s = str(data).strip()
-            return {"arquivo": s, "arquivo_id": s, "formato": "pdf"}
-        if isinstance(data, dict):
-            arq = data.get("arquivo_id") or data.get("id") or data.get("arquivo")
-            if arq is not None:
-                s = str(arq).strip()
-                data["arquivo"] = s
-                data["arquivo_id"] = s
-        return data
 
 
 _SUBRUBRICAS_AUXPE_26 = frozenset(
@@ -475,24 +452,11 @@ class RegistrarDespesaPayload(BaseModel):
     titular_conta_documento: str | None = None
     natureza_despesa: str | None = None
     descricao: str | None = None
-    comprovante_despesa: ComprovantePayload | str | UUID | list[str | UUID] | None = None
-    comprovante_despesa_id: str | UUID | list[str | UUID] | None = None
-    comprovante_viagem: dict[str, Any] | str | UUID | list[str | UUID] | None = None
-    pesquisa_preco: dict[str, Any] | str | UUID | list[str | UUID] | None = None
+    comprovante_despesa: ComprovantePayload | UUID | list[UUID] | None = None
+    comprovante_despesa_id: UUID | list[UUID] | None = None
+    comprovante_viagem: dict[str, Any] | UUID | list[UUID] | None = None
+    pesquisa_preco: dict[str, Any] | UUID | list[UUID] | None = None
     declaracao_ausencia_parentesco: bool | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def sincronizar_comprovante_despesa(cls, data: Any):
-        if isinstance(data, dict):
-            comp_id = data.get("comprovante_despesa_id")
-            if comp_id is not None and not data.get("comprovante_despesa"):
-                data["comprovante_despesa"] = (
-                    ",".join(str(x).strip() for x in comp_id if x is not None)
-                    if isinstance(comp_id, list)
-                    else str(comp_id).strip()
-                )
-        return data
 
     projeto_id: str | None = None
     pedido_id: str | None = None
@@ -730,9 +694,9 @@ class ContrapartidaCreate(BaseModel):
     """Payload para criação de contrapartida institucional de uma IES."""
 
     ies: str = Field(..., min_length=1, description="Sigla da IES participante")
-    tipo: str = Field(..., min_length=1, description="Tipo de contrapartida")
-    codigo_contrapartida: str | None = Field(
-        None,
+    codigo_contrapartida: str = Field(
+        ...,
+        min_length=1,
         description=(
             "Código oficial da contrapartida institucional "
             "(ver CodigoContrapartidaEnum: I_ATIVIDADES_LETIVAS_INT a VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS)"
@@ -746,7 +710,6 @@ class ContrapartidaCreate(BaseModel):
         "ofertada", description="'ofertada', 'em_execucao', 'cumprida', 'nao_cumprida'"
     )
     comprovacao: str | None = None
-    arquivo_url: str | None = None
     tema_id: str | None = None
     arquivo_id: UUID | None = None
 
@@ -756,12 +719,6 @@ class ContrapartidaCreate(BaseModel):
         if isinstance(data, dict):
             if not data.get("ies") and data.get("instituicao_id"):
                 data["ies"] = data["instituicao_id"]
-            if not data.get("arquivo_url") and data.get("arquivo"):
-                arq = data["arquivo"]
-                if isinstance(arq, dict):
-                    data["arquivo_url"] = arq.get("url") or arq.get("caminho") or ""
-                elif isinstance(arq, str):
-                    data["arquivo_url"] = arq
             tipo_raw = str(data.get("tipo") or "").strip().lower()
             cod_raw = (
                 str(data.get("codigo_contrapartida") or data.get("codigo_contrapartida_gaia") or "")
@@ -784,7 +741,6 @@ class ContrapartidaResponse(BaseModel):
     id: UUID
     rede_id: str
     ies: str
-    tipo: str
     codigo_contrapartida: str | None = None
     descricao: str
     valor_estimado: float
@@ -792,7 +748,6 @@ class ContrapartidaResponse(BaseModel):
     responsavel: str | None = None
     status: str
     comprovacao: str | None = None
-    arquivo_url: str | None = None
     tema_id: str | None = None
     arquivo_id: UUID | None = None
     criado_em: datetime | None = None

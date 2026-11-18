@@ -94,11 +94,6 @@ _PCD_VALIDOS = (
     "intelectual",
     "multipla",
 )
-_MAPA_ARQUIVO_LEGADO = {
-    ReuniaoRede: "arquivo_ata",
-    TermoOutorga: "arquivo_assinado",
-    DocumentoRede: "arquivo",
-}
 
 
 def _extrair_uuid(valor: Any) -> uuid.UUID | None:
@@ -177,14 +172,6 @@ def _aplicar_payload(obj: Any, modelo: type, dados: dict[str, Any]) -> None:
         if getattr(obj, "pcd", None) is not None:
             pcd_norm = str(obj.pcd).strip().lower()
             obj.pcd = pcd_norm if pcd_norm in _PCD_VALIDOS else "nao_declarado"
-    campo_legado = _MAPA_ARQUIVO_LEGADO.get(modelo)
-    if campo_legado and getattr(obj, "arquivo_id", None) is None:
-        val_legado = (
-            dados.get(campo_legado) if campo_legado in dados else getattr(obj, campo_legado, None)
-        )
-        uid_legado = _extrair_uuid(val_legado)
-        if uid_legado is not None:
-            obj.arquivo_id = uid_legado
 
 
 def _parse_uuid(doc_id: str) -> uuid.UUID:

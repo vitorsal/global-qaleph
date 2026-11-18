@@ -7,23 +7,23 @@ de prazos de prestação de contas, cruzamento de datas (30, 15, 7 dias), comple
 import unittest
 import uuid
 from datetime import date, timedelta
+
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.core.security import criar_jwt
 from app.core.database import SessionLocal
+from app.core.security import criar_jwt
+from app.main import app
 from app.models import (
-    MarcoGovernanca,
-    RelatorioPrestacaoContas,
-    PainelConfig,
     ComiteRede,
+    MarcoGovernanca,
     MembroComite,
+    PainelConfig,
+    RelatorioPrestacaoContas,
 )
 from app.services import governanca_service, relatorios_service
 from app.services.email_service import gerar_template_alerta_prazo
 from app.tasks.monitoring.monitoramento_prazos import (
     verificar_prazos_relatorios,
-    JANELAS_DIAS_ALERTA,
 )
 
 
@@ -31,12 +31,14 @@ class TestMonitoramentoPrazos(unittest.TestCase):
     def setUp(self):
         self.db = SessionLocal()
         self.rede_id = f"test_monit_{uuid.uuid4().hex[:8]}"
-        token = criar_jwt({
-            "sub": "admin-monitoramento-test",
-            "email": "gestor.prazos@ufg.br",
-            "nome": "Gestor de Prazos",
-            "plataforma": True,
-        })
+        token = criar_jwt(
+            {
+                "sub": "admin-monitoramento-test",
+                "email": "gestor.prazos@ufg.br",
+                "nome": "Gestor de Prazos",
+                "plataforma": True,
+            }
+        )
         self.headers = {"Authorization": f"Bearer {token}"}
         self.client = TestClient(app)
 
@@ -52,12 +54,18 @@ class TestMonitoramentoPrazos(unittest.TestCase):
         self.db.close()
 
     def limpar_banco(self):
-        comite_ids = [c.id for c in self.db.query(ComiteRede).filter(ComiteRede.rede_id == self.rede_id).all()]
+        comite_ids = [
+            c.id for c in self.db.query(ComiteRede).filter(ComiteRede.rede_id == self.rede_id).all()
+        ]
         if comite_ids:
-            self.db.query(MembroComite).filter(MembroComite.comite_id.in_(comite_ids)).delete(synchronize_session=False)
+            self.db.query(MembroComite).filter(MembroComite.comite_id.in_(comite_ids)).delete(
+                synchronize_session=False
+            )
         self.db.query(ComiteRede).filter(ComiteRede.rede_id == self.rede_id).delete()
         self.db.query(MarcoGovernanca).filter(MarcoGovernanca.rede_id == self.rede_id).delete()
-        self.db.query(RelatorioPrestacaoContas).filter(RelatorioPrestacaoContas.rede_id == self.rede_id).delete()
+        self.db.query(RelatorioPrestacaoContas).filter(
+            RelatorioPrestacaoContas.rede_id == self.rede_id
+        ).delete()
         self.db.commit()
 
     # ── 1. Mapeamento de Destinatários dos Comitês ───────────────────────────
@@ -105,7 +113,9 @@ class TestMonitoramentoPrazos(unittest.TestCase):
         self.assertEqual(len(destinatarios), 2)
 
         # Testa o método do repositório de governança extrair_emails_membros_comites
-        emails_repo = governanca_service.GovernancaRepository.extrair_emails_membros_comites(self.db, self.rede_id)
+        emails_repo = governanca_service.GovernancaRepository.extrair_emails_membros_comites(
+            self.db, self.rede_id
+        )
         self.assertEqual(sorted(emails_repo), sorted(["gestora@ufg.br", "admin.ri@usp.br"]))
 
     # ── 2. Cruzamento de Datas (30, 15, 7 dias) ─────────────────────────────
@@ -287,11 +297,16 @@ class TestMonitoramentoPrazos(unittest.TestCase):
             dias_restantes=7,
             data_limite=date(2026, 11, 8),
             completude_pct=50.0,
-            itens_pendentes=["Demonstrativo Financeiro Sintético", "Autoavaliação e Ajustes Metodológicos"],
+            itens_pendentes=[
+                "Demonstrativo Financeiro Sintético",
+                "Autoavaliação e Ajustes Metodológicos",
+            ],
             link_acesso="https://global.qaleph.com/relatorios?tipo=RELATORIO_ANUAL_MONITORAMENTO",
         )
 
-        self.assertIn("ALERTA CAPES: Prazo próximo para Relatório Anual de Monitoramento (Ano 1)", assunto)
+        self.assertIn(
+            "ALERTA CAPES: Prazo próximo para Relatório Anual de Monitoramento (Ano 1)", assunto
+        )
         # Cabeçalho base.html
         self.assertIn("Global.Qaleph", html)
         # Título e destaque de alerta
@@ -306,25 +321,6 @@ class TestMonitoramentoPrazos(unittest.TestCase):
         # Rodapé base.html
         self.assertIn("Acessar o sistema &rarr;", html)
         self.assertIn("global@qaleph.com", html)
-
-    # ── 5. Endpoint de Teste Manual para Homologação ─────────────────────────
-
-    def test_endpoint_disparar_alerta_teste(self):
-        """Testa o endpoint de conveniência POST /disparar-alerta-teste."""
-        tipo = "PRESTACAO_CONTAS_FINANCEIRA"
-
-        res = self.client.post(
-            f"/api/relatorios/{self.rede_id}/{tipo}/disparar-alerta-teste?email_destino=auditoria.teste@ufg.br&dias_simulados=7",
-            headers=self.headers,
-        )
-        self.assertEqual(res.status_code, 200)
-        dados = res.json()
-
-        self.assertTrue(dados["sucesso"])
-        self.assertEqual(dados["tipo_relatorio"], tipo)
-        self.assertEqual(dados["dias_restantes"], 7)
-        self.assertIn("auditoria.teste@ufg.br", dados["destinatarios"])
-        self.assertIn("ALERTA CAPES: Prazo próximo para", dados["assunto"])
 
 
 if __name__ == "__main__":

@@ -191,10 +191,7 @@ def criar_producao_impacto(
     Cadastra produção intelectual/tecnológica de impacto em modo de Acompanhamento e Gestão.
     Registros 100% livres e ilimitados por IES e por Tema (sem travas numéricas).
     """
-    # Sincroniza campos equivalentes
-    titulo = dados.titulo_producao or dados.titulo
-    impacto = dados.descricao_impacto or dados.impacto_gerado
-    parceiro_nome = dados.parceiro_envolvido or dados.nome_parceiro
+    parceiro_nome = dados.nome_parceiro
 
     # Se informado parceiro_id, valida existência e herda nome se não preenchido
     if dados.parceiro_id and not parceiro_nome:
@@ -216,15 +213,11 @@ def criar_producao_impacto(
         tema_id=dados.tema_id,
         parceiro_id=dados.parceiro_id,
         nome_parceiro=parceiro_nome,
-        parceiro_envolvido=parceiro_nome,
-        titulo=titulo,
-        titulo_producao=titulo,
+        titulo=dados.titulo,
         tipo_producao=dados.tipo_producao or "tecnica",
-        impacto_gerado=impacto,
-        descricao_impacto=impacto,
+        impacto_gerado=dados.impacto_gerado,
         ano=dados.ano,
         autores=dados.autores,
-        detalhes=dados.detalhes,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -243,22 +236,6 @@ def atualizar_producao_impacto(
     """Atualiza produção de impacto sem restrições ou limites numéricos."""
     p = obter_producao_impacto(db, rede_id, producao_id)
     update_data = dados.model_dump(exclude_unset=True)
-
-    # Sincroniza campos equivalentes no payload
-    if "titulo_producao" in update_data and "titulo" not in update_data:
-        update_data["titulo"] = update_data["titulo_producao"]
-    elif "titulo" in update_data and "titulo_producao" not in update_data:
-        update_data["titulo_producao"] = update_data["titulo"]
-
-    if "descricao_impacto" in update_data and "impacto_gerado" not in update_data:
-        update_data["impacto_gerado"] = update_data["descricao_impacto"]
-    elif "impacto_gerado" in update_data and "descricao_impacto" not in update_data:
-        update_data["descricao_impacto"] = update_data["impacto_gerado"]
-
-    if "parceiro_envolvido" in update_data and "nome_parceiro" not in update_data:
-        update_data["nome_parceiro"] = update_data["parceiro_envolvido"]
-    elif "nome_parceiro" in update_data and "parceiro_envolvido" not in update_data:
-        update_data["parceiro_envolvido"] = update_data["nome_parceiro"]
 
     for campo, valor in update_data.items():
         if hasattr(p, campo):

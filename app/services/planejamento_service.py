@@ -135,8 +135,7 @@ def serializar_pei(pei: PlanoAcaoPei) -> dict[str, Any]:
         "papel": pei.papel,
         "status": pei.status,
         "data_envio": pei.data_envio,
-        "arquivo": pei.arquivo,
-        "tamanho": pei.tamanho,
+        "arquivo_id": pei.arquivo_id,
         "alinhamento_pdi": deserializar_campo(pei.alinhamento_pdi, None),
         "anuencia": deserializar_campo(pei.anuencia, None),
         "pdi_referencia": deserializar_campo(pei.pdi_referencia, None),
@@ -345,8 +344,8 @@ def deletar_tema(db: Session, rede_id: str, tema_nome: str) -> bool:
 
 # ── 2. Planos de Ação ───────────────────────────────────────────────────────
 def _agregar_orcamentos_por_tema(db: Session, rede_id: str) -> dict[str, float]:
-    """Agrega os valores aprovados na tabela orcamento por tema/nome (normalizado)."""
-    chave_expr = func.lower(func.trim(func.coalesce(Orcamento.tema, Orcamento.nome)))
+    """Agrega os valores aprovados na tabela orcamento por tema (normalizado)."""
+    chave_expr = func.lower(func.trim(func.coalesce(Orcamento.tema, Orcamento.tema_id)))
     linhas = (
         db.query(
             chave_expr,
@@ -656,8 +655,7 @@ def salvar_pei(db: Session, rede_id: str, dados: PlanoAcaoPeiCreate) -> dict[str
             papel=dados.papel,
             status=dados.status,
             data_envio=dados.data_envio,
-            arquivo=dados.arquivo,
-            tamanho=dados.tamanho,
+            arquivo_id=dados.arquivo_id,
             alinhamento_pdi=dados.alinhamento_pdi,
             anuencia=dados.anuencia,
             pdi_referencia=dados.pdi_referencia,
@@ -667,10 +665,8 @@ def salvar_pei(db: Session, rede_id: str, dados: PlanoAcaoPeiCreate) -> dict[str
         pei.papel = dados.papel
         pei.status = dados.status
         pei.data_envio = dados.data_envio
-        if dados.arquivo:
-            pei.arquivo = dados.arquivo
-        if dados.tamanho:
-            pei.tamanho = dados.tamanho
+        if dados.arquivo_id is not None:
+            pei.arquivo_id = dados.arquivo_id
         if dados.alinhamento_pdi:
             pei.alinhamento_pdi = dados.alinhamento_pdi
         if dados.anuencia:

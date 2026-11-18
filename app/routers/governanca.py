@@ -6,12 +6,11 @@ Endpoints para Comitês (Gestor e Administrativo), Membros, Instrumentos de Gest
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado, verificar_pertencimento_rede
+from app.core.security import obter_usuario_logado
 from app.schemas.governanca import (
     AcaoComunicacaoCreate,
     AcaoComunicacaoResponse,
@@ -136,28 +135,6 @@ def adicionar_membro_comite_com_rede(
     )
 
 
-@router.post(
-    "/comites/{comite_id}/membros",
-    response_model=MembroComiteResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Adiciona membro ao comitê direto por ID (DEPRECATED: use /{rede_id}/comites/{comite_id}/membros)",
-    deprecated=True,
-)
-def adicionar_membro_comite_direto(
-    comite_id: UUID,
-    dados: MembroComiteCreate,
-    response: Response,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> MembroComiteResponse:
-    response.headers["Deprecation"] = "true"
-    return governanca_service.adicionar_membro_comite(
-        db=db,
-        comite_id=comite_id,
-        dados=dados,
-    )
-
-
 @router.delete(
     "/{rede_id}/comites/{comite_id}/membros/{membro_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -178,27 +155,6 @@ def remover_membro_comite_com_rede(
     )
 
 
-@router.delete(
-    "/comites/{comite_id}/membros/{membro_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    summary="Remove membro do comitê direto por ID (DEPRECATED: use /{rede_id}/comites/{comite_id}/membros/{membro_id})",
-    deprecated=True,
-)
-def remover_membro_comite_direto(
-    comite_id: UUID,
-    membro_id: UUID,
-    response: Response,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-):
-    response.headers["Deprecation"] = "true"
-    governanca_service.remover_membro_comite(
-        db=db,
-        comite_id=comite_id,
-        membro_id=membro_id,
-    )
-
-
 # ── 2. Instrumentos de Gestão (Plano de Governança 1:1) ─────────────────────
 
 
@@ -213,24 +169,6 @@ def obter_plano_governanca_com_rede(
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.obter_plano_governanca(db=db, rede_id=rede_id)
-
-
-@router.get(
-    "/plano",
-    response_model=PlanoGovernancaResponse,
-    summary="Recupera o plano de governança da rede padrão (DEPRECATED: use /{rede_id}/plano)",
-    deprecated=True,
-)
-def obter_plano_governanca_padrao(
-    response: Response,
-    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> PlanoGovernancaResponse:
-    response.headers["Deprecation"] = "true"
-    id_rede = rede_id or settings.CGT_REDE
-    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
-    return governanca_service.obter_plano_governanca(db=db, rede_id=id_rede)
 
 
 @router.put(
@@ -274,25 +212,6 @@ def atualizar_plano_governanca_por_id(
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
-
-
-@router.put(
-    "/plano",
-    response_model=PlanoGovernancaResponse,
-    summary="Atualiza instrumentos de governança da rede padrão (DEPRECATED: use /{rede_id}/plano)",
-    deprecated=True,
-)
-def atualizar_plano_governanca_padrao(
-    dados: PlanoGovernancaUpdate,
-    response: Response,
-    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> PlanoGovernancaResponse:
-    response.headers["Deprecation"] = "true"
-    id_rede = rede_id or settings.CGT_REDE
-    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
-    return governanca_service.atualizar_plano_governanca(db=db, rede_id=id_rede, dados=dados)
 
 
 # ── 3. Marcos e Entregas (Acompanhamento dos 5 Anos) ─────────────────────────
@@ -339,28 +258,6 @@ def listar_marcos_com_rede(
     return _filtrar_marcos(marcos, ies=ies, tema_id=tema_id, ano=ano)
 
 
-@router.get(
-    "/marcos",
-    response_model=list[MarcoGovernancaResponse],
-    summary="Lista marcos da rede padrão (DEPRECATED: use /{rede_id}/marcos)",
-    deprecated=True,
-)
-def listar_marcos_padrao(
-    response: Response,
-    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
-    ies: str | None = Query(None, description="Filtrar por IES"),
-    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> list[MarcoGovernancaResponse]:
-    response.headers["Deprecation"] = "true"
-    id_rede = rede_id or settings.CGT_REDE
-    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
-    marcos = governanca_service.listar_marcos(db=db, rede_id=id_rede)
-    return _filtrar_marcos(marcos, ies=ies, tema_id=tema_id, ano=ano)
-
-
 @router.post(
     "/{rede_id}/marcos/inicializar",
     response_model=list[MarcoGovernancaResponse],
@@ -372,24 +269,6 @@ def inicializar_marcos_com_rede(
     db: Session = Depends(get_db),
 ) -> list[MarcoGovernancaResponse]:
     return governanca_service.inicializar_marcos_padrao(db=db, rede_id=rede_id)
-
-
-@router.post(
-    "/marcos/inicializar",
-    response_model=list[MarcoGovernancaResponse],
-    summary="Inicializa os 6 marcos da rede padrão (DEPRECATED: use /{rede_id}/marcos/inicializar)",
-    deprecated=True,
-)
-def inicializar_marcos_padrao_rota(
-    response: Response,
-    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> list[MarcoGovernancaResponse]:
-    response.headers["Deprecation"] = "true"
-    id_rede = rede_id or settings.CGT_REDE
-    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
-    return governanca_service.inicializar_marcos_padrao(db=db, rede_id=id_rede)
 
 
 @router.post(
@@ -405,26 +284,6 @@ def criar_marco_com_rede(
     db: Session = Depends(get_db),
 ) -> MarcoGovernancaResponse:
     return governanca_service.criar_marco(db=db, rede_id=rede_id, dados=dados)
-
-
-@router.post(
-    "/marcos",
-    response_model=MarcoGovernancaResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Cadastra um marco na rede padrão (DEPRECATED: use /{rede_id}/marcos)",
-    deprecated=True,
-)
-def criar_marco_padrao(
-    dados: MarcoGovernancaCreate,
-    response: Response,
-    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> MarcoGovernancaResponse:
-    response.headers["Deprecation"] = "true"
-    id_rede = rede_id or settings.CGT_REDE
-    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
-    return governanca_service.criar_marco(db=db, rede_id=id_rede, dados=dados)
 
 
 @router.put(
@@ -444,27 +303,6 @@ def atualizar_marco_com_rede(
         marco_id=marco_id,
         dados=dados,
         rede_id=rede_id,
-    )
-
-
-@router.put(
-    "/marcos/{marco_id}",
-    response_model=MarcoGovernancaResponse,
-    summary="Atualiza status de entrega e percentual de metas direto por ID (DEPRECATED: use /{rede_id}/marcos/{marco_id})",
-    deprecated=True,
-)
-def atualizar_marco_direto(
-    marco_id: UUID,
-    dados: MarcoGovernancaUpdate,
-    response: Response,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> MarcoGovernancaResponse:
-    response.headers["Deprecation"] = "true"
-    return governanca_service.atualizar_marco(
-        db=db,
-        marco_id=marco_id,
-        dados=dados,
     )
 
 
@@ -490,29 +328,6 @@ def listar_acoes_comunicacao_com_rede(
     )
 
 
-@router.get(
-    "/comunicacao",
-    response_model=list[AcaoComunicacaoResponse],
-    summary="Lista ações de comunicação da rede padrão (DEPRECATED: use /{rede_id}/comunicacao)",
-    deprecated=True,
-)
-def listar_acoes_comunicacao_padrao(
-    response: Response,
-    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
-    ies: str | None = Query(None, description="Filtrar por IES"),
-    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
-    ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> list[AcaoComunicacaoResponse]:
-    response.headers["Deprecation"] = "true"
-    id_rede = rede_id or settings.CGT_REDE
-    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
-    return governanca_service.listar_acoes_comunicacao(
-        db=db, rede_id=id_rede, ies=ies, tema_id=tema_id, ano=ano
-    )
-
-
 @router.post(
     "/{rede_id}/comunicacao",
     response_model=AcaoComunicacaoResponse,
@@ -527,26 +342,6 @@ def criar_acao_comunicacao_com_rede(
 ) -> AcaoComunicacaoResponse:
     """Registra uma nova ação de comunicação ou divulgação científica."""
     return governanca_service.criar_acao_comunicacao(db=db, rede_id=rede_id, dados=dados)
-
-
-@router.post(
-    "/comunicacao",
-    response_model=AcaoComunicacaoResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Registra nova ação de comunicação na rede padrão (DEPRECATED: use /{rede_id}/comunicacao)",
-    deprecated=True,
-)
-def criar_acao_comunicacao_padrao(
-    dados: AcaoComunicacaoCreate,
-    response: Response,
-    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-) -> AcaoComunicacaoResponse:
-    response.headers["Deprecation"] = "true"
-    id_rede = rede_id or settings.CGT_REDE
-    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
-    return governanca_service.criar_acao_comunicacao(db=db, rede_id=id_rede, dados=dados)
 
 
 @router.get(
@@ -592,25 +387,6 @@ def deletar_acao_comunicacao_com_rede(
     db: Session = Depends(get_db),
 ):
     governanca_service.deletar_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)
-
-
-@router.delete(
-    "/comunicacao/{acao_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    summary="Remove registro de ação de comunicação direto por ID (DEPRECATED: use /{rede_id}/comunicacao/{acao_id})",
-    deprecated=True,
-)
-def deletar_acao_comunicacao_direto(
-    acao_id: UUID,
-    response: Response,
-    rede_id: str | None = Query(None, description="Identificador da Rede (padrão demo)"),
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-):
-    response.headers["Deprecation"] = "true"
-    id_rede = rede_id or settings.CGT_REDE
-    verificar_pertencimento_rede(db=db, user=user, rede_id=id_rede)
-    governanca_service.deletar_acao_comunicacao(db=db, rede_id=id_rede, acao_id=acao_id)
 
 
 # ── 6. Compartilhamento de Infraestrutura entre IES (Edital 7.2.II) ──────────

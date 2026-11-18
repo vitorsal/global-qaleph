@@ -4,19 +4,18 @@ test_impacto.py — Testes automatizados para a Dimensão:
 Setor Não Acadêmico e Impacto Social/Tecnológico e Plano de Comunicação.
 """
 
-import uuid
 import unittest
+
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.core.security import criar_jwt
 from app.core.database import SessionLocal
+from app.core.security import criar_jwt
+from app.main import app
 from app.models import (
     ParceiroNaoAcademico,
-    ProducaoImpactoSociedade,
     PlanoAcao,
+    ProducaoImpactoSociedade,
     Tema,
-    DiagnosticoIes,
 )
 
 
@@ -24,17 +23,23 @@ class TestImpacto(unittest.TestCase):
     def setUp(self):
         self.db = SessionLocal()
         self.rede_id = "demo"
-        token = criar_jwt({
-            "sub": "admin-impacto-test",
-            "email": "gestor.impacto@ufg.br",
-            "nome": "Gestor de Impacto",
-            "plataforma": True,
-        })
+        token = criar_jwt(
+            {
+                "sub": "admin-impacto-test",
+                "email": "gestor.impacto@ufg.br",
+                "nome": "Gestor de Impacto",
+                "plataforma": True,
+            }
+        )
         self.headers = {"Authorization": f"Bearer {token}"}
         self.client = TestClient(app)
 
         # Garantir Tema base para os testes
-        tema_existente = self.db.query(Tema).filter(Tema.rede_id == self.rede_id, Tema.nome == "TEMA-INOVACAO").first()
+        tema_existente = (
+            self.db.query(Tema)
+            .filter(Tema.rede_id == self.rede_id, Tema.nome == "TEMA-INOVACAO")
+            .first()
+        )
         if not tema_existente:
             novo_tema = Tema(
                 nome="TEMA-INOVACAO",
@@ -52,8 +57,12 @@ class TestImpacto(unittest.TestCase):
         self.db.close()
 
     def limpar_banco(self):
-        self.db.query(ProducaoImpactoSociedade).filter(ProducaoImpactoSociedade.rede_id == self.rede_id).delete()
-        self.db.query(ParceiroNaoAcademico).filter(ParceiroNaoAcademico.rede_id == self.rede_id).delete()
+        self.db.query(ProducaoImpactoSociedade).filter(
+            ProducaoImpactoSociedade.rede_id == self.rede_id
+        ).delete()
+        self.db.query(ParceiroNaoAcademico).filter(
+            ParceiroNaoAcademico.rede_id == self.rede_id
+        ).delete()
         self.db.query(PlanoAcao).filter(
             PlanoAcao.rede_id == self.rede_id,
             PlanoAcao.titulo.like("%Teste Impacto%"),
@@ -71,7 +80,9 @@ class TestImpacto(unittest.TestCase):
             "justificativa": "Cooperação para desenvolvimento de biofármacos e transferência de tecnologia.",
             "data_inicio": "2024-02-15",
         }
-        res = self.client.post(f"/api/impacto/{self.rede_id}/parceiros", json=payload, headers=self.headers)
+        res = self.client.post(
+            f"/api/impacto/{self.rede_id}/parceiros", json=payload, headers=self.headers
+        )
         self.assertEqual(res.status_code, 201)
         data = res.json()
         self.assertEqual(data["instituicao_id"], "UFG")
@@ -88,7 +99,9 @@ class TestImpacto(unittest.TestCase):
             "tipo_entidade": "TIPO_INEXISTENTE",
             "justificativa": "Justificativa de teste com tamanho adequado.",
         }
-        res = self.client.post(f"/api/impacto/{self.rede_id}/parceiros", json=payload_invalido, headers=self.headers)
+        res = self.client.post(
+            f"/api/impacto/{self.rede_id}/parceiros", json=payload_invalido, headers=self.headers
+        )
         self.assertEqual(res.status_code, 422)
 
     def test_listar_e_atualizar_parceiros(self):
@@ -106,15 +119,21 @@ class TestImpacto(unittest.TestCase):
             "tipo_entidade": "TERCEIRO_SETOR",
             "justificativa": "Ações integradas com a sociedade civil para preservação ambiental.",
         }
-        res1 = self.client.post(f"/api/impacto/{self.rede_id}/parceiros", json=p1, headers=self.headers)
+        res1 = self.client.post(
+            f"/api/impacto/{self.rede_id}/parceiros", json=p1, headers=self.headers
+        )
         self.assertEqual(res1.status_code, 201)
         self.client.post(f"/api/impacto/{self.rede_id}/parceiros", json=p2, headers=self.headers)
 
         # Filtro por tipo
-        res_filtro = self.client.get(f"/api/impacto/{self.rede_id}/parceiros?tipo_entidade=GOVERNO", headers=self.headers)
+        res_filtro = self.client.get(
+            f"/api/impacto/{self.rede_id}/parceiros?tipo_entidade=GOVERNO", headers=self.headers
+        )
         self.assertEqual(res_filtro.status_code, 200)
         self.assertEqual(len(res_filtro.json()), 1)
-        self.assertEqual(res_filtro.json()[0]["nome_entidade"], "Secretaria de Ciência e Tecnologia de Goiás")
+        self.assertEqual(
+            res_filtro.json()[0]["nome_entidade"], "Secretaria de Ciência e Tecnologia de Goiás"
+        )
 
         # Atualização
         pid = res1.json()["id"]
@@ -134,16 +153,21 @@ class TestImpacto(unittest.TestCase):
         # 1ª produção - OK
         p1 = {
             "instituicao_id": ies,
-            "titulo_producao": "Patente de Biossensor para Dengue",
+            "titulo": "Patente de Biossensor para Dengue",
             "tipo_producao": "patente",
-            "descricao_impacto": "Licenciamento e aplicação no SUS com redução de custos diagnósticos.",
-            "parceiro_envolvido": "Empresa BioTech",
+            "impacto_gerado": "Licenciamento e aplicação no SUS com redução de custos diagnósticos.",
+            "nome_parceiro": "Empresa BioTech",
         }
-        res1 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p1, headers=self.headers)
+        res1 = self.client.post(
+            f"/api/impacto/{self.rede_id}/producoes", json=p1, headers=self.headers
+        )
         self.assertEqual(res1.status_code, 201)
-        self.assertEqual(res1.json()["titulo_producao"], "Patente de Biossensor para Dengue")
-        self.assertEqual(res1.json()["descricao_impacto"], "Licenciamento e aplicação no SUS com redução de custos diagnósticos.")
-        self.assertEqual(res1.json()["parceiro_envolvido"], "Empresa BioTech")
+        self.assertEqual(res1.json()["titulo"], "Patente de Biossensor para Dengue")
+        self.assertEqual(
+            res1.json()["impacto_gerado"],
+            "Licenciamento e aplicação no SUS com redução de custos diagnósticos.",
+        )
+        self.assertEqual(res1.json()["nome_parceiro"], "Empresa BioTech")
 
         # 2ª produção - OK
         p2 = {
@@ -152,7 +176,9 @@ class TestImpacto(unittest.TestCase):
             "tipo_producao": "software",
             "impacto_gerado": "Adotado por 15 municípios da bacia hidrográfica do Araguaia.",
         }
-        res2 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p2, headers=self.headers)
+        res2 = self.client.post(
+            f"/api/impacto/{self.rede_id}/producoes", json=p2, headers=self.headers
+        )
         self.assertEqual(res2.status_code, 201)
 
         # 3ª produção - OK
@@ -162,28 +188,34 @@ class TestImpacto(unittest.TestCase):
             "tipo_producao": "relatorio_tecnico",
             "impacto_gerado": "Implementado pela EMATER impactando mais de 500 produtores rurais.",
         }
-        res3 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p3, headers=self.headers)
+        res3 = self.client.post(
+            f"/api/impacto/{self.rede_id}/producoes", json=p3, headers=self.headers
+        )
         self.assertEqual(res3.status_code, 201)
 
         # 4ª produção para a MESMA IES: em modo de Acompanhamento e Gestão, DEVE ter sucesso (201)
         p4 = {
             "instituicao_id": ies,
-            "titulo_producao": "4ª Produção sem Trava Numérica",
+            "titulo": "4ª Produção sem Trava Numérica",
             "tipo_producao": "patente",
-            "descricao_impacto": "Impacto tecnológico adicional registrado em fase de acompanhamento da rede.",
+            "impacto_gerado": "Impacto tecnológico adicional registrado em fase de acompanhamento da rede.",
         }
-        res4 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p4, headers=self.headers)
+        res4 = self.client.post(
+            f"/api/impacto/{self.rede_id}/producoes", json=p4, headers=self.headers
+        )
         self.assertEqual(res4.status_code, 201)
         self.assertIn("id", res4.json())
 
         # 5ª produção para a MESMA IES: também permitida com sucesso (201)
         p5 = {
             "instituicao_id": ies,
-            "titulo_producao": "5ª Produção Livre",
+            "titulo": "5ª Produção Livre",
             "tipo_producao": "software",
-            "descricao_impacto": "Registro ilimitado de produções e impactos gerados pela IES.",
+            "impacto_gerado": "Registro ilimitado de produções e impactos gerados pela IES.",
         }
-        res5 = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p5, headers=self.headers)
+        res5 = self.client.post(
+            f"/api/impacto/{self.rede_id}/producoes", json=p5, headers=self.headers
+        )
         self.assertEqual(res5.status_code, 201)
 
         # Outra IES (ex: 'USP') também cadastra normalmente
@@ -193,25 +225,35 @@ class TestImpacto(unittest.TestCase):
             "tipo_producao": "software",
             "impacto_gerado": "Integrado à CETESB gerando dados abertos para a população de SP.",
         }
-        res_outra = self.client.post(f"/api/impacto/{self.rede_id}/producoes", json=p_outra_ies, headers=self.headers)
+        res_outra = self.client.post(
+            f"/api/impacto/{self.rede_id}/producoes", json=p_outra_ies, headers=self.headers
+        )
         self.assertEqual(res_outra.status_code, 201)
 
     def test_consulta_consolidada_da_rede(self):
         # Cadastra 4 produções na UFG (mais do que a antiga trava de 3)
         for i in range(4):
-            self.client.post(f"/api/impacto/{self.rede_id}/producoes", json={
-                "instituicao_id": "UFG",
-                "titulo": f"Produção UFG {i}",
-                "tipo_producao": "tecnica",
-                "impacto_gerado": f"Descrição do impacto gerado UFG {i}.",
-            }, headers=self.headers)
+            self.client.post(
+                f"/api/impacto/{self.rede_id}/producoes",
+                json={
+                    "instituicao_id": "UFG",
+                    "titulo": f"Produção UFG {i}",
+                    "tipo_producao": "tecnica",
+                    "impacto_gerado": f"Descrição do impacto gerado UFG {i}.",
+                },
+                headers=self.headers,
+            )
 
-        self.client.post(f"/api/impacto/{self.rede_id}/producoes", json={
-            "instituicao_id": "USP",
-            "titulo": "Produção USP 1",
-            "tipo_producao": "patente",
-            "impacto_gerado": "Descrição do impacto gerado USP 1.",
-        }, headers=self.headers)
+        self.client.post(
+            f"/api/impacto/{self.rede_id}/producoes",
+            json={
+                "instituicao_id": "USP",
+                "titulo": "Produção USP 1",
+                "tipo_producao": "patente",
+                "impacto_gerado": "Descrição do impacto gerado USP 1.",
+            },
+            headers=self.headers,
+        )
 
         res = self.client.get(f"/api/impacto/{self.rede_id}/consolidado", headers=self.headers)
         self.assertEqual(res.status_code, 200)
@@ -235,16 +277,18 @@ class TestImpacto(unittest.TestCase):
             "estrategias_comunicacao_externa": "Podcasts de divulgação científica e portal de transparência com acesso aberto.",
             "mecanismos_transferencia_conhecimento": "Núcleo de Inovação Tecnológica (NIT), licenciamento de patentes e incubação de startups.",
         }
-        res_create = self.client.post(f"/api/planejamento/{self.rede_id}/planos", json=payload_plano, headers=self.headers)
+        res_create = self.client.post(
+            f"/api/planejamento/{self.rede_id}/planos", json=payload_plano, headers=self.headers
+        )
         self.assertEqual(res_create.status_code, 201)
         data_create = res_create.json()
         self.assertEqual(
             data_create["estrategias_comunicacao_externa"],
-            "Podcasts de divulgação científica e portal de transparência com acesso aberto."
+            "Podcasts de divulgação científica e portal de transparência com acesso aberto.",
         )
         self.assertEqual(
             data_create["mecanismos_transferencia_conhecimento"],
-            "Núcleo de Inovação Tecnológica (NIT), licenciamento de patentes e incubação de startups."
+            "Núcleo de Inovação Tecnológica (NIT), licenciamento de patentes e incubação de startups.",
         )
 
         # 2. Atualização dos campos via PUT
@@ -260,12 +304,14 @@ class TestImpacto(unittest.TestCase):
         self.assertEqual(res_update.status_code, 200)
         self.assertEqual(
             res_update.json()["estrategias_comunicacao_externa"],
-            "Divulgação atualizada via redes sociais e imprensa internacional."
+            "Divulgação atualizada via redes sociais e imprensa internacional.",
         )
         # O mecanismo deve ter sido preservado
-        self.assertIn("Núcleo de Inovação Tecnológica", res_update.json()["mecanismos_transferencia_conhecimento"])
+        self.assertIn(
+            "Núcleo de Inovação Tecnológica",
+            res_update.json()["mecanismos_transferencia_conhecimento"],
+        )
 
 
 if __name__ == "__main__":
     unittest.main()
-

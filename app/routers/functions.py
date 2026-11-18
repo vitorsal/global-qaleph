@@ -136,7 +136,6 @@ def _fn_registrar_orcamento(db: Session, payload: dict[str, Any], user: dict | N
         "id": resultado.id,
         "rede_id": resultado.rede_id,
         "exercicio": resultado.exercicio,
-        "ano_exercicio": resultado.ano_exercicio,
         "rubrica": resultado.rubrica,
         "fonte": resultado.fonte,
         "fonte_nome": resultado.fonte_nome,
@@ -147,8 +146,6 @@ def _fn_registrar_orcamento(db: Session, payload: dict[str, Any], user: dict | N
         "nivel": resultado.nivel,
         "tema": resultado.tema,
         "ies": resultado.ies,
-        "escopo": resultado.escopo,
-        "nome": resultado.nome,
     }
 
 

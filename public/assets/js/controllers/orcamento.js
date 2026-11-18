@@ -1496,12 +1496,12 @@
                     + '<tbody>'
                     + cList.map(c => '<tr>'
                         + '<td><span class="tb-badge tb-neutro">' + esc(c.ies) + '</span></td>'
-                        + '<td>' + esc(c.tipo) + '</td>'
+                        + '<td>' + esc(c.codigo_contrapartida || c.tipo || '') + '</td>'
                         + '<td>' + esc(c.descricao) + '</td>'
                         + '<td>' + esc(String(c.exercicio)) + '</td>'
                         + '<td style="text-align:right;">' + fmtMoedaLocal(c.valor_estimado) + '</td>'
                         + '<td><span class="tb-badge tb-neutro">' + esc(c.status) + '</span></td>'
-                        + '<td>' + (c.arquivo_url ? '<a href="' + esc(c.arquivo_url) + '" target="_blank" rel="noopener">Anexo</a>' : esc(c.comprovacao || '—')) + '</td>'
+                        + '<td>' + (c.arquivo_id ? '<a href="/api/files/' + encodeURIComponent(c.arquivo_id) + '" target="_blank" rel="noopener">Anexo</a>' : esc(c.comprovacao || '—')) + '</td>'
                         + '<td style="text-align:right;"><button type="button" class="tb-btn tb-btn-secundario" data-del-contrapartida="' + esc(String(c.id)) + '">Remover</button></td>'
                         + '</tr>').join('')
                     + '</tbody></table></div>';
@@ -1605,7 +1605,7 @@
                 const headers = token ? { Authorization: 'Bearer ' + token } : {};
                 const st = document.getElementById('contrapartida-status');
 
-                let arquivoUrl = null;
+                let arquivoId = null;
                 const fileEl = formC.elements.arquivo;
                 if (fileEl && fileEl.files && fileEl.files.length > 0) {
                     const fd = new FormData();
@@ -1618,19 +1618,19 @@
                         return;
                     }
                     const upData = await upRes.json();
-                    arquivoUrl = upData.url || (upData.id ? `/api/uploads/${upData.id}` : null);
+                    arquivoId = upData.id || null;
                 }
 
                 const payload = {
                     ies: formC.elements.ies.value,
-                    tipo: formC.elements.tipo.value,
+                    codigo_contrapartida: formC.elements.tipo.value,
                     descricao: formC.elements.descricao.value.trim(),
                     valor_estimado: parseFloat(formC.elements.valor_estimado.value || '0'),
                     exercicio: parseInt(formC.elements.exercicio.value, 10),
                     responsavel: formC.elements.responsavel.value.trim() || null,
                     status: formC.elements.status.value,
                     comprovacao: formC.elements.comprovacao.value.trim() || null,
-                    arquivo_url: arquivoUrl,
+                    arquivo_id: arquivoId,
                 };
                 const res = await fetch(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas`, {
                     method: 'POST',

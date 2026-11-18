@@ -105,15 +105,14 @@ def test_post_upload_e_get_file_por_id(tmp_path, monkeypatch):
 
 
 def test_schemas_negocio_persistem_apenas_id_ou_lista_de_ids():
-    """Garante que os schemas de anexos aceitam e normalizam ID único ou lista de IDs."""
+    """Garante que os schemas de anexos aceitam UUID único ou lista de UUIDs nos campos canônicos."""
     id1 = str(uuid.uuid4())
     id2 = str(uuid.uuid4())
+    u1 = uuid.UUID(id1)
+    u2 = uuid.UUID(id2)
 
     marco = MarcoGovernancaUpdate(arquivo_comprobatorio_id=id1)
-    assert marco.arquivo_comprobatorio_url == id1
-
-    marco_multi = MarcoGovernancaUpdate(arquivo_comprobatorio_id=[id1, id2])
-    assert marco_multi.arquivo_comprobatorio_url == f"{id1},{id2}"
+    assert marco.arquivo_comprobatorio_id == u1
 
     com = AcaoComunicacaoBase(
         rede_id="gaia",
@@ -123,20 +122,21 @@ def test_schemas_negocio_persistem_apenas_id_ou_lista_de_ids():
         idioma="INGLES",
         data_publicacao="2026-06-15",
         arquivo_id=id1,
+        arquivo_comprovacao_id=id1,
     )
-    assert com.arquivo_comprovacao_id == id1
-    assert com.url_comprovacao == id1
+    assert com.arquivo_id == u1
+    assert com.arquivo_comprovacao_id == u1
 
     pei = PlanoAcaoPeiBase(rede_id="gaia", ies="UFG", arquivo_id=id1)
-    assert pei.arquivo == id1
+    assert pei.arquivo_id == u1
 
     envio = EnvioRelatorioPayload(
         rede="gaia",
         relatorio_id="anual_2025",
         protocolo_sei="23038.000001/2026-00",
-        arquivo_id=id1,
+        arquivo_id=[id1, id2],
     )
-    assert envio.arquivo == id1
+    assert envio.arquivo_id == [u1, u2]
 
     dev = DevolucaoRelatorioPayload(
         rede="gaia",
@@ -145,7 +145,7 @@ def test_schemas_negocio_persistem_apenas_id_ou_lista_de_ids():
         motivo="Saldo não utilizado",
         comprovante_id=id1,
     )
-    assert dev.comprovante == id1
+    assert dev.comprovante_id == u1
 
     desp = RegistrarDespesaPayload(
         rede="gaia",
@@ -162,9 +162,7 @@ def test_schemas_negocio_persistem_apenas_id_ou_lista_de_ids():
         comprovante_despesa_id=id1,
         repasse_id="rep-1",
     )
-    assert (
-        desp.comprovante_despesa == id1 or getattr(desp.comprovante_despesa, "arquivo", None) == id1
-    )
+    assert desp.comprovante_despesa_id == u1
 
     membro = CadastrarMembroPayload(
         rede="gaia",

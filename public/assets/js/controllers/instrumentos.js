@@ -188,7 +188,7 @@
                 { campo: 'data_assinatura', label: 'Assinatura', tipo: 'data' },
                 { campo: 'vigencia_fim', label: 'Vigência até', tipo: 'data' },
                 { campo: 'status', label: 'Status', tipo: 'badge' },
-                { campo: 'arquivo_assinado', label: 'PDF', tipo: 'link' },
+                { campo: 'arquivo_id', label: 'PDF', tipo: 'link' },
             ],
         },
         {
@@ -202,7 +202,7 @@
                 { campo: 'prazo', label: 'Prazo', tipo: 'data' },
                 { campo: 'data_envio', label: 'Envio', tipo: 'data' },
                 { campo: 'status', label: 'Status', tipo: 'badge' },
-                { campo: 'arquivo', label: 'Arquivo', tipo: 'link' },
+                { campo: 'arquivo_id', label: 'Arquivo', tipo: 'link' },
             ],
         },
         {
@@ -214,7 +214,7 @@
                 { campo: 'primeira_reuniao', label: 'Primeira', tipo: 'sim_nao' },
                 { campo: 'pauta', label: 'Pauta' },
                 { campo: 'deliberacoes', label: 'Deliberações' },
-                { campo: 'arquivo_ata', label: 'Ata', tipo: 'link' },
+                { campo: 'arquivo_id', label: 'Ata', tipo: 'link' },
                 { campo: 'data_envio_capes', label: 'Enviada', tipo: 'data' },
             ],
         },

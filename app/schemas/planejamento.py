@@ -326,89 +326,6 @@ class PlanoAcaoCreate(PlanoAcaoBase):
         return self
 
 
-class PlanoAcaoLegacyCreate(BaseModel):
-    """
-    DEPRECATED (Onda 2.4 / ARQ-020): remoção prevista na Onda 5 (5.4).
-
-    Payload de validação para a coleção legada 'planos' (Ação do Plano de Ação).
-    """
-
-    tema: str | None = Field(None, description="Nome do tema estratégico")
-    titulo: str = Field(..., description="Título da ação")
-    tipo: str | None = Field(None, description="Tipo de ação")
-    status: str | None = Field(None, description="Situação da ação")
-    ies: str | None = Field(None, description="IES responsável")
-    responsavel: str | None = Field(None, description="Responsável pela ação")
-    data_inicio: date | None = Field(None, description="Data de início")
-    data_fim: date | None = Field(None, description="Término previsto")
-    prazo: date | None = Field(None, description="Prazo limite")
-    orcamento: float | None = Field(None, description="Orçamento previsto")
-    progresso: int | None = Field(None, description="Progresso percentual (0 a 100)")
-    reduz_assimetrias: bool = Field(False, description="Redução de assimetrias regionais")
-    descricao: str | None = Field(None, description="Descrição da ação")
-    justificativa_nao_execucao: str | None = Field(
-        None, description="Justificativa de não execução"
-    )
-    ods: list[int] = Field(default_factory=list, description="ODS vinculados (1 a 17)")
-    politicas: list[str] = Field(default_factory=list, description="Políticas nacionais (Anexo IV)")
-    indicadores: list[dict[str, Any]] | None = Field(
-        None, description="Indicadores e metas da ação"
-    )
-
-    model_config = ConfigDict(extra="allow")
-
-    @model_validator(mode="before")
-    @classmethod
-    def normalizar_payload_legacy(cls, data: Any):
-        if not isinstance(data, dict):
-            return data
-
-        copia = dict(data)
-        if not copia.get("tema") and copia.get("tema_nome"):
-            copia["tema"] = copia["tema_nome"]
-        if not copia.get("ies") and copia.get("instituicao_id"):
-            copia["ies"] = copia["instituicao_id"]
-
-        for campo_data in ("data_inicio", "data_fim", "prazo"):
-            if campo_data in copia:
-                copia[campo_data] = _parse_data_plano(copia[campo_data])
-
-        for opcional in (
-            "tema",
-            "tipo",
-            "status",
-            "ies",
-            "responsavel",
-            "orcamento",
-            "progresso",
-            "descricao",
-            "justificativa_nao_execucao",
-        ):
-            val = copia.get(opcional)
-            if isinstance(val, str) and not val.strip():
-                copia[opcional] = None
-
-        ra = copia.get("reduz_assimetrias")
-        if ra is None or ra == "":
-            copia["reduz_assimetrias"] = False
-        elif isinstance(ra, str):
-            copia["reduz_assimetrias"] = ra.strip().lower() in ("sim", "true", "1")
-
-        for lista_campo in ("ods", "politicas"):
-            lv = copia.get(lista_campo)
-            if isinstance(lv, str):
-                with contextlib.suppress(Exception):
-                    lv = json.loads(lv)
-            copia[lista_campo] = lv or []
-
-        return copia
-
-    @model_validator(mode="after")
-    def validar_plano_legacy(self):
-        _validar_regras_plano_acao(self, exigir_titulo=True)
-        return self
-
-
 class PlanoAcaoUpdate(BaseModel):
     titulo: str | None = None
     ies: str | None = None
@@ -568,39 +485,22 @@ class PlanoAcaoPeiBase(BaseModel):
     data_envio: date | None = Field(None, description="Data de aprovação / publicação")
     ano_inicio: int | str | None = Field(None, description="Ano de início da vigência")
     ano_fim: int | str | None = Field(None, description="Ano de término da vigência")
-    arquivo_id: str | UUID | list[str] | None = Field(
-        None, description="ID (ou lista de IDs) do arquivo retornado por /api/upload"
-    )
-    arquivo: str | UUID | list[str] | None = Field(
-        None, description="ID do arquivo retornado pelo upload"
-    )
+    arquivo_id: UUID | None = Field(None, description="ID do arquivo retornado por /api/upload")
     link_publico: str | None = Field(None, description="Link público / Repositório institucional")
     eixos: list[str] | None = Field(None, description="Eixos contemplados no plano")
     metas_resumo: str | None = Field(
         None, max_length=1000, description="Principais metas e indicadores de internacionalização"
     )
-    tamanho: str | None = Field(None, description="Ex: '2.4 MB'")
     alinhamento_pdi: dict[str, Any] | None = Field(
         None, description="Comprovação de alinhamento ao PDI"
     )
     anuencia: dict[str, Any] | None = Field(None, description="Registro formal de 'De acordo'")
     pdi_referencia: dict[str, Any] | None = Field(None, description="Vigência e link do PDI")
 
-    @model_validator(mode="before")
+    @field_validator("data_envio", mode="before")
     @classmethod
-    def sincronizar_arquivo_pei(cls, data: Any):
-        if isinstance(data, dict):
-            if data.get("data_envio") == "":
-                data["data_envio"] = None
-            arq = data.get("arquivo_id") or data.get("arquivo")
-            if arq is not None:
-                if isinstance(arq, list):
-                    norm = ",".join(str(x).strip() for x in arq if x)
-                else:
-                    norm = str(arq).strip()
-                data["arquivo"] = norm or None
-                data["arquivo_id"] = norm or None
-        return data
+    def normalizar_data_envio(cls, v: Any):
+        return None if v == "" else v
 
 
 class PlanoAcaoPeiCreate(PlanoAcaoPeiBase):
@@ -618,31 +518,18 @@ class PlanoAcaoPeiUpdate(BaseModel):
     data_envio: date | None = None
     ano_inicio: int | str | None = None
     ano_fim: int | str | None = None
-    arquivo_id: str | UUID | list[str] | None = None
-    arquivo: str | UUID | list[str] | None = None
+    arquivo_id: UUID | None = None
     link_publico: str | None = None
     eixos: list[str] | None = None
     metas_resumo: str | None = Field(None, max_length=1000)
-    tamanho: str | None = None
     alinhamento_pdi: dict[str, Any] | None = None
     anuencia: dict[str, Any] | None = None
     pdi_referencia: dict[str, Any] | None = None
 
-    @model_validator(mode="before")
+    @field_validator("data_envio", mode="before")
     @classmethod
-    def sincronizar_arquivo_pei_upd(cls, data: Any):
-        if isinstance(data, dict):
-            if data.get("data_envio") == "":
-                data["data_envio"] = None
-            arq = data.get("arquivo_id") or data.get("arquivo")
-            if arq is not None:
-                if isinstance(arq, list):
-                    norm = ",".join(str(x).strip() for x in arq if x)
-                else:
-                    norm = str(arq).strip()
-                data["arquivo"] = norm or None
-                data["arquivo_id"] = norm or None
-        return data
+    def normalizar_data_envio_upd(cls, v: Any):
+        return None if v == "" else v
 
     @model_validator(mode="after")
     def validar_regras_atualizacao(self):

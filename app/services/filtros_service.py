@@ -141,7 +141,7 @@ def aplicar_filtros_cruzados(
     if ano is not None:
         ano_int = int(ano)
         conds = []
-        for attr in ("ano", "ano_referencia", "ano_letivo", "exercicio", "ano_exercicio"):
+        for attr in ("ano", "ano_referencia", "ano_letivo", "exercicio"):
             if hasattr(model, attr):
                 conds.append(getattr(model, attr) == ano_int)
                 break

@@ -428,8 +428,7 @@ def _enriquecer_marco_response(marco: MarcoGovernanca) -> MarcoGovernancaRespons
         data_entrega_efetiva=marco.data_entrega_efetiva,
         status_entrega=marco.status_entrega,
         percentual_cumprimento_metas=marco.percentual_cumprimento_metas,
-        arquivo_comprobatorio_id=marco.arquivo_comprobatorio_url,
-        arquivo_comprobatorio_url=marco.arquivo_comprobatorio_url,
+        arquivo_comprobatorio_id=marco.arquivo_comprobatorio_id,
         observacoes=marco.observacoes,
         dias_restantes=dias_restantes,
         atrasado=atrasado,
@@ -488,7 +487,7 @@ def criar_marco(db: Session, rede_id: str, dados: MarcoGovernancaCreate) -> Marc
         data_entrega_efetiva=dados.data_entrega_efetiva,
         status_entrega=status_str,
         percentual_cumprimento_metas=dados.percentual_cumprimento_metas,
-        arquivo_comprobatorio_url=dados.arquivo_comprobatorio_url,
+        arquivo_comprobatorio_id=dados.arquivo_comprobatorio_id,
         observacoes=dados.observacoes,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
@@ -1023,7 +1022,7 @@ def sincronizar_marco_automatico(
     tipo_marco: str,
     data_entrega: date | None = None,
     status_entrega: str = "ENTREGUE",
-    arquivo_url: str | None = None,
+    arquivo_comprobatorio_id: uuid.UUID | None = None,
     reuniao_id: uuid.UUID | str | None = None,
 ) -> None:
     """
@@ -1046,8 +1045,8 @@ def sincronizar_marco_automatico(
         marco.data_entrega_efetiva = data_entrega
     elif marco.data_entrega_efetiva is None:
         marco.data_entrega_efetiva = datetime.now(UTC).date()
-    if arquivo_url:
-        marco.arquivo_comprobatorio_url = arquivo_url
+    if arquivo_comprobatorio_id is not None:
+        marco.arquivo_comprobatorio_id = arquivo_comprobatorio_id
     if reuniao_id is not None and hasattr(marco, "reuniao_id"):
         marco.reuniao_id = reuniao_id
 

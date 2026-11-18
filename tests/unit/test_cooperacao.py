@@ -17,7 +17,6 @@ from app.models import (
     AcordoCooperacao,
     CotutelaDuplaTitulacao,
     DimensaoIndicador,
-    ProducaoDestaque,
 )
 from app.schemas.indicadores import DimensaoIndicadorResponse
 from app.schemas.planejamento import PlanoAcaoResponse
@@ -51,7 +50,6 @@ class TestCooperacao(unittest.TestCase):
         self.db.query(CotutelaDuplaTitulacao).filter(
             CotutelaDuplaTitulacao.rede_id == self.rede_id
         ).delete()
-        self.db.query(ProducaoDestaque).filter(ProducaoDestaque.rede_id == self.rede_id).delete()
         self.db.query(DimensaoIndicador).filter(
             DimensaoIndicador.rede_id == self.rede_id,
             DimensaoIndicador.nome.like("%Teste Cooperacao%"),
@@ -159,7 +157,7 @@ class TestCooperacao(unittest.TestCase):
         self.assertEqual(stats["acordos_com_tema"], 1)
 
     def test_derivacao_continente_e_brics_por_pais(self):
-        from app.schemas.cooperacao import AcordoCooperacaoCreate, ConvenioCooperacaoLegacyCreate
+        from app.schemas.cooperacao import AcordoCooperacaoCreate
 
         casos = {
             "China": ("ASIA", True),
@@ -180,14 +178,6 @@ class TestCooperacao(unittest.TestCase):
                 tipo_parceria="ACADEMICA_CIENTIFICA",
             )
             self.assertEqual((a.regiao_geografica.value, a.is_brics), (cont, brics), pais)
-        leg = ConvenioCooperacaoLegacyCreate(
-            instituicao_id="UFG",
-            nome_parceiro="X",
-            pais="China",
-            tipo_parceria="ACADEMICA_CIENTIFICA",
-            inicio="2026-01-01",
-        )
-        self.assertEqual((leg.regiao_geografica, leg.is_brics), ("ASIA", True))
 
     # ── 2. Cotutela e Dupla Titulação ───────────────────────────────────────
 
@@ -264,62 +254,25 @@ class TestCooperacao(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 422)
 
-    # ── 3. Produção Intelectual Relevante (Com Travas de Edital) ────────────
+    # ── 3. Produção Intelectual Relevante (Legado removido na Onda 5.2) ─────
 
-    def test_registro_producoes_destaque_modo_gestao(self):
-        tema = "TEMA-AGRO-SUSTENTAVEL"
-
-        # 1ª produção - OK
-        p1 = {
-            "tema_id": tema,
-            "titulo": "Paper 1",
-            "tipo_producao": "artigo",
-            "is_impacto_nao_academico": False,
-        }
-        res1 = self.client.post(
-            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p1, headers=self.headers
+    def test_endpoints_producoes_destaque_removidos_onda52(self):
+        res_get = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/producoes-destaque", headers=self.headers
         )
-        self.assertEqual(res1.status_code, 201)
+        self.assertEqual(res_get.status_code, 404)
 
-        # 2ª produção - OK com flag de impacto não-acadêmico
-        p2 = {
-            "tema_id": tema,
-            "titulo": "Patente 2",
-            "tipo_producao": "patente",
-            "is_impacto_nao_academico": True,
-        }
-        res2 = self.client.post(
-            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p2, headers=self.headers
+        res_est = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/producoes-destaque/estatisticas", headers=self.headers
         )
-        self.assertEqual(res2.status_code, 201)
-        self.assertTrue(res2.json()["is_impacto_nao_academico"])
+        self.assertEqual(res_est.status_code, 404)
 
-        # 3ª produção - OK
-        p3 = {
-            "tema_id": tema,
-            "titulo": "Livro 3",
-            "tipo_producao": "livro",
-            "is_impacto_nao_academico": False,
-        }
-        res3 = self.client.post(
-            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p3, headers=self.headers
+        res_post = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/producoes-destaque",
+            json={"tema_id": "T1", "titulo": "Paper 1"},
+            headers=self.headers,
         )
-        self.assertEqual(res3.status_code, 201)
-
-        # 4ª produção no mesmo tema: em modo de Gestão e Acompanhamento, é permitida com 201
-        p4 = {"tema_id": tema, "titulo": "Paper 4 Liberado", "tipo_producao": "artigo"}
-        res4 = self.client.post(
-            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p4, headers=self.headers
-        )
-        self.assertEqual(res4.status_code, 201)
-        self.assertIn("id", res4.json())
-
-        # Outro tema ainda pode cadastrar normalmente
-        p_outro = {"tema_id": "OUTRO-TEMA", "titulo": "Paper Outro Tema", "tipo_producao": "artigo"}
-        res_outro = self.client.post(
-            f"/api/cooperacao/{self.rede_id}/producoes-destaque", json=p_outro, headers=self.headers
-        )
-        self.assertEqual(res_outro.status_code, 201)
+        self.assertIn(res_post.status_code, (404, 405))
 
     def test_calculo_teto_global_da_rede(self):
         # Verifica se a fórmula: min(90, max(60, 60 + qtd_associadas * 6)) é estrita
@@ -416,9 +369,7 @@ class TestCooperacao(unittest.TestCase):
         self.db.query(ProjetoCooperacaoAcademica).filter(
             ProjetoCooperacaoAcademica.rede_id == self.rede_id
         ).delete()
-        self.db.query(RedeInternacional).filter(
-            RedeInternacional.rede_id == self.rede_id
-        ).delete()
+        self.db.query(RedeInternacional).filter(RedeInternacional.rede_id == self.rede_id).delete()
         self.db.commit()
 
         # 1. Projeto de Cooperação Acadêmica em /api/cooperacao/{rede}/projetos-cooperacao
