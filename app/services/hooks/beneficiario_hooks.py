@@ -10,10 +10,12 @@ Guard anti-loop: só escreve quando o valor calculado difere do persistido.
 
 import json
 import logging
-from typing import Optional
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+from app.services.openalex_sync import agendar_sync_beneficiario_openalex
+
 
 logger = logging.getLogger(__name__)
 
@@ -27,10 +29,23 @@ def _calcular_pendencias(dados: dict) -> dict:
     }
 
 
-def on_beneficiario_write(db: Session, rede: str, beneficiario_id: str,
-                          antes: Optional[dict], depois: Optional[dict]) -> None:
+def on_beneficiario_write(
+    db: Session, rede: str, beneficiario_id: str, antes: dict | None, depois: dict | None
+) -> None:
     if not depois:
         return
+
+    # Dispara carga automática de produções científicas via OpenAlex em background
+    deve_sync_openalex = (
+        antes is None
+        or antes.get("orcid_id") != depois.get("orcid_id")
+        or antes.get("nome") != depois.get("nome")
+        or antes.get("ies") != depois.get("ies")
+    )
+    if deve_sync_openalex and (
+        depois.get("orcid_id") or (depois.get("nome") and depois.get("ies"))
+    ):
+        agendar_sync_beneficiario_openalex(rede, depois)
 
     esperado = _calcular_pendencias(depois)
 
@@ -53,6 +68,8 @@ def on_beneficiario_write(db: Session, rede: str, beneficiario_id: str,
     except Exception:
         logger.error(
             "[beneficiario] pendencias não gravadas para %s em %s",
-            beneficiario_id, rede, exc_info=True,
+            beneficiario_id,
+            rede,
+            exc_info=True,
         )
         db.rollback()

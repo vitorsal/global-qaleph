@@ -12,6 +12,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -90,6 +91,14 @@ class AcordoCooperacao(Base):
             "tipo_parceria IN ('ACADEMICA_CIENTIFICA', 'MULTISSETORIAL_INOVACAO')",
             name="ck_acordos_cooperacao_tipo",
         ),
+        Index(
+            "uq_acordos_cooperacao_fonte_externa",
+            "rede_id",
+            "instituicao_id",
+            "fonte_externa_id",
+            unique=True,
+            postgresql_where=text("fonte_externa_id IS NOT NULL"),
+        ),
     )
 
     id = Column(
@@ -122,6 +131,7 @@ class AcordoCooperacao(Base):
     status = Column(String, default="ativo", nullable=False)
     descricao = Column(Text, nullable=True)
     ano = Column(Integer, nullable=True)
+    fonte_externa_id = Column(String(120), nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
