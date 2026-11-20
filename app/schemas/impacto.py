@@ -8,6 +8,7 @@ Modelos e validações para:
 
 from datetime import date, datetime
 from enum import Enum
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -142,6 +143,8 @@ class ProducaoImpactoSociedadeBase(BaseModel):
     )
     ano: int | None = Field(None, description="Ano da produção ou implantação")
     autores: str | None = Field(None, description="Autores ou inventores envolvidos")
+    arquivo_id: UUID | None = Field(None, description="Arquivo comprobatório (PDF)")
+    detalhes: dict[str, Any] | str | None = Field(None, description="Detalhes complementares")
 
 
 class ProducaoImpactoSociedadeCreate(ProducaoImpactoSociedadeBase):
@@ -158,6 +161,8 @@ class ProducaoImpactoSociedadeUpdate(BaseModel):
     tipo_producao: str | None = None
     ano: int | None = None
     autores: str | None = None
+    arquivo_id: UUID | None = None
+    detalhes: dict[str, Any] | str | None = None
 
 
 class ProducaoImpactoSociedadeResponse(ProducaoImpactoSociedadeBase):

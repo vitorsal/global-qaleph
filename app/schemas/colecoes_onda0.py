@@ -1,0 +1,315 @@
+# -*- coding: utf-8 -*-
+"""
+colecoes_onda0.py — Schemas Pydantic dedicados para as coleções relacionais
+da Onda 0 (substituindo gravações genéricas por dict em colecoes_relacionais.py).
+"""
+
+from datetime import date
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class _ColecaoBase(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+class TermoPayload(_ColecaoBase):
+    ies: str | None = None
+    tipo: (
+        Literal[
+            "adesao_coordenadora",
+            "adesao_associada",
+            "outorga_projeto",
+            "outorga_bolsista_exterior",
+            "outorga_bolsista_brasil",
+            "outorga_comite_gestor",
+            "instrumento_repasse_institucional",
+        ]
+        | None
+    ) = None
+    numero_processo: str | None = None
+    parte_tipo: Literal["ies", "projeto", "beneficiario", "comite_gestor"] | None = None
+    parte_id: str | None = None
+    projeto_id: str | None = None
+    beneficiario_id: UUID | None = None
+    bolsa_id: UUID | None = None
+    ies_parte: str | None = None
+    data_assinatura: date | None = None
+    local_assinatura: str | None = None
+    vigencia_inicio: date | None = None
+    vigencia_fim: date | None = None
+    data_envio_capes: date | None = None
+    data_envio_pela_capes: date | None = None
+    codigo_validacao_capes: str | None = None
+    status: Literal["pendente", "assinado", "enviado", "vigente", "encerrado"] | None = None
+    tema_id: str | None = None
+    ano: int | None = Field(None, ge=2025, le=2035)
+    arquivo_id: UUID | None = None
+    assinatura_dirigente_maximo: bool | None = None
+    assinatura_pro_reitor: bool | None = None
+    nome_dirigente: str | None = None
+    data_assinatura_dirigente: date | None = None
+    nome_pro_reitor: str | None = None
+    data_assinatura_pro_reitor: date | None = None
+
+    @model_validator(mode="after")
+    def validar_dupla_assinatura_adesao(self):
+        if (
+            self.tipo
+            and self.tipo.startswith("adesao")
+            and self.status in ("assinado", "enviado", "vigente")
+            and not (self.assinatura_dirigente_maximo and self.assinatura_pro_reitor)
+        ):
+            raise ValueError(
+                "Termo de adesão assinado/enviado/vigente exige dupla assinatura (dirigente máximo e pró-reitor)."
+            )
+        return self
+
+
+class RepassePayload(_ColecaoBase):
+    tipo_instrumento: str | None = None
+    numero_processo: str | None = None
+    numero_auxpe: str | None = None
+    ies: str | None = None
+    tema_id: str | None = None
+    projeto_id: str | None = None
+    ano: int | None = Field(None, ge=2026, le=2029)
+    valor_repassado: float | None = Field(None, ge=0)
+    valor_bruto: float | None = Field(None, ge=0)
+    valor_liquido: float | None = Field(None, ge=0)
+    data_repasse: date | None = None
+    numero_ordem_bancaria: str | None = None
+    habilitacao_exterior_ate: date | None = None
+    vigencia_inicio: date | None = None
+    vigencia_fim: date | None = None
+    prazo_prestacao_contas: date | None = None
+    situacao: str | None = None
+    arquivo_id: UUID | None = None
+    chave: str | None = None
+
+
+class BeneficiarioPayload(_ColecaoBase):
+    nome: str | None = None
+    vinculo: str | None = None
+    ies: str | None = None
+    ppg: str | None = None
+    genero: str | None = None
+    pcd: str | None = None
+    faixa_socioeconomica: str | None = None
+    ordem: int | None = None
+    aposentado: bool | None = None
+    cpf: str | None = None
+    base_legal_tratamento: str | None = None
+    finalidade_tratamento: str | None = None
+    data_consentimento: date | None = None
+    data_expurgo_prevista: date | None = None
+    data_nascimento: date | None = None
+    email: str | None = None
+    endereco_brasil: str | None = None
+    endereco_profissional: str | None = None
+    telefone: str | None = None
+    instituicao_exterior: str | None = None
+    nacionalidade: str | None = None
+    orcid_id: str | None = None
+    pais_residencia: str | None = None
+    passaporte: str | None = None
+    raca_cor: str | None = None
+    regime_vinculo: str | None = None
+    lattes_id: str | None = None
+    codigo_sucupira_ppg: str | None = None
+    data_titulacao_doutorado: str | None = None
+    procurador_nome: str | None = None
+    procurador_documento: str | None = None
+    procuracao_arquivo_id: UUID | None = None
+    cadastro_completo: bool | None = None
+    origem: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class DocumentoPayload(_ColecaoBase):
+    ies: str | None = None
+    escopo: str | None = None
+    vinculo_id: str | None = None
+    bolsa_id: UUID | None = None
+    tipo: str | None = None
+    etapa: str | None = None
+    obrigatorio_para: str | None = None
+    prazo: date | None = None
+    data_envio: date | None = None
+    status: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class ReuniaoPayload(_ColecaoBase):
+    titulo: str | None = None
+    instancia: str | None = None
+    data: date | None = None
+    pauta: str | None = None
+    deliberacoes: str | None = None
+    participantes: list[Any] | dict[str, Any] | None = None
+    primeira_reuniao: bool | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class RiscoPayload(_ColecaoBase):
+    titulo: str | None = None
+    descricao: str | None = None
+    categoria: str | None = None
+    probabilidade: Literal["baixa", "media", "alta"] | None = None
+    impacto: Literal["baixo", "medio", "alto"] | None = None
+    responsavel: str | None = None
+    status: str | None = None
+    mitigacao: str | None = None
+    instituicao_id: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class ComunicacaoPpgPayload(_ColecaoBase):
+    ies: str | None = None
+    ppg: str | None = None
+    nota: str | None = None
+    url_pagina: str | None = None
+    idiomas: list[str] | str | None = None
+    situacao_pagina: str | None = None
+    data_verificacao: date | None = None
+    observacoes: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class AcolhimentoIahPayload(_ColecaoBase):
+    instituicao_id: str | None = None
+    tipo: str | None = None
+    titulo: str | None = None
+    descricao: str | None = None
+    publico_alvo: str | None = None
+    qtd_atendidos: int | None = Field(None, ge=0)
+    qtd_atendidos_internacional: int | None = Field(None, ge=0)
+    idioma_atendimento: str | None = None
+    canal_atendimento: str | None = None
+    data_inicio: date | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class PropriedadeIntelectualPayload(_ColecaoBase):
+    ies: str | None = None
+    projeto_id: str | None = None
+    tipo: str | None = None
+    titulo: str | None = None
+    numero_deposito: str | None = None
+    data_deposito: date | None = None
+    orgao: str | None = None
+    pais: str | None = None
+    status: str | None = None
+    vantagens_auferidas: str | None = None
+    data_comunicacao_capes: date | None = None
+    valor_custo_deposito: float | None = Field(None, ge=0)
+    valor_custo_manutencao: float | None = Field(None, ge=0)
+    fonte_custeio: str | None = None
+    percentual_participacao_criadores: float | None = Field(None, ge=0, le=100)
+    norma_interna_referencia: str | None = None
+    valor_ganho_economico: float | None = Field(None, ge=0)
+    registrado_lattes: bool | None = None
+    data_comunicacao_licenciamento: date | None = None
+    possui_credito_capes: bool | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class EditalInternoPayload(_ColecaoBase):
+    ies_emissora: str | None = None
+    numero: str | None = None
+    titulo: str | None = None
+    tipo_fluxo: Literal["IN", "OUT", "AMBOS"] | None = None
+    publico_alvo: str | None = None
+    data_publicacao: date | None = None
+    prazo_inscricoes: date | None = None
+    criterios_merito: str | None = None
+    criterios_inelegibilidade: str | None = None
+    declaracao_lei_15124: bool | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class BolsaCotaPayload(_ColecaoBase):
+    ies: str | None = None
+    tema: str | None = None
+    projeto_id: str | None = None
+    ano: int | None = Field(None, ge=2026, le=2030)
+    modalidade: str | None = None
+    destino: str | None = None
+    duracao_meses: int | None = Field(None, ge=0)
+    quantidade: int | None = Field(None, ge=0)
+    valor_unitario: float | None = Field(None, ge=0)
+    valor_total: float | None = Field(None, ge=0)
+    valor_original_aprovado: float | None = Field(None, ge=0)
+    alocacao_instancia: str | None = None
+    alocacao_tema: str | None = None
+    alocacao_projeto_id: str | None = None
+    arquivo_id: UUID | None = None
+
+
+class DiagnosticoSwotPayload(_ColecaoBase):
+    forcas: str | list[str] | None = None
+    fraquezas: str | list[str] | None = None
+    oportunidades: str | list[str] | None = None
+    ameacas: str | list[str] | None = None
+    sintese: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class PedidoPayload(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    tipo: str | None = None
+    ies: str | None = None
+    tema_id: str | None = None
+    status: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
+
+
+class ChamadoPayload(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    titulo: str | None = None
+    descricao: str | None = None
+    categoria: str | None = None
+    prioridade: str | None = None
+    status: str | None = None
+    arquivo_id: UUID | None = None
+
+
+SCHEMAS_RELACIONAIS: dict[str, type[BaseModel]] = {
+    "termos": TermoPayload,
+    "repasses": RepassePayload,
+    "beneficiarios": BeneficiarioPayload,
+    "documentos": DocumentoPayload,
+    "reunioes": ReuniaoPayload,
+    "riscos": RiscoPayload,
+    "comunicacao_ppgs": ComunicacaoPpgPayload,
+    "acolhimento_iah": AcolhimentoIahPayload,
+    "propriedade_intelectual": PropriedadeIntelectualPayload,
+    "editais_internos": EditalInternoPayload,
+    "bolsas_cotas": BolsaCotaPayload,
+    "diagnostico_swot": DiagnosticoSwotPayload,
+    "pedidos": PedidoPayload,
+    "chamados": ChamadoPayload,
+}

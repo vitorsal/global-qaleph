@@ -29,7 +29,7 @@ class ParceiroNaoAcademico(Base):
     __tablename__ = "parceiros_nao_academicos"
     __table_args__ = (
         CheckConstraint(
-            "tipo_entidade IN ('EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO', 'INSTITUICAO_CULTURAL')",
+            "tipo_entidade IN ('EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO', 'POLO_DESENVOLVIMENTO', 'INSTITUICAO_CULTURAL')",
             name="ck_parceiros_tipo",
         ),
     )

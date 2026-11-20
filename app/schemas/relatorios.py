@@ -16,6 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class TipoRelatorioPrestacaoEnum(str, Enum):
+    PRESTACAO_CONTAS_ANUAL = "PRESTACAO_CONTAS_ANUAL"
+    PRESTACAO_CONTAS_FINAL = "PRESTACAO_CONTAS_FINAL"
     PRESTACAO_CONTAS_FINANCEIRA = "PRESTACAO_CONTAS_FINANCEIRA"
     RELATORIO_ANUAL_MONITORAMENTO = "RELATORIO_ANUAL_MONITORAMENTO"
     AVALIACAO_INTERMEDIARIA = "AVALIACAO_INTERMEDIARIA"
@@ -342,10 +344,7 @@ class RelatorioPrestacaoContasUpdate(BaseModel):
 
 
 class RelatorioItemResponse(BaseModel):
-    """Registro de relatório serializado (Passo 2.9 — tipagem de POST /api/relatorios/{rede_id}).
-
-    `extra="allow"` preserva as chaves dinâmicas de `conteudo`, que são achatadas no payload.
-    """
+    """Registro de relatório serializado (Passo 2.9 — tipagem de POST /api/relatorios/{rede_id})."""
 
     id: str
     rede_id: str
@@ -360,8 +359,15 @@ class RelatorioItemResponse(BaseModel):
     status: str | None = None
     arquivo_id: str | None = None
     percentual_completude: float | None = None
+    data_envio: str | None = None
+    protocolo_sei: str | None = None
+    percentual_metas_cumpridas: float | None = None
+    justificativa_nao_execucao: str | None = None
+    parecer_capes: str | None = None
+    pendencias: list[Any] | dict[str, Any] | None = None
+    conteudo: dict[str, Any] | None = None
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="ignore")
 
 
 class ExclusaoRelatorioResponse(BaseModel):

@@ -115,9 +115,20 @@ def pendencias_da_bolsa(b: dict, hoje: str) -> list[Pendencia]:
 
     # Regra BOL-005: retorno obrigatório em até 60 dias após data_fim sem data_retorno_brasil
     data_fim = b.get("data_fim")
-    if _eh_data(data_fim) and not _eh_data(retorno):
-        dt_fim = datetime.strptime(data_fim, "%Y-%m-%d").replace(tzinfo=UTC)
-        limite_retorno = (dt_fim + timedelta(days=PRAZO_RETORNO_POS_FIM_DIAS)).strftime("%Y-%m-%d")
+    limite_previsto = b.get("data_retorno_previsto")
+    situacao_ret = str(b.get("situacao_retorno") or "").lower()
+    if (
+        (_eh_data(limite_previsto) or _eh_data(data_fim))
+        and not _eh_data(retorno)
+        and situacao_ret != "regularizado"
+    ):
+        if _eh_data(limite_previsto):
+            limite_retorno = limite_previsto
+        else:
+            dt_fim = datetime.strptime(data_fim, "%Y-%m-%d").replace(tzinfo=UTC)
+            limite_retorno = (dt_fim + timedelta(days=PRAZO_RETORNO_POS_FIM_DIAS)).strftime(
+                "%Y-%m-%d"
+            )
         dias_retorno = _dias_entre(hoje, limite_retorno)
         if dias_retorno <= PRAZO_RETORNO_POS_FIM_DIAS:
             fora.append(
@@ -130,8 +141,8 @@ def pendencias_da_bolsa(b: dict, hoje: str) -> list[Pendencia]:
                 )
             )
 
-    # Regra BOL-005: acompanhamento de interstício em curso
-    intersticio_fim = b.get("intersticio_fim")
+    # Regra BOL-005: acompanhamento de interstício em curso (considerando adiamento — FIN-29)
+    intersticio_fim = b.get("intersticio_adiado_ate") or b.get("intersticio_fim")
     status_bolsa = str(b.get("status") or b.get("situacao") or "").lower()
     if _eh_data(intersticio_fim) and status_bolsa not in SITUACOES_INATIVAS:
         dias_intersticio = _dias_entre(hoje, intersticio_fim)
@@ -179,6 +190,12 @@ def executar():
                             "data_fim": br.data_fim.isoformat()
                             if getattr(br, "data_fim", None)
                             else None,
+                            "data_retorno_previsto": (
+                                br.data_retorno_previsto.isoformat()
+                                if getattr(br, "data_retorno_previsto", None)
+                                else None
+                            ),
+                            "situacao_retorno": getattr(br, "situacao_retorno", None),
                             "data_retorno_brasil": (
                                 br.data_retorno_brasil.isoformat()
                                 if getattr(br, "data_retorno_brasil", None)
@@ -187,6 +204,11 @@ def executar():
                             "intersticio_fim": (
                                 br.intersticio_fim.isoformat()
                                 if getattr(br, "intersticio_fim", None)
+                                else None
+                            ),
+                            "intersticio_adiado_ate": (
+                                br.intersticio_adiado_ate.isoformat()
+                                if getattr(br, "intersticio_adiado_ate", None)
                                 else None
                             ),
                             "ies": getattr(br, "instituicao_id", None) or "",

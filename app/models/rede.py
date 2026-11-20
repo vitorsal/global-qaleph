@@ -45,6 +45,8 @@ class PainelConfig(Base):
     resultado_final_arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    tecnico_capes_nome = Column(String(255), nullable=True)
+    tecnico_capes_email = Column(String(255), nullable=True)
 
 
 class DiagnosticoIes(Base):
@@ -105,6 +107,9 @@ class DiagnosticoIes(Base):
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     data_homologacao = Column(Date, nullable=True)
+    dirigente_nome = Column(String(255), nullable=True)
+    dirigente_cargo = Column(String(128), nullable=True)
+    dirigente_inicio_mandato = Column(Date, nullable=True)
 
 
 class Projeto(Base):
@@ -130,6 +135,7 @@ class Projeto(Base):
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc)
     coordenador_cpf = Column(String(14), nullable=True)
+    coordenador_cpf_hash = Column(String(64), nullable=True)
     coordenador_beneficiario_id = Column(
         UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
     )
@@ -149,6 +155,9 @@ class Projeto(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    evento_impeditivo_data = Column(Date, nullable=True)
+    evento_impeditivo_tipo = Column(String(64), nullable=True)
+    data_comunicacao_capes = Column(Date, nullable=True)
 
 
 class Tema(Base):
@@ -167,7 +176,9 @@ class Tema(Base):
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), primary_key=True)
     numero = Column(Integer)
     coordenador = Column(String, nullable=True)
-    coordenador_id = Column(String, nullable=True)
+    coordenador_id = Column(
+        UUID(as_uuid=True), ForeignKey("membros_comite.id", ondelete="SET NULL"), nullable=True
+    )
     ods = Column(ARRAY(Integer))
     politicas = Column(ARRAY(String))
     coordenadores = Column(JSONB)

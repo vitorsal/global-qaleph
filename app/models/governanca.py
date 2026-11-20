@@ -48,6 +48,16 @@ class PlanoAcaoPei(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    ano_referencia = Column(Integer, nullable=True)
+    pdi_inicio = Column(Integer, nullable=True)
+    pdi_fim = Column(Integer, nullable=True)
+    pdi_link = Column(String(512), nullable=True)
+    anuencia_responsavel_nome = Column(String(255), nullable=True)
+    anuencia_cargo = Column(String(128), nullable=True)
+    anuencia_data = Column(Date, nullable=True)
+    anuencia_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class GovernancaIes(Base):
@@ -151,6 +161,7 @@ class MembroComite(Base):
     comite_id = Column(
         UUID(as_uuid=True), ForeignKey("comites.id", ondelete="CASCADE"), nullable=False
     )
+    rede_id = Column(String, nullable=True)
     instituicao_id = Column(String, nullable=False)  # IES de origem
     nome_representante = Column(String, nullable=False)
     cargo_institucional = Column(String, nullable=True)
@@ -221,7 +232,7 @@ class MarcoGovernanca(Base):
     __tablename__ = "marcos_governanca"
     __table_args__ = (
         CheckConstraint(
-            "tipo_marco IN ('ATA_INICIAL_60_DIAS', 'RELATORIO_ANO_1', 'AVALIACAO_INTERMEDIARIA_ANO_2', 'RELATORIO_ANO_3', 'AVALIACAO_FINAL_ANO_5', 'INDICADORES_EVOLUCAO')",
+            "tipo_marco IN ('ATA_INICIAL_60_DIAS', 'RELATORIO_ANO_1', 'AVALIACAO_INTERMEDIARIA_ANO_2', 'RELATORIO_ANO_3', 'AVALIACAO_FINAL_ANO_5', 'INDICADORES_EVOLUCAO', 'PRESTACAO_CONTAS_ANUAL', 'PRESTACAO_CONTAS_FINAL', 'RELATORIO_FINAL_PROJETO_30_DIAS', 'RELATORIO_PARCIAL_PROJETO', 'DESISTENCIA_30_DIAS')",
             name="ck_marcos_governanca_tipo",
         ),
         CheckConstraint(
@@ -250,6 +261,7 @@ class MarcoGovernanca(Base):
     percentual_cumprimento_metas = Column(Float, nullable=True)
     ies = Column(String, nullable=True)
     tema_id = Column(String, nullable=True)
+    projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     arquivo_comprobatorio_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
@@ -368,3 +380,34 @@ __all__ = [
     "Comunicacao",
     "CompartilhamentoInfraestrutura",
 ]
+
+
+class SolicitacaoCapes(Base):
+    """Solicitações de informações adicionais ou justificativas da CAPES (MET-07, MET-09)."""
+
+    __tablename__ = "solicitacoes_capes"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+    )
+    projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
+    tipo = Column(String(64), nullable=False, default="informacoes_adicionais")
+    descricao = Column(Text, nullable=True)
+    data_solicitacao = Column(Date, nullable=False)
+    prazo = Column(Date, nullable=False)
+    data_resposta = Column(Date, nullable=True)
+    status = Column(String(32), nullable=False, default="pendente")
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)

@@ -27,8 +27,10 @@ from app.schemas.governanca import (
     MembroComiteCreate,
     MembroComiteResponse,
     ParidadeComiteGestorResponse,
+    PlanoGovernancaRedeCreate,
     PlanoGovernancaResponse,
     PlanoGovernancaUpdate,
+    RiscoInstitucionalCreate,
 )
 from app.services import governanca_service
 
@@ -188,15 +190,55 @@ def atualizar_plano_governanca_com_rede(
 @router.post(
     "/{rede_id}/plano",
     response_model=PlanoGovernancaResponse,
-    summary="Cria ou atualiza instrumentos de governança da Rede",
+    summary="Cria ou atualiza instrumentos de governança da Rede (VAL-03)",
 )
 def criar_ou_atualizar_plano_governanca_com_rede(
     rede_id: str,
-    dados: PlanoGovernancaUpdate,
+    dados: PlanoGovernancaRedeCreate,
     user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.post(
+    "/{rede_id}/riscos",
+    status_code=status.HTTP_201_CREATED,
+    summary="Registra risco institucional da Rede (VAL-04 / VAL-05)",
+)
+def criar_risco_institucional(
+    rede_id: str,
+    dados: RiscoInstitucionalCreate,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    from app.models.onda0_entidades import RiscoInstitucional
+
+    risco = RiscoInstitucional(
+        rede_id=rede_id,
+        titulo=dados.titulo,
+        descricao=dados.descricao or dados.titulo,
+        categoria=dados.categoria,
+        probabilidade=dados.probabilidade,
+        impacto=dados.impacto,
+        responsavel=dados.responsavel,
+        status=dados.status,
+        mitigacao=dados.mitigacao,
+    )
+    db.add(risco)
+    db.commit()
+    db.refresh(risco)
+    return {
+        "id": str(risco.id),
+        "rede_id": risco.rede_id,
+        "titulo": risco.titulo,
+        "categoria": risco.categoria,
+        "probabilidade": risco.probabilidade,
+        "impacto": risco.impacto,
+        "responsavel": risco.responsavel,
+        "status": risco.status,
+        "mitigacao": risco.mitigacao,
+    }
 
 
 @router.put(

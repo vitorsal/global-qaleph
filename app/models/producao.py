@@ -56,6 +56,10 @@ class ProducaoIntelectual(Base):
             "OR (paises_coautores IS NOT NULL AND NOT (paises_coautores <@ ARRAY['BR']::varchar[]))",
             name="ck_producoes_criterio_d6",
         ),
+        CheckConstraint(
+            "fase_projeto <> 'EXECUCAO_VIGENCIA' OR possui_credito_capes = true",
+            name="ck_producoes_credito_capes_execucao",
+        ),
     )
 
     id = Column(
@@ -85,6 +89,7 @@ class ProducaoIntelectual(Base):
     possui_credito_capes = Column(
         Boolean, default=False, nullable=False
     )  # Menção obrigatória Código 001
+    texto_credito_capes = Column(Text, nullable=True)
     registrado_lattes_inpi = Column(
         Boolean, default=False, nullable=False
     )  # Validação de PI e Currículo Lattes

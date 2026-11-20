@@ -177,6 +177,8 @@ class DiagnosticoIesBase(BaseModel):
     outras_redes: dict[str, Any] | None = None
     pdi: dict[str, Any] | None = None
     periodos_apurados: list[str] | None = None
+    ppgs: list[dict[str, Any]] | None = None
+    ppgs_temas: list[dict[str, Any]] | None = None
 
     @model_validator(mode="after")
     def derivar_regiao_de_uf(self):
@@ -219,6 +221,8 @@ class DiagnosticoIesUpdate(BaseModel):
     outras_redes: dict[str, Any] | None = None
     pdi: dict[str, Any] | None = None
     periodos_apurados: list[str] | None = None
+    ppgs: list[dict[str, Any]] | None = None
+    ppgs_temas: list[dict[str, Any]] | None = None
 
     @model_validator(mode="after")
     def derivar_regiao_de_uf(self):
@@ -267,6 +271,9 @@ class GovernancaIesBase(BaseModel):
     ppgs_nota_6: int | None = Field(0, ge=0)
     ppgs_nota_7: int | None = Field(0, ge=0)
     observacoes: str | None = None
+    unidade_ri_arquivo_id: UUID | None = None
+    centro_linguistico_arquivo_id: UUID | None = None
+    recursos_arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod

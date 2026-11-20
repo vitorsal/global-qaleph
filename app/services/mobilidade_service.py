@@ -507,6 +507,102 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
             detail="O nome do beneficiário é obrigatório para cadastro nominal na execução.",
         )
 
+    if dados.beneficiario_id:
+        from app.models.governanca import Comite, MembroComite
+        from app.models.onda0_entidades import BeneficiarioRede
+        from app.models.rede import Projeto
+
+        ben = (
+            db.query(BeneficiarioRede).filter(BeneficiarioRede.id == dados.beneficiario_id).first()
+        )
+        if ben:
+            # DOC-18: Pró-Reitor ativo ou coordenador de projeto não pode ser bolsista
+            pr_ativo = (
+                db.query(MembroComite)
+                .join(Comite, Comite.id == MembroComite.comite_id)
+                .filter(
+                    Comite.rede_id == rede_id,
+                    MembroComite.status == "ativo",
+                    MembroComite.papel_comite.in_(("PRESIDENTE", "MEMBRO_PRO_REITORIA")),
+                    MembroComite.nome_representante == ben.nome,
+                )
+                .first()
+            )
+            if pr_ativo:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Pró-Reitor ativo no Comitê Gestor não pode ser bolsista (Edital 17.7 / DOC-18).",
+                )
+            if dados.projeto_id:
+                proj = db.query(Projeto).filter(Projeto.id == dados.projeto_id).first()
+                if proj and proj.coordenador_beneficiario_id == ben.id:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Coordenador de projeto não pode ser bolsista do próprio projeto (DOC-18).",
+                    )
+            # FIN-28: Bolsista estrangeiro no Brasil (Anexo XII)
+            if dados.tipo_fluxo == "IN":
+                if not ben.pais_residencia or ben.pais_residencia.strip().lower() in (
+                    "brasil",
+                    "br",
+                ):
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Bolsista no Brasil (Anexo XII) exige país de residência no exterior (FIN-28).",
+                    )
+                if not ben.data_nascimento or not ben.instituicao_exterior:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Bolsista no Brasil (Anexo XII) exige data_nascimento e instituicao_exterior (FIN-28).",
+                    )
+
+        # MET-18: Vedada nova bolsa na mesma modalidade (Portaria 1/2020 Art. 7º)
+        mesma_mod = (
+            db.query(BolsaMobilidade)
+            .filter(
+                BolsaMobilidade.beneficiario_id == dados.beneficiario_id,
+                BolsaMobilidade.modalidade == dados.modalidade,
+                BolsaMobilidade.status.notin_(("cancelada", "desistencia", "rascunho")),
+            )
+            .first()
+        )
+        if mesma_mod:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Vedada nova concessão na mesma modalidade '{dados.modalidade}' (Portaria 1/2020 Art. 7º / MET-18).",
+            )
+
+        # FIN-30: Vedado acúmulo simultâneo e limite de 48 meses de doutorado (Portaria 23/2017)
+        ativas = (
+            db.query(BolsaMobilidade)
+            .filter(
+                BolsaMobilidade.beneficiario_id == dados.beneficiario_id,
+                BolsaMobilidade.status.in_(("implementada", "em_andamento", "em_curso")),
+            )
+            .all()
+        )
+        if ativas and (dados.status or "planejada") in ("implementada", "em_andamento", "em_curso"):
+            raise HTTPException(
+                status_code=422,
+                detail="Vedado acúmulo simultâneo de bolsas (Portaria CAPES nº 23/2017 / FIN-30).",
+            )
+        if "DOUTORADO" in (dados.modalidade or "").upper():
+            total_doc = sum(
+                float(b.duracao_meses or 0)
+                for b in db.query(BolsaMobilidade)
+                .filter(
+                    BolsaMobilidade.beneficiario_id == dados.beneficiario_id,
+                    BolsaMobilidade.modalidade.ilike("%DOUTORADO%"),
+                    BolsaMobilidade.status.notin_(("cancelada", "desistencia")),
+                )
+                .all()
+            )
+            if total_doc + float(dados.duracao_meses or 0) > 48:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Duração total de bolsas de doutorado excede o limite de 48 meses (Portaria 23/2017 / FIN-30).",
+                )
+
     origem = dados.origem_registro or "MANUAL_EXTERNO"
     nova = BolsaMobilidade(
         rede_id=rede_id,
@@ -551,6 +647,28 @@ def atualizar_bolsa(
     """Atualização parcial de dados da bolsa de mobilidade."""
     bolsa = obter_bolsa(db, rede_id, bolsa_id)
     update_data = dados.model_dump(exclude_unset=True)
+
+    novo_status = update_data.get("status")
+    if novo_status in ("implementada", "em_andamento", "em_curso"):
+        from fastapi import HTTPException
+
+        from app.models.onda0_entidades import TermoOutorga
+
+        termo_assinado = (
+            db.query(TermoOutorga)
+            .filter(
+                TermoOutorga.rede_id == rede_id,
+                TermoOutorga.tipo.in_(("outorga_bolsista_exterior", "outorga_bolsista_brasil")),
+                TermoOutorga.status.in_(("assinado", "enviado", "vigente")),
+                (TermoOutorga.bolsa_id == bolsa.id) | (TermoOutorga.parte_id == str(bolsa.id)),
+            )
+            .first()
+        )
+        if not termo_assinado:
+            raise HTTPException(
+                status_code=422,
+                detail="Implementação da bolsa exige Termo de Outorga assinado (Portaria 289/2018 Art. 47 / DOC-09).",
+            )
 
     for campo, valor in update_data.items():
         setattr(bolsa, campo, valor)
@@ -687,6 +805,23 @@ def obter_missao(db: Session, rede_id: str, missao_id: UUID) -> MissaoTrabalho:
 
 def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> MissaoTrabalhoResponse:
     """Cadastra nova missão de trabalho internacional."""
+    membro_id = getattr(dados, "membro_comite_id", None)
+    ano_ref = getattr(dados, "ano", None) or (dados.data_inicio.year if dados.data_inicio else None)
+    if membro_id and ano_ref:
+        existente = (
+            db.query(MissaoTrabalho)
+            .filter(
+                MissaoTrabalho.rede_id == rede_id,
+                MissaoTrabalho.membro_comite_id == membro_id,
+                MissaoTrabalho.ano == ano_ref,
+            )
+            .first()
+        )
+        if existente:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Membro já possui missão registrada em {ano_ref} (limite de 1 missão/ano — Portaria 8/2018 Art. 9º-III / FIN-18).",
+            )
     nova = MissaoTrabalho(
         rede_id=rede_id,
         titulo=dados.titulo,

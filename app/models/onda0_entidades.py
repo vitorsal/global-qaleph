@@ -83,8 +83,35 @@ class ReuniaoRede(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+class ReuniaoParticipante(Base):
+    """Participantes estruturados de reuniões de governança (JSN-01)."""
+
+    __tablename__ = "reuniao_participantes"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    reuniao_id = Column(
+        UUID(as_uuid=True), ForeignKey("reunioes.id", ondelete="CASCADE"), nullable=False
+    )
+    membro_comite_id = Column(
+        UUID(as_uuid=True), ForeignKey("membros_comite.id", ondelete="SET NULL"), nullable=True
+    )
+    nome = Column(String(255), nullable=False)
+    instituicao_id = Column(String(64), nullable=True)
+    papel = Column(String(64), nullable=True)
+    presente = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
 
 
 class TermoOutorga(Base):
@@ -128,6 +155,9 @@ class TermoOutorga(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
     assinatura_dirigente_maximo = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -143,12 +173,31 @@ class TermoOutorga(Base):
     beneficiario_id = Column(
         UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
     )
-    bolsa_id = Column(
-        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
-    )
     ies_parte = Column(String(64), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+class PlanoTrabalhoAnual(Base):
+    """Plano de Trabalho Anual aprovado (MET-16)."""
+
+    __tablename__ = "plano_trabalho_anual"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String(64), nullable=False)
+    nivel = Column(String(32), nullable=False)
+    referencia_id = Column(String(128), nullable=True)
+    exercicio = Column(Integer, nullable=False)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    aprovado_capes_em = Column(Date, nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
 
 
 class DespesaRede(Base):
@@ -293,6 +342,9 @@ class RepasseRecurso(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
     # Campos do instrumento que antes viviam só no JSONB legado (registrarRepasse).
     chave = Column(String(128), nullable=True)  # nº do processo/AUXPE normalizado
     fonte = Column(String(32), nullable=True)
@@ -341,6 +393,9 @@ class ComunicacaoPpg(Base):
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
     )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
@@ -441,6 +496,9 @@ class PropriedadeIntelectual(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
     valor_custo_deposito = Column(Numeric(14, 2), nullable=True)
     valor_custo_manutencao = Column(Numeric(14, 2), nullable=True)
     fonte_custeio = Column(String(32), nullable=True)
@@ -484,6 +542,9 @@ class DocumentoRede(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -516,6 +577,9 @@ class EditalInterno(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
     criterios_merito = Column(Text, nullable=True)
     criterios_inelegibilidade = Column(Text, nullable=True)
     prazo_recurso_dias = Column(Integer, nullable=True)
@@ -537,6 +601,23 @@ class BolsaCota(Base):
     """Cotas planejadas de bolsas de mobilidade (2026+)."""
 
     __tablename__ = "bolsas_cotas"
+    __table_args__ = (
+        CheckConstraint(
+            "modalidade IS NULL OR modalidade IN ("
+            "'DOUTORADO_SANDUICHE_EXTERIOR', 'PROFESSOR_VISITANTE_SENIOR', "
+            "'PROFESSOR_VISITANTE_JUNIOR', 'CAPACITACAO_CURTA_DURACAO', "
+            "'PROFESSOR_VISITANTE_BRASIL', 'JOVEM_TALENTO_BRASIL', "
+            "'POS_DOUTORADO_BRASIL', 'DOUTORADO_SANDUICHE_BRASIL', "
+            "'DOUTORADO_SANDUICHE', 'PROFESSOR_VISITANTE_OUT', 'CAPACITACAO_CURTA', "
+            "'PROFESSOR_VISITANTE_IN', 'JOVEM_TALENTO', 'POS_DOC_IN'"
+            ")",
+            name="ck_bolsas_cotas_modalidade",
+        ),
+        CheckConstraint(
+            "valor_total IS NULL OR quantidade IS NULL OR valor_unitario IS NULL OR valor_total = ROUND(quantidade * valor_unitario, 2)",
+            name="ck_bolsas_cotas_valor_total_consistente",
+        ),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -563,6 +644,9 @@ class BolsaCota(Base):
     alocacao_projeto_id = Column(String, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
     )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
@@ -629,7 +713,17 @@ class BeneficiarioRede(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
     situacao_prestacao_contas = Column(String(32), nullable=True, default="adimplente")
+    procurador_nome = Column(String(255), nullable=True)
+    procurador_documento = Column(String(64), nullable=True)
+    procuracao_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    endereco_profissional = Column(Text, nullable=True)
+    telefone = Column(String(32), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -690,12 +784,13 @@ class CatalogoVedacao(Base):
 
     __tablename__ = "catalogo_vedacao"
 
-    codigo = Column(String(16), primary_key=True)
+    codigo = Column(String(32), primary_key=True)
     descricao = Column(Text, nullable=False)
     base_normativa = Column(String(128), nullable=False)
     contrapartida_obrigatoria = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    ativo = Column(Boolean, nullable=False, default=True, server_default=text("true"))
 
 
 class DespesaVedacaoChecklist(Base):
@@ -706,7 +801,7 @@ class DespesaVedacaoChecklist(Base):
     despesa_id = Column(
         UUID(as_uuid=True), ForeignKey("despesas.id", ondelete="CASCADE"), primary_key=True
     )
-    vedacao_codigo = Column(String(16), ForeignKey("catalogo_vedacao.codigo"), primary_key=True)
+    vedacao_codigo = Column(String(32), ForeignKey("catalogo_vedacao.codigo"), primary_key=True)
     verificado = Column(Boolean, nullable=False)
     verificado_por = Column(String(255), nullable=True)
     verificado_em = Column(DateTime(timezone=True), default=agora_utc, server_default=text("now()"))

@@ -267,6 +267,7 @@ class ProducaoIntelectualUpdate(BaseModel):
     impactos_obtidos_esperados: str | None = None
     agencias_fomentadoras: str | None = None
     possui_credito_capes: bool | None = None
+    texto_credito_capes: str | None = None
     registrado_lattes_inpi: bool | None = None
     ano: int | None = None
     doi: str | None = None

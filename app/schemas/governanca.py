@@ -461,7 +461,15 @@ class AcaoComunicacaoBase(BaseModel):
 
 
 class AcaoComunicacaoCreate(AcaoComunicacaoBase):
-    pass
+    ies: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def sincronizar_ies(cls, data: Any):
+        if isinstance(data, dict) and not data.get("instituicao_id") and data.get("ies"):
+            data = dict(data)
+            data["instituicao_id"] = data["ies"]
+        return data
 
 
 class AcaoComunicacaoUpdate(BaseModel):
@@ -473,6 +481,7 @@ class AcaoComunicacaoUpdate(BaseModel):
     url_comprovacao: str | None = None
     cita_capes: bool | None = None
     instituicao_id: str | None = None
+    ies: str | None = None
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None

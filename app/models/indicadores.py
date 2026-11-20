@@ -44,6 +44,10 @@ class DimensaoIndicador(Base):
             "marco_ano_avaliacao IS NULL OR marco_ano_avaliacao IN ('ano_1','ano_2_intermediario','ano_3','ano_5_final')",
             name="ck_dimensao_indicador_marco",
         ),
+        CheckConstraint(
+            "ano_referencia IS NULL OR ano_referencia BETWEEN 2017 AND 2031",
+            name="ck_dimensao_indicador_ano_ref",
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -69,6 +73,7 @@ class DimensaoIndicador(Base):
     )
     tema_id = Column(String, nullable=True)
     marco_ano_avaliacao = Column(String, nullable=True)
+    ano_referencia = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
@@ -128,7 +133,7 @@ class DimensaoBaselineItem(Base):
 
 
 class DimensaoBaseline(Base):
-    """Diagnóstico inicial das dimensões (baseline 0-100) por IES."""
+    """DEPRECATED (M4 / DIM-12): tabela migrada para dimensao_baseline_item."""
 
     __tablename__ = "dimensao_baseline"
 

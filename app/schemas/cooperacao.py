@@ -123,6 +123,8 @@ class AcordoCooperacaoBase(BaseModel):
         "PROJETO_FINANCIADO, COLABORACAO, PROSPECCAO",
     )
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
+    qtd_alunos_beneficiados: int | None = Field(None, ge=0)
+    tipo_titulacao: str | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -303,6 +305,8 @@ class CotutelaDuplaTitulacaoBase(BaseModel):
     instituicao_id: str | None = Field(None, description="Sigla da IES brasileira promotora")
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
+    qtd_alunos_beneficiados: int | None = Field(None, ge=0)
+    tipo_titulacao: str | None = None
     descricao: str | None = Field(
         None, description="Detalhes adicionais ou título do programa conjunto"
     )
@@ -806,6 +810,7 @@ class VisibilidadeInternacionalBase(BaseModel):
     data_evento: date | None = None
     ano: int | None = Field(None, ge=2017, le=2035)
     papel_participacao: str | None = Field(None, max_length=128)
+    categoria_participante: str | None = Field(None, max_length=64)
     publico_estimado: int = Field(0, ge=0)
     descricao: str | None = None
     evidencia_arquivo_id: UUID | None = None

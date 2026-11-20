@@ -101,6 +101,7 @@ class IniciativaIocBase(BaseModel):
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de início")
     arquivo_id: UUID | None = Field(None, description="ID do certificado/programa (PDF)")
+    is_seminario_anual_rede: bool | None = False
 
     @field_validator("tipo")
     @classmethod

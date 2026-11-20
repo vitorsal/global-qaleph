@@ -3,7 +3,7 @@
 diagnostico.py — Router para Diagnóstico por IES e Governança institucional.
 """
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -84,21 +84,16 @@ def listar_diagnosticos(
     db: Session = Depends(get_db),
 ) -> list[DiagnosticoIesResponse]:
     """Retorna todos os diagnósticos de IES da rede."""
-    diagnosticos = diagnostico_service.listar_diagnosticos(db=db, rede_id=rede_id)
+    from sqlalchemy import extract, func
+
+    from app.models.rede import DiagnosticoIes
+
+    q = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id)
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
-        ies_low = ies.strip().lower()
-        diagnosticos = [
-            d
-            for d in diagnosticos
-            if str(getattr(d, "ies", "") or getattr(d, "sigla", "") or "").strip().lower()
-            == ies_low
-        ]
+        q = q.filter(func.lower(DiagnosticoIes.ies) == ies.strip().lower())
     if ano is not None:
-        diagnosticos = [
-            d
-            for d in diagnosticos
-            if getattr(d, "data_envio", None) is not None and d.data_envio.year == ano
-        ]
+        q = q.filter(extract("year", DiagnosticoIes.data_envio) == ano)
+    diagnosticos = q.all()
     return [DiagnosticoIesResponse.model_validate(d) for d in diagnosticos]
 
 
@@ -127,11 +122,20 @@ def obter_diagnostico(
 def salvar_diagnostico(
     rede_id: str,
     payload: DiagnosticoIesCreate,
+    response: Response,
     user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DiagnosticoIesResponse:
     """Cria ou atualiza o diagnóstico inicial de uma IES."""
     diag = diagnostico_service.salvar_diagnostico(db=db, rede_id=rede_id, dados=payload)
+    try:
+        comp = diagnostico_service.validar_composicao_diagnostico(db=db, rede_id=rede_id)
+        if not getattr(comp, "valido", True):
+            response.headers["X-Composicao-Alerta"] = "; ".join(getattr(comp, "erros", []) or [])[
+                :500
+            ]
+    except Exception:
+        pass
     return DiagnosticoIesResponse.model_validate(diag)
 
 
@@ -147,11 +151,20 @@ def atualizar_diagnostico(
     rede_id: str,
     ies: str,
     payload: DiagnosticoIesUpdate,
+    response: Response,
     user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DiagnosticoIesResponse:
     """Aplica alterações parciais no diagnóstico de uma IES."""
     diag = diagnostico_service.atualizar_diagnostico(db=db, rede_id=rede_id, ies=ies, dados=payload)
+    try:
+        comp = diagnostico_service.validar_composicao_diagnostico(db=db, rede_id=rede_id)
+        if not getattr(comp, "valido", True):
+            response.headers["X-Composicao-Alerta"] = "; ".join(getattr(comp, "erros", []) or [])[
+                :500
+            ]
+    except Exception:
+        pass
     return DiagnosticoIesResponse.model_validate(diag)
 
 

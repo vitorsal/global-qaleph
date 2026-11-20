@@ -14,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -63,6 +64,12 @@ class RelatorioPrestacaoContas(Base):
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
     # Chave legível do fluxo de entrega (ex.: anual_2026)
     chave = Column(String(64), nullable=True)
+    data_envio = Column(Date, nullable=True)
+    protocolo_sei = Column(String(64), nullable=True)
+    percentual_metas_cumpridas = Column(Float, nullable=True)
+    justificativa_nao_execucao = Column(Text, nullable=True)
+    parecer_capes = Column(Text, nullable=True)
+    pendencias = Column(JSONB, nullable=True, default=list)
 
 
 # Aliases semânticos

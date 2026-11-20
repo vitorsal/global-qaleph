@@ -11,6 +11,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func, text as sa_text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -931,7 +932,13 @@ def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
         status=dados.status,
     )
     db.add(proj)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=422, detail=f"Violação de integridade/elegibilidade do projeto: {exc.orig}"
+        ) from exc
     db.refresh(proj)
     return proj
 
@@ -940,7 +947,13 @@ def atualizar_projeto(db: Session, rede_id: str, projeto_id: str, dados: Projeto
     proj = obter_projeto(db, rede_id, projeto_id)
     for campo, valor in dados.model_dump(exclude_unset=True).items():
         setattr(proj, campo, valor)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=422, detail=f"Violação de integridade/elegibilidade do projeto: {exc.orig}"
+        ) from exc
     db.refresh(proj)
     return proj
 

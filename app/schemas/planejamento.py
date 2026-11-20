@@ -357,6 +357,11 @@ def _validar_regras_plano_acao(modelo: Any, *, exigir_titulo: bool = True) -> No
 
 class PlanoAcaoCreate(PlanoAcaoBase):
     tema_nome: str = Field(..., description="Nome do tema ao qual a ação pertence")
+    meta_1_ano: float | None = None
+    valor_atingido_1_ano: float | None = None
+    meta_3_ano: float | None = None
+    valor_atingido_3_ano: float | None = None
+    arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -541,6 +546,14 @@ class PlanoAcaoPeiBase(BaseModel):
     )
     anuencia: dict[str, Any] | None = Field(None, description="Registro formal de 'De acordo'")
     pdi_referencia: dict[str, Any] | None = Field(None, description="Vigência e link do PDI")
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_arquivo_alias(cls, data: Any):
+        if isinstance(data, dict) and not data.get("arquivo_id") and data.get("arquivo"):
+            data = dict(data)
+            data["arquivo_id"] = data["arquivo"]
+        return data
 
     @field_validator("data_envio", mode="before")
     @classmethod

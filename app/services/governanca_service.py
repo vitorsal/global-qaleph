@@ -243,6 +243,26 @@ def adicionar_membro_comite(
                 ),
             )
 
+    # Validação 1b (DOC-14): Pró-Reitor estrangeiro exige visto permanente
+    if papel_str in ("PRESIDENTE", "MEMBRO_PRO_REITORIA"):
+        nac = (getattr(dados, "nacionalidade", None) or "").strip().lower()
+        if (
+            nac
+            and nac not in ("brasileira", "brasileiro", "brasil", "br")
+            and not getattr(dados, "possui_visto_permanente", False)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Pró-Reitor estrangeiro exige visto permanente (Edital 11.1.2 / DOC-14).",
+            )
+
+    # Validação 1c (DOC-15): Membro do Comitê Administrativo exige ato de indicação em reunião do CG
+    if tipo_comite_str == "ADMINISTRATIVO" and not getattr(dados, "indicado_por_reuniao_id", None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Membro do Comitê Administrativo exige indicação registrada em reunião do CG (DOC-15).",
+        )
+
     # Validação 2: Apenas um presidente por comitê
     if papel_str == "PRESIDENTE":
         pres_existente = (

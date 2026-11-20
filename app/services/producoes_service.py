@@ -98,6 +98,40 @@ def criar_producao(
         dados.categoria.value if hasattr(dados.categoria, "value") else str(dados.categoria).upper()
     )
 
+    if dados.is_destaque_impacto:
+        from fastapi import HTTPException
+
+        from app.models.rede import DiagnosticoIes
+
+        destaques_ies = (
+            db.query(ProducaoIntelectual)
+            .filter(
+                ProducaoIntelectual.rede_id == rede_id,
+                ProducaoIntelectual.instituicao_id == dados.instituicao_id,
+                ProducaoIntelectual.is_destaque_impacto.is_(True),
+            )
+            .count()
+        )
+        if destaques_ies >= 3:
+            raise HTTPException(
+                status_code=422,
+                detail="Limite de 3 destaques de impacto por IES atingido (FAQ III P28 / DIM-08).",
+            )
+        qtd_ies = max(db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).count(), 4)
+        destaques_rede = (
+            db.query(ProducaoIntelectual)
+            .filter(
+                ProducaoIntelectual.rede_id == rede_id,
+                ProducaoIntelectual.is_destaque_impacto.is_(True),
+            )
+            .count()
+        )
+        if destaques_rede >= 3 * qtd_ies:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Teto global de {3 * qtd_ies} destaques de impacto da rede atingido (DIM-08).",
+            )
+
     producao = ProducaoIntelectual(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -154,6 +188,48 @@ def atualizar_producao(
             setattr(p, campo, valor)
 
     p.atualizado_em = datetime.now(UTC)
+
+    if p.fase_projeto == "DIAGNOSTICO_2017_2024" and (
+        p.tipo_manual is not None or p.is_destaque_impacto
+    ):
+        from fastapi import HTTPException
+
+        from app.models.rede import DiagnosticoIes
+        from app.schemas.producoes import validar_cotas_producao_anexo_ii
+
+        qtd_ies = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).count()
+        base_q = db.query(ProducaoIntelectual).filter(
+            ProducaoIntelectual.rede_id == rede_id,
+            ProducaoIntelectual.fase_projeto == "DIAGNOSTICO_2017_2024",
+            ProducaoIntelectual.id != p.id,
+        )
+        total_tema_ies = base_q.filter(
+            ProducaoIntelectual.instituicao_id == p.instituicao_id,
+            ProducaoIntelectual.tema_id == p.tema_id,
+            ProducaoIntelectual.is_destaque_impacto.is_(False),
+        ).count()
+        total_amostra_rede = base_q.filter(
+            ProducaoIntelectual.is_destaque_impacto.is_(False)
+        ).count()
+        total_destaques_ies = base_q.filter(
+            ProducaoIntelectual.instituicao_id == p.instituicao_id,
+            ProducaoIntelectual.is_destaque_impacto.is_(True),
+        ).count()
+        total_destaques_rede = base_q.filter(
+            ProducaoIntelectual.is_destaque_impacto.is_(True)
+        ).count()
+        try:
+            validar_cotas_producao_anexo_ii(
+                qtd_ies=qtd_ies,
+                total_tema_ies=total_tema_ies,
+                total_amostra_rede=total_amostra_rede,
+                total_destaques_ies=total_destaques_ies,
+                total_destaques_rede=total_destaques_rede,
+                is_destaque_impacto=bool(p.is_destaque_impacto),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     db.commit()
     db.refresh(p)
     invalidar_cache_producoes(rede_id)

@@ -4,7 +4,7 @@ orcamento.py — Schemas Pydantic para validação e serialização de dados or�
 """
 
 import contextlib
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Any
 from uuid import UUID
@@ -216,6 +216,10 @@ class OrcamentoCreate(OrcamentoBase):
     """Payload para criação de uma nova linha orçamentária."""
 
     id: str | None = Field(None, description="ID customizado ou gerado automaticamente se omitido")
+    permitir_remanejamento: bool | None = False
+    autorizacao_previa_capes_numero: str | None = None
+    autorizacao_previa_capes_data: date | None = None
+    arquivo_autorizacao_id: UUID | None = None
 
     @field_validator("rubrica")
     @classmethod
@@ -273,6 +277,10 @@ class OrcamentoUpdate(BaseModel):
     ies: str | None = None
     missao_parametros: dict[str, Any] | None = None
     arquivo_id: UUID | None = None
+    permitir_remanejamento: bool | None = None
+    autorizacao_previa_capes_numero: str | None = None
+    autorizacao_previa_capes_data: date | None = None
+    arquivo_autorizacao_id: UUID | None = None
 
     @field_validator("rubrica")
     @classmethod
@@ -774,6 +782,14 @@ class FapCreate(BaseModel):
     valor_executado: float | None = Field(0, ge=0)
     exercicio: int = Field(..., ge=2000, le=2100)
     status: str = Field("vigente", description="'negociacao', 'vigente', 'encerrado'")
+    tema_id: str | None = None
+    numero_act: str | None = None
+    data_assinatura_act: date | None = None
+    vigencia_act_inicio: date | None = None
+    vigencia_act_fim: date | None = None
+    arquivo_act_id: UUID | None = None
+    arquivo_plano_trabalho_id: UUID | None = None
+    arquivo_id: UUID | None = None
 
     @field_validator("itens_fomentados", mode="before")
     @classmethod
@@ -798,6 +814,14 @@ class FapResponse(BaseModel):
     valor_executado: float | None = 0
     exercicio: int
     status: str
+    tema_id: str | None = None
+    numero_act: str | None = None
+    data_assinatura_act: date | None = None
+    vigencia_act_inicio: date | None = None
+    vigencia_act_fim: date | None = None
+    arquivo_act_id: UUID | None = None
+    arquivo_plano_trabalho_id: UUID | None = None
+    arquivo_id: UUID | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 
@@ -930,8 +954,15 @@ class DespesaItemResponse(BaseModel):
     vedacao_verificada: bool | None = None
     numero_comprovante: str | None = None
     arquivo_id: str | None = None
+    moeda: str | None = None
+    valor_moeda_original: float | None = None
+    taxa_conversao: float | None = None
+    favorecido_socios_declarados: bool | None = None
+    plano_trabalho_id: str | None = None
+    subrubrica_codigo: str | None = None
+    declaracao_ausencia_parentesco: bool | None = None
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="ignore")
 
 
 class RepasseItemResponse(BaseModel):
@@ -949,8 +980,17 @@ class RepasseItemResponse(BaseModel):
     valor_total: float = Field(0.0, description="Alias legado de valor_repassado")
     situacao: str | None = None
     arquivo_id: str | None = None
+    data_repasse: str | None = None
+    valor_bruto: float | None = None
+    valor_liquido: float | None = None
+    numero_ordem_bancaria: str | None = None
+    habilitacao_exterior_ate: str | None = None
+    vigencia_inicio: str | None = None
+    vigencia_fim: str | None = None
+    prazo_prestacao_contas: str | None = None
+    projeto_id: str | None = None
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="ignore")
 
 
 class CatalogoSubrubricaItem(BaseModel):

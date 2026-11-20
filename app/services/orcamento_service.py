@@ -1147,8 +1147,32 @@ def obter_resumo_financeiro(
 # ══════════════════════════════════════════════════════════════════
 
 
+def _exigir_recursos_nao_suspensos(db: Session, rede: str) -> None:
+    """MET-12 (Edital 25.3): Bloqueia movimentação financeira quando há marco com suspensão ativa."""
+    from app.models.governanca import MarcoGovernanca
+
+    suspenso = (
+        db.query(MarcoGovernanca)
+        .filter(
+            MarcoGovernanca.rede_id == rede,
+            MarcoGovernanca.liberacao_recursos_suspensa.is_(True),
+            MarcoGovernanca.status_entrega != "APROVADA_CAPES",
+        )
+        .first()
+    )
+    if suspenso:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Liberação de recursos suspensa pelo marco '{suspenso.tipo_marco}' "
+                "(Edital 25.3 / MET-12)."
+            ),
+        )
+
+
 def registrar_repasse(db: Session, rede: str, payload: dict, user: dict) -> dict[str, Any]:
     exigir_pode_gerir_rede(db, user, rede)
+    _exigir_recursos_nao_suspensos(db, rede)
 
     tipo = _exigir_um_de(payload.get("tipo_instrumento"), TIPOS_INSTRUMENTO, "tipo_instrumento")
     processo = _exigir_texto(payload.get("numero_processo"), "numero_processo")
@@ -1349,6 +1373,7 @@ def _apurar_pendencias(
 
 def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict[str, Any]:
     exigir_pode_gerir_rede(db, user, rede)
+    _exigir_recursos_nao_suspensos(db, rede)
 
     valor = _exigir_valor(payload.get("valor"), "valor")
     data_despesa = _exigir_data(payload.get("data_despesa"), "data_despesa")
@@ -1386,12 +1411,11 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         raise HTTPException(400, "comprovante_despesa.arquivo é obrigatório.")
 
     ano_gasto = int(data_despesa[:4])
-    exercicio_divergente = exercicio != ano_gasto
-    if exercicio_divergente and not str(payload.get("justificativa_exercicio") or "").strip():
+    if exercicio != ano_gasto:
         raise HTTPException(
-            400,
-            f"A despesa é de {data_despesa} mas foi enviada no exercício {exercicio}. "
-            "Se o caso é legítimo, reenvie com `justificativa_exercicio`.",
+            422,
+            f"A despesa é de {data_despesa} e não pode ser lançada no exercício {exercicio} "
+            "(vedação de remanejamento entre exercícios — FAQ III P24 / FIN-13).",
         )
 
     repasse_id = _exigir_texto(payload.get("repasse_id"), "repasse_id")
@@ -1465,15 +1489,13 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
     depois = arredondar(atual["executado"] + valor_assinado(valor, tipo_despesa))
     estoura = depois > aprovado
 
-    if estoura and not payload.get("permitir_estouro"):
+    if estoura and not getattr(orc, "autorizacao_previa_capes_numero", None):
         raise HTTPException(
-            400,
+            422,
             f'Saldo insuficiente na rubrica "{orc.rubrica}" do exercício {exercicio}: '
             f"aprovado {aprovado}, executado {atual['executado']}, este lançamento {valor}, resultado {depois}. "
-            "Reenvie com `permitir_estouro: true` e `justificativa_estouro`.",
+            "Sem suplementação além do aprovado (Edital 14.6 / FIN-13).",
         )
-    if estoura and not str(payload.get("justificativa_estouro") or "").strip():
-        raise HTTPException(400, "permitir_estouro exige justificativa_estouro.")
 
     desp_dados: dict[str, Any] = {
         "rede": rede,
@@ -1509,9 +1531,9 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         "cancelada": False,
         "estoura_saldo": estoura,
         "justificativa_estouro": str(payload["justificativa_estouro"]).strip() if estoura else None,
-        "exercicio_divergente": exercicio_divergente,
+        "exercicio_divergente": payload.get("exercicio_divergente", False),
         "justificativa_exercicio": str(payload["justificativa_exercicio"]).strip()
-        if exercicio_divergente
+        if payload.get("exercicio_divergente")
         else None,
         "analise": {
             "status": "pendente" if pendencias else "aprovado",

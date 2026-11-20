@@ -39,6 +39,7 @@ from app.models.governanca import (
     MembroComite,
     PlanoAcaoPei,
     PlanoGovernanca,
+    SolicitacaoCapes,
 )
 from app.models.impacto import (
     ParceiroNaoAcademico,
@@ -53,7 +54,12 @@ from app.models.indicadores import (
 )
 from app.models.mobilidade import (
     Bolsa,
+    BolsaAnexo,
     BolsaMobilidade,
+    BolsaPeriodo,
+    CatalogoCidadeAltoCusto,
+    CatalogoPaisMoeda,
+    CatalogoValorBeneficio,
     DiagnosticoMobilidade,
     Missao,
     MissaoTrabalho,
@@ -216,4 +222,10 @@ __all__ = [
     "FilaReceitaPpg",
     "ConfigColetaIes",
     "ComparativoProducaoBases",
+    "SolicitacaoCapes",
+    "BolsaAnexo",
+    "BolsaPeriodo",
+    "CatalogoCidadeAltoCusto",
+    "CatalogoPaisMoeda",
+    "CatalogoValorBeneficio",
 ]

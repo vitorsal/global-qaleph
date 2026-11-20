@@ -12,6 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
+from pydantic import ValidationError
 from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Session
@@ -41,6 +42,7 @@ from app.models.onda0_entidades import (
     TermoOutorga,
 )
 from app.models.plataforma import Chamado, SolicitacaoComiteGestor
+from app.schemas.colecoes_onda0 import SCHEMAS_RELACIONAIS
 
 
 router = APIRouter(prefix="/api", tags=["Coleções Relacionais (Onda 0)"])
@@ -292,15 +294,23 @@ def criar_relacional(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
+    if colecao == "despesas":
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Escrita de despesas migrada exclusivamente para POST /api/orcamento/{rede}/registrar-despesa (FIN-01).",
+        )
     modelo = _validar_colecao(colecao)
     _exigir_pertencimento(db, user, rede, colecao, criando=True)
+    schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
+    if schema_cls is not None:
+        try:
+            dados = schema_cls.model_validate(dados).model_dump(exclude_unset=True)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors()) from exc
     obj = modelo(id=uuid.uuid4(), rede_id=rede)
     _aplicar_payload(obj, modelo, dados)
-    if colecao == "despesas" and getattr(obj, "repasse_id", None) is None:
-        raise HTTPException(
-            status_code=422,
-            detail="Campo obrigatório 'repasse_id' (UUID de repasses) ausente ou inválido.",
-        )
+    if colecao == "termos" and getattr(obj, "vigencia_fim", None) is None:
+        _derivar_vigencia_fim_termo(db, rede, obj)
     # Garante campos NOT NULL com fallback seguro
     if hasattr(modelo, "titulo") and not getattr(obj, "titulo", None):
         obj.titulo = str(dados.get("nome") or dados.get("tipo") or "Registro").strip()
@@ -327,6 +337,25 @@ def criar_relacional(
     return depois
 
 
+def _derivar_vigencia_fim_termo(db: Session, rede: str, obj: TermoOutorga) -> None:
+    """DOC-07: Deriva vigencia_fim do termo a partir de painel_config ou bolsas_mobilidade."""
+    tipo = getattr(obj, "tipo", "") or ""
+    if tipo.startswith("adesao"):
+        from app.models.rede import PainelConfig
+
+        cfg = db.query(PainelConfig).filter(PainelConfig.rede_id == rede).first()
+        if cfg and cfg.periodo_fim:
+            obj.vigencia_fim = cfg.periodo_fim
+    elif tipo.startswith("outorga_bolsista"):
+        from app.models.mobilidade import BolsaMobilidade
+
+        bolsa_id = getattr(obj, "bolsa_id", None) or _extrair_uuid(getattr(obj, "parte_id", None))
+        if bolsa_id:
+            bolsa = db.query(BolsaMobilidade).filter(BolsaMobilidade.id == bolsa_id).first()
+            if bolsa and bolsa.intersticio_fim:
+                obj.vigencia_fim = bolsa.intersticio_fim
+
+
 def atualizar_relacional(
     rede: str,
     colecao: str,
@@ -335,8 +364,19 @@ def atualizar_relacional(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ):
+    if colecao == "despesas":
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Escrita de despesas migrada exclusivamente para POST /api/orcamento/{rede}/registrar-despesa (FIN-01).",
+        )
     modelo = _validar_colecao(colecao)
     _exigir_pertencimento(db, user, rede, colecao)
+    schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
+    if schema_cls is not None:
+        try:
+            dados = schema_cls.model_validate(dados).model_dump(exclude_unset=True)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors()) from exc
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if obj:
@@ -346,6 +386,8 @@ def atualizar_relacional(
         obj = modelo(id=uid, rede_id=rede)
         db.add(obj)
     _aplicar_payload(obj, modelo, dados)
+    if colecao == "termos" and getattr(obj, "vigencia_fim", None) is None:
+        _derivar_vigencia_fim_termo(db, rede, obj)
     db.commit()
     db.refresh(obj)
     if colecao == "reunioes" and getattr(obj, "primeira_reuniao", False):

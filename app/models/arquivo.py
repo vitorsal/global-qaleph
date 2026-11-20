@@ -6,7 +6,7 @@ Regra de arquitetura: NUNCA armazenar o conteúdo binário do arquivo no Postgre
 
 import uuid
 
-from sqlalchemy import BigInteger, Column, DateTime, Index, String
+from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.base import Base, agora_utc
@@ -26,5 +26,8 @@ class Arquivo(Base):
     mime_type = Column(String(255), nullable=False, default="application/octet-stream")
     tamanho_bytes = Column(BigInteger, nullable=False)
     data_upload = Column(DateTime(timezone=True), default=agora_utc, nullable=False)
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="SET NULL"), nullable=True
+    )
 
     __table_args__ = (Index("idx_arquivos_data_upload", "data_upload"),)

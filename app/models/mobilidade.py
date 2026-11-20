@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
@@ -134,8 +135,20 @@ class BolsaMobilidade(Base):
             name="ck_bolsas_duracao_acumulada_36",
         ),
         CheckConstraint(
-            "status IS NULL OR status IN ('planejada', 'concedida', 'implementada', 'em_andamento', 'em_curso', 'suspensa_licenca_parental', 'concluida', 'cancelada', 'desistencia', 'em_intersticio', 'finalizada')",
+            "status IS NULL OR status IN ('rascunho', 'planejada', 'concedida', 'implementada', 'em_andamento', 'em_curso', 'suspensa_licenca_parental', 'concluida', 'cancelada', 'desistencia', 'em_intersticio', 'finalizada')",
             name="ck_bolsas_status",
+        ),
+        CheckConstraint(
+            "finalidade_capacitacao IS NULL OR lower(btrim(finalidade_capacitacao)) <> 'linguistica'",
+            name="ck_bolsas_finalidade_capacitacao",
+        ),
+        CheckConstraint(
+            "qtd_dependentes BETWEEN 0 AND 2",
+            name="ck_bolsas_qtd_dependentes",
+        ),
+        CheckConstraint(
+            "situacao_retorno IS NULL OR situacao_retorno IN ('no_prazo', 'vencido', 'regularizado')",
+            name="ck_bolsas_situacao_retorno",
         ),
         CheckConstraint(
             "formato IN ('presencial', 'virtual', 'hibrido')",
@@ -156,7 +169,9 @@ class BolsaMobilidade(Base):
     )
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
-    beneficiario_id = Column(String, nullable=True)
+    beneficiario_id = Column(
+        UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
+    )
     beneficiario_nome = Column(String, nullable=True)
     modalidade = Column(String, nullable=False)
     duracao_meses = Column(Numeric, nullable=True)
@@ -222,6 +237,15 @@ class BolsaMobilidade(Base):
     data_suspensao = Column(Date, nullable=True)
     data_retomada = Column(Date, nullable=True)
     motivo_suspensao = Column(String(64), nullable=True)
+    finalidade_capacitacao = Column(String(64), nullable=True)
+    qtd_dependentes = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    valor_adicional_dependente_mensal = Column(Numeric(14, 2), nullable=True)
+    valor_adicional_dependente_deslocamento = Column(Numeric(14, 2), nullable=True)
+    valor_adicional_dependente_instalacao = Column(Numeric(14, 2), nullable=True)
+    valor_adicional_dependente_seguro = Column(Numeric(14, 2), nullable=True)
+    data_retorno_previsto = Column(Date, Computed("data_fim + 60", persisted=True), nullable=True)
+    situacao_retorno = Column(String(32), nullable=True)
+    intersticio_adiado_ate = Column(Date, nullable=True)
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
@@ -270,6 +294,26 @@ class MissaoTrabalho(Base):
         CheckConstraint(
             "recebe_diaria_outra_fonte = false",
             name="ck_missoes_sem_diaria_outra_fonte",
+        ),
+        CheckConstraint(
+            "tipo_fluxo <> 'IN' OR grupo_pais_portaria_132 IS NULL OR grupo_pais_portaria_132 = 'B'",
+            name="ck_missoes_fluxo_in_grupo_b",
+        ),
+        CheckConstraint(
+            "seguro_cortesia = false",
+            name="ck_missoes_sem_seguro_cortesia",
+        ),
+        CheckConstraint(
+            "continente IS NULL OR continente IN ('AFRICA', 'AMERICA_NORTE', 'AMERICA_LATINA_CARIBE', 'ASIA', 'EUROPA', 'OCEANIA')",
+            name="ck_missoes_continente",
+        ),
+        CheckConstraint(
+            "formato IN ('presencial', 'virtual', 'hibrido')",
+            name="ck_missoes_formato",
+        ),
+        CheckConstraint(
+            "categoria_membro IS NULL OR categoria_membro IN ('pos_graduando', 'docente', 'pesquisador', 'gestor', 'tecnico')",
+            name="ck_missoes_categoria_membro",
         ),
     )
 
@@ -326,10 +370,136 @@ class MissaoTrabalho(Base):
     membro_comite_id = Column(
         UUID(as_uuid=True), ForeignKey("membros_comite.id", ondelete="SET NULL"), nullable=True
     )
+    taxa_conversao_bc = Column(Numeric(12, 6), nullable=True)
+    data_pagamento_diaria = Column(Date, nullable=True)
+    afastamento_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    seguro_cortesia = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    continente = Column(String(32), nullable=True)
+    is_brics = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    formato = Column(
+        String(16), nullable=False, default="presencial", server_default=text("'presencial'")
+    )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
+
+
+class BolsaPeriodo(Base):
+    """Períodos fracionados de uma bolsa (ex.: Professor Visitante no Brasil — Edital 13.4-I)."""
+
+    __tablename__ = "bolsa_periodos"
+    __table_args__ = (CheckConstraint("fim >= inicio", name="ck_bolsa_periodos_datas"),)
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="CASCADE"), nullable=False
+    )
+    ordem = Column(Integer, nullable=False, default=1, server_default=text("1"))
+    inicio = Column(Date, nullable=False)
+    fim = Column(Date, nullable=False)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+
+
+class CatalogoValorBeneficio(Base):
+    """Catálogo normativo de valores de benefícios (Portarias CAPES nº 1/2020 e 315/2024)."""
+
+    __tablename__ = "catalogo_valor_beneficio"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    modalidade = Column(String(64), nullable=True)
+    beneficio = Column(String(64), nullable=False)
+    moeda = Column(String(8), nullable=False)
+    regiao = Column(String(64), nullable=True)
+    condicao_familiar = Column(String(32), nullable=True)
+    valor = Column(Numeric(14, 2), nullable=False)
+    portaria = Column(String(64), nullable=False)
+    vigencia_inicio = Column(Date, nullable=False)
+    ativo = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+
+
+class CatalogoPaisMoeda(Base):
+    """Catálogo país -> moeda oficial CAPES (Portaria CAPES nº 1/2020 Art. 5º)."""
+
+    __tablename__ = "catalogo_pais_moeda"
+
+    pais = Column(String(128), primary_key=True)
+    moeda = Column(String(8), nullable=False)
+    regiao = Column(String(64), nullable=True)
+    portaria = Column(
+        String(64),
+        nullable=False,
+        default="Portaria CAPES nº 1/2020",
+        server_default=text("'Portaria CAPES nº 1/2020'"),
+    )
+
+
+class CatalogoCidadeAltoCusto(Base):
+    """Cidades consideradas de alto custo para adicional localidade (Portaria CAPES nº 315/2024 Anexo II)."""
+
+    __tablename__ = "catalogo_cidade_alto_custo"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    cidade = Column(String(128), nullable=False)
+    pais = Column(String(128), nullable=False)
+    cidade_normalizada = Column(String(128), nullable=False)
+    pais_normalizado = Column(String(128), nullable=False)
+    portaria = Column(
+        String(64),
+        nullable=False,
+        default="Portaria CAPES nº 315/2024",
+        server_default=text("'Portaria CAPES nº 315/2024'"),
+    )
+    ativo = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+
+
+class BolsaAnexo(Base):
+    """Anexos de implementação de bolsas e comprovação de missões (DSC-14, DSC-15)."""
+
+    __tablename__ = "bolsa_anexos"
+    __table_args__ = (
+        CheckConstraint(
+            "bolsa_id IS NOT NULL OR missao_id IS NOT NULL", name="ck_bolsa_anexos_vinculo"
+        ),
+    )
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="CASCADE"), nullable=True
+    )
+    missao_id = Column(
+        UUID(as_uuid=True), ForeignKey("missoes_trabalho.id", ondelete="CASCADE"), nullable=True
+    )
+    tipo_documento = Column(String(64), nullable=False)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    observacao = Column(Text, nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
 
 
 # Aliases semânticos
@@ -341,6 +511,11 @@ __all__ = [
     "DiagnosticoMobilidade",
     "BolsaMobilidade",
     "Bolsa",
+    "BolsaPeriodo",
+    "BolsaAnexo",
     "MissaoTrabalho",
     "Missao",
+    "CatalogoValorBeneficio",
+    "CatalogoPaisMoeda",
+    "CatalogoCidadeAltoCusto",
 ]

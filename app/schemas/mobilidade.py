@@ -467,6 +467,10 @@ class BolsaMobilidadeBase(BaseModel):
     intersticio_inicio: date | None = None
     intersticio_fim: date | None = None
     declaracao_nao_acumulacao: bool | None = None
+    declaracao_ausencia_parentesco: bool | None = False
+    data_suspensao: date | None = None
+    data_retomada: date | None = None
+    motivo_suspensao: str | None = None
     edital_interno_id: UUID | None = None
     formato: str | None = Field("presencial", description="presencial, virtual ou hibrido")
     tema_id: str | None = None
@@ -648,6 +652,10 @@ class BolsaMobilidadeUpdate(BaseModel):
     intersticio_inicio: date | None = None
     intersticio_fim: date | None = None
     declaracao_nao_acumulacao: bool | None = None
+    declaracao_ausencia_parentesco: bool | None = False
+    data_suspensao: date | None = None
+    data_retomada: date | None = None
+    motivo_suspensao: str | None = None
     edital_interno_id: UUID | None = None
     formato: str | None = None
     tema_id: str | None = None

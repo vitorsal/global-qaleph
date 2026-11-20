@@ -5,7 +5,7 @@ planejamento.py — Router para Temas Estratégicos, Planos de Ação e PEI inst
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -14,6 +14,7 @@ from app.schemas.planejamento import (
     PlanoAcaoCreate,
     PlanoAcaoPeiCreate,
     PlanoAcaoPeiResponse,
+    PlanoAcaoPeiUpdate,
     PlanoAcaoResponse,
     PlanoAcaoUpdate,
     PorteAgregadoResponse,
@@ -288,6 +289,35 @@ def salvar_pei(
     return PlanoAcaoPeiResponse(**pei)
 
 
+@router.put(
+    "/{rede_id}/pei/{pei_id}",
+    response_model=PlanoAcaoPeiResponse,
+    summary="Atualiza comprovação do PEI por ID (VAL-10 / VAL-11)",
+)
+def atualizar_pei(
+    rede_id: str,
+    pei_id: UUID,
+    payload: PlanoAcaoPeiUpdate,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> PlanoAcaoPeiResponse:
+    from app.models.governanca import PlanoAcaoPei
+
+    pei = (
+        db.query(PlanoAcaoPei)
+        .filter(PlanoAcaoPei.rede_id == rede_id, PlanoAcaoPei.id == pei_id)
+        .first()
+    )
+    if not pei:
+        raise HTTPException(status_code=404, detail="PEI não encontrado.")
+    for campo, valor in payload.model_dump(exclude_unset=True).items():
+        if hasattr(pei, campo):
+            setattr(pei, campo, valor)
+    db.commit()
+    db.refresh(pei)
+    return PlanoAcaoPeiResponse.model_validate(pei)
+
+
 # ── 4. Endpoints de Vínculo Tema e PPGs (tema_ppg) ──────────────────────────
 @router.get(
     "/{rede_id}/temas/{tema_nome}/ppgs",
@@ -345,6 +375,36 @@ def desvincular_ppg_tema(
     """Remove a vinculação do PPG com o tema estratégico."""
     planejamento_service.desvincular_ppg_tema(db=db, rede_id=rede_id, vinculo_id=vinculo_id)
     return {"ok": True, "mensagem": "Vínculo de PPG removido com sucesso."}
+
+
+@router.put(
+    "/{rede_id}/temas/ppgs/{vinculo_id}",
+    response_model=TemaPpgResponse,
+    summary="Atualiza vínculo de PPG com tema (FRM-05)",
+)
+@rede_router.put(
+    "/{rede_id}/tema_ppgs/{vinculo_id}",
+    response_model=TemaPpgResponse,
+    summary="Atualiza vínculo de PPG com tema (FRM-05)",
+)
+def atualizar_ppg_tema(
+    rede_id: str,
+    vinculo_id: UUID,
+    payload: TemaPpgCreate,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> TemaPpgResponse:
+    from app.models.rede import TemaPpg
+
+    v = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id, TemaPpg.id == vinculo_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="Vínculo PPG não encontrado.")
+    for campo, valor in payload.model_dump(exclude_unset=True).items():
+        if hasattr(v, campo):
+            setattr(v, campo, valor)
+    db.commit()
+    db.refresh(v)
+    return TemaPpgResponse.model_validate(v)
 
 
 @router.get(

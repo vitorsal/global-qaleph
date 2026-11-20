@@ -230,6 +230,24 @@ def registrar_envio_relatorio(
 ) -> dict[str, Any]:
     _exigir_papel_relatorios(db, user, rede)
 
+    from pydantic import ValidationError
+
+    from app.schemas.relatorios import EnvioRelatorioPayload
+
+    try:
+        EnvioRelatorioPayload(
+            rede=rede,
+            relatorio_id=rel_id,
+            protocolo_sei=(payload.get("protocolo_sei") or "").strip(),
+            arquivo_id=payload.get("arquivo_id") or payload.get("arquivo"),
+            data_envio=payload.get("data_envio"),
+            percentual_metas_cumpridas=payload.get("percentual_metas_cumpridas"),
+            justificativa_nao_execucao=payload.get("justificativa_nao_execucao"),
+            observacoes=payload.get("observacoes"),
+        )
+    except ValidationError as exc:
+        raise HTTPException(400, str(exc.errors()[0].get("msg", exc))) from exc
+
     protocolo = (payload.get("protocolo_sei") or "").strip()
     arquivo = _normalizar_id_anexo(payload.get("arquivo_id") or payload.get("arquivo"))
     if not protocolo:

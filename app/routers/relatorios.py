@@ -8,16 +8,19 @@ from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import exigir_membro_da_rede
 from app.models.relatorios import RelatorioPrestacaoContas
 from app.schemas.relatorios import (
+    EnvioRelatorioPayload,
     ExclusaoRelatorioResponse,
     RelatorioDetalheResponse,
     RelatorioItemResponse,
     RelatorioPrestacaoContasCreate,
+    RelatorioPrestacaoContasUpdate,
     SalvarRelatorioPayload,
     StatusRelatoriosResponse,
 )
@@ -30,6 +33,8 @@ router = APIRouter(prefix="/api/relatorios", tags=["Relatórios e Prestação de
 _MAPA_TIPO_REL = {
     "FINANCEIRO": "PRESTACAO_CONTAS_FINANCEIRA",
     "PRESTACAO_CONTAS": "PRESTACAO_CONTAS_FINANCEIRA",
+    "PRESTACAO_CONTAS_ANUAL": "PRESTACAO_CONTAS_ANUAL",
+    "PRESTACAO_CONTAS_FINAL": "PRESTACAO_CONTAS_FINAL",
     "PRESTACAO_CONTAS_FINANCEIRA": "PRESTACAO_CONTAS_FINANCEIRA",
     "ANUAL": "RELATORIO_ANUAL_MONITORAMENTO",
     "RELATORIO_ANUAL": "RELATORIO_ANUAL_MONITORAMENTO",
@@ -87,23 +92,12 @@ def listar_relatorios_rede(
     ano_efetivo = ano if ano is not None else ano_referencia
     if ano_efetivo is not None:
         q = q.filter(RelatorioPrestacaoContas.ano_referencia == ano_efetivo)
-    itens = q.order_by(RelatorioPrestacaoContas.criado_em.desc()).all()
-    serializados = [_serializar_relatorio_item(r) for r in itens]
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
-        ies_low = ies.strip().lower()
-        serializados = [
-            item
-            for item in serializados
-            if str(item.get("ies") or item.get("instituicao_id") or "").strip().lower() == ies_low
-        ]
+        q = q.filter(func.lower(RelatorioPrestacaoContas.ies) == ies.strip().lower())
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        tema_low = tema_id.strip().lower()
-        serializados = [
-            item
-            for item in serializados
-            if str(item.get("tema_id") or item.get("tema") or "").strip().lower() == tema_low
-        ]
-    return serializados
+        q = q.filter(func.lower(RelatorioPrestacaoContas.tema_id) == tema_id.strip().lower())
+    itens = q.order_by(RelatorioPrestacaoContas.criado_em.desc()).all()
+    return [_serializar_relatorio_item(r) for r in itens]
 
 
 @router.post(
@@ -228,6 +222,57 @@ def obter_status_relatorios(
 
 
 @router.get(
+    "/{rede_id}/cumprimento-metas-ies",
+    summary="Cumprimento de metas (>= 80%) por IES e metodologia oficial (MET-02)",
+)
+def obter_cumprimento_metas_por_ies(
+    rede_id: str,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    """Retorna o cumprimento de metas por IES a partir de vw_cumprimento_metas_ies (Edital 27.3)."""
+    from sqlalchemy import text
+
+    rows = (
+        db.execute(
+            text(
+                """
+            SELECT ies, total_indicadores, indicadores_com_meta,
+                   indicadores_atingidos_80, percentual_cumprimento, atende_regra_80
+            FROM vw_cumprimento_metas_ies
+            WHERE rede_id = :rede_id
+            ORDER BY ies
+            """
+            ),
+            {"rede_id": rede_id},
+        )
+        .mappings()
+        .all()
+    )
+
+    return {
+        "rede_id": rede_id,
+        "limiar_minimo_percentual": 80.0,
+        "metodologia": (
+            "Média por IES de LEAST((COALESCE(valor, 0) / meta) * 100, 100) sobre "
+            "dimensao_indicador com meta > 0; atende_regra_80 = (percentual_cumprimento >= 80.0) "
+            "(Edital CAPES nº 13/2025, item 27.3)."
+        ),
+        "itens": [
+            {
+                "ies": r["ies"],
+                "total_indicadores": int(r["total_indicadores"] or 0),
+                "indicadores_com_meta": int(r["indicadores_com_meta"] or 0),
+                "indicadores_atingidos_80": int(r["indicadores_atingidos_80"] or 0),
+                "percentual_cumprimento": float(r["percentual_cumprimento"] or 0.0),
+                "atende_regra_80": bool(r["atende_regra_80"]),
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.get(
     "/{rede_id}/{tipo_relatorio}/exportar",
     summary="Exporta dados consolidados do relatório nos formatos PDF, XLSX, CSV ou JSON",
 )
@@ -299,4 +344,51 @@ def salvar_relatorio_conteudo(
         rede_id=rede_id,
         tipo_relatorio=tipo_relatorio,
         dados=dados,
+    )
+
+
+@router.put(
+    "/{rede_id}/registro/{rel_id}",
+    response_model=RelatorioItemResponse,
+    summary="Atualiza metadados de registro de relatório (VAL-12)",
+)
+def atualizar_relatorio_registro(
+    rede_id: str,
+    rel_id: uuid.UUID,
+    dados: RelatorioPrestacaoContasUpdate,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    rel = (
+        db.query(RelatorioPrestacaoContas)
+        .filter(RelatorioPrestacaoContas.rede_id == rede_id, RelatorioPrestacaoContas.id == rel_id)
+        .first()
+    )
+    if not rel:
+        raise HTTPException(status_code=404, detail="Relatório não encontrado.")
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        if hasattr(rel, campo):
+            setattr(rel, campo, valor.value if hasattr(valor, "value") else valor)
+    db.commit()
+    db.refresh(rel)
+    return _serializar_relatorio_item(rel)
+
+
+@router.post(
+    "/{rede_id}/{rel_id}/enviar",
+    summary="Registra envio de relatório à CAPES com trava de 80% ou justificativa (VAL-13 / MET-01)",
+)
+def enviar_relatorio_capes(
+    rede_id: str,
+    rel_id: str,
+    dados: EnvioRelatorioPayload,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    return relatorios_service.registrar_envio_relatorio(
+        db=db,
+        rede=rede_id,
+        rel_id=rel_id,
+        payload=dados.model_dump(mode="json"),
+        user=user,
     )
