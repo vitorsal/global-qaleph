@@ -272,6 +272,15 @@
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
                     + '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> Banca Internacional'
                   + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
+                    + '<i class="fi fi-rr-document-signed" aria-hidden="true"></i> Projeto de Cooperação'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
+                    + '<i class="fi fi-rr-globe" aria-hidden="true"></i> Rede / Consórcio'
+                  + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="4" role="menuitem">'
+                    + '<i class="fi fi-rr-calendar-star" aria-hidden="true"></i> Evento / Visibilidade'
+                  + '</button>'
                 + '</div>'
               + '</details>';
         } else if (DIM.slug === 'curriculo') {
@@ -411,7 +420,8 @@
                     e.stopPropagation();
                     menuCadMulti.removeAttribute('open');
                     const tabIdx = item.getAttribute('data-cad-tab');
-                    const tabBtn = document.getElementById('ioc-tab-btn-' + tabIdx)
+                    const tabBtn = document.getElementById('coop-aba-' + tabIdx)
+                        || document.getElementById('ioc-tab-btn-' + tabIdx)
                         || document.getElementById('casa-tab-btn-' + tabIdx)
                         || document.getElementById('mob-tab-btn-' + tabIdx)
                         || document.getElementById('sna-tab-btn-' + tabIdx)
